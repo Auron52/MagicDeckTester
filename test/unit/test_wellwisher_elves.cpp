@@ -590,8 +590,18 @@ TEST_CASE("Lodge retoken: an UNTAPPED Perfect -- token, untap, token in ONE plan
     { return p.actions.size() == 2 && HasRetoken(p, 1) && HasTokenAct(p, 1) && p.land_to_play.empty(); });
     REQUIRE(it != plans.end());
     // Fold (b): the retoken of an untapped Perfect WITHOUT its token activation can never fire -- not enumerated.
-    CHECK(std::none_of(plans.begin(), plans.end(), [](const TurnSolver::Plan& p)
-    { return HasRetoken(p, 1) && !HasTokenAct(p, 1); }));
+    for (const TurnSolver::Plan& p : plans)
+    {
+        if (!HasRetoken(p, 1) || HasTokenAct(p, 1)) { continue; }
+        std::string kinds;
+        for (const Action& a : p.actions)
+        {
+            kinds += std::to_string(static_cast<int>(a.kind)) + "/" + std::to_string(a.sac_source_id) + "/"
+                   + std::to_string(a.sac_victim_id) + " ";
+        }
+        INFO("dead retoken plan: land=" << p.land_to_play << " actions(kind/src/victim)=" << kinds);
+        CHECK(false);
+    }
     // Fold (a): never two untaps of one Lodge.
     CHECK(std::none_of(plans.begin(), plans.end(), [](const TurnSolver::Plan& p)
     { return CountKind(p, Action::Kind::UntapCreature) > 1; }));

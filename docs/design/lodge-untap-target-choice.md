@@ -57,23 +57,27 @@ tapped Perfects fold to one retoken row next to the auto row; 0 retoken rows at 
 (negative control: sick Perfect, tapped Wellwisher and Llanowar: no retoken row on either arm). Unit tests: section 6 of
 `test/unit/test_wellwisher_elves.cpp` ("Lodge retoken: ..."). Full scenario suite ON: 709/709 pass.
 
-**A/B (ON vs =0, one pooled batch, arms adjacent, held-out seeds std 9451001+gi / 2HG 9452001+gi; Wellwisher Elves at
-d5 b20, the others at their own play setting):**
+**A/B (ON vs =0, arms adjacent, held-out seeds std 9451001+gi / 2HG 9452001+gi; Wellwisher Elves at d5 b20, the
+others at their own play setting).** The first run (5,000 games, one pooled batch) had fold (b) inert (see the
+correction below); the Wellwisher blocks were re-run after the fix (`MTG_LODGE_RETOKEN` is the only difference between arms).
 
 | Block | Games | Digests moved | Faster | Slower | Net turns |
 |---|---|---|---|---|---|
-| Wellwisher Elves std | 1000 | 4 | 0 | 1 (gi 676, 4->5) | +1 |
-| Wellwisher Elves 2HG | 500 | 5 | 0 | 1 (gi 23, 4->5) | +1 |
+| Wellwisher Elves std (fold fixed) | 1000 | 3 | 0 | 1 (gi 676, 4->5) | +1 |
+| Wellwisher Elves 2HG (fold fixed) | 500 | 1 | 0 | 0 | 0 |
 | Elves std / 2HG | 300 / 200 | 0 / 0 | 0 | 0 | 0 |
 | Selesnya Lifegain std | 300 | 0 | 0 | 0 | 0 |
 | Stompy Surprise std | 200 | 0 | 0 | 0 | 0 |
 
-Elves, Selesnya and Stompy are byte-identical (none holds a tap-token Elf), which also confirms the
-`FireTapTokenActivation` refactor. Of the nine Wellwisher games that moved, the retoken was actually PLAYED in one (2HG
-gi 158, turn 4, same win turn). The other eight moved because the extra branches change where a 20 ms budget is spent.
-Both slower games diverge on TURN 1, before a Lodge or Perfect is on the battlefield (std 676 casts Joraga Warcaller instead
-of Taunting Elf; 2HG 23 skips its turn-1 land), and both RECOVER at `--depth 8 --budget-ms 0`: ON wins on turn 4 like OFF
-(2HG 23 with an identical digest). The line is rare in this list: 0 games got faster in 1,500.
+Elves, Selesnya and Stompy are byte-identical (none holds a tap-token Elf, so no variant is emitted and the folds are
+never called); that also confirms the `FireTapTokenActivation` refactor. Of the four Wellwisher games that moved, the
+retoken was actually PLAYED in one (2HG gi 158, same win turn). The others moved because the extra branches change
+where a 20 ms budget is spent. The slower game (std gi 676) diverges on TURN 1, before a Lodge or Perfect is on the
+battlefield (Joraga Warcaller instead of Taunting Elf), and RECOVERS at `--depth 8 --budget-ms 0`: ON wins on turn 4,
+digest-identical to OFF. (Before the fold fix the run also had 2HG gi 23 slower, 4->5, likewise recovered at d8 b0.)
+The line is rare in this list: 0 games got faster in 1,500.
+
+**The auto-target's "yield" is not 0 for a non-source (correction).** `PermanentManaYield` returns `ManaProducedPerTap` = `max(1, produces_amount)` for ANY permanent, so Perfect and Wellwisher rank as 1, tied with a one-mana dork, and the auto-target takes the first in battlefield order. The old engine could therefore untap a tapped Perfect, but never fired its token again: the retoken variant is still what makes the second token findable. The same quirk first left fold (b) inert (it asked `PermanentManaYield > 0` for "is a mana source"); it now asks `CreatureHasManaAbility` (printed or live grant) and refuses a selection that casts a mana granter. Whether the auto-target should rank a non-source below a real dork is a separate question, not changed here.
 
 **Found on the way, NOT fixed here (pre-existing):** a scenario resumed at `main2` of a non-final turn makes no Perfect
 token at all, even when one token is the only next-turn kill (T3 main 2, opponent at 4, untapped Perfect and three
