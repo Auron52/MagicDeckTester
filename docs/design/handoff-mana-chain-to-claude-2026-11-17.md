@@ -15,6 +15,22 @@ Personal Tutor line. The engine ends with one floating red mana and a
 Bazaar counter difference; the oracle's 16 outcomes miss that board.
 Exact repro is in the report. Diagnose oracle completeness before
 working the APPLY-DROP clusters.
+Exact Release replay reproduced **2 ORACLE-GAP**, with zero misses or
+caps at that seed. `MTG_ORACLE_GAP_ALL=1` showed 16
+outcomes: one full same-line outcome differs only in Bazaar storage
+counters and the final red float; another has the same final red float
+but a different hand and library order after the tutors. Trace:
+`build/scratch/wf-30304717-gap-all.out`. A trial increasing the
+one-mana first-payment line-surplus limit from two to three taps for
+this apparent plan did not change the outcome count or gaps. Temporary
+source instrumentation showed its action-shape gate matched a different
+plan with a Halberdier suspend, not this gap audit; the trial and
+instrumentation were fully reverted. The Release binary was rebuilt
+from the clean source (`build/scratch/wf-gap-restored-release-build.out`);
+PGO remains source-matched to the
+landed `7de3bfd0e` engine. Next: trace the exact gap plan's payment
+frontiers and intermediate tutor state, rather than expanding a
+surplus cap on the wrong plan.
 
 **Fresh Worldfire after Feat/Ponder double-suspend landing (2026-12-06):**
 Shared source `2bea76160` (`a48752ef77368e3b45bcff2bc8d81412cc0ef218`)
