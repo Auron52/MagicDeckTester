@@ -34,22 +34,25 @@ Yes. The pool is shared, so the autonomous search enumerated the same phantom pl
 - FIRST (reverted) version, flag on vs `=0` on one binary: 7 of 600 Lodge-deck games changed their per-game digest.
   Only one changed its win turn, ww_d3 gi37, 4 → 5. That loss is the bug described above. Stompy Surprise (no Lodge)
   was byte-identical (`52e2d6320a132504`).
-- COMMITTED version: identity A/B **RUNNING** (see Jobs). I have no numbers for it yet.
+- COMMITTED version, identity A/B DONE: of 600 Lodge-deck games, **1 changed its per-game digest** (elves_play,
+  seed 4004). **0 changed their win turn.** Every job avg is identical (ww_d3 4.59, ww_play 4.6933, elves_d3 4.23,
+  elves_play 4.2333, sel_play 4.56). The job digest differs only for elves_play (`639ee1d6052aac71` vs
+  `f360d84e1a47c4f7`). Search units moved slightly, e.g. ww_play 2,500,096 vs 2,524,215 (−1%). No slower game, so
+  there is no d8 b0 owed.
 
 ## Remaining, in order
-1. Read the identity A/B of the committed version. Logs are `build/scratch/a1169/v2/on.log` and `off.log`, with
+1. DONE (see above). The identity A/B of the committed version was read. Logs are `build/scratch/a1169/v2/on.log` and `off.log`, with
    per-game `.wins` in `v2/on/` and `v2/off/`; `v2/DONE` marks completion. The jobs are ww_d3/elves_d3 (seed
    5005 x100), ww_play/elves_play (seed 4004 x150) and sel_play (seed 4004 x100). Compare per game with
    `join <(sort -k1,1 on/X.wins) <(sort -k1,1 off/X.wins)` (columns: gi, turn, digest). Reproduce every slower
    game at d8 b0 (`--games 1 --seed <base+gi> --game-index <gi> --depth 8 --budget-ms 0 --ignore-play-profile`).
    It must recover. A real loss means another bound site still reads the planner credit.
-2. Replace the "Autonomous play" paragraph in the doc's Correction 2026-12-06 with those numbers. Commit and push.
+2. DONE. Replaced the "Autonomous play" paragraph in the doc's Correction 2026-12-06 with those numbers. Commit and push.
 3. Optional: confirm the viewer "no silent revert" failure on the base binary.
 4. Run smoke/regression GT acceptance as a normal play change when this lands. That is the coordinator's call.
 
 ## Jobs running
-- Identity A/B (task in my session, PID not captured): writes `build/scratch/a1169/v2/{on,off}.log` and the
-  `DONE` marker. Binary is `build/scratch/a1169/mtg_fix2`, a copy of the committed build.
+- None.
 
 ## Dead Lodge untaps in autonomous search (Stage 5f, 21.9M unfired)
 My fix does NOT touch them. It only removes credit where nothing can make {G}. Their cause is different: the plan's
