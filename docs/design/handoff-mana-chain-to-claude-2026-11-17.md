@@ -1,5 +1,18 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire open-continuation storage settlement candidate (2026-12-06):**
+Source commit `07fc43658` on `wip/wf-post-overmaster-20261206` adds an
+audit-only `MTG_ORACLE_WF_SONG_STORAGE_KEEP` default-on lever. When a
+charged Worldfire Bazaar pays Seething Song while a dig's continuation
+is open, the scripted payment offers the original PlanExact settlement
+and one that keeps a further unit owed by the unseen continuation.
+Seed `30276399` T4 showed the engine's line holding two future blue
+mana while the oracle frontier held one, returning a Bazaar counter
+and losing one red from the final float. Exact Release flag-off/on
+replay moves **1→0 ORACLE-GAP**, with zero misses or caps. Earlier
+storage seed `30267534` stays at zero gaps; the separate two gaps at
+`30258465` are unchanged. Source-matched PGO comparisons are pending.
+
 **Fresh post-Overmaster/Halberdier Worldfire block (2026-12-06):**
 Landed source `22a4d1193` (`3bd912b9e6af1d7ccddf2023b6c4fe04bc70115c`)
 ran official PGO mana-clean games **276000–280999**. It found **46**
