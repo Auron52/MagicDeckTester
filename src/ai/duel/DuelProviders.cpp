@@ -17,6 +17,7 @@
 #include "SpiritsDuel.h"
 #include "StompyDuel.h"
 #include "../../cards/CardDatabase.h"
+#include "../../core/GameState.h"
 #include "../../core/SubtypeRegistry.h"
 #include "../../deck/DeckLoader.h"
 #include <algorithm>
@@ -72,6 +73,25 @@ bool IsExileRemoval(const CardDefinition& d)
         if (la.effect == "exile_all_opponent_artifacts_creatures") { return true; }
     }
     return false;
+}
+
+// EARLY-MID LIFE PRESSURE (OpponentProfile::pressures_life; WP21). One copy counts once, whichever class it meets.
+bool IsLifePressureCard(const CardDefinition& d)
+{
+    const Card& k = d.card;
+    const CardParams& p = d.params;
+    if (k.IsLand()) { return false; }
+    const int mv = k.m_mana_cost.ManaValue();
+    // A repeating player-damage source: Eidolon of the Great Revel / Spellshock's cast trigger, Manabarbs.
+    if (p.on_cast_trigger_damage > 0 || p.land_tap_damage_each_player > 0) { return true; }
+    // A cheap attacker (a mana creature is not one: Llanowar Elves, Smokebraider).
+    if (k.IsCreature()) { return d.tmpl != CardTemplate::ManaDork && mv <= 2 && k.m_power.value_or(0) >= 1; }
+    // A cheap spell that can damage a player.
+    if (mv > 3) { return false; }
+    if (d.tmpl == CardTemplate::DirectDamage
+        && (p.targeting == Targeting::Any || p.targeting == Targeting::Player || p.targeting == Targeting::Multi))
+    { return true; }
+    return p.damage_each_opponent || p.boros_charm_modal || p.x_damage_each_creature_and_player;
 }
 
 bool IsAura(const Card& c)
@@ -147,6 +167,7 @@ OpponentProfile DeriveOpponentProfile(const Decklist& opp, const DecisionProvide
         if (IsCreatureSweeper(*d)) { ++r.creature_sweepers; }
         if (p.destroy_all_enchantments) { ++r.enchantment_sweepers; }
         if (IsExileRemoval(*d)) { ++r.exile_removal_cards; }
+        if (IsLifePressureCard(*d)) { ++r.life_pressure_cards; }
         if (k.IsLand()) { continue; }
         // A body: a printed creature, or a non-Aura enchantment an in-deck Opalescence animates (P/T = its MV). An
         // Opalescence counts too: another copy animates it.
@@ -166,7 +187,89 @@ OpponentProfile DeriveOpponentProfile(const Decklist& opp, const DecisionProvide
     r.exile_removal = r.exile_removal_cards > 0;
     r.small_creatures = r.creature_cards > 0 && 3 * r.small_creature_cards >= r.creature_cards;
     r.relies_on_art_ench = r.art_ench_cards >= 8 || r.lock_pieces > 0;
+    r.pressures_life = r.life_pressure_cards >= OpponentProfile::kLifePressureCards;
     return r;
+}
+
+// ---- the USER's fetch ruling in duels (WP21; DuelProviders.h) ----
+
+namespace
+{
+int ColourBit(Color c) { return c == Color::Colorless ? 0 : (1 << static_cast<int>(c)); }
+int ProducedColours(const CardDefinition& d)
+{
+    int m = 0;
+    for (Color c : d.params.produces) { m |= ColourBit(c); }
+    return m;
+}
+int Popcount(int m) { int n = 0; for (; m != 0; m &= m - 1) { ++n; } return n; }
+}  // namespace
+
+std::vector<int> MissingColourRequirements(const GameState& state, int controller)
+{
+    // The same requirement model as DuelBasicFetchPrune (DecisionProviders.cpp): each hand card's coloured pips, a
+    // hybrid pip one requirement met by either colour; MISSING = met by no land we control.
+    int have = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || !p.card.IsLand()) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr) { have |= ProducedColours(*d); }
+    }
+    std::vector<int> missing;
+    auto need = [&](int mask)
+    {
+        if ((mask & have) == 0 && std::find(missing.begin(), missing.end(), mask) == missing.end())
+        { missing.push_back(mask); }
+    };
+    for (const Card& c : state.players[static_cast<std::size_t>(controller)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || d->card.IsLand()) { continue; }
+        const ManaCost& m = d->card.m_mana_cost;
+        int flat[5] = { m.white, m.blue, m.black, m.red, m.green };
+        for (int h = 0; h < m.hybrid_count && h < 6; ++h)
+        {
+            const int a = m.hybrid_pair[h] >> 4, b = m.hybrid_pair[h] & 15;
+            if (a < 0 || a > 4 || b < 0 || b > 4) { continue; }
+            if (flat[a] > 0) { --flat[a]; }
+            need((1 << a) | (1 << b));
+        }
+        for (int k = 0; k < 5; ++k) { if (flat[k] > 0) { need(1 << k); } }
+    }
+    return missing;
+}
+
+void RuledFetchPrune(const GameState& state, int controller, std::vector<std::string>& cands, bool off_turn,
+                     bool pressured)
+{
+    if (cands.size() <= 1) { return; }
+    const std::vector<int> missing = MissingColourRequirements(state, controller);
+    int most = -1, most_cols = -1, most_cover = -1;   // the most-colours land (then the most needs met; then order)
+    int basic = -1, basic_cover = -1;                 // the basic meeting the most needs (then order)
+    int best_cover = 0;
+    for (std::size_t i = 0; i < cands.size(); ++i)
+    {
+        const CardDefinition* d = CardDatabase::Instance().Lookup(cands[i]);
+        if (d == nullptr) { return; }   // unknown target: leave the fan whole (fail-open = searched)
+        const int col = ProducedColours(*d);
+        int cover = 0;
+        for (int mk : missing) { if ((mk & col) != 0) { ++cover; } }
+        const int nc = Popcount(col);
+        if (nc > most_cols || (nc == most_cols && cover > most_cover))
+        { most = static_cast<int>(i); most_cols = nc; most_cover = cover; }
+        if (d->card.IsLand() && d->card.HasSupertype(Supertype::Basic) && cover > basic_cover)
+        { basic = static_cast<int>(i); basic_cover = cover; }
+        best_cover = std::max(best_cover, cover);
+    }
+    auto keep = [&](int i) { const std::string n = cands[static_cast<std::size_t>(i)]; cands.assign(1, n); };
+    // (a) false -- the mana is not needed this turn (the end-of-opponent's-turn crack): the most-colours land, tapped.
+    if (off_turn) { keep(most); return; }
+    // (b) false -- no needed colour that a basic would not give: a basic (the most-colours land when none is a target).
+    if (best_cover <= std::max(basic_cover, 0)) { keep(basic >= 0 ? basic : most); return; }
+    // (c) false -- no early-mid pressure on our life: the most-colours land (paid: the line that cracks now uses it).
+    if (!pressured) { keep(most); return; }
+    // (a), (b) and (c) all hold: every target stays searched.
 }
 
 const DecisionProvider* DuelProviderFor(const DecisionProvider& goldfish, const OpponentProfile& opp)

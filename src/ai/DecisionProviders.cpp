@@ -27305,6 +27305,9 @@ void NarrowOnPlayFetch(const GameState& state, int controller, const CardDefinit
     // colours (lossy, an arm for the USER's decision); TOP1 falls through to the goldfish's width below.
     if (duelhook::t_land_life && duelhook::t_fetch_mode == 0) { return; }
     if (duelhook::t_land_life && duelhook::t_fetch_mode == 2) { DuelBasicFetchPrune(state, controller, cands); return; }
+    // RULED (3, the default; WP21, USER 2026-12-06): the duel provider's prune (DuelProviders.h RuledFetchPrune).
+    if (duelhook::t_land_life && duelhook::t_fetch_mode == 3)
+    { prov.DuelFetchTargets(state, controller, cands, duelhook::t_fetch_off_turn); return; }
     // Then the land drop's own width (OnPlayFetchWidth, default the top pick -- see its declaration).
     const int w = prov.OnPlayFetchWidth(state, land);
     if (w > 0 && static_cast<int>(cands.size()) > w) { cands.resize(static_cast<std::size_t>(w)); }

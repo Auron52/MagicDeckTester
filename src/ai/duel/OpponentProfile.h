@@ -15,6 +15,13 @@
 //   * small_creatures    = at least 1/3 of the creature cards have toughness <= 2 (Opalescence bodies count, P/T = MV);
 //   * relies_on_art_ench = at least 8 nonland artifact / enchantment cards, or any card the deck's duel provider names
 //                          as a lock or combo piece (DecisionProvider::IsLockOrComboPiece).
+//   * pressures_life     = at least kLifePressureCards copies of early-mid LIFE PRESSURE (WP21, the USER's fetch ruling
+//                          2026-12-06: "We only need to worry about life if we need the mana this turn, need more colours
+//                          and are against a deck that threatens our life total in the early-mid game."): a
+//                          non-mana-creature creature of mana value <= 2 and power >= 1, a nonland noncreature spell of
+//                          mana value <= 3 that can damage a player (Bolt / Lava Spike / Searing Blaze / Boltwave / Boros
+//                          Charm / Rolling Earthquake), or a repeating player-damage source (Eidolon / Spellshock's cast
+//                          trigger, Manabarbs). Each copy counts once. The threshold is the agent's proposal (reported).
 // Cards are counted per COPY. The evidence counts ride along so a later package can use a finer test without
 // re-deriving, and so the [play] line and the unit test can print why each bit is set.
 #include <string>
@@ -29,6 +36,10 @@ struct OpponentProfile
     bool exile_removal = false;
     bool small_creatures = false;
     bool relies_on_art_ench = false;
+    // Early-mid game pressure on OUR life total (WP21; read by DuelBase's ruled fetch prune). NOT in Bits(): the fetch
+    // prune runs only after the mulligan, so the shared-mulligan key must not split on it.
+    bool pressures_life = false;
+    static constexpr int kLifePressureCards = 12;
 
     // Evidence (copies).
     int creature_sweepers = 0;     // mass creature removal (damage / debuff / exile / bounce all, Pyrohemia, Ajani 0)
@@ -39,6 +50,7 @@ struct OpponentProfile
     int small_creature_cards = 0;  // of those, toughness <= 2
     int art_ench_cards = 0;        // nonland artifacts / enchantments (artifact and enchantment creatures included)
     int lock_pieces = 0;           // copies the deck's duel provider names (IsLockOrComboPiece)
+    int life_pressure_cards = 0;   // cheap attackers + cheap player burn + repeating player damage (pressures_life)
 
     // The opponent's printed MAINBOARD as (name, copies) in first-occurrence order (WP18 / R2-52: Mill's Surgical
     // Extraction ranking reads the REAL opponent's list in a duel, not the goldfish pool's). Not part of Bits() / Key():
@@ -63,7 +75,8 @@ struct OpponentProfile
              + (wave_opal_pair ? "+wave_opal" : "") + " ench_sw=" + std::to_string(enchantment_sweepers)
              + " exile_cards=" + std::to_string(exile_removal_cards) + " creatures=" + std::to_string(creature_cards)
              + " small_t<=2=" + std::to_string(small_creature_cards) + " art_ench_cards=" + std::to_string(art_ench_cards)
-             + " lock=" + std::to_string(lock_pieces) + "]";
+             + " lock=" + std::to_string(lock_pieces) + "] pressure=" + b(pressures_life) + "["
+             + std::to_string(life_pressure_cards) + "]";
     }
 };
 }  // namespace duelprov

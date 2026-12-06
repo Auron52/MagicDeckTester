@@ -979,8 +979,8 @@ bool CrackHeldFetch(GameState& st, int num, const std::string& target)
 // this decision at instant speed."). A fetch our line did not need is held (DuelLandTimingFold) and cracked here, at
 // the end of the opponent's turn, into a TAPPED land. WHICH land is SEARCHED: each target of the fetch's list (the
 // t_fetch_mode arm: searched / top1 / basic, OnPlayFetchCandidates + NarrowOnPlayFetch) and HOLDING ON (last: "do
-// nothing" is always an option) is applied to a COPY of our state, our library is shuffled on the copy with ONE seed
-// shared by all candidates (our next draw is unknown -- the real shuffle is never read), and our next kCrackTurns turns
+// nothing" is always an option) is applied to a COPY of our state, our library is ordered on the copy by ONE keyed
+// shuffle shared by all candidates (common random numbers; our next draw is unknown -- the real shuffle is never read), and our next kCrackTurns turns
 // are played by a COPY of our engine at our settings on a scratch thread. Scored as SearchPitch scores: a loss lowest,
 // a win highest (earlier better), else DefenderLeaf, then the nonland mana value we put onto the battlefield (the
 // colour a target gives is spent on spells); remaining ties keep the earlier candidate (the provider's order).
@@ -1013,7 +1013,8 @@ int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, cons
         {
             GameState g = st;
             apply(ci, g);
-            g.players[0].library.Shuffle(seed);
+            // WP21: keyed library order gives candidate fetch targets common random numbers.
+            g.players[0].library.ShuffleByKey(seed);
             AIEngine ai(*X.ai);
             ai.SetLogger(nullptr);
             ai.DropCommittedLineForCtrlInject();
@@ -1090,7 +1091,12 @@ void EndOfTurnFetchCracks(Side& X, int round, const DuelConfig& cfg, int gi)
                 // Held on by an earlier search this turn: not asked again.
                 if (std::find(X.xc_held.begin(), X.xc_held.end(), p.card.m_number) != X.xc_held.end()) { continue; }
                 cands = OnPlayFetchCandidates(st, 0, *d);
-                NarrowOnPlayFetch(st, 0, *d, cands);
+                {
+                    const bool off0 = duelhook::t_fetch_off_turn;
+                    duelhook::t_fetch_off_turn = true;   // WP21: the mana is not needed this turn (it enters tapped)
+                    NarrowOnPlayFetch(st, 0, *d, cands);
+                    duelhook::t_fetch_off_turn = off0;
+                }
                 if (cands.empty()) { continue; }
                 num = p.card.m_number;
                 any = true;
