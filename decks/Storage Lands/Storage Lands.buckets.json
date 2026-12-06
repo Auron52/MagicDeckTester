@@ -1,0 +1,18 @@
+{
+ "merge": [
+  {
+   "cards": [
+    "Hollow Trees",
+    "Rushwood Grove"
+   ],
+   "why": "USER RULING 2026-12-06: 'Hollow Trees and Rushwood Grove should merge and so should Mercadian Bazaar and Dwarven Hold.' Autonomous play never holds a storage land (DecisionProvider::StorageLandHold base = false), so the pre-draw (upkeep_if_tapped) vs post-draw (tap) charge timing never arises; discovery separated them on 7/400 probes (mean win turn 6.775 vs 6.785), from the land-dedupe signature's charge-mode tag and SlLandRank's name order."
+  },
+  {
+   "cards": [
+    "Mercadian Bazaar",
+    "Dwarven Hold"
+   ],
+   "why": "USER RULING 2026-12-06 (same message). Same mechanism as the green pair; discovery split them on 7/400 probes (mean win turn 6.745 vs 6.747). The Mercadian Bazaar name-keyed code in ManaPayment/TurnSolver is Worldfire-provider gated."
+  }
+ ]
+}
