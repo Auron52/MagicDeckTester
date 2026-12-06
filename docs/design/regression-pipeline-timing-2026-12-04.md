@@ -166,6 +166,10 @@ but had one intermittent same-score Merfolk play digest; isolated
 same-binary replays and a six-case Merfolk regression passed, and the
 repeat full gate passed. Logs:
 `build/scratch/wf-halberdier-{both,both-repeat,merfolk-regression}.out`.
+The corresponding all-worktree reference safety scan checked **347**
+checkouts and passed in **12m08s** (log creation to last write), outside
+the pooled regression tier. Log:
+`build/scratch/wf-halberdier-reference-scan.out`.
 
 ## Historical slow-machine comparison
 

@@ -30,8 +30,10 @@ wall: smoke **275/275**, scenarios **700/700**, reference replay
 **1,042** with zero drift/gap, full regression **448/448** with zero
 changed configs or play digests. Its unit stage built only
 `mtg-regression-test` and took **11s**. The GT check found **1,607
-consistent** logs. An all-worktree reference safety scan is running
-before landing. Logs:
+consistent** logs. The all-worktree reference safety scan passed
+**347** checkouts. This branch is queued behind `wip/beasts-land`; it
+must rebase and rerun queue-head Release smoke when its ticket reaches
+the head. Logs:
 `build/scratch/wf-halberdier-{both,both-repeat,merfolk-regression,reference-scan}.out`.
 The next official Worldfire block is **266000–270999**. A separate
 scripted-storage oracle candidate remains isolated on
