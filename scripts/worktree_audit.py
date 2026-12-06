@@ -32,6 +32,7 @@ Removal is `git worktree remove`, so the branch itself is untouched; it stays re
 remote (that is what "pushed" guarantees) and can be checked out again with `git worktree add`.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 import subprocess
@@ -42,8 +43,12 @@ ROOT = subprocess.run(['git', 'rev-parse', '--show-toplevel'], capture_output=Tr
                       check=True).stdout.strip()
 
 
-def git(args, cwd=ROOT):
-    p = subprocess.run(['git'] + args, cwd=cwd, capture_output=True, text=True)
+def git(args, cwd=ROOT, timeout=None):
+    try:
+        p = subprocess.run(['git'] + args, cwd=cwd, capture_output=True, text=True,
+                           timeout=timeout)
+    except subprocess.TimeoutExpired:
+        return 124, '', f"timed out after {timeout}s: git {' '.join(args)}"
     return p.returncode, p.stdout.strip(), p.stderr.strip()
 
 
@@ -94,28 +99,20 @@ def du_gb(path):
         return None
 
 
-def audit(min_age_days, want_size, main_ref='origin/phase-1-2-deck-analyzer'):
+def audit(min_age_days, want_size, main_ref='origin/phase-1-2-deck-analyzer', only_paths=None):
     users = cwd_users()
-    rows = []
-    for w in worktrees():
+    def audit_one(w):
         path = w.get('path', '')
         row = {'path': path, 'branch': w.get('branch') or ('(detached)' if w.get('detached') else '?'),
                'head': (w.get('head') or '')[:8], 'main': path == ROOT}
         if not os.path.isdir(path):
             row.update(missing=True, verdict='MISSING', reason='directory gone (git worktree prune)')
-            rows.append(row)
-            continue
+            return row
         rc, st, _ = git(['status', '--porcelain', '--untracked-files=normal'], cwd=path)
+        row['status_error'] = rc != 0
         lines = [l for l in st.splitlines() if l.strip()]
         row['modified'] = sum(1 for l in lines if not l.startswith('??'))
         row['untracked'] = sum(1 for l in lines if l.startswith('??'))
-        rc, unp, _ = git(['rev-list', '--count', 'HEAD', '--not', '--remotes=origin'], cwd=path)
-        row['unpushed'] = int(unp) if rc == 0 and unp.isdigit() else -1
-        # PATCH-equivalence against the main branch: an agent branch is usually rebased/cherry-picked
-        # into the main line, so its commits are "not on origin" BY HASH while every change in them
-        # is. `git cherry` marks a commit '+' only when no upstream commit has the same patch-id.
-        rc, ch, _ = git(['cherry', main_ref, 'HEAD'], cwd=path)
-        row['unlanded'] = sum(1 for l in ch.splitlines() if l.startswith('+')) if rc == 0 else -1
         row['pids'] = in_use(path, users)
         rc, gd, _ = git(['rev-parse', '--git-dir'], cwd=path)
         idx = os.path.join(gd if os.path.isabs(gd) else os.path.join(path, gd), 'index')
@@ -126,9 +123,32 @@ def audit(min_age_days, want_size, main_ref='origin/phase-1-2-deck-analyzer'):
         row['on_tmp'] = any(path.startswith(t.rstrip('/') + '/') for t in
                             ('/tmp', os.environ.get('TMPDIR') or '/nonexistent'))
         row['size_gb'] = du_gb(path) if want_size else None
+        # History walks are expensive on some old agent branches. Only run
+        # them for worktrees that could actually be removed.
+        eligible = not (row['main'] or row['status_error'] or row['modified'] or row['untracked'] or row['pids'] or
+                        row['age_days'] is None or row['age_days'] < min_age_days)
+        if eligible:
+            rc, unp, _ = git(['rev-list', '--count', 'HEAD', '--not', '--remotes=origin'],
+                              cwd=path, timeout=30)
+            row['unpushed'] = int(unp) if rc == 0 and unp.isdigit() else -1
+        else:
+            row['unpushed'] = -1
+        # PATCH-equivalence against the main branch: an agent branch is usually rebased/cherry-picked
+        # into the main line, so its commits are "not on origin" BY HASH while every change in them
+        # is. `git cherry` marks a commit '+' only when no upstream commit has the same patch-id.
+        # A branch already on an origin ref needs no patch-equivalence walk.
+        # Some old branches make `git cherry` run for minutes, so an uncertain
+        # answer must keep the worktree rather than stall the entire audit.
+        if not eligible or row['unpushed'] == 0:
+            row['unlanded'] = 0
+        else:
+            rc, ch, _ = git(['cherry', main_ref, 'HEAD'], cwd=path, timeout=30)
+            row['unlanded'] = sum(1 for l in ch.splitlines() if l.startswith('+')) if rc == 0 else -1
         reasons = []
         if row['main']:
             reasons.append('main checkout')
+        if row['status_error']:
+            reasons.append('git status failed')
         if row['modified']:
             reasons.append(f"{row['modified']} modified")
         if row['untracked']:
@@ -146,8 +166,13 @@ def audit(min_age_days, want_size, main_ref='origin/phase-1-2-deck-analyzer'):
         row['reason'] = '; '.join(reasons) if reasons else (
             f"nothing to add ({row['unpushed']} commits, every patch already on {main_ref})"
             if row.get('landed') else 'nothing to add')
-        rows.append(row)
-    return rows
+        return row
+    # The host-mounted worktrees are slow to stat, and patch-equivalence
+    # checks on old branches can take seconds each. Bound concurrency so the
+    # audit finishes without overwhelming the build volume.
+    candidates = [w for w in worktrees() if only_paths is None or w.get('path') in only_paths]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        return list(pool.map(audit_one, candidates))
 
 
 def main():
@@ -157,10 +182,16 @@ def main():
     ap.add_argument('--prune-stale', action='store_true', help='list (or with --yes, remove) STALE worktrees')
     ap.add_argument('--yes', action='store_true', help='actually remove; without it --prune-stale is a dry run')
     ap.add_argument('--json', action='store_true')
+    ap.add_argument('--paths-file', help='audit only registered worktrees listed one absolute path per line')
     ap.add_argument('--main-ref', default='origin/phase-1-2-deck-analyzer',
                     help='the line agent branches land on (patch-equivalence test)')
     a = ap.parse_args()
-    rows = audit(a.min_age_days, want_size=not a.no_size, main_ref=a.main_ref)
+    only_paths = None
+    if a.paths_file:
+        with open(a.paths_file, encoding='utf-8') as f:
+            only_paths = {line.strip() for line in f if line.strip()}
+    rows = audit(a.min_age_days, want_size=not a.no_size, main_ref=a.main_ref,
+                 only_paths=only_paths)
     if a.json:
         print(json.dumps(rows, indent=1))
     else:
