@@ -1,5 +1,25 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire double-Feat Bloom-red candidate (2026-12-06):**
+Local source commit `7dfc4dc14` adds default-on
+`MTG_WF_DOUBLE_FEAT_BLOOM_RED` (`=0` restores the pinned Bloom-blue
+payment). When two Irencrag Feats are visible after a Ponder on a ready
+Skerry/Vents/Bloom board, the payer trials ordinary blue-land payment
+for Ponder and keeps Bloom red for the Feats; the searched early-crack
+pin remains set. Exact seeds `30326869` and `30328369` T4 improved
+**3→0** and **2→0 APPLY-DROP** with zero gaps/caps; flag-off replay
+restores the misses. Source-matched PGO tree
+`a986619b9045d38f6f434a33b561f882bd5d840b` fitted official games
+**326000–330999** at **49→44** counted issues, removing only those five
+records and adding none, with zero gaps/caps and byte-identical
+oracle-on/off play. Adjacent holdouts **321000–325999** and
+**316000–320999** retained all **59** and **94** counted keys exactly,
+with zero gaps/caps and byte-identical play. Ground-truth logs checked
+**1629 consistent**, none stale or missing. The source-matched pooled
+smoke/full regression gate is running. Reports:
+`logs/mana_oracle/codex-wf-double-feat-bloom-red-{fit-on,holdout1,holdout2}-20261206/report.md`.
+Build log: `build/scratch/wf-double-feat-bloom-red-pgo-build.out`.
+
 **Fresh Worldfire after tutor-before-Overmaster landing (2026-12-06):**
 Shared source `905bab2e1` plus the earlier Wellwisher Elves source
 (`5da26f35912d9a30bc146769ffe87f337a3646cd`) ran official PGO
