@@ -1,5 +1,17 @@
 # Rebase, build, and regression timing reference (2026-12-04)
 
+## Latest Worldfire Bazaar-blue measurement, 2026-12-06
+
+The source-matched PGO pooled smoke/full regression gate passed **723
+jobs / 200,597 games** in **19m43s** game batch wall and **20m50s** tier
+wall. Smoke passed **275/275**, regression **448/448**, scenarios
+**703/703**, and strict viewer **1052** references, with zero changed
+configs. Only `mtg-regression-test` was built (**12s**), not the full
+`mtg-test`. The 329-worktree reference scan passed concurrently. Log:
+`build/scratch/wf-bazaar-blue-both.out`. The build volume stayed near
+**323 GiB free** through the PGO rebuild, three 5,000-game oracle
+batches, and this gate; host free space was about **405 GiB** afterward.
+
 ## Latest pooled measurement, 2026-12-06
 
 The Worldfire Halberdier tutor oracle change ran source-matched PGO
