@@ -499,3 +499,10 @@ Storage Lands three-agent resume (sl-resume budget, sl-burst2 burst+selection, s
   mulligan-profile.md, push_queue join/land (CI watch --interval 60), then
   `MTG_BUILD_JOBS=4 bash scripts/valueleaf.sh run "decks/Storage Lands"` alone on the box, detached, with a waiter.
 - Open USER questions: none.
+
+### 2026-12-06 01:05 UTC -- Storage Lands mullgen ETA
+Gen (chain pid 2750) in phase=floor at 7803 s: roll7 150,198 of ~1.871M size-7 floor rollouts (467,761 size-7 cells x 2 seats x R2; K=20 buckets), ~23/s
+over the last hour, so the size-7 floor ends ~21-22 h after it began (~20:00-22:00 UTC 12-06). Past gens on record put the
+whole generation (floor7 -> sub-tables/bottoming -> refine) at 3.5-7x the floor7 span (Clerics 3.5x, Martyr/Treefolk 5.2x,
+Creature Burn 5.9x, 1 Drop Burn 7.3x; Giants 14x was bottoming-heavy): central ~5 days (~12-10), range ~12-09 to 12-12,
+then the validation gates + regression. Re-estimate at the sub-table phase from its own rate.
