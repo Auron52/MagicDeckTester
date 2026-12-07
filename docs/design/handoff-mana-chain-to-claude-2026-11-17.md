@@ -1,6 +1,6 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
-**Worldfire two-Bazaar Skerry blue-payment repair in progress (2026-12-07):**
+**Worldfire two-Bazaar Skerry blue-payment repair (2026-12-07):**
 Seed `30376535` T4 has six APPLY-DROP flags across two Song/Ponder/
 Halberdier plans. Song's ordinary payment spends both Skerry-blue
 units on its generic bill and leaves Ponder unpaid; the two charged
@@ -18,9 +18,15 @@ keys and adding none. Adjacent **371000–375999** and **366000–370999**
 holdouts retained all **49** and **54** counted keys exactly. All three
 runs had zero gaps/caps and byte-identical oracle-on/off play. Reports:
 `logs/mana_oracle/codex-wf-double-bazaar-skerry-{fit-on,holdout1,holdout2}-20261207/report.md`.
-The final default-on PGO rebuild is running; repeat fit and holdouts
-without an env override, then run the pooled gate and advance the
-official ledger to games **381000–385999**.
+The final default-on PGO tree
+`fbe22f5eb453052c4d5e4abb580b9ec258d3b471` repeated **69→63**
+on **376000–380999**, removing exactly the same six keys and adding
+none. Adjacent holdouts again retained **49** and **54** exact keys;
+all three runs had zero gaps/caps and byte-identical play. Reports:
+`logs/mana_oracle/codex-wf-double-bazaar-skerry-final-{fit,holdout1,holdout2}-20261207/report.md`;
+PGO log: `build/scratch/wf-double-bazaar-skerry-final-pgo-build.out`.
+The pooled smoke/regression gate is running. After it passes, advance
+the official ledger to games **381000–385999**.
 
 **Fresh Worldfire block after direct-Island double-Song repair (2026-12-07):**
 Official games **376000–380999** on source-matched PGO tree
