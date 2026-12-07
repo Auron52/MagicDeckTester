@@ -449,6 +449,8 @@ this turn, need more colours and are against a deck that threatens our life tota
   0, pd 0 (.022), spirits -.011 (.025), stompy -.022 (.016). CPU per duel (both sides) 67.7 -> 55.4 s (-18%); end-step
   crack search CPU 9.09 -> 4.02 s per duel. `build/scratch/duel/wp21/summary.txt` (moved jobs listed there).
 
+WP16 LFE replay audit (2026-12-07): both EE gains, `B8__elementals__e073_g12` and `e175_g12`, reproduce byte-for-byte against the frozen base8 and WP16 binaries in isolated one-game runs with and without action traces (`build/scratch/duel/wp16/replay_lfe2/`). In `e073`, the first LFE decision changes on turn 1: base8 casts Flamekin Harbinger and tutors another Harbinger, then wins on turn 6; WP16 casts Aether Vial, tutors Risen Reef with a later Harbinger, and EE wins on turn 11. In `e175`, the first divergence is LFE turn 2: base8 casts Harbinger and tutors Brushfire Elemental, then wins on turn 5; WP16 delays Harbinger to turn 3, tutors Risen Reef, and EE wins on turn 8. Neither WP16 line tutors or casts the newly offered Fury or Foundation Breaker. These gains come from indirect search-choice changes under the WP16 policy; the traces show no illegal state transition.
+
 ### Phase 3: LOW items
 
 | WP | Covers | Files | Tests | After / parallel | EE direction |
