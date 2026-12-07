@@ -22145,6 +22145,47 @@
      "seed": 30341000,
      "src": "6914d0345f2bd8c646f2b92d2e9f42b8e47b0727",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 32,
+      "APPLY-DROP-ORDER": 13,
+      "CONTINUATION-DIFFERS": 3705,
+      "DOMINATED-LAND": 10160,
+      "DROP-COVERED": 8213,
+      "PHANTOM": 145807
+     },
+     "commit": "7fbc81ddf1b0091fdbc13184abd001b6c5ca6b6d",
+     "date": "2026-12-07T03:56:30Z",
+     "decisions": 57015,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 346000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 45,
+     "life_breakpoints": [],
+     "ms_off": 5040154,
+     "ms_on": 6983255,
+     "report": "logs/mana_clean/codex-worldfire-post-personal-song-storage-20261207/report.md",
+     "run": "codex-worldfire-post-personal-song-storage-20261207",
+     "seed": 30346000,
+     "src": "e8fa5939681d2d87a8969fa5845f7ce4dd82057b",
+     "verdict": "issues"
     }
    ]
   },

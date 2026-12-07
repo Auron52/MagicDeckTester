@@ -1,5 +1,18 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh Worldfire block after Tutor/Song oracle coverage (2026-12-07):**
+The validated oracle change landed as `7fbc81ddf`. Official games
+**346000–350999** on source-matched PGO tree
+`e8fa5939681d2d87a8969fa5845f7ce4dd82057b` found **45** counted
+issues: **32 APPLY-DROP**, **13 APPLY-DROP-ORDER**, **0 ORACLE-GAP**,
+with zero caps and byte-identical oracle-on/off play. Report:
+`logs/mana_clean/codex-worldfire-post-personal-song-storage-20261207/report.md`;
+ledger: `test/mana_clean.json`. The leading remaining cases include
+seed `30346569` T4 on Brainstorm/Ponder after Bloom and seed
+`30350136` T5 on a two-Song/Ponder line with three Bazaars. This is a
+fresh seed block, not an A/B comparison with the preceding 57-key fit.
+The next official block is **351000–355999** after the next source fix.
+
 **Worldfire Personal Tutor/Song storage oracle candidate (2026-12-07):**
 Local source commit `c76d5ca2f` adds an audit-only Bazaar settlement
 variant for a two-spell Personal Tutor/Seething Song line. Fresh seed
