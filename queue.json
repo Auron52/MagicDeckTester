@@ -1,13 +1,3 @@
 {
- "entries": [
-  {
-   "branch": "wip/wf-post-song-storage-20261206",
-   "head_since": "2026-12-07T03:37:43Z",
-   "heartbeat": "2026-12-07T03:48:48Z",
-   "host": "839667a3a15d",
-   "id": "839667a3a15d:wip/wf-post-song-storage-20261206",
-   "joined": "2026-12-07T03:37:43Z",
-   "note": "Worldfire Personal Tutor Song Bazaar oracle coverage; pooled gate passed"
-  }
- ]
+ "entries": []
 }
