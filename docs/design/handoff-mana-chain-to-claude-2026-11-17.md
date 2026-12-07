@@ -1,5 +1,17 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh Worldfire block after suspend/Song blue-payment repair (2026-12-07):**
+Official games **371000–375999** on source-matched PGO tree
+`bbd40309ce7020480ea4ec102799aa08dd2fd21f` found **55** counted
+issues: **39 APPLY-DROP**, **16 APPLY-DROP-ORDER**, **0 ORACLE-GAP**,
+with zero caps/unmodeled and byte-identical oracle-on/off play. Report:
+`logs/mana_clean/codex-worldfire-post-suspend-song-blue-20261207/report.md`;
+ledger: `test/mana_clean.json`. The leading boards are seed `30371462`
+T5 (three Ponder/Overmaster drops with two Lotus Blooms) and seed
+`30372239` T5 (five drops across double-Song, Ponder, Halberdier plans
+with Needle, Skerry, and Steam Vents). Next: investigate `30372239`,
+then advance official games **376000–380999** after the next repair.
+
 **Worldfire suspend/Song blue-payment repair (2026-12-07):** Seed
 `30369384` T7 had six APPLY-DROP flags across two plans: paying
 Keldon Halberdier's red suspend bill from Steam Vents stranded a later
@@ -18,9 +30,13 @@ gaps, caps, or counted unmodeled lines and byte-identical oracle-on/off
 play. Ground-truth logs: **1629 consistent**, none stale or missing.
 Reports: `logs/mana_oracle/codex-wf-suspend-song-blue-final-{fit,holdout1,holdout2}-20261207/report.md`;
 PGO log: `build/scratch/wf-suspend-song-blue-final-pgo-build.out`.
-The pooled smoke/regression gate is running; after it passes, advance
-the official Worldfire ledger to games **371000–375999**, then land
-through the shared push queue.
+The source-matched pooled gate passed **734 jobs / 202,867 games**:
+smoke **279/279**, regression **455/455**, scenarios **709/709**,
+strict viewer **1,052 refs** with no drift or gap, and zero changed
+configs or play changes. Game batch wall was **19m11s**, tier wall
+**21m08s**; its only unit target was `mtg-regression-test` (**63s**).
+Gate log: `build/scratch/wf-suspend-song-blue-final-both.out`.
+The source repair and fresh ledger are ready for the shared push queue.
 
 **Fresh Worldfire block after Song/Tutor blue-payment repair (2026-12-07):**
 Official games **366000–370999** on source-matched PGO tree

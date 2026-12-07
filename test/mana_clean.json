@@ -22355,6 +22355,48 @@
      "seed": 30366000,
      "src": "622a40c6f7883ba96c793f5bbdefe979e11f1636",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 39,
+      "APPLY-DROP-ORDER": 16,
+      "CONTINUATION-DIFFERS": 3538,
+      "DOMINATED-LAND": 9724,
+      "DROP-COVERED": 8498,
+      "HIDDEN-INFO": 5,
+      "PHANTOM": 152429
+     },
+     "commit": "9cdc555f7ca0e5662f21214a056ddbb22030071a",
+     "date": "2026-12-07T12:23:01Z",
+     "decisions": 57335,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 371000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 55,
+     "life_breakpoints": [],
+     "ms_off": 5059120,
+     "ms_on": 6909325,
+     "report": "logs/mana_clean/codex-worldfire-post-suspend-song-blue-20261207/report.md",
+     "run": "codex-worldfire-post-suspend-song-blue-20261207",
+     "seed": 30371000,
+     "src": "bbd40309ce7020480ea4ec102799aa08dd2fd21f",
+     "verdict": "issues"
     }
    ]
   },
