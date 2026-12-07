@@ -291,6 +291,12 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   WP5's Release A/B under `BOX.lock` only if every gate passes. Follow its `validation_status.txt`,
   `wp5_aura_*.log`, and `wp5_ab_release_runner.log`. The shell process is PID 2025700 as of this note; if it dies,
   run the script again. Do not launch a duplicate while it lives.
+* Update ~19:00 UTC: the live-only WP14 variant is committed/pushed at `c37e03be7`. All four changed-winner
+  spot checks finished: three Cyclone gains match original WP14 byte-for-byte, and Dragons `e157_g00` matches base9
+  byte-for-byte. The full 2350-game variant run is queued at `wp14/ablation_liveonly/full/` under `BOX.lock`
+  (runner session 69699, `full_runner.log`); it will start when original WP14 Release releases the lock. Original
+  WP14 is at 1662/2350. Its partial paired result has one further Merfolk loss `e152_g09`; a live-only singleton
+  is running at `wp14/ablation_liveonly/merfolk/` on one small-lane slot. WP5's gated continuation remains alive.
 
 ## 5. State at Claude stop (2026-12-07 ~00:30 UTC; Claude weekly limit hit, Codex taking over)
 * Claude cron e01d43fe deleted; no Claude agents running. WP4's agent died on the rate limit mid-A/B: its chain
