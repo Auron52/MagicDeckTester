@@ -135,3 +135,19 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
 * `python3 scripts/check_references_safe.py` passed: 60 worktrees, every untracked/modified reference protected.
 * `build/scratch/duel/base9/run.sh` points at `integration_next/bin/mtg`; cards.json matches the follow-up source.
   `base9/compare.py` normalizes B8/B9 job names for the paired report. Base9 not started.
+
+### Status at 2026-12-07 ~02:45 UTC
+* WP4's A/B is complete: 1080/1080 paired jobs, 1053 exact digests, one flip to EE and four to opponents,
+  net EE -0.3 percentage points (paired SE 0.2 pp). Cyclone is -3.3 pp, Merfolk -1.1 pp, Stompy +1.1 pp;
+  UC is unchanged. Goldfish/control identity is 20/20 exact. The full test suite passed 4495/4496 cases;
+  the sole failure is `Sac fodder menu: the inert-fodder audit classifies the Goblins list` outside WP4.
+  The WP4 audit row is committed and pushed at `3ea8e255d`. Five winner-flip replays are queued in the
+  two-slot lane at `wp4/replay5.sh`; inspect `wp4/replay5/{old,new}/batch.err` and `replay5/DONE`.
+* Integration follow-up `wip/duel-integration-next` is pushed at `20125340b`. After the first engine build,
+  the merged FoV test needed its four-argument scorer signature, and then four explicit includes. Both
+  compile fixes are committed. The current two-slot build is `integration_next/build_lane.sh`, with
+  `verify_after_build.sh` waiting for it. Prior failed build logs/markers are retained as `build1` and
+  `build2`. Inspect `build.DONE`; if successful, verification freezes the binaries, runs full units and
+  the 20-job identity. Base9 still awaits the identity review.
+* WP23's two-slot build is active. The old 270-game A/B arm has begun under BOX.lock. New arm awaits the
+  WP23 build/unit/identity. Keep `block_prune` default OFF pending the paired result.
