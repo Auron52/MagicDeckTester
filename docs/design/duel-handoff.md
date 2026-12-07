@@ -304,6 +304,18 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   and is the adoption gate. The WP5 continuation and header rebuild remain active. A five-second `/proc/stat` sample
   with the current big run and small lane showed 99.9% of the 24 available CPUs busy. The reference safety scan passed
   across all 62 worktrees.
+* Update ~19:34 UTC: original WP14 Release finished **2350/2350**, no quarantines. Its assembled
+  `wp14/ab_release/batch.err` and `paired_vs_base9.txt` show **7 EE gains / 6 losses, net +1/2350 = +0.04 pp**.
+  Stompy added four gains and three losses at the end; Cyclone was +3 and Dragons/Merfolk/PD each -1. The
+  live-only variant needs its own full A/B before adoption.
+* When original WP14 reached a one-game tail, CPU fell to 49%. With 23 GB available, Codex started the narrowed
+  full batch under `build/scratch/control-mode/TAIL_OVERLAP.lock` with 24 threads and an 18 GB RSS cap, using the
+  already frozen `mtg.liveonly.release`. The old pending `BOX.lock` waiter was terminated before this launch.
+  After the original completed, a dedicated process acquired `BOX.lock` and holds it until the narrowed runner
+  PID 2036795 exits, preventing WP5's queued full batch from overlapping it. Narrowed status is
+  `wp14/ablation_liveonly/full/recovery_status.json`, runner log `full_runner.log`, active session 16346;
+  the lock holder is session 39470. A five-second CPU sample during tail overlap showed 99.8% busy. Do not
+  launch a second narrowed runner or kill the lock holder while the variant is active.
 
 ## 5. State at Claude stop (2026-12-07 ~00:30 UTC; Claude weekly limit hit, Codex taking over)
 * Claude cron e01d43fe deleted; no Claude agents running. WP4's agent died on the rate limit mid-A/B: its chain
