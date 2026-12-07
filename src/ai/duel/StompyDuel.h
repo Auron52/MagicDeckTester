@@ -5,7 +5,7 @@
 //        less obvious to me. I suppose if our opponent is known for removal and especially the type that exiles (so
 //        that Worldspine Wurm is not so great) it would be quite good because it refills our hand. Otherwise you
 //        probably want the immediate threat."): TutorOffersRefillBody vs an exile_removal opponent profile.
-// Planned: WP17 (ruling 6: Ghalta OffersPutSubset vs has_sweepers), WP18 (R2-61).
+// Planned: WP17 (ruling 6: Ghalta OffersPutSubset vs has_sweepers).
 #include "DuelBase.h"
 
 class StompyDuel final : public DuelBase<StompyProvider>
@@ -18,10 +18,4 @@ public:
 
 protected:
     bool TutorOffersRefillBody() const override;
-    // R2-61 (WP18, widen-only): the search host's board-lethal short-circuit is OFF in a duel. Its premise is that a
-    // projected combat kill cannot fail, so the attack-only plan dominates every cast subset. Against a real opponent
-    // the defender's searched blocks and its Parallax Wave response can differ from the projection, and an extra
-    // attacker or a post-combat board is then a real line, so the full cast-subset walk runs. (The greedy policy
-    // beyond the horizon keeps its own verified cut, MTG_GREEDY_LETHAL_STOP, which does not read this hook.)
-    bool UseLethalShortCircuit() const override { return false; }
 };
