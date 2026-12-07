@@ -339,6 +339,15 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   with and without logging. Five other Stompy flips are being replayed at `wp14/replay_stompy_flips/` to test
   whether those are also batch-context effects. Keep the narrowed WP14 branch separate pending that review.
   WP5's Release A/B is running at `wp5/ab_release/` with 24 threads and no quarantines.
+* Update ~22:04 UTC: all six Stompy winner flips from WP14's full A/B vanished on isolated replays. For each,
+  base9 and narrowed WP14 produced byte-identical `.wins` matching the narrowed full batch; the three Cyclone
+  gains had already reproduced against base9. The narrowed WP14 audit is closed and pushed at `263485bb5`, and
+  `wip/duel-integration-next` fast-forwarded to that commit and was pushed. WP5's frozen Release A/B remains on
+  its own branch/binary, at 706/2350, no quarantines. A representative Burn loss `B9__burn__e085_g16n` reproduces
+  byte-identically in isolated base9/WP5 runs. Its first trace divergence is EE turn 2: base9 plays Forest plus
+  a second Utopia Sprawl, while WP5 fetches and cracks Windswept Heath; both cast Enchantress's Presence. The
+  visible state and 106 offered plan candidates at that decision match, so investigate searched future valuation
+  after the full WP5 A/B before adoption. The WP5 runner has 15-minute idle and one-hour no-progress watchdogs.
 
 ## 5. State at Claude stop (2026-12-07 ~00:30 UTC; Claude weekly limit hit, Codex taking over)
 * Claude cron e01d43fe deleted; no Claude agents running. WP4's agent died on the rate limit mid-A/B: its chain
