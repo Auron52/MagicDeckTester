@@ -1,5 +1,27 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire suspend/Song blue-payment repair (2026-12-07):** Seed
+`30369384` T7 had six APPLY-DROP flags across two plans: paying
+Keldon Halberdier's red suspend bill from Steam Vents stranded a later
+Ponder, while a charged Mercadian Bazaar could pay red and leave Vents
+blue. The shared payer now trials that Bazaar payment only with the
+one-red bill, visible Song + Feat, at least three Bazaar counters, and
+no Needle or Bloom. `MTG_WF_SUSPEND_SONG_BLUE_PAY` is **default on**;
+`=0` restores the predecessor. Source commits `28d3a420c` (opt-in)
+and `2d319d113` (adoption); final source-matched PGO tree
+`bbd40309ce7020480ea4ec102799aa08dd2fd21f`.
+Final default-on official games **366000–370999** fitted **60→54**
+counted keys, removing exactly six `30369384` drops with no added keys.
+Adjacent **361000–365999** and **356000–360999** holdouts retained all
+**42** and **55** counted keys exactly. All three runs had zero oracle
+gaps, caps, or counted unmodeled lines and byte-identical oracle-on/off
+play. Ground-truth logs: **1629 consistent**, none stale or missing.
+Reports: `logs/mana_oracle/codex-wf-suspend-song-blue-final-{fit,holdout1,holdout2}-20261207/report.md`;
+PGO log: `build/scratch/wf-suspend-song-blue-final-pgo-build.out`.
+The pooled smoke/regression gate is running; after it passes, advance
+the official Worldfire ledger to games **371000–375999**, then land
+through the shared push queue.
+
 **Fresh Worldfire block after Song/Tutor blue-payment repair (2026-12-07):**
 Official games **366000–370999** on source-matched PGO tree
 `622a40c6f7883ba96c793f5bbdefe979e11f1636` found **60** counted
