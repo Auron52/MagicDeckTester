@@ -1,5 +1,26 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire Song surplus audit candidate (2026-12-07):**
+Source commit `d4c66b1fc` lets the audit enumerate two one-unit land
+taps beside a multi-unit Bazaar payment on an exact Worldfire Song
+line. This covers the engine's open Worldfire prepay on seed `30355584`
+T6. `MTG_ORACLE_WF_SONG_SURPLUS=0` restores its one gap; the default-on
+candidate gives zero gaps on the exact replay. Source-matched PGO tree
+`c774beca15ac73f22c07617984e1be5c4d91797b` fitted official games
+**351000–355999** at **46→45** counted keys, removing only that gap and
+adding none; zero caps and byte-identical oracle-on/off play. Adjacent
+holdouts **346000–350999** and **341000–345999** retained all **39** and
+**57** counted keys exactly, with zero gaps/caps and byte-identical play.
+Ground-truth check: **1629 consistent**, none stale or missing. Reports:
+`logs/mana_oracle/codex-wf-song-surplus-{fit-on,holdout1,holdout2}-20261207/report.md`.
+Build log: `build/scratch/wf-song-surplus-pgo-build.out`.
+The source-matched pooled gate passed **734 jobs / 202,867 games**:
+smoke **279/279**, regression **455/455**, scenarios **709/709**,
+strict viewer **1,052 refs** with no drift or gap, and zero changed
+configs. Game batch wall was **19m06s**, tier wall **20m08s**; its only
+unit target was `mtg-regression-test` (**10s**). Gate log:
+`build/scratch/wf-song-surplus-both.out`.
+
 **Fresh Worldfire block after double-Song Bazaar reserve (2026-12-07):**
 The validated feature landed as `266a8082d`. Official games
 **351000–355999** on source-matched PGO tree
