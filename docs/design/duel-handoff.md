@@ -88,3 +88,24 @@ Each package's remaining steps follow `WP_BRIEF.md`: build -> units -> goldfish/
 * The FoV window cost decision becomes a question once that agent's numbers are in.
 * Owed: SearchFetchCrack CRN fix (in WP21); duel-s1-results.md ~:778 fix (+52%); record the provider and Deluge rulings in
   duel-provider.md.
+
+## 5. Codex continuation, 2026-12-07 (in progress)
+* Integration source is on `wip/duel-integration` (`51ae7cbee`), pushed. It combines the package lane through WP4/WP22,
+  fixes the stale `CtrlOppUntargetable` name and WP3/WP19e tuck leave-cause interaction, and sets duel
+  `race`/`develop` defaults ON. A two-slot build is running at `build/scratch/duel/integration/build_lane.sh`;
+  check `integration/build.DONE` and `integration/build.log`. Do not edit that worktree while it builds.
+* The handoff's `a10c83b00` extra land drop fix and `wip/duel-fov` code are not in that first integration build.
+  `wip/duel-integration-next` is being prepared from it to include both, then needs its own build and verification.
+  FoV defaults remain as measured; the open adoption decision is not assumed.
+* WP4's 1080-job new A/B arm remains under BOX.lock (`build/scratch/duel/wp4/ab`); old 180-job arm is done.
+* WP19e's 150 Critter duels are done. Versus WP18b, EE 29.3% -> 26.7%, paired delta -2.7 pp (SE 2.8 pp),
+  7 flips to EE and 11 to Critter. Goldfish identity rerun was 24/24 exact. No tuck cast/message appeared in
+  the sample; four moved games are replaying with duel logs in `build/scratch/duel/wp19e/replay4/`.
+  Audit row is updated in the WP19e worktree but not yet committed pending replay.
+* WP23 block prune v2 is on pushed `wip/duel-wp23` (`cc8bfc2e2`): explicit card flags, conservative unflagged
+  instant/flash classification, and safe blocker availability checked per declaration. Its two-slot build is queued
+  at `build/scratch/duel/wp23/build_lane.sh` behind the WP19e replay; then run units and the prepared 270-job/arm
+  A/B in `build/scratch/duel/wp23/`. Keep prune default OFF until A/B and adoption review.
+* Prepared full base9 manifest and resume script at `build/scratch/duel/base9/` (2350 jobs, B9 names). The full
+  gauntlet has not started; run after integration build, units, and identity. The primary checkout's user changes
+  remain untouched.
