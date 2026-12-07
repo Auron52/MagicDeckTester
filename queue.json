@@ -1,13 +1,3 @@
 {
- "entries": [
-  {
-   "branch": "wip/wf-post-song-storage-20261206",
-   "head_since": "2026-12-07T01:39:17Z",
-   "heartbeat": "2026-12-07T01:49:17Z",
-   "host": "839667a3a15d",
-   "id": "839667a3a15d:wip/wf-post-song-storage-20261206",
-   "joined": "2026-12-07T01:39:17Z",
-   "note": "Worldfire Ponder pin-gap repair; full pooled gate passed"
-  }
- ]
+ "entries": []
 }
