@@ -109,3 +109,12 @@ Each package's remaining steps follow `WP_BRIEF.md`: build -> units -> goldfish/
 * Prepared full base9 manifest and resume script at `build/scratch/duel/base9/` (2350 jobs, B9 names). The full
   gauntlet has not started; run after integration build, units, and identity. The primary checkout's user changes
   remain untouched.
+
+### Integration follow-up, 2026-12-07 ~01:42 UTC
+The first `wip/duel-integration` build was stopped after its source was found to omit the handoff's fetch fix and FoV
+package. The reviewable follow-up is `wip/duel-integration-next` at `eb7c2d861` (pushed): it adds the fetch fix and FoV
+code. FoV's pooled CPU fix was already present in the base as `PooledThread::cpu_base`, so the equivalent FoV commit was
+skipped. Conflict resolution retained WP2's live mana check, WP4's live Wave counters and linked exile, WP14a's Wave
+leaf, WP20's gift diagnostics, and WP21's fetch defaults. A targeted unit tests that the FoV combat forecast preserves
+Wave links. Its two-slot build is at `build/scratch/duel/integration_next/build_lane.sh` (`build.DONE`/`build.log`);
+WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the verified follow-up binary.
