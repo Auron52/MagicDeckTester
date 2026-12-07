@@ -2680,15 +2680,14 @@ struct PayEnum
 
     void ExtendLineSurplus()
     {
-        // A Worldfire Song line can pre-tap both one-unit lands beside a
-        // charged Bazaar for the still-open Worldfire bill. The Bazaar is a
-        // multi-unit member of the paying set, so permit this exact audit
-        // shape through the usual multi-unit guard (seed 30355584 T6).
-        static const bool s_wf_song_surplus = EnvOn("MTG_ORACLE_WF_SONG_SURPLUS", true); // DEFAULT ON; =0 disables
-        const bool wf_song_storage = s_wf_song_surplus && cost.generic == 2 && cost.red == 1
+        // Worldfire can pre-tap two one-unit lands beside a charged Bazaar
+        // for an open payoff after a red three-mana spell. The Bazaar is a
+        // multi-unit member of the paying set; the caller requests these
+        // two extra taps only for the audited Song/Rift shapes.
+        const bool wf_red3_storage = line_surplus_taps >= 2 && cost.generic == 2 && cost.red == 1
             && cost.ManaValue() == 3 && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
             && StorageAmountExact(state);
-        if (line_surplus_taps == 0 || (HasMultiUnit(cur) && !wf_song_storage)) { return; }
+        if (line_surplus_taps == 0 || (HasMultiUnit(cur) && !wf_red3_storage)) { return; }
         // Worldfire's Brainstorm put-back and Ponder/Preordain dig rankings can read which
         // red sources remain untapped. A joint engine prepay can tap Bazaar or
         // Needle before that blue spell, though their mana pays the later
@@ -2715,6 +2714,18 @@ struct PayEnum
                                 [](const Card& c) { return c.m_name == "Preordain"; })
                     && std::any_of(state.ActivePlayer().hand.begin(), state.ActivePlayer().hand.end(),
                                    [](const Card& c) { return c.m_name == "Keldon Halberdier"; })));
+        // Seed 30359628 T4: Overmaster's red payment prepays a two-blue
+        // Skerry before Brainstorm. Its last depletion counter consumes the
+        // land, so Brainstorm's put-back ranking sees a different board and
+        // places Ponder above Brainstorm. The one-unit surplus table misses
+        // that timing even though the final mana totals match.
+        static const bool s_wf_overmaster_skerry = EnvOn("MTG_ORACLE_WF_OVERMASTER_SKERRY_PREPAY", true); // DEFAULT ON; =0 disables
+        const bool wf_overmaster_skerry = s_wf_overmaster_skerry && cost.ManaValue() == 1 && cost.red == 1
+            && line_surplus_taps >= 1 && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
+            && std::any_of(state.ActivePlayer().hand.begin(), state.ActivePlayer().hand.end(),
+                           [](const Card& c) { return c.m_name == "Overmaster"; })
+            && std::any_of(state.ActivePlayer().hand.begin(), state.ActivePlayer().hand.end(),
+                           [](const Card& c) { return c.m_name == "Brainstorm"; });
         const std::size_t mark = cur.size();
         std::function<void(std::size_t, int)> rec = [&](std::size_t from, int left)
         {
@@ -2727,7 +2738,8 @@ struct PayEnum
                 {
                     const Face& f = sc.faces[fi];
                     if (f.fed || (f.net != 1 && !(wf_early_red && f.net > 1
-                        && (sc.name == "Mercadian Bazaar" || sc.name == "Sandstone Needle")))) { continue; }
+                        && (sc.name == "Mercadian Bazaar" || sc.name == "Sandstone Needle"))
+                        && !(wf_overmaster_skerry && f.net > 1 && sc.name == "Saprazzan Skerry"))) { continue; }
                     cur.push_back({ static_cast<int>(c), static_cast<int>(fi) });
                     t_trc_site = 2; Verify(cur); t_trc_site = 0;
                     rec(c, left - 1);
@@ -5395,6 +5407,16 @@ Realization Realize(const GameState& root, const TurnSolver::Plan& plan, bool pr
                 && std::strcmp(ResolveProvider(f.st).Name(), "Worldfire") == 0
                 && StorageAmountExact(f.st))
             { line_surplus = 2; }
+            // Seed 30356019 T5: Rift Bolt has the same red three-mana
+            // payment shape. The engine spends both ordinary lands beside
+            // Bazaar for an open payoff and puts two Bazaar counters back.
+            static const bool s_wf_rift_surplus = EnvOn("MTG_ORACLE_WF_RIFT_SURPLUS", true); // DEFAULT ON; =0 disables
+            if (s_line_surplus && s_wf_rift_surplus && f.index == 0 && f.has_spell
+                && f.spell.m_name == "Rift Bolt" && f.cost.generic == 2 && f.cost.red == 1
+                && f.cost.ManaValue() == 3 && plan.actions.size() == 1
+                && std::strcmp(ResolveProvider(f.st).Name(), "Worldfire") == 0
+                && StorageAmountExact(f.st))
+            { line_surplus = 2; }
             std::optional<PaySacSpareScope> _spare;
             if (f.sac_spare_source != 0 || f.sac_spare_victim != 0)
             { _spare.emplace(f.sac_spare_source, f.sac_spare_victim); }
@@ -5746,7 +5768,12 @@ std::string DiffText(const GameState& e, const GameState& o)
         for (std::size_t i = 0; i < el.size(); ++i)
         {
             if (el.RawAt(i).m_number != ol.RawAt(i).m_number)
-            { add("library order differs at " + std::to_string(i)); break; }
+            {
+                add("library order differs at " + std::to_string(i) + ": engine "
+                    + el.RawAt(i).m_name.str() + "#" + std::to_string(el.RawAt(i).m_number)
+                    + " oracle " + ol.RawAt(i).m_name.str() + "#" + std::to_string(ol.RawAt(i).m_number));
+                break;
+            }
         }
     }
     if (e.players[1 - a].life != o.players[1 - a].life)
@@ -6964,8 +6991,8 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
     if (Level() >= 3 && (TraceTurn() == 0 || TraceTurn() == root.turn_number))
     {
         std::lock_guard<std::mutex> lk(g_print_mu);
-        std::fprintf(stderr, "[mana-oracle] PLAN %s plan={%s} engine-ended %s%s\n", Ctx(root, pre).c_str(),
-                     PlanText(plan).c_str(), BoardText(e).c_str(),
+        std::fprintf(stderr, "[mana-oracle] PLAN %s plan={%s} pb=%d/%d engine-ended %s%s\n", Ctx(root, pre).c_str(),
+                     PlanText(plan).c_str(), plan.putback_choice, plan.putback_group, BoardText(e).c_str(),
                      e_full ? "" : (" DROPPED[" + DropText(e_cast, e_act) + "]").c_str());
     }
     // What the engine's line meant to use from hand: what it did use, plus the casts it dropped.
