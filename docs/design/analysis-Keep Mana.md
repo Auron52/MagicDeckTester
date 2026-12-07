@@ -896,3 +896,18 @@ worse games recovered at b0. +5/12,000 = +0.0004 turns/game; sign test 58 vs 53 
 - Mulligan profile + value leaf: ON HOLD (USER; possibly another machine).
 - 5c2 gate 2 (the 58 worse games, tie-break ON, d5 b0, plus a b20 repro of each) launched 18:21 UTC,
   `build/scratch/kmgate2/`, keepmana worktree binary (the one 5c2 ran on).
+
+## 2026-12-07 22:00 UTC -- 5c2 gate 2 (full-size run's 58 worse games), parent
+One pooled batch (`build/scratch/kmgate2/`, keepmana worktree binary = the 5c2 binary, 6 threads, cores 0-5): each worse
+game re-run tie-break ON at d5 b20 (repro) and at `--depth 5 --budget-ms 0` (gate 2), chunk form seed = base+gi,
+game_index = gi.
+- Repro: **58/58** reproduce the 5c2 leaf-arm turn exactly (the pairing is sound).
+- Gate 2 at d5 b0: **57/58 recover** to the tie-break-OFF turn or better (gi188 s1300000 took 2.25 h uncapped -> T7).
+- The one exception, **s1900000 gi48** (OFF T7, ON T8 at b20): ON d5 b0 still T8; OFF d5 b0 T7; **ON d8 b0 T7 with the
+  same game digest as OFF d5 b0** (b12484b39b35abdb). So it passes the repo's slower-game bar (recovers at d8 b0) but
+  not 5c2's own gate 2 (d5 b0): at d5 the tie-break grades the beyond-horizon no-win leaves differently and picks a line
+  one turn slower; once the win is inside the horizon both arms play the identical game. A grading preference at d5,
+  not a deleted line. The decision turn was not logged (cause = inference; consistent with the tool's named failure
+  mode, stored mana priced at zero).
+- Verdict for the USER decision: gate 1 net +5 / 12,000 (halves +5 / +0), gate 2 57/58 at d5 b0 and 58/58 at d8 b0.
+  Parent recommendation unchanged: keep ON pending a 2-4x --blocks re-run; the USER decides.
