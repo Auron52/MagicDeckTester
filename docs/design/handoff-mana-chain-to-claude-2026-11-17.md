@@ -1,5 +1,26 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire direct-Island double-Song repair in progress (2026-12-07):**
+Seed `30372239` T5 has six APPLY-DROP flags across two Song/Song/
+Ponder/Halberdier plans. The engine taps a newly played Island during
+the Songs, leaving Ponder without blue. The existing Worldfire
+double-Song Island reserve applied only when Scalding Tarn fetched the
+Island; this trial extends it to a directly played Island on the same
+strict board and action shape. `MTG_WF_DIRECT_ISLAND_SONG_BANK` is
+**default on**; `=0` restores the Tarn-only predecessor. Source commits
+`ef0778c79` (opt-in) and `cbde489c0` (adoption). Exact Release replay
+was **6→0 APPLY-DROP**, with zero gaps/caps; flag-off restores the six.
+Source-matched opt-in PGO tree `a7c52098e22511e9b6e7e8a2a80efd2d82dd05b4`
+fitted official games **371000–375999** at **55→49**, removing exactly
+the six `30372239` keys and adding none. Adjacent holdouts
+**366000–370999** and **361000–365999** retained all **54** and **42**
+keys exactly. All three runs had zero gaps/caps and byte-identical
+oracle-on/off play. Reports:
+`logs/mana_oracle/codex-wf-direct-island-song-{fit-on,holdout1,holdout2}-20261207/report.md`.
+The final default-on PGO rebuild is running; repeat fit and holdouts
+without an env override, then run the pooled gate and advance the
+official ledger to games **376000–380999**.
+
 **Fresh Worldfire block after suspend/Song blue-payment repair (2026-12-07):**
 Official games **371000–375999** on source-matched PGO tree
 `bbd40309ce7020480ea4ec102799aa08dd2fd21f` found **55** counted
