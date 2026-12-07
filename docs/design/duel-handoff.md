@@ -48,7 +48,7 @@ current state in a handoff in case I need to have Codex take over tomorrow". Kee
 | WP16 | wip/duel-wp16 14a250903 | Giants/Stompy/LFE rulings 5/7/10 + Q6 Pyroclasm cast gate | DONE: units 148, identity 18+26, A/B LFE +1.3 pp (se 0.9, 2 flips to EE), GNT 0, STO 0 (150/150 identical); both LFE flips replayed and traced |
 | WP18a | wip/duel-wp18a 38077edf2 | AL Reverent Silence, burn axis, DuelBase R2-49/65 (+ plan-dedup keys #BT / #UW in TurnSolver) | DONE: units 4490, identity 25/25, A/B 1,350 net -0.4 pp (se 0.4) |
 | WP18b | wip/duel-wp18b 656b84730 | MIL/CG/MER/SPI/STO/CL + Heliod lifelink (WP19d) | DONE: units 4490, identity 23/23, A/B 850 net +0.7 pp (se 0.8); CL 150/150 identical; cost SPI +5.7%, CG +7.5% work units |
-| WP19e | wip/duel-wp19e 4318c7b1b (off wp18b) | CL Unexpectedly Absent (Heliod counter target remains engine work) | DONE: units, 24/24 identity, 150 duel A/B (EE -2.7 pp, SE 2.8 pp), four replayed flips; no tuck cast observed |
+| WP19e | wip/duel-wp19e d4b4cf2df (off wp18b) | CL Unexpectedly Absent (Heliod counter target remains engine work) | DONE: units, 24/24 identity plus four other-deck reference jobs (24 games) byte-identical, 150 duel A/B (EE -2.7 pp, SE 2.8 pp), four replayed flips; no tuck cast observed |
 | WP20 | wip/duel-wp20 26f68ab2d (off wp18b) | CG gift policy + Forbidden Orchard tap timing | DONE: identity 28/28, A/B 300 vs wp18b EE 66.0 -> 68.3% (+2.3 pp se 2.2, flips 25/18); CG CPU/duel 31 -> 46 s. USER Qs: 2-turn gift playout? lookahead gift axis? own-turn gift taps? |
 | WP21 | wip/duel-wp21 0c923e07e | fetch prune "ruled" (default) + pressures_life profile bit + SearchFetchCrack CRN | DONE: units 4487, identity 20/20, A/B 1,440 EE +0.6 pp (se 0.5), CPU/duel -18% (67.7 -> 55.4 s). USER Q: pressures_life threshold >=12 copies |
 | WP22 | wip/duel-wp22 8e2b161fe (off wp11) | onboarding X1 empty duel classes for all decks, X4 cant_block, X11 board-lethal cut off in duels | DONE: units 4487, identity 32/32 + 50/50 duel, A/B STO 150 +0.7 pp (se 1.5). Integration drops wp18b StompyDuel lethal override |
@@ -400,3 +400,7 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   trace review as the adoption gate; do not merge WP5 from the partial data. Compare with
   `python3 build/scratch/duel/base9/compare.py build/scratch/duel/base9/batch.err build/scratch/duel/wp5/ab_release/recovery_attempts/0001.err`
   when the runner finishes (combine attempt logs first if there is a retry).
+* WP19e's remaining other-deck goldfish references are closed: Kitty Equipment, Lifegain Heliod Combo, Martyr
+  Lifegain, and White Knights each replayed six seeded games byte-identically between the frozen WP18b/WP19e
+  binaries at `build/scratch/duel/wp19e/references/`. Angels, Kithkin, and Mill were already in the 24-job identity
+  set. The WP19e audit is pushed at `d4b4cf2df` and cherry-picked to integration-next at `423683b45`.
