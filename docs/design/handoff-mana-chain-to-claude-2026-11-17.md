@@ -9,9 +9,12 @@ that last blue payment and spends Bazaar#20 sooner. A trial extension
 of the existing Ponder Bloom-blue search sibling to the Ponder +
 Personal Tutor plan **failed** the one-game audit: counted drops rose
 **5→8** because the sibling still mispaid the later red bill. The
-trial source change was reverted. Exact candidate trace:
-`build/scratch/wf-30362459-candidate.err` in this worktree's build
-volume. Next repair must cover the later red-source choice too.
+trial source change was reverted. A second trial combined early Bloom
+blue with Bazaar red banking on that plan. It retained **5** drops and
+introduced **3 UNMODELED** audit lines, so it too was reverted. Exact
+candidate traces: `build/scratch/wf-30362459-{candidate,combined}.err`
+in this worktree's build volume. A plan sibling alone does not repair
+the payer's choice through the drawn continuation.
 
 **Fresh Worldfire block after Rift/Overmaster oracle coverage (2026-12-07):**
 The validated audit repair landed as `8ce3d3e25`. Official games
