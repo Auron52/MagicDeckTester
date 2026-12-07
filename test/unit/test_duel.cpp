@@ -1906,11 +1906,15 @@ TEST_CASE("Duel FoV combat forecast preserves the Wave's linked exile")
     a.step = Step::DeclareAttackers;
     const std::vector<std::pair<int, int>> payers{ { 30, 1 } };
     bool linked = false;
+    bool counter_spent = false;
     std::vector<duel::FovWaveUse> uses;
     auto score = [&](GameState& probe, int) -> duel::FovScore
     {
         for (const Card& c : probe.exile)
         { if (c.m_number == 1 && c.m_staged_expiry != 0) { linked = true; } }
+        const int wi = Find(probe, duel::kProjBase + 30);
+        if (wi >= 0 && probe.battlefield[static_cast<std::size_t>(wi)].fade_counters == 0)
+        { counter_spent = true; }
         return duel::FovScoreOf(probe);
     };
     const duel::FovSearchResult r = duel::SearchFovCombat(a, { Find(a, 1) }, 0, 1, 1,
@@ -1918,6 +1922,7 @@ TEST_CASE("Duel FoV combat forecast preserves the Wave's linked exile")
         [&](std::vector<duel::FovWaveUse> v) { uses = std::move(v); });
     CHECK(r.best == 0);
     CHECK(linked);
+    CHECK(counter_spent);
     REQUIRE(uses.size() == 1);
     CHECK(uses[0].wave == 30);
     CHECK(uses[0].proj.m_number == duel::kProjBase + 1);

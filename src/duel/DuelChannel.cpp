@@ -1345,7 +1345,12 @@ FovSearchResult SearchFovCombat(const GameState& s, const std::vector<int>& atk_
                             { if (pp.perm.card.m_number == kProjBase + num)
                               { use.proj = pp.perm.card; use.token = pp.perm.is_token; break; } }
                             if (FadeExilePermanent(probe, 1, paying, "Parallax Wave", num, /*linked=*/true))
-                            { uses.push_back(std::move(use)); }
+                            {
+                                // The forecast's X state and the candidate identity fold must see this payment too.
+                                for (Permanent& p : probe.battlefield)
+                                { if (p.card.m_number == paying && p.fade_counters > 0) { --p.fade_counters; break; } }
+                                uses.push_back(std::move(use));
+                            }
                             ++used;
                         }
                     }
