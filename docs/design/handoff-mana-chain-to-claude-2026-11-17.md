@@ -1,5 +1,69 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh Worldfire block after empty-Bazaar Preordain reserve (2026-12-07):**
+Official games **386000–390999** on source-matched rebased PGO tree
+`4eed64602e4390084611eb428c32bf7248d1d8b5` found **56** counted
+issues: **48 APPLY-DROP**, **8 APPLY-DROP-ORDER**, **0 ORACLE-GAP**,
+with zero caps/unmodeled and byte-identical oracle-on/off play. Report:
+`logs/mana_clean/codex-worldfire-post-empty-bazaar-preordain-20261207/report.md`;
+ledger: `test/mana_clean.json`. Leading board seed `30386787` T4 has
+three Song/Feat/Ponder drops on Bazaar, Vents and Skerry; `30387394`
+and `30389042` T4 each repeat three related blue-payment drops. Next:
+investigate `30386787`, then advance official games **391000–395999**
+after the next repair.
+
+**Worldfire empty-Bazaar Preordain blue-payment repair (2026-12-07):**
+Seed `30381058` T5 has two APPLY-DROP flags on two Songs followed by
+Preordain. Two charged Bazaars can pay Song while Skerry stays blue,
+but an untapped *empty* third Bazaar was counted as another ready source
+and vetoed the existing Skerry reserve. The shared payer now ignores
+that empty Bazaar for this exact two-charged-Bazaar/Skerry board when
+Preordain is visible and Ponder is absent. Flag
+`MTG_WF_EMPTY_BAZAAR_PREORDAIN_BANK` is **default on**; `=0` restores
+the Ponder-only reserve. Source commits after queue rebase:
+`fcdace3d6` (opt-in) and `5a2f008bf` (adoption). Exact Release replay
+was **2→0 APPLY-DROP**, with no added counted findings.
+
+The source-matched opt-in PGO tree
+`182c6bae518a975555fe2c50c59cc685a6cd16bb` fitted official games
+**381000–385999** at **60→58**, removing exactly the two `30381058`
+keys and adding none. Adjacent **376000–380999** and **371000–375999**
+holdouts kept all **63** and **49** counted keys exactly. The default-on
+PGO tree `bb6b9b2117e4efc266d1b3da5b51922ec0b32407` repeated
+**58 / 63 / 49** exact key sets. Reports:
+`logs/mana_oracle/codex-wf-empty-bazaar-preordain-{fit-on,holdout1,holdout2,final-fit,final-holdout1,final-holdout2}-20261207/report.md`.
+All runs had zero gaps/caps and byte-identical oracle-on/off play.
+
+The shared queue head had moved to `ca1f9299e`, changing many AI source
+files. Rebase was clean, and PGO was rebuilt on source tree
+`4eed64602e4390084611eb428c32bf7248d1d8b5`. A fresh flag-off/on
+fit on that same binary again gave **60→58**, removing only the two
+`30381058` keys. Rebased holdouts kept the **63** and **49** baseline
+key sets exactly, with zero gaps/caps and identical play. Reports:
+`logs/mana_oracle/codex-wf-empty-bazaar-preordain-rebased-{fit-off,fit-on,holdout1,holdout2}-20261207/report.md`;
+PGO log: `build/scratch/wf-empty-bazaar-preordain-rebased-pgo-build.out`.
+
+The queue-head pooled gate passed **745 jobs / 205,111 games**:
+smoke **283/283**, regression **462/462**, scenarios **711/711**,
+strict viewer **1,063 refs** with no drift or gap, and zero changed
+configs or play changes. Game batch wall was **19m57s**, total tier
+wall **24m41s**; its only unit target was `mtg-regression-test`
+(**3m53s**, rebuilt after the shared source update). Ground truth:
+**1653 consistent**, none stale or missing. Reference safety:
+**136** checkouts. Logs:
+`build/scratch/wf-empty-bazaar-preordain-rebased-{both,gt,refs}.out`.
+The target-limited Release build passed with only `mtg` and
+`mtg-analyze`; standalone Release smoke passed **283/283**, zero drift,
+batch **8m00s**, tier **8m14s**. An initial standalone attempt before
+rebuilding `mtg` stopped at two new KeepMana scenarios because it used
+the stale pre-rebase Release executable; the rebuilt run passed them.
+Queue logs: `build/scratch/wf-empty-bazaar-preordain-queue-{build,smoke-rebuilt}.out`.
+Older raw oracle flag files were gzip archived and verified, leaving
+the current rebased fit and two holdouts plain; this worktree's oracle
+logs are **640 MiB** and the host has **564 GiB free**.
+The previous two-Bazaar landing `4000cf556` passed Windows CI run
+`47866471108`.
+
 **Fresh Worldfire block after two-Bazaar Skerry reserve (2026-12-07):**
 Official games **381000–385999** on source-matched PGO tree
 `fbe22f5eb453052c4d5e4abb580b9ec258d3b471` found **60** counted

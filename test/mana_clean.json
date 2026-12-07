@@ -22481,6 +22481,47 @@
      "seed": 30381000,
      "src": "fbe22f5eb453052c4d5e4abb580b9ec258d3b471",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 48,
+      "APPLY-DROP-ORDER": 8,
+      "CONTINUATION-DIFFERS": 3903,
+      "DOMINATED-LAND": 10280,
+      "DROP-COVERED": 8292,
+      "PHANTOM": 148649
+     },
+     "commit": "5a2f008bf72b9383ec43802a00d82b77bf42d0ee",
+     "date": "2026-12-07T20:00:46Z",
+     "decisions": 57195,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 386000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 56,
+     "life_breakpoints": [],
+     "ms_off": 4254450,
+     "ms_on": 5946254,
+     "report": "logs/mana_clean/codex-worldfire-post-empty-bazaar-preordain-20261207/report.md",
+     "run": "codex-worldfire-post-empty-bazaar-preordain-20261207",
+     "seed": 30386000,
+     "src": "4eed64602e4390084611eb428c32bf7248d1d8b5",
+     "verdict": "issues"
     }
    ]
   },
