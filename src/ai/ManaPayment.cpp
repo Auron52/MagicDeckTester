@@ -15786,7 +15786,7 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     // Song's generic after using Vents red, then drops Ponder. Trial the
     // current bill with Vents held and, for Song, one blue set aside. Commit
     // only when that exact payment succeeds; otherwise keep the ordinary
-    // payer. The Song case also requires visible Feat, as the earlier broad
+    // payer. The original Song case requires visible Feat, as the earlier broad
     // cantrip-blue reserve added misses without that red continuation. A
     // Needle on the battlefield, even tapped after being played this turn,
     // changes a blue-cast continuation at Worldfire 30100513. A visible Song
@@ -15831,7 +15831,7 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
         // when Vents supplies red. Bazaar red pays the same bill and leaves
         // Vents blue for the Tutor. Keep this trial separate from the older
         // Feat rule so its held-out effect can be measured independently.
-        static const bool s_wf_song_tutor = EnvOn("MTG_WF_SONG_TUTOR_BLUE_PAY"); // experimental; opt in
+        static const bool s_wf_song_tutor = EnvOn("MTG_WF_SONG_TUTOR_BLUE_PAY", true); // DEFAULT ON; =0 restores the Feat-only rule
         const bool song_tutor = s_wf_song_tutor && wf_song && tutor_visible
             && state.floating_mana.blue >= 2;
         if (blue_later && (!wf_song || feat_visible || song_tutor)
