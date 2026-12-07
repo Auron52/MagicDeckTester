@@ -1,6 +1,6 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
-**Worldfire direct-Island double-Song repair in progress (2026-12-07):**
+**Worldfire direct-Island double-Song repair (2026-12-07):**
 Seed `30372239` T5 has six APPLY-DROP flags across two Song/Song/
 Ponder/Halberdier plans. The engine taps a newly played Island during
 the Songs, leaving Ponder without blue. The existing Worldfire
@@ -17,9 +17,15 @@ the six `30372239` keys and adding none. Adjacent holdouts
 keys exactly. All three runs had zero gaps/caps and byte-identical
 oracle-on/off play. Reports:
 `logs/mana_oracle/codex-wf-direct-island-song-{fit-on,holdout1,holdout2}-20261207/report.md`.
-The final default-on PGO rebuild is running; repeat fit and holdouts
-without an env override, then run the pooled gate and advance the
-official ledger to games **376000–380999**.
+The final default-on PGO tree
+`d750dd82f82ba0d3a07d5eb1b88479f247996335` repeated **55→49**
+on **371000–375999**, removing exactly the same six keys and adding
+none. Adjacent holdouts again retained **54** and **42** exact keys;
+all three runs had zero gaps/caps and byte-identical play. Reports:
+`logs/mana_oracle/codex-wf-direct-island-song-final-{fit,holdout1,holdout2}-20261207/report.md`;
+PGO log: `build/scratch/wf-direct-island-song-final-pgo-build.out`.
+The pooled smoke/regression gate is running. After it passes, advance
+the official ledger to games **376000–380999**.
 
 **Fresh Worldfire block after suspend/Song blue-payment repair (2026-12-07):**
 Official games **371000–375999** on source-matched PGO tree
