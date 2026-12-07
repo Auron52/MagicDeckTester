@@ -1,5 +1,21 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh Worldfire block after double-Song Bazaar reserve (2026-12-07):**
+The validated feature landed as `266a8082d`. Official games
+**351000–355999** on source-matched PGO tree
+`1af7c2d08029f6678e3e8a51ab08ae17b4441db8` found **46** counted
+issues: **41 APPLY-DROP**, **4 APPLY-DROP-ORDER**, and **1 ORACLE-GAP**,
+with zero caps and byte-identical oracle-on/off play. The gap is seed
+`30355584` T6 on Sandstone Needle + Seething Song: the engine's payment
+taps Bazaar, Steam Vents, and Island and retains three Bazaar counters,
+while the oracle's nearest outcome retains one and does not tap both
+ordinary lands. Exact Release replay with
+`MTG_WF_DOUBLE_SONG_BAZAAR_SUSPEND_BLUE_BANK=0` retains the gap, so it is
+independent of the just-landed feature. Report:
+`logs/mana_clean/codex-worldfire-post-double-song-bazaar-suspend-20261207/report.md`;
+ledger: `test/mana_clean.json`. Next: repair the Song payment coverage,
+then advance the official block to **356000–360999**.
+
 **Worldfire double-Song Bazaar suspend blue bank (2026-12-07):**
 Local source commit `9751d74be` extends the existing Worldfire Bazaar
 red reserve to the exact no-land, three-charged-Bazaar/Steam-Vents plan

@@ -22186,6 +22186,49 @@
      "seed": 30346000,
      "src": "e8fa5939681d2d87a8969fa5845f7ce4dd82057b",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 41,
+      "APPLY-DROP-ORDER": 4,
+      "CONTINUATION-DIFFERS": 3576,
+      "DOMINATED-LAND": 9323,
+      "DROP-COVERED": 8883,
+      "HIDDEN-INFO": 3,
+      "ORACLE-GAP": 1,
+      "PHANTOM": 150467
+     },
+     "commit": "266a8082d1049431105fe5c6c0f65040703af587",
+     "date": "2026-12-07T05:16:16Z",
+     "decisions": 56562,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 351000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 46,
+     "life_breakpoints": [],
+     "ms_off": 4678405,
+     "ms_on": 6223952,
+     "report": "logs/mana_clean/codex-worldfire-post-double-song-bazaar-suspend-20261207/report.md",
+     "run": "codex-worldfire-post-double-song-bazaar-suspend-20261207",
+     "seed": 30351000,
+     "src": "1af7c2d08029f6678e3e8a51ab08ae17b4441db8",
+     "verdict": "issues"
     }
    ]
   },
