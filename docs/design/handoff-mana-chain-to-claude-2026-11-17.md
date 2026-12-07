@@ -1,5 +1,20 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh Worldfire block after Song surplus audit repair (2026-12-07):**
+The validated audit repair landed as `f42b55064`. Official games
+**356000–360999** on source-matched PGO tree
+`c774beca15ac73f22c07617984e1be5c4d91797b` found **57** counted
+issues: **43 APPLY-DROP**, **12 APPLY-DROP-ORDER**, and **2 ORACLE-GAP**,
+with zero caps and byte-identical oracle-on/off play. The gaps are seed
+`30356019` T5 on a charged Bazaar plus two one-unit land taps for Rift
+Bolt, and seed `30359628` T4 on Overmaster → Brainstorm with an equal
+mana/board/hand outcome but a different library order. Exact Release
+replays with `MTG_ORACLE_WF_SONG_SURPLUS=0` retain both gaps, so they
+are independent of the just-landed Song audit option. Report:
+`logs/mana_clean/codex-worldfire-post-song-surplus-20261207/report.md`;
+ledger: `test/mana_clean.json`. Next: repair these oracle coverage gaps,
+then advance the official block to **361000–365999**.
+
 **Worldfire Song surplus audit candidate (2026-12-07):**
 Source commit `d4c66b1fc` lets the audit enumerate two one-unit land
 taps beside a multi-unit Bazaar payment on an exact Worldfire Song

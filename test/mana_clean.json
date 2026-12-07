@@ -22229,6 +22229,49 @@
      "seed": 30351000,
      "src": "1af7c2d08029f6678e3e8a51ab08ae17b4441db8",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 43,
+      "APPLY-DROP-ORDER": 12,
+      "CONTINUATION-DIFFERS": 3528,
+      "DOMINATED-LAND": 9761,
+      "DROP-COVERED": 8430,
+      "HIDDEN-INFO": 1,
+      "ORACLE-GAP": 2,
+      "PHANTOM": 147047
+     },
+     "commit": "f42b5506426b5cfa82348f30e730e566117cf0f3",
+     "date": "2026-12-07T06:48:10Z",
+     "decisions": 57207,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 356000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 57,
+     "life_breakpoints": [],
+     "ms_off": 4572073,
+     "ms_on": 6161538,
+     "report": "logs/mana_clean/codex-worldfire-post-song-surplus-20261207/report.md",
+     "run": "codex-worldfire-post-song-surplus-20261207",
+     "seed": 30356000,
+     "src": "c774beca15ac73f22c07617984e1be5c4d91797b",
+     "verdict": "issues"
     }
    ]
   },
