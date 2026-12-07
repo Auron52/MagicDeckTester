@@ -492,6 +492,11 @@ Source-matched PGO+LTO pooled smoke and full regression passed **734 jobs /
 Game batch wall was **19m42s**, tier wall **20m45s**. The only unit
 target was `mtg-regression-test` (**11s**); `mtg-test` was not built.
 Log: `build/scratch/wf-double-song-bazaar-suspend-both.out`.
+Queue-head fetch/rebase was a no-op. The target-limited Release build
+took **26.39s** without `mtg-test`. Standalone Release smoke passed
+**279/279** jobs and **709/709** scenarios with zero changed configs
+in **7m31s** game batch wall and **7m47s** tier wall. Log:
+`build/scratch/wf-double-song-bazaar-suspend-queue-smoke.out`.
 
 ## Historical slow-machine comparison
 

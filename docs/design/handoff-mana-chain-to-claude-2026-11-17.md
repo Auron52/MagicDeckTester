@@ -24,6 +24,12 @@ strict viewer **1,052 refs** with no drift or gap, and zero changed
 configs. Game batch wall was **19m42s**, tier wall **20m45s**; its only
 unit target was `mtg-regression-test` (**11s**). Gate log:
 `build/scratch/wf-double-song-bazaar-suspend-both.out`.
+Queue-head fetch/rebase was a no-op; `landing_scope.py` required full
+smoke for shared `ManaPayment.cpp`. The target-limited Release build
+passed in **26.39s** without `mtg-test`. Standalone Release smoke passed
+**279/279** jobs, **709/709** scenarios, and zero changed configs, with
+**7m31s** game batch wall and **7m47s** tier wall. Log:
+`build/scratch/wf-double-song-bazaar-suspend-queue-smoke.out`.
 
 **Worktree storage cleanup (2026-12-07):**
 The read-only `worktree_audit.py --no-size --prune-stale` marked **202
