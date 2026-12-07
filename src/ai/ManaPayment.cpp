@@ -15730,7 +15730,7 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     static const bool s_wf_double_bazaar_skerry_song = EnvOn("MTG_WF_DOUBLE_BAZAAR_SKERRY_SONG_BANK", true); // DEFAULT ON; =0 restores ordinary payment
     // A spent Bazaar is still untapped, but cannot produce mana. On the
     // two-charged-Bazaar/Skerry Preordain line it must not veto the reserve.
-    static const bool s_wf_empty_bazaar_preordain_bank = EnvOn("MTG_WF_EMPTY_BAZAAR_PREORDAIN_BANK", false);
+    static const bool s_wf_empty_bazaar_preordain_bank = EnvOn("MTG_WF_EMPTY_BAZAAR_PREORDAIN_BANK", true); // DEFAULT ON; =0 restores Ponder-only reserve
     if (s_wf_double_bazaar_skerry_song && t_pay_nest == 0 && !t_pay_refining
         && !manaoracle::t_float_only
         && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
