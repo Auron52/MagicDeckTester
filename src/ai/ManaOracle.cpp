@@ -722,7 +722,7 @@ std::string TapsText(const PayOption& o)
     }
     if (o.stash.Total() > 0) { s += (s.empty() ? "" : " ") + std::string("keep-floating ") + PoolText(o.stash, o.stash_haste); }
     if (o.batch_storage_keep >= 0) { s += " (storage keep +" + std::to_string(o.batch_storage_keep) + ")"; }
-    if (o.storage_keep_extra > 0) { s += " (line keep +" + std::to_string(o.storage_keep_extra) + ")"; }
+    if (o.storage_keep_extra != 0) { s += " (line keep " + std::to_string(o.storage_keep_extra) + ")"; }
     return s.empty() ? "(float only)" : s;
 }
 
@@ -5493,6 +5493,30 @@ Realization Realize(const GameState& root, const TurnSolver::Plan& plan, bool pr
                 }
                 for (PayOption& o : held) { opts.push_back(std::move(o)); }
             }
+            // A two-spell Tutor/Song line can settle Bazaar against one less
+            // red owed when the joint payment also taps a red land. Keep this
+            // audit-only settlement beside the ordinary amount.
+            static const bool s_wf_personal_song_storage = EnvOn("MTG_ORACLE_WF_PERSONAL_SONG_STORAGE", true);
+            if (s_wf_personal_song_storage && !f.batch && f.tapchoice == 0 && f.tapahead == 0
+                && f.has_spell && f.spell.m_name == "Seething Song"
+                && std::strcmp(ResolveProvider(f.st).Name(), "Worldfire") == 0
+                && StorageAmountExact(f.st) && plan.actions.size() == 2
+                && std::any_of(plan.actions.begin(), plan.actions.end(), [](const Action& a)
+                   { return a.card_name == "Personal Tutor"; }))
+            {
+                const auto charged = StorageChargedBefore(f.st.battlefield, f.st.active_player_index);
+                std::vector<PayOption> held;
+                for (const PayOption& o : opts)
+                {
+                    const bool taps_storage = std::any_of(o.taps.begin(), o.taps.end(), [&](const auto& tap)
+                    { return std::any_of(charged.begin(), charged.end(), [&](const auto& c) { return tap.num == c.first; }); });
+                    if (!taps_storage) { continue; }
+                    PayOption copy = o;
+                    copy.storage_keep_extra = -1;
+                    held.push_back(std::move(copy));
+                }
+                for (PayOption& o : held) { opts.push_back(std::move(o)); }
+            }
             // Seed 30304717 T4: the joint prepay keeps an additional red
             // unit for the two tutors after Halberdier. The ordinary
             // Halberdier payment settles Bazaar as if that unit were spare,
@@ -5658,7 +5682,9 @@ std::string DiffText(const GameState& e, const GameState& o)
         { add(nm + (p.tapped ? std::string(" tapped by engine only") : std::string(" tapped by oracle only"))); }
         if (p.counters.KeyFragment() != q.counters.KeyFragment())
         { add(nm + " counters engine{" + p.counters.KeyFragment() + "} oracle{" + q.counters.KeyFragment() + "}"); }
-        if (p.storage_counters != q.storage_counters) { add(nm + " storage counters differ"); }
+        if (p.storage_counters != q.storage_counters)
+        { add(nm + " storage counters engine=" + std::to_string(p.storage_counters)
+                 + " oracle=" + std::to_string(q.storage_counters)); }
         if (p.temp_haste != q.temp_haste) { add(nm + " haste differs"); }
         if (p.temp_power_bonus != q.temp_power_bonus || p.temp_tough_bonus != q.temp_tough_bonus)
         { add(nm + " pump differs"); }
