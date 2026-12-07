@@ -1,5 +1,24 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire double-Song Bazaar suspend blue bank (2026-12-07):**
+Local source commit `9751d74be` extends the existing Worldfire Bazaar
+red reserve to the exact no-land, three-charged-Bazaar/Steam-Vents plan
+with one Rift Bolt suspend, two Songs, and one blue cantrip. The red
+suspend spends Bazaar instead of Vents, leaving Vents blue for Ponder.
+Exact seed `30350136` T5 improved **6→0 APPLY-DROP** with zero gaps;
+`MTG_WF_DOUBLE_SONG_BAZAAR_SUSPEND_BLUE_BANK=0` restores all six misses.
+Source-matched PGO tree
+`1af7c2d08029f6678e3e8a51ab08ae17b4441db8` fitted official games
+**346000–350999** at **45→39** counted keys, removing only those six
+target records, adding none, with zero gaps/caps and byte-identical
+oracle-on/off play. Adjacent holdouts **341000–345999** and
+**336000–340999** retained all **57** and **42** counted keys exactly,
+with zero gaps/caps and byte-identical play. Ground-truth check:
+**1629 consistent**, none stale or missing. Reports:
+`logs/mana_oracle/codex-wf-double-song-bazaar-suspend-{fit-on,holdout1,holdout2}-20261207/report.md`.
+Build log: `build/scratch/wf-double-song-bazaar-suspend-pgo-build.out`.
+The all-worktree reference scan and pooled regression gate remain.
+
 **Worktree storage cleanup (2026-12-07):**
 The read-only `worktree_audit.py --no-size --prune-stale` marked **202
 STALE** and **126 KEEP**. The user-open IDE worktree
