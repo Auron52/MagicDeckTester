@@ -1,5 +1,45 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire two-Bloom fetch-blue bank (2026-12-07, queue validation underway):**
+Seed `30389042` T4 had six APPLY-DROP instances across Feat/Ponder/
+Halberdier/Rift Bolt plans with two ready Lotus Blooms and Flooded
+Strand. The existing Bloom-red sibling did not fan these exact plans,
+so the engine spent the fetched Steam Vents on red before Ponder. A
+narrow sibling now covers both suspend orders with exactly those two
+ready Blooms and Strand. Flag `MTG_WF_TWO_BLOOM_FETCH_BLUE_BANK` is
+**default on**; `=0` restores the prior fan. Rebased source commits
+`e06682509` (opt-in) and `b216b47ef` (adoption). Exact
+Release replay was **6→0 APPLY-DROP**, with zero rollback losses.
+
+The source-matched opt-in PGO fit on official games **386000–390999**
+was **56→50** counted findings: exactly six `30389042` keys removed,
+zero added, zero gaps/caps, byte-identical oracle-on/off play. Adjacent
+**381000–385999** and **376000–380999** holdouts kept all **58** and
+**63** counted keys exactly. The default-on PGO build on source tree
+`e6f7c8f451d31a088be312a35d7cf72bbb4f1bff` repeated **50 / 58 /
+63** exact key sets, zero gaps/caps, identical play. Reports:
+`logs/mana_oracle/codex-wf-two-bloom-fetch-blue-{fit-off,fit-on,holdout1,holdout2,final-fit,final-holdout1,final-holdout2}-20261207/report.md`.
+The shared queue head moved to `f0b86a292` with profile/regression
+changes; rebase was clean and the source tree fingerprint stayed the
+same. The pooled queue-head gate passed **745 jobs / 205,106 games**:
+smoke **283/283**, regression **462/462**, scenarios **711/711**,
+strict viewer **1,063 refs** with zero drift/gap, no changed play or
+configs. Its only unit target was `mtg-regression-test` (**3m37s**);
+game batch wall was **19m11s**, full tier wall **23m43s**. Ground truth:
+**1,653 consistent**, none stale or missing. Gate log:
+`build/scratch/wf-two-bloom-queue-both.out`. The target-limited Release
+build (`mtg`, `mtg-analyze` only) passed. Standalone Release smoke passed
+**283/283**, zero drift, batch **7m37s**, tier **7m54s**, safely below
+its 15-minute limit and about one-third of the combined gate's wall.
+The all-worktree reference scan passed **136** checkouts. Logs:
+`build/scratch/wf-two-bloom-queue-{release-build,smoke,gt,refs}.out`.
+Superseded raw oracle
+flag files were losslessly gzip archived and verified, retaining the
+latest final fit and two holdouts plain; this worktree's oracle logs
+are **665 MiB** with about **560 GiB** host free. The earlier
+empty-Bazaar Preordain repair passed Windows CI run `47907023235`.
+Next official block after landing this repair: **391000–395999**.
+
 **Fresh Worldfire block after empty-Bazaar Preordain reserve (2026-12-07):**
 Official games **386000–390999** on source-matched rebased PGO tree
 `4eed64602e4390084611eb428c32bf7248d1d8b5` found **56** counted
