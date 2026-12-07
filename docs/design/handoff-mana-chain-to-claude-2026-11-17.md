@@ -1,5 +1,27 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire Ponder pin-gap repair (2026-12-07):**
+Local source commit `ea0e04073` narrows the landed Bloom-blue Ponder
+payment to a visible Worldfire payoff with no Song or Halberdier and
+no active searched early-crack pin. Fresh official seed `30337014` T4
+showed **2 ORACLE-GAP + 2 APPLY-DROP** with the landed flag on and
+**0/0** with the flag off. The first pin guard removed the gaps but
+left two drops; the payoff guard restored **0 MISS / 0 gap**. Exact
+target `30333186` remains **0/0**, and earlier Song regression seed
+`30330147` remains **0/0**. Source-matched PGO tree
+`6914d0345f2bd8c646f2b92d2e9f42b8e47b0727` fitted all 5,000
+official games **336000–340999** at **46→42** counted keys, removing
+only the two gap and two associated drop records at `30337014`, with
+zero additions, gaps, caps, or play drift. Adjacent holdouts
+**331000–335999** and **326000–330999** retained all **59** and **44**
+counted keys exactly with zero gaps/caps and byte-identical play.
+Ground-truth logs checked **1629 consistent**, none stale or missing;
+the all-worktree reference safety scan passed **329** checkouts. The
+source-matched pooled gate is running. Holdout reports:
+`logs/mana_oracle/codex-wf-ponder-feat-payoff-guard-{holdout1,holdout2}-20261207/report.md`.
+Report: `logs/mana_oracle/codex-wf-ponder-feat-payoff-guard-fit-on-20261207/report.md`.
+Build log: `build/scratch/wf-ponder-feat-payoff-guard-pgo-build.out`.
+
 **Worldfire Ponder-before-Feat Bloom-blue candidate (2026-12-06):**
 Local source commit `670f70f5d` adds default-on
 `MTG_WF_PONDER_FEAT_BLOOM_BLUE` (`=0` restores ordinary payment).
