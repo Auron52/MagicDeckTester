@@ -248,6 +248,25 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   20-job identity manifest in `build/scratch/duel/wp5/identity/`, then a same-mode duel A/B. Update the stale
   projection comments in `src/duel/DuelChannel.h` after this build (comment-only) before committing WP5.
 
+### WP5 correction and overnight queue, 2026-12-07 ~17:57 UTC
+* The WP14 PGO diagnostic finished **2350/2350**, no quarantines. Its `ab/batch.err` and
+  `ab/paired_vs_base9_DIAGNOSTIC_ONLY.txt` are retained; 7 flips to EE, 6 to opponents, but base9 was Release, so
+  do not attribute these to WP14. The matched WP14 **Release** batch started automatically and is running at
+  `build/scratch/duel/wp14/ab_release/` (819/2350 as of this note). It uses the new no-progress watchdog. Compare
+  it against `base9/batch.err` when finished, replay winner flips, and decide adoption.
+* WP5's first Release build passed its three new rules tests (32 assertions). Its first full suite exposed one
+  pre-existing duel-provider identity test failure in Stompy vs Merfolk. Restoring the original fast snapshot path
+  when neither deck can apply type statics fixed it: the provider test passes (13 assertions), the three WP5 tests
+  pass, full units **4556/4556** with **3,728,594** assertions, and the 20-job goldfish/control identity is
+  byte-equal to base9 (`build/scratch/duel/wp5/identity/identity_result.txt`). The failed initial full suite and
+  rebuild logs are retained under `build/scratch/duel/wp5_*`.
+* The last identity job, `gf_Enchanted_Evening`, became very slow (about 14 minutes) because WP5's Aura fallback
+  called `CardHasSubtype` for every defined enchantment in the hot refresh loop. The source now only checks the
+  subtype for definition-less projections; this is a performance-only narrowing. Its header-triggered Release
+  `mtg-test` rebuild is running at `build/scratch/duel/wp5_aura_build.log` on the two-slot lane. Next: finish this
+  build; build `mtg`; rerun focused tests and full units; rerun the EE identity job with the optimized binary and
+  compare its `.wins` to base9; then commit/push WP5 and queue its Release duel A/B behind WP14's Release run.
+
 ## 5. State at Claude stop (2026-12-07 ~00:30 UTC; Claude weekly limit hit, Codex taking over)
 * Claude cron e01d43fe deleted; no Claude agents running. WP4's agent died on the rate limit mid-A/B: its chain
   `build/scratch/duel/wp4/chain.sh` (old arm Stompy/Giants on the WP3 binary, then 1,080-duel new arm) keeps running on
