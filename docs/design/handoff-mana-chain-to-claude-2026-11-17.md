@@ -40,6 +40,14 @@ strict viewer **1,052 refs** with no drift or gap, and zero changed
 configs or play changes. Game batch wall was **18m51s**, tier wall
 **20m48s**; its only unit target was `mtg-regression-test` (**60s**).
 Gate log: `build/scratch/wf-song-tutor-blue-both.out`.
+Queue-head fetch/rebase onto `origin/phase-1-2-deck-analyzer` was a
+no-op. `landing_scope.py` required full smoke for shared
+`ManaPayment.cpp`. The target-limited Release build used only `mtg`
+and `mtg-analyze` (no full `mtg-test`). Standalone Release smoke passed
+**279/279** with zero changed configs or play drift; game batch wall
+was **8m02s**, tier wall **8m16s**. Ground truth remained **1629
+consistent** and the all-worktree reference scan passed **136**
+checkouts. Queue logs: `build/scratch/wf-song-tutor-blue-queue-{build,smoke,gt,refs}.out`.
 The source repair and fresh ledger are ready for one queue landing.
 
 **Seed 30362459 T4 payment trace (2026-12-07):** The engine pays the
