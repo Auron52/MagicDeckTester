@@ -25,10 +25,20 @@ Adjacent **326000–330999** and **321000–325999** holdouts retain all
 byte-identical play. The first is the block where the wider condition
 added six misses. Ground-truth logs checked **1629 consistent**, none
 stale or missing; the all-worktree reference safety scan passed **329**
-checkouts. The source-matched pooled gate is running. Reports:
+checkouts. The source-matched PGO pooled gate passed **734 jobs /
+202,867 games**: smoke **279/279**, regression **455/455**,
+scenarios **709/709**, strict viewer **1052 refs**, and zero changed
+configs. Game batch wall was **19m20s**, tier wall **20m20s**; the
+only unit target was `mtg-regression-test` (**12s**). Gate log:
+`build/scratch/wf-ponder-feat-bloom-blue-narrow-both.out`. Reports:
 `logs/mana_oracle/codex-wf-ponder-feat-bloom-blue-narrow-{fit-on,holdout1,holdout2}-20261206/report.md`.
 Build log:
 `build/scratch/wf-ponder-feat-bloom-blue-narrow-pgo-build.out`.
+After the corrected comparisons, the two rejected wider-trial and
+three older double-Feat `flags.jsonl` files were losslessly gzip
+archived and verified. Their reports remain readable; the current
+corrected fit and holdout flags stay plain. This reclaimed about
+**383 MB**, leaving `logs/mana_oracle` near **447 MB**.
 
 **Worldfire double-Feat Bloom-red candidate (2026-12-06):**
 Local source commit `7dfc4dc14` adds default-on

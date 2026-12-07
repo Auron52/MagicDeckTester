@@ -1,5 +1,15 @@
 # Rebase, build, and regression timing reference (2026-12-04)
 
+## Worldfire Ponder before Feat measurement, 2026-12-07
+
+The corrected source-matched PGO pooled smoke/full regression gate
+passed **734 jobs / 202,867 games** in **19m20s** game batch wall and
+**20m20s** tier wall. Smoke passed **279/279**, regression **455/455**,
+scenarios **709/709**, and strict viewer **1052** references, with
+zero changed configs. Only `mtg-regression-test` was built (**12s**),
+not the full `mtg-test`. The 329-worktree reference scan passed
+concurrently. Log: `build/scratch/wf-ponder-feat-bloom-blue-narrow-both.out`.
+
 ## Worldfire double Feat Bloom-red measurement, 2026-12-06
 
 The source-matched PGO pooled smoke/full regression gate passed **734
