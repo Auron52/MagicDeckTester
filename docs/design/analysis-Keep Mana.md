@@ -930,7 +930,13 @@ python3 scripts/leaf_tiebreak_check.py "decks/Keep Mana/Keep Mana.cod" --blocks 
   better). Then gate 2 for every new worse game: re-run it tie-break ON at `--depth 5 --budget-ms 0` (chunk form
   seed = block seed + gi, game_index = gi), and any that do not recover at `--depth 8 --budget-ms 0` (gi48 pattern).
   The first run's gate 2: 57/58 recover at d5 b0, s1900000 gi48 only at d8 b0 (same game digest as tie-break OFF).
-- **The decision is the USER's** (report the numbers; do not flip). If the USER opts out:
+- **USER ruling on the outcome (2026-12-07):** *"But if the tiebreak is still worse I would probably drop it."* So:
+  - **Still worse** = the new 36,000-pair run AND the pooled 48,000 both read net > 0 (tie-break raises the average):
+    **opt out**, without waiting for the USER, BEFORE the mulligan generation. Report it.
+  - **Better or neutral on both** (net <= 0): keep the default ON and go ahead with the generation.
+  - **They disagree** (one > 0, one <= 0): that is the case the ruling does not settle -- report both numbers and
+    ask the USER before generating.
+  The opt-out, when taken:
   `bool GradesNoWinLeaf() const override { return false; }` in the Keep Mana provider, a record in
   `docs/design/horizon-honest-leaf.md` (like 4c Snow), and a filtered GT accept for keepmana/keepmana2hg -- all
   BEFORE the mulligan generation freezes its commit.
