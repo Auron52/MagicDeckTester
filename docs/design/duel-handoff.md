@@ -330,6 +330,15 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   With 26 GB available, Codex released the temporary `BOX.lock` holder to start the already validated WP5 batch;
   a sample during overlap showed 99.8% CPU busy. The WP14 runner and its `TAIL_OVERLAP.lock` remain active and
   independent. Do not start duplicate runners. The reference safety scan passed across all 62 worktrees.
+* Update ~21:42 UTC: narrowed WP14 Release completed **2350/2350**, no quarantines. Its final paired result versus
+  base9 is **6 gains / 3 losses, net +3 games (+0.13 pp)**: Cyclone +3; Stompy 3 gains and 3 losses; all other deck
+  win rates unchanged. Reports are `wp14/ablation_liveonly/full/paired_vs_base9.txt` and
+  `paired_vs_original.txt`; the latter shows that narrowing restores the Dragons, Merfolk and PD baseline wins
+  but removes one original WP14 Stompy gain. A detailed singleton replay of the Stompy loss
+  `B9__stompy__e110_g00n` did **not** reproduce its batch flip: both base9 and variant lost in the isolated run,
+  with and without logging. Five other Stompy flips are being replayed at `wp14/replay_stompy_flips/` to test
+  whether those are also batch-context effects. Keep the narrowed WP14 branch separate pending that review.
+  WP5's Release A/B is running at `wp5/ab_release/` with 24 threads and no quarantines.
 
 ## 5. State at Claude stop (2026-12-07 ~00:30 UTC; Claude weekly limit hit, Codex taking over)
 * Claude cron e01d43fe deleted; no Claude agents running. WP4's agent died on the rate limit mid-A/B: its chain
