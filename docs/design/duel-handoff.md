@@ -48,7 +48,7 @@ current state in a handoff in case I need to have Codex take over tomorrow". Kee
 | WP16 | wip/duel-wp16 7316902f2 | Giants/Stompy/LFE rulings 5/7/10 + Q6 Pyroclasm cast gate | DONE: units 148, identity 18+26, A/B LFE +1.3 pp (se 0.9, 2 flips to EE), GNT 0, STO 0 (150/150 identical) |
 | WP18a | wip/duel-wp18a 38077edf2 | AL Reverent Silence, burn axis, DuelBase R2-49/65 (+ plan-dedup keys #BT / #UW in TurnSolver) | DONE: units 4490, identity 25/25, A/B 1,350 net -0.4 pp (se 0.4) |
 | WP18b | wip/duel-wp18b 656b84730 | MIL/CG/MER/SPI/STO/CL + Heliod lifelink (WP19d) | DONE: units 4490, identity 23/23, A/B 850 net +0.7 pp (se 0.8); CL 150/150 identical; cost SPI +5.7%, CG +7.5% work units |
-| WP19e | wip/duel-wp19e (off wp18b) | CL Unexpectedly Absent + Heliod counter target | build queued |
+| WP19e | wip/duel-wp19e 4318c7b1b (off wp18b) | CL Unexpectedly Absent (Heliod counter target remains engine work) | DONE: units, 24/24 identity, 150 duel A/B (EE -2.7 pp, SE 2.8 pp), four replayed flips; no tuck cast observed |
 | WP20 | wip/duel-wp20 26f68ab2d (off wp18b) | CG gift policy + Forbidden Orchard tap timing | DONE: identity 28/28, A/B 300 vs wp18b EE 66.0 -> 68.3% (+2.3 pp se 2.2, flips 25/18); CG CPU/duel 31 -> 46 s. USER Qs: 2-turn gift playout? lookahead gift axis? own-turn gift taps? |
 | WP21 | wip/duel-wp21 0c923e07e | fetch prune "ruled" (default) + pressures_life profile bit + SearchFetchCrack CRN | DONE: units 4487, identity 20/20, A/B 1,440 EE +0.6 pp (se 0.5), CPU/duel -18% (67.7 -> 55.4 s). USER Q: pressures_life threshold >=12 copies |
 | WP22 | wip/duel-wp22 8e2b161fe (off wp11) | onboarding X1 empty duel classes for all decks, X4 cant_block, X11 board-lethal cut off in duels | DONE: units 4487, identity 32/32 + 50/50 duel, A/B STO 150 +0.7 pp (se 1.5). Integration drops wp18b StompyDuel lethal override |
@@ -98,10 +98,10 @@ Each package's remaining steps follow `WP_BRIEF.md`: build -> units -> goldfish/
   `wip/duel-integration-next` is being prepared from it to include both, then needs its own build and verification.
   FoV defaults remain as measured; the open adoption decision is not assumed.
 * WP4's 1080-job new A/B arm remains under BOX.lock (`build/scratch/duel/wp4/ab`); old 180-job arm is done.
-* WP19e's 150 Critter duels are done. Versus WP18b, EE 29.3% -> 26.7%, paired delta -2.7 pp (SE 2.8 pp),
-  7 flips to EE and 11 to Critter. Goldfish identity rerun was 24/24 exact. No tuck cast/message appeared in
-  the sample; four moved games are replaying with duel logs in `build/scratch/duel/wp19e/replay4/`.
-  Audit row is updated in the WP19e worktree but not yet committed pending replay.
+* WP19e is closed and pushed at `4318c7b1b`. Versus WP18b, EE 29.3% -> 26.7%, paired delta -2.7 pp
+  (SE 2.8 pp), 7 flips to EE and 11 to Critter. Goldfish identity rerun was 24/24 exact. Four selected
+  winner flips replayed, but no Unexpectedly Absent cast or tuck message appeared in the sample. The benefit
+  of this cast was not demonstrated; the code is retained per USER Q3.
 * WP23 block prune v2 is on pushed `wip/duel-wp23` (`cc8bfc2e2`): explicit card flags, conservative unflagged
   instant/flash classification, and safe blocker availability checked per declaration. Its two-slot build is queued
   at `build/scratch/duel/wp23/build_lane.sh` behind the WP19e replay; then run units and the prepared 270-job/arm
@@ -112,7 +112,7 @@ Each package's remaining steps follow `WP_BRIEF.md`: build -> units -> goldfish/
 
 ### Integration follow-up, 2026-12-07 ~01:42 UTC
 The first `wip/duel-integration` build was stopped after its source was found to omit the handoff's fetch fix and FoV
-package. The reviewable follow-up is `wip/duel-integration-next` at `eb7c2d861` (pushed): it adds the fetch fix and FoV
+package. The reviewable follow-up is `wip/duel-integration-next` at `d3199a641` (pushed): it adds the fetch fix and FoV
 code. FoV's pooled CPU fix was already present in the base as `PooledThread::cpu_base`, so the equivalent FoV commit was
 skipped. Conflict resolution retained WP2's live mana check, WP4's live Wave counters and linked exile, WP14a's Wave
 leaf, WP20's gift diagnostics, and WP21's fetch defaults. A targeted unit tests that the FoV combat forecast preserves
