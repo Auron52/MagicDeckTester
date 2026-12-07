@@ -211,7 +211,7 @@ ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx
 // ---- INSTANT-SPEED RESPONSES (plan section 6 item 7; manifest "respond", DEFAULT ON: it only ADDS options, "pass" is
 // always one of them) --------------------------------------------------------------------------------------------
 // WAVE RETURNS in DefenderLeaf (WP14a, VERIFY8 "SEARCH-QUALITY"; replaces the permanent counter price
-// t_leaf_wave_left). A Parallax Wave's exile lasts only until the Wave leaves (CR 607.2a), and Fading sacrifices it at
+// t_leaf_waves). A Parallax Wave's exile lasts only until the Wave leaves (CR 607.2a), and Fading sacrifices it at
 // its controller's upkeep when no counter can be removed (CR 702.32a): a Wave left with c fade counters after this
 // combat (and no further spends) loses one at each of the defender's next c upkeeps and is sacrificed at the (c+1)-th,
 // so every creature it holds is back, untapped, for the attacker's (c+1)-th turn from now. While t_leaf_waves is set

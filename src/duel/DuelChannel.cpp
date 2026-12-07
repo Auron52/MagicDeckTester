@@ -1500,21 +1500,27 @@ SacChoice SearchAnnihilator(const GameState& s, const std::vector<int>& atk_idx,
             std::vector<int> atk2;
             int decl2 = 0;
             RebuildAttackers(probe, nums2, decl_in, atk2, decl2);
+            // The surviving Waves still hold their linked cards; price their eventual return in either leaf.
+            std::vector<std::pair<int, int>> remaining;
+            for (const auto& w : waves)
+            { if (std::find(sac.begin(), sac.end(), w.first) == sac.end()) { remaining.push_back(w); } }
+            const std::vector<LeafWave> leaf_waves = LeafWavesOf(probe, remaining);
             LeafScore sc;
             if (atk2.empty())
             {
                 // No attacker left: no combat, the board as it stands (scored as SearchWaveBlocks scores a pass).
-                const int sw = t_leaf_wave_left;
+                const std::vector<LeafWave>* const saved = t_leaf_waves;
                 const bool sh = t_leaf_heal;
-                t_leaf_wave_left = std::max(0, rest);
+                t_leaf_waves = &leaf_waves;
                 t_leaf_heal = true;
                 sc = DefenderLeaf(probe);
-                t_leaf_wave_left = sw;
+                t_leaf_waves = saved;
                 t_leaf_heal = sh;
             }
             else
             {
-                sc = SearchWaveBlocks(probe, atk2, 0, decl2, std::max(0, rest), unlimited, prune, /*real_exile=*/true).score;
+                sc = SearchWaveBlocks(probe, atk2, 0, decl2, std::max(0, rest), unlimited, prune,
+                                      /*real_exile=*/true, &leaf_waves).score;
             }
             ++out.cands;
             if (!have || out.score < sc)
