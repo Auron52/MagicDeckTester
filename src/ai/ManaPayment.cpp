@@ -16251,23 +16251,29 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     // Bloom blue pays the first and leaves two blue for the second while
     // Bazaar and Vents provide Feat's red. A visible Song can need Bloom
     // red for a longer ritual chain, so this choice is for the no-Song hand.
+    // A searched early-crack pin must use its own Bloom-blue branch: this
+    // ordinary crack leaves that pin set while the oracle consumes it.
+    // A visible Halberdier can also require Bloom red later in the line;
+    // require the Worldfire payoff already in hand for this short Feat line.
     // Spending Vents blue first forces Bloom red for Feat and strands the
     // later Ponder. Trial the whole payment before committing.
     // DEFAULT ON; =0 restores ordinary payment.
     static const bool s_wf_ponder_feat_bloom_blue = EnvOn("MTG_WF_PONDER_FEAT_BLOOM_BLUE", true);
-    if (s_wf_ponder_feat_bloom_blue && !HumanPlayActive()
+    if (s_wf_ponder_feat_bloom_blue && !state.scripted_early_ondemand_crack && !HumanPlayActive()
         && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
         && PayingSpellCard() != nullptr && PayingSpellCard()->m_name == "Ponder"
         && cost_in.generic == 0 && cost_in.blue == 1
         && state.floating_mana.blue == 0)
     {
         int ponders = 0;
-        bool feat = false, song = false;
+        bool feat = false, song = false, halberdier = false, worldfire = false;
         for (const Card& c : state.ActivePlayer().hand)
         {
             ponders += c.m_name == "Ponder";
             feat |= c.m_name == "Irencrag Feat";
             song |= c.m_name == "Seething Song";
+            halberdier |= c.m_name == "Keldon Halberdier";
+            worldfire |= c.m_name == "Worldfire";
         }
         int ready = 0, vents = 0, bazaar = 0, blooms = 0;
         for (const Permanent& p : state.battlefield)
@@ -16278,7 +16284,8 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
             bazaar += p.card.m_name == "Mercadian Bazaar" && p.storage_counters > 0;
             blooms += p.card.m_name == "Lotus Bloom";
         }
-        if (ponders >= 2 && feat && !song && ready == 3 && vents == 1 && bazaar == 1 && blooms == 1)
+        if (ponders >= 2 && feat && worldfire && !song && !halberdier
+            && ready == 3 && vents == 1 && bazaar == 1 && blooms == 1)
         {
             for (const OnDemandCrack& lump : lumps)
             {
