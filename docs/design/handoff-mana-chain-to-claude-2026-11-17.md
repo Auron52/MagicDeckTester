@@ -1,5 +1,18 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh Worldfire block after Rift/Overmaster oracle coverage (2026-12-07):**
+The validated audit repair landed as `8ce3d3e25`. Official games
+**361000–365999** on source-matched PGO tree
+`a8380dcd315c4c1204885ef233fd32136553bb62` found **44** counted
+issues: **42 APPLY-DROP**, **2 APPLY-DROP-ORDER**, **0 ORACLE-GAP**,
+with zero caps and byte-identical oracle-on/off play. The leading
+repeated loss is seed `30362459` T4: Ponder/Personal Tutor lines with
+an active Lotus Bloom, Steam Vents, and two Bazaars account for five
+counted payment drops across two action orders. Report:
+`logs/mana_clean/codex-worldfire-post-rift-overmaster-20261207/report.md`;
+ledger: `test/mana_clean.json`. Next: investigate that payment line,
+then advance the official block to **366000–370999** after a source fix.
+
 **Worldfire Rift/Overmaster oracle coverage candidate (2026-12-07):**
 Source commit `8fb79cfd7` adds audit-only options for two independent
 payment timings. On seed `30356019` T5, Rift Bolt can pre-tap Mountain
