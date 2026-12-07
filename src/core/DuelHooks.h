@@ -5,6 +5,7 @@
 // pointer compare) on every goldfish, control and mulligan thread, so nothing outside a duel side can reach it.
 #include <vector>
 struct GameState;
+class DecisionProvider;
 
 namespace duelhook
 {
@@ -60,7 +61,15 @@ inline thread_local bool t_vexing_defender = false;
 // that turn: `real` = the Devil controller's real state (copies -- its lookahead, its forecasts -- never match it, so
 // they see the public part of the rule only), `removal` = Parallax Wave fade counters + castable exile-removal in hand,
 // `soon` = the lock pieces are in place or castable next turn.
-struct DevilDefender { const GameState* real = nullptr; int removal = 0; bool soon = false; };
+struct DevilDefender
+{
+    const GameState* real = nullptr;
+    int removal = 0;
+    bool soon = false;
+    // The kill-blocker case is scored on both complete outcomes by the duel channel (WP14).
+    bool (*kill_choice)(const GameState&, int defender, int amount, int devil_number) = nullptr;
+    const DecisionProvider* defender_provider = nullptr;
+};
 inline thread_local DevilDefender t_devil{};
 
 // GIFTS ON A DUEL SIDE (WP20; USER 2026-12-06 Q4: "What widening is needed? Being careful about when to gift I suppose?

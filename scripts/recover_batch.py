@@ -16,6 +16,15 @@ import sys
 import time
 
 
+def process_cpu_seconds(pid):
+    """CPU used by a Linux process and its threads; None when unavailable."""
+    try:
+        fields = Path(f"/proc/{pid}/stat").read_text().rpartition(")")[2].split()
+        return (int(fields[11]) + int(fields[12])) / os.sysconf("SC_CLK_TCK")
+    except (OSError, ValueError, IndexError):
+        return None
+
+
 def atomic_json(path, value):
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(value, indent=2) + "\n")
@@ -34,9 +43,11 @@ def main():
                         help="Exclusive lock shared with other big engine runs")
     parser.add_argument("--max-threads", type=int, default=len(os.sched_getaffinity(0)))
     parser.add_argument("--rss-cap-gb", type=int, default=34)
+    parser.add_argument("--idle-seconds", type=int, default=900,
+                        help="restart a live process after this long with no completed job and under 2 CPU seconds per 15 seconds (0 disables)")
     args = parser.parse_args()
-    if args.max_threads < 1 or args.rss_cap_gb < 1:
-        parser.error("--max-threads and --rss-cap-gb must be positive")
+    if args.max_threads < 1 or args.rss_cap_gb < 1 or args.idle_seconds < 0:
+        parser.error("--max-threads and --rss-cap-gb must be positive; --idle-seconds must be nonnegative")
     for key in ("manifest", "binary", "cards_json", "out", "workdir", "lock"):
         setattr(args, key, getattr(args, key).resolve())
 
@@ -91,13 +102,31 @@ def main():
                 try:
                     process = subprocess.Popen(cmd, cwd=args.workdir, env=env,
                                                stdout=stdout, stderr=stderr)
+                    idle_since = time.monotonic()
+                    cpu_before = process_cpu_seconds(process.pid)
+                    complete_before = sum(done(name) for name in group)
                     while True:
                         status(f"running {tag} size={len(group)} threads={threads}", queue, quarantined)
                         try:
                             rc = process.wait(timeout=15)
                             break
                         except subprocess.TimeoutExpired:
-                            pass
+                            complete_now = sum(done(name) for name in group)
+                            cpu_now = process_cpu_seconds(process.pid)
+                            busy = (cpu_before is None or cpu_now is None
+                                    or cpu_now - cpu_before >= 2)
+                            if complete_now > complete_before or busy:
+                                idle_since = time.monotonic()
+                            complete_before, cpu_before = complete_now, cpu_now
+                            if args.idle_seconds and time.monotonic() - idle_since >= args.idle_seconds:
+                                print(f"{tag} idle watchdog: no progress or CPU for {args.idle_seconds}s; retrying unfinished jobs", flush=True)
+                                process.terminate()
+                                try:
+                                    rc = process.wait(timeout=30)
+                                except subprocess.TimeoutExpired:
+                                    process.kill()
+                                    rc = process.wait()
+                                break
                 finally:
                     fcntl.flock(lock, fcntl.LOCK_UN)
             left = [name for name in group if not done(name)]

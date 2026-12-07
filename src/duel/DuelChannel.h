@@ -15,6 +15,7 @@
 #include <vector>
 
 struct CardDefinition;
+class DecisionProvider;
 
 namespace duel
 {
@@ -170,7 +171,7 @@ struct LeafScore
         return life < o.life;
     }
 };
-LeafScore DefenderLeaf(const GameState& s);
+LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_provider = nullptr);
 
 // The defender's SEARCHED declaration (3.5): every distinct legal declaration (complete when `unlimited`, else the
 // first kEnumerateCap; the rule's declaration is always included), each resolved on a copy of `s` by the real combat
@@ -196,6 +197,7 @@ struct BlockPrune
 {
     const TrickList* atk = nullptr;   // the ATTACKING side's tricks (player 0 of the declaration's state)
     const TrickList* def = nullptr;   // the DEFENDING side's (player 1)
+    const DecisionProvider* defender_provider = nullptr; // scorer's deck, even when the prune is off
 };
 struct BlockSearchStats
 {
@@ -207,6 +209,8 @@ struct BlockSearchStats
 ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
                              bool unlimited, std::string* info = nullptr, BlockSearchStats* stats = nullptr,
                              const BlockPrune* prune = nullptr, LeafScore* score_out = nullptr);
+bool SearchDevilKillChoice(const GameState& s, int defender, int amount, int devil_number,
+                           const DecisionProvider* defender_provider);
 
 // ---- INSTANT-SPEED RESPONSES (plan section 6 item 7; manifest "respond", DEFAULT ON: it only ADDS options, "pass" is
 // always one of them) --------------------------------------------------------------------------------------------

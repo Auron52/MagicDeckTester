@@ -10,4 +10,5 @@ public:
     using DuelBase<EnchantedEveningProvider>::DuelBase;
     const char* DuelName() const override;
     bool IsLockOrComboPiece(const CardDefinition& def) const override;
+    int DefenderPermanentValue(const GameState& s, int owner, int perm_index) const override;
 };

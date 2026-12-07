@@ -6,6 +6,7 @@
 #include "ai/AIEngine.h"
 #include "ai/Combat.h"
 #include "ai/DecisionProviders.h"
+#include "ai/duel/EnchantedEveningDuel.h"
 #include "ai/LandPlay.h"
 #include "ai/TurnSolver.h"
 #include "core/ControlInject.h"
@@ -253,6 +254,41 @@ TEST_CASE("Duel combat: facing lethal, the defender chumps; otherwise it does no
     const std::vector<int> atk2{ Find(a2, 1) };
     p = duel::SearchBlocks(a2, atk2, 0, -1, true);
     CHECK(p.by_atk[0].empty());       // at 20 life the 1/1 is worth more on the board
+}
+
+TEST_CASE("Duel EE defender keeps its Presence when a vanilla body can trade")
+{
+    EnsureCardsLoaded();
+    GameState a = Fresh(), b = Fresh();
+    Body(a, "Attacker", 1, 3, 3);
+    Body(b, "Enchantress's Presence", 1, 3, 3);
+    Body(b, "Vanilla", 2, 3, 3);
+    b.players[0].life = 3; // unblocked damage is lethal; either body can trade
+    duel::Project(a, duel::Snapshot(b));
+    duelprov::OpponentProfile opp;
+    EnchantedEveningDuel provider(opp);
+    const duel::BlockPrune bp{ nullptr, nullptr, &provider };
+    const ctrlblock::Plan plan = duel::SearchBlocks(a, { Find(a, 1) }, 0, -1, true,
+                                                    nullptr, nullptr, &bp);
+    REQUIRE(plan.by_atk.size() == 1);
+    REQUIRE(plan.by_atk[0].size() == 1);
+    CHECK(plan.by_atk[0][0] == duel::kProjBase + 2);
+}
+
+TEST_CASE("Duel Vexing Devil kill blocker choice compares the trade with taking four")
+{
+    EnsureCardsLoaded();
+    GameState a = Fresh(), b = Fresh();
+    Body(a, "Vexing Devil", 1, 4, 3);
+    Body(b, "Trade blocker", 1, 3, 3);
+    duel::Project(a, duel::Snapshot(b));
+    CHECK_FALSE(duel::SearchDevilKillChoice(a, 1, 4, 1, nullptr)); // keep 3/3, take four
+
+    GameState c = Fresh(), d = Fresh();
+    Body(c, "Vexing Devil", 1, 4, 3);
+    Body(d, "Surviving blocker", 1, 4, 5);
+    duel::Project(c, duel::Snapshot(d));
+    CHECK(duel::SearchDevilKillChoice(c, 1, 4, 1, nullptr)); // block and keep 4/5
 }
 
 TEST_CASE("Duel combat: a flier cannot be blocked by a ground projection")

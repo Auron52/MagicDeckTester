@@ -16995,8 +16995,9 @@ inline int HeldCardCount(const GameState& s, int who);   // defined below (Browb
 // rule is if you have a blocker that can kill it or removal you can spare or will go off soon. In those cases the Devil
 // should resolve." and "Well, to be fair, a 5-toughness creature that we can spare to block is decent against devil. If
 // anything it just buys a little time for us to go off, so it isn't useless."). The defender (`opponent`, seen in the
-// Devil controller's state through its projections and life) lets the Devil RESOLVE -- declines the damage -- iff:
-//  (a)  KILL BLOCKER: it controls a creature whose power >= the Devil's toughness (a block kills the Devil);
+// Devil controller's state through its projections and life) lets the Devil RESOLVE -- declines the damage -- when:
+//  (a)  KILL BLOCKER: if a creature can kill the Devil, the channel scores taking four against the Devil resolving
+//       and being blocked at the next combat (WP14); the stronger scored outcome is the defender's choice;
 //  (a2) SPARE WALL: it controls a creature whose toughness > the Devil's power (>= 5 against the 4/3: it blocks and
 //       lives) AND it has more creatures than the Devil's controller has OTHER creatures with power >= 3 -- "spare":
 //       one creature is left over once each of those has a blocker;
@@ -17039,11 +17040,17 @@ inline bool DuelDefenderLetsDevilThrough(const GameState& s, int opponent, int a
         if (CombatPowerOf(p, s) >= dev_tough) { kill = true; }
         if (LethalToughness(p, s) > dev_pow) { wall = true; }
     }
-    if (kill) { return true; }                       // (a)
     if (wall && mine > threats) { return true; }     // (a2)
     const bool real = duelhook::t_devil.real == &s;
     if ((real ? duelhook::t_devil.removal : wave) > threats) { return true; }   // (b)
-    return real && duelhook::t_devil.soon;           // (c)
+    if (real && duelhook::t_devil.soon) { return true; }   // (c)
+    if (kill)  // (a): compare taking damage with a searched block of the Devil
+    {
+        if (duelhook::t_devil.kill_choice != nullptr)
+        { return duelhook::t_devil.kill_choice(s, opponent, amount, devil_number); }
+        return true; // no duel channel (unit or legacy caller): the old rule
+    }
+    return false;
 }
 inline bool VexingDevilOpponentTakesDamage(const GameState& s, int controller, int opponent, int amount,
                                            int devil_number = -1)
