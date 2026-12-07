@@ -139,8 +139,9 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
 ### Status at 2026-12-07 ~02:45 UTC
 * WP4's A/B is complete: 1080/1080 paired jobs, 1053 exact digests, one flip to EE and four to opponents,
   net EE -0.3 percentage points (paired SE 0.2 pp). Cyclone is -3.3 pp, Merfolk -1.1 pp, Stompy +1.1 pp;
-  UC is unchanged. Goldfish/control identity is 20/20 exact. The full test suite passed 4495/4496 cases;
-  the sole failure is `Sac fodder menu: the inert-fodder audit classifies the Goblins list` outside WP4.
+  UC is unchanged. Goldfish/control identity is 20/20 exact. A pre-fix full test run passed 4495/4496 cases;
+  its sole failure was the Goblins inert-fodder audit. WP4 fixed the whitelist afterward and rebuilt its binary;
+  a focused rerun of that test is queued in the small-job lane.
   The WP4 audit row is committed and pushed at `3ea8e255d`. Five winner-flip replays are queued in the
   two-slot lane at `wp4/replay5.sh`; inspect `wp4/replay5/{old,new}/batch.err` and `replay5/DONE`.
 * Integration follow-up `wip/duel-integration-next` is pushed at `20125340b`. After the first engine build,
@@ -151,3 +152,10 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   the 20-job identity. Base9 still awaits the identity review.
 * WP23's two-slot build is active. The old 270-game A/B arm has begun under BOX.lock. New arm awaits the
   WP23 build/unit/identity. Keep `block_prune` default OFF pending the paired result.
+* Guarded continuation scripts are running: `base9/auto_after_verify.sh` checks integrated build, units,
+  then exact 20/20 `.wins` identity against WP4 before invoking base9 and writing `base9/paired_result.txt`;
+  `wp23/auto_after_verify.sh` checks its build, units, identity and old arm before starting its new arm and
+  writing `wp23/paired_result.txt`. Each writes `AUTO.STOPPED` on failure, `AUTO.STARTED` when it launches
+  the batch, and `AUTO.DONE` on completion. Review the results before adopting WP23 or merging integration.
+* The base9 run script's working tree was corrected to `duel-integration-next`; the frozen binary and 2350
+  same-seed jobs remain unchanged. Base8/base9 manifests differ only in B8/B9 job names.
