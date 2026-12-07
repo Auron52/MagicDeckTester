@@ -1,5 +1,20 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worktree storage cleanup (2026-12-07):**
+The read-only `worktree_audit.py --no-size --prune-stale` marked **202
+STALE** and **126 KEEP**. The user-open IDE worktree
+`agent-a9dab9fbcae918660` and eight agent-locked paths were excluded.
+`safe_worktree_remove.sh --batch-file` passed the reference safety scan
+before deleting **186** clean, old, already-landed worktrees. Seven
+other removals were refused by Git/Windows permissions; they were
+retained for later inspection, with no force override. The script now
+continues to the next verified worktree after an individual Git refusal
+and reports a nonzero batch exit. Host free space rose from about
+**398 GB to 576 GB**; the separate build volume remained about **322 GB
+free**. Registered worktrees after cleanup: **136**. Logs:
+`build/scratch/wf-worktree-audit-20261207.out`,
+`build/scratch/wf-stale-{worktrees,unlocked,resume}-remove-20261207.out`.
+
 **Fresh Worldfire block after Tutor/Song oracle coverage (2026-12-07):**
 The validated oracle change landed as `7fbc81ddf`. Official games
 **346000–350999** on source-matched PGO tree
