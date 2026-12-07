@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "wip/wf-post-song-storage-20261206",
-   "head_since": "2026-12-07T16:10:09Z",
-   "heartbeat": "2026-12-07T16:25:38Z",
-   "host": "839667a3a15d",
-   "id": "839667a3a15d:wip/wf-post-song-storage-20261206",
-   "joined": "2026-12-07T16:10:09Z",
-   "note": ""
-  },
-  {
    "branch": "keepmana-push",
+   "head_since": "2026-12-07T16:26:20Z",
    "host": "8854e545ddab",
    "id": "8854e545ddab:keepmana-push",
    "joined": "2026-12-07T16:12:02Z",
