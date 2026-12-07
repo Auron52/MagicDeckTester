@@ -22060,6 +22060,48 @@
      "seed": 30331000,
      "src": "a986619b9045d38f6f434a33b561f882bd5d840b",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 31,
+      "APPLY-DROP-ORDER": 13,
+      "CONTINUATION-DIFFERS": 3728,
+      "DOMINATED-LAND": 9517,
+      "DROP-COVERED": 7995,
+      "ORACLE-GAP": 2,
+      "PHANTOM": 148358
+     },
+     "commit": "12a29ce817015841a2db926d1ebc34ea25db2cd6",
+     "date": "2026-12-07T00:35:41Z",
+     "decisions": 57395,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 336000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 46,
+     "life_breakpoints": [],
+     "ms_off": 4535821,
+     "ms_on": 5997734,
+     "report": "logs/mana_clean/codex-worldfire-post-ponder-feat-bloom-blue-20261207/report.md",
+     "run": "codex-worldfire-post-ponder-feat-bloom-blue-20261207",
+     "seed": 30336000,
+     "src": "6bb28dea20f1107d140d1f106c1145275c805790",
+     "verdict": "issues"
     }
    ]
   },

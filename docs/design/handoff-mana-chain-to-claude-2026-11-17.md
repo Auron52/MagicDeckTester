@@ -41,6 +41,20 @@ shared engine code. The target-limited Release build passed without
 **279/279** jobs and **709/709** scenarios with zero changed configs.
 Its game batch took **7m30s**, tier wall **7m43s**. Log:
 `build/scratch/wf-ponder-feat-bloom-blue-narrow-queue-smoke.out`.
+The validated batch landed on the shared branch as `12a29ce81`.
+The next official Worldfire block **336000–340999** ran as
+`codex-worldfire-post-ponder-feat-bloom-blue-20261207` on the same
+source-matched PGO tree. It found **46** counted issues: **31
+APPLY-DROP**, **13 APPLY-DROP-ORDER**, and **2 ORACLE-GAP**, with zero
+caps or counted unmodeled flags and byte-identical oracle-on/off play.
+Report: `logs/mana_clean/codex-worldfire-post-ponder-feat-bloom-blue-20261207/report.md`;
+ledger: `test/mana_clean.json`. This is a fresh seed block, not an A/B
+comparison with the preceding 59-issue fit. Both gaps are at seed
+`30337014` T4, where the new Bloom-blue Ponder payment leaves a
+searched early-crack pin set while the oracle's corresponding option
+consumes it. Exact flag-on replay has **2 gap + 2 APPLY-DROP**;
+`MTG_WF_PONDER_FEAT_BLOOM_BLUE=0` restores **0 gap / 0 MISS**.
+The next official block is **341000–345999** after repairing this source.
 After the corrected comparisons, the two rejected wider-trial and
 three older double-Feat `flags.jsonl` files were losslessly gzip
 archived and verified. Their reports remain readable; the current
