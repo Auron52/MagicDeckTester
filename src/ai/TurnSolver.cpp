@@ -106588,13 +106588,16 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         && (g_condemn_root_turn < 0 || state.TurnSeq() == g_condemn_root_turn)
         && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
     {
+        static const bool s_wf_two_bloom_fetch_blue = EnvOn("MTG_WF_TWO_BLOOM_FETCH_BLUE_BANK", false);
         bool bloom = false, vents = false, island = false, bazaar = false, mountain = false;
+        int blooms = 0;
         int ready_sources = 0;
         for (const Permanent& q : state.battlefield)
         {
             if (q.controller_index != state.active_player_index || q.tapped) { continue; }
             ++ready_sources;
             bloom |= q.card.m_name == "Lotus Bloom";
+            blooms += q.card.m_name == "Lotus Bloom";
             vents |= q.card.m_name == "Steam Vents";
             island |= q.card.m_name == "Island";
             mountain |= q.card.m_name == "Mountain";
@@ -106636,9 +106639,30 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     && p.actions[2].card_name == "Keldon Halberdier"
                     && p.actions[3].kind == Action::Kind::Suspend
                     && p.actions[3].card_name == "Rift Bolt";
+                // Two Blooms pay Feat and the red suspends while Strand fetches
+                // Vents for Ponder. Cover both orders of the second suspend.
+                const bool two_bloom_fetch = s_wf_two_bloom_fetch_blue
+                    && ready_sources == 2 && blooms == 2
+                    && p.land_to_play == "Flooded Strand"
+                    && (p.actions.size() == 4 || p.actions.size() == 5)
+                    && p.actions[0].kind == Action::Kind::CastFromHand
+                    && p.actions[0].card_name == "Irencrag Feat"
+                    && p.actions[1].kind == Action::Kind::CastFromHand
+                    && p.actions[1].card_name == "Ponder"
+                    && p.actions[2].kind == Action::Kind::Suspend
+                    && p.actions[2].card_name == "Keldon Halberdier"
+                    && p.actions[3].kind == Action::Kind::Suspend
+                    && (p.actions.size() == 4
+                        ? p.actions[3].card_name == "Rift Bolt"
+                        : (p.actions[4].kind == Action::Kind::Suspend
+                            && ((p.actions[3].card_name == "Rift Bolt"
+                                    && p.actions[4].card_name == "Lotus Bloom")
+                                || (p.actions[3].card_name == "Lotus Bloom"
+                                    && p.actions[4].card_name == "Rift Bolt"))));
                 if (p.tapmode_choice != 0
                     || (!vents && p.land_to_play != "Steam Vents"
-                        && !tarn_bazaar_line && !feat_ponder_double_suspend)) { continue; }
+                        && !tarn_bazaar_line && !feat_ponder_double_suspend
+                        && !two_bloom_fetch)) { continue; }
                 bool feat = false, blue_cantrip = false;
                 int red_suspends = 0;
                 for (const Action& a : p.actions)
