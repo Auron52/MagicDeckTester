@@ -141,7 +141,7 @@ static bool BpPutLandReaderFromJson(const json& entry, bool& mana_reader)
     {
         const std::string& k = it.key();
         if (kSafe.count(k) != 0) { continue; }
-        if (IsBlockingOnlyParamKey(k)) { continue; }   // control-mode blocking only (reads no land of ours)
+        if (IsBlockingOnlyParamKey(k) || k == "combat_trick") { continue; } // duel-only metadata reads no land of ours
         if (k == "equip_cost_generic" && it.value().is_number_integer() && it.value().get<int>() == 0) { continue; }
         // The MANA SINKS outside the cast funding order (property 3): a suspend (the Suspend action runs in the
         // PRE-CAST pass, ahead of the credited cast), a mana-cost equip or a counter-removal activation. They read
@@ -319,7 +319,7 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             {
                 for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
                 {
-                    if (IsBlockingOnlyParamKey(it.key())) { continue; }   // control-mode blocking only
+                    if (IsBlockingOnlyParamKey(it.key()) || it.key() == "combat_trick") { continue; } // duel-only metadata
                     if (!in(kAuditedParams, it.key())) { audited = false; break; }
                     if (in(kDrawbackParams, it.key())) { drawback = true; }
                 }
@@ -389,7 +389,7 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             {
                 for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
                 {
-                    if (IsBlockingOnlyParamKey(it.key())) { continue; }   // control-mode blocking only
+                    if (IsBlockingOnlyParamKey(it.key()) || it.key() == "combat_trick") { continue; } // duel-only metadata
                     if (!in(kHandAuditedParams, it.key())) { ok = false; break; }
                 }
             }
@@ -487,7 +487,7 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
             {
                 for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
                 {
-                    if (IsBlockingOnlyParamKey(it.key())) { continue; }   // control-mode blocking only
+                    if (IsBlockingOnlyParamKey(it.key()) || it.key() == "combat_trick") { continue; } // duel-only metadata
                     if (!in(kWalkMechanismParams, it.key()) && !in(kWalkInertParams, it.key())) { ok = false; break; }
                     // `produces` is priced only as a LAND's own tap.
                     if (it.key() == "produces" && !def.card.IsLand()) { ok = false; break; }
@@ -572,8 +572,7 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
                 for (auto it = entry["parameters"].begin(); it != entry["parameters"].end(); ++it)
                 {
                     const std::string& k = it.key();
-                    if (IsBlockingOnlyParamKey(k)) { continue; }   // control-mode blocking only (a printed combat
-                                                                   // keyword's treatment: kFodderKeywords)
+                    if (IsBlockingOnlyParamKey(k) || k == "combat_trick") { continue; } // combat-only metadata
                     const bool ki = in(kInertParams, k), ko = in(kOutletManaParams, k);
                     const bool kb = ki || ko || in(kBoardParams, k);
                     if (!ki) { inert = false; }
