@@ -467,6 +467,17 @@ took **26.17s**. Standalone Release smoke passed **279/279** jobs and
 wall and **7m55s** tier wall. Log:
 `build/scratch/wf-ponder-feat-payoff-guard-queue-smoke.out`.
 
+## Worldfire Personal Tutor/Song storage oracle, 2026-12-07
+
+Source-matched PGO+LTO pooled smoke and full regression passed **734 jobs /
+202,867 games**: smoke **279/279**, regression **455/455**, scenarios
+**709/709**, strict viewer **1,052 refs**, and zero changed configs.
+Game batch wall was **20m46s**, tier wall **25m33s**. The only unit
+target was `mtg-regression-test` (**3m51s**) after an oracle header
+change; `mtg-test` was not built. Serial stale-worktree cleanup was
+running at the same time, so this is an overlapping-workload timing.
+Log: `build/scratch/wf-personal-song-storage-both.out`.
+
 ## Historical slow-machine comparison
 
 `CLAUDE.md` records a 2026-11-20 lease on the 12-thread, roughly 11 GiB

@@ -23,10 +23,19 @@ if [ "$WT" = "--batch-file" ]; then
   # One invocation reuses the remote-blob inventory for every worktree.
   # Refuse the whole batch before any deletion if one path is unsafe.
   python3 "$HERE/check_references_safe.py" "${WTS[@]}"
+  failures=0
   for path in "${WTS[@]}"; do
-    git -C "$path" worktree remove "$path"
-    echo "removed worktree $path (references verified safe first)"
+    if git -C "$path" worktree remove "$path"; then
+      echo "removed worktree $path (references verified safe first)"
+    else
+      echo "FAILED worktree $path (Git refused removal)" >&2
+      failures=$((failures + 1))
+    fi
   done
+  if [ "$failures" -ne 0 ]; then
+    echo "batch finished with $failures worktree removal failure(s)" >&2
+    exit 1
+  fi
   exit 0
 fi
 if [ ! -d "$WT" ]; then

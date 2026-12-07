@@ -1,5 +1,29 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire Personal Tutor/Song storage oracle candidate (2026-12-07):**
+Local source commit `c76d5ca2f` adds an audit-only Bazaar settlement
+variant for a two-spell Personal Tutor/Seething Song line. Fresh seed
+`30341358` T5 had **2 ORACLE-GAP** because the engine retained one
+Bazaar counter while the oracle's nearest outcome retained none. Exact
+Release replay with `MTG_ORACLE_WF_PERSONAL_SONG_STORAGE=1` has **0
+gap / 0 MISS**; `=0` restores both gaps. The source-matched PGO tree
+`e8fa5939681d2d87a8969fa5845f7ce4dd82057b` fitted official games
+**341000–345999** at **59→57** counted keys, removing exactly the two
+gap records at `30341358`, adding none, with zero caps and byte-identical
+oracle-on/off play. Adjacent holdouts **336000–340999** and
+**331000–335999** retained all **42** and **59** counted keys exactly,
+with zero gaps/caps and byte-identical play. Reports:
+`logs/mana_oracle/codex-wf-personal-song-storage-{fit-on,holdout1,holdout2}-20261207/report.md`.
+Build log: `build/scratch/wf-personal-song-storage-pgo-build.out`.
+The source-matched pooled gate passed **734 jobs / 202,867 games**:
+smoke **279/279**, regression **455/455**, scenarios **709/709**,
+strict viewer **1,052 refs** with no drift or gap, and zero changed
+configs. Game batch wall was **20m46s**, tier wall **25m33s**; the only
+unit target was `mtg-regression-test` (**3m51s**, rebuilt after the
+oracle header change). A serial stale-worktree cleanup overlapped this
+gate, so its wall times are not uncontended machine costs. Gate log:
+`build/scratch/wf-personal-song-storage-both.out`.
+
 **Fresh Worldfire block after pin-gap repair (2026-12-07):**
 The validated repair landed as `dbd378a6d`. Official games
 **341000–345999** on source-matched PGO tree
