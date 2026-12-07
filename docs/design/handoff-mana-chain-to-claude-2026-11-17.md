@@ -30,6 +30,15 @@ strict viewer **1,052 refs** with no drift or gap, and zero changed
 configs. Game batch wall was **19m08s**, tier wall **20m17s**; its only
 unit target was `mtg-regression-test` (**13s**). Gate log:
 `build/scratch/wf-rift-overmaster-both.out`.
+Queue-head fetch/rebase onto `origin/phase-1-2-deck-analyzer` was a
+no-op; `landing_scope.py` required full smoke for shared `ManaOracle.cpp`.
+The target-limited Release build used only `mtg`, `mtg-analyze`, and
+`mtg-regression-test` (no `mtg-test`). Standalone Release smoke passed
+**279/279** jobs with zero changed configs and no play drift; game batch
+wall was **7m29s** and tier wall **7m43s**. Ground-truth logs remained
+**1629 consistent**. The all-worktree reference safety scan passed
+**136** checkouts. Queue validation log:
+`build/scratch/wf-rift-overmaster-queue-validation.out`.
 
 **Fresh Worldfire block after Song surplus audit repair (2026-12-07):**
 The validated audit repair landed as `f42b55064`. Official games
