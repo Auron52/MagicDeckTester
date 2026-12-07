@@ -225,3 +225,25 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   `integration_next/FIX.STOPPED` markers are historical. `base9/RECOVERY_RESOLVED.json` names the fixed job.
 * Next: review the base9 deltas and begin WP14 (A1 searched Vexing Devil defender choice and EE lock-piece
   valuation; WP4 already supplied the annihilator defender choice), then the engine chain and FoV-2.
+
+### Codex takeover, 2026-12-07 ~16:18 UTC
+* WP14 is on `wip/duel-wp14` at `729a36cfb` locally (`cd393d703` is the last pushed commit). It adds the searched
+  defender choice for the Vexing Devil kill-blocker case and defender leaf value for EE lock pieces. The first
+  implementation accidentally changed EE's fetch timing outside combat; `cd393d703` restricts the provider value
+  to explicit defender searches. Corrected Release and PGO builds passed, full units passed (4555 cases), and the
+  20-job goldfish/control identity is byte-equal in both binaries. The invalid early A/B is archived under
+  `build/scratch/duel/wp14/ab_bad_fetch/INVALID.txt` and must not be used.
+* The corrected WP14 PGO duel batch is running at `build/scratch/duel/wp14/ab/` (1,058/2,350 as of this note),
+  with 24/24 workers occupied. Its `recovery_status.json` is the live status. This PGO run is diagnostic only:
+  base9 used a Release binary, so its timing and decisions are not a clean code A/B against base9. A matched
+  WP14 Release batch is already queued at `build/scratch/duel/wp14/ab_release/` under the same BOX.lock and will
+  start automatically after the PGO run. Compare the Release batch to `base9/batch.err`, replay winner flips,
+  then decide WP14 adoption. `scripts/recover_batch.py` now also has a one-hour no-progress watchdog for a busy
+  process (`729a36cfb`); the queued Release run uses it.
+* WP5 is in `.claude/worktrees/duel-wp5` on `wip/duel-wp5`, uncommitted. It projects EE/Opalescence as
+  definition-present cross-side statics, restores printed card layers before projection, preserves an Aura subtype
+  and 7c/7d P/T modifiers, and refreshes type statics at projection. Three unit cases cover the lock killing a land,
+  the Aura exception, and counter modifiers across Opalescence. Its two-slot Release build is still running at
+  `build/scratch/duel/wp5_build.log` (339/499 as of this note). Next: focused WP5 tests, full units, the staged
+  20-job identity manifest in `build/scratch/duel/wp5/identity/`, then a same-mode duel A/B. Update the stale
+  projection comments in `src/duel/DuelChannel.h` after this build (comment-only) before committing WP5.
