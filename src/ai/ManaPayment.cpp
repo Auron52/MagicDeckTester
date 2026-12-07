@@ -15721,6 +15721,45 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
             { return bank_and_pay(state, available); }
         }
     }
+    // On a two-Bazaar/one-Skerry Worldfire board, the Bazaars can fund
+    // Song while Skerry remains blue for a visible Ponder. The ordinary
+    // payer spends both Skerry blue on Song's generic bill first.
+    static const bool s_wf_double_bazaar_skerry_song = EnvOn("MTG_WF_DOUBLE_BAZAAR_SKERRY_SONG_BANK"); // experimental; opt in
+    if (s_wf_double_bazaar_skerry_song && t_pay_nest == 0 && !t_pay_refining
+        && !manaoracle::t_float_only
+        && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
+        && !HumanPlayActive() && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
+        && PayingSpellCard() != nullptr && PayingSpellCard()->m_name == "Seething Song"
+        && cost_in.generic == 2 && cost_in.red == 1 && state.floating_mana.Total() == 0)
+    {
+        bool ponder_visible = false, other_ready = false;
+        for (const Card& c : state.ActivePlayer().hand)
+        { ponder_visible |= c.m_name == "Ponder"; }
+        int bazaars = 0, skerries = 0;
+        std::uint64_t skerry_hold = 0;
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != state.active_player_index || p.tapped || p.def_absent) { continue; }
+            if (p.card.m_name == "Mercadian Bazaar" && p.storage_counters > 0) { ++bazaars; }
+            else if (p.card.m_name == "Saprazzan Skerry")
+            {
+                ++skerries;
+                skerry_hold |= SelfTapSourceHoldBit(state, p.card.m_number);
+            }
+            else { other_ready = true; }
+        }
+        if (ponder_visible && bazaars == 2 && skerries == 1 && !other_ready && skerry_hold != 0)
+        {
+            const dmgev::PayHoldScope reserve(dmgev::t_pay_hold | skerry_hold);
+            RampScratch trial_s(state);
+            ManaPool trial_avail;
+            ManaPool* trial_avail_p = nullptr;
+            if (available != nullptr) { trial_avail = *available; trial_avail_p = &trial_avail; }
+            if (TapForCostSharedCore(trial_s.Board(), cost_in, for_creature,
+                                     trial_avail_p, honor_legacy_cco))
+            { return TapForCostSharedCore(state, cost_in, for_creature, available, honor_legacy_cco); }
+        }
+    }
     // In the two-Song Worldfire line, Skerry and Needle can fund the first
     // Song while the fetched Island remains available for the later Ponder.
     // Try each Song with Island held; if it cannot be paid, use the ordinary
