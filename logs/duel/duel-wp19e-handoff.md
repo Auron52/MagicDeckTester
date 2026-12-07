@@ -61,3 +61,15 @@ holds WP19d). Scratch: `build/scratch/duel/wp19e/`. Briefs: `logs/duel/audit2/WP
 
 ## Measurements so far
 Units only (above). No A/B yet.
+
+## Codex closeout, 2026-12-07 ~01:45 UTC
+* `wp19e/CHAIN.DONE`; units from the prior run passed. The first identity script's "0 jobs" was an error from a
+  depth-limited value-play call. The corrected `ident2` rerun finished `rc=0` in both arms; all 24
+  `(played, avg, digest, units)` rows are exactly equal.
+* Paired 150 Critter duels against WP18b: EE 44/150 (29.3%) -> 40/150 (26.7%), delta -2.7 pp,
+  paired SE 2.8 pp, 7 flips to EE and 11 to Critter. No tuck cast/channel message in the new arm.
+* Four selected moved games replayed with duel logs (`replay4/DONE`): all four winner flips reproduced;
+  none cast Unexpectedly Absent or sent a TUCK message. This sample does not establish a benefit from
+  enabling the cast; the code is retained per USER Q3. The detailed cause of search divergence was not isolated.
+* Audit rows updated and pushed in `4e8cbc78d`. Heliod counter-target choice and casts on EE's turn remain
+  separate engine-chain work as above.
