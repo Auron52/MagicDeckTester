@@ -22439,6 +22439,48 @@
      "seed": 30376000,
      "src": "d750dd82f82ba0d3a07d5eb1b88479f247996335",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 53,
+      "APPLY-DROP-ORDER": 7,
+      "CONTINUATION-DIFFERS": 3707,
+      "DOMINATED-LAND": 9646,
+      "DROP-COVERED": 8548,
+      "HIDDEN-INFO": 1,
+      "PHANTOM": 148043
+     },
+     "commit": "a294f14bf16d0d92d244fdc07e02516f5d2ab661",
+     "date": "2026-12-07T16:08:51Z",
+     "decisions": 56757,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 381000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 60,
+     "life_breakpoints": [],
+     "ms_off": 4743392,
+     "ms_on": 6432922,
+     "report": "logs/mana_clean/codex-worldfire-post-double-bazaar-skerry-20261207/report.md",
+     "run": "codex-worldfire-post-double-bazaar-skerry-20261207",
+     "seed": 30381000,
+     "src": "fbe22f5eb453052c4d5e4abb580b9ec258d3b471",
+     "verdict": "issues"
     }
    ]
   },

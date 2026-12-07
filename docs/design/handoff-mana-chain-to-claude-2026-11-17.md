@@ -1,5 +1,17 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh Worldfire block after two-Bazaar Skerry reserve (2026-12-07):**
+Official games **381000–385999** on source-matched PGO tree
+`fbe22f5eb453052c4d5e4abb580b9ec258d3b471` found **60** counted
+issues: **53 APPLY-DROP**, **7 APPLY-DROP-ORDER**, **0 ORACLE-GAP**,
+with zero caps/unmodeled and byte-identical oracle-on/off play. Report:
+`logs/mana_clean/codex-worldfire-post-double-bazaar-skerry-20261207/report.md`;
+ledger: `test/mana_clean.json`. Seed `30381332` T5 has four related
+Ponder/Halberdier plans that lose a later Brainstorm on Skerry, Vents,
+and Bloom. Seed `30381713` T4 has two double-Song/Ponder drops with
+Bazaar, Vents, and Skerry. Next: investigate `30381332`, then advance
+official games **386000–390999** after the next repair.
+
 **Worldfire two-Bazaar Skerry blue-payment repair (2026-12-07):**
 Seed `30376535` T4 has six APPLY-DROP flags across two Song/Ponder/
 Halberdier plans. Song's ordinary payment spends both Skerry-blue
@@ -25,8 +37,15 @@ none. Adjacent holdouts again retained **49** and **54** exact keys;
 all three runs had zero gaps/caps and byte-identical play. Reports:
 `logs/mana_oracle/codex-wf-double-bazaar-skerry-final-{fit,holdout1,holdout2}-20261207/report.md`;
 PGO log: `build/scratch/wf-double-bazaar-skerry-final-pgo-build.out`.
-The pooled smoke/regression gate is running. After it passes, advance
-the official ledger to games **381000–385999**.
+The source-matched pooled gate passed **734 jobs / 202,867 games**:
+smoke **279/279**, regression **455/455**, scenarios **709/709**,
+strict viewer **1,052 refs** with no drift or gap, and zero changed
+configs or play changes. Game batch wall was **19m30s**, tier wall
+**21m30s**; its only unit target was `mtg-regression-test` (**63s**).
+Ground truth: **1629 consistent**, none stale or missing. Reference
+safety: **136** checkouts. Logs:
+`build/scratch/wf-double-bazaar-skerry-final-{both,gt,refs}.out`.
+The source repair and fresh ledger are ready for the shared push queue.
 
 **Fresh Worldfire block after direct-Island double-Song repair (2026-12-07):**
 Official games **376000–380999** on source-matched PGO tree
@@ -81,7 +100,10 @@ was **7m23s**, tier wall **7m39s**. Ground truth remained **1629
 consistent** and the queue-head all-worktree reference scan passed
 **136** checkouts. Queue logs:
 `build/scratch/wf-direct-island-song-queue-{build,smoke,gt,refs}.out`.
-The source repair and fresh ledger are ready for one queue landing.
+The source repair and fresh ledger landed as `65d2c18ab` on
+`phase-1-2-deck-analyzer`. Windows CI run `47842675684` passed its
+Release build, unit tests, viewer line build, and reference safety
+check in **1h07m33s**.
 
 **Fresh Worldfire block after suspend/Song blue-payment repair (2026-12-07):**
 Official games **371000–375999** on source-matched PGO tree
