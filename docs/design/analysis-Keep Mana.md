@@ -885,3 +885,14 @@ worse games recovered at b0. +5/12,000 = +0.0004 turns/game; sign test 58 vs 53 
 - **USER decision (open):** keep `GradesNoWinLeaf` ON for Keep Mana, or opt out. Gate 2 (the 58 worse games at an
   unlimited budget, depth the base arm won at) is NOT run yet; queued after the push. Until the USER answers the
   default stays ON (the current setting; no change to GT).
+
+## 2026-12-07 18:20 UTC -- LANDED on phase-1-2-deck-analyzer (parent)
+- Branch `keepmana-push` (worktree `.claude/worktrees/keepmana-push`), rebased four times onto origin; last rebase onto
+  origin at 16:27 UTC, range-diff 118/118 identical. Landed **ca1f9299e** through the push queue.
+- Validation under the lease: Release build, `mtg-test` build + unit PASS, smoke ALL PASS (283/283, per-game audit 0
+  play changes), `check_gt_logs` 1653 consistent / 0 stale. Windows CI watched in the background.
+- GT accepted before landing (ours, proved with origin's binary): gods smoke d0/d3 s1001, cyclone smoke d5 s1001, gods
+  regression d5 / gods2hg regression d5 s1011, gods regression d0 / cyclone regression d5 s2002 -- all neutral or faster.
+- Mulligan profile + value leaf: ON HOLD (USER; possibly another machine).
+- 5c2 gate 2 (the 58 worse games, tie-break ON, d5 b0, plus a b20 repro of each) launched 18:21 UTC,
+  `build/scratch/kmgate2/`, keepmana worktree binary (the one 5c2 ran on).
