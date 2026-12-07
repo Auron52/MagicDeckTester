@@ -297,6 +297,13 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   (runner session 69699, `full_runner.log`); it will start when original WP14 Release releases the lock. Original
   WP14 is at 1662/2350. Its partial paired result has one further Merfolk loss `e152_g09`; a live-only singleton
   is running at `wp14/ablation_liveonly/merfolk/` on one small-lane slot. WP5's gated continuation remains alive.
+* Update ~19:23 UTC: the live-only variant passed full Release units **4555/4555** with **3,728,569** assertions
+  (`wp14/ablation_liveonly/full_units.log`). The Merfolk singleton `e152_g09` and new Prevent Damage loss `e026_g13`
+  both match base9 `.wins` byte-for-byte; all three Cyclone gains still match original WP14. Original WP14 has
+  2177/2350 complete with three gains and three losses through 2026 jobs. The queued variant full run remains pending
+  and is the adoption gate. The WP5 continuation and header rebuild remain active. A five-second `/proc/stat` sample
+  with the current big run and small lane showed 99.9% of the 24 available CPUs busy. The reference safety scan passed
+  across all 62 worktrees.
 
 ## 5. State at Claude stop (2026-12-07 ~00:30 UTC; Claude weekly limit hit, Codex taking over)
 * Claude cron e01d43fe deleted; no Claude agents running. WP4's agent died on the rate limit mid-A/B: its chain
