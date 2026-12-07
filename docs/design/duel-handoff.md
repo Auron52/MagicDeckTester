@@ -348,6 +348,18 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   a second Utopia Sprawl, while WP5 fetches and cracks Windswept Heath; both cast Enchantress's Presence. The
   visible state and 106 offered plan candidates at that decision match, so investigate searched future valuation
   after the full WP5 A/B before adoption. The WP5 runner has 15-minute idle and one-hour no-progress watchdogs.
+* Update ~22:22 UTC: WP14a's Merfolk `e005_g16` loss is root-caused and pushed on `wip/duel-wp14a` at
+  `5e04f6fdc`. New EE skipped Grove on turn 2, tutored Enchanted Evening instead of Parallax Wave on turn 3,
+  and died on turn 4; old EE tutored/cast Wave and won turn 9. The missing Wave was a tutor/search choice,
+  not lost counters or a response-transition defect. WP14a's implementation was already in the base9 integration
+  history at `6a1ba6b3e`; a temporary duplicate cherry-pick worktree was removed without advancing integration.
+  WP16's two Landfall Elementals gains (`e073_g12`, `e175_g12`) reproduced byte-for-byte on isolated old/new
+  binaries; their trace batch is running at `wp16/replay_lfe2/{base_log,new_log}`.
+* WP5's full A/B is still running with no quarantines. Three Burn losses (`e085_g16n`, `e062_g17`, `e140_g01`)
+  reproduce byte-for-byte in isolated base9/WP5 runs. A representative Critter loss `e081_g16n` also reproduces
+  exactly: base9 tutors Opalescence with Sterling Grove on turn 3 and wins turn 10; WP5 leaves Grove unused,
+  casts Enchanted Evening turn 4 and loses then. These are real search-behavior changes on saved seeds; the
+  full WP5 matchup counts remain the adoption gate. Its frozen binary and source branch are unchanged.
 
 ## 5. State at Claude stop (2026-12-07 ~00:30 UTC; Claude weekly limit hit, Codex taking over)
 * Claude cron e01d43fe deleted; no Claude agents running. WP4's agent died on the rate limit mid-A/B: its chain
