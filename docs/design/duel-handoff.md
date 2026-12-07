@@ -267,6 +267,31 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   build; build `mtg`; rerun focused tests and full units; rerun the EE identity job with the optimized binary and
   compare its `.wins` to base9; then commit/push WP5 and queue its Release duel A/B behind WP14's Release run.
 
+### Codex progress and CPU continuity, 2026-12-07 ~18:50 UTC
+* WP14's matched Release batch remains healthy at `build/scratch/duel/wp14/ab_release/`: 1501/2350, no quarantines.
+  It has 24 workers on a 24-CPU affinity. A five-second `/proc/stat` sample while both small-lane builds ran showed
+  all 24 CPUs busy. The recovery runner resumes completed `.wins`, splits failed groups, and restarts an idle or
+  no-progress process. The earlier low-CPU interval came from the old batch abort and later from a single-game tail;
+  neither is occurring now.
+* The matched partial WP14 A/B through 1322 games had three EE gains (all Cyclone) and one EE loss (Dragons), net
+  +0.2 percentage points on that partial set. These are too few to adopt. Cyclone `e034_g11` replayed in both
+  binaries with batch-identical `.wins`: WP14 preserves Opalescence by sacrificing Sterling Grove to annihilator 6,
+  then wins on round 7; base9 sacrifices Opalescence and loses on round 10. Dragons `e157_g00` also replayed in both:
+  WP14 changes the round-4 main-phase cast from Opalescence to Enchanted Evening and loses on round 5; base9 wins on
+  round 9. The `t_lookahead.prune` provider is a likely route by which the defender valuation affects that cast order.
+* A narrow ablation `wip/duel-wp14-liveonly` in `.claude/worktrees/duel-wp14` removes the valuation provider only
+  from main-phase combat lookahead. Its frozen Release binary is
+  `build/scratch/duel/wp14/ablation_liveonly/mtg.liveonly.release`; the four changed-winner cases are running on
+  the two-slot lane. Two Cyclone gains (`e110_g01`, `e184_g01n`) already remain byte-identical to WP14. If the other
+  gain remains and the Dragons loss is avoided, queue its full matched A/B behind the active big-run lock before
+  choosing WP14 adoption. The original WP14 binary and branch remain frozen.
+* WP5's Aura optimization rebuild is still running on the two-slot lane (`wp5_aura_build.log`, 87/415). A gated
+  continuation is alive as session 65074, script `build/scratch/duel/wp5/continue_after_aura.sh`. It waits for the
+  current build PID, builds `mtg`, reruns focused and full units, checks the optimized EE identity `.wins`, and starts
+  WP5's Release A/B under `BOX.lock` only if every gate passes. Follow its `validation_status.txt`,
+  `wp5_aura_*.log`, and `wp5_ab_release_runner.log`. The shell process is PID 2025700 as of this note; if it dies,
+  run the script again. Do not launch a duplicate while it lives.
+
 ## 5. State at Claude stop (2026-12-07 ~00:30 UTC; Claude weekly limit hit, Codex taking over)
 * Claude cron e01d43fe deleted; no Claude agents running. WP4's agent died on the rate limit mid-A/B: its chain
   `build/scratch/duel/wp4/chain.sh` (old arm Stompy/Giants on the WP3 binary, then 1,080-duel new arm) keeps running on
