@@ -118,3 +118,20 @@ skipped. Conflict resolution retained WP2's live mana check, WP4's live Wave cou
 leaf, WP20's gift diagnostics, and WP21's fetch defaults. A targeted unit tests that the FoV combat forecast preserves
 Wave links. Its two-slot build is at `build/scratch/duel/integration_next/build_lane.sh` (`build.DONE`/`build.log`);
 WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the verified follow-up binary.
+
+### Status at 2026-12-07 ~02:30 UTC
+* `wip/duel-integration-next` is now `701e07ace` plus the FoV Wave accounting commits before it; `mtg-core`
+  compiled and linked after fixing the old `t_leaf_wave_left` reference in WP4's annihilator search.
+  The `mtg`/`mtg-test` build continues through test objects in `integration_next/build.log`; its
+  `verify_after_build.sh` is waiting to freeze binaries, run full units, then run the 20-job/110-game
+  goldfish/control identity manifest under BOX.lock. Inspect the identity before starting base9.
+* WP23 build is progressing through test objects. `wp23/verify_after_build.sh` waits for its build, full units,
+  and exact 20-job identity against WP3. Its 270-game old A/B arm (`wp23/run_arm.sh abold`) waits on BOX.lock
+  behind WP4; new arm not started.
+* WP4 is at 1078/1080 jobs; the unfinished games are `B8__stompy__e081_g16` and
+  `B8__giants__e092_g01`. The workers are active. Provisional paired result (1078 pairs vs WP3's
+  900-job arm and WP4's 180-job old arm): 1 flip to EE, 4 to opponents, net -0.3 pp, SE 0.2 pp.
+  Goldfish/control identity: 20/20 exact. Do not call the package done until both finish and `wp4/chain.DONE` exists.
+* `python3 scripts/check_references_safe.py` passed: 60 worktrees, every untracked/modified reference protected.
+* `build/scratch/duel/base9/run.sh` points at `integration_next/bin/mtg`; cards.json matches the follow-up source.
+  `base9/compare.py` normalizes B8/B9 job names for the paired report. Base9 not started.
