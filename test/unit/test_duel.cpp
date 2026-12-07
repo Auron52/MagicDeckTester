@@ -651,13 +651,26 @@ TEST_CASE("Duel block prune: a safe block drops 'no block' only when no trick is
         duel::SearchBlocks(c, { Find(c, 1) }, 0, -1, true, nullptr, &st, &bp);
         CHECK(st.pruned == 0);
     }
-    // the classifier: Lightning Bolt is a trick, Force of Vigor is not
+    {   // One wall can safely block either attacker, but cannot block both.
+        GameState c = Fresh(), d = Fresh();
+        Body(c, "First", 1, 3, 3);
+        Body(c, "Second", 3, 3, 3);
+        Body(d, "Wall", 2, 1, 4);
+        duel::Project(c, duel::Snapshot(d));
+        const duel::BlockPrune bp{ &none, &none };
+        duel::SearchBlocks(c, { Find(c, 1), Find(c, 3) }, 0, -1, true, nullptr, &st, &bp);
+        CHECK(st.pruned == 1); // only the declaration that leaves both unblocked
+        CHECK(st.cands == 2);  // either single block remains feasible
+    }
+    // Explicit data and conservative default: Bolt and Force are tricks, Worldly Tutor is not;
+    // an unflagged instant is still treated as a possible trick.
     Decklist dl;
-    for (const char* n : { "Lightning Bolt", "Force of Vigor", "Forest" })
+    for (const char* n : { "Lightning Bolt", "Force of Vigor", "Worldly Tutor", "Forest" })
     { dl.mainboard.push_back(CardDatabase::Instance().Lookup(n)->card); }
     const duel::TrickList tl = duel::TricksOf(dl.mainboard);
-    REQUIRE(tl.size() == 1);
+    REQUIRE(tl.size() == 2);
     CHECK(tl[0].mv == 1);
+    CHECK(tl[1].mv == 4);
 }
 
 // ---- INSTANT-SPEED RESPONSES (plan section 6 item 7) and the DEVELOPMENT FORECAST (spec 2.4) -------------------------

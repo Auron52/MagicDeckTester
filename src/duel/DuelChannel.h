@@ -178,12 +178,12 @@ LeafScore DefenderLeaf(const GameState& s);
 // those and the block is safe we should do it."). LOSSY (a heuristic restriction of the defender's declarations), so
 // DEFAULT OFF (manifest "block_prune": "on" on the DEFENDING side) and measured against the unpruned search.
 // A side's possible COMBAT TRICKS are read from its DECKLIST (open lists: public information) at duel start: every
-// nonland instant or flash card with a combat-relevant effect (damage, a pump, creature removal / bounce / tuck, Boros
-// Charm, a flash creature). Whether one is possible NOW is judged from public facts only: its mana value against the
+// nonland instant or flash card unless its reviewed cards.json combat_trick flag is false. Whether one is possible NOW
+// is judged from public facts only: its mana value against the
 // side's untapped lands in the state the declaration is made in, an alternative cost (Fireblast, Invigorate) always
 // payable. When neither side can have one, for every attacker that has a SAFE single block (a blocker that survives
-// it: toughness > its combat damage, no deathtouch, not a reflector), every declaration that leaves that attacker
-// unblocked is removed. It removes declarations only; the rest are still resolved and scored (the search decides).
+// it: toughness > its combat damage, no deathtouch, not a reflector), a declaration leaving it unblocked is removed
+// only when one of those safe blockers is unused by that declaration. The rest are resolved and scored by the search.
 struct TrickCard { int mv = 0; bool alt = false; };
 using TrickList = std::vector<TrickCard>;
 TrickList TricksOf(const std::vector<Card>& mainboard);

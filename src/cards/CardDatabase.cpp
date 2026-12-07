@@ -1461,6 +1461,7 @@ static Targeting TargetingFromString(const std::string& s)
 CardParams CardDatabase::BuildParamsFromJson(const json& params) const
 {
     CardParams p;
+    if (params.contains("combat_trick")) { p.combat_trick = params.at("combat_trick").get<bool>(); }
     p.damage      = params.value("damage", 0);
     p.draw        = params.value("draw", 0);
     p.spell_mill_opponent = params.value("spell_mill_opponent", 0);

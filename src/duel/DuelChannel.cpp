@@ -643,10 +643,8 @@ TrickList TricksOf(const std::vector<Card>& mainboard)
         const bool instant = d->card.IsInstant(), flash = d->card.HasKeyword(Keyword::Flash);
         if (!instant && !flash) { continue; }
         const CardParams& p = d->params;
-        const bool combat = (flash && d->card.IsCreature()) || p.damage > 0 || p.power_bonus != 0 || p.tough_bonus != 0
-                         || p.destroy_target_creature_max_mv > 0 || p.bounce_opponent_nonland_permanent
-                         || p.tuck_to_library || p.boros_charm_modal || p.modal_counter_or_destroy_by_controller_graveyard;
-        if (!combat) { continue; }
+        // An unreviewed instant/flash card can change combat, including through cards it draws.
+        if (!p.combat_trick.value_or(true)) { continue; }
         out.push_back(TrickCard{ d->card.m_mana_cost.ManaValue(),
                                  p.sacrifice_mountains_alternative || !p.alt_cost_requires_subtype.empty() });
     }
@@ -674,13 +672,13 @@ int PruneObviousNoBlocks(const GameState& s, const std::vector<int>& atk_idx, co
 {
     if (bp.atk == nullptr || bp.def == nullptr) { return 0; }
     if (TrickPossible(*bp.atk, UntappedLands(s, 0)) || TrickPossible(*bp.def, UntappedLands(s, 1))) { return 0; }
-    std::vector<char> safe(atk_idx.size(), 0);
+    std::vector<std::vector<int>> safe(atk_idx.size());   // blocker card numbers, by attacker
     bool any = false;
     for (const ctrlblock::Plan& c : cands)
     {
         for (std::size_t k = 0; k < atk_idx.size() && k < c.by_atk.size(); ++k)
         {
-            if (safe[k] || c.by_atk[k].size() != 1) { continue; }
+            if (c.by_atk[k].size() != 1) { continue; }
             const Permanent& a = s.battlefield[static_cast<std::size_t>(atk_idx[k])];
             const Permanent* bp_ = nullptr;   // by_atk holds the blockers' CARD NUMBERS
             for (const Permanent& q : s.battlefield) { if (q.card.m_number == c.by_atk[k][0]) { bp_ = &q; break; } }
@@ -688,7 +686,11 @@ int PruneObviousNoBlocks(const GameState& s, const std::vector<int>& atk_idx, co
             const Permanent& b = *bp_;
             const int dmg = std::max(0, CombatPowerOf(a, s)) * (CreatureHasDoubleStrike(a, s) ? 2 : 1);
             if (LethalToughness(b, s) > dmg && !CreatureHasDeathtouch(a, s) && !ctrlblock::IsReflector(s, a))
-            { safe[k] = 1; any = true; }
+            {
+                const int num = c.by_atk[k][0];
+                if (std::find(safe[k].begin(), safe[k].end(), num) == safe[k].end()) { safe[k].push_back(num); }
+                any = true;
+            }
         }
     }
     if (!any) { return 0; }
@@ -697,7 +699,17 @@ int PruneObviousNoBlocks(const GameState& s, const std::vector<int>& atk_idx, co
     {
         bool drop = false;
         for (std::size_t k = 0; k < atk_idx.size() && !drop; ++k)
-        { if (safe[k] && (k >= c.by_atk.size() || c.by_atk[k].empty())) { drop = true; } }
+        {
+            if (safe[k].empty() || (k < c.by_atk.size() && !c.by_atk[k].empty())) { continue; }
+            // A safe block is feasible only if its blocker is unused in this declaration.
+            for (int num : safe[k])
+            {
+                bool used = false;
+                for (const auto& assigned : c.by_atk)
+                { if (std::find(assigned.begin(), assigned.end(), num) != assigned.end()) { used = true; break; } }
+                if (!used) { drop = true; break; }
+            }
+        }
         if (!drop) { kept.push_back(std::move(c)); }
     }
     const int removed = static_cast<int>(cands.size() - kept.size());

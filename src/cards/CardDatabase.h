@@ -36,6 +36,8 @@ constexpr int kUnlimitedDrops = 64;
 // Parameters extracted from a card's JSON definition, forwarded to the template handler.
 struct CardParams
 {
+    // Block-prune safety: an instant or flash card with no explicit flag is treated as a possible trick.
+    std::optional<bool> combat_trick;
     // Phenax: each creature we control gains a tap ability that mills a target
     // player equal to the source creature's current toughness.
     bool grants_tap_mill_toughness = false;
