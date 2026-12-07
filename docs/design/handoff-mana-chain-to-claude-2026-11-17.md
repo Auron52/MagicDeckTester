@@ -1,6 +1,26 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
-**Worldfire two-Bloom fetch-blue bank (2026-12-07, queue validation underway):**
+**Fresh Worldfire block after two-Bloom fetch-blue bank (2026-12-07):**
+Official games **391000–395999** on source-matched PGO tree
+`e6f7c8f451d31a088be312a35d7cf72bbb4f1bff` found **74** counted
+issues: **64 APPLY-DROP**, **10 APPLY-DROP-ORDER**, **0 ORACLE-GAP**,
+zero caps/unmodeled and byte-identical oracle-on/off play. Report:
+`logs/mana_clean/codex-worldfire-post-two-bloom-fetch-blue-20261207/report.md`;
+ledger: `test/mana_clean.json`. The largest repeated board, seed
+`30391105` T3, has seven Brainstorm/Personal Tutor/Feat continuation
+drops on Needle, Skerry and a newly played Vents. A trial whole-plan
+pre-tap added seven duplicate drops because Vents was not yet on the
+battlefield at plan entry, so it was discarded. Seed `30391337` T4 m2
+has three Overmaster drops after Preordain/Ponder on Bloom plus Vents.
+A Vents-red pre-tap removed them but produced three UNMODELED oracle
+findings, so it was discarded. Extending the existing modeled Bloom-blue
+Tutor payment to Preordain behind opt-in flag
+`MTG_WF_PREORDAIN_OVERMASTER_BLOOM_BLUE` cleared the exact seed
+**3→0 APPLY-DROP**, zero unmodeled/gaps; source trial commit
+`0d077d801`. Source-matched PGO build and batch A/B are underway.
+Next official block after a validated repair: **396000–400999**.
+
+**Worldfire two-Bloom fetch-blue bank (2026-12-07, landed `eb49117a7`):**
 Seed `30389042` T4 had six APPLY-DROP instances across Feat/Ponder/
 Halberdier/Rift Bolt plans with two ready Lotus Blooms and Flooded
 Strand. The existing Bloom-red sibling did not fan these exact plans,
