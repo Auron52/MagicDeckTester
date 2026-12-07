@@ -20,6 +20,15 @@ strict viewer **1,052 refs** with no drift or gap, and zero changed
 configs. Game batch wall was **19m06s**, tier wall **20m08s**; its only
 unit target was `mtg-regression-test` (**10s**). Gate log:
 `build/scratch/wf-song-surplus-both.out`.
+Queue-head rebase onto `origin/phase-1-2-deck-analyzer` was a no-op;
+`landing_scope.py` required full smoke for shared `ManaOracle.cpp`.
+The target-limited Release build used only `mtg`, `mtg-analyze`, and
+`mtg-regression-test` (no `mtg-test`). Standalone Release smoke passed
+**279/279** jobs with zero changed configs and no play drift; game batch
+wall was **7m55s** and tier wall **8m11s**. Ground-truth logs remained
+**1629 consistent**. The all-worktree reference safety scan passed
+**136** checkouts. Queue validation log:
+`build/scratch/wf-song-surplus-queue-validation.out`.
 
 **Fresh Worldfire block after double-Song Bazaar reserve (2026-12-07):**
 The validated feature landed as `266a8082d`. Official games
