@@ -15840,7 +15840,7 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
         // A three-counter Bazaar can pay a red suspend bill and float the
         // rest for visible Song + Feat. The ordinary one-red payment taps
         // Vents red first and strands a later visible Ponder's blue pip.
-        static const bool s_wf_suspend_song_blue = EnvOn("MTG_WF_SUSPEND_SONG_BLUE_PAY"); // experimental; opt in
+        static const bool s_wf_suspend_song_blue = EnvOn("MTG_WF_SUSPEND_SONG_BLUE_PAY", true); // DEFAULT ON; =0 restores the predecessor
         const bool suspend_song_blue = s_wf_suspend_song_blue && wf_one_red
             && song_visible && feat_visible && bazaar_bank >= 3
             && !needle_present && !bloom_present;
