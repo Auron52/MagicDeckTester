@@ -321,6 +321,15 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   the exact committed source after it finishes. All 32 Aura cards in `cards.json` carry `parameters.is_aura`, so
   the optimized defined-card fast path in `RefreshTypeStatics` is equivalent for the current card catalog. The
   narrowed WP14 full batch is at 154/2350, no quarantines.
+* Update ~21:32 UTC: WP5's optimized Release build passed focused tests (3/3) and full units (4556/4556,
+  3,728,594 assertions). Its six-game EE goldfish identity is byte-equal to the preoptimization run; the slow
+  game 4 fell from 721431 ms to 523325 ms, and the six-game run took 671962 ms. The gated continuation launched
+  WP5's Release A/B at `build/scratch/duel/wp5/ab_release/` (runner session 65074, PID 2025700; engine currently
+  PID 2062810). The narrowed WP14 Release A/B is at 2348/2350 with no quarantines; its partial matched result is
+  6 EE gains / 2 losses. At the 11-game WP14 tail, its instantaneous CPU usage fell to about 7 of 24 cores.
+  With 26 GB available, Codex released the temporary `BOX.lock` holder to start the already validated WP5 batch;
+  a sample during overlap showed 99.8% CPU busy. The WP14 runner and its `TAIL_OVERLAP.lock` remain active and
+  independent. Do not start duplicate runners. The reference safety scan passed across all 62 worktrees.
 
 ## 5. State at Claude stop (2026-12-07 ~00:30 UTC; Claude weekly limit hit, Codex taking over)
 * Claude cron e01d43fe deleted; no Claude agents running. WP4's agent died on the rate limit mid-A/B: its chain
