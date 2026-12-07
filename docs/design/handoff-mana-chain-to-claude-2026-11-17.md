@@ -45,7 +45,12 @@ configs or play changes. Game batch wall was **19m30s**, tier wall
 Ground truth: **1629 consistent**, none stale or missing. Reference
 safety: **136** checkouts. Logs:
 `build/scratch/wf-double-bazaar-skerry-final-{both,gt,refs}.out`.
-The source repair and fresh ledger are ready for the shared push queue.
+Queue-head fetch/rebase found no new base commits. The target-limited
+Release build passed with only `mtg` and `mtg-analyze`. Standalone smoke
+passed **279/279** with zero config or play drift (batch **7m26s**, tier
+**7m39s**). Ground truth remained **1629 consistent**, and the
+all-worktree reference scan passed **136** checkouts. Queue logs:
+`build/scratch/wf-double-bazaar-skerry-queue-{build,smoke,gt,refs}.out`.
 
 **Fresh Worldfire block after direct-Island double-Song repair (2026-12-07):**
 Official games **376000–380999** on source-matched PGO tree
