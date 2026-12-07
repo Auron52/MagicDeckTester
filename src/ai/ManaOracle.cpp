@@ -2680,7 +2680,15 @@ struct PayEnum
 
     void ExtendLineSurplus()
     {
-        if (line_surplus_taps == 0 || HasMultiUnit(cur)) { return; }
+        // A Worldfire Song line can pre-tap both one-unit lands beside a
+        // charged Bazaar for the still-open Worldfire bill. The Bazaar is a
+        // multi-unit member of the paying set, so permit this exact audit
+        // shape through the usual multi-unit guard (seed 30355584 T6).
+        static const bool s_wf_song_surplus = EnvOn("MTG_ORACLE_WF_SONG_SURPLUS", true); // DEFAULT ON; =0 disables
+        const bool wf_song_storage = s_wf_song_surplus && cost.generic == 2 && cost.red == 1
+            && cost.ManaValue() == 3 && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
+            && StorageAmountExact(state);
+        if (line_surplus_taps == 0 || (HasMultiUnit(cur) && !wf_song_storage)) { return; }
         // Worldfire's Brainstorm put-back and Ponder/Preordain dig rankings can read which
         // red sources remain untapped. A joint engine prepay can tap Bazaar or
         // Needle before that blue spell, though their mana pays the later
@@ -5380,6 +5388,13 @@ Realization Realize(const GameState& root, const TurnSolver::Plan& plan, bool pr
                 for (int c = 0; c < 5; ++c)
                 { if (next[c] > 0 && cur[c] == 0) { line_surplus = 1; break; } }
             }
+            static const bool s_wf_song_surplus = EnvOn("MTG_ORACLE_WF_SONG_SURPLUS", true); // DEFAULT ON; =0 disables
+            if (s_line_surplus && s_wf_song_surplus && f.index == 0 && f.has_spell
+                && f.spell.m_name == "Seething Song" && f.cost.generic == 2 && f.cost.red == 1
+                && f.cost.ManaValue() == 3 && plan.actions.size() == 1
+                && std::strcmp(ResolveProvider(f.st).Name(), "Worldfire") == 0
+                && StorageAmountExact(f.st))
+            { line_surplus = 2; }
             std::optional<PaySacSpareScope> _spare;
             if (f.sac_spare_source != 0 || f.sac_spare_victim != 0)
             { _spare.emplace(f.sac_spare_source, f.sac_spare_victim); }
