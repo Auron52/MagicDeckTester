@@ -239,14 +239,14 @@ struct Job
         duel::Channel    a_channel = duel::Channel::Full, b_channel = duel::Channel::Full;
         bool             a_life_taken = false, b_life_taken = false;   // "a_life" / "b_life": "real" | "taken"
         bool             log = false;
-        bool             a_race = false, b_race = false;   // "race" / "a_race" / "b_race": "on" | "off" (default off)
+        bool             a_race = true, b_race = true;   // "race" / "a_race" / "b_race": "on" | "off" (default on)
         bool             share_mulligan = true;   // "share_mulligan": false = the mulligan on each duel's own side thread
         bool             a_land_life = true, b_land_life = true;   // "land_life" / "a_" / "b_": "searched" | "rule"
         bool             a_gifts = true, b_gifts = true;           // "gifts" / "a_" / "b_": "searched" | "model" (WP20)
         bool             a_vexing = true, b_vexing = true;         // "vexing" / "a_" / "b_": "defender" | "rule"
         bool             a_block_prune = false, b_block_prune = false;   // "block_prune" / "a_" / "b_": "on" | "off"
         bool             a_respond = true, b_respond = true;     // "respond" / "a_" / "b_": "on" | "off" (default on)
-        bool             a_develop = false, b_develop = false;   // "develop" / "a_" / "b_": "on" | "off" (default off)
+        bool             a_develop = true, b_develop = true;   // "develop" / "a_" / "b_": "on" | "off" (default on)
         int              develop_turns = 3;                      // "develop_turns"
         bool             a_develop_alt = true, b_develop_alt = true;   // "develop_alt" / "a_" / "b_" (default on)
         bool             a_pitch_res = false, b_pitch_res = false;     // "pitch_res" / "a_" / "b_" (default off)
@@ -1222,7 +1222,7 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
             if (v == "off") { return false; }
             throw std::runtime_error("manifest job \"" + j.name + "\": duel race must be on / off, not \"" + v + "\"");
         };
-        const std::string rc = dj.value("race", std::string("off"));
+        const std::string rc = dj.value("race", std::string("on"));
         ds.a_race = race(dj.value("a_race", rc));
         ds.b_race = race(dj.value("b_race", rc));
         auto two = [&](const char* key, const char* on, const char* off, const char* def, bool& a, bool& b)
@@ -1243,7 +1243,7 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         two("gifts", "searched", "model", "searched", ds.a_gifts, ds.b_gifts);
         two("block_prune", "on", "off", "off", ds.a_block_prune, ds.b_block_prune);
         two("respond", "on", "off", "on", ds.a_respond, ds.b_respond);
-        two("develop", "on", "off", "off", ds.a_develop, ds.b_develop);
+        two("develop", "on", "off", "on", ds.a_develop, ds.b_develop);
         two("develop_alt", "on", "off", "on", ds.a_develop_alt, ds.b_develop_alt);
         two("pitch_res", "on", "off", "off", ds.a_pitch_res, ds.b_pitch_res);
         {
