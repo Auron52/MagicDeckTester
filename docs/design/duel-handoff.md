@@ -199,3 +199,29 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   attempt, `recovery.log`, and `recovery.DONE` on exit. This avoids repeatedly retrying the same whole
   failing set and keeps independent games moving while isolating a deterministic engine bug. At start
   it was using roughly 20+ cores. Review and fix quarantined singletons, then resume missing games.
+
+### Base9 complete and CPU recovery, 2026-12-07 ~13:43 UTC
+* The recovery split the abort down to one game, `B9__spirits__e167_g08`; the other 2,349 jobs finished.
+  GDB and diagnostic replays showed a Force of Vigor forecast with Mausoleum Wanderer `#700026` both on the
+  battlefield and in linked exile under Parallax Wave. When the Wave left, `ReturnExiledUntilLeaves` returned a
+  second `#700026`: the rule block plan chose the untapped copy, but legality validation found the tapped one.
+  A first attempt to clear the link at `Project` failed an existing combat-window unit case because the owner's
+  public view can be stale before the exile message crosses. The final guard removes the stale exile record at
+  return time if that card number is already on the battlefield. Regression test added. Commit `4e68a5013` on
+  `wip/duel-integration-next`, pushed. All temporary diagnostics were removed.
+* Corrected Release build passed; full units **4553/4553**, 3,728,562 assertions; 20/20 goldfish/control `.wins`
+  byte-identical to WP4 (`integration_next/ident_projection_fix/identity_result.txt`). The formerly crashing
+  singleton completed as EE win round 7. Corrected frozen binary is `integration_next/bin/mtg` (SHA256
+  `6d1957eceac69dcd5c89925419ef8ccbc8341305dd6a6b077f6248b9925d1dea`); the prior binary is kept as
+  `bin/mtg.before_projection_fix`.
+* Base9 is **2350/2350** `.wins`, `base9/DONE`. `base9/batch.err` has exactly one `[duel]` line per manifest job,
+  assembled from 26 original/recovery/fix logs listed in `base9/batch.sources.json`. `base9/paired_result.txt`:
+  EE 34.1% (base8) -> 38.1% (base9), paired +4.0 pp, SE 0.8 pp, 215 flips to EE and 121 to opponents. Merfolk
+  +18.0 pp, Elementals +12.0 pp; Cyclone -4.0 pp. These are integration results, not attribution to one package.
+* The original loop stopped after two no-progress abort retries and left the host idle. The reusable
+  `scripts/recover_batch.py` (same commit) resumes `.wins`, uses the available CPU count under BOX.lock,
+  updates `recovery_status.json` every 15 seconds, splits failed groups, and quarantines only failing singletons.
+  Syntax and completed-manifest resume checks passed. The old `base9/STOPPED`, `AUTO.STOPPED`, and
+  `integration_next/FIX.STOPPED` markers are historical. `base9/RECOVERY_RESOLVED.json` names the fixed job.
+* Next: review the base9 deltas and begin WP14 (A1 searched Vexing Devil defender choice and EE lock-piece
+  valuation; WP4 already supplied the annihilator defender choice), then the engine chain and FoV-2.
