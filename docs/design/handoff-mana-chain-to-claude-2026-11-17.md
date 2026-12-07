@@ -34,6 +34,13 @@ only unit target was `mtg-regression-test` (**12s**). Gate log:
 `logs/mana_oracle/codex-wf-ponder-feat-bloom-blue-narrow-{fit-on,holdout1,holdout2}-20261206/report.md`.
 Build log:
 `build/scratch/wf-ponder-feat-bloom-blue-narrow-pgo-build.out`.
+Queue-head fetch found no new shared commits; rebase was a no-op.
+`landing_scope.py` required full smoke because `ManaPayment.cpp` is
+shared engine code. The target-limited Release build passed without
+`mtg-test` (**26.37s**, incremental). Standalone Release smoke passed
+**279/279** jobs and **709/709** scenarios with zero changed configs.
+Its game batch took **7m30s**, tier wall **7m43s**. Log:
+`build/scratch/wf-ponder-feat-bloom-blue-narrow-queue-smoke.out`.
 After the corrected comparisons, the two rejected wider-trial and
 three older double-Feat `flags.jsonl` files were losslessly gzip
 archived and verified. Their reports remain readable; the current

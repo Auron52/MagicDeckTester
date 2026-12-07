@@ -9,6 +9,13 @@ scenarios **709/709**, and strict viewer **1052** references, with
 zero changed configs. Only `mtg-regression-test` was built (**12s**),
 not the full `mtg-test`. The 329-worktree reference scan passed
 concurrently. Log: `build/scratch/wf-ponder-feat-bloom-blue-narrow-both.out`.
+Queue-head fetch found no new shared commits and rebase was a no-op.
+The incremental Release build of only `mtg`, `mtg-analyze`, and
+`mtg-regression-test` passed in **26.37s** without `mtg-test`.
+Standalone Release smoke passed **279/279** jobs and **709/709**
+scenarios with zero changed configs in **7m30s** game batch and
+**7m43s** tier wall. Log:
+`build/scratch/wf-ponder-feat-bloom-blue-narrow-queue-smoke.out`.
 
 ## Worldfire double Feat Bloom-red measurement, 2026-12-06
 
