@@ -44,6 +44,7 @@ current state in a handoff in case I need to have Codex take over tomorrow". Kee
 | critter fix | wip/duel-critter a10c83b00 | fetch-crack completeness (TurnSolver) | units PASS; merge at integration |
 | WP3 | wip/duel-wp3 13089742e | channel leave kinds (off wp1) | DONE (899/900 identical; 1 intended move; units 4491) |
 | WP4 | wip/duel-wp4 e602c2d3a (off wp3) | R2-4, R2-8, VERIFY8 bugs 1-2 | DONE; see package audit |
+| WP5 | wip/duel-wp5 15e17f726 | cross-side EE/Opalescence type statics and projection fidelity | RULES TESTS PASS; full Release A/B -45/2350 EE wins (-1.9 pp, SE 0.7); UNADOPTED pending search-quality follow-up |
 | WP14a | wip/duel-wp14a 5e04f6fdc | EE Wave-spend valuation + A5 tutor arms + A6 EE cast-order draft | DONE: units 4493, identity 20/20, A/B 1,140 EE 32.5% -> 34.8% (+2.4 pp, se 0.8; CL +11, LFE +13, GNT +7). MER e005_g16 loss traced to tutor choice; source already in base9. USER: A5 (net -0.2/-0.6 pp, off), A6 draft (0.000, off) |
 | WP16 | wip/duel-wp16 14a250903 | Giants/Stompy/LFE rulings 5/7/10 + Q6 Pyroclasm cast gate | DONE: units 148, identity 18+26, A/B LFE +1.3 pp (se 0.9, 2 flips to EE), GNT 0, STO 0 (150/150 identical); both LFE flips replayed and traced |
 | WP18a | wip/duel-wp18a 38077edf2 | AL Reverent Silence, burn axis, DuelBase R2-49/65 (+ plan-dedup keys #BT / #UW in TurnSolver) | DONE: units 4490, identity 25/25, A/B 1,350 net -0.4 pp (se 0.4) |
@@ -413,3 +414,23 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   `e000_g03n` is running. At ~23:04 UTC the main WP5 batch was 1,697/2,350, no quarantines. A queued
   `wp5/postprocess.py` process will write `ab_release/batch.err`, `paired_vs_base9.txt`, and
   `postprocess_status.json` after the runner reaches completion.
+
+## 7. WP5 final gate (2026-12-07 ~23:51 UTC; supersedes every partial count above)
+* The 24-thread Release A/B completed **2,350/2,350**, no quarantines. The postprocessor verified 2,350 report
+  lines and no missing or extra jobs. Exact report: `build/scratch/duel/wp5/ab_release/paired_vs_base9.txt`;
+  status: `postprocess_status.json`. EE base9 38.1% -> WP5 36.2%, 120 gains / 165 losses, net **-45/2,350
+  (-1.9 pp, paired SE 0.7 pp)**. Merfolk -26/150, Dragons -11/150, Critter -10/150, Burn -5/150, and Cyclone
+  +10/150 are the main changes. A representative Spirits loss `e030_g17` was replayed byte-identically in both
+  arms: the first EE choice changes from cracking Wooded Foothills to playing Temple Garden on turn 1; draws then
+  diverge, and the opponent casts Lingering Souls instead of Aether Vial before winning turn 4.
+* WP5's rules tests and EE goldfish identity passed, but the complete 1v1 gate does **not** support integrating this
+  version. The traced Merfolk/Dragons/Critter losses show unsafe search choices before Wave; the Cyclone trace
+  shows a genuine annihilator-sacrifice benefit. No illegal state transition was found in the sampled traces.
+  WP5 remains isolated on `wip/duel-wp5` at `15e17f726`; its audit conclusion was cherry-picked into the
+  integration branch as docs only at `563018c70`. The next measured work is a search-quality follow-up on the WP5
+  base, with the same full gauntlet and held-out seeds before adoption. The original base9/WP14 integration remains
+  the current candidate.
+* The low-CPU intervals were the final one-game tail: 24 threads were busy while jobs remained abundant (measured
+  99.5-99.9% machine CPU), then utilization fell as only a few single-threaded games remained. The runner completed
+  without a watchdog restart; its 15-minute CPU-idle and one-hour no-progress checks would have resumed unfinished
+  `.wins` jobs. The repository reference scan passed across all 62 worktrees. No duel runner is active now.
