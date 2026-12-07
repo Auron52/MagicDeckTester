@@ -15724,7 +15724,7 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     // On a two-Bazaar/one-Skerry Worldfire board, the Bazaars can fund
     // Song while Skerry remains blue for a visible Ponder. The ordinary
     // payer spends both Skerry blue on Song's generic bill first.
-    static const bool s_wf_double_bazaar_skerry_song = EnvOn("MTG_WF_DOUBLE_BAZAAR_SKERRY_SONG_BANK"); // experimental; opt in
+    static const bool s_wf_double_bazaar_skerry_song = EnvOn("MTG_WF_DOUBLE_BAZAAR_SKERRY_SONG_BANK", true); // DEFAULT ON; =0 restores ordinary payment
     if (s_wf_double_bazaar_skerry_song && t_pay_nest == 0 && !t_pay_refining
         && !manaoracle::t_float_only
         && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
