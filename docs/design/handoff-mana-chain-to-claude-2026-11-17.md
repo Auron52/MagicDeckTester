@@ -1,5 +1,19 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh Worldfire block after pin-gap repair (2026-12-07):**
+The validated repair landed as `dbd378a6d`. Official games
+**341000–345999** on source-matched PGO tree
+`6914d0345f2bd8c646f2b92d2e9f42b8e47b0727` found **59** counted
+issues: **51 APPLY-DROP**, **6 APPLY-DROP-ORDER**, and **2 ORACLE-GAP**,
+with zero caps and byte-identical oracle-on/off play. The two gaps are
+both at seed `30341358` T5 on Personal Tutor → Seething Song with
+Mercadian Bazaar, Island, Steam Vents, and Mistrise Village. Exact
+Release replay with `MTG_WF_PONDER_FEAT_BLOOM_BLUE=0` retains the same
+two gaps, so they are independent of the just-landed feature. Report:
+`logs/mana_clean/codex-worldfire-post-ponder-feat-pin-guard-20261207/report.md`;
+ledger: `test/mana_clean.json`. Next: trace the Bazaar storage/payment
+coverage issue at this seed before advancing the official block.
+
 **Worldfire Ponder pin-gap repair (2026-12-07):**
 Local source commit `ea0e04073` narrows the landed Bloom-blue Ponder
 payment to a visible Worldfire payoff with no Song or Halberdier and

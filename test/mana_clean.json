@@ -22102,6 +22102,49 @@
      "seed": 30336000,
      "src": "6bb28dea20f1107d140d1f106c1145275c805790",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 51,
+      "APPLY-DROP-ORDER": 6,
+      "CONTINUATION-DIFFERS": 3855,
+      "DOMINATED-LAND": 10039,
+      "DROP-COVERED": 8291,
+      "HIDDEN-INFO": 4,
+      "ORACLE-GAP": 2,
+      "PHANTOM": 148851
+     },
+     "commit": "dbd378a6d3202fdd006212d21b1c272b50f7aa8e",
+     "date": "2026-12-07T01:56:18Z",
+     "decisions": 56778,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 341000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 59,
+     "life_breakpoints": [],
+     "ms_off": 4527659,
+     "ms_on": 6295934,
+     "report": "logs/mana_clean/codex-worldfire-post-ponder-feat-pin-guard-20261207/report.md",
+     "run": "codex-worldfire-post-ponder-feat-pin-guard-20261207",
+     "seed": 30341000,
+     "src": "6914d0345f2bd8c646f2b92d2e9f42b8e47b0727",
+     "verdict": "issues"
     }
    ]
   },
