@@ -176,3 +176,10 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
 * WP23's 20-job identity is running under BOX.lock; 19 `.wins` are complete and `gf_Enchanted_Evening` is the
   one active worker. Integration identity waits on the lock. WP4's five selected old/new replays completed
   successfully and reproduced all five winner flips (`wp4/replay5/DONE`).
+
+### Status at 2026-12-07 ~04:35 UTC
+* Both corrected 20-job goldfish/control identities are exact: WP23 versus WP3 and integration-next versus WP4.
+  Their `identity_fix.txt` reports have no changed, missing or extra `.wins` files; both `FIX.VERIFIED` markers
+  exist. WP23's new 270-game A/B arm is now running with 24 threads under BOX.lock, using roughly 21 cores
+  at startup. Base9 is queued behind the lock and will start under `integration_next/resume_after_fix.sh` when
+  that arm releases it. The batch scripts will write their paired result files on completion.
