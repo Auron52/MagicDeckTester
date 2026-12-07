@@ -58,16 +58,14 @@ Arms vs W (same batch, 9 decks x 60 = 540 each):
 - elementals e000_g15 (+): OLD never spends and dies at round 4. The permanent price valued 5 held counters as 5
   biggest attackers gone forever, so it HELD. W exiles 2 at round 4 (3 left) and wins at round 8. The old price also
   erred in the other direction (over-holding).
-- merfolk e005_g16 (-): OLD exiles 3 lords at Merfolk's round 4 (2 counters left) and wins at round 9. W shows NO
-  response there: BlockHook ran its own search (the `[duel-block]` line, `tier=0`), which happens only when
-  CombatResponse returned early, so `r->wave_left` was 0 at that combat. Either W's EE spent or lost the Wave's
-  counters earlier (its own turn or end step: a main-phase or sweep choice the new leaf/lookahead changed), or the Wave
-  was missing. Lethal 13. NOT YET ROOT-CAUSED. **Next step:** replay it on the new binary with the game log, and diff
-  EE's round-3/4 actions and the Wave's counters against OLD.
+- merfolk e005_g16 (-): a trace replay at `build/scratch/duel/wp14a/replay_merfolk_e005/` reproduces both saved
+  `.wins` byte-for-byte. W never had a Wave: it did not activate Sterling Grove on turn 2, then activated another
+  Grove on turn 3 to tutor Enchanted Evening and died on turn 4. OLD activated Grove on turn 2 for Utopia Sprawl,
+  then tutored Parallax Wave on turn 3, cast it on turn 4, exiled 3 lords with 2 counters left and won on turn 9.
+  The missing Wave at lethal was a tutor/search choice before combat, not a Wave-counter or response-transition bug.
 
 ## Remaining, in order
-1. Root-cause merfolk e005_g16 (above). If it is a defect, fix it, re-run the W arm on merfolk/spirits/creature_giving.
-2. Integrate into base9 (feature/control-mode line) with WP4. Conflicts expected only in DuelChannel.cpp/DuelRunner.cpp
+1. Integrate into base9 (feature/control-mode line) with WP4. Conflicts expected only in DuelChannel.cpp/DuelRunner.cpp
    near the Wave code.
 3. USER decisions (A5 arms, A6 draft): numbers above; nothing is adopted. Defaults stay off.
 
