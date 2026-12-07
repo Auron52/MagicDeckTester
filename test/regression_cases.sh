@@ -1691,17 +1691,18 @@ OVERNIGHT_CASES=(
   "elves        5  5005  425 20"
   "elves        5  6006  425 20"
   "elves        5  7007  425 20"
-  # wwelves: overnight ENTRY set (2026-12-06; Hinata's pre-keep-table shape, P5: one d3 sanity row, as decks/Elves
-  # entered). No wwelves2hg overnight rows (the smoke/regression canary covers the 2HG path).
+  # wwelves: overnight FULL set (2026-12-07, keep-table adoption): d5 play rows 300 -> 425 (Hinata's floor); entered
+  # 2026-12-06 with the ENTRY set (P5: one d3 sanity row, as decks/Elves entered). No wwelves2hg overnight rows (the
+  # smoke/regression canary covers the 2HG path).
   "wwelves      0  4004 2000 0"
   "wwelves      0  6006 2000 0"
   "wwelves      0  8008 2000 0"
   "wwelves      0 10010 2000 0"
   "wwelves      3  4004   25 10"
-  "wwelves      5  4004  300 20"
-  "wwelves      5  5005  300 20"
-  "wwelves      5  6006  300 20"
-  "wwelves      5  7007  300 20"
+  "wwelves      5  4004  425 20"
+  "wwelves      5  5005  425 20"
+  "wwelves      5  6006  425 20"
+  "wwelves      5  7007  425 20"
   # storagelands: overnight ENTRY set (2026-11-28; Hinata's pre-keep-table shape, P5: one d3 sanity row). No
   # storagelands2hg overnight rows (the smoke/regression canary covers the second-head X burn).
   "storagelands    0  4004 2000 0"
@@ -2797,36 +2798,36 @@ OVERNIGHT_CASES=(
   "treefolk 5 6006 300 20"
   "treefolk 5 7007 300 20"
   "treefolk2hg 5 4004 40 20"
-  # walls: overnight ENTRY set before its keep table (2026-12-01; d0 4x2000, one d3 b10 sanity row, d5 4x300 b20
-  # play rows, walls2hg d5 4x75 b20). Expand to the FULL set just before the keep table is adopted.
+  # walls: overnight FULL set (2026-12-07, keep-table adoption): d5 play rows 300 -> 425 and walls2hg 75 -> 100
+  # (Hinata's floor); d0 4x2000 and the one d3 b10 sanity row unchanged from the 2026-12-01 ENTRY set.
   "walls      0  4004 2000  0"
   "walls      0  6006 2000  0"
   "walls      0  8008 2000  0"
   "walls      0 10010 2000  0"
   "walls      3  4004  125 10"
-  "walls      5  4004  300 20"
-  "walls      5  5005  300 20"
-  "walls      5  6006  300 20"
-  "walls      5  7007  300 20"
-  "walls2hg   5  4004   75 20"
-  "walls2hg   5  5005   75 20"
-  "walls2hg   5  6006   75 20"
-  "walls2hg   5  7007   75 20"
-  # blackdrain: overnight ENTRY set before its keep table (2026-12-04; d0 4x2000, one d3 b10 sanity row, d5 4x300
-  # b20 play rows, blackdrain2hg d5 4x75 b20). Expand to the FULL set just before the keep table is adopted.
+  "walls      5  4004  425 20"
+  "walls      5  5005  425 20"
+  "walls      5  6006  425 20"
+  "walls      5  7007  425 20"
+  "walls2hg   5  4004  100 20"
+  "walls2hg   5  5005  100 20"
+  "walls2hg   5  6006  100 20"
+  "walls2hg   5  7007  100 20"
+  # blackdrain: overnight FULL set (2026-12-07, keep-table adoption): d5 play rows 300 -> 425 and blackdrain2hg
+  # 75 -> 100 (Hinata's floor); d0 4x2000 and the one d3 b10 sanity row unchanged from the 2026-12-04 ENTRY set.
   "blackdrain    0  4004 2000  0"
   "blackdrain    0  6006 2000  0"
   "blackdrain    0  8008 2000  0"
   "blackdrain    0 10010 2000  0"
   "blackdrain    3  4004  125 10"
-  "blackdrain    5  4004  300 20"
-  "blackdrain    5  5005  300 20"
-  "blackdrain    5  6006  300 20"
-  "blackdrain    5  7007  300 20"
-  "blackdrain2hg 5  4004   75 20"
-  "blackdrain2hg 5  5005   75 20"
-  "blackdrain2hg 5  6006   75 20"
-  "blackdrain2hg 5  7007   75 20"
+  "blackdrain    5  4004  425 20"
+  "blackdrain    5  5005  425 20"
+  "blackdrain    5  6006  425 20"
+  "blackdrain    5  7007  425 20"
+  "blackdrain2hg 5  4004  100 20"
+  "blackdrain2hg 5  5005  100 20"
+  "blackdrain2hg 5  6006  100 20"
+  "blackdrain2hg 5  7007  100 20"
   # Walls unlimited backstop (2026-12-01): block 30151 from the same screen (d3 17.3 s / 335K units, d5 15.5 s /
   # 314K units for 5 games, slowest game 9.3 s). Disjoint from the regression block (30071).
   "walls            3 30151   5 0"
