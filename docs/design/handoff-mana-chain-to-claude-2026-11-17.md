@@ -1,5 +1,18 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Seed 30362459 T4 payment trace (2026-12-07):** The engine pays the
+first blue spell from Steam Vents#54, cracks Lotus Bloom#14 for blue on
+the second, then spends Mercadian Bazaar#20 and newly played Steam
+Vents#56 for Seething Song's red/generic bill. After Irencrag Feat, a
+drawn Ponder has no blue source. The oracle keeps Steam Vents#54 for
+that last blue payment and spends Bazaar#20 sooner. A trial extension
+of the existing Ponder Bloom-blue search sibling to the Ponder +
+Personal Tutor plan **failed** the one-game audit: counted drops rose
+**5→8** because the sibling still mispaid the later red bill. The
+trial source change was reverted. Exact candidate trace:
+`build/scratch/wf-30362459-candidate.err` in this worktree's build
+volume. Next repair must cover the later red-source choice too.
+
 **Fresh Worldfire block after Rift/Overmaster oracle coverage (2026-12-07):**
 The validated audit repair landed as `8ce3d3e25`. Official games
 **361000–365999** on source-matched PGO tree
