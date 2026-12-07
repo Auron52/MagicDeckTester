@@ -49,7 +49,7 @@ current state in a handoff in case I need to have Codex take over tomorrow". Kee
 | WP18a | wip/duel-wp18a 38077edf2 | AL Reverent Silence, burn axis, DuelBase R2-49/65 (+ plan-dedup keys #BT / #UW in TurnSolver) | DONE: units 4490, identity 25/25, A/B 1,350 net -0.4 pp (se 0.4) |
 | WP18b | wip/duel-wp18b 656b84730 | MIL/CG/MER/SPI/STO/CL + Heliod lifelink (WP19d) | DONE: units 4490, identity 23/23, A/B 850 net +0.7 pp (se 0.8); CL 150/150 identical; cost SPI +5.7%, CG +7.5% work units |
 | WP19e | wip/duel-wp19e (off wp18b) | CL Unexpectedly Absent + Heliod counter target | build queued |
-| WP20 | wip/duel-wp20 55376e40c (off wp18b) | CG gift policy + Forbidden Orchard tap timing | build queued |
+| WP20 | wip/duel-wp20 26f68ab2d (off wp18b) | CG gift policy + Forbidden Orchard tap timing | DONE: identity 28/28, A/B 300 vs wp18b EE 66.0 -> 68.3% (+2.3 pp se 2.2, flips 25/18); CG CPU/duel 31 -> 46 s. USER Qs: 2-turn gift playout? lookahead gift axis? own-turn gift taps? |
 | WP21 | wip/duel-wp21 0c923e07e | fetch prune "ruled" (default) + pressures_life profile bit + SearchFetchCrack CRN | DONE: units 4487, identity 20/20, A/B 1,440 EE +0.6 pp (se 0.5), CPU/duel -18% (67.7 -> 55.4 s). USER Q: pressures_life threshold >=12 copies |
 | WP22 | wip/duel-wp22 (off wp11) | onboarding X1 empty duel classes for all decks, X4 cant_block, X11 lethal blocker term | build queued |
 | FoV | wip/duel-fov fd39ca4b6 | opponent-turn FoV windows; keys opp / K | DONE; USER decision on adoption; FoV-2 aggregation fix owed; integrate in base9 |
