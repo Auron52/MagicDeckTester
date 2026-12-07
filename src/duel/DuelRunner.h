@@ -46,8 +46,8 @@ struct SideConfig
     // the same key. Empty = the mulligan runs on the side's own thread (the first slice's route).
     std::string share_key;
     // RACE-AWARE LOOKAHEAD (plan 6.1; DuelChannel.h LookaheadOpponentCombat): the projected opponent attacks inside this
-    // side's lookahead. Default off (an opponent model: measured before adoption).
-    bool race = false;
+    // side's lookahead. Default on for duels (USER 2026-12-06 A3).
+    bool race = true;
     // LAND LIFE (USER 2026-12-04 ruling 2d, 2026-12-05 timing model; core/DuelHooks.h t_land_life): fetch targets per
     // fetch_mode, shock entry and fetch crack timing by the line (DuelLandTimingFold), unneeded fetches cracked at the end
     // of the opponent's turn. Default ON; "land_life": "rule" restores the goldfish's top-1 fetch and always-pay.
@@ -76,8 +76,8 @@ struct SideConfig
     bool respond = true;
     // DEVELOPMENT FORECAST (spec 2.4; DuelChannel.h Forecast): with `race`, before each of this side's turns the OTHER
     // side's next `develop_turns` turns are played by its own engine on ONE seeded determinisation of its hidden zones,
-    // and this side's lookahead adds what it developed. An opponent model: DEFAULT OFF; manifest "develop": "on".
-    bool develop = false;
+    // and this side's lookahead adds what it developed. Default on for duels (USER 2026-12-06 A3).
+    bool develop = true;
     int develop_turns = 3;
     // COUNTERFACTUAL FORECASTS (DuelChannel.h ForecastAlt): with `develop`, also forecast the other side without each
     // of its noncreature nonland permanents, so removing an engine piece changes the lookahead's burn and development.
