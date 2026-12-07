@@ -19129,7 +19129,10 @@ bool WorldfireBazaarSuspendBlueBankPlan(const GameState& state, const TurnSolver
 bool WorldfireDoubleSongIslandBankPlan(const GameState& state, const TurnSolver::Plan& plan)
 {
     static const bool on = EnvOn("MTG_WF_DOUBLE_SONG_ISLAND_BANK", true);
-    if (!on || HumanPlayActive() || !plan.land_decided || plan.land_to_play != "Scalding Tarn"
+    // A directly played Island needs the same reserve as one fetched by Tarn.
+    static const bool direct_island = EnvOn("MTG_WF_DIRECT_ISLAND_SONG_BANK"); // experimental; opt in
+    if (!on || HumanPlayActive() || !plan.land_decided
+        || (plan.land_to_play != "Scalding Tarn" && !(direct_island && plan.land_to_play == "Island"))
         || std::strcmp(ResolveProvider(state).Name(), "Worldfire") != 0
         || state.floating_mana.blue > 0) { return false; }
     int vents = 0, skerry = 0, needle = 0;
