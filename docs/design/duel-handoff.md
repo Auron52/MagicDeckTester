@@ -159,3 +159,20 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   the batch, and `AUTO.DONE` on completion. Review the results before adopting WP23 or merging integration.
 * The base9 run script's working tree was corrected to `duel-integration-next`; the frozen binary and 2350
   same-seed jobs remain unchanged. Base8/base9 manifests differ only in B8/B9 job names.
+
+### CPU and verification recovery, 2026-12-07 ~04:25 UTC
+* The guarded jobs halted after full unit-suite failures, leaving the 24-core host idle. The first unit scripts
+  invoked copied `mtg-test` executables from scratch; `ResolveHeuristicDefaultsPath` then loaded the primary
+  checkout's cards rather than the worktree's cards. Rerunning from each worktree's `build/Release/mtg-test`
+  reduced WP23's failures from 13 cases to two and exposed the actual issues.
+* WP23's new `combat_trick` card-data key is now skipped by all five goldfish-only card audits. Committed/pushed
+  `93ea2602c`. Integration's provider identity test now checks state/winner rather than search-work units, and
+  its WP22 mulligan-key test expects the three profile-sensitive `|opp=0` suffixes. Committed/pushed
+  `a69e6a785`. Both incremental rebuilds passed.
+* Corrected full suites passed: WP23 4491/4491, integration 4552/4552. The new continuation scripts are
+  `wp23/resume_after_fix.sh` and `integration_next/resume_after_fix.sh`. Each runs identity, stops on any mismatch,
+  then launches its authorized duel batch. Their `FIX.STOPPED`, `FIX.VERIFIED`, and `FIX.DONE` markers show status.
+  The earlier `AUTO.STOPPED` and `VERIFY.STOPPED` markers are historical, not current status.
+* WP23's 20-job identity is running under BOX.lock; 19 `.wins` are complete and `gf_Enchanted_Evening` is the
+  one active worker. Integration identity waits on the lock. WP4's five selected old/new replays completed
+  successfully and reproduced all five winner flips (`wp4/replay5/DONE`).
