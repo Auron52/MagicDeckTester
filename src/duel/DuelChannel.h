@@ -444,6 +444,8 @@ struct FovSearchResult
     FovScore best_score;
     FovScore pass_score;
 };
+// A Wave activation inside the FoV combat candidate, to apply on the responder's forecast copy.
+struct FovWaveUse { int wave = 0; Card proj; bool token = false; };
 // The shared window search. `cont(probe, i)` runs the window's continuation on candidate i's probe (targets already
 // destroyed) and returns the resume point; the probe's hidden zones are then determinised with `seed` and `score`d.
 // IDENTITY FOLD (sound): `score` must be a deterministic function of (probe, resume, cast); a candidate whose probe
@@ -475,7 +477,8 @@ FovSearchResult SearchFovCombat(const GameState& s, const std::vector<int>& atk_
                                 int wave_left, Blocks mode, bool unlimited, const BlockPrune* prune,
                                 bool every_permanent_enchantment, std::uint64_t seed, const FovScorer& score,
                                 bool race_ties = false, int k_dets = 1,
-                                const std::vector<std::pair<int, int>>* wave_payers = nullptr);
+                                const std::vector<std::pair<int, int>>* wave_payers = nullptr,
+                                const std::function<void(std::vector<FovWaveUse>)>& wave_used = {});
 // The resume point of the active side's turn after a window at the current step (the cycle window: re-enter the
 // current main phase; a combat: main 2; the end step: cleanup). GameEngine::ResumeAt as int.
 int FovResumeAfter(const GameState& s);

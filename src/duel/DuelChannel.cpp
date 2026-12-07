@@ -1297,13 +1297,15 @@ std::vector<int> SearchFov(const GameState& s, const CardDefinition& cycled, std
 FovSearchResult SearchFovCombat(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
                                 int wave_left, Blocks mode, bool unlimited, const BlockPrune* prune,
                                 bool every_permanent_enchantment, std::uint64_t seed, const FovScorer& score,
-                                bool race_ties, int k_dets, const std::vector<std::pair<int, int>>* wave_payers)
+                                bool race_ties, int k_dets, const std::vector<std::pair<int, int>>* wave_payers,
+                                const std::function<void(std::vector<FovWaveUse>)>& wave_used)
 {
     std::vector<int> nums;
     for (int i : atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
     const std::vector<std::vector<int>> classes = FovTargetClasses(s, every_permanent_enchantment, nums);
     auto cont = [&](GameState& probe, std::size_t, int) -> int
     {
+        std::vector<FovWaveUse> uses;
         std::vector<int> atk;
         int decl = 0;
         RebuildAttackers(probe, nums, declared_n, atk, decl);
@@ -1329,6 +1331,7 @@ FovSearchResult SearchFovCombat(const GameState& s, const std::vector<int>& atk_
                     { ctrlinject::ApplyOwnerOp(probe, ctrlinject::OwnerOp::Exile, wc.exile); }
                     else
                     {
+                        const PublicView before = Snapshot(probe);
                         std::size_t wi = 0;
                         int used = 0;
                         for (int num : wc.exile)
@@ -1336,7 +1339,13 @@ FovSearchResult SearchFovCombat(const GameState& s, const std::vector<int>& atk_
                             while (wi < wave_payers->size() && used >= (*wave_payers)[wi].second) { ++wi; used = 0; }
                             if (wi >= wave_payers->size()) { break; }
                             const int paying = kProjBase + (*wave_payers)[wi].first;
-                            FadeExilePermanent(probe, 1, paying, "Parallax Wave", num, /*linked=*/true);
+                            FovWaveUse use;
+                            use.wave = (*wave_payers)[wi].first;
+                            for (const PubPerm& pp : before.perms)
+                            { if (pp.perm.card.m_number == kProjBase + num)
+                              { use.proj = pp.perm.card; use.token = pp.perm.is_token; break; } }
+                            if (FadeExilePermanent(probe, 1, paying, "Parallax Wave", num, /*linked=*/true))
+                            { uses.push_back(std::move(use)); }
                             ++used;
                         }
                     }
@@ -1357,6 +1366,7 @@ FovSearchResult SearchFovCombat(const GameState& s, const std::vector<int>& atk_
                 ctrlblock::ForcePlanForTest(nullptr);
             }
         }
+        if (wave_used) { wave_used(std::move(uses)); }
         return static_cast<int>(GameEngine::ResumeAt::Main2);
     };
     return SearchFovTargets(s, classes, 2, unlimited, seed, cont, score, race_ties, k_dets);

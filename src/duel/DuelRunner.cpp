@@ -195,8 +195,9 @@ struct RespCtx
     int wave_spent = 0;
     // E10: each Wave exile of the window -- the paying Wave (Y's number), the exiled attacker as Y's projection card,
     // and whether it was a token (it ceases to exist: nothing to park).
-    struct WaveEx { int wave = 0; Card proj; bool token = false; };
+    using WaveEx = FovWaveUse;
     std::vector<WaveEx> wave_ex;
+    std::vector<WaveEx> fov_probe_wave_ex;   // current FoV combat candidate only
     int pending_pitch = 0;   // alternative-cost casts this window, whose exiled card is chosen on Y's thread
     // pitched = the alternative cost (ApplyResponses chooses); window = 0 a cycle, 1 declare attackers, 2 end step.
     struct Fov { int card = 0; bool pitched = false; int window = 0; };
@@ -224,7 +225,7 @@ std::vector<LeafWave> RespLeafWaves(const GameState& s, const RespCtx& r)
 
 // FovForecast (defined below, after the forecast's capture hook): the window scorer -- X's state `probe` played forward
 // by a copy of X's engine (the rest of its current turn from `resume`, then fov_turns turns), scored from Y's side.
-FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int det);
+FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int det, bool combat_probe);
 // The searched pitch (SearchPitch) for Y's state `st` and candidates, memoised per turn in r.pitch_memo.
 int FovPitch(RespCtx& r, const GameState& st, const std::vector<int>& cands);
 std::vector<int> PitchKey(const GameState& st, const std::vector<int>& cands);
@@ -302,11 +303,12 @@ int FovForecastMs(const RespCtx& r, int model_ms)
     return model_ms > 0 ? std::min(model_ms, share) : share;
 }
 
-FovScorer ScorerFor(RespCtx& r)
+FovScorer ScorerFor(RespCtx& r, bool combat_probe = false)
 {
     if (r.x_cfg == nullptr || !r.x_ai || r.y_cfg == nullptr || !r.y_ai || !r.y_st || r.x_given == nullptr)
     { return &FovLeafScore; }
-    return [&r](GameState& probe, int resume, bool cast, int det) { return FovForecast(r, probe, resume, cast, det); };
+    return [&r, combat_probe](GameState& probe, int resume, bool cast, int det)
+    { return FovForecast(r, probe, resume, cast, det, combat_probe); };
 }
 
 // The window's tie rule (SideConfig::fov_race_ties; SearchFovTargets' RACE TIES).
@@ -407,8 +409,10 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
             r->win_seed = FovSeed(*r, s, 1, 0);
             r->fc_n = FovCandidateBound(FovTargetClasses(s, ee, nums), 2, b.unlimited);
             const FovSearchResult fr = SearchFovCombat(s, atk_idx, exalted_bonus, declared_n, wave_left, b.mode,
-                                                       b.unlimited, &b.prune, ee, r->win_seed, ScorerFor(*r), RaceTies(*r),
-                                                       FovK(*r), &live);
+                                                       b.unlimited, &b.prune, ee, r->win_seed, ScorerFor(*r, true),
+                                                       RaceTies(*r), FovK(*r), &live,
+                                                       [r](std::vector<FovWaveUse> uses)
+                                                       { r->fov_probe_wave_ex = std::move(uses); });
             NoteFovWindow(*r, fr, 1, m);
             if (fr.best != 0)
             {
@@ -1209,7 +1213,7 @@ void FovDump(const RespCtx& r, const char* tag, const GameState& s, int me)
                  s.turn_number, m.life, o.life, m.graveyard.size(), m.library.size(), bf.c_str(), hand.c_str());
 }
 
-FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int det)
+FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int det, bool combat_probe)
 {
     FovScore out;
     static const bool s_dump = EnvOn("MTG_FOV_DUMP");
@@ -1218,6 +1222,9 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
     const int gi = r.gi;
     RespCtx pay;
     pay.wave_spent = r.wave_spent;
+    pay.wave_ex = r.wave_ex;
+    if (combat_probe)
+    { pay.wave_ex.insert(pay.wave_ex.end(), r.fov_probe_wave_ex.begin(), r.fov_probe_wave_ex.end()); }
     pay.fov_cast = r.fov_cast;
     if (cast)
     {
