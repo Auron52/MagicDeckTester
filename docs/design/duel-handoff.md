@@ -404,3 +404,12 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   Lifegain, and White Knights each replayed six seeded games byte-identically between the frozen WP18b/WP19e
   binaries at `build/scratch/duel/wp19e/references/`. Angels, Kithkin, and Mill were already in the 24-job identity
   set. The WP19e audit is pushed at `d4b4cf2df` and cherry-picked to integration-next at `423683b45`.
+* Further WP5 replays: Merfolk loss `e029_g16` is byte-identical in isolated base9/WP5 runs. Baseline uses Sterling
+  Grove between turns 2 and 3 (it leaves the battlefield, and the next draw becomes Utopia Sprawl), casts Wave on
+  turn 4 and wins turn 9; WP5 leaves Grove in play, draws Wild Growth, casts Enchanted Evening without Wave on turn
+  4 and loses. Cyclone gain `e034_g11` also reproduces exactly: both sides reach the same Cyclone turn-7 Emrakul;
+  baseline's annihilator sacrifices remove Opalescence, but WP5 preserves it and attacks for lethal on turn 7.
+  Trace files are in `wp5/replay_merfolk_e029/` and `wp5/replay_cyclone_e034/`. A second Merfolk loss replay
+  `e000_g03n` is running. At ~23:04 UTC the main WP5 batch was 1,697/2,350, no quarantines. A queued
+  `wp5/postprocess.py` process will write `ab_release/batch.err`, `paired_vs_base9.txt`, and
+  `postprocess_status.json` after the runner reaches completion.
