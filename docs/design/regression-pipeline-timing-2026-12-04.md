@@ -477,6 +477,12 @@ target was `mtg-regression-test` (**3m51s**) after an oracle header
 change; `mtg-test` was not built. Serial stale-worktree cleanup was
 running at the same time, so this is an overlapping-workload timing.
 Log: `build/scratch/wf-personal-song-storage-both.out`.
+Queue-head fetch/rebase was a no-op; the target-limited Release build
+took **39.72s** without `mtg-test`. Standalone Release smoke passed
+**279/279** jobs and **709/709** scenarios with zero changed configs
+in **8m30s** game batch wall and **8m45s** tier wall. Serial worktree
+cleanup overlapped this run. Log:
+`build/scratch/wf-personal-song-storage-queue-smoke.out`.
 
 ## Historical slow-machine comparison
 

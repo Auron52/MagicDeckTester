@@ -23,6 +23,13 @@ unit target was `mtg-regression-test` (**3m51s**, rebuilt after the
 oracle header change). A serial stale-worktree cleanup overlapped this
 gate, so its wall times are not uncontended machine costs. Gate log:
 `build/scratch/wf-personal-song-storage-both.out`.
+Queue-head fetch/rebase was a no-op; `landing_scope.py` required full
+smoke for shared `ManaOracle.cpp`. The target-limited Release build
+passed in **39.72s** without `mtg-test`. Standalone Release smoke passed
+**279/279** jobs, **709/709** scenarios, zero changed configs, with
+**8m30s** game batch wall and **8m45s** tier wall. Serial worktree
+cleanup overlapped this run as well. Log:
+`build/scratch/wf-personal-song-storage-queue-smoke.out`.
 
 **Fresh Worldfire block after pin-gap repair (2026-12-07):**
 The validated repair landed as `dbd378a6d`. Official games
