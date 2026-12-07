@@ -461,6 +461,12 @@ target built was `mtg-regression-test` (**11s**); no full `mtg-test`
 executable was built. Log:
 `build/scratch/wf-ponder-feat-payoff-guard-both.out`.
 
+Queue-head fetch/rebase was a no-op. The target-limited Release build
+took **26.17s**. Standalone Release smoke passed **279/279** jobs and
+**709/709** scenarios with zero changed configs in **7m41s** game batch
+wall and **7m55s** tier wall. Log:
+`build/scratch/wf-ponder-feat-payoff-guard-queue-smoke.out`.
+
 ## Historical slow-machine comparison
 
 `CLAUDE.md` records a 2026-11-20 lease on the 12-thread, roughly 11 GiB

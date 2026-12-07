@@ -26,6 +26,12 @@ wall was **19m17s**, tier wall **20m17s**; its only unit target was
 `logs/mana_oracle/codex-wf-ponder-feat-payoff-guard-{holdout1,holdout2}-20261207/report.md`.
 Report: `logs/mana_oracle/codex-wf-ponder-feat-payoff-guard-fit-on-20261207/report.md`.
 Build log: `build/scratch/wf-ponder-feat-payoff-guard-pgo-build.out`.
+Queue-head fetch/rebase was a no-op; `landing_scope.py` required full
+smoke for shared `ManaPayment.cpp`. The target-limited Release build
+passed in **26.17s** without `mtg-test`. Standalone Release smoke passed
+**279/279** jobs, **709/709** scenarios, zero changed configs, with
+**7m41s** game batch wall and **7m55s** tier wall. Log:
+`build/scratch/wf-ponder-feat-payoff-guard-queue-smoke.out`.
 
 **Worldfire Ponder-before-Feat Bloom-blue candidate (2026-12-06):**
 Local source commit `670f70f5d` adds default-on
