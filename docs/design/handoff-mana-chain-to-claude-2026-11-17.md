@@ -1,5 +1,36 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire Rift/Overmaster oracle coverage candidate (2026-12-07):**
+Source commit `8fb79cfd7` adds audit-only options for two independent
+payment timings. On seed `30356019` T5, Rift Bolt can pre-tap Mountain
+and Mistrise Village beside a charged Bazaar; on seed `30359628` T4,
+Overmaster can pre-tap a two-blue Saprazzan Skerry before Brainstorm's
+put-back, consuming the land and changing the provider's top-card
+ranking. Exact Release replays have **0 gap / 0 MISS** with the new
+options; `MTG_ORACLE_WF_RIFT_SURPLUS=0` and
+`MTG_ORACLE_WF_OVERMASTER_SKERRY_PREPAY=0` each restore their own gap.
+The oracle's library-order difference now names the mismatched cards
+(engine Ponder vs oracle Brainstorm at this seed), and the level-3 plan
+trace includes the put-back pin. The temporary TurnSolver diagnostic was
+removed before commit. Source-matched PGO tree
+`a8380dcd315c4c1204885ef233fd32136553bb62` fitted official games
+**356000–360999** at **57→55** counted keys, removing exactly those two
+gaps and adding none, with zero caps and byte-identical oracle-on/off
+play. Fit report:
+`logs/mana_oracle/codex-wf-rift-overmaster-fit-on-20261207/report.md`;
+build log: `build/scratch/wf-rift-overmaster-pgo-build.out`.
+Adjacent holdouts **351000–355999** and **346000–350999** retained all
+**45** and **39** counted keys exactly, with zero gaps/caps and
+byte-identical play. Ground-truth check: **1629 consistent**, none stale
+or missing. Holdout reports:
+`logs/mana_oracle/codex-wf-rift-overmaster-{holdout1,holdout2}-20261207/report.md`.
+The source-matched pooled gate passed **734 jobs / 202,867 games**:
+smoke **279/279**, regression **455/455**, scenarios **709/709**,
+strict viewer **1,052 refs** with no drift or gap, and zero changed
+configs. Game batch wall was **19m08s**, tier wall **20m17s**; its only
+unit target was `mtg-regression-test` (**13s**). Gate log:
+`build/scratch/wf-rift-overmaster-both.out`.
+
 **Fresh Worldfire block after Song surplus audit repair (2026-12-07):**
 The validated audit repair landed as `f42b55064`. Official games
 **356000–360999** on source-matched PGO tree
