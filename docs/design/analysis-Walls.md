@@ -1773,3 +1773,23 @@ d5 seeds 8300001+b*1000 b<30, 2HG 8800001+b*1000 b<10 life 30 / 2 heads; `build/
 
 The prunes still cut cost in both formats with the amended additions, so `MTG_WALLS_GSZ_AMENDED` is DEFAULT ON
 (`=0` restores the rules arm alone).
+
+## Artifacts (2026-12-07, wip/artifacts-land)
+
+* **Keep table:** `mullgen.sh run decks/Walls fast` (K=19, gen setting d1 b1, src tree `ed2619b23`, worktree
+  `walls-gen`). Paired keep A/B -0.1615t (4/4 seeds, t -24.0), confounded bottoming A/B -0.0529t (9/9, t -8.5);
+  VALIDATION PASSED.
+  Overnight rows were expanded to the FULL set first (d5 play rows 300 -> 425, walls2hg 75 -> 100) and accepted with the table absent (0 games changed,
+  20 keys re-defined across the three decks landed together). Adoption attribution (`test/keep_adoption_attribution.py`,
+  OFF/ON replays pooled into one batch per arm, both sides reproducing their baselines), mull count / bottom /
+  order-only / residue: smoke 637/115/3/0; regression 751/137/1/2; overnight 5476/1083/26/8. The 10 same-hand
+  Walls games each reproduce their table-off play digest when replayed singly under the table with
+  `MTG_EXHAUSTIVE_BOTTOM=0` (the single-game control reproduces the run's digest): bottoming-method residue. GT accepted in all three tiers.
+* **Value leaf:** `valueleaf.sh run decks/Walls` (queue `logs/vlq_walls` in the gen worktree). Phase E.5 adopted
+  nothing -- every candidate is a cost-for-quality TRADE, the USER's call: staged learned leaf -0.03050t (t -11.27)
+  at 1.331x units; nlesc -0.01788 at 1.192x; nlfit -0.01750 at 1.136x; emul -0.00513 at 1.128x. The staged model
+  ships inert as `Walls.value.DISABLED.json`. Phase E.8 ADOPTED the sparse heuristic ladder (`Walls.value.json` =
+  `{"value_play": {"ladder": "sparse"}}`): 8 seeds x 500 paired games, net -4 turns (4 earlier / 0 later, t -2.00),
+  units 0.9763x, 3952/4000 digest-identical. No E.7 play setting (play rows stay d5 b20). The sidecar's
+  `value_play` replaces the profile's mull-gen keys wholesale (Beasts has the same shape).
+  Suite: smoke 0 win-turn moves, regression 0, overnight 1 game faster; GT accepted in all three tiers.

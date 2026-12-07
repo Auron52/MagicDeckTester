@@ -2121,3 +2121,21 @@ When this creature leaves the battle
 - clause_ledger: no dedicated per-clause artifact. Its function -- every oracle clause modeled/inert/deferred -- is covered by coverage(partial hard-stop) + bracket-note deferrals + viewer oracle cross-check + audit_card_fields oracle-diff. A dedicated ledger is deferred (high per-card cost, marginal added rigor).
 
 <!-- verify_deck:end -->
+
+## Artifacts (2026-12-07, wip/artifacts-land)
+
+* **Keep table:** `mullgen.sh run "decks/Black Drain"` (recipe complete, K=22, gen setting d1 b3, src tree
+  `e8fa59396`, worktree `bd-gen`). Paired keep A/B -0.4510t (4/4 seeds, t -18.8), confounded bottoming A/B
+  -0.1218t (5/5, t -16.4); VALIDATION PASSED.
+  Overnight rows were expanded to the FULL set first (d5 play rows 300 -> 425, blackdrain2hg 75 -> 100) and accepted with the table absent (0 games changed,
+  20 keys re-defined across the three decks landed together). Adoption attribution (`test/keep_adoption_attribution.py`,
+  OFF/ON replays pooled into one batch per arm, both sides reproducing their baselines), mull count / bottom /
+  order-only / residue: smoke 718/77/1/0; regression 869/79/1/0; overnight 6235/700/5/0. 0 unexplained. GT accepted in all three tiers.
+* **Value leaf:** `valueleaf.sh run "decks/Black Drain"` (queue `logs/vlq_black_drain`). Phase E.5 ADOPTED shape
+  #3, the leafless final-depth single pass (nlfit): -0.00025t at 0.812x units (emul -0.00025 at 0.926x also
+  passed; the staged learned leaf -0.00175 at 1.045x and nlesc -0.00150 at 1.020x are TRADES, the USER's call).
+  Phase E.7 ADOPTED play setting d6b20 (0.918x units, -0.00025; d6b30/d6b40 also passed at 0.949x/0.981x but
+  cost more than d6b20). E.6: no allowance. E.8 skipped (leafless). `Black Drain.value.json` is the nlfit sidecar
+  with the enabled d6/b20 block; the staged model ships inert as `Black Drain.value.DISABLED.json`. Play rows stay
+  b20. Suite (smoke/regression/overnight): searched slower 1/2/7, faster 0/1/1; all 10 slower games are budget
+  churn (recover at 4x/16x). GT accepted in all three tiers.
