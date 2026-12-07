@@ -316,6 +316,11 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   `wp14/ablation_liveonly/full/recovery_status.json`, runner log `full_runner.log`, active session 16346;
   the lock holder is session 39470. A five-second CPU sample during tail overlap showed 99.8% busy. Do not
   launch a second narrowed runner or kill the lock holder while the variant is active.
+* Update ~19:42 UTC: WP5 source and its three new unit tests are committed/pushed clean on `wip/duel-wp5` at
+  `c62ac14dd`. Its optimized `mtg-test` header rebuild is at 195/415; the gated continuation will test/build/run
+  the exact committed source after it finishes. All 32 Aura cards in `cards.json` carry `parameters.is_aura`, so
+  the optimized defined-card fast path in `RefreshTypeStatics` is equivalent for the current card catalog. The
+  narrowed WP14 full batch is at 154/2350, no quarantines.
 
 ## 5. State at Claude stop (2026-12-07 ~00:30 UTC; Claude weekly limit hit, Codex taking over)
 * Claude cron e01d43fe deleted; no Claude agents running. WP4's agent died on the rate limit mid-A/B: its chain
