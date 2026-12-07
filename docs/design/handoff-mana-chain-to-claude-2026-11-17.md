@@ -17,7 +17,12 @@ zero additions, gaps, caps, or play drift. Adjacent holdouts
 counted keys exactly with zero gaps/caps and byte-identical play.
 Ground-truth logs checked **1629 consistent**, none stale or missing;
 the all-worktree reference safety scan passed **329** checkouts. The
-source-matched pooled gate is running. Holdout reports:
+source-matched pooled gate passed **734 jobs / 202,867 games**: smoke
+**279/279**, regression **455/455**, scenarios **709/709**, strict viewer
+**1,052 refs** with no drift or gap, and zero changed configs. Game batch
+wall was **19m17s**, tier wall **20m17s**; its only unit target was
+`mtg-regression-test` (**11s**). Gate log:
+`build/scratch/wf-ponder-feat-payoff-guard-both.out`. Holdout reports:
 `logs/mana_oracle/codex-wf-ponder-feat-payoff-guard-{holdout1,holdout2}-20261207/report.md`.
 Report: `logs/mana_oracle/codex-wf-ponder-feat-payoff-guard-fit-on-20261207/report.md`.
 Build log: `build/scratch/wf-ponder-feat-payoff-guard-pgo-build.out`.

@@ -451,6 +451,16 @@ with no changed configs in **4m54s game batch wall** and **5m12s tier
 wall**. Log: `build/scratch/wf-song-bazaar-queue-smoke.out`. This is
 another broad standalone smoke measurement below the 15-minute budget.
 
+## Worldfire Ponder pin-gap repair, 2026-12-07
+
+Source-matched PGO+LTO pooled smoke and full regression passed **734 jobs /
+202,867 games**: smoke **279/279**, regression **455/455**, scenarios
+**709/709**, strict viewer **1,052 refs**, and zero changed configs.
+Game batch wall was **19m17s** and tier wall **20m17s**. The only unit
+target built was `mtg-regression-test` (**11s**); no full `mtg-test`
+executable was built. Log:
+`build/scratch/wf-ponder-feat-payoff-guard-both.out`.
+
 ## Historical slow-machine comparison
 
 `CLAUDE.md` records a 2026-11-20 lease on the 12-thread, roughly 11 GiB
