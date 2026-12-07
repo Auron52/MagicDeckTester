@@ -704,3 +704,23 @@ Game 191 is slower only with the Visionary hoist.
   PASS. Timed in a 2-slot lane beside a 32-thread generation, so both absolute numbers are contended.
 * GT accepted: smoke (full tier), regression (`--deck` scoped), overnight (`--deck=wwelves,wwelves2hg`).
   `suite_gate.py --require` passes, so the mulligan profile and the value leaf may run.
+
+## Artifacts (2026-12-07, wip/artifacts-land)
+
+* **Keep table:** `mullgen.sh run "decks/Wellwisher Elves"` (recipe complete, K=16, gen setting d1 b1, src tree
+  `6bb28dea2`, worktree `wwe-gen`). Paired keep A/B -0.1840t (4/4 seeds, t -13.0), confounded bottoming A/B
+  -0.0458t (4/4, t -10.0); VALIDATION PASSED.
+  Overnight rows were expanded to the FULL set first (d5 play rows 300 -> 425; no wwelves2hg overnight rows) and accepted with the table absent (0 games changed,
+  20 keys re-defined across the three decks landed together). Adoption attribution (`test/keep_adoption_attribution.py`,
+  OFF/ON replays pooled into one batch per arm, both sides reproducing their baselines), mull count / bottom /
+  order-only / residue: smoke 563/73/4/0; regression 629/112/2/0; overnight 5147/731/33/0. 0 unexplained. GT accepted in all three tiers.
+* **Value leaf:** `valueleaf.sh run "decks/Wellwisher Elves"` (queue `logs/vlq_wellwisher_elves`). Phase E.5
+  ADOPTED shape #3, the leafless final-depth single pass (nlfit): -0.00200t at 0.673x units (staged learned leaf
+  -0.00125 at 0.756x, nlesc -0.00200 at 0.767x, emul +0.00100 at 0.902x also passed; nlfit is the cheapest). Phase
+  E.7 ADOPTED play setting d6b20 (0.981x units, +0.00000; the b30/b40 arms are small trades for the USER). E.6: no
+  allowance (no ladder escalations). E.8 skipped (leafless). `Wellwisher Elves.value.json` is the nlfit sidecar
+  with the enabled d6/b20 block; the staged model ships inert as `Wellwisher Elves.value.DISABLED.json`. Play rows
+  stay b20. Suite (smoke/regression/overnight): searched slower 0/0/1, faster 0/3/3; the one slower game
+  (overnight s5005 gi232 4->5, same hand and draws) persists at 4x/16x budget, and at d8 b0 BOTH the old
+  (no-sidecar) and new decks play it to T5 with the same digest, so the old T4 was a line the deeper blind
+  search does not choose either. GT accepted in all three tiers.
