@@ -36,7 +36,16 @@ strict viewer **1,052 refs** with no drift or gap, and zero changed
 configs or play changes. Game batch wall was **19m11s**, tier wall
 **21m08s**; its only unit target was `mtg-regression-test` (**63s**).
 Gate log: `build/scratch/wf-suspend-song-blue-final-both.out`.
-The source repair and fresh ledger are ready for the shared push queue.
+Queue-head fetch/rebase onto `origin/phase-1-2-deck-analyzer` was a
+no-op. `landing_scope.py` required full smoke for shared
+`ManaPayment.cpp`. The target-limited Release build used only `mtg`
+and `mtg-analyze` (no full `mtg-test`). Standalone Release smoke passed
+**279/279** with zero changed configs or play drift; game batch wall
+was **7m56s**, tier wall **8m09s**. Ground truth remained **1629
+consistent** and the all-worktree reference scan passed **136**
+checkouts. Queue logs: `build/scratch/wf-suspend-song-blue-queue-{build,smoke,gt}.out`
+and `build/scratch/wf-suspend-song-blue-final-refs.out`.
+The source repair and fresh ledger are ready for one queue landing.
 
 **Fresh Worldfire block after Song/Tutor blue-payment repair (2026-12-07):**
 Official games **366000–370999** on source-matched PGO tree
