@@ -1274,6 +1274,30 @@ TEST_CASE("Duel linked exile: the owner holds the link; the Wave's projection le
     CHECK_FALSE(InExile(w.b, 1));
 }
 
+TEST_CASE("Duel linked exile: a stale link cannot return a second copy of a visible card")
+{
+    WavePair w = WaveSetup();
+    const int wi = Find(w.b, duel::kProjBase + w.wave);
+    REQUIRE(wi >= 0);
+    const Card wc = w.b.battlefield[static_cast<std::size_t>(wi)].card;
+    w.b.battlefield.erase(w.b.battlefield.begin() + wi);
+    w.b.players[1].graveyard.push_back(wc);
+    FireLeavesBattlefieldTriggers(w.b, 1, wc);
+    REQUIRE(Find(w.b, 1) >= 0);
+    REQUIRE(InExile(w.a, duel::kProjBase + 1));
+
+    const duel::Given g = duel::Project(w.a, duel::Snapshot(w.b));
+    CHECK(g.linked.size() == 1);
+    CHECK(InExile(w.a, duel::kProjBase + 1));
+    REQUIRE(Find(w.a, duel::kProjBase + 1) >= 0);
+    REQUIRE(ctrlinject::ApplyOwnerOp(w.a, ctrlinject::OwnerOp::Destroy, { w.wave }) == 1);
+    CHECK_FALSE(InExile(w.a, duel::kProjBase + 1));
+    int copies = 0;
+    for (const Permanent& p : w.a.battlefield)
+    { if (p.card.m_number == duel::kProjBase + 1) { ++copies; } }
+    CHECK(copies == 1);
+}
+
 TEST_CASE("Duel linked exile: the Wave leaving in the exiler's state brings the card back there and sends Return")
 {
     WavePair w = WaveSetup();

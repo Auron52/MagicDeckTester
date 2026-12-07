@@ -24059,6 +24059,13 @@ inline void ReturnExiledUntilLeaves(GameState& state, const Card& left)
     }
     for (const auto& [card, owner] : back)
     {
+        // A duel projection may still hold this linked exile after the owner's newer public view has already
+        // put the same card back on the battlefield. The card number identifies one physical card: returning
+        // that stale exile record would create a second permanent with the same identity.
+        if (std::any_of(state.battlefield.begin(), state.battlefield.end(), [&card](const Permanent& p) {
+                return p.card.m_number == card.m_number;
+            }))
+        { continue; }
         if (g_play_event_sink && !g_tap_speculating)
         {
             EmitPlayEvent(state.turn_number, "trigger",
