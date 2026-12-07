@@ -1,4 +1,5 @@
 {
+  "value_play": { "expected_buckets": 19, "mull_gen_depth": 1, "mull_gen_budget_ms": 1 },
   "card_scores": {
     "Arcades, the Strategist": [
       0.10829209462725675,
