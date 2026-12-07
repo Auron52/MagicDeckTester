@@ -665,12 +665,13 @@ TEST_CASE("Duel block prune: a safe block drops 'no block' only when no trick is
     // Explicit data and conservative default: Bolt and Force are tricks, Worldly Tutor is not;
     // an unflagged instant is still treated as a possible trick.
     Decklist dl;
-    for (const char* n : { "Lightning Bolt", "Force of Vigor", "Worldly Tutor", "Forest" })
+    for (const char* n : { "Lightning Bolt", "Force of Vigor", "Worldly Tutor", "Memory Lapse", "Forest" })
     { dl.mainboard.push_back(CardDatabase::Instance().Lookup(n)->card); }
     const duel::TrickList tl = duel::TricksOf(dl.mainboard);
-    REQUIRE(tl.size() == 2);
+    REQUIRE(tl.size() == 3);
     CHECK(tl[0].mv == 1);
     CHECK(tl[1].mv == 4);
+    CHECK(tl[2].mv == 2);
 }
 
 // ---- INSTANT-SPEED RESPONSES (plan section 6 item 7) and the DEVELOPMENT FORECAST (spec 2.4) -------------------------
