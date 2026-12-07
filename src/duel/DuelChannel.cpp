@@ -91,6 +91,7 @@ bool CrossSideCard(const CardDefinition& d)
 {
     const CardParams& p = d.params;
     return p.on_cast_trigger_damage > 0 || p.land_tap_damage_each_player > 0 || p.each_player_draw_cap_per_turn > 0
+        || p.static_all_permanents_enchantments || p.static_animate_other_nonaura_enchantments_mv   // WP5
         || d.duel_cross_side;   // WP6 (G7): the param-key scan (CardDefinition::duel_cross_side)
 }
 
@@ -104,6 +105,8 @@ void ArmCrossSide(GameState& s, const std::vector<Card>& other_mainboard)
         if (d->params.each_player_draw_cap_per_turn > 0) { s.deck_has_draw_cap = true; }
         // WP6: the enter cascade's per-game presence gate, for the other side's enter watchers projected here.
         if (CrossSideCard(*d) && d->enter_watcher) { s.deck_has_creature_enter_watcher = true; }
+        if (d->params.static_all_permanents_enchantments || d->params.static_animate_other_nonaura_enchantments_mv)
+        { s.deck_has_type_statics = true; }
     }
 }
 
@@ -153,9 +156,17 @@ PublicView Snapshot(const GameState& s)
         PubPerm pp;
         Permanent& q = pp.perm;
         const bool creature = CreatureNow(p);
+        std::optional<Card> printed;
+        const Card* base = &p.card;
+        if (s.deck_has_type_statics)
+        {
+            printed.emplace(p.card);
+            RestoreTypeStatics(*printed); // the receiving board re-applies its live statics
+            base = &*printed;
+        }
         if (p.card.IsLand() && !creature)
         {
-            q.card = p.card;   // a real land, as the passive opponent's lands are
+            q.card = *base;   // a real land, as the passive opponent's lands are
             q.card.m_number = kProjBase + p.card.m_number;
         }
         else
@@ -166,16 +177,28 @@ PublicView Snapshot(const GameState& s)
             c.m_name = cross ? p.card.m_name.str() : p.card.m_name.str() + " (opp)";
             c.RehashName();
             c.m_number         = kProjBase + p.card.m_number;
-            c.m_type_mask      = p.card.m_type_mask;
-            c.m_supertype_mask = p.card.m_supertype_mask;
-            c.m_color_mask     = p.card.m_color_mask;
-            c.m_mana_cost      = p.card.m_mana_cost;
-            c.m_subtypes       = p.card.m_subtypes;
+            c.m_type_mask      = base->m_type_mask;
+            c.m_supertype_mask = base->m_supertype_mask;
+            c.m_color_mask     = base->m_color_mask;
+            c.m_mana_cost      = base->m_mana_cost;
+            c.m_subtypes       = base->m_subtypes;
             if (creature)
             {
-                c.AddType(CardType::Creature);
-                c.m_power     = std::max(0, CombatPowerOf(p, s));
-                c.m_toughness = std::max(1, LethalToughness(p, s));
+                if (s.deck_has_type_statics)
+                {
+                    if (p.is_animated) { c.AddType(CardType::Creature); }
+                    // Keep 7c/7d modifiers separate from the base that Opalescence overwrites at 7b.
+                    c.m_power = base->m_power;
+                    c.m_toughness = base->m_toughness;
+                    q.temp_power_bonus = std::max(0, CombatPowerOf(p, s)) - p.card.m_power.value_or(0);
+                    q.temp_tough_bonus = std::max(1, LethalToughness(p, s)) - p.card.m_toughness.value_or(0);
+                }
+                else
+                {
+                    c.AddType(CardType::Creature);
+                    c.m_power = std::max(0, CombatPowerOf(p, s));
+                    c.m_toughness = std::max(1, LethalToughness(p, s));
+                }
                 if (ctrlblock::HasFlying(p, s))          { c.AddKeyword(Keyword::Flying); }
                 if (ctrlblock::HasReach(p, s))           { c.AddKeyword(Keyword::Reach); }
                 if (ctrlblock::HasTrample(p, s))         { c.AddKeyword(Keyword::Trample); }
@@ -268,7 +291,23 @@ Given Project(GameState& s, const PublicView& v)
     s.duel_opp_searched = v.searched;
     // E10 safety net: a linked source of the other side that is gone from the view. The card came back during the other
     // side's turn, so its until-end-of-turn effects end with that turn (VERIFY8 bug 2; see the end of Apply).
-    if (ReturnUnlinked(s) > 0) { EotWindowEndOfTurnReset(s); }
+    if (ReturnUnlinked(s) > 0)
+    {
+        EotWindowEndOfTurnReset(s);
+        // The reset closes the previous side's turn. These projected 7c/7d modifiers came from
+        // the new public view and must survive it, just like the projected base characteristics.
+        if (s.deck_has_type_statics)
+        {
+            for (const PubPerm& pp : v.perms)
+            {
+                const int i = FindBf(s, pp.perm.card.m_number);
+                if (i < 0) { continue; }
+                Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+                p.temp_power_bonus = pp.perm.temp_power_bonus;
+                p.temp_tough_bonus = pp.perm.temp_tough_bonus;
+            }
+        }
+    }
     // WP8 (R2-20): which projected lands are Islands here now (our Seas / Tide Shaper): Diff reports the changes.
     for (const Permanent& p : s.battlefield)
     {
@@ -288,6 +327,8 @@ Given Project(GameState& s, const PublicView& v)
         for (const Card& c : v.library) { s.players[1].library.push_back(c); g.library.push_back(c.m_number); }
         s.opponent_library_dealt = true;
     }
+    if (s.deck_has_type_statics)
+    { RefreshTypeStatics(s); } // the next side can act at a response window before its turn-start SBA
     return g;
 }
 

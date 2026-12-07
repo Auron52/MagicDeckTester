@@ -1992,3 +1992,82 @@ TEST_CASE("Duel FoV combat forecast preserves the Wave's linked exile")
     CHECK(uses[0].proj.m_number == duel::kProjBase + 1);
     CHECK_FALSE(uses[0].token);
 }
+
+TEST_CASE("Duel WP5: projected Evening and Opalescence kill the opponent's land")
+{
+    EnsureCardsLoaded();
+    GameState a = Fresh(), b = Fresh();
+    duel::ArmCrossSide(a, { CardD("Enchanted Evening", 90), CardD("Opalescence", 91) });
+    CHECK(a.deck_has_type_statics);
+    auto put = [&](GameState& s, const char* name, int n)
+    {
+        Permanent p;
+        p.card = CardD(name, n);
+        p.controller_index = 0;
+        p.owner_index = 0;
+        s.battlefield.push_back(p);
+    };
+    put(a, "Forest", 1);
+    put(b, "Enchanted Evening", 2);
+    put(b, "Opalescence", 3);
+    duel::Project(a, duel::Snapshot(b));
+    REQUIRE(Find(a, duel::kProjBase + 2) >= 0);
+    CHECK_FALSE(a.battlefield[static_cast<std::size_t>(Find(a, duel::kProjBase + 2))].def_absent);
+    CHECK(LandDiesToTypeStatics(a, DefD("Evolving Wilds"))); // no fetch activation window
+    TypeStaticsSbaCheckpoint(a);
+    CHECK(Find(a, 1) < 0);
+}
+
+TEST_CASE("Duel WP5: projected Aura stays noncreature under Opalescence")
+{
+    EnsureCardsLoaded();
+    GameState a = Fresh(), b = Fresh();
+    duel::ArmCrossSide(a, { CardD("Opalescence", 90) });
+    Permanent op, aura;
+    op.card = CardD("Opalescence", 1);
+    aura.card = CardD("Spreading Seas", 2);
+    b.battlefield.push_back(op);
+    b.battlefield.push_back(aura);
+    duel::Project(a, duel::Snapshot(b));
+    RefreshTypeStatics(a);
+    const int i = Find(a, duel::kProjBase + 2);
+    REQUIRE(i >= 0);
+    CHECK_FALSE(a.battlefield[static_cast<std::size_t>(i)].card.IsCreature());
+}
+
+TEST_CASE("Duel WP5: projected counters survive Opalescence's base overwrite")
+{
+    EnsureCardsLoaded();
+    GameState a = Fresh(), b = Fresh();
+    a.deck_has_type_statics = true;
+    b.deck_has_type_statics = true;
+    for (const auto& [name, n] : std::vector<std::pair<const char*, int>>{
+             { "Enchanted Evening", 1 }, { "Opalescence", 2 } })
+    {
+        Permanent p;
+        p.card = CardD(name, n);
+        b.battlefield.push_back(p);
+    }
+    Permanent& q = Body(b, "Countered", 3, 3, 3);
+    q.card.m_mana_cost = DefD("Spreading Seas").card.m_mana_cost; // mana value 2
+    q.counters.Add(Counter::Type::PlusOnePlusOne, 2);
+    RefreshTypeStatics(b);
+    CHECK(CombatPowerOf(b.battlefield.back(), b) == 4);
+    duel::Project(a, duel::Snapshot(b));
+    RefreshTypeStatics(a);
+    const int i = Find(a, duel::kProjBase + 3);
+    REQUIRE(i >= 0);
+    CHECK(CombatPowerOf(a.battlefield[static_cast<std::size_t>(i)], a) == 4);
+    CHECK(LethalToughness(a.battlefield[static_cast<std::size_t>(i)], a) == 4);
+    const int op = Find(a, duel::kProjBase + 2);
+    REQUIRE(op >= 0);
+    a.battlefield.erase(a.battlefield.begin() + op);
+    RefreshTypeStatics(a);
+    const int restored = Find(a, duel::kProjBase + 3);
+    REQUIRE(restored >= 0);
+    CHECK(CombatPowerOf(a.battlefield[static_cast<std::size_t>(restored)], a) == 5);
+    CHECK(LethalToughness(a.battlefield[static_cast<std::size_t>(restored)], a) == 5);
+    const int ee = Find(a, duel::kProjBase + 1);
+    REQUIRE(ee >= 0);
+    CHECK_FALSE(a.battlefield[static_cast<std::size_t>(ee)].card.IsCreature());
+}
