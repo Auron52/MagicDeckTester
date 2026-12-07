@@ -23938,7 +23938,7 @@ inline std::vector<int> OpposingEtbRemovalLegal(const GameState& state, int cont
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
         const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-        if (q.controller_index == controller || CtrlOppUntargetable(state, q, controller)) { continue; }
+        if (q.controller_index == controller || OpposingUntargetable(state, q, controller)) { continue; }
         const bool ok = (p.etb_destroy_nonartifact_nonblack || p.etb_destroy_artifact_enchantment_land)
                       ? EtbDestroyTargetLegal(q, p)
                       : (q.card.HasType(CardType::Artifact) || q.card.IsEnchantment());

@@ -342,8 +342,14 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
             out.push_back(std::move(m));
             return;
         }
-        // R2-17: preserve the leave cause when a projection disappears. A card in the library was tucked;
-        // its position is known from the projected library held by the tucking deck (WP19e).
+        // WP19e: the current library zone wins over a leave-cause record from an earlier departure.
+        for (std::size_t i = 0; i < opp.library.size(); ++i)
+        {
+            if (opp.library.RawAt(i).m_number != num) { continue; }
+            out.push_back(Msg{ MsgKind::Tuck, own, static_cast<int>(i), "" });
+            return;
+        }
+        // R2-17: preserve the leave cause when a projection disappears.
         const int why = s.DuelLeaveOf(num);
         const bool in_gy = InZone(opp.graveyard, num);
         if (why == static_cast<int>(GameState::DuelLeave::Sacrifice))
@@ -351,12 +357,6 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
         if (why == static_cast<int>(GameState::DuelLeave::Sba))
         { out.push_back(Msg{ MsgKind::Dies, own, 0, "" }); return; }
         if (in_gy) { out.push_back(Msg{ MsgKind::Destroy, own, 0, "" }); return; }
-        for (std::size_t i = 0; i < opp.library.size(); ++i)
-        {
-            if (opp.library.RawAt(i).m_number != num) { continue; }
-            out.push_back(Msg{ MsgKind::Tuck, own, static_cast<int>(i), "" });
-            return;
-        }
         // Exiled or bounced tokens leave without dying even though no zone retains the token.
         if (why == static_cast<int>(GameState::DuelLeave::Exile))
         { out.push_back(Msg{ MsgKind::Exile, own, 0, "" }); return; }
