@@ -942,3 +942,11 @@ python3 scripts/leaf_tiebreak_check.py "decks/Keep Mana/Keep Mana.cod" --blocks 
   BEFORE the mulligan generation freezes its commit.
 - Context for the reader: Snow opted out at +8/12,000 with halves agreeing (+5/+3); NivMizzet kept it at -20. Keep
   Mana's first run: +5/12,000, halves +5/+0 (disagree), 111 changed games.
+
+## 2026-12-07 22:55 UTC -- verify_deck.py full run at the landed tree: GATE PASS
+`python3 scripts/verify_deck.py "decks/Keep Mana/Keep Mana.cod"` at ca1f9299e (landed; cores 0-5): rc 0, **"GATE PASS:
+every blocking check is green or signed off."** Oracle-text lines are advisories only (snapshot similarity, mostly
+other decks' cards). The claude_sweep record is from 12a344795; play_invariants + smoke digests track play since.
+This closes Stage 6 item 6's "verify_deck.py full run: owed". Output `logs/keepmana/verify_deck_ca1f9299e.txt`.
+**Generation readiness:** shared branch has everything; suite gate ok; profile present, no sidecar. Remaining
+before `mullgen.sh run`: the 4x tie-break re-run above (USER option 3) and its USER-ruled outcome.
