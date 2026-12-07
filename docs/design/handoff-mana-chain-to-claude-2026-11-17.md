@@ -17,7 +17,17 @@ findings, so it was discarded. Extending the existing modeled Bloom-blue
 Tutor payment to Preordain behind opt-in flag
 `MTG_WF_PREORDAIN_OVERMASTER_BLOOM_BLUE` cleared the exact seed
 **3→0 APPLY-DROP**, zero unmodeled/gaps; source trial commit
-`0d077d801`. Source-matched PGO build and batch A/B are underway.
+`0d077d801`. The source-matched opt-in PGO fit on **391000–395999**
+was **74→71** counted findings, removing exactly the three `30391337`
+keys and adding none. Adjacent **386000–390999** and **381000–385999**
+holdouts kept all **50** and **58** counted keys exactly; all runs had
+zero gaps/unmodeled/caps and byte-identical oracle-on/off play. Reports:
+`logs/mana_oracle/codex-wf-preordain-overmaster-bloom-blue-{fit-off,fit-on,holdout1,holdout2}-20261207/report.md`.
+The flag is now **default on**; `=0` restores Tutor-only payment.
+Adoption commit `ee7f55f70`; default-on PGO rebuild and final gate are
+underway. Older raw flag files were gzip archived and verified, keeping
+only the opt-in fit and two holdouts plain; this worktree's oracle logs
+are **678 MiB**.
 Next official block after a validated repair: **396000–400999**.
 
 **Worldfire two-Bloom fetch-blue bank (2026-12-07, landed `eb49117a7`):**
