@@ -247,3 +247,22 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   `build/scratch/duel/wp5_build.log` (339/499 as of this note). Next: focused WP5 tests, full units, the staged
   20-job identity manifest in `build/scratch/duel/wp5/identity/`, then a same-mode duel A/B. Update the stale
   projection comments in `src/duel/DuelChannel.h` after this build (comment-only) before committing WP5.
+
+## 5. State at Claude stop (2026-12-07 ~00:30 UTC; Claude weekly limit hit, Codex taking over)
+* Claude cron e01d43fe deleted; no Claude agents running. WP4's agent died on the rate limit mid-A/B: its chain
+  `build/scratch/duel/wp4/chain.sh` (old arm Stompy/Giants on the WP3 binary, then 1,080-duel new arm) keeps running on
+  BOX.lock; per-deck analysis + audit rows + push of wip/duel-wp4 are owed (handoff, if any, in
+  `.claude/worktrees/duel-wp4/logs/duel/`).
+* Finisher tasks NOT done (a Sonnet agent died at start):
+  1. WP19e: check `build/scratch/duel/wp19e/analyze.sh` (identity "0 jobs"; vs-base8 and vs-wp18b print the same old
+     arm; 0 tuck casts yet 89/150 games changed) -> replay 2-3 moved games on wp19e/bin vs duel/wp18b/bin, name the
+     first divergence; fill R2-37 + WP19e rows; push wip/duel-wp19e.
+  2. Replay references of the other Unexpectedly Absent decks (Angels, Kithkin, Kitty, Lifegain Heliod Combo, Martyr,
+     Mill, White Knights) on the wp19e binary vs wp18b.
+  3. WP16: trace its 2 LFE flips toward EE.
+  4. WP14a: root-cause Merfolk e005_g16 (no Wave counters at round-4 lethal) before integration.
+* Then integration on feature/control-mode + base9 (section 3 step 2). Drop wp18b's StompyDuel lethal override (WP22
+  covers it).
+* USER questions open: WP14a A5 (tutor arms, measured -0.2/-0.6 pp, default off) and A6 (EE cast-order draft, 0.000,
+  default off); WP20 Q1 (2-turn gift playout; default keep), Q2 (lookahead gift axis; default not built), Q3 (own-turn
+  gift taps; default not offered); pressures_life threshold >=12; FoV adoption (default opp now, K4 after FoV-2).
