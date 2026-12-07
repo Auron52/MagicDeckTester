@@ -484,6 +484,15 @@ in **8m30s** game batch wall and **8m45s** tier wall. Serial worktree
 cleanup overlapped this run. Log:
 `build/scratch/wf-personal-song-storage-queue-smoke.out`.
 
+## Worldfire double-Song Bazaar suspend blue bank, 2026-12-07
+
+Source-matched PGO+LTO pooled smoke and full regression passed **734 jobs /
+202,867 games**: smoke **279/279**, regression **455/455**, scenarios
+**709/709**, strict viewer **1,052 refs**, and zero changed configs.
+Game batch wall was **19m42s**, tier wall **20m45s**. The only unit
+target was `mtg-regression-test` (**11s**); `mtg-test` was not built.
+Log: `build/scratch/wf-double-song-bazaar-suspend-both.out`.
+
 ## Historical slow-machine comparison
 
 `CLAUDE.md` records a 2026-11-20 lease on the 12-thread, roughly 11 GiB

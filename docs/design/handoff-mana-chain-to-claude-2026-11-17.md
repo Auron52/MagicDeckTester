@@ -17,7 +17,13 @@ with zero gaps/caps and byte-identical play. Ground-truth check:
 **1629 consistent**, none stale or missing. Reports:
 `logs/mana_oracle/codex-wf-double-song-bazaar-suspend-{fit-on,holdout1,holdout2}-20261207/report.md`.
 Build log: `build/scratch/wf-double-song-bazaar-suspend-pgo-build.out`.
-The all-worktree reference scan and pooled regression gate remain.
+The post-cleanup reference scan passed all **136** registered checkouts.
+The source-matched pooled gate passed **734 jobs / 202,867 games**:
+smoke **279/279**, regression **455/455**, scenarios **709/709**,
+strict viewer **1,052 refs** with no drift or gap, and zero changed
+configs. Game batch wall was **19m42s**, tier wall **20m45s**; its only
+unit target was `mtg-regression-test` (**11s**). Gate log:
+`build/scratch/wf-double-song-bazaar-suspend-both.out`.
 
 **Worktree storage cleanup (2026-12-07):**
 The read-only `worktree_audit.py --no-size --prune-stale` marked **202
