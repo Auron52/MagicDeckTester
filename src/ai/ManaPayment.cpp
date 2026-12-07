@@ -19074,6 +19074,7 @@ bool WorldfireTripleSuspendBlueBankPlan(const GameState& state, const TurnSolver
 bool WorldfireBazaarSuspendBlueBankPlan(const GameState& state, const TurnSolver::Plan& plan)
 {
     static const bool on = EnvOn("MTG_WF_BAZAAR_SUSPEND_BLUE_BANK", true); // DEFAULT ON; =0 restores ordinary payment
+    static const bool double_song = EnvOn("MTG_WF_DOUBLE_SONG_BAZAAR_SUSPEND_BLUE_BANK", true);
     if (!on || HumanPlayActive() || !plan.land_decided
         || std::strcmp(ResolveProvider(state).Name(), "Worldfire") != 0
         || (!plan.land_to_play.empty() && plan.land_to_play != "Mercadian Bazaar"
@@ -19087,12 +19088,12 @@ bool WorldfireBazaarSuspendBlueBankPlan(const GameState& state, const TurnSolver
         else { return false; }
     }
     if (bazaars == 0 || vents != 1 || state.floating_mana.blue > 0) { return false; }
-    int red_suspend = 0, blue_cantrip = 0, song = 0, feat = 0;
+    int red_suspend = 0, rift_suspend = 0, blue_cantrip = 0, song = 0, feat = 0;
     for (const Action& a : plan.actions)
     {
         if (a.kind == Action::Kind::Suspend
             && (a.card_name == "Keldon Halberdier" || a.card_name == "Rift Bolt"))
-        { ++red_suspend; }
+        { ++red_suspend; rift_suspend += a.card_name == "Rift Bolt"; }
         else if (a.kind == Action::Kind::CastFromHand
                  && (a.card_name == "Ponder" || a.card_name == "Preordain" || a.card_name == "Brainstorm"))
         { ++blue_cantrip; }
@@ -19100,7 +19101,9 @@ bool WorldfireBazaarSuspendBlueBankPlan(const GameState& state, const TurnSolver
         else if (a.kind == Action::Kind::CastFromHand && a.card_name == "Irencrag Feat") { ++feat; }
         else if (a.kind != Action::Kind::Suspend || a.card_name != "Lotus Bloom") { return false; }
     }
-    return red_suspend == 1 && blue_cantrip == 1 && song == 1 && feat == 1;
+    return (red_suspend == 1 && blue_cantrip == 1 && song == 1 && feat == 1)
+        || (double_song && plan.land_to_play.empty() && bazaars >= 3
+            && rift_suspend == 1 && blue_cantrip == 1 && song == 2 && feat == 0);
 }
 
 bool WorldfireDoubleSongIslandBankPlan(const GameState& state, const TurnSolver::Plan& plan)
