@@ -911,3 +911,28 @@ game_index = gi.
   mode, stored mana priced at zero).
 - Verdict for the USER decision: gate 1 net +5 / 12,000 (halves +5 / +0), gate 2 57/58 at d5 b0 and 58/58 at d8 b0.
   Parent recommendation unchanged: keep ON pending a 2-4x --blocks re-run; the USER decides.
+
+## 2026-12-07 -- USER decision on the tie-break: option 3, RE-RUN 5c2 LARGER (likely on the other machine)
+USER: *"Let's add 3 to the note and I will probably have the other machine run it."* Option 3 = re-run the 5c2
+tie-break check at 2-4x the sample BEFORE the mulligan generation, because `GradesNoWinLeaf` changes play and a keep
+table / value leaf is fitted to the play it was generated under. Until the re-run is read and the USER decides,
+the default stays ON (current setting, current GT).
+
+**The run (do this FIRST on the generation machine, before `mullgen.sh run`):**
+```
+python3 scripts/leaf_tiebreak_check.py "decks/Keep Mana/Keep Mana.cod" --blocks 36 --seed-base 3000000 --tag keepmana_x4
+```
+- Fresh seeds (first run used blocks at 1,000,000-2,100,000, spacing 100,000), so this is an independent 36,000-pair
+  sample; together with the first run it is 48,000 pairs = 4x. Deck PLAY settings (d5 b20, provider KeepMana), both
+  arms in ONE pooled batch, all cores (machine's `nproc`). Cost: the 12-block run was ~84 core-hours (14 h on 6
+  threads), so this is ~250 core-hours.
+- Read: the new run's verdict on its own, its halves, and the pooled 48,000 (add the first run's +5, 58 worse / 53
+  better). Then gate 2 for every new worse game: re-run it tie-break ON at `--depth 5 --budget-ms 0` (chunk form
+  seed = block seed + gi, game_index = gi), and any that do not recover at `--depth 8 --budget-ms 0` (gi48 pattern).
+  The first run's gate 2: 57/58 recover at d5 b0, s1900000 gi48 only at d8 b0 (same game digest as tie-break OFF).
+- **The decision is the USER's** (report the numbers; do not flip). If the USER opts out:
+  `bool GradesNoWinLeaf() const override { return false; }` in the Keep Mana provider, a record in
+  `docs/design/horizon-honest-leaf.md` (like 4c Snow), and a filtered GT accept for keepmana/keepmana2hg -- all
+  BEFORE the mulligan generation freezes its commit.
+- Context for the reader: Snow opted out at +8/12,000 with halves agreeing (+5/+3); NivMizzet kept it at -20. Keep
+  Mana's first run: +5/12,000, halves +5/+0 (disagree), 111 changed games.
