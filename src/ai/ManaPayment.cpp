@@ -15807,6 +15807,7 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     {
         bool blue_later = false, feat_visible = false, song_visible = false, tutor_visible = false;
         bool bazaar = false, needle_present = false, bloom_present = false;
+        int bazaar_bank = 0;
         std::uint64_t vents_hold = 0;
         for (const Card& c : state.ActivePlayer().hand)
         {
@@ -15823,6 +15824,8 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
             bloom_present |= p.card.m_name == "Lotus Bloom";
             if (p.tapped) { continue; }
             bazaar |= p.card.m_name == "Mercadian Bazaar" && p.storage_counters > 0;
+            if (p.card.m_name == "Mercadian Bazaar")
+            { bazaar_bank = std::max(bazaar_bank, p.storage_counters); }
             if (p.card.m_name == "Steam Vents")
             { vents_hold |= SelfTapSourceHoldBit(state, p.card.m_number); }
         }
@@ -15834,8 +15837,16 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
         static const bool s_wf_song_tutor = EnvOn("MTG_WF_SONG_TUTOR_BLUE_PAY", true); // DEFAULT ON; =0 restores the Feat-only rule
         const bool song_tutor = s_wf_song_tutor && wf_song && tutor_visible
             && state.floating_mana.blue >= 2;
+        // A three-counter Bazaar can pay a red suspend bill and float the
+        // rest for visible Song + Feat. The ordinary one-red payment taps
+        // Vents red first and strands a later visible Ponder's blue pip.
+        static const bool s_wf_suspend_song_blue = EnvOn("MTG_WF_SUSPEND_SONG_BLUE_PAY"); // experimental; opt in
+        const bool suspend_song_blue = s_wf_suspend_song_blue && wf_one_red
+            && song_visible && feat_visible && bazaar_bank >= 3
+            && !needle_present && !bloom_present;
         if (blue_later && (!wf_song || feat_visible || song_tutor)
-            && (!wf_one_red || (!needle_present && !song_visible && !bloom_present))
+            && (!wf_one_red || (!needle_present && !song_visible && !bloom_present)
+                || suspend_song_blue)
             && bazaar && vents_hold != 0)
         {
             const dmgev::PayHoldScope reserve(dmgev::t_pay_hold | vents_hold);
