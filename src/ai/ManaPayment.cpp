@@ -15805,7 +15805,7 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
         && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
         && !HumanPlayActive() && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
     {
-        bool blue_later = false, feat_visible = false, song_visible = false;
+        bool blue_later = false, feat_visible = false, song_visible = false, tutor_visible = false;
         bool bazaar = false, needle_present = false, bloom_present = false;
         std::uint64_t vents_hold = 0;
         for (const Card& c : state.ActivePlayer().hand)
@@ -15814,6 +15814,7 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
                 || c.m_name == "Personal Tutor" || c.m_name == "Mystical Tutor";
             feat_visible |= c.m_name == "Irencrag Feat";
             song_visible |= c.m_name == "Seething Song";
+            tutor_visible |= c.m_name == "Personal Tutor";
         }
         for (const Permanent& p : state.battlefield)
         {
@@ -15825,7 +15826,15 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
             if (p.card.m_name == "Steam Vents")
             { vents_hold |= SelfTapSourceHoldBit(state, p.card.m_number); }
         }
-        if (blue_later && (!wf_song || feat_visible)
+        // A Brainstorm continuation can spend Bloom's two remaining blue
+        // units on Song's generic bill, then lose the visible Personal Tutor
+        // when Vents supplies red. Bazaar red pays the same bill and leaves
+        // Vents blue for the Tutor. Keep this trial separate from the older
+        // Feat rule so its held-out effect can be measured independently.
+        static const bool s_wf_song_tutor = EnvOn("MTG_WF_SONG_TUTOR_BLUE_PAY"); // experimental; opt in
+        const bool song_tutor = s_wf_song_tutor && wf_song && tutor_visible
+            && state.floating_mana.blue >= 2;
+        if (blue_later && (!wf_song || feat_visible || song_tutor)
             && (!wf_one_red || (!needle_present && !song_visible && !bloom_present))
             && bazaar && vents_hold != 0)
         {
