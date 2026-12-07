@@ -183,3 +183,19 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   exist. WP23's new 270-game A/B arm is now running with 24 threads under BOX.lock, using roughly 21 cores
   at startup. Base9 is queued behind the lock and will start under `integration_next/resume_after_fix.sh` when
   that arm releases it. The batch scripts will write their paired result files on completion.
+
+### Base9 crash recovery, 2026-12-07 ~12:35 UTC
+* WP23 finished all 270 A/B pairs (`wp23/FIX.DONE`): zero winner flips, EE rate unchanged, 244 exact
+  state-digest pairs. `wp23/paired_result.txt` holds the per-deck result. Keep block prune's default OFF
+  pending adoption review.
+* Base9 made 2194/2350 `.wins` files, then aborted with rc=134 and
+  `ctrlblock: forced block plan is illegal for this combat`. The old resume loop stopped after two
+  no-progress retries (`base9/STOPPED`), which is why the host became idle. Its `AUTO.STOPPED` and
+  `integration_next/FIX.STOPPED` markers refer to that old loop. The remaining 156 games are 24 Spirits
+  and 132 Stompy; this is not evidence that all 156 fail.
+* `base9/recover.py` is now running under BOX.lock. It selects only missing `.wins`, runs them with up to
+  24 threads, and on an abort splits the unfinished set. Completed `.wins` are preserved; a singleton
+  failure is recorded in `recovery_status.json` with its attempt log. It writes progress after every
+  attempt, `recovery.log`, and `recovery.DONE` on exit. This avoids repeatedly retrying the same whole
+  failing set and keeps independent games moving while isolating a deterministic engine bug. At start
+  it was using roughly 20+ cores. Review and fix quarantined singletons, then resume missing games.
