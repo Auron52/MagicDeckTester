@@ -1297,7 +1297,7 @@ std::vector<int> SearchFov(const GameState& s, const CardDefinition& cycled, std
 FovSearchResult SearchFovCombat(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
                                 int wave_left, Blocks mode, bool unlimited, const BlockPrune* prune,
                                 bool every_permanent_enchantment, std::uint64_t seed, const FovScorer& score,
-                                bool race_ties, int k_dets)
+                                bool race_ties, int k_dets, const std::vector<std::pair<int, int>>* wave_payers)
 {
     std::vector<int> nums;
     for (int i : atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
@@ -1313,12 +1313,33 @@ FovSearchResult SearchFovCombat(const GameState& s, const std::vector<int>& atk_
             if (mode == Blocks::Searched && wave_left > 0)
             {
                 // The responder's existing joint Wave + blocks decision on this board (CombatResponse's call).
+                std::vector<std::pair<int, int>> projected_waves;
+                if (wave_payers != nullptr)
+                {
+                    for (const auto& [num, cnt] : *wave_payers)
+                    { projected_waves.emplace_back(kProjBase + num, cnt); }
+                }
+                const std::vector<LeafWave> leaf_waves = LeafWavesOf(probe, projected_waves);
                 WaveChoice wc = SearchWaveBlocks(probe, atk, exalted_bonus, decl, wave_left, unlimited, prune,
-                                                 /*real_exile=*/true);
+                                                 /*real_exile=*/true, wave_payers != nullptr ? &leaf_waves : nullptr);
                 if (!wc.exile.empty())
                 {
                     RevealLogPause pause;
-                    ctrlinject::ApplyOwnerOp(probe, ctrlinject::OwnerOp::Exile, wc.exile);
+                    if (wave_payers == nullptr || wave_payers->empty())
+                    { ctrlinject::ApplyOwnerOp(probe, ctrlinject::OwnerOp::Exile, wc.exile); }
+                    else
+                    {
+                        std::size_t wi = 0;
+                        int used = 0;
+                        for (int num : wc.exile)
+                        {
+                            while (wi < wave_payers->size() && used >= (*wave_payers)[wi].second) { ++wi; used = 0; }
+                            if (wi >= wave_payers->size()) { break; }
+                            const int paying = kProjBase + (*wave_payers)[wi].first;
+                            FadeExilePermanent(probe, 1, paying, "Parallax Wave", num, /*linked=*/true);
+                            ++used;
+                        }
+                    }
                     RebuildAttackers(probe, nums, declared_n, atk, decl);
                 }
                 plan = std::move(wc.plan);

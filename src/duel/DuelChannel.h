@@ -474,7 +474,8 @@ FovSearchResult SearchFovCycle(const GameState& s, const CardDefinition& cycled,
 FovSearchResult SearchFovCombat(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
                                 int wave_left, Blocks mode, bool unlimited, const BlockPrune* prune,
                                 bool every_permanent_enchantment, std::uint64_t seed, const FovScorer& score,
-                                bool race_ties = false, int k_dets = 1);
+                                bool race_ties = false, int k_dets = 1,
+                                const std::vector<std::pair<int, int>>* wave_payers = nullptr);
 // The resume point of the active side's turn after a window at the current step (the cycle window: re-enter the
 // current main phase; a combat: main 2; the end step: cleanup). GameEngine::ResumeAt as int.
 int FovResumeAfter(const GameState& s);
