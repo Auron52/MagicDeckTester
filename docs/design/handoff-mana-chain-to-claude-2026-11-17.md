@@ -1,5 +1,47 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh Worldfire block after Song/Tutor blue-payment repair (2026-12-07):**
+Official games **366000–370999** on source-matched PGO tree
+`622a40c6f7883ba96c793f5bbdefe979e11f1636` found **60** counted
+issues: **51 APPLY-DROP**, **9 APPLY-DROP-ORDER**, **0 ORACLE-GAP**,
+with zero caps/unmodeled and byte-identical oracle-on/off play. Report:
+`logs/mana_clean/codex-worldfire-post-song-tutor-blue-20261207/report.md`;
+ledger: `test/mana_clean.json`. The leading repeated board is seed
+`30369384` T7: Song/Feat/Ponder/Halberdier lines account for six
+payment drops across two plan signatures, with a charged Bazaar and
+Steam Vents. Another three-drop line is seed `30368066` T4. Next:
+investigate `30369384`, then advance official games **371000–375999**
+after the next source repair.
+
+**Worldfire Song/Tutor blue-payment repair (2026-12-07):** Seed
+`30361263` T4 draws Seething Song through Brainstorm, then spends the
+last two Bloom-blue units on Song's generic bill and taps newly played
+Steam Vents for red, leaving visible Personal Tutor unpaid. A charged
+Mercadian Bazaar can pay the red pip and preserve Vents blue. The
+shared payer now trials that Bazaar payment on the narrow Worldfire
+Song + visible Tutor + two floating blue shape. Flag
+`MTG_WF_SONG_TUTOR_BLUE_PAY` is **default on**; `=0` restores the
+Feat-only predecessor. Exact Release replay is **2→0 APPLY-DROP** with
+zero gaps/caps; flag-off restores the two drops. Source commits
+`00af28a48` (trial) and `f52731679` (adoption); source-matched PGO
+tree `622a40c6f7883ba96c793f5bbdefe979e11f1636`.
+Final default-on official games **361000–365999** fitted **44→42**
+counted keys, removing exactly the two `30361263` Brainstorm plan
+keys and adding none; zero oracle gaps, caps, or unmodeled lines and
+byte-identical oracle-on/off play. Adjacent **356000–360999** and
+**351000–355999** holdouts retained all **55** and **45** counted
+keys exactly, with the same zero-gap/cap/identity result. Ground truth:
+**1629 consistent**, none stale or missing; reference safety: **136**
+checkouts. Reports: `logs/mana_oracle/codex-wf-song-tutor-blue-final-{fit,holdout1,holdout2}-20261207/report.md`;
+PGO log: `build/scratch/wf-song-tutor-blue-final-pgo-build.out`.
+The source-matched pooled gate passed **734 jobs / 202,867 games**:
+smoke **279/279**, regression **455/455**, scenarios **709/709**,
+strict viewer **1,052 refs** with no drift or gap, and zero changed
+configs or play changes. Game batch wall was **18m51s**, tier wall
+**20m48s**; its only unit target was `mtg-regression-test` (**60s**).
+Gate log: `build/scratch/wf-song-tutor-blue-both.out`.
+The source repair and fresh ledger are ready for one queue landing.
+
 **Seed 30362459 T4 payment trace (2026-12-07):** The engine pays the
 first blue spell from Steam Vents#54, cracks Lotus Bloom#14 for blue on
 the second, then spends Mercadian Bazaar#20 and newly played Steam
