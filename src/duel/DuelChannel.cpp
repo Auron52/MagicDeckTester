@@ -4,6 +4,7 @@
 #include "../ai/BoardIdentity.h"
 #include "../ai/Combat.h"
 #include "../ai/ManaPayment.h"
+#include "../ai/DecisionProvider.h"
 #include "../core/ControlInject.h"
 #include "../core/GameEngine.h"
 #include "../core/GameLogger.h"
@@ -194,6 +195,7 @@ PublicView Snapshot(const GameState& s)
         q.owner_index       = 1;
         q.tapped            = p.tapped;
         q.is_token          = p.is_token;
+        q.fade_counters     = p.fade_counters; // public Wave resource, used by the defender's projected leaf
         q.entered_this_turn = false;
         v.perms.push_back(std::move(pp));
     }
@@ -621,10 +623,13 @@ int ChumpAwareTurns(long long life, std::vector<RaceAtk> atks, std::vector<RaceB
 }
 }  // namespace
 
-LeafScore DefenderLeaf(const GameState& s)
+LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_provider)
 {
     const int att = s.active_player_index;
     const int def = 1 - att;
+    // In the defender's own state player 0's provider is already attached. On the attacker's
+    // projected state, the call site supplies the defender's provider explicitly.
+    if (defender_provider == nullptr && def == 0) { defender_provider = s.m_provider; }
     LeafScore r;
     const Player& me  = s.players[static_cast<std::size_t>(def)];
     const Player& opp = s.players[static_cast<std::size_t>(att)];
@@ -635,6 +640,8 @@ LeafScore DefenderLeaf(const GameState& s)
     for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
     {
         const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        if (p.controller_index == def && defender_provider != nullptr)
+        { my_mat += defender_provider->DefenderPermanentValue(s, def, i); }
         if (!CreatureNow(p)) { continue; }
         const int pw = std::max(0, CombatPowerOf(p, s));
         const int lt = LethalToughness(p, s);
@@ -802,7 +809,7 @@ ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx
     if (rule_at < 0 && pruned == 0) { cands.push_back(rule); rule_at = static_cast<int>(cands.size()) - 1; }
     if (cands.empty())
     {
-        if (score_out) { *score_out = DefenderLeaf(s); }
+        if (score_out) { *score_out = DefenderLeaf(s, prune ? prune->defender_provider : nullptr); }
         return ctrlblock::Plan{ std::vector<std::vector<int>>(atk_idx.size()) };
     }
     int best = -1;
@@ -815,7 +822,7 @@ ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx
             ctrlblock::ForcePlanForTest(&cands[static_cast<std::size_t>(i)]);
             ResolveCombatDamage(probe, atk_idx, exalted_bonus, /*collect_descs=*/false, declared_n);
             ctrlblock::ForcePlanForTest(nullptr);
-            const LeafScore sc = DefenderLeaf(probe);
+            const LeafScore sc = DefenderLeaf(probe, prune ? prune->defender_provider : nullptr);
             if (best < 0 || best_score < sc) { best = i; best_score = sc; }
         }
     }
@@ -836,6 +843,29 @@ ctrlblock::Plan SearchBlocks(const GameState& s, const std::vector<int>& atk_idx
               + " clock=" + std::to_string(best_score.clock) + " plan=" + (plan.empty() ? "-" : plan);
     }
     return cands[static_cast<std::size_t>(best)];
+}
+
+bool SearchDevilKillChoice(const GameState& s, int defender, int amount, int devil_number,
+                           const DecisionProvider* defender_provider)
+{
+    int di = -1;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        if (p.card.m_number == devil_number && p.controller_index == 1 - defender) { di = i; break; }
+    }
+    if (di < 0) { return true; }
+    GameState take = s;
+    take.players[static_cast<std::size_t>(defender)].life -= amount;
+    take.battlefield.erase(take.battlefield.begin() + di);
+    const LeafScore take_score = DefenderLeaf(take, defender_provider);
+    const BlockPrune bp{ nullptr, nullptr, defender_provider };
+    LeafScore let_score;
+    const bool saved_heal = t_leaf_heal;
+    t_leaf_heal = true; // marked damage on a surviving blocker heals at cleanup
+    (void)SearchBlocks(s, { di }, 0, 1, /*unlimited=*/false, nullptr, nullptr, &bp, &let_score);
+    t_leaf_heal = saved_heal;
+    return !(let_score < take_score); // ties retain the prior rule: let the Devil resolve
 }
 
 bool WaveTargetable(const Permanent& p, const GameState& s)
@@ -1513,7 +1543,7 @@ SacChoice SearchAnnihilator(const GameState& s, const std::vector<int>& atk_idx,
                 const bool sh = t_leaf_heal;
                 t_leaf_waves = &leaf_waves;
                 t_leaf_heal = true;
-                sc = DefenderLeaf(probe);
+                sc = DefenderLeaf(probe, prune ? prune->defender_provider : nullptr);
                 t_leaf_waves = saved;
                 t_leaf_heal = sh;
             }

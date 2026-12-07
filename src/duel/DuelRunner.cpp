@@ -544,6 +544,14 @@ std::vector<std::vector<int>> DefenderSacClasses(const GameState& s, const GameS
     return out;
 }
 
+// A1: the defender's kill-blocker case for Vexing Devil. Score the take-four outcome against a
+// legal single-Devil attack with its best block. This is a one-combat counterfactual, not a
+// creature-card rule: the defender leaf includes its race and deck-owned permanent values.
+bool DevilKillChoice(const GameState& s, int defender, int amount, int devil_number)
+{
+    return SearchDevilKillChoice(s, defender, amount, devil_number, duelhook::t_devil.defender_provider);
+}
+
 bool AnnihilatorHook(GameState& s, int defender, int n, std::vector<int>& atk_idx, int& declared_n,
                      std::vector<int>& victims)
 {
@@ -1939,7 +1947,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 t_lookahead = LookaheadCfg{};
                 t_lookahead.unlimited = c.PlayBudgetMs() == 0;
                 t_lookahead.blocks = c.blocks;
-                if (c.block_prune) { t_lookahead.prune = BlockPrune{ &other_tricks, &x.tricks }; }
+                t_lookahead.prune = c.block_prune ? BlockPrune{ &other_tricks, &x.tricks, c.provider }
+                                                  : BlockPrune{ nullptr, nullptr, c.provider };
                 t_lookahead.respond = c.respond;
                 duelhook::t_opp_combat = &LookaheadOpponentCombat;
             }
@@ -2081,7 +2090,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
             Y.block.job = cfg.job;
             Y.block.gi = gi;
             Y.block.attacker = name(X);
-            Y.block.prune = Y.cfg->block_prune ? BlockPrune{ &X.tricks, &Y.tricks } : BlockPrune{};
+            Y.block.prune = Y.cfg->block_prune ? BlockPrune{ &X.tricks, &Y.tricks, Y.cfg->provider }
+                                                 : BlockPrune{ nullptr, nullptr, Y.cfg->provider };
             std::vector<Msg> msgs;
             std::vector<std::string> notes;
             bool x_lost = false, x_won = false;
@@ -2140,7 +2150,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     return n;
                 };
                 const int fgy0 = fetch_gy(X.st);
-                duelhook::t_devil = duelhook::DevilDefender{ &X.st, Y.devil_removal, Y.devil_soon };
+                duelhook::t_devil = duelhook::DevilDefender{ &X.st, Y.devil_removal, Y.devil_soon,
+                                                              &DevilKillChoice, Y.cfg->provider };
                 X.engine->RunDuelTurn(X.st);
                 duelhook::t_devil = duelhook::DevilDefender{};
                 {
