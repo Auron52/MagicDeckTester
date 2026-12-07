@@ -627,9 +627,8 @@ LeafScore DefenderLeaf(const GameState& s, const DecisionProvider* defender_prov
 {
     const int att = s.active_player_index;
     const int def = 1 - att;
-    // In the defender's own state player 0's provider is already attached. On the attacker's
-    // projected state, the call site supplies the defender's provider explicitly.
-    if (defender_provider == nullptr && def == 0) { defender_provider = s.m_provider; }
+    // Only the block and Wave searches supply the defender's provider. Other users of this
+    // leaf (fetch timing, pitch and gifts) keep their previous score and decision boundaries.
     LeafScore r;
     const Player& me  = s.players[static_cast<std::size_t>(def)];
     const Player& opp = s.players[static_cast<std::size_t>(att)];
