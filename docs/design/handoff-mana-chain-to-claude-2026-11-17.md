@@ -44,7 +44,16 @@ configs or play changes. Game batch wall was **19m29s**, tier wall
 Ground truth: **1629 consistent**, none stale or missing. Reference
 safety: **136** checkouts. Logs:
 `build/scratch/wf-direct-island-song-final-{both,gt,refs}.out`.
-The source repair and fresh ledger are ready for the shared push queue.
+Queue-head fetch/rebase onto `origin/phase-1-2-deck-analyzer` was a
+no-op. `landing_scope.py` required full smoke for shared
+`ManaPayment.cpp`. The target-limited Release build used only `mtg`
+and `mtg-analyze` (no full `mtg-test`). Standalone Release smoke passed
+**279/279** with zero changed configs or play drift; game batch wall
+was **7m23s**, tier wall **7m39s**. Ground truth remained **1629
+consistent** and the queue-head all-worktree reference scan passed
+**136** checkouts. Queue logs:
+`build/scratch/wf-direct-island-song-queue-{build,smoke,gt,refs}.out`.
+The source repair and fresh ledger are ready for one queue landing.
 
 **Fresh Worldfire block after suspend/Song blue-payment repair (2026-12-07):**
 Official games **371000–375999** on source-matched PGO tree
