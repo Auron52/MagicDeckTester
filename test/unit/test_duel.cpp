@@ -3,12 +3,15 @@
 #include <doctest/doctest.h>
 
 #include "ai/Blocking.h"
+#include "ai/AIEngine.h"
 #include "ai/Combat.h"
 #include "ai/DecisionProviders.h"
 #include "ai/LandPlay.h"
 #include "ai/TurnSolver.h"
 #include "core/ControlInject.h"
 #include "core/DuelHooks.h"
+#include "core/DuelResponseHooks.h"
+#include "core/GameEngine.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
@@ -17,6 +20,7 @@
 #include "deck/DeckLoader.h"
 #include "duel/DuelChannel.h"
 #include "duel/DuelRunner.h"
+#include "runner/GoldFishRunner.h"
 
 #include <map>
 #include <memory>
