@@ -14928,7 +14928,9 @@ inline bool RefreshTypeStatics(GameState& state)
             Card& c = p.card;
             if (!c.IsEnchantment()) { continue; }
             const CardDefinition* d = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(c);
-            if (d != nullptr && d->params.is_aura) { continue; }
+            // Defined cards already carry their Aura bit; only a definition-less projection needs
+            // the subtype fallback. Keep the common EE goldfish refresh off the string scan.
+            if (d != nullptr ? d->params.is_aura : CardHasSubtype(c, "Aura")) { continue; }
             const bool self = d != nullptr && d->params.static_animate_other_nonaura_enchantments_mv;
             if (ts.opals - (self ? 1 : 0) <= 0) { continue; }
             if (!c.IsCreature())

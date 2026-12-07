@@ -106,21 +106,18 @@ struct Msg
 };
 const char* MsgKindName(MsgKind k);
 
-// The owner's public state, from its own state `s` (player 0 = the owner). Nonland permanents are baked into
-// vanilla objects (name "<name> (opp)", no definition, so no abilities: those run in the owner's state) with the
-// owner's effective P/T, types, colours, mana value and combat keywords. Lands keep their real card (landwalk, land
-// targets), as the passive opponent's lands always have.
-// CROSS-SIDE ABILITIES (E3, duel-deferral-audit.md). A few cards' only abilities watch EVERY player ("whenever a player
-// casts a spell" -- Eidolon of the Great Revel, Spellshock; "whenever a player taps a land for mana" -- Manabarbs;
-// "each player can't draw more than one card each turn" -- Spirit of the Labyrinth). The engine already resolves them
-// for either controller (FireOnCastTriggers, the Manabarbs damage events, the draw cap), so their projection KEEPS its
-// card definition (its real name, def_absent false) and the ability runs in the other side's state against that
-// side's own actions. WHITELIST by parameter: a card qualifies only when every ability it has is one of these (the four
-// above have nothing else), so no other ability of the owner's card ever runs in the other state.
+// The owner's public state, from its own state `s` (player 0 = the owner). Most nonland permanents become vanilla
+// projections (name "<name> (opp)", no definition): printed type and base P/T are sent separately from observed combat
+// modifiers, so the receiving board can apply its own type statics at the correct layer. Lands retain their real card
+// for landwalk and land targets.
+// CROSS-SIDE ABILITIES (E3, duel-deferral-audit.md; WP5, duel-audit-round2.md). A small parameter whitelist keeps a
+// projected card's definition when its effect must operate in the other side's state: Eidolon/Spellshock on casts,
+// Manabarbs on land taps, Spirit of the Labyrinth on draws, and Enchanted Evening/Opalescence type statics. These
+// cards have no other abilities that would incorrectly run from the projection.
 bool CrossSideCard(const CardDefinition& d);
 // Arm, in a side's duel state, the deck-gated machinery the other side's cross-side cards need there (read from the
-// other side's open decklist): Manabarbs' land-tap damage needs the damage-event pipeline (dmg_events_armed), Spirit of
-// the Labyrinth the per-turn draw cap (deck_has_draw_cap). Both are per-game constants of that state.
+// other side's open decklist): Manabarbs needs the damage-event pipeline (dmg_events_armed), Spirit of the Labyrinth
+// the draw cap (deck_has_draw_cap), and Evening/Opalescence the type-static refresh (deck_has_type_statics).
 void ArmCrossSide(GameState& s, const std::vector<Card>& other_mainboard);
 PublicView Snapshot(const GameState& s);
 // E8: does this decklist hold a card that mills or exiles from the OPPONENT's library, or puts an opposing permanent into
@@ -298,10 +295,9 @@ void RebuildAttackers(const GameState& s, const std::vector<int>& nums, int decl
 // Returns the targets' card numbers (empty = pass).
 // A target is a cycler's permanent that is an artifact or an enchantment NOW and that the responder may target (no
 // hexproof, no shroud: CR 702.11b / 702.18a). `every_permanent_enchantment`: the responder's Enchanted Evening is on the
-// battlefield. In the cycler's state that Evening is a definition-less PROJECTION, so its layer-4 static ("all
-// permanents are enchantments in addition to their other types", CR 613.1d) is never applied there (cross-side statics
-// are not projected, duel-s1-plan.md 3.2); the caller reads it on the responder's side and every cycler's permanent --
-// creatures and lands included -- is then a legal target (CR 601.2c). (duel-fov-audit.md, defect A.)
+// battlefield. The caller reads this explicitly on the responder's side; WP5 also carries the Evening as a
+// definition-present projection, so its layer-4 static applies in the cycler's state. Every cycler's permanent,
+// creatures and lands included, is then a legal target (CR 601.2c). (duel-fov-audit.md, defect A.)
 std::vector<int> SearchFov(const GameState& s, const CardDefinition& cycled, std::uint64_t seed, int max_targets,
                            bool every_permanent_enchantment = false);
 
