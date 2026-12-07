@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 5def1c741  date 2026-12-06
+# Regression ground truth -- commit 3fb53c82a  date 2026-12-07
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (regression, 2026-12-01): Worldfire Brainstorm planned-copy put-back: smoke d5 gi22 T3->T4; regression d5 s2002 gi6 T4->T5 and s3003 gi4 T3->T6; all recover at 4x, 16x, and depth8 unlimited. Held-out 2000 standard games net -10 win turns and 500 2HG net -4; non-Worldfire rows unchanged.
 # accepted-with-regressions (regression, 2026-11-30): Stuffy keep-table adoption: all 936 changed regression games attributed to mulligan count, bottom choice, or bottomed-card order; zero unexplained; paired keep and confounded bottoming A/Bs both passed.
@@ -809,10 +809,10 @@ wwelves_overnight_d0_s6006=5.1675/d903c402690c934b
 wwelves_overnight_d0_s8008=5.1610/63f125d6210b5644
 wwelves_overnight_d0_s10010=5.1740/66bda8ecd7575cfc
 wwelves_overnight_d3_s4004=4.6800/b85d154da36b06c5
-wwelves_overnight_d5_s4004=4.6567/e7585a116529a105
-wwelves_overnight_d5_s5005=4.6367/a267c354e62294a8
-wwelves_overnight_d5_s6006=4.5767/4dc3874943aa7be0
-wwelves_overnight_d5_s7007=4.6267/f2e5644e2e499216
+wwelves_overnight_d5_s4004=4.6541/b99b75b600ced84d
+wwelves_overnight_d5_s5005=4.6235/06311bb3c1aa88eb
+wwelves_overnight_d5_s6006=4.5812/e3f358ec689faf99
+wwelves_overnight_d5_s7007=4.6353/a6432ea41ccd9b68
 storagelands_overnight_d0_s4004=8.5025/6511bc6248061b4f
 storagelands_overnight_d0_s6006=8.5290/c19fb1ae42c9bdda
 storagelands_overnight_d0_s8008=8.5080/8bbae4cf507fef3c
@@ -1629,27 +1629,27 @@ walls_overnight_d0_s6006=5.7325/35ce59feda6a3fe7
 walls_overnight_d0_s8008=5.6520/900824e3af6a85cb
 walls_overnight_d0_s10010=5.6980/eb32eb954edce53f
 walls_overnight_d3_s4004=4.6960/780ff7a88430ee37
-walls_overnight_d5_s4004=4.6400/7f66f26425da7e5d
-walls_overnight_d5_s5005=4.6167/29336eed50096e2a
-walls_overnight_d5_s6006=4.6433/8e970da257cc5172
-walls_overnight_d5_s7007=4.6933/5ff1d650c5e14b5c
-walls2hg_overnight_d5_s4004=5.0400/c2e99689e17cfa36
-walls2hg_overnight_d5_s5005=5.0933/52b95db8d62430a6
-walls2hg_overnight_d5_s6006=5.1867/3121d31b89ff106c
-walls2hg_overnight_d5_s7007=5.0800/75a914853a607b77
+walls_overnight_d5_s4004=4.6282/0c6c2d7d4756f46f
+walls_overnight_d5_s5005=4.6306/bf89177c4082f76a
+walls_overnight_d5_s6006=4.6400/70c4bbb727d9fd78
+walls_overnight_d5_s7007=4.6988/7a1dbd46005d4c62
+walls2hg_overnight_d5_s4004=5.0600/0a06499ac0423345
+walls2hg_overnight_d5_s5005=5.0400/3037631910a2101c
+walls2hg_overnight_d5_s6006=5.1400/2a3e0e8ceb858d84
+walls2hg_overnight_d5_s7007=5.1300/b7edd0b41b8ec8f5
 blackdrain_overnight_d0_s4004=6.3695/93cbfe9fd5067881
 blackdrain_overnight_d0_s6006=6.4165/31fe7115eabb8bdc
 blackdrain_overnight_d0_s8008=6.4525/6ec5c0141fe31c3b
 blackdrain_overnight_d0_s10010=6.4365/7bb61a1ad0611fea
 blackdrain_overnight_d3_s4004=5.8560/1a96624d250fe733
-blackdrain_overnight_d5_s4004=5.8167/8ac795ef9289d891
-blackdrain_overnight_d5_s5005=5.8367/6240f6e0f0a2045e
-blackdrain_overnight_d5_s6006=5.8667/f5f6d6f4b8e2dd12
-blackdrain_overnight_d5_s7007=5.7400/4788577127030098
-blackdrain2hg_overnight_d5_s4004=6.2800/1643b41e850d1618
-blackdrain2hg_overnight_d5_s5005=6.3067/9f41f8f49d074788
-blackdrain2hg_overnight_d5_s6006=6.2133/ee71dacd1e44cbab
-blackdrain2hg_overnight_d5_s7007=6.3333/27c1d39a4c52b957
+blackdrain_overnight_d5_s4004=5.8047/89f3f328a7a8e261
+blackdrain_overnight_d5_s5005=5.8494/28fe66cbad7c335d
+blackdrain_overnight_d5_s6006=5.8400/1114ab0a7c50a345
+blackdrain_overnight_d5_s7007=5.7671/6d75856b3a4abdb6
+blackdrain2hg_overnight_d5_s4004=6.2500/1dd95366d741de24
+blackdrain2hg_overnight_d5_s5005=6.3300/b789312727fe8958
+blackdrain2hg_overnight_d5_s6006=6.2400/2cdc3391882fb275
+blackdrain2hg_overnight_d5_s7007=6.2900/b7d551ebab3d95ad
 walls_overnight_d3_s30151=4.4000/c56e551f1118deb4
 walls_overnight_d5_s30151=4.4000/c56e551f1118deb4
 blackdrain_overnight_d3_s30081=6.2000/9a00dfa6190d984d
