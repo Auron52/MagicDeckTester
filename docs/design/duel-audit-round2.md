@@ -412,6 +412,8 @@ Real parallelism comes from three sources:
 | **WP19d** Provider LOW | R2-64 (Heliod target picks searched in the duel class, identity-folded) | `ai/duel/CritterLifegainDuel.cpp` | Unit. Duel A/B: CL | after WP11; parallel | about 0 |
 | **WP19e** Provider MED | R2-37 (USER Q3: Unexpectedly Absent in the CL duel class; tuck channel verb), R2-64 rest (Heliod counter target: needs engine axis, not done) | `ai/duel/CritterLifegainDuel.*`; shared: SpellEffects.h (TuckPermanentIntoLibrary, TuckTargetIndex), TurnSolver.cpp (tuck X + target variants, gate), AIEngine.cpp, EffectHandler.cpp, DecisionProvider.h (TuckRemovalX signature), duel/DuelChannel.* (TUCK message, tuck decks read the library) | Unit: 84 assertions PASS. Goldfish identity rerun: 24/24 exact. Duel A/B: 150 CL games; EE 29.3% → 26.7% (paired Δ −2.7 pp ± 2.8 SE); no observed tuck cast. Four selected winner flips reproduced in detailed replay, again with zero tuck casts. | after WP19d | measured effect uncertain |
 
+WP19e other-deck reference check (2026-12-07): the 24-job identity set already included Angels, Kithkin, and Mill. Four additional six-game goldfish jobs for Kitty Equipment, Lifegain Heliod Combo, Martyr Lifegain, and White Knights were replayed with the frozen WP18b and WP19e binaries (`build/scratch/duel/wp19e/references/`); all 24 per-game win-turn/digest rows are byte-identical. This confirms unchanged autonomous goldfish behavior for all seven other decks holding Unexpectedly Absent. It does not exercise the human-play target choices.
+
 **Ordering summary.**
 * Engine and channel chain, in order: WP1 -> WP3 -> WP4 -> WP5 -> WP6 -> WP7 -> WP8 -> WP9 -> WP10 -> WP12a -> WP12b ->
   WP13 -> WP15 -> WP17 -> WP19a.
