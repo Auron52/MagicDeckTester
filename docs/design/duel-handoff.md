@@ -43,9 +43,9 @@ current state in a handoff in case I need to have Codex take over tomorrow". Kee
 | WP11 | wip/duel-wp11 4e826eb8f | DuelBase, 17 duel classes, opponent profile | DONE (identity byte-equal) |
 | critter fix | wip/duel-critter a10c83b00 | fetch-crack completeness (TurnSolver) | units PASS; merge at integration |
 | WP3 | wip/duel-wp3 13089742e | channel leave kinds (off wp1) | DONE (899/900 identical; 1 intended move; units 4491) |
-| WP4 | wip/duel-wp4 (off wp3) | R2-4, R2-8, VERIFY8 bugs 1-2 | running (12-06 ~11:50) |
-| WP14a | wip/duel-wp14a 985406f87 (+docs 8170090f1) | EE Wave-spend valuation + A5 tutor arms + A6 EE cast-order draft | DONE: units 4493, identity 20/20, A/B 1,140 EE 32.5% -> 34.8% (+2.4 pp, se 0.8; CL +11, LFE +13, GNT +7). Owed: root-cause MER e005_g16 loss (no Wave counters at round-4 lethal). USER: A5 (net -0.2/-0.6 pp, off), A6 draft (0.000, off) |
-| WP16 | wip/duel-wp16 7316902f2 | Giants/Stompy/LFE rulings 5/7/10 + Q6 Pyroclasm cast gate | DONE: units 148, identity 18+26, A/B LFE +1.3 pp (se 0.9, 2 flips to EE), GNT 0, STO 0 (150/150 identical) |
+| WP4 | wip/duel-wp4 e602c2d3a (off wp3) | R2-4, R2-8, VERIFY8 bugs 1-2 | DONE; see package audit |
+| WP14a | wip/duel-wp14a 5e04f6fdc | EE Wave-spend valuation + A5 tutor arms + A6 EE cast-order draft | DONE: units 4493, identity 20/20, A/B 1,140 EE 32.5% -> 34.8% (+2.4 pp, se 0.8; CL +11, LFE +13, GNT +7). MER e005_g16 loss traced to tutor choice; source already in base9. USER: A5 (net -0.2/-0.6 pp, off), A6 draft (0.000, off) |
+| WP16 | wip/duel-wp16 14a250903 | Giants/Stompy/LFE rulings 5/7/10 + Q6 Pyroclasm cast gate | DONE: units 148, identity 18+26, A/B LFE +1.3 pp (se 0.9, 2 flips to EE), GNT 0, STO 0 (150/150 identical); both LFE flips replayed and traced |
 | WP18a | wip/duel-wp18a 38077edf2 | AL Reverent Silence, burn axis, DuelBase R2-49/65 (+ plan-dedup keys #BT / #UW in TurnSolver) | DONE: units 4490, identity 25/25, A/B 1,350 net -0.4 pp (se 0.4) |
 | WP18b | wip/duel-wp18b 656b84730 | MIL/CG/MER/SPI/STO/CL + Heliod lifelink (WP19d) | DONE: units 4490, identity 23/23, A/B 850 net +0.7 pp (se 0.8); CL 150/150 identical; cost SPI +5.7%, CG +7.5% work units |
 | WP19e | wip/duel-wp19e 4318c7b1b (off wp18b) | CL Unexpectedly Absent (Heliod counter target remains engine work) | DONE: units, 24/24 identity, 150 duel A/B (EE -2.7 pp, SE 2.8 pp), four replayed flips; no tuck cast observed |
@@ -379,3 +379,24 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
 * USER questions open: WP14a A5 (tutor arms, measured -0.2/-0.6 pp, default off) and A6 (EE cast-order draft, 0.000,
   default off); WP20 Q1 (2-turn gift playout; default keep), Q2 (lookahead gift axis; default not built), Q3 (own-turn
   gift taps; default not offered); pressures_life threshold >=12; FoV adoption (default opp now, K4 after FoV-2).
+
+## 6. Current Codex handoff (2026-12-07 ~22:51 UTC; supersedes the historical stop list above)
+* WP4 and WP19e are closed/pushed; WP14a's Merfolk loss is traced and documented; WP16's two LFE gains are also
+  traced and documented on `wip/duel-wp16` at `14a250903`. In `e073`, WP16 changes LFE's turn-1 Harbinger to Aether
+  Vial; in `e175`, it delays a turn-2 Harbinger until turn 3 and tutors Risen Reef instead of Brushfire Elemental.
+  Neither new line uses Fury or Foundation Breaker. The WP16 audit was cherry-picked to integration-next at
+  `68f496ee3`. The narrowed WP14 at `263485bb5` is already integrated; its full Release A/B is +3/2350 EE games.
+* WP5 remains **unadopted** on `wip/duel-wp5` at `c62ac14dd`. Its frozen binary is
+  `build/scratch/duel/wp5/bin/mtg.wp5.release`; the 24-thread full Release A/B under `BOX.lock` is at
+  `build/scratch/duel/wp5/ab_release/` (about 1,440/2,350 at this update), with no quarantines. The runner is
+  `build/scratch/duel/wp5/continue_after_aura.sh`; `recovery_status.json` is the live status. It restarts a worker
+  after 15 minutes with no progress or CPU, or one hour with no completed game, preserving finished `.wins` files
+  and splitting failing groups. Do not start a duplicate runner. A five-second `/proc/stat` sample during the run
+  showed 99.5% CPU busy on the 24-CPU machine; earlier low-usage periods were run gaps and one-game tails.
+* WP5's partial paired result is negative, driven by Burn, Critter, and Dragons losses despite a Cyclone gain.
+  Burn `e085_g16n`, `e062_g17`, `e140_g01`, Critter `e081_g16n`, and Dragons `e009_g02` losses reproduce exactly
+  on isolated base9/WP5 binaries. In Dragons, WP5 casts Opalescence and Enchanted Evening before finding Wave;
+  the combo destroys lands but existing attackers deal lethal damage. Keep the final 2,350-game paired result and
+  trace review as the adoption gate; do not merge WP5 from the partial data. Compare with
+  `python3 build/scratch/duel/base9/compare.py build/scratch/duel/base9/batch.err build/scratch/duel/wp5/ab_release/recovery_attempts/0001.err`
+  when the runner finishes (combine attempt logs first if there is a retry).
