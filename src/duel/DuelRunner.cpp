@@ -408,7 +408,7 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
             r->fc_n = FovCandidateBound(FovTargetClasses(s, ee, nums), 2, b.unlimited);
             const FovSearchResult fr = SearchFovCombat(s, atk_idx, exalted_bonus, declared_n, wave_left, b.mode,
                                                        b.unlimited, &b.prune, ee, r->win_seed, ScorerFor(*r), RaceTies(*r),
-                                                       FovK(*r));
+                                                       FovK(*r), &live);
             NoteFovWindow(*r, fr, 1, m);
             if (fr.best != 0)
             {

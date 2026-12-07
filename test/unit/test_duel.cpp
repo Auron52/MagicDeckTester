@@ -1888,3 +1888,32 @@ TEST_CASE("Duel FoV end step: the hook runs once per real turn, at the end step,
     CHECK(at_end);
     CHECK(resume == static_cast<int>(GameEngine::ResumeAt::Cleanup));
 }
+
+TEST_CASE("Duel FoV combat forecast preserves the Wave's linked exile")
+{
+    EnsureCardsLoaded();
+    GameState a = Fresh(), b = Fresh();
+    Body(a, "Big", 1, 5, 5);
+    b.players[0].life = 4;
+    duel::Project(a, duel::Snapshot(b));
+    Permanent wave;
+    wave.card = CardD("Parallax Wave", duel::kProjBase + 30);
+    wave.controller_index = 1;
+    wave.owner_index = 1;
+    wave.fade_counters = 1;
+    a.battlefield.push_back(wave);
+    a.phase = Phase::Combat;
+    a.step = Step::DeclareAttackers;
+    const std::vector<std::pair<int, int>> payers{ { 30, 1 } };
+    bool linked = false;
+    auto score = [&](GameState& probe, int) -> duel::FovScore
+    {
+        for (const Card& c : probe.exile)
+        { if (c.m_number == 1 && c.m_staged_expiry != 0) { linked = true; } }
+        return duel::FovScoreOf(probe);
+    };
+    const duel::FovSearchResult r = duel::SearchFovCombat(a, { Find(a, 1) }, 0, 1, 1,
+        duel::Blocks::Searched, true, nullptr, false, 7, score, false, 1, &payers);
+    CHECK(r.best == 0);
+    CHECK(linked);
+}
