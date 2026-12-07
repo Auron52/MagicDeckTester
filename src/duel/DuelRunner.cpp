@@ -1947,8 +1947,10 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 t_lookahead = LookaheadCfg{};
                 t_lookahead.unlimited = c.PlayBudgetMs() == 0;
                 t_lookahead.blocks = c.blocks;
-                t_lookahead.prune = c.block_prune ? BlockPrune{ &other_tricks, &x.tricks, c.provider }
-                                                  : BlockPrune{ nullptr, nullptr, c.provider };
+                // Keep the permanent-value experiment on the actual defender declaration.
+                // Main-phase combat forecasts otherwise alter unrelated cast ordering.
+                t_lookahead.prune = c.block_prune ? BlockPrune{ &other_tricks, &x.tricks }
+                                                  : BlockPrune{};
                 t_lookahead.respond = c.respond;
                 duelhook::t_opp_combat = &LookaheadOpponentCombat;
             }
