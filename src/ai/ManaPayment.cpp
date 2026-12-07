@@ -15728,6 +15728,9 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     // Song while Skerry remains blue for a visible Ponder. The ordinary
     // payer spends both Skerry blue on Song's generic bill first.
     static const bool s_wf_double_bazaar_skerry_song = EnvOn("MTG_WF_DOUBLE_BAZAAR_SKERRY_SONG_BANK", true); // DEFAULT ON; =0 restores ordinary payment
+    // A spent Bazaar is still untapped, but cannot produce mana. On the
+    // two-charged-Bazaar/Skerry Preordain line it must not veto the reserve.
+    static const bool s_wf_empty_bazaar_preordain_bank = EnvOn("MTG_WF_EMPTY_BAZAAR_PREORDAIN_BANK", false);
     if (s_wf_double_bazaar_skerry_song && t_pay_nest == 0 && !t_pay_refining
         && !manaoracle::t_float_only
         && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
@@ -15735,15 +15738,20 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
         && PayingSpellCard() != nullptr && PayingSpellCard()->m_name == "Seething Song"
         && cost_in.generic == 2 && cost_in.red == 1 && state.floating_mana.Total() == 0)
     {
-        bool ponder_visible = false, other_ready = false;
+        bool ponder_visible = false, preordain_visible = false, other_ready = false;
         for (const Card& c : state.ActivePlayer().hand)
-        { ponder_visible |= c.m_name == "Ponder"; }
+        {
+            ponder_visible |= c.m_name == "Ponder";
+            preordain_visible |= c.m_name == "Preordain";
+        }
         int bazaars = 0, skerries = 0;
         std::uint64_t skerry_hold = 0;
         for (const Permanent& p : state.battlefield)
         {
             if (p.controller_index != state.active_player_index || p.tapped || p.def_absent) { continue; }
             if (p.card.m_name == "Mercadian Bazaar" && p.storage_counters > 0) { ++bazaars; }
+            else if (s_wf_empty_bazaar_preordain_bank && preordain_visible
+                     && !ponder_visible && p.card.m_name == "Mercadian Bazaar") { /* spent storage */ }
             else if (p.card.m_name == "Saprazzan Skerry")
             {
                 ++skerries;
@@ -15751,7 +15759,10 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
             }
             else { other_ready = true; }
         }
-        if (ponder_visible && bazaars == 2 && skerries == 1 && !other_ready && skerry_hold != 0)
+        const bool old_scope = ponder_visible && bazaars == 2;
+        const bool trial_scope = s_wf_empty_bazaar_preordain_bank
+            && preordain_visible && !ponder_visible && bazaars == 2;
+        if ((old_scope || trial_scope) && skerries == 1 && !other_ready && skerry_hold != 0)
         {
             const dmgev::PayHoldScope reserve(dmgev::t_pay_hold | skerry_hold);
             RampScratch trial_s(state);
