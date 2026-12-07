@@ -1,13 +1,3 @@
 {
- "entries": [
-  {
-   "branch": "wip/artifacts-land",
-   "head_since": "2026-12-07T20:04:05Z",
-   "heartbeat": "2026-12-07T20:23:44Z",
-   "host": "550a08fdc1f3",
-   "id": "550a08fdc1f3:wip/artifacts-land",
-   "joined": "2026-12-07T17:27:43Z",
-   "note": ""
-  }
- ]
+ "entries": []
 }
