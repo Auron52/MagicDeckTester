@@ -1908,7 +1908,7 @@ TEST_CASE("Duel FoV combat forecast preserves the Wave's linked exile")
     bool linked = false;
     bool counter_spent = false;
     std::vector<duel::FovWaveUse> uses;
-    auto score = [&](GameState& probe, int) -> duel::FovScore
+    auto score = [&](GameState& probe, int, bool, int) -> duel::FovScore
     {
         for (const Card& c : probe.exile)
         { if (c.m_number == 1 && c.m_staged_expiry != 0) { linked = true; } }
