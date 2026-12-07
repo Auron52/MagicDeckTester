@@ -12,6 +12,44 @@ and Bloom. Seed `30381713` T4 has two double-Song/Ponder drops with
 Bazaar, Vents, and Skerry. Next: investigate `30381332`, then advance
 official games **386000–390999** after the next repair.
 
+Post-landing triage: exact Release replay of `30381332` retains four
+APPLY-DROP flags. An opt-in extension of the Ponder double-blue sibling
+to the Vents/Skerry/Bloom board increased APPLY-DROP **4→6** and added
+two dominated-land findings, so it was discarded. Exact replay of
+`30381713` retained four APPLY-DROP flags. An opt-in payment that tapped
+Bazaar, Vents, and Skerry for Song removed those four but raised
+dominated-land findings **22→37**; tapping only Bazaar and Skerry raised
+APPLY-DROP **4→7** and dominated-land **22→40**. Both trials were
+discarded; the source checkout is clean. Repro traces are in
+`build/scratch/wf-30381332-repro.err`,
+`build/scratch/wf-30381713-repro.err`, and the similarly named `trial-on`
+and `skerry-only-on` files. A narrower payment rule is needed before
+another batch can be accepted.
+Seed `30381490` T4 was replayed separately: its two Tutor/Ponder
+APPLY-DROP flags remain. An opt-in skip of whole-turn prepayment for
+the exact Needle/Mistrise/Island board changed neither flag, so that
+trial was also discarded. The failed payment lies later in the
+post-draw continuation. Trace:
+`build/scratch/wf-30381490-repro.err`.
+
+Storage check (2026-12-07): the host has **559 GiB free**. The
+`.claude/worktrees` inventory measured **142 directories / about 112
+GiB** after the earlier stale-tree cleanup, versus the user's earlier
+280 GB observation. Git lists **136 retained worktrees** and
+`git worktree prune --dry-run -v` found none prunable. The two largest
+Worldfire trees are **8.0 GiB** (`wf-tutor-feat-worldfire`) and **4.2
+GiB** (`wf-storage-batch-20261206`), mostly retained mana-oracle
+`flags.jsonl` evidence (**7.0** and **3.2 GiB**). Inventory:
+`build/scratch/wf-worktree-sizes-20261207.txt`. No new worktree was
+created for these repairs; superseded raw trial logs were removed after
+each accepted batch.
+Following the existing storage discipline below, **36** older
+`mana_oracle` raw flag files in the active Worldfire worktree were
+losslessly gzip archived (`gzip -1 -n`, all passed `gzip -t`), while
+the newest final fit and two holdouts remain plain. That reduced this
+worktree's oracle logs from **3.2 GiB to 596 MiB**; host free space
+rose to **562 GiB**. Reports were left in place.
+
 **Worldfire two-Bazaar Skerry blue-payment repair (2026-12-07):**
 Seed `30376535` T4 has six APPLY-DROP flags across two Song/Ponder/
 Halberdier plans. Song's ordinary payment spends both Skerry-blue
