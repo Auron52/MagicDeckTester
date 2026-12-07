@@ -106588,7 +106588,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         && (g_condemn_root_turn < 0 || state.TurnSeq() == g_condemn_root_turn)
         && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0)
     {
-        static const bool s_wf_two_bloom_fetch_blue = EnvOn("MTG_WF_TWO_BLOOM_FETCH_BLUE_BANK", false);
+        static const bool s_wf_two_bloom_fetch_blue = EnvOn("MTG_WF_TWO_BLOOM_FETCH_BLUE_BANK", true); // DEFAULT ON; =0 restores the prior plan fan
         bool bloom = false, vents = false, island = false, bazaar = false, mountain = false;
         int blooms = 0;
         int ready_sources = 0;
