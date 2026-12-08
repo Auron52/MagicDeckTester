@@ -2001,6 +2001,8 @@ TEST_CASE("Duel WP5: projected Aura stays noncreature under Opalescence")
 
 TEST_CASE("Duel WP5: projected counters survive Opalescence's base overwrite")
 {
+    // WP5b: a real printed card (the receiver reads the printed base from the projection's definition).
+    // Kitchen Finks: printed 3/2, mana value 3, two +1/+1 counters.
     EnsureCardsLoaded();
     GameState a = Fresh(), b = Fresh();
     a.deck_has_type_statics = true;
@@ -2012,26 +2014,73 @@ TEST_CASE("Duel WP5: projected counters survive Opalescence's base overwrite")
         p.card = CardD(name, n);
         b.battlefield.push_back(p);
     }
-    Permanent& q = Body(b, "Countered", 3, 3, 3);
-    q.card.m_mana_cost = DefD("Spreading Seas").card.m_mana_cost; // mana value 2
+    Permanent& q = Body(b, "Kitchen Finks", 3, 3, 2);
+    q.card.m_mana_cost = DefD("Kitchen Finks").card.m_mana_cost; // mana value 3
     q.counters.Add(Counter::Type::PlusOnePlusOne, 2);
     RefreshTypeStatics(b);
-    CHECK(CombatPowerOf(b.battlefield.back(), b) == 4);
+    CHECK(CombatPowerOf(b.battlefield.back(), b) == 5);
+    CHECK(LethalToughness(b.battlefield.back(), b) == 5);
     duel::Project(a, duel::Snapshot(b));
     RefreshTypeStatics(a);
     const int i = Find(a, duel::kProjBase + 3);
     REQUIRE(i >= 0);
-    CHECK(CombatPowerOf(a.battlefield[static_cast<std::size_t>(i)], a) == 4);
-    CHECK(LethalToughness(a.battlefield[static_cast<std::size_t>(i)], a) == 4);
+    CHECK(CombatPowerOf(a.battlefield[static_cast<std::size_t>(i)], a) == 5);
+    CHECK(LethalToughness(a.battlefield[static_cast<std::size_t>(i)], a) == 5);
     const int op = Find(a, duel::kProjBase + 2);
     REQUIRE(op >= 0);
     a.battlefield.erase(a.battlefield.begin() + op);
     RefreshTypeStatics(a);
     const int restored = Find(a, duel::kProjBase + 3);
     REQUIRE(restored >= 0);
-    CHECK(CombatPowerOf(a.battlefield[static_cast<std::size_t>(restored)], a) == 5);
-    CHECK(LethalToughness(a.battlefield[static_cast<std::size_t>(restored)], a) == 5);
+    CHECK(CombatPowerOf(a.battlefield[static_cast<std::size_t>(restored)], a) == 5);   // printed 3 + 2 counters
+    CHECK(LethalToughness(a.battlefield[static_cast<std::size_t>(restored)], a) == 4); // printed 2 + 2 counters
     const int ee = Find(a, duel::kProjBase + 1);
     REQUIRE(ee >= 0);
     CHECK_FALSE(a.battlefield[static_cast<std::size_t>(ee)].card.IsCreature());
+}
+
+// WP5b (the WP5 1v1 gate's root cause): the opposing side's lords / counters are part of what its creatures
+// ARE in our state, not an until-end-of-turn pump. WP5 carried them in temp_power_bonus / temp_tough_bonus, which
+// every cleanup zeroes, so inside our lookahead Merfolk's lord-pumped team attacked at printed size after our first
+// simulated cleanup (Merfolk e000_g03n: Enchanted Evening tutored Opalescence over Parallax Wave and died).
+TEST_CASE("Duel WP5b: projected lord and counter bonuses survive the receiving side's cleanup")
+{
+    EnsureCardsLoaded();
+    GameState a = Fresh(), b = Fresh();
+    // b plays against a type-statics deck (its projections take the WP5 layered path); a is that deck.
+    duel::ArmCrossSide(b, { CardD("Enchanted Evening", 90), CardD("Opalescence", 91) });
+    a.deck_has_type_statics = true;
+    auto put = [&](GameState& s, const char* name, int n) -> Permanent&
+    {
+        Permanent p;
+        p.card = CardD(name, n);
+        p.controller_index = 0;
+        p.owner_index = 0;
+        s.battlefield.push_back(p);
+        return s.battlefield.back();
+    };
+    put(b, "Lord of Atlantis", 1);
+    put(b, "Silvergill Adept", 2);                                    // 2/1, +1/+1 from the Lord
+    put(b, "Kitchen Finks", 3).counters.Add(Counter::Type::PlusOnePlusOne, 1);   // 3/2 + a counter
+    CHECK(CombatPowerOf(b.battlefield[1], b) == 3);
+    CHECK(LethalToughness(b.battlefield[1], b) == 2);
+    duel::Project(a, duel::Snapshot(b));
+    auto stats = [&](int num) {
+        const int i = Find(a, duel::kProjBase + num);
+        REQUIRE(i >= 0);
+        const Permanent& p = a.battlefield[static_cast<std::size_t>(i)];
+        return std::pair<int, int>{ CombatPowerOf(p, a), LethalToughness(p, a) };
+    };
+    CHECK(stats(2) == std::pair<int, int>{ 3, 2 });
+    CHECK(stats(3) == std::pair<int, int>{ 4, 3 });
+    EotWindowEndOfTurnReset(a);   // a cleanup in the receiving state (the lookahead's turn boundary)
+    CHECK(stats(2) == std::pair<int, int>{ 3, 2 });
+    CHECK(stats(3) == std::pair<int, int>{ 4, 3 });
+    // Under Enchanted Evening + Opalescence in the receiving state the 7b base is the mana value and the
+    // observed modifiers stay on top: Silvergill MV 2 + 1 = 3/3, Finks MV 3 + 1 = 4/4.
+    a.battlefield.push_back([] { Permanent p; p.card = CardD("Enchanted Evening", 50); return p; }());
+    a.battlefield.push_back([] { Permanent p; p.card = CardD("Opalescence", 51); return p; }());
+    RefreshTypeStatics(a);
+    CHECK(stats(2) == std::pair<int, int>{ 3, 3 });
+    CHECK(stats(3) == std::pair<int, int>{ 4, 4 });
 }

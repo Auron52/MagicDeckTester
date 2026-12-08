@@ -14869,6 +14869,35 @@ inline void RefreshDevotionCreatures(GameState& state)
     }
 }
 
+// THE OBSERVED 7c/7d MODIFIERS OF A DUEL PROJECTION (WP5b). duel::Snapshot sends the other side's creature with
+// its PRINTED base P/T plus every modifier its owner's state applies on top of the base (lords and anthems at 7c,
+// counters at 7d, Equipment, Auras): the receiving state has none of those sources (a projection has no
+// definition, no counters, no attachments), so the base is the only field that both survives the receiving
+// state's cleanups and is read by every P/T reader. Opalescence's layer-7b set must then replace only the printed
+// part: this returns (base - printed), read from the projection's own definition -- the cross-side card's real one
+// (Snapshot's whitelist keeps it), else the printed card behind the "<name> (opp)" projection name. Zero for
+// every non-projection (own cards never carry modifiers in the base), and for a projection whose printed card is
+// unknown (a token), which then takes the plain mana-value base.
+struct ProjectedPtMods { int power = 0; int tough = 0; };
+inline ProjectedPtMods ProjectionPtMods(const Permanent& p)
+{
+    ProjectedPtMods out;
+    if (p.card.m_number < GameState::kDuelProjectionBase) { return out; }
+    const CardDefinition* d = nullptr;
+    if (!p.def_absent) { d = CardDatabase::Instance().LookupCached(p.card); }
+    else
+    {
+        static const std::string kSuffix = " (opp)";
+        const std::string& n = p.card.m_name.str();
+        if (n.size() > kSuffix.size() && n.compare(n.size() - kSuffix.size(), kSuffix.size(), kSuffix) == 0)
+        { d = CardDatabase::Instance().Lookup(n.substr(0, n.size() - kSuffix.size())); }
+    }
+    if (d == nullptr) { return out; }
+    out.power = p.card.m_power.value_or(0) - d->card.m_power.value_or(0);
+    out.tough = p.card.m_toughness.value_or(0) - d->card.m_toughness.value_or(0);
+    return out;
+}
+
 // Undo what the last type-statics refresh added to this card (Card::m_ts_mask): exactly the bits it records, never a
 // type the card had of its own. Safe on any card in any zone; a no-op on a clean card.
 inline void RestoreTypeStatics(Card& c)
@@ -14944,8 +14973,12 @@ inline bool RefreshTypeStatics(GameState& state)
             c.m_ts_saved_tough = static_cast<std::int8_t>(std::clamp(c.m_toughness.value_or(0), -128, 127));
             c.m_ts_mask |= Card::kTsSetPt;
             const int mv = c.m_mana_cost.ManaValue();
-            c.m_power     = mv;
-            c.m_toughness = mv;
+            // A duel PROJECTION's base is its printed P/T PLUS the 7c/7d modifiers its owner observes
+            // (duel::Snapshot, WP5b): Opalescence overwrites only the printed part (layer 7b), and the
+            // lords / anthems / counters stay on top (CR 613.4). Own cards: the modifiers are not in the base.
+            const ProjectedPtMods mods = ProjectionPtMods(p);
+            c.m_power     = mv + mods.power;
+            c.m_toughness = mv + mods.tough;
         }
     }
     return true;
