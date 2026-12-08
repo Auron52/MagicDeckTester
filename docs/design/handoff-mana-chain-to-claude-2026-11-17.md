@@ -30,8 +30,18 @@ The default-on source-matched PGO tree
 66** exact key sets on fit and holdouts with the flag unset, zero
 added findings or gaps, and byte-identical oracle-on/off play. Reports:
 `logs/mana_oracle/codex-wf-tutor-song-empty-bazaar-final-{fit,holdout1,holdout2}-20261208/report.md`.
-The pooled full gate and push-queue landing are next. The next official
-fresh block after landing is **416000–420999**.
+The pooled gate on this source passed **745 jobs / 205,111 games**:
+smoke **283/283**, regression **462/462**, scenarios **711/711**,
+strict viewer **1,063 references** (zero drift, board divergence,
+enum gap, or contract failure), require-beat **2/2**, and zero
+changed configs, per-game slowdowns or play changes. Game batch wall
+was **18m49s**, tier wall **20m40s**; the only unit target built was
+`mtg-regression-test` (**1m02s**). Ground truth is **1,653 consistent**,
+none stale/missing. Gate log:
+`build/scratch/wf-tutor-song-empty-bazaar-both.out`. The previous
+Halberdier landing passed Windows CI run `48002033046`. Land this
+repair through the held push-queue lease; the next official fresh block
+is **416000–420999**.
 
 **Fresh Worldfire block after Halberdier two-Needle Bazaar blue bank (2026-12-08):**
 The validated repair landed as `81f6258cf`. Official games
