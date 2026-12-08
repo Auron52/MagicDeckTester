@@ -187,7 +187,9 @@ TEST_CASE("Duel WP10a: the windows open at begin-combat, after attackers, at the
         if (e.w == duelhook::Window::BeginCombat) { order_ok = order_ok && e.turn != last_turn; last_turn = e.turn; }
         prev = e.w;
     }
-    CHECK(end == 4);                    // once per turn
+    // Once per turn, except a turn that won in combat (the game ends there, CR 104.3a / 704.5a: no end step).
+    INFO("opponent life " << st.players[1].life);
+    CHECK(end + (OpponentHasLost(st) ? 1 : 0) == 4);
     CHECK(begin == 4);                  // one combat per turn
     CHECK(after_atk >= 1);              // Stompy attacked at least once in four turns
     CHECK(after_atk <= begin);
