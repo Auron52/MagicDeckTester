@@ -22647,6 +22647,48 @@
      "seed": 30401000,
      "src": "feadac82183368b73fdd1d28b67d598afc5c1ab7",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 33,
+      "APPLY-DROP-ORDER": 24,
+      "CONTINUATION-DIFFERS": 3427,
+      "DOMINATED-LAND": 9426,
+      "DROP-COVERED": 7623,
+      "HIDDEN-INFO": 1,
+      "PHANTOM": 139693
+     },
+     "commit": "1c1eb5e583152acf5a11375fc049a294a884932e",
+     "date": "2026-12-08T04:39:48Z",
+     "decisions": 57150,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 406000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 57,
+     "life_breakpoints": [],
+     "ms_off": 4498934,
+     "ms_on": 5978084,
+     "report": "logs/mana_clean/codex-worldfire-post-double-needle-song-20261208/report.md",
+     "run": "codex-worldfire-post-double-needle-song-20261208",
+     "seed": 30406000,
+     "src": "d36737aead5efb0edf71550c3c29cb701581b9d7",
+     "verdict": "issues"
     }
    ]
   },

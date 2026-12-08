@@ -1,6 +1,26 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
-**Worldfire two-Needle Song blue reserve (2026-12-08, validating):**
+**Fresh Worldfire block after two-Needle Song blue reserve (2026-12-08):**
+The validated repair landed as `1c1eb5e58`. Official games
+**406000–410999** on source-matched PGO tree
+`d36737aead5efb0edf71550c3c29cb701581b9d7` found **57** counted
+issues: **33 APPLY-DROP**, **24 APPLY-DROP-ORDER**, **0 ORACLE-GAP**,
+zero caps/unmodeled and byte-identical oracle-on/off play. Report:
+`logs/mana_clean/codex-worldfire-post-double-needle-song-20261208/report.md`;
+ledger: `test/mana_clean.json`. This is a fresh seed block, not an A/B
+comparison with the previous fit. The leading repeated signature is
+seed `30409052` T4: three Brainstorm continuation drops after Ponder
+and Keldon Halberdier on two Needles, a charged Bazaar, and a ready
+Lotus Bloom. Oracle preserves two blue after paying the red cast from
+the three red lands. Exact replay and payment-path triage are next.
+The next official fresh block after a validated repair is
+**411000–415999**. Seven superseded raw flag files were losslessly
+gzip archived and verified; this worktree's active oracle logs are
+**738 MiB**, with the latest final fit and two holdouts plain. Host
+free space remains about **587 GiB**. Watch Windows CI run
+`47987518078` for the new landing.
+
+**Worldfire two-Needle Song blue reserve (2026-12-08, landed `1c1eb5e58`):**
 Seed `30405963` T5 has five related APPLY-DROP flags on Ponder and
 Brainstorm continuations. Bloom blue pays the first cantrip; the two
 ready Sandstone Needles can pay Song while two blue float and the
@@ -37,9 +57,9 @@ was **19m05s**, tier wall **20m57s**; the only unit target built was
 `mtg-regression-test` (**1m02s**). Ground truth is **1,653 consistent**,
 none stale/missing. Gate log:
 `build/scratch/wf-double-needle-song-two-blue-both.out`. The previous
-Mystical Feat landing passed Windows CI run `47972074764`. Land this
-repair through the held push-queue lease, then run the next official
-fresh block **406000–410999**.
+Mystical Feat landing passed Windows CI run `47972074764`. The repair
+landed through the push queue; the next official fresh block was
+**406000–410999** (above).
 
 **Fresh Worldfire block after Mystical Feat blue reserve (2026-12-08):**
 Official games **401000–405999** on landed, source-matched PGO tree
