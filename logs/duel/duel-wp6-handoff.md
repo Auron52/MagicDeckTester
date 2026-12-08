@@ -63,6 +63,10 @@ includes 30 unaffected burn jobs; if NEW == OLD byte-for-byte on those, old bina
   [12/499] -- fresh build dir, 2 slots, expect 1-2 h. Started from the WIP now committed as bfed10fb1 (same content).
   Do NOT rebase/edit src while it runs. Wait with a run_in_background `while kill -0 2116512; do sleep 60; done`.
 
+## Build status (update)
+The lane build of bfed10fb1 FINISHED rc=0 with no compile errors (log build/scratch/duel/wp6_build1.log, [499/499]).
+Step 1 below is therefore done except the freeze copy; start at the copy, then units.
+
 ## Remaining, in order
 1. Build finishes -> fix compile errors (rebuild in lane). Then `cp .claude/worktrees/duel-wp6/build/Release/mtg
    build/scratch/duel/wp6/bin/mtg` (freeze).
