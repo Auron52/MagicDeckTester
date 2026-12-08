@@ -16247,6 +16247,7 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     // DEFAULT ON; =0 restores the ordinary Halberdier payment.
     static const bool s_wf_halberdier_float_blue = EnvOn("MTG_WF_HALBERDIER_FLOAT_BLUE", true);
     static const bool s_wf_halberdier_double_blue_bank = EnvOn("MTG_WF_HALBERDIER_DOUBLE_BLUE_BANK", true);
+    static const bool s_wf_halberdier_two_needles_bazaar_blue_bank = EnvOn("MTG_WF_HALBERDIER_TWO_NEEDLES_BAZAAR_BLUE_BANK", false);
     if (s_wf_halberdier_float_blue && t_pay_nest == 0 && !t_pay_refining && !manaoracle::t_float_only
         && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
         && !HumanPlayActive() && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
@@ -16286,9 +16287,16 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
         // Ponder's Bloom-blue sibling can float two blue while Needle, Skerry
         // and Vents pay Halberdier. A later Song may spend one blue generic;
         // keep both units so the visible Brainstorm still pays afterward.
-        if (s_wf_halberdier_double_blue_bank && g_scripted_tapmode == 4
-            && state.floating_mana.blue >= 2 && ready_needles >= 1
-            && ready_skerry && ready_vents && visible_song && visible_brainstorm)
+        // With exactly two Needles and a charged Bazaar, the three red
+        // sources can pay Halberdier's five mana while two Bloom-blue stay
+        // available for the visible Song and Brainstorm continuation.
+        const bool two_needles_bazaar_blue_bank = s_wf_halberdier_two_needles_bazaar_blue_bank
+            && ready_needles == 2 && ready_bazaars == 1
+            && !ready_skerry && !ready_vents;
+        if (((s_wf_halberdier_double_blue_bank && g_scripted_tapmode == 4 && ready_needles >= 1
+                && ready_skerry && ready_vents) || two_needles_bazaar_blue_bank)
+            && state.floating_mana.blue >= 2
+            && visible_song && visible_brainstorm)
         {
             RampScratch trial_s(state);
             GameState& trial = trial_s.Board();
