@@ -337,14 +337,16 @@ int DamageLifeFloor(const GameState& s, int player)
 // WP7: replay one Life message's events in the owner's state (player `me`); returns the log text. `did` = the replay
 // changed the owner's state (a damage, a gain, a Tamanoa trigger, a raw remainder): a message of Tamanoa events with no
 // Tamanoa to see them and a zero net is a no-op, and must not mark the owner's committed line stale.
-std::string ReplayLife(GameState& s, const Msg& m, bool& did)
+std::string ReplayLife(GameState& s, const Msg& m, bool& did, bool sync)
 {
     did = false;
     const int me = s.active_player_index;
     const int op = 1 - me;
     Player& pl = s.players[static_cast<std::size_t>(me)];
     // The sender's real life: the drains below are measured against it (the reply), and the owner's checks read it.
-    s.players[static_cast<std::size_t>(op)].life = m.src_life;
+    // WP7b: unless Apply already synced it from the driver before the batch (then a message replayed earlier in the
+    // batch may have moved it since, and that must stand).
+    if (sync) { s.players[static_cast<std::size_t>(op)].life = m.src_life; }
     // The owner's this-turn flags are its LAST turn's (they reset at its next untap). The events' own turn applied its
     // locks in the sender's state already (a prevented gain records no event), so they must not filter the replay; an
     // unpreventable damage carries its own flag.
@@ -549,16 +551,22 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
     return out;
 }
 
-bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>* log, std::vector<Msg>* reply)
+bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>* log, std::vector<Msg>* reply,
+           int sender_life)
 {
     bool changed = false;
     bool entered = false;   // a card was put onto our battlefield (a Return, a Gift): see the reset at the end
     Player& me = s.players[static_cast<std::size_t>(s.active_player_index)];
-    // WP7: what this replay does to the sender (player 1 here) is recorded and measured from the synced life.
+    // WP7b: the sender's real life first (a sync, not a change: it is not reported as one).
+    Player& sender = s.players[static_cast<std::size_t>(1 - s.active_player_index)];
+    if (sender_life != kNoSenderLife) { sender.life = sender_life; }
+    // WP7: what this replay does to the sender (player 1 here) is recorded and measured from the synced life. WP7b: for
+    // every batch whose reply is wanted, not only one carrying life events (a Return's enter ping, e116).
     const bool life_ev = HasLifeEvents(msgs);
+    const bool record = life_ev || reply != nullptr;
     std::optional<DuelLifeScope> rec;
-    int reply_base = 0;
-    if (life_ev) { s.duel_life.clear(); rec.emplace(s); }
+    int reply_base = sender.life;
+    if (record) { s.duel_life.clear(); rec.emplace(s); }
     for (const Msg& m : msgs)
     {
         int applied = 0;
@@ -570,8 +578,9 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
             else
             {
                 bool did = false;
-                name = ReplayLife(s, m, did);
-                reply_base = m.src_life;
+                const bool sync = sender_life == kNoSenderLife;
+                name = ReplayLife(s, m, did, sync);
+                if (sync) { reply_base = m.src_life; }
                 applied = did ? 1 : 0;   // a no-op replay reports "(no effect)" and leaves Apply's result false
             }
             break;
@@ -722,7 +731,7 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
     // turn, so nothing else of ours is "until end of turn" at this point.
     if (entered) { EotWindowEndOfTurnReset(s); }
     // WP7: the replay's effect on the sender (Vito / Dina drains), back to the sender in the same exchange.
-    if (life_ev)
+    if (record)
     {
         rec.reset();
         if (reply != nullptr) { PushLife(*reply, s, reply_base); }

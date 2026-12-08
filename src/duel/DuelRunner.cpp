@@ -2220,7 +2220,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
             });
             // X's effects on Y, applied in Y's state; Y's committed line is stale if anything changed.
             std::vector<std::string> applied;
-            std::vector<Msg> reply;   // WP7: what Y's replay of X's life events did to X (Vito / Dina drains)
+            std::vector<Msg> reply;   // WP7: what Y's replay of X's messages did to X (Vito / Dina drains, a Return's ping)
+            const int x_life = X.st.players[0].life;   // WP7b: X's real life, synced into Y's player 1 before the replay
             bool y_lost = false;
             Y.thread.Run([&]
             {
@@ -2244,7 +2245,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 if (ApplyResponses(Y.st, Y.resp, choose_pitch)) { Y.msgs_since_turn = true; }
                 Y.resp.y_ai.reset();   // the scorer's copies, released on Y's thread where they were made
                 Y.resp.y_st.reset();
-                const bool y_changed = Apply(Y.st, msgs, cfg.log ? &applied : nullptr, &reply);
+                const bool y_changed = Apply(Y.st, msgs, cfg.log ? &applied : nullptr, &reply, x_life);
                 for (const Msg& m : msgs) { if (m.kind == MsgKind::Life && m.amount < 0) { Y.dmg_in -= m.amount; } }
                 // WP7: a batch of only no-op life replays changed nothing; any other batch marks as before.
                 if (!msgs.empty() && (y_changed || !OnlyLifeEvents(msgs))) { Y.msgs_since_turn = true; }
@@ -2260,19 +2261,22 @@ DuelResult RunDuel(const DuelConfig& cfg)
             });
             // WP7: the replies bounce between the two real states, each applied on its owner's thread, until nothing
             // more crosses (a drain is a plain loss, so this ends after one bounce in every current deck; the cap only
-            // guards a future loop).
+            // guards a future loop). WP7b: a reply follows ANY batch whose replay touched X's life, not only one carrying
+            // life events (Scourge of Valkas's enter ping on a Wave return, e116).
             std::vector<std::string> bounced;
             bool hopped = false;
             for (int hop = 0; hop < 4 && !reply.empty(); ++hop)
             {
                 hopped = true;
                 Side& to = (hop % 2 == 0) ? X : Y;
+                const Side& from = (hop % 2 == 0) ? Y : X;
+                const int from_life = from.st.players[0].life;   // WP7b: the replier's real life (its threads are idle)
                 std::vector<Msg> in;
                 in.swap(reply);
                 to.thread.Run([&]
                 {
                     std::vector<std::string> lines;
-                    const bool to_changed = Apply(to.st, in, cfg.log ? &lines : nullptr, &reply);
+                    const bool to_changed = Apply(to.st, in, cfg.log ? &lines : nullptr, &reply, from_life);
                     for (const Msg& m : in) { if (m.kind == MsgKind::Life && m.amount < 0) { to.dmg_in -= m.amount; } }
                     if (to_changed || !OnlyLifeEvents(in)) { to.msgs_since_turn = true; }
                     for (const std::string& l : lines) { bounced.push_back(std::string("reply to ") + name(to) + ": " + l); }
