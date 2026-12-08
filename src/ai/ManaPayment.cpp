@@ -16351,14 +16351,16 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     // from Vents cracks Bloom red for Overmaster and strands Ponder.
     // DEFAULT ON; =0 restores the ordinary tutor payment.
     static const bool s_wf_tutor_overmaster_bloom_blue = EnvOn("MTG_WF_TUTOR_OVERMASTER_BLOOM_BLUE", true);
+    static const bool s_wf_tutor_song_bazaar_bloom_blue = EnvOn("MTG_WF_TUTOR_SONG_BAZAAR_BLOOM_BLUE", false);
     // Seed 30391337: Preordain then Ponder can consume Bloom's blue while
     // Vents stays red for Overmaster. Trial the same modeled Bloom payment.
     static const bool s_wf_preordain_overmaster_bloom_blue = EnvOn("MTG_WF_PREORDAIN_OVERMASTER_BLOOM_BLUE", true); // DEFAULT ON; =0 restores Tutor-only payment
-    if ((s_wf_tutor_overmaster_bloom_blue || s_wf_preordain_overmaster_bloom_blue)
+    if ((s_wf_tutor_overmaster_bloom_blue || s_wf_preordain_overmaster_bloom_blue
+         || s_wf_tutor_song_bazaar_bloom_blue)
         && !HumanPlayActive()
         && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
         && PayingSpellCard() != nullptr
-        && ((s_wf_tutor_overmaster_bloom_blue
+        && (((s_wf_tutor_overmaster_bloom_blue || s_wf_tutor_song_bazaar_bloom_blue)
              && (PayingSpellCard()->m_name == "Personal Tutor"
                  || PayingSpellCard()->m_name == "Mystical Tutor"))
             || (s_wf_preordain_overmaster_bloom_blue
@@ -16366,21 +16368,33 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
         && cost_in.generic == 0 && cost_in.blue == 1
         && state.floating_mana.blue == 0)
     {
-        bool overmaster = false, ponder = false;
+        bool overmaster = false, ponder = false, song = false;
         for (const Card& c : state.ActivePlayer().hand)
         {
             overmaster |= c.m_name == "Overmaster";
             ponder |= c.m_name == "Ponder";
+            song |= c.m_name == "Seething Song";
         }
-        int ready_sources = 0, vents = 0, blooms = 0;
+        int ready_sources = 0, vents = 0, blooms = 0, empty_bazaars = 0, tapped_mountains = 0;
         for (const Permanent& p : state.battlefield)
         {
-            if (p.controller_index != state.active_player_index || p.tapped || p.def_absent) { continue; }
+            if (p.controller_index != state.active_player_index || p.def_absent) { continue; }
+            tapped_mountains += p.tapped && p.card.m_name == "Mountain";
+            if (p.tapped) { continue; }
             ++ready_sources;
             vents += p.card.m_name == "Steam Vents";
             blooms += p.card.m_name == "Lotus Bloom";
+            empty_bazaars += p.card.m_name == "Mercadian Bazaar" && p.storage_counters == 0;
         }
-        if (overmaster && ponder && ready_sources == 2 && vents == 1 && blooms == 1)
+        // After Mountain pays a Halberdier suspend, the empty Bazaar
+        // cannot supply Song's red. Bloom blue pays Tutor and leaves
+        // Vents ready to cast Song after the visible Ponder.
+        const bool tutor_song_bazaar = s_wf_tutor_song_bazaar_bloom_blue
+            && PayingSpellCard()->m_name == "Personal Tutor" && song && ponder
+            && ready_sources == 3 && vents == 1 && blooms == 1 && empty_bazaars == 1
+            && tapped_mountains == 1;
+        if ((overmaster && ponder && ready_sources == 2 && vents == 1 && blooms == 1)
+            || tutor_song_bazaar)
         {
             for (const OnDemandCrack& lump : lumps)
             {
