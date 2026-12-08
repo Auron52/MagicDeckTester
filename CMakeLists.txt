@@ -206,6 +206,7 @@ add_library(mtg-core STATIC
     src/ai/duel/MeliraPodDuel.cpp
     src/ai/duel/MerfolkDuel.cpp
     src/ai/duel/MerfolkTurnsDuel.cpp
+    src/ai/duel/OpponentResponses.cpp
     src/ai/duel/MidrangeBurnDuel.cpp
     src/ai/duel/MillDuel.cpp
     src/ai/duel/MinotaurDuel.cpp
@@ -429,6 +430,7 @@ add_executable(mtg-test
     test/unit/test_duel_wp9.cpp
     test/unit/test_duel_wp10a.cpp
     test/unit/test_duel_wp10b.cpp
+    test/unit/test_duel_wp10c.cpp
     test/unit/test_dup_action_fold.cpp
     test/unit/test_kitty_discard.cpp
     test/unit/test_bucket_policy.cpp

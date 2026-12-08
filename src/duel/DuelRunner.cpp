@@ -246,6 +246,17 @@ struct RespCtx
     std::vector<std::size_t> owner_ops_at;
     std::vector<std::function<void(GameState&)>> probe_owner_ops;
     bool resolve_stack_first = false;
+    // WP10c: projections a taken response PUT onto X's battlefield (an Aether Vial / Soulstoke put): (number, tapped),
+    // added to X's projection baseline before the turn's Diff, so what happens to them on X's turn (dies blocking, is
+    // exiled, is sacrificed at the end step) crosses to Y's real permanent. probe_added_perms: the scored leaf's own.
+    std::vector<std::pair<int, bool>> added_perms;
+    std::vector<std::pair<int, bool>> probe_added_perms;
+    // WP10c (WP10a open item 2, ONE-WAY LIFE): the damage Y's taken responses dealt to X's own life this turn. A
+    // life_taken_only X loses only to the other side's view of its life (ViewLife: start minus the damage that crossed),
+    // and this damage never crosses the channel (it is dealt in X's own state), so it is booked to X's dmg_in after the
+    // turn and GameOverCheck reads it against x_view_life (X's ViewLife at the turn start).
+    int x_window_dmg = 0;
+    int x_view_life = 0;
     int gw_windows = 0, gw_taken = 0, gw_answered = 0;   // windows searched (a non-empty menu), actions taken, answered
     // WP10b, THE WAVE SYNC: a menu's Wave actions spend (and a blink refreshes) the counters on Y's Wave PROJECTIONS in
     // X's state, where the earlier combat Wave exiles of the turn never wrote them. So at the first searched generic
@@ -964,7 +975,8 @@ static void GameOverCheck(RespCtx& r, const GameState& s, const duelhook::Window
 {
     GameState own = *r.owner;
     (void)ApplyResponses(own, r, [&r](const GameState& g, const std::vector<int>& c) { return FovPitch(r, g, c); });
-    const bool x_dead = s.player_lost_on_draw || (r.x_life_counts && s.players[0].HasLost());
+    const bool x_dead = s.player_lost_on_draw || (r.x_life_counts && s.players[0].HasLost())
+                     || (!r.x_life_counts && r.x_window_dmg > 0 && r.x_view_life - r.x_window_dmg <= 0);
     const bool y_dead = own.player_lost_on_draw || (r.y_life_counts && own.players[0].HasLost());
     if (!x_dead && !y_dead && !OpponentHasLost(s)) { return; }
     r.turn_over = true;
@@ -1043,9 +1055,32 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
     }
     auto dest_of = [](Option::Counter c) { return c == Option::Counter::Graveyard ? 0 : (c == Option::Counter::Hand ? 1 : 2); };
     // The pair (y, x) on state g (y, x 1-based; 0 = pass). Returns whether the window's spell is countered.
-    auto apply_pair = [&](GameState& g, int y, int x) -> bool
+    // WP10c: `added` receives the projections the pair put onto X's battlefield (see RespCtx::added_perms), `x_dmg` the
+    // life X lost to Y's action (RespCtx::x_window_dmg).
+    auto apply_pair = [&](GameState& g, int y, int x, std::vector<std::pair<int, bool>>* added = nullptr,
+                          int* x_dmg = nullptr) -> bool
     {
         if (y == 0) { return false; }
+        std::vector<int> before;
+        if (added != nullptr)
+        {
+            for (const Permanent& p : g.battlefield)
+            { if (p.controller_index == 1 && IsProjection(p.card.m_number)) { before.push_back(p.card.m_number); } }
+        }
+        struct Done
+        {
+            GameState& g; const std::vector<int>& before; std::vector<std::pair<int, bool>>* added;
+            ~Done()
+            {
+                if (added == nullptr) { return; }
+                for (const Permanent& p : g.battlefield)
+                {
+                    if (p.controller_index != 1 || !IsProjection(p.card.m_number)) { continue; }
+                    if (std::find(before.begin(), before.end(), p.card.m_number) != before.end()) { continue; }
+                    added->emplace_back(p.card.m_number, p.tapped);
+                }
+            }
+        } done{ g, before, added };
         const Option& yo = menu[static_cast<std::size_t>(y - 1)];
         if (yo.pay_active) { yo.pay_active(g); }
         bool y_countered = false;
@@ -1059,7 +1094,9 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
         bool spell_countered = false;
         if (!y_countered)
         {
+            const int life0 = g.players[0].life;
             if (yo.resolve) { yo.resolve(g); }
+            if (x_dmg != nullptr && g.players[0].life < life0) { *x_dmg += life0 - g.players[0].life; }
             spell_countered = site.window == duelhook::Window::AfterCast && site.spell != nullptr
                            && yo.counter != Option::Counter::None;
         }
@@ -1111,7 +1148,11 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
     const RespSearchResult res = SearchResponse(
         s, static_cast<int>(menu.size()),
         [&](int y) { return static_cast<int>(answers[static_cast<std::size_t>(y - 1)].size()); },
-        [&](GameState& probe, int y, int x, int) { return cont(probe, apply_pair(probe, y, x)); },
+        [&](GameState& probe, int y, int x, int)
+        {
+            r.probe_added_perms.clear();
+            return cont(probe, apply_pair(probe, y, x, &r.probe_added_perms));
+        },
         [&](GameState& probe, int resume, int y, int x, int det)
         {
             r.probe_owner_ops.clear();
@@ -1131,6 +1172,7 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
         },
         r.win_seed, RaceTies(r), FovK(r));
     r.resolve_stack_first = false;
+    r.probe_added_perms.clear();
     ++r.gw_windows;
     r.gw_scored += res.scored;
     (void)m;
@@ -1146,7 +1188,7 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
     }
     if (res.y == 0) { return false; }
     // The choice, in X's real state; Y's side of it queued for Y's state.
-    if (apply_pair(s, res.y, res.x)) { site.countered = true; }
+    if (apply_pair(s, res.y, res.x, &r.added_perms, &r.x_window_dmg)) { site.countered = true; }
     const Option& yo = menu[static_cast<std::size_t>(res.y - 1)];
     if (yo.pay) { r.owner_ops.push_back(yo.pay); r.owner_ops_at.push_back(r.wave_ex.size()); }
     if (res.x > 0)
@@ -1249,6 +1291,10 @@ struct Side
     long long la_wave = 0, dev_added = 0, dev_alt_used = 0;
     int fov_w[3] = { 0, 0, 0 };    // Force of Vigor casts per window (cycle, declare attackers, end step)
     int fov_windows = 0;           // Force of Vigor windows searched
+    // WP10c: the generalised windows (GenericWindow) this side searched / took as the RESPONDER, the leaves scored, and
+    // their forecast CPU (also inside fov_cpu_us); printed on the [duel-gw] diagnostic line only.
+    int gw_windows = 0, gw_taken = 0;
+    long long gw_scored = 0, gw_cpu_us = 0;
     long long fov_scored = 0, fov_cpu_us = 0;
     long long fov_cpu_x_us = 0, fov_cpu_y_us = 0, fov_cpu_pitch_us = 0;   // the scorer's CPU by part (instrumentation)
     int pitch_n = 0;               // searched Force of Vigor pitches (SearchPitch)
@@ -1618,6 +1664,10 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
     const int kPlies = static_cast<int>(sched.size()) - 1;
     GameState xs = probe;
     Given xg = *r.x_given;
+    // WP10c: the projections this turn's responses put onto X's battlefield, and the scored leaf's own, are part of the
+    // baseline (RespCtx::added_perms).
+    xg.perms.insert(xg.perms.end(), r.added_perms.begin(), r.added_perms.end());
+    xg.perms.insert(xg.perms.end(), r.probe_added_perms.begin(), r.probe_added_perms.end());
     std::optional<GameState> ys;
     Given yg;
     std::vector<Msg> msgs;
@@ -2602,6 +2652,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 Y.resp.x_menu = dynamic_cast<const duelresp::Responder*>(X.cfg->provider);
                 Y.resp.x_life_counts = !X.cfg->life_taken_only;   // GameOverCheck reads each side's loss as Lost() does
                 Y.resp.y_life_counts = !Y.cfg->life_taken_only;
+                Y.resp.x_view_life = ViewLife(X);   // WP10c: a one-way-life X's loss in a window (GameOverCheck)
                 // DIAGNOSTIC (MTG_DUEL_WINDOW_PROBE=1, identity checks only): every window opens for every duel
                 // provider, so the open-window path runs with whatever menus the decks have; with the WP10a menus (all
                 // empty) a duel must stay byte-identical.
@@ -2786,6 +2837,10 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 X.msgs_since_turn = false;
                 X.st.proven_no_win = false;   // a goldfish proof was made against a passive opponent
                 X.abandoned = X.abandoned || gamework::Abandoned();
+                // WP10c: what the responses put onto X's battlefield is tracked like any projection (RespCtx::added_perms);
+                // the damage they dealt to a one-way-life X is booked as the channel's would be.
+                X.given.perms.insert(X.given.perms.end(), Y.resp.added_perms.begin(), Y.resp.added_perms.end());
+                if (X.cfg->life_taken_only) { X.dmg_in += Y.resp.x_window_dmg; }
                 msgs = Diff(X.st, X.given, X.cfg->channel, &notes);
                 X.last_foreign_sig = ForeignSig(X.st);
                 x_lost = (X.cfg->life_taken_only ? X.st.player_lost_on_draw : SideLost(X.st)) || Y.resp.x_dead;
@@ -2877,6 +2932,10 @@ DuelResult RunDuel(const DuelConfig& cfg)
             Y.fov_windows += Y.resp.fov_windows;
             Y.fov_scored += Y.resp.fov_scored;
             Y.fov_cpu_us += Y.resp.fov_cpu_us;
+            Y.gw_windows += Y.resp.gw_windows;
+            Y.gw_taken += Y.resp.gw_taken;
+            Y.gw_scored += Y.resp.gw_scored;
+            if (Y.resp.gw_windows > 0) { Y.gw_cpu_us += Y.resp.fov_cpu_us; }
             Y.fov_cpu_x_us += Y.resp.fov_cpu_x_us;
             Y.fov_cpu_y_us += Y.resp.fov_cpu_y_us;
             Y.fov_cpu_pitch_us += Y.resp.fov_cpu_pitch_us;
@@ -2975,6 +3034,14 @@ DuelResult RunDuel(const DuelConfig& cfg)
                          x.fov_w[2], x.fov_cpu_us / 1000, x.fov_cpu_x_us / 1000, x.fov_cpu_y_us / 1000,
                          x.fov_cpu_pitch_us / 1000);
         }
+    }
+    // WP10c diagnostic (stderr only; no result field moves): the generalised windows each side searched as the responder.
+    for (Side* xp : { &A, &B })
+    {
+        const Side& x = *xp;
+        if (x.gw_windows == 0) { continue; }
+        std::fprintf(stderr, "[duel-gw] job=%s gi=%d side=%s windows=%d taken=%d scored=%lld cpu_ms=%lld\n", cfg.job, gi,
+                     x.cfg->name.c_str(), x.gw_windows, x.gw_taken, x.gw_scored, x.gw_cpu_us / 1000);
     }
     // The engines and states are torn down on their own threads (thread-affine caches in their destructors).
     for (Side* xp : { &A, &B })
