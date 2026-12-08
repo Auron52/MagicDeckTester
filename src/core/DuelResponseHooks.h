@@ -75,6 +75,14 @@ struct WindowSite
 // Returns true iff the active state changed (the executor then drops its committed line, as the windows above do).
 using WindowFn = bool (*)(GameState& s, WindowSite& site);
 inline thread_local WindowFn t_window = nullptr;
+// THE GAME ENDED IN A WINDOW (CR 704.5a / 704.5b, 104.3): a response left a player at 0 or less life (or otherwise
+// lost), and the state-based-action check that follows it ends the game at once. The window sets this; the engine then
+// plays nothing more of the turn: each window site and each step boundary of the turn returns, and the driver restores
+// the active state the window recorded at that moment (so whatever the engine did while unwinding never happened).
+// Only a window that TOOK a response sets it, so it is false in every goldfish / control game and in every duel turn in
+// which no response was taken. The driver clears it after the turn.
+inline thread_local bool t_turn_over = false;
+inline bool TurnOver() { return t_turn_over; }
 
 // The attackers `nums` (card numbers, in atk_idx order) re-found after a window changed the board: those still on the
 // battlefield attacking under the active player's control keep their order; `declared_n` becomes how many of the first
