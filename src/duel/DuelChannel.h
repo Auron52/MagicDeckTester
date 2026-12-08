@@ -43,6 +43,8 @@ struct PublicView
     // only: the open list minus the public zones; the owner's real order is never read), with projection numbers.
     bool has_library = false;
     std::vector<Card> library;
+    // WP8 (R2-16): the side searched its library since the viewer's last turn (set by the duel driver).
+    bool searched = false;
 };
 
 // What a side was given in its last projection (the baseline Diff compares against).
@@ -57,6 +59,7 @@ struct Given
     // the Exile with the new source).
     std::vector<std::pair<int, int>> linked;
     std::vector<int> library;  // the projected library cards (E8)
+    std::vector<int> island;   // WP8: the projected lands that were Islands here at the projection (R2-20)
 };
 
 // What a side's effects may do to the other across the channel (spec arm A = Damage: life only).
@@ -96,6 +99,19 @@ enum class Blocks : std::uint8_t { Searched, Rule, None };
 // The owner moves its real permanent to that position and fires its leave triggers.
 // COUNTERS (WP6): `amount` +1/+1 counters were put on the owner's projection in the active side's state (Hamletback
 // Goliath watching the active side's entrants); the owner adds them to its real permanent.
+// OWNER-SIDE LAND VERBS (WP8, G10 part 2; duel-audit-round2.md R2-20, R2-21, R2-16, R2-49's aura-host bit):
+//   * SEARCH-BASIC: White Orchid Phantom destroyed the owner's nonbasic land in the active side's state; "its controller
+//     may search their library for a basic land card, put it onto the battlefield tapped, then shuffle" runs in the
+//     OWNER's state through its own land search (the active side puts no placeholder).
+//   * ISLAND (`amount` 1 = became an Island, 0 = stopped being one): the owner's land is an Island in the active side's
+//     state (its Spreading Seas, its kicked Tide Shaper). The owner marks its real land at once (its mana is {U}, it
+//     loses its other abilities, an "Enchant Forest" Aura on it falls off, CR 305.7 / 704.5m); from the owner's next
+//     Project on, the projected Seas / Tide Shaper carries the link itself (Snapshot maps islandize_target and the land
+//     Aura's host across the number spaces), so the effect lasts exactly as long as its source does.
+//   * The PublicView's `searched` bit says the side searched its library since the viewer's last turn; Project turns it
+//     into "an opponent searched this turn" for the viewer's turn (Archive Trap's free cost).
+//   * A land Aura's projection keeps its host (aura_attached_to, mapped across the number spaces), so the other side can
+//     tell an enchanted land from a bare one (R2-49).
 // LIFE EVENTS (WP7 / G9, duel-audit-round2.md R2-25, R2-6): a Life message carries, besides its net `amount`, the
 // EVENTS behind it as the active side's real state recorded them (GameState::duel_life, DuelLifeEv): each damage dealt
 // to the owner (combat or not), each gain by the owner (a blocker's lifelink), each damage dealt by one of the owner's
@@ -107,7 +123,7 @@ enum class Blocks : std::uint8_t { Searched, Rule, None };
 // the owner's player 1 loses life) go BACK in the same exchange as Apply's `reply`, which the driver applies in the
 // sender's state (and so on, until nothing more crosses).
 enum class MsgKind : std::uint8_t { Life, Poison, Destroy, Exile, Bounce, Tap, Gift, Return, Mill, ExileTop,
-                                    ExileUntilMv, ExileName, Sacrifice, Dies, Tuck, Counters };
+                                    ExileUntilMv, ExileName, Sacrifice, Dies, Tuck, Counters, SearchBasic, Island };
 struct Msg
 {
     MsgKind kind = MsgKind::Life;

@@ -24651,6 +24651,16 @@ inline void ResolveEtbDestroyNonbasicLandOptional(GameState& state, int controll
         return;
     }
     state.opponent_searched_library_this_turn = true;
+    // DUEL (WP8, R2-21): the land is the other side's (a projection). Its controller's search happens in ITS state:
+    // the leave cause makes the Diff send Destroy + SearchBasic, and nothing is put here (no placeholder: in a duel no
+    // object may be numbered in the projection range). An indestructible land (none in any duel pool) would lose the
+    // search; it is not reachable.
+    if (dead.m_number >= GameState::kDuelProjectionBase)
+    {
+        if (destroyed && !unearth_exiled)
+        { state.NoteDuelLeave(dead.m_number, GameState::DuelLeave::DestroyedSearchBasic); }
+        return;
+    }
     Card land;
     land.m_name = "Opponent Basic Land";
     land.RehashName();
@@ -34542,7 +34552,14 @@ inline int SweepOrphanedAuras(GameState& state)
         if (a.aura_attached_to != 0)
         {
             for (const Permanent& h : state.battlefield)
-            { if (h.card.m_number == a.aura_attached_to) { attached = true; break; } }
+            {
+                if (h.card.m_number != a.aura_attached_to) { continue; }
+                // WP8 (R2-20): attached to an ILLEGAL object is the same SBA -- an "Enchant Forest" Aura (Utopia
+                // Sprawl) whose land stopped being a Forest (Spreading Seas made it an Island, CR 305.7).
+                attached = !h.card.IsLand() || d->params.land_aura_host_subtype.empty()
+                        || LandAuraHostOk(state, h, d->params);
+                break;
+            }
         }
         if (attached) { continue; }
         const Card dead  = a.card;
@@ -43231,6 +43248,9 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
             const CardDefinition* ld = CardDatabase::Instance().LookupCached(p.card);
             if (ld == nullptr || state.players[controller].life < ld->params.land_search_activation_life_cost)
             { return false; }
+            // WP8 (R2-20): a land made an Island (Spreading Seas, kicked Tide Shaper) loses every ability from its rules
+            // text (CR 305.7): a Seas'd fetchland no longer fetches.
+            if (p.card.IsLand() && LandTypeChangedToIsland(state, p)) { return false; }
         }
         if (mode == PermAbilityMode::ThresholdLoot
             && state.players[static_cast<std::size_t>(controller)].graveyard.size() < 7)

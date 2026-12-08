@@ -887,6 +887,7 @@ struct Side
     long long la_calls = 0, la_cands = 0;   // CPU of a shared mulligan this duel computed on the helper thread
     long long la_pruned = 0;
     std::string last_foreign_sig;   // this side's view of the other at the end of its last turn
+    std::uint64_t search_seen = 0;  // WP8 (R2-16): st.search_count when the other side last viewed this one
     bool msgs_since_turn = false;
     bool last_block_deviated = false;
     bool abandoned = false;
@@ -1717,6 +1718,7 @@ void EndOfTurnFetchCracks(Side& X, int round, const DuelConfig& cfg, int gi)
                 if (p.controller_index != 0 || p.card.m_number <= 0) { continue; }
                 const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
                 if (d == nullptr || !InstantFetch(*d) || LandNonManaAbilitiesSuppressed(st)) { continue; }
+                if (LandTypeChangedToIsland(st, p)) { continue; }   // WP8 (R2-20): a Seas'd fetch has no ability
                 // Held on by an earlier search this turn: not asked again.
                 if (std::find(X.xc_held.begin(), X.xc_held.end(), p.card.m_number) != X.xc_held.end()) { continue; }
                 cands = OnPlayFetchCandidates(st, 0, *d);
@@ -2032,6 +2034,11 @@ DuelResult RunDuel(const DuelConfig& cfg)
             Y.thread.Run([&]
             {
                 pv = Snapshot(Y.st);
+                // WP8 (R2-16): Y searched its library since X last looked (its own turn, an end-of-turn fetch crack, a
+                // White Orchid search): X's coming turn counts it as "an opponent searched this turn". search_count
+                // counts the post-search shuffles (ShuffleAfterSearch), one per library search.
+                pv.searched = Y.st.search_count != Y.search_seen;
+                Y.search_seen = Y.st.search_count;
                 if (X.reads_lib)
                 {
                     pv.has_library = true;

@@ -81,6 +81,8 @@ const char* MsgKindName(MsgKind k)
     case MsgKind::Dies:    return "dies";
     case MsgKind::Tuck:    return "tuck";
     case MsgKind::Counters: return "counters";
+    case MsgKind::SearchBasic: return "search-basic";
+    case MsgKind::Island:  return "island";
     }
     return "?";
 }
@@ -205,6 +207,25 @@ PublicView Snapshot(const GameState& s)
         q.is_token          = p.is_token;
         q.fade_counters     = p.fade_counters; // public Wave resource, used by the defender's projected leaf
         q.entered_this_turn = false;
+        // WP8 (R2-20, R2-49): what this permanent does to a LAND, in the viewer's numbering (an own number n is
+        // kProjBase+n there; a projection kProjBase+n is the viewer's own n). A land Aura keeps its host; a Spreading
+        // Seas on a land and a kicked Tide Shaper's link carry islandize_target, which LandTypeChangedToIsland reads
+        // without the (absent) definition. A land's own until-end-of-turn mark is not carried.
+        {
+            auto cross = [](int x) { return x >= kProjBase ? x - kProjBase : kProjBase + x; };
+            if (p.islandize_target != 0 && p.islandize_target != p.card.m_number)
+            { q.islandize_target = cross(p.islandize_target); }
+            if (p.aura_attached_to != 0)
+            {
+                const int hi = FindBf(s, p.aura_attached_to);
+                if (hi >= 0 && s.battlefield[static_cast<std::size_t>(hi)].card.IsLand())
+                {
+                    q.aura_attached_to = cross(p.aura_attached_to);
+                    const CardDefinition* ad = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+                    if (ad != nullptr && ad->params.land_aura_sets_island) { q.islandize_target = q.aura_attached_to; }
+                }
+            }
+        }
         v.perms.push_back(std::move(pp));
     }
     return v;
@@ -230,14 +251,30 @@ Given Project(GameState& s, const PublicView& v)
     g.poison = v.poison;
     s.players[1].life            = v.life;
     s.players[1].poison_counters = v.poison;
+    // WP8 (R2-20): an Island mark the last Apply put on one of our lands ends here: from now on the projected source
+    // (Seas / Tide Shaper, pushed below) carries it, and only while it is on the other side's battlefield. No other
+    // own-land self-mark is live at a turn start (they end at cleanup, GameEngine's end-of-turn reset).
+    for (Permanent& p : s.battlefield)
+    {
+        if (p.controller_index == 0 && p.card.IsLand() && p.islandize_target == p.card.m_number) { p.islandize_target = 0; }
+    }
     for (const PubPerm& pp : v.perms)
     {
         s.battlefield.push_back(pp.perm);
         g.perms.emplace_back(pp.perm.card.m_number, pp.perm.tapped);
+        if (pp.perm.islandize_target != 0) { s.deck_has_islandize = true; }   // a stamp: true is always sound
     }
+    // WP8 (R2-16): the other side searched since our last turn.
+    s.duel_opp_searched = v.searched;
     // E10 safety net: a linked source of the other side that is gone from the view. The card came back during the other
     // side's turn, so its until-end-of-turn effects end with that turn (VERIFY8 bug 2; see the end of Apply).
     if (ReturnUnlinked(s) > 0) { EotWindowEndOfTurnReset(s); }
+    // WP8 (R2-20): which projected lands are Islands here now (our Seas / Tide Shaper): Diff reports the changes.
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index == 1 && p.card.IsLand() && IsProjection(p.card.m_number) && LandTypeChangedToIsland(s, p))
+        { g.island.push_back(p.card.m_number); }
+    }
     // E8: the other side's library (empty unless the view carries one): the deck-out gate is live with it.
     s.players[1].library = Library{};
     s.opponent_decked = false;
@@ -482,6 +519,12 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
         { out.push_back(Msg{ MsgKind::Sacrifice, own, 0, "" }); return; }
         if (why == static_cast<int>(GameState::DuelLeave::Sba))
         { out.push_back(Msg{ MsgKind::Dies, own, 0, "" }); return; }
+        if (why == static_cast<int>(GameState::DuelLeave::DestroyedSearchBasic))   // WP8 (R2-21): White Orchid
+        {
+            out.push_back(Msg{ MsgKind::Destroy, own, 0, "" });
+            out.push_back(Msg{ MsgKind::SearchBasic, own, 0, "" });
+            return;
+        }
         if (in_gy) { out.push_back(Msg{ MsgKind::Destroy, own, 0, "" }); return; }
         // Exiled or bounced tokens leave without dying even though no zone retains the token.
         if (why == static_cast<int>(GameState::DuelLeave::Exile))
@@ -507,6 +550,13 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
             // projection is made with none (its P/T is baked), so every one it holds was put this turn.
             if (const int pc = PlusCountersOn(p); pc > 0)
             { out.push_back(Msg{ MsgKind::Counters, own, pc, p.card.m_name.str() }); }
+            // WP8 (R2-20): the land became an Island here (our Seas / Tide Shaper), or stopped being one.
+            if (p.card.IsLand())
+            {
+                const bool now = LandTypeChangedToIsland(s, p);
+                const bool was = std::find(g.island.begin(), g.island.end(), num) != g.island.end();
+                if (now != was) { out.push_back(Msg{ MsgKind::Island, own, now ? 1 : 0, p.card.m_name.str() }); }
+            }
             continue;
         }
         where(num);
@@ -698,6 +748,38 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
             if (applied > 0 && m.kind == MsgKind::Exile && m.link != 0) { LinkOwnerExile(s, m.number, m.link); }
             break;
         }
+        case MsgKind::SearchBasic:
+        {
+            // WP8 (R2-21): White Orchid Phantom's "its controller may search their library for a basic land card, put
+            // it onto the battlefield tapped, then shuffle", in the owner's state through its own land search (the
+            // provider's pick, as every between-turn resolution; the search is never worse than declining).
+            const int me_ix = s.active_player_index;
+            const std::size_t bf0 = s.battlefield.size();
+            PerformLandSearch(s, me_ix, WhiteOrchidLandSearchSpec(), "White Orchid Phantom", -1);
+            if (s.battlefield.size() > bf0) { name = s.battlefield.back().card.m_name.str(); entered = true; }
+            applied = 1;   // a search and a shuffle happened even if it found nothing
+            break;
+        }
+        case MsgKind::Island:
+        {
+            // WP8 (R2-20): our land is an Island (or no longer one) in the other side's state.
+            const int bi = FindBf(s, m.number);
+            if (bi < 0 || s.battlefield[static_cast<std::size_t>(bi)].controller_index != s.active_player_index
+                || !s.battlefield[static_cast<std::size_t>(bi)].card.IsLand()) { break; }
+            name = s.battlefield[static_cast<std::size_t>(bi)].card.m_name.str();
+            if (m.amount > 0)
+            {
+                s.battlefield[static_cast<std::size_t>(bi)].islandize_target = m.number;
+                s.deck_has_islandize = true;
+                SweepOrphanedAuras(s);   // CR 704.5m: an "Enchant Forest" Aura on it is now attached illegally
+            }
+            else
+            {
+                for (Permanent& p : s.battlefield) { if (p.islandize_target == m.number) { p.islandize_target = 0; } }
+            }
+            applied = 1;
+            break;
+        }
         case MsgKind::Counters:
         {
             // WP6: +1/+1 counters put on our permanent's projection in the other state (Hamletback Goliath).
@@ -717,7 +799,7 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
                            + (name.empty() ? "" : " " + name)
                            + (m.kind == MsgKind::Life || m.kind == MsgKind::Poison || m.kind == MsgKind::Mill
                               || m.kind == MsgKind::ExileTop || m.kind == MsgKind::ExileUntilMv || m.kind == MsgKind::Tuck
-                              || m.kind == MsgKind::Counters
+                              || m.kind == MsgKind::Counters || m.kind == MsgKind::Island
                               ? " " + std::to_string(m.amount) : "")
                            + (m.link != 0 ? " (until #" + std::to_string(m.link) + " leaves)" : "")
                            + (applied > 0 ? "" : " (no effect)"));

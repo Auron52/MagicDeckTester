@@ -571,7 +571,10 @@ void GameEngine::UntapStep(GameState& state)
     state.phase = Phase::Beginning;
     state.step  = Step::Untap;
     state.opponent_lost_life_this_turn = false;
-    state.opponent_searched_library_this_turn = false;
+    // DUEL (WP8, R2-16): the other side's searches since our last turn count as this turn's (its turn is folded into
+    // ours the way the goldfish opponent's land turn is). Always false outside a duel.
+    state.opponent_searched_library_this_turn = state.duel_opp_searched;
+    state.duel_opp_searched = false;
     state.players_cant_gain_life_this_turn = false;
     state.damage_cant_be_prevented_this_turn = false;
     state.creature_died_this_turn = false;   // morbid resets each turn (lockstep w/ SimulateEndAndStartNextTurn)
