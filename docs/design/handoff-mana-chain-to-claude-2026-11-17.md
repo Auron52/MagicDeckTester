@@ -1,6 +1,6 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
-**Worldfire Brainstorm old-red bank (2026-12-08, adoption validation in progress):**
+**Worldfire Brainstorm old-red bank (2026-12-08, validated; landing pending):**
 The fresh 416000–420999 block exposed seed `30416359` T3: with an old
 Steam Vents, an old Sandstone Needle, and a newly played Steam Vents or
 Mistrise Village, Brainstorm must use the new land's blue while the old
@@ -12,14 +12,24 @@ Source-matched PGO trial on fit 416000–420999 improved **94→91**:
 three matching APPLY-DROP keys removed, zero added, zero gaps/caps and
 byte-identical play. Holdouts 411000–415999 and 406000–410999 stayed
 **63/63** and **54/54** with exact counted-key identity and byte-identical
-play. Trial commit `625e9f140`; the flag is now default on in the
-worktree. **Next:** commit adoption, rebuild source-matched PGO, repeat
-the three blocks with the flag unset, run `test/regression.sh --both`
-under the big-job lock (build only `mtg-regression-test`), queue-land,
-then run official fresh 421000–425999. Current worktree is
+play. Trial commit `625e9f140`; adoption commit `df0439bab` makes the
+flag default on. Final source-matched PGO tree
+`ab644d6cd1199f19a4cb48a815dae87757f8e817` repeated the fit at
+**91** and both holdouts at **63** and **54**, with exact counted-key
+identity to the trial, no new issues, and byte-identical oracle-on/off
+play. Under the big-job lock, `test/regression.sh --both` built only
+`mtg-regression-test` and passed **283 smoke** and **462 regression**
+cases in **1278 s** tier wall; strict viewer had zero drift or gaps,
+per-game audit had zero changes, and `test/check_gt_logs.py` found
+**1653 consistent, 0 stale, 0 missing**. **Next:** queue-land this
+validated repair. Current worktree is
 `wip/wf-post-song-storage-20261206`; retain it until landing. No new
 worktree was created. Superseded oracle raw flags are gzip rotated after
-each accepted repair to prevent unbounded disk growth.
+each accepted repair to prevent unbounded disk growth. Given the small
+three-case gain and the broader mana queue, reassess priorities across
+decks after this landing instead of automatically starting another
+Worldfire repair. The next official Worldfire block, when resumed, is
+**421000–425999**.
 
 **Fresh Worldfire block after Tutor Bloom-blue on empty-Bazaar Song board (2026-12-08):**
 The validated repair landed as `d7c54272b`. Official games
