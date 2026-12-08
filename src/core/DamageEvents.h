@@ -129,6 +129,25 @@ inline int ManabarbsAmounts(const GameState& s, int* out, int cap)
     }
     return n;
 }
+// The same, for the FLUSH (WP7, R2-25): a Manabarbs the tapping player `ctrl` does NOT control (the other duel side's
+// projection, which keeps its definition: DuelChannel CrossSideCard) is that player's source, so its damage is the
+// event "the OTHER player's noncreature source dealt damage" (the owner's Tamanoa gains it back). Encoded NEGATIVE in
+// the barbs list ResolveQueued reads. Only a duel state can hold one: a goldfish Manabarbs is always ours (positive,
+// byte-identical).
+inline int ManabarbsAmountsSigned(const GameState& s, int ctrl, int* out, int cap)
+{
+    int n = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        const CardDefinition* d = Def(p);
+        if (d && d->params.land_tap_damage_each_player > 0 && n < cap)
+        {
+            const int a = d->params.land_tap_damage_each_player;
+            out[n++] = p.controller_index == ctrl ? a : -a;
+        }
+    }
+    return n;
+}
 
 inline bool OpponentLostRaw(const GameState& s)
 { return s.Opponent().HasLost() || s.opponent_decked || s.won_by_effect; }
@@ -256,8 +275,9 @@ inline void ResolveQueued(GameState& s, int ctrl, const std::vector<int>& gains,
     }
     for (int b : barbs)
     {
-        DealDamageEvent(s, ctrl, /*src_is_creature=*/false, /*combat=*/false,
-                        /*to_self=*/b, 0, 0, "Manabarbs");
+        // b < 0: the other player's Manabarbs (ManabarbsAmountsSigned): its source, our damage.
+        if (b >= 0) { DealDamageEvent(s, ctrl, /*src_is_creature=*/false, /*combat=*/false, /*to_self=*/b, 0, 0, "Manabarbs"); }
+        else { DealDamageEvent(s, 1 - ctrl, /*src_is_creature=*/false, /*combat=*/false, 0, /*to_opp=*/-b, 0, "Manabarbs"); }
         if (SbaCheckpoint(s)) { return; }
     }
 }
@@ -299,9 +319,15 @@ inline int DealDamageEvent(GameState& s, int src_ctrl, bool src_is_creature, boo
     if (to_opp > 0)
     {
         s.players[opp].life -= to_opp;
-        s.opponent_lost_life_this_turn = true; s.MarkPlayerDealtDamage(opp, to_opp, combat);
+        // "The opponent lost life" is the ACTIVE player's opponent: a source of the other duel side (a Manabarbs /
+        // Spellshock projection) hitting the active player is not that (WP7). Every goldfish source is ours: unchanged.
+        if (opp != s.active_player_index) { s.opponent_lost_life_this_turn = true; }
+        s.MarkPlayerDealtDamage(opp, to_opp, combat);
         dealt += to_opp;
     }
+    // WP7: in a duel side's real state, the other side's noncreature source (a Manabarbs / Spellshock projection) dealt
+    // this damage: the owner's Tamanoa gains it back in the owner's state (DuelLifeEv::SourceDealt).
+    if (!src_is_creature && dealt > 0 && src_ctrl == 1) { s.NoteDuelLife(DuelLifeEv::SourceDealt, dealt); }
     if (!src_is_creature && dealt > 0)
     {
         const int t = tamanoa_lki >= 0 ? tamanoa_lki : CountTamanoa(s, src_ctrl);
@@ -344,7 +370,7 @@ inline void FlushDamageEvents(GameState& s)
     if (!s.dmg_events_armed) { return; }
     const int ctrl = s.active_player_index;
     int barb_amt[16];
-    const int nbarb = ManabarbsAmounts(s, barb_amt, 16);
+    const int nbarb = ManabarbsAmountsSigned(s, ctrl, barb_amt, 16);
     const int tam   = CountTamanoa(s, ctrl);
     // FLOATED PAIN (above): the batch would kill us, a Tamanoa pays each tap back, and the taps can be
     // re-sequenced one at a time, smallest first (life never falls between taps, so smallest-first is
