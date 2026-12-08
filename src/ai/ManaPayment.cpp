@@ -2925,16 +2925,27 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                     if (any || needed == Color::Colorless) { kind = 3; }   // {C} mode covers generic/{C}
                     else
                     {
-                        bool makes = false;
-                        for (Color c : def->params.produces) { if (c == needed) { makes = true; break; } }
-                        bool feedable = false;
-                        if (makes)
+                        // A free {C} tap still triggers the land's Auras. In particular,
+                        // Flooded Grove with Overgrowth pays a {G} pip from the Aura's
+                        // {G}{G} without needing a green feeder for its filter mode.
+                        // The selected kind-3 tap credits the Aura before the pip is spent.
+                        static const bool aura_pip = EnvOn("MTG_FILTER_AURA_FREE_PIP", true);  // DEFAULT ON; =0 restores the old admission
+                        if (aura_pip && p.card.IsLand() && LandAuraBonus(state, p) > 0
+                            && (LandAuraColorMask(state, p) & (1 << static_cast<int>(needed))) != 0)
+                        { kind = 3; }
+                        if (kind == 0)
                         {
-                            for (Color c : def->params.produces)
-                            { ManaPool pr = floating; if (ConsumeFloating(pr, c)) { feedable = true; break; } }
-                            if (!feedable) { feedable = HasUntappedNonFilterSourceProducing(state, def->params.produces); }
+                            bool makes = false;
+                            for (Color c : def->params.produces) { if (c == needed) { makes = true; break; } }
+                            bool feedable = false;
+                            if (makes)
+                            {
+                                for (Color c : def->params.produces)
+                                { ManaPool pr = floating; if (ConsumeFloating(pr, c)) { feedable = true; break; } }
+                                if (!feedable) { feedable = HasUntappedNonFilterSourceProducing(state, def->params.produces); }
+                            }
+                            if (makes && feedable) { kind = 2; } else { continue; }
                         }
-                        if (makes && feedable) { kind = 2; } else { continue; }
                     }
                 }
                 else if (def->params.ramp_filter) { continue; }

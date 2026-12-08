@@ -1,5 +1,22 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Sea Creatures filter land with land Aura payment (2026-12-08, validation
+underway):** Exact seed `30095454` T2 m2 had a double Overgrowth plan omitted
+from the engine menu. The sequential payer rejected Flooded Grove's free
+`{C}` tap while paying a `{G}` pip, despite that tap adding the enchanted
+land's `{G}{G}` from Overgrowth. `MTG_FILTER_AURA_FREE_PIP` admits that
+specific kind-3 tap when the attached land Aura supplies the needed colour;
+the normal payment still verifies the actual yield. The flag defaults on,
+with `=0` restoring the old path. The exact seed's ENUM-GAP clears.
+Source-matched Release A/B on Sea games 93000–97999 reduced misses 25→21:
+ENUM-GAP 5→3, APPLY-DROP 6→4, APPLY-DROP-ORDER 14→14; zero oracle gaps,
+caps, or unmodeled choices in both arms. Each arm's paired oracle-on/off
+play was byte-identical. Cross-arm per-game play had zero win-turn changes
+and three same-score digest changes on 5,000 games. Reports:
+`logs/mana_oracle/codex-sea-filter-aura-{off,on}-20261208/report.md`.
+Default-on full regression, fresh official 98000–102999 gate, and landing
+remain pending.
+
 **Sea Creatures staged Aura order audit (2026-12-08, adopted):** Seed
 `30080568` T4 has Wild Growth and Summon: Leviathan in one main. The
 engine's staged land-Aura prepay casts Wild Growth first using Breeding
@@ -124,8 +141,9 @@ whereas Chain-first saves it for a T7 Guilty Conscience lethal line. A
 present-board test for whether Chain removes Act's discount would still
 select Act-first there. The searched changes were same-turn line differences
 (four regression, one smoke), including the Giada/Greaves mana sequence.
-Ground-truth logs are consistent (1653 entries). Final default-on smoke and
-queue landing remain pending.
+Ground-truth logs are consistent (1653 entries). Final default-on smoke
+passed 283/283 in 455 seconds, with no changes against accepted baselines.
+Landed in `7b600c7d7`.
 
 **Near-clean mana gate (2026-12-08):** After the landed cascade/Edge fix,
 a source-matched Fluctuator PGO build and fresh paired 5,000-game run on
