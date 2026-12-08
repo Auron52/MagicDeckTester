@@ -1382,6 +1382,27 @@ TEST_CASE("Forbidden Orchard's ritual tap-ahead creates a Spirit only after the 
     CHECK(spirits(committed) == 1);
 }
 
+TEST_CASE("mana cache replays a payment from a source above ordinal 64")
+{
+    EnsureCards();
+    ManaCacheClearPerGame();
+    GameState board = MakeBoard(std::vector<std::string>(70, "Forest"));
+    for (int i = 0; i < 69; ++i) { board.battlefield[i].tapped = true; }
+    GameState first = board;
+    GameState replay = board;
+    ManaPool first_leftover, replay_leftover;
+    const ManaCost cost = Cost(0, 0, 0, 0, 0, 1);
+
+    CHECK(TapForCostBacktrack(first, cost, false, ManaPool{}, nullptr, nullptr, &first_leftover));
+    CHECK(ManaCacheSizeForTest() == 1);
+    CHECK(TapForCostBacktrack(replay, cost, false, ManaPool{}, nullptr, nullptr, &replay_leftover));
+    CHECK(ManaCacheSizeForTest() == 1);
+    CHECK(first.battlefield[69].tapped);
+    CHECK(replay.battlefield[69].tapped);
+    CHECK(first_leftover.Total() == replay_leftover.Total());
+    ManaCacheClearPerGame();
+}
+
 TEST_CASE("Coin flip outcomes belong to each physical card across turns")
 {
     EnsureCards();

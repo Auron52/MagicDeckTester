@@ -6000,7 +6000,7 @@ static bool TapForCostBacktrackSolve(GameState& state, const ManaCost& cost, boo
 // byte-identical across the full regression suite -- 50/50 digests, 0 play-changed, 184 refs 0 drift --
 // before adoption). Default ON (MTG_MANA_CACHE=0 disables). Correctness gates:
 //   * SHAPE: canonical batch-prepay only -- out_full_pool set, out_leftover/rp_colors null, empty
-//     floating, board <= 64 permanents (tap-set fits a bitmask, matching the fail-memo's own n<=64 cap).
+//     floating, at most 128 mana sources (two-word pre-tap snapshot; 64 with MTG_MANA_CACHE_SRC128=0).
 //   * SCALING sources are HASHED, not skipped (2026-08-14). Reflecting Pool always was: its effective
 //     colour set (a function of the other lands) goes into the key, so different reachable-colour
 //     boards get distinct entries. Domain (colours among ALL permanents) and scaled (creature count)
@@ -7133,6 +7133,10 @@ static void McVerifyHit(const GameState& state, const ManaCost& cost, bool for_c
                                               out_leftover ? &vleft : nullptr, tapped_mask,
                                               untapped_max, reserved_mask,
                                               out_full_pool ? &vfull : nullptr, src_cands);
+    // The live miss and hit paths both settle pay-sac sources before returning.
+    // Compare the verifier copy at that same point, or tapped Treasures still
+    // present in `vs` appear as false board differences against the replay.
+    if (vok) { CommitPaySacSacrifices(vs, vs.active_player_index); }
     g_paysac_cracked = saved_crack;
     const bool valt = g_bt_ramp_feed_alt;
     g_bt_ramp_feed_alt = saved_alt;
@@ -7206,7 +7210,7 @@ static bool TapForCostBacktrackTop(GameState& state, const ManaCost& cost,
     // excluded (see McLeftoverShape), so both payment questions are cacheable; =0 restores the old
     // batch-prepay-only reach.
     // SOURCE-ORDINAL INDEX SPACE (2026-08-16, same defect as the failure memo's n>64 gate). The only
-    // thing the 64-limit ever protected is `pre_tapped`, a bitmask whose sole consumer is the "newly
+    // thing the source-count limit protects is `pre_tapped`, whose sole consumer is the "newly
     // tapped by this solve" test in the store block -- a SOURCE-set quantity. Gating it on
     // battlefield.size() switched the whole payable-mana cache off on boards whose extra permanents
     // it would never index: Mirrorwing reaches 105 permanents against 33 mana sources, 63 of the
@@ -7223,12 +7227,14 @@ static bool TapForCostBacktrackTop(GameState& state, const ManaCost& cost,
     // are cache HITS that never read the map at all (only a miss does: `pre_tapped` and the store).
     // The only thing that had to move with it is `mc_fits`, which reads the source COUNT and so used
     // to have to precede the key build; it now reads the count the key build returns, and gates the
-    // RESULT instead. Same verdict either way -- an over-64 board is a cache skip in both orders --
+    // RESULT instead. Same verdict either way -- a board over the active source cap is skipped --
     // the only difference being that such a board now pays for a key it discards, which is exactly
     // the board where a wasted key is cheapest relative to the solve it would otherwise have done.
     static thread_local std::vector<int> mc_ord;
     int mc_nsrc = 0;
     static const bool s_mc_bf_gate = EnvOn("MTG_MANA_CACHE_BF_GATE");
+    // Retain the original 64-source gate for same-binary fixed-seed A/B checks.
+    static const bool s_mc_src128 = EnvOn("MTG_MANA_CACHE_SRC128", true);
     // Everything about the call SHAPE, which is all that can be known before the scan.
     bool island_mana_effect = false;
     for (const Permanent& p : state.battlefield)
@@ -7243,7 +7249,8 @@ static bool TapForCostBacktrackTop(GameState& state, const ManaCost& cost,
     const bool mc_shape = !island_mana_effect && ManaCacheEnabled() && rp_colors == nullptr
                     && (McLeftoverShape()
                         || (out_full_pool != nullptr && out_leftover == nullptr && floating.Total() == 0));
-    std::uint64_t mk1 = 0, mk2 = 0, pre_tapped = 0; bool mc_active = false;
+    std::uint64_t mk1 = 0, mk2 = 0;
+    std::uint64_t pre_tapped_lo = 0, pre_tapped_hi = 0; bool mc_active = false;
     std::uint64_t mc_ctx_pay = 0, mc_ctx_traits = 0;   // pre-solve context on a tier-1 miss (tier-2 overflow / verify)
     // Pre-solve snapshots, taken on a MISS only, so the store below can recover the two things the
     // final state does not spell out: how many storage counters each tap burned, and how much drip the
@@ -7264,7 +7271,8 @@ static bool TapForCostBacktrackTop(GameState& state, const ManaCost& cost,
     // collecting them (t_bt_flex_collect): key the two apart, so a collecting hit always replays a real label.
     if (mc_keyed && t_bt_flex_collect && out_full_pool != nullptr)
     { mk1 ^= 0x5F1E7A6B3C2D4E91ull; mk2 ^= 0xA3C59E1D7B6F2804ull; }
-    const bool mc_fits = s_mc_bf_gate ? (state.battlefield.size() <= 64) : (mc_nsrc <= 64);
+    const bool mc_fits = s_mc_bf_gate ? (state.battlefield.size() <= 64)
+                                      : (mc_nsrc <= (s_mc_src128 ? 128 : 64));
     const bool mc = mc_shape && mc_fits;
     if (!mc_fits) { mc_keyed = false; }
     if (tapstats::Enabled() && !mc_keyed)
@@ -7504,7 +7512,11 @@ static bool TapForCostBacktrackTop(GameState& state, const ManaCost& cost,
           // Bit = the SOURCE ORDINAL (see mc_ord above), so a token-flooded board cannot overflow
           // the mask. Under the A/B hatch the old battlefield-index bit is used instead.
           const int ob = s_mc_bf_gate ? i : mc_ord[static_cast<std::size_t>(i)];
-          if (p.tapped && ob >= 0) { pre_tapped |= (1ull << ob); }
+          if (p.tapped && ob >= 0)
+          {
+              if (ob < 64) { pre_tapped_lo |= (1ull << ob); }
+              else { pre_tapped_hi |= (1ull << (ob - 64)); }
+          }
           if (p.storage_counters > 0) { mc_storage_pre.push_back({ i, p.storage_counters }); } }
     }
 
@@ -7717,7 +7729,9 @@ static bool TapForCostBacktrackTop(GameState& state, const ManaCost& cost,
                 // its own bit set and fell straight through this test.
                 const int ob = s_mc_bf_gate ? i : mc_ord[static_cast<std::size_t>(i)];
                 if (ob < 0) { continue; }
-                if (p.tapped && !((pre_tapped >> ob) & 1))   // newly tapped by this solve
+                const bool was_tapped = ob < 64 ? ((pre_tapped_lo >> ob) & 1ull) != 0
+                                                : ((pre_tapped_hi >> (ob - 64)) & 1ull) != 0;
+                if (p.tapped && !was_tapped)   // newly tapped by this solve
                 {
                     const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
                     if (!McAllSources() && !McSimpleTap(pd)) { storable = false; break; }
