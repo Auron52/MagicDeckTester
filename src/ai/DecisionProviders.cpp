@@ -72589,6 +72589,33 @@ int OneDropBurnProvider::CastOrderRank(const GameState& s, const CardDefinition&
     return 200 + DeckProvider::CastOrderRank(s, def);
 }
 
+void OneDropBurnProvider::ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
+                                           std::vector<int>& order) const
+{
+    // TRIAL, default OFF: when the only visible way to enable Skewer's spectacle is
+    // Vexing Devil, its opponent choice can change after a newly cast haste
+    // creature lowers anticipated life. Devil first may make the opponent
+    // take four damage; moving it ahead of another creature loses no prowess.
+    static const bool on = EnvOn("MTG_ONEDROPBURN_DEVIL_SPECTACLE_ORDER");
+    if (!on || !OneDropBurnOrderEnabled() || s.opponent_lost_life_this_turn) { return; }
+    int devil = -1, haste = -1;
+    bool skewer = false, other_damage = false;
+    for (std::size_t k = 0; k < order.size(); ++k)
+    {
+        const Action& a = actions[static_cast<std::size_t>(order[k])];
+        if (a.kind != Action::Kind::CastFromHand) { continue; }
+        if (a.card_name == "Vexing Devil") { devil = static_cast<int>(k); }
+        else if (a.card_name == "Monastery Swiftspear" || a.card_name == "Goblin Guide")
+        { if (haste < 0) { haste = static_cast<int>(k); } }
+        else if (a.card_name == "Skewer the Critics") { skewer = true; }
+        else if (a.direct_damage > 0) { other_damage = true; }
+    }
+    if (!skewer || other_damage || devil < 0 || haste < 0 || devil < haste) { return; }
+    const int moved = order[static_cast<std::size_t>(devil)];
+    order.erase(order.begin() + devil);
+    order.insert(order.begin() + haste, moved);
+}
+
 // THE USER'S MAIN-2 RULE (2026-11-18, quoted above), live with MTG_ONEDROPBURN_ORDER. Admitted in the
 // post-combat main:
 //   * Needle Drop / Skewer the Critics while COMBAT is the only damage source: the opponent was dealt damage
