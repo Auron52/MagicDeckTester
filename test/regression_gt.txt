@@ -1,4 +1,4 @@
-# Regression ground truth -- commit b41afb882  date 2026-12-07
+# Regression ground truth -- commit aff06b8ae  date 2026-12-08
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (regression, 2026-12-01): Worldfire Brainstorm planned-copy put-back: smoke d5 gi22 T3->T4; regression d5 s2002 gi6 T4->T5 and s3003 gi4 T3->T6; all recover at 4x, 16x, and depth8 unlimited. Held-out 2000 standard games net -10 win turns and 500 2HG net -4; non-Worldfire rows unchanged.
 # accepted-with-regressions (regression, 2026-11-30): Stuffy keep-table adoption: all 936 changed regression games attributed to mulligan count, bottom choice, or bottomed-card order; zero unexplained; paired keep and confounded bottoming A/Bs both passed.
@@ -23,6 +23,8 @@
 # accepted-with-regressions (smoke, 2026-12-07): Walls sparse ladder (E.8) + Wellwisher Elves / Black Drain leafless nlfit d6b20 (E.5/E.7) value-leaf adoptions: searched slower 11 / faster 9 (smoke 1/0, regression 2/4, overnight 8/5); 10 slower are churn (recover at 4x/16x budget), 1 persists (wwelves overnight s5005 gi232 4->5, same hand+draws); walls moves 1 game (overnight d5 s4004)
 # accepted-with-regressions (regression, 2026-12-07): Walls sparse ladder (E.8) + Wellwisher Elves / Black Drain leafless nlfit d6b20 (E.5/E.7) value-leaf adoptions: searched slower 11 / faster 9 (smoke 1/0, regression 2/4, overnight 8/5); 10 slower are churn (recover at 4x/16x budget), 1 persists (wwelves overnight s5005 gi232 4->5, same hand+draws); walls moves 1 game (overnight d5 s4004)
 # accepted-with-regressions (overnight, 2026-12-07): Walls sparse ladder (E.8) + Wellwisher Elves / Black Drain leafless nlfit d6b20 (E.5/E.7) value-leaf adoptions: searched slower 11 / faster 9 (smoke 1/0, regression 2/4, overnight 8/5); 10 slower are churn (recover at 4x/16x budget), 1 persists (wwelves overnight s5005 gi232 4->5, same hand+draws); walls moves 1 game (overnight d5 s4004)
+# accepted-with-regressions (smoke, 2026-12-08): Mazes End sparse ladder + Manabond bank no-greedy fix: smoke d5 gi18 +1 in both formats is churn (recovers at 4x and 16x budget); held-out 4000: bank fix -8/-9, sparse vs live -4
+# accepted-with-regressions (smoke, 2026-12-08): Mazes End sparse ladder + Manabond bank no-greedy fix: smoke d5 gi18 +1 in both formats is churn (recovers at 4x and 16x budget); held-out 4000: bank fix -8/-9, sparse vs live -4
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -32,9 +34,9 @@ zombies_smoke_d3_s1001=4.3400/7ced5b959982aec1
 zombies_smoke_d5_s1001=4.2900/3b469b1654f2fd3c
 zombies2hg_smoke_d5_s1001=4.8400/e312ac101b7414d6
 mazesend_smoke_d0_s1001=6.5110/f905ea8e780610ba
-mazesend_smoke_d3_s1001=4.9000/6119d85a3ea0f75a
-mazesend_smoke_d5_s1001=5.1000/2d402a30e6ab9893
-mazesend2hg_smoke_d5_s1001=4.9000/ad094977a2628675
+mazesend_smoke_d3_s1001=4.9000/78281753b6babd74
+mazesend_smoke_d5_s1001=5.1250/2d542a883676f9ee
+mazesend2hg_smoke_d5_s1001=4.9333/67dbfa26f2f05f7f
 worldfire_smoke_d0_s1001=7.5020/6ff693f6786251b9
 worldfire_smoke_d3_s1001=4.6000/d9d23200d768896d
 worldfire_smoke_d5_s1001=4.3000/6be66b80dcb3afc3
@@ -312,7 +314,7 @@ blackdrain_smoke_d5_s1001=5.5500/02d70ca54b8a9c67
 blackdrain2hg_smoke_d5_s1001=6.4000/fe9d84848aa736e9
 
 # --- regression ---
-mazesend_regression_d5_s1041=5.3370/85e67e04a180dbff
+mazesend_regression_d5_s1041=5.3370/5ea9dc53c5868f1a
 gods_regression_d3_s1021=5.4333/7a280387792475a1
 gods_regression_d5_s1011=5.3500/1f573fe28cf0bc9f
 gods2hg_regression_d5_s1011=5.4000/5cafc32d04c76a5b
@@ -327,9 +329,9 @@ zombies_regression_d5_s2002=4.3333/c6c0cfc256674733
 zombies_regression_d5_s3003=4.2267/a11298f0782c948a
 zombies2hg_regression_d5_s2002=5.0133/b11a272bf696aae8
 mazesend_regression_d0_s2002=6.5070/e80400807fe78d52
-mazesend_regression_d3_s2002=5.5333/6a11ff0b34d1890c
-mazesend_regression_d5_s2002=5.3587/59b2aa8b2fce543f
-mazesend_regression_d5_s3003=5.3867/f99443ce2a238c6b
+mazesend_regression_d3_s2002=5.5333/976685ecb2354e6f
+mazesend_regression_d5_s2002=5.3587/697fde1f4045f9ed
+mazesend_regression_d5_s3003=5.3733/b5e04a1bfad65544
 worldfire_regression_d0_s2002=7.5660/499c480e213b6071
 worldfire_regression_d3_s2002=4.3333/08ccd766457d4251
 worldfire_regression_d5_s2002=4.2833/ea8936741473a27b
