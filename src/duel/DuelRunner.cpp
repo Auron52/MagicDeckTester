@@ -244,6 +244,14 @@ struct RespCtx
     bool resolve_stack_first = false;
     int gw_windows = 0, gw_taken = 0, gw_answered = 0;   // windows searched (a non-empty menu), actions taken, answered
     long long gw_scored = 0;                              // leaves scored over them
+    // THE GAME ENDED IN A WINDOW (CR 704.5a, 704.5b, 104.3; GenericWindow's state-based-action check after a taken
+    // response). x_life_counts / y_life_counts: whether X's / Y's own life total can lose the game (false for a
+    // life_taken_only side, which loses only to the other side's view of it, as Lost() reads). turn_over: a response
+    // ended the game (duelhook::t_turn_over is set, so the engine plays nothing more of the turn); x_dead / y_dead: who
+    // lost by it; dead_state: X's real state at that moment, which the driver restores after the engine has unwound.
+    bool x_life_counts = true, y_life_counts = true;
+    bool turn_over = false, x_dead = false, y_dead = false;
+    std::shared_ptr<const GameState> dead_state;
     void Reset() { *this = RespCtx{}; }
 };
 thread_local RespCtx* t_resp = nullptr;
@@ -849,6 +857,41 @@ bool ApplyResponses(GameState& st, const RespCtx& r,
     return changed;
 }
 
+// THE STATE-BASED-ACTION CHECK AFTER A TAKEN RESPONSE (CR 704.3, 704.5a, 704.5b; USER ruling for WP10a: a player at 0
+// or less life loses at once, not at the end of the turn). Run on X's REAL state once a window's choice is applied.
+// X lost: its own life (or poison) in its state, or a draw from an empty library; Y lost: its own state with every
+// response of this turn applied (a life payment to 0); or X's view of Y is lost (an answer of X's hit Y). Any of them
+// ends the game here: duelhook::t_turn_over stops the engine at the window site and at every step boundary of the turn,
+// every other duel hook is uninstalled (nothing may respond to, block in or sacrifice to a game that is over), and
+// X's state as of now is recorded for the driver to restore after the engine unwinds. A spell an after-cast window did
+// not counter is still on the stack when the game ends, so the record holds it there.
+// Inert without a taken response, so with the WP10a menus (all empty) it never runs.
+static void GameOverCheck(RespCtx& r, const GameState& s, const duelhook::WindowSite& site)
+{
+    GameState own = *r.owner;
+    (void)ApplyResponses(own, r, [&r](const GameState& g, const std::vector<int>& c) { return FovPitch(r, g, c); });
+    const bool x_dead = s.player_lost_on_draw || (r.x_life_counts && s.players[0].HasLost());
+    const bool y_dead = own.player_lost_on_draw || (r.y_life_counts && own.players[0].HasLost());
+    if (!x_dead && !y_dead && !OpponentHasLost(s)) { return; }
+    r.turn_over = true;
+    r.x_dead = x_dead;
+    r.y_dead = y_dead;
+    GameState snap = s;
+    if (site.window == duelhook::Window::AfterCast && !site.countered && site.spell != nullptr)
+    { snap.stack.push_back(*site.spell); }
+    r.dead_state = std::make_shared<const GameState>(std::move(snap));
+    duelhook::t_turn_over = true;
+    duelhook::t_window = nullptr;
+    duelhook::t_combat_response = nullptr;
+    duelhook::t_cycle_response = nullptr;
+    duelhook::t_end_step_response = nullptr;
+    duelhook::t_annihilator = nullptr;
+    if (r.log) { r.lines.push_back(std::string("window ") + duelhook::WindowName(site.window) + ": the game is over ("
+                                   + (x_dead ? "the active side lost" : "") + (x_dead && y_dead ? ", " : "")
+                                   + (y_dead ? "the responder lost" : "") + (!x_dead && !y_dead ? "the active side won" : "")
+                                   + ", CR 704.5a)"); }
+}
+
 // THE GENERALISED NON-ACTIVE-SIDE WINDOWS (core/DuelResponseHooks.h t_window; WP10a, duel-audit-round2.md WP10 / E2).
 // Installed on X's thread for its real turn while Y's duel provider named at least one window before the turn
 // (duelresp::Responder::DuelResponseWindows); it opens only at those windows, and only on X's REAL state.
@@ -870,6 +913,7 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
 {
     RespCtx* rp = t_resp;
     if (rp == nullptr || &s != rp->real || rp->y_menu == nullptr || rp->owner == nullptr) { return false; }
+    if (duelhook::TurnOver()) { return false; }   // the game already ended in an earlier window
     if ((rp->win_mask & duelhook::WindowBit(site.window)) == 0) { return false; }
     RespCtx& r = *rp;
     using duelresp::Option;
@@ -1019,6 +1063,7 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
         ++r.gw_answered;
     }
     ++r.gw_taken;
+    GameOverCheck(r, s, site);
     return true;
 }
 
@@ -2461,6 +2506,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 // none, the default of every deck: no window opens and nothing below is copied for them).
                 Y.resp.y_menu = dynamic_cast<const duelresp::Responder*>(Y.cfg->provider);
                 Y.resp.x_menu = dynamic_cast<const duelresp::Responder*>(X.cfg->provider);
+                Y.resp.x_life_counts = !X.cfg->life_taken_only;   // GameOverCheck reads each side's loss as Lost() does
+                Y.resp.y_life_counts = !Y.cfg->life_taken_only;
                 // DIAGNOSTIC (MTG_DUEL_WINDOW_PROBE=1, identity checks only): every window opens for every duel
                 // provider, so the open-window path runs with whatever menus the decks have; with the WP10a menus (all
                 // empty) a duel must stay byte-identical.
@@ -2609,6 +2656,10 @@ DuelResult RunDuel(const DuelConfig& cfg)
                                                               &DevilKillChoice, Y.cfg->provider };
                 X.engine->RunDuelTurn(X.st);
                 duelhook::t_devil = duelhook::DevilDefender{};
+                // A response ended the game (GameOverCheck, CR 704.5a): X's state is the one at that moment; whatever the
+                // engine did while it unwound the rest of the turn never happened.
+                if (Y.resp.turn_over && Y.resp.dead_state) { X.st = *Y.resp.dead_state; }
+                duelhook::t_turn_over = false;
                 {
                     std::string codes;
                     for (const Permanent& p : X.st.battlefield)
@@ -2643,7 +2694,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 X.abandoned = X.abandoned || gamework::Abandoned();
                 msgs = Diff(X.st, X.given, X.cfg->channel, &notes);
                 X.last_foreign_sig = ForeignSig(X.st);
-                x_lost = X.cfg->life_taken_only ? X.st.player_lost_on_draw : SideLost(X.st);
+                x_lost = (X.cfg->life_taken_only ? X.st.player_lost_on_draw : SideLost(X.st)) || Y.resp.x_dead;
                 // E8: a projected library running out is NOT the other side's loss: the projection is a determinised
                 // copy, and the owner's REAL library (after Apply below) decides it -- for a fixed-count mill the two
                 // agree exactly; for Tasha / Surgical only the real one is right.

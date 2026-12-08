@@ -7,6 +7,8 @@
 //   * The generic search (duel::SearchResponse) always offers pass, which wins every tie; the active side answers with
 //     the option worst for the responder.
 //   * Every duel provider carries the menu interface, empty by default (no window opens).
+//   * A taken response that leaves a player at 0 or less life ends the game at once (CR 704.5a), not at the end of
+//     the turn: nothing more of the turn is played.
 #include <doctest/doctest.h>
 
 #include "ai/AIEngine.h"
@@ -14,6 +16,7 @@
 #include "ai/Combat.h"
 #include "ai/MulliganProfile.h"
 #include "ai/duel/EnchantedEveningDuel.h"
+#include "ai/duel/GoblinsDuel.h"
 #include "ai/duel/DuelResponse.h"
 #include "cards/CardDatabase.h"
 #include "core/ControlInject.h"
@@ -24,9 +27,11 @@
 #include "core/SpellEffects.h"
 #include "deck/DeckLoader.h"
 #include "duel/DuelChannel.h"
+#include "duel/DuelRunner.h"
 #include "mtg_test_seam.h"
 #include "runner/GoldFishRunner.h"
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -433,4 +438,82 @@ TEST_CASE("Duel WP10a: RefindAttackers keeps the order, drops the departed and r
     duelhook::RefindAttackers(s, { 3, 1, 2 }, 2, atk, decl);
     CHECK(atk == std::vector<int>{ 0, 1 });
     CHECK(decl == 1);
+}
+
+namespace
+{
+// A responder whose only action, after attackers, deals the active side 50: the search takes it (it wins the game), and
+// the state-based-action check that follows ends the game at once. Statics: what the window saw.
+int g_lethal_calls = 0;
+int g_lethal_x_life = 0;      // the active side's life at the window
+int g_lethal_y_view = 0;      // the active side's view of the responder's life at the window (before combat damage)
+bool g_lethal_on = true;
+class LethalResponder final : public DuelBase<GoblinsProvider>
+{
+public:
+    using DuelBase<GoblinsProvider>::DuelBase;
+    const char* DuelName() const override { return "UnitLethal"; }
+    unsigned DuelResponseWindows(const GameState&) const override
+    { return duelhook::WindowBit(duelhook::Window::AfterAttackers); }
+    void DuelResponseMenu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out) const override
+    {
+        if (!g_lethal_on || c.window != duelhook::Window::AfterAttackers) { return; }
+        ++g_lethal_calls;
+        g_lethal_x_life = c.active->players[0].life;
+        g_lethal_y_view = c.active->players[1].life;
+        duelresp::Option o;
+        o.label = "unit: 50 to the face";
+        o.resolve = [](GameState& a) { a.players[0].life -= 50; };
+        o.answerable = false;
+        out.push_back(o);
+    }
+};
+}  // namespace
+
+TEST_CASE("Duel WP10a: a response that deals lethal damage ends the game at once (CR 704.5a), not at the end of the turn")
+{
+    Load();
+    const Decklist da = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Stompy Surprise/Stompy Surprise.cod"));
+    const Decklist db = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Goblins/Goblins.cod"));
+    auto prof = std::make_shared<const MulliganProfile>(MulliganProfile::DefaultProfile());
+    const LethalResponder yb{ duelprov::OpponentProfile{} };
+    auto run = [&]
+    {
+        duel::DuelConfig c;
+        c.a.name = "A"; c.a.deck = &da; c.a.profile = prof; c.a.depth = 1; c.a.budget_ms = 5; c.a.seed = 100;
+        c.b.name = "B"; c.b.deck = &db; c.b.profile = prof; c.b.depth = 1; c.b.budget_ms = 5; c.b.seed = 201;
+        c.b.provider = &yb;
+        c.game_index = 0;
+        c.max_turns = 15;
+        c.job = "unit-wp10a-lethal";
+        return duel::RunDuel(c);
+    };
+    g_lethal_on = true;
+    g_lethal_calls = 0;
+    const duel::DuelResult r1 = run();
+    REQUIRE(g_lethal_calls == 1);   // A's first attack; the game ended in that window, so no window opened again
+    CHECK(r1.winner == 2);
+    CHECK_FALSE(r1.draw);
+    // At once: A's state is the one right after the response -- its life is exactly the window's minus 50 (nothing of
+    // the turn after it was played), and the attack that opened the window dealt B no damage.
+    CHECK(r1.a_life == g_lethal_x_life - 50);
+    CHECK(r1.b_life == g_lethal_y_view);
+    // Deterministic, like every duel.
+    const int x_life = g_lethal_x_life, y_view = g_lethal_y_view;
+    g_lethal_calls = 0;
+    const duel::DuelResult r2 = run();
+    CHECK(g_lethal_calls == 1);
+    CHECK(r2.winner == r1.winner);
+    CHECK(r2.round == r1.round);
+    CHECK(r2.a_digest == r1.a_digest);
+    CHECK(r2.b_digest == r1.b_digest);
+    CHECK(g_lethal_x_life == x_life);
+    CHECK(g_lethal_y_view == y_view);
+    // The same duel with the menu empty plays on past that combat (the window had attackers to stop).
+    g_lethal_on = false;
+    const duel::DuelResult r0 = run();
+    g_lethal_on = true;
+    CHECK(r0.round >= r1.round);
+    CHECK(duelhook::t_window == nullptr);
+    CHECK_FALSE(duelhook::TurnOver());
 }
