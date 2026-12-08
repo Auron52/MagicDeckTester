@@ -2782,7 +2782,7 @@ TEST_CASE("rfx step 11: the USER's TOTAL cast order -- every listed card on its 
     GameState s = ArmedState();
     const char* order[] = { "Mind Stone", "Nomads en-Kor", "Shaman en-Kor", "Mogg Maniac", "Screaming Nemesis",
                             "Spiteful Sliver", "Boros Reckoner", "Stuffy Doll", "Guilty Conscience", "Loran's Escape",
-                            "Chain Reaction", "Blasphemous Act" };
+                            "Blasphemous Act", "Chain Reaction" };
     int prev = -1;
     for (const char* n : order)
     {
