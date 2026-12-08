@@ -1,5 +1,32 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Treasure Hunt ready-filter multicase gate (2026-12-08, validated adoption):**
+The fresh official 387000–391999 block had three counted misses: one
+ENUM-GAP for a no-land Land's Edge + Treasure Hunt cast off a ready
+Cascade Bluffs, and two unrelated two-Hunt APPLY-DROPs. The broad
+`MTG_EXISTING_FILTER_MULTICAST_RESCUE` trial removed that gap but moved
+24 smoke/regression rows across other decks and made four searched games
+slower, so it was rejected. The adopted gate only rescues a two-cast
+DrawUntilNonland + discard-land-damage pair with a ready filter and an
+optimistic mana bound; the executor still checks exact payment. On fresh
+source-matched PGO games 392000–396999, counted misses improved **13→11**:
+both Hunt/Edge ENUM-GAP flags disappeared, with zero new counted misses,
+oracle gaps, or caps. Oracle-on/off play was byte-identical in each arm.
+Off/on ordinary play changed the digest of seven of 5,000 games, with
+**zero** changed win turns or win status; both means were **4.0484**.
+`test/regression.sh --both` with the scoped flag on passed all 283 smoke
+rows and 461/462 regression rows; the one moved row was Treasure Hunt
+d5 s3003 game 351, a T4 win in both arms (Island vs Reliquary Tower land
+choice). Per-game audit found zero searched slowdowns, and strict viewer
+replay had zero drift/gaps across 1063 references. Its new fingerprint was
+accepted; the flag now defaults on. Reports:
+`logs/mana_clean/codex-treasure-filter-scoped-{off,on}-20261208/report.md`.
+The on-arm run is the official ledger's latest block, stamped to trial
+source `5056c9c9c3d3` with the rescue flag explicitly `=1`; the final
+default-on source has the same behavior. Next fresh games are
+**397000–401999**. Remaining clusters in that block: one Throes/Edge
+ENUM-GAP with a new Bluffs, seven APPLY-DROPs, three APPLY-DROP-ORDER.
+
 **One Drop Burn Devil spectacle ordering (2026-12-08, validated adoption):**
 `MTG_ONEDROPBURN_DEVIL_SPECTACLE_ORDER` now defaults on after the user's
 approval. When a plan contains Vexing Devil, Skewer the Critics, and a

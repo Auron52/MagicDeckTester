@@ -94324,7 +94324,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     // surplus on a later cast even when the single-route filter retry misses
     // that allocation. Count only ready sources; this is an upper bound, and
     // the plan apply still checks the complete payment.
-    static const bool existing_filter_rescue = EnvOn("MTG_EXISTING_FILTER_MULTICAST_RESCUE");
+    // DEFAULT ON; =0 restores the single-route filter gate for A/B replay.
+    static const bool existing_filter_rescue = EnvOn("MTG_EXISTING_FILTER_MULTICAST_RESCUE", true);
     if (existing_filter_rescue)
     {
         for (const Permanent& p : state.battlefield)

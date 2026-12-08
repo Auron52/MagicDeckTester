@@ -18902,6 +18902,50 @@
      "seed": 30387000,
      "src": "96e828e0539f2c86485008818a3fbfb67b7a98f1",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 7,
+      "APPLY-DROP-ORDER": 3,
+      "CONTINUATION-DIFFERS": 88,
+      "DOMINATED-LAND": 16632,
+      "DOMINATED-LIFE": 304,
+      "DROP-COVERED": 29842,
+      "ENUM-GAP": 1,
+      "HIDDEN-INFO": 6,
+      "PHANTOM": 2942
+     },
+     "commit": "c344a741382cbafba2398496a8a0ebe0e5d4fe59",
+     "date": "2026-12-08T13:35:24Z",
+     "decisions": 35435,
+     "deck": "decks/Treasure Hunt/Treasure Hunt.txt",
+     "deck_sha": "484793063a628b48ddafcdef071d68beadc6f2a8",
+     "game_index": 392000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 11,
+     "life_breakpoints": [],
+     "ms_off": 880974,
+     "ms_on": 1343469,
+     "report": "logs/mana_clean/codex-treasure-filter-scoped-on-20261208/report.md",
+     "run": "codex-treasure-filter-scoped-on-20261208",
+     "seed": 30392000,
+     "src": "5056c9c9c3d3f29247d85a45ae8b5150b505b116",
+     "verdict": "issues"
     }
    ]
   },
