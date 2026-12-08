@@ -523,3 +523,9 @@ Chain pid 43114 alive since 2026-12-06 01:27 UTC. Discovery 20 raw -> force-merg
 regression. On VALIDATION PASSED: commit keep table + profile per mulligan-profile.md, push_queue join/land (CI watch
 --interval 60), then `MTG_BUILD_JOBS=4 bash scripts/valueleaf.sh run "decks/Storage Lands"` detached, alone on the box.
 Local unpushed commits: cff31367e (buckets.json + K=18), checkpoints. Waiter btx18mid2, cron 9bc76730 (session-only).
+
+### Storage Lands K=18 refine, 2026-12-08 12:47 UTC
+Refine is 75.0% frozen (342,713/456,740); roll7 1,596,726 at 16/s; the box is full and there are no new slow rollouts.
+The ETA was revised LATER because the freeze tail is back-loaded. On Creature Burn, 75% frozen was only about 31% of refine's roll7
+work: 2.376M roll7 over 630,176 cell-sides, which is 3.77 per cell-side. Scaled to Storage Lands, about 1.1-1.4M roll7 remain at
+about 16/s. That puts the end of refine near 08:00-14:00 UTC on 12-09; validation and regression run after that.
