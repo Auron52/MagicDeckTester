@@ -16047,7 +16047,22 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
         && state.floating_mana.blue > 0
         && cost_in.generic == 2 && cost_in.red == 1
         && PayingSpellCard() != nullptr && PayingSpellCard()->m_name == "Seething Song";
-    if ((personal_window || mystical_window) && t_pay_nest == 0 && !t_pay_refining && !manaoracle::t_float_only
+    // After a Skerry-funded Ponder, both Needles can pay Feat while its
+    // remaining blue pays a visible Mystical Tutor. Trial this separately
+    // from Song's established reserve so the oracle can compare both routes.
+    static const bool s_wf_mystical_feat_blue_reserve = EnvOn("MTG_WF_MYSTICAL_FEAT_BLUE_RESERVE"); // DEFAULT OFF; =1 trials this reserve
+    int ready_needles = 0;
+    if (s_wf_mystical_feat_blue_reserve && state.floating_mana.blue > 0)
+    {
+        for (const Permanent& p : state.battlefield)
+        { ready_needles += p.controller_index == state.active_player_index && !p.tapped
+                         && !p.def_absent && p.card.m_name == "Sandstone Needle"; }
+    }
+    const bool mystical_feat_window = s_wf_mystical_feat_blue_reserve
+        && state.spells_cast_this_turn == 1 && state.floating_mana.blue == 1
+        && ready_needles == 2 && cost_in.generic == 1 && cost_in.red == 3
+        && PayingSpellCard() != nullptr && PayingSpellCard()->m_name == "Irencrag Feat";
+    if ((personal_window || mystical_window || mystical_feat_window) && t_pay_nest == 0 && !t_pay_refining && !manaoracle::t_float_only
         && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
         && !HumanPlayActive() && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
         && PayingSpellCard() != nullptr
@@ -16058,7 +16073,7 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
         bool tutor_visible = false;
         for (const Card& c : state.ActivePlayer().hand)
         { tutor_visible |= (personal_window && c.m_name == "Personal Tutor")
-                        || (mystical_window && c.m_name == "Mystical Tutor"); }
+                        || ((mystical_window || mystical_feat_window) && c.m_name == "Mystical Tutor"); }
         if (tutor_visible)
         {
             RampScratch trial_s(state);
