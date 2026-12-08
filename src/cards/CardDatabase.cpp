@@ -1468,6 +1468,17 @@ static Targeting TargetingFromString(const std::string& s)
 CardParams CardDatabase::BuildParamsFromJson(const json& params) const
 {
     CardParams p;
+    p.coin_flip_double = params.value("coin_flip_double", false);
+    p.coin_win_treasure = params.value("coin_win_treasure", 0);
+    p.coin_win_luck = params.value("coin_win_luck", false);
+    p.upkeep_win_luck = params.value("upkeep_win_luck", 0);
+    p.extra_turn_requires_coin_win = params.value("extra_turn_requires_coin_win", false);
+    p.frenetic_coin_ability = params.value("frenetic_coin_ability", false);
+    p.fiery_gambit = params.value("fiery_gambit", false);
+    if (params.contains("tavern_flip_cost"))
+    { p.tavern_flip_cost = ManaCostFromString(params["tavern_flip_cost"].get<std::string>()); }
+    p.attack_coin_flips_max = params.value("attack_coin_flips_max", 0);
+    p.krark_cast_flip = params.value("krark_cast_flip", false);
     p.damage      = params.value("damage", 0);
     p.draw        = params.value("draw", 0);
     p.spell_mill_opponent = params.value("spell_mill_opponent", 0);

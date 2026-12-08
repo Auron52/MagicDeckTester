@@ -4100,7 +4100,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // Human play only (this whole branch is use_external && !m_in_rollout, and the chooser is
         // nulled by RevealLogPause everywhere else), so the autonomous search keeps the plan-variant
         // path and every deck without a live bank is byte-identical.
-        if (!is_pre_combat_main && state.free_casts_available > 0 && g_play_free_cast_chooser)
+        if (!is_pre_combat_main && state.free_casts_available > 0
+            && !state.yusri_free_cast_this_turn && g_play_free_cast_chooser)
         {
             // One enumerated plan per castable hand card, each a single free CastFromHand.
             std::vector<TurnSolver::Plan> fc_plans = TurnSolver::EnumerateMainPlans(state, is_pre_combat_main);
@@ -8051,7 +8052,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 a.ability_mode == Action::AbilityMode::CounterPing ? a.sac_victim_id : 0);
             if (a.def != nullptr && PermAbilitySourceLive(state, state.active_player_index,
                                                           src_id, a.ability_mode,
-                                                          &a.discard_name.str()))
+                                                          &a.discard_name.str())
+                && (a.ability_mode != Action::AbilityMode::TavernFlip
+                    || TavernFlipVictimLive(state, state.active_player_index, src_id, a.sac_victim_id)))
             {
                 if (tpump && g_play_target_chooser != nullptr)
                 { g_tap_target_pump_pin.target = ChooseTapTargetPumpTargetAtActivation(
@@ -8060,6 +8063,13 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 if (tfight) { ChooseTapFightTargetsAtActivation(state, state.active_player_index, *a.def); }
                 // {T} half first -- see the rollout twin and SetPermTapped.
                 const bool taps = PermAbilityTaps(a.ability_mode);   // SacDraw/Drain/ExileTop have no {T}
+                std::optional<PlanSourceReserveScope> tavern_reserve;
+                if (a.ability_mode == Action::AbilityMode::TavernFlip)
+                {
+                    std::vector<int> reserve = g_plan_reserved_sources;
+                    reserve.push_back(a.sac_victim_id);
+                    tavern_reserve.emplace(std::move(reserve));
+                }
                 // Lockstep twin of the rollout's creature-source pay scope (D12: Secluded Courtyard
                 // may pay an ability of a creature source). Covers the K-1 repeat payments too.
                 std::optional<CreatureAbilityPayScope> creature_ability_scope;
@@ -8120,8 +8130,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     if (snow_look && TurnSolver::BreakpointHandSnapshotWanted(state))
                     { snow_hand_before = TurnSolver::HandCardNumbers(state); }
                     const ThresholdLootTargetScope _loot_target(a.draw_target);
-                    ApplyPermAbility(state, state.active_player_index, src_id,
-                                     a.ability_mode);
+                    if (a.ability_mode == Action::AbilityMode::FreneticStack)
+                    { ResolveFreneticStack(state, state.active_player_index, src_id, a.chosen_x); }
+                    else if (a.ability_mode == Action::AbilityMode::TavernFlip)
+                    { ResolveTavernFlip(state, state.active_player_index, src_id, a.sac_victim_id); }
+                    else { ApplyPermAbility(state, state.active_player_index, src_id, a.ability_mode); }
                     if (m_logger)
                     {
                         // Gated look (Scrying Sheets / Frost Augur): the find is a PUT-IN-HAND,
@@ -8144,7 +8157,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     // books; the rest are paid here out of what the turn actually produced. If only
                     // one world ran this loop the search would predict a kill the real game never
                     // deals -- the [fd-diverge] shape.
-                    if (!taps && a.chosen_x > 1)
+                    if (!taps && a.chosen_x > 1 && a.ability_mode != Action::AbilityMode::FreneticStack)
                     {
                         // The spore outlet's cost is COUNTERS, so it takes the counter-bounded twin:
                         // SpendRepeatActivations prices in mana and would bail at `per <= 0`,

@@ -14089,6 +14089,8 @@ inline std::string DescribeCountersOn(const Permanent& p)
             case Counter::Type::Loyalty:          add(c.count, "loyalty");  break;
             case Counter::Type::Poison:           add(c.count, "poison");   break;
             case Counter::Type::Depletion:        add(c.count, "depletion"); break;
+            case Counter::Type::Coin:             add(c.count, "coin");      break;
+            case Counter::Type::Luck:             add(c.count, "luck");      break;
             default:                              add(c.count, "other");    break;
         }
     }
@@ -29996,6 +29998,7 @@ inline void ApplyAttackExileDefenderTop(GameState& state, int controller,
 }
 
 // ---- Two-Headed Hellkite: "Whenever this creature attacks, draw two cards." ---------------------
+inline bool FlipCoin(GameState& state, int controller, const Card& source, bool prefer_win = true);
 // Self-only attack-trigger draw (CardParams::attack_draw_cards), applied once per attacking copy at
 // declare-attackers alongside ApplyAttackSelfPumps, in BOTH worlds (GameEngine::CombatPhase executor
 // + TurnSolver::SimulateCombat rollout) so search and execution agree on the drawn resources.
@@ -30047,7 +30050,53 @@ inline void ApplyAttackDrawTriggers(GameState& state, int controller,
         const Permanent& self = state.battlefield[idx];
         if (self.controller_index != controller) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(self.card);
-        if (!d || d->params.attack_draw_cards <= 0) { continue; }
+        if (!d) { continue; }
+        if (d->params.attack_coin_flips_max > 0)
+        {
+            const Card coin_source = self.card; // FlipCoin may append Treasures and reallocate the board.
+            int count = ResolveProvider(state).YusriFlipCount(state, self, d->params.attack_coin_flips_max);
+            if (g_play_dig_chooser)
+            {
+                std::vector<Card> choices;
+                std::vector<int> legal;
+                for (int n = 1; n <= d->params.attack_coin_flips_max; ++n)
+                {
+                    Card choice;
+                    choice.m_name = std::to_string(n) + (n == 1 ? " coin flip" : " coin flips");
+                    choice.RehashName();
+                    choices.push_back(std::move(choice));
+                    legal.push_back(n - 1);
+                }
+                const DigRoleScope role("coin_flip_count");
+                const int picked = (*g_play_dig_chooser)(state, controller, coin_source.m_name.str(),
+                                                          choices, legal, count - 1);
+                if (picked >= 0 && picked < static_cast<int>(choices.size())) { count = picked + 1; }
+            }
+            int wins = 0;
+            for (int n = 0; n < count; ++n)
+            {
+                if (FlipCoin(state, controller, coin_source))
+                {
+                    ++wins;
+                    const DrawAttemptResult draw = AttemptDrawIntoHand(state, controller, HandEntryReason::Draw);
+                    if (!draw.satisfied) { state.player_lost_on_draw = true; }
+                    pl.cards_drawn_this_turn += draw.drawn_count;
+                    if (g_play_draw_sink) { ForEachActualDraw(draw, [&](int, const InternedName& name, bool)
+                        { g_play_draw_sink->push_back({ state.turn_number, name.str() }); }); }
+                }
+                else
+                {
+                    state.players[controller].life -= 2;
+                    RecordNoncombatDamageToPlayer(state, controller, controller, 2);
+                }
+            }
+            if (count == 5 && wins == 5)
+            {
+                state.yusri_free_cast_this_turn = true;
+                state.free_casts_available = std::max(state.free_casts_available, 60);
+            }
+        }
+        if (d->params.attack_draw_cards <= 0) { continue; }
         for (int k = 0; k < d->params.attack_draw_cards; ++k)
         {
             const DrawAttemptResult draw = AttemptDrawIntoHand(state, controller, HandEntryReason::Draw);
@@ -36706,6 +36755,196 @@ inline void CreateTreasureTokens(GameState& state, int controller, int n, bool f
         token.is_token          = true;
         token.fresh_hold_exempt = fresh_hold_exempt;
         state.battlefield.push_back(token);
+    }
+}
+
+// A coin-flip EVENT belongs to its physical source card. Event k samples independent raw
+// bits keyed by (game_seed, source number, k, raw-bit number); the turn and flips made by
+// other cards are absent. Adding or delaying another card cannot move this card along its
+// tape. Multiple Krark's Thumbs replace one event with 2^N raw flips, of which exactly one
+// is retained. The caller chooses which result to retain when both are present.
+inline std::uint64_t CoinFlipMix(std::uint64_t x)
+{
+    x ^= x >> 30; x *= 0xBF58476D1CE4E5B9ull;
+    x ^= x >> 27; x *= 0x94D049BB133111EBull;
+    return x ^ (x >> 31);
+}
+
+inline int CoinFlipSourceId(const Card& source)
+{
+    return source.m_number != 0 ? source.m_number
+         : static_cast<int>(source.m_name_hash & 0x7fffffffull);
+}
+
+inline int CoinFlipEventIndex(const GameState& state, int source_id)
+{
+    const auto& events = state.coin_flip_events_by_card;
+    const auto it = std::lower_bound(events.begin(), events.end(), source_id,
+        [](const auto& entry, int id) { return entry.first < id; });
+    return it != events.end() && it->first == source_id ? it->second : 0;
+}
+
+inline int CoinFlipThumbCount(const GameState& state, int controller)
+{
+    int n = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d && d->params.coin_flip_double) { ++n; }
+    }
+    return std::min(n, 8); // physical deck copies bound this to four; guard malformed states
+}
+
+inline bool CoinFlipResultAt(const GameState& state, int source_id, int event_index,
+                             int thumbs, bool prefer_win)
+{
+    const int raw_count = 1 << thumbs;
+    bool any_win = false, any_loss = false;
+    for (int raw = 0; raw < raw_count; ++raw)
+    {
+        const std::uint64_t x = static_cast<std::uint64_t>(state.game_seed) * 0x9E3779B97F4A7C15ull
+            ^ static_cast<std::uint64_t>(static_cast<std::uint32_t>(source_id)) * 0xD1B54A32D192ED03ull
+            ^ static_cast<std::uint64_t>(event_index + 1) * 0xCA5A826395121157ull
+            ^ static_cast<std::uint64_t>(raw + 1) * 0xA24BAED4963EE407ull
+            ^ 0xC01F11F5ull;
+        if ((CoinFlipMix(x) & 1ull) != 0) { any_win = true; }
+        else { any_loss = true; }
+    }
+    return prefer_win ? any_win : !any_loss;
+}
+
+inline bool FlipCoin(GameState& state, int controller, const Card& source, bool prefer_win)
+{
+    const int source_id = CoinFlipSourceId(source);
+    auto& events = state.coin_flip_events_by_card;
+    auto it = std::lower_bound(events.begin(), events.end(), source_id,
+        [](const auto& entry, int id) { return entry.first < id; });
+    const int event_index = it != events.end() && it->first == source_id ? it->second : 0;
+    const int thumbs = CoinFlipThumbCount(state, controller);
+    bool won = CoinFlipResultAt(state, source_id, event_index, thumbs, prefer_win);
+    if (thumbs > 0 && g_play_dig_chooser)
+    {
+        const bool can_win = CoinFlipResultAt(state, source_id, event_index, thumbs, true);
+        const bool can_lose = !CoinFlipResultAt(state, source_id, event_index, thumbs, false);
+        if (can_win && can_lose)
+        {
+            std::vector<Card> choices(2);
+            choices[0].m_name = "Keep winning flip";
+            choices[1].m_name = "Keep losing flip";
+            choices[0].RehashName();
+            choices[1].RehashName();
+            const std::vector<int> legal{0, 1};
+            const DigRoleScope role("coin_flip_keep");
+            const int picked = (*g_play_dig_chooser)(state, controller, source.m_name.str(),
+                                                      choices, legal, prefer_win ? 0 : 1);
+            won = picked != 1;
+        }
+    }
+    if (it != events.end() && it->first == source_id) { ++it->second; }
+    else { events.insert(it, {source_id, 1}); }
+
+    if (won)
+    {
+        int treasures = 0;
+        for (Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != controller) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (!d) { continue; }
+            if (d->params.coin_win_luck) { p.counters.Add(Counter::Type::Luck, 1); }
+            treasures += d->params.coin_win_treasure;
+        }
+        if (treasures > 0) { CreateTreasureTokens(state, controller, treasures); }
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "coin_flip", source.m_name.str()
+            + " flip " + std::to_string(event_index + 1)
+            + (thumbs > 0 ? " (Krark's Thumb)" : "")
+            + (won ? ": won" : ": lost"));
+    }
+    return won;
+}
+
+inline void ResolveUpkeepCoinWins(GameState& state, int controller)
+{
+    if (controller != 0 || state.won_by_effect) { return; }
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (!d || d->params.upkeep_win_luck <= 0) { continue; }
+        int luck = 0;
+        for (const Counter& c : p.counters)
+        { if (c.type == Counter::Type::Luck) { luck = c.count; break; } }
+        if (luck < d->params.upkeep_win_luck) { continue; }
+        state.won_by_effect = true;
+        if (g_play_event_sink)
+        { EmitPlayEvent(state.turn_number, "win", p.card.m_name.str() + ": " + std::to_string(luck) + " luck counters"); }
+        return;
+    }
+}
+
+inline void PhaseInCoinPermanents(GameState& state, int controller)
+{
+    auto& held = state.phased_out_permanents;
+    for (std::size_t i = 0; i < held.size(); )
+    {
+        if (held[i].controller_index != controller) { ++i; continue; }
+        state.battlefield.push_back(std::move(held[i]));
+        held.erase(held.begin() + static_cast<std::ptrdiff_t>(i));
+    }
+}
+
+// All N activations are placed on the stack before the first one resolves.  Its
+// first result moves the source away, but every already-queued activation still
+// resolves and flips, so Chance Encounter and Tavern Scoundrel see all N results.
+inline void ResolveFreneticStack(GameState& state, int controller, int source_id, int count)
+{
+    int source_index = -1;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        if (state.battlefield[i].card.m_number == source_id
+            && state.battlefield[i].controller_index == controller)
+        { source_index = i; break; }
+    }
+    if (source_index < 0 || count <= 0) { return; }
+    const Card source = state.battlefield[static_cast<std::size_t>(source_index)].card;
+    for (int i = 0; i < count; ++i)
+    {
+        const bool won = FlipCoin(state, controller, source);
+        if (i != 0) { continue; }
+        if (won)
+        {
+            state.phased_out_permanents.push_back(std::move(state.battlefield[static_cast<std::size_t>(source_index)]));
+            state.battlefield.erase(state.battlefield.begin() + source_index);
+        }
+        else { SacrificePermanentAt(state, controller, source_index); }
+    }
+}
+
+inline bool TavernFlipVictimLive(const GameState& state, int controller, int source_id, int victim_id)
+{
+    if (victim_id == 0 || victim_id == source_id) { return false; }
+    for (const Permanent& p : state.battlefield)
+    { if (p.controller_index == controller && p.card.m_number == victim_id) { return true; } }
+    return false;
+}
+
+inline void ResolveTavernFlip(GameState& state, int controller, int source_id, int victim_id)
+{
+    if (!TavernFlipVictimLive(state, controller, source_id, victim_id)) { return; }
+    Card source;
+    for (const Permanent& p : state.battlefield)
+    { if (p.controller_index == controller && p.card.m_number == source_id) { source = p.card; break; } }
+    if (source.m_number == 0) { return; }
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        if (state.battlefield[i].card.m_number != victim_id) { continue; }
+        SacrificePermanentAt(state, controller, i);
+        FlipCoin(state, controller, source);
+        return;
     }
 }
 
@@ -45380,6 +45619,8 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
         case PermAbilityMode::CounterDestroyArtEnch: return "remove a +1/+1 counter: destroy target artifact or enchantment";
         case PermAbilityMode::FadeExileCreature:     return "remove a fade counter: exile target creature";
         case PermAbilityMode::PingLoop:       return "Heliod loop: ping until the opponent is dead";
+        case PermAbilityMode::FreneticStack:  return "stack coin-flip activations";
+        case PermAbilityMode::TavernFlip:     return "sacrifice another permanent: flip a coin";
         case PermAbilityMode::SacNamedTutorPut:
                                               return "sacrifice six of them: search for a Demon, put it onto the battlefield";
         default:                              return "activate";
@@ -67162,6 +67403,42 @@ inline int PerformDrawX(GameState& state, int controller, bool target_opponent, 
     state.players[controller].cards_drawn_this_turn += draws.drawn;
     if (draws.satisfied < n) { state.player_lost_on_draw = true; }
     return draws.drawn;
+}
+
+// Fiery Gambit's stop choice is made between flips; the searched action fixes
+// the intended stop after any positive number of wins. Losing any flip erases the spell's
+// effects, but every earlier won flip has already fired coin-win triggers.
+inline int ResolveFieryGambitFlips(GameState& state, int controller, const Card& source,
+                                  int stop_after_wins)
+{
+    const int stop = std::max(1, stop_after_wins);
+    for (int k = 0; k < stop; ++k)
+    { if (!FlipCoin(state, controller, source)) { return 0; } }
+    return stop;
+}
+
+inline void ResolveFieryGambitRiders(GameState& state, int controller, int wins)
+{
+    if (wins >= 2)
+    {
+        NoncombatTriggerScope damage_scope(state);
+        const int opp = 1 - controller;
+        const int damage = 6 * gamesetup::OpponentHeads();
+        state.players[opp].life -= damage;
+        RecordNoncombatDamageToPlayer(state, controller, opp, damage);
+        state.opponent_lost_life_this_turn = true;
+        FireOppLifeLossWatchersEachHead(state, opp, 6);
+        if (g_play_event_sink)
+        { EmitPlayEvent(state.turn_number, "damage", "Fiery Gambit: " + std::to_string(damage) + " to opponent"); }
+    }
+    if (wins >= 3)
+    {
+        PerformDrawX(state, controller, false, 9);
+        int lands = 0;
+        for (const Permanent& p : state.battlefield)
+        { if (p.controller_index == controller && p.card.IsLand()) { ++lands; } }
+        EtbUntapLands(state, controller, lands);
+    }
 }
 
 // =================================================================================================

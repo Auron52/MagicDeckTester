@@ -29746,6 +29746,7 @@ namespace
     const MerfolkTurnsProvider   g_merfolk_turns;
     const SpiritsProvider        g_spirits;
     const ShadowbornProvider     g_shadowborn;
+    const CoinFlipProvider       g_coin_flip;
     const PreventDamageProvider  g_prevent_damage;
     const BlackDrainProvider     g_black_drain;
     const MazesEndProvider       g_mazes_end;
@@ -29760,6 +29761,161 @@ namespace
 bool PreventDamageProvider::SelfDamageUseful(const GameState& s, int controller) const
 {
     return dmgev::SelfDamageGainEngine(s, controller);
+}
+
+std::vector<int> CoinFlipProvider::FreneticStackCounts(
+    const GameState& s, const Permanent& source, int max_count) const
+{
+    // A stack size is a real decision. Search the first prefix that reaches each
+    // useful coin-win milestone on this physical card's tape. This deck-specific
+    // narrowing is bypassable through the base provider in focused audits.
+    const int me = source.controller_index;
+    int treasure_per_win = 0;
+    int chance_to_win = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (!d) { continue; }
+        treasure_per_win += d->params.coin_win_treasure;
+        if (d->params.upkeep_win_luck > 0)
+        {
+            int luck = 0;
+            for (const Counter& c : p.counters)
+            { if (c.type == Counter::Type::Luck) { luck = c.count; break; } }
+            chance_to_win = std::max(chance_to_win, d->params.upkeep_win_luck - luck);
+        }
+    }
+    std::vector<int> goals{1};
+    if (treasure_per_win > 0)
+    {
+        for (int mana : {4, 8, 16, 32, 64, 80})
+        { goals.push_back((mana + treasure_per_win - 1) / treasure_per_win); }
+    }
+    if (chance_to_win > 0) { goals.push_back(chance_to_win); }
+    std::sort(goals.begin(), goals.end());
+    goals.erase(std::unique(goals.begin(), goals.end()), goals.end());
+    const int source_id = CoinFlipSourceId(source.card);
+    const int start = CoinFlipEventIndex(s, source_id);
+    const int thumbs = CoinFlipThumbCount(s, me);
+    std::vector<int> out;
+    int wins = 0;
+    for (int k = 1, goal = 0; k <= max_count && goal < static_cast<int>(goals.size()); ++k)
+    {
+        wins += CoinFlipResultAt(s, source_id, start + k - 1, thumbs, true);
+        while (goal < static_cast<int>(goals.size()) && wins >= goals[goal])
+        { out.push_back(k); ++goal; }
+    }
+    if (out.empty()) { out.push_back(1); }
+    return out;
+}
+
+std::vector<int> CoinFlipProvider::FieryStopCounts(
+    const GameState& s, const Card& source, int max_count) const
+{
+    std::vector<int> out;
+    const int source_id = CoinFlipSourceId(source);
+    const int start = CoinFlipEventIndex(s, source_id);
+    const int thumbs = CoinFlipThumbCount(s, s.active_player_index);
+    bool winning = true;
+    for (int n = 1; n <= max_count; ++n)
+    {
+        winning = winning && CoinFlipResultAt(s, source_id, start + n - 1, thumbs, true);
+        if (n <= 3 || (winning && (n == 4 || n == 6 || n == 8 || n == 10 || n == 16 || n == 32)))
+        { out.push_back(n); }
+        if (!winning && n >= 3) { break; }
+    }
+    return out;
+}
+
+std::vector<std::string> CoinFlipProvider::TutorCandidates(
+    const GameState& s, int controller, const CardParams& pp) const
+{
+    std::vector<std::string> all = DeckProvider::TutorCandidates(s, controller, pp);
+    if (all.size() < 2) { return all; }
+    auto held = [&](const std::string& name)
+    {
+        for (const Card& c : s.players[controller].hand)
+        { if (c.m_name == name) { return true; } }
+        for (const Permanent& p : s.battlefield)
+        { if (p.controller_index == controller && p.card.m_name == name) { return true; } }
+        return false;
+    };
+    auto rank = [&](const std::string& name)
+    {
+        if (pp.tutor_max_power >= 0)
+        {
+            if (name == "Frenetic Efreet") { return held(name) ? 70 : 0; }
+            if (name == "Tavern Scoundrel") { return held(name) ? 80 : 10; }
+            if (name == "Yusri, Fortune's Flame") { return 30; }
+            return 100;
+        }
+        if (pp.tutor_exact_mv == 2)
+        {
+            if (name == "Tavern Scoundrel") { return held(name) ? 70 : 0; }
+            if (name == "Braingeyser") { return held(name) ? 80 : 10; }
+            if (name == "Krark's Thumb") { return held(name) ? 90 : 30; }
+            return 100;
+        }
+        return 100;
+    };
+    std::stable_sort(all.begin(), all.end(), [&](const std::string& a, const std::string& b)
+    { return rank(a) < rank(b); });
+    return all;
+}
+
+void CoinFlipProvider::TavernVictimCandidates(
+    const GameState& s, const Permanent&, std::vector<int>& indices) const
+{
+    if (DecisionUnpruned()) { return; }
+    // Treasure copies with the same readiness and fresh-hold status are
+    // interchangeable sacrifice costs here. Retain both tapped and untapped
+    // classes; sacrificing an untapped Treasure can reduce future mana.
+    std::set<std::tuple<bool, bool, bool, std::string>> seen_treasure;
+    indices.erase(std::remove_if(indices.begin(), indices.end(), [&](int i)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        if (p.card.m_name != "Treasure Token") { return false; }
+        return !seen_treasure.emplace(p.tapped, p.fresh_hold_exempt,
+                                      p.entered_this_turn, p.counters.KeyFragment()).second;
+    }), indices.end());
+}
+
+int CoinFlipProvider::YusriFlipCount(const GameState& s, const Permanent& source,
+                                    int max_count) const
+{
+    const int me = source.controller_index;
+    const int id = CoinFlipSourceId(source.card);
+    const int start = CoinFlipEventIndex(s, id);
+    const int thumbs = CoinFlipThumbCount(s, me);
+    int best = 1;
+    int best_score = std::numeric_limits<int>::min();
+    int wins = 0, losses = 0;
+    for (int n = 1; n <= max_count; ++n)
+    {
+        if (CoinFlipResultAt(s, id, start + n - 1, thumbs, true)) { ++wins; }
+        else { ++losses; }
+        int score = wins * 100 - losses * 45;
+        if (losses * 2 >= s.players[me].life
+            || wins > static_cast<int>(s.players[me].library.size())) { score -= 100000; }
+        if (n == 5 && wins == 5 && !s.players[me].hand.empty()) { score += 1000; }
+        if (score > best_score) { best_score = score; best = n; }
+    }
+    return best;
+}
+
+bool CoinFlipProvider::ShouldAttackWith(const GameState& s, const Permanent& attacker) const
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(attacker.card);
+    if (d != nullptr && d->params.attack_coin_flips_max > 0
+        && s.players[attacker.controller_index].life <= 2)
+    {
+        const int id = CoinFlipSourceId(attacker.card);
+        if (!CoinFlipResultAt(s, id, CoinFlipEventIndex(s, id),
+                              CoinFlipThumbCount(s, attacker.controller_index), true))
+        { return false; }
+    }
+    return DeckProvider::ShouldAttackWith(s, attacker);
 }
 
 std::vector<ManaCost> PreventDamageProvider::PaymentHoldUp(const GameState& s, int controller) const
@@ -33378,6 +33534,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // black staples), Lotus Bloom (Dragonstorm). Must beat `anti` (the tutors' tutor_to_hand), so it
     // routes FIRST; the signature is carried by no other deck, so the position is free.
     bool shadowborn = false;
+    bool coin_flip = false;
     // MAZE'S END (onboarding 2026-11-17): OR of three params no other card carries -- Maze's End's
     // distinct-names alternate win, Guild Summit's tap-Gates draw, Gates Ablaze's per-Gate X -- so a list
     // that cuts one card still routes. Returns FIRST (a land-tutor list would otherwise risk `anti`).
@@ -33444,6 +33601,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
         const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
         if (!def) { continue; }
         const CardParams& p = def->params;
+        if (p.frenetic_coin_ability || p.coin_win_treasure || p.coin_flip_double
+            || p.attack_coin_flips_max > 0)
+        { coin_flip = true; }
         // Each term is unique to a Beasts card in cards.json. The OR survives a
         // single card swap and outranks Herald's shared Boars signature below.
         if (p.attack_choose_one || p.combat_damage_dig_per_damage > 0
@@ -34125,6 +34285,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Enchanted Evening: FIRST -- its signature is carried by no other deck, so the position is free.
     // Walls: FIRST -- its signature is carried by no other deck (see the flag), and it must beat `anti` (fetchlands)
     // and `stompy` (a scaled mana dork).
+    if (coin_flip)     { return g_coin_flip; }
     if (walls)         { return g_walls; }
     // Clerics: FIRST -- its signature is carried by no other deck, so the position is free, and it must beat
     // `soldiers` (Glowrider) and `critter` (Voice of the Blessed / Heliod), which the full list sets.

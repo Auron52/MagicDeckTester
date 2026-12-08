@@ -275,9 +275,10 @@ struct StackEntry
         Ripple,            // RIPPLE N (CR 702.60; Thrumming Stone grants 4): one per instance, pushed ABOVE
                            // the spell by PushCastTriggers; N rides `enchant_target`. Resolved by
                            // EffectHandler::ResolveRippleTrigger (SpellEffects.h "RIPPLE" decides).
-        CastTeamPump       // Decimator of the Provinces' "creatures you control get +P/+T [and trample] until
+        CastTeamPump,      // Decimator of the Provinces' "creatures you control get +P/+T [and trample] until
                            // end of turn" cast trigger (cast_trigger_team_pump_*), re-read off the source's
                            // definition at resolution; ResolveCastTriggerTeamPump (both worlds).
+        KrarkCoin          // Krark's instant/sorcery cast trigger; source = that spell, enchant_target = Krark id.
     };
     TriggerKind         trigger_kind = TriggerKind::None;  // meaningful on EntryType::Triggered
     bool                is_copy     = false;  // demonstrate copy: resolves its payload but was
@@ -414,6 +415,9 @@ struct GameState
     Step                     step                  = Step::Untap;
     std::vector<StackEntry>  stack;
     std::vector<Permanent>   battlefield;
+    // Phased-out Frenetic Efreets retain their object identity and state, but are absent
+    // from the battlefield until their controller's next untap step.
+    std::vector<Permanent>   phased_out_permanents;
     std::vector<Card>        exile;
     // Per-copy id for TOKENS (Stage 6 directive, analysis-Mirrorwing Dragon.md): deck cards carry
     // 1..60 from deck setup; tokens draw unique ids from this counter (base 1000 keeps provenance
@@ -1496,6 +1500,10 @@ struct GameState
     int                      m2_stage_turn             = -1;
     uint64_t                 m2_prestaged_mask[2]      = { 0, 0 };
     uint64_t                 game_seed             = 0;   // seed used to set up this game; used for mulligan reshuffles
+    // Coin-flip EVENT indices by physical source card number, sorted by number. A card's nth
+    // flip hashes (game_seed, card number, n), not the turn or the number of OTHER cards' flips.
+    // Empty for every deck without a coin flip; copied with search states for lockstep replay.
+    std::vector<std::pair<int, int>> coin_flip_events_by_card;
     uint64_t                 search_count          = 0;   // # library SEARCHES (fetch/tutor) this game; seeds the
                                                           // deterministic mid-game shuffle (ShuffleAfterSearch).
                                                           // Copied with state so the search rollout reproduces the
@@ -2089,6 +2097,10 @@ struct GameState
     // CAUTION (user): banking is only safe because the free cast carries nothing across a phase
     // boundary -- a future card producing MANA mid-combat must NOT reuse this pattern blindly.
     int                      free_casts_available = 0;
+    // Yusri's all-five-wins permission lasts for this turn and covers every
+    // spell cast from hand. The free-cast bank is filled to the deck size;
+    // this flag limits enumerated slots to cards actually in hand.
+    bool                     yusri_free_cast_this_turn = false;
     // NOTE (World War Hulk, Saga chapter I): a Saga's "the next red or green creature spell you
     // cast this turn can be cast without paying its mana cost" deliberately does NOT ride this
     // bank. The bank is a PHASE-BOUNDARY mechanism -- it is filled by combat damage and spent in

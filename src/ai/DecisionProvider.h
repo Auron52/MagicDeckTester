@@ -2424,6 +2424,26 @@ public:
         return out;
     }
 
+    // Frenetic Efreet's zero-cost activations must be stacked before any resolve.
+    // This finite action representation is a deck heuristic: providers choose the
+    // strategically useful stack sizes; human play may offer the full local range.
+    virtual std::vector<int> FreneticStackCounts(const GameState&, const Permanent&, int max_count) const
+    {
+        std::vector<int> out;
+        for (int n = 1; n <= max_count; ++n) { out.push_back(n); }
+        return out;
+    }
+    virtual void TavernVictimCandidates(const GameState&, const Permanent&,
+                                        std::vector<int>&) const {}
+    virtual int YusriFlipCount(const GameState&, const Permanent&, int max_count) const
+    { return max_count; }
+    virtual std::vector<int> FieryStopCounts(const GameState&, const Card&, int max_count) const
+    {
+        std::vector<int> out;
+        for (int n = 1; n <= max_count; ++n) { out.push_back(n); }
+        return out;
+    }
+
     // UntapActivationCounts -- how many times to activate an ACTIVATED UNTAPPER (Action::Kind::
     // ActivateUntap: Crab Umbra, Galvanic Alchemist's granted untap, Staff of Domination's untap-target
     // with its {1} self-untap interleaved, Seedcradle Witch) of shape `shape` from `source` at `target`

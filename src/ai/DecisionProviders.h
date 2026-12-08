@@ -6338,6 +6338,26 @@ public:
     static constexpr int kDiscardManaQuotaRipple = 4;   // a granter on bf ("3 or 4 mana maximum"; 4 = the most needed)
 };
 
+// Coin Flip: a zero-cost Efreet stack has arbitrarily many legal sizes. Keep
+// the search on payoff milestones found from that card's deterministic flip tape.
+class CoinFlipProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "CoinFlip"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed, "Coin-flip combo search and deck-out bound not assessed." }; }
+    std::vector<int> FreneticStackCounts(const GameState& s, const Permanent& source,
+                                        int max_count) const override;
+    std::vector<std::string> TutorCandidates(const GameState& s, int controller,
+                                             const CardParams& pp) const override;
+    void TavernVictimCandidates(const GameState& s, const Permanent& source,
+                                std::vector<int>& indices) const override;
+    int YusriFlipCount(const GameState& s, const Permanent& source, int max_count) const override;
+    std::vector<int> FieryStopCounts(const GameState& s, const Card& source,
+                                    int max_count) const override;
+    bool ShouldAttackWith(const GameState& s, const Permanent& attacker) const override;
+};
+
 class PiratesProvider : public DeckProvider
 {
 public:

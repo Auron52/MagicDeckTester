@@ -22932,6 +22932,13 @@ std::vector<int> TurnSolver::ActivationTapReserve(const GameState& state,
     for (const Action& a : acts)
     {
         if (a.kind != Action::Kind::ActivatePermAbility || a.sac_source_id <= 0) { continue; }
+        if (a.ability_mode == Action::AbilityMode::TavernFlip && a.sac_victim_id > 0)
+        {
+            // Sacrificed as part of this activation's cost: casts earlier in
+            // the same plan must not spend this mana source first.
+            if (std::find(out.begin(), out.end(), a.sac_victim_id) == out.end())
+            { out.push_back(a.sac_victim_id); }
+        }
         if (!PermAbilityTaps(a.ability_mode)) { continue; }
         // Kessig Wolf Run (TapTargetPump) gets the Voldaren Estate hold for the same reason: it is a MANA
         // land ({C}) whose ability owes its {T}, so a cast's greedy payment could tap it and strand the
@@ -47446,7 +47453,21 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // (FindOwnProwessBurnTarget); otherwise the spell stays uncastable. The search/rollout then
             // keeps it only when it actually helps. (Swords -- controller_lifegain -- has its own gate
             // below and must not take this branch.)
-            if (FindOwnProwessBurnTarget(state, def) < 0) { continue; }
+            if (def.params.fiery_gambit)
+            {
+                // Fiery Gambit may target our own creature when no opponent
+                // creature exists. The target remains mandatory at casting.
+                bool orchard_target = false;
+                for (const Permanent& land : state.battlefield)
+                {
+                    if (land.controller_index != state.active_player_index || land.tapped) { continue; }
+                    const CardDefinition* ld = CardDatabase::Instance().LookupCached(land.card);
+                    if (ld && ld->params.taps_spawn_opp_token) { orchard_target = true; break; }
+                }
+                if (!orchard_target && FindSurvivingOwnCreature(state, state.active_player_index, 0) < 0)
+                { continue; }
+            }
+            else if (FindOwnProwessBurnTarget(state, def) < 0) { continue; }
         }
         // Goldfishing gate (Swords to Plowshares): its controller-lifegain rider only HELPS us with a
         // lifegain->loss enabler live when it resolves (else it just gives the passive opponent life).
@@ -50901,6 +50922,33 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         a.is_draw_until_nonland = (def.tmpl == CardTemplate::DrawUntilNonland);
         a.discard_land_damage   = def.params.discard_land_damage;
         a.max_casts_after       = def.params.max_casts_after;   // Irencrag "one more spell" restriction
+        if (def.params.fiery_gambit)
+        {
+            const int source_id = CoinFlipSourceId(ap.hand[i]);
+            const int start = CoinFlipEventIndex(state, source_id);
+            const int thumbs = CoinFlipThumbCount(state, state.active_player_index);
+            bool still_winning = true;
+            std::vector<int> stops;
+            if (HumanPlayActive())
+            { for (int n = 1; n <= 128; ++n) { stops.push_back(n); } }
+            else { stops = ResolveProvider(state).FieryStopCounts(state, ap.hand[i], 128); }
+            int last_stop = 0;
+            for (int stop : stops)
+            {
+                if (stop < 1 || stop > 128 || stop <= last_stop) { continue; }
+                for (int k = last_stop; k < stop; ++k)
+                { still_winning = still_winning
+                    && CoinFlipResultAt(state, source_id, start + k, thumbs, true); }
+                last_stop = stop;
+                Action variant = a;
+                variant.chosen_x = stop;
+                variant.direct_damage = still_winning && stop >= 2
+                    ? 6 * gamesetup::OpponentHeads() : 0;
+                variant.eval += still_winning ? (stop >= 3 ? 900 : stop == 2 ? 600 : 300) : 0;
+                actions.push_back(std::move(variant));
+            }
+            continue;
+        }
         if (def.params.boros_charm_modal)
         {
             Action face = a;
@@ -56709,6 +56757,66 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 }
             }
 
+            // ---- FRENETIC EFREET: stacked zero-cost flips -------------------------------
+            if (sd->params.frenetic_coin_ability)
+            {
+                // Each action queues K zero-cost activations before the first one
+                // resolves. A deck provider selects useful K values from this
+                // card's own deterministic flip tape; human play sees the full
+                // represented range so it can pick a precise stack size.
+                std::vector<int> counts;
+                if (HumanPlayActive())
+                { for (int k = 1; k <= 128; ++k) { counts.push_back(k); } }
+                else { counts = ResolveProvider(state).FreneticStackCounts(state, src, 128); }
+                for (int k : counts)
+                {
+                    Action a;
+                    a.kind = Action::Kind::ActivatePermAbility;
+                    a.card_name = src.card.m_name;
+                    a.def = sd;
+                    a.hand_index = -1;
+                    a.sac_source_id = src.card.m_number;
+                    a.ability_mode = Action::AbilityMode::FreneticStack;
+                    a.chosen_x = k;
+                    a.cost = ManaCost{};
+                    a.eval = k;
+                    a.is_noncreature = true;
+                    actions.push_back(std::move(a));
+                }
+            }
+
+            if (sd->params.tavern_flip_cost.has_value()
+                && !src.tapped && CanTapNow(src, state.battlefield))
+            {
+                std::vector<int> victims;
+                for (int vi = 0; vi < static_cast<int>(state.battlefield.size()); ++vi)
+                {
+                    const Permanent& victim = state.battlefield[static_cast<std::size_t>(vi)];
+                    if (victim.controller_index != state.active_player_index
+                        || victim.card.m_number == src.card.m_number) { continue; }
+                    victims.push_back(vi);
+                }
+                if (!HumanPlayActive())
+                { ResolveProvider(state).TavernVictimCandidates(state, src, victims); }
+                for (int vi : victims)
+                {
+                    const Permanent& victim = state.battlefield[static_cast<std::size_t>(vi)];
+                    Action a;
+                    a.kind = Action::Kind::ActivatePermAbility;
+                    a.card_name = src.card.m_name;
+                    a.def = sd;
+                    a.hand_index = -1;
+                    a.sac_source_id = src.card.m_number;
+                    a.sac_victim_id = victim.card.m_number;
+                    a.ability_mode = Action::AbilityMode::TavernFlip;
+                    a.chosen_x = 1;
+                    a.cost = *sd->params.tavern_flip_cost;
+                    a.eval = 2;
+                    a.is_noncreature = true;
+                    actions.push_back(std::move(a));
+                }
+            }
+
             // ---- WALKING BALLISTA: "Remove a +1/+1 counter: 1 damage to any target" + the Heliod loop ---
             // The spore outlet's shape: the ping's cost is a COUNTER, so it is not in the ModeSpec table.
             // TWO actions, both gated by the SHARED predicates the site-9 keys and the breakpoint mirror
@@ -59065,7 +59173,9 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
     // every deck without combat_damage_free_cast.
     if (state.free_casts_available > 0)
     {
-        const int slots = state.free_casts_available;
+        const int slots = state.yusri_free_cast_this_turn
+            ? std::min(state.free_casts_available, static_cast<int>(state.ActivePlayer().hand.size()))
+            : state.free_casts_available;
         const std::size_t base_n = actions.size();
         // MTG_FREECAST_PRUNE (DEFAULT ON, =0 hatch; adopted 2026-08-20): emit free variants only
         // for the top (slots + 2) candidates by mana value, ties kept. USER direction 2026-08-20:
@@ -82629,6 +82739,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         // of 0, so ResolveEnchantTarget returned 0 and AuraBonusFor matched every aura (att 0)
         // against every creature (m_number 0) -- a systematic aura over-count vs the executor.
         const int cast_number = cast_card->m_number;
+        const Card krark_cast_card = *cast_card;
         if (IsFireblastAlternative(def, tutor_target)
             && !PayFireblastAlternative(state, state.active_player_index, tutor_target)) { return; }
         if (IsWalkBuyback(def, tutor_target)
@@ -83195,6 +83306,55 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 { ResolveCastTriggerTargets(state, state.active_player_index, def.card.m_name.str(), nums, destroy); }
             }
         }
+        // Krark's cast trigger resolves above the spell. The same physical Krark and
+        // flip event index feed the executor and rollout, including Thumb's extra flip.
+        if (def.card.IsInstant() || def.card.IsSorcery())
+        {
+            std::vector<Card> krarks;
+            for (const Permanent& p : state.battlefield)
+            {
+                if (p.controller_index != state.active_player_index) { continue; }
+                const CardDefinition* kd = CardDatabase::Instance().LookupCached(p.card);
+                if (kd && kd->params.krark_cast_flip) { krarks.push_back(p.card); }
+            }
+            for (const Card& krark : krarks)
+            {
+                if (!FlipCoin(state, state.active_player_index, krark))
+                {
+                    Card returned = krark_cast_card;
+                    returned.m_is_staged = false;
+                    EnterHand(state, state.active_player_index, returned, HandEntryReason::Bounce);
+                    return;
+                }
+                StackEntry copy;
+                copy.type = StackEntry::EntryType::Spell;
+                copy.source = krark_cast_card;
+                copy.controller_index = state.active_player_index;
+                copy.is_copy = true;
+                copy.chosen_x = chosen_x;
+                copy.tutor_target = tutor_target;
+                if (def.params.draw_target_player)
+                {
+                    Target t;
+                    t.type = Target::Type::Player;
+                    t.player_index = cast_draw_tgt != 0 ? 1 - state.active_player_index : state.active_player_index;
+                    copy.targets.push_back(t);
+                }
+                if (def.params.fiery_gambit)
+                {
+                    const int victim = FindSurvivingOwnCreature(state, state.active_player_index, 0);
+                    if (victim >= 0)
+                    {
+                        Target t;
+                        t.type = Target::Type::Permanent;
+                        t.permanent_index = victim;
+                        copy.targets.push_back(t);
+                    }
+                    copy.chosen_x = chosen_x > 0 ? chosen_x : 3;
+                }
+                EffectHandler::Resolve(state, copy, def);
+            }
+        }
         // RIPPLE (Thrumming Stone; Shadowborn INT-3) -- the inline twin of the executor's Triggered{Ripple}
         // entries (PushCastTriggers) and ResolveRippleTrigger: a PLAN cast stamps its chain script from the
         // Action's pins (the riders; AIEngine::CastSpellFromHand stamps the same), then every instance
@@ -83360,6 +83520,15 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // EffectHandler::ResolveDirectDamage); a fixed-damage burn uses params.damage.
             int x_mult = def.params.x_damage_multiplier; if (x_mult < 1) { x_mult = 1; }
             int dmg = def.card.m_mana_cost.has_x ? (chosen_x * x_mult) : def.params.damage;
+            int fiery_wins = 0;
+            if (def.params.fiery_gambit)
+            {
+                Card coin_source = def.card;
+                coin_source.m_number = cast_number;
+                fiery_wins = ResolveFieryGambitFlips(state, state.active_player_index,
+                                                       coin_source, chosen_x > 0 ? chosen_x : 3);
+                dmg = fiery_wins >= 1 ? 3 : 0;
+            }
             if (!def.card.m_mana_cost.has_x
                 && def.params.landfall_damage > 0
                 && LandEnteredUnderControlThisTurn(state, state.active_player_index))   // played OR put
@@ -83586,7 +83755,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 // Prowess line: with no opponent creature, self-cast onto a surviving own creature
                 // (the enumeration only offered the spell here when this target exists). Lockstep with
                 // the executor + enumeration gate (FindOwnProwessBurnTarget).
-                if (ci < 0) { ci = FindOwnProwessBurnTarget(state, def); }
+                if (ci < 0)
+                {
+                    ci = def.params.fiery_gambit
+                        ? FindSurvivingOwnCreature(state, state.active_player_index, 0)
+                        : FindOwnProwessBurnTarget(state, def);
+                }
                 // Human-play targeting (Searing Blood / Searing Blaze): let the player pick WHICH
                 // creature takes the burn -- opponent's (default) or their own (cast for prowess). The
                 // chooser is nulled by RevealLogPause for search/rollout, so autonomous stays byte-
@@ -83704,6 +83878,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     { g_play_draw_sink->push_back({ state.turn_number, draw.second.str() }); }
                 }
             }
+            if (def.params.fiery_gambit)
+            { ResolveFieryGambitRiders(state, state.active_player_index, fiery_wins); }
             } // direct damage resolved: riders and scry
         }
         else if (is_creature)
@@ -85154,7 +85330,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                             def.params.awaken_counters); }
         if (!remand_countered && def.params.expropriate_vote)
         { ResolveExpropriate(state, state.active_player_index, chosen_x != 0, enchant_target); }
-        if (!remand_countered && !awaken_failed)
+        if (!remand_countered && !awaken_failed
+            && (!def.params.extra_turn_requires_coin_win || [&]() {
+                    Card coin_source = def.card;
+                    coin_source.m_number = cast_number;
+                    return FlipCoin(state, state.active_player_index, coin_source);
+                }()))
         {
             for (int k = 0; k < def.params.extra_turns_on_resolve; ++k)
             { ResolveCastTriggerExtraTurn(state, def.card.m_name.str(),
@@ -87182,7 +87363,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             // itself toward its own activation (see SetPermTapped). Restored if the mana fails.
             if (a.def != nullptr && PermAbilitySourceLive(state, state.active_player_index,
                                                           src_id, a.ability_mode,
-                                                          &a.discard_name.str()))
+                                                          &a.discard_name.str())
+                && (a.ability_mode != Action::AbilityMode::TavernFlip
+                    || TavernFlipVictimLive(state, state.active_player_index, src_id, a.sac_victim_id)))
             {
                 if (tpump && g_play_target_chooser != nullptr)
                 { g_tap_target_pump_pin.target = ChooseTapTargetPumpTargetAtActivation(
@@ -87190,6 +87373,13 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 // Human play picks both fight targets on the live board now (null chooser: pins stand).
                 if (tfight) { ChooseTapFightTargetsAtActivation(state, state.active_player_index, *a.def); }
                 const bool taps = PermAbilityTaps(a.ability_mode);   // SacDraw/Drain/ExileTop have no {T}
+                std::optional<PlanSourceReserveScope> tavern_reserve;
+                if (a.ability_mode == Action::AbilityMode::TavernFlip)
+                {
+                    std::vector<int> reserve = g_plan_reserved_sources;
+                    reserve.push_back(a.sac_victim_id);
+                    tavern_reserve.emplace(std::move(reserve));
+                }
                 // A CREATURE source's ability may be paid with Secluded Courtyard's coloured mana
                 // (D12). Covers the K-1 repeat payments below too. Executor twin: AIEngine.
                 std::optional<CreatureAbilityPayScope> creature_ability_scope;
@@ -87269,13 +87459,17 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     if (snow_look && TurnSolver::BreakpointHandSnapshotWanted(state))
                     { snow_hand_before = TurnSolver::HandCardNumbers(state); }
                     const ThresholdLootTargetScope _loot_target(a.draw_target);
-                    ApplyPermAbility(state, state.active_player_index, src_id, a.ability_mode);
+                    if (a.ability_mode == Action::AbilityMode::FreneticStack)
+                    { ResolveFreneticStack(state, state.active_player_index, src_id, a.chosen_x); }
+                    else if (a.ability_mode == Action::AbilityMode::TavernFlip)
+                    { ResolveTavernFlip(state, state.active_player_index, src_id, a.sac_victim_id); }
+                    else { ApplyPermAbility(state, state.active_player_index, src_id, a.ability_mode); }
                     // Repeatable {T}-less sinks: the plan asked for K activations and only the FIRST
                     // is on the subset's books, so pay the rest here out of what the turn actually
                     // produced. Shared with the executor (SpendRepeatActivations), which also
                     // explains why it pays in BLOCKS -- one payment solve per activation made a
                     // single game take 5-70 seconds.
-                    if (!taps && a.chosen_x > 1)
+                    if (!taps && a.chosen_x > 1 && a.ability_mode != Action::AbilityMode::FreneticStack)
                     {
                         // The spore outlet's cost is COUNTERS, so it takes the counter-bounded twin:
                         // SpendRepeatActivations prices in mana and would bail at `per <= 0`,
@@ -90179,6 +90373,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     if (kobtime::t_on) { kobtime::t_adv = std::chrono::steady_clock::now(); kobtime::t_hit = true; }
     const int round_before_advance = state.turn_number;
     state.AdvanceTurnCounter();
+    PhaseInCoinPermanents(state, state.active_player_index);
     // MTG_KO_CROSS_ROUND_STOP (KillOnlyBoundaryEndsGame's crossing only, keyed on its copy): the caller's answer is
     // "the opponent lost AND turn_number is still this turn"; the counter has just moved on and never moves back, so
     // the rest of this function cannot change that answer (false). Stop here. An extra or free turn keeps the round,
@@ -90198,6 +90393,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     state.pending_incinerator_damage.clear();
     CrossManaBoundary(state, state.active_player_index);
     state.spells_cast_this_turn   = 0;             // STORM counter resets each turn (lockstep w/ GameEngine::UntapStep)
+    state.yusri_free_cast_this_turn = false;
     state.mv_cast_this_turn       = 0;             // CFT damage accumulator resets with its pair
     DrainPendingZeroToughness(state);              // safety net (lockstep w/ UntapStep): a 0/0 Ballista entrant
     DrainPendingSelfBounces(state);                // safety net (lockstep w/ UntapStep): off-cascade bounces land by turn start
@@ -90419,6 +90615,7 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
     // Dwarven Hold's upkeep hold -- the SAME function GameEngine::UpkeepTail calls first, at the same point
     // (after the Vial charges, before the other upkeep triggers). See PerformUpkeepStorageHolds.
     PerformUpkeepStorageHolds(state);
+    ResolveUpkeepCoinWins(state, state.active_player_index);
     // Emeria, the Sky Ruin: its intervening if and legal targets are fixed as the beginning-of-upkeep
     // triggers go on the stack -- BEFORE any of the upkeep triggers below resolves (CR 603.3d / 603.4).
     // Lockstep twin at the top of GameEngine::UpkeepTail; empty for every deck without the card.
@@ -119662,6 +119859,26 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         // that differ only in dice consumed roll different totals later. Value-gated: 0 forever (and the
         // prior key exactly) for every deck that rolls nothing.
         if (p.dice_rolled > 0) { Fold(k, 0xD1CE); Fold(k, static_cast<uint64_t>(p.dice_rolled)); }
+        // Each physical coin-flipping card owns its seeded event tape. Distinct consumed
+        // prefixes must remain distinct because their next flips can differ.
+        if (!state.coin_flip_events_by_card.empty())
+        {
+            Fold(k, 0xC01F);
+            for (const auto& [card_number, count] : state.coin_flip_events_by_card)
+            { Fold(k, static_cast<uint64_t>(card_number)); Fold(k, static_cast<uint64_t>(count)); }
+        }
+        if (!state.phased_out_permanents.empty())
+        {
+            Fold(k, 0xC01F0);
+            for (const Permanent& held : state.phased_out_permanents)
+            {
+                Fold(k, static_cast<uint64_t>(held.card.m_number));
+                Fold(k, held.card.m_name_hash);
+                Fold(k, static_cast<uint64_t>(held.controller_index));
+                for (const Counter& c : held.counters)
+                { Fold(k, static_cast<uint64_t>(c.type)); Fold(k, static_cast<uint64_t>(c.count)); }
+            }
+        }
         // RAD COUNTERS (Mariposa Military Base). Unlike the two counters above this is NOT
         // turn-scoped scratch -- it persists across untaps, and it is future-determining twice
         // over: it reduces Mariposa's "{5}, {T}: Draw a card" by {1} each, and it fires a MILL plus
@@ -144340,6 +144557,7 @@ static TranspositionTable::Key BuildBreakpointKey(const GameState& state, bool i
     // bank-less state keeps the exact prior key.
     if (state.free_casts_available > 0)
     { Fold(k, 0xF5EE); Fold(k, static_cast<uint64_t>(state.free_casts_available)); }
+    if (state.yusri_free_cast_this_turn) { Fold(k, 0x7A5F1); }
     // The searched ECHO pin (GameState::scripted_echo): the echo axis reads the cover a state's pin already
     // holds (a main-1 pin standing when main 2 enumerates) and fans only the obligations past it, so two
     // same-board states with different pins enumerate DIFFERENT lists. Folded only when set, so every
@@ -150817,6 +151035,14 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
             // draws -- the X is the `x_value` decision at the cast (one representative per target, see
             // DrawXCandidates) -- so the dimension is the TARGET, never the representative's X (the
             // dialog read "X=4 / X=1" for "the opponent / you", AccomplishedAlchemist 2026-10-19).
+            else if (a.kind == Action::Kind::CastFromHand && a.def != nullptr
+                     && a.def->params.fiery_gambit)
+            {
+                const std::string n = std::to_string(a.chosen_x);
+                addSub(a.card_name + " stop after " + n + " win" + (a.chosen_x == 1 ? "" : "s"),
+                       a.card_name + " stop", n + " win" + (a.chosen_x == 1 ? "" : "s"),
+                       a.card_name, "modal");
+            }
             else if (a.kind == Action::Kind::CastFromHand && HumanPlayActive()
                      && [&]{ const CardDefinition* xd = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
                              return xd != nullptr && xd->tmpl == CardTemplate::DrawX; }())
@@ -150831,6 +151057,20 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                 const std::string who = a.draw_target != 0 ? "opponent draws" : "you draw";
                 addSub(a.card_name + " \xE2\x86\x92 " + who, a.card_name + " target",
                        who, a.card_name, "modal");
+            }
+            else if (a.kind == Action::Kind::ActivatePermAbility
+                     && a.ability_mode == Action::AbilityMode::FreneticStack)
+            {
+                const std::string count = std::to_string(a.chosen_x);
+                addSub(a.card_name + " stack " + count + " flip" + (a.chosen_x == 1 ? "" : "s"),
+                       a.card_name + " stacked activations", count, a.card_name, "count");
+            }
+            else if (a.kind == Action::Kind::ActivatePermAbility
+                     && a.ability_mode == Action::AbilityMode::TavernFlip)
+            {
+                const std::string victim = SubChoiceHostLabel(state, a.sac_victim_id);
+                addSub(a.card_name + " sacrifice " + victim,
+                       a.card_name + " sacrifice", victim, a.card_name, "sacrifice", a.sac_victim_id);
             }
             // Terastodon's human K fan (chosen_x = how many own noncreature permanents its ETB
             // destroys, 0..cap): a COUNT, not an {X} -- the generic fallback below read it as

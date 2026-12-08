@@ -36,6 +36,19 @@ constexpr int kUnlimitedDrops = 64;
 // Parameters extracted from a card's JSON definition, forwarded to the template handler.
 struct CardParams
 {
+    // Coin flips: each physical source card owns a seeded event tape (GameState::
+    // coin_flip_events_by_card). Krark's Thumb doubles the raw flips in each event;
+    // only the retained result fires the win watchers.
+    bool coin_flip_double = false;
+    int coin_win_treasure = 0;
+    bool coin_win_luck = false;
+    int upkeep_win_luck = 0;
+    bool extra_turn_requires_coin_win = false;
+    bool frenetic_coin_ability = false;
+    bool fiery_gambit = false;
+    std::optional<ManaCost> tavern_flip_cost;
+    int attack_coin_flips_max = 0;
+    bool krark_cast_flip = false;
     // Phenax: each creature we control gains a tap ability that mills a target
     // player equal to the source creature's current toughness.
     bool grants_tap_mill_toughness = false;

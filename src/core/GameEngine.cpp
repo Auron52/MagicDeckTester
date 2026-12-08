@@ -421,6 +421,7 @@ void GameEngine::UntapStep(GameState& state)
 {
     state.phase = Phase::Beginning;
     state.step  = Step::Untap;
+    PhaseInCoinPermanents(state, state.active_player_index);
     state.opponent_lost_life_this_turn = false;
     state.opponent_searched_library_this_turn = false;
     state.players_cant_gain_life_this_turn = false;
@@ -434,6 +435,7 @@ void GameEngine::UntapStep(GameState& state)
     state.pending_incinerator_damage.clear();
     CrossManaBoundary(state, state.active_player_index);
     state.spells_cast_this_turn = 0;    // STORM counter resets each turn (lockstep w/ SimulateEndAndStartNextTurn); no-op for non-storm decks
+    state.yusri_free_cast_this_turn = false;
     state.mv_cast_this_turn     = 0;    // CFT damage accumulator resets with its pair
     DrainPendingZeroToughness(state);   // safety net: a 0/0 Walking Ballista entrant (lockstep w/ the rollout)
     DrainPendingSelfBounces(state);     // safety net: an off-cascade bounce (e.g. off-suspend Dragon) lands by turn start
@@ -811,6 +813,7 @@ void GameEngine::UpkeepTail(GameState& state)
     // SimulateEndAndStartNextTurn asks the same question at the same point, so a provider that
     // overrides StorageLandHold cannot split the executor from the search.
     PerformUpkeepStorageHolds(state);
+    ResolveUpkeepCoinWins(state, state.active_player_index);
 
     // Emeria, the Sky Ruin: its intervening if and legal targets are fixed as the beginning-of-upkeep
     // triggers go on the stack -- BEFORE any of the upkeep triggers below resolves (CR 603.3d / 603.4).
