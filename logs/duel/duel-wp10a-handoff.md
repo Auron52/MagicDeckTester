@@ -248,3 +248,14 @@ Turn-loop wiring in DuelRunner `RunDuel`:
    scope for WP10.
 7. **CPU booking.** Forecast CPU is booked through `fov_cpu_*`. The window's on-thread CPU counts as X's turn.
    Default: accepted; the `[duel-cost]` line is unchanged for identity.
+
+## 7. CLOSED (2026-12-08 ~22:15 UTC, second agent)
+
+* SBA check added (parent ruling on Q2): `GameOverCheck` in DuelRunner.cpp after a taken response; `duelhook::t_turn_over`
+  / `TurnOver()` stops the engine at the window site and each step boundary; the driver restores X's state at that
+  moment and reads `Y.resp.x_dead`. Unit "a response that deals lethal damage ends the game at once".
+* The window-order unit expected 4 end steps; Stompy wins in combat on turn 4 (no end step), so it now allows that.
+* Identity (pre-rebase binary fd7e9f9d..., code = WP9 003f7a3e4 + WP10a): A 23/23, B 900/900 (+ [duel] lines, units),
+  C 300/300, all identical (`build/scratch/duel/wp10a/identity/identity_result.txt`).
+* Rebased onto final origin/wip/duel-wp9 bceab82fb (it carries the CI teardown fix 54960d6aa as c6a292266, so no
+  separate cherry-pick). Rebuilt; units 4598/4598. READY at `build/scratch/duel/wp10a/READY.txt`.
