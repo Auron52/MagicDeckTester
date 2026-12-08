@@ -1612,6 +1612,14 @@ int DevelopTo(GameState& s, const PublicView& v, const std::vector<int>& prev, c
         s.battlefield.push_back(std::move(q));
         ++added;
     }
+    // WP5d. Re-apply the live type statics to what was just copied in. Snapshot sends the PRINTED types and base of a
+    // type-statics side's permanents (the receiving board re-applies Enchanted Evening / Opalescence itself), so a
+    // card copied from a view is, until the next refresh, exactly its printed self: an Opalescence-animated
+    // enchantment is no creature and has no P/T. LookaheadOpponentCombat reads the board right after this copy
+    // (`any_attacker`), so against Enchanted Evening -- whose every attacker is an Opalescence-animated enchantment --
+    // the forecast's attack was skipped on every notional turn in which it attacked. Project ends with the same
+    // refresh for the real turn's view.
+    if (s.deck_has_type_statics) { RefreshTypeStatics(s); }
     return added;
 }
 }  // namespace
@@ -1699,12 +1707,19 @@ bool LookaheadOpponentCombat(GameState& s)
         }
         PublicView mine = Snapshot(s);
         std::vector<int> my_creatures;   // our card numbers of every creature we put in
-        for (PubPerm& pp : mine.perms)
-        {
-            if (CreatureNow(pp.perm)) { my_creatures.push_back(OwnerNumber(pp.perm.card.m_number)); }
-            pp.perm.card.m_number += kMirror;
-        }
+        for (PubPerm& pp : mine.perms) { pp.perm.card.m_number += kMirror; }
         Project(t, mine);
+        // WP5d. Which of ours are creatures is read AFTER Project's type-statics refresh: Snapshot sends a type-statics
+        // side's permanents with their PRINTED types, so an Opalescence-animated enchantment of ours -- every creature
+        // Enchanted Evening has -- is no creature in `mine` until `t` re-applies the Opalescence. Read before it, our
+        // animated blockers that died in this combat were never destroyed in `s`: the lookahead let them block again
+        // every turn.
+        for (const PubPerm& pp : mine.perms)
+        {
+            const int ti = FindBf(t, pp.perm.card.m_number);
+            if (ti >= 0 && CreatureNow(t.battlefield[static_cast<std::size_t>(ti)]))
+            { my_creatures.push_back(OwnerNumber(pp.perm.card.m_number - kMirror)); }
+        }
         std::vector<int> atk;
         for (int i = 0; i < static_cast<int>(t.battlefield.size()); ++i)
         {
