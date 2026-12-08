@@ -7226,6 +7226,43 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
                      root.deck_has_mana_untapper ? 1 : 0, PlanText(plan).c_str());
         t_fs_goal = nullptr;
     }
+    // A staged land-Aura prepay can change the cast order after the plan was assembled. The ordinary
+    // oracle route bypasses that joint prepay, so its rank walk may ask for the non-Aura first even
+    // when the engine cast the Aura first. Replay only explicit order variants whose engine apply has
+    // the SAME complete result. Keep their matching outcomes in the normal I1/I2 comparison, so a
+    // strictly better payment is still reported rather than treating the first cover as the verdict.
+    static const bool s_aura_stage_order = EnvOn("MTG_ORACLE_AURA_STAGE_ORDER_COVER");
+    if (e_full && s_aura_stage_order && !r.capped && r.unmodeled.empty()
+        && !RealizationCovers(r, root, er_in))
+    {
+        int casts = 0;
+        bool land_aura = false;
+        for (const Action& a : plan.actions)
+        {
+            if (a.kind != Action::Kind::CastFromHand) { continue; }
+            ++casts;
+            const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+            land_aura = land_aura || (d != nullptr && d->params.is_land_aura && a.enchant_target > 0);
+        }
+        if (land_aura && casts >= 2 && casts <= 4)
+        {
+            const std::uint64_t engine_key = CoreKey(e);
+            const Res engine_res = Resources(e, true);
+            const std::string engine_line = LineKey(root, e);
+            for (const TurnSolver::Plan& order : OtherOrders(plan, false, nullptr, 24))
+            {
+                const EngineReal oe = EngineApply(root, pre, order);
+                if (!oe.Full() || CoreKey(oe.st) != engine_key || Resources(oe.st, true) != engine_res) { continue; }
+                Realization alt = Realize(root, order, pre, false);
+                if (alt.capped || !alt.unmodeled.empty() || !RealizationCovers(alt, root, er_in)) { continue; }
+                for (Outcome& o : alt.outcomes)
+                {
+                    if (o.Full() && o.unscripted.empty() && o.line == engine_line && CoreKey(o.St()) == engine_key)
+                    { r.outcomes.push_back(std::move(o)); }
+                }
+            }
+        }
+    }
     for (const std::string& u : r.unmodeled) { NoteUnmodeled(u); }
     if (r.capped)
     {
