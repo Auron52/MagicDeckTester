@@ -17,7 +17,11 @@ official ledger records both blocks; next Black Drain games 5000–9999,
 next Clerics games 10000–14999. Wellwisher Elves and Walls still need a
 completed first gate; their earlier pool attempts stopped on individual
 slow game chunks and made no ledger records. The audit fix has no play
-behavior. Full regression and landing checks are in progress.
+behavior. Full `regression.sh --both` passed **283 smoke and 462 regression**
+rows with zero per-game changes or searched slowdowns; strict viewer replay
+had 1063 references and zero drift. Ground truth logs were consistent
+(1653 entries), and the reference safety scan passed 136 worktrees. Final
+queue smoke and landing are pending.
 
 **Sea Creatures fed-filter Aura oracle repair (2026-12-08, validated adoption):** Fresh official
 78000–82999 on the landed engine had **38** issues: six ENUM-GAP,
