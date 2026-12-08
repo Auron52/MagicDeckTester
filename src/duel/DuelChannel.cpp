@@ -173,6 +173,9 @@ PublicView Snapshot(const GameState& s)
         {
             const CardDefinition* pd = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
             const bool cross = pd != nullptr && CrossSideCard(*pd);   // E3: keeps its definition (see the header)
+            // WP9 (R2-23): a conditional static the other side can change (Serra Ascendant's life, Heliod's / Daxos's
+            // devotion) travels as the live twin, "<name> (opp)", and is re-evaluated in the other state (CR 611.3).
+            const CardDefinition* twin = (!cross && pd != nullptr) ? pd->duel_live_twin : nullptr;
             Card c;
             c.m_name = cross ? p.card.m_name.str() : p.card.m_name.str() + " (opp)";
             c.RehashName();
@@ -182,8 +185,26 @@ PublicView Snapshot(const GameState& s)
             c.m_color_mask     = base->m_color_mask;
             c.m_mana_cost      = base->m_mana_cost;
             c.m_subtypes       = base->m_subtypes;
+            // WP9 (R2-23). The live part as the OWNER's state evaluates it now; the projection's baked P/T leaves it out,
+            // and the twin's reader adds back the other state's value (the same readers: ComputeLordBonus,
+            // DynamicBaseToughness, EvasionOf, RefreshDevotionCreatures).
+            bool pump_on = false;
+            int live_tough = 0;
+            if (twin != nullptr)
+            {
+                const CardParams& tp = twin->params;
+                pump_on = tp.life_threshold_pump_life > 0
+                       && s.players[static_cast<std::size_t>(p.controller_index)].life >= tp.life_threshold_pump_life;
+                if (pump_on) { live_tough += tp.life_threshold_pump_tough; }
+                if (!tp.toughness_equals_devotion_color.empty())
+                { live_tough += DevotionTo(s, p.controller_index, tp.toughness_equals_devotion_color); }
+            }
             if (creature)
             {
+                const int live_power = pump_on ? twin->params.life_threshold_pump_power : 0;
+                // A twin may bake below 1 (Daxos's printed toughness is 0): the other state's live part keeps it alive.
+                const int lethal_t = twin != nullptr ? std::max(0, LethalToughness(p, s))
+                                                     : std::max(1, LethalToughness(p, s));
                 if (s.deck_has_type_statics)
                 {
                     if (p.is_animated) { c.AddType(CardType::Creature); }
@@ -199,9 +220,11 @@ PublicView Snapshot(const GameState& s)
                     // to the real attack (duel-wp5b, Merfolk e000_g03n). With no 7b at the owner this is exactly the
                     // pre-WP5 baked value (max(0, power), max(1, toughness)) less the owner's until-end-of-turn pumps.
                     // Those pumps (prowess, firebreathing, Giant Growth: the owner's temp_*_bonus) DO end at a
-                    // cleanup, so they -- and only they -- travel in the projection's temp fields.
-                    const int mod_p = std::max(0, CombatPowerOf(p, s)) - p.card.m_power.value_or(0) - p.temp_power_bonus;
-                    const int mod_t = std::max(1, LethalToughness(p, s)) - p.card.m_toughness.value_or(0) - p.temp_tough_bonus;
+                    // cleanup, so they -- and only they -- travel in the projection's temp fields. A live twin's
+                    // live part (WP9) is left out of the modifiers too.
+                    const int mod_p = std::max(0, CombatPowerOf(p, s)) - p.card.m_power.value_or(0) - p.temp_power_bonus
+                                    - live_power;
+                    const int mod_t = lethal_t - p.card.m_toughness.value_or(0) - p.temp_tough_bonus - live_tough;
                     if (base->m_power.has_value() || mod_p != 0)     { c.m_power = base->m_power.value_or(0) + mod_p; }
                     if (base->m_toughness.has_value() || mod_t != 0) { c.m_toughness = base->m_toughness.value_or(0) + mod_t; }
                     q.temp_power_bonus = p.temp_power_bonus;
@@ -210,10 +233,17 @@ PublicView Snapshot(const GameState& s)
                 else
                 {
                     c.AddType(CardType::Creature);
-                    c.m_power = std::max(0, CombatPowerOf(p, s));
-                    c.m_toughness = std::max(1, LethalToughness(p, s));
+                    c.m_power     = std::max(0, CombatPowerOf(p, s) - live_power);
+                    c.m_toughness = twin != nullptr ? std::max(0, lethal_t - live_tough) : lethal_t;
                 }
-                if (ctrlblock::HasFlying(p, s))          { c.AddKeyword(Keyword::Flying); }
+                bool flying = ctrlblock::HasFlying(p, s);
+                if (flying && pump_on && (twin->params.life_threshold_pump_evasion & CardParams::kEvFlying) != 0)
+                {
+                    Permanent q0 = p;
+                    q0.def_absent = true;   // EvasionOf without the creature's own statics: the pump's flying is live
+                    flying = ctrlblock::HasFlying(q0, s);
+                }
+                if (flying)                              { c.AddKeyword(Keyword::Flying); }
                 if (ctrlblock::HasReach(p, s))           { c.AddKeyword(Keyword::Reach); }
                 if (ctrlblock::HasTrample(p, s))         { c.AddKeyword(Keyword::Trample); }
                 if (ctrlblock::HasMenace(p, s))          { c.AddKeyword(Keyword::Menace); }
@@ -222,10 +252,19 @@ PublicView Snapshot(const GameState& s)
                 if (CreatureHasDeathtouch(p, s))         { c.AddKeyword(Keyword::Deathtouch); }
                 if (CreatureHasLifelink(p, s))           { c.AddKeyword(Keyword::Lifelink); }
             }
+            else if (twin != nullptr && twin->params.creature_requires_devotion > 0)
+            {
+                // A devotion god that is not a creature now: printed P/T, for the moment the other state's devotion makes
+                // it one (RefreshDevotionCreatures toggles the type, never the P/T).
+                c.m_power     = twin->card.m_power;
+                c.m_toughness = twin->card.m_toughness;
+            }
             if (p.HasKeyword(Keyword::Indestructible)) { c.AddKeyword(Keyword::Indestructible); }
             if (p.HasKeyword(Keyword::Hexproof))       { c.AddKeyword(Keyword::Hexproof); }
             q.card = c;
-            q.def_absent = !cross;   // no definition (unless whitelisted): no triggered, activated or static abilities here
+            // No definition (unless whitelisted): no triggered, activated or static abilities here. A live twin's
+            // definition holds only its conditional statics (WP9).
+            q.def_absent = !cross && twin == nullptr;
         }
         // SHROUD (CR 702.18a) as the owner's state computes it -- Lightning Greaves on a creature, Sterling Grove's grant
         // on every other enchantment of its controller (under Enchanted Evening: every permanent, lands included), a
@@ -300,6 +339,12 @@ Given Project(GameState& s, const PublicView& v)
         s.battlefield.push_back(pp.perm);
         g.perms.emplace_back(pp.perm.card.m_number, pp.perm.tapped);
         if (pp.perm.islandize_target != 0) { s.deck_has_islandize = true; }   // a stamp: true is always sound
+        // WP9 (R2-23): a devotion god's live twin needs RefreshDevotionCreatures here (the stamp's default is true).
+        if (!pp.perm.def_absent)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(pp.perm.card);
+            if (d != nullptr && d->params.creature_requires_devotion > 0) { s.deck_has_devotion_creature = true; }
+        }
     }
     // WP8 (R2-16): the other side searched since our last turn.
     s.duel_opp_searched = v.searched;

@@ -24480,9 +24480,12 @@ inline bool WaveSelfTargetEnablers(const GameState& state, int controller, int w
     return false;
 }
 
-inline void PerformWaveOpalSweep(GameState& state)
+// Returns the loop cycles run: 0 = the sweep did nothing (no Opalescence, no legal loop, or nothing to exile / top up).
+// The duel driver (WP9, DuelRunner.cpp SweepWindow) offers its searched sweep / hold choice only when a copy returns > 0:
+// otherwise both choices leave the same state (an identity fold).
+inline int PerformWaveOpalSweep(GameState& state)
 {
-    if (!state.deck_has_wave_opal_sweep) { return; }
+    if (!state.deck_has_wave_opal_sweep) { return 0; }
     const int me = state.active_player_index;   // ours: it stays ours through the passive opponent's turn
     bool opal = false;
     for (const Permanent& p : state.battlefield)
@@ -24491,7 +24494,7 @@ inline void PerformWaveOpalSweep(GameState& state)
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d && d->params.static_animate_other_nonaura_enchantments_mv) { opal = true; break; }
     }
-    if (!opal) { return; }
+    if (!opal) { return 0; }
     // The opponent's turn may have put a permanent the type statics have not retyped yet (a card returned by a fading
     // sacrifice's leave trigger, a spawn): which opponent permanents are creatures must be current before targeting,
     // and a 0/0 the retype makes dies first (SBA, CR 704.5f) -- it is never worth a counter.
@@ -24556,7 +24559,7 @@ inline void PerformWaveOpalSweep(GameState& state)
         ++cycles;
         if (opp.empty()) { continue; }   // a top-up: the next pass finds this Wave at its count (another may need one)
     }
-    if (cycles == 0) { return; }   // no loop possible (or nothing to do): USER ruling 17 -- keep the counters
+    if (cycles == 0) { return 0; }   // no loop possible (or nothing to do): USER ruling 17 -- keep the counters
     if (g_play_event_sink && !g_tap_speculating)
     {
         int counters = 0;
@@ -24572,6 +24575,7 @@ inline void PerformWaveOpalSweep(GameState& state)
     }
     RefreshTypeStatics(state);
     TypeStaticsSbaCheckpoint(state);
+    return cycles;
 }
 
 // ---- White Orchid Phantom (Spirits, 2026-11-13) --------------------------------------------------

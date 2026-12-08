@@ -184,6 +184,13 @@ struct DuelResult
 };
 
 DuelResult RunDuel(const DuelConfig& cfg);
+
+// WP9 (G5, R2-11): the sweep windows' gates (DuelRunner.cpp). SweepEngineOut: our Parallax Wave and Opalescence are both
+// on the battlefield under a deck that adopts the sweep rule (the end-step sync runs only then). SweepChanges: a copy's
+// sweep runs at least one loop cycle -- otherwise sweep and hold leave the same state, so no window is searched.
+bool SweepEngineOut(const GameState& st);
+bool SweepChanges(const GameState& st);
+
 // Join every pooled side thread the CALLING thread keeps (MTG_DUEL_THREAD_POOL). A thread that ran duels calls this
 // before it exits: otherwise its thread_local pool joins them during thread exit, which on Windows runs under the loader
 // lock and deadlocks (the joined thread cannot exit without the lock). The main thread's pool is released by exit()

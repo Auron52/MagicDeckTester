@@ -6054,6 +6054,14 @@ struct CardDefinition
     // (DuelCrossSideFromJson, CardDatabase.cpp); it FAILS TOWARD FALSE (an unknown key, a non-custom template, a
     // definition registered without JSON), which only keeps a projection vanilla.
     bool duel_cross_side = false;
+    // DUEL LIVE-CONDITION TWIN (WP9, docs/design/duel-audit-round2.md R2-23; duel::Snapshot). A card whose characteristics
+    // carry a CONDITIONAL STATIC the other side's actions can change -- Serra Ascendant's 30-life +5/+5 and flying, Heliod's
+    // devotion creature-ness, Daxos's devotion toughness (CR 611.3: re-evaluated continuously) -- is projected with this
+    // twin as its definition instead of none: the original's card, ONLY those statics' params, nothing else (no trigger,
+    // no activation). The projection bakes its P/T without the live part, so the other state re-derives it from its own
+    // view (the projected life, the projected white pips). Null for every other card. The twin's name is
+    // "<name> (opp)", the vanilla projection's name; it is indexed by interned name only (never in m_cards).
+    const CardDefinition* duel_live_twin = nullptr;
     // "This definition returns ITSELF FROM THE GRAVEYARD on a landfall" (Bloodghast;
     // CardParams::landfall_return_self_from_gy). Deliberately NOT part of DefHasLandfallTrigger /
     // landfall_watcher: a Bloodghast ON THE BATTLEFIELD watches nothing (CR 113.6k), and folding it in
@@ -6434,6 +6442,8 @@ private:
     std::unordered_map<std::string, CardDefinition> m_cards;
     // Blood Sun's mana-only land projections (CardDefinition::land_ability_loss_twin points into these nodes).
     std::unordered_map<std::string, CardDefinition> m_land_twins;
+    // WP9 duel live-condition twins (CardDefinition::duel_live_twin), keyed by the twin's "<name> (opp)" name.
+    std::unordered_map<std::string, CardDefinition> m_duel_twins;
     std::unordered_map<std::string, std::string>    m_alias_to_name;   // see CanonicalName()
     std::unordered_map<std::string, std::string>    m_image_refs;      // see ImageRefs()
     std::unordered_map<std::string, uint64_t>       m_def_hash;   // see DefHash()
