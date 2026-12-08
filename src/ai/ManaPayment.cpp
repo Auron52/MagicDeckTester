@@ -15642,7 +15642,7 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     // With two Brainstorms and a visible Song/Rift/Worldfire line, keep the
     // freshly played blue land for Brainstorm and bank the older red sources.
     // This is a legal oracle payment option on the three-land Worldfire board.
-    static const bool s_wf_brainstorm_two_red_bank = EnvOn("MTG_WF_BRAINSTORM_TWO_RED_BANK"); // DEFAULT OFF; trial payment route
+    static const bool s_wf_brainstorm_two_red_bank = EnvOn("MTG_WF_BRAINSTORM_TWO_RED_BANK", true); // DEFAULT ON; =0 restores ordinary payment
     if (s_wf_brainstorm_two_red_bank && t_pay_nest == 0 && !t_pay_refining
         && !manaoracle::t_float_only
         && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)

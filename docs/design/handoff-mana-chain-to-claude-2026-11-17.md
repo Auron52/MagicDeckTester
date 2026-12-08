@@ -1,5 +1,26 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire Brainstorm old-red bank (2026-12-08, adoption validation in progress):**
+The fresh 416000–420999 block exposed seed `30416359` T3: with an old
+Steam Vents, an old Sandstone Needle, and a newly played Steam Vents or
+Mistrise Village, Brainstorm must use the new land's blue while the old
+sources bank three red for the visible Song/Rift/Worldfire continuation.
+The guarded payment route is in `src/ai/ManaPayment.cpp` behind
+`MTG_WF_BRAINSTORM_TWO_RED_BANK` (`=0` restores ordinary payment).
+Direct seed replay removed both APPLY-DROP flags with identical play.
+Source-matched PGO trial on fit 416000–420999 improved **94→91**:
+three matching APPLY-DROP keys removed, zero added, zero gaps/caps and
+byte-identical play. Holdouts 411000–415999 and 406000–410999 stayed
+**63/63** and **54/54** with exact counted-key identity and byte-identical
+play. Trial commit `625e9f140`; the flag is now default on in the
+worktree. **Next:** commit adoption, rebuild source-matched PGO, repeat
+the three blocks with the flag unset, run `test/regression.sh --both`
+under the big-job lock (build only `mtg-regression-test`), queue-land,
+then run official fresh 421000–425999. Current worktree is
+`wip/wf-post-song-storage-20261206`; retain it until landing. No new
+worktree was created. Superseded oracle raw flags are gzip rotated after
+each accepted repair to prevent unbounded disk growth.
+
 **Fresh Worldfire block after Tutor Bloom-blue on empty-Bazaar Song board (2026-12-08):**
 The validated repair landed as `d7c54272b`. Official games
 **416000–420999** on source-matched PGO tree
