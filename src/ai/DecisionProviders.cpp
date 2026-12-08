@@ -29766,9 +29766,16 @@ bool PreventDamageProvider::SelfDamageUseful(const GameState& s, int controller)
 std::vector<int> CoinFlipProvider::FreneticStackCounts(
     const GameState& s, const Permanent& source, int max_count) const
 {
-    // A stack size is a real decision. Search the first prefix that reaches each
-    // useful coin-win milestone on this physical card's tape. This deck-specific
-    // narrowing is bypassable through the base provider in focused audits.
+    // Once queued, each activation past the first has no further cost and can
+    // only add Treasure/luck counters in this deck. Use the first prefix that
+    // reaches the live payoff; smaller stacks cannot improve the current board.
+    // The unpruned audit still exposes every represented stack size.
+    if (DecisionUnpruned())
+    {
+        std::vector<int> all;
+        for (int k = 1; k <= max_count; ++k) { all.push_back(k); }
+        return all;
+    }
     const int me = source.controller_index;
     int treasure_per_win = 0;
     int chance_to_win = 0;
@@ -29786,28 +29793,29 @@ std::vector<int> CoinFlipProvider::FreneticStackCounts(
             chance_to_win = std::max(chance_to_win, d->params.upkeep_win_luck - luck);
         }
     }
-    std::vector<int> goals{1};
+    int goal = chance_to_win;
     if (treasure_per_win > 0)
     {
-        for (int mana : {4, 8, 16, 32, 64, 80})
-        { goals.push_back((mana + treasure_per_win - 1) / treasure_per_win); }
+        // Braingeyser needs X plus {U}{U}; allow three more mana to find it
+        // with Muddle/Recruiter and preserve two flexible Treasure pips.
+        const int lethal_x = opponentdeck::ForcedDrawLethalX(s);
+        const ManaPool available = AvailableManaPool(s);
+        const int treasure_need = std::max({0, lethal_x + 5 - available.Total(),
+                                             2 - available.blue - available.wild});
+        if (treasure_need > 0)
+        { goal = std::max(goal, (treasure_need + treasure_per_win - 1) / treasure_per_win); }
     }
-    if (chance_to_win > 0) { goals.push_back(chance_to_win); }
-    std::sort(goals.begin(), goals.end());
-    goals.erase(std::unique(goals.begin(), goals.end()), goals.end());
+    if (goal <= 0) { return {}; }
     const int source_id = CoinFlipSourceId(source.card);
     const int start = CoinFlipEventIndex(s, source_id);
     const int thumbs = CoinFlipThumbCount(s, me);
-    std::vector<int> out;
     int wins = 0;
-    for (int k = 1, goal = 0; k <= max_count && goal < static_cast<int>(goals.size()); ++k)
+    for (int k = 1; k <= max_count; ++k)
     {
         wins += CoinFlipResultAt(s, source_id, start + k - 1, thumbs, true);
-        while (goal < static_cast<int>(goals.size()) && wins >= goals[goal])
-        { out.push_back(k); ++goal; }
+        if (wins >= goal) { return {k}; }
     }
-    if (out.empty()) { out.push_back(1); }
-    return out;
+    return {max_count};
 }
 
 std::vector<int> CoinFlipProvider::FieryStopCounts(
@@ -29823,7 +29831,9 @@ std::vector<int> CoinFlipProvider::FieryStopCounts(
         winning = winning && CoinFlipResultAt(s, source_id, start + n - 1, thumbs, true);
         if (n <= 3 || (winning && (n == 4 || n == 6 || n == 8 || n == 10 || n == 16 || n == 32)))
         { out.push_back(n); }
-        if (!winning && n >= 3) { break; }
+        // Every larger stop reaches the same first loss and consumes the same
+        // flips, so later sizes are exact duplicates of this action's result.
+        if (!winning) { break; }
     }
     return out;
 }
