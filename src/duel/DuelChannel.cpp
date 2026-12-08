@@ -6,6 +6,7 @@
 #include "../ai/ManaPayment.h"
 #include "../ai/DecisionProvider.h"
 #include "../core/ControlInject.h"
+#include "../core/DuelResponseHooks.h"
 #include "../core/GameEngine.h"
 #include "../core/GameLogger.h"
 #include "../core/SpellEffects.h"
@@ -1662,6 +1663,81 @@ std::vector<int> SearchFov(const GameState& s, const CardDefinition& cycled, std
     return r.cands[static_cast<std::size_t>(r.best)];
 }
 
+int ResolveRestOfCombat(GameState& probe, const std::vector<int>& nums, int declared_n, int exalted_bonus, int wave_left,
+                        Blocks mode, bool unlimited, const BlockPrune* prune,
+                        const std::vector<std::pair<int, int>>* wave_payers,
+                        const std::function<void(std::vector<FovWaveUse>)>& wave_used)
+{
+    std::vector<FovWaveUse> uses;
+    std::vector<int> atk;
+    int decl = 0;
+    RebuildAttackers(probe, nums, declared_n, atk, decl);
+    ctrlblock::Plan plan{ std::vector<std::vector<int>>(atk.size()) };
+    if (!atk.empty())
+    {
+        if (mode == Blocks::Searched && wave_left > 0)
+        {
+            // The responder's existing joint Wave + blocks decision on this board (CombatResponse's call).
+            std::vector<std::pair<int, int>> projected_waves;
+            if (wave_payers != nullptr)
+            {
+                for (const auto& [num, cnt] : *wave_payers)
+                { projected_waves.emplace_back(kProjBase + num, cnt); }
+            }
+            const std::vector<LeafWave> leaf_waves = LeafWavesOf(probe, projected_waves);
+            WaveChoice wc = SearchWaveBlocks(probe, atk, exalted_bonus, decl, wave_left, unlimited, prune,
+                                             /*real_exile=*/true, wave_payers != nullptr ? &leaf_waves : nullptr);
+            if (!wc.exile.empty())
+            {
+                RevealLogPause pause;
+                if (wave_payers == nullptr || wave_payers->empty())
+                { ctrlinject::ApplyOwnerOp(probe, ctrlinject::OwnerOp::Exile, wc.exile); }
+                else
+                {
+                    const PublicView before = Snapshot(probe);
+                    std::size_t wi = 0;
+                    int used = 0;
+                    for (int num : wc.exile)
+                    {
+                        while (wi < wave_payers->size() && used >= (*wave_payers)[wi].second) { ++wi; used = 0; }
+                        if (wi >= wave_payers->size()) { break; }
+                        const int paying = kProjBase + (*wave_payers)[wi].first;
+                        FovWaveUse use;
+                        use.wave = (*wave_payers)[wi].first;
+                        for (const PubPerm& pp : before.perms)
+                        { if (pp.perm.card.m_number == kProjBase + num)
+                          { use.proj = pp.perm.card; use.token = pp.perm.is_token; break; } }
+                        if (FadeExilePermanent(probe, 1, paying, "Parallax Wave", num, /*linked=*/true))
+                        {
+                            // The forecast's X state and the candidate identity fold must see this payment too.
+                            for (Permanent& p : probe.battlefield)
+                            { if (p.card.m_number == paying && p.fade_counters > 0) { --p.fade_counters; break; } }
+                            uses.push_back(std::move(use));
+                        }
+                        ++used;
+                    }
+                }
+                RebuildAttackers(probe, nums, declared_n, atk, decl);
+            }
+            plan = std::move(wc.plan);
+        }
+        else if (mode == Blocks::Searched)
+        {
+            plan = SearchBlocks(probe, atk, exalted_bonus, decl, unlimited, nullptr, nullptr, prune);
+        }
+        else if (mode == Blocks::Rule) { plan = ctrlblock::RulePlan(probe, atk); }
+        if (!atk.empty())
+        {
+            RevealLogPause pause;
+            ctrlblock::ForcePlanForTest(&plan);
+            ResolveCombatDamage(probe, atk, exalted_bonus, /*collect_descs=*/false, decl);
+            ctrlblock::ForcePlanForTest(nullptr);
+        }
+    }
+    if (wave_used) { wave_used(std::move(uses)); }
+    return static_cast<int>(GameEngine::ResumeAt::Main2);
+}
+
 FovSearchResult SearchFovCombat(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
                                 int wave_left, Blocks mode, bool unlimited, const BlockPrune* prune,
                                 bool every_permanent_enchantment, std::uint64_t seed, const FovScorer& score,
@@ -1673,76 +1749,91 @@ FovSearchResult SearchFovCombat(const GameState& s, const std::vector<int>& atk_
     const std::vector<std::vector<int>> classes = FovTargetClasses(s, every_permanent_enchantment, nums);
     auto cont = [&](GameState& probe, std::size_t, int) -> int
     {
-        std::vector<FovWaveUse> uses;
-        std::vector<int> atk;
-        int decl = 0;
-        RebuildAttackers(probe, nums, declared_n, atk, decl);
-        ctrlblock::Plan plan{ std::vector<std::vector<int>>(atk.size()) };
-        if (!atk.empty())
-        {
-            if (mode == Blocks::Searched && wave_left > 0)
-            {
-                // The responder's existing joint Wave + blocks decision on this board (CombatResponse's call).
-                std::vector<std::pair<int, int>> projected_waves;
-                if (wave_payers != nullptr)
-                {
-                    for (const auto& [num, cnt] : *wave_payers)
-                    { projected_waves.emplace_back(kProjBase + num, cnt); }
-                }
-                const std::vector<LeafWave> leaf_waves = LeafWavesOf(probe, projected_waves);
-                WaveChoice wc = SearchWaveBlocks(probe, atk, exalted_bonus, decl, wave_left, unlimited, prune,
-                                                 /*real_exile=*/true, wave_payers != nullptr ? &leaf_waves : nullptr);
-                if (!wc.exile.empty())
-                {
-                    RevealLogPause pause;
-                    if (wave_payers == nullptr || wave_payers->empty())
-                    { ctrlinject::ApplyOwnerOp(probe, ctrlinject::OwnerOp::Exile, wc.exile); }
-                    else
-                    {
-                        const PublicView before = Snapshot(probe);
-                        std::size_t wi = 0;
-                        int used = 0;
-                        for (int num : wc.exile)
-                        {
-                            while (wi < wave_payers->size() && used >= (*wave_payers)[wi].second) { ++wi; used = 0; }
-                            if (wi >= wave_payers->size()) { break; }
-                            const int paying = kProjBase + (*wave_payers)[wi].first;
-                            FovWaveUse use;
-                            use.wave = (*wave_payers)[wi].first;
-                            for (const PubPerm& pp : before.perms)
-                            { if (pp.perm.card.m_number == kProjBase + num)
-                              { use.proj = pp.perm.card; use.token = pp.perm.is_token; break; } }
-                            if (FadeExilePermanent(probe, 1, paying, "Parallax Wave", num, /*linked=*/true))
-                            {
-                                // The forecast's X state and the candidate identity fold must see this payment too.
-                                for (Permanent& p : probe.battlefield)
-                                { if (p.card.m_number == paying && p.fade_counters > 0) { --p.fade_counters; break; } }
-                                uses.push_back(std::move(use));
-                            }
-                            ++used;
-                        }
-                    }
-                    RebuildAttackers(probe, nums, declared_n, atk, decl);
-                }
-                plan = std::move(wc.plan);
-            }
-            else if (mode == Blocks::Searched)
-            {
-                plan = SearchBlocks(probe, atk, exalted_bonus, decl, unlimited, nullptr, nullptr, prune);
-            }
-            else if (mode == Blocks::Rule) { plan = ctrlblock::RulePlan(probe, atk); }
-            if (!atk.empty())
-            {
-                RevealLogPause pause;
-                ctrlblock::ForcePlanForTest(&plan);
-                ResolveCombatDamage(probe, atk, exalted_bonus, /*collect_descs=*/false, decl);
-                ctrlblock::ForcePlanForTest(nullptr);
-            }
-        }
-        if (wave_used) { wave_used(std::move(uses)); }
-        return static_cast<int>(GameEngine::ResumeAt::Main2);
+        return ResolveRestOfCombat(probe, nums, declared_n, exalted_bonus, wave_left, mode, unlimited, prune, wave_payers,
+                                   wave_used);
     };
     return SearchFovTargets(s, classes, 2, unlimited, seed, cont, score, race_ties, k_dets);
+}
+
+int ResolveDeclaredCombat(GameState& probe, const std::vector<int>& nums, int declared_n, int exalted_bonus,
+                          const std::vector<std::vector<int>>& rows)
+{
+    std::vector<int> atk;
+    int decl = 0;
+    ctrlblock::Plan plan;
+    // The attackers re-found exactly as the engine's after-blockers site re-finds them (duelhook::RefindAttackers), and
+    // the rows of those still there, in their order.
+    duelhook::RefindAttackers(probe, nums, declared_n, atk, decl);
+    for (std::size_t k = 0; k < nums.size() && k < rows.size(); ++k)
+    {
+        for (int i : atk)
+        {
+            if (probe.battlefield[static_cast<std::size_t>(i)].card.m_number == nums[k])
+            { plan.by_atk.push_back(rows[k]); break; }
+        }
+    }
+    if (!atk.empty() && plan.by_atk.size() == atk.size())
+    {
+        RevealLogPause pause;
+        ctrlblock::ForceDeclaredPlan(&plan);
+        ResolveCombatDamage(probe, atk, exalted_bonus, /*collect_descs=*/false, decl);
+        ctrlblock::ForceDeclaredPlan(nullptr);
+    }
+    return static_cast<int>(GameEngine::ResumeAt::Main2);
+}
+
+RespSearchResult SearchResponse(const GameState& s, int n_y, const std::function<int(int y)>& n_x,
+                                const std::function<int(GameState& probe, int y, int x, int det)>& play,
+                                const std::function<FovScore(GameState& probe, int resume, int y, int x, int det)>& score,
+                                std::uint64_t seed, bool race_ties, int k_dets)
+{
+    RespSearchResult out;
+    const int kd = std::max(1, k_dets);
+    const int me = s.active_player_index;
+    auto leaf = [&](int y, int x)
+    {
+        ++out.scored;
+        FovScore sum;
+        for (int d = 0; d < kd; ++d)
+        {
+            GameState probe = s;
+            int resume = 0;
+            {
+                RevealLogPause pause;   // the probes' reveals are not the real game's
+                resume = play(probe, y, x, d);
+            }
+            Determinise(probe, me, FovDetSeed(seed, d));
+            const FovScore f = score(probe, resume, y, x, d);
+            if (d == 0) { sum = f; }
+            else { sum.Add(f); }
+        }
+        return sum;
+    };
+    out.pass_score = leaf(0, 0);
+    out.best_score = out.pass_score;
+    for (int y = 1; y <= n_y; ++y)
+    {
+        // The active side's answer: the responder's WORST answered score; ties keep the earlier answer (pass first).
+        FovScore ans = leaf(y, 0);
+        int ans_x = 0;
+        const int nx = n_x ? std::max(0, n_x(y)) : 0;
+        for (int x = 1; x <= nx; ++x)
+        {
+            const FovScore f = leaf(y, x);
+            if (f < ans) { ans = f; ans_x = x; }
+        }
+        if (out.best_score < ans) { out.best_score = ans; out.y = y; out.x = ans_x; }
+    }
+    // RACE TIES: the best option is the full order's best, so it also has the best race keys of every option; when those
+    // equal pass's, no option improves the race and the tie keeps pass.
+    if (race_ties && out.y != 0 && !out.pass_score.RaceLess(out.best_score))
+    {
+        out.demoted = out.y;
+        out.y = 0;
+        out.x = 0;
+        out.best_score = out.pass_score;
+    }
+    return out;
 }
 
 SacChoice SearchAnnihilator(const GameState& s, const std::vector<int>& atk_idx, int declared_n, int n,

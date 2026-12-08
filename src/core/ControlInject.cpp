@@ -1877,35 +1877,8 @@ bool OnSpellResolving(GameState& state, const StackEntry& entry)
             continue;
         }
         Hit(static_cast<int>(k), r) = 1;
-        const int owner = entry.controller_index;
-        std::string dest;
-        if (entry.is_copy) { dest = "copy: ceases to exist"; }
-        else if (entry.cast_with_flashback)
-        {
-            state.exile.push_back(printed);   // flashback: exiled instead of anywhere else (CR 702.34a)
-            dest = "exile (flashback)";
-        }
-        else if (e.kind == Kind::Counter)
-        {
-            if (!MaybeReplaceGraveyardWithLibraryShuffle(state, owner, printed))
-            {
-                state.players[static_cast<std::size_t>(owner)].graveyard.push_back(printed);
-                FireGraveyardEntryTriggers(state, owner, printed);
-                dest = "graveyard";
-            }
-            else { dest = "library (shuffled in instead)"; }
-        }
-        else if (e.kind == Kind::CounterToHand)
-        {
-            ReturnCounteredSpellToHand(state, owner, printed);
-            dest = "hand";
-        }
-        else
-        {
-            Library& lib = state.players[static_cast<std::size_t>(owner)].library;
-            lib.insert(lib.begin(), printed);   // a placement its owner knows (the known-top mask)
-            dest = "library top";
-        }
+        const std::string dest =
+            MoveCounteredSpell(state, entry, e.kind == Kind::Counter ? 0 : (e.kind == Kind::CounterToHand ? 1 : 2));
         j["applied"] = 1;
         j["outcome"] = ojson::array({ dest });
         Emit("ctrl-inject", j);
@@ -1913,6 +1886,36 @@ bool OnSpellResolving(GameState& state, const StackEntry& entry)
         return true;
     }
     return false;
+}
+
+std::string MoveCounteredSpell(GameState& state, const StackEntry& entry, int dest)
+{
+    const Card printed = PrintedCard(entry, CardDatabase::Instance().LookupCached(entry.source));
+    const int owner = entry.controller_index;
+    if (entry.is_copy) { return "copy: ceases to exist"; }
+    if (entry.cast_with_flashback)
+    {
+        state.exile.push_back(printed);   // flashback: exiled instead of anywhere else (CR 702.34a)
+        return "exile (flashback)";
+    }
+    if (dest == 0)
+    {
+        if (!MaybeReplaceGraveyardWithLibraryShuffle(state, owner, printed))
+        {
+            state.players[static_cast<std::size_t>(owner)].graveyard.push_back(printed);
+            FireGraveyardEntryTriggers(state, owner, printed);
+            return "graveyard";
+        }
+        return "library (shuffled in instead)";
+    }
+    if (dest == 1)
+    {
+        ReturnCounteredSpellToHand(state, owner, printed);
+        return "hand";
+    }
+    Library& lib = state.players[static_cast<std::size_t>(owner)].library;
+    lib.insert(lib.begin(), printed);   // a placement its owner knows (the known-top mask)
+    return "library top";
 }
 
 void OnTurnEnd(const GameState& state, bool skipped)

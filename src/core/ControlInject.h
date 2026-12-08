@@ -149,6 +149,11 @@ void NoteZeroToughnessDeath(const GameState& state, const std::string& name);
 // A stack entry is about to resolve (GameEngine::ResolveStack). Returns true if it was countered: the entry has
 // been moved to its destination and must not resolve.
 bool OnSpellResolving(GameState& state, const StackEntry& entry);
+// Move a COUNTERED spell (an entry already off the stack) where the counter puts it, as OnSpellResolving does: a copy
+// ceases to exist; a flashback cast is exiled (CR 702.34a); otherwise its printed card goes to its owner's graveyard
+// (with a shuffle-in replacement and the graveyard-entry triggers), hand, or library top. dest: 0 graveyard, 1 hand,
+// 2 library top. Returns the destination's description. Shared with the duel's after-cast window (WP10a).
+std::string MoveCounteredSpell(GameState& state, const StackEntry& entry, int dest);
 // The end of a goldfisher turn (after the opponent's turn that follows it). `skipped` = the turn was skipped.
 void OnTurnEnd(const GameState& state, bool skipped);
 // One passive-opponent turn just ran (GameEngine's opponent_turn, the regular one and any opponent extra turn,

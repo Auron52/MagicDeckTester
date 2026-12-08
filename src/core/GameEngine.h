@@ -55,6 +55,9 @@ public:
     // inside the game) is untouched, so play up to the stop is exactly the uncapped game's. Used by
     // the bottoming pass (MTG_BOTTOM_TURN_CUT), whose losing candidates need no result past it.
     void SetStopAfterTurn(int turn) { m_stop_after_turn = turn; }
+    // DUEL (WP10a): the after-cast window's scorer resolves the probe's stack (the spell it interrupted and the entries
+    // below it) before playing out the rest of the turn, as the real ResolveStack would have.
+    void ResolveStackForDuelWindow(GameState& state) { ResolveStack(state); }
 
     void SetLogger(GameLogger* logger);
 
