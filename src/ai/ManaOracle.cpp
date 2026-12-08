@@ -7231,7 +7231,7 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
     // when the engine cast the Aura first. Replay only explicit order variants whose engine apply has
     // the SAME complete result. Keep their matching outcomes in the normal I1/I2 comparison, so a
     // strictly better payment is still reported rather than treating the first cover as the verdict.
-    static const bool s_aura_stage_order = EnvOn("MTG_ORACLE_AURA_STAGE_ORDER_COVER");
+    static const bool s_aura_stage_order = EnvOn("MTG_ORACLE_AURA_STAGE_ORDER_COVER", true);
     if (e_full && s_aura_stage_order && !r.capped && r.unmodeled.empty()
         && !RealizationCovers(r, root, er_in))
     {
