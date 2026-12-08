@@ -510,3 +510,15 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
     * Spellshock damage crosses only with Manabarbs armed.
   * Gap: the reply only runs on batches that carry life events. WP7b closes it.
 * **Agent launched:** WP7b (`wip/duel-wp7b`, unconditional reply/sync) then WP8 (`wip/duel-wp8`, owner-side land verbs).
+* **WP5d DONE (diagnosis + fix)** (`wip/duel-wp5d` 76965efb9, pushed; binary `build/scratch/duel/wp5d/bin/mtg.wp5d.release`):
+  * Root cause, introduced by WP5: `Snapshot` sends EE permanents with their printed types, so an
+    Opalescence-animated enchantment arrives as a non-creature. `DevelopTo` read `any_attacker` before the type
+    statics were re-applied, so every opponent's lookahead skipped EE's forecast attacks. `LookaheadOpponentCombat`
+    listed our creatures from the raw view, so dead animated blockers stayed on the board.
+  * Fix: `RefreshTypeStatics` at the end of `DevelopTo`; our creatures are read from the mirrored state.
+  * Replays: 6 of 16 sampled WP5c losses recover, 3 of them with base9's exact digest. The earlier recovered wins
+    and the Cyclone gain hold. Residuals classified as hidden information: DRG e157_g00, LFE e000_g15, SPI e030_g17.
+    Residuals that are the opponent's own choice: Burn e062_g17, SPI e157_g08n.
+  * Units 4559/4559; identity 20/20.
+  * Full 2,350-duel A/B vs base9 launched 12:05 UTC under BOX.lock (`build/scratch/duel/wp5d/launch_ab.sh`, marker
+    `wp5d/AB.DONE`, report `wp5d/ab_release/paired_vs_base9.txt`).
