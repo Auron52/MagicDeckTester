@@ -3588,7 +3588,9 @@ bool StuffyDollProvider::MayDeclineAttack(const GameState& s, const Permanent& a
 // (2) THE ORDER (MTG_STUFFY_CAST_ORDER, sub-flag, DEFAULT ON within the split; inert while the split is off). A TOTAL
 //     order, every listed card on its own rank: land (searched) > Mind Stone > Nomads en-Kor > Shaman en-Kor > Mogg
 //     Maniac > Screaming Nemesis > Spiteful Sliver > Boros Reckoner > Stuffy Doll > Guilty Conscience > Loran's Escape
-//     > [main 2 only] Chain Reaction > Blasphemous Act. Keyed by NAME inside this provider (the USER named the cards);
+//     > [main 2 only] Blasphemous Act > Chain Reaction. The USER approved reversing those two on 2026-12-08:
+//     Act alone often suffices and casting Chain first can remove Act's creature discount. Keyed by NAME inside
+//     this provider (the USER named the cards);
 //     rank = tier * 64 + slot, the tier being the generic one each listed card has (rock 5, creature 10, other
 //     noncreature 20), so a card a future list adds keeps its GENERIC tier and lands AFTER the listed cards of that
 //     tier (tier * 64 + 32 + a 5-bit name hash: deterministic). OrderOpaqueCastsByRank makes the ranks the realised
@@ -3733,7 +3735,7 @@ int StuffyOrderSlot(const CardDefinition& def)
     static const struct { const char* name; int slot; } kOrder[] = {
         { "Mind Stone", 1 },        { "Nomads en-Kor", 2 },      { "Shaman en-Kor", 3 },   { "Mogg Maniac", 4 },
         { "Screaming Nemesis", 5 }, { "Spiteful Sliver", 6 },    { "Boros Reckoner", 7 },  { "Stuffy Doll", 8 },
-        { "Guilty Conscience", 9 }, { "Loran's Escape", 10 },    { "Chain Reaction", 11 }, { "Blasphemous Act", 12 },
+        { "Guilty Conscience", 9 }, { "Loran's Escape", 10 },    { "Blasphemous Act", 11 }, { "Chain Reaction", 12 },
     };
     const std::string& n = def.card.m_name.str();
     for (const auto& e : kOrder) { if (n == e.name) { return e.slot; } }
@@ -3775,8 +3777,8 @@ const char* StuffyDollProvider::CastOrderTierName(int rank) const
         case 10 * 64 + 8:  return "8  Stuffy Doll";
         case 20 * 64 + 9:  return "9  Guilty Conscience";
         case 20 * 64 + 10: return "10 Loran's Escape";
-        case 20 * 64 + 11: return "11 Chain Reaction (MAIN 2 ONLY)";
-        case 20 * 64 + 12: return "12 Blasphemous Act (MAIN 2 ONLY)";
+        case 20 * 64 + 11: return "11 Blasphemous Act (MAIN 2 ONLY)";
+        case 20 * 64 + 12: return "12 Chain Reaction (MAIN 2 ONLY)";
         default:           return "UNLISTED: its generic tier (rank / 64), after the USER's listed cards of that tier";
     }
 }
@@ -35410,6 +35412,24 @@ static double LifegainBucketsValue(int pos)
 }
 
 // ---- AngelsProvider::CleanupDiscardCandidates -------------------------------
+int AngelsProvider::ManaSourceRank(const GameState& s, const CardDefinition& def) const
+{
+    // With Greaves out, a replacement Giada can receive haste and pay for a later Angel.
+    // Spend the old legend's Angel-only mana on the replacement before a land: the old
+    // legend leaves on entry. Without Greaves, keep the normal attack hold; the broader
+    // preference cost 11 turns in 5000 games.
+    static const bool on = EnvOn("MTG_ANGELS_REPLACE_GIADA_TAP", true);  // DEFAULT ON; =0 restores the old rank
+    const Card* paying = PayingSpellCard();
+    if (on && paying && paying->m_name == "Giada, Font of Hope"
+        && def.card.m_name == paying->m_name)
+    {
+        const bool greaves_live = std::any_of(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p)
+        { return p.controller_index == s.active_player_index && p.card.m_name == "Lightning Greaves"; });
+        if (greaves_live) { return 0; }
+    }
+    return DeckProvider::ManaSourceRank(s, def);
+}
+
 //
 // THE USER'S DESIGN (2026-10-09; docs/design/angels-discard-policy-proposal.md, "Angels: SETTLED"),
 // which replaced the agent's four-bucket proposal below it in that doc. USER: "only 3 buckets, Mana,

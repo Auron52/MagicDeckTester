@@ -94,6 +94,18 @@ expects Act alone may make wins easier to find. For Angels, allow extra
 Lightning Greaves equips between casts whenever they enable mana activations,
 including hasting a newly cast Giada to pay for a later Angel. Validate both
 changes against exact gate seeds and play A/B before adopting defaults.
+The Stuffy provider now ranks Act before Chain. Exact seed `30046050`
+T6 m2 fell from three APPLY-DROP-ORDER flags to zero. A 5,000-game
+source-matched Release A/B on games 51000–55999 found **one faster, zero
+slower**, 16 changed play digests, and mean turn 4.4890→4.4888.
+The Angels exact seed `30341236` T3 m1 and all six prior failing signatures
+clear with a deck-scoped payment rank: when Greaves is on the battlefield,
+spend the old Giada's Angel-only mana while casting her replacement, then
+the existing mana-unlock equip hook hastes the new Giada for the later Angel.
+A broad replacement-Giada rank was rejected: 11 slower, zero faster in
+5,000 fresh games. The Greaves-present rule had zero faster/slower and six
+changed play digests on games 350000–354999. It now defaults on; full tier
+and landing remain pending.
 
 **Near-clean mana gate (2026-12-08):** After the landed cascade/Edge fix,
 a source-matched Fluctuator PGO build and fresh paired 5,000-game run on
