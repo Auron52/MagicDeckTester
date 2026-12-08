@@ -578,18 +578,21 @@ TEST_CASE("Stroke of Genius: the executor's ResolveDrawX and the rollout reach t
     }
 }
 
-TEST_CASE("Stroke of Genius: draw_target_player deals the opponent a library; Braingeyser does not")
+TEST_CASE("Stroke of Genius and Braingeyser can draw out the opponent")
 {
     EnsureCardsAa();
     CHECK(DefAa("Stroke of Genius").params.draw_target_player);
-    CHECK_FALSE(DefAa("Braingeyser").params.draw_target_player);
+    CHECK(DefAa("Braingeyser").params.draw_target_player);
     Decklist with;
     with.mainboard.push_back(DefAa("Forest").card);
     with.sideboard.push_back(DefAa("Stroke of Genius").card);   // the sideboard counts too (Living Wish)
     CHECK(GoldFishRunner::DeckTouchesOpponentZones(with));
+    Decklist with_braingeyser;
+    with_braingeyser.mainboard.push_back(DefAa("Forest").card);
+    with_braingeyser.mainboard.push_back(DefAa("Braingeyser").card);
+    CHECK(GoldFishRunner::DeckTouchesOpponentZones(with_braingeyser));
     Decklist without;
     without.mainboard.push_back(DefAa("Forest").card);
-    without.mainboard.push_back(DefAa("Braingeyser").card);
     CHECK_FALSE(GoldFishRunner::DeckTouchesOpponentZones(without));
     // The real deck file: dealt.
     Decklist aa = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath(
