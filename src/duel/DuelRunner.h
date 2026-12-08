@@ -190,4 +190,10 @@ DuelResult RunDuel(const DuelConfig& cfg);
 // sweep runs at least one loop cycle -- otherwise sweep and hold leave the same state, so no window is searched.
 bool SweepEngineOut(const GameState& st);
 bool SweepChanges(const GameState& st);
+
+// Join every pooled side thread the CALLING thread keeps (MTG_DUEL_THREAD_POOL). A thread that ran duels calls this
+// before it exits: otherwise its thread_local pool joins them during thread exit, which on Windows runs under the loader
+// lock and deadlocks (the joined thread cannot exit without the lock). The main thread's pool is released by exit()
+// outside the loader lock, so a single-duel run needs no call. Idempotent; the next RunDuel simply starts new threads.
+void ReleaseThreadSidePool();
 }  // namespace duel

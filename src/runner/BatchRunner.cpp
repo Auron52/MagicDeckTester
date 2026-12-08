@@ -3492,6 +3492,9 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
             // every game runs on a worker, an unflushed batch reports all-zero counters rather than
             // no counters, which looks like a measured result. No-op unless MTG_PROFILE is defined.
             PROF_FLUSH_THREAD();
+            // Join this worker's pooled duel side threads now, not in its thread_local destructor at thread exit
+            // (Windows runs that under the loader lock, where joining another thread deadlocks).
+            duel::ReleaseThreadSidePool();
         });
     }
     for (std::thread& th : threads) { th.join(); }
