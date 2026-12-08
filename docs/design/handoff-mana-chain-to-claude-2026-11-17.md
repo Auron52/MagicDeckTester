@@ -1,5 +1,30 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Sea Creatures staged Aura order audit (2026-12-08, trial):** Seed
+`30080568` T4 has Wild Growth and Summon: Leviathan in one main. The
+engine's staged land-Aura prepay casts Wild Growth first using Breeding
+Pool, then taps the newly enriched Forest and Flooded Grove for Leviathan;
+both Worn Powerstones stay untapped. The ordinary oracle replay skips that
+batch prepay, casts Leviathan first, and cannot cover the engine's board.
+`MTG_PREPAY_AURA_STAGE=0` removes the gap by changing the engine's cast
+order, confirming the cause. The audit-only
+`MTG_ORACLE_AURA_STAGE_ORDER_COVER` trial replays explicit cast orders for
+uncovered plans with two to four casts and a land Aura, accepts only an
+order whose engine apply has the same complete board, and sends its clean
+oracle outcomes through the normal cover and domination comparison. The
+flag defaults off pending regression. Exact seed 1→0 ORACLE-GAP.
+Source-matched Release A/B on games 78000–82999 held 34 engine misses
+and reduced oracle gaps 1→0, with no new class, no caps, and byte-identical
+play in both arms. The final comparison code repeated 34 misses and zero
+gaps. Fresh source-matched PGO games 88000–92999 with the trial on found
+26 engine misses (4 ENUM-GAP, 8 APPLY-DROP, 14 APPLY-DROP-ORDER), zero
+oracle gaps/caps, and byte-identical play; recorded in the official ledger
+at trial source `b2d832f49350`. Reports:
+`logs/mana_oracle/codex-sea-stage-prior-{0,1}-20261208/report.md`,
+`logs/mana_oracle/codex-sea-stage-merged-prior-20261208/report.md`, and
+`logs/mana_clean/codex-sea-stage-holdout-20261208/report.md`. Next Sea
+games: **93000–97999**. Full regression, adoption and landing pending.
+
 **Black Drain and Clerics first mana gates (2026-12-08):** A source-matched
 PGO paired run over games 0–4999 found Black Drain clean: zero issues,
 zero oracle gaps/caps, and byte-identical play with the oracle off.

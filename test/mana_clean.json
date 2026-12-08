@@ -15498,6 +15498,47 @@
      "seed": 30083000,
      "src": "9b373c5241c7cf3125f14b7c93bbdde53b230de5",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 8,
+      "APPLY-DROP-ORDER": 14,
+      "DOMINATED-LAND": 2034,
+      "ENUM-GAP": 4,
+      "HIDDEN-INFO": 2,
+      "PHANTOM": 1068
+     },
+     "commit": "e4d04b8f9accca4bde58ef1e1b515f3a83ed83ef",
+     "date": "2026-12-08T18:58:15Z",
+     "decisions": 52326,
+     "deck": "decks/Sea Creatures/Sea Creatures.cod",
+     "deck_sha": "0e59aa40cddeda18c231ae9c574ce20b2c2f0d59",
+     "game_index": 88000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 26,
+     "life_breakpoints": [],
+     "ms_off": 1867634,
+     "ms_on": 1971895,
+     "report": "logs/mana_clean/codex-sea-stage-holdout-20261208/report.md",
+     "run": "codex-sea-stage-holdout-20261208",
+     "seed": 30088000,
+     "src": "b2d832f49350215672967667ce1faff13444748c",
+     "verdict": "issues"
     }
    ]
   },
