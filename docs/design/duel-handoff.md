@@ -565,3 +565,14 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   * Replays: WP5d and WP8 are both live. Two WP8 moves changed under WP5's projection: Mill e028 is still lost,
     Spirits e184 EE win -> loss.
   * Full 2,350-duel A/B vs base9 started 15:49 UTC.
+* **cand10 FULL A/B DONE (17:46 UTC) -> ADOPTED, feature/control-mode moved to cand10.**
+  * 2,350/2,350 duels, none quarantined. EE base9 38.1% -> cand10 37.9% (**-0.3 pp, se 0.6**); flips 83 to EE, 89 to the
+    opponent.
+  * Per deck: CYC +5.3, STO +4.7, CRT +2.7, AL +2.0; MIL -7.0 (Archive Trap free after EE searches; correct rule, WP8),
+    PD -4.0 (WP7's correct rules effects), MER -2.7, SPI -2.7, DRG -2.0, GNT -2.0, LFE -1.3.
+  * Net neutral. The largest drops trace to correct rules modelling, not to a search defect.
+  * Report: `build/scratch/duel/cand10/ab_release/paired_vs_base9.txt`.
+  * **cand10 is the new OLD arm for later chain A/Bs:** binary `build/scratch/duel/cand10/bin/mtg.cand10.release`,
+    results `build/scratch/duel/cand10/ab_release/batch.err`.
+  * Anchor: EE is still far below the >50% / ~60%-vs-creatures target. The opponents have keep tables and EE has none.
+* **WP9** rebased onto cand10 (003f7a3e4, WIP); its identity and A/B use the cand10 binary as the old arm.
