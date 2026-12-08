@@ -187,11 +187,25 @@ PublicView Snapshot(const GameState& s)
                 if (s.deck_has_type_statics)
                 {
                     if (p.is_animated) { c.AddType(CardType::Creature); }
-                    // Keep 7c/7d modifiers separate from the base that Opalescence overwrites at 7b.
-                    c.m_power = base->m_power;
-                    c.m_toughness = base->m_toughness;
-                    q.temp_power_bonus = std::max(0, CombatPowerOf(p, s)) - p.card.m_power.value_or(0);
-                    q.temp_tough_bonus = std::max(1, LethalToughness(p, s)) - p.card.m_toughness.value_or(0);
+                    // WP5b. The projection's P/T is its PRINTED base plus the 7c/7d modifiers its owner observes
+                    // (lords, anthems, counters, Equipment): the owner's own 7b overwrite (an Opalescence applying in
+                    // the owner's state) is taken back out, because the receiving board re-applies its live statics
+                    // (RefreshTypeStatics keeps a projection's modifiers on top of the mana-value base). The modifiers
+                    // live in the BASE, never in temp_power_bonus / temp_tough_bonus: those are until-end-of-turn
+                    // fields and every cleanup in the receiving state zeroes them. WP5 carried the modifiers there,
+                    // so inside a side's lookahead each opposing lord / anthem / counter bonus vanished at the first
+                    // simulated cleanup, before the opponent's notional attack (LookaheadOpponentCombat): Merfolk's
+                    // lord-pumped team attacked at printed size, so Enchanted Evening's search took lines that die
+                    // to the real attack (duel-wp5b, Merfolk e000_g03n). With no 7b at the owner this is exactly the
+                    // pre-WP5 baked value (max(0, power), max(1, toughness)) less the owner's until-end-of-turn pumps.
+                    // Those pumps (prowess, firebreathing, Giant Growth: the owner's temp_*_bonus) DO end at a
+                    // cleanup, so they -- and only they -- travel in the projection's temp fields.
+                    const int mod_p = std::max(0, CombatPowerOf(p, s)) - p.card.m_power.value_or(0) - p.temp_power_bonus;
+                    const int mod_t = std::max(1, LethalToughness(p, s)) - p.card.m_toughness.value_or(0) - p.temp_tough_bonus;
+                    if (base->m_power.has_value() || mod_p != 0)     { c.m_power = base->m_power.value_or(0) + mod_p; }
+                    if (base->m_toughness.has_value() || mod_t != 0) { c.m_toughness = base->m_toughness.value_or(0) + mod_t; }
+                    q.temp_power_bonus = p.temp_power_bonus;
+                    q.temp_tough_bonus = p.temp_tough_bonus;
                 }
                 else
                 {
@@ -291,23 +305,8 @@ Given Project(GameState& s, const PublicView& v)
     s.duel_opp_searched = v.searched;
     // E10 safety net: a linked source of the other side that is gone from the view. The card came back during the other
     // side's turn, so its until-end-of-turn effects end with that turn (VERIFY8 bug 2; see the end of Apply).
-    if (ReturnUnlinked(s) > 0)
-    {
-        EotWindowEndOfTurnReset(s);
-        // The reset closes the previous side's turn. These projected 7c/7d modifiers came from
-        // the new public view and must survive it, just like the projected base characteristics.
-        if (s.deck_has_type_statics)
-        {
-            for (const PubPerm& pp : v.perms)
-            {
-                const int i = FindBf(s, pp.perm.card.m_number);
-                if (i < 0) { continue; }
-                Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
-                p.temp_power_bonus = pp.perm.temp_power_bonus;
-                p.temp_tough_bonus = pp.perm.temp_tough_bonus;
-            }
-        }
-    }
+    // (WP5b: a projection's observed 7c/7d modifiers are in its base P/T -- see Snapshot -- so this reset leaves them.)
+    if (ReturnUnlinked(s) > 0) { EotWindowEndOfTurnReset(s); }
     // WP8 (R2-20): which projected lands are Islands here now (our Seas / Tide Shaper): Diff reports the changes.
     for (const Permanent& p : s.battlefield)
     {
