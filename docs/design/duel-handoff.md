@@ -535,3 +535,25 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
     combined candidate. The WP5 line is based on base9 (no WP14); WP6..WP8 are on the integration tip.
   * Next: build the combined candidate (feature/control-mode + WP5 line + WP6/WP7/WP7b/WP8) and run one full 2,350-duel
     gauntlet vs base9 before moving feature/control-mode.
+* **WP7b + WP8 DONE (pushed to their own branches):**
+  * **WP7b** (`wip/duel-wp7b` cf0174381 + docs 1e6a05b5a):
+    * Units 4574; identity 23/23.
+    * A/B: GNT -0.7 pp (se 0.7). DRG, PD, CL and CG unchanged; Burn 30/30 identical.
+    * All 11 moved games are attributed to the new replies: Inferno Titan / Scourge pings on a Wave return, and a correct life
+      total at EE's end-step fetch crack.
+  * **WP8** (`wip/duel-wp8` ba9c2baf7 + docs fa1a5e94c):
+    * Units 4578; identity 23/23.
+    * A/B: MIL -10.0 pp (se 4.1). Archive Trap is now free after EE's library searches (37/43 moves mill exactly 13).
+      SPI +0.7 (White Orchid search for EE). MER 150/150 identical, because Merfolk's search never puts Seas on an EE land
+      (provider work, R2-59 / WP18).
+    * Open defaults:
+      * Massacre Wurm / Titan creature deaths are not sent back to EE.
+      * FoV ignores the new replies.
+      * Archive Trap is folded to Mill's next turn (exact timing comes with WP10 windows).
+      * White Orchid's target is one provider pick (WP18a).
+      * A12 public zones are still open.
+* **cand10** (feature/control-mode + WP6/WP7/WP7b/WP8 + WP5 line), launched 15:40 UTC:
+  * An agent builds it on `wip/duel-cand10`.
+  * `build/scratch/duel/cand10/launch_ab.sh` waits for `cand10/READY.txt`, then runs the full 2,350-duel A/B vs base9.
+  * Marker `cand10/AB.DONE`; report `cand10/ab_release/paired_vs_base9.txt`.
+* **WP9:** in progress on `wip/duel-wp9`, based on WP8; a fresh agent took over from `duel-wp9-handoff.md`.
