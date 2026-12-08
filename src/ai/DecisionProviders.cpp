@@ -29850,6 +29850,7 @@ std::vector<std::string> CoinFlipProvider::TutorCandidates(
 {
     std::vector<std::string> all = DeckProvider::TutorCandidates(s, controller, pp);
     if (all.size() < 2) { return all; }
+    static const bool s_tutor_pieces = EnvOn("MTG_COIN_TUTOR_PIECES", true);
     auto held = [&](const std::string& name)
     {
         for (const Card& c : s.players[controller].hand)
@@ -29878,7 +29879,38 @@ std::vector<std::string> CoinFlipProvider::TutorCandidates(
     };
     std::stable_sort(all.begin(), all.end(), [&](const std::string& a, const std::string& b)
     { return rank(a) < rank(b); });
+    if (!s_tutor_pieces || HumanPlayActive() || DecisionUnpruned(UnprunedGate::Tutor)
+        || (pp.tutor_max_power < 0 && pp.tutor_exact_mv != 2))
+    { return all; }
+
+    // Tutor-target axes clone every base plan for each legal name. Keep the
+    // missing main-line pieces, and Thumb when a live flip spell can use it.
+    // A fallback preserves a useful target when the main line is already held.
+    const bool thumb_spell = held("Stitch in Time") || held("Fiery Gambit");
+    std::vector<std::string> needed;
+    for (const std::string& name : all)
+    {
+        if (held(name)) { continue; }
+        const bool main_piece = pp.tutor_max_power >= 0
+            ? (name == "Frenetic Efreet" || name == "Tavern Scoundrel")
+            : pp.tutor_exact_mv == 2
+                && (name == "Tavern Scoundrel" || name == "Braingeyser");
+        const bool support = pp.tutor_exact_mv == 2 && name == "Krark's Thumb" && thumb_spell;
+        if (main_piece || support) { needed.push_back(name); }
+    }
+    if (!needed.empty()) { return needed; }
+    if (!all.empty()) { all.resize(1); }
     return all;
+}
+
+int CoinFlipProvider::EnumGroupCap() const
+{
+    // A deep Braingeyser hand can present 9-12 distinct cast groups. The
+    // generic cap multiplies these into millions of payment questions.
+    // Keep the first eight ranked groups; the engine's unpruned mode and
+    // MTG_SOLVE_GROUP_CAP still expose the wider search for verification.
+    static const bool s_cap8 = EnvOn("MTG_COIN_GROUP_CAP8", true);
+    return s_cap8 ? 8 : DeckProvider::EnumGroupCap();
 }
 
 void CoinFlipProvider::TavernVictimCandidates(

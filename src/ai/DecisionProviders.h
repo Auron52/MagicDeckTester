@@ -6353,6 +6353,7 @@ public:
                                         int max_count) const override;
     std::vector<std::string> TutorCandidates(const GameState& s, int controller,
                                              const CardParams& pp) const override;
+    int EnumGroupCap() const override;
     void TavernVictimCandidates(const GameState& s, const Permanent& source,
                                 std::vector<int>& indices) const override;
     int YusriFlipCount(const GameState& s, const Permanent& source, int max_count) const override;
