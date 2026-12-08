@@ -2085,6 +2085,9 @@ public:
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. Test: is combat the ONLY route to the opponent's life, and does nothing in the pool grant haste or untap? See SnowProvider/FungusProvider for the worked shape." }; }
     const char* Name() const override { return "Hinata"; }
+    bool RestrictsCollectedActions() const override { return true; }
+    bool CollectedActionAllowed(const GameState& s, const Action& a,
+                                bool is_pre_combat) const override;
     // The Irencrag waste gate (MTG_IRENCRAG_WASTE + the MTG_IRENCRAG_* rule arms): see the definition.
     bool RestrictorSubsetWasted(const GameState& s, const std::vector<Action>& cands,
                                 const std::vector<int>& sel, int j, int pool_total,

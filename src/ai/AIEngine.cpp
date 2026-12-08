@@ -7923,7 +7923,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             if (ApplyKruphixBankTap(state, a.sac_source_id,
                                     a.chosen_float_color.str().empty() ? 'C' : a.chosen_float_color.str()[0])
                 && m_logger)
-            { m_logger->LogAbility(a.sac_source_id, a.card_name.str(), "bank mana with Kruphix"); }
+            { m_logger->LogAbility(a.sac_source_id, a.card_name.str(),
+                a.card_name == "Forbidden Orchard" ? "tap for mana; create opponent Spirit" : "bank mana with Kruphix"); }
         }
         else if (a.kind == Action::Kind::Eternalize)
         {
@@ -10280,7 +10281,6 @@ bool AIEngine::TryPlaySpecificLand(GameState& state, const std::string& name,
         o.fetch_target         = fetch_target;
         o.land_face            = land_face;
         o.label_look_source    = true;
-        o.spawn_orchard_spirit = true;
         o.record_touch         = true;
         o.rad_mode             = rad_mode;
         o.logger               = m_logger;
@@ -10309,7 +10309,6 @@ bool AIEngine::TryPlaySpecificLand(GameState& state, const std::string& name,
         o.fetch_target       = fetch_target;
         o.land_face          = land_face;
         o.label_look_source  = true;    // executor labels the reveal log with the land's name
-        o.spawn_orchard_spirit = true;  // searched drop: the on-play Spirit fires
         o.record_touch       = true;
         o.rad_mode           = rad_mode;   // the SEARCH's rad choice, so the drop realises the plan
         // Deliberately NOT setting honor_entry_chooser: that flag governs the older shock/reveal
@@ -10378,13 +10377,8 @@ bool AIEngine::TryPlayLand(GameState& state)
     {
         LandPlayOptions o;
         o.label_look_source = true;
-        // Forbidden Orchard's on-play Spirit. The GREEDY drop used to omit it while the executor's
-        // searched drop, the rollout's drop, and the turn-start spawn all fire it -- so an Orchard
-        // played on this path silently skipped the opponent's Spirit for that turn, and the rollout
-        // scored lines against a board the executor would not produce. Fires here too, per the
-        // card's modelled approximation (the active player is assumed to tap each Orchard for mana
-        // every turn it is in play; a freshly-played untapped copy is tapped THIS turn).
-        o.spawn_orchard_spirit = true;
+        // Forbidden Orchard creates a Spirit only when tapped for mana, including a
+        // deliberate searched tap for the token; playing the land itself does not.
         o.record_touch      = true;
         o.logger            = m_logger;
         return PlayLandFromHand(state, static_cast<std::size_t>(it - ap.hand.begin()), def, o);
@@ -10403,7 +10397,6 @@ bool AIEngine::TryPlayLand(GameState& state)
         if (!tdef) { return false; }
         LandPlayOptions o;
         o.label_look_source    = true;
-        o.spawn_orchard_spirit = true;
         o.record_touch         = true;
         o.logger               = m_logger;
         return PlayLandFromLibraryTop(state, *tdef, o);

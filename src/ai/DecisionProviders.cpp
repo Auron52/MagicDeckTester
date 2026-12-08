@@ -3834,13 +3834,11 @@ static int StuffyLethalProjection(const GameState& s, const std::vector<const Ca
         if (is_doll(d)) { doll_cast = true; }
         if (d->card.IsCreature()) { ++cast_creatures; }
     }
-    // FORBIDDEN ORCHARD (fix 2026-11-19): tapping an Orchard for the sweeper adds NO creature in this engine. Its
-    // Spirit is made at turn start for every Orchard already in play and at the play of a new one
-    // (SpawnForbiddenOrchardTokensTurnStart, LandPlay's on-play spawn; design section 12, the "tap every Orchard at
-    // the start of main 1" model), so it is already among board_creatures. The projection used to add one Chain
-    // Reaction X (and one Shaman pull target) per untapped Orchard: on the split-lethal arm (MTG_STUFFY_SPLIT_LETHAL_M1)
-    // 27 of its 29 slower d0 games cast a main-1 Chain 1-4 life short and killed their own attackers.
-    // MTG_STUFFY_LETHAL_ORCHARD_LEGACY=1 (heurarm, per-job; DEFAULT OFF) restores the over-count (measurement arm).
+    // Forbidden Orchard now makes its Spirit on a committed mana tap. The board
+    // count includes Spirits from earlier taps; an untapped Orchard may add one
+    // while paying for this spell. The optional legacy projection counts every
+    // untapped Orchard as if it will pay, an upper bound that caused false lethal
+    // predictions in the Stuffy split-lethal measurement. Default stays conservative.
     static const bool s_orchard_legacy_env = EnvOn("MTG_STUFFY_LETHAL_ORCHARD_LEGACY");
     const bool orchard_legacy = heurarm::Flag(heurarm::STUFFY_LETHAL_ORCHARD_LEGACY, s_orchard_legacy_env);
     int board_creatures = 0, orchards = 0;
@@ -6823,6 +6821,15 @@ static bool BounceReplayEntersUntapped(const GameState& s, int controller, int i
 bool DecisionProvider::BounceUserRuleActive() const { return BounceUserRuleOn(); }
 
 // Hinata carries its own rule (MTG_HINATA_BOUNCE_RULE), so it is live here whatever the base default.
+bool HinataProvider::CollectedActionAllowed(const GameState&, const Action& a, bool) const
+{
+    // This deck normally taps Orchard while paying for its X spells. An empty
+    // pre-tap for a Spirit crowds out the searched cantrip/payoff plans at its
+    // shipped budget. The viewer and unpruned search retain every legal face.
+    if (DecisionUnpruned()) { return true; }
+    return a.kind != Action::Kind::BankManaTap || a.card_name != "Forbidden Orchard";
+}
+
 bool HinataProvider::BounceUserRuleActive() const
 {
     return (HinataBounceRuleOn() && KarooTapInResponseOn()) || BounceUserRuleOn();
@@ -29941,9 +29948,14 @@ bool CoinFlipProvider::RestrictedSecondMainLive(const GameState& s) const
     bool fresh_flip_piece = false;
     bool tavern_ready = false;
     bool coin_payoff = false;
+    bool fresh_opponent_creature = false;
     for (const Permanent& p : s.battlefield)
     {
-        if (p.controller_index != me) { continue; }
+        if (p.controller_index != me)
+        {
+            if (p.card.IsCreature() && p.entered_this_turn) { fresh_opponent_creature = true; }
+            continue;
+        }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (!d) { continue; }
         if (p.entered_this_turn && CardHasSubtype(p.card, "Treasure"))
@@ -29965,6 +29977,14 @@ bool CoinFlipProvider::RestrictedSecondMainLive(const GameState& s) const
     // Tavern's main-1 activation mints spendable Treasures after the plan's
     // cast list. Main 2 is the first fresh window that can use them.
     if (fresh_treasure) { return true; }
+    if (fresh_opponent_creature)
+    {
+        for (const Card& c : s.players[me].hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d && d->params.fiery_gambit) { return true; }
+        }
+    }
     // A zero-cost Efreet cast in main 1 cannot be activated in that plan's
     // initial action set. Main 2 is its first fresh decision window; likewise
     // for a payoff or Thumb just cast alongside an Efreet already in play.
@@ -51790,6 +51810,8 @@ static void TapLand(Ctx& cx, int bf_idx)
     }
     TapSourceIntoFloat(cx.s, cx.me, p, *d, best, cx.s.floating_mana, nullptr,
                        /*for_creature=*/false, aura_colors.empty() ? nullptr : &aura_colors);
+    if (IsForbiddenOrchard(d) && !LandNonManaAbilitiesSuppressed(cx.s))
+    { SpawnOpponentSpirit(cx.s); }
 }
 
 // Pay a FLAT cost out of the float: coloured pips from their colour then from wild, {C} pips from

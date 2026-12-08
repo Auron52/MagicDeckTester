@@ -15,6 +15,7 @@
 #include "ai/DecisionProviders.h"  // ResolveProvider -- ManaSourceRank, the scarcity-first tap order
 #include "ai/EngineFlags.h"       // RpColorAnchorOn -- shared payer switch
 #include "ai/HeuristicArm.h"  // heurarm::t_arm -- per-test lever control (env reads are static)
+#include "ai/LandPlay.h"
 #include "ai/ManaPayment.h"   // AvailableManaPool: the unified accounting pool (C1 unit 4)
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
@@ -1313,4 +1314,59 @@ TEST_CASE("plan cache: a free warm entry cannot skip canon-wave enumeration bill
     CHECK(r[5] > 0);
     CHECK(r[5] == r[6]);
     CHECK(r[7] == 1);       // same actual plans, not a branch removal or order substitution
+}
+
+TEST_CASE("Forbidden Orchard creates a Spirit only after a committed mana tap")
+{
+    EnsureCards();
+    GameState s = MakeBoard({});
+    const CardDefinition* orchard = CardDatabase::Instance().Lookup("Forbidden Orchard");
+    REQUIRE(orchard != nullptr);
+    Card land = orchard->card;
+    land.m_number = 41;
+    s.players[0].hand.push_back(land);
+    REQUIRE(PlayLandFromHand(s, 0, *orchard, LandPlayOptions{}));
+    auto spirits = [&]()
+    {
+        int n = 0;
+        for (const Permanent& p : s.battlefield)
+        { if (p.controller_index == 1 && p.card.IsCreature()) { ++n; } }
+        return n;
+    };
+    CHECK(spirits() == 0);
+    REQUIRE(TapForCostDirect(s, Cost(1), false));
+    CHECK(spirits() == 1);
+    CHECK_FALSE(TapForCostDirect(s, Cost(1), false));
+    CHECK(spirits() == 1);
+    s.battlefield[0].tapped = false;
+    REQUIRE(TapForCostDirect(s, Cost(1), false));
+    CHECK(spirits() == 2);
+    s.battlefield[0].tapped = false;
+    REQUIRE(ApplyKruphixBankTap(s, 41, 'R'));
+    CHECK(spirits() == 3);
+    CHECK(s.floating_mana.red == 1);
+}
+
+TEST_CASE("Coin flip outcomes belong to each physical card across turns")
+{
+    EnsureCards();
+    GameState interleaved = MakeBoard({});
+    GameState isolated = interleaved;
+    interleaved.game_seed = isolated.game_seed = 987654;
+    Card first;
+    first.m_name = "Frenetic Efreet";
+    first.RehashName();
+    first.m_number = 101;
+    Card other = first;
+    other.m_number = 202;
+    for (int k = 0; k < 12; ++k)
+    {
+        CHECK(FlipCoin(interleaved, 0, first, true) == FlipCoin(isolated, 0, first, true));
+        CHECK(CoinFlipEventIndex(interleaved, 101) == k + 1);
+        CHECK(CoinFlipEventIndex(isolated, 101) == k + 1);
+        FlipCoin(interleaved, 0, other, true);
+        interleaved.turn_number += 1;
+    }
+    CHECK(CoinFlipEventIndex(interleaved, 202) == 12);
+    CHECK(CoinFlipEventIndex(isolated, 202) == 0);
 }

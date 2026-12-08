@@ -47457,14 +47457,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             {
                 // Fiery Gambit may target our own creature when no opponent
                 // creature exists. The target remains mandatory at casting.
-                bool orchard_target = false;
-                for (const Permanent& land : state.battlefield)
-                {
-                    if (land.controller_index != state.active_player_index || land.tapped) { continue; }
-                    const CardDefinition* ld = CardDatabase::Instance().LookupCached(land.card);
-                    if (ld && ld->params.taps_spawn_opp_token) { orchard_target = true; break; }
-                }
-                if (!orchard_target && FindSurvivingOwnCreature(state, state.active_player_index, 0) < 0)
+                if (FindSurvivingOwnCreature(state, state.active_player_index, 0) < 0)
                 { continue; }
             }
             else if (FindOwnProwessBurnTarget(state, def) < 0) { continue; }
@@ -52113,11 +52106,19 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
             if (qd && qd->params.kruphix_banks_mana) { has_kruphix = true; break; }
         }
-        if (has_kruphix)
+        if (has_kruphix || std::any_of(state.battlefield.begin(), state.battlefield.end(), [&](const Permanent& q)
+            {
+                if (q.controller_index != state.active_player_index || q.tapped) { return false; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+                return d && d->params.taps_spawn_opp_token;
+            }))
         {
             for (const Permanent& p : state.battlefield)
             {
                 if (p.controller_index != state.active_player_index || p.tapped) { continue; }
+                const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
+                const bool orchard = pd && pd->params.taps_spawn_opp_token;
+                if (!has_kruphix && !orchard) { continue; }
                 const HumanPreTapOffer offer = HumanPreTapOfferFor(state, p);
                 for (const char face : offer.free_faces)
                 {
@@ -52129,7 +52130,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     a.chosen_float_color = std::string(1, face);
                     const std::size_t face_index = std::string("WUBRGC").find(face);
                     a.sac_victim_id = face_index == std::string::npos ? 0 : static_cast<int>(face_index) + 1;
-                    a.eval = is_pre_combat && p.card.IsCreature() ? -1 : 1;
+                    a.eval = orchard ? 2 : is_pre_combat && p.card.IsCreature() ? -1 : 1;
                     a.is_noncreature = true;
                     actions.push_back(std::move(a));
                 }
@@ -82479,6 +82480,22 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         int cast_mana_spent = (free_cast || alt_cost) ? 0 : ec.ManaValue();
         if (remand_def != nullptr) { AddRemandRiderCost(ec, state, cast_remand.str()); }
         if (remand_chain_def != nullptr) { AddRemandRiderCost(ec, state, cast_remand_chain.str()); }
+        // Targeting precedes mana payment. In particular, the Spirit made by an Orchard
+        // paying for Fiery Gambit cannot be that Gambit's target.
+        int fiery_target_number = 0;
+        if (def.params.fiery_gambit)
+        {
+            int ti = -1;
+            for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+            {
+                const Permanent& p = state.battlefield[static_cast<std::size_t>(bi)];
+                if (p.controller_index != state.active_player_index && p.card.IsCreature())
+                { ti = bi; break; }
+            }
+            if (ti < 0) { ti = FindSurvivingOwnCreature(state, state.active_player_index, 0); }
+            if (ti >= 0) { fiery_target_number = state.battlefield[static_cast<std::size_t>(ti)].card.m_number; }
+            if (fiery_target_number == 0) { return; }
+        }
         if (!free_cast && !alt_cost)
         {
             if (AffordAuditOn()) { g_afford_rollout_attempts.fetch_add(1, std::memory_order_relaxed); }
@@ -83741,6 +83758,15 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     // Skred: dynamic amount (already in dmg) -- pick a creature it actually
                     // kills via the shared provider ranking, so the resulting board is faithful.
                     ci = FindBurnKillTarget(state, state.active_player_index, dmg);
+                }
+                else if (def.params.fiery_gambit)
+                {
+                    ci = -1;
+                    for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+                    {
+                        if (state.battlefield[static_cast<std::size_t>(bi)].card.m_number == fiery_target_number)
+                        { ci = bi; break; }
+                    }
                 }
                 else
                 {
@@ -90558,10 +90584,6 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
         }
     }
 
-    // Forbidden Orchard: one opponent 1/1 Spirit per Orchard the active player controls this turn
-    // (assume each is tapped for mana). Mirrors GameEngine (executor) at the same turn-start point
-    // -> lockstep. Gated by s_fd_opp_spawns so MTG_LEGACY_SEARCH stays byte-identical to the old model.
-    if (s_fd_opp_spawns) { SpawnForbiddenOrchardTokensTurnStart(state); }
     // ENCHANTED EVENING + OPALESCENCE: an MV-0 spawn body dies as it appears (lockstep twin: GameEngine::UntapStep's
     // spawn site). A no-op without deck_has_type_statics.
     TypeStaticsSbaCheckpoint(state);
@@ -90869,8 +90891,6 @@ static bool PlayLandByName(GameState& state, const std::string& name,
         o.allow_shock_pay     = allow_shock_pay;
         o.rad_mode            = rad_mode;
         o.honor_entry_chooser = true;
-        static const bool s_orchard_onplay_top = !EnvOn("MTG_LEGACY_SEARCH");
-        o.spawn_orchard_spirit = s_orchard_onplay_top;
         const bool ok = PlayLandFromLibraryTop(state, *tdef, o);
         if (ok) { landdrop::RecordAnyLandPlay(); }
         return ok;
@@ -90910,10 +90930,6 @@ static bool PlayLandByName(GameState& state, const std::string& name,
     // the shock life / reveal to enter untapped; otherwise the autonomous heuristic stands
     // (byte-identical for the search, which nulls the chooser via RevealLogPause).
     o.honor_entry_chooser  = true;
-    // Forbidden Orchard's on-play Spirit, gated like the turn-start spawn so MTG_LEGACY_SEARCH
-    // keeps the old model.
-    static const bool s_orchard_onplay = !EnvOn("MTG_LEGACY_SEARCH");
-    o.spawn_orchard_spirit = s_orchard_onplay;
     const bool ok = PlayLandFromHand(state, static_cast<std::size_t>(pick - ap.hand.begin()), *def, o);
     if (ok) { landdrop::RecordAnyLandPlay(); }   // instrument's positive control (see the namespace)
     return ok;
