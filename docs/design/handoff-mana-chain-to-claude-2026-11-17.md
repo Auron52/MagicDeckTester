@@ -1,5 +1,23 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Sea Creatures filter land Aura color-feasibility (2026-12-08, validation
+underway):** Fresh gate Koma enum gaps `30102251` T3 and `30102562` T4
+were false rejects in `BuildColorFeasibility`: the conversion-source branch
+credited Flooded Grove's printed filter output, then returned before adding
+Overgrowth/Wild Growth's separate colored mana. `MTG_COLOR_EXACT_PROBE=1`
+reported false rejects on the exact board; disabling the earlier mana-prune
+gates did not clear them. `MTG_COLOR_EXACT_FILTER_AURA` adds the attached
+land Aura's colored bundle to the conservative upper bound for a conversion
+land. It defaults on; `=0` restores the prior bound. Both exact ENUM-GAPs
+clear; `30102562` retains an independent APPLY-DROP. Source-matched Release
+A/B on Sea games 98000–102999 reduced misses **25→23**, entirely the two
+ENUM-GAPs, with zero oracle gaps/caps and byte-identical oracle-on/off play
+in each arm. Cross-arm per-game play had no win-turn changes and only one
+same-score digest change across 5,000 games. Reports:
+`logs/mana_oracle/codex-sea-color-aura-{off,on}-20261208/report.md`.
+Default-on full regression, fresh official 103000–107999 gate, and landing
+remain pending.
+
 **Sea Creatures filter land with land Aura payment (2026-12-08, validation
 underway):** Exact seed `30095454` T2 m2 had a double Overgrowth plan omitted
 from the engine menu. The sequential payer rejected Flooded Grove's free
@@ -26,7 +44,12 @@ paired play. The official ledger is `test/mana_clean.json`; report:
 games: **103000–107999**. The two remaining enum gaps are Koma, World-Eater
 with Overgrowth/Wild Growth on Flooded Grove (seeds `30102251`, `30102562`);
 the new payer admission does not address their earlier menu gate. Final
-default-on smoke and landing remain pending.
+default-on smoke passed 283/283 in 455 seconds with no changed rows; landed
+in `e09f3f2ba`. Windows CI then exposed one stale Stuffy cast-order assertion
+from the earlier Act-first landing. The assertion was updated to Act before
+Chain Reaction, focused `rfx step 11` passed 5 cases/361 assertions, and full
+Linux unit passed 4742 cases/3,851,527 assertions. Test-only repair landed in
+`bed5f620d`; Windows CI for it is pending.
 
 **Sea Creatures staged Aura order audit (2026-12-08, adopted):** Seed
 `30080568` T4 has Wild Growth and Summon: Leviathan in one main. The

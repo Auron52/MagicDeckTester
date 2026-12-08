@@ -9121,6 +9121,16 @@ ColorFeasibility BuildColorFeasibility(const GameState& state, bool noncreature,
                     for (unsigned s = 1; s < 32; ++s) { if (static_cast<unsigned>(cmask) & s) { f.rf_in[s] += 2; } }
                 }
             }
+            // The conversion source's printed yield is already an optimistic gross
+            // bound above, but a land Aura on that source adds a separate coloured
+            // bundle when it taps for mana. Omitting it falsely rejects e.g. Koma's
+            // {G}{G} when Overgrowth is on Flooded Grove (seed 30102251).
+            static const bool filter_aura = EnvOn("MTG_COLOR_EXACT_FILTER_AURA", true);  // DEFAULT ON; =0 restores the old bound
+            if (filter_aura && p.card.IsLand())
+            {
+                const int aura_units = LandAuraBonus(state, p);
+                if (aura_units > 0) { add(LandAuraColorMask(state, p), aura_units); }
+            }
             continue;
         }
         int amt = PermanentManaYield(state, p, *def);
