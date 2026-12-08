@@ -583,3 +583,15 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   * The four hung in-flight runs were cancelled (feature/control-mode, cand10, wp8, wp7b).
   * An agent is diagnosing: diagnostic branch wip/duel-ci-diag (per-test doctest output on Windows), fix on wip/duel-ci-fix.
   * The fix must also go onto wip/duel-wp9 and wip/duel-wp10a.
+* **2026-12-08 ~20:45 UTC: Windows hang FIXED; WP9 measured.**
+  * Cause: exit-time deadlock in the duel side-thread pool (thread_local finished-thread lists; on Windows a side thread's
+    list is cleared under the loader lock while its own nested pooled threads need that lock to exit). It became reachable
+    when 8526f2ffe made side threads take pooled threads (forecasts). Play-neutral fix 54960d6aa (wip/duel-ci-fix): the side
+    thread empties its own list when told to quit, and batch workers call duel::ReleaseThreadSidePool(). Windows run
+    48133382508 green (unit step 243 s). feature/control-mode moved onto it (c6b5c9ec6). Cherry-picked onto wp9 and wp10a.
+  * WP9 (wip/duel-wp9 bceab82fb, READY build/scratch/duel/wp9/READY.txt): units 4,589, identity 23/23. A/B vs cand10 on 900
+    paired jobs: -0.8 pp (se 0.5), 6 gains / 13 losses; CL -6.7 (0/4, R2-23 Heliod-twin correctness), DRG +1.7, PD +1.7,
+    GIA/AL/ELE/MER/SPI -1.7, STO 0. All window flips follow an own-end HOLD (ties keep hold; 207 hold / 50 sweep at own end),
+    losses = the opponent's attack landed before the opponent-end sweep. EE CPU +14%.
+  * WP9b (wip/duel-wp9b) started: log both own-end candidates' keys, root-cause why hold scored >= sweep in the losses (does
+    the hold branch see the opponent's coming combat?), fix the evaluation, A/B the same 900 jobs.
