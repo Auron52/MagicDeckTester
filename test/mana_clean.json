@@ -121,6 +121,45 @@
      "seed": 30200000,
      "src": "2227d75957381d0a1f19cea6258d6259bad3b5fe",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 22,
+      "APPLY-DROP-ORDER": 9,
+      "DROP-COVERED": 169,
+      "PHANTOM": 57326
+     },
+     "commit": "698f630ee7fcba2838897af0120e4fd31caa414b",
+     "date": "2026-12-08T10:34:27Z",
+     "decisions": 31734,
+     "deck": "decks/1 Drop Burn/1 Drop Burn.cod",
+     "deck_sha": "a0e40f445b6bcf894dcc8d0a2789cf0a1c12c9f0",
+     "game_index": 205000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 31,
+     "life_breakpoints": [],
+     "ms_off": 345596,
+     "ms_on": 649938,
+     "report": "logs/mana_clean/codex-one-drop-burn-refresh-20261208/report.md",
+     "run": "codex-one-drop-burn-refresh-20261208",
+     "seed": 30205000,
+     "src": "ab644d6cd1199f19a4cb48a815dae87757f8e817",
+     "verdict": "issues"
     }
    ]
   },

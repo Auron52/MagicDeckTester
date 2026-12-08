@@ -1,6 +1,23 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
-**Worldfire Brainstorm old-red bank (2026-12-08, validated; landing pending):**
+**Mana queue reprioritization (2026-12-08):** `mana_clean.py status`
+tracks 73 decks: 43 with issues, 24 with clean records on older source,
+five never run, and Extra Turns parked for oracle sizing. Worldfire has
+occupied many recent turns but is only one of the 43. Its latest
+official 5,000-game block has 94 counted misses; the Brainstorm repair
+reduces that exact block to 91, with no new misses. The next priority is
+near-clean decks and common causes across decks, rather than another
+automatic Worldfire repair. On current source, 1 Drop Burn games
+**205000–209999** found **31** counted issues: 22 APPLY-DROP around
+Grim Lavamancer activation and nine APPLY-DROP-ORDER around Skewer the
+Critics spectacle ordering. There were zero gaps, caps, or play changes.
+Report: `logs/mana_clean/codex-one-drop-burn-refresh-20261208/report.md`;
+ledger: `test/mana_clean.json`. This is a new seed block, so its 31 is
+not an A/B comparison with the earlier seven. Next: replay one seed
+from each cluster, isolate the action-order cause, then trial a guarded
+repair and check exact old and fresh blocks before adoption.
+
+**Worldfire Brainstorm old-red bank (2026-12-08, landed `698f630ee`):**
 The fresh 416000–420999 block exposed seed `30416359` T3: with an old
 Steam Vents, an old Sandstone Needle, and a newly played Steam Vents or
 Mistrise Village, Brainstorm must use the new land's blue while the old
@@ -21,8 +38,8 @@ play. Under the big-job lock, `test/regression.sh --both` built only
 `mtg-regression-test` and passed **283 smoke** and **462 regression**
 cases in **1278 s** tier wall; strict viewer had zero drift or gaps,
 per-game audit had zero changes, and `test/check_gt_logs.py` found
-**1653 consistent, 0 stale, 0 missing**. **Next:** queue-land this
-validated repair. Current worktree is
+**1653 consistent, 0 stale, 0 missing**. The queue landed the repair as
+`698f630ee`. Current worktree is
 `wip/wf-post-song-storage-20261206`; retain it until landing. No new
 worktree was created. Superseded oracle raw flags are gzip rotated after
 each accepted repair to prevent unbounded disk growth. Given the small
