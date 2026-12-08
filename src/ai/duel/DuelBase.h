@@ -16,6 +16,7 @@
 #include "../../core/DuelHooks.h"
 #include "DuelProviders.h"
 #include "DuelResponse.h"
+#include "OpponentResponses.h"
 #include "OpponentProfile.h"
 #include <algorithm>
 #include <string>
@@ -163,6 +164,13 @@ public:
     // (MTG_GREEDY_LETHAL_STOP, TurnSolver Solve host), which does not read this hook. This supersedes the per-deck
     // copy in wip/duel-wp18b's StompyDuel.h (same override), which integration may drop.
     bool UseLethalShortCircuit() const override { return false; }
+
+    // WP10c (R2-14): THE OPPONENTS' RESPONSE MENUS, card-driven (OpponentResponses.h: Aether Vial / Soulstoke puts,
+    // instant burn, Pyrohemia and Grim Lavamancer). Deck-independent, so every duel deck holding one of those cards uses
+    // it on the other side's turn; Enchanted Evening's class overrides both with its own menu (WP10b).
+    unsigned DuelResponseWindows(const GameState& own) const override { return opresp::Windows(own); }
+    void DuelResponseMenu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out) const override
+    { opresp::Menu(c, out); }
 
 protected:
     const duelprov::OpponentProfile& Opp() const { return m_opp; }
