@@ -463,3 +463,18 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   temp bonuses, and the simulated cleanup zeroed them before `LookaheadOpponentCombat`. EE's search therefore saw
   opposing attackers at printed size. The fix (WIP `6ea0b1758` on `wip/duel-wp5b`) is being built and validated by a
   second agent. WP6's code is in commit `bfed10fb1`; a second agent is building and testing it, then running the A/B.
+* **~03:20 UTC status:**
+  * **WP5b:** `wip/duel-wp5b` 23ecbaadb, pushed.
+    * 4 of the 8 reproduced WP5 losses flip back to EE wins (MER e000, e029; CRT e081; SPI e030), and Cyclone e034 stays
+      an EE win.
+    * Burn e062/e085/e140 and DRG e009 are byte-identical to WP5, so a separate cause remains.
+    * Units 4557/4557; identity 20/20.
+    * The full 2,350-duel A/B has been running in `wp5b/ab_release/` since 03:04 UTC.
+  * **WP6:** `wip/duel-wp6`, code bfed10fb1 + validation 110f71ae5, pushed. DONE.
+    * Units 4563; identity 22/22.
+    * A/B 780 duels, net +0.001 (se 0.006): CG -0.013, CRT +0.007, GNT 0, MER +0.007, PD +0.007.
+    * Burn controls 30/30 byte-identical.
+    * Open: Tectonic Giant is unmodelled; the Phantasmal Image card note is stale.
+  * **New agents:**
+    * WP5c (`wip/duel-wp5c` off wp5b): diagnoses the Burn/Dragons residual losses.
+    * WP7 (`wip/duel-wp7` off wp6): structured Life messages.
