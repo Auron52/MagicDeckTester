@@ -522,3 +522,8 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   * Units 4559/4559; identity 20/20.
   * Full 2,350-duel A/B vs base9 launched 12:05 UTC under BOX.lock (`build/scratch/duel/wp5d/launch_ab.sh`, marker
     `wp5d/AB.DONE`, report `wp5d/ab_release/paired_vs_base9.txt`).
+* **INTEGRATION LANDED on `feature/control-mode` (12:13 UTC):** the 144 commits of `wip/duel-integration-next` (563018c70,
+  base9 + narrowed WP14) were replayed onto `feature/control-mode` (it held 40 docs-only commits since the merge base), so no pushed
+  history was rewritten. The tip is 7db76745b, pushed. Its `HEAD:src` (182cfc1a3) and `HEAD:test` are byte-identical to 563018c70,
+  so base9's measurement holds. The only non-doc difference is `docs/design/duel-claude-handoff-2026-12-08.md`. The live duel docs
+  are feature/control-mode's. Windows CI run 48057441136 is being watched.
