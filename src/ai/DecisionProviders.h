@@ -6356,6 +6356,8 @@ public:
     std::vector<int> FieryStopCounts(const GameState& s, const Card& source,
                                     int max_count) const override;
     bool ShouldAttackWith(const GameState& s, const Permanent& attacker) const override;
+    bool RestrictedSecondMainLive(const GameState& s) const override;
+    bool MayOpenRestrictedSecondMain() const override { return true; }
 };
 
 class PiratesProvider : public DeckProvider

@@ -29928,6 +29928,57 @@ bool CoinFlipProvider::ShouldAttackWith(const GameState& s, const Permanent& att
     return DeckProvider::ShouldAttackWith(s, attacker);
 }
 
+bool CoinFlipProvider::RestrictedSecondMainLive(const GameState& s) const
+{
+    // Reopen the search when combat, main-1 draws, or newly made combo
+    // resources create a useful second decision window.
+    if (s.yusri_free_cast_this_turn || s.ActivePlayer().cards_drawn_this_turn > 1)
+    { return true; }
+    const int me = s.active_player_index;
+    bool any_attacker = false;
+    bool fresh_treasure = false;
+    bool efreet_live = false;
+    bool fresh_flip_piece = false;
+    bool tavern_ready = false;
+    bool coin_payoff = false;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (!d) { continue; }
+        if (p.entered_this_turn && CardHasSubtype(p.card, "Treasure"))
+        { fresh_treasure = true; }
+        if (p.AttacksThisTurn() > 0)
+        {
+            any_attacker = true;
+            if (d->params.attack_coin_flips_max > 0) { return true; }
+        }
+        if (d->params.frenetic_coin_ability) { efreet_live = true; }
+        if (p.entered_this_turn && (d->params.frenetic_coin_ability
+            || d->params.coin_win_treasure > 0 || d->params.coin_win_luck
+            || d->params.coin_flip_double)) { fresh_flip_piece = true; }
+        if (d->params.tavern_flip_cost.has_value() && !p.tapped && CanTapNow(p, s.battlefield))
+        { tavern_ready = true; }
+        if (d->params.coin_win_treasure > 0 || d->params.coin_win_luck)
+        { coin_payoff = true; }
+    }
+    // Tavern's main-1 activation mints spendable Treasures after the plan's
+    // cast list. Main 2 is the first fresh window that can use them.
+    if (fresh_treasure) { return true; }
+    // A zero-cost Efreet cast in main 1 cannot be activated in that plan's
+    // initial action set. Main 2 is its first fresh decision window; likewise
+    // for a payoff or Thumb just cast alongside an Efreet already in play.
+    if (efreet_live && coin_payoff && (any_attacker || fresh_flip_piece)) { return true; }
+    if (!any_attacker) { return false; }
+    if (tavern_ready) { return true; }
+    for (const Card& c : s.players[me].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d && d->params.fiery_gambit) { return true; }
+    }
+    return false;
+}
+
 std::vector<ManaCost> PreventDamageProvider::PaymentHoldUp(const GameState& s, int controller) const
 {
     if (controller < 0 || controller >= static_cast<int>(s.players.size())) { return {}; }

@@ -36736,9 +36736,9 @@ inline int CountTreasuresControlled(const GameState& state, int controller)
 
 // Create n "Treasure Token" artifact permanents (the existing cards.json token def -- its
 // sac_for_mana_amount:1 makes each a live, searched SacForMana source; the Jared precedent).
-// `fresh_hold_exempt` (MTG_ETB_TREASURE_SPEND): the caller passes true ONLY for a FREE enter-trigger
-// Treasure (Corsair Captain); the Gold Rush call site keeps the default, so a spell-minted Treasure
-// stays under the §2a fresh-hold doctrine and Mirrorwing is byte-identical.
+// `fresh_hold_exempt`: callers pass true for free triggered Treasures, including
+// Corsair Captain and Tavern Scoundrel. The Gold Rush spell call site keeps the
+// default, so its spell-minted Treasure stays under the fresh-hold doctrine.
 inline void CreateTreasureTokens(GameState& state, int controller, int n, bool fresh_hold_exempt)
 {
     for (int k = 0; k < n; ++k)
@@ -36855,7 +36855,10 @@ inline bool FlipCoin(GameState& state, int controller, const Card& source, bool 
             if (d->params.coin_win_luck) { p.counters.Add(Counter::Type::Luck, 1); }
             treasures += d->params.coin_win_treasure;
         }
-        if (treasures > 0) { CreateTreasureTokens(state, controller, treasures); }
+        // Tavern's Treasure is a free triggered reward, not a paid Gold Rush
+        // spell. It can be sacrificed for mana immediately, this turn.
+        if (treasures > 0)
+        { CreateTreasureTokens(state, controller, treasures, /*fresh_hold_exempt=*/true); }
     }
     if (g_play_event_sink && !g_tap_speculating)
     {
