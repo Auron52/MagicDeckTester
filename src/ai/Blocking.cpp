@@ -267,6 +267,16 @@ bool LegalDeclaration(const GameState& s, const std::vector<int>& atk_idx, const
 }
 
 void ForcePlanForTest(const Plan* p) { t_forced = p; }
+namespace
+{
+thread_local bool t_forced_declared = false;
+}  // namespace
+void ForceDeclaredPlan(const Plan* p)
+{
+    t_forced = p;
+    t_forced_declared = p != nullptr;
+}
+bool ForcedPlanDeclared() { return t_forced != nullptr && t_forced_declared; }
 
 namespace
 {
@@ -356,7 +366,7 @@ Plan DeclareBlocks(const GameState& s, const std::vector<int>& atk_idx)
     plan.by_atk.resize(atk_idx.size());
     if (t_forced != nullptr)
     {
-        if (!LegalDeclaration(s, atk_idx, *t_forced))
+        if (!t_forced_declared && !LegalDeclaration(s, atk_idx, *t_forced))
         {
             std::fprintf(stderr, "ctrlblock: forced block plan is illegal for this combat\n");
             std::abort();

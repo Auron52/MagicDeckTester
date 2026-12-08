@@ -8,6 +8,7 @@
 #include "EngineFlags.h"
 #include "ManaPayment.h"           // AvailableManaPool
 #include "Blocking.h"              // control-mode replays only (GameState::ctrl_block)
+#include "../core/DuelResponseHooks.h"   // the duel after-blockers window (WP10a; null outside a duel side's real turn)
 #include <atomic>
 #include <cstdio>
 #include <limits>
@@ -267,11 +268,14 @@ static void InitBlocks(const GameState& s, const std::vector<int>& atk_idx, Bloc
     {
         for (int num : bc.plan.by_atk[k])
         {
-            const Permanent& b = s.battlefield[static_cast<std::size_t>(FindPermNumber(s, num))];
+            // A blocker can be gone only on a declaration forced as already made (ctrlblock::ForceDeclaredPlan): it
+            // stays declared, deals and takes no damage.
+            const int bi = FindPermNumber(s, num);
+            const Permanent* b = bi >= 0 ? &s.battlefield[static_cast<std::size_t>(bi)] : nullptr;
             bc.blk_num.push_back(num);
             bc.blk_atk.push_back(static_cast<int>(k));
-            bc.blk_fs.push_back(CreatureHasFirstStrike(b, s) ? 1 : 0);
-            bc.blk_ds.push_back(CreatureHasDoubleStrike(b, s) ? 1 : 0);
+            bc.blk_fs.push_back(b != nullptr && CreatureHasFirstStrike(*b, s) ? 1 : 0);
+            bc.blk_ds.push_back(b != nullptr && CreatureHasDoubleStrike(*b, s) ? 1 : 0);
         }
     }
 }
@@ -294,6 +298,52 @@ static void ApplyRampage(GameState& s, const std::vector<int>& atk_idx, const Bl
         a.temp_power_bonus += r * extra;
         a.temp_tough_bonus += r * extra;
     }
+}
+
+// DUEL WINDOW, AFTER BLOCKERS (core/DuelResponseHooks.h, WP10a). The blocks are declared (and their triggers, rampage,
+// resolved); the other side may act before combat damage (CR 509.6). Returns false (nothing changed) on every state but
+// a duel side's real one. After a change: the attackers still on the battlefield are re-found by card number into
+// `atk_out` (declared_n recounted), and the block context rebuilt on the live board: an attacker's row goes with it, a
+// blocker that left STAYS in its attacker's row (the attacker remains blocked, CR 509.1h / 506.4: the damage code
+// already re-finds blockers by number and skips the departed), and first / double strike is re-read for the blockers
+// still there (CR 510.4: as the first damage step begins).
+static bool AfterBlockersWindow(GameState& s, const std::vector<int>& atk_in, int& declared_n, int exalted_bonus,
+                                BlockCtx& bc, std::vector<int>& atk_out)
+{
+    const std::vector<std::vector<int>> rows = bc.on ? bc.plan.by_atk : std::vector<std::vector<int>>(atk_in.size());
+    duelhook::WindowSite site;
+    site.window = duelhook::Window::AfterBlockers;
+    site.atk_idx = &atk_in;
+    site.declared_n = declared_n;
+    site.exalted_bonus = exalted_bonus;
+    site.blocks = &rows;
+    std::vector<int> nums;
+    for (int i : atk_in) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+    if (!duelhook::t_window(s, site)) { return false; }
+    duelhook::RefindAttackers(s, nums, declared_n, atk_out, declared_n);
+    if (!bc.on) { return true; }
+    BlockCtx nb;
+    for (std::size_t k = 0; k < nums.size(); ++k)
+    {
+        bool still = false;   // still attacking (RefindAttackers' predicate); else its row goes (its blockers stay blocking)
+        for (int i : atk_out) { if (s.battlefield[static_cast<std::size_t>(i)].card.m_number == nums[k]) { still = true; break; } }
+        if (!still) { continue; }
+        nb.plan.by_atk.push_back(rows[k]);
+        nb.atk_num.push_back(nums[k]);
+        const int kk = static_cast<int>(nb.plan.by_atk.size()) - 1;
+        for (int num : rows[k])
+        {
+            const int bi = FindPermNumber(s, num);
+            nb.blk_num.push_back(num);
+            nb.blk_atk.push_back(kk);
+            const Permanent* b = bi >= 0 ? &s.battlefield[static_cast<std::size_t>(bi)] : nullptr;
+            nb.blk_fs.push_back(b != nullptr && CreatureHasFirstStrike(*b, s) ? 1 : 0);
+            nb.blk_ds.push_back(b != nullptr && CreatureHasDoubleStrike(*b, s) ? 1 : 0);
+        }
+    }
+    nb.on = nb.plan.Any();
+    bc = std::move(nb);
+    return true;
 }
 
 // Attacker k (battlefield index idx) deals `power` this step: returns its damage to the player and queues its
@@ -651,7 +701,7 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
     return out;
 }
 
-CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>& atk_idx,
+CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>& atk_idx_in,
                                        int exalted_bonus, bool collect_descs, int declared_n)
 {
     // MTG_LACKEY_PIN_FOLD: Goblin Lackey's put pin is THIS combat's -- spent once combat damage is over, whether or
@@ -676,7 +726,7 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     const int opp_idx = 1 - active;
 
     std::vector<const Permanent*> attackers;
-    attackers.reserve(atk_idx.size());
+    attackers.reserve(atk_idx_in.size());
     std::vector<int> damaging_idx;   // attackers that dealt >0 damage (Goblin Lackey cheat)
     // ...and HOW MUCH each of them dealt, aligned index-for-index with damaging_idx. Shroofus
     // Sproutsire's trigger creates "that many" tokens, so the amount is the payload, not just the
@@ -696,9 +746,15 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     BlockCtx bc;
     if (state.ctrl_block != 0)
     {
-        InitBlocks(state, atk_idx, bc);
-        if (bc.on) { ApplyRampage(state, atk_idx, bc); }
+        InitBlocks(state, atk_idx_in, bc);
+        if (bc.on && !ctrlblock::ForcedPlanDeclared()) { ApplyRampage(state, atk_idx_in, bc); }
     }
+    // DUEL WINDOW, AFTER BLOCKERS (AfterBlockersWindow; one thread-local compare everywhere else): the rest of the
+    // combat reads the attackers it re-found when the other side's action changed the board.
+    std::vector<int> atk_after;
+    const bool atk_refound = duelhook::t_window != nullptr && !atk_idx_in.empty()
+                          && AfterBlockersWindow(state, atk_idx_in, declared_n, exalted_bonus, bc, atk_after);
+    const std::vector<int>& atk_idx = atk_refound ? atk_after : atk_idx_in;
     // MTG_COMBAT_STABLE_SOURCES: each connector's card number, aligned with damaging_idx, so the hooks after the Lackey
     // put re-find their sources by identity (RefindCombatSources) -- a put's enter cascade can remove a permanent.
     // Forced on for a combat with blocks, whose deaths remove permanents.

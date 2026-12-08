@@ -1,0 +1,102 @@
+#pragma once
+// THE RESPONSE MENUS of the generalised non-active-side windows (WP10a; docs/design/duel-audit-round2.md WP10, round-1
+// gap E2). The windows themselves are core/DuelResponseHooks.h (where the engine opens them) and the driver's
+// GenericWindow (src/duel/DuelRunner.cpp, which searches them). This header is what a deck's DUEL provider fills:
+//   * as the RESPONDER (the other side's turn): DuelResponseWindows -- which windows it may act in, read from its own
+//     state before that turn -- and DuelResponseMenu -- its legal instant-speed actions at one window;
+//   * as the ACTIVE side: DuelCounterMenu -- its answers to the responder's action (the counter-response).
+// "Pass" (do nothing) is never listed: the driver ALWAYS offers it, at every window and for every answer, and it wins
+// every tie (CLAUDE.md "DO NOTHING MORE IS ALWAYS AN OPTION"). The menu restricts and orders; the driver SEARCHES what
+// is listed (the no-greedy rule: a menu may prune an option, it may not pick one). Every default here is EMPTY, so with
+// no deck overriding them (WP10a) no window opens and a duel plays byte for byte as before; 10b (Enchanted Evening) and
+// 10c (the opponents) fill them in their <Deck>Duel classes (ai/duel/<Deck>Duel.h).
+//
+// THE TWO STATES. A window runs on the ACTIVE side's thread against its REAL state, in which the responder's permanents
+// are projections (duel::kProjBase + the responder's card number, controller 1) and the responder's hand, library and
+// mana pool do not exist. So an action is written as up to three closures:
+//   pay_active  -- what its casting changes in the ACTIVE state at once: the responder tapping its projected lands, the
+//                  active side paying its own cost for an answer;
+//   resolve     -- its effect in the ACTIVE state when it resolves (a creature destroyed, a projection exiled by a Wave,
+//                  a pump); skipped when it is countered. Effects on the responder's projections reach the responder's
+//                  own state through the channel (Diff / Apply) after the turn, like every other change there;
+//   pay         -- what it changes in the RESPONDER's own state (the card leaving its hand, its mana, its library): run on
+//                  the responder's thread after the turn (ApplyResponses), and on the window scorer's copy of that state.
+//                  Paid even when countered (CR 601.2h: costs are paid on casting).
+// Each closure is copied and may run several times (once per scored candidate, then for real), so it must be a pure
+// function of the state it is handed and of what it captured by value. After the closures the driver runs the creature
+// state-based actions (SbaKillDeadCreatures), so a closure may leave lethal damage marked.
+#include "../../core/DuelResponseHooks.h"
+
+#include <cstdint>
+#include <functional>
+#include <string>
+#include <vector>
+
+namespace duelresp
+{
+struct Option
+{
+    std::string label;                                   // the [duel-resp] log ("Lightning Bolt -> Tarmogoyf")
+    std::function<void(GameState& active)> pay_active;   // casting it, in the active side's state (may be empty)
+    std::function<void(GameState& active)> resolve;      // resolving it, in the active side's state (may be empty)
+    std::function<void(GameState& owner)> pay;           // in the responder's own state, after the turn (may be empty)
+    // AfterCast, a responder's option only: it counters the spell that opened the window, which goes to this zone of
+    // its owner's (the driver moves it: a copy ceases to exist, a flashback spell is exiled). None = not a counter.
+    enum class Counter : std::uint8_t { None, Graveyard, Hand, LibraryTop };
+    Counter counter = Counter::None;
+    // A responder's option the active side may answer (a counter-response is searched for it). False only for what
+    // does not use the stack (a mana ability, a special action: CR 605.3a, 116.2); spells and activated or triggered
+    // abilities (Aether Vial's put included) can be answered.
+    bool answerable = true;
+    // An ACTIVE side's answer only: it counters the responder's action, whose `resolve` is then skipped (its `pay` and
+    // `pay_active` stand).
+    bool counters_answered = false;
+};
+
+// The window a responder's menu is asked for.
+struct MenuCtx
+{
+    duelhook::Window window = duelhook::Window::EndStep;
+    const GameState* active = nullptr;   // the active side's REAL state at the window (read only; the responder is 1)
+    const GameState* owner = nullptr;    // the responder's own state NOW: as before the turn, with the costs of its
+                                         // earlier responses this turn paid (read only; the responder is player 0)
+    const duelhook::WindowSite* site = nullptr;   // the attackers / blocks / spell of the window
+};
+
+// The responder's action the active side is asked to answer.
+struct CounterCtx
+{
+    duelhook::Window window = duelhook::Window::EndStep;
+    const GameState* active = nullptr;   // the active side's state with the action cast (its pay_active applied)
+    const Option* answering = nullptr;   // the responder's action, on the stack
+    const duelhook::WindowSite* site = nullptr;
+};
+
+// The menu interface, mixed into every duel provider by DuelBase (ai/duel/DuelBase.h); the driver reaches it with a
+// dynamic_cast of the side's provider. Every default is empty.
+class Responder
+{
+public:
+    virtual ~Responder() = default;
+    // The windows (duelhook::WindowBit mask) this side MAY act in during the other side's coming turn, read from its own
+    // state (player 0) before that turn. 0 = none: no window opens, nothing is copied, nothing is searched.
+    virtual unsigned DuelResponseWindows(const GameState& own) const
+    {
+        (void)own;
+        return 0;
+    }
+    // Its legal instant-speed actions at one window of the other side's turn, without "pass" (always offered).
+    virtual void DuelResponseMenu(const MenuCtx& c, std::vector<Option>& out) const
+    {
+        (void)c;
+        (void)out;
+    }
+    // As the ACTIVE side: its answers to the responder's action, without "pass" (always offered). One level deep: the
+    // responder does not answer an answer (a counter war is not modelled; see WP10d).
+    virtual void DuelCounterMenu(const CounterCtx& c, std::vector<Option>& out) const
+    {
+        (void)c;
+        (void)out;
+    }
+};
+}  // namespace duelresp

@@ -546,6 +546,44 @@ FovSearchResult SearchFovCombat(const GameState& s, const std::vector<int>& atk_
 // current main phase; a combat: main 2; the end step: cleanup). GameEngine::ResumeAt as int.
 int FovResumeAfter(const GameState& s);
 
+// ---- GENERALISED RESPONSE WINDOWS (WP10a; duel-audit-round2.md WP10, round-1 gap E2) --------------------------------
+// The rest of a combat on a probe, after a window at the declare-attackers step: the attackers `nums` (card numbers,
+// declared_n of them declared) re-found, the responder's existing combat decision taken on that board (the joint Wave +
+// blocks search with `wave_left` counters and `wave_payers`, else SearchBlocks, RulePlan or none by `mode`) and the
+// combat damage resolved with it. The Wave exiles it made are reported to `wave_used` (SearchFovCombat's continuation,
+// shared). Returns the resume point (main 2).
+int ResolveRestOfCombat(GameState& probe, const std::vector<int>& nums, int declared_n, int exalted_bonus, int wave_left,
+                        Blocks mode, bool unlimited, const BlockPrune* prune,
+                        const std::vector<std::pair<int, int>>* wave_payers,
+                        const std::function<void(std::vector<FovWaveUse>)>& wave_used);
+// The rest of a combat on a probe, after a window at the declare-blockers step: the DECLARED blocks `rows` (per attacker
+// of `nums`, its blockers' card numbers) forced as already made (ctrlblock::ForceDeclaredPlan: a blocker that left stays
+// declared, rampage does not fire again), the attackers re-found, combat damage resolved. Returns the resume point.
+int ResolveDeclaredCombat(GameState& probe, const std::vector<int>& nums, int declared_n, int exalted_bonus,
+                          const std::vector<std::vector<int>>& rows);
+// THE GENERIC RESPONSE SEARCH. Candidates: PASS (index 0, always) and the responder's options 1..n_y. For each option
+// y the ACTIVE side answers with one of its n_x(y) counter-options or passes (index 0, always), choosing the answer
+// that MINIMISES the responder's score (the same whole-position score read zero-sum: the active side's best answer is
+// the responder's worst); the responder takes the option whose answered score is best. Ties keep the earlier candidate,
+// so PASS wins every tie for both sides. RACE TIES (`race_ties`, SearchFovTargets'): an option beats pass only when its
+// answered score improves the race keys. `play(probe, y, x, det)` applies the pair (y, x) to a copy of `s` and runs the
+// window's continuation, returning the resume point; the probe's hidden zones are then determinised with
+// FovDetSeed(seed, det) and `score`d. K determinisations per leaf, the same K seeds for every leaf (common random
+// numbers), scores summed per key (FovScore::Add). No candidate is removed: every (y, x) leaf is scored.
+struct RespSearchResult
+{
+    int y = 0;           // the responder's choice: 0 pass, else its option y-1
+    int x = 0;           // the active side's answer to it: 0 pass, else its counter-option x-1
+    int scored = 0;      // leaves scored (each K times)
+    int demoted = 0;     // race_ties: the option that beat pass only below the race keys (0 = none)
+    FovScore best_score; // the responder's answered score of its choice
+    FovScore pass_score;
+};
+RespSearchResult SearchResponse(const GameState& s, int n_y, const std::function<int(int y)>& n_x,
+                                const std::function<int(GameState& probe, int y, int x, int det)>& play,
+                                const std::function<FovScore(GameState& probe, int resume, int y, int x, int det)>& score,
+                                std::uint64_t seed, bool race_ties = false, int k_dets = 1);
+
 // ---- DEVELOPMENT FORECAST (spec 2.4; manifest "develop", DEFAULT OFF: an opponent model, like "race") ------------
 // The opponent's own play for its next few turns, on ONE seeded determinisation of its hidden zones (public
 // information only), against our board as it stands: what its public board looks like at each of its combats (pumps

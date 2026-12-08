@@ -11,6 +11,7 @@
 #include "../core/GameSetup.h"
 #include "../core/DuelHooks.h"
 #include "../core/DuelResponseHooks.h"
+#include "../ai/duel/DuelResponse.h"   // the generalised windows' menus (WP10a)
 #include "../core/SpellEffects.h"
 #include "../core/EnvFlags.h"
 #include "../ai/ManaPayment.h"
@@ -229,6 +230,20 @@ struct RespCtx
     struct Fov { int card = 0; bool pitched = false; int window = 0; };
     std::vector<Fov> fov_cast;
     std::vector<std::string> lines;
+    // GENERALISED WINDOWS (core/DuelResponseHooks.h t_window; GenericWindow, WP10a). Y's menu interface and the windows
+    // it named before X's turn (0 = none: the hook is not installed), Y's REAL state (read, never written, on X's thread
+    // while Y's thread is idle -- AnnihCtx's rule), X's menu interface (its counter-responses), and what was done: the
+    // closures to run in Y's state after the turn (ApplyResponses), those of the leaf being scored (FovForecast), and
+    // whether the scorer must resolve the probe's stack before the rest of X's turn (an after-cast window).
+    const duelresp::Responder* y_menu = nullptr;
+    const duelresp::Responder* x_menu = nullptr;
+    unsigned win_mask = 0;
+    const GameState* owner = nullptr;
+    std::vector<std::function<void(GameState&)>> owner_ops;
+    std::vector<std::function<void(GameState&)>> probe_owner_ops;
+    bool resolve_stack_first = false;
+    int gw_windows = 0, gw_taken = 0, gw_answered = 0;   // windows searched (a non-empty menu), actions taken, answered
+    long long gw_scored = 0;                              // leaves scored over them
     void Reset() { *this = RespCtx{}; }
 };
 thread_local RespCtx* t_resp = nullptr;
@@ -823,7 +838,188 @@ bool ApplyResponses(GameState& st, const RespCtx& r,
             TapForCostSharedOnce(st, d->card.m_mana_cost, /*for_creature=*/false, 0, &pool, /*honor_legacy_cco=*/false);
         }
     }
+    // The generalised windows' actions (GenericWindow, WP10a): their costs and private-zone effects in Y's own state, in
+    // the order they were taken.
+    for (const auto& op : r.owner_ops)
+    {
+        if (!op) { continue; }
+        op(st);
+        changed = true;
+    }
     return changed;
+}
+
+// THE GENERALISED NON-ACTIVE-SIDE WINDOWS (core/DuelResponseHooks.h t_window; WP10a, duel-audit-round2.md WP10 / E2).
+// Installed on X's thread for its real turn while Y's duel provider named at least one window before the turn
+// (duelresp::Responder::DuelResponseWindows); it opens only at those windows, and only on X's REAL state.
+//   1. Y's MENU (DuelResponseMenu) on X's real state and Y's state NOW (as before the turn, with this turn's earlier
+//      responses paid: ApplyResponses on a copy). An empty menu returns at once: nothing copied, nothing searched, so
+//      a window that has nothing to offer is the old game byte for byte.
+//   2. X's ANSWERS (DuelCounterMenu) to each answerable option, on X's state with that option cast.
+//   3. SearchResponse over pass + Y's options, each answered by X's best answer or pass. A leaf applies the pair to a
+//      copy of X's state (Y casts; X's answer resolves first, LIFO; Y's action resolves unless X countered it; the
+//      creature SBA), runs the window's continuation (the rest of the combat with Y's existing Wave / block decision,
+//      the declared blocks, or the interrupted spell back on the stack), and is scored by the Force of Vigor windows'
+//      whole-position scorer (FovForecast: the rest of X's turn, Y paying with the leaf's closures, Y's next turns),
+//      at the same price, race-tie rule and K as those windows.
+//   4. The choice is applied to X's real state the same way, and Y's closures queued for Y's state (ApplyResponses).
+// Approximations (scorer only; the real game is exact): a begin-combat window's continuation replays the whole combat
+// phase from its start (begin-combat triggers fire again in the probe); an after-cast window resumes the current phase
+// at its start after the stack (as the cycle window does).
+bool GenericWindow(GameState& s, duelhook::WindowSite& site)
+{
+    RespCtx* rp = t_resp;
+    if (rp == nullptr || &s != rp->real || rp->y_menu == nullptr || rp->owner == nullptr) { return false; }
+    if ((rp->win_mask & duelhook::WindowBit(site.window)) == 0) { return false; }
+    RespCtx& r = *rp;
+    using duelresp::Option;
+    std::vector<Option> menu;
+    {
+        GameState own = *r.owner;
+        (void)ApplyResponses(own, r, [&r](const GameState& g, const std::vector<int>& c) { return FovPitch(r, g, c); });
+        duelresp::MenuCtx mc;
+        mc.window = site.window;
+        mc.active = &s;
+        mc.owner = &own;
+        mc.site = &site;
+        r.y_menu->DuelResponseMenu(mc, menu);
+    }
+    if (menu.empty()) { return false; }
+    // X's answers to each option, asked on X's state with that option cast.
+    std::vector<std::vector<Option>> answers(menu.size());
+    if (r.x_menu != nullptr)
+    {
+        for (std::size_t y = 0; y < menu.size(); ++y)
+        {
+            if (!menu[y].answerable) { continue; }
+            GameState cast = s;
+            if (menu[y].pay_active) { menu[y].pay_active(cast); }
+            duelresp::CounterCtx cc;
+            cc.window = site.window;
+            cc.active = &cast;
+            cc.answering = &menu[y];
+            cc.site = &site;
+            r.x_menu->DuelCounterMenu(cc, answers[y]);
+        }
+    }
+    auto dest_of = [](Option::Counter c) { return c == Option::Counter::Graveyard ? 0 : (c == Option::Counter::Hand ? 1 : 2); };
+    // The pair (y, x) on state g (y, x 1-based; 0 = pass). Returns whether the window's spell is countered.
+    auto apply_pair = [&](GameState& g, int y, int x) -> bool
+    {
+        if (y == 0) { return false; }
+        const Option& yo = menu[static_cast<std::size_t>(y - 1)];
+        if (yo.pay_active) { yo.pay_active(g); }
+        bool y_countered = false;
+        if (x > 0)
+        {
+            const Option& xo = answers[static_cast<std::size_t>(y - 1)][static_cast<std::size_t>(x - 1)];
+            if (xo.pay_active) { xo.pay_active(g); }
+            if (xo.resolve) { xo.resolve(g); }
+            y_countered = xo.counters_answered;
+        }
+        bool spell_countered = false;
+        if (!y_countered)
+        {
+            if (yo.resolve) { yo.resolve(g); }
+            spell_countered = site.window == duelhook::Window::AfterCast && site.spell != nullptr
+                           && yo.counter != Option::Counter::None;
+        }
+        (void)SbaKillDeadCreatures(g, "a duel response");
+        if (spell_countered) { (void)ctrlinject::MoveCounteredSpell(g, *site.spell, dest_of(yo.counter)); }
+        return spell_countered;
+    };
+    std::vector<int> nums;
+    if (site.atk_idx != nullptr)
+    { for (int i : *site.atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); } }
+    BlockCtx* b = r.block;
+    auto cont = [&](GameState& g, bool spell_countered) -> int
+    {
+        using RA = GameEngine::ResumeAt;
+        switch (site.window)
+        {
+            case duelhook::Window::BeginCombat:
+                return static_cast<int>(RA::Combat);
+            case duelhook::Window::AfterAttackers:
+            {
+                std::vector<int> paid_by;
+                for (const RespCtx::WaveEx& ex : r.wave_ex) { paid_by.push_back(ex.wave); }
+                const std::vector<std::pair<int, int>> live = LiveWaves(g, r.waves, paid_by);
+                int wave_left = 0;
+                for (const auto& w : live) { wave_left += w.second; }
+                const Blocks mode = b != nullptr ? b->mode : Blocks::None;
+                return ResolveRestOfCombat(g, nums, site.declared_n, site.exalted_bonus, wave_left, mode,
+                                           b != nullptr && b->unlimited, b != nullptr ? &b->prune : nullptr, &live, {});
+            }
+            case duelhook::Window::AfterBlockers:
+            {
+                const std::vector<std::vector<int>> none(nums.size());
+                return ResolveDeclaredCombat(g, nums, site.declared_n, site.exalted_bonus,
+                                             site.blocks != nullptr ? *site.blocks : none);
+            }
+            case duelhook::Window::EndStep:
+                return FovResumeAfter(g);
+            case duelhook::Window::AfterCast:
+                if (!spell_countered && site.spell != nullptr) { g.stack.push_back(*site.spell); }
+                return FovResumeAfter(g);
+        }
+        return FovResumeAfter(g);
+    };
+    int leaves = 1;
+    for (std::size_t y = 0; y < menu.size(); ++y) { leaves += 1 + static_cast<int>(answers[y].size()); }
+    const FovCpuMark m(r);
+    r.win_seed = FovSeed(r, s, 8 + static_cast<int>(site.window), static_cast<std::uint64_t>(r.gw_windows));
+    r.fc_n = leaves;
+    r.resolve_stack_first = site.window == duelhook::Window::AfterCast;
+    const FovScorer scorer = ScorerFor(r);
+    const RespSearchResult res = SearchResponse(
+        s, static_cast<int>(menu.size()),
+        [&](int y) { return static_cast<int>(answers[static_cast<std::size_t>(y - 1)].size()); },
+        [&](GameState& probe, int y, int x, int) { return cont(probe, apply_pair(probe, y, x)); },
+        [&](GameState& probe, int resume, int y, int x, int det)
+        {
+            r.probe_owner_ops.clear();
+            if (y > 0)
+            {
+                const Option& yo = menu[static_cast<std::size_t>(y - 1)];
+                if (yo.pay) { r.probe_owner_ops.push_back(yo.pay); }
+                if (x > 0)
+                {
+                    const Option& xo = answers[static_cast<std::size_t>(y - 1)][static_cast<std::size_t>(x - 1)];
+                    if (xo.pay) { r.probe_owner_ops.push_back(xo.pay); }
+                }
+            }
+            const FovScore f = scorer(probe, resume, /*cast=*/false, det);
+            r.probe_owner_ops.clear();
+            return f;
+        },
+        r.win_seed, RaceTies(r), FovK(r));
+    r.resolve_stack_first = false;
+    ++r.gw_windows;
+    r.gw_scored += res.scored;
+    (void)m;
+    if (r.log)
+    {
+        std::string what = res.y == 0 ? std::string("pass") : menu[static_cast<std::size_t>(res.y - 1)].label;
+        if (res.x > 0)
+        { what += " answered by " + answers[static_cast<std::size_t>(res.y - 1)][static_cast<std::size_t>(res.x - 1)].label; }
+        r.lines.push_back(std::string("window ") + duelhook::WindowName(site.window) + ": " + what + " [options="
+                          + std::to_string(menu.size()) + " leaves=" + std::to_string(res.scored)
+                          + (res.demoted != 0 ? " race-tie kept pass" : "") + " keys " + KeysOf(res.pass_score) + "->"
+                          + KeysOf(res.best_score) + "]");
+    }
+    if (res.y == 0) { return false; }
+    // The choice, in X's real state; Y's side of it queued for Y's state.
+    if (apply_pair(s, res.y, res.x)) { site.countered = true; }
+    const Option& yo = menu[static_cast<std::size_t>(res.y - 1)];
+    if (yo.pay) { r.owner_ops.push_back(yo.pay); }
+    if (res.x > 0)
+    {
+        const Option& xo = answers[static_cast<std::size_t>(res.y - 1)][static_cast<std::size_t>(res.x - 1)];
+        if (xo.pay) { r.owner_ops.push_back(xo.pay); }
+        ++r.gw_answered;
+    }
+    ++r.gw_taken;
+    return true;
 }
 
 long long ThisThreadCpuUs();
@@ -1267,6 +1463,8 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
     if (combat_probe)
     { pay.wave_ex.insert(pay.wave_ex.end(), r.fov_probe_wave_ex.begin(), r.fov_probe_wave_ex.end()); }
     pay.fov_cast = r.fov_cast;
+    pay.owner_ops = r.owner_ops;   // WP10a: the generalised windows' actions so far, then the leaf's own
+    pay.owner_ops.insert(pay.owner_ops.end(), r.probe_owner_ops.begin(), r.probe_owner_ops.end());
     if (cast)
     {
         bool pitched = false;
@@ -1318,6 +1516,9 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         {
             // The rest of the current turn only: PlayOutFrom finishes it from `resume`, then stops at once.
             xe->SetStopAfterTurn(xs.turn_number);
+            // WP10a: an after-cast window's probe holds the spell (unless countered) and the stack below it, which
+            // resolve before the rest of the phase, as in the real ResolveStack the window interrupted.
+            if (r.resolve_stack_first && !xs.stack.empty()) { xe->ResolveStackForDuelWindow(xs); }
             (void)xe->PlayOutFrom(xs, r.max_turns, static_cast<GameEngine::ResumeAt>(resume));
             xe->SetStopAfterTurn(0);
         }
@@ -2256,7 +2457,19 @@ DuelResult RunDuel(const DuelConfig& cfg)
                                                      ^ static_cast<std::uint64_t>(oi) ^ 0x4C49425241525900ull);
                 }
                 if (Y.cfg->respond) { ReadResources(Y.st, Y.resp); }
-                if (Y.cfg->respond && !Y.resp.fov.empty())
+                // WP10a: the generalised windows Y names for X's coming turn (its duel provider's menu interface; 0 =
+                // none, the default of every deck: no window opens and nothing below is copied for them).
+                Y.resp.y_menu = dynamic_cast<const duelresp::Responder*>(Y.cfg->provider);
+                Y.resp.x_menu = dynamic_cast<const duelresp::Responder*>(X.cfg->provider);
+                // DIAGNOSTIC (MTG_DUEL_WINDOW_PROBE=1, identity checks only): every window opens for every duel
+                // provider, so the open-window path runs with whatever menus the decks have; with the WP10a menus (all
+                // empty) a duel must stay byte-identical.
+                static const bool s_window_probe = EnvOn("MTG_DUEL_WINDOW_PROBE");
+                Y.resp.win_mask = Y.resp.y_menu == nullptr ? 0u
+                                : (s_window_probe ? ((1u << duelhook::kWindowCount) - 1u)
+                                                  : Y.resp.y_menu->DuelResponseWindows(Y.st));
+                Y.resp.owner = &Y.st;
+                if ((Y.cfg->respond && !Y.resp.fov.empty()) || Y.resp.win_mask != 0)
                 {
                     // The window scorer's copies of Y (FovForecast): made here, on Y's thread; the engine copy is
                     // released on Y's thread after X's turn.
@@ -2366,6 +2579,14 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     // committed line already dropped above), so X's own engine is never used off its turn's path.
                     if (!Y.resp.fov.empty()) { Y.resp.x_ai = std::make_shared<const AIEngine>(*X.ai); }
                 }
+                // WP10a: the generalised windows (GenericWindow), only at the windows Y named; their scorer is the Force
+                // windows' (FovForecast), so it gets the same copy of X's engine.
+                if (Y.resp.win_mask != 0)
+                {
+                    t_resp = &Y.resp;
+                    duelhook::t_window = &GenericWindow;
+                    if (!Y.resp.x_ai) { Y.resp.x_ai = std::make_shared<const AIEngine>(*X.ai); }
+                }
                 if (fc)
                 {
                     // The forecast changes what the lookahead's opponent turns do without changing the state, so no
@@ -2408,6 +2629,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 duelhook::t_combat_response = nullptr;
                 duelhook::t_cycle_response = nullptr;
                 duelhook::t_end_step_response = nullptr;
+                duelhook::t_window = nullptr;
                 Y.resp.x_ai.reset();   // the copy is destroyed on X's thread, where it was made
                 Y.block.has_preset = false;
                 ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);

@@ -15,13 +15,16 @@
 #include "../DecisionProviders.h"
 #include "../../core/DuelHooks.h"
 #include "DuelProviders.h"
+#include "DuelResponse.h"
 #include "OpponentProfile.h"
 #include <algorithm>
 #include <string>
 #include <vector>
 
+// duelresp::Responder (DuelResponse.h, WP10a): the response menus of the generalised windows, empty here; a deck's
+// <Deck>Duel class overrides them (10b Enchanted Evening, 10c the opponents). The driver reaches them by dynamic_cast.
 template <class Base>
-class DuelBase : public Base
+class DuelBase : public Base, public duelresp::Responder
 {
 public:
     explicit DuelBase(const duelprov::OpponentProfile& opp) : m_opp(opp) {}

@@ -4,9 +4,11 @@
 // real turn only; each hook checks that it is handed the installed REAL state (never a search, rollout or bottoming
 // copy). Null (one thread-local pointer compare) on every goldfish, control and mulligan thread. Kept apart from
 // DuelHooks.h, which SpellEffects.h includes, so only its call sites see it.
+#include "GameState.h"
+
+#include <cstdint>
 #include <vector>
 
-struct GameState;
 struct CardDefinition;
 
 namespace duelhook
@@ -26,4 +28,72 @@ inline thread_local CycleRespFn t_cycle_response = nullptr;
 // active state changed (the executor drops its committed line).
 using EndStepRespFn = bool (*)(GameState& s);
 inline thread_local EndStepRespFn t_end_step_response = nullptr;
+
+// ---- GENERALISED NON-ACTIVE-SIDE WINDOWS (WP10a; docs/design/duel-audit-round2.md WP10, round-1 gap E2) -------------
+// Five priority points of the ACTIVE side's real turn at which the OTHER side (the responder) may act at instant speed,
+// and the active side may answer that action (its counter-response). The engine only opens the window; the duel driver
+// (src/duel/DuelRunner.cpp GenericWindow) asks the responder's duel provider for its MENU (ai/duel/DuelResponse.h), and
+// when the menu is not empty SEARCHES {pass} + the menu, with "pass" always a candidate. Null on every goldfish, control,
+// mulligan, search and rollout thread; on a duel side's thread the driver installs it only for the real turn, and only
+// while the responder's provider names at least one window (DuelResponseWindows, read before the turn): with every menu
+// empty (the WP10a default) no window opens and a duel plays byte for byte as before.
+//   BeginCombat    : the beginning-of-combat step, after its triggers, before attackers are declared (CR 507).
+//   AfterAttackers : the declare-attackers step, after its triggers (CR 508.8), before the existing Wave / Force window.
+//   AfterBlockers  : the declare-blockers step, after the declaration and its triggers, before combat damage (CR 509.6).
+//   EndStep        : the end step, after its triggers and the existing Force of Vigor window, before cleanup (CR 513).
+//   AfterCast      : each spell the active side cast, on the stack with its cast triggers resolved, just before it
+//                    resolves (CR 117.4: both players pass with it on top). A counter keeps it from resolving.
+enum class Window : std::uint8_t { BeginCombat = 0, AfterAttackers, AfterBlockers, EndStep, AfterCast };
+constexpr int kWindowCount = 5;
+constexpr unsigned WindowBit(Window w) { return 1u << static_cast<unsigned>(w); }
+inline const char* WindowName(Window w)
+{
+    switch (w)
+    {
+        case Window::BeginCombat:    return "begin-combat";
+        case Window::AfterAttackers: return "after-attackers";
+        case Window::AfterBlockers:  return "after-blockers";
+        case Window::EndStep:        return "end-step";
+        case Window::AfterCast:      return "after-cast";
+    }
+    return "?";
+}
+// What the engine hands a window (read-only for the window). After a window that changed the board the ENGINE re-finds
+// the attackers by card number (RefindAttackers below) and continues with live indices.
+struct WindowSite
+{
+    Window window = Window::EndStep;
+    const std::vector<int>* atk_idx = nullptr;   // AfterAttackers / AfterBlockers: the attackers (battlefield indices)
+    int declared_n = 0;                          // ...the first declared_n of them were declared (the rest put attacking)
+    int exalted_bonus = 0;                       // ...and the combat's exalted bonus (ResolveCombatDamage's argument)
+    // AfterBlockers: per attacker k (atk_idx order) its declared blockers' card numbers. A blocker that leaves stays in
+    // its row, so its attacker remains BLOCKED (CR 509.1h, 506.4); the row of an attacker that left is dropped.
+    const std::vector<std::vector<int>>* blocks = nullptr;
+    const StackEntry* spell = nullptr;           // AfterCast: the spell about to resolve (already popped off the stack)
+    bool countered = false;                      // out, AfterCast: the window countered it and moved the card; skip it
+};
+// Returns true iff the active state changed (the executor then drops its committed line, as the windows above do).
+using WindowFn = bool (*)(GameState& s, WindowSite& site);
+inline thread_local WindowFn t_window = nullptr;
+
+// The attackers `nums` (card numbers, in atk_idx order) re-found after a window changed the board: those still on the
+// battlefield attacking under the active player's control keep their order; `declared_n` becomes how many of the first
+// `declared_before` are left (CR 506.4: a creature removed from combat stops being an attacking creature).
+inline void RefindAttackers(const GameState& s, const std::vector<int>& nums, int declared_before, std::vector<int>& atk,
+                            int& declared_n)
+{
+    atk.clear();
+    declared_n = 0;
+    for (std::size_t k = 0; k < nums.size(); ++k)
+    {
+        for (std::size_t i = 0; i < s.battlefield.size(); ++i)
+        {
+            const Permanent& p = s.battlefield[i];
+            if (p.card.m_number != nums[k] || p.controller_index != s.active_player_index) { continue; }
+            atk.push_back(static_cast<int>(i));
+            if (static_cast<int>(k) < declared_before) { ++declared_n; }
+            break;
+        }
+    }
+}
 }  // namespace duelhook
