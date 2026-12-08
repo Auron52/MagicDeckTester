@@ -11,4 +11,11 @@ public:
     const char* DuelName() const override;
     bool IsLockOrComboPiece(const CardDefinition& def) const override;
     int DefenderPermanentValue(const GameState& s, int owner, int perm_index) const override;
+
+    // WP10b (duel-audit-round2.md R2-13; WP10 sub-package b): EE's instant-speed RESPONSE MENU on the opponent's turn
+    // (the generalised windows of WP10a, ai/duel/DuelResponse.h). The menu only RESTRICTS and ORDERS; the driver
+    // searches {pass} + the menu (duel::SearchResponse; pass always offered and wins every tie). Definitions and the
+    // rule each option follows: EnchantedEveningDuel.cpp, "WP10b".
+    unsigned DuelResponseWindows(const GameState& own) const override;
+    void DuelResponseMenu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out) const override;
 };
