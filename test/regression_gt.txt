@@ -1,30 +1,9 @@
-# Regression ground truth -- commit e803680a4  date 2026-12-08
+# Regression ground truth -- commit 31396764f  date 2026-12-08
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
-# accepted-with-regressions (regression, 2026-12-01): Worldfire Brainstorm planned-copy put-back: smoke d5 gi22 T3->T4; regression d5 s2002 gi6 T4->T5 and s3003 gi4 T3->T6; all recover at 4x, 16x, and depth8 unlimited. Held-out 2000 standard games net -10 win turns and 500 2HG net -4; non-Worldfire rows unchanged.
-# accepted-with-regressions (regression, 2026-11-30): Stuffy keep-table adoption: all 936 changed regression games attributed to mulligan count, bottom choice, or bottomed-card order; zero unexplained; paired keep and confounded bottoming A/Bs both passed.
-# accepted-with-regressions (regression, 2026-12-01): Treefolk exhaustive keep adoption: 42 searched slower games have changed kept hands; 2 same-hand digest changes reproduce old play with lookahead bottoming; confounded keep and bottoming A/B both improved
-# accepted-with-regressions (smoke, 2026-12-03): walls amended GSZ ON (d5 4.63->4.61; d0 greedy +0.009, 2hg/d3 same score); Powerstone walk fix sea/dragons/giants/snow d3/d5 same score; ef-aura-scalar Birds+Greaves bruna2hg gi3 same score
-# accepted-with-regressions (regression, 2026-12-04): Clerics keep-table adoption: 2138 games attributed (1216 mull count, 74 bottom, 2 order-only, 1 bottoming-method residue verified singly with MTG_EXHAUSTIVE_BOTTOM=0)
-# accepted-with-regressions (smoke, 2026-12-04): Clerics keep-table adoption: smoke 1275 games attributed, 0 unexplained (clerics 736 mull count/41 bottom/2 order-only; clerics2hg 34/2)
-# accepted-with-regressions (regression, 2026-12-04): clerics d6b30 value leaf (USER pick 2026-12-04): s3003 gi263 7->8 is a T1 Speaker-before-Soul-Warden line from the d6 leaf horizon (identical hand+draws; budget-inert 30..1000ms; recovers T7 at d7 b0 and d8 b0); E.7 8x1000-game held-out grid +0.00000
-# accepted-with-regressions (smoke, 2026-12-04): Black Drain prune+amendments, discard buckets, cast order rev 4, Exquisite Blood wiring, Toxic Deluge: searched 31 faster / 1 slower; the slower (blackdrain2hg_overnight_d5_s7007 gi23 T5->T6) persists at d8 b0 and is the USER cast order's Hymn-before-Thoughtseize (Thoughtseize whiffs on an all-land hand; swap proposed to the USER)
-# accepted-with-regressions (regression, 2026-12-04): Black Drain prune+amendments, discard buckets, cast order rev 4, Exquisite Blood wiring, Toxic Deluge: searched 31 faster / 1 slower; the slower (blackdrain2hg_overnight_d5_s7007 gi23 T5->T6) persists at d8 b0 and is the USER cast order's Hymn-before-Thoughtseize (Thoughtseize whiffs on an all-land hand; swap proposed to the USER)
-# accepted-with-regressions (smoke, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
-# accepted-with-regressions (regression, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
-# accepted-with-regressions (smoke, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
-# accepted-with-regressions (smoke, 2026-12-06): Wellwisher Elves landing (wip/wwelves-land): 4 NEW wwelves keys; elves moves are ALL MTG_HASTE_DORK_X_POTENTIAL (=0 restores all 4 GT digests exactly): searched faster 1 (elves d5 gi37 T5->T4) / slower 0, 3 same-turn play changes (gi9 d3/d5/2hg); d0 20 changed: faster 2 (gi649, gi865), slower 1 (gi939 T4->T6, greedy d0 casts Genesis Wave T3 with the hasted-dork X credit; draws diverge after the Wave), 17 same-turn; every other deck byte-identical
-# accepted-with-regressions (regression, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
-# accepted-with-regressions (regression, 2026-12-06): Wellwisher Elves landing (wip/wwelves-land), scoped to the decks the landing can move (Crossroads / Wirewood Lodge): elves moves = MTG_HASTE_DORK_X_POTENTIAL (=0 restores GT) except elves d5 s2002 gi42 and selesnyav2 d5 s3003 (gi3/124/128/168) = MTG_LODGE_DEAD_UNTAP_FOLD (=0 restores GT; same-turn play only, a sound identity fold); both off restores elves d5 s2002 exactly. Searched slower 0 / faster 1 (elves2hg gi29 T5->T4) / 10 same-turn; d0 slower 0 / faster 6 / 15 same-turn; fungusv3 and selesnyav22hg byte-identical. Overnight elves/selesnya GT left for the periodic overnight run
-# accepted-with-regressions (smoke, 2026-12-07): Walls/Wellwisher Elves/Black Drain exhaustive keep adoption (walls fast K=19, wwelves complete K=16, blackdrain complete K=22): all changed games attributed by keep_adoption_attribution.py to mulligan count / bottom choice / bottom order, except 10 same-hand Walls games (regression 2, overnight 8), each reproducing its table-off play digest when replayed singly with MTG_EXHAUSTIVE_BOTTOM=0 (bottoming-method residue)
-# accepted-with-regressions (regression, 2026-12-07): Walls/Wellwisher Elves/Black Drain exhaustive keep adoption (walls fast K=19, wwelves complete K=16, blackdrain complete K=22): all changed games attributed by keep_adoption_attribution.py to mulligan count / bottom choice / bottom order, except 10 same-hand Walls games (regression 2, overnight 8), each reproducing its table-off play digest when replayed singly with MTG_EXHAUSTIVE_BOTTOM=0 (bottoming-method residue)
 # accepted-with-regressions (overnight, 2026-12-07): Walls/Wellwisher Elves/Black Drain exhaustive keep adoption (walls fast K=19, wwelves complete K=16, blackdrain complete K=22): all changed games attributed by keep_adoption_attribution.py to mulligan count / bottom choice / bottom order, except 10 same-hand Walls games (regression 2, overnight 8), each reproducing its table-off play digest when replayed singly with MTG_EXHAUSTIVE_BOTTOM=0 (bottoming-method residue)
-# accepted-with-regressions (smoke, 2026-12-07): Walls sparse ladder (E.8) + Wellwisher Elves / Black Drain leafless nlfit d6b20 (E.5/E.7) value-leaf adoptions: searched slower 11 / faster 9 (smoke 1/0, regression 2/4, overnight 8/5); 10 slower are churn (recover at 4x/16x budget), 1 persists (wwelves overnight s5005 gi232 4->5, same hand+draws); walls moves 1 game (overnight d5 s4004)
-# accepted-with-regressions (regression, 2026-12-07): Walls sparse ladder (E.8) + Wellwisher Elves / Black Drain leafless nlfit d6b20 (E.5/E.7) value-leaf adoptions: searched slower 11 / faster 9 (smoke 1/0, regression 2/4, overnight 8/5); 10 slower are churn (recover at 4x/16x budget), 1 persists (wwelves overnight s5005 gi232 4->5, same hand+draws); walls moves 1 game (overnight d5 s4004)
 # accepted-with-regressions (overnight, 2026-12-07): Walls sparse ladder (E.8) + Wellwisher Elves / Black Drain leafless nlfit d6b20 (E.5/E.7) value-leaf adoptions: searched slower 11 / faster 9 (smoke 1/0, regression 2/4, overnight 8/5); 10 slower are churn (recover at 4x/16x budget), 1 persists (wwelves overnight s5005 gi232 4->5, same hand+draws); walls moves 1 game (overnight d5 s4004)
-# accepted-with-regressions (smoke, 2026-12-08): Mazes End sparse ladder + Manabond bank no-greedy fix: smoke d5 gi18 +1 in both formats is churn (recovers at 4x and 16x budget); held-out 4000: bank fix -8/-9, sparse vs live -4
-# accepted-with-regressions (smoke, 2026-12-08): Mazes End sparse ladder + Manabond bank no-greedy fix: smoke d5 gi18 +1 in both formats is churn (recovers at 4x and 16x budget); held-out 4000: bank fix -8/-9, sparse vs live -4
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -69,7 +48,7 @@ sea_smoke_d0_s1001=6.2460/6fa6bb3f885aa840
 sea_smoke_d3_s1001=5.8600/4f12927ed031bf83
 sea_smoke_d5_s1001=5.8100/ba1fd155068f225e
 sea2hg_smoke_d5_s1001=6.5200/878c67a93f45dfa0
-stuffy_smoke_d0_s1001=5.7870/d5c1dd0bd554b4c2
+stuffy_smoke_d0_s1001=5.7890/09ee308fc63f6680
 stuffy_smoke_d3_s1001=4.4600/7e74d951af35e593
 stuffy_smoke_d5_s1001=4.5000/af7828334f36f934
 stuffy2hg_smoke_d5_s1001=4.5600/2ce462de8543b4c6
@@ -196,9 +175,9 @@ clerics_smoke_d5_s1001=5.0971/6c8822f79d2ca157
 melira_smoke_d0_s1001=6.2440/0e33a6f971c93039
 melira_smoke_d3_s1001=4.7600/205aa7f7a170c398
 melira_smoke_d5_s1001=4.6300/a288573b78e81ea8
-angels_smoke_d0_s1001=5.2510/d745ab1ec5f6a7d9
+angels_smoke_d0_s1001=5.2510/4e1f46ebeb03da09
 angels_smoke_d3_s1001=4.5200/a575e53e018b55db
-angels_smoke_d5_s1001=4.6092/a8e06a07767d779d
+angels_smoke_d5_s1001=4.6092/2ceb280d5a372360
 hinata2hg_smoke_d5_s1001=5.2800/90956b96267b1015
 beasts2hg_smoke_d5_s1001=5.0000/0b2d2fa92ff46397
 antilife2hg_smoke_d5_s1001=3.9500/7b286896453874ab
@@ -390,11 +369,11 @@ boars_regression_d3_s30261=4.6000/51b7d682e20dada8
 boars_regression_d5_s30261=4.6000/51b7d682e20dada8
 sea_regression_d3_s30011=5.6000/25390dba696c15e5
 sea_regression_d5_s30011=5.6000/452c6fea87ea3419
-stuffy_regression_d0_s2002=5.8930/1d1fe5d6c176af50
+stuffy_regression_d0_s2002=5.8920/067afdad4874e874
 stuffy_regression_d3_s2002=4.6000/c170a8fca806d49e
 stuffy_regression_d5_s2002=4.6533/3e330ab7484f1070
 stuffy_regression_d5_s3003=4.4267/c4c90412b62c1643
-stuffy2hg_regression_d5_s2002=5.0000/62d9cbe298345dac
+stuffy2hg_regression_d5_s2002=5.0000/313e20057f90eed1
 stuffy_regression_d3_s30071=4.2000/31c6889a50049af1
 stuffy_regression_d5_s30071=4.2000/31c6889a50049af1
 morph_regression_d0_s2002=4.7570/40589be09009b966
@@ -635,8 +614,8 @@ melira_regression_d3_s2002=4.8800/de14e3afec9fa03c
 melira_regression_d5_s2002=4.6467/b5cb68f18d36707e
 melira_regression_d5_s3003=4.5933/d34ee6bdd6f5d450
 angels_regression_d0_s2002=5.2480/5d32a7a0ef367bd3
-angels_regression_d3_s2002=4.6400/6ff4b64e4be14b21
-angels_regression_d5_s2002=4.5960/136be949dd07fea5
+angels_regression_d3_s2002=4.6400/3c9fc747b0921ae6
+angels_regression_d5_s2002=4.5960/fee4394eef5e0385
 angels_regression_d5_s3003=4.6140/8498371c5106a061
 hinata2hg_regression_d5_s2002=5.3333/7d7108007f3c8b03
 antilife2hg_regression_d5_s2002=4.2333/ad1957099a3ab702

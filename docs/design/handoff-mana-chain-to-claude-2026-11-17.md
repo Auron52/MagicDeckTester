@@ -27,7 +27,7 @@ games: **93000–97999**. The explicit-on full tier passed **283 smoke and
 462 regression** rows with no play changes or searched slowdowns; strict
 viewer replay had 1063 references and zero drift. Final default-on Release
 smoke passed **283/283** with zero per-game changes or searched slowdowns
-in **494 s** tier wall. Queue landing is pending.
+in **494 s** tier wall. Landed in `54b06ded4`.
 
 **Black Drain and Clerics first mana gates (2026-12-08):** A source-matched
 PGO paired run over games 0–4999 found Black Drain clean: zero issues,
@@ -50,7 +50,7 @@ behavior. Full `regression.sh --both` passed **283 smoke and 462 regression**
 rows with zero per-game changes or searched slowdowns; strict viewer replay
 had 1063 references and zero drift. Ground truth logs were consistent
 (1653 entries), and the reference safety scan passed 136 worktrees. Final
-queue smoke passed **283/283** in **334 s** tier wall; landing is pending.
+queue smoke passed **283/283** in **334 s** tier wall; landed in `19464518f`.
 
 **Sea Creatures fed-filter Aura oracle repair (2026-12-08, validated adoption):** Fresh official
 78000–82999 on the landed engine had **38** issues: six ENUM-GAP,
@@ -87,6 +87,17 @@ Grove and Hullbreaker Horror plus Overgrowth. Ledger and report:
 `test/mana_clean.json`,
 `logs/mana_clean/codex-sea-stage-next-20261208/report.md`. Next Sea games:
 **98000–102999**. The residual family remains Aura multi-cast/payment order.
+Exact seed `30095454` T2 m2 double Overgrowth reaches the sequential gate:
+`MTG_GATE_EF_CENSUS=1 MTG_GEF_WALKLOG=1` reports `ef-walk-fail` with pool 4,
+combined cost 6 and Aura ceiling 8. `MTG_DBG_SEQ=1` shows the second
+Overgrowth's host held, then the unreserved retry still fails despite the
+newly enchanted Flooded Grove's available `{C}{G}{G}`. Investigate the
+real payer's multi-output filter-land tap; the scalar Aura ceiling is ample.
+In `TapForCostSharedOnceImpl`'s candidate loop, `is_filter` offers kind 3
+free `{C}` only for a generic or `{C}` need; for a `{G}` need it asks whether
+the filter's fed mode can make `{G}`. This misses free `{C}` plus Overgrowth's
+`{G}{G}` from the same tap. The free-mode tap already credits land-Aura mana
+once selected; candidate admission needs that bonus as an eligible colour.
 
 **User decisions (2026-12-08):** For Stuffy Doll, either sweeper order is
 acceptable, including Blasphemous Act first as the general rule; the user
@@ -104,8 +115,17 @@ spend the old Giada's Angel-only mana while casting her replacement, then
 the existing mana-unlock equip hook hastes the new Giada for the later Angel.
 A broad replacement-Giada rank was rejected: 11 slower, zero faster in
 5,000 fresh games. The Greaves-present rule had zero faster/slower and six
-changed play digests on games 350000–354999. It now defaults on; full tier
-and landing remain pending.
+changed play digests on games 350000–354999. It now defaults on. Combined
+Release smoke/regression ran 283/462 rows. Seven changed job baselines were
+reviewed and accepted: no searched win-turn slowdowns, one depth-zero Stuffy
+regression game won earlier, and one depth-zero Stuffy smoke game changed
+from a T7 win to unwon. In that smoke game, Act-first spends Act on T5,
+whereas Chain-first saves it for a T7 Guilty Conscience lethal line. A
+present-board test for whether Chain removes Act's discount would still
+select Act-first there. The searched changes were same-turn line differences
+(four regression, one smoke), including the Giada/Greaves mana sequence.
+Ground-truth logs are consistent (1653 entries). Final default-on smoke and
+queue landing remain pending.
 
 **Near-clean mana gate (2026-12-08):** After the landed cascade/Edge fix,
 a source-matched Fluctuator PGO build and fresh paired 5,000-game run on
