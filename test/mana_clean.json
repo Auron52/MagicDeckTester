@@ -18859,6 +18859,49 @@
      "seed": 30382000,
      "src": "2227d75957381d0a1f19cea6258d6259bad3b5fe",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 2,
+      "CONTINUATION-DIFFERS": 83,
+      "DOMINATED-LAND": 16652,
+      "DOMINATED-LIFE": 308,
+      "DROP-COVERED": 31722,
+      "ENUM-GAP": 1,
+      "HIDDEN-INFO": 2,
+      "PHANTOM": 2778
+     },
+     "commit": "d70a2c3998728f5e50457ef748102802c3670b22",
+     "date": "2026-12-08T12:02:52Z",
+     "decisions": 35423,
+     "deck": "decks/Treasure Hunt/Treasure Hunt.txt",
+     "deck_sha": "484793063a628b48ddafcdef071d68beadc6f2a8",
+     "game_index": 387000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 3,
+     "life_breakpoints": [],
+     "ms_off": 816269,
+     "ms_on": 1440831,
+     "report": "logs/mana_clean/codex-treasure-hunt-refresh-20261208/report.md",
+     "run": "codex-treasure-hunt-refresh-20261208",
+     "seed": 30387000,
+     "src": "96e828e0539f2c86485008818a3fbfb67b7a98f1",
+     "verdict": "issues"
     }
    ]
   },
