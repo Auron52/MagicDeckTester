@@ -1428,7 +1428,27 @@ bool MeasureFace(const GameState& state, Face& f)
     }
     else
     {
-        if (!f.pt.combo.empty()) { for (int c : f.pt.combo) { ++f.col[c]; } }
+        if (!f.pt.combo.empty())
+        {
+            for (int c : f.pt.combo) { ++f.col[c]; }
+            // The fed filter's named output is only part of its tap. A fixed-colour land Aura
+            // (Wild Growth, Overgrowth) also adds mana when the enchanted filter is tapped.
+            // Without those colours the optimistic cover test can discard a real payment before
+            // PerformTaps checks it (Sea Creatures: newly cast Wild Growth on Flooded Grove).
+            static const bool s_fixed_aura = EnvOn("MTG_ORACLE_FED_COMBO_FIXED_AURA");
+            if (s_fixed_aura)
+            {
+                for (const Permanent& p : state.battlefield)
+                {
+                    if (p.card.m_number != f.pt.num || !p.card.IsLand()) { continue; }
+                    ManaPool bonus;
+                    LandAuraAddToPoolOfLand(bonus, state, p);
+                    f.col[0] += bonus.white; f.col[1] += bonus.blue; f.col[2] += bonus.black;
+                    f.col[3] += bonus.red;   f.col[4] += bonus.green; f.col[5] += bonus.colorless;
+                    break;
+                }
+            }
+        }
         else if (f.pt.color >= 0) { f.col[f.pt.color] += std::max(1, f.net + 1); }
         for (int ac : f.pt.aura_colors) { ++f.col[ac]; }
     }
