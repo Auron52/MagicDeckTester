@@ -907,7 +907,12 @@ static std::string RolloutConfigDigest(const Decklist& deck, const MulliganProfi
 //   4 = per-deck bucket POLICY constrains the clustering (2026-08-23, BucketPolicy.h). keep_apart
 //       vetoes a union, so the same inputs can now yield different classes depending on a file the
 //       old cache key knew nothing about.
-static constexpr int kDiscoveryVersion = 5;  // substituted probe cards now keep a stable game-card ID
+//   5 = substituted probe cards keep a stable game-card ID.
+//   6 = probe games are LEGAL deals (2026-12-08, EquivProbe.h): the candidate's copy now leaves the
+//       library and the test slot's card takes its position, instead of a 61-card game with an extra
+//       candidate copy (a second Boseiju, a fifth Forest) and the slot card deleted; a hand no deal
+//       can produce is N/A (signature -1) and excluded from every distance. Classes can move.
+static constexpr int kDiscoveryVersion = 6;
 
 static EquivReport BuildEquivalenceClasses(const Decklist& deck, const MulliganProfile& profile,
                                            const ExhaustiveKeepConfig& cfg,

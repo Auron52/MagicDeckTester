@@ -1,5 +1,6 @@
 #include "EquivalenceDiscovery.h"
 #include "BucketPolicy.h"
+#include "EquivProbe.h"
 
 #include <algorithm>
 #include <atomic>
@@ -18,19 +19,10 @@
 #include "../runner/GoldFishRunner.h"
 
 // Signature = the per-probe clairvoyant win-turn vector for one candidate card sitting in the
-// probe's "test slot". Two cards with equal signatures are interchangeable for the objective.
-namespace
-{
-// Mean |Δ| between two signatures over the probes -- the "distance" between two classes (0 == the
-// engine never told them apart). Used only for the reviewer-facing near-miss list.
-double SigDistance(const std::vector<int>& a, const std::vector<int>& b)
-{
-    if (a.size() != b.size() || a.empty()) { return 1e9; }
-    long sum = 0;
-    for (size_t i = 0; i < a.size(); ++i) { sum += std::abs(a[i] - b[i]); }
-    return static_cast<double>(sum) / static_cast<double>(a.size());
-}
-}  // namespace
+// probe's "test slot" (equivprobe::kSigNA where no legal game holds that hand -- EquivProbe.h). Two
+// cards with equal signatures over their common defined probes are interchangeable for the objective.
+// The distance (mean |Δ| over probes where BOTH are defined) drives the clustering and the near-miss list.
+using equivprobe::SigDistance;
 
 EquivReport DiscoverEquivalence(const Decklist& deck, const MulliganProfile& profile,
                                 int probes, int depth, int budget_ms, double threshold,
@@ -55,9 +47,12 @@ EquivReport DiscoverEquivalence(const Decklist& deck, const MulliganProfile& pro
 
     // Probe templates: each is a natural 7-card draw whose slot 0 is the "test slot" (dropped here,
     // refilled per candidate) and whose remaining 6 cards + 53-card library are held FIXED -> CRN.
+    // Each candidate's game is made LEGAL per cell (equivprobe::PlaceCandidate): the candidate's copy
+    // leaves the library and the slot's original card takes its position, so hand + library is always
+    // exactly the decklist.
     std::vector<GameState>         tpl(probes);
     std::vector<std::vector<Card>> base6(probes);
-    std::vector<int>               slot_numbers(probes);
+    std::vector<Card>              slot_cards(probes);
     for (int i = 0; i < probes; ++i)
     {
         GameState s = GoldFishRunner::SetupGame(deck, seed_off + static_cast<uint64_t>(i));
@@ -67,7 +62,7 @@ EquivReport DiscoverEquivalence(const Decklist& deck, const MulliganProfile& pro
         s.on_the_play       = true;
         std::vector<Card> seven;
         s.ActivePlayer().library.DrawN(7, seven);          // library now holds the fixed remaining 53
-        slot_numbers[i] = seven[0].m_number;                 // substitute into this card's stable identity
+        slot_cards[i] = seven[0];                            // goes back into the library per candidate
         base6[i].assign(seven.begin() + 1, seven.end());   // drop slot 0 (the test slot)
         s.ActivePlayer().hand.clear();                     // hand is set per candidate below
         tpl[i] = std::move(s);
@@ -105,17 +100,18 @@ EquivReport DiscoverEquivalence(const Decklist& deck, const MulliganProfile& pro
             if (!only.empty() && only != std::to_string(i) + ":" + names[k]) { continue; }
             // Timed + streamed like every other rollout phase: a card that is degenerate to play used
             // to make discovery silently crawl, with no output at all until it finished.
-            sig[k][i] = TimedRollout("discovery",
-                [&]{ return "probe=" + std::to_string(i) + " candidate=" + names[k]; },
-                [&]() -> int {
-                    GameState s = tpl[i];               // fixed library + fixed base6 (CRN)
-                    Player& ap = s.ActivePlayer();
-                    ap.hand = base6[i];
-                    Card candidate = reps[k];
-                    candidate.m_number = slot_numbers[i];  // raw decklist representatives are unnumbered
-                    ap.hand.push_back(std::move(candidate)); // hand = base6 + candidate (7 cards)
-                    return ai.RolloutKeepWinTurn(s, 0, max_turns);
-                });
+            GameState s = tpl[i];                       // fixed library + fixed base6 (CRN)
+            Player& ap = s.ActivePlayer();
+            if (!equivprobe::PlaceCandidate(base6[i], slot_cards[i], names[k], ap.hand, ap.library))
+            {
+                sig[k][i] = equivprobe::kSigNA;         // every copy is already in base6: no such hand
+            }
+            else
+            {
+                sig[k][i] = TimedRollout("discovery",
+                    [&]{ return "probe=" + std::to_string(i) + " candidate=" + names[k]; },
+                    [&]() -> int { return ai.RolloutKeepWinTurn(std::move(s), 0, max_turns); });
+            }
             if (!only.empty())
             {
                 std::cerr << "[keepgen] MTG_EQUIV_ONLY " << only << " -> win turn " << sig[k][i] << " ("
@@ -228,15 +224,18 @@ EquivReport DiscoverEquivalence(const Decklist& deck, const MulliganProfile& pro
     EquivReport rep;
     rep.probes         = probes;
     rep.distinct_cards = N;
+    for (int k = 0; k < N; ++k) { rep.card_signatures.emplace_back(names[k], sig[k]); }
     std::map<int, EquivClass> by_root;
+    std::map<int, std::vector<const std::vector<int>*>> member_sigs;
     for (int k = 0; k < N; ++k)
     {
-        EquivClass& cls = by_root[find(k)];
-        if (cls.members.empty()) { cls.signature = sig[k]; }   // representative signature
-        cls.members.push_back(names[k]);
+        by_root[find(k)].members.push_back(names[k]);
+        member_sigs[find(k)].push_back(&sig[k]);
     }
     for (auto& kv : by_root)
     {
+        // Representative signature (first member), its N/A probes filled from the other members.
+        kv.second.signature = equivprobe::ClassSignature(member_sigs[kv.first]);
         std::sort(kv.second.members.begin(), kv.second.members.end());
         rep.classes.push_back(std::move(kv.second));
     }

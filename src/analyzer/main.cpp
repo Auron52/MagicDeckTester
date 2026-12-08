@@ -18,6 +18,7 @@
 #include "../runner/GoldFishRunner.h"
 #include "../core/HardwareConcurrency.h"
 #include <fstream>
+#include <nlohmann/json.hpp>
 #include <atomic>
 #include <thread>
 #include <mutex>
@@ -957,7 +958,29 @@ static int RunEquivDiscoverMode(const AnalyzerArgs& a)
     EquivReport rep = DiscoverEquivalence(a.deck, profile, probes, depth, budget_ms,
                                           threshold, a.seed, a.max_turns,
                                           bucket_policy.Empty() ? nullptr : &bucket_policy);
+    // ...and its merge groups (+ MTG_EQUIV_FORCE_MERGE), through the generator's own post-pass in the
+    // generator's order, so the printed classes ARE the buckets a generation would use. Without this a
+    // deck with a merge ruling (Maze's End) previewed a K the generator never produces.
+    {
+        std::string fm = []{ const char* s = std::getenv("MTG_EQUIV_FORCE_MERGE"); return s ? std::string(s) : std::string(); }();
+        if (const std::string ms = bucket_policy.MergeSpec(); !ms.empty()) { fm = fm.empty() ? ms : (ms + ";" + fm); }
+        if (!fm.empty())
+        {
+            ApplyBucketMergeSpec(rep, fm, std::cerr);
+            std::cerr << "Bucket merges applied: -> " << rep.classes.size() << " buckets\n";
+        }
+    }
     PrintEquivReport(std::cout, rep);
+    // MTG_EQUIV_SIG_OUT=<path>: also write every card's own per-probe signature (-1 = N/A, no legal
+    // game holds that hand) as JSON, so any PAIR's distance can be read -- the near-miss list above
+    // shows only each class's nearest neighbour, and a merged class shows one signature for all.
+    if (const char* so = std::getenv("MTG_EQUIV_SIG_OUT"); so && *so)
+    {
+        nlohmann::json j = nlohmann::json::object();
+        for (const auto& [name, sig] : rep.card_signatures) { j[name] = sig; }
+        std::ofstream(so) << j.dump() << "\n";
+        std::cerr << "Equivalence signatures written to " << so << "\n";
+    }
     return 0;
 }
 

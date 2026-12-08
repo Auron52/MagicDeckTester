@@ -2,6 +2,7 @@
 #include <cstdint>
 #include <iosfwd>
 #include <string>
+#include <utility>
 #include <vector>
 #include "../deck/DeckLoader.h"
 #include "../ai/MulliganProfile.h"
@@ -11,7 +12,9 @@
 // Two cards are "equivalent" iff swapping one for the other, in a battery of probe hands that
 // share a FIXED library (common random numbers), never changes the clairvoyant win-turn. Because
 // the library is fixed per probe the rollout is deterministic, so behaviourally-identical cards
-// yield byte-identical signatures. This measures equivalence UNDER THE OBJECTIVE (goldfish, no
+// yield byte-identical signatures. Every probe game is a LEGAL deal of the decklist: the candidate's
+// copy leaves the library and the test slot's card takes its place, and a hand no deal can produce
+// (every copy already in the other six) is N/A rather than a win turn -- see EquivProbe.h. This measures equivalence UNDER THE OBJECTIVE (goldfish, no
 // opponent) rather than by matching card parameters -- so the three Sliver lords and Leeching
 // Sliver merge (each ~"+1 to the clock per attacking Sliver"), even though their params differ,
 // while a real-game distinction the goldfish doesn't model (toughness surviving burn/combat) does
@@ -21,7 +24,8 @@
 struct EquivClass
 {
     std::vector<std::string> members;    // card names in this class (sorted)
-    std::vector<int>         signature;  // per-probe clairvoyant win-turn (length == probes)
+    std::vector<int>         signature;  // per-probe clairvoyant win-turn (length == probes);
+                                         // equivprobe::kSigNA (-1) where no member has a legal game
 };
 
 struct EquivReport
@@ -29,6 +33,9 @@ struct EquivReport
     int                     probes = 0;
     int                     distinct_cards = 0;
     std::vector<EquivClass> classes;     // largest class first
+    // Per distinct card (name order), its own signature -- for review dumps only (the review mode's
+    // MTG_EQUIV_SIG_OUT); not cached, so empty on a discovery-cache hit.
+    std::vector<std::pair<std::string, std::vector<int>>> card_signatures;
 };
 
 // Discover equivalence classes for `deck`. `profile` supplies rollout fidelity (
