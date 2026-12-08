@@ -14,6 +14,19 @@ post-draw action/drop path before changing the payer. Trace:
 `build/scratch/wf-30396643-repro.err`. Next official block after a
 validated repair: **401000–405999**.
 
+Follow-up trial (2026-12-08): widening the existing fetched-Vents-blue
+Ponder sibling to this Vents/Needle/two-Ponder board and selecting the
+newly fetched Vents for the first Ponder left the exact seed's three
+flagged plans unchanged (six duplicate APPLY-DROP lines in the direct
+multi-depth trace). The trial was discarded; source is clean. Trace:
+`build/scratch/wf-30396643-vents-needle-trial.err`. Investigate the
+post-draw continuation action/drop path, not the first Ponder payer.
+Storage check: **587 GiB free**; active Worldfire oracle logs **690 MiB**,
+with only the latest fit and two holdout raw flag files. The 136 Git
+worktrees have no prunable metadata; keep the user-open agent worktree
+and active trees intact. The host's `/home/vscode/.claude` is **2.7 GiB**;
+the large `.claude` usage comes from repository worktrees.
+
 **Fresh Worldfire block after two-Bloom fetch-blue bank (2026-12-07):**
 Official games **391000–395999** on source-matched PGO tree
 `e6f7c8f451d31a088be312a35d7cf72bbb4f1bff` found **74** counted
