@@ -1,0 +1,505 @@
+// WP10c (docs/design/duel-audit-round2.md R2-14, WP10): the opponents' response menus on the other side's turn
+// (ai/duel/OpponentResponses.h). Per window and per card: Aether Vial and Incandescent Soulstoke puts, instant burn
+// (Lightning Bolt, Lightning Helix, Searing Blood, Skullcrack, Needle Drop, Fireblast, Shard Volley), Pyrohemia and
+// Grim Lavamancer; the windows a side names; the prunes; and that an action's three closures agree (what `pay` taps in
+// our state is what `pay_active` taps in X's).
+#include <doctest/doctest.h>
+
+#include "ai/duel/DuelResponse.h"
+#include "ai/duel/MerfolkDuel.h"
+#include "ai/duel/OpponentResponses.h"
+#include "cards/CardDatabase.h"
+#include "core/DuelResponseHooks.h"
+#include "core/GameState.h"
+#include "core/HeuristicDefaults.h"
+#include "core/SpellEffects.h"
+#include "duel/DuelChannel.h"
+
+#include <algorithm>
+#include <string>
+#include <vector>
+
+namespace
+{
+using duel::kProjBase;
+using duelhook::Window;
+using duelhook::WindowBit;
+using duelresp::Option;
+
+void Load()
+{
+    static const bool loaded = []
+    {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+}
+
+GameState Fresh()
+{
+    GameState s;
+    s.players[0].life = 20;
+    s.players[1].life = 20;
+    s.turn_number = 3;
+    duel::PrepareDuelState(s);
+    return s;
+}
+
+Card Real(const std::string& name, int number)
+{
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE(d != nullptr);
+    Card c = d->card;
+    c.m_number = number;
+    return c;
+}
+
+int Find(const GameState& s, int number)
+{
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    { if (s.battlefield[static_cast<std::size_t>(i)].card.m_number == number) { return i; } }
+    return -1;
+}
+
+// A permanent of ours (the responder: player 0 of `own`) and its projection in X's state (controller 1).
+Permanent& Ours(GameState& own, GameState& X, const std::string& name, int number, bool tapped = false, int charge = 0)
+{
+    Permanent p;
+    p.card = Real(name, number);
+    p.controller_index = 0;
+    p.owner_index = 0;
+    p.tapped = tapped;
+    p.charge_counters = charge;
+    own.battlefield.push_back(p);
+    const duel::PublicView v = duel::Snapshot(own);
+    for (const duel::PubPerm& pp : v.perms)
+    { if (pp.perm.card.m_number == kProjBase + number) { X.battlefield.push_back(pp.perm); } }
+    return own.battlefield.back();
+}
+
+// X's own creature (player 0 of X's state).
+Permanent& Theirs(GameState& X, const std::string& name, int number, int power, int toughness)
+{
+    Permanent p;
+    p.card.m_name = name;
+    p.card.RehashName();
+    p.card.AddType(CardType::Creature);
+    p.card.m_power = power;
+    p.card.m_toughness = toughness;
+    p.card.m_number = number;
+    p.def_absent = true;
+    p.controller_index = 0;
+    p.owner_index = 0;
+    X.battlefield.push_back(p);
+    return X.battlefield.back();
+}
+
+std::vector<Option> MenuAt(const GameState& X, const GameState& own, Window w, const duelhook::WindowSite* site = nullptr)
+{
+    duelresp::MenuCtx c;
+    c.window = w;
+    c.active = &X;
+    c.owner = &own;
+    duelhook::WindowSite def;
+    def.window = w;
+    c.site = site != nullptr ? site : &def;
+    std::vector<Option> out;
+    opresp::Menu(c, out);
+    return out;
+}
+
+const Option* Labelled(const std::vector<Option>& m, const std::string& label)
+{
+    for (const Option& o : m) { if (o.label == label) { return &o; } }
+    return nullptr;
+}
+
+std::string Labels(const std::vector<Option>& m)
+{
+    std::string s;
+    for (const Option& o : m) { s += o.label + "; "; }
+    return s;
+}
+
+bool Tapped(const GameState& s, int number)
+{
+    const int i = Find(s, number);
+    return i >= 0 && s.battlefield[static_cast<std::size_t>(i)].tapped;
+}
+
+// Apply an option the way the driver does on X's state (pay_active, resolve, the creature SBA) and on ours (pay).
+void Take(const Option& o, GameState& X, GameState& own)
+{
+    if (o.pay_active) { o.pay_active(X); }
+    if (o.resolve) { o.resolve(X); }
+    (void)SbaKillDeadCreatures(X, "unit");
+    if (o.pay) { o.pay(own); }
+}
+}  // namespace
+
+TEST_CASE("Duel WP10c: Aether Vial puts a creature of matching mana value -- a flash blocker after attackers, a deploy "
+          "at the end step; the projection enters X's state and the Vial is tapped on both sides")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Aether Vial", 5, /*tapped=*/false, /*charge=*/2);
+    own.players[0].hand.push_back(Real("Silvergill Adept", 11));     // MV 2
+    own.players[0].hand.push_back(Real("Kumena's Speaker", 12));      // MV 1: wrong level
+    own.players[0].hand.push_back(Real("Phantasmal Image", 13));      // MV 2, copies on entering: not offered yet
+    own.players[0].library.push_back(Real("Island", 40));             // Silvergill's enter draw
+    CHECK((opresp::Windows(own) & WindowBit(Window::AfterAttackers)) != 0u);
+    CHECK((opresp::Windows(own) & WindowBit(Window::EndStep)) != 0u);
+    Theirs(X, "Attacker", 1, 2, 2);
+    const std::vector<int> atk{ Find(X, 1) };
+    duelhook::WindowSite site;
+    site.window = Window::AfterAttackers;
+    site.atk_idx = &atk;
+    const std::vector<Option> m = MenuAt(X, own, Window::AfterAttackers, &site);
+    INFO(Labels(m));
+    REQUIRE(m.size() == 1u);
+    CHECK(m[0].label == "Aether Vial -> Silvergill Adept");
+    CHECK(m[0].answerable);   // an activated ability: X may answer it
+    // No attack, no after-attackers put (nothing to block); always at the end step.
+    duelhook::WindowSite none;
+    none.window = Window::AfterAttackers;
+    const std::vector<int> no_atk;
+    none.atk_idx = &no_atk;
+    CHECK(MenuAt(X, own, Window::AfterAttackers, &none).empty());
+    CHECK(MenuAt(X, own, Window::EndStep).size() == 1u);
+    CHECK(MenuAt(X, own, Window::BeginCombat).empty());
+    GameState x2 = X, own2 = own;
+    Take(m[0], x2, own2);
+    CHECK(Tapped(x2, kProjBase + 5));
+    const int pi = Find(x2, kProjBase + 11);
+    REQUIRE(pi >= 0);
+    CHECK(x2.battlefield[static_cast<std::size_t>(pi)].controller_index == 1);
+    CHECK(x2.battlefield[static_cast<std::size_t>(pi)].card.IsCreature());
+    CHECK(Tapped(own2, 5));
+    const int oi = Find(own2, 11);
+    REQUIRE(oi >= 0);
+    CHECK(own2.battlefield[static_cast<std::size_t>(oi)].entered_this_turn);   // untaps with us: it attacks next turn
+    CHECK(own2.players[0].hand.size() == 3u);   // Speaker, Image, and Silvergill's enter draw
+    // A tapped Vial (or one whose projection X removed) offers nothing.
+    GameState x3 = X;
+    x3.battlefield.erase(x3.battlefield.begin() + Find(x3, kProjBase + 5));
+    CHECK(MenuAt(x3, own, Window::EndStep).empty());
+}
+
+TEST_CASE("Duel WP10c: a Vial put after blockers is offered only for a lord, and the lord's pump reaches the blocking "
+          "projections in X's state")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Aether Vial", 5, false, 2);
+    Ours(own, X, "Silvergill Adept", 7);
+    own.players[0].hand.push_back(Real("Merfolk Mistbinder", 11));   // a Merfolk lord, MV 2
+    own.players[0].hand.push_back(Real("Tide Shaper", 12));          // MV 2, no pump
+    Theirs(X, "Attacker", 1, 3, 3);
+    const std::vector<int> atk{ Find(X, 1) };
+    const std::vector<std::vector<int>> blocks{ { kProjBase + 7 } };
+    duelhook::WindowSite site;
+    site.window = Window::AfterBlockers;
+    site.atk_idx = &atk;
+    site.blocks = &blocks;
+    const std::vector<Option> m = MenuAt(X, own, Window::AfterBlockers, &site);
+    INFO(Labels(m));
+    REQUIRE(m.size() == 1u);
+    CHECK(m[0].label == "Aether Vial -> Merfolk Mistbinder");
+    const int bi = Find(X, kProjBase + 7);
+    const int p0 = X.battlefield[static_cast<std::size_t>(bi)].card.m_power.value_or(0);
+    GameState x2 = X, own2 = own;
+    Take(m[0], x2, own2);
+    const int bj = Find(x2, kProjBase + 7);
+    REQUIRE(bj >= 0);
+    CHECK(x2.battlefield[static_cast<std::size_t>(bj)].card.m_power.value_or(0) == p0 + 1);
+    // No block: no after-blockers put at all.
+    const std::vector<std::vector<int>> unblocked{ {} };
+    site.blocks = &unblocked;
+    CHECK(MenuAt(X, own, Window::AfterBlockers, &site).empty());
+}
+
+TEST_CASE("Duel WP10c: Incandescent Soulstoke puts an Elemental after attackers only, for {1}{R}; the projection is "
+          "sacrificed at this turn's end step")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Incandescent Soulstoke", 5);
+    Ours(own, X, "Mountain", 20);
+    Ours(own, X, "Mountain", 21);
+    own.players[0].hand.push_back(Real("Brushfire Elemental", 11));
+    own.players[0].hand.push_back(Real("Lightning Bolt", 12));   // not an Elemental
+    CHECK((opresp::Windows(own) & WindowBit(Window::AfterAttackers)) != 0u);
+    Theirs(X, "Attacker", 1, 2, 2);
+    const std::vector<int> atk{ Find(X, 1) };
+    duelhook::WindowSite site;
+    site.window = Window::AfterAttackers;
+    site.atk_idx = &atk;
+    const std::vector<Option> m = MenuAt(X, own, Window::AfterAttackers, &site);
+    INFO(Labels(m));
+    const Option* o = Labelled(m, "Incandescent Soulstoke -> Brushfire Elemental");
+    REQUIRE(o != nullptr);
+    GameState x2 = X, own2 = own;
+    Take(*o, x2, own2);
+    CHECK(Tapped(x2, kProjBase + 5));
+    CHECK(Tapped(x2, kProjBase + 20));
+    CHECK(Tapped(x2, kProjBase + 21));
+    const int pi = Find(x2, kProjBase + 11);
+    REQUIRE(pi >= 0);
+    CHECK(static_cast<bool>(x2.battlefield[static_cast<std::size_t>(pi)].sac_at_end_step));
+    CHECK(Find(own2, 11) >= 0);
+    CHECK(Tapped(own2, 5));
+    // A summoning-sick Soulstoke cannot tap; no put at the end step.
+    CHECK(Labelled(MenuAt(X, own, Window::EndStep), "Incandescent Soulstoke -> Brushfire Elemental") == nullptr);
+    GameState own3 = own;
+    own3.battlefield[static_cast<std::size_t>(Find(own3, 5))].entered_this_turn = true;
+    CHECK(Labelled(MenuAt(X, own3, Window::AfterAttackers, &site), "Incandescent Soulstoke -> Brushfire Elemental")
+          == nullptr);
+}
+
+TEST_CASE("Duel WP10c: Lightning Bolt -- a lethal attacker in combat, X's face only at the end step; the mana is tapped "
+          "on both sides and the card goes to our graveyard")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Mountain", 20);
+    own.players[0].hand.push_back(Real("Lightning Bolt", 12));
+    own.players[0].hand.push_back(Real("Lightning Bolt", 13));   // the same card twice: one set of options
+    CHECK(opresp::Windows(own) != 0u);
+    Theirs(X, "Small", 1, 2, 2);
+    Theirs(X, "Big", 2, 5, 5);      // not killed by 3: not a target in combat unless blocked
+    Theirs(X, "Home", 3, 2, 2);     // not attacking: waits for the end step
+    const std::vector<int> atk{ Find(X, 1), Find(X, 2) };
+    duelhook::WindowSite site;
+    site.window = Window::AfterAttackers;
+    site.atk_idx = &atk;
+    std::vector<Option> m = MenuAt(X, own, Window::AfterAttackers, &site);
+    INFO(Labels(m));
+    REQUIRE(m.size() == 1u);
+    CHECK(m[0].label == "Lightning Bolt -> Small");
+    // After blockers a blocked attacker is a target even when 3 does not kill it alone.
+    const std::vector<std::vector<int>> blocks{ {}, { kProjBase + 99 } };
+    site.window = Window::AfterBlockers;
+    site.blocks = &blocks;
+    m = MenuAt(X, own, Window::AfterBlockers, &site);
+    CHECK(Labelled(m, "Lightning Bolt -> Big") != nullptr);
+    CHECK(Labelled(m, "Lightning Bolt -> Small") != nullptr);
+    CHECK(Labelled(m, "Lightning Bolt -> face") == nullptr);
+    // The end step: the face and every creature it kills.
+    m = MenuAt(X, own, Window::EndStep);
+    CHECK(Labelled(m, "Lightning Bolt -> face") != nullptr);
+    CHECK(Labelled(m, "Lightning Bolt -> Small") != nullptr);
+    CHECK(Labelled(m, "Lightning Bolt -> Home") != nullptr);
+    CHECK(Labelled(m, "Lightning Bolt -> Big") == nullptr);
+    GameState x2 = X, own2 = own;
+    Take(*Labelled(m, "Lightning Bolt -> face"), x2, own2);
+    CHECK(x2.players[0].life == 17);
+    CHECK(Tapped(x2, kProjBase + 20));
+    CHECK(Tapped(own2, 20));
+    CHECK(own2.players[0].hand.size() == 1u);
+    CHECK(own2.players[0].graveyard.size() == 1u);
+    GameState x3 = X, own3 = own;
+    Take(*Labelled(m, "Lightning Bolt -> Home"), x3, own3);
+    CHECK(Find(x3, 3) < 0);   // dead
+    // No untapped red source: nothing.
+    GameState own4 = own;
+    own4.battlefield[static_cast<std::size_t>(Find(own4, 20))].tapped = true;
+    CHECK(MenuAt(X, own4, Window::EndStep).empty());
+    // Our land tapped in X's state (spent at an earlier window this turn): nothing either.
+    GameState x4 = X;
+    x4.battlefield[static_cast<std::size_t>(Find(x4, kProjBase + 20))].tapped = true;
+    CHECK(MenuAt(x4, own, Window::EndStep).empty());
+}
+
+TEST_CASE("Duel WP10c: Searing Blood, Lightning Helix, Skullcrack and Needle Drop resolve as printed")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Mountain", 20);
+    Ours(own, X, "Mountain", 21);
+    Ours(own, X, "Plains", 22);
+    own.players[0].hand.push_back(Real("Searing Blood", 12));
+    own.players[0].hand.push_back(Real("Lightning Helix", 13));
+    own.players[0].hand.push_back(Real("Skullcrack", 14));
+    own.players[0].hand.push_back(Real("Needle Drop", 15));
+    own.players[0].library.push_back(Real("Mountain", 40));
+    Theirs(X, "Two", 1, 2, 2);
+    const std::vector<Option> m = MenuAt(X, own, Window::EndStep);
+    INFO(Labels(m));
+    // Searing Blood: creature only, kills it, then 3 to its controller.
+    CHECK(Labelled(m, "Searing Blood -> face") == nullptr);
+    {
+        GameState x2 = X, own2 = own;
+        Take(*Labelled(m, "Searing Blood -> Two"), x2, own2);
+        CHECK(Find(x2, 1) < 0);
+        CHECK(x2.players[0].life == 17);
+    }
+    {
+        GameState x2 = X, own2 = own;
+        Take(*Labelled(m, "Lightning Helix -> face"), x2, own2);
+        CHECK(x2.players[0].life == 17);
+        CHECK(x2.players[1].life == 23);   // our gain, in X's view (crosses through the channel)
+    }
+    {
+        GameState x2 = X, own2 = own;
+        REQUIRE(Labelled(m, "Skullcrack -> Two") == nullptr);   // player only
+        Take(*Labelled(m, "Skullcrack -> face"), x2, own2);
+        CHECK(x2.players[0].life == 17);
+        CHECK(x2.players_cant_gain_life_this_turn);
+        CHECK(x2.damage_cant_be_prevented_this_turn);
+    }
+    // Needle Drop: only a target dealt damage this turn.
+    CHECK(Labelled(m, "Needle Drop -> face") == nullptr);
+    CHECK(Labelled(m, "Needle Drop -> Two") == nullptr);
+    GameState xd = X;
+    xd.battlefield[static_cast<std::size_t>(Find(xd, 1))].damage = 1;
+    xd.MarkPlayerDealtDamage(0, 2);
+    const std::vector<Option> md = MenuAt(xd, own, Window::EndStep);
+    INFO(Labels(md));
+    REQUIRE(Labelled(md, "Needle Drop -> face") != nullptr);
+    REQUIRE(Labelled(md, "Needle Drop -> Two") != nullptr);
+    GameState x2 = xd, own2 = own;
+    Take(*Labelled(md, "Needle Drop -> Two"), x2, own2);
+    CHECK(Find(x2, 1) < 0);
+    CHECK(own2.players[0].hand.size() == 4u);   // three left + the draw
+}
+
+TEST_CASE("Duel WP10c: Fireblast's alternative cost sacrifices two Mountains (tapped ones first); Shard Volley "
+          "sacrifices a land")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Mountain", 20, /*tapped=*/true);
+    Ours(own, X, "Mountain", 21, true);
+    Ours(own, X, "Mountain", 22, false);
+    own.players[0].hand.push_back(Real("Fireblast", 12));
+    const std::vector<Option> m = MenuAt(X, own, Window::EndStep);
+    INFO(Labels(m));
+    const Option* o = Labelled(m, "Fireblast (sacrificing two Mountains) -> face");
+    REQUIRE(o != nullptr);
+    GameState x2 = X, own2 = own;
+    Take(*o, x2, own2);
+    CHECK(x2.players[0].life == 16);
+    CHECK(Find(own2, 20) < 0);
+    CHECK(Find(own2, 21) < 0);
+    CHECK(Find(own2, 22) >= 0);   // the untapped one kept
+    CHECK_FALSE(Tapped(own2, 22));
+    GameState own3 = Fresh(), X3 = Fresh();
+    Ours(own3, X3, "Mountain", 20);
+    Ours(own3, X3, "Mountain", 21);
+    own3.players[0].hand.push_back(Real("Shard Volley", 12));
+    const std::vector<Option> m3 = MenuAt(X3, own3, Window::EndStep);
+    INFO(Labels(m3));
+    const Option* v = Labelled(m3, "Shard Volley -> face");
+    REQUIRE(v != nullptr);
+    GameState x4 = X3, own4 = own3;
+    Take(*v, x4, own4);
+    CHECK(x4.players[0].life == 17);
+    // One Mountain paid the {R} and was then sacrificed (the tapped one first); the other is untouched.
+    int lands = 0, untapped = 0;
+    for (const Permanent& p : own4.battlefield) { if (p.card.IsLand()) { ++lands; untapped += p.tapped ? 0 : 1; } }
+    CHECK(lands == 1);
+    CHECK(untapped == 1);
+}
+
+TEST_CASE("Duel WP10c: Pyrohemia -- k activations for k up to our red mana, after blockers and at the end step")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Pyrohemia", 5);
+    Ours(own, X, "Mountain", 20);
+    Ours(own, X, "Mountain", 21);
+    CHECK((opresp::Windows(own) & WindowBit(Window::EndStep)) != 0u);
+    Theirs(X, "Two", 1, 2, 2);
+    const std::vector<Option> m = MenuAt(X, own, Window::EndStep);
+    INFO(Labels(m));
+    REQUIRE(Labelled(m, "Pyrohemia x1") != nullptr);
+    REQUIRE(Labelled(m, "Pyrohemia x2") != nullptr);
+    CHECK(Labelled(m, "Pyrohemia x3") == nullptr);
+    GameState x2 = X, own2 = own;
+    Take(*Labelled(m, "Pyrohemia x2"), x2, own2);
+    CHECK(Find(x2, 1) < 0);
+    CHECK(x2.players[0].life == 18);
+    CHECK(x2.players[1].life == 18);   // each player: crosses to us as damage through the channel
+    CHECK(Tapped(own2, 20));
+    CHECK(Tapped(own2, 21));
+    CHECK(MenuAt(X, own, Window::BeginCombat).empty());
+}
+
+TEST_CASE("Duel WP10c: Grim Lavamancer -- {R}, {T}, two graveyard cards: 2 to any target; not while summoning sick")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Grim Lavamancer", 5);
+    Ours(own, X, "Mountain", 20);
+    own.players[0].graveyard.push_back(Real("Lightning Bolt", 30));
+    own.players[0].graveyard.push_back(Real("Lava Spike", 31));
+    own.players[0].graveyard.push_back(Real("Rift Bolt", 32));
+    Theirs(X, "Two", 1, 2, 2);
+    const std::vector<Option> m = MenuAt(X, own, Window::EndStep);
+    INFO(Labels(m));
+    REQUIRE(Labelled(m, "Grim Lavamancer -> face") != nullptr);
+    REQUIRE(Labelled(m, "Grim Lavamancer -> Two") != nullptr);
+    GameState x2 = X, own2 = own;
+    Take(*Labelled(m, "Grim Lavamancer -> face"), x2, own2);
+    CHECK(x2.players[0].life == 18);
+    CHECK(Tapped(x2, kProjBase + 5));
+    CHECK(Tapped(own2, 5));
+    CHECK(own2.players[0].graveyard.size() == 1u);
+    GameState own3 = own;
+    own3.battlefield[static_cast<std::size_t>(Find(own3, 5))].entered_this_turn = true;
+    CHECK(MenuAt(X, own3, Window::EndStep).empty());
+    GameState own4 = own;
+    own4.players[0].graveyard.resize(1);
+    CHECK(MenuAt(X, own4, Window::EndStep).empty());
+}
+
+TEST_CASE("Duel WP10c: a firebreathing blocker pumps just enough to kill the attacker it blocks, after blockers only")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Scourge of Valkas", 5);
+    for (int n = 20; n < 24; ++n) { Ours(own, X, "Mountain", n); }
+    CHECK((opresp::Windows(own) & WindowBit(Window::AfterBlockers)) != 0u);
+    Theirs(X, "Six", 1, 6, 6);
+    Theirs(X, "Three", 2, 3, 3);
+    const std::vector<int> atk{ Find(X, 1), Find(X, 2) };
+    const std::vector<std::vector<int>> blocks{ { kProjBase + 5 }, {} };
+    duelhook::WindowSite site;
+    site.window = Window::AfterBlockers;
+    site.atk_idx = &atk;
+    site.blocks = &blocks;
+    const std::vector<Option> m = MenuAt(X, own, Window::AfterBlockers, &site);
+    INFO(Labels(m));
+    REQUIRE(m.size() == 1u);
+    CHECK(m[0].label == "Scourge of Valkas +2/+0");   // 4 power + 2 = the 6 toughness
+    GameState x2 = X, own2 = own;
+    Take(m[0], x2, own2);
+    CHECK(x2.battlefield[static_cast<std::size_t>(Find(x2, kProjBase + 5))].temp_power_bonus == 2);
+    int tapped = 0;
+    for (int n = 20; n < 24; ++n) { tapped += Tapped(own2, n) ? 1 : 0; }
+    CHECK(tapped == 2);
+    // Blocking the 3/3 it already kills: nothing to gain.
+    const std::vector<std::vector<int>> blocks2{ {}, { kProjBase + 5 } };
+    site.blocks = &blocks2;
+    CHECK(MenuAt(X, own, Window::AfterBlockers, &site).empty());
+    CHECK(MenuAt(X, own, Window::EndStep).empty());
+}
+
+TEST_CASE("Duel WP10c: nothing to do -- no window named, an empty menu; every duel provider carries the menus")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Mountain", 20);
+    own.players[0].hand.push_back(Real("Lava Spike", 12));   // a sorcery
+    CHECK(opresp::Windows(own) == 0u);
+    CHECK(MenuAt(X, own, Window::EndStep).empty());
+    const MerfolkDuel p{ duelprov::OpponentProfile{} };
+    const DecisionProvider& base = p;
+    const auto* r = dynamic_cast<const duelresp::Responder*>(&base);
+    REQUIRE(r != nullptr);
+    GameState own2 = own;
+    own2.players[0].hand.push_back(Real("Lightning Bolt", 13));
+    CHECK(r->DuelResponseWindows(own2) == opresp::Windows(own2));
+    CHECK(r->DuelResponseWindows(own2) != 0u);
+}
