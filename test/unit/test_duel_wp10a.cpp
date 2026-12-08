@@ -1,0 +1,436 @@
+// DUEL WP10a (docs/design/duel-audit-round2.md WP10, round-1 gap E2): the generalised non-active-side windows.
+//   * The engine opens a window (core/DuelResponseHooks.h t_window) at the beginning of combat, after attackers, after
+//     blockers, at the end step and after each cast, on a duel side's real turn only. A hook that does nothing leaves
+//     the game exactly as it was.
+//   * After a window changed the board the engine re-finds the attackers by card number; a blocker that left keeps its
+//     attacker blocked (CR 509.1h / 506.4); a countered spell never resolves.
+//   * The generic search (duel::SearchResponse) always offers pass, which wins every tie; the active side answers with
+//     the option worst for the responder.
+//   * Every duel provider carries the menu interface, empty by default (no window opens).
+#include <doctest/doctest.h>
+
+#include "ai/AIEngine.h"
+#include "ai/Blocking.h"
+#include "ai/Combat.h"
+#include "ai/MulliganProfile.h"
+#include "ai/duel/EnchantedEveningDuel.h"
+#include "ai/duel/DuelResponse.h"
+#include "cards/CardDatabase.h"
+#include "core/ControlInject.h"
+#include "core/DuelResponseHooks.h"
+#include "core/GameEngine.h"
+#include "core/GameState.h"
+#include "core/HeuristicDefaults.h"
+#include "core/SpellEffects.h"
+#include "deck/DeckLoader.h"
+#include "duel/DuelChannel.h"
+#include "mtg_test_seam.h"
+#include "runner/GoldFishRunner.h"
+
+#include <string>
+#include <vector>
+
+namespace
+{
+void Load()
+{
+    static const bool loaded = []
+    {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+}
+
+Permanent& Body(GameState& s, const std::string& name, int number, int power, int toughness, int controller = 0)
+{
+    Permanent p;
+    p.card.m_name = name;
+    p.card.RehashName();
+    p.card.AddType(CardType::Creature);
+    p.card.m_power = power;
+    p.card.m_toughness = toughness;
+    p.card.m_number = number;
+    p.def_absent = true;
+    p.controller_index = controller;
+    p.owner_index = controller;
+    p.entered_this_turn = false;
+    s.battlefield.push_back(p);
+    return s.battlefield.back();
+}
+
+GameState Fresh()
+{
+    GameState s;
+    s.players[0].life = 20;
+    s.players[1].life = 20;
+    s.turn_number = 3;
+    duel::PrepareDuelState(s);
+    return s;
+}
+
+int Find(const GameState& s, int number)
+{
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    { if (s.battlefield[static_cast<std::size_t>(i)].card.m_number == number) { return i; } }
+    return -1;
+}
+
+void Erase(GameState& s, int number)
+{
+    const int i = Find(s, number);
+    REQUIRE(i >= 0);
+    s.exile.push_back(s.battlefield[static_cast<std::size_t>(i)].card);
+    s.battlefield.erase(s.battlefield.begin() + i);
+}
+
+// The recording hook (a plain function pointer: state in statics).
+struct Seen
+{
+    duelhook::Window w;
+    int turn;
+    int atk;          // attackers handed to the window (combat windows)
+    int rows;         // block rows handed to the window (after blockers)
+    int spell;        // the spell's card number (after cast)
+    bool spell_ok;    // the spell is the active player's, a non-copy, and off the stack
+};
+std::vector<Seen> g_seen;
+const GameState* g_real = nullptr;   // the windows open on the REAL state only (the driver's hook checks the same)
+bool Record(GameState& s, duelhook::WindowSite& site)
+{
+    if (&s != g_real) { return false; }
+    Seen e{ site.window, s.turn_number, site.atk_idx != nullptr ? static_cast<int>(site.atk_idx->size()) : -1,
+            site.blocks != nullptr ? static_cast<int>(site.blocks->size()) : -1,
+            site.spell != nullptr ? site.spell->source.m_number : 0, true };
+    if (site.spell != nullptr)
+    {
+        e.spell_ok = site.spell->controller_index == s.active_player_index && !site.spell->is_copy;
+        for (const StackEntry& q : s.stack) { if (&q == site.spell) { e.spell_ok = false; } }
+    }
+    g_seen.push_back(e);
+    return false;
+}
+
+GameState StompyGame(AIEngine& ai, GameEngine& eng)
+{
+    const Decklist d = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Stompy Surprise/Stompy Surprise.cod"));
+    GameState st = GoldFishRunner::SetupGame(d, 11, 0);
+    GoldFishRunner::PopulateOpponentSpawns(st, 0);
+    (void)ai;
+    eng.BeginDuelGame(st, 15);
+    duel::PrepareDuelState(st);
+    return st;
+}
+
+std::string Sig(const GameState& s)
+{
+    std::string out = std::to_string(s.turn_number) + "|" + std::to_string(s.players[0].life) + "|"
+                    + std::to_string(s.players[1].life) + "|";
+    for (const Permanent& p : s.battlefield) { out += p.card.m_name.str() + (p.tapped ? "T" : "") + ","; }
+    out += "|";
+    for (const Card& c : s.players[0].hand) { out += c.m_name.str() + ","; }
+    out += "|";
+    for (const Card& c : s.players[0].graveyard) { out += c.m_name.str() + ","; }
+    return out;
+}
+}  // namespace
+
+TEST_CASE("Duel WP10a: the windows open at begin-combat, after attackers, at the end step and after each cast; an inert "
+          "hook leaves the game unchanged")
+{
+    Load();
+    const MulliganProfile prof = MulliganProfile::DefaultProfile();
+    // The game without any hook.
+    std::string plain;
+    {
+        AIEngine ai(prof, 1, 5);
+        GameEngine eng(ai);
+        GameState st = StompyGame(ai, eng);
+        for (int t = 0; t < 4; ++t) { eng.RunDuelTurn(st); }
+        plain = Sig(st);
+    }
+    // The same game with a hook that records every window and does nothing.
+    AIEngine ai(prof, 1, 5);
+    GameEngine eng(ai);
+    GameState st = StompyGame(ai, eng);
+    g_seen.clear();
+    g_real = &st;
+    duelhook::t_window = &Record;
+    int casts = 0;
+    for (int t = 0; t < 4; ++t)
+    {
+        eng.RunDuelTurn(st);
+        casts += st.spells_cast_this_turn;
+    }
+    duelhook::t_window = nullptr;
+    CHECK(Sig(st) == plain);
+    int begin = 0, after_atk = 0, end = 0, after_cast = 0, after_blk = 0;
+    int last_turn = -1;
+    bool order_ok = true, spell_ok = true;
+    duelhook::Window prev = duelhook::Window::EndStep;
+    for (const Seen& e : g_seen)
+    {
+        switch (e.w)
+        {
+            case duelhook::Window::BeginCombat: ++begin; break;
+            case duelhook::Window::AfterAttackers: ++after_atk; order_ok = order_ok && prev == duelhook::Window::BeginCombat
+                                                                          && e.atk > 0; break;
+            case duelhook::Window::AfterBlockers: ++after_blk; break;
+            case duelhook::Window::EndStep: ++end; break;
+            case duelhook::Window::AfterCast: ++after_cast; spell_ok = spell_ok && e.spell_ok && e.spell != 0; break;
+        }
+        if (e.w == duelhook::Window::BeginCombat) { order_ok = order_ok && e.turn != last_turn; last_turn = e.turn; }
+        prev = e.w;
+    }
+    CHECK(end == 4);                    // once per turn
+    CHECK(begin == 4);                  // one combat per turn
+    CHECK(after_atk >= 1);              // Stompy attacked at least once in four turns
+    CHECK(after_atk <= begin);
+    CHECK(after_blk == after_atk);      // every combat with attackers reaches the declare-blockers step
+    CHECK(after_cast >= 1);
+    CHECK(after_cast <= casts);         // only cast spells (no copy, no ability), at most once each
+    CHECK(order_ok);
+    CHECK(spell_ok);
+}
+
+TEST_CASE("Duel WP10a: an after-attackers window that removes an attacker -- the engine re-finds the rest")
+{
+    Load();
+    const MulliganProfile prof = MulliganProfile::DefaultProfile();
+    AIEngine ai(prof, 1, 5);
+    GameEngine eng(ai);
+    GameState st = StompyGame(ai, eng);
+    static int removed = 0;
+    removed = 0;
+    g_real = &st;
+    duelhook::t_window = [](GameState& s, duelhook::WindowSite& site) -> bool
+    {
+        if (&s != g_real) { return false; }
+        if (site.window != duelhook::Window::AfterAttackers || removed != 0 || site.atk_idx->empty()) { return false; }
+        // Remove the LAST attacker (the engine re-finds the others by card number).
+        const int last = s.battlefield[static_cast<std::size_t>(site.atk_idx->back())].card.m_number;
+        removed = last;
+        Erase(s, last);
+        return true;
+    };
+    for (int t = 0; t < 5 && removed == 0; ++t) { eng.RunDuelTurn(st); }
+    duelhook::t_window = nullptr;
+    REQUIRE(removed != 0);
+    CHECK(Find(st, removed) < 0);
+    bool exiled = false;
+    for (const Card& c : st.exile) { if (c.m_number == removed) { exiled = true; } }
+    CHECK(exiled);
+    CHECK(st.players[1].life <= 20);
+}
+
+TEST_CASE("Duel WP10a: after blockers -- a blocker that leaves keeps its attacker blocked; an attacker that leaves deals "
+          "nothing; shifted indices are re-found")
+{
+    Load();
+    static int mode = 0;
+    duelhook::t_window = [](GameState& s, duelhook::WindowSite& site) -> bool
+    {
+        if (site.window != duelhook::Window::AfterBlockers) { return false; }
+        REQUIRE(site.blocks != nullptr);
+        REQUIRE(site.blocks->size() == site.atk_idx->size());
+        if (mode == 1) { Erase(s, duel::kProjBase + 5); return true; }   // the blocker
+        if (mode == 2) { Erase(s, 1); return true; }                     // the blocked attacker
+        if (mode == 3) { Erase(s, 7); return true; }                     // a bystander before the attackers
+        return false;
+    };
+    for (mode = 0; mode <= 3; ++mode)
+    {
+        INFO("mode " << mode);
+        GameState a = Fresh();
+        a.ctrl_block = 2;
+        Body(a, "Bystander", 7, 1, 1);
+        Body(a, "Blocked", 1, 3, 3);
+        Body(a, "Free", 2, 2, 2);
+        Body(a, "Blocker", duel::kProjBase + 5, 2, 2, 1);
+        const std::vector<int> atk{ Find(a, 1), Find(a, 2) };
+        const ctrlblock::Plan p{ { { duel::kProjBase + 5 }, {} } };
+        ctrlblock::ForcePlanForTest(&p);
+        ResolveCombatDamage(a, atk, 0, false, 2);
+        ctrlblock::ForcePlanForTest(nullptr);
+        if (mode == 0)
+        {
+            CHECK(a.players[1].life == 18);                  // the free 2/2 connects
+            CHECK(Find(a, duel::kProjBase + 5) < 0);         // the 3/3 kills its 2/2 blocker
+        }
+        if (mode == 1)
+        {
+            CHECK(a.players[1].life == 18);                  // the 3/3 stays BLOCKED: no damage through (no trample)
+            CHECK(Find(a, 1) >= 0);
+        }
+        if (mode == 2)
+        {
+            CHECK(a.players[1].life == 18);
+            CHECK(Find(a, duel::kProjBase + 5) >= 0);        // its blocker took no damage
+        }
+        if (mode == 3)
+        {
+            CHECK(a.players[1].life == 18);                  // the right creatures still fight after the shift
+            CHECK(Find(a, duel::kProjBase + 5) < 0);
+            CHECK(Find(a, 1) >= 0);
+        }
+    }
+    duelhook::t_window = nullptr;
+}
+
+TEST_CASE("Duel WP10a: after cast -- a countered spell never resolves and goes where the counter puts it; a pass "
+          "resolves it")
+{
+    Load();
+    const CardDefinition* elf = CardDatabase::Instance().Lookup("Llanowar Elves");
+    REQUIRE(elf != nullptr);
+    for (int dest = -1; dest <= 1; ++dest)
+    {
+        INFO("dest " << dest);
+        static int s_dest = 0;
+        s_dest = dest;
+        duelhook::t_window = [](GameState& s, duelhook::WindowSite& site) -> bool
+        {
+            if (site.window != duelhook::Window::AfterCast || s_dest < 0) { return false; }
+            (void)ctrlinject::MoveCounteredSpell(s, *site.spell, s_dest);
+            site.countered = true;
+            return true;
+        };
+        AIEngine ai(MulliganProfile::DefaultProfile(), 1, 5);
+        GameEngine eng(ai);
+        GameState s = Fresh();
+        StackEntry e;
+        e.type = StackEntry::EntryType::Spell;
+        e.source = elf->card;
+        e.source.m_number = 42;
+        e.controller_index = 0;
+        s.stack.push_back(e);
+        MtgTestSeam::GeResolveStack(eng, s);
+        duelhook::t_window = nullptr;
+        CHECK(s.stack.empty());
+        const bool on_bf = Find(s, 42) >= 0;
+        bool in_gy = false, in_hand = false;
+        for (const Card& c : s.players[0].graveyard) { if (c.m_number == 42) { in_gy = true; } }
+        for (const Card& c : s.players[0].hand) { if (c.m_number == 42) { in_hand = true; } }
+        CHECK(on_bf == (dest < 0));
+        CHECK(in_gy == (dest == 0));
+        CHECK(in_hand == (dest == 1));
+    }
+}
+
+TEST_CASE("Duel WP10a: the probe's declared combat keeps a departed blocker's attacker blocked and does not re-fire "
+          "rampage")
+{
+    Load();
+    GameState a = Fresh();
+    a.ctrl_block = 2;
+    Body(a, "Blocked", 1, 3, 3);
+    Body(a, "Free", 2, 2, 2);
+    const std::vector<int> nums{ 1, 2 };
+    const std::vector<std::vector<int>> rows{ { duel::kProjBase + 9 }, {} };   // the blocker has left
+    const int resume = duel::ResolveDeclaredCombat(a, nums, 2, 0, rows);
+    CHECK(resume == static_cast<int>(GameEngine::ResumeAt::Main2));
+    CHECK(a.players[1].life == 18);   // only the unblocked 2/2
+    CHECK(!ctrlblock::ForcedPlanDeclared());
+}
+
+TEST_CASE("Duel WP10a: the generic response search -- pass is always offered and wins ties; the active side answers "
+          "with the responder's worst; race ties keep pass")
+{
+    Load();
+    GameState s = Fresh();
+    // Responder options: y1 deals 3 to the active player, y2 deals 1, y3 does nothing (a tie with pass).
+    // Active answers: to y1, x1 counters it; to y2, x1 gains 5 (worse for the responder than not answering).
+    auto play = [](GameState& g, int y, int x, int) -> int
+    {
+        const int dmg[4] = { 0, 3, 1, 0 };
+        bool countered = false;
+        if (y == 1 && x == 1) { countered = true; }
+        if (y == 2 && x == 1) { g.players[0].life += 5; }
+        if (!countered) { g.players[0].life -= dmg[y]; }
+        return 0;
+    };
+    // The responder's score: the active player's life, lower is better; it lives in the leaf's race keys (clock) or
+    // below them (life), by case.
+    auto score_clock = [](GameState& g, int, int, int, int) { duel::FovScore f; f.leaf.clock = -g.players[0].life; return f; };
+    auto score_life = [](GameState& g, int, int, int, int) { duel::FovScore f; f.leaf.life = -g.players[0].life; return f; };
+    // No answers: the strongest option.
+    {
+        const duel::RespSearchResult r = duel::SearchResponse(s, 3, [](int) { return 0; }, play, score_clock, 1);
+        CHECK(r.y == 1);
+        CHECK(r.x == 0);
+        CHECK(r.scored == 4);
+    }
+    // With answers: y1 is countered (= pass), y2 answered by the life gain (+5 - 1 = worse than pass): pass wins.
+    {
+        const duel::RespSearchResult r = duel::SearchResponse(s, 3, [](int y) { return y <= 2 ? 1 : 0; }, play, score_clock, 1);
+        CHECK(r.y == 0);
+        CHECK(r.scored == 6);
+    }
+    // Only the tie: pass.
+    {
+        auto play_tie = [](GameState&, int, int, int) -> int { return 0; };
+        const duel::RespSearchResult r = duel::SearchResponse(s, 2, [](int) { return 0; }, play_tie, score_clock, 1);
+        CHECK(r.y == 0);
+    }
+    // No option at all: pass, scored once.
+    {
+        const duel::RespSearchResult r = duel::SearchResponse(s, 0, nullptr, play, score_clock, 1);
+        CHECK(r.y == 0);
+        CHECK(r.scored == 1);
+    }
+    // Race ties: an option that only moves keys below the race (life) keeps pass; without the rule it is taken.
+    {
+        const duel::RespSearchResult on = duel::SearchResponse(s, 3, [](int) { return 0; }, play, score_life, 1, true);
+        CHECK(on.y == 0);
+        CHECK(on.demoted == 1);
+        const duel::RespSearchResult off = duel::SearchResponse(s, 3, [](int) { return 0; }, play, score_life, 1, false);
+        CHECK(off.y == 1);
+    }
+    // K determinisations: every leaf scored K times (scored counts leaves), the same decision.
+    {
+        const duel::RespSearchResult r = duel::SearchResponse(s, 3, [](int) { return 0; }, play, score_clock, 1, false, 3);
+        CHECK(r.y == 1);
+        CHECK(r.scored == 4);
+        CHECK(r.best_score.leaf.clock == 3 * -17);
+    }
+    CHECK(s.players[0].life == 20);   // the real state is untouched
+}
+
+TEST_CASE("Duel WP10a: every duel provider carries the response menus, empty by default")
+{
+    Load();
+    const EnchantedEveningDuel p{ duelprov::OpponentProfile{} };
+    const DecisionProvider& base = p;
+    const auto* r = dynamic_cast<const duelresp::Responder*>(&base);
+    REQUIRE(r != nullptr);
+    GameState s = Fresh();
+    CHECK(r->DuelResponseWindows(s) == 0u);
+    std::vector<duelresp::Option> out;
+    duelresp::MenuCtx mc;
+    mc.active = &s;
+    mc.owner = &s;
+    r->DuelResponseMenu(mc, out);
+    CHECK(out.empty());
+    duelresp::CounterCtx cc;
+    cc.active = &s;
+    r->DuelCounterMenu(cc, out);
+    CHECK(out.empty());
+}
+
+TEST_CASE("Duel WP10a: RefindAttackers keeps the order, drops the departed and recounts the declared prefix")
+{
+    GameState s = Fresh();
+    Body(s, "A", 1, 1, 1);
+    Body(s, "B", 2, 1, 1);
+    Body(s, "C", 3, 1, 1);
+    Body(s, "Theirs", 4, 1, 1, 1);
+    std::vector<int> atk;
+    int decl = 0;
+    duelhook::RefindAttackers(s, { 3, 1, 2, 4 }, 2, atk, decl);
+    CHECK(atk == std::vector<int>{ 2, 0, 1 });   // 4 is not the active player's: not an attacker
+    CHECK(decl == 2);
+    Erase(s, 3);
+    duelhook::RefindAttackers(s, { 3, 1, 2 }, 2, atk, decl);
+    CHECK(atk == std::vector<int>{ 0, 1 });
+    CHECK(decl == 1);
+}

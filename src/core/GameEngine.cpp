@@ -551,6 +551,13 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         // turn): the other side may cast Force of Vigor. The queued plan is stale if it did.
         if (duelhook::t_end_step_response != nullptr && duelhook::t_end_step_response(state))
         { m_ai.DropCommittedLineForCtrlInject(); }
+        // DUEL WINDOW, END STEP (core/DuelResponseHooks.h, WP10a): the generalised window, after the Force window.
+        if (duelhook::t_window != nullptr)
+        {
+            duelhook::WindowSite site;
+            site.window = duelhook::Window::EndStep;
+            if (duelhook::t_window(state, site)) { m_ai.DropCommittedLineForCtrlInject(); }
+        }
     }
     CleanupStep(state);
     sched_sync();
@@ -1377,6 +1384,14 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // body). Param-gated inert for every other deck.
     FireBeginCombatAttach(state, state.active_player_index, /*live=*/true);
     FireXenagosCombat(state, state.active_player_index);
+    // DUEL WINDOW, BEGINNING OF COMBAT (core/DuelResponseHooks.h, WP10a; null outside a duel side's real turn): after
+    // the step's triggers, before attackers are declared (CR 507). The queued plan is stale if the other side acted.
+    if (duelhook::t_window != nullptr)
+    {
+        duelhook::WindowSite site;
+        site.window = duelhook::Window::BeginCombat;
+        if (duelhook::t_window(state, site)) { m_ai.DropCommittedLineForCtrlInject(); }
+    }
 
     state.step = Step::DeclareAttackers;
     std::vector<Permanent*> declared = m_ai.DeclareAttackers(state);
@@ -1626,6 +1641,22 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
     // this one combat. Inert (one thread-local compare) in every other game.
     // DUEL RESPONSE WINDOW (core/DuelHooks.h; null outside a duel side thread's real turn): the defender may exile
     // attackers at instant speed (Parallax Wave) before it blocks. The attacker's queued plan is stale if it did.
+    // DUEL WINDOW, AFTER ATTACKERS (core/DuelResponseHooks.h, WP10a): the generalised window first, then the existing
+    // Wave / Force window on the board it leaves. After a change the attackers are re-found by card number.
+    if (duelhook::t_window != nullptr && !atk_idx.empty())
+    {
+        duelhook::WindowSite site;
+        site.window = duelhook::Window::AfterAttackers;
+        site.atk_idx = &atk_idx;
+        site.declared_n = declared_n;
+        site.exalted_bonus = exalted_bonus;
+        const std::vector<int> nums = DeclaredNumbers(state, atk_idx, static_cast<int>(atk_idx.size()));
+        if (duelhook::t_window(state, site))
+        {
+            m_ai.DropCommittedLineForCtrlInject();
+            duelhook::RefindAttackers(state, nums, site.declared_n, atk_idx, declared_n);
+        }
+    }
     if (duelhook::t_combat_response != nullptr && duelhook::t_combat_response(state, atk_idx, exalted_bonus, declared_n))
     { m_ai.DropCommittedLineForCtrlInject(); }
     ctrlblock::DuelForceScope duel_blocks(state, atk_idx, exalted_bonus, declared_n);
@@ -1910,6 +1941,19 @@ void GameEngine::ResolveStack(GameState& state)
             { hand_before_nums.push_back(c.m_number); }
         }
 
+        // DUEL WINDOW, AFTER EACH CAST (core/DuelResponseHooks.h, WP10a; null outside a duel side's real turn): the active
+        // side's spell, its cast triggers resolved, about to resolve (CR 117.4). The other side may respond; a counter
+        // moves the card (the window does) and the spell never resolves. The plan that cast it is stale if anything
+        // changed.
+        if (duelhook::t_window != nullptr && entry.type == StackEntry::EntryType::Spell && !entry.is_copy
+            && entry.controller_index == state.active_player_index)
+        {
+            duelhook::WindowSite site;
+            site.window = duelhook::Window::AfterCast;
+            site.spell = &entry;
+            if (duelhook::t_window(state, site)) { m_ai.DropCommittedLineForCtrlInject(); }
+            if (site.countered) { continue; }
+        }
         // CONTROL-EFFECT INJECTION: an opponent's counterspell (core/ControlInject.h), REAL game only. The spell's
         // cast triggers have already fired (CR 603.2: they trigger on the cast) and its mana stays spent; the
         // counter moves it to the zone it names and the spell never resolves. The plan that cast it is stale.

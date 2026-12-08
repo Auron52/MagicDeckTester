@@ -334,6 +334,11 @@ std::vector<int> RealGameAttackDeclaration(const GameState& s, const std::vector
 
 // Unit tests: force the declaration of every following combat on this thread (nullptr = back to the policy).
 void ForcePlanForTest(const Plan* p);
+// DUEL (WP10a, the after-blockers window's scorer): force a declaration that was ALREADY MADE on this combat, so it is
+// not re-checked for legality (a blocker that left since stays declared: its attacker remains blocked, CR 509.1h /
+// 506.4) and its declare-blockers triggers (rampage) are not fired again. nullptr = back to the policy.
+void ForceDeclaredPlan(const Plan* p);
+bool ForcedPlanDeclared();
 
 // DUEL (docs/design/duel-s1-plan.md 3.5): the defender's SEARCHED declaration in a duel's REAL state. The duel driver
 // registers `real` (the attacking side's authoritative state, on that side's thread) and a hook; GameEngine's real
