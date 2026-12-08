@@ -79,6 +79,7 @@ const char* MsgKindName(MsgKind k)
     case MsgKind::Sacrifice: return "sacrifice";
     case MsgKind::Dies:    return "dies";
     case MsgKind::Tuck:    return "tuck";
+    case MsgKind::Counters: return "counters";
     }
     return "?";
 }
@@ -86,7 +87,8 @@ const char* MsgKindName(MsgKind k)
 bool CrossSideCard(const CardDefinition& d)
 {
     const CardParams& p = d.params;
-    return p.on_cast_trigger_damage > 0 || p.land_tap_damage_each_player > 0 || p.each_player_draw_cap_per_turn > 0;
+    return p.on_cast_trigger_damage > 0 || p.land_tap_damage_each_player > 0 || p.each_player_draw_cap_per_turn > 0
+        || d.duel_cross_side;   // WP6 (G7): the param-key scan (CardDefinition::duel_cross_side)
 }
 
 void ArmCrossSide(GameState& s, const std::vector<Card>& other_mainboard)
@@ -97,6 +99,8 @@ void ArmCrossSide(GameState& s, const std::vector<Card>& other_mainboard)
         if (d == nullptr) { continue; }
         if (d->params.land_tap_damage_each_player > 0) { s.dmg_events_armed = true; }
         if (d->params.each_player_draw_cap_per_turn > 0) { s.deck_has_draw_cap = true; }
+        // WP6: the enter cascade's per-game presence gate, for the other side's enter watchers projected here.
+        if (CrossSideCard(*d) && d->enter_watcher) { s.deck_has_creature_enter_watcher = true; }
     }
 }
 
@@ -191,6 +195,9 @@ PublicView Snapshot(const GameState& s)
         // replay's precedent (ControlInject: GroveShroudHolds writes Grove's shroud as hexproof). Before this the
         // projection was targetable. (duel-fov-audit.md, defect C.)
         if (PermanentHasShroud(p, s)) { q.card.AddKeyword(Keyword::Hexproof); }
+        // WP6 (R2-29): a Phantasmal Image copy keeps its printed name, so its "becomes the target -> sacrifice"
+        // exception fires when the other side targets the projection (SacrificeTargetedImageCopy).
+        q.copy_printed_name = p.copy_printed_name;
         q.controller_index  = 1;
         q.owner_index       = 1;
         q.tapped            = p.tapped;
@@ -273,7 +280,9 @@ int ReturnUnlinked(GameState& s)
     {
         const Card& c = s.exile[i];
         if (!ForeignLinked(c) || FindBf(s, ExileUntilLeavesSource(c)) >= 0) { ++i; continue; }
+        g_duel_quiet_entrant = c.m_number;   // WP6: it returned in the exiler's state, where its watchers saw it
         ReturnOwnerCard(s, i, "exiled until a source left (it is gone)");
+        g_duel_quiet_entrant = 0;
         ++n;
     }
     return n;
@@ -381,6 +390,10 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
                 continue;
             }
             if (p.tapped && !was_tapped) { out.push_back(Msg{ MsgKind::Tap, own, 0, p.card.m_name.str() }); }
+            // WP6: +1/+1 counters put on the projection here (Hamletback Goliath watching our entrants). A
+            // projection is made with none (its P/T is baked), so every one it holds was put this turn.
+            if (const int pc = PlusCountersOn(p); pc > 0)
+            { out.push_back(Msg{ MsgKind::Counters, own, pc, p.card.m_name.str() }); }
             continue;
         }
         where(num);
@@ -454,8 +467,12 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
             p.owner_index      = me_ix;
             p.entered_this_turn = true;
             name = p.card.m_name.str();
+            // WP6: the creator's state already showed this entry to the creator's real watchers (the Wardens,
+            // Suture Priest): their projections here stay quiet for it.
+            g_duel_quiet_entrant = p.card.m_number;
             s.battlefield.push_back(std::move(p));
             FireEtbWatchers(s, me_ix, static_cast<int>(s.battlefield.size()) - 1);
+            g_duel_quiet_entrant = 0;
             applied = 1;
             entered = true;
             break;
@@ -510,7 +527,9 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
                 const Card& c = s.exile[i];
                 if (c.m_number != m.number || !ForeignLinked(c)) { continue; }
                 name = c.m_name.str();
+                g_duel_quiet_entrant = c.m_number;   // WP6: it returned in the exiler's state too, seen there
                 ReturnOwnerCard(s, i, "returned (the exiling source left)");
+                g_duel_quiet_entrant = 0;
                 applied = 1;
                 entered = true;
                 break;
@@ -541,8 +560,22 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
                                          : m.kind == MsgKind::Sacrifice ? ctrlinject::OwnerOp::Sacrifice
                                          : m.kind == MsgKind::Dies      ? ctrlinject::OwnerOp::Dies
                                                                         : ctrlinject::OwnerOp::Tap;
+            // WP6: this death happened in the other side's state, where its real Massacre Wurm drained for it.
+            g_duel_quiet_dead = m.number;
             applied = ctrlinject::ApplyOwnerOp(s, op, { m.number });
+            g_duel_quiet_dead = 0;
             if (applied > 0 && m.kind == MsgKind::Exile && m.link != 0) { LinkOwnerExile(s, m.number, m.link); }
+            break;
+        }
+        case MsgKind::Counters:
+        {
+            // WP6: +1/+1 counters put on our permanent's projection in the other state (Hamletback Goliath).
+            const int bi = FindBf(s, m.number);
+            if (bi < 0 || s.battlefield[static_cast<std::size_t>(bi)].controller_index != s.active_player_index) { break; }
+            Permanent& q = s.battlefield[static_cast<std::size_t>(bi)];
+            name = q.card.m_name.str();
+            AddPlusCounters(q, m.amount);
+            applied = 1;
             break;
         }
         }
@@ -553,6 +586,7 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
                            + (name.empty() ? "" : " " + name)
                            + (m.kind == MsgKind::Life || m.kind == MsgKind::Poison || m.kind == MsgKind::Mill
                               || m.kind == MsgKind::ExileTop || m.kind == MsgKind::ExileUntilMv || m.kind == MsgKind::Tuck
+                              || m.kind == MsgKind::Counters
                               ? " " + std::to_string(m.amount) : "")
                            + (m.link != 0 ? " (until #" + std::to_string(m.link) + " leaves)" : "")
                            + (applied > 0 ? "" : " (no effect)"));

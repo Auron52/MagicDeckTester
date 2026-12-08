@@ -36,6 +36,13 @@ namespace duel
 {
 namespace
 {
+// Is card `number` in the shared exile of `s`? (WP6: a Wave response's target that was sacrificed -- a Phantasmal Image
+// copy's own trigger -- is not there, so the defender parks nothing for it.)
+bool InExile(const GameState& s, int number)
+{
+    for (const Card& c : s.exile) { if (c.m_number == number) { return true; } }
+    return false;
+}
 // One side's helper thread (3.1): every engine call on that side's state runs here, so the side's thread-local state
 // (search caches, per-game counters, the per-job arms) is its own for the whole duel. Run() posts one task and blocks
 // until it is done: the two sides never run at once, and the order is the driver's, so a duel is deterministic.
@@ -464,6 +471,7 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
             { if (pp.perm.card.m_number == kProjBase + n) { ex.proj = pp.perm.card; ex.token = pp.perm.is_token; break; } }
             if (wave != 0) { FadeExilePermanent(s, 1, kProjBase + wave, "Parallax Wave", n, /*linked=*/true); }
             else { ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Exile, { n }); }
+            if (!InExile(s, n)) { ex.proj = Card{}; }   // WP6: sacrificed (a targeted Image), not exiled: nothing to park
             r->wave_ex.push_back(std::move(ex));
         }
     }
@@ -592,6 +600,7 @@ bool AnnihilatorHook(GameState& s, int defender, int n, std::vector<int>& atk_id
             for (const PubPerm& pp : xv.perms)
             { if (pp.perm.card.m_number == kProjBase + an) { ex.proj = pp.perm.card; ex.token = pp.perm.is_token; break; } }
             if (!FadeExilePermanent(s, 1, wproj, "Parallax Wave", an, /*linked=*/true)) { continue; }
+            if (!InExile(s, an)) { ex.proj = Card{}; }   // WP6: sacrificed (a targeted Image), not exiled
             r->wave_ex.push_back(std::move(ex));
             ++r->wave_spent;
         }

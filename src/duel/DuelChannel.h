@@ -94,8 +94,10 @@ enum class Blocks : std::uint8_t { Searched, Rule, None };
 // ignore indestructible and umbra armor; Destroy observes them. Exiled and bounced tokens cross without dying.
 // TUCK (WP19e / R2-37): a permanent put into its owner's library crosses with its projected position in `amount`.
 // The owner moves its real permanent to that position and fires its leave triggers.
+// COUNTERS (WP6): `amount` +1/+1 counters were put on the owner's projection in the active side's state (Hamletback
+// Goliath watching the active side's entrants); the owner adds them to its real permanent.
 enum class MsgKind : std::uint8_t { Life, Poison, Destroy, Exile, Bounce, Tap, Gift, Return, Mill, ExileTop,
-                                    ExileUntilMv, ExileName, Sacrifice, Dies, Tuck };
+                                    ExileUntilMv, ExileName, Sacrifice, Dies, Tuck, Counters };
 struct Msg
 {
     MsgKind kind = MsgKind::Life;
@@ -118,6 +120,13 @@ const char* MsgKindName(MsgKind k);
 // card definition (its real name, def_absent false) and the ability runs in the other side's state against that
 // side's own actions. WHITELIST by parameter: a card qualifies only when every ability it has is one of these (the four
 // above have nothing else), so no other ability of the owner's card ever runs in the other state.
+// WP6 (G7, duel-audit-round2.md): the whitelist is now ALSO a scan of the card's parameter KEYS
+// (CardDefinition::duel_cross_side, derived at load): enter watchers (Soul / Essence Warden, Soul's Attendant, Auriok
+// Champion, Suture Priest's drain, Hamletback Goliath -- its counters cross as a Counters message), Massacre Wurm's
+// death drain (fired from OnCreatureDies, the death hub) and Pyrohemia's every-end-step sacrifice (crossing as a
+// Sacrifice). A projection watcher sees only the ACTIVE player's events, and Apply marks each object it replays so the
+// projections stay quiet for an event the other side's real watchers already saw (SpellEffects.h, "DUEL CROSS-SIDE
+// WATCHERS").
 bool CrossSideCard(const CardDefinition& d);
 // Arm, in a side's duel state, the deck-gated machinery the other side's cross-side cards need there (read from the
 // other side's open decklist): Manabarbs' land-tap damage needs the damage-event pipeline (dmg_events_armed), Spirit of

@@ -16492,6 +16492,9 @@ static void ProjectEnterLifegain(GameState& t, int ei)
         if (w.def_absent) { continue; }
         const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
         if (wd == nullptr || !wd->enter_watcher) { continue; }
+        // DUEL (WP6): the same projection-watcher scope as FireCreatureEnterWatchers.
+        if (!DuelProjectionWatchesEntrant(t, w, ctrl, t.battlefield[static_cast<std::size_t>(ei)].card.m_number))
+        { continue; }
         const CardParams& wp = wd->params;
         const int who = w.controller_index;
         if (wp.any_creature_enters_lifegain > 0 && sub_ok(wp)) { GainLife(t, who, wp.any_creature_enters_lifegain); }
