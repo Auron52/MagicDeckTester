@@ -1,6 +1,6 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
-**Worldfire Skerry/Needle Mystical Tutor reserve (2026-12-08, validating):**
+**Worldfire Skerry/Needle Mystical Tutor reserve (2026-12-08):**
 Seed `30396797` T5 has four APPLY-DROP flags across Bazaar and Needle
 land-drop variants after Ponder. Skerry pays Ponder and floats one blue;
 the two ready Needles can pay Irencrag Feat while preserving that blue
@@ -20,10 +20,23 @@ holdouts retained all **71** and **50** counted keys exactly against
 the prior default-on PGO baseline. All three runs had zero gaps and
 byte-identical oracle-on/off play. Reports:
 `logs/mana_oracle/codex-wf-mystical-feat-blue-{fit-off,fit-on,holdout1,holdout2}-20261208/report.md`.
-The default-on source-matched PGO rebuild and final three-block repeat
-are in progress; then run the pooled smoke/regression gate, standalone
-smoke cost check, and push-queue landing. Next official block after
-landing: **401000–405999**.
+The default-on source-matched PGO tree
+`feadac82183368b73fdd1d28b67d598afc5c1ab7` repeated **53 / 71 /
+50** exact key sets with zero additions, zero gaps, and identical play;
+the flag was unset for these runs. Reports:
+`logs/mana_oracle/codex-wf-mystical-feat-blue-final-{fit,holdout1,holdout2}-20261208/report.md`.
+The pooled gate on this source passed **745 jobs / 205,111 games**:
+smoke **283/283**, regression **462/462**, scenarios **711/711**,
+strict viewer **1,063 references** (zero drift, board divergence,
+enum gap, or contract failure), require-beat **2/2**, and zero
+changed configs, per-game slowdowns or play changes. Game batch wall
+was **18m51s**, tier wall **20m44s**; the only unit target built was
+`mtg-regression-test` (**1m02s**). Ground truth is **1,653 consistent**,
+none stale/missing. Gate log:
+`build/scratch/wf-mystical-feat-blue-both.out`. The previous landed
+Preordain repair's Windows CI run `47954169092` passed. Land this
+repair through the held push-queue lease, then run the next official
+Worldfire mana-clean block **401000–405999**.
 
 **Fresh Worldfire block after Preordain/Overmaster Bloom-blue payment (2026-12-08):**
 Official games **396000–400999** on source-matched PGO tree
