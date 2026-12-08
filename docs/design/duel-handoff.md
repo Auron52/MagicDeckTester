@@ -527,3 +527,11 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   history was rewritten. The tip is 7db76745b, pushed. Its `HEAD:src` (182cfc1a3) and `HEAD:test` are byte-identical to 563018c70,
   so base9's measurement holds. The only non-doc difference is `docs/design/duel-claude-handoff-2026-12-08.md`. The live duel docs
   are feature/control-mode's. Windows CI run 48057441136 is being watched.
+* **WP5d FULL A/B DONE (14:06 UTC):** 2,350/2,350 duels, none quarantined. EE base9 38.1% -> WP5d 38.5% (**+0.4 pp, se 0.5**);
+  flips 71 to EE, 62 to the opponent. WP5 was -1.9 pp, so the WP5 line is now neutral-to-positive.
+  * Per deck: CYC +6.0, STO +4.7, MIL +4.0, CRT +3.3, AL +1.3; MER -2.7, SPI -2.7, PD -2.7, DRG -2.0, Burn -1.3, LFE -1.3.
+  * Report: `build/scratch/duel/wp5d/ab_release/paired_vs_base9.txt`.
+  * Verdict: ADOPT the WP5 line (WP5..WP5d) as rules-fidelity work at a measured non-negative effect. It goes into the next
+    combined candidate. The WP5 line is based on base9 (no WP14); WP6..WP8 are on the integration tip.
+  * Next: build the combined candidate (feature/control-mode + WP5 line + WP6/WP7/WP7b/WP8) and run one full 2,350-duel
+    gauntlet vs base9 before moving feature/control-mode.
