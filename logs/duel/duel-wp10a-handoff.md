@@ -197,6 +197,8 @@ Turn-loop wiring in DuelRunner `RunDuel`:
 
 ## 4. Running jobs
 
+* **UPDATE:** the build FINISHED cleanly (`build1.log`: `[504/504] ... >>> done`, 0 errors) at the commit `fd67d6be8`. Step 1 is done except the freeze copy into `wp10a/bin/`; start at step 1's freeze, then step 2 (units).
+
 * **Build:** queued at ~18:20 UTC as `flock BOX.lock env -C <wt> ./build.sh release -- --target mtg mtg-test`.
   * PID **2359965** (the flock).
   * Log `build/scratch/duel/wp10a/build1.log`, empty while queued.
