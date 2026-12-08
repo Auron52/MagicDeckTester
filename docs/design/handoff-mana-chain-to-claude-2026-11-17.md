@@ -1,5 +1,37 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Treasure Hunt cascade/Edge filter gate (2026-12-08, validated adoption):**
+The next residual ENUM-GAP was seed `30395567` T5: a newly played
+Cascade Bluffs can use Skerry blue to make RR for Throes of Chaos, then
+Tower/Islet pay Land's Edge. The single-route filter retry rejects that
+two-cast subset. `MTG_FILTER_CASCADE_EDGE_RESCUE` now defaults on for a
+two-cast cascade draw engine + discard-land-damage pair that fits the
+optimistic filtered mana bound; the executor still verifies real payment.
+The exact seed went **1→0** counted misses, with identical game stdout.
+Source-matched PGO A/B on 392000–396999 improved **11→10** counted misses,
+removing that one ENUM-GAP with no new counted class; ordinary play was
+byte-identical across all 5,000 games. Fresh 397000–401999 stayed
+**6→6** APPLY-DROP, with zero gap/cap and byte-identical oracle-on/off
+play. Off/on ordinary play had one same-T6 digest change (Tower versus
+Ferrous Lake before the same Land's Edge/Throes lethal), no changed win
+turns. `test/regression.sh --both` with the trial on passed **283 smoke**
+and **462 regression** rows with zero per-game changes; strict viewer
+replay had 1063 references, zero drift/gaps, and tier wall **1294 s**.
+Reports: `logs/mana_clean/codex-treasure-cascade-prior-{off,on}-20261208/report.md`
+and `logs/mana_clean/codex-treasure-cascade-edge-{off,on}-20261208/report.md`.
+The on-arm fresh run is the official ledger's latest block, stamped to
+trial source `58719a581395` with the cascade flag explicitly `=1`;
+the final default-on source has the same behavior. Next fresh games:
+**402000–406999**. Its six APPLY-DROP flags all come from seed
+`30399722` T4 double Treasure Hunt, with two draw continuations; next
+isolate the payment route on that seed. Exact replay shows the engine
+uses Skerry for the first Hunt, then a newly drawn Land's Edge spends
+Needle + Bluffs before the declared second Hunt; the oracle's line pays
+the first Hunt through Needle + Bluffs and leaves Skerry. The alternative
+payment is non-dominating before the draw, so the existing per-payment
+refine and rollback do not recover it. Treat this as a separate
+payment/continuation branch, not as another filter-enumeration gap.
+
 **Treasure Hunt ready-filter multicase gate (2026-12-08, validated adoption):**
 The fresh official 387000–391999 block had three counted misses: one
 ENUM-GAP for a no-land Land's Edge + Treasure Hunt cast off a ready

@@ -18946,6 +18946,48 @@
      "seed": 30392000,
      "src": "5056c9c9c3d3f29247d85a45ae8b5150b505b116",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 6,
+      "CONTINUATION-DIFFERS": 121,
+      "DOMINATED-LAND": 16330,
+      "DOMINATED-LIFE": 265,
+      "DROP-COVERED": 30412,
+      "HIDDEN-INFO": 3,
+      "PHANTOM": 3060
+     },
+     "commit": "027bbdc27671ad0bebd229fd0e31bbe4b0f8824a",
+     "date": "2026-12-08T14:48:51Z",
+     "decisions": 35597,
+     "deck": "decks/Treasure Hunt/Treasure Hunt.txt",
+     "deck_sha": "484793063a628b48ddafcdef071d68beadc6f2a8",
+     "game_index": 397000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 6,
+     "life_breakpoints": [],
+     "ms_off": 906006,
+     "ms_on": 1352311,
+     "report": "logs/mana_clean/codex-treasure-cascade-edge-on-20261208/report.md",
+     "run": "codex-treasure-cascade-edge-on-20261208",
+     "seed": 30397000,
+     "src": "58719a58139540627a00a1161935d0ef5315e41e",
+     "verdict": "issues"
     }
    ]
   },

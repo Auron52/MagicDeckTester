@@ -94326,8 +94326,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     // the plan apply still checks the complete payment.
     // DEFAULT ON; =0 restores the single-route filter gate for A/B replay.
     static const bool existing_filter_rescue = EnvOn("MTG_EXISTING_FILTER_MULTICAST_RESCUE", true);
-    // Trial: a cascade draw engine may precede Land's Edge through a fresh filter land.
-    static const bool cascade_edge_rescue = EnvOn("MTG_FILTER_CASCADE_EDGE_RESCUE");
+    // DEFAULT ON; =0 restores the single-route gate for a cascade/Edge pair.
+    static const bool cascade_edge_rescue = EnvOn("MTG_FILTER_CASCADE_EDGE_RESCUE", true);
     if (existing_filter_rescue || cascade_edge_rescue)
     {
         for (const Permanent& p : state.battlefield)
