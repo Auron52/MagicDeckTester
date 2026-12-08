@@ -391,6 +391,7 @@ struct DuelLifeEv
     std::uint8_t kind = 0;
     std::uint8_t flags = 0;
     std::int32_t amount = 0;
+    bool operator==(const DuelLifeEv&) const = default;
 };
 
 struct GameState
