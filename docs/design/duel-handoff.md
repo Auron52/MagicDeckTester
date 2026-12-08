@@ -478,3 +478,8 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   * **New agents:**
     * WP5c (`wip/duel-wp5c` off wp5b): diagnoses the Burn/Dragons residual losses.
     * WP7 (`wip/duel-wp7` off wp6): structured Life messages.
+* **WP5b full A/B (05:23 UTC, 2,350/2,350, no quarantines):** `build/scratch/duel/wp5b/ab_release/paired_vs_base9.txt`.
+  * EE 38.1% -> 37.6%, net -0.6 pp (se 0.6), 98 gains / 111 losses. WP5 was -1.9 pp.
+  * Per deck: MER -2.7 (WP5 -17.3), CRT +0.7 (WP5 -6.7), SPI -2.7, CYC +6.7, STO +5.3.
+  * Unchanged from WP5: DRG -7.3, Burn -3.3 (WP5c's target). LFE -6.0 (se 3.7).
+  * Not adopted yet: it waits for WP5c.
