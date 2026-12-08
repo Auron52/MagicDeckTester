@@ -22,10 +22,24 @@ holdouts retained all **53** and **71** counted keys exactly against
 the prior default-on PGO baselines. All three runs had zero gaps and
 byte-identical oracle-on/off play. Reports:
 `logs/mana_oracle/codex-wf-double-needle-song-two-blue-{fit-off,fit-on,holdout1,holdout2}-20261208/report.md`.
-The new default-on source-matched PGO rebuild and final three-block
-repeat are in progress; then run the pooled smoke/regression gate and
-push-queue landing. The next official fresh block after landing is
-**406000–410999**.
+The default-on source-matched PGO tree
+`d36737aead5efb0edf71550c3c29cb701581b9d7` repeated **66 / 53 /
+71** exact key sets on the fit block and two holdouts, with the flag
+unset, zero added findings or gaps, and byte-identical oracle-on/off
+play. Reports:
+`logs/mana_oracle/codex-wf-double-needle-song-two-blue-final-{fit,holdout1,holdout2}-20261208/report.md`.
+The pooled gate on this source passed **745 jobs / 205,111 games**:
+smoke **283/283**, regression **462/462**, scenarios **711/711**,
+strict viewer **1,063 references** (zero drift, board divergence,
+enum gap, or contract failure), require-beat **2/2**, and zero
+changed configs, per-game slowdowns or play changes. Game batch wall
+was **19m05s**, tier wall **20m57s**; the only unit target built was
+`mtg-regression-test` (**1m02s**). Ground truth is **1,653 consistent**,
+none stale/missing. Gate log:
+`build/scratch/wf-double-needle-song-two-blue-both.out`. The previous
+Mystical Feat landing passed Windows CI run `47972074764`. Land this
+repair through the held push-queue lease, then run the next official
+fresh block **406000–410999**.
 
 **Fresh Worldfire block after Mystical Feat blue reserve (2026-12-08):**
 Official games **401000–405999** on landed, source-matched PGO tree
