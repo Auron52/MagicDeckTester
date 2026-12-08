@@ -1,5 +1,30 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire Skerry/Needle Mystical Tutor reserve (2026-12-08, validating):**
+Seed `30396797` T5 has four APPLY-DROP flags across Bazaar and Needle
+land-drop variants after Ponder. Skerry pays Ponder and floats one blue;
+the two ready Needles can pay Irencrag Feat while preserving that blue
+for the visible Mystical Tutor. The existing Worldfire tutor reserve
+covered Song but not this one-cast Feat line. `ManaPayment.cpp` now
+trials Feat with one blue held only when exactly two Needles are ready,
+exactly one blue floats, Mystical Tutor is visible, and one spell has
+been cast. Flag `MTG_WF_MYSTICAL_FEAT_BLUE_RESERVE` is **default on**;
+`=0` restores the Song-only behavior. Trial commit `e5362c34e`, adoption
+commit `a1c00039f`. Exact Release on/off replay cleared all four direct
+flags with no new gap or unmodeled flag and identical game output.
+Source-matched opt-in PGO tree
+`825fb7426bd80f302edbb9f192f2e1f9988122b7` fitted official games
+**396000–400999** at **57→53**, removing exactly four `30396797` keys
+and adding none. Adjacent **391000–395999** and **386000–390999**
+holdouts retained all **71** and **50** counted keys exactly against
+the prior default-on PGO baseline. All three runs had zero gaps and
+byte-identical oracle-on/off play. Reports:
+`logs/mana_oracle/codex-wf-mystical-feat-blue-{fit-off,fit-on,holdout1,holdout2}-20261208/report.md`.
+The default-on source-matched PGO rebuild and final three-block repeat
+are in progress; then run the pooled smoke/regression gate, standalone
+smoke cost check, and push-queue landing. Next official block after
+landing: **401000–405999**.
+
 **Fresh Worldfire block after Preordain/Overmaster Bloom-blue payment (2026-12-08):**
 Official games **396000–400999** on source-matched PGO tree
 `6a2cebe0b3ebeabfadf92d7a8e32893882d85dce` found **57** counted
