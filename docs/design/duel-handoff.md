@@ -576,3 +576,10 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
     results `build/scratch/duel/cand10/ab_release/batch.err`.
   * Anchor: EE is still far below the >50% / ~60%-vs-creatures target. The opponents have keep tables and EE has none.
 * **WP9** rebased onto cand10 (003f7a3e4, WIP); its identity and A/B use the cand10 binary as the old arm.
+* **WINDOWS CI IS RED (found 18:20 UTC):**
+  * Every Windows run on the duel integration line since wip/duel-integration-next (12-07 ~13:43) hangs in "Unit tests" until
+    GitHub's 6-hour cancel: `Start 1: unit`, then nothing. Last green: wip/duel-wp23 93ea2602c, wp14a 8170090f1, wp4 55d8e55af.
+  * Linux units pass in minutes.
+  * The four hung in-flight runs were cancelled (feature/control-mode, cand10, wp8, wp7b).
+  * An agent is diagnosing: diagnostic branch wip/duel-ci-diag (per-test doctest output on Windows), fix on wip/duel-ci-fix.
+  * The fix must also go onto wip/duel-wp9 and wip/duel-wp10a.
