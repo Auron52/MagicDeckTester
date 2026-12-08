@@ -79,6 +79,22 @@ uses the same behavior. Next Sea games: **88000–92999**. The remaining
 engine misses are mainly same-host land Aura multicasts and their payment
 order; do not conflate fresh-block counts with the prior-block A/B.
 
+**Sea Creatures next gate (2026-12-08):** Official source-matched PGO
+games **93000–97999** found 25 engine misses: 5 ENUM-GAP, 6 APPLY-DROP,
+14 APPLY-DROP-ORDER; zero ORACLE-GAP, UNMODELED or CAPPED, with byte-identical
+paired play. Repeated signatures include two Overgrowths on one Flooded
+Grove and Hullbreaker Horror plus Overgrowth. Ledger and report:
+`test/mana_clean.json`,
+`logs/mana_clean/codex-sea-stage-next-20261208/report.md`. Next Sea games:
+**98000–102999**. The residual family remains Aura multi-cast/payment order.
+
+**User decisions (2026-12-08):** For Stuffy Doll, either sweeper order is
+acceptable, including Blasphemous Act first as the general rule; the user
+expects Act alone may make wins easier to find. For Angels, allow extra
+Lightning Greaves equips between casts whenever they enable mana activations,
+including hasting a newly cast Giada to pay for a later Angel. Validate both
+changes against exact gate seeds and play A/B before adopting defaults.
+
 **Near-clean mana gate (2026-12-08):** After the landed cascade/Edge fix,
 a source-matched Fluctuator PGO build and fresh paired 5,000-game run on
 235000–239999 found **0 counted misses, 0 oracle gaps, and byte-identical
@@ -88,7 +104,7 @@ and Angels 340000–344999 in one pooled paired batch. **Knights cleaned**
 with zero misses and identical play (next 335000–339999). **Stuffy Doll
 had six APPLY-DROP-ORDER** flags, all Chain Reaction before Blasphemous
 Act in the same main. The current Chain > Blasphemous order is explicitly
-user-authored, so do not silently reverse it; the legal alternative casts
+user-authored, and the user has now approved reversing it; the legal alternative casts
 Blasphemous first while its creature discount is still present. **Angels
 had eleven APPLY-DROP** flags, all with Lightning Greaves and Giada's
 Angel-only mana. Exact seed `30341236` T3 shows the oracle casts a second
@@ -96,8 +112,8 @@ Giada using old Giada + Sol Ring, equips Greaves to the newly entered
 Giada, taps the hasty Giada for Righteous Valkyrie, and pays the remaining
 mana with Plains plus the Sol Ring float. The executor puts equip in its
 trailing activation pass, after the casts, so it drops Valkyrie. This
-interleaving appears to conflict with the user's 2026-10-04 rule that equip
-usages go at the end of main 1. Do not silently move equip earlier.
+interleaving is now explicitly approved by the user when equip enables a mana
+activation.
 There were no enum gaps, caps, or oracle gaps in the pooled run; paired
 play was byte-identical. Reports:
 `logs/mana_clean/codex-fluctuator-refresh-20261208/report.md` and
