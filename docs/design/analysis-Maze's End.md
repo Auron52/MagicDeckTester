@@ -4756,5 +4756,12 @@ complete 04:14 UTC.
   (7 earlier / 4 later, t -0.90), units 0.9889x, cpu 0.9744x, 3855/4000 digest-identical, but 2 slower games did not
   recover at depth 8: s7775000 gi433 T3 -> T4 (d8 b0: T4) and s7755000 gi74 T7 -> T8 (d8 b0: capped). The other two
   slower games recover (s7715000 gi200 T5 -> T6, d8 5; s7775000 gi323 T6 -> T7, d8 6). OWED (USER 2026-11-17: a deck
-  where the sparse ladder loses to the ladder is investigated, not accepted): root-cause gi433 and gi74.
-* No sidecar is live, so play and every tier's GT are unchanged.
+  where the sparse ladder loses to the ladder is investigated, not accepted): both root-caused (branch
+  `wip/maze-sparse-rootcause`): gi433 is a search hole that also hides T3 from the bare ladder at d4-d8 b0 (the
+  last-turn echo-edge fold in a leafless pass skips the Manabond end-step crossing, which wins on the spot, and
+  `FsHorizonExit` trusts that pass); fix `MTG_CROSSING_EDGE_WIN` under test. gi74 is b20 aspiration-bound rollout
+  variance (both arms T7 at b40/b100/b400).
+* **USER 2026-12-08: "We should not be using the plain heuristic ladder."** The sparse ladder is therefore ADOPTED
+  (`Maze's End.value.json` = `{"value_play": {"ladder": "sparse"}}`, the Walls/Beasts shape): it is cheaper (units
+  0.9889x) and net better (-3 turns) than the bare ladder, and its two unrecovered games are explained above. If the
+  USER adopts the learned leaf (staged model, a TRADE) it replaces this sidecar.
