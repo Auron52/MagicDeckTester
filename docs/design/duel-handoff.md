@@ -456,3 +456,10 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   * It then writes `wp5b/ab_release/paired_vs_base9.txt` and the `wp5b/AB.DONE` marker.
   * To cancel before it starts, `touch wp5b/ABORT`.
 * A status cron fires every 2 hours (session-only).
+* **Correction (~01:30 UTC):** the integration candidate `563018c70` is on `origin/wip/duel-integration-next`, NOT on
+  `feature/control-mode`. That branch (0ac96ba5a) holds only doc commits on top of the older tip, and the candidate is
+  144 commits ahead of it. Landing the integration onto `feature/control-mode` is still owed. WP6 is based on `563018c70`.
+* WP5b root cause: WP5's `Snapshot` sent lasting P/T bonuses (lords, anthems, counters, Equipment) as until-end-of-turn
+  temp bonuses, and the simulated cleanup zeroed them before `LookaheadOpponentCombat`. EE's search therefore saw
+  opposing attackers at printed size. The fix (WIP `6ea0b1758` on `wip/duel-wp5b`) is being built and validated by a
+  second agent. WP6's code is in commit `bfed10fb1`; a second agent is building and testing it, then running the A/B.
