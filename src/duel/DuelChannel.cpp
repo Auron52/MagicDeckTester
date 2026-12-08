@@ -14,6 +14,7 @@
 #include <climits>
 #include <functional>
 #include <cstdio>
+#include <optional>
 
 namespace duel
 {
@@ -242,6 +243,7 @@ Given Project(GameState& s, const PublicView& v)
     s.opponent_decked = false;
     s.duel_until_mv_runs = 0;
     s.duel_leaves.clear();   // R2-17: this turn's leave causes start empty
+    s.duel_life.clear();     // WP7: this turn's life events start empty
     s.duel_until_mv_threshold = 0;
     s.duel_until_mv_cards = 0;
     if (v.has_library)
@@ -288,17 +290,114 @@ int ReturnUnlinked(GameState& s)
     return n;
 }
 
+bool HasLifeEvents(const std::vector<Msg>& msgs)
+{
+    return std::any_of(msgs.begin(), msgs.end(),
+                       [](const Msg& m) { return m.kind == MsgKind::Life && !m.life_ev.empty(); });
+}
+
+namespace
+{
+// WP7: the Life message for player 1's change in `s` since `base`: the net delta, the recorded events behind it (when
+// any) and the sender's own life.
+void PushLife(std::vector<Msg>& out, const GameState& s, int base)
+{
+    const int delta = s.players[1].life - base;
+    if (s.duel_life.empty())
+    {
+        if (delta != 0) { out.push_back(Msg{ MsgKind::Life, 0, delta, "" }); }
+        return;
+    }
+    Msg m{ MsgKind::Life, 0, delta, "" };
+    m.life_ev = s.duel_life;
+    m.src_life = s.players[0].life;
+    out.push_back(std::move(m));
+}
+
+// Elderscale Wurm: "As long as you have 7 or more life, damage that would reduce your life total to less than 7 reduces
+// it to 7 instead." The card's one param (etb_life_floor) names the floor of both halves; 0 = no floor.
+int DamageLifeFloor(const GameState& s, int player)
+{
+    int f = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != player || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.etb_life_floor > f) { f = d->params.etb_life_floor; }
+    }
+    return f;
+}
+
+// WP7: replay one Life message's events in the owner's state (player `me`); returns the log text.
+std::string ReplayLife(GameState& s, const Msg& m)
+{
+    const int me = s.active_player_index;
+    const int op = 1 - me;
+    Player& pl = s.players[static_cast<std::size_t>(me)];
+    // The sender's real life: the drains below are measured against it (the reply), and the owner's checks read it.
+    s.players[static_cast<std::size_t>(op)].life = m.src_life;
+    // The owner's this-turn flags are its LAST turn's (they reset at its next untap). The events' own turn applied its
+    // locks in the sender's state already (a prevented gain records no event), so they must not filter the replay; an
+    // unpreventable damage carries its own flag.
+    const bool keep_gain = s.players_cant_gain_life_this_turn, keep_prev = s.damage_cant_be_prevented_this_turn;
+    s.players_cant_gain_life_this_turn = false;
+    int covered = 0;   // the part of m.amount the events account for (the rest crosses raw)
+    std::string t;
+    for (const DuelLifeEv& e : m.life_ev)
+    {
+        const int before = pl.life;
+        switch (e.kind)
+        {
+        case DuelLifeEv::Damage:
+        {
+            covered -= e.amount;
+            s.damage_cant_be_prevented_this_turn = (e.flags & DuelLifeEv::kUnpreventable) != 0;
+            if (!(e.flags & DuelLifeEv::kCombat) && dmgev::PurityProtects(s, me))
+            { GainLife(s, me, e.amount); t += " dmg" + std::to_string(e.amount) + "(Purity)"; break; }
+            const int floor = DamageLifeFloor(s, me);
+            if (floor > 0 && pl.life >= floor && pl.life - e.amount < floor) { pl.life = floor; }
+            else { pl.life -= e.amount; }
+            t += " dmg" + std::to_string(e.amount) + ((e.flags & DuelLifeEv::kCombat) ? "c" : "");
+            break;
+        }
+        case DuelLifeEv::Gain:
+            covered += e.amount;
+            GainLife(s, me, e.amount);
+            t += " gain" + std::to_string(e.amount);
+            break;
+        case DuelLifeEv::SourceDealt:
+        {
+            // Tamanoa: "Whenever a noncreature source you control deals damage, you gain that much life" -- one trigger per
+            // Tamanoa per damage event (the damage itself was dealt in the sender's state).
+            const int n = s.dmg_events_armed ? dmgev::CountTamanoa(s, me) : 0;
+            for (int k = 0; k < n; ++k) { GainLife(s, me, e.amount); }
+            t += " src" + std::to_string(e.amount);
+            break;
+        }
+        default: break;
+        }
+        if (pl.life != before + (e.kind == DuelLifeEv::Damage ? -e.amount : e.kind == DuelLifeEv::Gain ? e.amount : 0))
+        { t += "->" + std::to_string(pl.life - before); }
+    }
+    pl.life += m.amount - covered;
+    s.players_cant_gain_life_this_turn = keep_gain;
+    s.damage_cant_be_prevented_this_turn = keep_prev;
+    if (m.amount != covered) { t += " rest" + std::to_string(m.amount - covered); }
+    return "events:" + t;
+}
+}  // namespace
+
 std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vector<std::string>* notes)
 {
     std::vector<Msg> out;
     const Player& opp = s.players[1];
-    if (opp.life != g.life) { out.push_back(Msg{ MsgKind::Life, 0, opp.life - g.life, "" }); }
     if (ch == Channel::Damage)
     {
         // Arm A (one-way): only damage crosses; a life GAIN the active side gave the other is not a damage.
-        if (!out.empty() && out.back().amount > 0) { out.pop_back(); }
+        if (opp.life < g.life) { out.push_back(Msg{ MsgKind::Life, 0, opp.life - g.life, "" }); }
         return out;
     }
+    PushLife(out, s, g.life);   // WP7: with the recorded events, when any
     if (opp.poison_counters > g.poison)
     { out.push_back(Msg{ MsgKind::Poison, 0, opp.poison_counters - g.poison, "" }); }
     // E8: the projected library cards that left it (a notional draw into its hand is not carried: the owner draws for
@@ -438,11 +537,16 @@ std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vecto
     return out;
 }
 
-bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>* log)
+bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>* log, std::vector<Msg>* reply)
 {
     bool changed = false;
     bool entered = false;   // a card was put onto our battlefield (a Return, a Gift): see the reset at the end
     Player& me = s.players[static_cast<std::size_t>(s.active_player_index)];
+    // WP7: what this replay does to the sender (player 1 here) is recorded and measured from the synced life.
+    const bool life_ev = HasLifeEvents(msgs);
+    std::optional<DuelLifeScope> rec;
+    int reply_base = 0;
+    if (life_ev) { s.duel_life.clear(); rec.emplace(s); }
     for (const Msg& m : msgs)
     {
         int applied = 0;
@@ -450,7 +554,12 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
         switch (m.kind)
         {
         case MsgKind::Life:
-            me.life += m.amount;
+            if (m.life_ev.empty()) { me.life += m.amount; }
+            else
+            {
+                name = ReplayLife(s, m);
+                reply_base = m.src_life;
+            }
             applied = 1;
             break;
         case MsgKind::Poison:
@@ -599,6 +708,13 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
     // opponent's-end-step put does (EotWindowEndOfTurnReset). Our state ran its own cleanup at the end of our last
     // turn, so nothing else of ours is "until end of turn" at this point.
     if (entered) { EotWindowEndOfTurnReset(s); }
+    // WP7: the replay's effect on the sender (Vito / Dina drains), back to the sender in the same exchange.
+    if (life_ev)
+    {
+        rec.reset();
+        if (reply != nullptr) { PushLife(*reply, s, reply_base); }
+        s.duel_life.clear();
+    }
     return changed;
 }
 

@@ -1289,6 +1289,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         xe->SetLogger(&xlg);
         gamework::Begin(r.abandon_units);
         ctrlblock::SetDuelBlockHook(&xs, &CaptureHook, &xcap);
+        DuelLifeScope life_rec(xs);   // WP7: the scorer's turns carry life events like the real ones (replies dropped)
         if (resume != static_cast<int>(GameEngine::ResumeAt::NewTurn) && !SideLost(xs) && !OpponentHasLost(xs))
         {
             // The rest of the current turn only: PlayOutFrom finishes it from `resume`, then stops at once.
@@ -1332,6 +1333,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         {
             const long long c0 = ThisThreadCpuUs();
             yg = Project(*ys, xv);
+            DuelLifeScope life_rec(*ys);
             yai->DropCommittedLineForCtrlInject();   // the other side acted since any line was committed
             ye->RunDuelTurn(*ys);
             ys->proven_no_win = false;
@@ -1349,6 +1351,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
             const long long c0 = ThisThreadCpuUs();
             Apply(xs, msgs);
             xg = Project(xs, yv);
+            DuelLifeScope life_rec(xs);
             xai->DropCommittedLineForCtrlInject();
             xe->RunDuelTurn(xs);
             xs.proven_no_win = false;
@@ -2109,6 +2112,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             X.thread.Run([&]
             {
                 X.given = Project(X.st, pv);
+                DuelLifeScope life_rec(X.st);   // WP7: this turn's life events touching Y, for the Diff below
                 // The attacker's lookahead models the defender's blocks (RulePlan) only when the defender blocks at
                 // all; with blocks off nothing blocks, in the lookahead and at the real combat (ctrl_block 0).
                 X.st.ctrl_block = Y.cfg->blocks == Blocks::None
@@ -2202,15 +2206,21 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 // E8: a projected library running out is NOT the other side's loss: the projection is a determinised
                 // copy, and the owner's REAL library (after Apply below) decides it -- for a fixed-count mill the two
                 // agree exactly; for Tasha / Surgical only the real one is right.
+                // WP7: with life EVENTS, Y's own replay decides Y's life (Elderscale's floor, Purity, a lifelink gain
+                // doubled by Faithmender), so only the non-life part of X's view counts here; y_lost reads the rest.
                 {
                     const bool proj_decked = X.st.opponent_decked;
+                    const int proj_life = X.st.players[1].life;
                     X.st.opponent_decked = false;
+                    if (HasLifeEvents(msgs)) { X.st.players[1].life = std::max(proj_life, 1); }
                     x_won = OpponentHasLost(X.st);
                     X.st.opponent_decked = proj_decked;
+                    X.st.players[1].life = proj_life;
                 }
             });
             // X's effects on Y, applied in Y's state; Y's committed line is stale if anything changed.
             std::vector<std::string> applied;
+            std::vector<Msg> reply;   // WP7: what Y's replay of X's life events did to X (Vito / Dina drains)
             bool y_lost = false;
             Y.thread.Run([&]
             {
@@ -2234,7 +2244,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 if (ApplyResponses(Y.st, Y.resp, choose_pitch)) { Y.msgs_since_turn = true; }
                 Y.resp.y_ai.reset();   // the scorer's copies, released on Y's thread where they were made
                 Y.resp.y_st.reset();
-                Apply(Y.st, msgs, cfg.log ? &applied : nullptr);
+                Apply(Y.st, msgs, cfg.log ? &applied : nullptr, &reply);
                 for (const Msg& m : msgs) { if (m.kind == MsgKind::Life && m.amount < 0) { Y.dmg_in -= m.amount; } }
                 if (!msgs.empty()) { Y.msgs_since_turn = true; }
                 y_lost = Lost(Y);
@@ -2247,6 +2257,32 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     { y_lost = true; break; }
                 }
             });
+            // WP7: the replies bounce between the two real states, each applied on its owner's thread, until nothing
+            // more crosses (a drain is a plain loss, so this ends after one bounce in every current deck; the cap only
+            // guards a future loop).
+            std::vector<std::string> bounced;
+            bool hopped = false;
+            for (int hop = 0; hop < 4 && !reply.empty(); ++hop)
+            {
+                hopped = true;
+                Side& to = (hop % 2 == 0) ? X : Y;
+                std::vector<Msg> in;
+                in.swap(reply);
+                to.thread.Run([&]
+                {
+                    std::vector<std::string> lines;
+                    Apply(to.st, in, cfg.log ? &lines : nullptr, &reply);
+                    for (const Msg& m : in) { if (m.kind == MsgKind::Life && m.amount < 0) { to.dmg_in -= m.amount; } }
+                    to.msgs_since_turn = true;
+                    for (const std::string& l : lines) { bounced.push_back(std::string("reply to ") + name(to) + ": " + l); }
+                });
+                res.msgs += static_cast<int>(in.size());
+            }
+            if (hopped || HasLifeEvents(msgs))
+            {
+                x_lost = x_lost || Lost(X);
+                y_lost = y_lost || Lost(Y);
+            }
             res.msgs += static_cast<int>(msgs.size());
             for (const Msg& m : msgs)
             {
@@ -2268,6 +2304,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 std::fprintf(stderr, "[duel-turn] job=%s gi=%d round=%d side=%s life=%d/%d opp_view=%d\n", cfg.job,
                              gi, round, name(X), X.st.players[0].life, Y.st.players[0].life, X.st.players[1].life);
                 for (const std::string& m : applied)
+                { std::fprintf(stderr, "[duel-msg] job=%s gi=%d round=%d from=%s %s\n", cfg.job, gi, round, name(X), m.c_str()); }
+                for (const std::string& m : bounced)
                 { std::fprintf(stderr, "[duel-msg] job=%s gi=%d round=%d from=%s %s\n", cfg.job, gi, round, name(X), m.c_str()); }
                 for (const std::string& n : notes)
                 { std::fprintf(stderr, "[duel-msg] job=%s gi=%d round=%d from=%s %s\n", cfg.job, gi, round, name(X), n.c_str()); }

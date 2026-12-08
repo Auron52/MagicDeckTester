@@ -363,6 +363,36 @@ constexpr int kAttackPutTuckBit = 0x2000;
 // Both explicit; the search fans the keep-new twin only where the put makes a same-name group. Still < INT16_MAX.
 constexpr int kAttackPutKeepNewBit = 0x4000;
 
+// True while the mana-payment BACKTRACKER is speculatively tapping sources (TapSpeculationScope, SpellEffects.h). Moved
+// here from SpellEffects.h (WP7) so GameState's own duel life recorder below can skip phantom taps; same definition.
+inline thread_local bool g_tap_speculating = false;
+
+// DUEL STRUCTURED LIFE (WP7 / G9, docs/design/duel-audit-round2.md R2-25, R2-6). In a duel each side's REAL state holds
+// the other side as player 1. Its life changes there used to cross as ONE raw delta, so the owner's lifegain chain
+// (Tamanoa -> Rhox Faithmender -> Vito / Dina), its lifegain watchers (Pridemate, Archangel of Thune, Heliod) and its
+// damage replacements (Purity, Elderscale Wurm's floor) never saw them. The real state now RECORDS each event that
+// touches player 1 (a damage to it, a gain by it, damage dealt by one of ITS noncreature sources -- a Manabarbs or
+// Spellshock projection hitting the active side), and duel::Diff carries the events, so duel::Apply replays them in the
+// owner's state through the owner's own primitives (GainLife, the damage replacements, Tamanoa).
+// Recorded ONLY into the state g_duel_life_real points at (the duel driver's real state, on its own thread): every
+// search copy, rollout and goldfish / control game has a different address or a null pointer, so nothing is recorded
+// there and their GameState::duel_life stays empty (no allocation, byte-identical play). Speculative payment taps
+// (g_tap_speculating) are skipped. Whatever the events do not cover still crosses as the raw remainder.
+struct GameState;
+inline thread_local const GameState* g_duel_life_real = nullptr;
+struct DuelLifeEv
+{
+    enum Kind : std::uint8_t { Damage = 1,      // damage dealt TO player 1 (the owner)
+                               Gain = 2,        // player 1 gained life (lifelink of its blocker, an opponent-gain)
+                               SourceDealt = 3  // a NONCREATURE source player 1 controls dealt damage (Tamanoa)
+    };
+    static constexpr std::uint8_t kCombat = 1;         // Damage: combat damage (Purity prevents noncombat only)
+    static constexpr std::uint8_t kUnpreventable = 2;  // Damage: "damage can't be prevented" this turn (Skullcrack)
+    std::uint8_t kind = 0;
+    std::uint8_t flags = 0;
+    std::int32_t amount = 0;
+};
+
 struct GameState
 {
     bool deck_tracks_noncombat_damage = false;
@@ -482,6 +512,13 @@ struct GameState
             std::uint8_t& b = player_dealt_damage_this_turn[player == 0 ? 0 : 1];
             b |= kDealtDamage;
             if (!combat && deck_m2_tracks_noncombat) { b |= kDealtNoncombatDamage; }
+            // WP7: a damage to the duel's other side (player 1), recorded in the duel driver's real state only.
+            if (player >= 1 && this == g_duel_life_real)
+            {
+                NoteDuelLife(DuelLifeEv::Damage, amount,
+                             static_cast<std::uint8_t>((combat ? DuelLifeEv::kCombat : 0)
+                                                       | (damage_cant_be_prevented_this_turn ? DuelLifeEv::kUnpreventable : 0)));
+            }
         }
     }
     bool PlayerDealtNoncombatDamage(int player) const
@@ -771,6 +808,20 @@ struct GameState
         for (std::size_t i = duel_leaves.size(); i-- > 0; )
         { if (duel_leaves[i].first == number) { return static_cast<int>(duel_leaves[i].second); } }
         return 0;
+    }
+    // DUEL LIFE EVENTS (WP7, see DuelLifeEv above): this turn's life events that touch player 1, recorded only when
+    // this is the duel driver's real state (g_duel_life_real); cleared by the duel Project at each turn start and read
+    // by Diff. EMPTY in every goldfish, control and search state. Not folded into dominance: history the duel driver
+    // reads off the real state, never the search.
+    std::vector<DuelLifeEv> duel_life;
+    void NoteDuelLife(DuelLifeEv::Kind kind, int amount, std::uint8_t flags = 0)
+    {
+        if (amount <= 0 || this != g_duel_life_real || g_tap_speculating) { return; }
+        DuelLifeEv e;
+        e.kind = kind;
+        e.flags = flags;
+        e.amount = amount;
+        duel_life.push_back(e);
     }
     // Extra turns are taken in reverse creation order (CR 500.7). Zero names our player;
     // one names the passive opponent. Keep the old own-turn count for the existing search

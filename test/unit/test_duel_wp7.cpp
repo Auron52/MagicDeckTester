@@ -1,0 +1,280 @@
+// DUEL WP7 (docs/design/duel-audit-round2.md G9: R2-25, R2-6, round 1's CL lifelink blockers and Elderscale floor):
+// structured Life messages. The active side's REAL state records each life event that touches the other side (a damage
+// to it, a gain by it, a damage dealt by one of its noncreature sources), the Life message carries the events, and the
+// owner replays them through its own primitives (GainLife with Rhox Faithmender's doubling and the lifegain watchers,
+// Tamanoa, Purity, Elderscale Wurm's floor). The drains the replay causes (Vito, Dina) go back to the sender as Apply's
+// reply in the same exchange.
+#include <doctest/doctest.h>
+
+#include "cards/CardDatabase.h"
+#include "core/GameState.h"
+#include "core/HeuristicDefaults.h"
+#include "core/SpellEffects.h"
+#include "duel/DuelChannel.h"
+#include "duel/DuelRunner.h"
+
+#include <string>
+#include <vector>
+
+namespace
+{
+void LoadCards()
+{
+    static const bool loaded = []
+    {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+}
+
+GameState Fresh()
+{
+    GameState s;
+    s.players[0].life = 20;
+    s.players[1].life = 20;
+    s.turn_number = 3;
+    duel::PrepareDuelState(s);
+    return s;
+}
+
+Card CardOf(const std::string& name, int number)
+{
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE_MESSAGE(d != nullptr, "card not in cards.json: ", name);
+    Card c = d->card;
+    c.m_number = number;
+    return c;
+}
+
+Permanent& Real(GameState& s, const std::string& name, int number, int controller = 0)
+{
+    Permanent p;
+    p.card = CardOf(name, number);
+    p.controller_index = controller;
+    p.owner_index = controller;
+    p.entered_this_turn = false;
+    s.battlefield.push_back(p);
+    return s.battlefield.back();
+}
+
+int Find(const GameState& s, int number)
+{
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    { if (s.battlefield[static_cast<std::size_t>(i)].card.m_number == number) { return i; } }
+    return -1;
+}
+
+const duel::Msg* LifeMsg(const std::vector<duel::Msg>& m)
+{
+    for (const duel::Msg& x : m) { if (x.kind == duel::MsgKind::Life) { return &x; } }
+    return nullptr;
+}
+
+// PD's lifegain engine: Manabarbs, Tamanoa, Rhox Faithmender, Vito. Armed as PD's own deck stamp arms it.
+GameState PdBoard()
+{
+    GameState pd = Fresh();
+    pd.dmg_events_armed = true;
+    Real(pd, "Manabarbs", 10);
+    Real(pd, "Tamanoa", 11);
+    Real(pd, "Rhox Faithmender", 12);
+    Real(pd, "Vito, Thorn of the Dusk Rose", 13);
+    return pd;
+}
+}  // namespace
+
+TEST_CASE("Duel WP7 (R2-25): EE taps 5 lands under PD's Manabarbs with Tamanoa + Rhox + Vito: EE loses 15, PD gains 10")
+{
+    LoadCards();
+    GameState pd = PdBoard();
+    GameState ee = Fresh();
+    const duel::Given g = duel::Project(ee, duel::Snapshot(pd));
+    duel::ArmCrossSide(ee, { CardOf("Manabarbs", 10) });
+    REQUIRE(ee.dmg_events_armed);
+    std::vector<duel::Msg> m;
+    {
+        duel::DuelLifeScope rec(ee);
+        for (int k = 0; k < 5; ++k) { Real(ee, "Forest", 30 + k); }
+        for (int k = 0; k < 5; ++k)
+        {
+            Permanent& land = ee.battlefield[static_cast<std::size_t>(Find(ee, 30 + k))];
+            land.tapped = true;
+            dmgev::ArmedManaTap(ee, 0, land, 0);
+        }
+        dmgev::FlushDamageEvents(ee);
+        CHECK(ee.players[0].life == 15);   // five Manabarbs events: the damage is dealt in EE's own state
+        CHECK(ee.players[1].life == 20);   // PD's Tamanoa is a def-absent projection here: nothing gained in EE's state
+        REQUIRE(ee.duel_life.size() == 5);
+        for (const DuelLifeEv& e : ee.duel_life) { CHECK(e.kind == DuelLifeEv::SourceDealt); CHECK(e.amount == 1); }
+        m = duel::Diff(ee, g, duel::Channel::Full);
+    }
+    const duel::Msg* life = LifeMsg(m);
+    REQUIRE(life != nullptr);
+    CHECK(life->amount == 0);
+    CHECK(life->life_ev.size() == 5);
+    CHECK(life->src_life == 15);
+    std::vector<duel::Msg> reply;
+    std::vector<std::string> log;
+    CHECK(duel::Apply(pd, m, &log, &reply));
+    // Each event: Tamanoa gains 1, Faithmender doubles it to 2, Vito drains EE 2.
+    CHECK(pd.players[0].life == 30);
+    CHECK(pd.players[1].life == 5);
+    const duel::Msg* back = LifeMsg(reply);
+    REQUIRE(back != nullptr);
+    CHECK(back->amount == -10);
+    CHECK(back->life_ev.empty());   // a drain is a plain loss: nothing for EE to replay
+    CHECK(duel::Apply(ee, reply));
+    CHECK(ee.players[0].life == 5);    // 5 damage + 10 drained: the hand-computed total
+    CHECK(pd.duel_life.empty());
+}
+
+TEST_CASE("Duel WP7 (R2-25 / round 1 CL): a lifelink blocker's gain on EE's turn is doubled by Rhox and drains via Vito")
+{
+    LoadCards();
+    GameState pd = PdBoard();
+    GameState ee = Fresh();
+    const duel::Given g = duel::Project(ee, duel::Snapshot(pd));
+    const int rhox = Find(ee, duel::kProjBase + 12);
+    REQUIRE(rhox >= 0);
+    CHECK(CreatureHasLifelink(ee.battlefield[static_cast<std::size_t>(rhox)], ee));   // the projection keeps lifelink
+    std::vector<duel::Msg> m;
+    {
+        duel::DuelLifeScope rec(ee);
+        // Rhox (1/5 lifelink) blocks an EE attacker: the blockers' lifelink site (Combat.cpp FinishBlockStep).
+        OpponentGainsLife(ee, 0, 1, "lifelink");
+        CHECK(ee.players[1].life == 21);
+        m = duel::Diff(ee, g, duel::Channel::Full);
+    }
+    const duel::Msg* life = LifeMsg(m);
+    REQUIRE(life != nullptr);
+    REQUIRE(life->life_ev.size() == 1);
+    CHECK(life->life_ev[0].kind == DuelLifeEv::Gain);
+    std::vector<duel::Msg> reply;
+    duel::Apply(pd, m, nullptr, &reply);
+    CHECK(pd.players[0].life == 22);   // doubled
+    REQUIRE(LifeMsg(reply) != nullptr);
+    CHECK(LifeMsg(reply)->amount == -2);
+    duel::Apply(ee, reply);
+    CHECK(ee.players[0].life == 18);
+}
+
+TEST_CASE("Duel WP7 (round 1 CL): a CL blocker's lifelink gain grows Ajani's Pridemate in CL's own state")
+{
+    LoadCards();
+    GameState cl = Fresh();
+    Real(cl, "Ajani's Pridemate", 20);
+    Real(cl, "Ocelot Pride", 21);
+    GameState ee = Fresh();
+    const duel::Given g = duel::Project(ee, duel::Snapshot(cl));
+    std::vector<duel::Msg> m;
+    {
+        duel::DuelLifeScope rec(ee);
+        OpponentGainsLife(ee, 0, 1, "lifelink");
+        m = duel::Diff(ee, g, duel::Channel::Full);
+    }
+    std::vector<duel::Msg> reply;
+    duel::Apply(cl, m, nullptr, &reply);
+    CHECK(cl.players[0].life == 21);
+    CHECK(PlusCountersOn(cl.battlefield[static_cast<std::size_t>(Find(cl, 20))]) == 1);
+    CHECK(reply.empty());
+}
+
+TEST_CASE("Duel WP7 (round 1 STO): Elderscale Wurm's floor holds STO at 7 against EE's combat damage")
+{
+    LoadCards();
+    GameState sto = Fresh();
+    sto.players[0].life = 12;
+    Real(sto, "Elderscale Wurm", 40);
+    GameState ee = Fresh();
+    const duel::Given g = duel::Project(ee, duel::Snapshot(sto));
+    std::vector<duel::Msg> m;
+    {
+        duel::DuelLifeScope rec(ee);
+        ee.players[1].life -= 10;
+        ee.MarkPlayerDealtDamage(1, 10, /*combat=*/true);
+        m = duel::Diff(ee, g, duel::Channel::Full);
+    }
+    REQUIRE(duel::HasLifeEvents(m));
+    duel::Apply(sto, m);
+    CHECK(sto.players[0].life == 7);
+    // Below 7 the floor no longer applies.
+    GameState ee2 = Fresh();
+    const duel::Given g2 = duel::Project(ee2, duel::Snapshot(sto));
+    {
+        duel::DuelLifeScope rec(ee2);
+        ee2.players[1].life -= 3;
+        ee2.MarkPlayerDealtDamage(1, 3, true);
+        m = duel::Diff(ee2, g2, duel::Channel::Full);
+    }
+    duel::Apply(sto, m);
+    CHECK(sto.players[0].life == 4);
+}
+
+TEST_CASE("Duel WP7: Purity prevents a noncombat damage event in its owner's state and gains that much")
+{
+    LoadCards();
+    GameState pd = Fresh();
+    pd.dmg_events_armed = true;
+    Real(pd, "Purity", 50);
+    GameState ee = Fresh();
+    const duel::Given g = duel::Project(ee, duel::Snapshot(pd));
+    std::vector<duel::Msg> m;
+    {
+        duel::DuelLifeScope rec(ee);
+        ee.players[1].life -= 3;
+        ee.MarkPlayerDealtDamage(1, 3, /*combat=*/false);
+        ee.players[1].life -= 2;
+        ee.MarkPlayerDealtDamage(1, 2, /*combat=*/true);
+        m = duel::Diff(ee, g, duel::Channel::Full);
+    }
+    duel::Apply(pd, m);
+    CHECK(pd.players[0].life == 21);   // +3 (Purity) - 2 (combat)
+}
+
+TEST_CASE("Duel WP7 (R2-6): a Scourge of Valkas ping is a damage event to the other side")
+{
+    LoadCards();
+    GameState drg = Fresh();
+    GameState ee = Fresh();
+    const duel::Given g = duel::Project(drg, duel::Snapshot(ee));
+    std::vector<duel::Msg> m;
+    {
+        duel::DuelLifeScope rec(drg);
+        Real(drg, "Scourge of Valkas", 60);
+        FireEtbWatchers(drg, 0, Find(drg, 60), false);
+        CHECK(drg.players[1].life == 19);
+        REQUIRE(drg.duel_life.size() == 1);
+        CHECK(drg.duel_life[0].kind == DuelLifeEv::Damage);
+        CHECK((drg.duel_life[0].flags & DuelLifeEv::kCombat) == 0);
+        m = duel::Diff(drg, g, duel::Channel::Full);
+    }
+    duel::Apply(ee, m);
+    CHECK(ee.players[0].life == 19);
+}
+
+TEST_CASE("Duel WP7: nothing is recorded outside the duel driver's real state; such a Life message stays raw")
+{
+    LoadCards();
+    GameState pd = PdBoard();
+    GameState ee = Fresh();
+    const duel::Given g = duel::Project(ee, duel::Snapshot(pd));
+    GameState copy = ee;
+    {
+        duel::DuelLifeScope rec(ee);   // the real state is `ee`: a search copy records nothing
+        copy.players[1].life -= 4;
+        copy.MarkPlayerDealtDamage(1, 4, true);
+        OpponentGainsLife(copy, 0, 1, "lifelink");
+        CHECK(copy.duel_life.empty());
+    }
+    ee.players[1].life -= 4;
+    ee.MarkPlayerDealtDamage(1, 4, true);   // no scope: a goldfish / control game
+    CHECK(ee.duel_life.empty());
+    const std::vector<duel::Msg> m = duel::Diff(ee, g, duel::Channel::Full);
+    REQUIRE(LifeMsg(m) != nullptr);
+    CHECK(LifeMsg(m)->life_ev.empty());
+    std::vector<duel::Msg> reply;
+    duel::Apply(pd, m, nullptr, &reply);
+    CHECK(pd.players[0].life == 16);
+    CHECK(reply.empty());
+}

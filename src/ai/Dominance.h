@@ -711,7 +711,10 @@ static_assert(sizeof(Player) == 216,
 // turn (sacrifice / SBA death / exile / bounce), read by the duel driver's Diff off the REAL state only. History, not
 // position: two states differing only in it play identically, so it is not folded. Empty in every goldfish and control
 // game (only projection numbers are recorded).
-static_assert(sizeof(GameState) == 1824,   // control-injection lock bytes (Zombies marker and deck constants before)
+// +24 bytes (2026-12-08, duel WP7 / G9): GameState::duel_life, the life events touching the duel's other side this turn,
+// recorded only into the duel driver's REAL state (g_duel_life_real) and read by its Diff. History, not position; empty
+// in every search, goldfish and control state. Not folded.
+static_assert(sizeof(GameState) == 1848,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");

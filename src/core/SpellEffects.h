@@ -1248,10 +1248,12 @@ struct NoncombatStateSnapshot
     // so every probe that rolls back the lost-life flag rolls these back with it. Unconditional (two
     // bools); unread and unfolded for every deck without a reader.
     decltype(GameState::player_dealt_damage_this_turn) dealt_damage{};
+    std::size_t duel_life_n = 0;   // WP7: a rolled-back probe's duel life events go with it (empty outside a duel)
     explicit NoncombatStateSnapshot(const GameState& s) : enabled(s.deck_tracks_noncombat_damage),
         cant_gain_life(s.players_cant_gain_life_this_turn),
         cant_prevent_damage(s.damage_cant_be_prevented_this_turn),
-        dealt_damage(s.player_dealt_damage_this_turn)
+        dealt_damage(s.player_dealt_damage_this_turn),
+        duel_life_n(s.duel_life.size())
     {
         if (enabled) { received = s.noncombat_damage_received_this_turn;
             pending = s.pending_incinerator_damage; depth = s.noncombat_trigger_depth; }
@@ -1261,6 +1263,7 @@ struct NoncombatStateSnapshot
         s.players_cant_gain_life_this_turn = cant_gain_life;
         s.damage_cant_be_prevented_this_turn = cant_prevent_damage;
         s.player_dealt_damage_this_turn = dealt_damage;
+        if (s.duel_life.size() > duel_life_n) { s.duel_life.resize(duel_life_n); }
         if (enabled) { s.noncombat_damage_received_this_turn = received;
             s.pending_incinerator_damage = pending; s.noncombat_trigger_depth = depth; }
     }
@@ -2444,7 +2447,7 @@ inline bool IsLifegainToLossCard(const std::string& name)
 // recurses, and UNDOES on failure). Life events emitted during speculation are phantom -- suppress
 // them; the greedy primary payment path (outside the backtracker) still emits the real drip. RAII so
 // nested recursion keeps it set. Display-only; never affects decisions.
-inline thread_local bool g_tap_speculating = false;
+// (g_tap_speculating itself is defined in GameState.h since WP7: the duel life recorder reads it.)
 struct TapSpeculationScope { bool prev; TapSpeculationScope() : prev(g_tap_speculating) { g_tap_speculating = true; } ~TapSpeculationScope() { g_tap_speculating = prev; } };
 inline bool TapSpeculatingNow() { return g_tap_speculating; }
 
@@ -2511,6 +2514,8 @@ inline void OpponentGainsLife(GameState& state, int controller_index, int amount
     else
     {
         state.players[opp].life += amount;
+        // WP7: the duel's other side gained (its blocker's lifelink): the owner replays it through its own GainLife.
+        if (opp == 1) { state.NoteDuelLife(DuelLifeEv::Gain, amount); }
     }
     // Play-viewer history (real play only): enumerate the life swing + its source. Under a Remedy the
     // "gain" is flipped to a loss, which is exactly the case that confused a by-hand life count.
@@ -11313,6 +11318,8 @@ inline void GainLife(GameState& state, int player, int amount)
     if (amount <= 0) { return; }
     if (PlayersCantGainLifeNow(state)) { return; }
     if ((state.cant_gain_life_rest_of_game_mask >> player) & 1u) { return; }   // Screaming Nemesis
+    // WP7: a gain by the duel's other side, before any replacement (the owner applies its own Faithmender).
+    if (player == 1) { state.NoteDuelLife(DuelLifeEv::Gain, amount); }
     // Lifegain REPLACEMENT (Rhox Faithmender x2, Bilbo +1) -- armed decks only; identity otherwise.
     // Applied to the EVENT before anything reads it, so life_gained_this_turn and the watchers (Vito's
     // "that much") all see the replaced amount, as the rules say they must (CR 614.1).

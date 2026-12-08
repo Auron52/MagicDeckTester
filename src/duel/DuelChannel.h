@@ -96,6 +96,16 @@ enum class Blocks : std::uint8_t { Searched, Rule, None };
 // The owner moves its real permanent to that position and fires its leave triggers.
 // COUNTERS (WP6): `amount` +1/+1 counters were put on the owner's projection in the active side's state (Hamletback
 // Goliath watching the active side's entrants); the owner adds them to its real permanent.
+// LIFE EVENTS (WP7 / G9, duel-audit-round2.md R2-25, R2-6): a Life message carries, besides its net `amount`, the
+// EVENTS behind it as the active side's real state recorded them (GameState::duel_life, DuelLifeEv): each damage dealt
+// to the owner (combat or not), each gain by the owner (a blocker's lifelink), each damage dealt by one of the owner's
+// NONCREATURE sources (a Manabarbs / Spellshock projection hitting the active side). Apply replays them in the owner's
+// state through the owner's own primitives: a damage through the owner's damage replacements (Purity prevents a
+// noncombat one and gains that much; Elderscale Wurm's floor), a gain through GainLife (Rhox Faithmender's doubling,
+// the lifegain watchers: Pridemate, Archangel of Thune, Heliod, Vito's and Dina's drains), a source's damage through
+// the owner's Tamanoa. What the events do not account for still crosses raw. The drains the replay causes (Vito, Dina:
+// the owner's player 1 loses life) go BACK in the same exchange as Apply's `reply`, which the driver applies in the
+// sender's state (and so on, until nothing more crosses).
 enum class MsgKind : std::uint8_t { Life, Poison, Destroy, Exile, Bounce, Tap, Gift, Return, Mill, ExileTop,
                                     ExileUntilMv, ExileName, Sacrifice, Dies, Tuck, Counters };
 struct Msg
@@ -106,6 +116,18 @@ struct Msg
     std::string name; // for the log
     Permanent gift;   // Gift: the token as it stands in the creator's state (card, counters, tapped)
     int link = 0;     // Exile: the exiler's source number in the exiler's state (exiled until it leaves); 0 = for good
+    std::vector<DuelLifeEv> life_ev;   // Life (WP7): the recorded events behind `amount`; empty = a raw delta
+    int src_life = 0;                  // Life with events: the SENDER's own life, synced into the owner's player 1
+};
+// WP7: record the duel life events of `s` (GameState::duel_life) while this scope lives: `s` must be a side's REAL state,
+// on the thread that owns it. Nested scopes restore the previous target.
+struct DuelLifeScope
+{
+    const GameState* prev;
+    explicit DuelLifeScope(const GameState& s) : prev(g_duel_life_real) { g_duel_life_real = &s; }
+    ~DuelLifeScope() { g_duel_life_real = prev; }
+    DuelLifeScope(const DuelLifeScope&) = delete;
+    DuelLifeScope& operator=(const DuelLifeScope&) = delete;
 };
 const char* MsgKindName(MsgKind k);
 
@@ -149,7 +171,12 @@ Given Project(GameState& s, const PublicView& v);
 std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vector<std::string>* notes = nullptr);
 
 // Apply the other side's messages in the owner's state `s` (player 0 = the owner). Returns true if anything changed.
-bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>* log = nullptr);
+// `reply` (WP7, optional) receives what the replay of a Life message's events did to the SENDER (player 1 here: Vito's
+// and Dina's drains), as a Life message for the sender's state; null = dropped.
+bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>* log = nullptr,
+           std::vector<Msg>* reply = nullptr);
+// WP7: does this batch carry a Life message with events (the owner's replay, not the sender's view, decides life)?
+bool HasLifeEvents(const std::vector<Msg>& msgs);
 
 // E10 helpers. ParkLinked: in the EXILER's state `s`, hold the projection card `proj` in exile linked to the exiler's own
 // source `source` (owner = player 1), as FadeExilePermanent would have parked it. LinkOwnerExile: in the OWNER's state,
