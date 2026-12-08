@@ -1,5 +1,32 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire two-Needle Song blue reserve (2026-12-08, validating):**
+Seed `30405963` T5 has five related APPLY-DROP flags on Ponder and
+Brainstorm continuations. Bloom blue pays the first cantrip; the two
+ready Sandstone Needles can pay Song while two blue float and the
+fetched Island or Vents stays untapped for a later Personal Tutor.
+`ManaPayment.cpp` now trials Song with the two blue and the sole blue
+land held, only when exactly two Needles plus that land are ready and
+both Personal and Mystical Tutor are visible. The opt-in flag
+`MTG_WF_DOUBLE_NEEDLE_SONG_TWO_BLUE` is now **default on**; `=0`
+restores ordinary Song payment. Trial commit `5bc8b4f50`, adoption
+commit `f62fc5289`. Exact Release on/off replay reduced seed
+`30405963` **7→2** counted drops, removing four Ponder and one
+Brainstorm flag without adding any, with identical game output. The
+two remaining Tarn/Mystical Tutor flags are a separate shape.
+Source-matched opt-in PGO tree
+`34632c083a58b788a46bdbb13e5356fa158ec6e2` fitted official games
+**401000–405999** at **71→66**, removing exactly those five keys and
+adding none. Adjacent **396000–400999** and **391000–395999**
+holdouts retained all **53** and **71** counted keys exactly against
+the prior default-on PGO baselines. All three runs had zero gaps and
+byte-identical oracle-on/off play. Reports:
+`logs/mana_oracle/codex-wf-double-needle-song-two-blue-{fit-off,fit-on,holdout1,holdout2}-20261208/report.md`.
+The new default-on source-matched PGO rebuild and final three-block
+repeat are in progress; then run the pooled smoke/regression gate and
+push-queue landing. The next official fresh block after landing is
+**406000–410999**.
+
 **Fresh Worldfire block after Mystical Feat blue reserve (2026-12-08):**
 Official games **401000–405999** on landed, source-matched PGO tree
 `feadac82183368b73fdd1d28b67d598afc5c1ab7` found **71** counted
