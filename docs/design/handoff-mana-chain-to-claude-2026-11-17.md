@@ -1,5 +1,31 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire Halberdier two-Needle Bazaar blue bank (2026-12-08, validating):**
+Seed `30409052` T4 has three APPLY-DROP flags in Ponder → Halberdier
+plans with two ready Sandstone Needles, a charged Bazaar, one ready
+Lotus Bloom, and visible Song plus Brainstorm. Ponder leaves two blue;
+ordinary Halberdier payment spends them and loses the later Brainstorm.
+The two Needles and Bazaar can pay all five Halberdier mana in red and
+preserve both blue for the Song/Brainstorm continuation. An opt-in
+`MTG_WF_HALBERDIER_TWO_NEEDLES_BAZAAR_BLUE_BANK` sibling of the existing
+Halberdier bank rule does that only on this board. Direct Release
+on/off replay reduced the exact seed's counted misses **4→1**, removing
+the three APPLY-DROP instances while leaving a separate cast-order
+issue, with identical game output. Trial commit `574cf8425`; adoption
+commit `ea3b2618b` makes the flag **default on** (`=0` restores the
+previous payment).
+Source-matched opt-in PGO tree
+`6799c8891eb54e40646785e698ee65b096973278` fitted official games
+**406000–410999** at **57→54**, removing exactly three `30409052` keys
+and adding none. Adjacent **401000–405999** and **396000–400999**
+holdouts retained all **66** and **53** counted keys exactly against
+their prior default-on PGO baselines. All runs had zero gaps and
+byte-identical oracle-on/off play. Reports:
+`logs/mana_oracle/codex-wf-halberdier-two-needles-bazaar-{fit-off,fit-on,holdout1,holdout2}-20261208/report.md`.
+The default-on PGO rebuild, final three-block repeat, pooled full gate,
+and push-queue landing are next. The next official fresh block after
+landing is **411000–415999**.
+
 **Fresh Worldfire block after two-Needle Song blue reserve (2026-12-08):**
 The validated repair landed as `1c1eb5e58`. Official games
 **406000–410999** on source-matched PGO tree
