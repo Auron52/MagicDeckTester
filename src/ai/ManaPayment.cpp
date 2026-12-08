@@ -15639,6 +15639,69 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     // MTG_LEFTOVER_LINE_SWAP: the general float before this payment (read only on an outermost success below).
     const ManaPool float_before = state.floating_mana;
     const bool paid = [&]() -> bool {
+    // With two Brainstorms and a visible Song/Rift/Worldfire line, keep the
+    // freshly played blue land for Brainstorm and bank the older red sources.
+    // This is a legal oracle payment option on the three-land Worldfire board.
+    static const bool s_wf_brainstorm_two_red_bank = EnvOn("MTG_WF_BRAINSTORM_TWO_RED_BANK"); // DEFAULT OFF; trial payment route
+    if (s_wf_brainstorm_two_red_bank && t_pay_nest == 0 && !t_pay_refining
+        && !manaoracle::t_float_only
+        && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
+        && !HumanPlayActive() && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
+        && PayingSpellCard() != nullptr && PayingSpellCard()->m_name == "Brainstorm"
+        && cost_in.ManaValue() == 1 && cost_in.blue == 1
+        && state.floating_mana.Total() == 0)
+    {
+        bool song = false, rift = false, worldfire = false;
+        int brainstorms = 0;
+        for (const Card& c : state.ActivePlayer().hand)
+        {
+            song |= c.m_name == "Seething Song";
+            rift |= c.m_name == "Rift Bolt";
+            worldfire |= c.m_name == "Worldfire";
+            brainstorms += c.m_name == "Brainstorm";
+        }
+        TurnSolver::PreTap needle, old_vents;
+        bool have_needle = false, have_old_vents = false, have_new_blue = false;
+        int ready = 0;
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != state.active_player_index || p.tapped || p.def_absent) { continue; }
+            ++ready;
+            if (p.card.m_name == "Sandstone Needle" && !p.entered_this_turn)
+            {
+                needle.name = "Sandstone Needle";
+                needle.num = p.card.m_number;
+                needle.color = static_cast<int>(Color::Red);
+                have_needle = true;
+            }
+            else if (p.card.m_name == "Steam Vents" && !p.entered_this_turn)
+            {
+                old_vents.name = "Steam Vents";
+                old_vents.num = p.card.m_number;
+                old_vents.color = static_cast<int>(Color::Red);
+                have_old_vents = true;
+            }
+            else if (p.entered_this_turn
+                     && (p.card.m_name == "Steam Vents" || p.card.m_name == "Mistrise Village"))
+            { have_new_blue = true; }
+        }
+        if (song && rift && worldfire && brainstorms >= 1 && ready == 3
+            && have_needle && have_old_vents && have_new_blue)
+        {
+            const auto bank_and_pay = [&](GameState& board, ManaPool* avail) -> bool {
+                return ApplyEnginePreTap(board, needle).empty()
+                    && ApplyEnginePreTap(board, old_vents).empty()
+                    && TapForCostSharedCore(board, cost_in, for_creature, avail, honor_legacy_cco)
+                    && board.floating_mana.red >= 3;
+            };
+            RampScratch trial_s(state);
+            ManaPool trial_avail;
+            ManaPool* trial_avail_p = nullptr;
+            if (available != nullptr) { trial_avail = *available; trial_avail_p = &trial_avail; }
+            if (bank_and_pay(trial_s.Board(), trial_avail_p))
+            { return bank_and_pay(state, available); }
+        }
+    }
     // The searched double-Ponder sibling banks Vents and Skerry blue in the
     // first Ponder payment itself. Plan-entry taps are invisible to the mana
     // oracle; here its payment frontier can model the same two sources.
