@@ -1,6 +1,25 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
-**Worldfire Halberdier two-Needle Bazaar blue bank (2026-12-08, validating):**
+**Fresh Worldfire block after Halberdier two-Needle Bazaar blue bank (2026-12-08):**
+The validated repair landed as `81f6258cf`. Official games
+**411000–415999** on source-matched PGO tree
+`390794e57be95b794ecbddf91b215fb8cbed8800` found **67** counted
+issues: **52 APPLY-DROP**, **15 APPLY-DROP-ORDER**, **0 ORACLE-GAP**,
+zero caps/unmodeled and byte-identical oracle-on/off play. Report:
+`logs/mana_clean/codex-worldfire-post-halberdier-two-needles-bazaar-20261208/report.md`;
+ledger: `test/mana_clean.json`. This is a fresh seed block, not an A/B
+comparison with the prior fit. The leading repeated signature is seed
+`30412850` T4: four Seething Song continuation drops after Personal
+Tutor, Ponder, and Halberdier suspend on Vents, Mountain, charged
+Bazaar, and a ready Bloom. Oracle pays Ponder from Bloom blue and uses
+the fetched Island for the later Song line. Exact replay and
+payment-path triage are next. The next official fresh block after a
+validated repair is **416000–420999**. Seven superseded raw flag files
+were losslessly gzip archived and verified; active oracle logs are
+**761 MiB** with the latest final fit and two holdouts plain. Host free
+space remains about **587 GiB**. Watch Windows CI run `48002033046`.
+
+**Worldfire Halberdier two-Needle Bazaar blue bank (2026-12-08, landed `81f6258cf`):**
 Seed `30409052` T4 has three APPLY-DROP flags in Ponder → Halberdier
 plans with two ready Sandstone Needles, a charged Bazaar, one ready
 Lotus Bloom, and visible Song plus Brainstorm. Ponder leaves two blue;
@@ -36,9 +55,9 @@ was **18m46s**, tier wall **20m39s**; the only unit target built was
 `mtg-regression-test` (**1m04s**). Ground truth is **1,653 consistent**,
 none stale/missing. Gate log:
 `build/scratch/wf-halberdier-two-needles-bazaar-both.out`. The previous
-two-Needle Song landing passed Windows CI run `47987518078`. Land this
-repair through the held push-queue lease; the next official fresh block
-is **411000–415999**.
+two-Needle Song landing passed Windows CI run `47987518078`. The repair
+landed through the push queue; the next official fresh block was
+**411000–415999** (above).
 
 **Fresh Worldfire block after two-Needle Song blue reserve (2026-12-08):**
 The validated repair landed as `1c1eb5e58`. Official games

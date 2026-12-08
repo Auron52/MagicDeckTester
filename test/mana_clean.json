@@ -22689,6 +22689,48 @@
      "seed": 30406000,
      "src": "d36737aead5efb0edf71550c3c29cb701581b9d7",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 52,
+      "APPLY-DROP-ORDER": 15,
+      "CONTINUATION-DIFFERS": 3678,
+      "DOMINATED-LAND": 10235,
+      "DROP-COVERED": 8108,
+      "HIDDEN-INFO": 1,
+      "PHANTOM": 142994
+     },
+     "commit": "81f6258cf8259531fc731334fa6d551e904207c1",
+     "date": "2026-12-08T06:31:19Z",
+     "decisions": 57046,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 411000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 67,
+     "life_breakpoints": [],
+     "ms_off": 4906121,
+     "ms_on": 6348668,
+     "report": "logs/mana_clean/codex-worldfire-post-halberdier-two-needles-bazaar-20261208/report.md",
+     "run": "codex-worldfire-post-halberdier-two-needles-bazaar-20261208",
+     "seed": 30411000,
+     "src": "390794e57be95b794ecbddf91b215fb8cbed8800",
+     "verdict": "issues"
     }
    ]
   },
