@@ -204,8 +204,14 @@ TEST_CASE("Duel WP10b: a burn spell at our Opalescence creature -- the Wave exil
     }
     {   // blink: both come back at once, the Wave with five counters
         GameState a = b.act, o = b.own;
+        const int t_before = LethalToughness(*At(a, kP + 3), a);
+        CHECK(t_before == 3);   // Enchantress's Presence, mana value 3, under the projected Opalescence
         blink->resolve(a);
         blink->pay(o);
+        // The returned projection is the same 3/3 creature in the active state (it can block again this turn).
+        REQUIRE(At(a, kP + 3) != nullptr);
+        CHECK((At(a, kP + 3)->card.IsCreature() || At(a, kP + 3)->is_animated));
+        CHECK(LethalToughness(*At(a, kP + 3), a) == t_before);
         CHECK(At(o, 3) != nullptr);
         REQUIRE(At(o, 2) != nullptr);
         CHECK(At(o, 2)->fade_counters == 5);
