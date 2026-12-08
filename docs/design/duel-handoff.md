@@ -483,3 +483,12 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   * Per deck: MER -2.7 (WP5 -17.3), CRT +0.7 (WP5 -6.7), SPI -2.7, CYC +6.7, STO +5.3.
   * Unchanged from WP5: DRG -7.3, Burn -3.3 (WP5c's target). LFE -6.0 (se 3.7).
   * Not adopted yet: it waits for WP5c.
+* **WP5c** (`wip/duel-wp5c` a6e627c25, off wp5b, pushed):
+  * **Root cause:** `DevelopTo` (DuelChannel.cpp:1586) copied only the card onto an opposing creature already on board.
+    Since WP5, a type-statics opponent's until-end-of-turn pumps (prowess, firebreathing) travel in the temp fields, so
+    the forecast lost them.
+  * **Replays:** Burn e085 and e140, DRG e009 and LFE e012 flip back to base9's exact wins, and LFE e099 also flips
+    to a win. Burn e062 and LFE e000 are still lost. SPI e030 flipped to a loss, which the agent reads as variance.
+  * **Checks:** units 4558; identity 20/20.
+  * **Full A/B:** launched ~06:00 UTC via `build/scratch/duel/wp5c/launch_ab.sh`. It queues on BOX.lock and writes
+    `wp5c/AB.DONE` when complete.
