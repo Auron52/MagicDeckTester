@@ -94316,8 +94316,25 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     // Untapped ramp filters on the board (Izzet Signet / Ferrous Lake: "{1}, {T}: add two colours") -- the
     // RAMP-FILTER {C} FEED relabel below. Plus, per subset, the ramp-filter rocks it casts.
     int n_ramp_filters = 0;
+    int n_live_filter_gains = 0;
     bool any_cast_ramp_filter = false;
     bool fresh_ramp_filter = false;
+    // AvailableManaPool prices a fed filter land as one source, although its
+    // {U/R},{T} ability returns two mana. A multi-cast payment can spend the
+    // surplus on a later cast even when the single-route filter retry misses
+    // that allocation. Count only ready sources; this is an upper bound, and
+    // the plan apply still checks the complete payment.
+    static const bool existing_filter_rescue = EnvOn("MTG_EXISTING_FILTER_MULTICAST_RESCUE");
+    if (existing_filter_rescue)
+    {
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != state.active_player_index || p.tapped
+                || !CanTapNow(p, state.battlefield)) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d != nullptr && d->params.is_filter) { ++n_live_filter_gains; }
+        }
+    }
     // A land Aura cast in this subset can boost every later tap of its host,
     // including taps earned by a ready Arbor Elf or Voyaging Satyr. Count the
     // existing untappers once for the Aura-only scalar ceiling below.
@@ -96790,6 +96807,11 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         || (!mana_ok && !(any_filter && SubsetPayableWithFilters(state, cands, sel)));
         if (mana_reject) { _ct.label = "flat-pool"; }
         if (mana_reject && exec_feas_rescues()) { mana_reject = false; _ct.label = "early-gate"; }
+        const bool existing_filter_uncertain = mana_reject && n_live_filter_gains > 0 && sel.size() >= 2
+            && combined.ManaValue() <= static_cast<int>(pool.Total()) + n_live_filter_gains
+            && noncreature_combined.ManaValue()
+                   <= static_cast<int>(pool_noncreature.Total()) + n_live_filter_gains;
+        if (existing_filter_uncertain) { mana_reject = false; _ct.label = "existing-filter"; }
         // A newly played ramp-filter land is already in this frame's board, but
         // the filter fallback walks only one payment for each cast. That greedy
         // choice can strand the following cast even when another feed/payment
