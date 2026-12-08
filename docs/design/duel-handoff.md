@@ -595,3 +595,11 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
     losses = the opponent's attack landed before the opponent-end sweep. EE CPU +14%.
   * WP9b (wip/duel-wp9b) started: log both own-end candidates' keys, root-cause why hold scored >= sweep in the losses (does
     the hold branch see the opponent's coming combat?), fix the evaluation, A/B the same 900 jobs.
+* **2026-12-08 ~23:30 UTC: WP10a done; WP10b and WP10c started.**
+  * WP10a (wip/duel-wp10a 92b0f2127, on WP9 bceab82fb, READY build/scratch/duel/wp10a/READY.txt): five window sites,
+    empty duel-provider menus, duel::SearchResponse (pass always offered, wins ties; one-level counter-response), and the
+    state-based loss check after a taken response (duelhook::TurnOver). Units 4598. Identity vs WP9: goldfish/control
+    23/23, 900/900 duels with every window forced open, 300/300 default duels.
+  * WP9b: units/identity/A-B of the Wave loop-refund fix (WaveLoopNeed) and the sweep-on-ties measurement arm in flight.
+  * WP10b (EE's menu, R2-13) on wip/duel-wp10b and WP10c (opponents' menus, R2-14: Vial/Soulstoke, burn, pings first)
+    on wip/duel-wp10c, both from 92b0f2127, in parallel; each A/Bs the 900 WP9 jobs against WP9's results.
