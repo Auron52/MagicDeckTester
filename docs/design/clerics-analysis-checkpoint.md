@@ -515,3 +515,11 @@ land, so the only separators were the land-dedupe signature's charge-mode tag an
 and its journal/cache moved to logs/storage-lands/k20_aside/. Relaunched 01:27 UTC (chain pid 43114, no PGO rebuild --
 stamp fresh): fresh discovery (~30 min), then size-7 cells 467,761 -> 228,370 (2.05x fewer; size-6 1.85x). ETA: floor7
 ~11 h, whole gen ~2-3 days (central ~12-08 evening UTC). Waiter btx18mid2, cron 9bc76730.
+
+### 2026-12-08 06:50 UTC -- Storage Lands K=18 gen in its final (refine) phase
+Chain pid 43114 alive since 2026-12-06 01:27 UTC. Discovery 20 raw -> force-merge 18 (K check OK). Floor7 done ~15:05 UTC
+12-06 (913,480 rollouts); bottoming converged ~02:35 UTC 12-08 (3.20M sub rollouts, 12 waves); refine at 43.8% frozen
+(200,380/456,740) at 06:47 UTC, ~14 roll7/s. ETA gen end ~04:00-06:00 UTC 12-09, then mullgen.sh's validation gates +
+regression. On VALIDATION PASSED: commit keep table + profile per mulligan-profile.md, push_queue join/land (CI watch
+--interval 60), then `MTG_BUILD_JOBS=4 bash scripts/valueleaf.sh run "decks/Storage Lands"` detached, alone on the box.
+Local unpushed commits: cff31367e (buckets.json + K=18), checkpoints. Waiter btx18mid2, cron 9bc76730 (session-only).
