@@ -943,6 +943,10 @@ struct Side
     long long pitch_cpu_us = 0;
     int dev_n = 0;          // forecasts of the other side made for this side
     long long dev_cpu_us = 0;
+    // WP9 SWEEP WINDOWS (SweepWindow): own / opponent's end-step windows searched, sweeps taken at our own end step,
+    // holds taken at the opponent's, the end-step syncs run, and the windows' search CPU (a scratch thread's).
+    int sw_own_n = 0, sw_own_sweep = 0, sw_opp_n = 0, sw_opp_hold = 0, sw_syncs = 0;
+    long long sw_cpu_us = 0;
 };
 
 // The per-job thread-local settings a batch worker sets before building an engine, set on the side's own thread.
@@ -1632,9 +1636,13 @@ bool CrackHeldFetch(GameState& st, int num, const std::string& target)
 constexpr int kCrackTurns = 1;
 // The playout search shared by the end-of-turn decisions (the fetch crack; WP20's gift taps / War-Riders upkeep):
 // `n_cands` candidates, candidate `ci` applied to a COPY of `st` by apply(ci, copy), then played and scored as below.
+// `between` (WP9; empty for every other window): run on each candidate's copy after the library order is keyed and
+// before our turn is played -- the own-end-step sweep window plays the projected opponent's turn there. false = we died
+// in it (the candidate scores as a loss, below every live one).
 template <class Apply>
 int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, const Apply& apply, std::uint64_t seed,
-                   long long abandon_units, int gi, long long& cpu_us)
+                   long long abandon_units, int gi, long long& cpu_us,
+                   const std::function<bool(GameState&)>& between = {})
 {
     int best_i = 0;
     PooledThread f;
@@ -1673,7 +1681,8 @@ int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, cons
                 lg.StartGame(std::string(), 0, std::string(), seed, {});
                 eng.SetLogger(&lg);
                 gamework::Begin(abandon_units);
-                for (int k = 0; k < kCrackTurns; ++k)
+                if (between && !between(g)) { alive = 0; }
+                for (int k = 0; k < kCrackTurns && alive != 0; ++k)
                 {
                     eng.RunDuelTurn(g);
                     g.proven_no_win = false;
@@ -1854,6 +1863,65 @@ void EndOfTurnGifts(Side& X, int round, const DuelConfig& cfg, int gi)
     }
 }
 
+// WP9 THE PARALLAX WAVE + OPALESCENCE SWEEP WINDOWS (docs/design/duel-audit-round2.md G5, R2-11; the EE sweep ruling
+// put it "at the OPPONENT's end step"; USER 2026-12-06 Q2: "if you have an instant speed sweep then sure. If it is
+// Sorcery speed you cast it in your main phase." -> a SEARCHED sweep / hold at BOTH end steps, the opponent's end step
+// first). The goldfish sweeps at its notional opponent end step, which a duel side's real state used to run straight after
+// its OWN cleanup -- before the opponent's real turn -- so a creature the opponent cast was never swept that turn and
+// blocked our next attack, while our lookahead (opponent combat, then sweep) priced the reverse order. Now:
+//   * THE OPPONENT'S END STEP: the deferred end-step half (GameEngine::RunDeferredOpponentEndStep) runs at the end of the
+//     other side's real turn, after its board is projected in; candidates {sweep, hold} -- ties keep the sweep, the
+//     ruled slot. The lookahead's order (its combat, then the sweep) is now the executor's.
+//   * OUR OWN END STEP (after our turn and a sync that brings back what the other state did with it -- R2-12: a
+//     Worldspine Wurm's tokens, a Vaultborn copy, Millicent's Spirits): candidates {hold, sweep} -- ties keep the hold, so
+//     the opponent's end step stays the first-enumerated slot. Each candidate is scored with the projected opponent's
+//     turn played on the copy first (its combat as our lookahead plays it, with the development forecast, then the
+//     ruled sweep at its end step), so what a sweep before its attack saves is what decides.
+// Both are SearchBoundary playouts (the fetch crack's), with "hold" (do nothing) always a candidate. Offered only when a
+// copy's sweep does something (SweepChanges): otherwise both candidates leave the same state, an identity fold.
+// SweepEngineOut / SweepChanges: DuelRunner.h (defined after this namespace).
+bool SweepWindow(Side& X, bool own_end, int round, const DuelConfig& cfg, int gi, const Forecast* fc)
+{
+    if (!SweepChanges(X.st)) { return !own_end; }   // inert either way: the slot's tie default
+    const std::vector<bool> cands = own_end ? std::vector<bool>{ false, true } : std::vector<bool>{ true, false };
+    const auto apply = [&](std::size_t ci, GameState& g) { if (cands[ci]) { PerformWaveOpalSweep(g); } };
+    std::function<bool(GameState&)> between;
+    if (own_end)
+    {
+        // The opponent's turn between our end step and our next turn, as our lookahead plays it (t_lookahead is this
+        // side thread's; the copy runs on the search's scratch thread), then its end step's ruled sweep.
+        const bool race = X.cfg->race;
+        LookaheadCfg la = t_lookahead;
+        la.forecast = fc;
+        between = [race, la](GameState& g)
+        {
+            if (race)
+            {
+                t_lookahead = la;
+                const bool alive = LookaheadOpponentCombat(g);
+                t_lookahead = LookaheadCfg{};
+                if (!alive) { return false; }
+            }
+            PerformWaveOpalSweep(g);
+            return true;
+        };
+    }
+    const std::uint64_t seed = (X.cfg->seed * 0xD6E8FEB86659FD93ull) ^ (static_cast<std::uint64_t>(round) << 24)
+                             ^ (own_end ? 0x53574F574Eull : 0x5357455050ull);   // "SWOWN" / "SWEEP"
+    long long c = 0;
+    const int pick = SearchBoundary(X, X.st, cands.size(), apply, seed, cfg.abandon_units, gi, c, between);
+    X.sw_cpu_us += c;
+    const bool sweep = cands[static_cast<std::size_t>(pick)];
+    if (own_end) { ++X.sw_own_n; if (sweep) { ++X.sw_own_sweep; } }
+    else         { ++X.sw_opp_n; if (!sweep) { ++X.sw_opp_hold; } }
+    if (cfg.log)
+    {
+        std::fprintf(stderr, "[duel-resp] job=%s gi=%d by=%s round=%d %s end step sweep window: %s\n", cfg.job, gi,
+                     X.cfg->name.c_str(), round, own_end ? "own" : "opponent's", sweep ? "sweep" : "hold");
+    }
+    return sweep;
+}
+
 int ViewLife(const Side& x)
 {
     return x.cfg->life_taken_only ? static_cast<int>(x.start_life - x.dmg_in) : x.st.players[0].life;
@@ -1863,6 +1931,29 @@ bool Lost(const Side& x)
     return x.cfg->life_taken_only ? (x.st.player_lost_on_draw || ViewLife(x) <= 0) : SideLost(x.st);
 }
 }  // namespace
+
+bool SweepEngineOut(const GameState& st)
+{
+    if (!st.deck_has_wave_opal_sweep) { return false; }
+    bool opal = false, wave = false;
+    for (const Permanent& p : st.battlefield)
+    {
+        if (p.controller_index != 0 || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr) { continue; }
+        opal = opal || d->params.static_animate_other_nonaura_enchantments_mv;
+        wave = wave || d->params.fade_exile_target_creature;
+    }
+    return opal && wave;
+}
+
+bool SweepChanges(const GameState& st)
+{
+    if (!SweepEngineOut(st)) { return false; }
+    TapSpeculationScope spec;   // a probe: no play events
+    GameState g = st;
+    return PerformWaveOpalSweep(g) > 0;
+}
 
 void ReleaseThreadSidePool() { DrainThisThreadPool(); }
 
@@ -1970,6 +2061,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 x.engine->BeginDuelGame(x.st, cfg.max_turns);   // the mulligan, on the goldfish state
             }
             for (const Card& h : x.st.players[0].hand) { x.hand += (x.hand.empty() ? "" : ",") + std::to_string(h.m_number); }
+            x.engine->SetDuelRealSide(true);   // WP9 (G5): the notional opponent's end step is the driver's from here on
             // TURN BUDGET (SideConfig::turn_budget_ms): the in-duel search budget, set after the mulligan.
             if (c.turn_budget_ms >= 0) { x.ai->SetSearchSettings(c.depth, c.turn_budget_ms); }
             PrepareDuelState(x.st);
@@ -2031,9 +2123,83 @@ DuelResult RunDuel(const DuelConfig& cfg)
             duelhook::t_gift_pin = duelhook::GiftPin{};
             t_lookahead = LookaheadCfg{};
             x.cpu_us = ThisThreadCpuUs() - x.thread.cpu_base + x.mull_cpu_us + x.dev_cpu_us + x.pitch_cpu_us
-                     + x.xc_cpu_us + x.gd_cpu_us + x.fov_cpu_us;   // this duel’s share of the pooled side thread
+                     + x.xc_cpu_us + x.gd_cpu_us + x.fov_cpu_us
+                     + x.sw_cpu_us;   // this duel’s share of the pooled side thread
         });
     };
+    // WP7: the replies bounce between the two real states, each applied on its owner's thread, until nothing more
+    // crosses (a drain is a plain loss, so this ends after one bounce in every current deck; the cap only guards a
+    // future loop). WP7b: a reply follows ANY batch whose replay touched X's life, not only one carrying life events
+    // (Scourge of Valkas's enter ping on a Wave return, e116). X = the side whose batch Y replayed (WP9: shared with the
+    // end-step syncs).
+    auto bounce = [&](Side& X, Side& Y, std::vector<Msg>& reply, std::vector<std::string>& bounced) -> bool
+    {
+        bool hopped = false;
+        for (int hop = 0; hop < 4 && !reply.empty(); ++hop)
+        {
+            hopped = true;
+            Side& to = (hop % 2 == 0) ? X : Y;
+            const Side& from = (hop % 2 == 0) ? Y : X;
+            const int from_life = from.st.players[0].life;   // WP7b: the replier's real life (its threads are idle)
+            std::vector<Msg> in;
+            in.swap(reply);
+            to.thread.Run([&]
+            {
+                std::vector<std::string> lines;
+                const bool to_changed = Apply(to.st, in, cfg.log ? &lines : nullptr, &reply, from_life);
+                for (const Msg& m : in) { if (m.kind == MsgKind::Life && m.amount < 0) { to.dmg_in -= m.amount; } }
+                if (to_changed || !OnlyLifeEvents(in)) { to.msgs_since_turn = true; }
+                for (const std::string& l : lines) { bounced.push_back(std::string("reply to ") + name(to) + ": " + l); }
+            });
+            res.msgs += static_cast<int>(in.size());
+        }
+        return hopped;
+    };
+    // WP9 THE END-STEP SYNC (G5; R2-11, R2-12): S acts in an end step (its own, or the other side's) on its state brought
+    // up to date first -- O's public board projected in, so what O's state did with the last batch is there (a dies /
+    // leave trigger's tokens) -- and what `body` did crosses to O at once, with the replies, as any batch does. Run only
+    // around a sweep window (SweepEngineOut): every other side keeps the one projection per turn. s_lost / o_lost: a side
+    // lost in the crossing.
+    auto end_step_sync = [&](Side& S, Side& O, int rnd, const std::function<void()>& body, bool& s_lost, bool& o_lost)
+    {
+        PublicView pv2;
+        O.thread.Run([&] { pv2 = Snapshot(O.st); });   // no library view and no `searched` bit: the next turn's view sends them
+        pv2.life = ViewLife(O);
+        std::vector<Msg> m2;
+        std::vector<std::string> notes2;
+        S.thread.Run([&]
+        {
+            const Given g2 = Project(S.st, pv2);
+            DuelLifeScope life_rec(S.st);
+            body();
+            m2 = Diff(S.st, g2, S.cfg->channel, &notes2);
+        });
+        ++S.sw_syncs;
+        std::vector<Msg> reply;
+        std::vector<std::string> applied, bounced;
+        const int s_life = S.st.players[0].life;
+        O.thread.Run([&]
+        {
+            const bool ch = Apply(O.st, m2, cfg.log ? &applied : nullptr, &reply, s_life);
+            for (const Msg& m : m2) { if (m.kind == MsgKind::Life && m.amount < 0) { O.dmg_in -= m.amount; } }
+            if (!m2.empty() && (ch || !OnlyLifeEvents(m2))) { O.msgs_since_turn = true; }
+            o_lost = Lost(O);
+        });
+        res.msgs += static_cast<int>(m2.size());
+        const bool hopped = bounce(S, O, reply, bounced);
+        s_lost = (hopped || HasLifeEvents(m2)) && Lost(S);
+        o_lost = o_lost || ((hopped || HasLifeEvents(m2)) && Lost(O));
+        if (cfg.log)
+        {
+            for (const std::string& m : applied)
+            { std::fprintf(stderr, "[duel-msg] job=%s gi=%d round=%d from=%s (end step) %s\n", cfg.job, gi, rnd, name(S), m.c_str()); }
+            for (const std::string& m : bounced)
+            { std::fprintf(stderr, "[duel-msg] job=%s gi=%d round=%d from=%s (end step) %s\n", cfg.job, gi, rnd, name(S), m.c_str()); }
+            for (const std::string& n : notes2)
+            { std::fprintf(stderr, "[duel-msg] job=%s gi=%d round=%d from=%s (end step) %s\n", cfg.job, gi, rnd, name(S), n.c_str()); }
+        }
+    };
+    auto sweep_out = [&](Side& S) { bool out = false; S.thread.Run([&] { out = SweepEngineOut(S.st); }); return out; };
     int round = 0;
     bool over = false;
     for (round = 1; round <= cfg.max_turns && !over; ++round)
@@ -2049,6 +2215,29 @@ DuelResult RunDuel(const DuelConfig& cfg)
             const bool extra_turn = oi > 0 && order[oi - 1] == xp;   // the other side took no turn before this one
             Side& X = *xp;
             Side& Y = (xp == &A) ? B : A;
+            // WP9 (G5): THE END OF Y'S TURN in X's state -- the notional opponent's end step X's last turn deferred
+            // (GameEngine::RunDeferredOpponentEndStep), now after Y's REAL turn. With X's Wave + Opalescence out it runs
+            // here, inside an end-step sync, with the searched sweep window, so its exiles reach Y before Y's next
+            // forecast; otherwise it runs below, after X's projection of Y (Soulstoke puts, morph flips: X's own state).
+            int deferred_ends = 0;
+            X.thread.Run([&] { deferred_ends = X.engine->TakeDeferredOpponentEndSteps(); });
+            if (deferred_ends > 0 && sweep_out(X))
+            {
+                bool sx = false, sy = false;
+                end_step_sync(X, Y, round, [&]
+                {
+                    for (; deferred_ends > 0; --deferred_ends)
+                    { X.engine->RunDeferredOpponentEndStep(X.st, SweepWindow(X, /*own_end=*/false, round, cfg, gi, nullptr)); }
+                }, sx, sy);
+                if (sx || sy)
+                {
+                    over = true;
+                    res.round = round;
+                    if (sx && sy) { res.draw = true; }
+                    else { res.winner = ((&X == &A) == sy) ? 1 : 2; }
+                    break;
+                }
+            }
             // Y's public state into X's view.
             PublicView pv;
             Y.resp.Reset();
@@ -2146,6 +2335,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 X.st.ctrl_block = Y.cfg->blocks == Blocks::None
                                 ? std::uint8_t{ 0 }
                                 : static_cast<std::uint8_t>(1 + static_cast<int>(ctrlblock::Policy::Rule));
+                // WP9: the deferred end-step half when no sweep window needed a sync (above): the ruled default throughout.
+                for (; deferred_ends > 0; --deferred_ends) { X.engine->RunDeferredOpponentEndStep(X.st, true); }
                 // WP20: the end of Y's turn, with Y's board as it stands now (Defense of the Heart counts it).
                 if (X.cfg->gifts && (X.gift_orchard || X.gift_cu)) { EndOfTurnGifts(X, round, cfg, gi); }
                 // Reality interrupts (plan 3.4): the other side acted since our line was committed (its board, its
@@ -2287,34 +2478,24 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     { y_lost = true; break; }
                 }
             });
-            // WP7: the replies bounce between the two real states, each applied on its owner's thread, until nothing
-            // more crosses (a drain is a plain loss, so this ends after one bounce in every current deck; the cap only
-            // guards a future loop). WP7b: a reply follows ANY batch whose replay touched X's life, not only one carrying
-            // life events (Scourge of Valkas's enter ping on a Wave return, e116).
+            // WP7 / WP7b: the replies (`bounce`, above).
             std::vector<std::string> bounced;
-            bool hopped = false;
-            for (int hop = 0; hop < 4 && !reply.empty(); ++hop)
-            {
-                hopped = true;
-                Side& to = (hop % 2 == 0) ? X : Y;
-                const Side& from = (hop % 2 == 0) ? Y : X;
-                const int from_life = from.st.players[0].life;   // WP7b: the replier's real life (its threads are idle)
-                std::vector<Msg> in;
-                in.swap(reply);
-                to.thread.Run([&]
-                {
-                    std::vector<std::string> lines;
-                    const bool to_changed = Apply(to.st, in, cfg.log ? &lines : nullptr, &reply, from_life);
-                    for (const Msg& m : in) { if (m.kind == MsgKind::Life && m.amount < 0) { to.dmg_in -= m.amount; } }
-                    if (to_changed || !OnlyLifeEvents(in)) { to.msgs_since_turn = true; }
-                    for (const std::string& l : lines) { bounced.push_back(std::string("reply to ") + name(to) + ": " + l); }
-                });
-                res.msgs += static_cast<int>(in.size());
-            }
+            const bool hopped = bounce(X, Y, reply, bounced);
             if (hopped || HasLifeEvents(msgs))
             {
                 x_lost = x_lost || Lost(X);
                 y_lost = y_lost || Lost(Y);
+            }
+            // WP9 (G5: R2-11, R2-12): X's OWN end step, a searched sweep / hold, after a sync that brings back what Y's
+            // state did with this turn's batch (a Worldspine Wurm's tokens can be swept before they attack).
+            if (!(X.abandoned || y_lost || x_won || x_lost) && sweep_out(X))
+            {
+                bool sx = false, sy = false;
+                const Forecast* fcp = fc ? &*fc : nullptr;
+                end_step_sync(X, Y, round, [&]
+                { if (SweepWindow(X, /*own_end=*/true, round, cfg, gi, fcp)) { PerformWaveOpalSweep(X.st); } }, sx, sy);
+                x_lost = x_lost || sx;
+                y_lost = y_lost || sy;
             }
             res.msgs += static_cast<int>(msgs.size());
             for (const Msg& m : msgs)
