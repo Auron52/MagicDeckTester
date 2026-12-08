@@ -1,6 +1,6 @@
 # Per-job work UNITS per game, from the last accepted run of each key (test/lib/job_cost.py).
 # Scheduling only (regression.sh turns it into the job's LPT weight) -- never a result.
-alchemist2hg_regression_d5_s1026	21637
+alchemist2hg_regression_d5_s1026	15137
 alchemist2hg_smoke_d3_s1001	26439
 alchemist2hg_smoke_d5_s1001	28137
 alchemist_overnight_d0_s10010	1
@@ -401,7 +401,7 @@ critter_regression_d5_s3003	791
 critter_smoke_d0_s1001	1
 critter_smoke_d3_s1001	1577
 critter_smoke_d5_s1001	723
-cyclone2hg_regression_d3_s1026	75208
+cyclone2hg_regression_d3_s1026	69445
 cyclone2hg_smoke_d3_s1001	77760
 cyclone_overnight_d0_s10010	1
 cyclone_overnight_d0_s4004	1
@@ -418,11 +418,11 @@ cyclone_overnight_d5_s5005	61897
 cyclone_overnight_d5_s6006	63801
 cyclone_overnight_d5_s7007	64207
 cyclone_regression_d0_s2002	1
-cyclone_regression_d3_s2002	50755
-cyclone_regression_d3_s3003	52317
-cyclone_regression_d3_s30031	336236
-cyclone_regression_d5_s2002	63553
-cyclone_regression_d5_s3003	64299
+cyclone_regression_d3_s2002	49774
+cyclone_regression_d3_s3003	50773
+cyclone_regression_d3_s30031	314181
+cyclone_regression_d5_s2002	62329
+cyclone_regression_d5_s3003	62850
 cyclone_regression_d5_s30031	391797
 cyclone_smoke_d0_s1001	1
 cyclone_smoke_d3_s1001	53161
@@ -566,9 +566,9 @@ extraturns_overnight_d5_s5005	11191
 extraturns_overnight_d5_s6006	10588
 extraturns_overnight_d5_s7007	14097
 extraturns_regression_d0_s2002	1
-extraturns_regression_d3_s2002	10087
-extraturns_regression_d5_s2002	9332
-extraturns_regression_d5_s3003	9477
+extraturns_regression_d3_s2002	10077
+extraturns_regression_d5_s2002	9331
+extraturns_regression_d5_s3003	9485
 extraturns_smoke_d0_s1001	1
 extraturns_smoke_d3_s1001	6696
 extraturns_smoke_d5_s1001	8842
@@ -577,7 +577,7 @@ fivecolour2hg_overnight_d5_s5005	109241
 fivecolour2hg_overnight_d5_s6006	77234
 fivecolour2hg_overnight_d5_s7007	94088
 fivecolour2hg_regression_d3_s2002	39213
-fivecolour2hg_regression_d5_s1026	109486
+fivecolour2hg_regression_d5_s1026	114817
 fivecolour2hg_regression_d5_s2002	106234
 fivecolour2hg_smoke_d3_s1001	35610
 fivecolour2hg_smoke_d5_s1001	104155
@@ -752,17 +752,17 @@ goblins_smoke_d0_s1001	1
 goblins_smoke_d3_s1001	4300
 goblins_smoke_d5_s1001	15455
 gods2hg_overnight_d5_s4004	44883
-gods2hg_regression_d5_s1011	123594
-gods2hg_regression_d5_s2002	74797
+gods2hg_regression_d5_s1011	37085
+gods2hg_regression_d5_s2002	74791
 gods2hg_smoke_d5_s1001	254122
 gods_overnight_d0_s4004	1
 gods_overnight_d3_s4004	32192
 gods_overnight_d5_s4004	39690
 gods_regression_d0_s2002	1
-gods_regression_d3_s1021	23000
-gods_regression_d3_s2002	30744
-gods_regression_d5_s1011	60475
-gods_regression_d5_s2002	64268
+gods_regression_d3_s1021	23238
+gods_regression_d3_s2002	31270
+gods_regression_d5_s1011	46344
+gods_regression_d5_s2002	64271
 gods_smoke_d0_s1001	1
 gods_smoke_d3_s1001	22571
 gods_smoke_d5_s1001	117532
@@ -837,9 +837,9 @@ jumbo_overnight_d5_s6006	5849
 jumbo_overnight_d5_s7007	8149
 jumbo_regression_d0_s2002	1
 jumbo_regression_d3_s2002	5394
-jumbo_regression_d3_s30001	4831
+jumbo_regression_d3_s30001	4833
 jumbo_regression_d5_s2002	8375
-jumbo_regression_d5_s30001	44801
+jumbo_regression_d5_s30001	44803
 jumbo_regression_d5_s3003	7194
 jumbo_smoke_d0_s1001	1
 jumbo_smoke_d3_s1001	4181
@@ -1400,7 +1400,7 @@ sea2hg_overnight_d5_s4004	17061
 sea2hg_overnight_d5_s5005	15508
 sea2hg_overnight_d5_s6006	15925
 sea2hg_overnight_d5_s7007	15937
-sea2hg_regression_d5_s2002	16357
+sea2hg_regression_d5_s2002	16391
 sea2hg_smoke_d5_s1001	17486
 sea_overnight_d0_s10010	1
 sea_overnight_d0_s4004	1
@@ -1599,7 +1599,7 @@ stompy_regression_d5_s3003	3816
 stompy_smoke_d0_s1001	1
 stompy_smoke_d3_s1001	3667
 stompy_smoke_d5_s1001	3831
-storagelands2hg_regression_d5_s2002	55412
+storagelands2hg_regression_d5_s2002	53492
 storagelands2hg_smoke_d5_s1001	33598
 storagelands_overnight_d0_s10010	1
 storagelands_overnight_d0_s4004	1
@@ -1613,10 +1613,10 @@ storagelands_overnight_d5_s5005	121119
 storagelands_overnight_d5_s6006	102917
 storagelands_overnight_d5_s7007	121014
 storagelands_regression_d0_s2002	1
-storagelands_regression_d3_s2002	34631
+storagelands_regression_d3_s2002	32804
 storagelands_regression_d3_s30061	6725
-storagelands_regression_d5_s2002	78890
-storagelands_regression_d5_s3003	75365
+storagelands_regression_d5_s2002	76890
+storagelands_regression_d5_s3003	74392
 storagelands_regression_d5_s30061	1257
 storagelands_smoke_d0_s1001	1
 storagelands_smoke_d3_s1001	19658
@@ -1674,7 +1674,7 @@ th_smoke_d0_s1001	1
 th_smoke_d3_s1001	5633
 th_smoke_d5_s1001	8317
 treefolk2hg_overnight_d5_s4004	16817
-treefolk2hg_regression_d5_s2002	18152
+treefolk2hg_regression_d5_s2002	15968
 treefolk2hg_smoke_d3_s1001	10110
 treefolk_overnight_d0_s10010	1
 treefolk_overnight_d0_s4004	1
@@ -1799,7 +1799,7 @@ worldfire_regression_d0_s2002	1
 worldfire_regression_d3_s2002	14573
 worldfire_regression_d3_s30401	23748
 worldfire_regression_d5_s2002	20889
-worldfire_regression_d5_s3003	20857
+worldfire_regression_d5_s3003	20856
 worldfire_regression_d5_s30401	3784
 worldfire_smoke_d0_s1001	1
 worldfire_smoke_d3_s1001	17256
@@ -1818,7 +1818,7 @@ wwelves_overnight_d5_s5005	2572
 wwelves_overnight_d5_s6006	3049
 wwelves_overnight_d5_s7007	2422
 wwelves_regression_d0_s2002	1
-wwelves_regression_d3_s2002	3297
+wwelves_regression_d3_s2002	3299
 wwelves_regression_d3_s30061	2164
 wwelves_regression_d5_s2002	3642
 wwelves_regression_d5_s3003	1592
