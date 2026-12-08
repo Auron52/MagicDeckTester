@@ -16351,7 +16351,7 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     // from Vents cracks Bloom red for Overmaster and strands Ponder.
     // DEFAULT ON; =0 restores the ordinary tutor payment.
     static const bool s_wf_tutor_overmaster_bloom_blue = EnvOn("MTG_WF_TUTOR_OVERMASTER_BLOOM_BLUE", true);
-    static const bool s_wf_tutor_song_bazaar_bloom_blue = EnvOn("MTG_WF_TUTOR_SONG_BAZAAR_BLOOM_BLUE", false);
+    static const bool s_wf_tutor_song_bazaar_bloom_blue = EnvOn("MTG_WF_TUTOR_SONG_BAZAAR_BLOOM_BLUE", true); // DEFAULT ON; =0 restores the previous Tutor payment
     // Seed 30391337: Preordain then Ponder can consume Bloom's blue while
     // Vents stays red for Overmaster. Trial the same modeled Bloom payment.
     static const bool s_wf_preordain_overmaster_bloom_blue = EnvOn("MTG_WF_PREORDAIN_OVERMASTER_BLOOM_BLUE", true); // DEFAULT ON; =0 restores Tutor-only payment
