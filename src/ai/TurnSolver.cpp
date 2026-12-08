@@ -94326,7 +94326,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     // the plan apply still checks the complete payment.
     // DEFAULT ON; =0 restores the single-route filter gate for A/B replay.
     static const bool existing_filter_rescue = EnvOn("MTG_EXISTING_FILTER_MULTICAST_RESCUE", true);
-    if (existing_filter_rescue)
+    // Trial: a cascade draw engine may precede Land's Edge through a fresh filter land.
+    static const bool cascade_edge_rescue = EnvOn("MTG_FILTER_CASCADE_EDGE_RESCUE");
+    if (existing_filter_rescue || cascade_edge_rescue)
     {
         for (const Permanent& p : state.battlefield)
         {
@@ -96813,18 +96815,20 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         // Keep this rescue on that observed shape: widening every filtered
         // multi-cast subset changes the search frontier in unrelated decks.
         bool hunt_edge_pair = sel.size() == 2;
-        bool has_hunt = false, has_edge = false;
+        bool has_hunt = false, has_cascade = false, has_edge = false;
         if (mana_reject && n_live_filter_gains > 0 && hunt_edge_pair)
         {
             for (int j : sel)
             {
                 const Action& c = cands[static_cast<std::size_t>(j)];
                 has_hunt |= c.def && c.def->tmpl == CardTemplate::DrawUntilNonland;
+                has_cascade |= c.def && c.def->params.cascade_max_mv > 0;
                 has_edge |= c.def && c.def->params.discard_land_damage > 0;
             }
             hunt_edge_pair = has_hunt && has_edge;
         }
-        const bool existing_filter_uncertain = mana_reject && n_live_filter_gains > 0 && hunt_edge_pair
+        const bool existing_filter_uncertain = mana_reject && n_live_filter_gains > 0
+            && (hunt_edge_pair || (cascade_edge_rescue && has_cascade && has_edge))
             && combined.ManaValue() <= static_cast<int>(pool.Total()) + n_live_filter_gains
             && noncreature_combined.ManaValue()
                    <= static_cast<int>(pool_noncreature.Total()) + n_live_filter_gains;
