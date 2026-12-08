@@ -25,8 +25,9 @@ at trial source `b2d832f49350`. Reports:
 `logs/mana_clean/codex-sea-stage-holdout-20261208/report.md`. Next Sea
 games: **93000–97999**. The explicit-on full tier passed **283 smoke and
 462 regression** rows with no play changes or searched slowdowns; strict
-viewer replay had 1063 references and zero drift. Final landing smoke
-and push are pending.
+viewer replay had 1063 references and zero drift. Final default-on Release
+smoke passed **283/283** with zero per-game changes or searched slowdowns
+in **494 s** tier wall. Queue landing is pending.
 
 **Black Drain and Clerics first mana gates (2026-12-08):** A source-matched
 PGO paired run over games 0–4999 found Black Drain clean: zero issues,
