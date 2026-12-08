@@ -21,7 +21,7 @@ behavior. Full `regression.sh --both` passed **283 smoke and 462 regression**
 rows with zero per-game changes or searched slowdowns; strict viewer replay
 had 1063 references and zero drift. Ground truth logs were consistent
 (1653 entries), and the reference safety scan passed 136 worktrees. Final
-queue smoke and landing are pending.
+queue smoke passed **283/283** in **334 s** tier wall; landing is pending.
 
 **Sea Creatures fed-filter Aura oracle repair (2026-12-08, validated adoption):** Fresh official
 78000–82999 on the landed engine had **38** issues: six ENUM-GAP,
