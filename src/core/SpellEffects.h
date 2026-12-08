@@ -52826,6 +52826,10 @@ inline bool FireTapTokenActivation(GameState& state, int controller, int source_
             tok_paid = pay(cost);
         }
         if (!tok_paid) { state.battlefield[pi].tapped = false; return false; }
+        // The oracle's unscripted-tap audit must recognize the source's {T} as an
+        // activation cost, including token activations in breakpoint continuations.
+        if (g_perm_ability_tap_sink != nullptr && &state == g_perm_ability_tap_target)
+        { g_perm_ability_tap_sink->push_back(source_id); }
         if (td.params.tap_token_life_cost > 0) { state.players[controller].life -= td.params.tap_token_life_cost; }
         // CreateToken appends to the battlefield, so `p` must not be touched after this (index access below).
         CreateToken(state, controller, td.params.tap_token_power, td.params.tap_token_toughness,
