@@ -258,7 +258,17 @@ struct BlockPrune
     const TrickList* atk = nullptr;   // the ATTACKING side's tricks (player 0 of the declaration's state)
     const TrickList* def = nullptr;   // the DEFENDING side's (player 1)
     const DecisionProvider* defender_provider = nullptr; // scorer's deck, even when the prune is off
+    // WP9b THE END-STEP LOOP REFUND (WaveLoopNeed; 0 = off): the defender's Opalescence + Parallax Wave loop runs at the
+    // end of this turn (the opponent's end-step sweep), so a Wave counter spent at this combat comes back (the Wave
+    // exiles itself and re-enters with its fading count) and the attacker it exiled is exiled for good. SearchWaveBlocks
+    // scores an exile set as free when, after paying it, some Wave still holds at least this many counters (its
+    // enablers + itself: the loop stays possible); otherwise as before (the counter is gone, the attacker returns).
+    int wave_loop_need = 0;
 };
+// WP9b: the counters a Wave of player 0 in `s` needs for the Opalescence loop (WaveSelfTargetEnablers + 1; the least
+// over its Waves), or 0 when no loop is possible (no sweep rule, no Opalescence, no Wave that can target itself).
+// MTG_DUEL_WAVE_LOOP_REFUND=0 turns the refund off (returns 0).
+int WaveLoopNeed(const GameState& s);
 struct BlockSearchStats
 {
     int cands = 0;     // declarations resolved and scored
