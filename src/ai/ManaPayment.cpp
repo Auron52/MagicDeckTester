@@ -15922,6 +15922,55 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
             }
         }
     }
+    // A Bloom-funded Ponder can leave two blue while both Needles can
+    // pay Song. Preserve both blue for the visible Tutors; the Island
+    // can pay the last blue spell after those two are spent.
+    static const bool s_wf_double_needle_song_two_blue = EnvOn("MTG_WF_DOUBLE_NEEDLE_SONG_TWO_BLUE"); // DEFAULT OFF; =1 trials this payment
+    if (s_wf_double_needle_song_two_blue && t_pay_nest == 0 && !t_pay_refining
+        && !manaoracle::t_float_only
+        && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
+        && !HumanPlayActive() && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
+        && PayingSpellCard() != nullptr && PayingSpellCard()->m_name == "Seething Song"
+        && cost_in.generic == 2 && cost_in.red == 1
+        && state.spells_cast_this_turn >= 1 && state.floating_mana.blue == 2)
+    {
+        bool personal = false, mystical = false;
+        for (const Card& c : state.ActivePlayer().hand)
+        {
+            personal |= c.m_name == "Personal Tutor";
+            mystical |= c.m_name == "Mystical Tutor";
+        }
+        int ready = 0, needles = 0, blue_lands = 0;
+        std::uint64_t blue_land_hold = 0;
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != state.active_player_index || p.tapped || p.def_absent) { continue; }
+            ++ready;
+            needles += p.card.m_name == "Sandstone Needle";
+            blue_lands += p.card.m_name == "Island" || p.card.m_name == "Steam Vents";
+            if (p.card.m_name == "Island" || p.card.m_name == "Steam Vents")
+            { blue_land_hold |= SelfTapSourceHoldBit(state, p.card.m_number); }
+        }
+        if (personal && mystical && ready == 3 && needles == 2 && blue_lands == 1
+            && blue_land_hold != 0)
+        {
+            const dmgev::PayHoldScope reserve(dmgev::t_pay_hold | blue_land_hold);
+            const auto pay_with_blue_held = [&](GameState& board, ManaPool* avail) -> bool {
+                board.floating_mana.blue -= 2;
+                const bool paid = TapForCostSharedCore(board, cost_in, for_creature,
+                                                       avail, honor_legacy_cco);
+                board.floating_mana.blue += 2;
+                return paid;
+            };
+            RampScratch trial_s(state);
+            ManaPool trial_avail;
+            ManaPool* trial_avail_p = nullptr;
+            if (available != nullptr) { trial_avail = *available; trial_avail_p = &trial_avail; }
+            if (pay_with_blue_held(trial_s.Board(), trial_avail_p)
+                && trial_s.Board().floating_mana.blue == 2)
+            { return pay_with_blue_held(state, available); }
+        }
+    }
     // After a blue cantrip, a red three-mana cast can spend Bloom's blue
     // on generic mana and strand the next visible cantrip. With a later Feat
     // visible, two ready Needles can cover the red cast and leave red for Feat.
