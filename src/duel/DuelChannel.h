@@ -171,10 +171,18 @@ Given Project(GameState& s, const PublicView& v);
 std::vector<Msg> Diff(const GameState& s, const Given& g, Channel ch, std::vector<std::string>* notes = nullptr);
 
 // Apply the other side's messages in the owner's state `s` (player 0 = the owner). Returns true if anything changed.
-// `reply` (WP7, optional) receives what the replay of a Life message's events did to the SENDER (player 1 here: Vito's
-// and Dina's drains), as a Life message for the sender's state; null = dropped.
+// `reply` (WP7, optional) receives what the replay did to the SENDER (player 1 here), as a Life message for the
+// sender's state; null = dropped. WP7b: the reply covers the replay of ANY message, not only a Life message's events:
+// a Return / Gift / Dies replayed here fires the owner's own triggers, and those that touch the sender (Scourge of
+// Valkas's or Inferno Titan's enter ping, a Vito / Dina drain off a gain, Massacre Wurm's loss) are recorded as events
+// in `s` while Apply runs and go back the same way. `sender_life` (WP7b; kNoSenderLife = unknown) is the sender's REAL
+// life, synced into player 1 before anything replays, so a choice made here (a ping at the face for lethal) reads the
+// true total and the reply is measured from it. Nothing is counted twice: the sender's own state saw none of these
+// triggers (its copies of the owner's permanents are vanilla projections), and a Life message's events are replayed
+// once, as before.
+inline constexpr int kNoSenderLife = -(1 << 30);
 bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>* log = nullptr,
-           std::vector<Msg>* reply = nullptr);
+           std::vector<Msg>* reply = nullptr, int sender_life = kNoSenderLife);
 // WP7: does this batch carry a Life message with events (the owner's replay, not the sender's view, decides life)?
 bool HasLifeEvents(const std::vector<Msg>& msgs);
 // WP7: is the batch nothing but Life messages with events? Then Apply's result alone says whether the owner's state

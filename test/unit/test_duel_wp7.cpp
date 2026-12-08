@@ -355,3 +355,54 @@ TEST_CASE("Duel WP7: a zero-net batch of Tamanoa events with no Tamanoa in the o
     REQUIRE(log.size() == 1);
     CHECK(log[0].find("(no effect)") != std::string::npos);
 }
+
+// WP7b: the reply (and the life sync) no longer need a Life message in the batch. DRG e116's shape: EE's Parallax Wave
+// leaves, the batch to DRG is a lone Return, DRG's real Scourge of Valkas comes back and its enter trigger pings EE.
+// Before WP7b that ping hit only DRG's copy of EE's life and was lost; now it crosses back as the reply, once.
+TEST_CASE("Duel WP7b (e116): a Scourge of Valkas returned by an event-free batch pings EE, and the ping crosses back once")
+{
+    LoadCards();
+    GameState drg = Fresh();
+    GameState ee = Fresh();
+    ee.players[0].life = 17;   // EE's real life; DRG's state still has a stale 20
+    Real(drg, "Scourge of Valkas", 60);
+    // EE's Wave (EE's own source #5) exiled Scourge until it leaves.
+    duel::Apply(drg, { duel::Msg{ duel::MsgKind::Exile, 60, 0, "", {}, 5 } });
+    REQUIRE(Find(drg, 60) < 0);
+    const std::vector<duel::Msg> ret{ duel::Msg{ duel::MsgKind::Return, 60, 0, "" } };
+    REQUIRE_FALSE(duel::HasLifeEvents(ret));
+    std::vector<duel::Msg> reply;
+    CHECK(duel::Apply(drg, ret, nullptr, &reply, ee.players[0].life));
+    CHECK(Find(drg, 60) >= 0);
+    CHECK(drg.players[1].life == 16);   // synced to 17, then the ping (one Dragon: X = 1)
+    CHECK(drg.duel_life.empty());       // the recording ends with Apply
+    REQUIRE(reply.size() == 1);
+    REQUIRE(LifeMsg(reply) != nullptr);
+    CHECK(LifeMsg(reply)->amount == -1);
+    REQUIRE(LifeMsg(reply)->life_ev.size() == 1);
+    CHECK(LifeMsg(reply)->life_ev[0].kind == DuelLifeEv::Damage);
+    CHECK((LifeMsg(reply)->life_ev[0].flags & DuelLifeEv::kCombat) == 0);
+    // EE replays the ping through its own damage path: one point, no raw remainder, nothing bounces back.
+    std::vector<duel::Msg> back;
+    std::vector<std::string> log;
+    duel::Apply(ee, reply, &log, &back, drg.players[0].life);
+    CHECK(ee.players[0].life == 16);
+    CHECK(back.empty());
+    REQUIRE(log.size() == 1);
+    CHECK(log[0].find("rest") == std::string::npos);
+}
+
+TEST_CASE("Duel WP7b: an event-free batch whose replay leaves the sender's life alone sends no reply; the sync is not a change")
+{
+    LoadCards();
+    GameState drg = Fresh();
+    Real(drg, "Shivan Dragon", 61);
+    std::vector<duel::Msg> reply;
+    // A Tap of a real permanent: nothing about EE's life moves, only the sync (20 -> 9) happens.
+    CHECK(duel::Apply(drg, { duel::Msg{ duel::MsgKind::Tap, 61, 0, "" } }, nullptr, &reply, 9));
+    CHECK(drg.players[1].life == 9);
+    CHECK(reply.empty());
+    // An empty batch is still a no-op even with the sync.
+    CHECK_FALSE(duel::Apply(drg, {}, nullptr, &reply, 8));
+    CHECK(reply.empty());
+}
