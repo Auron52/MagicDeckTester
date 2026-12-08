@@ -127335,10 +127335,45 @@ static bool FaceUpUncoveredPending(const GameState& state)
 // (beyond the horizon -- a narrowed playout, the d0 runner -- the front is the permitted playout greedy; at a
 // constant-leaf edge a deeper pass searches the crossing; human play answers the prompts). Each ordinal's width is
 // learned per crossing (t_crossing_land_probe), the Defense of the Heart odometer shape. False for every other deck.
+//
+// THE EDGE FOLD IS NOT AN IDENTITY WHEN THE CROSSING CAN WIN (2026-12-08, Maze's End sparse-ladder residual s7775000
+// gi433). EchoEdgeFoldHere skips the fan at a constant-leaf edge because that leaf "cannot tell two crossings apart".
+// That holds only if no crossing ends the game before the leaf. Maze's End's off-main activations (P6: respond to
+// Manabond, then bank after the dump, then the off-main win check) can win IN the end step of the edge turn, i.e. at
+// the edge turn itself, which every leafless pass then scores "no win". The next pass's FsHorizonExit then trusts that
+// false refutation: it exits on its first edge win (T+k) and never reaches the crossing branch that wins at T+k-1.
+// Measured: the leafless pass 3 at T1 misses the T3 end-step win the rollout pass 3 finds; pass 4 exits on T4; the
+// lazy-leaf ladder (every d>=4 b0 search) and the sparse ladder's walk commit T4 while the heuristic ladder plays T3.
+// So the fold is kept only where a crossing provably cannot win: fewer distinct Gates than the count minus the most
+// fetches one crossing can make (each Maze's End on the battlefield or in hand activates at most twice per crossing:
+// a response before the put, then a bank after it).
+static bool CrossingMayWinInCrossing(const GameState& state)
+{
+    const int me = state.active_player_index;
+    int sources = 0;
+    const CardParams* mp = nullptr;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (IsMazeOffMainSourceDef(d)) { ++sources; mp = &d->params; }
+    }
+    for (const Card& c : state.players[static_cast<std::size_t>(me)].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (IsMazeOffMainSourceDef(d)) { ++sources; mp = &d->params; }
+    }
+    if (sources == 0 || mp == nullptr) { return false; }
+    const int need = mp->alt_win_distinct_named_count;
+    const int have = CountDistinctNamedLandsWithSubtype(state, me, mp->alt_win_distinct_named_subtype, need);
+    return have + 2 * sources >= need;
+}
 static bool CrossingLandUncoveredPending(const GameState& state)
 {
+    static const bool s_edge_win = EnvOn("MTG_CROSSING_EDGE_WIN", true);   // DEFAULT ON (completeness); =0 -> old fold
     if (!state.deck_has_crossing_land_put || state.scripted_crossing_lands >= 0 || g_bp_enum_depth != 0
-        || t_rollout_narrow || HumanPlayActive() || EchoEdgeFoldHere(state)) { return false; }
+        || t_rollout_narrow || HumanPlayActive()
+        || (EchoEdgeFoldHere(state) && !(s_edge_win && CrossingMayWinInCrossing(state)))) { return false; }
     const int me = state.active_player_index;
     bool manabond = false, burgeoning = false;
     for (const Permanent& p : state.battlefield)
