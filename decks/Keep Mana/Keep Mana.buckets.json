@@ -1,0 +1,8 @@
+{
+  "merge": [
+    {
+      "cards": ["Forest", "Boseiju, Who Endures"],
+      "why": "USER ruling 2026-12-08: 'I think we should merge them.' In a goldfish a Boseiju in hand plays exactly as a Forest: it taps for {G}, its channel has no legal target (no opponent permanent; deferral USER-approved 2026-10-05), and every fetch in the list (Search for Tomorrow, Nature's Lore, Misty Rainforest, Myriad Landscape) searches the library, so which of the two is in HAND does not matter. Discovery split them (28/400 probes, Boseiju always slower) because its probes put the candidate in hand without removing a copy from the library, i.e. a second Boseiju that the legend rule then wastes (the USER: 'There should be no games where you draw a second copy. If one is in our hand there must be none in the deck.'; discovery fix on wip/equiv-legal-probes). Against an opponent Boseiju has more options (USER), but buckets are goldfish-only and rollouts still play the actual card."
+    }
+  ]
+}

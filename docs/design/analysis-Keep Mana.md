@@ -950,3 +950,30 @@ other decks' cards). The claude_sweep record is from 12a344795; play_invariants 
 This closes Stage 6 item 6's "verify_deck.py full run: owed". Output `logs/keepmana/verify_deck_ca1f9299e.txt`.
 **Generation readiness:** shared branch has everything; suite gate ok; profile present, no sidecar. Remaining
 before `mullgen.sh run`: the 4x tie-break re-run above (USER option 3) and its USER-ruled outcome.
+
+## 2026-12-08 -- 5c2 tie-break 4x re-run: KEEP ON; generation started, then stopped for the Forest/Boseiju merge
+`leaf_tiebreak_check.py "decks/Keep Mana/Keep Mana.cod" --blocks 36 --seed-base 3000000 --tag keepmana_x4` on a fresh
+worktree of origin (d5a81370d, src 6a2cebe0b, PGO, 32 threads, alone on the box), 04:16-08:28 UTC:
+
+| split | games | net turns | worse | better |
+|---|---|---|---|---|
+| half A | 18000 | -4 | 67 | 69 |
+| half B | 18000 | -25 | 60 | 85 |
+| ALL (new) | 36000 | **-29** | 127 | 154 |
+| pooled with the first run (+5, 58/53) | 48000 | **-24** | 185 | 207 |
+
+281 changed games of 36,000 (0.781%); of the 127 worse, 122 by one turn, 4 by two, 1 by three. Both readings net <= 0,
+so by the USER ruling of 2026-12-07 the tie-break stays ON (no opt-out, no question) and the generation goes ahead.
+**Gate 2** (each new worse game re-run tie-break ON at `--depth 5 --budget-ms 0`, seed = block seed + gi, game_index =
+gi; `build/scratch/kmgate2x4/`, km-tb PGO binary, 2-slot lane): at 89/127 finished, 88 recover; s3900000 gi688 (OFF T7,
+ON b20 T8) is T8 at d5 b0 and goes to d8 b0 (the gi48 pattern). Final count to follow.
+
+**Generation:** genchain2 started `mullgen.sh run` at 08:46 UTC (7362092f7, src 50f82c769); the settings screen kept d1
+b1 and discovered K = 18 -- every distinct card its own bucket, nothing merged. **USER 2026-12-08: merge Forest and
+Boseiju** ("I think we should merge them"; see `Keep Mana.buckets.json`): discovery separated them only because its
+probes leave the candidate's own copy in the library (a second, legend-ruled Boseiju; USER: "There should be no games
+where you draw a second copy. If one is in our hand there must be none in the deck."), fix on `wip/equiv-legal-probes`.
+The generation was stopped at ~10:03 UTC during its R=1 scout (nothing beyond the scout lost; journal, gencache and
+profile copied to `logs/keepmana-journal-aside-*`), and the box handed to the USER's next deck. **To resume:** land the
+buckets.json (and the discovery fix if ready), then `mullgen.sh run` from a fresh worktree of origin (the settings
+screen re-records K, expected 17).
