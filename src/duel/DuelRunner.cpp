@@ -240,9 +240,20 @@ struct RespCtx
     unsigned win_mask = 0;
     const GameState* owner = nullptr;
     std::vector<std::function<void(GameState&)>> owner_ops;
+    // WP10b: where each owner op falls among the combat Wave's exiles (wave_ex.size() when it was taken), so
+    // ApplyResponses replays both in the order they happened (a blink that returns the Wave's exiles must follow them).
+    // An op without an entry runs after every exile (the scorer's leaf ops).
+    std::vector<std::size_t> owner_ops_at;
     std::vector<std::function<void(GameState&)>> probe_owner_ops;
     bool resolve_stack_first = false;
     int gw_windows = 0, gw_taken = 0, gw_answered = 0;   // windows searched (a non-empty menu), actions taken, answered
+    // WP10b, THE WAVE SYNC: a menu's Wave actions spend (and a blink refreshes) the counters on Y's Wave PROJECTIONS in
+    // X's state, where the earlier combat Wave exiles of the turn never wrote them. So at the first searched generic
+    // window the projections are set to the live count (gw_synced), and from then on a Wave's live count is its
+    // projection's counters less the combat exiles recorded after that point (wave_ex from gw_mark on). Unsynced (no
+    // generic window searched this turn) the count is read exactly as before (WaveLeft).
+    bool gw_synced = false;
+    std::size_t gw_mark = 0;
     long long gw_scored = 0;                              // leaves scored over them
     // THE GAME ENDED IN A WINDOW (CR 704.5a, 704.5b, 104.3; GenericWindow's state-based-action check after a taken
     // response). x_life_counts / y_life_counts: whether X's / Y's own life total can lose the game (false for a
@@ -257,11 +268,83 @@ struct RespCtx
 thread_local RespCtx* t_resp = nullptr;
 long long ThisThreadCpuUs();
 
+// Y's Wave `wnum`'s live fade counters in X's state `s` (`cnt` = its count read before the turn). Unsynced: `cnt` less
+// every exile it paid this turn (LiveWaves' rule). Synced (WP10b, RespCtx::gw_synced): its projection's counters less
+// the exiles it paid since the sync.
+int WaveLeft(const GameState& s, const RespCtx& r, int wnum, int cnt)
+{
+    if (!r.gw_synced)
+    {
+        int spent = 0;
+        for (const RespCtx::WaveEx& ex : r.wave_ex) { if (ex.wave == wnum) { ++spent; } }
+        return cnt - spent;
+    }
+    int base = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.card.m_number == kProjBase + wnum && p.controller_index != s.active_player_index)
+        { base = p.fade_counters; break; }
+    }
+    int spent = 0;
+    for (std::size_t i = r.gw_mark; i < r.wave_ex.size(); ++i) { if (r.wave_ex[i].wave == wnum) { ++spent; } }
+    return base - spent;
+}
+
+// Y's usable Waves in X's state (LiveWaves' contract): exactly LiveWaves(s, r.waves, <the Wave of every exile>) until
+// a generic window synced the projections (WP10b), then WaveLeft's count for every Wave of Y's still in X's view.
+std::vector<std::pair<int, int>> LiveWavesR(const GameState& s, const RespCtx& r)
+{
+    if (!r.gw_synced)
+    {
+        std::vector<int> paid_by;
+        for (const RespCtx::WaveEx& ex : r.wave_ex) { paid_by.push_back(ex.wave); }
+        return LiveWaves(s, r.waves, paid_by);
+    }
+    std::vector<std::pair<int, int>> out;
+    for (const auto& [wnum, cnt] : r.wave_all)
+    {
+        bool live = false;
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.card.m_number == kProjBase + wnum) { live = p.controller_index != s.active_player_index; break; }
+        }
+        if (!live) { continue; }
+        const int left = WaveLeft(s, r, wnum, cnt);
+        if (left > 0) { out.emplace_back(wnum, left); }
+    }
+    return out;
+}
+
+// THE WAVE SYNC (WP10b; RespCtx::gw_synced): write each of Y's Waves' live count onto its projection in X's REAL state
+// `s`, and count the combat exiles from here on. Run when a generic window is about to search a non-empty menu, so the
+// menu's Wave closures act on exact counters (they spend from, and a blink refreshes, the projection).
+void SyncWaveProjections(GameState& s, RespCtx& r)
+{
+    std::vector<std::pair<int, int>> now;
+    for (const auto& [wnum, cnt] : r.wave_all) { now.emplace_back(wnum, std::max(0, WaveLeft(s, r, wnum, cnt))); }
+    for (const auto& [wnum, left] : now)
+    {
+        for (Permanent& p : s.battlefield)
+        {
+            if (p.card.m_number != kProjBase + wnum) { continue; }
+            if (p.controller_index != s.active_player_index) { p.fade_counters = left; }
+            break;
+        }
+    }
+    r.gw_synced = true;
+    r.gw_mark = r.wave_ex.size();
+}
+
 // Y's Waves as the leaf sees them in X's state `s` (WP14a): each Wave's projection number, its counters less this
 // window's spends (the first Waves first), and the attackers each holds in X's exile.
 std::vector<LeafWave> RespLeafWaves(const GameState& s, const RespCtx& r)
 {
     std::vector<std::pair<int, int>> w;
+    if (r.gw_synced)   // WP10b: the synced count (WaveLeft)
+    {
+        for (const auto& [num, cnt] : r.wave_all) { w.emplace_back(kProjBase + num, std::max(0, WaveLeft(s, r, num, cnt))); }
+        return LeafWavesOf(s, w);
+    }
     int spent = r.wave_spent;
     for (const auto& [num, cnt] : r.wave_all)
     {
@@ -440,9 +523,7 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
     // each target set is scored with the responder's own combat decision on the board it leaves). A cast changes the
     // board the existing decision then runs on; a pass leaves this window exactly as it was.
     // A Force window can run even when no Wave is available. The current state determines live counters.
-    std::vector<int> paid_by;
-    for (const RespCtx::WaveEx& ex : r->wave_ex) { paid_by.push_back(ex.wave); }
-    const std::vector<std::pair<int, int>> live = LiveWaves(s, r->waves, paid_by);
+    const std::vector<std::pair<int, int>> live = LiveWavesR(s, *r);
     int wave_left = 0;
     for (const auto& w : live) { wave_left += w.second; }
     bool changed = false;
@@ -617,9 +698,7 @@ bool AnnihilatorHook(GameState& s, int defender, int n, std::vector<int>& atk_id
     int wave_left = 0;
     if (r != nullptr)
     {
-        std::vector<int> paid_by;
-        for (const RespCtx::WaveEx& ex : r->wave_ex) { paid_by.push_back(ex.wave); }
-        for (const auto& [wnum, cnt] : LiveWaves(s, r->waves, paid_by))
+        for (const auto& [wnum, cnt] : LiveWavesR(s, *r))
         { if (on_bf(kProjBase + wnum)) { waves.emplace_back(kProjBase + wnum, cnt); wave_left += cnt; } }
     }
     const long long c0 = ThisThreadCpuUs();
@@ -786,10 +865,25 @@ bool ApplyResponses(GameState& st, const RespCtx& r,
                     const std::function<int(const GameState&, const std::vector<int>&)>& choose_pitch)
 {
     bool changed = false;
+    // The generalised windows' actions (GenericWindow) taken before combat Wave exile `at` run before it (WP10b: in the
+    // order they happened; RespCtx::owner_ops_at). Ops without a position run at the end, as before.
+    std::size_t op = 0;
+    auto run_ops = [&](std::size_t at)
+    {
+        for (; op < r.owner_ops.size(); ++op)
+        {
+            if (op >= r.owner_ops_at.size() || r.owner_ops_at[op] > at) { break; }
+            if (!r.owner_ops[op]) { continue; }
+            r.owner_ops[op](st);
+            changed = true;
+        }
+    };
     // Each window exile: one fade counter off the Wave that paid it (CR 602.2b), and the exiled attacker parked in our
     // exile linked to that Wave (E10), so it comes back here when the Wave leaves.
-    for (const RespCtx::WaveEx& ex : r.wave_ex)
+    for (std::size_t xi = 0; xi < r.wave_ex.size(); ++xi)
     {
+        run_ops(xi);
+        const RespCtx::WaveEx& ex = r.wave_ex[xi];
         for (Permanent& p : st.battlefield)
         {
             if (p.controller_index != 0 || p.card.m_number != ex.wave || p.fade_counters <= 0) { continue; }
@@ -847,11 +941,11 @@ bool ApplyResponses(GameState& st, const RespCtx& r,
         }
     }
     // The generalised windows' actions (GenericWindow, WP10a): their costs and private-zone effects in Y's own state, in
-    // the order they were taken.
-    for (const auto& op : r.owner_ops)
+    // the order they were taken (those not already run among the exiles above).
+    for (; op < r.owner_ops.size(); ++op)
     {
-        if (!op) { continue; }
-        op(st);
+        if (!r.owner_ops[op]) { continue; }
+        r.owner_ops[op](st);
         changed = true;
     }
     return changed;
@@ -929,6 +1023,7 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
         r.y_menu->DuelResponseMenu(mc, menu);
     }
     if (menu.empty()) { return false; }
+    if (!r.wave_all.empty()) { SyncWaveProjections(s, r); }   // WP10b: exact Wave counters for the closures below
     // X's answers to each option, asked on X's state with that option cast.
     std::vector<std::vector<Option>> answers(menu.size());
     if (r.x_menu != nullptr)
@@ -985,9 +1080,7 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
                 return static_cast<int>(RA::Combat);
             case duelhook::Window::AfterAttackers:
             {
-                std::vector<int> paid_by;
-                for (const RespCtx::WaveEx& ex : r.wave_ex) { paid_by.push_back(ex.wave); }
-                const std::vector<std::pair<int, int>> live = LiveWaves(g, r.waves, paid_by);
+                const std::vector<std::pair<int, int>> live = LiveWavesR(g, r);
                 int wave_left = 0;
                 for (const auto& w : live) { wave_left += w.second; }
                 const Blocks mode = b != nullptr ? b->mode : Blocks::None;
@@ -1055,11 +1148,11 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
     // The choice, in X's real state; Y's side of it queued for Y's state.
     if (apply_pair(s, res.y, res.x)) { site.countered = true; }
     const Option& yo = menu[static_cast<std::size_t>(res.y - 1)];
-    if (yo.pay) { r.owner_ops.push_back(yo.pay); }
+    if (yo.pay) { r.owner_ops.push_back(yo.pay); r.owner_ops_at.push_back(r.wave_ex.size()); }
     if (res.x > 0)
     {
         const Option& xo = answers[static_cast<std::size_t>(res.y - 1)][static_cast<std::size_t>(res.x - 1)];
-        if (xo.pay) { r.owner_ops.push_back(xo.pay); }
+        if (xo.pay) { r.owner_ops.push_back(xo.pay); r.owner_ops_at.push_back(r.wave_ex.size()); }
         ++r.gw_answered;
     }
     ++r.gw_taken;
@@ -1509,6 +1602,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
     { pay.wave_ex.insert(pay.wave_ex.end(), r.fov_probe_wave_ex.begin(), r.fov_probe_wave_ex.end()); }
     pay.fov_cast = r.fov_cast;
     pay.owner_ops = r.owner_ops;   // WP10a: the generalised windows' actions so far, then the leaf's own
+    pay.owner_ops_at = r.owner_ops_at;   // WP10b: their places among the exiles (the leaf's own run last)
     pay.owner_ops.insert(pay.owner_ops.end(), r.probe_owner_ops.begin(), r.probe_owner_ops.end());
     if (cast)
     {

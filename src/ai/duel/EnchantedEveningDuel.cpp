@@ -1,5 +1,11 @@
 #include "EnchantedEveningDuel.h"
+#include "../ManaPayment.h"
+#include "../../cards/CardDatabase.h"
+#include "../../core/ControlInject.h"
+#include "../../core/SpellEffects.h"
+#include "../../duel/DuelChannel.h"
 #include <algorithm>
+#include <utility>
 // Enchanted Evening duel overrides (see EnchantedEveningDuel.h). The out-of-line DuelName() anchors the class's vtable in this file.
 
 const char* EnchantedEveningDuel::DuelName() const { return "EnchantedEveningDuel"; }
@@ -26,4 +32,625 @@ int EnchantedEveningDuel::DefenderPermanentValue(const GameState& s, int owner, 
     if (is("Sterling Grove")) { return 18; }
     if (is("Parallax Wave")) { return 8 + 4 * std::max(0, p.fade_counters); }
     return 0;
+}
+
+// ==== WP10b: EE's RESPONSE MENU on the opponent's turn (duel-audit-round2.md R2-13) =====================================
+// The windows are WP10a's (core/DuelResponseHooks.h; the driver's GenericWindow searches {pass} + this menu with the
+// Force of Vigor windows' whole-position scorer). Every option here is a legal instant-speed action of ours; the menu
+// RESTRICTS (only actions that answer something this window shows) and ORDERS (most valuable permanents first); it
+// never picks: pass is always a candidate and wins ties (CLAUDE.md "NO GREEDY", "DO NOTHING MORE").
+//
+// TWO STATES (DuelResponse.h): the active side's REAL state, where our permanents are projections (number kProj + ours,
+// controller 1), and our own state, where the real cards are. Each option mirrors itself in both: `pay_active` /
+// `resolve` in the active state now (so the rest of the turn -- the spell, the combat -- sees it), `pay` in ours after
+// the turn (DuelRunner ApplyResponses, which runs BEFORE the channel's messages, so a Wave our action exiled our cards
+// with is still ours to leave by the active side's Destroy message: the linked cards then come back in our state).
+//
+// THE OPTIONS, by window:
+//  AFTER CAST (the active side's spell about to resolve, CR 117.4):
+//   (1) It TARGETS only our permanents: Parallax Wave exiles each target (one fade counter each, CR 602.2b), so every
+//       target is illegal and the spell does not resolve (CR 608.2b: it goes to the graveyard -- the window's
+//       "countered to the graveyard" route, which is the same move). Two forms: the exile alone (the cards stay
+//       exiled until the Wave leaves, CR 607.2a / 610.3c), and the BLINK -- the Wave then exiles itself, so they and
+//       the Wave come back at once as new objects (CR 400.7), the Wave with five fresh counters. Sterling Grove's
+//       shroud (CR 702.18a) stops our own Wave too: its grant sources are exiled first, exactly as the end-step loop
+//       does (WaveSelfTargetEnablers), and come back with the rest. A targeted Sterling Grove may instead be
+//       sacrificed for its tutor (CR 602.2: the sacrifice is a cost), which also leaves the spell no target.
+//   (2) It TARGETS only the active side's creatures (a pump, an Aura): the Wave exiles them; the spell has no legal
+//       target. One counter each.
+//   (3) It targets no permanent but would REMOVE some of ours as it resolves (a sweeper; read from its card data:
+//       damage to each creature, X damage to each creature, Call Forth the Tempest's mana-value damage, destroy each
+//       enchantment): the Wave exiles the threatened ones (the most valuable first, as many as the counters pay). If
+//       the wipe also kills the Wave (a creature under Opalescence) they come back right after it resolves; else they
+//       wait for the Wave to leave. A threatened Sterling Grove may be sacrificed for its tutor instead (each tutor
+//       name a separate option; with the rest still Waved, or alone).
+//  AFTER BLOCKERS (CR 509.6): our blockers that the attacker they block would kill (its power reaches their toughness
+//   less damage, or deathtouch) are exiled by the Wave: the attacker REMAINS BLOCKED (CR 509.1h / 506.4) and deals no
+//   damage unless it tramples. No blink here: the returned object would be a new one that is not blocking, and the
+//   driver's damage step finds blockers by card number. A threatened blocking Grove may be sacrificed for its tutor.
+//  AFTER ATTACKERS: a non-attacking creature of the active side whose leaving changes an attacker's power or toughness
+//   (a lord) may be exiled by the Wave before blocks (the existing joint Wave + block search then sees the new board).
+// NOT HERE (stated, defaults taken): a response to an ETB TRIGGER or an ACTIVATED ability needs a window the engine
+// does not open (WP10a opens five: begin-combat, after attackers / blockers, end step, after cast); Force of Vigor's
+// end-step pitch and its declare-attackers / cycle casts are the existing Force windows (duel-fov-audit.md section 7);
+// no counter is spent on an opposing creature at the END STEP (USER ruling 17, 2026-11-25: *"No, we don't want to
+// spend them until the combo is active again."* -- with the loop active the ruling-7 sweep at that end step exiles
+// them anyway).
+namespace
+{
+constexpr int kProj = GameState::kDuelProjectionBase;
+
+int FindNum(const GameState& s, int num)
+{
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    { if (s.battlefield[static_cast<std::size_t>(i)].card.m_number == num) { return i; } }
+    return -1;
+}
+
+const CardDefinition* DefOf(const Permanent& p)
+{
+    return p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+}
+
+bool IsWaveDef(const CardDefinition* d) { return d != nullptr && d->params.fade_exile_target_creature; }
+bool IsGroveDef(const CardDefinition* d)
+{
+    return d != nullptr && d->activated_tutor != nullptr && d->params.sac_tutor_top_cost.has_value();
+}
+bool CreatureNow(const Permanent& p) { return p.card.IsCreature() || p.is_animated; }
+
+// Our permanent `own_num` is still on the active side's battlefield (its projection is there, as ours).
+bool ProjLive(const GameState& act, int own_num)
+{
+    const int i = FindNum(act, kProj + own_num);
+    return i >= 0 && act.battlefield[static_cast<std::size_t>(i)].controller_index != act.active_player_index;
+}
+
+struct OwnWave { int num = 0; int counters = 0; int fading = 0; int idx = -1; };
+// Our Waves able to act now: a counter left (our state as of now) and still on the active side's battlefield.
+std::vector<OwnWave> LiveOwnWaves(const GameState& own, const GameState& act)
+{
+    std::vector<OwnWave> out;
+    for (int i = 0; i < static_cast<int>(own.battlefield.size()); ++i)
+    {
+        const Permanent& p = own.battlefield[static_cast<std::size_t>(i)];
+        if (p.controller_index != 0 || p.fade_counters <= 0) { continue; }
+        const CardDefinition* d = DefOf(p);
+        if (!IsWaveDef(d) || !ProjLive(act, p.card.m_number)) { continue; }
+        out.push_back(OwnWave{ p.card.m_number, p.fade_counters, d->params.fading_counters, i });
+    }
+    return out;
+}
+
+// `seq` (then the Wave itself when `blink`) as Wave `wave`'s activations in OUR state `g` (player 0): one fade counter
+// each (the cost), the target exiled linked to the Wave. `check`: every step needs a counter and a legal target
+// (CR 602.2b, 115.1) or the whole sequence fails (the menu's legality probe, on a copy). Unchecked (the real `pay`, on
+// the state the menu checked): a step whose target is gone is skipped.
+bool OwnWaveSeq(GameState& g, int wave, const std::vector<int>& seq, bool blink, bool check)
+{
+    std::vector<int> all = seq;
+    if (blink) { all.push_back(wave); }
+    for (int num : all)
+    {
+        const int wi = FindNum(g, wave);
+        if (wi < 0 || g.battlefield[static_cast<std::size_t>(wi)].controller_index != 0
+            || g.battlefield[static_cast<std::size_t>(wi)].fade_counters < 1)
+        { return false; }
+        const int ti = FindNum(g, num);
+        if (ti < 0) { if (check) { return false; } continue; }
+        if (check && !FadeExileTargetLegal(g, g.battlefield[static_cast<std::size_t>(ti)], 0)) { return false; }
+        const std::string name = g.battlefield[static_cast<std::size_t>(wi)].card.m_name.str();
+        --g.battlefield[static_cast<std::size_t>(wi)].fade_counters;
+        FadeExilePermanent(g, 0, wave, name, num, /*linked=*/true);
+    }
+    return true;
+}
+
+// The same activations in the ACTIVE side's state, on our Wave's projection: `targets` are active-state numbers (our
+// projections or its own creatures). The projection's counter goes down with each (the driver reads it back:
+// DuelRunner GenericWindow's Wave sync); after a blink the returned projection holds the fresh fading count.
+void ActiveWaveSeq(GameState& s, int wave, const std::vector<int>& targets, bool blink, int fading)
+{
+    const int wp = kProj + wave;
+    std::vector<int> all = targets;
+    if (blink) { all.push_back(wp); }
+    for (int t : all)
+    {
+        const int wi = FindNum(s, wp);
+        if (wi < 0) { return; }
+        Permanent& w = s.battlefield[static_cast<std::size_t>(wi)];
+        const std::string name = w.card.m_name.str();
+        if (w.fade_counters > 0) { --w.fade_counters; }
+        if (FindNum(s, t) < 0) { continue; }
+        FadeExilePermanent(s, 1, wp, name, t, /*linked=*/true);
+    }
+    if (blink)
+    {
+        const int wi = FindNum(s, wp);
+        if (wi >= 0) { s.battlefield[static_cast<std::size_t>(wi)].fade_counters = fading; }
+    }
+}
+
+std::string NamesOf(const GameState& g, const std::vector<int>& nums)
+{
+    std::string out;
+    for (int n : nums)
+    {
+        const int i = FindNum(g, n);
+        if (!out.empty()) { out += ", "; }
+        out += i >= 0 ? g.battlefield[static_cast<std::size_t>(i)].card.m_name.str() : std::to_string(n);
+    }
+    return out;
+}
+
+// Our permanents (own numbers) ordered most valuable first (the menu's ORDER: DefenderPermanentValue, then mana value,
+// then card number -- deterministic).
+void OrderByValue(const EnchantedEveningDuel& prov, const GameState& own, std::vector<int>& nums)
+{
+    auto key = [&](int n)
+    {
+        const int i = FindNum(own, n);
+        if (i < 0) { return std::make_pair(-1, -1); }
+        return std::make_pair(prov.DefenderPermanentValue(own, 0, i),
+                              own.battlefield[static_cast<std::size_t>(i)].card.m_mana_cost.ManaValue());
+    };
+    std::stable_sort(nums.begin(), nums.end(), [&](int a, int b)
+    {
+        const auto ka = key(a), kb = key(b);
+        if (ka != kb) { return ka > kb; }
+        return a < b;
+    });
+}
+
+// The Wave save of our permanents `targets` (own numbers, most valuable first): the enablers its targeting needs (the
+// Groves whose shroud grant covers the targets, exiled first and back with the rest), then as many targets as the
+// counters pay (`all_or_none`: every target or no option). Returns the sequence (empty = none), checked on a copy of
+// our state. `blink`: the Wave then exiles itself (needs one more counter).
+std::vector<int> SaveSeq(const GameState& own, const OwnWave& w, std::vector<int> targets, bool blink, bool all_or_none)
+{
+    const std::vector<int> orig = targets;
+    std::vector<int> en;
+    if (!WaveSelfTargetEnablers(own, 0, w.idx, en)) { return {}; }   // the Wave is no creature, or shroud is permanent
+    targets.erase(std::remove_if(targets.begin(), targets.end(), [&](int n)
+                  { return n == w.num || std::find(en.begin(), en.end(), n) != en.end(); }), targets.end());
+    const int room = w.counters - static_cast<int>(en.size()) - (blink ? 1 : 0);
+    if (room < 0) { return {}; }
+    if (static_cast<int>(targets.size()) > room)
+    {
+        if (all_or_none) { return {}; }
+        targets.resize(static_cast<std::size_t>(room));
+    }
+    std::vector<int> seq = en;
+    seq.insert(seq.end(), targets.begin(), targets.end());
+    // At least one permanent we set out to save is in it (exiling only enablers saves nothing).
+    if (std::none_of(seq.begin(), seq.end(), [&](int n) { return std::find(orig.begin(), orig.end(), n) != orig.end(); }))
+    { return {}; }
+    TapSpeculationScope spec;   // a legality probe: no play events
+    GameState g = own;
+    if (!OwnWaveSeq(g, w.num, seq, blink, /*check=*/true)) { return {}; }
+    return seq;
+}
+
+std::vector<int> ToProj(const std::vector<int>& own_nums)
+{
+    std::vector<int> out;
+    for (int n : own_nums) { out.push_back(kProj + n); }
+    return out;
+}
+
+duelresp::Option OwnSaveOption(const OwnWave& w, const std::vector<int>& seq, bool blink, const std::string& label,
+                               duelresp::Option::Counter counter)
+{
+    duelresp::Option o;
+    o.label = label;
+    o.counter = counter;
+    const int wave = w.num, fading = w.fading;
+    const std::vector<int> act_seq = ToProj(seq);
+    o.resolve = [wave, act_seq, blink, fading](GameState& s) { ActiveWaveSeq(s, wave, act_seq, blink, fading); };
+    o.pay = [wave, seq, blink](GameState& st) { (void)OwnWaveSeq(st, wave, seq, blink, /*check=*/false); };
+    return o;
+}
+
+// Sterling Grove's {1}: the lands of ours the shared payer taps for it, on our state as of now with what the active
+// side did this turn seen (a land it tapped or removed cannot pay: LiveCanPay's view). False = it cannot be paid.
+bool GrovePayLands(const GameState& act, const GameState& own, const ManaCost& cost, std::vector<int>& lands)
+{
+    lands.clear();
+    if (!duel::LiveCanPay(act, own, cost)) { return false; }
+    TapSpeculationScope spec;
+    GameState g = own;
+    std::vector<int> before;
+    for (Permanent& p : g.battlefield)
+    {
+        if (p.controller_index != 0) { continue; }
+        const int i = FindNum(act, kProj + p.card.m_number);
+        if (i < 0 || act.battlefield[static_cast<std::size_t>(i)].tapped) { p.tapped = true; }
+        if (!p.tapped) { before.push_back(p.card.m_number); }
+    }
+    ManaPool pool = AvailableManaPool(g, nullptr);
+    if (!TapForCostSharedOnce(g, cost, /*for_creature=*/false, 0, &pool, /*honor_legacy_cco=*/false)) { return false; }
+    for (const Permanent& p : g.battlefield)
+    {
+        if (p.controller_index == 0 && p.tapped
+            && std::find(before.begin(), before.end(), p.card.m_number) != before.end())
+        { lands.push_back(p.card.m_number); }
+    }
+    return true;
+}
+
+struct GroveNow { int num = 0; std::vector<int> lands; std::vector<std::string> names; };
+// Our Sterling Grove `num` can be sacrificed now: its {1} payable, and the tutor has a candidate (the deck's tutor rule,
+// RankedTutorCandidates: USER rulings 15 / 16 -- no candidate, no activation, as on our own turn).
+bool GroveReady(const EnchantedEveningDuel& prov, const GameState& act, const GameState& own, int num, GroveNow& g)
+{
+    const int i = FindNum(own, num);
+    if (i < 0 || !ProjLive(act, num)) { return false; }
+    const CardDefinition* d = DefOf(own.battlefield[static_cast<std::size_t>(i)]);
+    if (!IsGroveDef(d)) { return false; }
+    g.num = num;
+    if (!GrovePayLands(act, own, *d->params.sac_tutor_top_cost, g.lands)) { return false; }
+    g.names.clear();
+    for (const std::string& n : RankedTutorCandidates(prov, own, 0, *d->activated_tutor))
+    { if (std::find(g.names.begin(), g.names.end(), n) == g.names.end()) { g.names.push_back(n); } }
+    return !g.names.empty();
+}
+
+// The Grove's sacrifice (a cost: in the active state at once) and tutor (our library: our state only), then -- if
+// `wave_seq` is not empty -- the Wave save of the rest.
+duelresp::Option GroveOption(const GroveNow& g, const std::string& tutor, const OwnWave* w,
+                             const std::vector<int>& wave_seq, const std::string& label,
+                             duelresp::Option::Counter counter)
+{
+    duelresp::Option o;
+    o.label = label;
+    o.counter = counter;
+    const int grove = g.num;
+    const std::vector<int> lands = g.lands;
+    o.pay_active = [grove, lands](GameState& s)
+    {
+        for (int l : lands)
+        {
+            const int i = FindNum(s, kProj + l);
+            if (i >= 0) { s.battlefield[static_cast<std::size_t>(i)].tapped = true; }
+        }
+        if (FindNum(s, kProj + grove) >= 0)
+        { (void)ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Sacrifice, { kProj + grove }); }
+    };
+    const int wave = w != nullptr ? w->num : 0, fading = w != nullptr ? w->fading : 0;
+    const std::vector<int> act_seq = ToProj(wave_seq);
+    if (wave != 0 && !wave_seq.empty())
+    { o.resolve = [wave, act_seq, fading](GameState& s) { ActiveWaveSeq(s, wave, act_seq, false, fading); }; }
+    o.pay = [grove, lands, tutor, wave, wave_seq](GameState& st)
+    {
+        for (int l : lands)
+        {
+            const int i = FindNum(st, l);
+            if (i >= 0) { st.battlefield[static_cast<std::size_t>(i)].tapped = true; }
+        }
+        const int gi = FindNum(st, grove);
+        if (gi >= 0) { (void)ResolveSacTutorTop(st, 0, gi, tutor); }
+        if (wave != 0 && !wave_seq.empty()) { (void)OwnWaveSeq(st, wave, wave_seq, false, /*check=*/false); }
+    };
+    return o;
+}
+
+// The Wave exile of the active side's creatures `targets` (its own numbers there): linked to our Wave's projection in
+// its state; in ours the counters go and each exiled card is parked linked to the Wave (as the combat Wave's exiles are:
+// DuelRunner ApplyResponses / ParkLinked), so it returns when the Wave leaves in either state.
+duelresp::Option OppExileOption(const GameState& act, const OwnWave& w, const std::vector<int>& targets,
+                                const std::string& label, duelresp::Option::Counter counter)
+{
+    duelresp::Option o;
+    o.label = label;
+    o.counter = counter;
+    const int wave = w.num, fading = w.fading;
+    std::vector<Card> parked;
+    std::vector<int> spend;
+    const duel::PublicView xv = duel::Snapshot(act);
+    for (int n : targets)
+    {
+        spend.push_back(n);
+        for (const duel::PubPerm& pp : xv.perms)
+        {
+            if (pp.perm.card.m_number != kProj + n) { continue; }
+            if (!pp.perm.is_token) { parked.push_back(pp.perm.card); }
+            break;
+        }
+    }
+    o.resolve = [wave, targets, fading](GameState& s) { ActiveWaveSeq(s, wave, targets, false, fading); };
+    const int n_spend = static_cast<int>(spend.size());
+    o.pay = [wave, parked, n_spend](GameState& st)
+    {
+        const int wi = FindNum(st, wave);
+        if (wi < 0) { return; }
+        Permanent& wp = st.battlefield[static_cast<std::size_t>(wi)];
+        wp.fade_counters = std::max(0, wp.fade_counters - n_spend);
+        for (const Card& c : parked) { duel::ParkLinked(st, wave, c); }
+    };
+    return o;
+}
+
+// The responder's permanents (active-state numbers) a target-less spell would remove as it resolves, from its card
+// data. A RESTRICTION (which saves to offer), never a prediction the search relies on: the scorer plays the real spell.
+std::vector<int> MassThreat(const GameState& act, const StackEntry& e, const CardDefinition& d)
+{
+    std::vector<int> out;
+    int dmg = 0;
+    bool ench = false;
+    if (d.params.damage_all_creatures > 0) { dmg = d.params.damage_all_creatures; }
+    else if (d.params.x_damage_each_creature_and_player) { dmg = e.chosen_x.value_or(0); }
+    else if (d.params.damage_opp_creatures_mv_cast) { dmg = act.mv_cast_this_turn - d.card.m_mana_cost.ManaValue(); }
+    else if (d.params.destroy_all_enchantments) { ench = true; }
+    if (dmg <= 0 && !ench) { return out; }
+    for (const Permanent& p : act.battlefield)
+    {
+        if (p.controller_index == act.active_player_index || p.HasKeyword(Keyword::Indestructible)) { continue; }
+        const bool hit = dmg > 0 ? CreatureNow(p) && p.damage + dmg >= LethalToughness(p, act)
+                                 : PermanentIsEnchantmentNow(p, act);
+        if (hit) { out.push_back(p.card.m_number); }
+    }
+    return out;
+}
+
+// Own numbers of active-state projections; drops Waves (a Wave is not saved by a Wave here: exiling it returns what it
+// holds at once) and anything not ours.
+std::vector<int> OwnNonWave(const GameState& own, const std::vector<int>& act_nums)
+{
+    std::vector<int> out;
+    for (int n : act_nums)
+    {
+        if (n < kProj) { continue; }
+        const int on = n - kProj;
+        const int i = FindNum(own, on);
+        if (i < 0 || own.battlefield[static_cast<std::size_t>(i)].controller_index != 0) { continue; }
+        if (IsWaveDef(DefOf(own.battlefield[static_cast<std::size_t>(i)]))) { continue; }
+        out.push_back(on);
+    }
+    return out;
+}
+
+std::string SpellName(const duelresp::MenuCtx& c)
+{
+    return c.site != nullptr && c.site->spell != nullptr ? c.site->spell->source.m_name.str() : std::string("the spell");
+}
+}  // namespace
+
+unsigned EnchantedEveningDuel::DuelResponseWindows(const GameState& own) const
+{
+    bool wave = false, grove = false;
+    for (const Permanent& p : own.battlefield)
+    {
+        if (p.controller_index != 0) { continue; }
+        const CardDefinition* d = DefOf(p);
+        wave = wave || (IsWaveDef(d) && p.fade_counters > 0);
+        grove = grove || IsGroveDef(d);
+    }
+    using duelhook::Window;
+    unsigned m = 0;
+    if (wave || grove) { m |= duelhook::WindowBit(Window::AfterCast) | duelhook::WindowBit(Window::AfterBlockers); }
+    if (wave) { m |= duelhook::WindowBit(Window::AfterAttackers); }
+    return m;
+}
+
+void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out) const
+{
+    if (c.active == nullptr || c.owner == nullptr || c.site == nullptr) { return; }
+    const GameState& act = *c.active;
+    const GameState& own = *c.owner;
+    using duelresp::Option;
+    using duelhook::Window;
+    const std::vector<OwnWave> waves = LiveOwnWaves(own, act);
+    // Our Groves (own numbers) still on the active side's battlefield.
+    std::vector<int> groves;
+    for (const Permanent& p : own.battlefield)
+    {
+        if (p.controller_index == 0 && IsGroveDef(DefOf(p)) && ProjLive(act, p.card.m_number))
+        { groves.push_back(p.card.m_number); }
+    }
+    if (waves.empty() && groves.empty()) { return; }
+
+    // Wave saves of `targets` (own numbers, ordered), each Wave in turn until one can (a restriction: two Waves at once
+    // are rare). `blink_too`: also the blink form. Grove options for a threatened Grove: alone, and with the Wave
+    // saving the rest.
+    auto own_saves = [&](std::vector<int> targets, bool all_or_none, bool blink_too, const std::string& why,
+                         Option::Counter counter)
+    {
+        OrderByValue(*this, own, targets);
+        for (const OwnWave& w : waves)
+        {
+            bool any = false;
+            for (int b = 0; b < (blink_too ? 2 : 1); ++b)
+            {
+                const std::vector<int> seq = SaveSeq(own, w, targets, b == 1, all_or_none);
+                if (seq.empty()) { continue; }
+                out.push_back(OwnSaveOption(w, seq, b == 1, std::string("Parallax Wave exiles ") + NamesOf(own, seq)
+                                            + (b == 1 ? " then itself (blink)" : "") + " " + why, counter));
+                any = true;
+            }
+            if (any) { break; }
+        }
+        for (int g : groves)
+        {
+            if (std::find(targets.begin(), targets.end(), g) == targets.end()) { continue; }
+            GroveNow gn;
+            if (!GroveReady(*this, act, own, g, gn)) { continue; }
+            // The rest, Waved after the sacrifice (the Grove's shroud grant is gone with it).
+            std::vector<int> rest;
+            for (int t : targets) { if (t != g) { rest.push_back(t); } }
+            const OwnWave* rw = nullptr;
+            std::vector<int> rseq;
+            if (!rest.empty())
+            {
+                GameState after = own;
+                after.battlefield.erase(after.battlefield.begin() + FindNum(after, g));
+                for (const OwnWave& w : waves)
+                {
+                    OwnWave w2 = w;
+                    w2.idx = FindNum(after, w.num);
+                    if (w2.idx < 0) { continue; }
+                    rseq = SaveSeq(after, w2, rest, false, all_or_none);
+                    if (!rseq.empty()) { rw = &w; break; }
+                }
+            }
+            // A targeted spell must lose EVERY target (all_or_none): the Grove alone only when it is the only one.
+            const bool alone_ok = !all_or_none || rest.empty();
+            for (const std::string& t : gn.names)
+            {
+                if (alone_ok)
+                {
+                    out.push_back(GroveOption(gn, t, nullptr, {}, "Sterling Grove sacrificed (tutor " + t + ") " + why,
+                                              counter));
+                }
+                if (rw != nullptr)
+                {
+                    out.push_back(GroveOption(gn, t, rw, rseq, "Sterling Grove sacrificed (tutor " + t
+                                              + "), Parallax Wave exiles " + NamesOf(own, rseq) + " " + why, counter));
+                }
+            }
+            break;   // one Grove (identical Groves: an identity fold)
+        }
+    };
+
+    switch (c.window)
+    {
+        case Window::AfterCast:
+        {
+            const StackEntry* e = c.site->spell;
+            if (e == nullptr) { return; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(e->source);
+            std::vector<int> perm_t;   // active-state numbers of its permanent targets
+            bool other_t = false;
+            for (const Target& t : e->targets)
+            {
+                if (t.type != Target::Type::Permanent) { other_t = true; continue; }
+                if (t.permanent_index < 0 || t.permanent_index >= static_cast<int>(act.battlefield.size()))
+                { other_t = true; continue; }
+                const int n = act.battlefield[static_cast<std::size_t>(t.permanent_index)].card.m_number;
+                if (std::find(perm_t.begin(), perm_t.end(), n) == perm_t.end()) { perm_t.push_back(n); }
+            }
+            const std::string why = std::string("in response to ") + SpellName(c);
+            if (!perm_t.empty())
+            {
+                // Only a spell all of whose targets the response makes illegal: a partly-legal spell would resolve
+                // against battlefield indices our exile moved (the engine's targets are indices).
+                if (other_t) { return; }
+                const bool all_ours = std::all_of(perm_t.begin(), perm_t.end(), [&](int n)
+                    { return n >= kProj && ProjLive(act, n - kProj); });
+                if (all_ours)
+                {
+                    const std::vector<int> ours = OwnNonWave(own, perm_t);
+                    if (ours.size() != perm_t.size()) { return; }   // a Wave is a target: not answered here
+                    own_saves(ours, /*all_or_none=*/true, /*blink_too=*/true, why, Option::Counter::Graveyard);
+                    return;
+                }
+                // Its own creatures, each one our Wave may target (hexproof / shroud: CR 702.11b, 702.18a).
+                const bool all_theirs = std::all_of(perm_t.begin(), perm_t.end(), [&](int n)
+                {
+                    const int i = FindNum(act, n);
+                    if (i < 0) { return false; }
+                    const Permanent& q = act.battlefield[static_cast<std::size_t>(i)];
+                    return q.controller_index == act.active_player_index && CreatureNow(q)
+                        && FadeExileTargetLegal(act, q, 1);
+                });
+                if (!all_theirs) { return; }
+                for (const OwnWave& w : waves)
+                {
+                    if (w.counters < static_cast<int>(perm_t.size())) { continue; }
+                    out.push_back(OppExileOption(act, w, perm_t, "Parallax Wave exiles " + NamesOf(act, perm_t) + " "
+                                                 + why, Option::Counter::Graveyard));
+                    break;
+                }
+                return;
+            }
+            if (d == nullptr) { return; }
+            const std::vector<int> threat = OwnNonWave(own, MassThreat(act, *e, *d));
+            if (threat.empty()) { return; }
+            own_saves(threat, /*all_or_none=*/false, /*blink_too=*/false, why, Option::Counter::None);
+            return;
+        }
+        case Window::AfterBlockers:
+        {
+            if (c.site->atk_idx == nullptr || c.site->blocks == nullptr) { return; }
+            const std::vector<int>& atk = *c.site->atk_idx;
+            const std::vector<std::vector<int>>& rows = *c.site->blocks;
+            std::vector<int> threat;   // active-state numbers of our threatened blockers
+            for (std::size_t k = 0; k < rows.size() && k < atk.size(); ++k)
+            {
+                if (atk[k] < 0 || atk[k] >= static_cast<int>(act.battlefield.size())) { continue; }
+                const Permanent& a = act.battlefield[static_cast<std::size_t>(atk[k])];
+                const int pw = CombatPowerOf(a, act);
+                if (pw <= 0) { continue; }
+                for (int b : rows[k])
+                {
+                    const int bi = FindNum(act, b);
+                    if (bi < 0) { continue; }
+                    const Permanent& q = act.battlefield[static_cast<std::size_t>(bi)];
+                    if (q.controller_index == act.active_player_index || q.HasKeyword(Keyword::Indestructible)) { continue; }
+                    if (a.HasKeyword(Keyword::Deathtouch) || pw >= LethalToughness(q, act) - q.damage)
+                    { if (std::find(threat.begin(), threat.end(), b) == threat.end()) { threat.push_back(b); } }
+                }
+            }
+            const std::vector<int> ours = OwnNonWave(own, threat);
+            if (ours.empty()) { return; }
+            own_saves(ours, /*all_or_none=*/false, /*blink_too=*/false, "after blockers (the attacker stays blocked)",
+                      Option::Counter::None);
+            return;
+        }
+        case Window::AfterAttackers:
+        {
+            if (c.site->atk_idx == nullptr || waves.empty()) { return; }
+            const std::vector<int>& atk = *c.site->atk_idx;
+            std::vector<int> atk_nums;
+            for (int i : atk)
+            {
+                if (i >= 0 && i < static_cast<int>(act.battlefield.size()))
+                { atk_nums.push_back(act.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+            }
+            auto pt_sum = [&](const GameState& g)
+            {
+                long long v = 0;
+                for (int n : atk_nums)
+                {
+                    const int i = FindNum(g, n);
+                    if (i < 0) { continue; }
+                    const Permanent& a = g.battlefield[static_cast<std::size_t>(i)];
+                    v = v * 131 + CombatPowerOf(a, g) * 17 + LethalToughness(a, g);
+                }
+                return v;
+            };
+            const long long base = pt_sum(act);
+            std::vector<std::pair<int, int>> lords;   // (attack power it adds, its number)
+            for (const Permanent& q : act.battlefield)
+            {
+                if (q.controller_index != act.active_player_index || !CreatureNow(q)) { continue; }
+                if (std::find(atk_nums.begin(), atk_nums.end(), q.card.m_number) != atk_nums.end()) { continue; }
+                if (!FadeExileTargetLegal(act, q, 1)) { continue; }
+                GameState g = act;
+                g.battlefield.erase(g.battlefield.begin() + FindNum(g, q.card.m_number));
+                if (pt_sum(g) == base) { continue; }
+                int dp = 0;
+                for (int n : atk_nums)
+                {
+                    const int i0 = FindNum(act, n), i1 = FindNum(g, n);
+                    if (i0 >= 0 && i1 >= 0)
+                    {
+                        dp += CombatPowerOf(act.battlefield[static_cast<std::size_t>(i0)], act)
+                            - CombatPowerOf(g.battlefield[static_cast<std::size_t>(i1)], g);
+                    }
+                }
+                lords.emplace_back(dp, q.card.m_number);
+            }
+            std::stable_sort(lords.begin(), lords.end(), [](const auto& x, const auto& y) { return x.first > y.first; });
+            const OwnWave& w = waves.front();
+            for (std::size_t k = 0; k < lords.size() && k < 3; ++k)
+            {
+                const std::vector<int> t{ lords[k].second };
+                out.push_back(OppExileOption(act, w, t, "Parallax Wave exiles " + NamesOf(act, t)
+                                             + " (it pumps the attack) after attackers", Option::Counter::None));
+            }
+            return;
+        }
+        default:
+            return;
+    }
 }
