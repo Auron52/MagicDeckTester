@@ -99,3 +99,15 @@ Step 1 below is therefore done except the freeze copy; start at the copy, then u
 
 ## Measurements so far
 None (nothing built yet). Anchor for context: EE should win >50%, ~60% vs creature decks.
+
+## COMPLETED 2026-12-08 (successor agent)
+* Build clean on first compile (the WP6 test file was missed by the first configure; an incremental lane rebuild added it).
+  Frozen: `build/scratch/duel/wp6/bin/mtg`.
+* Units: WP6 8/8 (115 assertions); full suite 4563/4563 (3,728,684 assertions).
+* Identity: 22/22 goldfish/control byte-identical (`build/scratch/duel/wp6/identity/identity_result.txt`).
+* A/B (`build/scratch/duel/wp6/ab/`, 780/780 in one iteration, ~1 h): Burn 30/30 byte-identical. EE: CG -0.013 (se 0.019,
+  3/5), CL +0.007 (se 0.020, 5/4), GNT 0 (146/150 identical), MER +0.007 (se 0.007, 1/0), PD +0.007 (se 0.007, 1/0);
+  total +0.001 (se 0.006, 10/9).
+* Replays (`build/scratch/duel/wp6/replays/`, traces under old|new/trace): CL e003_g17n T6 Warden+Auriok +4 on EE's
+  Opalescence entrants; CL e017_g12 T2 choice change with Soul's Attendant out; CG e002_g17 T1 fetch change (forecast).
+* Docs: duel-audit-round2.md R2-26..R2-29 + WP6 row/paragraph. Pushed wip/duel-wp6.
