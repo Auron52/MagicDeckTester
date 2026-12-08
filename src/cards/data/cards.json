@@ -21098,6 +21098,50 @@
    }
   },
   {
+   "name": "Muddle the Mixture",
+   "mana_cost": "{U}{U}",
+   "types": ["Instant"],
+   "subtypes": [],
+   "keywords": ["Transmute"],
+   "oracle_text": "Counter target instant or sorcery spell.\nTransmute {1}{U}{U} ({1}{U}{U}, Discard this card: Search your library for a card with the same mana value as this card, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.)",
+   "template": "counter_spell",
+   "parameters": {
+    "counters_target_spell_to_graveyard": true,
+    "counter_target_instant_sorcery_only": true,
+    "transmute_cost": "{1}{U}{U}"
+   }
+  },
+  {
+   "name": "Imperial Recruiter",
+   "mana_cost": "{2}{R}",
+   "types": ["Creature"],
+   "subtypes": ["Human", "Advisor"],
+   "keywords": [],
+   "power": 1,
+   "toughness": 1,
+   "oracle_text": "When this creature enters, search your library for a creature card with power 2 or less, reveal it, put it into your hand, then shuffle.",
+   "template": "custom",
+   "parameters": {
+    "tutor_to_hand": true,
+    "tutor_types": ["Creature"],
+    "tutor_max_power": 2,
+    "tutor_shuffle_after": true
+   }
+  },
+  {
+   "name": "Shivan Reef",
+   "mana_cost": "",
+   "types": ["Land"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "{T}: Add {C}.\n{T}: Add {U} or {R}. This land deals 1 damage to you.",
+   "template": "basic_land",
+   "parameters": {
+    "produces": ["U", "R", "C"],
+    "tap_self_damage": 1
+   }
+  },
+  {
    "name": "Well of Lost Dreams",
    "mana_cost": "{4}",
    "types": ["Artifact"],

@@ -127,7 +127,7 @@ static bool BpPutLandReaderFromJson(const json& entry, bool& mana_reader)
         "upkeep_sac_tutor_creatures", "upkeep_sac_tutor_opp_min",
         // spells that search / tutor: they read the LIBRARY, and each lands its card through a route that arms
         // (to hand, onto the battlefield) or onto the library top (read only by a top-play permission -- a reader)
-        "tutor_to_hand", "tutor_types", "tutor_shuffle_after", "tutor_max_mv", "tutor_max_toughness",
+        "tutor_to_hand", "tutor_types", "tutor_shuffle_after", "tutor_max_mv", "tutor_max_toughness", "tutor_max_power",
         "etb_tutor_hand_count", "tutor_to_top", "land_search_count", "land_search_basic_only", "land_search_subtype",
         "land_search_on_resolve", "land_search_tapped", "land_search_to_hand", "suspend_time_counters",
         "convoke", "tutor_mv_max_is_x", "tutor_to_battlefield_single", "reveal_x_put_permanents",
@@ -2040,6 +2040,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.tutor_up_to_x             = params.value("tutor_up_to_x", false);
     p.tutor_max_mv              = params.value("tutor_max_mv", -1);
     p.tutor_max_toughness       = params.value("tutor_max_toughness", -1);
+    p.tutor_max_power           = params.value("tutor_max_power", -1);
     p.tutor_nonlegendary        = params.value("tutor_nonlegendary", false);
     p.etb_tutor_hand_count      = params.value("etb_tutor_hand_count", 0);
     p.convoke                   = params.value("convoke", false);
@@ -2199,6 +2200,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.pay_x_life_all_creatures_minus_x = params.value("pay_x_life_all_creatures_minus_x", false);   // Toxic Deluge
     p.counters_target_spell_to_hand = params.value("counters_target_spell_to_hand", false);   // Remand
     p.counters_target_spell_to_graveyard = params.value("counters_target_spell_to_graveyard", false);
+    p.counter_target_instant_sorcery_only = params.value("counter_target_instant_sorcery_only", false);
     p.cant_be_countered         = params.value("cant_be_countered", false);
     p.protection_from_colored_spells = params.value("protection_from_colored_spells", false);   // Emrakul
     p.hinata_cost_reducer        = params.value("hinata_cost_reducer", false);

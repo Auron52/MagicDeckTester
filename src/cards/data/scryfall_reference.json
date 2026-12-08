@@ -4248,6 +4248,15 @@
     "toughness": "2",
     "type_line": "Creature — Elf Shaman"
   },
+  "Imperial Recruiter": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{R}",
+    "oracle_text": "When this creature enters, search your library for a creature card with power 2 or less, reveal it, put it into your hand, then shuffle.",
+    "power": "1",
+    "toughness": "1",
+    "type_line": "Creature — Human Advisor"
+  },
   "Imperious Perfect": {
     "cmc": 3.0,
     "keywords": [],
@@ -5768,6 +5777,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Basic Land — Mountain"
+  },
+  "Muddle the Mixture": {
+    "cmc": 2.0,
+    "keywords": [
+      "Transmute"
+    ],
+    "mana_cost": "{U}{U}",
+    "oracle_text": "Counter target instant or sorcery spell.\nTransmute {1}{U}{U} ({1}{U}{U}, Discard this card: Search your library for a card with the same mana value as this card, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
   },
   "Murderous Redcap": {
     "cmc": 4.0,
@@ -7579,6 +7599,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Legendary Land"
+  },
+  "Shivan Reef": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "{T}: Add {C}.\n{T}: Add {U} or {R}. This land deals 1 damage to you.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land"
   },
   "Shriekmaw": {
     "cmc": 5.0,

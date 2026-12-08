@@ -3015,6 +3015,9 @@ inline bool TutorNumericFilterOk(const Card& card, const CardParams& pp)
     if (pp.tutor_max_toughness >= 0
         && (!card.m_toughness.has_value()
             || card.m_toughness.value() > pp.tutor_max_toughness)) { return false; }
+    if (pp.tutor_max_power >= 0
+        && (!card.m_power.has_value()
+            || card.m_power.value() > pp.tutor_max_power)) { return false; }
     // "...a card NAMED X" (Legion Angel: "you may reveal a card you own named Legion Angel from
     // outside the game"). One more CONJUNCT on top of the type/colour/MV filters -- the same move
     // tutor_max_mv and tutor_max_toughness made -- which is what makes it reach every tutor filter
@@ -65854,6 +65857,8 @@ inline bool CounterRiderCanTarget(const GameState& state, int controller,
 {
     if (!counter.params.counters_target_spell_to_hand
         && !counter.params.counters_target_spell_to_graveyard) { return false; }
+    if (counter.params.counter_target_instant_sorcery_only
+        && !target.card.IsInstant() && !target.card.IsSorcery()) { return false; }
     if (counter.params.modal_counter_or_destroy_by_controller_graveyard
         && target.card.m_mana_cost.ManaValue()
              > static_cast<int>(state.players[controller].graveyard.size())) { return false; }
