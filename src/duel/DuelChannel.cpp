@@ -296,6 +296,12 @@ bool HasLifeEvents(const std::vector<Msg>& msgs)
                        [](const Msg& m) { return m.kind == MsgKind::Life && !m.life_ev.empty(); });
 }
 
+bool OnlyLifeEvents(const std::vector<Msg>& msgs)
+{
+    return !msgs.empty() && std::all_of(msgs.begin(), msgs.end(),
+                                        [](const Msg& m) { return m.kind == MsgKind::Life && !m.life_ev.empty(); });
+}
+
 namespace
 {
 // WP7: the Life message for player 1's change in `s` since `base`: the net delta, the recorded events behind it (when
@@ -328,9 +334,12 @@ int DamageLifeFloor(const GameState& s, int player)
     return f;
 }
 
-// WP7: replay one Life message's events in the owner's state (player `me`); returns the log text.
-std::string ReplayLife(GameState& s, const Msg& m)
+// WP7: replay one Life message's events in the owner's state (player `me`); returns the log text. `did` = the replay
+// changed the owner's state (a damage, a gain, a Tamanoa trigger, a raw remainder): a message of Tamanoa events with no
+// Tamanoa to see them and a zero net is a no-op, and must not mark the owner's committed line stale.
+std::string ReplayLife(GameState& s, const Msg& m, bool& did)
 {
+    did = false;
     const int me = s.active_player_index;
     const int op = 1 - me;
     Player& pl = s.players[static_cast<std::size_t>(me)];
@@ -350,6 +359,7 @@ std::string ReplayLife(GameState& s, const Msg& m)
         {
         case DuelLifeEv::Damage:
         {
+            did = true;
             covered -= e.amount;
             s.damage_cant_be_prevented_this_turn = (e.flags & DuelLifeEv::kUnpreventable) != 0;
             if (!(e.flags & DuelLifeEv::kCombat) && dmgev::PurityProtects(s, me))
@@ -362,6 +372,7 @@ std::string ReplayLife(GameState& s, const Msg& m)
         }
         case DuelLifeEv::Gain:
             covered += e.amount;
+            did = true;
             GainLife(s, me, e.amount);
             t += " gain" + std::to_string(e.amount);
             break;
@@ -371,6 +382,7 @@ std::string ReplayLife(GameState& s, const Msg& m)
             // Tamanoa per damage event (the damage itself was dealt in the sender's state).
             const int n = s.dmg_events_armed ? dmgev::CountTamanoa(s, me) : 0;
             for (int k = 0; k < n; ++k) { GainLife(s, me, e.amount); }
+            if (n > 0) { did = true; }
             t += " src" + std::to_string(e.amount);
             break;
         }
@@ -382,7 +394,7 @@ std::string ReplayLife(GameState& s, const Msg& m)
     pl.life += m.amount - covered;
     s.players_cant_gain_life_this_turn = keep_gain;
     s.damage_cant_be_prevented_this_turn = keep_prev;
-    if (m.amount != covered) { t += " rest" + std::to_string(m.amount - covered); }
+    if (m.amount != covered) { t += " rest" + std::to_string(m.amount - covered); did = true; }
     return "events:" + t;
 }
 }  // namespace
@@ -554,13 +566,14 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
         switch (m.kind)
         {
         case MsgKind::Life:
-            if (m.life_ev.empty()) { me.life += m.amount; }
+            if (m.life_ev.empty()) { me.life += m.amount; applied = 1; }
             else
             {
-                name = ReplayLife(s, m);
+                bool did = false;
+                name = ReplayLife(s, m, did);
                 reply_base = m.src_life;
+                applied = did ? 1 : 0;   // a no-op replay reports "(no effect)" and leaves Apply's result false
             }
-            applied = 1;
             break;
         case MsgKind::Poison:
             me.poison_counters += m.amount;
