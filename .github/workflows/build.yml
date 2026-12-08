@@ -67,8 +67,11 @@ jobs:
       - name: Build (Release)
         run: cmake --build build --config Release -j 4
 
-      - name: Unit tests
-        run: ctest --test-dir build -C Release --output-on-failure
+      # DIAGNOSTIC (wip/duel-ci-diag only): per-file, then per-case runs with limits to name the hang.
+      - name: Unit tests (diag)
+        timeout-minutes: 170
+        shell: pwsh
+        run: ./.github/diag_units.ps1
 
       # Pure-Node, no npm install: it only require()s tools/play/linebuild.js and reads the
       # committed references/. Guards the viewer's client layer, which the engine-side checks
