@@ -61,12 +61,10 @@ Seed mapping (verified): block seed S, game gi -> `--seed S+gi --game-index gi`.
    the bounded attempt's stores that make _pab1 cheap. Not built.
 
 ## Running job
-- Release build of the fix: box_lane PID 780082 (2 slots), log `build/scratch/maze-sparse-rc/build.log`, DONE marker
-  `build/scratch/maze-sparse-rc/build.rc` (exit code). Was at [12/31] when handed off. Binary will be
-  `.claude/worktrees/maze-sparse-rc/build/Release/mtg`.
+- Release build of the fix: DONE (build.rc = 0, 2026-12-08 04:52 UTC). Binary `.claude/worktrees/maze-sparse-rc/build/Release/mtg`. No job is running.
 
 ## Remaining, in order
-1. Wait for build.rc == 0.
+1. (done) build.rc == 0.
 2. Single games with the new binary (lane, 1 slot): gi433 sparse b20 (expect T3), live/sparse d8 b0 (expect T3), and
    MTG_CROSSING_EDGE_WIN=0 (expect T4 = old).
 3. Pooled batch `build/scratch/maze-sparse-rc/fix.manifest.json` (already written: sparse 8 seeds x 500 at shipped
