@@ -1580,15 +1580,28 @@ const Permanent* InView(const PublicView& v, int num)
     return nullptr;
 }
 // Bring the opponent's projections in `s` to view `v`: a projection present in both takes the view's characteristics
-// (keeping its tapped flag and damage); a permanent of `v` that is in neither `prev` nor `s` is NEW (developed) and
-// is added when `add` says so. Returns the number added.
+// and until-end-of-turn pumps (keeping its tapped flag and damage); a permanent of `v` that is in neither `prev` nor
+// `s` is NEW (developed) and is added when `add` says so. Returns the number added.
 int DevelopTo(GameState& s, const PublicView& v, const std::vector<int>& prev, const std::function<bool(int)>& add)
 {
     int added = 0;
     for (Permanent& p : s.battlefield)
     {
         if (p.controller_index != 1) { continue; }
-        if (const Permanent* f = InView(v, p.card.m_number)) { p.card = f->card; }
+        if (const Permanent* f = InView(v, p.card.m_number))
+        {
+            p.card = f->card;
+            // WP5c. ... and the view's until-end-of-turn pumps. Against a type-statics deck (Enchanted Evening /
+            // Opalescence: ArmCrossSide) Snapshot sends a creature's PRINTED base (+ its static 7c/7d modifiers) and
+            // carries its owner's until-end-of-turn pumps -- prowess, firebreathing -- in temp_power_bonus /
+            // temp_tough_bonus, not in the card. The combat view is the board AS IT ATTACKED, so copying the card
+            // alone dropped every pump on a creature already on our board: Burn's twice-prowessed Swiftspears
+            // attacked our lookahead as 1/2s, and Enchanted Evening took lines that die to the real attack (Burn
+            // e085_g16n, Dragons e009_g02). Without type statics the pumps are baked into the card and the view's
+            // temp fields are zero. The end view carries no pumps (its turn's cleanup ran): the same copy ends them.
+            p.temp_power_bonus = f->temp_power_bonus;
+            p.temp_tough_bonus = f->temp_tough_bonus;
+        }
     }
     for (const PubPerm& pp : v.perms)
     {

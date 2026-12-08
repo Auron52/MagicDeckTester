@@ -2084,3 +2084,62 @@ TEST_CASE("Duel WP5b: projected lord and counter bonuses survive the receiving s
     CHECK(stats(2) == std::pair<int, int>{ 3, 3 });
     CHECK(stats(3) == std::pair<int, int>{ 4, 4 });
 }
+
+TEST_CASE("Duel WP5c: the forecast's until-end-of-turn pump on an attacker already on the board reaches our lookahead")
+{
+    // WP5 sends a type-statics opponent's projections with their printed base and their owner's until-end-of-turn
+    // pumps (prowess, firebreathing) in temp_power_bonus / temp_tough_bonus. The development forecast's combat view
+    // is the opponent's board AS IT ATTACKED, pumps included; DevelopTo must carry those pumps onto a projection that
+    // is already on our board, not only onto one it adds. Before the fix it copied the card alone, so a 1/2 prowess
+    // creature pumped twice by burn spells attacked our lookahead as a 1/2.
+    EnsureCardsLoaded();
+    GameState b = Fresh();
+    duel::ArmCrossSide(b, { CardD("Enchanted Evening", 90), CardD("Opalescence", 91) });
+    Body(b, "Prowler", 7, 1, 2);
+    duel::Forecast fc;
+    fc.base_turn = 3;
+    fc.start = { duel::kProjBase + 7 };
+    duel::ForecastTurn ft;
+    ft.had_combat = true;
+    {
+        GameState pumped = b;
+        Permanent& p = pumped.battlefield[static_cast<std::size_t>(Find(pumped, 7))];
+        p.temp_power_bonus = 2;   // two noncreature spells before combat
+        p.temp_tough_bonus = 2;
+        ft.combat = duel::Snapshot(pumped);
+    }
+    REQUIRE(ft.combat.perms.size() == 1);
+    CHECK(ft.combat.perms[0].perm.temp_power_bonus == 2);   // the WP5b path carries the pump in the temp field
+    ft.attackers = { duel::kProjBase + 7 };
+    ft.end = duel::Snapshot(b);                              // its end board: the pump worn off
+    fc.turns.push_back(ft);
+
+    duel::t_lookahead = duel::LookaheadCfg{};
+    duel::t_lookahead.unlimited = true;
+    duel::t_lookahead.blocks = duel::Blocks::Searched;
+    duel::t_lookahead.forecast = &fc;
+    auto make = [&](int life)
+    {
+        GameState a = Fresh();
+        a.players[0].life = life;
+        a.turn_number = 3;
+        duel::Project(a, duel::Snapshot(b));   // the Prowler is already on our board
+        return a;
+    };
+    {
+        GameState a = make(3);
+        CHECK(!duel::LookaheadOpponentCombat(a));   // the pumped 3/4 is lethal
+    }
+    {
+        GameState a = make(10);
+        CHECK(duel::LookaheadOpponentCombat(a));
+        CHECK(a.players[0].life == 7);
+        const int h = Find(a, duel::kProjBase + 7);
+        REQUIRE(h >= 0);
+        const Permanent& p = a.battlefield[static_cast<std::size_t>(h)];
+        CHECK(p.tapped);                                 // it attacked
+        CHECK(CombatPowerOf(p, a) == 1);                 // the end view: the pump wore off with its turn
+        CHECK(LethalToughness(p, a) == 2);
+    }
+    duel::t_lookahead = duel::LookaheadCfg{};
+}
