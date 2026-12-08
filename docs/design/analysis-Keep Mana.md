@@ -965,8 +965,10 @@ worktree of origin (d5a81370d, src 6a2cebe0b, PGO, 32 threads, alone on the box)
 281 changed games of 36,000 (0.781%); of the 127 worse, 122 by one turn, 4 by two, 1 by three. Both readings net <= 0,
 so by the USER ruling of 2026-12-07 the tie-break stays ON (no opt-out, no question) and the generation goes ahead.
 **Gate 2** (each new worse game re-run tie-break ON at `--depth 5 --budget-ms 0`, seed = block seed + gi, game_index =
-gi; `build/scratch/kmgate2x4/`, km-tb PGO binary, 2-slot lane): at 89/127 finished, 88 recover; s3900000 gi688 (OFF T7,
-ON b20 T8) is T8 at d5 b0 and goes to d8 b0 (the gi48 pattern). Final count to follow.
+gi; `build/scratch/kmgate2x4/`, km-tb PGO binary, 2-slot lane): **125/127 recover at d5 b0; the other two recover at
+d8 b0, so 127/127 pass the repo's slower-game bar.** s3900000 gi688 (OFF T7, ON b20 T8): d5 b0 T8, d8 b0 T7 (81 ms).
+s5700000 gi139 (OFF T6, ON b20 T7): d5 b0 T7, d8 b0 T6 (60 s, 4.26M units). Both are the gi48 pattern (d5 grades the
+beyond-horizon no-win leaves differently; one more ply of horizon resolves it).
 
 **Generation:** genchain2 started `mullgen.sh run` at 08:46 UTC (7362092f7, src 50f82c769); the settings screen kept d1
 b1 and discovered K = 18 -- every distinct card its own bucket, nothing merged. **USER 2026-12-08: merge Forest and
