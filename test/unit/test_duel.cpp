@@ -2179,3 +2179,69 @@ TEST_CASE("Duel WP5c: the forecast's until-end-of-turn pump on an attacker alrea
     }
     duel::t_lookahead = duel::LookaheadCfg{};
 }
+
+TEST_CASE("Duel WP5d: type-statics-animated creatures stay creatures in the lookahead's combat")
+{
+    // Snapshot sends a type-statics side's permanents with their PRINTED types and base (the receiving board re-applies
+    // Enchanted Evening / Opalescence). Enchanted Evening's creatures are Opalescence-animated enchantments, so a view
+    // of them is creature-less until a refresh. Two readers looked before one: DevelopTo's copy fed the opponent's
+    // `any_attacker` gate (Enchanted Evening's forecast attack was skipped), and the mirrored combat listed our
+    // creatures from the raw view (our animated blockers that died were never destroyed).
+    EnsureCardsLoaded();
+    auto put = [](GameState& s, const char* name, int n)
+    {
+        Permanent p;
+        p.card = CardD(name, n);
+        p.controller_index = 0;
+        p.owner_index = 0;
+        s.battlefield.push_back(p);
+    };
+    const std::vector<Card> ee_list = { CardD("Enchanted Evening", 90), CardD("Opalescence", 91) };
+    SUBCASE("the opponent's lookahead takes Enchanted Evening's forecast attack")
+    {
+        GameState ee = Fresh();
+        put(ee, "Opalescence", 2);
+        put(ee, "Sterling Grove", 3);   // mana value 2: a 2/2 under Opalescence
+        RefreshTypeStatics(ee);
+        REQUIRE(ee.battlefield[static_cast<std::size_t>(Find(ee, 3))].card.IsCreature());
+        duel::Forecast fc;
+        fc.base_turn = 3;
+        fc.start = { duel::kProjBase + 2, duel::kProjBase + 3 };
+        duel::ForecastTurn ft;
+        ft.had_combat = true;
+        ft.combat = duel::Snapshot(ee);
+        ft.attackers = { duel::kProjBase + 3 };
+        ft.end = duel::Snapshot(ee);
+        fc.turns.push_back(ft);
+        duel::t_lookahead = duel::LookaheadCfg{};
+        duel::t_lookahead.unlimited = true;
+        duel::t_lookahead.blocks = duel::Blocks::Searched;
+        duel::t_lookahead.forecast = &fc;
+        GameState a = Fresh();
+        duel::ArmCrossSide(a, ee_list);
+        a.players[0].life = 2;
+        duel::Project(a, duel::Snapshot(ee));
+        CHECK_FALSE(duel::LookaheadOpponentCombat(a));   // the animated 2/2 Grove attacks for lethal
+        duel::t_lookahead = duel::LookaheadCfg{};
+    }
+    SUBCASE("our animated chump blocker dies in our lookahead")
+    {
+        GameState a = Fresh();   // Enchanted Evening's own state: its own type statics apply
+        put(a, "Opalescence", 1);
+        put(a, "Sterling Grove", 2);
+        RefreshTypeStatics(a);
+        GameState opp = Fresh();
+        duel::ArmCrossSide(opp, ee_list);
+        Body(opp, "Brute", 7, 3, 3);
+        duel::Project(a, duel::Snapshot(opp));
+        a.players[0].life = 3;
+        duel::t_lookahead = duel::LookaheadCfg{};
+        duel::t_lookahead.unlimited = true;
+        duel::t_lookahead.blocks = duel::Blocks::Searched;
+        CHECK(duel::LookaheadOpponentCombat(a));   // the 2/2 Grove chumps the 3/3
+        CHECK(a.players[0].life == 3);
+        CHECK(Find(a, 2) < 0);                     // ...and is gone: it cannot block again next turn
+        CHECK(Find(a, 1) >= 0);
+        duel::t_lookahead = duel::LookaheadCfg{};
+    }
+}
