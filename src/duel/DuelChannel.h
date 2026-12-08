@@ -177,6 +177,9 @@ bool Apply(GameState& s, const std::vector<Msg>& msgs, std::vector<std::string>*
            std::vector<Msg>* reply = nullptr);
 // WP7: does this batch carry a Life message with events (the owner's replay, not the sender's view, decides life)?
 bool HasLifeEvents(const std::vector<Msg>& msgs);
+// WP7: is the batch nothing but Life messages with events? Then Apply's result alone says whether the owner's state
+// changed (a zero-net batch of Tamanoa events with no Tamanoa is a no-op that must not mark its committed line stale).
+bool OnlyLifeEvents(const std::vector<Msg>& msgs);
 
 // E10 helpers. ParkLinked: in the EXILER's state `s`, hold the projection card `proj` in exile linked to the exiler's own
 // source `source` (owner = player 1), as FadeExilePermanent would have parked it. LinkOwnerExile: in the OWNER's state,

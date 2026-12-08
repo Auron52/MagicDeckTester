@@ -325,3 +325,33 @@ TEST_CASE("Duel WP7: a cross-side Soul Warden's gain is applied ONCE in the owne
     CHECK(reply.empty());
     CHECK(pd.duel_life.empty());
 }
+
+TEST_CASE("Duel WP7: a zero-net batch of Tamanoa events with no Tamanoa in the owner's state is a no-op (Apply false)")
+{
+    LoadCards();
+    GameState pd = Fresh();
+    pd.dmg_events_armed = true;
+    Real(pd, "Manabarbs", 10);   // no Tamanoa
+    GameState ee = Fresh();
+    const duel::Given g = duel::Project(ee, duel::Snapshot(pd));
+    duel::ArmCrossSide(ee, { CardOf("Manabarbs", 10) });
+    std::vector<duel::Msg> m;
+    {
+        duel::DuelLifeScope rec(ee);
+        Real(ee, "Forest", 30);
+        Permanent& land = ee.battlefield[static_cast<std::size_t>(Find(ee, 30))];
+        land.tapped = true;
+        dmgev::ArmedManaTap(ee, 0, land, 0);
+        dmgev::FlushDamageEvents(ee);
+        CHECK(ee.players[0].life == 19);
+        m = duel::Diff(ee, g, duel::Channel::Full);
+    }
+    REQUIRE(duel::OnlyLifeEvents(m));
+    std::vector<duel::Msg> reply;
+    std::vector<std::string> log;
+    CHECK_FALSE(duel::Apply(pd, m, &log, &reply));   // nothing changed: the owner's committed line stays live
+    CHECK(pd.players[0].life == 20);
+    CHECK(reply.empty());
+    REQUIRE(log.size() == 1);
+    CHECK(log[0].find("(no effect)") != std::string::npos);
+}

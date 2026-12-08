@@ -2244,9 +2244,10 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 if (ApplyResponses(Y.st, Y.resp, choose_pitch)) { Y.msgs_since_turn = true; }
                 Y.resp.y_ai.reset();   // the scorer's copies, released on Y's thread where they were made
                 Y.resp.y_st.reset();
-                Apply(Y.st, msgs, cfg.log ? &applied : nullptr, &reply);
+                const bool y_changed = Apply(Y.st, msgs, cfg.log ? &applied : nullptr, &reply);
                 for (const Msg& m : msgs) { if (m.kind == MsgKind::Life && m.amount < 0) { Y.dmg_in -= m.amount; } }
-                if (!msgs.empty()) { Y.msgs_since_turn = true; }
+                // WP7: a batch of only no-op life replays changed nothing; any other batch marks as before.
+                if (!msgs.empty() && (y_changed || !OnlyLifeEvents(msgs))) { Y.msgs_since_turn = true; }
                 y_lost = Lost(Y);
                 // E8: the library messages emptied Y's REAL library: Y loses (the deck-out projection the goldfish
                 // opponent uses, OpponentDeck.h TakeFromTop: nothing refills it before Y's next draw).
@@ -2271,9 +2272,9 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 to.thread.Run([&]
                 {
                     std::vector<std::string> lines;
-                    Apply(to.st, in, cfg.log ? &lines : nullptr, &reply);
+                    const bool to_changed = Apply(to.st, in, cfg.log ? &lines : nullptr, &reply);
                     for (const Msg& m : in) { if (m.kind == MsgKind::Life && m.amount < 0) { to.dmg_in -= m.amount; } }
-                    to.msgs_since_turn = true;
+                    if (to_changed || !OnlyLifeEvents(in)) { to.msgs_since_turn = true; }
                     for (const std::string& l : lines) { bounced.push_back(std::string("reply to ") + name(to) + ": " + l); }
                 });
                 res.msgs += static_cast<int>(in.size());
