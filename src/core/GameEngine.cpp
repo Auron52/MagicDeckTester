@@ -333,6 +333,48 @@ static void MaterializeOpponentSpawns(GameState& state)
     }
 }
 
+// THE PASSIVE OPPONENT'S END-STEP HALF (both callers: RunTurnFrom's opponent_turn, after the opponent's land drop; and the
+// duel driver's RunDeferredOpponentEndStep, at the end of the other side's real turn -- WP9, G5). Lockstep twin: the end
+// of SimulateEndAndStartNextTurn's opponent_turn, in the same order. `wave_sweep` false = the duel driver's searched
+// "hold" at this end step; every other caller passes true (USER ruling 7, the deck default).
+static void OpponentEndStepHalf(GameState& state, bool wave_sweep)
+{
+    // ...and Maze's End's off-main WIN after a Burgeoning put on their turn (F1 defect 4; rollout twin).
+    TryOffMainAltWinActivation(state);
+    // Parallax Wave + Opalescence at the OPPONENT's end step (USER ruling 7, the deck default; lock cluster step 4):
+    // every targetable opponent creature exiled for good through the self-exile loop, before the rest of the
+    // end-step window and so before the lock check below. Deck-gated (deck_has_wave_opal_sweep). Rollout twin.
+    if (wave_sweep) { PerformWaveOpalSweep(state); }
+    // Sire of Insanity at the OPPONENT's notional end step ("each end step"): after their draw.
+    // Our hand is empty by then in this pool (our own end step discarded it), so it is faithful and
+    // inert; the opponent discards a dealt hand. Lockstep twin in the rollout; deck-gated.
+    freeturn::NoteSireBeforeDiscard(state);   // MTG_FREE_TURN_SIRE_FAIR: the hand Sire meets (rollout twin)
+    PerformEndStepDiscardHands(state, state.active_player_index);
+    // MORPH at the opponent's end step: its self-sacrifice sweep (inert -- a face-up Firecat died at ours),
+    // then the searched flip window (the plan's pin, the human's `face_up` prompt, or beyond the horizon the
+    // provider's front). Lockstep twin: SimulateEndAndStartNextTurn's opponent_turn. Deck-gated.
+    PerformEndStepSelfSacrifices(state);
+    // ...and Soulstoke's delayed "sacrifice it at the beginning of the next end step" for a body a previous
+    // opponent-end-step window put (only an opponent EXTRA turn reaches one; our own end step swept every other).
+    // The window below (flips, then Soulstoke puts) runs after it, so ITS puts meet our end step. Deck-gated.
+    if (state.deck_has_eot_tap_put) { PerformEndStepDelayedSacrifices(state); }
+    PerformOpponentEndStepFaceUp(state);
+    opponentdeck::EndOfTurnCleanup(state);
+    DayNightTurnBoundary(state);
+}
+
+void GameEngine::RunDeferredOpponentEndStep(GameState& state, bool wave_sweep)
+{
+    struct RevealScope {
+        GameLogger* prev;
+        explicit RevealScope(GameLogger* l) : prev(g_reveal_logger) { g_reveal_logger = l; }
+        ~RevealScope() { g_reveal_logger = prev; }
+    } reveal_scope(m_logger);
+    OpponentEndStepHalf(state, wave_sweep);
+    // The pins this end step consumes (morph / Soulstoke) expire here, as RunTurnFrom expires them after an undeferred one.
+    state.scripted_eot_face_up = -1;
+}
+
 void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
 {
     const int at = static_cast<int>(from);
@@ -367,28 +409,10 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         // Lockstep twin: SimulateEndAndStartNextTurn's opponent_turn.
         if (duelhook::t_opp_combat != nullptr && m_ai.InRolloutForCtrlInject() && !duelhook::t_opp_combat(state))
         { return; }
-        // ...and Maze's End's off-main WIN after a Burgeoning put on their turn (F1 defect 4; rollout twin).
-        TryOffMainAltWinActivation(state);
-        // Parallax Wave + Opalescence at the OPPONENT's end step (USER ruling 7, the deck default; lock cluster step 4):
-        // every targetable opponent creature exiled for good through the self-exile loop, before the rest of the
-        // end-step window and so before the lock check below. Deck-gated (deck_has_wave_opal_sweep). Rollout twin.
-        PerformWaveOpalSweep(state);
-        // Sire of Insanity at the OPPONENT's notional end step ("each end step"): after their draw.
-        // Our hand is empty by then in this pool (our own end step discarded it), so it is faithful and
-        // inert; the opponent discards a dealt hand. Lockstep twin in the rollout; deck-gated.
-        freeturn::NoteSireBeforeDiscard(state);   // MTG_FREE_TURN_SIRE_FAIR: the hand Sire meets (rollout twin)
-        PerformEndStepDiscardHands(state, state.active_player_index);
-        // MORPH at the opponent's end step: its self-sacrifice sweep (inert -- a face-up Firecat died at ours),
-        // then the searched flip window (the plan's pin, the human's `face_up` prompt, or beyond the horizon the
-        // provider's front). Lockstep twin: SimulateEndAndStartNextTurn's opponent_turn. Deck-gated.
-        PerformEndStepSelfSacrifices(state);
-        // ...and Soulstoke's delayed "sacrifice it at the beginning of the next end step" for a body a previous
-        // opponent-end-step window put (only an opponent EXTRA turn reaches one; our own end step swept every other).
-        // The window below (flips, then Soulstoke puts) runs after it, so ITS puts meet our end step. Deck-gated.
-        if (state.deck_has_eot_tap_put) { PerformEndStepDelayedSacrifices(state); }
-        PerformOpponentEndStepFaceUp(state);
-        opponentdeck::EndOfTurnCleanup(state);
-        DayNightTurnBoundary(state);
+        // WP9 (G5): on a duel side's real state the opponent's turn is REAL and is played in its own state after this
+        // returns; its end step comes after it. The end-step half below is owed to the driver (RunDeferredOpponentEndStep).
+        if (m_duel_real_side && !m_ai.InRolloutForCtrlInject()) { ++m_deferred_opp_end_steps; return; }
+        OpponentEndStepHalf(state, /*wave_sweep=*/true);
     };
     // ...and the CONTROL-EFFECT INJECTION's record of it (ctrl_record's opp_turn_life / kill_on_opp_turn; record
     // only, inert unless the job set ctrl_inject / ctrl_record): what the opponent's own turn did to its life, and
@@ -555,7 +579,9 @@ ctrl_skipped_round:
     // Heap Gate's last-chance Treasure (Maze's End P5, MTG_MAZE_HEAP_STRICT; a no-op unless the lever is on): the
     // last point before our untap step, after every off-main activation. Rollout twin, same position.
     PerformLastChanceTreasure(state);
-    state.scripted_eot_face_up = -1;   // a pin no opponent end step consumed (an extra turn of ours) expires here
+    // A pin no opponent end step consumed (an extra turn of ours) expires here -- unless the end step is owed to the duel
+    // driver (WP9), which consumes it there (RunDeferredOpponentEndStep). Goldfish never defers.
+    if (m_deferred_opp_end_steps == 0) { state.scripted_eot_face_up = -1; }
     state.scripted_crossing_lands = -1;   // Manabond / Burgeoning pin (I3): consumed by this crossing, expires here
     state.ephara_creature_entered_last_turn = state.ephara_creature_entered_this_turn;
     state.ephara_creature_entered_this_turn = false;

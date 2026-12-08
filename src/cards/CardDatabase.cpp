@@ -220,6 +220,8 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
     }
     // Blood Sun's mana-only projections to build once every definition is final (see the land block below).
     std::vector<std::pair<std::string, json>> land_twin_params;
+    // WP9 (R2-23): the duel live-condition twins to build once every definition is final (see the end of the load).
+    std::vector<std::pair<std::string, json>> duel_twin_params;
 
     for (const json& entry : root["cards"])
     {
@@ -234,6 +236,22 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
         }
         def.bpput_land_reader = BpPutLandReaderFromJson(entry, def.bpput_mana_reader);
         def.duel_cross_side   = DuelCrossSideFromJson(entry);
+        // WP9 (R2-23): the conditional statics a duel projection re-evaluates in the other state (CardDefinition::
+        // duel_live_twin). A reviewed list: each key's reader evaluates it from the projection's own controller and board
+        // (ComputeLordBonus / EvasionOf: the controller's life; RefreshDevotionCreatures / DynamicBaseToughness: the
+        // controller's devotion), and duel::Snapshot bakes the P/T without exactly these parts.
+        if (entry.contains("parameters") && entry["parameters"].is_object())
+        {
+            static const char* const kLive[] = { "life_threshold_pump_life", "life_threshold_pump_power",
+                "life_threshold_pump_tough", "life_threshold_pump_evasion", "creature_requires_devotion", "devotion_color",
+                "toughness_equals_devotion_color" };
+            const json& pj = entry["parameters"];
+            json live = json::object();
+            for (const char* k : kLive) { if (pj.contains(k)) { live[k] = pj[k]; } }
+            if (live.contains("life_threshold_pump_life") || live.contains("creature_requires_devotion")
+                || live.contains("toughness_equals_devotion_color"))
+            { duel_twin_params.emplace_back(def.card.m_name.str(), std::move(live)); }
+        }
         // Planar Nexus: the CDA lives on the card's subtype set, where every subtype reader looks.
         if (def.params.all_nonbasic_land_types) { def.card.m_subtypes.SetAllNonbasicLandTypes(true); }
         // BEHAVIOURAL IDENTITY (see CardDefinition::behaviour_identity). Digest the WHOLE entry
@@ -985,6 +1003,25 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
         slot = std::move(twin);
         it->second.land_ability_loss_twin = &slot;
     }
+    // WP9 (R2-23): the duel live-condition twins -- the original's card renamed "<name> (opp)", only the live params,
+    // no derived behaviour (watcher bytes, templates' own behaviour: vanilla_creature / custom only reach params).
+    m_duel_twins.clear();
+    for (auto& [name, live] : duel_twin_params)
+    {
+        auto it = m_cards.find(name);
+        if (it == m_cards.end()) { continue; }
+        const std::string tname = name + " (opp)";
+        CardDefinition twin;
+        twin.card = it->second.card;
+        twin.card.m_name = tname;
+        twin.card.RehashName();
+        twin.tier = CardTier::Custom;
+        twin.tmpl = CardTemplate::None;
+        twin.params = BuildParamsFromJson(live);
+        CardDefinition& slot = m_duel_twins[tname];
+        slot = std::move(twin);
+        it->second.duel_live_twin = &slot;
+    }
     RebuildInternedIndex();
 }
 
@@ -1003,6 +1040,8 @@ void CardDatabase::RebuildInternedIndex()
     m_by_name_ptr.clear();
     m_by_name_ptr.reserve(m_cards.size());
     for (const auto& kv : m_cards)
+    { m_by_name_ptr[InternedName::Intern(kv.first)] = &kv.second; }
+    for (const auto& kv : m_duel_twins)   // WP9: by interned name only (CardDefinition::duel_live_twin)
     { m_by_name_ptr[InternedName::Intern(kv.first)] = &kv.second; }
 
     // SUBTYPE registry: intern the code-only subtype literals (Oko's Elk/Food, the Kavu token --
@@ -1034,6 +1073,11 @@ void CardDatabase::RebuildInternedIndex()
     // nothing. Mirrors LookupCached's own resolution exactly (NotInDb() for an absent name) so the
     // cached value is identical to what the lazy path would have produced.
     for (auto& kv : m_cards)
+    {
+        const CardDefinition* d = LookupInterned(kv.second.card.m_name);
+        kv.second.card.m_def = d ? d : NotInDb();
+    }
+    for (auto& kv : m_duel_twins)   // WP9: the twin's prototype resolves to itself (its card was copied from the original)
     {
         const CardDefinition* d = LookupInterned(kv.second.card.m_name);
         kv.second.card.m_def = d ? d : NotInDb();

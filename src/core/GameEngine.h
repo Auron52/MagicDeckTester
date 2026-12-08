@@ -64,6 +64,19 @@ public:
     // Neither is reached by a goldfish or control game.
     void BeginDuelGame(GameState& state, int max_turns);
     void RunDuelTurn(GameState& state);
+    // WP9 (docs/design/duel-audit-round2.md G5, R2-11): on a duel side's REAL engine the passive opponent's notional
+    // turn is split. Its upkeep half (their draw-cap boundary, Mogis / Ephara / Asylum Visitor upkeeps, their notional
+    // draw and land: inert or deck-gated in a duel) still runs straight after our cleanup, as their turn begins. Its
+    // END-STEP half (Maze's End's off-main win, the Parallax Wave + Opalescence sweep, Sire, the end-step sacrifices,
+    // the morph / Soulstoke window, day / night) is DEFERRED: the driver runs it with RunDeferredOpponentEndStep at the
+    // end of the other side's REAL turn, after that turn has been projected into our state, so it meets what the
+    // opponent did (a creature cast in its main is swept at its end step; a Soulstoke put lands after its combat).
+    // `wave_sweep` = the driver's searched sweep / hold choice for that end step. Set only by the duel driver on a
+    // side's own engine (never a scorer's or forecast's copy); goldfish and control never set it, so they keep the
+    // whole notional turn at its old place.
+    void SetDuelRealSide(bool on) { m_duel_real_side = on; }
+    int  TakeDeferredOpponentEndSteps() { const int n = m_deferred_opp_end_steps; m_deferred_opp_end_steps = 0; return n; }
+    void RunDeferredOpponentEndStep(GameState& state, bool wave_sweep);
 
     // Index 0 holds the tutor. Later entries are payable (hand card number, library target)
     // choices at the current upkeep, ordered by the deck provider.
@@ -80,6 +93,8 @@ private:
     AIEngine&    m_ai;
     GameLogger*  m_logger = nullptr;
     int          m_stop_after_turn = 0;   // SetStopAfterTurn
+    bool         m_duel_real_side = false;      // SetDuelRealSide (WP9)
+    int          m_deferred_opp_end_steps = 0;  // end-step halves owed to the duel driver (WP9)
 
     void RunTurn(GameState& state);
     void RunTurnFrom(GameState& state, ResumeAt from);

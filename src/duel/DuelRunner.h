@@ -184,4 +184,10 @@ struct DuelResult
 };
 
 DuelResult RunDuel(const DuelConfig& cfg);
+
+// WP9 (G5, R2-11): the sweep windows' gates (DuelRunner.cpp). SweepEngineOut: our Parallax Wave and Opalescence are both
+// on the battlefield under a deck that adopts the sweep rule (the end-step sync runs only then). SweepChanges: a copy's
+// sweep runs at least one loop cycle -- otherwise sweep and hold leave the same state, so no window is searched.
+bool SweepEngineOut(const GameState& st);
+bool SweepChanges(const GameState& st);
 }  // namespace duel
