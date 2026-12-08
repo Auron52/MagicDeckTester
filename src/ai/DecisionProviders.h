@@ -6358,6 +6358,10 @@ public:
     bool ShouldAttackWith(const GameState& s, const Permanent& attacker) const override;
     bool RestrictedSecondMainLive(const GameState& s) const override;
     bool MayOpenRestrictedSecondMain() const override { return true; }
+    bool ComboCardValue(const GameState& s, const CardDefinition& def,
+                        int dmg_unit, int& out) const override;
+    bool PlanMoveOrderFront(const GameState& s, const std::vector<Action>& cands,
+                            const std::vector<int>& sel, bool projected_lethal) const override;
 };
 
 class PiratesProvider : public DeckProvider

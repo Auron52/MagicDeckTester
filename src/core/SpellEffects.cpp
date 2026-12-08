@@ -4439,6 +4439,18 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
         const bool s_cap_skip_reserved = heurarm::Flag(heurarm::GRANT_CAP_SKIP_RESERVED, s_cap_skip_reserved_env);
         const int granted_cap = std::max(1, cost.ManaValue());
         int granted_taken = 0;
+        // Coin Flip can make far more identical, free
+        // Tavern Treasures than one payment can spend. Above 64 mana sources
+        // the failure memo turns off, and the payer revisits their equivalent
+        // subsets. A cost of C can sacrifice at most C one-mana Treasures;
+        // every later plain copy can replace an unused earlier copy. Keep a
+        // pinned sacrifice victim separately so its exact identity survives.
+        // DEFAULT ON; =0 restores the uncapped source list for A/B.
+        static const bool s_coin_treasure_cap = EnvOn("MTG_COIN_TREASURE_SRC_CAP", true);
+        const bool coin_treasure_cap = s_coin_treasure_cap
+            && std::strcmp(ResolveProvider(state).Name(), "CoinFlip") == 0;
+        int coin_treasures_taken = 0;
+        const int coin_treasure_cap_n = std::max(1, cost.ManaValue());
         for (int i = 0; i < n; ++i)
         {
             const Permanent& p = state.battlefield[i];
@@ -4457,7 +4469,20 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
             }
             if (d->tmpl == CardTemplate::BasicLand || d->tmpl == CardTemplate::ManaDork
                 || d->params.mana_rock || IsPaySacSource(*d))   // §2a
-            { s_src_cands_buf.push_back({ i, d }); }
+            {
+                if (coin_treasure_cap && IsPaySacSource(*d) && p.is_token
+                    && p.card.m_name == "Treasure Token" && p.fresh_hold_exempt
+                    && !p.tapped && !p.pay_sac_eaten && p.counters.empty()
+                    && p.aura_attached_to == 0 && p.equipped_to == 0
+                    && p.card.m_number != g_pay_sac_victim
+                    && !(reserved_mask & (1ull << (i & 63)))
+                    && PaySacSpendableNow(state, p, *d))
+                {
+                    if (coin_treasures_taken >= coin_treasure_cap_n) { continue; }
+                    ++coin_treasures_taken;
+                }
+                s_src_cands_buf.push_back({ i, d });
+            }
             else if (GrantDefinedPayOn()
                      ? (GrantReaches(grant, p) && GrantedBodyCanTap(grant, p, state.battlefield))
                      : (EquipGrantReaches(grant, p) && GrantedBodyCanTap(grant, p, state.battlefield)))

@@ -29979,6 +29979,87 @@ bool CoinFlipProvider::RestrictedSecondMainLive(const GameState& s) const
     return false;
 }
 
+static bool CoinComboValueOn()
+{
+    // DEFAULT OFF: a broad card-value boost recovered one combo line but
+    // doubled its wall cost. =1 retains the isolated A/B arm.
+    static const bool on = EnvOn("MTG_COIN_COMBO_VALUE");
+    return on;
+}
+
+static bool CoinTutorFrontOn()
+{
+    // DEFAULT ON; =0 restores ordinary plan order for A/B.
+    static const bool on = EnvOn("MTG_COIN_TUTOR_FRONT", true);
+    return on;
+}
+
+bool CoinFlipProvider::ComboCardValue(const GameState& s, const CardDefinition& def,
+                                      int dmg_unit, int& out) const
+{
+    if (!CoinComboValueOn()) { return false; }
+    const int me = s.active_player_index;
+    auto in_play = [&](const char* name)
+    {
+        for (const Permanent& p : s.battlefield)
+        { if (p.controller_index == me && p.card.m_name == name) { return true; } }
+        return false;
+    };
+    auto in_hand = [&](const char* name)
+    {
+        for (const Card& c : s.players[me].hand)
+        { if (c.m_name == name) { return true; } }
+        return false;
+    };
+    const std::string name = def.card.m_name.str();
+    if (name == "Tavern Scoundrel")
+    {
+        out = (in_play("Tavern Scoundrel") ? 5 : 18) * dmg_unit;
+        return true;
+    }
+    if (name == "Frenetic Efreet")
+    {
+        const bool payoff = in_play("Tavern Scoundrel") || in_hand("Tavern Scoundrel")
+                         || in_play("Chance Encounter") || in_hand("Chance Encounter");
+        out = (in_play("Frenetic Efreet") ? 1 : payoff ? 18 : 4) * dmg_unit;
+        return true;
+    }
+    if (name == "Imperial Recruiter")
+    {
+        out = (!in_play("Frenetic Efreet") || !in_play("Tavern Scoundrel") ? 12 : 2) * dmg_unit;
+        return true;
+    }
+    if (name == "Krark's Thumb")
+    {
+        const bool live_spell = in_hand("Stitch in Time") || in_hand("Fiery Gambit")
+                             || in_play("Yusri, Fortune's Flame") || in_play("Krark, the Thumbless");
+        out = (in_play("Krark's Thumb") ? 1 : live_spell ? 4 : 0) * dmg_unit;
+        return true;
+    }
+    return false;
+}
+
+bool CoinFlipProvider::PlanMoveOrderFront(const GameState&,
+                                          const std::vector<Action>& cands,
+                                          const std::vector<int>& sel, bool) const
+{
+    if (!CoinTutorFrontOn()) { return false; }
+    // Tutor actions have little generic evaluation before the searched card
+    // enters play. Reach the main combo's tutor plans early under a budget.
+    for (int j : sel)
+    {
+        if (j < 0 || j >= static_cast<int>(cands.size())) { continue; }
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind == Action::Kind::Channel && a.card_name == "Muddle the Mixture"
+            && (a.tutor_target == "Tavern Scoundrel" || a.tutor_target == "Braingeyser"))
+        { return true; }
+        if (a.kind == Action::Kind::CastFromHand && a.card_name == "Imperial Recruiter"
+            && (a.tutor_target == "Tavern Scoundrel" || a.tutor_target == "Frenetic Efreet"))
+        { return true; }
+    }
+    return false;
+}
+
 std::vector<ManaCost> PreventDamageProvider::PaymentHoldUp(const GameState& s, int controller) const
 {
     if (controller < 0 || controller >= static_cast<int>(s.players.size())) { return {}; }
