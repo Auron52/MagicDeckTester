@@ -22564,6 +22564,48 @@
      "seed": 30391000,
      "src": "e6f7c8f451d31a088be312a35d7cf72bbb4f1bff",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 45,
+      "APPLY-DROP-ORDER": 12,
+      "CONTINUATION-DIFFERS": 3451,
+      "DOMINATED-LAND": 10120,
+      "DROP-COVERED": 7719,
+      "HIDDEN-INFO": 5,
+      "PHANTOM": 143259
+     },
+     "commit": "36f1bfd49ea8f8f23ef28b9a1d39093c780e86a8",
+     "date": "2026-12-08T00:35:25Z",
+     "decisions": 56797,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 396000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 57,
+     "life_breakpoints": [],
+     "ms_off": 4495100,
+     "ms_on": 6388163,
+     "report": "logs/mana_clean/codex-worldfire-post-preordain-overmaster-20261208/report.md",
+     "run": "codex-worldfire-post-preordain-overmaster-20261208",
+     "seed": 30396000,
+     "src": "6a2cebe0b3ebeabfadf92d7a8e32893882d85dce",
+     "verdict": "issues"
     }
    ]
   },

@@ -1,5 +1,19 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh Worldfire block after Preordain/Overmaster Bloom-blue payment (2026-12-08):**
+Official games **396000–400999** on source-matched PGO tree
+`6a2cebe0b3ebeabfadf92d7a8e32893882d85dce` found **57** counted
+issues: **45 APPLY-DROP**, **12 APPLY-DROP-ORDER**, **0 ORACLE-GAP**,
+zero caps/unmodeled and byte-identical oracle-on/off play. Report:
+`logs/mana_clean/codex-worldfire-post-preordain-overmaster-20261208/report.md`;
+ledger: `test/mana_clean.json`. The largest repeated signature is seed
+`30396643` T3, three `land=Scalding Tarn + cast:Ponder` drops on a
+Vents/Needle board. Exact PGO replay confirms all three; rollback
+census says **no failed mana payment** for these, so inspect the
+post-draw action/drop path before changing the payer. Trace:
+`build/scratch/wf-30396643-repro.err`. Next official block after a
+validated repair: **401000–405999**.
+
 **Fresh Worldfire block after two-Bloom fetch-blue bank (2026-12-07):**
 Official games **391000–395999** on source-matched PGO tree
 `e6f7c8f451d31a088be312a35d7cf72bbb4f1bff` found **74** counted
