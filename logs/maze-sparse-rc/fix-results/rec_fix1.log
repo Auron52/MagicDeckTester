@@ -1,0 +1,5 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+rec-fix1_s7715000_gi200: played=1 avg=5.0000 digest=e8b90efb725e1c66 ms=476 units=13041 cpu=474
+rec-fix1_s7775000_gi323: played=1 avg=6.0000 digest=dd92f257ae8c8623 ms=9365 units=216839 cpu=9349
+rec-fix1_s7755000_gi74: played=0 avg=0.0000 digest=14650fb0739d0383 ms=127044 units=0 cpu=127036
+=== BATCH done (3 jobs, 2 games) ===

@@ -1,0 +1,10 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+f2-sparse_s7705000: played=500 avg=5.3320 digest=7815dc156a9372eb ms=1180253 units=15750708 cpu=1146957
+f2-sparse_s7715000: played=500 avg=5.4180 digest=499a93c75b7a9136 ms=1140006 units=15704146 cpu=1105949
+f2-sparse_s7725000: played=500 avg=5.3040 digest=7e187629aa89a663 ms=1169964 units=15729388 cpu=1142245
+f2-sparse_s7735000: played=500 avg=5.3120 digest=fa29e6ca5572208d ms=1088562 units=14867472 cpu=1059585
+f2-sparse_s7745000: played=500 avg=5.3340 digest=e4e3ec59d0f4ed7a ms=513503 units=15673181 cpu=506942
+f2-sparse_s7755000: played=500 avg=5.3820 digest=3d710d3b4ac69b25 ms=367807 units=15591306 cpu=367966
+f2-sparse_s7765000: played=500 avg=5.3180 digest=06b25779dbe9339e ms=374169 units=15417915 cpu=374398
+f2-sparse_s7775000: played=500 avg=5.3560 digest=5fb82da742d18bc2 ms=374672 units=15674477 cpu=374892
+=== BATCH done (8 jobs, 4000 games) ===

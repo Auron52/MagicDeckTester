@@ -160,3 +160,16 @@ your fixes will follow as a play change with their own A/B."
      (a recovery that capped shows ABANDONED in the .err; a game recovers iff its d8 turn <= the live turn).
 - If this agent's exit killed the chain (check `kill -0 821465`), relaunch it the same way:
   `MTG_RSS_CAP_GB=10 bash scripts/box_lane.sh --slots 2 --cap-gb 5 -- /workspaces/MagicDeckTester/build/scratch/maze-sparse-rc/run32.sh`
+
+### (3) DONE 10:21 UTC -- pooled re-run results (`fix-results/cmp_fix2.txt`, `cmp_fix1.txt`, `rec_fix*.log`)
+- Bank fix (both arms) vs E.8, 8 x 500: live net -8 (8 earlier / 0 later, t -2.83); sparse net -9 (9 / 0, t -3.00).
+  Units unchanged (0.9997x). The no-greedy fix is a strict improvement on this sample in both arms.
+- E.8 comparison, sparse vs live, both with the bank fix: net -4 (mean -0.00100, t -1.27), 7 earlier / 3 later,
+  3875/4000 identical, units 0.9890x. Bank fix ALONE (edge fix off): identical turns (net -4, same moved list), 3854/4000.
+  The edge-win fix changes no game's turn in 4000 -> recommendation: drop it (gi433 and gi114 are both recovered by the
+  bank fix alone); keep only if the USER/coordinator wants it on the completeness argument.
+- Slower games and d8 b0 recovery (2M cap), identical for both variants:
+  7715000/200 live 5 sparse 6 -> d8 5 RECOVERED; 7775000/323 live 6 sparse 7 -> d8 6 RECOVERED;
+  7755000/74 live 7 sparse 8 -> d8 CAPPED (2M units). gi433 and gi114 are no longer slower.
+- VERDICT: the sparse ladder now fails E.8 for Maze's End ONLY on gi74 (aspiration x binding budget, T7 at b40+ in both
+  arms; its amendment is the USER's question).

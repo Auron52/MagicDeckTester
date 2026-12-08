@@ -1,0 +1,14 @@
+fix1 sparse vs fix2 live (E.8 comparison): n=4000 net=-4 mean=-0.00100 t=-1.27 earlier=7 later=3 ident=3854/4000 units=0.9889x
+    (7705000, 493, 5, 4) 
+    (7715000, 200, 5, 6) SLOWER
+    (7715000, 238, 7, 6) 
+    (7725000, 130, 6, 5) 
+    (7735000, 261, 5, 4) 
+    (7745000, 50, 6, 5) 
+    (7745000, 392, 6, 5) 
+    (7755000, 74, 7, 8) SLOWER
+    (7765000, 313, 6, 5) 
+    (7775000, 323, 6, 7) SLOWER
+fix2 live vs E.8 live: n=4000 net=-8 mean=-0.00200 t=-2.83 earlier=8 later=0 ident=3966/4000 units=0.9997x
+fix1 sparse vs E.8 sparse: n=4000 net=-9 mean=-0.00225 t=-3.00 earlier=9 later=0 ident=3965/4000 units=0.9997x
+slower games -> recovery jobs: ['rec-fix1_s7715000_gi200', 'rec-fix1_s7755000_gi74', 'rec-fix1_s7775000_gi323']
