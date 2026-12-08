@@ -979,3 +979,11 @@ The generation was stopped at ~10:03 UTC during its R=1 scout (nothing beyond th
 profile copied to `logs/keepmana-journal-aside-*`), and the box handed to the USER's next deck. **To resume:** land the
 buckets.json (and the discovery fix if ready), then `mullgen.sh run` from a fresh worktree of origin (the settings
 screen re-records K, expected 17).
+
+**Discovery fix result** (`src/analyzer/EquivProbe.h`, `kDiscoveryVersion` 6; probes are now legal deals: the
+candidate's deepest library copy swaps with the slot card, an impossible candidate is N/A). Keep Mana rediscovered at
+the same settings: still 18 classes on its own. Forest / Boseiju distance 0.075 -> **0.031** (9 of 355 common probes
+differ, Boseiju faster in 6 of 9; the old one-sided Boseiju penalty is gone), above the 0.01 merge threshold. The
+residual is legal-deal noise (the moved card's library position, and Boseiju not being Forest-typed for Nature's Lore /
+Misty Rainforest). The USER's merge ruling in `Keep Mana.buckets.json` stands, so K = 17. Maze's End rediscovered: 20
+buckets, the same groups as its committed keep table.
