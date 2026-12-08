@@ -22,9 +22,13 @@ holdouts retained all **66** and **53** counted keys exactly against
 their prior default-on PGO baselines. All runs had zero gaps and
 byte-identical oracle-on/off play. Reports:
 `logs/mana_oracle/codex-wf-halberdier-two-needles-bazaar-{fit-off,fit-on,holdout1,holdout2}-20261208/report.md`.
-The default-on PGO rebuild, final three-block repeat, pooled full gate,
-and push-queue landing are next. The next official fresh block after
-landing is **411000–415999**.
+The default-on source-matched PGO tree
+`390794e57be95b794ecbddf91b215fb8cbed8800` repeated **54 / 66 /
+53** exact key sets on fit and holdouts with the flag unset, zero
+added findings or gaps, and byte-identical oracle-on/off play. Reports:
+`logs/mana_oracle/codex-wf-halberdier-two-needles-bazaar-final-{fit,holdout1,holdout2}-20261208/report.md`.
+The pooled full gate and push-queue landing are next. The next official
+fresh block after landing is **411000–415999**.
 
 **Fresh Worldfire block after two-Needle Song blue reserve (2026-12-08):**
 The validated repair landed as `1c1eb5e58`. Official games
