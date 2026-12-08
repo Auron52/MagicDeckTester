@@ -16247,7 +16247,7 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     // DEFAULT ON; =0 restores the ordinary Halberdier payment.
     static const bool s_wf_halberdier_float_blue = EnvOn("MTG_WF_HALBERDIER_FLOAT_BLUE", true);
     static const bool s_wf_halberdier_double_blue_bank = EnvOn("MTG_WF_HALBERDIER_DOUBLE_BLUE_BANK", true);
-    static const bool s_wf_halberdier_two_needles_bazaar_blue_bank = EnvOn("MTG_WF_HALBERDIER_TWO_NEEDLES_BAZAAR_BLUE_BANK", false);
+    static const bool s_wf_halberdier_two_needles_bazaar_blue_bank = EnvOn("MTG_WF_HALBERDIER_TWO_NEEDLES_BAZAAR_BLUE_BANK", true); // DEFAULT ON; =0 restores the previous Halberdier payment
     if (s_wf_halberdier_float_blue && t_pay_nest == 0 && !t_pay_refining && !manaoracle::t_float_only
         && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
         && !HumanPlayActive() && std::strcmp(ResolveProvider(state).Name(), "Worldfire") == 0
