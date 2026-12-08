@@ -1342,6 +1342,51 @@
     }
    ]
   },
+  "black_drain": {
+   "runs": [
+    {
+     "binary": "PGO",
+     "by_class": {
+      "DOMINATED-LAND": 101,
+      "DROP-COVERED": 64,
+      "PHANTOM": 498
+     },
+     "commit": "5f1e2f871e76b0069a9cecf0934ee8c9fc0432eb",
+     "date": "2026-12-08T17:34:21Z",
+     "decisions": 50170,
+     "deck": "decks/Black Drain/Black Drain.cod",
+     "deck_sha": "d58b7f7e6a21dba46d1a51218b1f743ec1ee86d7",
+     "game_index": 0,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION",
+      "DOMINATED-LIFE"
+     ],
+     "issues": 0,
+     "life_breakpoints": [
+      "Divinity of Pride"
+     ],
+     "ms_off": 432336,
+     "ms_on": 613264,
+     "report": "logs/mana_clean/codex-first-black-clerics-20261208/report.md",
+     "run": "codex-first-black-clerics-20261208",
+     "seed": 30000000,
+     "src": "044637e447511421729b3841bb774a129034301d",
+     "verdict": "clean"
+    }
+   ]
+  },
   "blood_sun": {
    "runs": [
     {
@@ -2685,6 +2730,91 @@
      "run": "claude-queue-20261128b",
      "seed": 30225000,
      "src": "a45c79657903a077ceeb20152d123e9cc9519495",
+     "verdict": "clean"
+    }
+   ]
+  },
+  "clerics": {
+   "runs": [
+    {
+     "binary": "PGO",
+     "by_class": {
+      "DOMINATED-LAND": 2327,
+      "DROP-COVERED": 141,
+      "UNMODELED": 6
+     },
+     "commit": "5f1e2f871e76b0069a9cecf0934ee8c9fc0432eb",
+     "date": "2026-12-08T17:34:21Z",
+     "decisions": 46025,
+     "deck": "decks/Clerics/Clerics.cod",
+     "deck_sha": "66dd3883d413da2d9e708acc9c81012f7abd15ea",
+     "game_index": 0,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION",
+      "DOMINATED-LIFE"
+     ],
+     "issues": 6,
+     "life_breakpoints": [
+      "Speaker of the Heavens"
+     ],
+     "ms_off": 610609,
+     "ms_on": 1048373,
+     "report": "logs/mana_clean/codex-first-black-clerics-20261208/report.md",
+     "run": "codex-first-black-clerics-20261208",
+     "seed": 30000000,
+     "src": "044637e447511421729b3841bb774a129034301d",
+     "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "DOMINATED-LAND": 2031,
+      "DROP-COVERED": 67
+     },
+     "commit": "9300f2c1054a801b45ec9dddd4cdf998ae2e5dfe",
+     "date": "2026-12-08T17:50:35Z",
+     "decisions": 46207,
+     "deck": "decks/Clerics/Clerics.cod",
+     "deck_sha": "66dd3883d413da2d9e708acc9c81012f7abd15ea",
+     "game_index": 5000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION",
+      "DOMINATED-LIFE"
+     ],
+     "issues": 0,
+     "life_breakpoints": [
+      "Speaker of the Heavens"
+     ],
+     "ms_off": 388993,
+     "ms_on": 620177,
+     "report": "logs/mana_clean/codex-clerics-abbey-fix-20261208/report.md",
+     "run": "codex-clerics-abbey-fix-20261208",
+     "seed": 30005000,
+     "src": "69612f3acd25565974e58846decf8f480b9cad07",
      "verdict": "clean"
     }
    ]

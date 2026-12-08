@@ -1,5 +1,24 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Black Drain and Clerics first mana gates (2026-12-08):** A source-matched
+PGO paired run over games 0–4999 found Black Drain clean: zero issues,
+zero oracle gaps/caps, and byte-identical play with the oracle off.
+Clerics had six UNMODELED flags from two game seeds, all Westvale Abbey
+creating a token in an automatic continuation. Its `{T}` activation cost
+was absent from the oracle's activation-tap audit, so the audit mistook
+the tapped Abbey for an unscripted mana choice. The shared
+`FireTapTokenActivation` now records that source after successful payment
+on the oracle's own board. Both exact seeds (`30004170`, `30004738`) have
+zero flags after the fix. Fresh source-matched Clerics games 5000–9999
+are clean: zero issues, misses, gaps, or caps, and byte-identical paired
+play. Reports: `logs/mana_clean/codex-first-black-clerics-20261208/report.md`
+and `logs/mana_clean/codex-clerics-abbey-fix-20261208/report.md`. The
+official ledger records both blocks; next Black Drain games 5000–9999,
+next Clerics games 10000–14999. Wellwisher Elves and Walls still need a
+completed first gate; their earlier pool attempts stopped on individual
+slow game chunks and made no ledger records. The audit fix has no play
+behavior. Full regression and landing checks are in progress.
+
 **Sea Creatures fed-filter Aura oracle repair (2026-12-08, validated adoption):** Fresh official
 78000–82999 on the landed engine had **38** issues: six ENUM-GAP,
 16 APPLY-DROP, 12 APPLY-DROP-ORDER, and four ORACLE-GAP; paired play was
