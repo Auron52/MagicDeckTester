@@ -1435,7 +1435,7 @@ bool MeasureFace(const GameState& state, Face& f)
             // (Wild Growth, Overgrowth) also adds mana when the enchanted filter is tapped.
             // Without those colours the optimistic cover test can discard a real payment before
             // PerformTaps checks it (Sea Creatures: newly cast Wild Growth on Flooded Grove).
-            static const bool s_fixed_aura = EnvOn("MTG_ORACLE_FED_COMBO_FIXED_AURA");
+            static const bool s_fixed_aura = EnvOn("MTG_ORACLE_FED_COMBO_FIXED_AURA", true);
             if (s_fixed_aura)
             {
                 for (const Permanent& p : state.battlefield)

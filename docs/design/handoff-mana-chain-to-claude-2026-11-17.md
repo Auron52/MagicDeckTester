@@ -1,5 +1,32 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Sea Creatures fed-filter Aura oracle repair (2026-12-08, validated adoption):** Fresh official
+78000–82999 on the landed engine had **38** issues: six ENUM-GAP,
+16 APPLY-DROP, 12 APPLY-DROP-ORDER, and four ORACLE-GAP; paired play was
+identical. Three oracle gaps (seed `30078751` twice and `30079011`) share
+a newly cast Wild Growth on an already Overgrowth-enchanted Flooded Grove.
+The oracle's fed-combo optimistic colour count included the filter's
+named output and any-colour Aura picks but omitted fixed-colour land Aura
+bonuses, pruning the engine's legal no-Powerstone payment. `MTG_ORACLE_FED_COMBO_FIXED_AURA` now defaults on and adds those fixed
+colours to the optimistic cover; `=0` restores the prior oracle. Real
+taps still verify every payment. Exact seed
+`30078751` became zero gaps. Source-matched Release A/B on the whole
+78000–82999 block kept **34 engine misses** and reduced oracle gaps
+**4→1**, with byte-identical play in each arm. The residual gap, seed
+`30080568`, is a separate Summon: Leviathan + Wild Growth line on an
+already Aura-stacked Forest. Fresh 83000–87999 with the trial on found
+**40 engine misses, zero oracle gaps/caps**, and byte-identical play.
+Reports: `logs/mana_clean/codex-sea-creatures-refresh-20261208/report.md`,
+`logs/mana_oracle/codex-sea-fixed-aura-{off,on}-20261208/report.md`, and
+`logs/mana_clean/codex-sea-fixed-aura-holdout-20261208/report.md`.
+`test/regression.sh --both` with the trial flag explicitly on passed **283
+smoke and 462 regression** rows, no searched slowdowns or play changes,
+and strict viewer replay. The on-arm fresh block is recorded in the
+official ledger at trial source `9b373c5241c7`; the default-on source
+uses the same behavior. Next Sea games: **88000–92999**. The remaining
+engine misses are mainly same-host land Aura multicasts and their payment
+order; do not conflate fresh-block counts with the prior-block A/B.
+
 **Near-clean mana gate (2026-12-08):** After the landed cascade/Edge fix,
 a source-matched Fluctuator PGO build and fresh paired 5,000-game run on
 235000–239999 found **0 counted misses, 0 oracle gaps, and byte-identical
