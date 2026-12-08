@@ -1,0 +1,9 @@
+[p16] End.profile.json s=7715114 T1 sm=0 used=4776 limit=18000 cd=1 n=2 | Z0:182/0/3/0/9 H1:4776/4770/0/1/5
+[crossing-land] SEARCHED-FRAME unpinned decision: seed=7715114 T2 width=2 nest=0 echo_td=1 narrow=0 bp=0 probe=0 active=0
+[crossing-land] BT 0x394973 0x5cd120 0x63bf4d 0x753553 0x76878f 0x772304 0x774746 0x78713b 0x1042a9e 0xeeaddd 0xef7601 0xef84fc 0xef8c2f 0x12366ee 0x1fc7013f9db4 0x1fc70107eaa4 0x1fc70110bc3c
+[crossing-land] SEARCHED-FRAME unpinned decision: seed=7715114 T2 width=2 nest=0 echo_td=1 narrow=0 bp=0 probe=0 active=0
+[crossing-land] BT 0x394973 0x5cd120 0x63bf4d 0x753553 0x76878f 0x772304 0x774746 0x78713b 0x1042a9e 0xeeaddd 0xef7601 0xef84fc 0xef8c2f 0x12366ee 0x1fc7013f9db4 0x1fc70107eaa4 0x1fc70110bc3c
+[p16] End.profile.json s=7715114 T2 sm=0 used=9284 limit=18000 cd=1 n=3 | Z0:0/874/0/0/5 H1:9284/9269/0/1/5 W2:0/0/4/0/9
+[p16] End.profile.json s=7715114 T3 sm=0 used=2360 limit=18000 cd=3 n=8 | Z0:0/402/0/0/5 H1:318/223/0/1/5 W2:818/818/0/60/9 W3:189/189/0/21/5 Z0:0/0/7/0/9 W1:147/240/0/13/9 W2:888/888/0/44/9 W2:0/0/8/
+[p16] End.profile.json s=7715114 T6 sm=0 used=2 limit=18000 cd=1 n=2 | Z0:1/0/3/0/9 H1:2/0/0/1/6
+[crossing-land] unpinned decisions: searched-frame=2 (must be 0) playout=1010 edge=7 outside-window=28 real-crossing=1 | fanned overflow=0 (must be 0)

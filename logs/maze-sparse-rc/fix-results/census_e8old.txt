@@ -1,0 +1,2 @@
+maze_sparse c-maze-sparse: played=100 avg=5.3400 digest=c27fe957aa419f2e | [crossing-land] unpinned decisions: searched-frame=207 (must be 0) playout=405256 edge=708 outside-window=15908 real-crossing=2 | fanned overflow=0 (must be 0)
+maze_live c-maze-live: played=100 avg=5.3400 digest=aee18e4da03abb40 | [crossing-land] unpinned decisions: searched-frame=186 (must be 0) playout=422173 edge=0 outside-window=16518 real-crossing=2 | fanned overflow=0 (must be 0)

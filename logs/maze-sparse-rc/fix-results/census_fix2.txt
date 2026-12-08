@@ -1,0 +1,5 @@
+maze_sparse c-maze-sparse: played=100 avg=5.3400 digest=698dded8e98cbf3d | [crossing-land] unpinned decisions: searched-frame=0 (must be 0) playout=405312 edge=529 outside-window=15911 real-crossing=0 | fanned overflow=0 (must be 0)
+maze_live c-maze-live: played=100 avg=5.3400 digest=313e0ba57d904433 | [crossing-land] unpinned decisions: searched-frame=0 (must be 0) playout=422214 edge=0 outside-window=16517 real-crossing=0 | fanned overflow=0 (must be 0)
+storage c-storage: played=40 avg=6.4750 digest=178a7d127fe548ca | [crossing-land] unpinned decisions: searched-frame=0 (must be 0) playout=88971 edge=0 outside-window=6915 real-crossing=0 | fanned overflow=0 (must be 0)
+treefolk c-treefolk: played=10 avg=5.3000 digest=8b931070ac681203 | [crossing-land] unpinned decisions: searched-frame=0 (must be 0) playout=10041 edge=0 outside-window=347 real-crossing=0 | fanned overflow=0 (must be 0)
+bloodsun c-bloodsun: played=10 avg=5.0000 digest=824f550b2c13a6a1 | [crossing-land] unpinned decisions: searched-frame=0 (must be 0) playout=316356 edge=0 outside-window=2745 real-crossing=0 | fanned overflow=0 (must be 0)

@@ -1,0 +1,6 @@
+114_sparse_ew0 avg (turns)   : 4.0000   | searched-frame=0 (must be 0) playout=617 edge=0 outside-window=26 real-crossing=0
+114_d8live_ew0 avg (turns)   : 4.0000   | searched-frame=0 (must be 0) playout=797 edge=651 outside-window=39 real-crossing=0
+433_sparse_ew0 avg (turns)   : 3.0000   | searched-frame=0 (must be 0) playout=18 edge=16 outside-window=2 real-crossing=0
+433_d8live_ew0 avg (turns)   : 3.0000   | searched-frame=0 (must be 0) playout=4 edge=16 outside-window=2 real-crossing=0
+114_sparse_edgefix avg (turns)   : 6.0000   | searched-frame=2 (must be 0) playout=1010 edge=7 outside-window=28 real-crossing=1
+114_sparse_edgefix_nobank avg (turns)   : 6.0000   | searched-frame=0 (must be 0) playout=469 edge=2 outside-window=9 real-crossing=0

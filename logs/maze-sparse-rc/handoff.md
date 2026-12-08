@@ -118,3 +118,45 @@ Seed mapping (verified): block seed S, game gi -> `--seed S+gi --game-index gi`.
 2. gi74 still caps at d8 b0 (2M units) on the fixed binary; its aspiration amendment is a USER question (not built).
 3. Once 1 is fixed: re-run `fix.manifest.json` + `follow.manifest.json` (regenerate with `mkfollow.py`) and check the bar.
    Landing it is a play change: held-out A/B + smoke/regression GT for Maze's End only (inert elsewhere, shown above).
+
+## Round 2 (coordinator 2026-12-08 ~07:00 UTC): the NO-GREEDY census defect, gi114, re-run
+Coordinator brief (verbatim): "FIRST the pre-existing NO-GREEDY violation ... Find which site makes the
+Manabond/Burgeoning crossing choice greedily inside the window and why ... propose the fix (searched, or a sound provider
+prune). Build + verify the census reads 0; do not land." "Then gi114 with the crossing-edge fix: test your hypothesis ...
+It may well be the same defect as (1)". "Re-run the affected checks (gi433, gi114, gi74 untouched)". "The USER has
+meanwhile ruled that Maze's End should not ship the plain heuristic ladder, so the sparse ladder is staged for adoption;
+your fixes will follow as a play change with their own A/B."
+
+### (1) The no-greedy defect -- FOUND AND FIXED (commit 1f1a23b8c, no flag: a completeness fix)
+- Site (MTG_CROSSING_LAND_STATS=3 caller chain, new print-only instrument): `FSLineWin -> FSLineTail ->
+  SimulateEndAndStartNextTurn -> PerformEndStepManabond -> MazeOffMainBank -> TakeCrossingLandRank` (unpinned, so rank 0 =
+  decline, the front), T2 of gi114, inside FullSearchLineHybrid (nest 0, a searched frame).
+- Why: `CrossingLandUncoveredPending`'s P5 shortcut (Manabond alone, provider proves the dump's yes forced, every hand card a
+  land with one as-enters value) returned "no decision" so no BoundaryFan crossing-land digit was armed. But a Maze's End
+  in that hand is dumped UNTAPPED and PerformEndStepManabond then offers P6's BANK ("after Manabond's dump"), a searched
+  ordinal {decline, target...}. Same predicate gates the executor's ChooseRealCrossingLands, so the REAL crossing took the
+  front too (census real-crossing).
+- Fix: the shortcut is not taken when the hand holds a Maze's End-shaped land and the bank lever is on (conservative, like
+  MazeOffMainMayAsk: a crossing that then asks nothing fans width 1).
+- Census (`census_*.txt`, 100 Maze sparse + 100 Maze live b20 at seed 7715000, Storage Lands 40, Treefolk 10, Blood Sun 10):
+  E.8 binary: Maze sparse searched-frame 207 (real-crossing 2), live 186 (2). Edge-fix binary: same 207/186.
+  Fix: 0 / 0 (real-crossing 0 / 0). Storage Lands, Treefolk, Blood Sun: 0 before and after, identical digests (inert).
+  The 100-game avg is 5.34 in all three binaries (sparse and live), but the Maze digests change: a play change in BOTH arms.
+### (2) gi114 -- the same defect
+- Fixed binary (`run30_single.txt`): gi114 T4 in every shape (sparse b20, live b20, sparse d8 b0, live d8 b0; was 5/5 old,
+  6 with the edge fix). gi433 T3 in every shape. gi74 b20 unchanged (sparse 8, live 7). All singles read searched-frame 0.
+- Separation (`run31.txt`): with the bank fix and MTG_CROSSING_EDGE_WIN=0 (edge fix OFF): gi114 T4 (sparse b20, live d8 b0)
+  AND gi433 T3 (sparse b20, live d8 b0). So the bank fix ALONE recovers both; the edge-win fix may be unnecessary (it is
+  measured separately below). Edge-fix binary: searched-frame 2 + real-crossing 1 on gi114 -> T6 (the "unreproducible
+  T5" was the executor's real crossing taking the unpinned front, from the same shortcut).
+### (3) RUNNING: the pooled re-run (started 07:56 UTC, ~3.8 h at 2 threads)
+- `build/scratch/maze-sparse-rc/run32.sh` under box_lane (2 slots); chain PID 821465, lane PID 821453; DONE marker
+  `run32.DONE`. Binary `bin/mtg.fix2` (= commit 1f1a23b8c's src minus a comment).
+  1. `fix2.manifest.json`: live + sparse, 8 seeds x 500 (both fixes) -> fix2.log / fix2.wins / fix2.rc
+  2. `fix1sparse.manifest.json`: sparse only with MTG_CROSSING_EDGE_WIN=0 (bank fix alone) -> fix1.* (live arm: fix2's;
+     live is not affected by the edge fix: live census edge=0, 500/500 identity earlier)
+  3. `fixcmp3.py` -> `cmp_fix2.txt`, `cmp_fix1.txt`: E.8 comparison (net/t/earlier/later/ident/units), each arm vs E.8,
+     and the slower games -> `rec_fix2` / `rec_fix1` d8 b0 recoveries (2M-unit cap, as E.8) -> rec_fix*.log/.err/.wins
+     (a recovery that capped shows ABANDONED in the .err; a game recovers iff its d8 turn <= the live turn).
+- If this agent's exit killed the chain (check `kill -0 821465`), relaunch it the same way:
+  `MTG_RSS_CAP_GB=10 bash scripts/box_lane.sh --slots 2 --cap-gb 5 -- /workspaces/MagicDeckTester/build/scratch/maze-sparse-rc/run32.sh`
