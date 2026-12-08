@@ -16050,7 +16050,7 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     // After a Skerry-funded Ponder, both Needles can pay Feat while its
     // remaining blue pays a visible Mystical Tutor. Trial this separately
     // from Song's established reserve so the oracle can compare both routes.
-    static const bool s_wf_mystical_feat_blue_reserve = EnvOn("MTG_WF_MYSTICAL_FEAT_BLUE_RESERVE"); // DEFAULT OFF; =1 trials this reserve
+    static const bool s_wf_mystical_feat_blue_reserve = EnvOn("MTG_WF_MYSTICAL_FEAT_BLUE_RESERVE", true); // DEFAULT ON; =0 restores Song-only reserve
     int ready_needles = 0;
     if (s_wf_mystical_feat_blue_reserve && state.floating_mana.blue > 0)
     {
