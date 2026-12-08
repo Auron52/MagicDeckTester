@@ -61,7 +61,7 @@ Seed mapping (verified): block seed S, game gi -> `--seed S+gi --game-index gi`.
    the bounded attempt's stores that make _pab1 cheap. Not built.
 
 ## Running job
-- Release build of the fix: DONE (build.rc = 0, 2026-12-08 04:52 UTC). Binary `.claude/worktrees/maze-sparse-rc/build/Release/mtg`. No job is running.
+- None (2026-12-08 ~07:10 UTC). Binary `.claude/worktrees/maze-sparse-rc/build/Release/mtg` (Release of bf514e166).
 
 ## Remaining, in order
 1. (done) build.rc == 0.
@@ -76,3 +76,45 @@ Seed mapping (verified): block seed S, game gi -> `--seed S+gi --game-index gi`.
 4. Report to the USER: gi433 = completeness fix (play change, needs the normal held-out A/B + GT flow on every deck with a
    crossing-land source, since the lazy leaf / d8 b0 path moves too); gi74 = aspiration budget variance (decision on 2 is
    the USER's).
+
+## Progress (continuation agent, 2026-12-08)
+- Step 2 DONE (`run20.txt`, Release binary of bf514e166, lane 1 slot): gi433 sparse b20 T3, live b20 T3 (T1 trace
+  unchanged: `H1:347/342 H2:271/233 H3:4/1`), sparse b20 MTG_CROSSING_EDGE_WIN=0 T4 (old), sparse d8 b0 T3, live d8 b0 T3,
+  live d8 b0 =0 T4 (old). Fix recovers gi433 in every shape; the flag cleanly restores the old play.
+- INERT OUTSIDE MAZE'S END: `CrossingMayWinInCrossing` returns false unless a Maze's End-shaped source
+  (`IsMazeOffMainSourceDef`: only `Maze's End` in cards.json; only decks/Maze's End holds it) is on our battlefield or in
+  hand, so the predicate reduces to the old `EchoEdgeFoldHere` term. Empirical: `inert.manifest.json` (Storage Lands 40,
+  Blood Sun 20, Treefolk 10 -- the non-Maze decks with Burgeoning, i.e. deck_has_crossing_land_put) old PGO vs new Release:
+  all three .wins byte-identical, identical job digests AND units.
+- Step 3 DONE (`fix.log`, rc 0; comparison `fixcmp.py` -> `fix-results/fixcmp.txt`; all result txt copied to
+  `logs/maze-sparse-rc/fix-results/`):
+  * fixed sparse vs E.8 live, 8 x 500: net -3 (mean -0.00075, t -0.90), 7 earlier / 4 later, 3874/4000 digest-identical,
+    units 0.9889x -- the SAME aggregate as E.8. The fix changes 25 sparse games vs E.8 sparse: 23 same turn,
+    s7775000 gi433 4->3 (recovered), s7715000 gi114 5->6 (NEW slower game).
+  * live identity: s7775000 500/500 identical (job digest 99e9548cf933afcd, units 15849962 == E.8), and b20 live replays
+    of all 23 other changed games identical (`follow.manifest.json`). The fix does not touch live (rollout ladder) at b20.
+  * d8 b0 recoveries on the fixed binary (2M-unit cap, as E.8): gi433 3 (ok), 7715000/200 5 (ok), 7775000/323 6 (ok),
+    7755000/74 CAPPED again (388 s), 7715000/114 6 (NOT recovered; live is 5).
+  * VERDICT: E.8 would still NOT adopt the sparse ladder for Maze's End: 2 unrecovered slower games (gi74 capped, gi114).
+- gi114 (s7715114, `run24.txt`, `run25.txt`): the fix makes it WORSE at d8 b0 for BOTH arms (live d8 b0 5 -> 6, sparse
+  5 -> 6; MTG_CROSSING_EDGE_WIN=0 restores 5 in every shape; MTG_LAZY_LEAF=0 restores live d8 b0 5; game-line / inwin /
+  rollout-game / solve-memo / nowin caches and FS_HORIZON_EXIT=0 do not). b20 sparse: T1/T2 identical; the T3 decision's
+  W3 pass now finds its tail-5 line in 189 units (old 1358) and commits a different line (T4: Guild Summit, Maze's End
+  fetch, replay Maze's End, Burgeoning; old: Guild Summit, Boros Guildgate). That line does NOT win at T5 in execution: at
+  T5's end the hand is Gates Ablaze, Gond Gate x2, Archdruid's Charm, Sea Gate; 7 distinct Gates on the battlefield,
+  every Gate tapped, one Maze's End untapped, so no end-step crossing reaches 10. HYPOTHESIS (unverified): the newly
+  opened edge fan credits a T5 in-crossing win that the executor cannot reproduce (the tape does not pin the end-step
+  crossing + Maze response, or the leafless edge models the crossing's mana differently). Next step: trace the W3
+  pass's T5 edge line (MTG_FSW_TRACE=1 MTG_FSW_TURN=5 MTG_FSW_BOARD=1 on the T3 decision) and compare its T5 end-step
+  state with the real one.
+- PRE-EXISTING (not from the fix): MTG_CROSSING_LAND_STATS on gi114 b20 sparse reads `searched-frame=2 (must be 0)` on
+  BOTH the old and the new binary (edge 188 -> 7 with the fix). An unpinned in-window crossing decision: a no-greedy census
+  violation to root-cause separately (`run26.txt`).
+
+## Remaining (updated 2026-12-08 ~07:10 UTC; supersedes the list above)
+1. Root-cause gi114 (the fix's own regression), per the hypothesis above. The fix is NOT ready to land until it is gone:
+   as it stands it trades one d8 b0 game for another (gi433 4->3, gi114 5->6 in both arms), so it is not a pure
+   completeness gain.
+2. gi74 still caps at d8 b0 (2M units) on the fixed binary; its aspiration amendment is a USER question (not built).
+3. Once 1 is fixed: re-run `fix.manifest.json` + `follow.manifest.json` (regenerate with `mkfollow.py`) and check the bar.
+   Landing it is a play change: held-out A/B + smoke/regression GT for Maze's End only (inert elsewhere, shown above).

@@ -1,0 +1,11 @@
+d8live_MTG_GAME_LINE_CACHE avg (turns)   : 6.0000   | 2 p16 | 
+d8live_MTG_INWIN_CACHE avg (turns)   : 6.0000   | 2 p16 | [game-line-cache] win_hits=2 nowin_hits=7012 stores=1232 full_refusals=0 leafless_reads=0
+d8live_MTG_ROLLOUT_GAME_CACHE avg (turns)   : 6.0000   | 2 p16 | [game-line-cache] win_hits=2 nowin_hits=2890 stores=425 full_refusals=0 leafless_reads=0
+d8live_MTG_LAZY_LEAF avg (turns)   : 5.0000   | 1 p16 | [game-line-cache] win_hits=4 nowin_hits=1846 stores=391 full_refusals=0 leafless_reads=0
+d8live_MTG_FS_HORIZON_EXIT avg (turns)   : 6.0000   | 2 p16 | [game-line-cache] win_hits=2 nowin_hits=3229 stores=484 full_refusals=0 leafless_reads=0
+d8live_MTG_SOLVE_MEMO avg (turns)   : 6.0000   | 2 p16 | [game-line-cache] win_hits=2 nowin_hits=2890 stores=425 full_refusals=0 leafless_reads=0
+d8live_MTG_FS_NOWIN_CACHE avg (turns)   : 6.0000   | 2 p16 | [game-line-cache] win_hits=2 nowin_hits=2890 stores=425 full_refusals=0 leafless_reads=0
+d8live_MTG_TT_NOWIN_CACHE avg (turns)   : 6.0000   | 2 p16 | [game-line-cache] win_hits=2 nowin_hits=2890 stores=425 full_refusals=0 leafless_reads=0
+b20sparse_MTG_GAME_LINE_CACHE avg (turns)   : 6.0000   | 4 p16 | 
+b20sparse_MTG_INWIN_CACHE avg (turns)   : 6.0000   | 4 p16 | [game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0
+b20sparse_MTG_FS_HORIZON_EXIT avg (turns)   : 6.0000   | 4 p16 | [game-line-cache] win_hits=0 nowin_hits=0 stores=0 full_refusals=0 leafless_reads=0

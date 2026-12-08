@@ -1,0 +1,4 @@
+== new
+[crossing-land] unpinned decisions: searched-frame=2 (must be 0) playout=1010 edge=7 outside-window=28 real-crossing=1 | fanned overflow=0 (must be 0)
+== old
+[crossing-land] unpinned decisions: searched-frame=2 (must be 0) playout=1010 edge=188 outside-window=28 real-crossing=1 | fanned overflow=0 (must be 0)

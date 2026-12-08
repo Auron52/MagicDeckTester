@@ -1,0 +1,5 @@
+=== BATCH (streaming per-job results as each job finishes) ===
+inert-Storage_Lands: played=40 avg=6.4750 digest=178a7d127fe548ca ms=109827 units=2258195 cpu=101455 free_avg=0.1250 extra_avg=0.2500
+inert-Treefolk: played=10 avg=5.3000 digest=8b931070ac681203 ms=7362 units=144537 cpu=6482
+inert-Blood_Sun: played=20 avg=5.3000 digest=c0b4d31502852172 ms=1241827 units=19023564 cpu=1170922 free_avg=0.0500 extra_avg=2.6500
+=== BATCH done (3 jobs, 70 games) ===

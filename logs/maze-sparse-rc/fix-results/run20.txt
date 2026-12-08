@@ -1,0 +1,6 @@
+sparse_b20 avg (turns)   : 3.0000    [mean turn-to-win, unwon = max_turns+1; lower is better] | 0.58 s 46624 KB | T1 sm=0 used=171 limit=18000 cd=3 n=4 | Z0:131/0/0/0/4 W1:5/332/0/4/9 W2:32/916/0/2/9 W3:3/3/0/6/3
+live_b20 avg (turns)   : 3.0000    [mean turn-to-win, unwon = max_turns+1; lower is better] | 0.57 s 46592 KB | T1 sm=0 used=622 limit=18000 cd=3 n=3 | H1:347/342/0/1/4 H2:271/233/0/1/4 H3:4/1/0/1/3
+sparse_b20_off avg (turns)   : 4.0000    [mean turn-to-win, unwon = max_turns+1; lower is better] | 0.59 s 46404 KB | T1 sm=0 used=366 limit=18000 cd=4 n=5 | Z0:131/0/0/0/4 W1:5/332/0/0/9 W2:32/916/0/7/9 W3:194/194/0/55/9 W4:4/4/0/1/4
+sparse_d8 avg (turns)   : 3.0000    [mean turn-to-win, unwon = max_turns+1; lower is better] | 0.50 s 45308 KB | T1 sm=0 used=40 limit=0 cd=3 n=0 |
+live_d8 avg (turns)   : 3.0000    [mean turn-to-win, unwon = max_turns+1; lower is better] | 0.50 s 46752 KB | T1 sm=0 used=40 limit=0 cd=3 n=0 |
+live_d8_off avg (turns)   : 4.0000    [mean turn-to-win, unwon = max_turns+1; lower is better] | 0.48 s 46216 KB | T1 sm=0 used=227 limit=0 cd=4 n=0 |
