@@ -29928,6 +29928,50 @@ void CoinFlipProvider::TavernVictimCandidates(
         return !seen_treasure.emplace(p.tapped, p.fresh_hold_exempt,
                                       p.entered_this_turn, p.counters.KeyFragment()).second;
     }), indices.end());
+
+    // Coin-only dominance: both choices pay the same Tavern cost
+    // and use the same flip tape. A plain untapped U/R dual can supply every
+    // colour this deck can spend, now and again after untapping; a Treasure
+    // supplies one such mana once. Retain the Treasure sacrifice and the dual.
+    static const bool s_treasure_over_dual = EnvOn("MTG_COIN_TAVERN_TREASURE_OVER_DUAL", true);
+    if (!s_treasure_over_dual || HumanPlayActive()) { return; }
+    auto unattached = [&](const Permanent& p)
+    {
+        if (p.aura_attached_to != 0 || p.equipped_to != 0) { return false; }
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.aura_attached_to == p.card.m_number || q.equipped_to == p.card.m_number)
+            { return false; }
+        }
+        return true;
+    };
+    auto plain = [&](const Permanent& p)
+    {
+        return p.controller_index == s.active_player_index
+            && p.owner_index == p.controller_index && !p.tapped
+            && !p.pay_sac_eaten && !p.marked_for_destruction
+            && !p.is_animated && !p.exile_at_end && !p.sac_at_end_step
+            && !p.skip_next_untap && !p.etb_tap_pending
+            && !p.storage_hold_this_turn && p.mana_tap_mark == 0
+            && p.counters.empty() && p.charge_counters == 0
+            && p.storage_counters == 0 && unattached(p);
+    };
+    bool treasure_victim = false;
+    for (int i : indices)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        if (p.card.m_name == "Treasure Token" && p.is_token && plain(p))
+        { treasure_victim = true; break; }
+    }
+    if (!treasure_victim) { return; }
+    // The Coin list has no land-ID action for these two duals (its only
+    // BankManaTap land is Forbidden Orchard), nor an artifact-count payoff.
+    indices.erase(std::remove_if(indices.begin(), indices.end(), [&](int i)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        return (p.card.m_name == "Steam Vents" || p.card.m_name == "Sulfur Falls")
+            && !p.is_token && plain(p);
+    }), indices.end());
 }
 
 int CoinFlipProvider::YusriFlipCount(const GameState& s, const Permanent& source,
