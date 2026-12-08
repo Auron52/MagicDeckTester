@@ -492,3 +492,9 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   * **Checks:** units 4558; identity 20/20.
   * **Full A/B:** launched ~06:00 UTC via `build/scratch/duel/wp5c/launch_ab.sh`. It queues on BOX.lock and writes
     `wp5c/AB.DONE` when complete.
+* **WP5c full A/B (08:47 UTC, 2,350/2,350):** `wp5c/ab_release/paired_vs_base9.txt`.
+  * EE 38.1% -> 37.8%, net -0.3 pp (se 0.5), 78 gains / 85 losses.
+  * Per deck: DRG -4.7, LFE -4.7, Burn -3.3, SPI -3.3, MER -2.7, CYC +6.7, STO +5.3.
+  * WP5d agent launched to classify the residual losses as defect vs variance (`wip/duel-wp5d` if a fix is found;
+    READY at `build/scratch/duel/wp5d/READY.txt`).
+  * WP7's A/B old arm (STO+DRG on the WP6 binary) runs on BOX.lock after WP5c.
