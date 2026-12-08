@@ -11,13 +11,21 @@ draw. A narrow opt-in `MTG_WF_TUTOR_SONG_BAZAAR_BLOOM_BLUE` sibling of
 the existing Tutor/Overmaster Bloom-blue rule selects that payment only
 with one ready Vents, one ready Bloom, one empty ready Bazaar, one
 tapped Mountain, and visible Song plus Ponder. Trial commit
-`0a3167839`; `=0` restores the old payment. Exact Release on/off
+`0a3167839`; adoption commit `0086aafe4` makes the flag **default on**
+(`=0` restores the old payment). Exact Release on/off
 replay reduced the seed's counted misses **4→0**, adding none and
 leaving game output identical. The first attempted guard required a
 charged Bazaar and had no effect; the exact trace showed zero storage
 counters, so it was corrected and the temporary probes removed.
-Source-matched PGO build, official fit on **411000–415999**, adjacent
-holdouts **406000–410999** and **401000–405999**, adoption, full gate,
+Source-matched opt-in PGO tree
+`b0689f48a24ed6fbb58e5d656d0e028f9460af9b` fitted official games
+**411000–415999** at **67→63**, removing exactly four `30412850` keys
+and adding none. Adjacent **406000–410999** and **401000–405999**
+holdouts retained all **54** and **66** counted keys exactly against
+their prior default-on PGO baselines. All runs had zero gaps and
+byte-identical oracle-on/off play. Reports:
+`logs/mana_oracle/codex-wf-tutor-song-empty-bazaar-{fit-off,fit-on,holdout1,holdout2}-20261208/report.md`.
+The default-on PGO rebuild, final three-block repeat, pooled full gate,
 and push-queue landing are next. The next official fresh block after a
 validated repair is **416000–420999**.
 
