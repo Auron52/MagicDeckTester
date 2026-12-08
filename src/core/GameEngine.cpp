@@ -497,6 +497,9 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         sched_sync();
     }
     if (at <= static_cast<int>(ResumeAt::Main1)) { MainPhase(state, /*is_pre_combat=*/true); sched_sync(); }
+    // A duel window whose response ended the game (core/DuelResponseHooks.h TurnOver, CR 704.5a): the turn stops at
+    // each step boundary below. False in every game in which no duel response was taken.
+    if (duelhook::TurnOver()) { return; }
     // A main phase that killed the opponent ends the game here (CR 704.5a / 104.3a), exactly like
     // the post-combat check below. Without it a main-1 kill (Walking Ballista pings, a Heliod loop)
     // still played combat: the win turn was unchanged, but the final life totals were wrong and the
@@ -523,6 +526,7 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         if (RunQueuedExtraCombats(state)) { return; }
         CombatPhase(state);
         sched_sync();
+        if (duelhook::TurnOver()) { return; }
         // State-based action (CR 704.5a / 104.3a): a player at 0 or less life loses
         // immediately -- before its controller gets priority for the post-combat main. Without
         // this check the turn would continue and a post-combat lifegain could "un-kill" a dead
@@ -534,6 +538,7 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         if (CheckWinCondition(state)) { return; }
     }
     if (at <= static_cast<int>(ResumeAt::Main2)) { MainPhase(state, /*is_pre_combat=*/false); sched_sync(); }
+    if (duelhook::TurnOver()) { return; }
     if (state.own_death_live && !CheckWinCondition(state) && SelfHasLost(state))
     { NoteOwnDeath(state); return; }
     // ...and the ones main 2 queued run after it, before the end step (no main phase follows them).
@@ -557,6 +562,7 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
             duelhook::WindowSite site;
             site.window = duelhook::Window::EndStep;
             if (duelhook::t_window(state, site)) { m_ai.DropCommittedLineForCtrlInject(); }
+            if (duelhook::TurnOver()) { return; }   // the response ended the game (CR 704.5a): no cleanup step
         }
     }
     CleanupStep(state);
@@ -1339,7 +1345,8 @@ bool GameEngine::RunQueuedExtraCombats(GameState& state)
     {
         --state.pending_extra_combats;
         CombatPhase(state, /*additional=*/true);
-        if (CheckWinCondition(state)) { state.pending_extra_combats = 0; return true; }
+        // ...or a duel response ended the game in it (core/DuelResponseHooks.h TurnOver, CR 704.5a).
+        if (CheckWinCondition(state) || duelhook::TurnOver()) { state.pending_extra_combats = 0; return true; }
     }
     return false;
 }
@@ -1391,6 +1398,7 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
         duelhook::WindowSite site;
         site.window = duelhook::Window::BeginCombat;
         if (duelhook::t_window(state, site)) { m_ai.DropCommittedLineForCtrlInject(); }
+        if (duelhook::TurnOver()) { return; }   // the response ended the game (CR 704.5a)
     }
 
     state.step = Step::DeclareAttackers;
@@ -1656,12 +1664,14 @@ void GameEngine::CombatPhase(GameState& state, bool additional)
             m_ai.DropCommittedLineForCtrlInject();
             duelhook::RefindAttackers(state, nums, site.declared_n, atk_idx, declared_n);
         }
+        if (duelhook::TurnOver()) { return; }   // the response ended the game (CR 704.5a)
     }
     if (duelhook::t_combat_response != nullptr && duelhook::t_combat_response(state, atk_idx, exalted_bonus, declared_n))
     { m_ai.DropCommittedLineForCtrlInject(); }
     ctrlblock::DuelForceScope duel_blocks(state, atk_idx, exalted_bonus, declared_n);
     const CombatDamageResult combat =
         ResolveCombatDamage(state, atk_idx, exalted_bonus, /*collect_descs=*/g_play_event_sink != nullptr, declared_n);
+    if (duelhook::TurnOver()) { return; }   // an after-blockers response ended the game (CR 704.5a)
     // Walking Ballista's post-combat-damage lethal finish (shared; rollout twin: SimulateOneCombat). Runs
     // AFTER the damage and its lifelink gains, BEFORE the history line below reads total_combat_dmg.
     CounterPingFinish(state, state.active_player_index);
@@ -1952,6 +1962,7 @@ void GameEngine::ResolveStack(GameState& state)
             site.window = duelhook::Window::AfterCast;
             site.spell = &entry;
             if (duelhook::t_window(state, site)) { m_ai.DropCommittedLineForCtrlInject(); }
+            if (duelhook::TurnOver()) { return; }   // the response ended the game (CR 704.5a): nothing more resolves
             if (site.countered) { continue; }
         }
         // CONTROL-EFFECT INJECTION: an opponent's counterspell (core/ControlInject.h), REAL game only. The spell's

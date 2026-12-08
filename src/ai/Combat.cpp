@@ -754,6 +754,8 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     std::vector<int> atk_after;
     const bool atk_refound = duelhook::t_window != nullptr && !atk_idx_in.empty()
                           && AfterBlockersWindow(state, atk_idx_in, declared_n, exalted_bonus, bc, atk_after);
+    // ...and a response that ended the game (CR 704.5a: duelhook::TurnOver) leaves no combat damage to deal.
+    if (atk_refound && duelhook::TurnOver()) { return out; }
     const std::vector<int>& atk_idx = atk_refound ? atk_after : atk_idx_in;
     // MTG_COMBAT_STABLE_SOURCES: each connector's card number, aligned with damaging_idx, so the hooks after the Lackey
     // put re-find their sources by identity (RefindCombatSources) -- a put's enter cascade can remove a permanent.
