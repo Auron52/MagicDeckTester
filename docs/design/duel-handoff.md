@@ -1,7 +1,9 @@
 # 1v1 duel + control-mode work: live handoff (for Claude or Codex)
 
-Last updated: 2026-12-06 ~11:20 UTC by Claude session 9343bb0f. USER (12-06): "we should start keeping track of our
-current state in a handoff in case I need to have Codex take over tomorrow". Keep THIS file current at each milestone.
+Last updated: 2026-12-08 ~00:35 UTC by Codex. For Claude's immediate takeover, read
+`docs/design/duel-claude-handoff-2026-12-08.md` first, then section 7 below. USER (12-06): "we should start keeping
+track of our current state in a handoff in case I need to have Codex take over tomorrow". Keep THIS file current at
+each milestone.
 
 ## 0. Where things live
 * **Major branch:** `feature/control-mode` (USER 12-06: "control-mode is fine for our new major branch"). Only this
@@ -442,3 +444,15 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   The longer `mtg-test` build and larger A/B were stopped, and the experiment was discarded. The next follow-up
   should diagnose the tutor evaluation/survival value, then test a motivated candidate against the full paired
   gauntlet and held-out seeds.
+
+## 8. Claude resumed (2026-12-08 ~00:45 UTC, session 9343bb0f)
+* Two Opus agents launched:
+  * **WP5b:** diagnose WP5's tutor value (Opalescence/EE ahead of Wave). Branch `wip/duel-wp5b` off `wip/duel-wp5`, worktree
+    `.claude/worktrees/duel-wp5b`. It writes `build/scratch/duel/wp5b/READY.txt` and the binary `bin/mtg.wp5b.release`.
+  * **WP6:** cross-side triggers. Branch `wip/duel-wp6` off `feature/control-mode` 563018c70. Its old arm is
+    `build/scratch/duel/wp14/ablation_liveonly/full/`; its A/B is in `build/scratch/duel/wp6/`.
+* A waiting launcher, `build/scratch/duel/wp5b/launch_ab.sh` (session background job):
+  * When READY appears, it runs the full 2,350-duel base9 job set under BOX.lock.
+  * It then writes `wp5b/ab_release/paired_vs_base9.txt` and the `wp5b/AB.DONE` marker.
+  * To cancel before it starts, `touch wp5b/ABORT`.
+* A status cron fires every 2 hours (session-only).
