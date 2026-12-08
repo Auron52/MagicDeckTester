@@ -1347,6 +1347,41 @@ TEST_CASE("Forbidden Orchard creates a Spirit only after a committed mana tap")
     CHECK(s.floating_mana.red == 1);
 }
 
+TEST_CASE("Forbidden Orchard's ritual tap-ahead creates a Spirit only after the cast commits")
+{
+    EnsureCards();
+    auto spirits = [](const GameState& s)
+    {
+        int n = 0;
+        for (const Permanent& p : s.battlefield)
+        { if (p.controller_index == 1 && p.card.IsCreature()) { ++n; } }
+        return n;
+    };
+    GameState failed = MakeBoard({"Forbidden Orchard", "Island"});
+    failed.battlefield[0].card.m_number = 41;
+    failed.battlefield[1].card.m_number = 42;
+    {
+        TapAheadUndo undo;
+        undo.Run(failed, 0, [&] { RitualTapAheadIntoFloat(failed, 2); });
+        CHECK(failed.battlefield[0].tapped);
+        CHECK(spirits(failed) == 0);
+    }
+    CHECK_FALSE(failed.battlefield[0].tapped);
+    CHECK(spirits(failed) == 0);
+
+    GameState committed = MakeBoard({"Forbidden Orchard", "Island"});
+    committed.battlefield[0].card.m_number = 41;
+    committed.battlefield[1].card.m_number = 42;
+    {
+        TapAheadUndo undo;
+        undo.Run(committed, 0, [&] { RitualTapAheadIntoFloat(committed, 2); });
+        CHECK(spirits(committed) == 0);
+        undo.Commit();
+    }
+    CHECK(committed.battlefield[0].tapped);
+    CHECK(spirits(committed) == 1);
+}
+
 TEST_CASE("Coin flip outcomes belong to each physical card across turns")
 {
     EnsureCards();

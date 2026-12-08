@@ -32830,8 +32830,13 @@ inline bool IsForbiddenOrchard(const CardDefinition* d)
 }
 
 // Create one 1/1 colourless Spirit for the opponent (the Forbidden Orchard token).
+// A speculative tap-ahead queues its triggers until the enclosing spell's
+// payment commits. An illegal cast rolls back the tap and discards the queue.
+inline thread_local int* g_deferred_orchard_spirits = nullptr;
 inline void SpawnOpponentSpirit(GameState& state)
 {
+    if (g_deferred_orchard_spirits != nullptr)
+    { ++*g_deferred_orchard_spirits; return; }
     CreateToken(state, 1 - state.active_player_index, 1, 1, std::vector<std::string>{"Spirit"});
 }
 
@@ -40069,6 +40074,11 @@ inline void FloatSourceTapCommitted(GameState& state, int active, const CardDefi
         AddRefloatContribution(state.floating_mana, amt, prod,
                                /*constrain_partial_choice=*/true);
     }
+    // This is a real committed mana tap, including ritual tap-ahead, tapping
+    // before a Karoo bounce, and tapping ahead of an untap ability. Orchard's
+    // nonmana trigger fires on each such tap unless Blood Sun removes it.
+    if (d.params.taps_spawn_opp_token && !LandNonManaAbilitiesSuppressed(state))
+    { SpawnOpponentSpirit(state); }
 }
 
 // MTG_SPASM_UNTAP_LITERAL phase 3 -- TAP-AHEAD (docs/design/reality-spasm-phase2.md §8). Called
@@ -40147,6 +40157,8 @@ struct TapAheadUndo
     GameState*       st = nullptr;
     ManaPool         fl;
     std::vector<int> tapped;   // m_numbers the tap-ahead tapped
+    int              pending_spirits = 0;
+    int*             prior_spirit_queue = nullptr;
     void Before(GameState& s, int active, std::vector<int>& untapped_out) const
     {
         untapped_out.clear();
@@ -40158,9 +40170,14 @@ struct TapAheadUndo
     {
         std::vector<int> was_untapped;
         Before(s, active, was_untapped);
-        const ManaPool before = s.floating_mana;
+        if (st == nullptr)
+        {
+            st = &s;
+            fl = s.floating_mana;
+            prior_spirit_queue = g_deferred_orchard_spirits;
+            g_deferred_orchard_spirits = &pending_spirits;
+        }
         fn();
-        if (st == nullptr) { st = &s; fl = before; }   // the FIRST tap-ahead's float is the baseline
         for (const Permanent& p : s.battlefield)
         {
             if (p.controller_index != active || !p.tapped) { continue; }
@@ -40168,7 +40185,18 @@ struct TapAheadUndo
             { tapped.push_back(p.card.m_number); }
         }
     }
-    void Commit() { st = nullptr; tapped.clear(); }
+    void Commit()
+    {
+        if (st == nullptr) { return; }
+        GameState* committed = st;
+        const int spirits = pending_spirits;
+        g_deferred_orchard_spirits = prior_spirit_queue;
+        st = nullptr;
+        tapped.clear();
+        pending_spirits = 0;
+        prior_spirit_queue = nullptr;
+        for (int k = 0; k < spirits; ++k) { SpawnOpponentSpirit(*committed); }
+    }
     // Undo now (true if there was a tap-ahead to undo); the destructor is the same call.
     bool Restore()
     {
@@ -40178,7 +40206,11 @@ struct TapAheadUndo
         {
             if (std::find(tapped.begin(), tapped.end(), p.card.m_number) != tapped.end()) { p.tapped = false; }
         }
-        Commit();
+        g_deferred_orchard_spirits = prior_spirit_queue;
+        st = nullptr;
+        tapped.clear();
+        pending_spirits = 0;
+        prior_spirit_queue = nullptr;
         return true;
     }
     ~TapAheadUndo() { Restore(); }
