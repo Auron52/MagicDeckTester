@@ -714,7 +714,10 @@ static_assert(sizeof(Player) == 216,
 // +24 bytes (2026-12-08, duel WP7 / G9): GameState::duel_life, the life events touching the duel's other side this turn,
 // recorded only into the duel driver's REAL state (g_duel_life_real) and read by its Diff. History, not position; empty
 // in every search, goldfish and control state. Not folded.
-static_assert(sizeof(GameState) == 1848,   // control-injection lock bytes (Zombies marker and deck constants before)
+// +8 bytes (2026-12-08, duel WP8 / R2-16): GameState::duel_opp_searched, the other side's "searched its library" bit,
+// set by the duel Project and consumed (cleared) by the untap step before any search runs; false in every goldfish and
+// control game. Not folded.
+static_assert(sizeof(GameState) == 1856,   // control-injection lock bytes (Zombies marker and deck constants before)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");

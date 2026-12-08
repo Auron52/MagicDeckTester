@@ -790,6 +790,12 @@ struct GameState
     std::uint8_t             duel_until_mv_runs           = 0;   // runs resolved against the projection
     std::uint8_t             duel_until_mv_threshold      = 0;   // their N (one card carries the param: Tasha, 20)
     std::uint16_t            duel_until_mv_cards          = 0;   // projection cards those runs exiled
+    // DUEL SEARCHED BIT (WP8, R2-16; docs/design/duel-audit-round2.md G10). Set by the duel Project when the other side
+    // searched its library since this side's last turn (PublicView::searched); the untap step turns it into
+    // opponent_searched_library_this_turn for this turn (Archive Trap's free cost), as the goldfish opponent's land turn
+    // sets that flag inside our turn. False in every goldfish and control game. Not folded into dominance (consumed at
+    // the untap step, before any search runs).
+    bool                     duel_opp_searched            = false;
     // DUEL LEAVE CAUSES (R2-17, WP3; docs/design/duel-audit-round2.md G10 part 1). HOW a duel projection (number >=
     // kDuelProjectionBase) left this state's battlefield, when the zone it landed in cannot say: a SACRIFICE and a
     // toughness-SBA death (CR 704.5f) both put the card into the graveyard exactly as a destroy does, and an exiled or
@@ -799,7 +805,9 @@ struct GameState
     // (graveyard or missing = destroy). Written only for projection numbers (NoteDuelLeave), so EMPTY in every
     // goldfish and control game; cleared by the duel Project at the start of each turn. Not folded into dominance:
     // history the duel driver reads, never the search.
-    enum class DuelLeave : std::uint8_t { Sacrifice = 1, Sba = 2, Exile = 3, Bounce = 4 };
+    // DestroyedSearchBasic (WP8, R2-21): destroyed by White Orchid Phantom, whose "its controller may search their
+    // library for a basic land card, put it onto the battlefield tapped, then shuffle" the OWNER performs in its state.
+    enum class DuelLeave : std::uint8_t { Sacrifice = 1, Sba = 2, Exile = 3, Bounce = 4, DestroyedSearchBasic = 5 };
     std::vector<std::pair<int, DuelLeave>> duel_leaves;
     void NoteDuelLeave(int number, DuelLeave why)
     { if (number >= kDuelProjectionBase) { duel_leaves.emplace_back(number, why); } }
