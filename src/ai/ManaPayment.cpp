@@ -15925,7 +15925,7 @@ bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creatu
     // A Bloom-funded Ponder can leave two blue while both Needles can
     // pay Song. Preserve both blue for the visible Tutors; the Island
     // can pay the last blue spell after those two are spent.
-    static const bool s_wf_double_needle_song_two_blue = EnvOn("MTG_WF_DOUBLE_NEEDLE_SONG_TWO_BLUE"); // DEFAULT OFF; =1 trials this payment
+    static const bool s_wf_double_needle_song_two_blue = EnvOn("MTG_WF_DOUBLE_NEEDLE_SONG_TWO_BLUE", true); // DEFAULT ON; =0 restores ordinary Song payment
     if (s_wf_double_needle_song_two_blue && t_pay_nest == 0 && !t_pay_refining
         && !manaoracle::t_float_only
         && !(manaoracle::t_hook != nullptr && &state == manaoracle::t_hook->target)
