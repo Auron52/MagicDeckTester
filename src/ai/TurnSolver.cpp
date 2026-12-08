@@ -35,6 +35,10 @@
 #include "../core/RevelationPackages.h"   // Blood Sun step 6: the Diabolic Revelation package axis
 #include "../core/Trace.h"
 #include <algorithm>
+#if defined(__linux__)
+#include <execinfo.h>   // MTG_CROSSING_LAND_STATS=3 caller chain (print-only)
+extern "C" char __executable_start;
+#endif
 #include <array>
 #include <atomic>
 #include <bit>                      // std::countr_zero -- portable; MSVC has no __builtin_ctz
@@ -127367,14 +127371,21 @@ static bool CrossingLandUncoveredPending(const GameState& state)
     if (has_land && manabond && !(burgeoning && state.opponent_plays_lands)
         && ResolveProvider(state).CrossingDumpAllLandsDominatesNo(state, me))
     {
-        bool all_lands = true, multi_pin = false;
+        // ...and unless the dump itself makes P6's BANK ask (2026-12-08, Maze's End gi114 census: searched-frame=2). A
+        // Maze's End-shaped land in that hand is put UNTAPPED by the forced yes, and PerformEndStepManabond then offers
+        // MazeOffMainBank ("after Manabond's dump"), a TakeCrossingLandRank ordinal {decline, target...}. Folding the
+        // crossing here left that ordinal unpinned inside the search window: the front (decline) taken greedily at a
+        // searched frame (FSLineTail -> SimulateEndAndStartNextTurn -> PerformEndStepManabond -> MazeOffMainBank).
+        // Conservative like MazeOffMainMayAsk above (no mana probe): a crossing that then asks nothing fans width 1.
+        bool all_lands = true, multi_pin = false, bank_after_dump = false;
         for (const Card& c : ap.hand)
         {
             const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
             if (d == nullptr || !d->card.IsLand()) { all_lands = false; break; }
             if (CrossingLandEntryPins(state, me, *d).size() > 1) { multi_pin = true; }
+            if (MazeOffMainBankLever() && IsMazeOffMainSourceDef(d)) { bank_after_dump = true; }
         }
-        if (all_lands && !multi_pin) { return false; }
+        if (all_lands && !multi_pin && !bank_after_dump) { return false; }
     }
     if (has_land) { return true; }
     // No land in hand: Burgeoning has nothing to put; Manabond's yes only discards -- a choice unless the provider
@@ -127500,7 +127511,7 @@ long long TurnSolver::FaceUpSearchedFrameUnpinnedForTest() { return faceupcensus
 // constant-leaf edge (the identity fold), outside any search, or the executor's real crossing (the committed line
 // recorded nothing and ChooseRealCrossingLands did not decide it). `overflow` counts decisions past the pin's 12
 // ordinals inside a fanned crossing (each takes its front unsearched: must read 0, or the pin needs widening).
-// =2 prints each searched-frame / overflow hit.
+// =2 prints each searched-frame / overflow hit; =3 also its caller chain (Linux: offsets for `addr2line -f -C -e mtg`).
 namespace crossinglandcensus
 {
 inline std::atomic<long long> g_searched{0}, g_narrow{0}, g_edge{0}, g_outside{0}, g_real{0}, g_overflow{0};
@@ -127520,8 +127531,25 @@ static void Note(const GameState& s, int width, bool overflow)
     { g_narrow.fetch_add(1, std::memory_order_relaxed); return; }
     if (EchoEdgeFoldHere(s)) { g_edge.fetch_add(1, std::memory_order_relaxed); return; }
     g_searched.fetch_add(1, std::memory_order_relaxed);
-    if (loud) { std::fprintf(stderr, "[crossing-land] SEARCHED-FRAME unpinned decision: seed=%llu T%d width=%d\n",
-                             static_cast<unsigned long long>(s.game_seed), s.turn_number, width); }
+    if (loud) { std::fprintf(stderr, "[crossing-land] SEARCHED-FRAME unpinned decision: seed=%llu T%d width=%d "
+                             "nest=%d echo_td=%d narrow=%d bp=%d probe=%d active=%d\n",
+                             static_cast<unsigned long long>(s.game_seed), s.turn_number, width, g_rollout_nest,
+                             t_echo_rollout_turn_depth, t_rollout_narrow ? 1 : 0, g_bp_enum_depth,
+                             t_crossing_land_probe != nullptr ? 1 : 0, s.active_player_index); }
+#if defined(__linux__)
+    if (EnvInt("MTG_CROSSING_LAND_STATS", 0) >= 3)   // print-only: the caller chain, as offsets for addr2line -f -C
+    {
+        void* fr[40];
+        const int n = backtrace(fr, 40);
+        std::string ln = "[crossing-land] BT";
+        for (int i = 0; i < n; ++i)
+        {
+            char b[32]; std::snprintf(b, sizeof b, " 0x%zx", static_cast<std::size_t>(static_cast<char*>(fr[i]) - &__executable_start));
+            ln += b;
+        }
+        ln += "\n"; std::fputs(ln.c_str(), stderr);
+    }
+#endif
 }
 struct Installer
 {
