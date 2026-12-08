@@ -557,3 +557,11 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   * `build/scratch/duel/cand10/launch_ab.sh` waits for `cand10/READY.txt`, then runs the full 2,350-duel A/B vs base9.
   * Marker `cand10/AB.DONE`; report `cand10/ab_release/paired_vs_base9.txt`.
 * **WP9:** in progress on `wip/duel-wp9`, based on WP8; a fresh agent took over from `duel-wp9-handoff.md`.
+* **cand10 BUILT** (`wip/duel-cand10` 5fa2a0456, pushed; frozen binary `build/scratch/duel/cand10/bin/mtg.cand10.release`,
+  src_tree 9938d1848):
+  * Composition: feature/control-mode 7db76745b + WP6..WP8 (replayed clean; src/test == wip/duel-wp8) + WP5 line.
+  * Conflicts were in DuelChannel `CrossSideCard`, `ArmCrossSide` and `Project`; both lines' semantics were kept.
+  * Units 4584/4584; identity 23/23 vs WP8.
+  * Replays: WP5d and WP8 are both live. Two WP8 moves changed under WP5's projection: Mill e028 is still lost,
+    Spirits e184 EE win -> loss.
+  * Full 2,350-duel A/B vs base9 started 15:49 UTC.
