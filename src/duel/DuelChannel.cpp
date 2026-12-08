@@ -10,6 +10,7 @@
 #include "../core/GameEngine.h"
 #include "../core/GameLogger.h"
 #include "../core/SpellEffects.h"
+#include "../core/EnvFlags.h"
 #include "../cards/CardDatabase.h"
 #include <algorithm>
 #include <climits>
@@ -1303,6 +1304,33 @@ std::vector<LeafWave> LeafWavesOf(const GameState& s, const std::vector<std::pai
     return out;
 }
 
+int WaveLoopNeed(const GameState& s)
+{
+    static const bool on = EnvOn("MTG_DUEL_WAVE_LOOP_REFUND", true);
+    if (!on || !s.deck_has_wave_opal_sweep) { return 0; }
+    bool opal = false;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != 0 || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.static_animate_other_nonaura_enchantments_mv) { opal = true; break; }
+    }
+    if (!opal) { return 0; }
+    int need = 0;
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    {
+        const Permanent& w = s.battlefield[static_cast<std::size_t>(i)];
+        if (w.controller_index != 0 || w.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(w.card);
+        if (d == nullptr || !d->params.fade_exile_target_creature) { continue; }
+        std::vector<int> en;
+        if (!WaveSelfTargetEnablers(s, 0, i, en)) { continue; }
+        const int n = static_cast<int>(en.size()) + 1;
+        need = need == 0 ? n : std::min(need, n);
+    }
+    return need;
+}
+
 WaveChoice SearchWaveBlocks(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
                             int wave_left, bool unlimited, const BlockPrune* prune, bool real_exile,
                             const std::vector<LeafWave>* waves)
@@ -1381,6 +1409,14 @@ WaveChoice SearchWaveBlocks(const GameState& s, const std::vector<int>& atk_idx,
                 if (i >= 0 && !s.battlefield[static_cast<std::size_t>(i)].is_token)
                 { lw[wi].held.push_back(ReturnStatsOf(s.battlefield[static_cast<std::size_t>(i)], s)); }
             }
+            // WP9b THE END-STEP LOOP REFUND (BlockPrune::wave_loop_need): the loop still possible after paying W, the
+            // end-step sweep gives the counters back and exiles W's attackers for good -- W cost nothing.
+            if (!w.empty() && prune != nullptr && prune->wave_loop_need > 0)
+            {
+                bool loop = false;
+                for (const LeafWave& x : lw) { loop = loop || x.left >= prune->wave_loop_need; }
+                if (loop) { lw = base; }
+            }
         }
         t_leaf_waves = &lw;
         LeafScore sc;
@@ -1389,6 +1425,16 @@ WaveChoice SearchWaveBlocks(const GameState& s, const std::vector<int>& atk_idx,
         t_leaf_waves = saved;
         ++out.subsets;
         out.cands += bs.cands;
+        static const bool s_diag = EnvOn("MTG_DUEL_SWEEP_KEYS_DIAG");
+        if (s_diag)
+        {
+            // WP9b DIAGNOSTIC (log only): each Wave subset's leaf.
+            int left = 0; std::size_t held = 0;
+            for (const LeafWave& x : lw) { left += x.left; held += x.held.size(); }
+            std::fprintf(stderr, "[duel-wavediag] real=%d active=%d n=%zu keys %d/%d/%d/%lld/%lld left=%d held=%zu lives=%d/%d\n",
+                         real_exile ? 1 : 0, s.active_player_index, w.size(), sc.tier, sc.clock, sc.clock2, sc.board,
+                         sc.life, left, held, s.players[0].life, s.players[1].life);
+        }
         if (!have || best < sc) { have = true; best = sc; out.exile = w; out.plan = std::move(plan); }
     }
     t_leaf_heal = saved_heal;
@@ -2183,8 +2229,10 @@ bool LookaheadOpponentCombat(GameState& s)
         if (cfg.blocks == Blocks::Rule) { plan = ctrlblock::RulePlan(t, atk); }
         else if (cfg.blocks == Blocks::Searched && wave_left > 0)
         {
+            BlockPrune pr = cfg.prune;
+            pr.wave_loop_need = WaveLoopNeed(s);   // WP9b: our loop at this turn's end step (s = our state)
             WaveChoice wc = SearchWaveBlocks(t, atk, /*exalted_bonus=*/0, static_cast<int>(atk.size()), wave_left,
-                                             cfg.unlimited, &cfg.prune, /*real_exile=*/false, &leaf_waves);
+                                             cfg.unlimited, &pr, /*real_exile=*/false, &leaf_waves);
             cfg.cands += wc.cands;
             if (!wc.exile.empty())
             {

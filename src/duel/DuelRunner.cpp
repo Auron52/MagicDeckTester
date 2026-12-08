@@ -2243,7 +2243,7 @@ constexpr int kCrackTurns = 1;
 template <class Apply>
 int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, const Apply& apply, std::uint64_t seed,
                    long long abandon_units, int gi, long long& cpu_us,
-                   const std::function<bool(GameState&)>& between = {})
+                   const std::function<bool(GameState&)>& between = {}, std::string* keys = nullptr)
 {
     int best_i = 0;
     PooledThread f;
@@ -2276,6 +2276,7 @@ int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, cons
             ai.DropCommittedLineForCtrlInject();
             TurnSolver::ClearPerGameCaches();
             int won = 0, alive = 1;
+            int b_life = 0, b_olife = 0;   // WP9b keys log: our / their life right after `between`
             {
                 GameEngine eng(ai);
                 GameLogger lg{ /*digest_only=*/true };
@@ -2283,6 +2284,7 @@ int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, cons
                 eng.SetLogger(&lg);
                 gamework::Begin(abandon_units);
                 if (between && !between(g)) { alive = 0; }
+                if (keys != nullptr) { b_life = g.players[0].life; b_olife = g.players[1].life; }
                 for (int k = 0; k < kCrackTurns && alive != 0; ++k)
                 {
                     eng.RunDuelTurn(g);
@@ -2301,6 +2303,15 @@ int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, cons
             long long res = 0;
             for (const Permanent& p : g.battlefield)
             { if (p.controller_index == 0 && !p.card.IsLand()) { res += p.card.m_mana_cost.ManaValue(); } }
+            if (keys != nullptr)
+            {
+                // WP9b (log only): every candidate's keys, in comparison order.
+                char buf[200];
+                std::snprintf(buf, sizeof buf, "%s%zu:a%d/w%d/t%d/c%d/c2%d/b%lld/l%lld/r%lld[between %d/%d, end %d/%d]",
+                              keys->empty() ? "" : " ", ci, alive, won, sc.tier, sc.clock, sc.clock2, sc.board, sc.life,
+                              res, b_life, b_olife, g.players[0].life, g.players[1].life);
+                *keys += buf;
+            }
             const bool tie_leaf = !(best < sc) && !(sc < best);
             const bool better = !have || alive > best_alive
                              || (alive == best_alive && (won > best_won || (won == best_won
@@ -2484,7 +2495,11 @@ void EndOfTurnGifts(Side& X, int round, const DuelConfig& cfg, int gi)
 bool SweepWindow(Side& X, bool own_end, int round, const DuelConfig& cfg, int gi, const Forecast* fc)
 {
     if (!SweepChanges(X.st)) { return !own_end; }   // inert either way: the slot's tie default
-    const std::vector<bool> cands = own_end ? std::vector<bool>{ false, true } : std::vector<bool>{ true, false };
+    // WP9b OWN-END TIE ORDER (MTG_DUEL_OWN_END_SWEEP_TIES, A/B lever, default off = WP9's {hold, sweep}): on = {sweep,
+    // hold}, so an exact tie at our own end step sweeps there (hold stays a searched candidate).
+    static const bool s_own_sweep_ties = EnvOn("MTG_DUEL_OWN_END_SWEEP_TIES");
+    const std::vector<bool> cands = (own_end && !s_own_sweep_ties) ? std::vector<bool>{ false, true }
+                                                                    : std::vector<bool>{ true, false };
     const auto apply = [&](std::size_t ci, GameState& g) { if (cands[ci]) { PerformWaveOpalSweep(g); } };
     std::function<bool(GameState&)> between;
     if (own_end)
@@ -2500,6 +2515,14 @@ bool SweepWindow(Side& X, bool own_end, int round, const DuelConfig& cfg, int gi
             {
                 t_lookahead = la;
                 const bool alive = LookaheadOpponentCombat(g);
+                if (EnvOn("MTG_DUEL_SWEEP_KEYS_DIAG"))
+                {
+                    // WP9b DIAGNOSTIC (log only): what the projected opponent's turn did on this candidate's copy.
+                    std::fprintf(stderr, "[duel-swdiag] calls=%lld wave_used=%lld dev_added=%lld cands=%lld life=%d/%d\n",
+                                 t_lookahead.calls - la.calls, t_lookahead.wave_used - la.wave_used,
+                                 t_lookahead.dev_added - la.dev_added, t_lookahead.cands - la.cands,
+                                 g.players[0].life, g.players[1].life);
+                }
                 t_lookahead = LookaheadCfg{};
                 if (!alive) { return false; }
             }
@@ -2510,15 +2533,18 @@ bool SweepWindow(Side& X, bool own_end, int round, const DuelConfig& cfg, int gi
     const std::uint64_t seed = (X.cfg->seed * 0xD6E8FEB86659FD93ull) ^ (static_cast<std::uint64_t>(round) << 24)
                              ^ (own_end ? 0x53574F574Eull : 0x5357455050ull);   // "SWOWN" / "SWEEP"
     long long c = 0;
-    const int pick = SearchBoundary(X, X.st, cands.size(), apply, seed, cfg.abandon_units, gi, c, between);
+    std::string keys;   // WP9b (log only): the candidates' keys on the window's log line
+    const int pick = SearchBoundary(X, X.st, cands.size(), apply, seed, cfg.abandon_units, gi, c, between,
+                                    cfg.log ? &keys : nullptr);
     X.sw_cpu_us += c;
     const bool sweep = cands[static_cast<std::size_t>(pick)];
     if (own_end) { ++X.sw_own_n; if (sweep) { ++X.sw_own_sweep; } }
     else         { ++X.sw_opp_n; if (!sweep) { ++X.sw_opp_hold; } }
     if (cfg.log)
     {
-        std::fprintf(stderr, "[duel-resp] job=%s gi=%d by=%s round=%d %s end step sweep window: %s\n", cfg.job, gi,
-                     X.cfg->name.c_str(), round, own_end ? "own" : "opponent's", sweep ? "sweep" : "hold");
+        std::fprintf(stderr, "[duel-resp] job=%s gi=%d by=%s round=%d %s end step sweep window: %s [keys %s: %s]\n",
+                     cfg.job, gi, X.cfg->name.c_str(), round, own_end ? "own" : "opponent's", sweep ? "sweep" : "hold",
+                     cands[0] ? "sweep,hold" : "hold,sweep", keys.c_str());
     }
     return sweep;
 }
@@ -2939,6 +2965,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
             Y.block.attacker = name(X);
             Y.block.prune = Y.cfg->block_prune ? BlockPrune{ &X.tricks, &Y.tricks, Y.cfg->provider }
                                                  : BlockPrune{ nullptr, nullptr, Y.cfg->provider };
+            // WP9b: Y's Opalescence loop at the end of X's turn (Y's state is idle while X's turn has not started).
+            Y.thread.Run([&] { Y.block.prune.wave_loop_need = WaveLoopNeed(Y.st); });
             std::vector<Msg> msgs;
             std::vector<std::string> notes;
             bool x_lost = false, x_won = false;

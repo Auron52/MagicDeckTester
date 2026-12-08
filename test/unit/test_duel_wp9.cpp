@@ -303,3 +303,64 @@ TEST_CASE("Duel WP9 (R2-23): Heliod's devotion creature-ness and Daxos's devotio
     CHECK_FALSE(h2->card.IsCreature());
     CHECK(h2->card.m_power.value_or(-1) == 5);
 }
+
+// WP9b THE END-STEP LOOP REFUND (DuelChannel.h BlockPrune::wave_loop_need): with our Opalescence loop live at the end of
+// the opponent's turn, a Wave counter spent at its combat comes back and the exiled attacker is gone for good.
+TEST_CASE("Duel WP9b: WaveLoopNeed counts the Wave and its loop enablers")
+{
+    GameState s = SweepBoard();                 // Wave + Opalescence + one Grove: the Grove, then the Wave itself
+    CHECK(duel::WaveLoopNeed(s) == 2);
+    GameState u = SweepBoard();
+    Put(u, "Sterling Grove", 71);               // two Groves shroud each other: no loop
+    RefreshTypeStatics(u);
+    CHECK(duel::WaveLoopNeed(u) == 0);
+    GameState v = SweepBoard();
+    v.deck_has_wave_opal_sweep = false;         // a deck that does not adopt the rule
+    CHECK(duel::WaveLoopNeed(v) == 0);
+    GameState w = SweepBoard();                 // no Opalescence: the Wave is no creature, no loop
+    for (std::size_t i = 0; i < w.battlefield.size(); ++i)
+    { if (w.battlefield[i].card.m_number == 54) { w.battlefield.erase(w.battlefield.begin() + static_cast<std::ptrdiff_t>(i)); break; } }
+    RefreshTypeStatics(w);
+    CHECK(duel::WaveLoopNeed(w) == 0);
+}
+
+TEST_CASE("Duel WP9b: a Wave exile the end-step loop refunds is scored as free")
+{
+    // The attacker's state: one 4/4 attacking us (player 1, life 20). Our Wave has 2 counters and already holds a 6/6.
+    // Without the refund, spending one counter brings the 6/6 (and the 4/4) back a turn sooner; with the loop live
+    // (need 1: 1 counter left after paying) the exile costs nothing and saves the 4 damage.
+    Def("Parallax Wave");
+    GameState a;
+    a.active_player_index = 0;
+    a.turn_number = 5;
+    a.players[0].life = 20;
+    a.players[1].life = 20;
+    {
+        Card c;
+        c.m_name = "Ogre";
+        c.RehashName();
+        c.AddType(CardType::Creature);
+        c.m_power = 4;
+        c.m_toughness = 4;
+        c.m_number = 1;
+        Permanent p;
+        p.card = c;
+        p.controller_index = p.owner_index = 0;
+        p.tapped = true;
+        a.battlefield.push_back(p);
+    }
+    const std::vector<int> atk{ 0 };
+    const std::vector<duel::LeafWave> w{ duel::LeafWave{ 2, { duel::LeafReturn{ 6, 6, false, false } } } };
+    duel::BlockPrune off;
+    duel::BlockPrune on;
+    on.wave_loop_need = 1;
+    duel::BlockPrune tight;
+    tight.wave_loop_need = 2;                   // paying would leave 1 < 2: the loop is gone, no refund
+    const duel::WaveChoice c_on = duel::SearchWaveBlocks(a, atk, 0, 1, 2, true, &on, /*real_exile=*/false, &w);
+    const duel::WaveChoice c_off = duel::SearchWaveBlocks(a, atk, 0, 1, 2, true, &off, false, &w);
+    const duel::WaveChoice c_tight = duel::SearchWaveBlocks(a, atk, 0, 1, 2, true, &tight, false, &w);
+    CHECK(c_on.exile.size() == 1);
+    CHECK(c_tight.exile == c_off.exile);
+    CHECK(!(c_on.score < c_off.score));
+    CHECK(duel::t_leaf_waves == nullptr);
+}
