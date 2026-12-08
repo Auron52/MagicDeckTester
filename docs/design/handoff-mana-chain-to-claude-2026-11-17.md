@@ -1,5 +1,31 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Near-clean mana gate (2026-12-08):** After the landed cascade/Edge fix,
+a source-matched Fluctuator PGO build and fresh paired 5,000-game run on
+235000–239999 found **0 counted misses, 0 oracle gaps, and byte-identical
+play**. The official ledger records Fluctuator clean; next block 240000–244999.
+The same binary then ran Stuffy Doll 46000–50999, Knights 330000–334999,
+and Angels 340000–344999 in one pooled paired batch. **Knights cleaned**
+with zero misses and identical play (next 335000–339999). **Stuffy Doll
+had six APPLY-DROP-ORDER** flags, all Chain Reaction before Blasphemous
+Act in the same main. The current Chain > Blasphemous order is explicitly
+user-authored, so do not silently reverse it; the legal alternative casts
+Blasphemous first while its creature discount is still present. **Angels
+had eleven APPLY-DROP** flags, all with Lightning Greaves and Giada's
+Angel-only mana. Exact seed `30341236` T3 shows the oracle casts a second
+Giada using old Giada + Sol Ring, equips Greaves to the newly entered
+Giada, taps the hasty Giada for Righteous Valkyrie, and pays the remaining
+mana with Plains plus the Sol Ring float. The executor puts equip in its
+trailing activation pass, after the casts, so it drops Valkyrie. This
+interleaving appears to conflict with the user's 2026-10-04 rule that equip
+usages go at the end of main 1. Do not silently move equip earlier.
+There were no enum gaps, caps, or oracle gaps in the pooled run; paired
+play was byte-identical. Reports:
+`logs/mana_clean/codex-fluctuator-refresh-20261208/report.md` and
+`logs/mana_clean/codex-near-clean-pool-20261208/report.md`. Next: continue
+independent near-clean decks; bring the Stuffy cast order and Angels equip
+interleaving exceptions to the user for a decision.
+
 **Treasure Hunt cascade/Edge filter gate (2026-12-08, validated adoption):**
 The next residual ENUM-GAP was seed `30395567` T5: a newly played
 Cascade Bluffs can use Skerry blue to make RR for Throes of Chaos, then
