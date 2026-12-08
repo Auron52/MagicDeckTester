@@ -22606,6 +22606,47 @@
      "seed": 30396000,
      "src": "6a2cebe0b3ebeabfadf92d7a8e32893882d85dce",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 61,
+      "APPLY-DROP-ORDER": 10,
+      "CONTINUATION-DIFFERS": 3404,
+      "DOMINATED-LAND": 9548,
+      "DROP-COVERED": 8103,
+      "PHANTOM": 144356
+     },
+     "commit": "4253dfdcc0552e90c64985f2e349b695e68124a1",
+     "date": "2026-12-08T02:41:28Z",
+     "decisions": 57202,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 401000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 71,
+     "life_breakpoints": [],
+     "ms_off": 4389062,
+     "ms_on": 5857189,
+     "report": "logs/mana_clean/codex-worldfire-post-mystical-feat-blue-20261208/report.md",
+     "run": "codex-worldfire-post-mystical-feat-blue-20261208",
+     "seed": 30401000,
+     "src": "feadac82183368b73fdd1d28b67d598afc5c1ab7",
+     "verdict": "issues"
     }
    ]
   },

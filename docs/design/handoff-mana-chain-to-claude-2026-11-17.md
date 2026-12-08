@@ -1,5 +1,23 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh Worldfire block after Mystical Feat blue reserve (2026-12-08):**
+Official games **401000–405999** on landed, source-matched PGO tree
+`feadac82183368b73fdd1d28b67d598afc5c1ab7` found **71** counted
+issues: **61 APPLY-DROP**, **10 APPLY-DROP-ORDER**, **0 ORACLE-GAP**,
+zero caps/unmodeled and byte-identical oracle-on/off play. Report:
+`logs/mana_clean/codex-worldfire-post-mystical-feat-blue-20261208/report.md`;
+ledger: `test/mana_clean.json`. The largest repeated signature is seed
+`30405963` T5, four `no land + cast:Ponder` Personal Tutor drops on
+two Needles and a ready Lotus Bloom. Oracle uses Bloom blue for Ponder,
+both Needles red while holding blue, then Island blue for the Tutor.
+Exact PGO replay and payment-path triage are next. After a validated
+repair, the next official fresh block is **406000–410999**.
+Storage: seven superseded raw oracle flag files were losslessly gzip
+archived and verified; the active oracle log directory is **714 MiB**
+with only the newest final fit and two holdouts uncompressed. Host free
+space remains about **587 GiB**. The previous Preordain repair's
+Windows CI run `47954169092` passed; watch CI for the new landing.
+
 **Worldfire Skerry/Needle Mystical Tutor reserve (2026-12-08):**
 Seed `30396797` T5 has four APPLY-DROP flags across Bazaar and Needle
 land-drop variants after Ponder. Skerry pays Ponder and floats one blue;
