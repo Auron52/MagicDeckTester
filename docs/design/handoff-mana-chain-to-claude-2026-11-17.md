@@ -14,8 +14,19 @@ caps, or unmodeled choices in both arms. Each arm's paired oracle-on/off
 play was byte-identical. Cross-arm per-game play had zero win-turn changes
 and three same-score digest changes on 5,000 games. Reports:
 `logs/mana_oracle/codex-sea-filter-aura-{off,on}-20261208/report.md`.
-Default-on full regression, fresh official 98000–102999 gate, and landing
-remain pending.
+Default-on combined smoke/regression ran 283/462 rows; only Sea depth-zero
+baselines moved. Smoke had three same-score play lines, while regression had
+one T8→T7 win and no slower games. Searched games were unchanged. Both
+tiers were accepted after the per-game audit; ground-truth logs are consistent
+(1653 entries). A source-matched PGO build then ran the official fresh Sea
+games 98000–102999: **25 issues** (2 ENUM-GAP, 11 APPLY-DROP, 12
+APPLY-DROP-ORDER), zero ORACLE-GAP, UNMODELED or CAPPED, and byte-identical
+paired play. The official ledger is `test/mana_clean.json`; report:
+`logs/mana_clean/codex-sea-filter-aura-fresh-20261208/report.md`. Next Sea
+games: **103000–107999**. The two remaining enum gaps are Koma, World-Eater
+with Overgrowth/Wild Growth on Flooded Grove (seeds `30102251`, `30102562`);
+the new payer admission does not address their earlier menu gate. Final
+default-on smoke and landing remain pending.
 
 **Sea Creatures staged Aura order audit (2026-12-08, adopted):** Seed
 `30080568` T4 has Wild Growth and Summon: Leviathan in one main. The

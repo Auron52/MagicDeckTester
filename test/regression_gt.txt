@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 31396764f  date 2026-12-08
+# Regression ground truth -- commit 55570b776  date 2026-12-08
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -44,7 +44,7 @@ boars_smoke_d0_s1001=5.1920/1aa5765149efb9b7
 boars_smoke_d3_s1001=4.6800/7538690206283c47
 boars_smoke_d5_s1001=4.7600/3c40c3069536e1ee
 boars2hg_smoke_d5_s1001=5.1600/76b21a7a51cab629
-sea_smoke_d0_s1001=6.2460/6fa6bb3f885aa840
+sea_smoke_d0_s1001=6.2460/5f5095c280beaca3
 sea_smoke_d3_s1001=5.8600/4f12927ed031bf83
 sea_smoke_d5_s1001=5.8100/ba1fd155068f225e
 sea2hg_smoke_d5_s1001=6.5200/878c67a93f45dfa0
@@ -360,7 +360,7 @@ boars_regression_d3_s2002=4.7200/7ae17f8fb87a8a25
 boars_regression_d5_s2002=4.7467/2bf051dd60107449
 boars_regression_d5_s3003=4.7000/cbcd8badd854eab0
 boars2hg_regression_d5_s2002=5.0933/58eb2ce9c4658fe9
-sea_regression_d0_s2002=6.2410/4dab677b5bd09173
+sea_regression_d0_s2002=6.2400/2e42d2616f211deb
 sea_regression_d3_s2002=5.8200/be449c8b3a6e216e
 sea_regression_d5_s2002=5.8733/b9e2518cfc02cd7e
 sea_regression_d5_s3003=5.6333/12ea74f0cccc26e8
