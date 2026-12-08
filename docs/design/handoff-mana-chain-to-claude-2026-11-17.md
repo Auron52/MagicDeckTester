@@ -1,5 +1,26 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Worldfire Tutor Bloom-blue on empty-Bazaar Song board (2026-12-08, validating):**
+Seed `30412850` T4 has four APPLY-DROP instances in Personal Tutor →
+Ponder → Halberdier-suspend plans. Mountain pays the suspend. The
+remaining Bazaar has zero storage counters and cannot supply Song's
+red; Vents must stay ready. Ordinary Tutor payment taps Vents blue,
+then Bloom blue pays Ponder and the later Song is lost. Bloom blue can
+pay Tutor and Ponder while Vents stays ready to pay Song after the
+draw. A narrow opt-in `MTG_WF_TUTOR_SONG_BAZAAR_BLOOM_BLUE` sibling of
+the existing Tutor/Overmaster Bloom-blue rule selects that payment only
+with one ready Vents, one ready Bloom, one empty ready Bazaar, one
+tapped Mountain, and visible Song plus Ponder. Trial commit
+`0a3167839`; `=0` restores the old payment. Exact Release on/off
+replay reduced the seed's counted misses **4→0**, adding none and
+leaving game output identical. The first attempted guard required a
+charged Bazaar and had no effect; the exact trace showed zero storage
+counters, so it was corrected and the temporary probes removed.
+Source-matched PGO build, official fit on **411000–415999**, adjacent
+holdouts **406000–410999** and **401000–405999**, adoption, full gate,
+and push-queue landing are next. The next official fresh block after a
+validated repair is **416000–420999**.
+
 **Fresh Worldfire block after Halberdier two-Needle Bazaar blue bank (2026-12-08):**
 The validated repair landed as `81f6258cf`. Official games
 **411000–415999** on source-matched PGO tree
