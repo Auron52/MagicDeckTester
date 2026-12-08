@@ -434,3 +434,11 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   99.5-99.9% machine CPU), then utilization fell as only a few single-threaded games remained. The runner completed
   without a watchdog restart; its 15-minute CPU-idle and one-hour no-progress checks would have resumed unfinished
   `.wins` jobs. The repository reference scan passed across all 62 worktrees. No duel runner is active now.
+* A narrow WP5 follow-up probe was rejected on 2026-12-08 ~00:04 UTC. In a temporary worktree,
+  `MTG_EE_WAVE_PRIORITY=1` moved Parallax Wave to the front of the existing tutor candidates when the opposing
+  profile has both early life pressure and many small creatures. Its Release `mtg` build succeeded, and the saved
+  Merfolk `e000_g03n` replay matched the frozen WP5 loss byte-for-byte with the flag both off and on; the action
+  trace still tutors Opalescence and loses turn 4. Candidate ordering alone does not repair this reproduced choice.
+  The longer `mtg-test` build and larger A/B were stopped, and the experiment was discarded. The next follow-up
+  should diagnose the tutor evaluation/survival value, then test a motivated candidate against the full paired
+  gauntlet and held-out seeds.
