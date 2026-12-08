@@ -257,6 +257,38 @@ TEST_CASE("Duel WP10c: Incandescent Soulstoke puts an Elemental after attackers 
           == nullptr);
 }
 
+TEST_CASE("Duel WP10c: a Vial-put Flamekin Harbinger's tutor is a branched axis (one option per candidate name), "
+          "never the provider's unbranched front")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Aether Vial", 5, /*tapped=*/false, /*charge=*/1);
+    own.players[0].hand.push_back(Real("Flamekin Harbinger", 11));
+    own.players[0].library.push_back(Real("Mountain", 40));
+    own.players[0].library.push_back(Real("Mossborn Hydra", 41));
+    own.players[0].library.push_back(Real("Brushfire Elemental", 42));
+    own.players[0].library.push_back(Real("Brushfire Elemental", 43));   // a second copy: one option per NAME
+    const std::vector<Option> m = MenuAt(X, own, Window::EndStep);
+    INFO(Labels(m));
+    const Option* hy = Labelled(m, "Aether Vial -> Flamekin Harbinger (tutor Mossborn Hydra)");
+    const Option* br = Labelled(m, "Aether Vial -> Flamekin Harbinger (tutor Brushfire Elemental)");
+    REQUIRE(hy != nullptr);
+    REQUIRE(br != nullptr);
+    int harb = 0;
+    for (const Option& o : m) { if (o.label.rfind("Aether Vial -> Flamekin Harbinger", 0) == 0) { ++harb; } }
+    CHECK(harb >= 2);
+    CHECK(harb <= 3);   // the two names, plus the decline when the search is optional
+    for (const auto& [opt, want] : { std::pair<const Option*, const char*>{ hy, "Mossborn Hydra" },
+                                     std::pair<const Option*, const char*>{ br, "Brushfire Elemental" } })
+    {
+        GameState x2 = X, own2 = own;
+        Take(*opt, x2, own2);
+        CHECK(Find(own2, 11) >= 0);
+        REQUIRE(!own2.players[0].library.empty());
+        CHECK(own2.players[0].library.front().m_name.str() == want);
+    }
+}
+
 TEST_CASE("Duel WP10c: Lightning Bolt -- a lethal attacker in combat, X's face only at the end step; the mana is tapped "
           "on both sides and the card goes to our graveyard")
 {

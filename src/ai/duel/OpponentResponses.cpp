@@ -14,6 +14,7 @@
 #include "../../cards/CardDatabase.h"
 #include "../../core/SpellEffects.h"
 #include "../../duel/DuelChannel.h"
+#include "../DecisionProviders.h"
 #include "../ManaPayment.h"
 
 #include <algorithm>
@@ -163,7 +164,7 @@ bool TakeFromHand(GameState& g, int number, std::vector<Card>& to)
 
 // A creature card of our hand put onto our battlefield (AIEngine's deploy_via_vial body, the put path: the enter
 // cascade fires, CR 603.6a; it is not cast, so no cast trigger).
-void PutFromHand(GameState& g, int number, bool haste)
+void PutFromHand(GameState& g, int number, bool haste, const std::string& tutor = std::string())
 {
     Player& me = g.players[0];
     auto it = std::find_if(me.hand.begin(), me.hand.end(), [&](const Card& c) { return c.m_number == number; });
@@ -182,7 +183,7 @@ void PutFromHand(GameState& g, int number, bool haste)
     me.hand.erase(it);
     const int slot = static_cast<int>(g.battlefield.size()) - 1;
     FireEtbWatchers(g, 0, slot);
-    FireOwnEtbTriggers(g, 0, slot);
+    FireOwnEtbTriggers(g, 0, slot, tutor);
     if (d->params.etb_dig_count > 0)
     {
         const Permanent* self_p = (slot < static_cast<int>(g.battlefield.size())
@@ -191,6 +192,25 @@ void PutFromHand(GameState& g, int number, bool haste)
         PerformEtbDig(g, 0, d->params, self_p);
     }
     if (perm.card.HasSupertype(Supertype::Legendary)) { EnforceLegendRule(g, 0); }
+}
+
+// The ETB tutor axis of a put creature (Flamekin Harbinger: "search your library for an Elemental card ... put it on
+// top"). NO GREEDY in the window: the menu branches over it exactly as the main-phase tutor axis does -- one option
+// per distinct name the deck's provider ranks (RankedTutorCandidates; the provider restricts and orders, it does not
+// pick), plus the decline when the search is optional. The FovForecast scorer cannot tell the names apart within
+// X's turn, so ties go to the first (the provider's front, = the unpinned default); Y's real state still carries the
+// fetched card. {""} for a put with no single-card ETB tutor (nothing to choose).
+std::vector<std::string> PutTutorTargets(const GameState& own, const CardDefinition& d)
+{
+    const CardParams& p = d.params;
+    if (!(p.tutor_to_hand || p.tutor_to_top) || p.tutor_types.empty() || p.etb_reveal_count != 0
+        || p.etb_tutor_hand_count > 1) { return {std::string()}; }
+    std::vector<std::string> out;
+    for (const std::string& c : RankedTutorCandidates(ResolveProvider(own), own, 0, p))
+    { if (std::find(out.begin(), out.end(), c) == out.end()) { out.push_back(c); } }
+    if (p.tutor_optional) { out.push_back(kTutorDeclineTarget); }
+    if (out.empty()) { out.push_back(std::string()); }
+    return out;
 }
 
 // What a `pay` does that X's state must mirror at once: our permanents it tapped or removed (their projections are
@@ -389,20 +409,23 @@ void PutOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, st
                 if (std::find(names.begin(), names.end(), h.m_name.str()) != names.end()) { continue; }   // same card
                 names.push_back(h.m_name.str());
                 const int vial = v.card.m_number, hn = h.m_number;
-                Option o;
-                o.label = "Aether Vial -> " + h.m_name.str();
-                o.pay = [vial, hn](GameState& g)
+                for (const std::string& tut : PutTutorTargets(own, *hd))
                 {
-                    const int vi = BfIndex(g, vial);
-                    if (vi < 0 || g.battlefield[static_cast<std::size_t>(vi)].tapped) { return; }
-                    g.battlefield[static_cast<std::size_t>(vi)].tapped = true;
-                    PutFromHand(g, hn, /*haste=*/false);
-                };
-                GameState after = own;
-                o.pay(after);
-                o.pay_active = TapProjections(TapsOf(own, after));
-                o.resolve = PutResolve(own, after, hn, /*sac_new=*/false);
-                out.push_back(std::move(o));
+                    Option o;
+                    o.label = "Aether Vial -> " + h.m_name.str() + (tut.empty() ? std::string() : " (tutor " + tut + ")");
+                    o.pay = [vial, hn, tut](GameState& g)
+                    {
+                        const int vi = BfIndex(g, vial);
+                        if (vi < 0 || g.battlefield[static_cast<std::size_t>(vi)].tapped) { return; }
+                        g.battlefield[static_cast<std::size_t>(vi)].tapped = true;
+                        PutFromHand(g, hn, /*haste=*/false, tut);
+                    };
+                    GameState after = own;
+                    o.pay(after);
+                    o.pay_active = TapProjections(TapsOf(own, after));
+                    o.resolve = PutResolve(own, after, hn, /*sac_new=*/false);
+                    out.push_back(std::move(o));
+                }
             }
         }
         if (IsCreaturePutter(vd) && c.window == Window::AfterAttackers && attacked && CanTapNow(v, own.battlefield))
@@ -418,25 +441,28 @@ void PutOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, st
                 names.push_back(h.m_name.str());
                 const int src = v.card.m_number, hn = h.m_number;
                 const bool haste = vd->params.tap_put_grants_haste;
-                Option o;
-                o.label = v.card.m_name.str() + " -> " + h.m_name.str();
-                o.pay = [src, hn, cost, unusable, haste](GameState& g)
+                for (const std::string& tut : PutTutorTargets(own, *hd))
                 {
-                    const int si = BfIndex(g, src);
-                    if (si < 0 || g.battlefield[static_cast<std::size_t>(si)].tapped) { return; }
-                    g.battlefield[static_cast<std::size_t>(si)].tapped = true;
-                    std::vector<int> un = unusable;
-                    un.push_back(src);
-                    if (!PayMana(g, un, cost)) { return; }
-                    PutFromHand(g, hn, haste);
-                };
-                GameState after = own;
-                o.pay(after);
-                o.pay_active = TapProjections(TapsOf(own, after));
-                // "Sacrifice it at the beginning of the next end step" -- this turn's (X's): the projection carries the
-                // delayed trigger, the engine's end-step sweep sacrifices it in X's state, and the Sacrifice crosses.
-                o.resolve = PutResolve(own, after, hn, vd->params.tap_put_sac_at_end_step);
-                out.push_back(std::move(o));
+                    Option o;
+                    o.label = v.card.m_name.str() + " -> " + h.m_name.str() + (tut.empty() ? std::string() : " (tutor " + tut + ")");
+                    o.pay = [src, hn, cost, unusable, haste, tut](GameState& g)
+                    {
+                        const int si = BfIndex(g, src);
+                        if (si < 0 || g.battlefield[static_cast<std::size_t>(si)].tapped) { return; }
+                        g.battlefield[static_cast<std::size_t>(si)].tapped = true;
+                        std::vector<int> un = unusable;
+                        un.push_back(src);
+                        if (!PayMana(g, un, cost)) { return; }
+                        PutFromHand(g, hn, haste, tut);
+                    };
+                    GameState after = own;
+                    o.pay(after);
+                    o.pay_active = TapProjections(TapsOf(own, after));
+                    // "Sacrifice it at the beginning of the next end step" -- this turn's (X's): the projection carries the
+                    // delayed trigger, the engine's end-step sweep sacrifices it in X's state, and the Sacrifice crosses.
+                    o.resolve = PutResolve(own, after, hn, vd->params.tap_put_sac_at_end_step);
+                    out.push_back(std::move(o));
+                }
             }
         }
     }
