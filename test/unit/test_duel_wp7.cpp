@@ -198,17 +198,25 @@ TEST_CASE("Duel WP7 (round 1 STO): Elderscale Wurm's floor holds STO at 7 agains
     REQUIRE(duel::HasLifeEvents(m));
     duel::Apply(sto, m);
     CHECK(sto.players[0].life == 7);
-    // Below 7 the floor no longer applies.
-    GameState ee2 = Fresh();
-    const duel::Given g2 = duel::Project(ee2, duel::Snapshot(sto));
+    // At exactly 7 the floor still holds ("as long as you have 7 or more life"): 3 more damage leaves STO at 7.
+    auto hit = [&](int n)
     {
-        duel::DuelLifeScope rec(ee2);
-        ee2.players[1].life -= 3;
-        ee2.MarkPlayerDealtDamage(1, 3, true);
-        m = duel::Diff(ee2, g2, duel::Channel::Full);
-    }
-    duel::Apply(sto, m);
-    CHECK(sto.players[0].life == 4);
+        GameState ee2 = Fresh();
+        const duel::Given g2 = duel::Project(ee2, duel::Snapshot(sto));
+        {
+            duel::DuelLifeScope rec(ee2);
+            ee2.players[1].life -= n;
+            ee2.MarkPlayerDealtDamage(1, n, true);
+            m = duel::Diff(ee2, g2, duel::Channel::Full);
+        }
+        duel::Apply(sto, m);
+    };
+    hit(3);
+    CHECK(sto.players[0].life == 7);
+    // Below 7 the floor no longer applies: 6 - 3 = 3.
+    sto.players[0].life = 6;
+    hit(3);
+    CHECK(sto.players[0].life == 3);
 }
 
 TEST_CASE("Duel WP7: Purity prevents a noncombat damage event in its owner's state and gains that much")
@@ -277,4 +285,43 @@ TEST_CASE("Duel WP7: nothing is recorded outside the duel driver's real state; s
     duel::Apply(pd, m, nullptr, &reply);
     CHECK(pd.players[0].life == 16);
     CHECK(reply.empty());
+}
+
+TEST_CASE("Duel WP7: a cross-side Soul Warden's gain is applied ONCE in the owner's state (projection + replay, no double)")
+{
+    LoadCards();
+    GameState pd = Fresh();
+    pd.dmg_events_armed = true;   // the Faithmender owner's deck stamp arms its replacement (as PdBoard)
+    Real(pd, "Soul Warden", 41);
+    Real(pd, "Rhox Faithmender", 42);
+    Real(pd, "Ajani's Pridemate", 43);
+    GameState ee = Fresh();
+    const duel::Given g = duel::Project(ee, duel::Snapshot(pd));
+    duel::ArmCrossSide(ee, { CardOf("Soul Warden", 41) });
+    std::vector<duel::Msg> m;
+    {
+        duel::DuelLifeScope rec(ee);
+        CreateToken(ee, 0, 3, 3, { "Beast" });   // EE's creature enters: the projected Warden (definition kept) gains 1
+        // The projected Faithmender is vanilla in EE's state: the gain is NOT doubled there.
+        CHECK(ee.players[1].life == 21);
+        REQUIRE(ee.duel_life.size() == 1);
+        CHECK(ee.duel_life[0].kind == DuelLifeEv::Gain);
+        CHECK(ee.duel_life[0].amount == 1);
+        m = duel::Diff(ee, g, duel::Channel::Full);
+    }
+    const duel::Msg* life = LifeMsg(m);
+    REQUIRE(life != nullptr);
+    CHECK(life->amount == 1);
+    std::vector<std::string> log;
+    std::vector<duel::Msg> reply;
+    duel::Apply(pd, m, &log, &reply);
+    // One gain event, doubled ONCE by the owner's Faithmender: +2 (not +3 = replay + raw, not +4 = doubled twice), and the
+    // owner's own Warden does not fire (the creature entered EE's battlefield, not PD's).
+    CHECK(pd.players[0].life == 22);
+    CHECK(PlusCountersOn(pd.battlefield[static_cast<std::size_t>(Find(pd, 43))]) == 1);   // one lifegain event
+    bool rest = false;
+    for (const std::string& l : log) { if (l.find(" rest") != std::string::npos) { rest = true; } }
+    CHECK_FALSE(rest);   // the events account for the whole delta: nothing also crosses raw
+    CHECK(reply.empty());
+    CHECK(pd.duel_life.empty());
 }
