@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 0bd5a6cab  date 2026-12-05
+# Regression ground truth -- commit bb74fc63f  date 2026-12-08
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (regression, 2026-12-01): Worldfire Brainstorm planned-copy put-back: smoke d5 gi22 T3->T4; regression d5 s2002 gi6 T4->T5 and s3003 gi4 T3->T6; all recover at 4x, 16x, and depth8 unlimited. Held-out 2000 standard games net -10 win turns and 500 2HG net -4; non-Worldfire rows unchanged.
 # accepted-with-regressions (regression, 2026-11-30): Stuffy keep-table adoption: all 936 changed regression games attributed to mulligan count, bottom choice, or bottomed-card order; zero unexplained; paired keep and confounded bottoming A/Bs both passed.
@@ -15,6 +15,7 @@
 # accepted-with-regressions (smoke, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
 # accepted-with-regressions (regression, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
+# accepted-with-regressions (smoke, 2026-12-08): Coin Flip Orchard rules correction: 48 searched slower (17 budget churn, 31 exact-old audited); 276 d0 slower exact-old audited, all GT turns reproduced. Former free Spirits on Orchard entry/turn start illegally accelerated Blasphemous Act, Defense of the Heart, and Hinata target lines; corrected tap-time trigger retained. See docs/design/analysis-Coin Flip.md.
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
 # Modes: smoke (<15m), regression (<45m), overnight (full sweep; host-dependent); seeds disjoint.
 
@@ -51,9 +52,9 @@ sea_smoke_d0_s1001=6.2460/6fa6bb3f885aa840
 sea_smoke_d3_s1001=5.8600/4f12927ed031bf83
 sea_smoke_d5_s1001=5.8100/ba1fd155068f225e
 sea2hg_smoke_d5_s1001=6.5200/878c67a93f45dfa0
-stuffy_smoke_d0_s1001=5.7870/d5c1dd0bd554b4c2
-stuffy_smoke_d3_s1001=4.4600/7e74d951af35e593
-stuffy_smoke_d5_s1001=4.5000/af7828334f36f934
+stuffy_smoke_d0_s1001=5.9750/a74f6a30e6941b94
+stuffy_smoke_d3_s1001=4.5600/8aaa45f626f9d536
+stuffy_smoke_d5_s1001=4.6200/2c118b531b244e7b
 stuffy2hg_smoke_d5_s1001=4.5600/2ce462de8543b4c6
 morph_smoke_d0_s1001=4.7290/b921c4823d7493eb
 morph_smoke_d3_s1001=3.9800/1c976242fe19f916
@@ -116,9 +117,9 @@ kithkin_smoke_d5_s1001=4.4831/35f8653c41da255e
 antilife_smoke_d0_s1001=4.8780/d183db4b74fa2c92
 antilife_smoke_d3_s1001=4.0400/f141675feaf9821b
 antilife_smoke_d5_s1001=4.2092/07a43f98ff4b18f2
-hinata_smoke_d0_s1001=6.7380/6b186ccf0619e7e4
-hinata_smoke_d3_s1001=5.4800/a977f7ac428f8d10
-hinata_smoke_d5_s1001=5.4000/e5cd2b732653a1ee
+hinata_smoke_d0_s1001=6.7780/0e4b226b2b36e164
+hinata_smoke_d3_s1001=5.5000/96e61a6a30779215
+hinata_smoke_d5_s1001=5.4100/684702d9d418f11f
 beasts_smoke_d0_s1001=5.5320/a3844e5838a14a95
 beasts_smoke_d3_s1001=4.9667/1e5c6cc10dd5e2a3
 beasts_smoke_d5_s1001=4.8667/e6d04931875dad2e
@@ -139,9 +140,9 @@ auras_smoke_d5_s1001=4.1000/f85700801b3d161f
 goblins_smoke_d0_s1001=3.9780/4a8e23a36ee3cdcb
 goblins_smoke_d3_s1001=3.6800/80cdc117ff2bd37a
 goblins_smoke_d5_s1001=3.5700/0910f5e73e3c9f7a
-creature_giving_smoke_d0_s1001=5.4980/4ede441fa5966d16
-creature_giving_smoke_d3_s1001=4.5800/9603733db096a278
-creature_giving_smoke_d5_s1001=4.6200/0ade970814448d05
+creature_giving_smoke_d0_s1001=5.5950/229a0aafaacdc9b7
+creature_giving_smoke_d3_s1001=4.6600/1181ddd505108032
+creature_giving_smoke_d5_s1001=4.7467/ce7763be41bdee27
 mirrorwing_smoke_d0_s1001=5.7010/fba4637ab7f953d0
 mirrorwing_smoke_d3_s1001=4.3800/22ccd743fba23f8c
 mirrorwing_smoke_d5_s1001=4.1920/81914c7f16446819
