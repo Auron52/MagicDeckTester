@@ -4732,3 +4732,29 @@ unneeded and none. We can just pay our mana costs and then tap the rst."*
 * **UNRESOLVED: 2HG g292** (seed 26100292, gi 292): pay-first T6 vs off T5 at d5 b20/b400/b1280/b5120/b0 and at d8 b0.
   The pay-first line is the same digest at every budget. The non-clairvoyant (`MTG_NC_SEARCH=1`) check did not finish
   at d8 b0 (15 h) or at d5 b20-b1280 (7.5 h; killed by the coordinator). It is neither proven clairvoyance nor variance.
+
+## Value leaf (2026-12-08, genchain2)
+
+`valueleaf.sh run "decks/Maze's End"` on frozen commit `eb49117a7` (src tree `e6f7c8f451d3`, PGO, worktree `maze-leaf`,
+queue `logs/vlq_maze_s_end`; 13,287 labelled rows from 2,500 games; C0 leaf calibration K=4). Phase A 23:05-01:37 UTC,
+complete 04:14 UTC.
+
+* **Phase E.5 adopted nothing -- every candidate is a cost-for-quality TRADE, the USER's call** (8 seeds x 1000
+  paired games, live = the bare heuristic ladder, avg 5.36375):
+
+  | arm    | delta    | paired t | seeds better | units vs live | core-s vs live |
+  |--------|----------|----------|--------------|---------------|----------------|
+  | staged (learned leaf) | -0.09850 | -47.98 | 8/8 | 1.565x | 2.07x |
+  | nlesc  | -0.07663 | -21.20   | 8/8          | 1.393x        | 1.41x          |
+  | nlfit  | -0.04600 | -8.12    | 8/8          | 1.549x        | 1.60x          |
+  | emul   | -0.01200 | -12.22   | 8/8          | 1.216x        | 1.20x          |
+
+  The staged model ships inert as `Maze's End.value.DISABLED.json`. The leafless/emulated alternatives stay in the
+  gen worktree's queue (`Maze's End.value.{NLESC,NLFIT,EMUL}.json`). No E.7 play setting, no E.6 skip allowance
+  (both need a live leaf).
+* **Phase E.8 (sparse heuristic ladder) NOT adopted:** 8 seeds x 500 paired games (seeds 7705000..), net -3 turns
+  (7 earlier / 4 later, t -0.90), units 0.9889x, cpu 0.9744x, 3855/4000 digest-identical, but 2 slower games did not
+  recover at depth 8: s7775000 gi433 T3 -> T4 (d8 b0: T4) and s7755000 gi74 T7 -> T8 (d8 b0: capped). The other two
+  slower games recover (s7715000 gi200 T5 -> T6, d8 5; s7775000 gi323 T6 -> T7, d8 6). OWED (USER 2026-11-17: a deck
+  where the sparse ladder loses to the ladder is investigated, not accepted): root-cause gi433 and gi74.
+* No sidecar is live, so play and every tier's GT are unchanged.
