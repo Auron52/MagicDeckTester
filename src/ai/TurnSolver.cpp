@@ -96807,7 +96807,23 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         || (!mana_ok && !(any_filter && SubsetPayableWithFilters(state, cands, sel)));
         if (mana_reject) { _ct.label = "flat-pool"; }
         if (mana_reject && exec_feas_rescues()) { mana_reject = false; _ct.label = "early-gate"; }
-        const bool existing_filter_uncertain = mana_reject && n_live_filter_gains > 0 && sel.size() >= 2
+        // The Hunt/Edge pair can spend a filter's second mana across its two
+        // casts even when the single-route filter retry misses that order.
+        // Keep this rescue on that observed shape: widening every filtered
+        // multi-cast subset changes the search frontier in unrelated decks.
+        bool hunt_edge_pair = sel.size() == 2;
+        bool has_hunt = false, has_edge = false;
+        if (mana_reject && n_live_filter_gains > 0 && hunt_edge_pair)
+        {
+            for (int j : sel)
+            {
+                const Action& c = cands[static_cast<std::size_t>(j)];
+                has_hunt |= c.def && c.def->tmpl == CardTemplate::DrawUntilNonland;
+                has_edge |= c.def && c.def->params.discard_land_damage > 0;
+            }
+            hunt_edge_pair = has_hunt && has_edge;
+        }
+        const bool existing_filter_uncertain = mana_reject && n_live_filter_gains > 0 && hunt_edge_pair
             && combined.ManaValue() <= static_cast<int>(pool.Total()) + n_live_filter_gains
             && noncreature_combined.ManaValue()
                    <= static_cast<int>(pool_noncreature.Total()) + n_live_filter_gains;
