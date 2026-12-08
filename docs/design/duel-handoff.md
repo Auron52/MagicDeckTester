@@ -498,3 +498,15 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   * WP5d agent launched to classify the residual losses as defect vs variance (`wip/duel-wp5d` if a fix is found;
     READY at `build/scratch/duel/wp5d/READY.txt`).
   * WP7's A/B old arm (STO+DRG on the WP6 binary) runs on BOX.lock after WP5c.
+* **WP7 DONE** (`wip/duel-wp7` 827c16ca4, final binary `build/scratch/duel/wp7/bin2/mtg`):
+  * Units 4572; identity 23/23; Burn controls byte-identical.
+  * EE vs WP6: PD -4.7 pp (se 1.7, 0/7 flips; correct rules effects: Faithmender doubling, Tamanoa under Manabarbs,
+    Vito/Dina drains), CL +0.7, STO 0, DRG 0.
+  * No double counting found.
+  * Open defaults:
+    * Heliod's counter target during the off-turn replay uses the provider default.
+    * The Elderscale floor applies only in the owner's state.
+    * The FoV scorer drops bounced drains.
+    * Spellshock damage crosses only with Manabarbs armed.
+  * Gap: the reply only runs on batches that carry life events. WP7b closes it.
+* **Agent launched:** WP7b (`wip/duel-wp7b`, unconditional reply/sync) then WP8 (`wip/duel-wp8`, owner-side land verbs).
