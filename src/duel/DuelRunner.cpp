@@ -43,6 +43,8 @@ bool InExile(const GameState& s, int number)
     for (const Card& c : s.exile) { if (c.m_number == number) { return true; } }
     return false;
 }
+// Join and destroy every side thread this thread keeps in its pool (t_side_pool, below). See SideThread::Loop.
+void DrainThisThreadPool();
 // One side's helper thread (3.1): every engine call on that side's state runs here, so the side's thread-local state
 // (search caches, per-game counters, the per-job arms) is its own for the whole duel. Run() posts one task and blocks
 // until it is done: the two sides never run at once, and the order is the driver's, so a duel is deterministic.
@@ -77,7 +79,18 @@ private:
         for (;;)
         {
             m_cv.wait(lk, [this] { return m_quit || m_task != nullptr; });
-            if (m_task == nullptr) { return; }
+            if (m_task == nullptr)
+            {
+                // Join the side threads THIS thread pooled (a forecast or counterfactual run from inside a side's task
+                // takes and returns a PooledThread here) while this thread is still running normally. Left to
+                // t_side_pool's thread_local destructor they would be joined during THIS thread's exit, which on
+                // Windows runs under the loader lock: the joined thread cannot finish exiting without that lock, so
+                // the join never returns. That hung mtg-test.exe at process exit on Windows CI from the moment the
+                // development forecast defaulted on (2026-12-07); glibc has no such lock, so Linux never showed it.
+                lk.unlock();
+                DrainThisThreadPool();
+                return;
+            }
             const std::function<void()>* f = m_task;
             m_task = nullptr;
             lk.unlock();
@@ -111,6 +124,12 @@ private:
 // mulligan's explicit TurnSolver::ClearPerGameCaches), the same contract a reused goldfish worker relies on.
 bool ThreadPoolOn() { static const bool v = EnvOn("MTG_DUEL_THREAD_POOL", true); return v; }
 thread_local std::vector<std::unique_ptr<SideThread>> t_side_pool;
+void DrainThisThreadPool()
+{
+    std::vector<std::unique_ptr<SideThread>> v;
+    v.swap(t_side_pool);
+    v.clear();   // each ~SideThread joins its thread, which first drains ITS pool the same way
+}
 long long ThisThreadCpuUs();
 struct PooledThread
 {
@@ -1844,6 +1863,8 @@ bool Lost(const Side& x)
     return x.cfg->life_taken_only ? (x.st.player_lost_on_draw || ViewLife(x) <= 0) : SideLost(x.st);
 }
 }  // namespace
+
+void ReleaseThreadSidePool() { DrainThisThreadPool(); }
 
 DuelResult RunDuel(const DuelConfig& cfg)
 {

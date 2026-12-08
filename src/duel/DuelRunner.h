@@ -184,4 +184,9 @@ struct DuelResult
 };
 
 DuelResult RunDuel(const DuelConfig& cfg);
+// Join every pooled side thread the CALLING thread keeps (MTG_DUEL_THREAD_POOL). A thread that ran duels calls this
+// before it exits: otherwise its thread_local pool joins them during thread exit, which on Windows runs under the loader
+// lock and deadlocks (the joined thread cannot exit without the lock). The main thread's pool is released by exit()
+// outside the loader lock, so a single-duel run needs no call. Idempotent; the next RunDuel simply starts new threads.
+void ReleaseThreadSidePool();
 }  // namespace duel
