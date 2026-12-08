@@ -24,10 +24,29 @@ holdouts kept all **50** and **58** counted keys exactly; all runs had
 zero gaps/unmodeled/caps and byte-identical oracle-on/off play. Reports:
 `logs/mana_oracle/codex-wf-preordain-overmaster-bloom-blue-{fit-off,fit-on,holdout1,holdout2}-20261207/report.md`.
 The flag is now **default on**; `=0` restores Tutor-only payment.
-Adoption commit `ee7f55f70`; default-on PGO rebuild and final gate are
-underway. Older raw flag files were gzip archived and verified, keeping
-only the opt-in fit and two holdouts plain; this worktree's oracle logs
-are **678 MiB**.
+Rebased source commits `1f80f7a6f` (trial) and `0e6293098` (adoption).
+The default-on PGO build on source tree
+`6a2cebe0b3ebeabfadf92d7a8e32893882d85dce` repeated **71 / 50 /
+58** exact key sets, zero gaps/unmodeled/caps and identical play.
+Reports: `logs/mana_oracle/codex-wf-preordain-overmaster-bloom-blue-final-{fit,holdout1,holdout2}-20261207/report.md`.
+The shared queue head moved to `36cd64cf8` with Keep Mana ledger-only
+commits; rebase was clean and the source tree fingerprint stayed the
+same. The pooled queue-head gate passed **745 jobs / 205,106 games**:
+smoke **283/283**, regression **462/462**, scenarios **711/711**,
+strict viewer **1,063 refs** with zero drift/gap. Its only unit target
+was `mtg-regression-test` (**1m04s**); game batch wall was **19m46s**,
+total tier wall **21m47s**. Ground truth: **1,653 consistent**, none
+stale or missing. All-worktree reference scan passed **136** checkouts.
+Logs: `build/scratch/wf-preordain-overmaster-queue-{both,gt,refs}.out`.
+The target-limited Release build (`mtg`, `mtg-analyze` only) passed;
+standalone Release smoke passed **283/283**, zero drift, batch
+**7m17s**, tier **7m35s**. Logs:
+`build/scratch/wf-preordain-overmaster-queue-{release-build,smoke}.out`.
+Older raw flag files were
+gzip archived and verified, keeping the latest final fit and two
+holdouts plain; this worktree's oracle logs are **690 MiB** with about
+**588 GiB** host free. The previous two-Bloom bank passed Windows CI
+run `47932369910`.
 Next official block after a validated repair: **396000–400999**.
 
 **Worldfire two-Bloom fetch-blue bank (2026-12-07, landed `eb49117a7`):**
