@@ -1,6 +1,24 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
-**Worldfire Tutor Bloom-blue on empty-Bazaar Song board (2026-12-08, validating):**
+**Fresh Worldfire block after Tutor Bloom-blue on empty-Bazaar Song board (2026-12-08):**
+The validated repair landed as `d7c54272b`. Official games
+**416000–420999** on source-matched PGO tree
+`50f82c769c740c1062a93c4342003d230533f842` found **94** counted
+issues: **42 APPLY-DROP**, **52 APPLY-DROP-ORDER**, **0 ORACLE-GAP**,
+zero caps/unmodeled and byte-identical oracle-on/off play. Report:
+`logs/mana_clean/codex-worldfire-post-tutor-song-empty-bazaar-20261208/report.md`;
+ledger: `test/mana_clean.json`. This is a fresh seed block, not an A/B
+comparison with the previous fit. The leading repeated board is seed
+`30417825` T4: Tutor/Ponder/Brainstorm continuations around two Lotus
+Blooms, a Bazaar, and a Tarn fetch, with several APPLY-DROP instances.
+Exact replay and payment-path triage are next. The next official fresh
+block after a validated repair is **421000–425999**. Seven superseded
+raw flag files were losslessly gzip archived and verified; active
+oracle logs are **788 MiB**, retaining the latest final fit and two
+holdouts plain. Host free space remains about **587 GiB**. Watch
+Windows CI run `48018929036`.
+
+**Worldfire Tutor Bloom-blue on empty-Bazaar Song board (2026-12-08, landed `d7c54272b`):**
 Seed `30412850` T4 has four APPLY-DROP instances in Personal Tutor →
 Ponder → Halberdier-suspend plans. Mountain pays the suspend. The
 remaining Bazaar has zero storage counters and cannot supply Song's
@@ -39,9 +57,9 @@ was **18m49s**, tier wall **20m40s**; the only unit target built was
 `mtg-regression-test` (**1m02s**). Ground truth is **1,653 consistent**,
 none stale/missing. Gate log:
 `build/scratch/wf-tutor-song-empty-bazaar-both.out`. The previous
-Halberdier landing passed Windows CI run `48002033046`. Land this
-repair through the held push-queue lease; the next official fresh block
-is **416000–420999**.
+Halberdier landing passed Windows CI run `48002033046`. The repair
+landed through the push queue; the next official fresh block was
+**416000–420999** (above).
 
 **Fresh Worldfire block after Halberdier two-Needle Bazaar blue bank (2026-12-08):**
 The validated repair landed as `81f6258cf`. Official games

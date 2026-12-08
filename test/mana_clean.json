@@ -22731,6 +22731,47 @@
      "seed": 30411000,
      "src": "390794e57be95b794ecbddf91b215fb8cbed8800",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 42,
+      "APPLY-DROP-ORDER": 52,
+      "CONTINUATION-DIFFERS": 3482,
+      "DOMINATED-LAND": 9734,
+      "DROP-COVERED": 8347,
+      "PHANTOM": 139166
+     },
+     "commit": "d7c54272bf178b8a3643d7931992291a2a91d965",
+     "date": "2026-12-08T08:28:28Z",
+     "decisions": 57176,
+     "deck": "decks/Worldfire/Worldfire.cod",
+     "deck_sha": "127cb53f5af31a3a4f47afc063f2b5fda7cde3d5",
+     "game_index": 416000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 94,
+     "life_breakpoints": [],
+     "ms_off": 4698904,
+     "ms_on": 6405302,
+     "report": "logs/mana_clean/codex-worldfire-post-tutor-song-empty-bazaar-20261208/report.md",
+     "run": "codex-worldfire-post-tutor-song-empty-bazaar-20261208",
+     "seed": 30416000,
+     "src": "50f82c769c740c1062a93c4342003d230533f842",
+     "verdict": "issues"
     }
    ]
   },
