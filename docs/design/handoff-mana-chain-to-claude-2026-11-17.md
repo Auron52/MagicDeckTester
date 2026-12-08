@@ -1,5 +1,29 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**One Drop Burn Devil spectacle ordering (2026-12-08, validated adoption):**
+`MTG_ONEDROPBURN_DEVIL_SPECTACLE_ORDER` now defaults on after the user's
+approval. When a plan contains Vexing Devil, Skewer the Critics, and a
+new Goblin Guide or Monastery Swiftspear, with no prior opponent damage or
+other direct-damage cast in the plan, the provider casts Devil ahead of the
+haste creature. The opponent's Devil choice uses anticipated attack damage;
+casting the haste creature first can make the opponent decline Devil's four,
+leaving Skewer without spectacle. Devil is a creature spell and gives no
+Swiftspear prowess trigger. Source-matched PGO A/B on games 205000–209999
+improved counted misses **31→22**, removing all nine Devil/Skewer
+APPLY-DROP-ORDER flags and adding no new counted misses. Games
+200000–204999 stayed **7→7**, all a separate Needle Drop/Skewer order.
+Both arms of both blocks retained byte-identical oracle-on/off play and
+zero oracle gaps/caps. Reports:
+`logs/mana_clean/codex-one-drop-devil-fit-{off,on}-20261208/report.md`
+and `logs/mana_clean/codex-one-drop-devil-holdout-{off,on}-20261208/report.md`.
+The adopted Release source passed `test/regression.sh --both`: **283 smoke**
+and **462 regression** cases, zero changed games, strict viewer replay with
+zero drift/gaps, and `test/check_gt_logs.py` found **1653 consistent**, zero
+stale/missing. Combined tier wall **1749 s** (batch **1661 s**). Next:
+investigate Grim Lavamancer's 22 remaining fit misses and the seven Needle
+Drop order misses separately. Per the user's clarification, the Devil rule
+only switches creature order; instant and sorcery spell ranks remain later.
+
 **Mana queue reprioritization (2026-12-08):** `mana_clean.py status`
 tracks 73 decks: 43 with issues, 24 with clean records on older source,
 five never run, and Extra Turns parked for oracle sizing. Worldfire has

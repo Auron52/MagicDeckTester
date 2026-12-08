@@ -72592,11 +72592,11 @@ int OneDropBurnProvider::CastOrderRank(const GameState& s, const CardDefinition&
 void OneDropBurnProvider::ArrangeCastOrder(const GameState& s, const std::vector<Action>& actions,
                                            std::vector<int>& order) const
 {
-    // TRIAL, default OFF: when the only visible way to enable Skewer's spectacle is
+    // When the only visible way to enable Skewer's spectacle is
     // Vexing Devil, its opponent choice can change after a newly cast haste
     // creature lowers anticipated life. Devil first may make the opponent
     // take four damage; moving it ahead of another creature loses no prowess.
-    static const bool on = EnvOn("MTG_ONEDROPBURN_DEVIL_SPECTACLE_ORDER");
+    static const bool on = EnvOn("MTG_ONEDROPBURN_DEVIL_SPECTACLE_ORDER", true);
     if (!on || !OneDropBurnOrderEnabled() || s.opponent_lost_life_this_turn) { return; }
     int devil = -1, haste = -1;
     bool skewer = false, other_damage = false;
