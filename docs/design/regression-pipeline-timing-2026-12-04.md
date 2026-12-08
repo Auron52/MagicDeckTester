@@ -1,5 +1,20 @@
 # Rebase, build, and regression timing reference (2026-12-04)
 
+## Clerics audit fix measurement, 2026-12-08
+
+On this 32-thread box, a source-matched PGO pooled smoke/full regression
+run passed **745 jobs / 205,106 games** in **21m05s** game batch wall and
+**22m32s** tier wall. Smoke passed **283/283**, regression **462/462**,
+strict viewer replay checked **1063** references with zero drift, and the
+per-game audit found no changes. The only unit target built was
+`mtg-regression-test` (**32s**); the full `mtg-test` was not built. The
+queue-head fetch found no new shared commits and rebase was a no-op.
+The target-limited incremental Release build passed, then standalone
+smoke passed **283/283** in **5m20s** game batch wall and **5m34s** tier
+wall. The 136-worktree reference safety scan and 1653-entry ground-truth
+check passed. These are warm-cache timings; the no-op rebase and incremental
+build do not estimate a conflict-heavy rebase or a cold build.
+
 ## Worldfire Ponder before Feat measurement, 2026-12-07
 
 The corrected source-matched PGO pooled smoke/full regression gate
