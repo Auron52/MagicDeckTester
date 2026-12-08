@@ -6046,6 +6046,14 @@ struct CardDefinition
     // suspend from hand, a mana-cost activation). It reads an UNTAPPED put land's mana -- the land-put credit funds
     // later CASTS only -- and nothing of a tapped one. Same derivation, same fail-toward-reader default.
     bool bpput_mana_reader = true;
+    // DUEL CROSS-SIDE CARD (WP6, docs/design/duel-audit-round2.md G7; duel::CrossSideCard): every ability this card has
+    // is either a watcher of the OTHER player's events (an enter / death / end-step / cast / land-tap watcher) or one
+    // that can never run on a duel projection (an enter trigger: a projection never enters the other state; an
+    // activated ability: its controller never acts there; protection: correct there too). Such a projection keeps its
+    // definition in the other side's state. Derived at load from the JSON `parameters` KEYS against a reviewed list
+    // (DuelCrossSideFromJson, CardDatabase.cpp); it FAILS TOWARD FALSE (an unknown key, a non-custom template, a
+    // definition registered without JSON), which only keeps a projection vanilla.
+    bool duel_cross_side = false;
     // "This definition returns ITSELF FROM THE GRAVEYARD on a landfall" (Bloodghast;
     // CardParams::landfall_return_self_from_gy). Deliberately NOT part of DefHasLandfallTrigger /
     // landfall_watcher: a Bloodghast ON THE BATTLEFIELD watches nothing (CR 113.6k), and folding it in

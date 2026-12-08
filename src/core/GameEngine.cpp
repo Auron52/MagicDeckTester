@@ -2021,6 +2021,7 @@ void GameEngine::CheckStateBasedActions(GameState& state)
             // no-op unless a death-watcher (or persist) is in play
             OnCreatureDies(state, d.controller, d.card, d.was_token, d.minus_counters,
                            nullptr, d.total_counters, d.owner);
+            FireSbaProjectionDies(state, d.controller, d.card.m_number);   // DUEL (WP6): a projection's death
         }
     }
 }

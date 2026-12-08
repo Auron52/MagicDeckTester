@@ -10735,6 +10735,33 @@ namespace tokenstats
     inline constexpr unsigned long long kProgressMask = (1ull << 20) - 1;   // every ~1.05M tokens
 }
 
+// ---- DUEL CROSS-SIDE WATCHERS (WP6, docs/design/duel-audit-round2.md G7: R2-26 / R2-27 / R2-28) ----------------------
+// In a duel each side's state holds the other side's permanents as PROJECTIONS (numbers >= kDuelProjectionBase,
+// controller 1). A projection of a cross-side card (duel::CrossSideCard: the Wardens, Auriok Champion, Suture Priest,
+// Hamletback Goliath, Massacre Wurm, Pyrohemia, plus the E3 set) keeps its definition, so its watcher fires in the
+// ACTIVE side's state against the active side's own events: EE's Opalescence creature entering gives the Warden's owner
+// 1 life (player 1's life crosses as a Life message), an EE creature dying drains EE 2 per Massacre Wurm.
+// Two rules keep every event counted exactly once across the two states:
+//   * a projection watches only entrants the ACTIVE player controls. An entrant controlled by the projection's side (a
+//     gifted token the active side created for it, a linked exile returning) is replayed in its owner's state, through
+//     the owner's enter cascade, where the owner's real watchers see it;
+//   * events the duel channel REPLAYS in the owner's state (duel::Apply: a Gift or Return entering, a Destroy / Dies /
+//     Sacrifice of the owner's permanent) were already seen by the other side's real watchers in the state they happened
+//     in, so Apply names that one object here and the projections stay quiet for it. A CONSEQUENCE that state could not
+//     see still fires (a gifted token dying as a 0/0 under the receiver's Enchanted Evening + Opalescence).
+// Goldfish and control states hold no projection, so every test below is false there: byte-identical by construction.
+inline thread_local int g_duel_quiet_entrant = 0;   // card number of the entrant duel::Apply is replaying (0 = none)
+inline thread_local int g_duel_quiet_dead    = 0;   // card number of the permanent duel::Apply is removing (0 = none)
+inline bool IsDuelProjectionNumber(int number) { return number >= GameState::kDuelProjectionBase; }
+// Does projection watcher `w` (controller 1 in the active state) see the creature that just entered?
+inline bool DuelProjectionWatchesEntrant(const GameState& state, const Permanent& w, int entered_controller,
+                                         int entered_number)
+{
+    if (!IsDuelProjectionNumber(w.card.m_number)) { return true; }
+    if (entered_controller != state.active_player_index) { return false; }
+    return g_duel_quiet_entrant == 0 || entered_number != g_duel_quiet_entrant;
+}
+
 inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, int entered_index)
 {
     if (state.deck_has_turn_gods && entered_controller == state.active_player_index
@@ -10859,6 +10886,10 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
         // the cascade: Fungus walks 2.9 BILLION permanents through here in a 150-game run and all
         // but a handful of them answer "no".
         if (!wd || !wd->enter_watcher) { continue; }
+        // DUEL (WP6): a projection watcher sees only the active player's entrants, and not a replayed one (see above).
+        if (!DuelProjectionWatchesEntrant(state, w, entered_controller,
+                                          state.battlefield[static_cast<std::size_t>(entered_index)].card.m_number))
+        { continue; }
         const CardParams& wp = wd->params;
         // Surrak and Goreclaw changes the ENTRANT, not the watcher. The outer
         // loop already excludes the entrant as its own watcher. This trigger
@@ -11210,6 +11241,9 @@ inline void FireOppCreatureDies(GameState& state, int dead_controller)
     for (const Permanent& w : state.battlefield)
     {
         if (w.controller_index == dead_controller) { continue; }
+        // DUEL (WP6): a PROJECTION's drain fires from OnCreatureDies only (FireProjectionOppDies), never from these
+        // explicit opponent-death sites, so one death drains once whichever path removed it.
+        if (IsDuelProjectionNumber(w.card.m_number)) { continue; }
         const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
         if (!wd || wd->params.opp_dies_life_loss <= 0) { continue; }
         state.players[dead_controller].life -= wd->params.opp_dies_life_loss;
@@ -11230,6 +11264,42 @@ inline void FireOppCreatureDies(GameState& state, int dead_controller)
                       DescribeLifeWatchers(state, dead_controller, -1, on_dead, {},
                                            life_before, state.players[1 - dead_controller].life));
     }
+}
+
+// DUEL (WP6, R2-26): Massacre Wurm's "whenever a creature an opponent controls dies, that player loses 2 life" on a
+// PROJECTION, for a death in the active side's own state (an EE attacker blocked and killed, Calming Verse's own losses,
+// an EE land dying as a 0/0 under Enchanted Evening + Opalescence, a gifted token dying the same way). Called from
+// OnCreatureDies, the hub every creature death reaches, so no death site needs its own call; FireOppCreatureDies skips
+// projections, so nothing drains twice. `dead_number` is the dead object's card number: a death duel::Apply is replaying
+// (g_duel_quiet_dead) was already drained by the real Wurm in the state it happened in. Inert without projections.
+inline void FireProjectionOppDies(GameState& state, int dead_controller, int dead_number)
+{
+    if (g_duel_quiet_dead != 0 && dead_number == g_duel_quiet_dead) { return; }
+    for (const Permanent& w : state.battlefield)
+    {
+        if (!IsDuelProjectionNumber(w.card.m_number) || w.controller_index == dead_controller || w.def_absent)
+        { continue; }
+        const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
+        if (!wd || wd->params.opp_dies_life_loss <= 0) { continue; }
+        state.players[dead_controller].life -= wd->params.opp_dies_life_loss;
+        if (dead_controller != state.active_player_index) { state.opponent_lost_life_this_turn = true; }
+        if (g_play_event_sink != nullptr && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "drain",
+                          w.card.m_name.str() + ": a creature died -- its controller loses "
+                          + std::to_string(wd->params.opp_dies_life_loss) + " life");
+        }
+    }
+}
+// DUEL (WP6, R2-26): the other half -- a PROJECTION that dies in the active side's state by a state-based action
+// (lethal combat damage, toughness 0), where no explicit opponent-death site fired the active side's own Massacre
+// Wurm. Called from the SBA death loops (GameEngine::CheckStateBasedActions, SbaKillDeadCreatures,
+// SweepZeroToughnessSba); the explicit sites (spells, -2/-2, annihilator) already call FireOppCreatureDies. Only a
+// projection qualifies, so goldfish and control are untouched.
+inline void FireSbaProjectionDies(GameState& state, int dead_controller, int dead_number)
+{
+    if (!IsDuelProjectionNumber(dead_number) || dead_controller == state.active_player_index) { return; }
+    FireOppCreatureDies(state, dead_controller);
 }
 
 // ---- GainLife: THE controller-side lifegain primitive (see the forward declaration's note) ----
@@ -12587,6 +12657,10 @@ inline void PerformEndStepNoCreatureSacrifice(GameState& state)
         const Card dead  = q.card;
         const int  owner = q.owner_index;
         const int  num   = dead.m_number;
+        // DUEL (WP6, R2-27): "the end step" is EVERY end step. The other side's Pyrohemia, projected here with its
+        // definition (duel::CrossSideCard), is checked at the active side's end step too and crosses to its owner as
+        // a SACRIFICE (no-op below the projection base).
+        state.NoteDuelLeave(num, GameState::DuelLeave::Sacrifice);
         for (Permanent& r : state.battlefield)
         {
             if (r.equipped_to      == num) { r.equipped_to      = 0; }
@@ -18182,6 +18256,8 @@ inline void OnCreatureDies(GameState& state, int dead_controller, const Card& de
     RefreshTypeStatics(state);   // Enchanted Evening / Opalescence (layer 4 / 7b; retypes only)
     RefreshReconfigureCreatures(state);   // reconfigure (Lizard Blades): a departed host frees its piece -- RefreshReconfigureCreatures
     FireCreatureDiesWatchers(state, dead_controller, dwatch);
+    // DUEL (WP6): the other side's Massacre Wurm, projected here (inert without projections).
+    if (dead_card.IsCreature()) { FireProjectionOppDies(state, dead_controller, dead_card.m_number); }
 
     std::vector<CardParams> reactions;
     // Other watchers still in play under the same controller: "another <subtype> you control dies".
@@ -21802,7 +21878,10 @@ inline int SweepZeroToughnessSba(GameState& state, const char* why = "a lord lef
     }
     FireUnearthedLeaves(state, unearth_left);
     for (const Dead& d : died)
-    { OnCreatureDies(state, d.controller, d.card, d.was_token, d.minus, nullptr, d.total, d.owner); }
+    {
+        OnCreatureDies(state, d.controller, d.card, d.was_token, d.minus, nullptr, d.total, d.owner);
+        FireSbaProjectionDies(state, d.controller, d.card.m_number);   // DUEL (WP6): a projection's death
+    }
     return static_cast<int>(died.size() + unearth_left.size());
 }
 
@@ -23527,6 +23606,35 @@ inline std::vector<std::vector<int>> DestroyUpToArtEnchOptions(const GameState& 
     }
     return out;   // (no card of the pool asks for more than two; a larger N would extend the multisets here)
 }
+// PHANTASMAL IMAGE's copy exception (WP6, R2-29): a creature that entered as a copy through Phantasmal Image
+// (enter_as_copy_of_creature; Permanent::copy_printed_name names the printed card) "has 'When this creature becomes the
+// target of a spell or ability, sacrifice it.'" The trigger goes on the stack above the targeting spell or ability and
+// resolves first, so the creature is sacrificed and that target is illegal on resolution (CR 608.2b): the spell or
+// ability does nothing to it, and any cost (a Parallax Wave fade counter) stays paid. Called at the resolution of the
+// targeting effects that can reach one: Parallax Wave's exile, Oblivion Ring's enter trigger, Force of Vigor. A duel
+// projection carries copy_printed_name (duel::Snapshot), so the sacrifice crosses to the Image's owner as a Sacrifice.
+// Returns true when `target_number` was such a copy (now sacrificed). No goldfish list can target its own Image (the
+// Merfolk list holds no spell or ability that targets its own creature), so goldfish play is unchanged.
+inline bool SacrificeTargetedImageCopy(GameState& state, int target_number)
+{
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+        if (q.card.m_number != target_number) { continue; }
+        if (q.copy_printed_name.empty()) { return false; }
+        const CardDefinition* pd = CardDatabase::Instance().Lookup(q.copy_printed_name);
+        if (pd == nullptr || !pd->params.enter_as_copy_of_creature) { return false; }
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "trigger",
+                          q.card.m_name.str() + " (" + q.copy_printed_name.str()
+                          + ") became the target of a spell or ability -- sacrificed");
+        }
+        SacrificePermanentAt(state, q.controller_index, i);
+        return true;
+    }
+    return false;
+}
 // The pin: "FV" + the targets' m_numbers, comma-separated. ONE encoder / parser for the enumerator, the resolver,
 // the plan signatures (#DV) and the viewer label.
 inline std::string DestroyUpToArtEnchPin(const std::vector<int>& numbers)
@@ -23589,6 +23697,10 @@ inline void ResolveDestroyUpToArtEnch(GameState& state, int controller, const Ca
             { live.push_back(num); break; }
         }
     }
+    // WP6 (R2-29): each targeted Phantasmal Image copy is sacrificed by its trigger before the spell resolves.
+    live.erase(std::remove_if(live.begin(), live.end(),
+                              [&state](int num) { return SacrificeTargetedImageCopy(state, num); }),
+               live.end());
     if (g_play_event_sink && !g_tap_speculating)
     {
         std::string names;
@@ -24013,6 +24125,8 @@ inline void ResolveEtbExileNonlandUntilLeaves(GameState& state, int controller, 
         if (c >= 0 && c < static_cast<int>(legal.size())) { k = c; }
     }
     const int bi = legal[static_cast<std::size_t>(k)];
+    // WP6 (R2-29): a targeted Phantasmal Image copy is sacrificed first; the trigger then has no legal target.
+    if (SacrificeTargetedImageCopy(state, state.battlefield[static_cast<std::size_t>(bi)].card.m_number)) { return; }
     const Permanent gone = state.battlefield[static_cast<std::size_t>(bi)];
     for (Permanent& e : state.battlefield)
     {
@@ -24184,6 +24298,9 @@ inline bool FadeExilePermanent(GameState& state, int controller, int source_numb
     // CONTROL-SCORING STAGE 2 (ctrl_log_cards; core/ControlSched.h): one fade-counter exile of a listed Wave, logged
     // before the exile. Read-only and real-game only (the installed state object); inert unless a job armed it.
     if (ctrlsched::On(state)) { ctrlsched::OnFadeExile(state, controller, source_number, target_number, linked); }
+    // WP6 (R2-29): a Phantasmal Image copy is sacrificed by its own trigger before the exile resolves (the counter stays
+    // spent; nothing is exiled or linked).
+    if (target_number != source_number && SacrificeTargetedImageCopy(state, target_number)) { return true; }
     const Permanent leaving = state.battlefield[static_cast<std::size_t>(bi)];
     const Card dead = leaving.card;
     const bool token = leaving.is_token || GameState::IsSpawnNumber(dead.m_number);
@@ -41296,6 +41413,7 @@ inline int SbaKillDeadCreatures(GameState& state, const char* why)
             }
             OnCreatureDies(state, d.controller, d.card, d.was_token, d.minus_counters, nullptr, d.total_counters,
                            d.owner);
+            FireSbaProjectionDies(state, d.controller, d.card.m_number);   // DUEL (WP6): a projection's death
         }
         total += static_cast<int>(died.size());
     }
