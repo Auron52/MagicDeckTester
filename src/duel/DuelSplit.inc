@@ -1,0 +1,1485 @@
+// THE TWO-PROCESS DUEL (stage 1b of docs/design/duel-references.md; wire: docs/design/duel-protocol-v1.md; plan and
+// status: docs/design/duel-proc-split-plan.md). Included at the end of DuelRunner.cpp (inside namespace duel) so it
+// shares the in-process duel's anonymous-namespace machinery (Side, BlockHook, MakeForecast, ...) without moving it;
+// RunDuel itself is untouched, so the in-process duel stays byte-identical.
+//
+// SHAPE. One half-turn (`Half`) always runs in the ACTIVE side X's process, against a `Peer` for the responder Y:
+//   * LocalPeer  -- Y lives in this process. Direct mode (both sides here, "proc":"peer") installs the in-process
+//                   hooks exactly as RunDuel does; it is the refactor's identity check. Scratch mode (X is remote) runs
+//                   Y's UNCHANGED hook code on a scratch state imported from X's export (DuelProc.h ImportScratch).
+//   * RemotePeer -- Y lives in the other process; every Y operation is a wire call, the hooks are stubs.
+// The driver owns side A; the opponent server owns side B. When B is active the driver sends `turn` and answers the
+// server's Y operations (nested callbacks) with its LocalPeer of A; when A is active it runs Half with a RemotePeer of
+// B. Both processes answer Y operations with the same dispatcher (ServeYOp).
+//
+// NOT YET SPLIT (a GAP: logged, counted in DuelResult::proc_gaps, never approximated): a remote responder that holds a
+// live response (a Force of Vigor in hand, Parallax Wave counters, a WP10 window) and the annihilator edict. A duel
+// with a gap is reported but is not comparable.
+
+namespace
+{
+using wire::json;
+
+// ---- side setup (RunDuel's setup / begin lambdas, as free functions) -------------------------------------------------
+void SplitSetup(Side& x, int force_play, const DuelConfig& cfg)
+{
+    const int gi = cfg.game_index;
+    x.thread.Run([&]
+    {
+        const SideConfig& c = *x.cfg;
+        InstallThreadSettings(c);
+        const int sgi = c.game_index >= 0 ? c.game_index : gi;
+        x.st = GoldFishRunner::SetupGame(*c.deck, c.seed, sgi);
+        GoldFishRunner::PopulateOpponentSpawns(x.st, sgi);
+        if (force_play >= 0) { x.st.on_the_play = force_play != 0; }
+        if (c.provider != nullptr) { x.st.m_provider = c.provider; }
+        x.ai.emplace(*c.profile, c.depth, c.budget_ms);
+        x.ai->SetSearchPostCombat(c.second_main);
+        x.engine.emplace(*x.ai);
+        x.tricks = TricksOf(c.deck->mainboard);
+        x.reads_lib = ReadsOpponentLibrary(c.deck->mainboard);
+        for (const Card& mc : c.deck->mainboard)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(mc);
+            if (d == nullptr) { continue; }
+            x.gift_orchard = x.gift_orchard || d->params.taps_spawn_opp_token;
+            x.gift_cu = x.gift_cu || d->params.cumulative_upkeep_opp_token;
+        }
+        if (!cfg.trace_dir.empty()) { x.log = GameLogger(/*digest_only=*/false); }
+        x.log.StartGame(std::string(), sgi, std::string(cfg.job) + ":" + c.name, c.seed, {});
+        x.engine->SetLogger(&x.log);
+        gamework::Begin(cfg.abandon_units);
+    });
+}
+
+void SplitBegin(Side& x, int force_play, const DuelConfig& cfg, const TrickList& other_tricks,
+                const std::vector<Card>& other_mainboard)
+{
+    const int gi = cfg.game_index;
+    const SideConfig& c = *x.cfg;
+    std::shared_ptr<const MullEntry> e;
+    long long computed_cpu = 0;
+    if (!c.share_key.empty() && !cfg.trace_dir.empty())
+    {
+        const std::string tid = std::string(cfg.job) + ":" + c.name;
+        e = ComputeMulligan(c, gi, force_play, cfg.max_turns, cfg.abandon_units, &tid);
+        computed_cpu = e->cpu_us;
+        x.mull = 1;
+    }
+    else if (!c.share_key.empty())
+    {
+        const std::string key = c.share_key + "|play=" + std::to_string(force_play);
+        {
+            std::lock_guard<std::mutex> lk(g_mull_mx);
+            auto it = g_mull_cache.find(key);
+            if (it != g_mull_cache.end()) { e = it->second; x.mull = 2; }
+        }
+        if (!e)
+        {
+            e = ComputeMulligan(c, gi, force_play, cfg.max_turns, cfg.abandon_units);
+            computed_cpu = e->cpu_us;
+            x.mull = 1;
+            std::lock_guard<std::mutex> lk(g_mull_mx);
+            g_mull_cache.emplace(key, e);
+        }
+    }
+    x.thread.Run([&]
+    {
+        if (e)
+        {
+            x.engine.reset();
+            x.st = e->st;
+            x.ai.emplace(*e->ai);
+            AttachProfile(x.st, *c.profile);
+            if (c.provider != nullptr) { x.st.m_provider = c.provider; }
+            x.engine.emplace(*x.ai);
+            x.log = e->log;
+            x.engine->SetLogger(&x.log);
+            gamework::t_used = e->used;
+            gamework::t_abandoned = e->abandoned;
+            gamework::t_cause = e->cause;
+            TurnSolver::ClearPerGameCaches();
+        }
+        else
+        {
+            x.engine->BeginDuelGame(x.st, cfg.max_turns);
+        }
+        for (const Card& h : x.st.players[0].hand) { x.hand += (x.hand.empty() ? "" : ",") + std::to_string(h.m_number); }
+        x.engine->SetDuelRealSide(true);
+        if (c.turn_budget_ms >= 0) { x.ai->SetSearchSettings(c.depth, c.turn_budget_ms); }
+        PrepareDuelState(x.st);
+        ArmCrossSide(x.st, other_mainboard);
+        x.start_life = x.st.players[0].life;
+        if (c.race)
+        {
+            t_lookahead = LookaheadCfg{};
+            t_lookahead.unlimited = c.PlayBudgetMs() == 0;
+            t_lookahead.blocks = c.blocks;
+            t_lookahead.prune = c.block_prune ? BlockPrune{ &other_tricks, &x.tricks } : BlockPrune{};
+            t_lookahead.respond = c.respond;
+            duelhook::t_opp_combat = &LookaheadOpponentCombat;
+        }
+        duelhook::t_land_life = c.land_life;
+        duelhook::t_orchard_tap = c.gifts && x.gift_orchard;
+        duelhook::t_gift_pin = duelhook::GiftPin{};
+        duelhook::t_fetch_mode = c.fetch_mode;
+        duelhook::t_ee_tutor = c.ee_tutor;
+        duelhook::t_ee_cast_draft = c.ee_cast_draft;
+        duelhook::t_vexing_defender = c.vexing_defender;
+        x.setup_cpu_us = ThisThreadCpuUs() - x.thread.cpu_base + computed_cpu;
+        x.mull_cpu_us = computed_cpu;
+    });
+}
+
+void SplitFinish(Side& x)
+{
+    x.thread.Run([&]
+    {
+        x.units = gamework::Used();
+        x.abandoned = x.abandoned || gamework::Abandoned();
+        gamework::End();
+        x.engine->SetLogger(nullptr);
+        x.la_calls = t_lookahead.calls;
+        x.la_cands = t_lookahead.cands;
+        x.la_pruned = t_lookahead.pruned;
+        x.la_wave = t_lookahead.wave_used;
+        x.dev_added = t_lookahead.dev_added;
+        x.dev_alt_used = t_lookahead.dev_alt_used;
+        duelhook::t_opp_combat = nullptr;
+        duelhook::t_land_life = false;
+        duelhook::t_fetch_mode = 0;
+        duelhook::t_ee_tutor = 0;
+        duelhook::t_ee_cast_draft = false;
+        duelhook::t_vexing_defender = false;
+        duelhook::t_orchard_tap = false;
+        duelhook::t_gift_pin = duelhook::GiftPin{};
+        t_lookahead = LookaheadCfg{};
+        x.cpu_us = ThisThreadCpuUs() - x.thread.cpu_base + x.mull_cpu_us + x.dev_cpu_us + x.pitch_cpu_us
+                 + x.xc_cpu_us + x.gd_cpu_us + x.fov_cpu_us + x.sw_cpu_us;
+    });
+}
+
+void SplitTrace(Side& x, bool won, int round, const DuelConfig& cfg)
+{
+    if (cfg.trace_dir.empty()) { return; }
+    x.log.EndGame(won ? round : -1);
+    const std::string stem = std::string(cfg.job) + "_gi" + std::to_string(cfg.game_index) + "_" + x.cfg->name;
+    const std::filesystem::path dir(cfg.trace_dir);
+    x.log.WriteToFile(dir / (stem + ".json"));
+    std::ofstream o(dir / (stem + ".txt"));
+    for (const std::string& l : x.log.ActionLines()) { o << l << "\n"; }
+}
+
+void SplitCost(const Side& x, DuelResult::SideCost& c)
+{
+    c.fresh_n = x.fresh.n; c.fresh_units = x.fresh.units; c.fresh_cpu_us = x.fresh.cpu_us;
+    c.live_n = x.live.n; c.live_units = x.live.units; c.live_cpu_us = x.live.cpu_us;
+    c.skip_n = x.skippable.n; c.skip_units = x.skippable.units; c.skip_cpu_us = x.skippable.cpu_us;
+    c.setup_cpu_us = x.setup_cpu_us;
+    c.hand = x.hand;
+    c.mull = x.mull;
+    c.la_calls = x.la_calls;
+    c.la_cands = x.la_cands;
+    c.blk_calls = x.block.calls; c.blk_cands = x.block.cands; c.blk_cpu_us = x.block.cpu_us;
+    c.blk_pruned = x.block.pruned; c.la_pruned = x.la_pruned;
+    c.rsp_wave = x.rsp_wave; c.rsp_fov = x.rsp_fov; c.la_wave = x.la_wave;
+    c.dev_n = x.dev_n; c.dev_cpu_us = x.dev_cpu_us; c.dev_added = x.dev_added; c.dev_alt_used = x.dev_alt_used;
+    c.pitch_n = x.pitch_n; c.pitch_ties = x.pitch_ties;
+    c.lands = x.lands; c.xc = x.xc; c.xc_hold = x.xc_hold; c.xc_cpu_us = x.xc_cpu_us;
+    c.gd_searched = x.gd_searched; c.gd_pruned = x.gd_pruned; c.gd_orch_held = x.gd_orch_held;
+    c.gd_cu_sac = x.gd_cu_sac; c.gd_cpu_us = x.gd_cpu_us;
+    c.extra_turns = x.extra_turns; c.gifts = x.gifts; c.returns = x.returns; c.milled = x.milled;
+    c.fov_windows = x.fov_windows; c.fov_scored = x.fov_scored; c.fov_cpu_us = x.fov_cpu_us;
+    for (int w = 0; w < 3; ++w) { c.fov_w[w] = x.fov_w[w]; }
+}
+
+json CostToJson(const DuelResult::SideCost& c)
+{
+    return json{ { "fresh", { c.fresh_n, c.fresh_units, c.fresh_cpu_us } },
+                 { "live", { c.live_n, c.live_units, c.live_cpu_us } },
+                 { "skip", { c.skip_n, c.skip_units, c.skip_cpu_us } },
+                 { "setup_cpu_us", c.setup_cpu_us }, { "hand", c.hand }, { "mull", c.mull },
+                 { "la", { c.la_calls, c.la_cands, c.la_pruned, c.la_wave } },
+                 { "blk", { c.blk_calls, c.blk_cands, c.blk_cpu_us, c.blk_pruned } },
+                 { "rsp", { c.rsp_wave, c.rsp_fov } },
+                 { "dev", { c.dev_n, c.dev_cpu_us, c.dev_added, c.dev_alt_used } },
+                 { "pitch", { c.pitch_n, c.pitch_ties } }, { "lands", c.lands },
+                 { "xc", { c.xc, c.xc_hold, c.xc_cpu_us } },
+                 { "gd", { c.gd_searched, c.gd_pruned, c.gd_orch_held, c.gd_cu_sac, c.gd_cpu_us } },
+                 { "e", { c.extra_turns, c.gifts, c.returns, c.milled } },
+                 { "fov", { c.fov_windows, c.fov_scored, c.fov_cpu_us, c.fov_w[0], c.fov_w[1], c.fov_w[2] } } };
+}
+
+DuelResult::SideCost CostFromJson(const json& j)
+{
+    DuelResult::SideCost c;
+    auto at = [&](const char* k, std::size_t i) { return j.at(k).at(i).get<long long>(); };
+    c.fresh_n = static_cast<int>(at("fresh", 0)); c.fresh_units = at("fresh", 1); c.fresh_cpu_us = at("fresh", 2);
+    c.live_n = static_cast<int>(at("live", 0)); c.live_units = at("live", 1); c.live_cpu_us = at("live", 2);
+    c.skip_n = static_cast<int>(at("skip", 0)); c.skip_units = at("skip", 1); c.skip_cpu_us = at("skip", 2);
+    c.setup_cpu_us = j.at("setup_cpu_us").get<long long>();
+    c.hand = j.at("hand").get<std::string>();
+    c.mull = j.at("mull").get<int>();
+    c.la_calls = at("la", 0); c.la_cands = at("la", 1); c.la_pruned = at("la", 2); c.la_wave = at("la", 3);
+    c.blk_calls = static_cast<int>(at("blk", 0)); c.blk_cands = at("blk", 1); c.blk_cpu_us = at("blk", 2);
+    c.blk_pruned = at("blk", 3);
+    c.rsp_wave = static_cast<int>(at("rsp", 0)); c.rsp_fov = static_cast<int>(at("rsp", 1));
+    c.dev_n = static_cast<int>(at("dev", 0)); c.dev_cpu_us = at("dev", 1); c.dev_added = at("dev", 2);
+    c.dev_alt_used = at("dev", 3);
+    c.pitch_n = static_cast<int>(at("pitch", 0)); c.pitch_ties = static_cast<int>(at("pitch", 1));
+    c.lands = j.at("lands").get<std::string>();
+    c.xc = static_cast<int>(at("xc", 0)); c.xc_hold = static_cast<int>(at("xc", 1)); c.xc_cpu_us = at("xc", 2);
+    c.gd_searched = static_cast<int>(at("gd", 0)); c.gd_pruned = static_cast<int>(at("gd", 1));
+    c.gd_orch_held = static_cast<int>(at("gd", 2)); c.gd_cu_sac = static_cast<int>(at("gd", 3)); c.gd_cpu_us = at("gd", 4);
+    c.extra_turns = static_cast<int>(at("e", 0)); c.gifts = static_cast<int>(at("e", 1));
+    c.returns = static_cast<int>(at("e", 2)); c.milled = static_cast<int>(at("e", 3));
+    c.fov_windows = static_cast<int>(at("fov", 0)); c.fov_scored = at("fov", 1); c.fov_cpu_us = at("fov", 2);
+    for (int w = 0; w < 3; ++w) { c.fov_w[w] = static_cast<int>(at("fov", 3 + static_cast<std::size_t>(w))); }
+    return c;
+}
+
+// ---- the active side as the responder sees it -------------------------------------------------------------------------
+// X's identity for Y's hook setup: the real side when both are local, else Y's process's MODEL of X (built from the
+// `open` OtherSpec: its open list, profile, seed and settings -- never its hidden state).
+struct XInfo
+{
+    const SideConfig* cfg = nullptr;
+    const TrickList* tricks = nullptr;
+    const Given* given = nullptr;      // X's projection of Y (the Force scorer's input; local only)
+    bool reads_lib = false;
+    const char* name = "";
+};
+XInfo InfoOf(const Side& X) { return XInfo{ X.cfg, &X.tricks, &X.given, X.reads_lib, X.cfg->name.c_str() }; }
+
+// What X's process learns of Y before X's turn (the `view` reply).
+struct YBrief
+{
+    PublicView pv;           // life NOT yet replaced (the forecast reads Y's state, then life = view_life)
+    int view_life = 20;
+    int life = 20;           // Y's real life (a bounce's from_life)
+    bool lost = false;
+    Blocks blocks = Blocks::Searched;
+    bool respond = false;
+    bool inert = true;       // no Force in hand, no Wave counters, no window: every response hook declines
+    bool window = false;     // a WP10 window is named (win_mask != 0): t_window is installed
+    int devil_removal = 0;
+    bool devil_soon = false;
+};
+
+bool RespInert(const RespCtx& r)
+{
+    int wave_left = 0;
+    for (const auto& w : r.waves) { wave_left += w.second; }
+    return r.fov.empty() && wave_left <= 0 && r.win_mask == 0;
+}
+
+// The forecaster's model of Y on a scratch state rebuilt from Y's export (Y's hidden hand and library determinised with
+// the forecast seed), never Y's real state or engine (design 3.2 item 4a). `model`: the forecaster's SideConfig of Y.
+void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideConfig& model, const Side& X,
+                     const PublicView& pv, const PublicView& xv, int base_turn, int turns, std::uint64_t fseed,
+                     const DuelConfig& cfg, long long& fcpu, long long* dev_cpu)
+{
+    const wire::PublicExport e = wire::ExportFromJson(exp);
+    Side tmp;
+    tmp.cfg = &model;
+    tmp.thread.Run([&]
+    {
+        InstallThreadSettings(model);
+        const int sgi = model.game_index >= 0 ? model.game_index : cfg.game_index;
+        tmp.st = proc::ImportScratch(e, *model.deck, model.seed, sgi, fseed ^ 0x464353ull);
+        AttachProfile(tmp.st, *model.profile);
+        if (model.provider != nullptr) { tmp.st.m_provider = model.provider; }
+        tmp.ai.emplace(*model.profile, model.depth, model.budget_ms);
+        tmp.ai->SetSearchPostCombat(model.second_main);
+        if (model.turn_budget_ms >= 0) { tmp.ai->SetSearchSettings(model.depth, model.turn_budget_ms); }
+    });
+    fc.emplace(MakeForecast(tmp, pv, xv, base_turn, turns, fseed, cfg.abandon_units, cfg.game_index,
+                            X.cfg->develop_alt, fcpu, dev_cpu));
+    tmp.thread.Run([&] { tmp.ai.reset(); tmp.st = GameState{}; });
+}
+
+json ExportJsonOf(const Side& s) { return wire::ExportToJson(wire::ExportOf(s.st, s.cfg->deck->mainboard, s.cfg->name)); }
+
+class Peer
+{
+public:
+    virtual ~Peer() = default;
+    virtual const SideConfig& Cfg() const = 0;
+    // end_step_sync's snapshot of the responder (life = ViewLife).
+    virtual PublicView EndView() = 0;
+    // end_step_sync's apply of the active side's batch: returns Lost(O).
+    virtual bool EndApply(const std::vector<Msg>& m2, int s_life, std::vector<Msg>& reply,
+                          std::vector<std::string>* applied) = 0;
+    // One bounce hop delivered to the responder.
+    virtual void Hop(const std::vector<Msg>& in, int from_life, std::vector<Msg>& reply, std::vector<std::string>* lines) = 0;
+    // The pre-turn read of Y (RunDuel: Y.resp.Reset() .. the Y.block setup).
+    virtual YBrief Brief(const XInfo& x, int round, int oi, const DuelConfig& cfg) = 0;
+    virtual void ForecastInto(std::optional<Forecast>& fc, const Side& X, const PublicView& pv, const PublicView& xv,
+                              int base_turn, int turns, std::uint64_t fseed, const DuelConfig& cfg, long long& fcpu,
+                              long long* dev_cpu) = 0;
+    // On X's thread, around X's RunDuelTurn.
+    virtual void Install(Side& X) = 0;
+    virtual long long BlockCpu() const = 0;
+    virtual const GameState* DeadState() const = 0;
+    virtual void Uninstall(Side& X) = 0;
+    virtual bool Deviated() const = 0;
+    virtual bool XDead() const = 0;
+    // After X's turn: Y's responses and X's batch, applied in Y's state. Returns y_lost.
+    virtual bool AfterTurn(const std::vector<Msg>& msgs, int x_life, std::vector<Msg>& reply,
+                           std::vector<std::string>* applied) = 0;
+    virtual int Life() const = 0;
+    virtual bool IsLost() = 0;
+    virtual int ViewLifeOf() = 0;
+    // The half's end: Y's response counters, and its response log lines.
+    virtual std::vector<std::string> EndHalf() = 0;
+    int gaps = 0;
+};
+
+// ---- LocalPeer -----------------------------------------------------------------------------------------------------
+class LocalPeer final : public Peer
+{
+public:
+    LocalPeer(Side& y, const DuelConfig& cfg) : Y(y), cfg_(cfg) {}
+    // DIAGNOSTIC ("proc":"peer_f" / "peer_b" / "peer_fb"; direct mode only): emulate the split's scratch decisions in
+    // one process -- the forecast from Y's export (emu_forecast) and the blocks / Devil choice on a scratch import of
+    // X's export (emu_blocks) -- so each split-vs-in-process difference is attributed to one of them, and the split
+    // must equal peer_fb byte for byte (the wire itself adds nothing).
+    bool emu_forecast = false, emu_blocks = false;
+    const SideConfig& Cfg() const override { return *Y.cfg; }
+
+    PublicView EndView() override
+    {
+        PublicView pv2;
+        Y.thread.Run([&] { pv2 = Snapshot(Y.st); });
+        pv2.life = ViewLife(Y);
+        return pv2;
+    }
+    bool EndApply(const std::vector<Msg>& m2, int s_life, std::vector<Msg>& reply,
+                  std::vector<std::string>* applied) override
+    {
+        bool o_lost = false;
+        Y.thread.Run([&]
+        {
+            const bool ch = Apply(Y.st, m2, applied, &reply, s_life);
+            for (const Msg& m : m2) { if (m.kind == MsgKind::Life && m.amount < 0) { Y.dmg_in -= m.amount; } }
+            if (!m2.empty() && (ch || !OnlyLifeEvents(m2))) { Y.msgs_since_turn = true; }
+            o_lost = Lost(Y);
+        });
+        return o_lost;
+    }
+    void Hop(const std::vector<Msg>& in, int from_life, std::vector<Msg>& reply, std::vector<std::string>* lines) override
+    {
+        Y.thread.Run([&]
+        {
+            const bool to_changed = Apply(Y.st, in, lines, &reply, from_life);
+            for (const Msg& m : in) { if (m.kind == MsgKind::Life && m.amount < 0) { Y.dmg_in -= m.amount; } }
+            if (to_changed || !OnlyLifeEvents(in)) { Y.msgs_since_turn = true; }
+        });
+    }
+    YBrief Brief(const XInfo& X, int round, int oi, const DuelConfig& cfg) override
+    {
+        const int gi = cfg.game_index;
+        YBrief b;
+        PublicView& pv = b.pv;
+        Y.resp.Reset();
+        Y.thread.Run([&]
+        {
+            pv = Snapshot(Y.st);
+            pv.searched = Y.st.search_count != Y.search_seen;
+            Y.search_seen = Y.st.search_count;
+            if (X.reads_lib)
+            {
+                pv.has_library = true;
+                pv.library = HiddenLibrary(Y.st, (Y.cfg->seed * 0xD1B54A32D192ED03ull) ^ (static_cast<std::uint64_t>(round) << 24)
+                                                 ^ static_cast<std::uint64_t>(oi) ^ 0x4C49425241525900ull);
+            }
+            if (Y.cfg->respond) { ReadResources(Y.st, Y.resp); }
+            Y.resp.y_menu = dynamic_cast<const duelresp::Responder*>(Y.cfg->provider);
+            Y.resp.x_menu = dynamic_cast<const duelresp::Responder*>(X.cfg->provider);
+            Y.resp.x_life_counts = !X.cfg->life_taken_only;
+            Y.resp.y_life_counts = !Y.cfg->life_taken_only;
+            static const bool s_window_probe = EnvOn("MTG_DUEL_WINDOW_PROBE");
+            Y.resp.win_mask = Y.resp.y_menu == nullptr ? 0u
+                            : (s_window_probe ? ((1u << duelhook::kWindowCount) - 1u)
+                                              : Y.resp.y_menu->DuelResponseWindows(Y.st));
+            Y.resp.owner = &Y.st;
+            if ((Y.cfg->respond && !Y.resp.fov.empty()) || Y.resp.win_mask != 0)
+            {
+                Y.resp.y_st = std::make_shared<const GameState>(Y.st);
+                Y.resp.y_ai = std::make_shared<const AIEngine>(*Y.ai);
+            }
+            DevilDefenderReasons(Y.st, Y.devil_removal, Y.devil_soon);
+        });
+        // RunDuel sets these after X's fetch cracks and forecast, which read neither.
+        Y.resp.block = &Y.block;
+        Y.resp.real = nullptr;   // Install (direct) / the scratch state (remote X)
+        Y.resp.seed = Y.cfg->seed ^ (X.cfg->seed << 1) ^ static_cast<std::uint64_t>(gi);
+        Y.resp.log = cfg.log;
+        Y.resp.job = cfg.job;
+        Y.resp.gi = gi;
+        Y.resp.x_cfg = X.cfg;
+        Y.resp.y_cfg = Y.cfg;
+        Y.resp.x_given = X.given;
+        Y.resp.round = round;
+        Y.resp.max_turns = cfg.max_turns;
+        Y.resp.abandon_units = cfg.abandon_units;
+        Y.resp.unlimited = Y.cfg->budget_ms == 0;
+        Y.block.unlimited = Y.cfg->PlayBudgetMs() == 0;
+        Y.block.mode = Y.cfg->blocks;
+        Y.block.log = cfg.log;
+        Y.block.job = cfg.job;
+        Y.block.gi = gi;
+        Y.block.attacker = X.name;
+        Y.block.prune = Y.cfg->block_prune ? BlockPrune{ X.tricks, &Y.tricks, Y.cfg->provider }
+                                             : BlockPrune{ nullptr, nullptr, Y.cfg->provider };
+        Y.block.deviated = false;
+        Y.block.has_preset = false;
+        b.view_life = ViewLife(Y);
+        b.life = Y.st.players[0].life;
+        b.lost = Lost(Y);
+        b.blocks = Y.cfg->blocks;
+        b.respond = Y.cfg->respond;
+        b.inert = RespInert(Y.resp);
+        b.window = Y.resp.win_mask != 0;
+        b.devil_removal = Y.devil_removal;
+        b.devil_soon = Y.devil_soon;
+        return b;
+    }
+    void ForecastInto(std::optional<Forecast>& fc, const Side& X, const PublicView& pv, const PublicView& xv, int base_turn,
+                      int turns, std::uint64_t fseed, const DuelConfig& cfg, long long& fcpu, long long* dev_cpu) override
+    {
+        if (emu_forecast)
+        {
+            json exp;
+            Y.thread.Run([&] { exp = ExportJsonOf(Y); });
+            ScratchForecast(fc, exp, *Y.cfg, X, pv, xv, base_turn, turns, fseed, cfg, fcpu, dev_cpu);
+            return;
+        }
+        fc.emplace(MakeForecast(Y, pv, xv, base_turn, turns, fseed, cfg.abandon_units, cfg.game_index,
+                                X.cfg->develop_alt, fcpu, dev_cpu));
+    }
+    void Install(Side& X) override
+    {
+        // RunDuel, inside X's thread, in its order (direct mode: X and Y in this process).
+        Y.resp.real = &X.st;
+        Y.block.deviated = false;
+        Y.block.has_preset = false;
+        ctrlblock::SetDuelBlockHook(&X.st, &BlockHook, &Y.block);
+        annih_ = AnnihCtx{ &X.st, &Y.st, &Y.block, Y.cfg->respond ? &Y.resp : nullptr };
+        if (Y.cfg->blocks == Blocks::Searched)
+        {
+            t_annih = &annih_;
+            duelhook::t_annihilator = &AnnihilatorHook;
+        }
+        if (Y.cfg->respond)
+        {
+            t_resp = &Y.resp;
+            duelhook::t_combat_response = &CombatResponse;
+            duelhook::t_cycle_response = &CycleResponse;
+            duelhook::t_end_step_response = &EndStepResponse;
+            if (!Y.resp.fov.empty()) { Y.resp.x_ai = std::make_shared<const AIEngine>(*X.ai); }
+        }
+        if (Y.resp.win_mask != 0)
+        {
+            t_resp = &Y.resp;
+            duelhook::t_window = &GenericWindow;
+            if (!Y.resp.x_ai) { Y.resp.x_ai = std::make_shared<const AIEngine>(*X.ai); }
+        }
+        duelhook::t_devil = duelhook::DevilDefender{ &X.st, Y.devil_removal, Y.devil_soon, &DevilKillChoice, Y.cfg->provider };
+        if (emu_blocks)
+        {
+            emu_x_ = &X;
+            xmodel_ = X.cfg;
+            t_emu = this;
+            ctrlblock::SetDuelBlockHook(&X.st, &EmuBlocks, this);
+            duelhook::t_devil.kill_choice = &EmuDevil;
+        }
+    }
+    long long BlockCpu() const override { return Y.block.cpu_us; }
+    const GameState* DeadState() const override
+    { return (Y.resp.turn_over && Y.resp.dead_state) ? Y.resp.dead_state.get() : nullptr; }
+    void Uninstall(Side&) override
+    {
+        t_emu = nullptr;
+        emu_x_ = nullptr;
+        t_resp = nullptr;
+        t_annih = nullptr;
+        duelhook::t_annihilator = nullptr;
+        duelhook::t_combat_response = nullptr;
+        duelhook::t_cycle_response = nullptr;
+        duelhook::t_end_step_response = nullptr;
+        duelhook::t_window = nullptr;
+        Y.resp.x_ai.reset();
+        Y.block.has_preset = false;
+        ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
+    }
+    bool Deviated() const override { return Y.block.deviated; }
+    bool XDead() const override { return Y.resp.x_dead; }
+    bool AfterTurn(const std::vector<Msg>& msgs, int x_life, std::vector<Msg>& reply,
+                   std::vector<std::string>* applied) override
+    {
+        bool y_lost = false;
+        const int gi = cfg_.game_index;
+        Y.thread.Run([&]
+        {
+            auto choose_pitch = [&](const GameState& s, const std::vector<int>& cands)
+            {
+                const std::vector<int> key = PitchKey(s, cands);
+                for (const RespCtx::PitchMemo& m : Y.resp.pitch_memo)
+                {
+                    if (m.key == key) { ++Y.pitch_n; Y.pitch_ties += m.ties; return m.pick; }
+                }
+                long long pc = 0;
+                const int pick = SearchPitch(*Y.cfg, *Y.ai, s, cands, PitchSeed(Y.resp), cfg_.abandon_units, gi,
+                                             Y.cfg->pitch_res, Y.pitch_ties, pc);
+                ++Y.pitch_n;
+                Y.pitch_cpu_us += pc;
+                return pick;
+            };
+            if (ApplyResponses(Y.st, Y.resp, choose_pitch)) { Y.msgs_since_turn = true; }
+            Y.resp.y_ai.reset();
+            Y.resp.y_st.reset();
+            const bool y_changed = Apply(Y.st, msgs, applied, &reply, x_life);
+            for (const Msg& m : msgs) { if (m.kind == MsgKind::Life && m.amount < 0) { Y.dmg_in -= m.amount; } }
+            if (!msgs.empty() && (y_changed || !OnlyLifeEvents(msgs))) { Y.msgs_since_turn = true; }
+            y_lost = Lost(Y);
+            for (const Msg& m : msgs)
+            {
+                if ((m.kind == MsgKind::Mill || m.kind == MsgKind::ExileTop || m.kind == MsgKind::ExileUntilMv
+                     || m.kind == MsgKind::ExileName) && Y.st.players[0].library.empty())
+                { y_lost = true; break; }
+            }
+        });
+        return y_lost;
+    }
+    int Life() const override { return Y.st.players[0].life; }
+    bool IsLost() override { return Lost(Y); }
+    int ViewLifeOf() override { return ViewLife(Y); }
+    std::vector<std::string> EndHalf() override
+    {
+        Y.rsp_wave += Y.resp.wave_spent;
+        Y.rsp_fov += static_cast<int>(Y.resp.fov_cast.size());
+        for (const RespCtx::Fov& f : Y.resp.fov_cast) { ++Y.fov_w[f.window]; }
+        Y.fov_windows += Y.resp.fov_windows;
+        Y.fov_scored += Y.resp.fov_scored;
+        Y.fov_cpu_us += Y.resp.fov_cpu_us;
+        Y.fov_cpu_x_us += Y.resp.fov_cpu_x_us;
+        Y.fov_cpu_y_us += Y.resp.fov_cpu_y_us;
+        Y.fov_cpu_pitch_us += Y.resp.fov_cpu_pitch_us;
+        return Y.resp.lines;
+    }
+
+    // ---- scratch mode: X is remote; Y's hook code runs on a scratch import of X's export ----
+    void SetXModel(const SideConfig* xm) { xmodel_ = xm; }
+    json Blocks(const json& req)
+    {
+        const wire::CombatView cv = wire::CombatFromJson(req.at("combat"));
+        ctrlblock::Plan plan;
+        json out;
+        Y.thread.Run([&]
+        {
+            GameState xs = ScratchX(req.at("active"), 0x424C4Bull);
+            const std::vector<int> atk = wire::IndicesOf(xs, cv.atk);
+            const GameState* const saved_real = Y.resp.real;
+            Y.resp.real = &xs;
+            RespCtx* const saved = t_resp;
+            t_resp = Y.cfg->respond ? &Y.resp : nullptr;
+            plan = BlockHook(xs, atk, cv.exalted_bonus, cv.declared_n, &Y.block);
+            t_resp = saved;
+            Y.resp.real = saved_real;
+            json by = json::array();
+            for (const std::vector<int>& bl : plan.by_atk)
+            {
+                json row = json::array();
+                for (int i : bl) { row.push_back(xs.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+                by.push_back(row);
+            }
+            out["plan"] = by;
+        });
+        out["deviated"] = Y.block.deviated;
+        return out;
+    }
+    json Devil(const json& req)
+    {
+        bool through = false;
+        Y.thread.Run([&]
+        {
+            GameState xs = ScratchX(req.at("active"), 0x444556ull);
+            through = SearchDevilKillChoice(xs, 1, req.at("amount").get<int>(), req.at("devil").get<int>(), Y.cfg->provider);
+        });
+        return json{ { "through", through } };
+    }
+    json Export()
+    {
+        json out;
+        Y.thread.Run([&] { out["export"] = wire::ExportToJson(wire::ExportOf(Y.st, Y.cfg->deck->mainboard, Y.cfg->name)); });
+        return out;
+    }
+    Side& Y;
+
+private:
+    static thread_local LocalPeer* t_emu;
+    static ctrlblock::Plan EmuBlocks(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus,
+                                     int declared_n, void* ctx)
+    {
+        LocalPeer& p = *static_cast<LocalPeer*>(ctx);
+        const json req{ { "combat", wire::CombatToJson(wire::CombatOf(s, atk_idx, declared_n, exalted_bonus)) },
+                        { "active", ExportJsonOf(*p.emu_x_) } };
+        const json r = p.Blocks(req);
+        ctrlblock::Plan plan;
+        for (const json& row : r.at("plan")) { plan.by_atk.push_back(wire::IndicesOf(s, row.get<std::vector<int>>())); }
+        return plan;
+    }
+    static bool EmuDevil(const GameState&, int defender, int amount, int devil_number)
+    {
+        LocalPeer& p = *t_emu;
+        if (defender != 1) { return false; }
+        const json r = p.Devil(json{ { "active", ExportJsonOf(*p.emu_x_) }, { "amount", amount }, { "devil", devil_number } });
+        return r.at("through").get<bool>();
+    }
+    GameState ScratchX(const json& exp, std::uint64_t salt)
+    {
+        const wire::PublicExport e = wire::ExportFromJson(exp);
+        const int sgi = xmodel_->game_index >= 0 ? xmodel_->game_index : cfg_.game_index;
+        std::vector<std::string> fid;
+        GameState xs = proc::ImportScratch(e, *xmodel_->deck, xmodel_->seed, sgi,
+                                           Y.resp.seed ^ salt ^ (static_cast<std::uint64_t>(e.turn) << 16), &fid);
+        AttachProfile(xs, *xmodel_->profile);
+        if (xmodel_->provider != nullptr) { xs.m_provider = xmodel_->provider; }
+        return xs;
+    }
+    const DuelConfig& cfg_;
+    const SideConfig* xmodel_ = nullptr;
+    AnnihCtx annih_{};
+    Side* emu_x_ = nullptr;
+};
+thread_local LocalPeer* LocalPeer::t_emu = nullptr;
+
+// ---- RemotePeer -------------------------------------------------------------------------------------------------------
+class RemotePeer;
+thread_local RemotePeer* t_remote = nullptr;
+
+class RemotePeer final : public Peer
+{
+public:
+    // `model`: this process's model of the remote side (its full SideConfig in the driver; built from the OtherSpec in
+    // the server), used for the forecast's scratch engine.
+    RemotePeer(proc::WireSession& s, const SideConfig& model, const DuelConfig& cfg) : s_(s), model_(model), cfg_(cfg) {}
+    const SideConfig& Cfg() const override { return model_; }
+    PublicView EndView() override
+    {
+        const json r = s_.Call("end_view", json::object());
+        Note(r);
+        return wire::ViewFromJson(r.at("view"));
+    }
+    bool EndApply(const std::vector<Msg>& m2, int s_life, std::vector<Msg>& reply, std::vector<std::string>* applied) override
+    {
+        const json r = s_.Call("end_apply", json{ { "msgs", wire::MsgsToJson(m2) }, { "from_life", s_life }, { "log", applied != nullptr } });
+        Note(r);
+        reply = wire::MsgsFromJson(r.at("reply"));
+        Lines(r, applied);
+        return r.at("o_lost").get<bool>();
+    }
+    void Hop(const std::vector<Msg>& in, int from_life, std::vector<Msg>& reply, std::vector<std::string>* lines) override
+    {
+        const json r = s_.Call("hop", json{ { "msgs", wire::MsgsToJson(in) }, { "from_life", from_life }, { "log", lines != nullptr } });
+        Note(r);
+        reply = wire::MsgsFromJson(r.at("reply"));
+        Lines(r, lines);
+    }
+    YBrief Brief(const XInfo& x, int round, int oi, const DuelConfig&) override
+    {
+        const json r = s_.Call("view", json{ { "round", round }, { "oi", oi }, { "reads_lib", x.reads_lib } });
+        Note(r);
+        YBrief b;
+        b.pv = wire::ViewFromJson(r.at("view"));
+        b.view_life = r.at("view_life").get<int>();
+        b.life = life_;
+        b.lost = lost_;
+        b.blocks = wire::BlocksFromWire(r.at("blocks").get<std::string>());
+        b.respond = r.at("respond").get<bool>();
+        b.inert = r.at("inert").get<bool>();
+        b.window = r.at("window").get<bool>();
+        b.devil_removal = r.at("devil_removal").get<int>();
+        b.devil_soon = r.at("devil_soon").get<bool>();
+        brief_ = b;
+        return b;
+    }
+    void ForecastInto(std::optional<Forecast>& fc, const Side& X, const PublicView& pv, const PublicView& xv, int base_turn,
+                      int turns, std::uint64_t fseed, const DuelConfig& cfg, long long& fcpu, long long* dev_cpu) override
+    {
+        // Design 3.2 item 4a: the forecaster's own model of Y on a scratch state rebuilt from Y's export (Y's hidden
+        // hand and library determinised with the forecast seed), never Y's real state or engine.
+        const json r = s_.Call("export", json::object());
+        ScratchForecast(fc, r.at("export"), model_, X, pv, xv, base_turn, turns, fseed, cfg, fcpu, dev_cpu);
+    }
+    void Install(Side& X) override
+    {
+        deviated_ = false;
+        x_ = &X;
+        t_remote = this;
+        ctrlblock::SetDuelBlockHook(&X.st, &RemoteBlocks, this);
+        if (brief_.blocks == Blocks::Searched) { duelhook::t_annihilator = &RemoteAnnihilator; }
+        if (brief_.respond)
+        {
+            duelhook::t_combat_response = &RemoteCombatResponse;
+            duelhook::t_cycle_response = &RemoteCycleResponse;
+            duelhook::t_end_step_response = &RemoteEndStepResponse;
+        }
+        if (brief_.window) { duelhook::t_window = &RemoteWindow; }
+        duelhook::t_devil = duelhook::DevilDefender{ &X.st, brief_.devil_removal, brief_.devil_soon, &RemoteDevil, nullptr };
+    }
+    long long BlockCpu() const override { return 0; }   // the defender's CPU is the other process's
+    const GameState* DeadState() const override { return nullptr; }
+    void Uninstall(Side&) override
+    {
+        t_remote = nullptr;
+        x_ = nullptr;
+        duelhook::t_annihilator = nullptr;
+        duelhook::t_combat_response = nullptr;
+        duelhook::t_cycle_response = nullptr;
+        duelhook::t_end_step_response = nullptr;
+        duelhook::t_window = nullptr;
+        ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
+    }
+    bool Deviated() const override { return deviated_; }
+    bool XDead() const override { return false; }
+    bool AfterTurn(const std::vector<Msg>& msgs, int x_life, std::vector<Msg>& reply, std::vector<std::string>* applied) override
+    {
+        const json r = s_.Call("apply_turn", json{ { "msgs", wire::MsgsToJson(msgs) }, { "from_life", x_life }, { "log", applied != nullptr } });
+        Note(r);
+        reply = wire::MsgsFromJson(r.at("reply"));
+        Lines(r, applied);
+        return r.at("y_lost").get<bool>();
+    }
+    int Life() const override { return life_; }
+    bool IsLost() override { return lost_; }
+    int ViewLifeOf() override { return view_life_; }
+    std::vector<std::string> EndHalf() override
+    {
+        const json r = s_.Call("end_half", json::object());
+        return r.at("lines").get<std::vector<std::string>>();
+    }
+
+private:
+    void Note(const json& r)
+    {
+        life_ = r.at("life").get<int>();
+        lost_ = r.at("lost").get<bool>();
+        view_life_ = r.at("vlife").get<int>();
+    }
+    static void Lines(const json& r, std::vector<std::string>* out)
+    {
+        if (out == nullptr || !r.contains("lines")) { return; }
+        for (const json& l : r.at("lines")) { out->push_back(l.get<std::string>()); }
+    }
+    json ExportX() const { return ExportJsonOf(*x_); }
+    void Gap(const char* what)
+    {
+        ++gaps;
+        std::fprintf(stderr, "[duel-split] job=%s gi=%d GAP %s (not split yet; this duel is not comparable)\n", cfg_.job,
+                     cfg_.game_index, what);
+    }
+    static ctrlblock::Plan RemoteBlocks(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus,
+                                        int declared_n, void* ctx)
+    {
+        RemotePeer& p = *static_cast<RemotePeer*>(ctx);
+        const wire::CombatView cv = wire::CombatOf(s, atk_idx, declared_n, exalted_bonus);
+        const json r = p.s_.Call("blocks", json{ { "combat", wire::CombatToJson(cv) }, { "active", p.ExportX() } });
+        p.deviated_ = r.at("deviated").get<bool>();
+        ctrlblock::Plan plan;
+        for (const json& row : r.at("plan")) { plan.by_atk.push_back(wire::IndicesOf(s, row.get<std::vector<int>>())); }
+        return plan;
+    }
+    static bool RemoteDevil(const GameState& s, int defender, int amount, int devil_number)
+    {
+        RemotePeer& p = *t_remote;
+        if (defender != 1) { p.Gap("devil defender != 1"); return false; }
+        (void)s;
+        const json r = p.s_.Call("devil", json{ { "active", p.ExportX() }, { "amount", amount }, { "devil", devil_number } });
+        return r.at("through").get<bool>();
+    }
+    static bool RemoteAnnihilator(GameState&, int, int, std::vector<int>&, int&, std::vector<int>&)
+    {
+        t_remote->Gap("annihilator");
+        return false;
+    }
+    static bool RemoteCombatResponse(GameState&, std::vector<int>&, int, int&)
+    {
+        if (!t_remote->brief_.inert) { t_remote->Gap("combat_response"); }
+        return false;
+    }
+    static bool RemoteCycleResponse(GameState&, const CardDefinition&)
+    {
+        if (!t_remote->brief_.inert) { t_remote->Gap("cycle_response"); }
+        return false;
+    }
+    static bool RemoteEndStepResponse(GameState&)
+    {
+        if (!t_remote->brief_.inert) { t_remote->Gap("end_step_response"); }
+        return false;
+    }
+    static bool RemoteWindow(GameState&, duelhook::WindowSite&)
+    {
+        t_remote->Gap("window");
+        return false;
+    }
+    proc::WireSession& s_;
+    const SideConfig& model_;
+    const DuelConfig& cfg_;
+    YBrief brief_;
+    Side* x_ = nullptr;
+    bool deviated_ = false;
+    int life_ = 20, view_life_ = 20;
+    bool lost_ = false;
+};
+
+// Y's state facts every Y-op reply carries (RemotePeer::Note).
+void Facts(LocalPeer& p, json& out)
+{
+    out["life"] = p.Life();
+    out["lost"] = p.IsLost();
+    out["vlife"] = p.ViewLifeOf();
+}
+
+// The responder's operations, answered by whichever process holds Y.
+json ServeYOp(LocalPeer& p, const XInfo& x, const DuelConfig& cfg, const std::string& t, const json& req)
+{
+    json out = json::object();
+    auto lines_of = [&](bool on, std::vector<std::string>& v) { return on ? &v : nullptr; };
+    if (t == "view")
+    {
+        XInfo xi = x;
+        xi.reads_lib = req.at("reads_lib").get<bool>();
+        const YBrief b = p.Brief(xi, req.at("round").get<int>(), req.at("oi").get<int>(), cfg);
+        out["view"] = wire::ViewToJson(b.pv);
+        out["view_life"] = b.view_life;
+        out["blocks"] = wire::BlocksWire(b.blocks);
+        out["respond"] = b.respond;
+        out["inert"] = b.inert;
+        out["window"] = b.window;
+        out["devil_removal"] = b.devil_removal;
+        out["devil_soon"] = b.devil_soon;
+    }
+    else if (t == "end_view") { out["view"] = wire::ViewToJson(p.EndView()); }
+    else if (t == "end_apply" || t == "hop" || t == "apply_turn")
+    {
+        const std::vector<Msg> in = wire::MsgsFromJson(req.at("msgs"));
+        const int from_life = req.at("from_life").get<int>();
+        std::vector<Msg> reply;
+        std::vector<std::string> lines;
+        std::vector<std::string>* lp = lines_of(req.value("log", false), lines);
+        if (t == "end_apply") { out["o_lost"] = p.EndApply(in, from_life, reply, lp); }
+        else if (t == "hop") { p.Hop(in, from_life, reply, lp); }
+        else { out["y_lost"] = p.AfterTurn(in, from_life, reply, lp); }
+        out["reply"] = wire::MsgsToJson(reply);
+        out["lines"] = lines;
+    }
+    else if (t == "end_half") { out["lines"] = p.EndHalf(); }
+    else if (t == "export") { return p.Export(); }
+    else if (t == "blocks") { return p.Blocks(req); }
+    else if (t == "devil") { return p.Devil(req); }
+    else { throw wire::ProtocolGap("unknown request '" + t + "'"); }
+    Facts(p, out);
+    return out;
+}
+
+// ---- one half-turn, in the active side's process ------------------------------------------------------------------------
+struct HalfOut
+{
+    bool over = false;
+    bool draw = false;
+    int winner = 0;          // 1 = X, 2 = Y
+    bool abandoned = false;
+    int msgs = 0;
+    bool extra_next = false;  // X takes an extra turn next
+};
+json HalfToJson(const HalfOut& h)
+{
+    return json{ { "over", h.over }, { "draw", h.draw }, { "winner", h.winner }, { "abandoned", h.abandoned },
+                 { "msgs", h.msgs }, { "extra_next", h.extra_next } };
+}
+HalfOut HalfFromJson(const json& j)
+{
+    HalfOut h;
+    h.over = j.at("over").get<bool>();
+    h.draw = j.at("draw").get<bool>();
+    h.winner = j.at("winner").get<int>();
+    h.abandoned = j.at("abandoned").get<bool>();
+    h.msgs = j.at("msgs").get<int>();
+    h.extra_next = j.at("extra_next").get<bool>();
+    return h;
+}
+
+bool BounceP(Side& X, Peer& Y, std::vector<Msg>& reply, std::vector<std::string>& bounced, const DuelConfig& cfg, int& msgs)
+{
+    bool hopped = false;
+    for (int hop = 0; hop < 4 && !reply.empty(); ++hop)
+    {
+        hopped = true;
+        std::vector<Msg> in;
+        in.swap(reply);
+        std::vector<std::string> lines;
+        if (hop % 2 == 0)
+        {
+            const int from_life = Y.Life();
+            X.thread.Run([&]
+            {
+                const bool to_changed = Apply(X.st, in, cfg.log ? &lines : nullptr, &reply, from_life);
+                for (const Msg& m : in) { if (m.kind == MsgKind::Life && m.amount < 0) { X.dmg_in -= m.amount; } }
+                if (to_changed || !OnlyLifeEvents(in)) { X.msgs_since_turn = true; }
+            });
+            for (const std::string& l : lines) { bounced.push_back("reply to " + X.cfg->name + ": " + l); }
+        }
+        else
+        {
+            Y.Hop(in, X.st.players[0].life, reply, cfg.log ? &lines : nullptr);
+            for (const std::string& l : lines) { bounced.push_back("reply to " + Y.Cfg().name + ": " + l); }
+        }
+        msgs += static_cast<int>(in.size());
+    }
+    return hopped;
+}
+
+void EndStepSyncP(Side& S, Peer& O, int rnd, const DuelConfig& cfg, int& msgs, const std::function<void()>& body,
+                  bool& s_lost, bool& o_lost)
+{
+    const PublicView pv2 = O.EndView();
+    std::vector<Msg> m2;
+    std::vector<std::string> notes2;
+    S.thread.Run([&]
+    {
+        const Given g2 = Project(S.st, pv2);
+        DuelLifeScope life_rec(S.st);
+        body();
+        m2 = Diff(S.st, g2, S.cfg->channel, &notes2);
+    });
+    ++S.sw_syncs;
+    std::vector<Msg> reply;
+    std::vector<std::string> applied, bounced;
+    const int s_life = S.st.players[0].life;
+    o_lost = O.EndApply(m2, s_life, reply, cfg.log ? &applied : nullptr);
+    msgs += static_cast<int>(m2.size());
+    const bool hopped = BounceP(S, O, reply, bounced, cfg, msgs);
+    s_lost = (hopped || HasLifeEvents(m2)) && Lost(S);
+    o_lost = o_lost || ((hopped || HasLifeEvents(m2)) && O.IsLost());
+    if (cfg.log)
+    {
+        const int gi = cfg.game_index;
+        const char* nm = S.cfg->name.c_str();
+        for (const std::string& m : applied)
+        { std::fprintf(stderr, "[duel-msg] job=%s gi=%d round=%d from=%s (end step) %s\n", cfg.job, gi, rnd, nm, m.c_str()); }
+        for (const std::string& m : bounced)
+        { std::fprintf(stderr, "[duel-msg] job=%s gi=%d round=%d from=%s (end step) %s\n", cfg.job, gi, rnd, nm, m.c_str()); }
+        for (const std::string& n : notes2)
+        { std::fprintf(stderr, "[duel-msg] job=%s gi=%d round=%d from=%s (end step) %s\n", cfg.job, gi, rnd, nm, n.c_str()); }
+    }
+}
+
+// RunDuel's loop body for one side's turn, X local, Y behind a Peer.
+HalfOut Half(Side& X, Peer& Y, int round, int oi, bool extra_turn, const DuelConfig& cfg)
+{
+    HalfOut out;
+    const int gi = cfg.game_index;
+    const char* xname = X.cfg->name.c_str();
+    auto sweep_out = [&] { bool o = false; X.thread.Run([&] { o = SweepEngineOut(X.st); }); return o; };
+    int deferred_ends = 0;
+    X.thread.Run([&] { deferred_ends = X.engine->TakeDeferredOpponentEndSteps(); });
+    if (deferred_ends > 0 && sweep_out())
+    {
+        bool sx = false, sy = false;
+        EndStepSyncP(X, Y, round, cfg, out.msgs, [&]
+        {
+            for (; deferred_ends > 0; --deferred_ends)
+            { X.engine->RunDeferredOpponentEndStep(X.st, SweepWindow(X, /*own_end=*/false, round, cfg, gi, nullptr)); }
+        }, sx, sy);
+        if (sx || sy)
+        {
+            out.over = true;
+            if (sx && sy) { out.draw = true; }
+            else { out.winner = sy ? 1 : 2; }
+            return out;
+        }
+    }
+    YBrief yb = Y.Brief(InfoOf(X), round, oi, cfg);
+    PublicView& pv = yb.pv;
+    if (X.cfg->land_life && round > 1 && !extra_turn) { EndOfTurnFetchCracks(X, round, cfg, gi); }
+    std::optional<Forecast> fc;
+    if (X.cfg->race && X.cfg->develop)
+    {
+        const std::uint64_t fseed = (Y.Cfg().seed * 0x9E3779B97F4A7C15ull) ^ (static_cast<std::uint64_t>(round) << 32)
+                                  ^ (X.cfg->name == "A" ? 0x51ull : 0xA7ull);
+        long long fcpu = 0;
+        PublicView xv;
+        X.thread.Run([&] { xv = Snapshot(X.st); });
+        xv.life = ViewLife(X);
+        Y.ForecastInto(fc, X, pv, xv, X.st.turn_number + 1, X.cfg->develop_turns, fseed, cfg, fcpu, &X.dev_cpu_us);
+        ++X.dev_n;
+        X.dev_cpu_us += fcpu;
+        if (cfg.log)
+        {
+            std::string fl;
+            for (const ForecastTurn& ft : fc->turns)
+            {
+                fl += " [burn=" + std::to_string(ft.burn) + " atk=" + std::to_string(ft.attackers.size())
+                    + " perms=" + std::to_string(ft.end.perms.size()) + "]";
+            }
+            for (const ForecastAlt& fa : fc->alt)
+            {
+                int b = 0;
+                for (const ForecastTurn& ft : fa.Turns()) { b += ft.burn; }
+                fl += " alt#" + std::to_string(fa.num - kProjBase) + ":burn=" + std::to_string(b);
+            }
+            std::fprintf(stderr, "[duel-dev] job=%s gi=%d round=%d by=%s life=%d turns=%zu%s\n", cfg.job, gi, round,
+                         xname, xv.life, fc->turns.size(), fl.c_str());
+        }
+    }
+    pv.life = yb.view_life;
+    std::vector<Msg> msgs;
+    std::vector<std::string> notes;
+    bool x_lost = false, x_won = false;
+    const Blocks y_blocks = yb.blocks;
+    X.thread.Run([&]
+    {
+        X.given = Project(X.st, pv);
+        DuelLifeScope life_rec(X.st);
+        X.st.ctrl_block = y_blocks == Blocks::None
+                        ? std::uint8_t{ 0 }
+                        : static_cast<std::uint8_t>(1 + static_cast<int>(ctrlblock::Policy::Rule));
+        for (; deferred_ends > 0; --deferred_ends) { X.engine->RunDeferredOpponentEndStep(X.st, true); }
+        if (X.cfg->gifts && (X.gift_orchard || X.gift_cu)) { EndOfTurnGifts(X, round, cfg, gi); }
+        const bool line_live = X.ai->CommittedLineSize() > 0;
+        const bool same_view = !X.last_foreign_sig.empty() && ForeignSig(X.st) == X.last_foreign_sig;
+        const bool skippable = line_live && same_view && !X.msgs_since_turn && !X.last_block_deviated;
+        X.ai->DropCommittedLineForCtrlInject();
+        const long long u0 = gamework::Used(), c0 = ThisThreadCpuUs(), b0 = Y.BlockCpu();
+        Y.Install(X);
+        if (fc)
+        {
+            TurnSolver::ClearPerGameCaches();
+            t_lookahead.forecast = &*fc;
+        }
+        auto fetch_gy = [](const GameState& s)
+        {
+            int n = 0;
+            for (const Card& c : s.players[0].graveyard)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                if (d != nullptr && d->card.IsLand() && !d->params.fetch_land_types.empty()) { ++n; }
+            }
+            return n;
+        };
+        const int fgy0 = fetch_gy(X.st);
+        X.engine->RunDuelTurn(X.st);
+        duelhook::t_devil = duelhook::DevilDefender{};
+        if (const GameState* dead = Y.DeadState()) { X.st = *dead; }
+        duelhook::t_turn_over = false;
+        {
+            std::string codes;
+            for (const Permanent& p : X.st.battlefield)
+            {
+                if (p.controller_index != 0 || !p.entered_this_turn || !p.card.IsLand()) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+                if (d == nullptr || !d->params.fetch_land_types.empty()) { continue; }
+                codes += IsBasicLandCard(*d) ? 'b' : (d->params.etb_pay_life_to_untap > 0 ? 's' : 'o');
+            }
+            if (fetch_gy(X.st) > fgy0) { codes += 'f'; }
+            if (!codes.empty())
+            { X.lands += (X.lands.empty() ? "" : ",") + std::to_string(X.st.turn_number) + ":" + codes; }
+        }
+        t_lookahead.forecast = nullptr;
+        Y.Uninstall(X);
+        Side::Bucket& bk = line_live ? X.live : X.fresh;
+        const long long du = gamework::Used() - u0, dc = ThisThreadCpuUs() - c0 - (Y.BlockCpu() - b0);
+        ++bk.n; bk.units += du; bk.cpu_us += dc;
+        if (skippable) { ++X.skippable.n; X.skippable.units += du; X.skippable.cpu_us += dc; }
+        X.last_block_deviated = Y.Deviated();
+        X.msgs_since_turn = false;
+        X.st.proven_no_win = false;
+        X.abandoned = X.abandoned || gamework::Abandoned();
+        msgs = Diff(X.st, X.given, X.cfg->channel, &notes);
+        X.last_foreign_sig = ForeignSig(X.st);
+        x_lost = (X.cfg->life_taken_only ? X.st.player_lost_on_draw : SideLost(X.st)) || Y.XDead();
+        {
+            const bool proj_decked = X.st.opponent_decked;
+            const int proj_life = X.st.players[1].life;
+            X.st.opponent_decked = false;
+            if (HasLifeEvents(msgs)) { X.st.players[1].life = std::max(proj_life, 1); }
+            x_won = OpponentHasLost(X.st);
+            X.st.opponent_decked = proj_decked;
+            X.st.players[1].life = proj_life;
+        }
+    });
+    std::vector<std::string> applied;
+    std::vector<Msg> reply;
+    const int x_life = X.st.players[0].life;
+    bool y_lost = Y.AfterTurn(msgs, x_life, reply, cfg.log ? &applied : nullptr);
+    std::vector<std::string> bounced;
+    const bool hopped = BounceP(X, Y, reply, bounced, cfg, out.msgs);
+    if (hopped || HasLifeEvents(msgs))
+    {
+        x_lost = x_lost || Lost(X);
+        y_lost = y_lost || Y.IsLost();
+    }
+    if (!(X.abandoned || y_lost || x_won || x_lost) && sweep_out())
+    {
+        bool sx = false, sy = false;
+        const Forecast* fcp = fc ? &*fc : nullptr;
+        EndStepSyncP(X, Y, round, cfg, out.msgs, [&]
+        { if (SweepWindow(X, /*own_end=*/true, round, cfg, gi, fcp)) { PerformWaveOpalSweep(X.st); } }, sx, sy);
+        x_lost = x_lost || sx;
+        y_lost = y_lost || sy;
+    }
+    out.msgs += static_cast<int>(msgs.size());
+    for (const Msg& m : msgs)
+    {
+        if (m.kind == MsgKind::Gift) { ++X.gifts; }
+        else if (m.kind == MsgKind::Return) { ++X.returns; }
+        else if (m.kind == MsgKind::Mill || m.kind == MsgKind::ExileTop) { X.milled += m.amount; }
+    }
+    const std::vector<std::string> rlines = Y.EndHalf();
+    if (cfg.log)
+    {
+        std::fprintf(stderr, "[duel-turn] job=%s gi=%d round=%d side=%s life=%d/%d opp_view=%d\n", cfg.job, gi, round,
+                     xname, X.st.players[0].life, Y.Life(), X.st.players[1].life);
+        for (const std::string& m : applied)
+        { std::fprintf(stderr, "[duel-msg] job=%s gi=%d round=%d from=%s %s\n", cfg.job, gi, round, xname, m.c_str()); }
+        for (const std::string& m : bounced)
+        { std::fprintf(stderr, "[duel-msg] job=%s gi=%d round=%d from=%s %s\n", cfg.job, gi, round, xname, m.c_str()); }
+        for (const std::string& n : notes)
+        { std::fprintf(stderr, "[duel-msg] job=%s gi=%d round=%d from=%s %s\n", cfg.job, gi, round, xname, n.c_str()); }
+        for (const std::string& n : rlines)
+        { std::fprintf(stderr, "[duel-resp] job=%s gi=%d round=%d by=%s %s\n", cfg.job, gi, round, Y.Cfg().name.c_str(), n.c_str()); }
+    }
+    if (X.abandoned || y_lost || x_won || x_lost)
+    {
+        out.over = true;
+        if (X.abandoned) { out.abandoned = true; }
+        else if ((y_lost || x_won) && x_lost) { out.draw = true; }
+        else if (y_lost || x_won) { out.winner = 1; }
+        else { out.winner = 2; }
+        return out;
+    }
+    if (X.st.NextExtraTurnIsOurs() && !X.st.TurnSeqCapped(cfg.max_turns))
+    {
+        out.extra_next = true;
+        ++X.extra_turns;
+        if (cfg.log)
+        { std::fprintf(stderr, "[duel-turn] job=%s gi=%d round=%d side=%s takes an extra turn\n", cfg.job, gi, round, xname); }
+    }
+    return out;
+}
+
+// ---- side specs on the wire --------------------------------------------------------------------------------------------
+SplitSide SplitSideFromJson(const json& j)
+{
+    SplitSide p;
+    p.deck = j.at("deck").get<std::string>();
+    p.profile = j.at("profile").get<std::string>();
+    p.exh = j.at("exh").get<std::string>();
+    p.exh_bottom = j.at("exh_bottom").get<int>();
+    p.value_profile = j.at("value_profile").get<std::string>();
+    p.duel_provider = j.at("provider").get<std::string>() == "duel";
+    return p;
+}
+json SideToJson(const SideConfig& c, const SplitSide& p)
+{
+    return json{ { "name", c.name }, { "deck", p.deck }, { "profile", p.profile }, { "exh", p.exh },
+                 { "exh_bottom", p.exh_bottom }, { "value_profile", p.value_profile },
+                 { "provider", c.provider != nullptr ? "duel" : "goldfish" }, { "seed", wire::Hex64(c.seed) },
+                 { "game_index", c.game_index }, { "depth", c.depth }, { "budget_ms", c.budget_ms },
+                 { "turn_budget_ms", c.turn_budget_ms }, { "second_main", c.second_main },
+                 { "blocks", wire::BlocksWire(c.blocks) }, { "channel", static_cast<int>(c.channel) },
+                 { "life_taken_only", c.life_taken_only }, { "starting_life", c.starting_life },
+                 { "share_key", c.share_key }, { "race", c.race }, { "land_life", c.land_life }, { "gifts", c.gifts },
+                 { "fetch", c.fetch_mode }, { "ee_tutor", c.ee_tutor }, { "ee_cast", c.ee_cast_draft },
+                 { "vexing", c.vexing_defender }, { "block_prune", c.block_prune }, { "respond", c.respond },
+                 { "develop", c.develop }, { "develop_turns", c.develop_turns }, { "develop_alt", c.develop_alt },
+                 { "pitch_res", c.pitch_res }, { "fov_turns", c.fov_turns }, { "fov_race_ties", c.fov_race_ties },
+                 { "fov_close_opp", c.fov_close_opp }, { "fov_k", c.fov_k } };
+}
+void SideScalarsFromJson(const json& j, SideConfig& c)
+{
+    c.name = j.at("name").get<std::string>();
+    c.seed = wire::FromHex64(j.at("seed").get<std::string>());
+    c.game_index = j.at("game_index").get<int>();
+    c.depth = j.at("depth").get<int>();
+    c.budget_ms = j.at("budget_ms").get<int>();
+    c.turn_budget_ms = j.at("turn_budget_ms").get<int>();
+    c.second_main = j.at("second_main").get<bool>();
+    c.blocks = wire::BlocksFromWire(j.at("blocks").get<std::string>());
+    c.channel = static_cast<Channel>(j.at("channel").get<int>());
+    c.life_taken_only = j.at("life_taken_only").get<bool>();
+    c.starting_life = j.at("starting_life").get<int>();
+    c.share_key = j.at("share_key").get<std::string>();
+    c.race = j.at("race").get<bool>();
+    c.land_life = j.at("land_life").get<bool>();
+    c.gifts = j.at("gifts").get<bool>();
+    c.fetch_mode = j.at("fetch").get<int>();
+    c.ee_tutor = j.at("ee_tutor").get<int>();
+    c.ee_cast_draft = j.at("ee_cast").get<bool>();
+    c.vexing_defender = j.at("vexing").get<bool>();
+    c.block_prune = j.at("block_prune").get<bool>();
+    c.respond = j.at("respond").get<bool>();
+    c.develop = j.at("develop").get<bool>();
+    c.develop_turns = j.at("develop_turns").get<int>();
+    c.develop_alt = j.at("develop_alt").get<bool>();
+    c.pitch_res = j.at("pitch_res").get<bool>();
+    c.fov_turns = j.at("fov_turns").get<int>();
+    c.fov_race_ties = j.at("fov_race_ties").get<bool>();
+    c.fov_close_opp = j.at("fov_close_opp").get<bool>();
+    c.fov_k = j.at("fov_k").get<int>();
+}
+json DuelSpecToJson(const DuelConfig& c)
+{
+    return json{ { "game_index", c.game_index }, { "max_turns", c.max_turns }, { "abandon_units", c.abandon_units },
+                 { "log", c.log }, { "job", std::string(c.job) }, { "trace_dir", c.trace_dir } };
+}
+
+// One duel's server side: side B, and B's model of A.
+struct ServerDuel
+{
+    DuelConfig cfg;
+    std::string job;
+    BuiltSide b, a_model;
+    std::unique_ptr<Side> B;
+    TrickList a_tricks;
+    std::unique_ptr<LocalPeer> peer;
+    std::unique_ptr<RemotePeer> remote;
+    int gaps = 0;
+};
+}  // namespace
+
+DuelResult RunDuelPeer(const DuelConfig& cfg, bool emu_forecast, bool emu_blocks)
+{
+    DuelResult res;
+    Side A, B;
+    A.cfg = &cfg.a;
+    B.cfg = &cfg.b;
+    SplitSetup(A, -1, cfg);
+    res.a_on_play = A.st.on_the_play;
+    res.parity_forced = (cfg.a.seed % 2) == (cfg.b.seed % 2);
+    SplitSetup(B, res.a_on_play ? 0 : 1, cfg);
+    SplitBegin(A, -1, cfg, B.tricks, cfg.b.deck->mainboard);
+    SplitBegin(B, res.a_on_play ? 0 : 1, cfg, A.tricks, cfg.a.deck->mainboard);
+    LocalPeer pa(A, cfg), pb(B, cfg);
+    for (LocalPeer* p : { &pa, &pb }) { p->emu_forecast = emu_forecast; p->emu_blocks = emu_blocks; }
+    int round = 0;
+    bool over = false;
+    for (round = 1; round <= cfg.max_turns && !over; ++round)
+    {
+        std::vector<Side*> order{ res.a_on_play ? &A : &B, res.a_on_play ? &B : &A };
+        for (std::size_t oi = 0; oi < order.size(); ++oi)
+        {
+            Side* const xp = order[oi];
+            const bool extra_turn = oi > 0 && order[oi - 1] == xp;
+            const HalfOut h = Half(*xp, xp == &A ? static_cast<Peer&>(pb) : static_cast<Peer&>(pa), round,
+                                   static_cast<int>(oi), extra_turn, cfg);
+            res.msgs += h.msgs;
+            if (h.over)
+            {
+                over = true;
+                res.round = round;
+                if (h.abandoned) { res.abandoned = true; }
+                else if (h.draw) { res.draw = true; }
+                else { res.winner = ((xp == &A) == (h.winner == 1)) ? 1 : 2; }
+                break;
+            }
+            if (h.extra_next) { order.insert(order.begin() + static_cast<std::ptrdiff_t>(oi) + 1, xp); }
+        }
+    }
+    if (!over) { res.round = cfg.max_turns; }
+    SplitFinish(A);
+    SplitFinish(B);
+    res.a_life = ViewLife(A);
+    res.b_life = ViewLife(B);
+    res.a_digest = A.log.Digest();
+    res.b_digest = B.log.Digest();
+    SplitTrace(A, res.winner == 1, res.round, cfg);
+    SplitTrace(B, res.winner == 2, res.round, cfg);
+    res.units = A.units + B.units;
+    res.a_cpu_us = A.cpu_us;
+    res.b_cpu_us = B.cpu_us;
+    res.blocks_searched = A.block.searched + B.block.searched;
+    SplitCost(A, res.a_cost);
+    SplitCost(B, res.b_cost);
+    res.abandoned = res.abandoned || A.abandoned || B.abandoned;
+    for (Side* xp : { &A, &B })
+    {
+        Side& x = *xp;
+        x.thread.Run([&] { x.engine.reset(); x.ai.reset(); x.st = GameState{}; });
+    }
+    return res;
+}
+
+DuelResult RunDuelSplit(const DuelConfig& cfg, const SplitPaths& paths, proc::FrameChannel& server)
+{
+    static std::atomic<long long> s_seq{ 0 };
+    DuelResult res;
+    const std::string sid = std::string(cfg.job) + ":" + std::to_string(cfg.game_index) + "#" + std::to_string(++s_seq);
+    proc::WireSession ws(server, sid);
+    Side A;
+    A.cfg = &cfg.a;
+    LocalPeer pa(A, cfg);
+    pa.SetXModel(&cfg.b);
+    const TrickList b_tricks = TricksOf(cfg.b.deck->mainboard);
+    // The driver's answers to the server's Y operations (A responds while B is active).
+    const XInfo bx{ &cfg.b, &b_tricks, nullptr, ReadsOpponentLibrary(cfg.b.deck->mainboard), cfg.b.name.c_str() };
+    ws.SetHandler([&](const std::string& t, const json& req) { return ServeYOp(pa, bx, cfg, t, req); });
+
+    SplitSetup(A, -1, cfg);
+    res.a_on_play = A.st.on_the_play;
+    res.parity_forced = (cfg.a.seed % 2) == (cfg.b.seed % 2);
+    const int b_force = res.a_on_play ? 0 : 1;
+    ws.Call("open", json{ { "side", SideToJson(cfg.b, paths.b) }, { "other", SideToJson(cfg.a, paths.a) },
+                          { "duel", DuelSpecToJson(cfg) }, { "force_play", b_force } });
+    SplitBegin(A, -1, cfg, b_tricks, cfg.b.deck->mainboard);
+    ws.Call("begin", json{ { "force_play", b_force } });
+
+    RemotePeer pb(ws, cfg.b, cfg);
+    const bool a_first = res.a_on_play;
+    int round = 0;
+    bool over = false;
+    int gaps = 0;
+    for (round = 1; round <= cfg.max_turns && !over; ++round)
+    {
+        std::vector<char> order{ a_first ? 'A' : 'B', a_first ? 'B' : 'A' };
+        for (std::size_t oi = 0; oi < order.size(); ++oi)
+        {
+            const char xs = order[oi];
+            const bool extra_turn = oi > 0 && order[oi - 1] == xs;
+            HalfOut h;
+            if (xs == 'A') { h = Half(A, pb, round, static_cast<int>(oi), extra_turn, cfg); }
+            else
+            {
+                const json r = ws.Call("turn", json{ { "round", round }, { "oi", static_cast<int>(oi) }, { "extra_turn", extra_turn } });
+                h = HalfFromJson(r.at("half"));
+                gaps = r.at("gaps").get<int>();
+            }
+            res.msgs += h.msgs;
+            if (h.over)
+            {
+                over = true;
+                res.round = round;
+                if (h.abandoned) { res.abandoned = true; }
+                else if (h.draw) { res.draw = true; }
+                else { res.winner = ((xs == 'A') == (h.winner == 1)) ? 1 : 2; }
+                break;
+            }
+            if (h.extra_next) { order.insert(order.begin() + static_cast<std::ptrdiff_t>(oi) + 1, xs); }
+        }
+    }
+    if (!over) { res.round = cfg.max_turns; }
+    SplitFinish(A);
+    const json fb = ws.Call("finish", json{ { "winner", res.winner }, { "round", res.round } });
+    res.a_life = ViewLife(A);
+    res.b_life = fb.at("view_life").get<int>();
+    res.a_digest = A.log.Digest();
+    res.b_digest = wire::FromHex64(fb.at("digest").get<std::string>());
+    SplitTrace(A, res.winner == 1, res.round, cfg);
+    res.units = A.units + fb.at("units").get<long long>();
+    res.a_cpu_us = A.cpu_us;
+    res.b_cpu_us = fb.at("cpu_us").get<long long>();
+    res.blocks_searched = A.block.searched + fb.at("blocks_searched").get<int>();
+    SplitCost(A, res.a_cost);
+    res.b_cost = CostFromJson(fb.at("cost"));
+    res.abandoned = res.abandoned || A.abandoned || fb.at("abandoned").get<bool>();
+    res.proc_gaps = pb.gaps + std::max(gaps, fb.value("gaps", 0));
+    ws.Call("close", json::object());
+    A.thread.Run([&] { A.engine.reset(); A.ai.reset(); A.st = GameState{}; });
+    return res;
+}
+
+void ServeOpponent(proc::FrameChannel& ch, const SideBuilder& build)
+{
+    std::vector<std::thread> threads;
+    std::thread hello_thread([&ch, &build]
+    {
+        proc::WireSession ps(ch, "");
+        ps.SetHandler([&](const std::string& t, const json&) -> json
+        {
+            if (t == "hello") { return json{ { "provenance", json::parse(build.provenance()) }, { "versions", { wire::kVersion } } }; }
+            throw wire::ProtocolGap("unknown process request '" + t + "'");
+        });
+        while (ps.Serve()) {}
+    });
+    for (;;)
+    {
+        const std::string sid = ch.AcceptNewSession();
+        if (sid.empty()) { break; }   // end of input (the process session "" is served by `hello_thread`)
+        threads.emplace_back([&ch, &build, sid]
+        {
+            proc::WireSession ws(ch, sid);
+            ServerDuel d;
+            ws.SetHandler([&](const std::string& t, const json& req) -> json
+            {
+                if (t == "open")
+                {
+                    const json& dj = req.at("duel");
+                    d.job = dj.at("job").get<std::string>();
+                    d.cfg.game_index = dj.at("game_index").get<int>();
+                    d.cfg.max_turns = dj.at("max_turns").get<int>();
+                    d.cfg.abandon_units = dj.at("abandon_units").get<long long>();
+                    d.cfg.log = dj.at("log").get<bool>();
+                    d.cfg.trace_dir = dj.at("trace_dir").get<std::string>();
+                    d.cfg.job = d.job.c_str();
+                    const json& sj = req.at("side");
+                    const json& oj = req.at("other");
+                    d.b = build.side(SplitSideFromJson(sj), oj.at("deck").get<std::string>(), /*is_b=*/true);
+                    d.a_model = build.side(SplitSideFromJson(oj), sj.at("deck").get<std::string>(), /*is_b=*/false);
+                    SideScalarsFromJson(sj, d.b.cfg);
+                    SideScalarsFromJson(oj, d.a_model.cfg);
+                    d.b.cfg.deck = d.b.deck.get();
+                    d.a_model.cfg.deck = d.a_model.deck.get();
+                    d.cfg.b = d.b.cfg;
+                    d.cfg.a = d.a_model.cfg;
+                    d.B = std::make_unique<Side>();
+                    d.B->cfg = &d.cfg.b;
+                    d.a_tricks = TricksOf(d.cfg.a.deck->mainboard);
+                    d.peer = std::make_unique<LocalPeer>(*d.B, d.cfg);
+                    d.peer->SetXModel(&d.cfg.a);
+                    d.remote = std::make_unique<RemotePeer>(ws, d.cfg.a, d.cfg);
+                    SplitSetup(*d.B, req.at("force_play").get<int>(), d.cfg);
+                    return json{ { "on_the_play", d.B->st.on_the_play } };
+                }
+                if (t == "begin")
+                {
+                    SplitBegin(*d.B, req.at("force_play").get<int>(), d.cfg, d.a_tricks, d.cfg.a.deck->mainboard);
+                    return json{ { "hand", d.B->hand }, { "mull", d.B->mull }, { "setup_cpu_us", d.B->setup_cpu_us },
+                                 { "life", d.B->start_life } };
+                }
+                if (t == "turn")
+                {
+                    const HalfOut h = Half(*d.B, *d.remote, req.at("round").get<int>(), req.at("oi").get<int>(),
+                                           req.at("extra_turn").get<bool>(), d.cfg);
+                    return json{ { "half", HalfToJson(h) }, { "gaps", d.remote->gaps } };
+                }
+                if (t == "finish")
+                {
+                    Side& B = *d.B;
+                    SplitFinish(B);
+                    SplitTrace(B, req.at("winner").get<int>() == 2, req.at("round").get<int>(), d.cfg);
+                    DuelResult::SideCost c;
+                    SplitCost(B, c);
+                    return json{ { "units", B.units }, { "abandoned", B.abandoned }, { "cpu_us", B.cpu_us },
+                                 { "digest", wire::Hex64(B.log.Digest()) }, { "view_life", ViewLife(B) },
+                                 { "blocks_searched", B.block.searched }, { "cost", CostToJson(c) },
+                                 { "gaps", d.remote->gaps } };
+                }
+                if (t == "close")
+                {
+                    if (d.B) { Side& B = *d.B; B.thread.Run([&] { B.engine.reset(); B.ai.reset(); B.st = GameState{}; }); }
+                    return json::object();
+                }
+                if (!d.peer) { throw wire::ProtocolGap("'" + t + "' before 'open'"); }
+                const XInfo ax{ &d.cfg.a, &d.a_tricks, nullptr, ReadsOpponentLibrary(d.cfg.a.deck->mainboard),
+                                d.cfg.a.name.c_str() };
+                return ServeYOp(*d.peer, ax, d.cfg, t, req);
+            });
+            while (ws.Serve()) {}
+            if (d.B) { d.peer.reset(); d.remote.reset(); d.B.reset(); }
+        });
+    }
+    for (std::thread& t : threads) { t.join(); }
+    hello_thread.join();
+}

@@ -1,6 +1,7 @@
 // The duel driver. See DuelRunner.h and docs/design/duel-s1-plan.md.
 #include "DuelRunner.h"
 #include "DuelWire.h"
+#include "DuelProc.h"
 #include "../ai/AIEngine.h"
 #include "../ai/Combat.h"
 #include "../ai/GameWorkMeter.h"
@@ -21,6 +22,7 @@
 #include "../cards/CardDatabase.h"
 #include "../runner/GoldFishRunner.h"
 #include <nlohmann/json.hpp>
+#include <atomic>
 #include <condition_variable>
 #include <cstdarg>
 #include <cstdio>
@@ -4084,4 +4086,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
     }
     return res;
 }
+
+// The two-process duel (stage 1b): RunDuelSplit, the opponent server.
+#include "DuelSplit.inc"
 }  // namespace duel

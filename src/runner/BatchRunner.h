@@ -133,4 +133,10 @@ public:
         const JobDoneCallback& on_job_done = {},
         const std::filesystem::path& trace_dir = {},
         const PersistOptions& persist = {});
+
+    // THE TWO-PROCESS DUEL's opponent server (`mtg --duel-opponent-server`; docs/design/duel-protocol-v1.md): serves
+    // duel sessions on stdin / stdout until the input closes. The card database must already be loaded.
+    static int RunDuelOpponentServer(const std::string& provenance_json);
+    // The cards.json the opponent server child is started with (the batch's --cards-json).
+    static void SetSplitCardsJson(const std::string& path);
 };

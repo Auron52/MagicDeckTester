@@ -13,7 +13,29 @@ Owner branch `wip/duel-viewer-proc`. Design: `docs/design/duel-references.md` 3.
 | scratch-state import from an export (`ImportScratch`) | `src/duel/DuelProc.{h,cpp}` | `test/unit/test_duel_proc.cpp` |
 | NDJSON frame channel, per-session demux, request / reply with NESTED callbacks (`FrameChannel`, `WireSession`), the server child spawn (POSIX) | `src/duel/DuelProc.{h,cpp}` | `test/unit/test_duel_proc.cpp` (pipe pair, nested `blocks` inside `turn`) |
 
-## 2. The approach for the hooks: run the EXISTING decision code on a scratch state, send its effect as a patch
+## 1b. Status 2026-12-09: the split driver and server exist (`src/duel/DuelSplit.inc`)
+
+`DuelSplit.inc` is included at the end of `DuelRunner.cpp` (it reuses the anonymous-namespace machinery without
+moving it; `RunDuel` is untouched). The shape differs from section 4's first sketch and is SYMMETRIC: one half-turn
+(`Half`) always runs in the ACTIVE side's process against a `Peer` for the responder: `LocalPeer` (the responder is in
+this process: direct hooks when both are, or scratch decisions on an import of the active side's export when the
+active side is remote) or `RemotePeer` (every responder operation is a wire call; hooks are stubs). Both processes
+answer responder operations with one dispatcher (`ServeYOp`). Wire messages: protocol doc sections 4-5 (revised).
+
+* Batch `"proc"`: `inproc` (default, RunDuel), `split` (RunDuelSplit; one `--duel-opponent-server` child per batch
+  process), and the DIAGNOSTIC `peer` (both sides through `Half` + direct `LocalPeer`: must equal `inproc`), `peer_f` /
+  `peer_b` / `peer_fb` (the split's scratch forecast / scratch blocks+Devil emulated in one process: `split` must equal
+  `peer_fb`, so every split difference is attributed to one of the two).
+* SPLIT so far: the channel (view, apply, bounces, end-step syncs), blocks (all modes), Vexing Devil, the forecast
+  (from the export). NOT split (a `[duel-split] GAP` line, `DuelResult::proc_gaps`, never approximated): a responder
+  that is not INERT (a Force of Vigor in hand, Wave counters, a WP10 window) and the annihilator edict -- next in
+  order: combat_response (Wave + FoV, scratch + patch), cycle / end-step responses, window + counter, annihilator.
+* Known fidelity differences of the split (by design, measured): the forecast and the block search run on a scratch
+  state whose hidden zones are determinised (the in-process code reads the other side's real hand / library), with a
+  fresh engine (no committed line) and default per-job arms for the modelled side; the block search runs on the
+  DEFENDER's thread (its thread-local settings) instead of the attacker's.
+
+: run the EXISTING decision code on a scratch state, send its effect as a patch
 
 Every cross-side hook today (`BlockHook`, `CombatResponse`, `CycleResponse`, `EndStepResponse`, `GenericWindow`,
 `AnnihilatorHook`, `DevilKillChoice`) runs on the active side X's thread against X's REAL state `s`, reading the
