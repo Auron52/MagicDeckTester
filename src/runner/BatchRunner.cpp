@@ -3072,7 +3072,12 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                         dr = duel::RunDuelSplit(dc, sp, OpponentServer());
                         std::fprintf(stderr, "[duel-split] job=%s gi=%d gaps=%d\n", job.name.c_str(), global_gi, dr.proc_gaps);
                     }
-                    else if (ds.peer > 0) { dr = duel::RunDuelPeer(dc, ((ds.peer - 1) & 1) != 0, ((ds.peer - 1) & 2) != 0); }
+                    else if (ds.peer > 0)
+                    {
+                        dr = duel::RunDuelPeer(dc, ((ds.peer - 1) & 1) != 0, ((ds.peer - 1) & 2) != 0);
+                        if (dr.proc_gaps > 0)
+                        { std::fprintf(stderr, "[duel-split] job=%s gi=%d gaps=%d\n", job.name.c_str(), global_gi, dr.proc_gaps); }
+                    }
                     else { dr = duel::RunDuel(dc); }
                     wt = dr.abandoned ? GameEngine::kAbandoned : dr.winner == 1 ? dr.round : -1;
                     duel_digest = dr.a_digest * 1099511628211ull ^ dr.b_digest;

@@ -74,6 +74,50 @@ approximated.
 for the cost line. `devil` replies one bool. `counter` (the active side's own answer to a responder's window action)
 goes the other way: Y's process asks X's process, which runs its `DuelCounterMenu` search on its REAL state.
 
+## 1c. On cand11 (branch `wip/duel-viewer-proc-c11`, 2026-12-09): the port and what is left
+
+The split was built on WP10a, where no deck names a window. cand11 (WP9b + WP10a..e + viewer-ui) fills the menus, so the
+split is ported onto it (cherry-picks of every `wip/duel-viewer-proc` commit; one conflict, `CastFov`'s WP10d answer)
+and `Half` mirrors cand11's RunDuel changes: the human side's InstallOnThread / mulligan skip / Bind, `x_view_life`
+(sent in `view` as `x_view_life`), `Y.block.human`, WP9b's `wave_loop_need`, the human Devil choice (`human_choice`;
+the `view` reply's `human`, the `devil` request answers by HumanDevilChoice on the scratch), the human pitch,
+`added_perms` / `x_window_dmg` (`Peer::AfterXTurn`, local only), the `gw` counters and the `[duel-gw]` line, and
+`on_half_turn` (local; a remote Y is a counted gap). `[duel-fov]` / `[duel-gw]` now print on the peer and split paths
+too (`SplitSummaryLines`, from the per-side costs; B's come back in `finish`).
+
+Counted gaps that remain (never approximated): every WP10 window with a non-empty menu (`window`), and X's WP10d
+counter-answer to a Force (`fov_counter`: `RespCtx::x_unsplit`, reported as `unsplit` in a response reply). A human side
+over the split throws (the human route reads the opponent's REAL state for its frames: a public mirror of B kept from
+its exports is owed, with `on_half_turn` reading the mirror and B's digest from the server).
+
+### The window split: design (not built yet)
+
+GenericWindow runs on X's thread against X's REAL state and needs, at once: Y's MENU (closures over Y's own state, so
+only Y's process can build it), X's ANSWERS (`DuelCounterMenu` on X's state, reading X's real HAND), and the joint
+SearchResponse; then it applies the chosen pair to X's real state. Closures cannot cross the wire, so:
+
+1. **Where it runs: Y's process, on a scratch import of X**, like every other response (the decision is Y's binary's,
+   design 3.2 item 2). X's stub sends `window` with `active` = X's export, the site (`window`, attackers by number,
+   `declared_n`, `exalted_bonus`, `blocks` by number, the AfterCast `spell` = a StackEntry codec, new), X's `given`
+   (the scorer), and **X's HAND** (card list). Default taken (surfaced): the scratch's hand is X's real hand, because
+   in-process X's answers and the scorer both read it; a determinised hand would offer X counters it does not hold.
+   The library stays determinised.
+2. **X's answers** come from Y's process's model of X (`xmodel_->provider`, the same provider class), on the scratch
+   with the real hand: the same list X would build. A label check at apply time catches a mismatch (-> gap).
+3. **The effect, as a STAGED patch.** A recorder (`RespCtx::x_rec`, null in-process) is called by `apply_pair` on the
+   real path only (`&g == r.real`) at three points: after Y's `pay_active`, after X's answer, after Y's `resolve` + SBA
+   + countered-spell move; and by `SyncWaveProjections`. Y's stages become state diffs (`wire::Edit`, extended: whole
+   `perm` records by number, zone moves by number incl. the stack, life / poison, a small whitelist of GameState flags
+   such as `noncreature_cast_lock`); X's stage is NOT diffed: the reply names X's answer (index + label) and X's
+   process re-runs its own `DuelCounterMenu` on its real state after stage 1 and applies that answer itself (its hand
+   and library are real there; a draw draws X's real top card). Effects of Y's stages on X's hidden zones -> gap.
+4. **Out-parameters** ride beside the patch: `countered`, `turn_over` + `x_dead` / `y_dead` (X restores its own state
+   at that point: the stub records it, as GameOverCheck does), `added_perms` (X's Given), `x_window_dmg`, the attackers
+   re-found by number, and the `gw` counters (Y's side, as now).
+5. **The FoV counter step** (WP10d) uses the same mechanism: the answered branch of `CastFov` is stage 2 only.
+6. **Gates**: units (a codec + recorder test per stage), then a cand11 respond-ON comparison where windows fire
+   (EE's loop sweep, WP10c opponents): split == peer_fb on gap-free duels with `window` / `fov_counter` gaps 0.
+
 ## 3. The forecast (design 3.2 item 4a)
 
 `MakeForecast(Y, pv, xv, ...)` copies `Y.st` and `Y.ai` today. In the split, the forecaster X asks Y for `export`,
