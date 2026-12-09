@@ -67,7 +67,13 @@
     "Wish's payment out of the payer's own taps: Aether Hub under the two Wild Growths pays {1}{G} alone and",
     "Conservatory is given back, so Trace pays after the Wish on the historical payer too and the human's",
     "Wish-then-Trace order rightly survives (verdict choose, 3 variants, all Wish-first). Pinned off so this",
-    "fixture keeps testing the drop filter."
+    "fixture keeps testing the drop filter.",
+    "",
+    "AND TO NO LAND-AURA REST WALK SINCE 2026-12-09 (env MTG_LINE_SEQ_LAND_AURA=0). The line-keep rung's rest walk",
+    "now credits a later land Aura (Trace) on its declared host, so it can show that paying the Wish without",
+    "Conservatory keeps Trace payable: the Wish-first ordering casts both and the human's own order survives",
+    "(variant 1 reads 'cast: Living Wish, Trace of Abundance'). Pinned off so this fixture keeps testing the",
+    "drop filter on a payer where Wish-first still drops Trace."
   ],
   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
   "turn": 3,
@@ -88,7 +94,7 @@
   "depth": 3,
   "budget_ms": 50,
   "max_turns": 4,
-  "env": { "MTG_HUMAN_PLAY": "1", "MTG_UNPRUNED": "1", "MTG_PREPAY_COLOURS": "0", "MTG_PAY_REFINE": "0" },
+  "env": { "MTG_HUMAN_PLAY": "1", "MTG_UNPRUNED": "1", "MTG_PREPAY_COLOURS": "0", "MTG_PAY_REFINE": "0", "MTG_LINE_SEQ_LAND_AURA": "0" },
   "validate_line": "land=Mariposa Military Base;cast=Living Wish;cast=Trace of Abundance",
   "expect_verdict": "choose",
   "expect_variants": 3,
