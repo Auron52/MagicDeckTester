@@ -447,3 +447,34 @@ The route builds. Replays use 1 thread per game, run concurrently on one box, so
 - **Bug found by the unit test, now fixed:** after the Efreet stack resolves, the Efreet has phased out (won flip) or been sacrificed (lost flip). `NextLink` step 4 then returned -1 before step 5 could run (Muddle for Braingeyser). Steps 3 and 4 now fall through. The traced trial logs every candidate action when it stops (`MTG_COIN_ROUTE_TRACE`).
 - **Exact memo:** `coinroute::WinningLandMemo` keeps 32 entries per thread, keyed on `BoardHash` and confirmed by `BoardsEqual`. The procedure is a pure function of the board: coin flips hash (game_seed, card number, n) from the state's own counters.
 - Artifacts are in `build/scratch/claude-coin/` (`cmp.sh fix2 ctl route memo`).
+
+### Stage 4 profile, rebase onto origin, formal cost gate (2026-12-09 ~13:30 UTC, Claude)
+
+**Game 15 control is confirmed:**
+- route off: T5, 35.02M units, 2,405 s;
+- route on: **T4, 4.80M units, 277 s** (−86% units).
+
+**Stage 4 (1,000 card-score games, d5):**
+- Run from worktree `coin-pay` (commit `69af93188`, route + memo + fall-through): `MTG_MEM_BUDGET_MB=2048 MTG_RSS_CAP_GB=18 python3 scripts/analyze_deck.py 'decks/Coin Flip/Coin Flip.cod' --no-rebuild --analyzer-seed 1001 --no-cost-diagnostic --offline`, PID 1400029. Logs: `build/scratch/claude-coin/stage4_route.{json,log}`.
+- All 1,000 card-score games finished in about 80 min at 28 of 32 cores. The slowest game was 995 s; earlier attempts never passed ~150 games in 3 h.
+- `Coin Flip.profile.json` was written (in the worktree).
+- The analyzer then entered its discard analysis, which runs 400 games at d3 on one thread by design.
+
+**Rebase:**
+- Branch `wip/coin-rebase` (worktree `.claude/worktrees/coin-rebase`), commit `4e4e469a4`: the 63 local commits squashed onto origin `7d1e9377e`.
+- Conflicts resolved:
+  - `TriggerKind` keeps both CastDraw and KrarkCoin;
+  - `sizeof(GameState)` is 1872;
+  - the Kruphix bank-tap menu stays gated on the bank fold, while Forbidden Orchard's tap is offered either way;
+  - provider order is keep_mana, then coin_flip;
+  - the viewer audit keeps both param sets;
+  - GT files take origin's version.
+- Full `mtg-test` passes 4,750/4,750. The fast combo seeds reproduce the route's turns.
+
+**Draft suite rows** (rebase worktree, uncommitted): `coinflip`/`coinflip2hg` at the Keep Mana ENTRY shape in smoke, regression and overnight. The unlimited backstop rows are not screened yet.
+
+**Formal cost gate** (`MTG_PGO=0 suite_gate.py --cost "decks/Coin Flip"`, same run as Hinata): **FAIL, 7.89×.**
+- coinflip: 62,826 ms/game at d5/b20 (worst case `coinflip_regression_d5_b20`). Hinata: 7,959 ms/game.
+- Play is strong: average win turn 4.10 (s2002) and 4.48 (s3003) at d5; d3 4.07; d0 5.99.
+- Units are only 0.55–0.63M per game, at about **97 µs/unit** (the earlier census had 14 µs/unit). For example, seed 2022 gi 20 took 272 s on 657K units.
+- So most of the wall is unpriced per-unit work, not search breadth. That is the next lead.
