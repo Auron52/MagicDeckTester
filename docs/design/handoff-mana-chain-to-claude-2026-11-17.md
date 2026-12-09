@@ -41,7 +41,13 @@ or Overgrowth, while an alternate cast order pays (examples `30124298`,
 early Sol Ring plus Aura lines (`30126371`, `30127955`) and a filter-land plus
 large-spell pair (`30126861`). Reproduce one representative with the oracle
 and sequential-payment debug flags, then diagnose the apply order/payment
-boundary; do not assume the whole family has one cause.
+boundary; do not assume the whole family has one cause. For `30125147`, the
+existing `LandAuraOrderDomain` *does* cover the rank order (two Utopia Sprawls
+before the stronger Overgrowth), yet apply drops Overgrowth while the oracle
+pays `Overgrowth > Utopia > Utopia`. Trace:
+`build/scratch/sea-next-order-125147-debug-20261209.log` (around line
+223711). Inspect the site-0 `ApplyPayableCastOrder` / `AuraPayableOrder`
+decision and its sequential walk before expanding the domain again.
 
 **Fresh Sea mana-clean block after the CI repair (2026-12-09):** PGO+LTO
 source tree `b4e11576797143e04ba6b504e390a44cfc4a9d10`, games
