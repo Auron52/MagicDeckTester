@@ -1,0 +1,275 @@
+// The two-process duel's building blocks (DuelProc.h).
+#include "DuelProc.h"
+
+#include "../core/GameState.h"
+#include "../core/SpellEffects.h"   // RefreshTypeStatics
+#include "../deck/DeckLoader.h"
+#include "../runner/GoldFishRunner.h"
+
+#include <cerrno>
+#include <cstring>
+#include <set>
+#include <stdexcept>
+
+#ifndef _WIN32
+#include <signal.h>
+#include <sys/types.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#endif
+
+namespace duel::proc
+{
+GameState ImportScratch(const wire::PublicExport& e, const Decklist& deck, std::uint64_t seed, int game_index,
+                        std::uint64_t det_seed, std::vector<std::string>* fidelity)
+{
+    GameState s = GoldFishRunner::SetupGame(deck, seed, game_index);
+    GoldFishRunner::PopulateOpponentSpawns(s, game_index);
+    PrepareDuelState(s);
+    // The hidden pool: every card of the list (as SetupGame numbered it) in no public zone of the export.
+    std::vector<Card> all;
+    for (Card& c : s.players[0].hand) { all.push_back(std::move(c)); }
+    for (const Card& c : s.players[0].library) { all.push_back(c); }
+    std::set<int> pub;
+    for (const Permanent& p : e.perms) { if (p.owner_index == 0 && !p.is_token) { pub.insert(p.card.m_number); } }
+    for (const Card& c : e.seat[0].graveyard) { pub.insert(c.m_number); }
+    for (const Card& c : e.exile) { pub.insert(c.m_number); }
+    std::vector<Card> hidden;
+    for (Card& c : all) { if (pub.count(c.m_number) == 0) { hidden.push_back(std::move(c)); } }
+    Player& me = s.players[0];
+    me.hand.clear();
+    me.library = Library{};
+    const std::size_t want = static_cast<std::size_t>(std::max(0, e.seat[0].hand_n) + std::max(0, e.seat[0].library_n));
+    if (fidelity != nullptr && hidden.size() != want)
+    {
+        fidelity->push_back("hidden pool " + std::to_string(hidden.size()) + " cards, export holds "
+                            + std::to_string(want));
+    }
+    std::size_t k = 0;
+    for (; k < hidden.size() && static_cast<int>(me.hand.size()) < e.seat[0].hand_n; ++k) { me.hand.push_back(hidden[k]); }
+    for (; k < hidden.size() && static_cast<int>(me.library.size()) < e.seat[0].library_n; ++k)
+    { me.library.push_back(hidden[k]); }
+    Determinise(s, 0, det_seed);
+    s.battlefield = e.perms;
+    s.exile = e.exile;
+    for (int i = 0; i < 2; ++i)
+    {
+        Player& pl = s.players[static_cast<std::size_t>(i)];
+        const wire::ExportSeat& st = e.seat[i];
+        pl.life = st.life;
+        pl.poison_counters = st.poison;
+        pl.graveyard = st.graveyard;
+        pl.lands_played_this_turn = st.lands_played;
+        pl.cards_drawn_this_turn = st.cards_drawn;
+        pl.life_gained_this_turn = st.life_gained;
+        pl.energy_counters = st.energy;
+    }
+    s.turn_number = e.turn;
+    s.active_player_index = e.active;
+    s.on_the_play = e.on_the_play;
+    s.phase = static_cast<decltype(s.phase)>(e.phase);
+    s.step = static_cast<decltype(s.step)>(e.step);
+    s.spells_cast_this_turn = e.spells_cast;
+    s.search_count = e.search_count;
+    if (s.deck_has_type_statics) { RefreshTypeStatics(s); }
+    return s;
+}
+
+// ---- FrameChannel ---------------------------------------------------------------------------------------------------
+FrameChannel::FrameChannel(int in_fd, int out_fd) : in_fd_(in_fd), out_fd_(out_fd) {}
+
+FrameChannel::~FrameChannel()
+{
+    CloseOutput();
+    if (reader_.joinable()) { reader_.join(); }
+#ifndef _WIN32
+    if (in_fd_ >= 0) { ::close(in_fd_); }
+#endif
+}
+
+void FrameChannel::Start() { reader_ = std::thread([this] { ReadLoop(); }); }
+
+void FrameChannel::CloseOutput()
+{
+    std::lock_guard<std::mutex> lk(send_mx_);
+#ifndef _WIN32
+    if (out_fd_ >= 0) { ::close(out_fd_); out_fd_ = -1; }
+#endif
+}
+
+void FrameChannel::Send(const wire::json& frame)
+{
+    std::string line = frame.dump();
+    line.push_back('\n');
+    std::lock_guard<std::mutex> lk(send_mx_);
+#ifndef _WIN32
+    const char* p = line.data();
+    std::size_t left = line.size();
+    while (left > 0)
+    {
+        const ssize_t w = ::write(out_fd_, p, left);
+        if (w < 0 && errno == EINTR) { continue; }
+        if (w <= 0) { throw std::runtime_error(std::string("duel wire: write failed: ") + std::strerror(errno)); }
+        p += w;
+        left -= static_cast<std::size_t>(w);
+    }
+#else
+    (void)line;
+    throw std::runtime_error("duel wire: not supported on Windows yet");
+#endif
+}
+
+void FrameChannel::ReadLoop()
+{
+    std::string buf;
+    char tmp[65536];
+    for (;;)
+    {
+#ifndef _WIN32
+        const ssize_t r = ::read(in_fd_, tmp, sizeof tmp);
+        if (r < 0 && errno == EINTR) { continue; }
+        if (r <= 0) { break; }
+        buf.append(tmp, static_cast<std::size_t>(r));
+#else
+        break;
+#endif
+        std::size_t nl;
+        while ((nl = buf.find('\n')) != std::string::npos)
+        {
+            const std::string line = buf.substr(0, nl);
+            buf.erase(0, nl + 1);
+            if (line.empty()) { continue; }
+            wire::json f = wire::json::parse(line, nullptr, /*allow_exceptions=*/false);
+            if (f.is_discarded()) { f = wire::json{ { "t", "error" }, { "msg", "unparseable frame" } }; }
+            const std::string sid = f.value("duel", std::string());
+            std::lock_guard<std::mutex> lk(mx_);
+            if (!known_.count(sid)) { known_[sid] = true; if (!sid.empty()) { fresh_.push_back(sid); } }
+            inbox_[sid].push_back(std::move(f));
+            cv_.notify_all();
+        }
+    }
+    std::lock_guard<std::mutex> lk(mx_);
+    eof_ = true;
+    cv_.notify_all();
+}
+
+wire::json FrameChannel::Recv(const std::string& session)
+{
+    std::unique_lock<std::mutex> lk(mx_);
+    cv_.wait(lk, [&] { return eof_ || !inbox_[session].empty(); });
+    if (inbox_[session].empty()) { return wire::json{ { "t", "eof" } }; }
+    wire::json f = std::move(inbox_[session].front());
+    inbox_[session].pop_front();
+    return f;
+}
+
+std::string FrameChannel::AcceptNewSession()
+{
+    std::unique_lock<std::mutex> lk(mx_);
+    cv_.wait(lk, [&] { return eof_ || !fresh_.empty(); });
+    if (fresh_.empty()) { return std::string(); }
+    std::string s = fresh_.front();
+    fresh_.pop_front();
+    return s;
+}
+
+// ---- WireSession ----------------------------------------------------------------------------------------------------
+void WireSession::Answer(const wire::json& req)
+{
+    const std::string t = req.value("t", std::string());
+    wire::json reply;
+    try
+    {
+        if (!handler_) { throw wire::ProtocolGap("no handler for '" + t + "'"); }
+        reply = handler_(t, req);
+        if (!reply.is_object()) { reply = wire::json::object(); }
+        if (!reply.contains("t")) { reply["t"] = t + ".ok"; }
+    }
+    catch (const wire::ProtocolGap& g)
+    {
+        reply = { { "t", "error" }, { "code", "protocol-gap" }, { "msg", g.what() } };
+    }
+    catch (const std::exception& ex)
+    {
+        reply = { { "t", "error" }, { "code", "exception" }, { "msg", ex.what() } };
+    }
+    reply["v"] = wire::kVersion;
+    reply["duel"] = id_;
+    reply["re"] = req.at("id");
+    ch_.Send(reply);
+}
+
+wire::json WireSession::Call(const std::string& type, wire::json payload)
+{
+    if (!payload.is_object()) { payload = wire::json::object(); }
+    const int my = next_id_++;
+    payload["v"] = wire::kVersion;
+    payload["t"] = type;
+    payload["id"] = my;
+    if (!id_.empty()) { payload["duel"] = id_; }
+    ch_.Send(payload);
+    for (;;)
+    {
+        wire::json f = ch_.Recv(id_);
+        const std::string t = f.value("t", std::string());
+        if (t == "eof") { throw std::runtime_error("duel wire: the peer closed during '" + type + "'"); }
+        if (f.contains("re"))
+        {
+            if (f["re"].get<int>() != my)
+            { throw std::runtime_error("duel wire: reply " + f["re"].dump() + " while waiting for " + std::to_string(my)); }
+            if (t == "error")
+            {
+                const std::string code = f.value("code", std::string());
+                const std::string msg = "duel wire: '" + type + "' failed: " + f.value("msg", std::string());
+                if (code == "protocol-gap") { throw wire::ProtocolGap(msg); }
+                throw std::runtime_error(msg);
+            }
+            return f;
+        }
+        Answer(f);   // a nested callback
+    }
+}
+
+bool WireSession::Serve()
+{
+    wire::json f = ch_.Recv(id_);
+    const std::string t = f.value("t", std::string());
+    if (t == "eof" || t == "bye") { return false; }
+    if (!f.contains("id")) { return true; }   // a stray reply: nothing waits for it
+    Answer(f);
+    return t != "close";
+}
+
+// ---- the server child -------------------------------------------------------------------------------------------------
+ServerChild SpawnOpponentServer(const std::string& exec_path)
+{
+#ifdef _WIN32
+    (void)exec_path;
+    throw std::runtime_error("the two-process duel is not supported on Windows yet");
+#else
+    int to_child[2], from_child[2];
+    if (::pipe(to_child) != 0 || ::pipe(from_child) != 0)
+    { throw std::runtime_error(std::string("pipe: ") + std::strerror(errno)); }
+    const pid_t pid = ::fork();
+    if (pid < 0) { throw std::runtime_error(std::string("fork: ") + std::strerror(errno)); }
+    if (pid == 0)
+    {
+        ::dup2(to_child[0], 0);
+        ::dup2(from_child[1], 1);
+        ::close(to_child[0]); ::close(to_child[1]);
+        ::close(from_child[0]); ::close(from_child[1]);
+        const char* argv[] = { exec_path.c_str(), "--duel-opponent-server", nullptr };
+        ::execv(exec_path.c_str(), const_cast<char* const*>(argv));
+        ::_exit(127);
+    }
+    ::close(to_child[0]);
+    ::close(from_child[1]);
+    ::signal(SIGPIPE, SIG_IGN);   // a dead child shows as a write error, not a killed driver
+    ServerChild c;
+    c.pid = pid;
+    c.ch = std::make_unique<FrameChannel>(from_child[0], to_child[1]);
+    c.ch->Start();
+    return c;
+#endif
+}
+}  // namespace duel::proc
