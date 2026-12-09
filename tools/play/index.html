@@ -132,6 +132,12 @@
   .row.padrow { gap:20px 16px; }
   .zone.lands { opacity:.97; } .zone.gy { opacity:.6; } .zone.gy .thumb { width:46px; } .zone.gy .thumb em { display:none; }
   .zone.oppz h3 { color:var(--bad); border-color:rgba(230,105,90,.25); }
+  .thumb.duelhl { box-shadow:0 0 0 3px #f5c542, 0 0 12px rgba(245,197,66,.6) !important; }
+  .duellog ul { margin:6px 0 0 16px; padding:0; max-height:180px; overflow:auto; font-size:12px; }
+  .duellog li { margin:2px 0; }
+  .duelfacts { margin:6px 0; font-size:13px; }
+  .duelatk { text-decoration:underline dotted; cursor:default; }
+  .turnbar .duelvs, #turnbar .duelvs { color:#f5c542; }
   .opp-public { margin:8px 0; padding:8px 10px; border:1px solid rgba(230,105,90,.25);
                 border-radius:7px; background:rgba(230,105,90,.04); }
   .opp-public summary { cursor:pointer; color:var(--bad); font-size:12px; font-weight:600; }
@@ -646,6 +652,10 @@
        entirely for a deck that has only its shipping list, which is every deck but one today. -->
   <label id="versionwrap" style="display:none">Version <select id="version"></select></label>
   <label>Seed <input id="seed" type="number" value="1"/></label>
+  <!-- DUEL MODE (docs/design/duel-viewer-protocol.md s4): you play Enchanted Evening against an engine
+       opponent from the 1v1 gauntlet. Hidden until the server offers it; "goldfish" = the normal viewer. -->
+  <label id="duelwrap" style="display:none" title="Duel: play Enchanted Evening against an engine opponent">Vs <select id="duelopp"><option value="">— goldfish —</option></select></label>
+  <label id="oppseedwrap" style="display:none" title="The opponent's shuffle seed (blank = your seed + 1)">Opp seed <input id="oppseed" type="number" placeholder="seed+1" style="width:5em"/></label>
   <button id="newgame" class="primary">New game</button>
   <button id="nextgame" title="increment Seed + Game# and start a fresh game">Next game ▸</button>
   <button id="undo" disabled>Undo</button>
@@ -699,6 +709,9 @@
 
 <!-- Shared, DOM-free line-building logic (also require()d by test/viewer_linebuild_check.js). -->
 <script src="/linebuild.js"></script>
+<!-- Duel-mode helpers (also require()d by server.js and test/viewer_duel_check.js). Optional: every use is
+     guarded, so a page without it (the jsdom checks inline only linebuild.js) is the goldfish viewer. -->
+<script src="/duel.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
@@ -723,7 +736,7 @@ const CARD_BACK_IMG = 'https://backs.scryfall.io/normal/0/a/0aeebaf5-8c7d-4636-9
 const MAX_TURNS = 8;
 // The server behaviour this page assumes (see SERVER_API in server.js and checkServerFresh below).
 // Bump BOTH together when a server.js change alters what the client can rely on.
-const CLIENT_API = 5;
+const CLIENT_API = 6;
 let S = { choices:[], history:[], decision:null, prev:null, over:false, result:null,
           plan:[], hadReject:false, busy:false, leMode:false, vialMode:null, firebreathe:{}, storageHold:{}, castOrder:{}, jitte:{},
           // MANUAL TAP/PAY (docs/design/viewer-manual-tap-pay.md). `tapMode` armed => clicking one of
@@ -741,7 +754,7 @@ let S = { choices:[], history:[], decision:null, prev:null, over:false, result:n
           // ({at, turn, entries}); `loopPick` is the open two-step dialog ({k:null} = "how many
           // lines?", {k:N} = "how many times?"); `macroRun` describes an expansion currently
           // committing, so a mid-chain rejection can say WHICH iteration stopped it.
-          committed:[], loopPick:null, macroRun:null, freeEquipPick:null, fullEnum:[] };
+          committed:[], loopPick:null, macroRun:null, freeEquipPick:null, fullEnum:[], duelLedger:[] };
 
 // The SELECTED deck entry (see /api/decks): carries the decklist file name and, for an
 // archived list, the version folder it lives in. Both travel on every request.
@@ -771,8 +784,51 @@ function cfg(extra) {
     magusUpkeepPrompt:true,          // offer the Magus activation before the turn draw
     castOrder:S.castOrder||{},       // #10 main-ordinal-keyed cast-order side-channel
     fullEnum:S.fullEnum||[],         // [{ord,names}] cards PINNED into the valve (the "play it anyway" override)
-  }, extra || {});
+  }, duelCfg(), extra || {});
 }
+
+// ---- DUEL MODE (client; docs/design/duel-viewer-protocol.md section 4) ---------------------------------------
+// INERT unless an opponent is picked in the "Vs" select: duelCfg() is then {} and every duel branch below is
+// skipped, so the goldfish viewer is unchanged. DuelMode (duel.js) may be absent (the jsdom checks inline only
+// linebuild.js), which also reads as goldfish.
+const DM = (typeof window!=='undefined' && window.DuelMode) || null;
+let DUEL_INFO = null;   // /api/decks `duel`: { ee:{name,deck}, opponents:[{name,slug}], maxTurns, types }
+function duelOpp(){ const el=$('duelopp'); return (DM && DUEL_INFO && el && el.value) ? el.value : ''; }
+function duelActive(){ return !!duelOpp(); }
+function duelOppSeed(){
+  const v=($('oppseed')||{}).value;
+  return (v===undefined || v===null || String(v).trim()==='') ? null : (+v);
+}
+function duelCfg(){
+  if (!duelActive()) return {};
+  const o = { deck:DUEL_INFO.ee.deck, version:null, opponent:duelOpp(), maxTurns:DUEL_INFO.maxTurns||15 };
+  const os = duelOppSeed(); if (os !== null && Number.isFinite(os)) o.oppSeed = os;
+  return o;
+}
+function duelEffOppSeed(){ const os=duelOppSeed(); return (os!==null && Number.isFinite(os)) ? os : (+$('seed').value||0)+1; }
+// The frame ledger the undo gate reads (one entry per frame SHOWN; a rewind drops what lies past it).
+function duelNoteFrame(d){
+  if (!duelActive() || !DM || !d) return;
+  S.duelLedger = (S.duelLedger||[]).filter(e=>e.di < d.decision_index);
+  S.duelLedger.push(DM.ledgerEntry(d));
+}
+// How many choice ints the next undo() would pop (rollbackStep's loop, read-only) -> the target index.
+function undoTargetLen(){
+  const st=S.steps||[]; let n=0, i=st.length, wasAuto;
+  if (!i) return null;
+  do { const x=st[--i]; n+=(x&&x.n)||0; wasAuto=!!(x&&x.auto); } while (wasAuto && i>0);
+  return Math.max(0, S.choices.length-n);
+}
+// May undo() step back right now? Always for goldfish. In a duel: never after the result, and otherwise only
+// inside your own half-turn before anything of the opponent was revealed (DuelMode.undoAllowed).
+function duelUndoVerdict(){
+  if (!duelActive() || !DM) return { ok:true };
+  if (S.over) return { ok:false, reason:'the duel is over' };
+  const t = undoTargetLen(); if (t===null) return { ok:true };
+  return DM.undoAllowed(S.duelLedger||[], t);
+}
+function refreshUndo(){ $('undo').disabled = !(S.steps && S.steps.length) || !duelUndoVerdict().ok;
+  if (duelActive()) { const v=duelUndoVerdict(); $('undo').title = v.ok ? 'Undo (free within your own half-turn)' : 'Undo disabled: '+(v.reason||''); } }
 async function post(path, body) {
   const r = await fetch(path, { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
   return r.json();
@@ -2565,7 +2621,7 @@ function legendKeepLabel(o){
   if (Array.isArray(o.attached) && o.attached.length) bits.push('with '+o.attached.join(', '));
   return bits.join(' · ');
 }
-const SUBDECISIONS = ['scry','reorder','surveil','exile_reorder','target','vial_charge','bounce','sacrifice','legend_keep','dig','discard','dredge','divide','expressive_iteration','retrace_discard','replicate','mulligan','bottom','dragon','lightpaws','firebreathe','storage_hold','lackey_put','free_cast','demonstrate','echo','land_entry','tutor_etb','sac_tutor','revive','rummage','attach_host','flicker','champion','face_up','treasurify','jitte','choose_color','choose_creature_type','choose_abilities','creature_type','attack_mode','lifegain_counters','madness','x_value','gy_return_one','eot_put'];
+const SUBDECISIONS = ['scry','reorder','surveil','exile_reorder','target','vial_charge','bounce','sacrifice','legend_keep','dig','discard','dredge','divide','expressive_iteration','retrace_discard','replicate','mulligan','bottom','dragon','lightpaws','firebreathe','storage_hold','lackey_put','free_cast','demonstrate','echo','land_entry','tutor_etb','sac_tutor','revive','rummage','attach_host','flicker','champion','face_up','treasurify','jitte','choose_color','choose_creature_type','choose_abilities','creature_type','attack_mode','lifegain_counters','madness','x_value','gy_return_one','eot_put','duel_block','duel_wave','duel_fov','duel_fov_second','duel_fov_pitch','duel_devil','duel_fetch_crack','duel_sweep','duel_window'];
 // The plan the engine flagged as a go-off, or null.
 //
 // TWO STRENGTHS, and the button says which (USER 2026-09-10: *"we require a much more aggressive,
@@ -2668,12 +2724,22 @@ function renderBoard() {
   // At game end, prefer the FINAL board carried on the result (permanents in play after the winning
   // turn) over the last decision's board, so the win screen reflects what actually resolved.
   const endBoard = (S.over && S.result && S.result.me) ? S.result : null;
-  const me = (endBoard ? endBoard.me : d.me) || {}, opp = (endBoard ? endBoard.opponent : d.opponent) || {};
+  // DUEL: the opponent is drawn from the frame's `duel.opp` (its real PUBLIC state: life, poison, hand and
+  // library sizes, battlefield, graveyard, exile) rather than EE's projection of it. During a board-click
+  // decision (a target on your turn) the battlefield stays EE's own view, whose card numbers the targets use.
+  const duelBlk = duelActive() ? ((S.over && S.result && S.result.duel) || d.duel || null) : null;
+  const duelOppV = (DM && duelBlk) ? DM.oppView(duelBlk) : null;
+  const eeViewOpp = (endBoard ? endBoard.opponent : d.opponent) || {};
+  const me = (endBoard ? endBoard.me : d.me) || {};
+  const opp = duelOppV ? (boardClick ? Object.assign({}, duelOppV, { battlefield: eeViewOpp.battlefield||[] }) : duelOppV)
+                       : eeViewOpp;
   const oppBf = opp.battlefield||[];
   const oppLands = oppBf.filter(x=>x.is_land), oppPerms = oppBf.filter(x=>!x.is_land);
   // At game end, show the FINAL life totals from the result (opponent at 0/negative makes the
   // lethal blow visible) instead of freezing on the pre-win decision's life.
-  const oppLifeDisp = (S.over && S.result && S.result.opponent_life!=null) ? S.result.opponent_life : opp.life;
+  const oppLifeDisp = (duelOppV && S.over && S.result && S.result.duel_result && S.result.duel_result.outcome)
+                    ? S.result.duel_result.outcome.opp_life
+                    : (S.over && S.result && S.result.opponent_life!=null) ? S.result.opponent_life : opp.life;
   const meLifeDisp  = (S.over && S.result && S.result.player_life!=null)   ? S.result.player_life   : me.life;
 
   // order map: planIdx -> order number (1-based, in queue order)
@@ -2769,7 +2835,8 @@ function renderBoard() {
                    : d.phase==='post_main' ? 'Main 2 · post-combat' : (d.phase||'').replace('_',' ');
   h += `<div id="turnbar"><span class="turn">Turn ${d.turn ?? '?'}${d.extra_turn ? ` (extra ${d.extra_turn})` : ''}${d.free_turn ? ` (free ${d.free_turn})` : ''}</span>`+
     `<span class="phase">${esc(phaseLabel)}</span>`+
-    `<span class="who">${d.on_the_play ? 'on the play' : 'on the draw'}</span></div>`;
+    `<span class="who">${d.on_the_play ? 'on the play' : 'on the draw'}</span>`+
+    (duelBlk ? `<span class="phase duelvs">vs ${esc(duelBlk.opponent_deck||'')}${duelBlk.opponent_turn?' · <b>opponent\'s turn</b>':''}</span>` : '')+`</div>`;
   // Flow hint: explain that combat is automatic and Spectacle spells land in Main 2. Shown in Main 1
   // when you have a creature that could attack, and always in Main 2 (the post-combat "aha" moment).
   const hasCreature = (me.battlefield||[]).some(p=>!p.is_land);
@@ -2783,16 +2850,17 @@ function renderBoard() {
   const oppFace = faceTarget(d,'opp');
   const oppBoros = S.variantTargetPick && S.variantTargetPick.choices.some(c=>c.num===0);
   const oppB = `<b class="opp ${oppLifeDisp<=0?'dead':''}${oppFace||oppBoros?' facetgt':''}${oppFace&&isSelT(oppFace)||oppBoros&&S.variantTargetPick.selected?.num===0?' selected':''}"${oppFace?` data-tk="${tgtKey(oppFace)}"`:''}>${oppLifeDisp ?? '?'}</b>`;
-  h += `<div class="lifebar"><span class="life">Opponent ${oppB}</span>`+
+  h += `<div class="lifebar"><span class="life">${duelOppV ? esc(duelOppV.deck||'Opponent') : 'Opponent'} ${oppB}</span>`+
+       (duelOppV && duelOppV.mulligans ? `<span class="life">mulliganed to <b>${7-duelOppV.mulligans}</b></span>` : '')+
        // The opponent's library, when one was dealt (a deck-out / mill deck must see its target).
        (opp.library_size!=null?`<span class="life" title="cards left in the opponent's library${opp.decked?' -- DECKED':''}">library <b>${opp.library_size}</b>${opp.decked?' (decked)':''}</span>`:'')+
        (opp.hand_size!=null?`<span class="life">hand <b>${opp.hand_size}</b></span>`:'')+
        // POISON (Bloated Contaminator's toxic + proliferate, Beasts G): shown once the opponent has any; the loss is at
        // poison_loss_at (10, a 2HG team 15). The engine emits the field only when nonzero.
        (opp.poison_counters?`<span class="life" title="poison counters -- the opponent loses at ${opp.poison_loss_at||10}">☠ poison <b>${opp.poison_counters}</b>/${opp.poison_loss_at||10}</span>`:'')+`</div>`;
-  if (opp.starting_deck) {
+  if (opp.starting_deck || opp._duel) {
     const deck = opp.starting_deck;
-    h += `<details class="opp-public" id="oppdeckdetails"${S.oppDeckOpen?' open':''}>`+
+    if (deck) h += `<details class="opp-public" id="oppdeckdetails"${S.oppDeckOpen?' open':''}>`+
          `<summary>Opponent deck: ${esc(deck.name)} (seed slot ${deck.slot}/50) · starting list</summary>`+
          `<div class="public-cards">${(deck.cards||[]).map(([name,count])=>`<span class="public-card" title="${esc(name)}"><b>${count}×</b>${esc(name)}</span>`).join('')}</div>`+
          `<div class="public-note">Starting list only; hidden hand and library order are not shown.</div></details>`;
@@ -2804,6 +2872,7 @@ function renderBoard() {
   if (oppBf.length) { h += `<div class="zone oppz"><h3>Opponent permanents (${oppPerms.length})</h3>${zoneRow(oppPerms.map(bfThumb))}</div>`;
     if (oppLands.length) h += `<div class="zone oppz lands"><h3>Opponent lands (${oppLands.length})</h3>${zoneRow(oppLands.map(bfThumb))}</div>`; }
   else h += `<div class="hint">opponent has no permanents</div>`;
+  if (duelBlk) h += duelLogHtml(duelBlk);
   h += `<div class="midline"></div>`;
   // MY field = the play area (drop target). Drop a hand card here to plan playing it.
   h += `<div id="playfield">`;
@@ -2968,6 +3037,8 @@ function renderBoard() {
   board.innerHTML = h;
   const oppDeckDetails = board.querySelector('#oppdeckdetails');
   if (oppDeckDetails) oppDeckDetails.ontoggle = () => { S.oppDeckOpen = oppDeckDetails.open; };
+  const duelLogDetails = board.querySelector('#duellogdetails');
+  if (duelLogDetails) duelLogDetails.ontoggle = () => { S.duelLogOpen = duelLogDetails.open; };
   // The revealed library top (Courser of Kruphix): clicking a PLAYABLE top land queues it as the land
   // drop from the top (LB.queueCard fromTop -> `landtop=`); clicking it again takes it back.
   if (isMain && me.library_top && (me.library_top.playable_land || me.library_top.playable_spell)) {
@@ -2994,6 +3065,13 @@ function renderBanner() {
   const b=$('banner'); if(!b) return;
   if (S.over && S.result) { const r=S.result; b.style.display='block';
     b.className = r.won?'win':'loss';
+    // DUEL result screen (protocol section 3: duel_result).
+    const ds = (duelActive() && DM) ? DM.resultSummary(r) : null;
+    if (ds) { const dr=r.duel_result||{}, sd=dr.seeds||{};
+      b.innerHTML = `${ds.won?'🏆':'✖'} ${esc(ds.text)}<small>${r.decisions_made} decisions · seeds ${sd.ee_seed}/${sd.opp_seed} · `
+        + `${sd.ee_on_play?'on the play':'on the draw'} · ${dr.opponent_mulligans?`opponent mulliganed ${dr.opponent_mulligans} · `:''}`
+        + `${(dr.opponent_log||[]).length} half-turns · undo is closed</small>`;
+      return; }
     const oppFin = r.opponent_life!=null ? ` · opponent at ${r.opponent_life}` : '';
     b.innerHTML = r.won ? `🏆 Won — Turn ${r.win_turn}<small>${r.decisions_made} decisions · no clairvoyance${oppFin}</small>`
                         : `✖ No win within ${MAX_TURNS} turns<small>${r.decisions_made} decisions${oppFin}</small>`;
@@ -4885,6 +4963,7 @@ function renderDecisionPanel(d, dec){
                   : dec==='choose_creature_type' ? chooseCreatureTypePanelHtml(d)
                   : dec==='choose_abilities' ? chooseAbilitiesPanelHtml(d)
                   : dec==='creature_type' ? creatureTypePanelHtml(d)
+                  : dec.indexOf('duel_')===0 ? duelPanelHtml(d)   // DUEL: a bottom prompt, the board stays visible
                   : promptPanelHtml(d, dec);   // divide + target/bounce/vial are bottom board prompts
   wireDecisionPanel(d, dec);
   // Pre-game keep/bottom decisions consult the deck's MULLIGAN TABLE, but its parse is expensive, so it
@@ -6313,6 +6392,7 @@ function wireDecisionPanel(d, dec){
     panel.querySelectorAll('button[data-le]').forEach(b=>b.onclick=()=>commitLandEntry(d, +b.dataset.le));
   else if (dec==='mulligan')
     panel.querySelectorAll('button[data-mull]').forEach(b=>b.onclick=()=>commitMulligan(d, +b.dataset.mull));
+  else if (dec.indexOf('duel_')===0) wireDuelPanel(d);
   else if (dec==='bottom'){
     panel.querySelectorAll('[data-opt]').forEach(b=>b.onclick=()=>toggleBottom(d, +b.dataset.opt));
     const ai=panel.querySelector('#bottomai'); if (ai) ai.onclick=()=>followAiBottom(d);
@@ -6950,6 +7030,87 @@ function commitFirebreathe(d, k){
 // permanent's whole life, so this is one of the few genuinely irreversible picks in the viewer --
 // the panel says so, and marks the AI's own choice rather than silently defaulting to it.
 const COLOR_SWATCH = { 0:'#f8f0d8', 1:'#c3e0f5', 2:'#cfc9c8', 3:'#f3b6a4', 4:'#b8ddb4', 5:'#d6d0c8' };
+// ---- DUEL decision panels (docs/design/duel-viewer-protocol.md 2.1) -------------------------------------------
+// Every duel_* decision has ONE shape: a prompt and an option list; reply = the option index, and option 0 is
+// always the do-nothing option (no block, hold, don't cast) except duel_fov_pitch. A bottom PROMPT, not a
+// modal, because the board underneath is what the answer is about (which attacker, which blocker). An
+// option's `cards` are highlighted on the board while the pointer is over it.
+const DUEL_TITLES = { duel_block:'Declare blockers', duel_wave:'Parallax Wave — fade counters',
+  duel_fov:'Force of Vigor', duel_fov_second:'Force of Vigor — second target', duel_fov_pitch:'Force of Vigor — pitch a green card',
+  duel_devil:'Vexing Devil', duel_fetch_crack:'Crack your fetchland?', duel_sweep:'Wave + Opalescence sweep',
+  duel_window:'Response window' };
+function duelNameOf(num, side){
+  const d=S.decision||{}; const du=d.duel||{};
+  const pools = side==='me' ? [(d.me||{}).battlefield] : side==='opp' ? [((du.opp)||{}).battlefield]
+                            : [(d.me||{}).battlefield, ((du.opp)||{}).battlefield];
+  for (const bf of pools) { const p=(bf||[]).find(x=>x.num===num); if (p) return p.name; }
+  return null;
+}
+function duelPanelHtml(d){
+  const opts=d.options||[];
+  const oppTurn=!!(d.duel&&d.duel.opponent_turn);
+  let h=`<h3>${esc(DUEL_TITLES[d.type]||d.type)}${oppTurn?` <small>· ${esc((d.duel||{}).opponent_deck||'opponent')}'s turn</small>`:''}</h3>`;
+  h+=`<div class="sub">${esc(d.prompt||'')}</div>`;
+  const facts=[];
+  if (d.type==='duel_block'){
+    const bn=duelNameOf(d.blocker,'me');
+    if (bn) facts.push(`Your blocker: <b>${esc(bn)}</b>`);
+    if (Array.isArray(d.attackers) && d.attackers.length)
+      facts.push('Attacking: '+d.attackers.map(a=>`<span class="duelatk" data-cards="${+a.num||0}">${esc(a.label||duelNameOf(a.num,'opp')||('#'+a.num))}${a.menace?' <i>(menace)</i>':''}</span>`).join(', '));
+  }
+  if (d.counters_left!=null) facts.push(`Fade counters left: <b>${+d.counters_left}</b>`);
+  if (d.window) facts.push(`Window: ${esc(d.window)}`);
+  if (d.pitched!=null && d.type!=='duel_fov_pitch') facts.push(d.pitched?'cast by pitching a green card':'cast for its mana cost');
+  if (d.type==='duel_devil') facts.push(`Damage if you take it: <b>${+d.amount||0}</b> (you are at ${d.life!=null?+d.life:'?'})`);
+  if (d.type==='duel_sweep') facts.push(d.own_end?'Your end step':'The opponent\'s end step');
+  if (d.type==='duel_fetch_crack' && d.fetch!=null){ const fn=duelNameOf(d.fetch,'me'); if (fn) facts.push(`Fetchland: <b>${esc(fn)}</b>`); }
+  if (facts.length) h+=`<div class="duelfacts">${facts.join('<br>')}</div>`;
+  h+=`<div class="pbtns duelopts" style="margin-top:8px;flex-wrap:wrap">`;
+  for (const o of opts){
+    h+=`<button class="${o.index===0?'ghost':'primary'}" data-duelopt="${o.index}" data-cards="${(o.cards||[]).map(n=>+n).join(' ')}">${esc(o.label)}</button>`;
+  }
+  return h+`</div>`;
+}
+// Highlight the board's thumbs for card numbers `nums` (both sides: an option's numbers are its side's own).
+function duelHighlight(nums, on){
+  const set=new Set((nums||[]).filter(n=>n));
+  document.querySelectorAll('#board [data-num]').forEach(el=>{
+    if (set.has(+el.getAttribute('data-num'))) el.classList.toggle('duelhl', !!on);
+  });
+}
+function wireDuelPanel(d){
+  const panel=$('decpanel');
+  const nums=(el)=>String(el.getAttribute('data-cards')||'').split(' ').filter(Boolean).map(Number);
+  if (d.type==='duel_block' && d.blocker) duelHighlight([d.blocker], true);   // the blocker being asked about
+  panel.querySelectorAll('[data-duelopt]').forEach(b=>{
+    b.onmouseenter=()=>duelHighlight(nums(b), true);
+    b.onmouseleave=()=>{ duelHighlight(nums(b), false); if (d.type==='duel_block' && d.blocker) duelHighlight([d.blocker], true); };
+    b.onclick=()=>{
+      const i=+b.dataset.duelopt, o=(d.options||[]).find(x=>x.index===i)||{};
+      pushChoice(d, i, `${DUEL_TITLES[d.type]||d.type}: ${o.label||i}`);
+    };
+  });
+  panel.querySelectorAll('.duelatk[data-cards]').forEach(sp=>{
+    sp.onmouseenter=()=>duelHighlight(nums(sp), true); sp.onmouseleave=()=>duelHighlight(nums(sp), false);
+  });
+}
+// The opponent's cumulative PUBLIC turn log (frame duel.log), newest round first, grouped by half-turn.
+function duelLogHtml(du){
+  const log=(du&&du.log)||[];
+  if (!log.length) return '';
+  const groups=[]; let cur=null;
+  for (const e of log){
+    const k=e.round+'|'+e.half;
+    if (!cur || cur.k!==k){ cur={k, round:e.round, half:e.half, lines:[]}; groups.push(cur); }
+    cur.lines.push(e.text);
+  }
+  const opp=esc(du.opponent_deck||'Opponent');
+  const body=groups.slice().reverse().map(g=>`<li><b>${g.round?('R'+g.round):'pregame'} · ${g.half==='opp'?opp:'your turn'}</b>: `
+    +g.lines.map(esc).join('; ')+'</li>').join('');
+  return `<details class="opp-public duellog" id="duellogdetails"${S.duelLogOpen===false?'':' open'}>`
+    +`<summary>${opp} — public log (${log.length})</summary><ul>${body}</ul></details>`;
+}
+
 function chooseColorPanelHtml(d){
   const src=d.source||'this permanent', ai=(d.heuristic_default===undefined?-1:d.heuristic_default);
   let h=`<h3>${esc(src)} — choose a color</h3>`;
@@ -7392,6 +7553,7 @@ function advanceTo(dec) { (dec&&dec.mdfc_backs||[]).forEach(n=>MDFC_BACKS.add(n)
   // freeEquipPick joins the other armed modes here: it is per-DECISION (its hosts and counts come
   // from this decision's offers), so carrying it across a new decision would leave the button
   // reading "pick a creature" over a board where nothing is a legal host -- an armed dead control.
+  duelNoteFrame(dec);   // DUEL: the undo gate's frame ledger (no-op for goldfish)
   S.decision=dec; S.over=false; S.result=null; S.leMode=false; S.vialMode=null; S.blinkMode=null; S.repeatPick=null; S.loopPick=null; S.freeEquipPick=false; S.variantTargetPick=null; S.boardSel=null; S._selFor=null;
   // When THIS frame arrived, and a fresh pass-arm. Both belong to the frame: `frameAt` is what makes
   // "that click landed right after your line committed" answerable at all, and an arm raised on the
@@ -7443,6 +7605,7 @@ function advanceTo(dec) { (dec&&dec.mdfc_backs||[]).forEach(n=>MDFC_BACKS.add(n)
   // on S.steps, like showResult, because "is there a step to pop" is what undo() actually requires;
   // step()'s S.choices test is the same question only while no side-channel-only steps exist.
   $('undo').disabled = !(S.steps && S.steps.length);
+  if (duelActive()) refreshUndo();
   $('endcontrols').style.display='none'; renderBoard();
   // Game already decided: the lethal spell/combat dropped the opponent to <=0 life, but the engine
   // still offers another main-phase decision (a post-combat Main 2, or a post-lethal draw-breakpoint
@@ -7497,7 +7660,10 @@ function showResult(r) {
   // where the button state is otherwise set) so the user can step back into the winning turn to inspect.
   $('undo').disabled = !(S.steps && S.steps.length);
   logEventList(r.events);   // the winning turn's combat/damage/life events (after the last decision)
-  S.history.push({ turn:r.won?r.win_turn:'—', label:r.won?`WON turn ${r.win_turn}`:'no win', win:r.won });
+  const duelSum = (duelActive() && DM) ? DM.resultSummary(r) : null;
+  if (duelSum) S.history.push({ turn:(duelSum.outcome||{}).round||'—', label:duelSum.text, win:duelSum.won });
+  else S.history.push({ turn:r.won?r.win_turn:'—', label:r.won?`WON turn ${r.win_turn}`:'no win', win:r.won });
+  if (duelActive()) refreshUndo();
   renderHistory(); renderBoard(); hideVerdict(); $('vialslot').innerHTML='';
   $('endcontrols').style.display='';
   // A saved REJECTION does not taint the game (USER 2026-10-08: "it may be a successful line even if
@@ -7510,7 +7676,7 @@ function showResult(r) {
   $('saveref').className = 'primary';
   // Suboptimal save: offered on any WIN -- "I won, but this game should end sooner". A no-win game
   // can't be a "should-be-faster" target.
-  $('saveref-sub').style.display = r.won ? '' : 'none';
+  $('saveref-sub').style.display = (r.won && !duelActive()) ? '' : 'none';   // no "suboptimal" duel reference
   $('saveinfo').textContent = S.hadReject
     ? 'A rejected line from this game was saved separately to logs/play/rejections/ -- it does not affect this reference (only the lines that played are recorded).' : '';
 }
@@ -7549,15 +7715,20 @@ async function step() {
     // A frame that reports a drop is never advanced to: the rollback owns it.
     const dropped=(res.decision||{}).dropped_casts||[];
     const note=S.pendingSearchNote; S.pendingSearchNote=null;
+    // DUEL: a rollback is an undo; past an opponent reveal it is not allowed, so the drop is only reported.
+    if (dropped.length && duelActive()) { duelNoteFrame(res.decision);
+      if (!duelUndoVerdict().ok) { advanceTo(res.decision); notifyDropped(dropped, (res.decision||{}).dropped_reasons||[]); return; } }
     if (dropped.length) return rollbackLine(dropped, (res.decision||{}).dropped_reasons||[]);
     advanceTo(res.decision);
     if (note) showSearchNote(note);
   } else if (res.kind==='result') {
     const dropped=(res.result||{}).dropped_casts||[];
     S.pendingSearchNote=null;
+    if (dropped.length && duelActive()) { showResult(res.result); notifyDropped(dropped, (res.result||{}).dropped_reasons||[]); return; }
     if (dropped.length) return rollbackLine(dropped, (res.result||{}).dropped_reasons||[]);
     showResult(res.result);
-  } else showError(res.error||'unknown error', res.raw);
+  } else if (res.undoRefused) { flashHint(res.error||'Undo refused (duel).'); }
+  else showError(res.error||'unknown error', res.raw);
 }
 // (detectDropped removed: dropped-cast detection is now server-truth via decision.dropped_casts,
 // read directly in step(). The old board-diff inference false-positived on working lines — issue #3a.)
@@ -7588,7 +7759,7 @@ async function newGame() {
       // The committed-segment log the LOOP macro reads, and its dialog/run state. A new game has
       // no committed lines, so all three reset with everything else -- carrying `committed` across
       // would offer to loop a block from the previous game.
-      committed:[], loopPick:null, macroRun:null, freeEquipPick:null, fullEnum:[] };
+      committed:[], loopPick:null, macroRun:null, freeEquipPick:null, fullEnum:[], duelLedger:[] };
   hideDecPanel(); renderHistory(); $('endcontrols').style.display='none'; hideVerdict(); checkReference(); await step();
 }
 // Bump Seed and start the next game — for playing several in a row. (Game index is always 0;
@@ -7641,6 +7812,8 @@ function rollbackStep() {
   return true;
 }
 async function undo() {
+  // DUEL: free within your own half-turn until the opponent reveals anything (duel-references.md 5.3).
+  if (duelActive()) { const v=duelUndoVerdict(); if (!v.ok) { flashHint('Undo is disabled here (duel): '+(v.reason||'')); refreshUndo(); return; } }
   if (!rollbackStep()) return;
   S.undoing = true;   // land INSIDE the replayed decision (suppress the dead-opponent/commit-turn auto-advance once)
   renderHistory(); await step();
@@ -7666,10 +7839,14 @@ async function saveRef(suboptimal) {
   // Always the reference endpoint: a saved rejection no longer demotes the game to a logs/play/ game
   // log (see showResult). /api/save stays for any other caller.
   const route = '/api/save-reference';
-  const res=await post(route, suboptimal ? {...cfg(), suboptimal:true} : cfg());
+  const body = suboptimal ? {...cfg(), suboptimal:true} : cfg();
+  if (duelActive() && S.result && S.result.duel_result) body.duelResult = S.result.duel_result;
+  const res=await post(route, body);
   $('saveinfo').innerHTML = res.savedAs ? `Saved:<br><b>${esc(res.savedAs)}</b><br>Open it in <code>tools/replay/</code>.`
       + (res.backup ? `<br><small>${backupSummary(res.backup)}</small>` : '')
     : `<span class="err">save failed: ${esc(res.error||'unknown')}</span>`;
+  if (res.savedAs && (res.warning || res.seedSeenBefore || res.undoEvents))
+    $('saveinfo').innerHTML += `<br><small>${res.seedSeenBefore?'seed pair seen before · ':''}${res.undoEvents?`${res.undoEvents} undo event(s) logged · `:''}${res.warning?`<span class="err">${esc(res.warning)}</span>`:''}</small>`;
   if (res.backup) showRefSafety(Object.assign({}, REF_SAFETY, { lastSave: res.backup }));
   if (res.savedAs) checkReference();   // saving updates the badge (verified or suboptimal)
 }
@@ -7677,6 +7854,17 @@ async function saveRef(suboptimal) {
 // only -- the user can still start it. Refreshed whenever the deck/seed/game# changes.
 async function checkReference() {
   const el=$('refnote'); if(!el) return;
+  if (duelActive()) {
+    const seed=+$('seed').value||0, gi=Math.max(0,seed-1), os=duelEffOppSeed();
+    try {
+      const j=await (await fetch(`/api/duel-reference-exists?opponent=${encodeURIComponent(duelOpp())}&seed=${seed}&oppSeed=${os}&gi=${gi}`)).json();
+      if (j && (j.exists || j.seen)) { el.style.display=''; el.title=j.path||'';
+        el.textContent = j.exists ? `✓ duel saved for seeds ${seed}/${os} — a new save would be refused`
+                                  : `⚠ seeds ${seed}/${os} already played vs ${duelOpp()} — a save is marked seed_seen_before`; }
+      else { el.style.display='none'; el.textContent=''; el.title=''; }
+    } catch(e){ el.style.display='none'; }
+    return;
+  }
   const sel=selDeck(); const deck=sel.deck;
   if(!deck){ el.style.display='none'; return; }
   const seed=+$('seed').value||0, gi=Math.max(0,seed-1);
@@ -7750,6 +7938,25 @@ function showBetaNote(){
         ? '\n  · value leaf: DISABLED BY DESIGN (adoption A/B measured no benefit for this deck)'
         : '');
 }
+// DUEL controls: shown only when the server offers duel mode (and duel.js loaded). Picking an opponent plays
+// Enchanted Evening against it; the deck/version selects are then inert (greyed) since EE is the human side.
+function setupDuel(info){
+  DUEL_INFO = (DM && info && Array.isArray(info.opponents) && info.opponents.length) ? info : null;
+  if (!DUEL_INFO) return;
+  $('duelwrap').style.display='';
+  $('duelopp').innerHTML = `<option value="">— goldfish —</option>` + DUEL_INFO.opponents
+    .map(o=>`<option value="${esc(o.name)}">${esc(o.name)}</option>`).join('');
+  $('duelopp').onchange = onDuelChange;
+  $('oppseed').onchange = ()=>checkReference();
+  onDuelChange();
+}
+function onDuelChange(){
+  const on = duelActive();
+  $('oppseedwrap').style.display = on ? '' : 'none';
+  $('deck').disabled = on; $('version').disabled = on;
+  $('deck').title = on ? `Duel: you play ${DUEL_INFO.ee.name}` : '';
+  checkReference();
+}
 async function loadDecks() {
   const j=await (await fetch('/api/decks')).json();
   j.decks.forEach(d=>{ DECK_META[d.id||d.deck]=d; });
@@ -7777,6 +7984,7 @@ async function loadDecks() {
   if(!j.binExists) showError('Simulator binary not found — build it first:\n  Linux/macOS:  ./build.sh\n  Windows:      build.cmd\n\nOr start the viewer with ./play.sh (play.cmd on Windows), which builds it for you.');
   checkServerFresh(j);
   if (j.referenceSafety) { REF_SAFETY = j.referenceSafety; showRefSafety(REF_SAFETY); }
+  setupDuel(j.duel);
   showBetaNote();     // reflect the initially-selected deck
   checkReference();   // reflect the initial deck/seed/game# on load
 }
