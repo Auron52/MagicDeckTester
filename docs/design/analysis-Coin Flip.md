@@ -511,3 +511,17 @@ The route builds. Replays use 1 thread per game, run concurrently on one box, so
 - The discard step is re-running alone (`--discard-analysis --discard-ab-threads 2`) in the small lane. Output: `build/scratch/claude-coin/discard.{json,log}`.
 - Its result is report-only; adopting a discard policy is the USER's call.
 - The Keep Mana generation finished, validated, and is being adopted on `wip/km-mull` (`.claude/worktrees/km-gen2`).
+
+**Overrun ceiling measurement (2026-12-09 ~21:30 UTC; small lane, 2 threads; `mtg_vf` binary, `prof_k2`, d5 b20, 32 games per seed).** Data for the USER's cost decision; nothing is adopted.
+
+| `MTG_OVERRUN_MULT` | s2002 avg / units | s3003 avg / units | CPU, both seeds |
+|---|---|---|---|
+| 25 (current) | 4.094 / 5.92M | 4.656 / 14.70M | 1,624 s |
+| 8 | 4.156 / 2.45M | 4.719 / 4.67M | 830 s |
+| 4 | 4.156 / 3.72M | 4.656 / 6.70M | 1,095 s |
+
+- At 8x, CPU is about half and each seed is 2 game-turns worse out of 32.
+- Scaled from the worst case, that is roughly 2.5x Hinata. This is an estimate only, not a formal gate run.
+- Cost is not monotonic: 4x costs more than 8x, probably because more passes abort and the ladder retries.
+- A ceiling is a budget re-price: it has no effect at unlimited budget. As a per-deck setting it is still the USER's call.
+- Outputs: `build/scratch/claude-coin/om{8,4}.{out,err}`.
