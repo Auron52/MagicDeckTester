@@ -1670,6 +1670,21 @@ bool EffectHandler::ResolveTriggered(GameState& state, const StackEntry& entry,
                             copy.enchant_target = state.battlefield[static_cast<std::size_t>(picked[0].index)].card.m_number;
                         }
                     }
+                    if (def.params.draw_target_player && g_play_target_chooser)
+                    {
+                        for (Target& t : copy.targets)
+                        {
+                            if (t.type != Target::Type::Player) { continue; }
+                            const auto picked = (*g_play_target_chooser)(state, def,
+                                entry.controller_index, 1, 0,
+                                { ChosenTarget{ 0, t.player_index, 0 } });
+                            if (!picked.empty() && picked[0].kind == 0
+                                && (picked[0].index == entry.controller_index
+                                    || picked[0].index == 1 - entry.controller_index))
+                            { t.player_index = picked[0].index; }
+                            break;
+                        }
+                    }
                     state.stack.push_back(std::move(copy));
                 }
                 else

@@ -83382,6 +83382,16 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                     Target t;
                     t.type = Target::Type::Player;
                     t.player_index = cast_draw_tgt != 0 ? 1 - state.active_player_index : state.active_player_index;
+                    if (g_play_target_chooser)
+                    {
+                        const auto picked = (*g_play_target_chooser)(state, def,
+                            state.active_player_index, 1, 0,
+                            { ChosenTarget{ 0, t.player_index, 0 } });
+                        if (!picked.empty() && picked[0].kind == 0
+                            && (picked[0].index == state.active_player_index
+                                || picked[0].index == 1 - state.active_player_index))
+                        { t.player_index = picked[0].index; }
+                    }
                     copy.targets.push_back(t);
                 }
                 if (def.params.fiery_gambit)
