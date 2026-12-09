@@ -819,3 +819,16 @@ Each question has a recommended default. Work proceeds on the default until the 
    duel engine is most informative (Giants, Prevent Damage, Creature Giving, Unpredictable Cyclone; exp3 B 51-56%),
    then the losing creature matchups (Merfolk, Spirits, Dragons). Start with about 10 games per opponent, and play on
    the play and on the draw.
+
+## USER ruling 2026-12-09: start small, grow as time allows
+
+USER, verbatim, on the proposed default of ~10 games per opponent on the play and on the draw: *"3 is potentially okay, but
+that might end up being too many games for the user to play when you have games for every ordered pair of 2 decks. We
+should just do it in a way that we can manage with less and add more as time allows."*
+
+So the reference set has no fixed quota. The viewer offers the NEXT useful duel (opponent deck, play/draw, seed pair)
+from a coverage list, starting with EE against the decks already in the 1v1 gauntlet, and the report shows coverage per
+ordered pair (how many references, on the play/on the draw) rather than a target to reach. Defaults: the first pass is
+one game per opponent; play/draw alternates across successive games; more come only as the user has time. Every
+measurement built on the references (agreement rate, per-pair numbers) states its n per pair; nothing waits on a pair
+reaching a count.

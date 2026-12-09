@@ -657,3 +657,16 @@ the main branch for this work and everything should land there before I play wit
 - Consequence: viewer stage 1 (wip/duel-viewer-proc + wip/duel-viewer-ui) integrates onto feature/control-mode with the
   engine WPs, and the viewer runs from the primary checkout on that branch. The former open question "where does the
   duel viewer run" is CLOSED.
+
+### 2026-12-09 ~13:30 UTC -- USER rulings on the three open questions (USER also: "please continue autonomously overnight")
+
+* **Tie order:** *"2 is fine. In fact, as I mentioned, always sweeping creatures immediately upon combo availability and
+  when new creatures enter is possibly the best option."* -> cand11 sweeps on ties (MTG_DUEL_OWN_END_SWEEP_TIES on; WP10e's
+  loop sweep has `wins_ties`). FOLLOW-UP after cand11: an **always-sweep arm** (when the loop is live, the provider
+  restricts each window's menu to the loop sweep; default OFF, an A/B lever). It REMOVES the hold/pass option in those
+  windows, which the pass-always-offered rule otherwise forbids, so the measurement goes to the USER for the decision.
+  First, cheap: count the windows in cand11's A/B where the loop was live and EE held (if ~0, the arms are near-identical).
+* **Wave counters outside the loop (ruling 17):** *"For 1, I would expect so, yes. Often you want to hold the counters
+  until combat and you see what the opponent is doing and then make a choice of what goes."* -> keep offering them; the
+  combat windows (after attackers / after blockers) are where that choice is made (WP10a/WP10b already offer it there).
+* **Viewer game counts:** start small, grow as time allows (see duel-references.md, "USER ruling 2026-12-09").
