@@ -4,6 +4,7 @@
 
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
+#include "core/SpellEffects.h"
 #include "core/HeuristicDefaults.h"
 #include "deck/DeckLoader.h"
 #include "duel/DuelChannel.h"
@@ -68,6 +69,9 @@ TEST_CASE("Duel proc: a scratch state rebuilt from an export keeps the public zo
     const Decklist ee = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Enchanted Evening/Enchanted Evening.cod"));
     GameState s = GoldFishRunner::SetupGame(ee, 21, 4);
     duel::PrepareDuelState(s);
+    // SetupGame deals no hand (the opening hand is drawn by the mulligan step), so draw one here; without it the
+    // hand.back() below read past an empty vector (the 2026-12-09 unit-run SIGSEGV).
+    REQUIRE(s.players[0].library.DrawN(7, s.players[0].hand) == 7);
     // Three hand cards onto the battlefield, one library card into the graveyard.
     for (int i = 0; i < 3; ++i)
     {
@@ -80,10 +84,23 @@ TEST_CASE("Duel proc: a scratch state rebuilt from an export keeps the public zo
     s.players[0].graveyard.push_back(s.players[0].library.DrawTop());
     s.players[0].life = 9;
     s.turn_number = 4;
+    // The engine refreshes the type statics after a permanent enters; ImportScratch does the same on its import.
+    if (s.deck_has_type_statics) { RefreshTypeStatics(s); }
     const duel::wire::PublicExport e = duel::wire::ExportOf(s, ee.mainboard, "ee");
     std::vector<std::string> fid;
     const GameState r = duel::proc::ImportScratch(e, ee, 21, 4, 99, &fid);
     CHECK(fid.empty());
+    // Card::m_def is a lazily resolved memo (CardDatabase::LookupCached) inside the defaulted operator==: a card fresh
+    // off the wire has not resolved it yet. Resolve both sides, then every member must match.
+    REQUIRE(r.battlefield.size() == s.battlefield.size());
+    for (std::size_t i = 0; i < s.battlefield.size(); ++i)
+    {
+        const duel::wire::json rj = duel::wire::PermToJson(r.battlefield[i]);
+        const duel::wire::json sj = duel::wire::PermToJson(s.battlefield[i]);
+        CHECK_MESSAGE(rj == sj, rj.dump() << " vs " << sj.dump());
+        (void)CardDatabase::Instance().LookupCached(r.battlefield[i].card);
+        (void)CardDatabase::Instance().LookupCached(s.battlefield[i].card);
+    }
     CHECK(r.battlefield == s.battlefield);
     CHECK(r.players[0].graveyard == s.players[0].graveyard);
     CHECK(r.players[0].hand.size() == s.players[0].hand.size());
