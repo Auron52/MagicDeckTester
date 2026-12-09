@@ -149,6 +149,13 @@ std::string Labels(const std::vector<duelresp::Option>& m)
     return s;
 }
 
+// WP10e: on these boards the Wave + Opalescence loop is live and an opponent creature is present, so the loop sweep is
+// the one option left where WP10b itself offers nothing.
+bool OnlyLoopSweep(const std::vector<duelresp::Option>& m)
+{
+    return m.size() == 1 && m[0].label.find("Opalescence loop") != std::string::npos;
+}
+
 StackEntry Spell(const std::string& name, int number, const std::vector<int>& target_idx)
 {
     StackEntry e;
@@ -226,7 +233,8 @@ TEST_CASE("Duel WP10b: a burn spell at our Opalescence creature -- the Wave exil
     pl.player_index = 1;
     face.targets.push_back(pl);
     site.spell = &face;
-    CHECK(Menu(b, site).empty());
+    INFO(Labels(Menu(b, site)));
+    CHECK(OnlyLoopSweep(Menu(b, site)));
 }
 
 TEST_CASE("Duel WP10b: Sterling Grove -- its shroud is lifted by exiling it first; a targeted Grove may be sacrificed "
@@ -353,7 +361,8 @@ TEST_CASE("Duel WP10b: after blockers -- a blocker of ours its attacker would ki
     CHECK(At(a, kP + 4) == nullptr);
     // Presence (3/3) blocking the 2/2 is not threatened: nothing offered.
     rows = { { kP + 3 } };
-    CHECK(Menu(b, site).empty());
+    INFO(Labels(Menu(b, site)));
+    CHECK(OnlyLoopSweep(Menu(b, site)));
 }
 
 TEST_CASE("Duel WP10b: after attackers -- a non-attacking lord that pumps the attack is offered for the Wave")
