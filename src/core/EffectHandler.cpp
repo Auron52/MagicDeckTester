@@ -462,11 +462,25 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
         {
             if (def.params.fiery_gambit)
             {
+                // Krark's copy may have killed the creature targeted by the
+                // original. Resolve by physical identity, not a shifted index;
+                // an all-illegal-target spell does not flip or grant riders.
+                int target_index = -1;
+                for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+                {
+                    const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+                    if (p.card.m_number == entry.enchant_target && p.card.IsCreature()
+                        && SpellCanTargetPermanent(state, entry.controller_index, p))
+                    { target_index = i; break; }
+                }
+                if (target_index < 0) { MoveToGraveyard(state, entry); return true; }
+                StackEntry resolved = entry;
+                resolved.targets.front().permanent_index = target_index;
                 const int wins = ResolveFieryGambitFlips(
                     state, entry.controller_index, entry.source, entry.chosen_x.value_or(3));
                 CardDefinition hit = def;
                 hit.params.damage = wins >= 1 ? 3 : 0;
-                ResolveDirectDamage(state, entry, hit);
+                ResolveDirectDamage(state, resolved, hit);
                 ResolveFieryGambitRiders(state, entry.controller_index, wins);
             }
             else { ResolveDirectDamage(state, entry, def); }
@@ -1650,6 +1664,7 @@ bool EffectHandler::ResolveTriggered(GameState& state, const StackEntry& entry,
                             t.type = Target::Type::Permanent;
                             t.permanent_index = picked[0].index;
                             copy.targets.push_back(t);
+                            copy.enchant_target = state.battlefield[static_cast<std::size_t>(picked[0].index)].card.m_number;
                         }
                     }
                     state.stack.push_back(std::move(copy));

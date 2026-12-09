@@ -83378,17 +83378,44 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 }
                 if (def.params.fiery_gambit)
                 {
-                    const int victim = FindSurvivingOwnCreature(state, state.active_player_index, 0);
+                    // The copy inherits the target chosen before the original spell's
+                    // cost was paid. Krark then permits its controller to change it.
+                    int victim = -1;
+                    for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+                    {
+                        if (state.battlefield[static_cast<std::size_t>(bi)].card.m_number
+                            == fiery_target_number)
+                        { victim = bi; break; }
+                    }
+                    if (g_play_target_chooser)
+                    {
+                        const std::vector<ChosenTarget> suggested = victim >= 0
+                            ? std::vector<ChosenTarget>{{1, victim, 0}}
+                            : std::vector<ChosenTarget>{};
+                        const auto picked = (*g_play_target_chooser)(
+                            state, def, state.active_player_index, 1, 3, suggested);
+                        if (!picked.empty() && picked[0].kind == 1
+                            && picked[0].index >= 0
+                            && picked[0].index < static_cast<int>(state.battlefield.size())
+                            && state.battlefield[static_cast<std::size_t>(picked[0].index)].card.IsCreature())
+                        { victim = picked[0].index; }
+                    }
                     if (victim >= 0)
                     {
                         Target t;
                         t.type = Target::Type::Permanent;
                         t.permanent_index = victim;
                         copy.targets.push_back(t);
+                        copy.enchant_target = state.battlefield[static_cast<std::size_t>(victim)].card.m_number;
                     }
                     copy.chosen_x = chosen_x > 0 ? chosen_x : 3;
                 }
                 EffectHandler::Resolve(state, copy, def);
+                // A copied creature burn is a separate resolved stack object.
+                // Apply its lethal-damage SBA before the original spell checks
+                // whether its inherited target remains legal.
+                if (def.params.fiery_gambit)
+                { SbaKillDeadCreatures(state, "lethal damage"); }
             }
         }
         // RIPPLE (Thrumming Stone; Shadowborn INT-3) -- the inline twin of the executor's Triggered{Ripple}
@@ -83529,9 +83556,21 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
             { cantrip_breakpoint(*remand_def, /*plain_cantrip=*/true); }
         }
 
+        // A copied Fiery Gambit can kill the original spell's sole target.
+        // With every target illegal, the original does not resolve or flip.
+        bool fiery_target_legal = !def.params.fiery_gambit;
+        if (def.params.fiery_gambit)
+        {
+            for (const Permanent& p : state.battlefield)
+            {
+                if (p.card.m_number == fiery_target_number && p.card.IsCreature()
+                    && SpellCanTargetPermanent(state, state.active_player_index, p))
+                { fiery_target_legal = true; break; }
+            }
+        }
         bool direct_damage_resolved = true;
         if (remand_countered) { /* X is back in hand: nothing resolves (see the REMAND block) */ }
-        else if (def.tmpl == CardTemplate::DirectDamage)
+        else if (def.tmpl == CardTemplate::DirectDamage && fiery_target_legal)
         {
             NoncombatTriggerScope noncombat_scope(state);
             const bool prior_no_gain = state.players_cant_gain_life_this_turn;

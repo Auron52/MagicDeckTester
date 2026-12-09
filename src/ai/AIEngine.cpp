@@ -11494,6 +11494,15 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
             break;
     }
 
+    // Preserve Fiery Gambit's target identity across Krark copies and battlefield
+    // index shifts. A copied spell may kill this creature before the original resolves.
+    if (def->params.fiery_gambit && !entry.targets.empty())
+    {
+        const int idx = entry.targets.front().permanent_index;
+        if (idx >= 0 && idx < static_cast<int>(state.battlefield.size()))
+        { entry.enchant_target = state.battlefield[static_cast<std::size_t>(idx)].card.m_number; }
+    }
+
     // Desperate Ritual SPLICE: pay (splice_count+1)*printed cost (single Medallion floor inside
     // EffectiveCost). Matches the enum's a.cost and the rollout's apply_one -> lockstep. copies=1 for
     // every non-spliced cast -> byte-identical.
