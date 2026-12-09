@@ -6,6 +6,7 @@
 #include "../deck/DeckLoader.h"
 #include "../runner/GoldFishRunner.h"
 
+#include <algorithm>
 #include <cerrno>
 #include <cstring>
 #include <set>
