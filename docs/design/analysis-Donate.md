@@ -58,7 +58,79 @@ modelled**.
 
 ## Stage 2 -- cards
 
-(pending research)
+### Control-exchange cluster (integrator, 2026-12-09; design `docs/design/donate-control-exchange.md`)
+
+USER CPU cap for this integrator: **3 threads** (the delve integrator has the other 3).
+
+| Card | Tier | Model (params) | Viewer (2c-ter) |
+|---|---|---|---|
+| Donate | 3 | `donate_own_permanent` + `targeting: player`; searched permanent (`enchant_target` #DN, battlefield identity classes + same-plan hand permanents via `trick_hand_target`), player = opponent autonomously (#PT); `ResolveDonate` both worlds | A: `target` players-only + `target` (loyalty chooser) at apply_one / ResolveDonate |
+| Illusions of Grandeur | 3 | `cumulative_upkeep_cost {2}` on the ECHO FAMILY (repeating, age counter first, searched echo axis); `etb_self_lifegain 20`; `ltb_controller_loses_life 20` (FireLeavesBattlefieldTriggers, last controller); opponent-side upkeep `PerformOpponentCumulativeUpkeep` in both opponent_turn lambdas | A: `echo` (reuse) |
+| Abyssal Persecutor | 3 | `cant_win_opponents_cant_lose`: derived lock in `OpponentHasLost` / `OpponentLostRaw` / `WonLocked` / `SelfHasLost` (+ PlayOutFrom's own-loss tests), deck stamp `deck_has_cant_lose_lock`; projection gate `PersecutorLockBlocksProjectedWin` at both `wins` sites | none |
+| Puca's Mischief | 3 | `upkeep_exchange_control_nonland`; `PerformUpkeepExchange` before the echo obligations, both worlds; searched as ordinals of the UPKEEP LAND-SEARCH PIN STREAM (see deviations) | A: `free_cast` + `target` x2 |
+| Innocent Blood | 2 | `spell_each_player_sacrifice_creature`; the Fleshbag resolver with a spell source; own victim searched (`chosen_x` #IB) | A: `sacrifice` (reuse) |
+| Toxic Deluge | 1 + opt-in | existing; DonateProvider `CastsModelledInertCard` + `OffersCastNow` only while we control Persecutor (Q5) | existing |
+
+Engine changes beyond the cards: rollout win credit for an opponent-turn LIFE kill (`opponent_lost_in_own_turn`,
+`SimulateEndAndStartNextTurn` no longer advances the counter; SimulateToEndImpl's loop head returns the frozen turn) --
+a PLAY CHANGE for any deck that kills during the opponent's turn (Mogis/Gods today; Gods is not in the suite);
+`DeckUsesSecondMain` Persecutor + lock-breaker pair; `AIEngine.cpp` human main-phase break and `Combat.cpp`
+FbProbeCombat no longer open-code `life <= 0`; `DonateProvider` (own class, routed FIRST by Persecutor's param OR
+Donate + Illusions' LTB param; does NOT implement ProvenWinlessThisTurn / PostCombatCannotKillOptIn).
+
+### Deviations from the design
+
+- **Puca's Mischief rides the existing upkeep land-search pin stream** (`ConsumeUpkeepLandPin`,
+  `UpkeepLandUncoveredPending`, `ChooseRealCrossingLand`) instead of a new `GameState::scripted_upkeep_exchange` +
+  a new BoundaryFan axis. Same shape as the Consuming Vapors rebound (one ordinal per trigger, menu width learned
+  by the crossing, folded in every key already, executor crossing node already wired) -- a much smaller change
+  with the same searched semantics.
+- `GainControlOfPermanent` (Kiora III) is left byte-identical; Donate / Puca's use a new `ChangeControlOfPermanent`
+  with a label and sickness only for the active player.
+- Lands are dropped from Donate's battlefield targets by `DonateProvider::RestrictDonateTargets` (a provider
+  prune, not an engine rule); identity folds are the engine's (`RemovalSelfTargetFoldKey`).
+- Innocent Blood pins only battlefield creatures (no same-plan hand pins): casting a body to sacrifice it is the
+  same as not casting it.
+- The second `wins` projection site (the enumeration twin) gets the lock gate but still does NOT add
+  `ExtraLethalDamage` (pre-existing asymmetry, untouched).
+
+### Validation (control cluster, 2026-12-09)
+
+- Scenarios: 8 new `test/scenarios/donate_*.json` (T5 pay-then-Donate, same-turn Illusions+Donate, Persecutor +
+  main-2 Donate / Innocent Blood / Deluge X=6, Persecutor with no breaker = no win, Puca's exchange, unpayable
+  upkeep kills us); full `test/scenarios.sh` 719/719 PASS (3 cores).
+- Probe (no profile, delve cards not yet in cards.json so Dig/Cruise/Aqueduct load as unknown):
+  `mtg decks/Donate/Donate.cod --games 50 --depth 3 --budget-ms 200 --threads 3` -> **avg 5.46** turns.
+  COST WARNING for Stage 4 / the 3x gate: many games are slow (35-240 s at b200; 22 of 50 over 30 s,
+  up to 11M units) -- not yet profiled (echo axis on a repeating obligation every turn + Puca's land-pin fan +
+  the cantrip shell are the suspects).
+- `scripts/audit_card_costs.py --deck decks/Donate/Donate.cod`: rc 0 (12/12 compared match).
+- `scripts/audit_card_fields.py` (new cards, snapshot updated for the 5 cards): hard fields match.
+- `test/check_plan_sig_lockstep.py`: rc 1, PRE-EXISTING (`crackle_targets`, `splice_count` fast-only on the
+  parent commit too); the new #DN / #IB keys are in both signatures.
+
+### 2d review (mtg-rules Step 4), per card
+
+- Donate: both targets rechecked at resolution (permanent gone / no longer ours -> nothing); control change is not
+  an entering (no ETB, counters kept); owner unchanged. Sorcery timing. OK.
+- Illusions: cumulative upkeep triggers at EVERY upkeep of its controller (repeating), age counter BEFORE the
+  payment (CR 702.24a), cost per counter; ETB gain to the controller at entry; LTB loss for the LAST controller
+  (CR 603.10a), life loss not damage. Leave routes in this pool: sacrifice (echo loop, opponent upkeep, Innocent
+  Blood does not hit it). OK.
+- Persecutor: static, no stack; "can't lose" read at every predicate check, so removal ends the game at the next
+  check (CR 704.5a). Opponent-controlled copy protects us only. OK.
+- Puca's: "you may" (decline is an option), both targets rechecked at resolution, MV <= ours, the received
+  permanent is sick (CR 302.6). Trigger order vs our cumulative upkeep: ours to choose (CR 603.3b), Puca's first.
+- Innocent Blood: simultaneous sacrifice from one snapshot; a player with no creature sacrifices nothing. OK.
+
+### PROVISIONAL defaults in force (USER questions, unanswered)
+
+- Q1 passive opponent does NOT pay cumulative upkeep on a donated Illusions (`OpponentPaysCumulativeUpkeep` false).
+- Q2 an opponent-turn loss after our turn N credits N in both executor and rollout (rollout fixed).
+- Q3 Persecutor: opponent at <= 0 does not lose while we control it; loses at the next check after it leaves.
+- Q4 Puca's may have no legal opponent target (spawn patterns 0/1, before spawns arrive) -- accepted, disclosed.
+- Q5 Toxic Deluge cast only while we control Abyssal Persecutor.
+- Q6 generic cast order.
 
 ## Verification
 

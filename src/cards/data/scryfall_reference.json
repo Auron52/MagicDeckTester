@@ -30,6 +30,18 @@
     "toughness": "*",
     "type_line": "Snow Creature — Treefolk"
   },
+  "Abyssal Persecutor": {
+    "cmc": 4.0,
+    "keywords": [
+      "Flying",
+      "Trample"
+    ],
+    "mana_cost": "{2}{B}{B}",
+    "oracle_text": "Flying, trample\nYou can't win the game and your opponents can't lose the game.",
+    "power": "6",
+    "toughness": "6",
+    "type_line": "Creature — Demon"
+  },
   "Acclaimed Contender": {
     "cmc": 3.0,
     "keywords": [],
@@ -4438,6 +4450,15 @@
     "toughness": "6",
     "type_line": "Legendary Creature — Dragon"
   },
+  "Innocent Blood": {
+    "cmc": 1.0,
+    "keywords": [],
+    "mana_cost": "{B}",
+    "oracle_text": "Each player sacrifices a creature of their choice.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Inspiring Vantage": {
     "cmc": 0.0,
     "keywords": [],
@@ -6749,6 +6770,15 @@
     "power": "1",
     "toughness": "1",
     "type_line": "Creature — Fungus"
+  },
+  "Puca's Mischief": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{3}{U}",
+    "oracle_text": "At the beginning of your upkeep, you may exchange control of target nonland permanent you control and target nonland permanent an opponent controls with equal or lesser mana value.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
   },
   "Puresteel Paladin": {
     "cmc": 2.0,
