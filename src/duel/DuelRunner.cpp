@@ -2120,8 +2120,9 @@ std::string ForeignSig(const GameState& s)
     {
         if (p.controller_index != 1) { continue; }
         char buf[160];
-        std::snprintf(buf, sizeof buf, "%d:%d/%d:%llx:%d", p.card.m_number, p.card.m_power, p.card.m_toughness,
-                      static_cast<unsigned long long>(p.card.m_keyword_mask), p.damage);
+        // m_power / m_toughness are std::optional<int> (null for a non-creature): passing them to "%d" was UB.
+        std::snprintf(buf, sizeof buf, "%d:%d/%d:%llx:%d", p.card.m_number, p.card.m_power.value_or(0),
+                      p.card.m_toughness.value_or(0), static_cast<unsigned long long>(p.card.m_keyword_mask), p.damage);
         ps.push_back(buf);
     }
     std::sort(ps.begin(), ps.end());
