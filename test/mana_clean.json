@@ -15863,6 +15863,44 @@
      "seed": 30128000,
      "src": "985ffdd3ede496f39a4bad9efe5ef5fdad20d03d",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "DOMINATED-LAND": 2223,
+      "ENUM-GAP": 1,
+      "PHANTOM": 1200
+     },
+     "commit": "f35ac143f72a671a0ba7d1b46ae5af7148e8882a",
+     "date": "2026-12-09T18:23:08Z",
+     "decisions": 52513,
+     "deck": "decks/Sea Creatures/Sea Creatures.cod",
+     "deck_sha": "0e59aa40cddeda18c231ae9c574ce20b2c2f0d59",
+     "game_index": 133000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 1,
+     "life_breakpoints": [],
+     "ms_off": 3261487,
+     "ms_on": 3413971,
+     "report": "logs/mana_clean/claude-sea-fresh2-20261209/report.md",
+     "run": "claude-sea-fresh2-20261209",
+     "seed": 30133000,
+     "src": "0c53e29f8073a0bfa661a2c613770285a85d3c4a",
+     "verdict": "issues"
     }
    ]
   },
