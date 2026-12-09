@@ -14,6 +14,7 @@
 
 #include "SlowRollouts.h"
 #include "../ai/AIEngine.h"
+#include "../ai/DecisionProviders.h"
 #include "../cards/CardDatabase.h"
 #include "../core/HardwareConcurrency.h"
 #include "../runner/GoldFishRunner.h"
@@ -164,11 +165,23 @@ EquivReport DiscoverEquivalence(const Decklist& deck, const MulliganProfile& pro
     // |Δ win-turn| just over `threshold` (observed on Hinata -- three cheap inert cards merged but the
     // {X}{U}{U}{U} Distorting Wake landed just outside). Unioning them here is exact, not heuristic,
     // and shrinks K (fewer hand dimensions) for inert-heavy decks. No effect on decks without inert cards.
+    //
+    // EXCEPT a goldfish_inert card the deck's PROVIDER casts (DecisionProvider::CastsModelledInertCard --
+    // TurnSolver's CastableOnItsOwnHere honours the same query): its effect IS modelled and the engine DOES
+    // cast it, so the "never cast" premise is false for it and it is not a dead draw (Donate, 2026-12-09:
+    // Toxic Deluge kills our own Abyssal Persecutor once the opponent is at <= 0 life, while Memory Lapse is
+    // truly dead -- one bucket for both would let the keep table treat the finisher as a blank). Such a card
+    // stays out of the inert union and is clustered by its signature like any other card. The probe
+    // templates are built by SetupGame, which stamps the deck's provider, so tpl[0] answers for the deck.
+    // Byte-identical wherever no provider opts in, and for Black Drain (its only inert card is Deluge, which
+    // was a singleton inert class either way).
+    const DecisionProvider* inert_prov = tpl.empty() ? nullptr : &ResolveProvider(tpl[0]);
     int inert_root = -1;
     for (int k = 0; k < N; ++k)
     {
         auto def = CardDatabase::Instance().LookupCached(reps[k]);
-        if (def && def->params.goldfish_inert)
+        if (def && def->params.goldfish_inert
+            && !(inert_prov != nullptr && inert_prov->CastsModelledInertCard(*def)))
         {
             if (inert_root < 0) { inert_root = k; }
             else { parent[find(k)] = find(inert_root); }
