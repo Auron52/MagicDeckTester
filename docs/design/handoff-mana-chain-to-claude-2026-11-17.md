@@ -15,8 +15,22 @@ ENUM-GAPs, with zero oracle gaps/caps and byte-identical oracle-on/off play
 in each arm. Cross-arm per-game play had no win-turn changes and only one
 same-score digest change across 5,000 games. Reports:
 `logs/mana_oracle/codex-sea-color-aura-{off,on}-20261208/report.md`.
-Default-on full regression, fresh official 103000–107999 gate, and landing
-remain pending.
+Default-on combined smoke/regression ran 283/462 rows. Searched games had
+no changed wins or play digests. Depth-zero smoke had two same-score Bruna
+play changes; regression had two Bruna and one Sea same-score changes, with
+no win-turn changes. All five lines were inspected and the baselines accepted;
+ground-truth logs are consistent (1653 entries). Source-matched PGO then
+ran official fresh Sea games 103000–107999: **45 issues** (10 ENUM-GAP,
+14 APPLY-DROP, 20 APPLY-DROP-ORDER, one ORACLE-GAP), zero UNMODELED or
+CAPPED, and byte-identical paired play. The higher fresh-block count is
+not a same-seed regression; the same-block A/B improved 25→23. Ledger:
+`test/mana_clean.json`; report:
+`logs/mana_clean/codex-sea-color-aura-fresh-20261209/report.md`. Next Sea
+games: **108000–112999**. The oracle gap seed `30103777` T4 m2 has
+Kiora Bests the Sea God plus Overgrowth on an Aura-stacked Breeding Pool;
+the oracle's nearest payment taps a second Breeding Pool and leaves {G}
+floating, unlike the engine board. Investigate this separately after
+landing. Final smoke and queue landing remain pending.
 
 **Sea Creatures filter land with land Aura payment (2026-12-08, validation
 underway):** Exact seed `30095454` T2 m2 had a double Overgrowth plan omitted

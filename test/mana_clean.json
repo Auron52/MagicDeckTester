@@ -15619,6 +15619,48 @@
      "seed": 30098000,
      "src": "19c1f7ffdd78136c05ab2d98260504f1b02b5b99",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 14,
+      "APPLY-DROP-ORDER": 20,
+      "DOMINATED-LAND": 2169,
+      "ENUM-GAP": 10,
+      "HIDDEN-INFO": 1,
+      "ORACLE-GAP": 1,
+      "PHANTOM": 1073
+     },
+     "commit": "78202b17fbc261143924b825af3bb570e611dae2",
+     "date": "2026-12-09T00:15:37Z",
+     "decisions": 52363,
+     "deck": "decks/Sea Creatures/Sea Creatures.cod",
+     "deck_sha": "0e59aa40cddeda18c231ae9c574ce20b2c2f0d59",
+     "game_index": 103000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 45,
+     "life_breakpoints": [],
+     "ms_off": 3346108,
+     "ms_on": 3503823,
+     "report": "logs/mana_clean/codex-sea-color-aura-fresh-20261209/report.md",
+     "run": "codex-sea-color-aura-fresh-20261209",
+     "seed": 30103000,
+     "src": "c98582930592b0396d7c55e94612a202e3627261",
+     "verdict": "issues"
     }
    ]
   },

@@ -222,7 +222,7 @@ breaching_smoke_d0_s1001	1
 breaching_smoke_d3_s1001	84
 breaching_smoke_d5_s1001	55
 bruna2hg_smoke_d3_s1001	87681
-bruna2hg_smoke_d5_s1001	33338
+bruna2hg_smoke_d5_s1001	33339
 bruna_overnight_d0_s10010	1
 bruna_overnight_d0_s4004	1
 bruna_overnight_d0_s6006	1
@@ -241,12 +241,12 @@ bruna_regression_d0_s2002	1
 bruna_regression_d3_s2002	10730
 bruna_regression_d3_s3003	71288
 bruna_regression_d3_s30221	4986
-bruna_regression_d5_s2002	14881
+bruna_regression_d5_s2002	14883
 bruna_regression_d5_s3003	14636
 bruna_regression_d5_s30221	1836
 bruna_smoke_d0_s1001	1
-bruna_smoke_d3_s1001	13337
-bruna_smoke_d5_s1001	17071
+bruna_smoke_d3_s1001	13338
+bruna_smoke_d5_s1001	17072
 burn2hg_smoke_d3_s1001	11885
 burn2hg_smoke_d5_s1001	21112
 burn_overnight_d0_s10010	1
@@ -1106,7 +1106,7 @@ merfolkturns_regression_d5_s3003	23772
 merfolkturns_regression_d5_s30131	4855
 merfolkturns_smoke_d0_s1001	1
 merfolkturns_smoke_d3_s1001	12291
-merfolkturns_smoke_d5_s1001	31282
+merfolkturns_smoke_d5_s1001	31275
 midrangeburn2hg_overnight_d5_s4004	44865
 midrangeburn2hg_overnight_d5_s5005	40977
 midrangeburn2hg_overnight_d5_s6006	41292
@@ -1421,7 +1421,7 @@ sea_regression_d5_s30011	4971
 sea_regression_d5_s3003	11791
 sea_smoke_d0_s1001	1
 sea_smoke_d3_s1001	9096
-sea_smoke_d5_s1001	11127
+sea_smoke_d5_s1001	11125
 selesnyav22hg_overnight_d5_s4004	6471
 selesnyav22hg_overnight_d5_s5005	4617
 selesnyav22hg_overnight_d5_s6006	5085
@@ -1825,7 +1825,7 @@ wwelves_regression_d5_s3003	1592
 wwelves_regression_d5_s30061	1544
 wwelves_smoke_d0_s1001	1
 wwelves_smoke_d3_s1001	4649
-wwelves_smoke_d5_s1001	4641
+wwelves_smoke_d5_s1001	4640
 zombies2hg_overnight_d5_s4004	3464
 zombies2hg_overnight_d5_s5005	3394
 zombies2hg_overnight_d5_s6006	3758
