@@ -1214,6 +1214,8 @@ enum Slot : int
     PO_LAND_AURA_UNHELD,      // MTG_PO_LAND_AURA_UNHELD  the payable-order decider's land-Aura domain also accepts an order its UNHELD walk pays (a host tapped before its Aura resolves; Sea s30124560). Correctness fix, DEFAULT ON; =0 -> held walks only
     LKR_FLOAT_EXIT_EXACT,     // MTG_LKR_FLOAT_EXIT_EXACT  the line-keep rung's float-pays exit stands only when the fixed-colour float pays the bill alone and none of it can feed an untapped filter land making a colour the rest owes (Sea s30131771 / s30126861). Correctness fix, DEFAULT ON; =0 -> exit on the float's total
     LINE_KEEP_CRIT_HOST_FLOAT, // MTG_LINE_KEEP_CRIT_HOST_FLOAT  the crit gate passes while a later land Aura's declared host is untapped, and its filter test lets the bill take floating units (Sea s30130895 / s30130784 / s30126861). Correctness fix, DEFAULT ON; =0 -> the colour tests alone
+    WALK_LINE_SEQ,            // MTG_WALK_LINE_SEQ  the sequential payability walk (SeqWalkFixedOrder) binds its walked order as the line's casts in order and wraps a land Aura's held payment in the apply's reserved-host / scarce-hold scopes, so the line-keep rung judges the rest as the apply does (Sea s30137005 / s30130115). Correctness fix, DEFAULT ON; =0 -> the walk binds neither
+    SPWF_LINE_HOLD,           // MTG_SPWF_LINE_HOLD  the filter-board payability walk (SubsetPayableWithFilters) binds the subset's own line hold, rung seed and casts in order, and the Aura host scopes, as the apply binds a plan's (Sea s30130893). Correctness fix, DEFAULT ON; =0 -> no hold of its own
     COUNT
 };
 
@@ -2372,6 +2374,8 @@ inline const char* Name(int slot)
         "MTG_PO_LAND_AURA_UNHELD",
         "MTG_LKR_FLOAT_EXIT_EXACT",
         "MTG_LINE_KEEP_CRIT_HOST_FLOAT",
+        "MTG_WALK_LINE_SEQ",
+        "MTG_SPWF_LINE_HOLD",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

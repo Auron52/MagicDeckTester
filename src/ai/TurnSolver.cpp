@@ -12518,6 +12518,59 @@ static bool ScaledLandCreaturePersists(const GameState& state, const CardDefinit
     return true;
 }
 
+// THE PAYABILITY WALKS PAY AS THE APPLY PAYS: THE LINE'S CASTS IN ORDER, AND THE AURA HOST'S HOLD SCOPES.
+// Both apply worlds (ApplyPlanDirect, AIEngine::TakeTurn) bind a plan's casts in order beside its unpaid-cost hold
+// (LineSeqScope, MTG_LINE_SEQ_REST), step it at each cast site (NoteLineSeqCast), and wrap a land Aura's held payment in
+// ScarceHeldOnlyScope + PayReservedHostScope. The line-keep rung (ManaPayment.cpp, LineReducerKeepHold) reads all three:
+// its in-order rest walk (MTG_LINE_KEEP_SEQ_WALK) needs the sequence, and its amount bound and rest walk release the
+// host the Aura's payment reserves (MTG_LINE_SEQ_LAND_AURA) -- without the scope they see the host tapped and lose the
+// Aura's own bonus. The enumeration's payability walks bound none of it, so they were STRICTER than the apply and kept
+// payable plans off the menu (mana oracle ENUM-GAPs, Sea Creatures):
+//  * MTG_WALK_LINE_SEQ -- SeqWalkFixedOrder (the sequential rescue walk). s30137005 T6 {Overgrowth, Wild Growth,
+//    Overgrowth -> Flooded Grove (Wild Growth on it)}: with no sequence the rung judged the rest as one summed bill and
+//    let the first Overgrowth tap the Grove for {C} + the Growth's {G}; the in-order walk keeps Island -> Grove's
+//    filter for {G}{G} + {G} and Worn Powerstone's {C}{C} on the generic, {G}{G} floating for the rest. s30130115 T3
+//    {Forest, Overgrowth -> Breeding Pool#2, Koma}: the Overgrowth's payment holds Pool#2 (its host), and the rung's
+//    amount bound read Pool#2 as tapped (no reserved-host scope), so it refused before trying the payment that taps
+//    Pool#1 for {U} and floats it with the Forest's {G} on the pip.
+//  * MTG_SPWF_LINE_HOLD -- SubsetPayableWithFilters (the filter-board rescue). It paid each cast with NO hold of its own
+//    (whatever an enclosing scope held), so no payment judged the rest at all. s30130893 T5 {Summon: Leviathan, Serpent
+//    of Yawning Depths}, no land: {8}{U}{U}{U}{U} on Hedge Maze, Breeding Pool + Wild Growth, Flooded Grove +
+//    Overgrowth and three Worn Powerstones pays only with the Growth's {G} fed to the Grove for {U}{U}; the greedy
+//    Leviathan payment stranded it.
+// Correctness fixes (a walk refusing what the executor pays is a completeness defect), DEFAULT ON; =0 -> the walks bind
+// none of it, as before. The host-hold probe (AuraHostHoldKeepsLine) inside both walks stays keyed as before: it runs
+// with the sequence unbound (LineSeqUnbound), so the walk's memo (MTG_AURA_HOLD_MEMO, keyed on the prefix only) is not
+// asked a question that depends on the casts after the Aura.
+static bool WalkLineSeqOn()
+{
+    static const bool env_on = EnvOn("MTG_WALK_LINE_SEQ", true);
+    return heurarm::Flag(heurarm::WALK_LINE_SEQ, env_on);
+}
+static bool SpwfLineHoldOn()
+{
+    static const bool env_on = EnvOn("MTG_SPWF_LINE_HOLD", true);
+    return heurarm::Flag(heurarm::SPWF_LINE_HOLD, env_on);
+}
+struct LineSeqUnbound
+{
+    LineSeq* prev = g_line_seq;
+    LineSeqUnbound() { g_line_seq = nullptr; }
+    ~LineSeqUnbound() { g_line_seq = prev; }
+    LineSeqUnbound(const LineSeqUnbound&)            = delete;
+    LineSeqUnbound& operator=(const LineSeqUnbound&) = delete;
+};
+// SubsetPayableWithFilters' producer pass (pass 0): its is_rock || is_aura, read the same way (kept in step with it).
+static bool SpwfPaysInProducerPass(const Action& a)
+{
+    const CardDefinition* def = a.def;
+    const bool fresh = a.kind == Action::Kind::CastFromHand && a.rock_mana.Total() > 0 && def != nullptr;
+    const bool is_rock = (def && def->params.mana_rock && !def->card.IsCreature() && !def->params.enters_tapped)
+                      || (fresh && def->params.etb_creates_treasures > 0) || (fresh && LandSearchPutsUntapped(*def))
+                      || IsGrantCreditCast(a) || IsLandTapCreditCast(a);
+    const bool is_aura = def && def->params.is_land_aura && def->params.land_aura_extra_mana > 0;
+    return is_rock || is_aura;
+}
 static bool SubsetPayableWithFiltersImpl(const GameState& state, const std::vector<Action>& cands,
                                          const std::vector<int>& sel, bool tap_sources,
                                          GameState* inplace = nullptr)
@@ -12683,6 +12736,36 @@ static bool SubsetPayableWithFiltersImpl(const GameState& state, const std::vect
             }
         }
     }
+    // MTG_SPWF_LINE_HOLD (see SpwfLineHoldOn): the subset's casts as ONE line, in the order this walk pays them (the
+    // producer pass first, then the rest, each in walk_ord), bound as both apply worlds bind a plan's: the unpaid-cost
+    // hold, the line-keep rung's seed and the casts in order. Each payment below steps the sequence and draws the hold
+    // down, so the payer judges every payment against the rest of THIS subset, as the executor will.
+    std::vector<Action> line_acts;
+    std::optional<LineUnpaidCostScope> line_luc;
+    std::optional<LineReducerCreditScope> line_lrc;
+    std::optional<LineSeqScope> line_lsq;
+    const bool line_hold = SpwfLineHoldOn();
+    if (line_hold)
+    {
+        std::vector<int> line_ord;
+        line_ord.reserve(walk_ord.size());
+        for (int pass = 0; pass < 2; ++pass)
+        {
+            for (int j : walk_ord)
+            {
+                const Action& a = cands[static_cast<std::size_t>(j)];
+                if (a.kind == Action::Kind::ActivateVial || (s_rescue_sac && a.kind == Action::Kind::SacForMana)) { continue; }
+                if (SpwfPaysInProducerPass(a) != (pass == 0)) { continue; }
+                line_ord.push_back(j);
+                line_acts.push_back(a);
+            }
+        }
+        line_luc.emplace(LineCastCostTotal(line_acts));
+        const int credit = LineReducerCredit(cp, cands, line_ord);
+        const int bound  = LineKeepBound(cands, line_ord);
+        line_lrc.emplace(credit, (credit > 0 || bound) ? LineNoncreatureMv(cands, line_ord) : 0, bound);
+        line_lsq.emplace(line_acts);
+    }
     // Pay each selected cast's mana cost with real sources; taps persist across casts in cp, so a
     // filter consumed by one cast is unavailable to the next. Mana producers (rocks) pay first and
     // join the board so their mana is online for later casts in the subset.
@@ -12757,7 +12840,8 @@ static bool SubsetPayableWithFiltersImpl(const GameState& state, const std::vect
             // on failure, so this can only ADD payable subsets. Same fix as SubsetPayableSequential's.
             int reserved_host = -1;
             if (is_aura && a.enchant_target > 0
-                && AuraHostHoldKeepsLine(cp, def->card, a.enchant_target, a.cost, for_creature))
+                && [&] { LineSeqUnbound _lsu; return AuraHostHoldKeepsLine(cp, def->card, a.enchant_target, a.cost,
+                                                                           for_creature); }())
             {
                 for (Permanent& lp : cp.battlefield)
                 {
@@ -12778,13 +12862,23 @@ static bool SubsetPayableWithFiltersImpl(const GameState& state, const std::vect
                 EtbUntapTapAheadIntoFloat(cp, cp.active_player_index, def->params.etb_untap_lands,
                                           ColoredPipReserveMask(bill), &bill, &g_line_unpaid_cost);
             }
-            bool cost_ok = TapForCostDirect(cp, bill, for_creature);
+            if (line_hold && def && (a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::CastFromGraveyard))
+            { NoteLineSeqCast(*def); }   // MTG_SPWF_LINE_HOLD (the apply's cast-site step)
+            bool cost_ok;
+            {
+                // MTG_SPWF_LINE_HOLD: the apply's scopes around the Aura's held payment (ManaPayment.h).
+                std::optional<ScarceHeldOnlyScope> sho;
+                std::optional<PayReservedHostScope> prh;
+                if (line_hold) { sho.emplace(reserved_host > 0); prh.emplace(reserved_host); }
+                cost_ok = TapForCostDirect(cp, bill, for_creature);
+            }
             if (reserved_host > 0)
             {
                 SetPermTapped(cp, cp.active_player_index, reserved_host, false);
                 if (!cost_ok) { cost_ok = TapForCostDirect(cp, bill, for_creature); reserved_host = -1; }
             }
             if (!cost_ok) { return false; }
+            if (line_hold) { SubManaCost(g_line_unpaid_cost, bill); }   // paid: the line no longer owes it
             if (scaled_land_growth && a.kind == Action::Kind::CastFromHand && def->card.IsCreature()
                 && ScaledLandCreaturePersists(cp, *def))
             {
@@ -14106,6 +14200,18 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
         return false;
     }();
     LineOpensUnseenScope _lou(_lou_flag);
+    // MTG_WALK_LINE_SEQ (see WalkLineSeqOn): the walked order is the line's casts in order, as both apply worlds bind a
+    // plan's (LineSeqScope beside the hold above); each cast below steps it. Not under the unlock-order search, which
+    // resumes shared prefixes (the cursor is not part of what it resumes): its walks keep no sequence.
+    const bool walk_seq = dfs == nullptr && WalkLineSeqOn();
+    std::vector<Action> walk_seq_acts;
+    std::optional<LineSeqScope> _walk_lsq;
+    if (walk_seq)
+    {
+        walk_seq_acts.reserve(ord.size());
+        for (int j : ord) { walk_seq_acts.push_back(cands[static_cast<std::size_t>(j)]); }
+        _walk_lsq.emplace(walk_seq_acts);
+    }
     _ahm_key.walk_total = _walk_total;
     _ahm_key.lrc_credit = _lrc_credit;
     _ahm_key.lrc_mv     = _lrc_mv;
@@ -14338,7 +14444,8 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
                 && a.enchant_target > 0
                 && paymemo::AuraHoldProbe(_ahm_scope, cands, ord, walk_pos, j, _ahm_key, a.enchant_target, ec,
                                           def.card.IsCreature(),
-                                          [&] { return AuraHostHoldKeepsLine(cp, def.card, a.enchant_target, ec,
+                                          [&] { LineSeqUnbound _lsu;   // keyed without the sequence (see LineSeqUnbound)
+                                                return AuraHostHoldKeepsLine(cp, def.card, a.enchant_target, ec,
                                                                              def.card.IsCreature()); }))
             {
                 for (Permanent& lp : cp.battlefield)
@@ -14351,7 +14458,16 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
             if (_dbg && def.params.is_land_aura)
             { std::fprintf(stderr, "[dbgseq]     aura target=%d reserved=%d\n", a.enchant_target, reserved_host); }
             SpellSubtypePayScope _ssps(&def.card);   // Giada: see the note at the enumeration site
-            bool paid_ok = TapForCostDirect(cp, ec, def.card.IsCreature());
+            if (walk_seq) { NoteLineSeqCast(def); }   // MTG_WALK_LINE_SEQ (the apply's cast-site step)
+            bool paid_ok;
+            {
+                // MTG_WALK_LINE_SEQ: the apply's scopes around the Aura's held payment (ManaPayment.h), so the rung's
+                // rest walk releases the reserved host and the scarce hold outranks it, as at both cast sites.
+                std::optional<ScarceHeldOnlyScope> sho;
+                std::optional<PayReservedHostScope> prh;
+                if (walk_seq) { sho.emplace(reserved_host > 0); prh.emplace(reserved_host); }
+                paid_ok = TapForCostDirect(cp, ec, def.card.IsCreature());
+            }
             if (reserved_host > 0)
             {
                 SetPermTapped(cp, cp.active_player_index, reserved_host, false);
