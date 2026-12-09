@@ -3728,6 +3728,8 @@ static std::vector<std::string> PlanActionKeys(const TurnSolver::Plan& p)
         if (a.trick_redirect != 0)    { k += "/RD" + std::to_string(a.trick_redirect); }
         // A trick's own searched scry (Loran's Escape, step 9d): keep vs bottom are two lines. Set-gated.
         if (a.scry_pin >= 0)          { k += "/SC" + std::to_string(a.scry_pin); }
+        // Delve's searched exile count: a different payment (cards vs mana) of the same cast.
+        if (a.delve_exile >= 0)       { k += "/DV" + std::to_string(a.delve_exile); }
         // Morph: the face-down cast is a different line from the hard cast of the same card.
         if (a.face_down != 0)         { k += "/FD" + std::to_string(a.face_down); }
         if (a.discard_lands)          { k += "/d" + std::to_string(a.discard_lands); }
@@ -9587,6 +9589,32 @@ static int SameTurnAffinityDiscountFor(const GameState& state, const std::vector
 {
     const CardDefinition* dj = cands[j].def;
     if (!dj) { return 0; }
+    // DELVE (Treasure Cruise / Dig Through Time): the max-delve cast's price falls by one per NONTOKEN card an
+    // earlier-ranked action of the subset puts into OUR graveyard -- an instant or sorcery cast from hand (it is
+    // put there as it finishes resolving). (A fetchland cracked at the land drop is in the graveyard before the casts,
+    // so EffectiveCost already counts it; a HELD fetch's activation trails the casts and feeds nothing.) EffectiveCost only counts the
+    // graveyard as it stands, so without this "cantrip, cantrip, Cruise" on a tight turn was priced with a stale
+    // count and never enumerated as ONE plan (the 2026-09-04 Dragonspeaker missing-credit class). A PINNED count
+    // (Action::delve_exile >= 0) exiles exactly that many and pays the rest in mana, so its price does not fall.
+    // An upper bound where a fed spell exiles or recurs itself (the scoring apply validates); a self-target
+    // discard spell's extra card is not counted (a lower bound there: that plan is reached through a re-solve).
+    if (dj->params.delve)
+    {
+        if (cands[j].delve_exile >= 0 || cands[j].kind != Action::Kind::CastFromHand) { return 0; }
+        const int jr = ResolveProvider(state).CastOrderRank(state, *dj);
+        int feed = 0;
+        for (int k : sel)
+        {
+            if (k == j) { continue; }
+            const Action& ak = cands[k];
+            const CardDefinition* dk = ak.def;
+            if (dk == nullptr) { continue; }
+            if (ak.kind != Action::Kind::CastFromHand || !(dk->card.IsInstant() || dk->card.IsSorcery())) { continue; }
+            if (ResolveProvider(state).CastOrderRank(state, *dk) >= jr) { continue; }   // after -> no credit
+            ++feed;
+        }
+        return std::min(feed, cands[j].cost.generic);
+    }
     if (!dj->params.cost_less_per_creature_on_battlefield
         && (!dj->params.affinity_for_subtype || dj->params.subtypes_affected.empty())) { return 0; }
     const int j_rank = ResolveProvider(state).CastOrderRank(state, *dj);
@@ -13212,6 +13240,7 @@ static std::string FsPlanText(const TurnSolver::Plan& p)
         else if (a.chosen_x > 0) { s += "(x" + std::to_string(a.chosen_x) + ")"; }
         if (a.ponder_keep >= 0) { s += a.ponder_keep ? "[keep]" : "[shuf]"; }
         if (a.scry_pin >= 0)    { s += "[scry" + std::to_string(a.scry_pin) + "]"; }
+        if (a.delve_exile >= 0) { s += "[delve" + std::to_string(a.delve_exile) + "]"; }
         // An Aura's HOST is a searched variant (one plan per legal host); print it, or two host
         // variants of the same Aura read as one plan scanned twice (claude_s12_gi11 T3).
         if (a.enchant_target > 0) { s += "->#" + std::to_string(a.enchant_target); }
@@ -14262,6 +14291,7 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
             // gates the life half itself, and this function only answers mana sequencing.
             if (a.trick_redirect != 0) { AddSpellRedirectPip(ec); }   // Spellskite's {U/P} (lockstep)
             if (a.phyrexian_life > 0) { ec.StripPhyrexianForLife(a.phyrexian_life / 2); }
+            if (a.delve_exile >= 0) { ec.generic += DelveAddBack(def, cp, a.delve_exile); }   // pinned delve count
             if (a.twobrid_colored > 0) { ec.PayTwobridWithColor(a.twobrid_colored); }
             if (def.params.damage_divided && a.crackle_targets >= 0)
             {
@@ -15021,7 +15051,7 @@ struct KH { std::size_t operator()(const K& k) const { return static_cast<std::s
 struct Entry { bool verdict = false; std::vector<Action> acts; long long work[workctr::kKinds] = {}; unsigned long long cp_reads = 0; };
 constexpr std::size_t kMaxBytes = std::size_t{32} << 20;   // per thread: stored Actions, approximated by sizeof
 // VERIFY diagnostic: per-field census of EVERY Action member on an action difference (declaration order).
-#define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(cast_from_top) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(chosen_float_color) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(surge_pending) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_bp_ord)
+#define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(cast_from_top) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(chosen_float_color) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(delve_exile) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(surge_pending) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_bp_ord)
 inline constexpr const char* kFieldNames[] = {
 #define SPSX_NAME(f) #f,
 SPSX_FIELDS(SPSX_NAME)
@@ -24332,6 +24362,7 @@ static std::uint64_t ActionFoldSig(const Action& a)
     // Spellskite's trick redirect (Action::trick_redirect): a searched axis, folded only when set.
     if (a.trick_redirect != 0) { FoldMix(h, 0x5E11ull + static_cast<std::uint64_t>(a.trick_redirect)); }
     if (a.scry_pin >= 0) { FoldMix(h, 0x5C21ull + static_cast<std::uint64_t>(a.scry_pin)); }   // a trick's own scry (9d)
+    if (a.delve_exile >= 0) { FoldMix(h, 0xDE17Eull + static_cast<std::uint64_t>(a.delve_exile)); }   // delve count
     // Magnetic Theft's Equipment target is a searched axis too (the creature rides enchant_target,
     // above). Folded only when set, so every other deck's signature is byte-identical.
     if (a.attach_equip_id != 0)
@@ -33342,6 +33373,33 @@ static int PutBackExactWidth(const GameState& state, const TurnSolver::Plan& p, 
     return cc.Count(bp.put_back_from_hand);
 }
 
+// DIG THROUGH TIME's put-back-axis width (dig_take > 0; see the fan site). EXACT (LookTakeCandidateCount over the
+// current top) when no other action of the plan can change the library top before the resolution -- no other cast
+// that draws, scries, reorders, tutors or shuffles, no fetch, no land from the top; otherwise the class-blind upper
+// bound (every pair of distinct positions, + 0 for duplicates since a pair of copies is one of those positions).
+static int LookTakeAxisWidth(const GameState& state, const TurnSolver::Plan& p, std::size_t ai, const CardDefinition& d)
+{
+    const Player& ap = state.ActivePlayer();
+    const int n    = std::min(d.params.dig_look, static_cast<int>(ap.library.size()));
+    const int take = std::min(std::min(d.params.dig_take, n), 2);
+    if (take <= 0) { return 1; }
+    bool exact = p.fetch_target.empty() && !p.land_from_top;
+    for (std::size_t j = 0; j < p.actions.size() && exact; ++j)
+    {
+        if (j == ai) { continue; }
+        const Action& a = p.actions[j];
+        const CardDefinition* od = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (od == nullptr) { exact = false; break; }
+        const CardParams& q = od->params;
+        if (od->tmpl == CardTemplate::DrawSpell || od->tmpl == CardTemplate::DrawX
+            || od->tmpl == CardTemplate::DrawUntilNonland || q.draw != 0 || q.cast_scry > 0 || q.cast_reorder > 0
+            || IsLibraryTutor(q) || q.land_search_count > 0 || !q.fetch_land_types.empty())
+        { exact = false; }
+    }
+    if (exact) { return std::max(1, LookTakeCandidateCount(state, state.active_player_index, d.params)); }
+    return take == 1 ? n : n * (n - 1) / 2;
+}
+
 // How many legal dig matches the top `pp.etb_dig_count` of the library holds RIGHT NOW. Used only to
 // SIZE the axis at enumeration time; the real candidate list is rebuilt at resolution (an earlier
 // cantrip in the same plan can shift the top N), and the pin clamps if this over-counts.
@@ -34042,6 +34100,7 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
         // Spellskite's trick redirect: a must-fold (redirected vs not are two plays). Set-gated.
         if (a.trick_redirect != 0) { fold(0x5244ull + static_cast<uint64_t>(a.trick_redirect) * 1009); }   // "RD"
         if (a.scry_pin >= 0) { fold(0x5343ull + static_cast<uint64_t>(a.scry_pin) * 1013); }   // "SC": a trick's own scry (9d)
+        if (a.delve_exile >= 0) { fold(0x4456ull + static_cast<uint64_t>(a.delve_exile) * 1031); }   // "DV": delve count
         // Morph's face-down cast vs the hard cast of the same name (they collided here). Set-gated.
         if (a.face_down != 0) { fold(0x4644ull + static_cast<uint64_t>(a.face_down)); }   // "FD"
         // Lurrus: a graveyard cast's permission source (gated on set -> every other fingerprint unchanged).
@@ -34429,6 +34488,8 @@ static std::string ExactFalseActionDiff(const Action& x, const Action& y)
     { add("trick_redirect", std::to_string(x.trick_redirect), std::to_string(y.trick_redirect)); }
     if (x.scry_pin != y.scry_pin)
     { add("scry_pin", std::to_string(x.scry_pin), std::to_string(y.scry_pin)); }
+    if (x.delve_exile != y.delve_exile)
+    { add("delve_exile", std::to_string(x.delve_exile), std::to_string(y.delve_exile)); }
     if (static_cast<long long>(x.replicate_count) != static_cast<long long>(y.replicate_count))
     { add("replicate_count", std::to_string(static_cast<long long>(x.replicate_count)),
            std::to_string(static_cast<long long>(y.replicate_count))); }
@@ -42502,6 +42563,8 @@ void TurnSolver::StampM1Hand(GameState& state, const std::vector<Action>* m1_cas
                         // Phyrexian: a life-paid pip is not part of the plan's MANA bill.
                         if (pa.phyrexian_life > 0)
                         { ec.StripPhyrexianForLife(pa.phyrexian_life / 2); }
+                        // Delve: a pinned smaller exile count pays the difference in mana (lockstep).
+                        if (pd != nullptr && pa.delve_exile >= 0) { ec.generic += DelveAddBack(*pd, state, pa.delve_exile); }
                         // Twobrid: the coloured pips replace {2} each (the variant's own bill).
                         if (pa.twobrid_colored > 0) { ec.PayTwobridWithColor(pa.twobrid_colored); }
                         // Remand rider: the Remand is part of the same bill.
@@ -60646,6 +60709,70 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
     }
 
+    // DELVE COUNT post-pass (Action::delve_exile; Treasure Cruise / Dig Through Time, Donate 2026-12-09). The base
+    // cast exiles the MAX (EffectiveCost's price, delve_exile -1). How many graveyard cards to exile instead of paying
+    // mana is a REAL decision wherever something can still read the graveyard afterwards -- the deck's other delve
+    // card above all (Donate runs one Dig and one Cruise: cards spent on the first are gone for the second, and spare
+    // mana that would go unused can preserve them). So in the DECISION space (searched collect, executor, human play)
+    // one variant per smaller count k = hi-1 .. 0 is appended beside the base, cost + (hi - k) generic; the variants
+    // share the base's group key (hand_index -> mutually exclusive) and plan_signature's #DV keeps the dedup from
+    // folding them. Unaffordable k die at the subset payability check. The provider may ORDER / RESTRICT the
+    // smaller counts (DecisionProvider::DelveCountCandidates; never in human play or MTG_UNPRUNED). A rollout leaf
+    // keeps the max (beyond-horizon greedy; the committed plan realises its pin regardless).
+    //
+    // THE MAX FOLD (MTG_DELVE_MAX_FOLD, DEFAULT ON; =0 offers every count) -- a SOUND dominance collapse: when no OTHER
+    // delve card is reachable (none in hand besides this one, none in the library -- a copy in the graveyard or
+    // exile cannot be cast) AND the deck observes nothing else about its graveyard (deck_gy_readers holds no bit but
+    // GyR_GraveyardSize; an unstamped state reads 0xFFFFFFFF and never folds), the graveyard is unobservable after
+    // the cast, so the max (the most mana left over) weakly dominates every smaller count. Human play and
+    // MTG_UNPRUNED keep every count.
+    if (g_search_candidate_enum || g_condemn_root_turn < 0)
+    {
+        static const bool s_delve_fold = EnvOn("MTG_DELVE_MAX_FOLD", true);   // DEFAULT ON; =0 disables
+        static const bool s_unpruned   = EnvOn("MTG_UNPRUNED");
+        const bool human = HumanPlayActive();
+        const int  me    = state.active_player_index;
+        const std::size_t dv_n = actions.size();
+        for (std::size_t i = 0; i < dv_n; ++i)
+        {
+            if (actions[i].kind != Action::Kind::CastFromHand || actions[i].delve_exile >= 0
+                || actions[i].free_cast || actions[i].alt_cost) { continue; }
+            const CardDefinition* dd = actions[i].def;
+            if (dd == nullptr || !dd->params.delve) { continue; }
+            const int hi = DelveMaxExile(*dd, state);
+            if (hi <= 0) { continue; }
+            if (s_delve_fold && !human && !s_unpruned
+                && (state.deck_gy_readers & ~static_cast<std::uint32_t>(GyR_GraveyardSize)) == 0)
+            {
+                const Player& pl = state.players[static_cast<std::size_t>(me)];
+                bool other = false;
+                for (std::size_t h = 0; h < pl.hand.size() && !other; ++h)
+                {
+                    if (static_cast<int>(h) == actions[i].hand_index) { continue; }
+                    const CardDefinition* hd = CardDatabase::Instance().LookupCached(pl.hand[h]);
+                    if (hd != nullptr && hd->params.delve) { other = true; }
+                }
+                for (std::size_t l = 0; l < pl.library.size() && !other; ++l)
+                {
+                    const CardDefinition* ld = CardDatabase::Instance().LookupCached(pl.library[l]);
+                    if (ld != nullptr && ld->params.delve) { other = true; }
+                }
+                if (!other) { continue; }
+            }
+            std::vector<int> ks;
+            for (int k = hi - 1; k >= 0; --k) { ks.push_back(k); }
+            if (!human && !s_unpruned) { ResolveProvider(state).DelveCountCandidates(state, *dd, hi, ks); }
+            for (int k : ks)
+            {
+                if (k < 0 || k >= hi) { continue; }
+                Action v = actions[i];           // copy BEFORE push_back (reallocation)
+                v.delve_exile  = static_cast<std::int8_t>(k);
+                v.cost.generic += hi - k;
+                actions.push_back(std::move(v));
+            }
+        }
+    }
+
     // CREATURE-SPELL CONVOKE post-pass (Vampires A1, design_A1 §2.7; Markov Baron). A creature spell
     // with convoke is cast with an explicit tap set (Action::convoke_green = bodies of the spell's PIP
     // colour, convoke_other = the rest; the reduced cost rides on Action::cost -- the Chord idiom, so
@@ -61301,6 +61428,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 { return "U" + std::to_string(ActionFoldSig(b)); }
                 return "C" + b.card_name.str() + "|" + b.cost.ToString()
                      + "|" + std::to_string(b.chosen_x) + "|" + std::to_string(b.phyrexian_life)
+                     + (b.delve_exile >= 0 ? "|dv" + std::to_string(b.delve_exile) : std::string())   // cards paid
                      + "|" + std::to_string(b.twobrid_colored) + "|" + std::to_string(b.convoke_green)
                      + "|" + std::to_string(b.convoke_other) + "|" + std::to_string(b.splice_count)
                      + "|" + std::to_string(b.soulfire_own_targets)
@@ -67455,7 +67583,8 @@ namespace solvememo
                 || x.discard_lands != y.discard_lands || x.twobrid_colored != y.twobrid_colored
                 || x.browbeat_flip != y.browbeat_flip
                 || x.attach_equip_id != y.attach_equip_id || x.draw_target != y.draw_target
-                || x.trick_redirect != y.trick_redirect || x.scry_pin != y.scry_pin)
+                || x.trick_redirect != y.trick_redirect || x.scry_pin != y.scry_pin
+                || x.delve_exile != y.delve_exile)
             { return false; }
         }
         return true;
@@ -75428,6 +75557,8 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
         // exists to free.
         if (a.trick_redirect != 0) { AddSpellRedirectPip(ec); }   // Spellskite {U/P} (lockstep)
         if (a.phyrexian_life > 0) { ec.StripPhyrexianForLife(a.phyrexian_life / 2); }
+        // Delve variant: a pinned smaller exile count pays the difference in mana (the enumeration's bill).
+        if (a.delve_exile >= 0) { ec.generic += DelveAddBack(*d, state, a.delve_exile); }
         // Twobrid variant (Beseech): the coloured pips replace {2} each, as enumerated.
         if (a.twobrid_colored > 0) { ec.PayTwobridWithColor(a.twobrid_colored); }
         // CONVOKE (Vampires sweep item K, 2026-10-18): the arm's bodies pay part of the bill, the same
@@ -83061,6 +83192,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         // enumeration billed (AddSpellRedirectPip), before the life strip (lockstep with the executor).
         if (riders.trick_redirect != 0) { AddSpellRedirectPip(ec); }
         if (phyrexian_life > 0) { ec.StripPhyrexianForLife(phyrexian_life / 2); }
+        // DELVE (Treasure Cruise / Dig Through Time): ec is the max-delve price on the LIVE graveyard; a pinned
+        // smaller count (CastRiders::delve_exile) pays the difference in mana. The count is fixed HERE, before the
+        // payment, and the cards are exiled by PayDelve once the mana half is committed (lockstep with
+        // AIEngine::CastSpellFromHand).
+        const int cast_delve_k = DelveExileCount(def, state, riders.delve_exile);
+        ec.generic += DelveAddBack(def, state, riders.delve_exile);
         // Twobrid ({2/B} -- Beseech): the variant's coloured pips, the SAME conversion the
         // enumeration emitted (lockstep with CastSpellFromHand).
         if (cast_twobrid > 0) { ec.PayTwobridWithColor(cast_twobrid); }
@@ -83297,6 +83434,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             { state.players[state.active_player_index].life -= phyrexian_life; }
             // ...and Toxic Deluge's X life (an additional cost, paid with the mana; executor twin in CastSpellFromHand).
             PayAllCreaturesMinusXLife(state, state.active_player_index, def, chosen_x);
+            // ...and delve's exiled cards (CR 601.2h, part of the same payment; executor twin in CastSpellFromHand).
+            PayDelve(state, state.active_player_index, def, cast_delve_k);
             // This cast is paid, so the line no longer owes it: a mid-line greedy sink (replicate)
             // downstream may now spend it. Clamped at zero per field (see SubManaCost) -- the hold is
             // an upper bound built from the plan's costs, and an alt-cost / free cast owes less.
@@ -83748,6 +83887,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             rec.dies_tuck          = riders.dies_tuck;   // Ilharg's death "may" (I5b): the replay pins the same answer
             rec.legend_keep        = riders.legend_keep;   // ...and the CR 704.5j keep (I5b item 4)
             rec.scry_pin           = riders.scry_pin;      // ...and a trick's own searched scry (step 9d)
+            rec.delve_exile        = riders.delve_exile;   // ...and delve's searched exile count
             // ...and the RIPPLE chain pins (Shadowborn INT-3): the replayed cast must stamp the same script.
             rec.ripple_pinned      = riders.ripple_pinned;
             rec.ripple_reveals     = riders.ripple_reveals;
@@ -84900,6 +85040,15 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                         pbexact::Check(pb_pin_before, g_putback_resolved_w, state, def.card.m_name.str().c_str());
                     }
                     cantripattr::NoteResolution(cantripattr::kBrainstorm, g_putback_resolved_w, pb_pinned);
+                    if (apd_pb_w < 0 && g_putback_resolved_w >= 0)
+                    { apd_pb_w = g_putback_resolved_w; apd_pb_i = g_putback_resolved_i; }
+                }
+                // Dig Through Time (look 7, put 2 into hand): the shared ResolveLookTakeN, inside the resolution
+                // where the executor runs it (lockstep twin: EffectHandler::ResolveDrawSpell). Its searched pick rides
+                // Plan::putback_choice, so it reports to the put-back fold exactly as a put-back does.
+                if (def.params.dig_take > 0)
+                {
+                    ResolveLookTakeN(state, state.active_player_index, def);
                     if (apd_pb_w < 0 && g_putback_resolved_w >= 0)
                     { apd_pb_w = g_putback_resolved_w; apd_pb_i = g_putback_resolved_i; }
                 }
@@ -92886,6 +93035,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && (d->params.morph_cost || d->params.megamorph_cost)) { w.Put(act.face_down == 2 ? "#FD2" : act.face_down == 1 ? "#FD1" : "#FD0"); }
                 if (act.trick_redirect != 0) { w.Put("#RD"); w.Int(act.trick_redirect); }   // Spellskite
                 if (act.scry_pin >= 0) { w.Put("#SC"); w.Int(act.scry_pin); }   // a trick's own scry (9d)
+                if (act.delve_exile >= 0) { w.Put("#DV"); w.Int(act.delve_exile); }   // delve's searched exile count
                 if (d && d->params.buyback_sacrifice_islands > 0)
                 { w.Put("#BB"); w.Put(act.tutor_target); }
                 if (act.player_target != 0) { w.Put("#PT"); w.Int(act.player_target); }   // target player
@@ -99933,6 +100083,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         if (act.trick_redirect != 0) { k += "#RD"; k += std::to_string(act.trick_redirect); }
                         // A trick's own searched scry (Loran's Escape, step 9d): another line. Set-gated.
                         if (act.scry_pin >= 0) { k += "#SC"; k += std::to_string(act.scry_pin); }
+                        if (act.delve_exile >= 0) { k += "#DV"; k += std::to_string(act.delve_exile); }
                         // TARGET PLAYER ("target player gains N life": Heroes' Reunion / Rest for the
                         // Weary). The kicker case once more -- both targets share one card name, so
                         // without a marker the dedup would keep one of them and the opponent variant
@@ -109622,11 +109773,18 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 if (act.kind != Action::Kind::CastFromHand && !tap_loot && !threshold_loot
                     && !(act.kind == Action::Kind::CastFromGraveyard && d != nullptr
                          && d->params.post_draw_discard > 0)) { continue; }
-                if (d == nullptr || (!tap_loot && !threshold_loot && d->params.put_back_from_hand <= 0)) { continue; }
+                if (d == nullptr || (!tap_loot && !threshold_loot && d->params.put_back_from_hand <= 0
+                                     && d->params.dig_take <= 0)) { continue; }
+                // DIG THROUGH TIME (dig_take > 0) rides this axis: its resolution (ResolveLookTakeN) consumes the same
+                // pin. Width = the distinct identity-class selections among the CURRENT top dig_look cards when nothing
+                // else in the plan can touch the library first, else the class-blind bound C(n, 2) (the Brainstorm rule:
+                // a too-wide index clamps onto a sibling, which the put-back fold declines).
+                const bool look_take = !tap_loot && !threshold_loot && d->params.put_back_from_hand <= 0
+                                    && d->params.dig_take > 0;
                 // F2 (MTG_PB_EXACT_WIDTH, see PutBackExactWidth): the resolution's exact count when it is
                 // predictable, else the upper bound.
                 bool w_is_exact = false;   // false: a tight upper bound (a ritual ahead of it may be dropped)
-                int w_exact = PbExactWidthOn() ? PutBackExactWidth(state, p, ai, *d, &w_is_exact) : -1;
+                int w_exact = (PbExactWidthOn() && !look_take) ? PutBackExactWidth(state, p, ai, *d, &w_is_exact) : -1;
                 // The provider's PLAN-LEVEL admission (CantripPlansActive / CantripFanCap, a hard prune, default
                 // off) shortens the resolution's list below the class count: the exact count is then an upper
                 // bound, capped like PutBackAxisWidth's (integration of F2 with the plan-level prunes).
@@ -109636,7 +109794,8 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     const int cap = ResolveProvider(state).CantripFanCap(state, /*putback=*/true);
                     if (cap > 0) { w_exact = std::min(w_exact, cap); }
                 }
-                const int w = w_exact >= 0 ? w_exact : PutBackAxisWidth(state, p, ai, *d);
+                const int w = look_take ? LookTakeAxisWidth(state, p, ai, *d)
+                            : w_exact >= 0 ? w_exact : PutBackAxisWidth(state, p, ai, *d);
                 if (pb_materialize)   // diagnostic counters (one per real fan; read by the [pb-exact-width] line)
                 {
                     if (w_exact >= 0)
@@ -121191,6 +121350,14 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
             Fold(k, 0xDE5C + static_cast<uint64_t>(pi)); // sub-section: descend shape
             Fold(k, static_cast<uint64_t>(p.graveyard.size()));
             Fold(k, static_cast<uint64_t>(p.gy_size_at_turn_start));
+        }
+        // DELVE (Treasure Cruise / Dig Through Time): the nontoken graveyard COUNT prices a delve cast
+        // (DelveEligible) -- SOUNDNESS-CRITICAL, the Dominance.h Build twin. Gated on GyR_GraveyardSize, which
+        // only a deck holding a delve card sets (an unstamped state folds it: the safe direction).
+        if ((state.deck_gy_readers & GyR_GraveyardSize) != 0)
+        {
+            Fold(k, 0xDE17E + static_cast<uint64_t>(pi)); // sub-section: delve-eligible graveyard count
+            Fold(k, static_cast<uint64_t>(DelveEligible(state, static_cast<int>(pi))));
         }
     }
 
@@ -151262,6 +151429,25 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
             if (a.kind != Action::Kind::CastFromHand) { boardActNames.push_back(a.card_name.str()); }
         }
         if (planLE != spec.lands_edge) { continue; }
+        // DELVE COUNT (LineSpec::delve_counts): a named count must match the plan's cast of that card.
+        if (!spec.delve_counts.empty())
+        {
+            bool dv_ok = true;
+            for (const auto& dc : spec.delve_counts)
+            {
+                for (const Action& a : p.actions)
+                {
+                    if (a.kind != Action::Kind::CastFromHand || a.card_name.str() != dc.first) { continue; }
+                    int pv = a.delve_exile;
+                    // The max variant (-1) also answers a line naming the max's count on this state.
+                    if (pv < 0 && dc.second >= 0 && a.def != nullptr && DelveMaxExile(*a.def, state) == dc.second)
+                    { pv = dc.second; }
+                    if (pv != dc.second) { dv_ok = false; break; }
+                }
+                if (!dv_ok) { break; }
+            }
+            if (!dv_ok) { continue; }
+        }
         {
             std::sort(companionHandNames.begin(), companionHandNames.end());
             std::sort(companionCastNames.begin(), companionCastNames.end());
@@ -152158,6 +152344,21 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                                                                 : "no pre-ping";
                     addSub(a.card_name + (a.browbeat_flip != 0 ? " preping+1" : " preping+0"),
                            a.card_name + " pre-ping", ch, a.card_name, "preping");
+                }
+                // DELVE COUNT (Action::delve_exile; Treasure Cruise / Dig Through Time): how many graveyard cards
+                // the cast exiles to pay generic. Every count is its own plan (#DV) with every other sub shared, so
+                // without this sub the variants collapse onto one choice in the viewer (the browbeat lesson above).
+                {
+                    const CardDefinition* dvd = a.kind == Action::Kind::CastFromHand
+                        ? CardDatabase::Instance().LookupInterned(a.card_name) : nullptr;
+                    if (dvd != nullptr && dvd->params.delve)
+                    {
+                        const std::string ch = a.delve_exile >= 0
+                            ? "delve " + std::to_string(a.delve_exile) + " (pay the rest in mana)"
+                            : "delve max";
+                        addSub(a.card_name + " delve" + (a.delve_exile >= 0 ? std::to_string(a.delve_exile) : std::string("max")),
+                               a.card_name + " delve", ch, a.card_name, "delve");
+                    }
                 }
                 // DEVOUR COUNT (CR 702.81, Mycoloth "Devour 2"): how many creatures the cast eats on
                 // the way in. Same shape and same failure as splice/replicate above -- every k
@@ -154156,6 +154357,7 @@ int TurnSolver::PositionedLandTwinIndex(const GameState& state, const std::vecto
             for (int v : f) { k += "|" + std::to_string(v); }
             if (a.seed_pay_split != 0) { k += "|ps" + std::to_string(a.seed_pay_split); }   // Q61, set only when on
             if (a.scry_pin >= 0) { k += "|sc" + std::to_string(a.scry_pin); }   // a trick's own scry (9d), set only when on
+            if (a.delve_exile >= 0) { k += "|dv" + std::to_string(a.delve_exile); }   // delve's searched exile count
             ks.push_back(std::move(k));
         }
         std::sort(ks.begin(), ks.end());
@@ -155891,4 +156093,10 @@ TurnSolver::LeaflessReadProbe TurnSolver::LeaflessReadProbeForTest(const GameSta
     r.read_win = leafless(1, r.read_leaves, r.read_reads);
     ClearPerGameCaches();
     return r;
+}
+
+std::uint64_t TurnSolver::SimKeyDigestForTest(const GameState& state)
+{
+    const TranspositionTable::Key k = BuildSimKey(state, 3, 8, false);
+    return k.h1 ^ (k.h2 * 0x9E3779B97F4A7C15ull);
 }

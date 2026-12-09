@@ -7191,6 +7191,38 @@
    }
   },
   {
+   "name": "Treasure Cruise",
+   "mana_cost": "{7}{U}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)\nDraw three cards. [draw_spell draw 3 + delve. DELVE: each NONTOKEN card exiled from YOUR graveyard while casting pays {1} of the generic {7} (never the {U}; mana value stays 8). EffectiveSpellCost prices the max delve; the exiled COUNT is SEARCHED (Action::delve_exile: CollectActions' delve post-pass twins the max cast with every smaller count k, cost + the difference in mana, DecisionProvider::DelveCountCandidates orders/restricts; the sound MTG_DELVE_MAX_FOLD keeps only the max when no other delve card is reachable and nothing else reads the graveyard). WHICH cards: oldest first -- an exact identity fold here (no name-level graveyard reader in the deck). Paid in both worlds by the shared PayDelve once the mana is committed; a cast's price falls as earlier spells of the same plan reach the graveyard (the same-turn credit, CastOrderRank order), and the nontoken graveyard count is folded into both state keys (GyR_GraveyardSize). The three draws are CR-121 draws (draw breakpoint). HUMAN PLAY: the count is a plan variant (the `delve` sub; 'delve max' or 'delve k (pay the rest in mana)').]",
+   "template": "draw_spell",
+   "parameters": {
+    "draw": 3,
+    "delve": true
+   }
+  },
+  {
+   "name": "Dig Through Time",
+   "mana_cost": "{6}{U}{U}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)\nLook at the top seven cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order. [DELVE as Treasure Cruise (searched count, oldest-first exact which-card fold, PayDelve in both worlds; never pays {U}{U}; MV stays 8). LOOK 7 / TAKE 2 (dig_look 7, dig_take 2 on a draw_spell with draw 0): the shared ResolveLookTakeN runs inside the resolution in both worlds; the two cards are PUT into hand (HandEntryReason::Dig -- not draws, no draw triggers) and are castable this turn (new-material breakpoint); WHICH two is SEARCHED: it rides the put-back axis (Plan::putback_choice), one plan variant per distinct unordered identity-class pair of the looked cards, provider-ordered by DecisionProvider::LookTakeRanking (default SituationalCardRank), resolved by index at resolution (a stale index clamps; the put-back fold declines the duplicate); mandatory. HUMAN PLAY: the `dig` chooser asked twice ('(take 1 of 2)', '(take 2 of 2)'). [PARTIAL, PROVISIONAL: 'the rest on the bottom in any order' is look order -- inert, the bottom ~45 cards deep is never reached and shuffles randomise it.] [PARTIAL, PROVISIONAL: instant timing collapsed to our main phase (the Brainstorm fold: against the passive opponent an end-of-turn cast equals a cast at the end of our own main phase, and this deck gets no combat information).]]",
+   "template": "draw_spell",
+   "parameters": {
+    "draw": 0,
+    "delve": true,
+    "dig_look": 7,
+    "dig_take": 2
+   }
+  },
+  {
    "name": "Sethron, Hurloon General",
    "mana_cost": "{3}{R}{R}",
    "types": [

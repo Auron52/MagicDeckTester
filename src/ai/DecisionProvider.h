@@ -301,6 +301,27 @@ public:
     // candidate when that payment is legal. Human play keeps both costs.
     virtual bool LifeOnlyPhyrexianCast(const GameState&, const CardDefinition&) const
     { return false; }
+    // DELVE (Treasure Cruise / Dig Through Time): the SMALLER exile counts CollectActions' delve post-pass offers
+    // beside the max-delve cast (Action::delve_exile). `ks` arrives as every count hi-1 .. 0 (largest first); a deck
+    // provider may ORDER it or RESTRICT it with a named, measured rule. Never consulted in human play or under
+    // MTG_UNPRUNED. Default: unchanged (every count searched).
+    virtual void DelveCountCandidates(const GameState&, const CardDefinition&, int /*hi*/,
+                                      std::vector<int>& /*ks*/) const {}
+    // LOOK-N-TAKE-K (Dig Through Time: look at 7, put 2 into hand): the ORDER of the looked cards, most wanted first
+    // (indices into `looked`). ResolveLookTakeN builds its searched candidates from it -- every distinct unordered
+    // identity-class pair in ranking order, so candidate 0 = the top two -- and the search picks the rank
+    // (Plan::putback_choice). Ordering only: the search still branches over every pair. Default: SituationalCardRank
+    // descending, ties in look order (the Expressive Iteration rule).
+    virtual std::vector<int> LookTakeRanking(const GameState& s, const std::vector<Card>& looked) const
+    {
+        std::vector<int> idx;
+        std::vector<int> score;
+        for (std::size_t i = 0; i < looked.size(); ++i)
+        { idx.push_back(static_cast<int>(i)); score.push_back(SituationalCardRank(s, looked[i])); }
+        std::stable_sort(idx.begin(), idx.end(), [&](int a, int b) { return score[static_cast<std::size_t>(a)]
+                                                                           > score[static_cast<std::size_t>(b)]; });
+        return idx;
+    }
     // The provider chooses a creature type for an entering permanent. The shared enter
     // cascade applies the choice; deck-specific preferences belong in provider overrides.
     virtual uint16_t ChosenCreatureSubtypeId(const GameState& state, int controller,

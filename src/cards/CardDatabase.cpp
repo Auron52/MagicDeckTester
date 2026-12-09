@@ -3083,6 +3083,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.annihilator                           = params.value("annihilator", 0);
     p.put_into_graveyard_shuffles_graveyard = params.value("put_into_graveyard_shuffles_graveyard", false);
     p.cost_less_per_cycle_or_discard = params.value("cost_less_per_cycle_or_discard", 0);
+    p.delve                          = params.value("delve", false);
+    p.dig_look                       = params.value("dig_look", 0);
+    p.dig_take                       = params.value("dig_take", 0);
     p.reanimate_creature_max_mv      = params.value("reanimate_creature_max_mv", 0);
     if (params.contains("other_creature_etb_counter_cost"))
         p.other_creature_etb_counter_cost =

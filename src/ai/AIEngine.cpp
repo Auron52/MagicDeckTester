@@ -11697,6 +11697,11 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // enumeration and the rollout's apply_one bill (AddSpellRedirectPip), before the life strip.
     if (riders.trick_redirect != 0) { AddSpellRedirectPip(effective); }
     if (phyrexian_life > 0) { effective.StripPhyrexianForLife(phyrexian_life / 2); }
+    // DELVE (Treasure Cruise / Dig Through Time): `effective` is the max-delve price on the live graveyard; a pinned
+    // smaller count pays the difference in mana. Count fixed before the payment, cards exiled by PayDelve once the
+    // mana half is committed (lockstep with the rollout's apply_one).
+    const int cast_delve_k = DelveExileCount(*def, state, riders.delve_exile);
+    effective.generic += DelveAddBack(*def, state, riders.delve_exile);
     // Twobrid ({2/B} -- Beseech): the variant's coloured pips replace {2} each, the SAME conversion
     // the enumeration and the rollout's apply_one applied (lockstep).
     if (twobrid_colored > 0) { effective.PayTwobridWithColor(twobrid_colored); }
@@ -11936,6 +11941,8 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         { state.players[state.active_player_index].life -= phyrexian_life; }
         // ...and Toxic Deluge's X life (an additional cost; rollout twin in apply_one).
         PayAllCreaturesMinusXLife(state, state.active_player_index, *def, chosen_x);
+        // ...and delve's exiled cards (part of the same payment; rollout twin in apply_one).
+        PayDelve(state, state.active_player_index, *def, cast_delve_k);
         // Paid, so the line no longer owes it -- the executor half of ApplyPlanDirect's identical
         // decrement, keeping the mid-line replicate gate below in lockstep with the rollout's.
         SubManaCost(g_line_unpaid_cost, effective);

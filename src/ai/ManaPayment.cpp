@@ -5008,7 +5008,8 @@ static int NoncreatureSpellTax(const CardDefinition& def, const GameState& state
 // part once X is chosen -- see XSpellUnabsorbedReduction. Summing each floored step's own excess is
 // exact: for a, b >= 0, max(0, a - g) + max(0, b - max(0, g - a)) == max(0, a + b - g).
 static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameState& state, int copies,
-                                       const ManaCost* alternate_base, int* x_excess = nullptr)
+                                       const ManaCost* alternate_base, int* x_excess = nullptr,
+                                       bool apply_delve = true)
 {
     // One floored generic reduction, recording what the floor discarded (the X-site excess).
     auto reduce_generic = [&](ManaCost& c, int r) {
@@ -5255,7 +5256,37 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
     {
         cost.generic = std::max(0, cost.generic - HinataGenericDiscount(def, state, 0));
     }
+    // DELVE (CR 702.66) -- LAST: it works at payment (601.2g-h), after 601.2f locked the total, so it takes what is
+    // left of the generic after every reduction above. Priced at the MAX delve (every eligible graveyard card, capped
+    // at the remaining generic -- never a coloured pip), i.e. the CHEAPEST cost: every payability bound built from
+    // EffectiveSpellCost stays a LOWER bound (the safe direction). A plan that pins a smaller count adds the
+    // difference back (DelveAddBack). Never contributes X-site excess (capped at the generic). Gated on the param ->
+    // byte-identical for every deck without a delve card.
+    if (apply_delve && def.params.delve)
+    {
+        cost.generic -= std::min(cost.generic, DelveEligible(state, state.active_player_index));
+    }
     return cost;
+}
+
+int DelveMaxExile(const CardDefinition& def, const GameState& state)
+{
+    if (!def.params.delve) { return 0; }
+    const ManaCost pre = EffectiveSpellCostImpl(def, state, 1, nullptr, nullptr, /*apply_delve=*/false);
+    return std::min(pre.generic, DelveEligible(state, state.active_player_index));
+}
+
+int DelveExileCount(const CardDefinition& def, const GameState& state, int pin)
+{
+    const int hi = DelveMaxExile(def, state);
+    return pin < 0 ? hi : std::min(pin, hi);
+}
+
+int DelveAddBack(const CardDefinition& def, const GameState& state, int pin)
+{
+    if (!def.params.delve || pin < 0) { return 0; }
+    const int hi = DelveMaxExile(def, state);
+    return hi - std::min(pin, hi);
 }
 
 bool SpliceHandHasReveals(const GameState& state, const Card& base, int splice_count)
@@ -5606,6 +5637,7 @@ bool OrderingOpaque(const std::string& name)
         || d->params.expressive_iteration
         || d->params.impulse_exile > 0   // Apex of Power: staged exile -> search-owned breakpoint order
         || d->params.draw > 0
+        || d->params.dig_take > 0   // Dig Through Time: puts looked cards into hand mid-turn, like a draw
         // Zada/Mirrorwing solo-target trick: every trick in the deck cantrips (cast_draw), and a
         // magnet fan-out mass-draws mid-turn -- the post-draw re-solve owns the ordering.
         || d->params.solo_target_trick;

@@ -43231,6 +43231,55 @@ inline void PayAllCreaturesMinusXLife(GameState& state, int controller, const Ca
     }
 }
 
+// DELVE (CR 702.66; Treasure Cruise / Dig Through Time, Donate 2026-12-09). "Each card you exile from your graveyard
+// while casting this spell pays for {1}." Shared by BOTH worlds' cast paths (AIEngine::CastSpellFromHand, TurnSolver
+// apply_one) and by the cost model (EffectiveSpellCost prices the max-delve cost; DelveMaxExile in ManaPayment).
+//
+// DelveEligible: the cards that CAN pay -- NONTOKEN cards in the caster's graveyard. A token is not a card (CR 111.8:
+// it ceases to exist there as an SBA), and the engine's unguarded sacrifice sites can leave one in the graveyard
+// vector for a moment (GameState.h kFirstTokenNumber note), so it must never pay. The spell being cast is on the
+// stack (it left the hand), so it never delves itself.
+inline int DelveEligible(const GameState& state, int controller)
+{
+    int n = 0;
+    for (const Card& c : state.players[static_cast<std::size_t>(controller)].graveyard)
+    { if (c.m_number < GameState::kFirstTokenNumber) { ++n; } }
+    return n;
+}
+// PayDelve: exile k eligible cards from the caster's graveyard as part of the payment (CR 601.2h; the caller calls it
+// once the mana half is committed, beside the other additional costs). WHICH k cards: OLDEST first. That is an EXACT
+// identity fold for every deck whose deck_gy_readers carries no name/type-level bit (only GyR_GraveyardSize -- the
+// count, which is all delve observes): the exiled cards' identities are then unobservable for the rest of the game.
+// Oldest-first also keeps this turn's arrivals in the graveyard, so a DESCEND reader's "permanent cards put there
+// this turn" (graveyard[gy_size_at_turn_start..end)) is undisturbed -- gy_size_at_turn_start is shifted down by the
+// number of exiled cards that sat before it. A deck that ever pairs delve with a name-level graveyard reader must
+// make the which-card choice a searched axis (it is not one today: no such deck exists). Returns the number exiled.
+inline int PayDelve(GameState& state, int controller, const CardDefinition& def, int k)
+{
+    if (!def.params.delve || k <= 0) { return 0; }
+    Player& pl = state.players[static_cast<std::size_t>(controller)];
+    const int snap = pl.gy_size_at_turn_start;
+    int moved = 0, before_snap = 0;
+    std::string names;
+    for (std::size_t i = 0; i < pl.graveyard.size() && moved < k; )
+    {
+        if (pl.graveyard[i].m_number >= GameState::kFirstTokenNumber) { ++i; continue; }
+        if (static_cast<int>(i) + moved < snap) { ++before_snap; }   // original index (erasures shift i)
+        if (!names.empty()) { names += ", "; }
+        names += pl.graveyard[i].m_name.str();
+        state.exile.push_back(pl.graveyard[i]);
+        pl.graveyard.erase(pl.graveyard.begin() + static_cast<std::ptrdiff_t>(i));
+        ++moved;
+    }
+    pl.gy_size_at_turn_start = std::max(0, snap - before_snap);
+    if (moved > 0 && g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "delve",
+                      def.card.m_name.str() + " (delve " + std::to_string(moved) + "): exiled " + names);
+    }
+    return moved;
+}
+
 // Resolve the sweep for `x` (the cost was paid at the cast). Returns the number of creatures that LEFT (died, or
 // were exiled by unearth's replacement), across the whole SBA cascade. X <= 0 is a no-op (nothing to shrink;
 // the X = 0 cast, e.g. a never-resolving Remand-only Deluge, moves nothing).
@@ -60188,6 +60237,18 @@ inline void PerformUpkeepReorder(GameState& state)
 
 // ResolveExpressiveIteration -- body in SpellEffects.cpp (see the header note above).
 void ResolveExpressiveIteration(GameState& state);
+// LOOK-N-TAKE-K (Dig Through Time; CardParams::dig_look / dig_take, Donate 2026-12-09). Resolved inside the
+// draw_spell resolution in BOTH worlds (EffectHandler::ResolveDrawSpell, TurnSolver apply_one's DrawSpell branch,
+// right where Brainstorm's put-back runs): look at the top min(dig_look, library) cards, PUT min(dig_take, looked)
+// of them into hand (HandEntryReason::Dig -- not draws: no draw count, no draw triggers; the new-material breakpoint
+// still makes them castable this turn), the rest to the bottom in LOOK ORDER (PROVISIONAL: "in any order" is inert,
+// see the card note). WHICH cards is SEARCHED: it rides the put-back axis (Plan::putback_choice ->
+// g_scripted_putback_choice, consumed here; the fan's width is LookTakeCandidateCount or its class-blind bound), an
+// ordinal into LookTakeCandidates; the stale-index clamp and the put-back fold (g_putback_resolved_w/_i) apply as for
+// Brainstorm. Human play asks the `dig` chooser once per card taken. Mandatory ("Put two of them").
+std::vector<std::vector<int>> LookTakeCandidates(const GameState& state, const std::vector<Card>& looked, int take);
+int  LookTakeCandidateCount(const GameState& state, int controller, const CardParams& pp);
+void ResolveLookTakeN(GameState& state, int controller, const CardDefinition& def);
 
 // KAROO TAP-IN-RESPONSE (MTG_BOUNCE_UNTAPPED_FIRST, KarooTapInResponseOn in EngineFlags.h).
 // "When this land enters, return a land you control to its owner's hand" is a TRIGGERED ability

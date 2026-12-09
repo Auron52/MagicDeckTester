@@ -9671,6 +9671,11 @@ int GenericProvider::CastOrderRank(const GameState& s, const CardDefinition& def
     // tier (30), which is about this turn's other casts, not the affinity count. Byte-identical for every
     // deck without an affinity card on the generic order (Spirits is the first).
     if (def.params.affinity_for_subtype)         { return 25; }
+    // DELVE (Treasure Cruise / Dig Through Time): the graveyard twin of affinity -- every instant/sorcery cast before it
+    // in the same set feeds its price (SameTurnAffinityDiscountFor's delve branch credits exactly the lower ranks), so it
+    // goes after them. A pure card-parameter dependency edge, like the affinity tier above; a deck's own cast order
+    // (a provider override) still decides.
+    if (def.params.delve)                        { return 25; }
     // ENTER-TRIGGER WATCHER tier (MTG_WATCHER_ORDER, default OFF -- measurement lever pending the
     // USER's per-deck cast-order review): a permanent whose trigger fires when CREATURES ENTER
     // (Dragon Tempest / Scourge of Valkas: dragon_ping_on_enter pings per entry scaling with the

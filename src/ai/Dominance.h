@@ -1600,6 +1600,17 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
             fold(static_cast<std::uint64_t>(p.graveyard.size()));
             fold(static_cast<std::uint64_t>(p.gy_size_at_turn_start));
         }
+        // DELVE (Treasure Cruise / Dig Through Time): a delve cast's price reads the NONTOKEN graveyard count
+        // (DelveEligible), so two states differing only there reach different boards. Exact (not directional) on
+        // purpose: bigger is better for delve, but an exact fold is the safe first implementation. Gated -> every
+        // deck without a delve card keeps a byte-identical key (unstamped states fold it: the safe direction).
+        if (gy_bits & GyR_GraveyardSize)
+        {
+            fold(0xDE17Eull);
+            std::uint64_t dv = 0;   // DelveEligible (SpellEffects.h), inlined: nontoken cards only
+            for (const Card& gc : p.graveyard) { if (gc.m_number < GameState::kFirstTokenNumber) { ++dv; } }
+            fold(dv);
+        }
         // The OPPONENT's hand/life are folded here only for the non-active player's hand; our own
         // hand is the directional axis below.
         if (pi != me)

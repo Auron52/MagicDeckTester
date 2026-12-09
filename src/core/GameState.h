@@ -127,6 +127,10 @@ enum GyReader : std::uint32_t
     // unstamped state, deck_gy_readers' 0xFFFFFFFF default), so every other deck skips them all.
     GyR_GyCastNames     = 1u << 11,
     GyR_BothCreatureNames = 1u << 12, // Pharika can target either player's creature cards
+    // DELVE (Treasure Cruise / Dig Through Time, 2026-12-09): the price of a delve cast reads HOW MANY nontoken cards
+    // sit in our graveyard (DelveEligible), so two states differing only in that count reach different boards (one
+    // casts Cruise a turn earlier). Folds the eligible COUNT in both keys. Set by DeckGraveyardReaders for p.delve.
+    GyR_GraveyardSize   = 1u << 13,
 };
 
 enum class Phase { Beginning, PreCombatMain, Combat, PostCombatMain, Ending };

@@ -73,6 +73,15 @@ struct SelfTapSrcScope
 // {X} spells apply the discount where the chosen X is known). Was a byte-identical twin pair
 // (AIEngine::EffectiveCost / TurnSolver's file-static EffectiveCost); both now delegate here.
 ManaCost EffectiveSpellCost(const CardDefinition& def, const GameState& state, int copies = 1);
+// DELVE (CR 702.66; Treasure Cruise / Dig Through Time). EffectiveSpellCost prices a delve card at its MAX delve
+// (cheapest). DelveMaxExile = how many cards that max exiles on this state (min(eligible graveyard cards, the generic
+// left after every other reduction)); DelveExileCount = the count a cast pinned to `pin` really exiles (-1 = the
+// max; a stale pin larger than the live max clamps -- an earlier in-plan event can only have RAISED the max);
+// DelveAddBack = the generic a pinned smaller count pays back in mana on top of EffectiveSpellCost. All 0 for a
+// non-delve card.
+int DelveMaxExile(const CardDefinition& def, const GameState& state);
+int DelveExileCount(const CardDefinition& def, const GameState& state, int pin);
+int DelveAddBack(const CardDefinition& def, const GameState& state, int pin);
 // Splice reveals other cards still in the actual hand at cast time. Staged exile
 // cards can be cast, but are not in hand and cannot be revealed for splice.
 bool SpliceHandHasReveals(const GameState& state, const Card& base, int splice_count);

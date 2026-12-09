@@ -1572,6 +1572,8 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
         // Browbeat pre-ping variant (Action::browbeat_flip): the other opponent outcome -- ping first so the
         // opponent declines, or hold Cinder Pyromancer's response pings so it takes (BrowbeatFlipPrePings).
         if (a.browbeat_flip != 0) { tag += " (pre-ping: flip the opponent's take/decline)"; }
+        // Delve variant (Action::delve_exile): a pinned exile count; the max (-1) carries no suffix.
+        if (a.delve_exile >= 0) { tag += " (delve " + std::to_string(a.delve_exile) + ")"; }
         // Evoke variant (Reveillark): same lesson -- the evoke and hard casts share a name.
         if (a.evoke) { tag += " (evoke)"; }
         // Kicked and unkicked casts of one card read identically otherwise (Tourach, Black Drain sweep).
@@ -2545,6 +2547,7 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
                      + (a.draw_target != 0 ? "|dt" + std::to_string(a.draw_target) : std::string())
                      + (a.evoke ? "|e" : "") + (a.free_cast ? "|f" : "")
                      + (a.browbeat_flip != 0 ? "|bb" + std::to_string(a.browbeat_flip) : std::string())
+                     + (a.delve_exile >= 0 ? "|dv" + std::to_string(a.delve_exile) : std::string())
                      + (a.emerge ? "|em" + std::to_string(a.soulfire_own_targets) : std::string())
                      + (a.remand_by.empty() ? "" : "|rm:" + a.remand_by.str())
                      + (a.remand_chain_by.empty() ? "" : "|rc:" + a.remand_chain_by.str())
@@ -3707,6 +3710,8 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             if (ac.twobrid_colored > 0)           { os << ", \"twobrid_colored\": " << ac.twobrid_colored; }
             // Browbeat pre-ping variant: the other opponent outcome (BrowbeatFlipPrePings).
             if (ac.browbeat_flip != 0)            { os << ", \"browbeat_flip\": " << static_cast<int>(ac.browbeat_flip); }
+            // Delve variant: the pinned exile count (absent = the max).
+            if (ac.delve_exile >= 0)              { os << ", \"delve_exile\": " << static_cast<int>(ac.delve_exile); }
             // "Target player draws X" (Stroke of Genius): who draws -- the searched target player.
             {
                 const CardDefinition* dd = ac.def ? ac.def : CardDatabase::Instance().Lookup(ac.card_name);
@@ -6565,6 +6570,15 @@ static TurnSolver::LineSpec ParseLineSpec(const std::string& spec)
         else if (key == "casttop")   { ls.casts.push_back(val); ls.cast_tops.push_back(val); }
         else if (key == "act")       { ls.casts.push_back(val); ls.board_acts.push_back(val); }  // board activation
         else if (key == "landsedge") { ls.lands_edge = std::atoi(val.c_str()); }
+        else if (key == "delve")
+        {
+            const std::size_t colon = val.rfind(':');
+            if (colon != std::string::npos)
+            {
+                const std::string cnt = val.substr(colon + 1);
+                ls.delve_counts.emplace_back(val.substr(0, colon), cnt == "max" ? -1 : std::atoi(cnt.c_str()));
+            }
+        }
         else if (key == "vial")      { ls.vial_deploys.push_back(val); }
         else if (key == "retrace")   { ls.retrace_casts.push_back(val); }
         // "gycast=<name>": a Lurrus graveyard cast. It matches the same CastFromGraveyard action set as

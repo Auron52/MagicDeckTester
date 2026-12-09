@@ -5384,6 +5384,24 @@ struct CardParams
     // become affordable after a few cycles. 0 = no such reduction.
     int cost_less_per_cycle_or_discard = 0;
 
+    // ---- DELVE + LOOK-N-TAKE-K (Treasure Cruise, Dig Through Time; Donate 2026-12-09) ----
+    // DELVE (CR 702.66): "Each card you exile from your graveyard while casting this spell pays for {1}."
+    // A static ability working at PAYMENT (CR 601.2g-h, after 601.2f locked the total): each NONTOKEN card
+    // exiled from the CASTER's graveyard pays {1} of the GENERIC part -- never a coloured pip, never below
+    // the coloured pips, mana value unchanged. EffectiveSpellCost prices the MAX-delve (cheapest) cost; the
+    // exiled COUNT is a SEARCHED plan axis (Action::delve_exile, CastRiders::delve_exile) paid by the shared
+    // PayDelve in both worlds. Like Hollow One the price FALLS within a turn (every card that reaches the
+    // graveyard), so every mana-bound shortcut must bail for it (ManaPruneBound, the gate index,
+    // EfTotalDefPlain, XSpellUnabsorbedReduction).
+    bool delve = false;
+    // "Look at the top <dig_look> cards of your library. Put <dig_take> of them into your hand and the rest
+    // on the bottom of your library in any order." (Dig Through Time: 7 / 2.) A draw_spell resolution
+    // (ResolveLookTakeN, both worlds): the taken cards are PUT into hand (HandEntryReason::Dig -- not draws),
+    // WHICH ones is searched (Plan-level pin, provider-ordered by DecisionProvider::LookTakeRanking), the rest
+    // go to the bottom in look order. 0 = not a look-take spell.
+    int dig_look = 0;
+    int dig_take = 0;
+
     // Unearth: "Return target creature card with mana value N or less from your graveyard to the
     // battlefield." Reanimation -- graveyard to BATTLEFIELD, which nothing else in this engine did
     // before. Distinct from return_target_from_graveyard (graveyard to HAND). The value is the MV
@@ -6102,8 +6120,13 @@ struct CardParams
 // discount, because such a price is invisible at enumeration time reads this ONE predicate, so the
 // two reducers can never be treated differently by accident. Identical to the bare affinity test for
 // every card without the Act's param.
+// DELVE (Treasure Cruise / Dig Through Time, 2026-12-09) is the same class with a different zone: its
+// price falls as CARDS ENTER THE GRAVEYARD this turn (every earlier instant/sorcery of the plan, a
+// cracked fetchland), so every one of those bails and conservative paths must treat it identically --
+// it reads this predicate rather than a parallel one, so no site can miss it. The per-subset credit
+// itself is delve-specific (SameTurnAffinityDiscountFor's delve branch).
 inline bool CostFallsAsCreaturesEnter(const CardParams& p)
-{ return p.affinity_for_subtype || p.cost_less_per_creature_on_battlefield; }
+{ return p.affinity_for_subtype || p.cost_less_per_creature_on_battlefield || p.delve; }
 
 // Rick's chosen-keyword bits (Permanent::chosen_keyword_mask).
 constexpr std::uint8_t kChosenKwFirstStrike = 1u << 0;
