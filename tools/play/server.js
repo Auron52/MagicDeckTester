@@ -24,6 +24,11 @@ const path = require('path');
 const { spawnSync, spawn } = require('child_process');
 const refsafe = require('./refsafe');                       // reference-game safety (see its header)
 const deckModes = require('../lib/deck_modes');              // per-deck modes marker (decks/<Name>/<Name>.modes.json)
+// DUEL MODE helpers (docs/design/duel-viewer-protocol.md s4). OPTIONAL: a copy of this server without duel.js
+// beside it (test/viewer_reference_backup_check.js's scratch checkout copies server.js + refsafe.js only) is the
+// goldfish viewer, with duel mode simply not offered.
+let duelMode = null;
+try { duelMode = require('./duel'); } catch (e) { if (e && e.code !== 'MODULE_NOT_FOUND') throw e; }
 
 const ROOT = path.resolve(__dirname, '..', '..');          // repo root
 // HARD GUARD (user directive 2026-10-05, see CLAUDE.md): the viewer saves the user's hand-played
@@ -78,6 +83,10 @@ const PORT = parseInt(process.env.PORT || '8080', 10);
 // often can't be auto-forwarded).
 const HOST = process.env.PLAY_HOST || '127.0.0.1';
 const STEP_TIMEOUT_MS = 120000;   // generous: late-turn replays + opponent AI
+// A DUEL step re-runs the opponent's searched turns on a stateless respawn (recovery, the save's audit replay),
+// which on a long game is minutes, not seconds; a goldfish step keeps the old limit.
+const DUEL_STEP_TIMEOUT_MS = 900000;
+function stepTimeout(p) { return isDuel(p) ? DUEL_STEP_TIMEOUT_MS : STEP_TIMEOUT_MS; }
 const HINT_DEPTH = parseInt(process.env.HINT_DEPTH || '5', 10);   // deep-search depth for async AI hints
 
 // ---- helpers ---------------------------------------------------------------------
@@ -197,6 +206,55 @@ function intParam(v, dflt) {
   return Number.isFinite(n) ? n : dflt;
 }
 
+// ---- DUEL MODE (docs/design/duel-viewer-protocol.md section 4) ---------------------------------------
+// INERT unless chosen: a step is a duel only when the client sends `opponent` (a gauntlet deck name).
+// Every goldfish path below is byte-for-byte what it was; the duel branches add to it.
+function isDuel(p) {
+  if (!(p && typeof p.opponent === 'string' && p.opponent)) return false;
+  if (!duelMode) throw new Error('duel mode is unavailable: tools/play/duel.js is missing');
+  return true;
+}
+
+// The gauntlet opponent's folder + decklist, or a thrown error. Only a gauntlet name is accepted (the
+// name is also a path segment of the reference it saves, so nothing else may reach the filesystem).
+function resolveDuelOpponent(name) {
+  if (!duelMode.GAUNTLET.includes(name)) throw new Error('not a duel opponent: ' + name);
+  const folder = ciEntry(DECKS_DIR, name) || name;
+  const dir = path.join(DECKS_DIR, folder);
+  const found = folderDecklist(dir, folder);
+  if (!found) throw new Error('duel opponent has no decklist: ' + name);
+  const ext = path.extname(found[0]);
+  const deckPath = path.join(dir, found[1] + ext);
+  if (!fs.existsSync(deckPath)) throw new Error('duel opponent decklist missing: ' + deckPath);
+  return { name, folder, dir, deckPath, fstem: found[1] };
+}
+
+// The human side of a duel: always Enchanted Evening (its shipping list, or an archived EE list). It is
+// goldfish-disabled, so it is resolved here rather than offered by listDecks.
+function resolveDuelEe(p) {
+  const d = resolveDeck(p.deck, p.version);
+  const deckDir = p.version ? path.dirname(path.dirname(d.deckPath)) : path.dirname(d.deckPath);
+  if (path.basename(deckDir).toLowerCase() !== duelMode.EE_DECK.toLowerCase()) {
+    throw new Error(`duel mode: the human side must be ${duelMode.EE_DECK} (got ${p.deck})`);
+  }
+  return d;
+}
+
+// What /api/decks offers the client for duel mode (absent when the EE folder is missing).
+function duelChoices() {
+  if (!duelMode) return null;
+  const eeFolder = ciEntry(DECKS_DIR, duelMode.EE_DECK);
+  if (!eeFolder) return null;
+  const ee = folderDecklist(path.join(DECKS_DIR, eeFolder), eeFolder);
+  if (!ee) return null;
+  const opponents = [];
+  for (const name of duelMode.GAUNTLET) {
+    try { resolveDuelOpponent(name); opponents.push({ name, slug: duelMode.slug(name) }); } catch (e) { /* missing */ }
+  }
+  return { ee: { name: duelMode.EE_DECK, deck: ee[0] }, opponents, maxTurns: duelMode.DUEL_MAX_TURNS,
+           types: duelMode.DUEL_TYPES };
+}
+
 // ---- STALE-SERVER DETECTION -----------------------------------------------------------------
 // index.html is read from DISK on every request, so a browser reload always gets the newest client.
 // This file is not: `node server.js` holds whatever server.js said when it was STARTED, and the
@@ -214,7 +272,8 @@ function intParam(v, dflt) {
 // compares it against its own constant and, crucially, treats its ABSENCE as "older than the day
 // this check was added" -- which is the only way a stale server can be detected at all, since a
 // stale server cannot serve a field it has never heard of.
-const SERVER_API = 5;   // 5 = viewer opt-in for Magus upkeep activation
+const SERVER_API = 6;   // 6 = DUEL MODE (/duel.js, /api/decks `duel`, `opponent` on step/save)
+                        // 5 = viewer opt-in for Magus upkeep activation
                         // 4 = reference-safety: save-reference returns `backup`, /api/decks `referenceSafety`
 
 // Build the argv for one --claude-play invocation.
@@ -272,7 +331,8 @@ function fullEnumArg(list) {
 // must never be on the per-turn hot path. This is the VIEWER opting in; default --claude-play (the
 // engine-test sweep/oracle) deliberately stays table-less (see main.cpp AttachExhaustiveSidecar).
 function buildArgs(p, logDir, validateLine, exhaustiveKeep) {
-  const { deckPath, profilePath } = resolveDeck(p.deck, p.version);
+  const duel = isDuel(p);
+  const { deckPath, profilePath } = duel ? resolveDuelEe(p) : resolveDeck(p.deck, p.version);
   const args = [deckPath];
   if (profilePath) args.push('--profile', profilePath);
   args.push('--cards-json', CARDS_JSON);
@@ -280,7 +340,13 @@ function buildArgs(p, logDir, validateLine, exhaustiveKeep) {
   if (exhaustiveKeep) args.push('--exhaustive-keep');
   args.push('--seed', String(intParam(p.seed, 1)));
   args.push('--game-index', String(intParam(p.gameIndex, 0)));
-  args.push('--max-turns', String(intParam(p.maxTurns, 8)));
+  args.push('--max-turns', String(intParam(p.maxTurns, duel ? duelMode.DUEL_MAX_TURNS : 8)));
+  // DUEL: the opponent deck (the engine plays it at its shipped duel settings) and its shuffle seed.
+  // Part of the argv, so part of the interactive child's key: a duel never shares a goldfish child.
+  if (duel) {
+    args.push('--duel-opponent', resolveDuelOpponent(p.opponent).deckPath);
+    args.push('--duel-opp-seed', String(duelMode.oppSeedOf(p)));
+  }
   // depth 0 is REQUIRED for human play: at depth > 0 the engine enables lookahead-bottoming
   // and mulligan/lookahead rollouts replay whole games through the SAME external chooser, so the
   // human would be asked to play hypothetical rollout games (the chooser must drive the real
@@ -351,7 +417,7 @@ function runStepRaw(p, logDir, exhaustiveKeep) {
   // sessionBin, not BIN: every spawn belonging to a live game must use the image that game STARTED
   // on (see "SESSION-PINNED ENGINE BINARY" below) -- a rebuild mid-session must not change a
   // half-played game's replay semantics.
-  const r = spawnSync(sessionBin(p), args, { cwd: ROOT, encoding: 'utf8', timeout: STEP_TIMEOUT_MS, maxBuffer: 32 * 1024 * 1024 });
+  const r = spawnSync(sessionBin(p), args, { cwd: ROOT, encoding: 'utf8', timeout: stepTimeout(p), maxBuffer: 32 * 1024 * 1024 });
   if (r.error) return { kind: 'error', error: String(r.error), args };
   const out = (r.stdout || '') + '\n' + (r.stderr || '');
 
@@ -426,7 +492,7 @@ function awaitIsession(sess, start) {
         return settle(null);
       }
     };
-    timer = setTimeout(() => settle(null), STEP_TIMEOUT_MS);
+    timer = setTimeout(() => settle(null), sess.timeoutMs || STEP_TIMEOUT_MS);
     sess.wake = check;
     check();
   });
@@ -450,7 +516,7 @@ function awaitIvalidation(sess, start) {
       }
       if (sess.dead) return settle(null);
     };
-    timer = setTimeout(() => settle(null), STEP_TIMEOUT_MS);
+    timer = setTimeout(() => settle(null), sess.timeoutMs || STEP_TIMEOUT_MS);
     sess.wake = check;
     check();
   });
@@ -562,7 +628,7 @@ async function runStepCached(p, logDir) {
   const child = spawn(sessionBin(p), rest.concat(['--choices', choices.join(','), '--interactive']),
                       { cwd: ROOT });
   const ns = { key, child, sent: choices, castOrder, pendingType: null, pendingDecision: null,
-               buf: '', dead: false, busy: true, wake: null };
+               buf: '', dead: false, busy: true, wake: null, timeoutMs: stepTimeout(p) };
   child.stdout.on('data', (d) => { ns.buf += d; if (ns.wake) ns.wake(); });
   child.stderr.on('data', () => {});   // [play] chatter; the stateless fallback surfaces real errors
   // A prompt may be emitted just before the interactive child exits. A follow-up
@@ -659,7 +725,7 @@ async function runKeepHint(p) {
   try { hasSidecar = resolveDeck(p.deck, p.version).hasSidecar; } catch (e) { /* table-less */ }
   if (!hasSidecar) return { kind: 'keep-hint', hasSidecar: false };
   const args = buildArgs(p, null, null, true);   // WITH --exhaustive-keep
-  const r = await spawnAsyncCollect(sessionBin(p), args, { cwd: ROOT, timeout: STEP_TIMEOUT_MS });
+  const r = await spawnAsyncCollect(sessionBin(p), args, { cwd: ROOT, timeout: stepTimeout(p) });
   if (r.error) return { kind: 'keep-hint', hasSidecar: true, error: String(r.error) };
   const out = (r.stdout || '') + '\n' + (r.stderr || '');
   const decisionRaw = extractBlock(out, '<<<CLAUDE_DECISION>>>', '<<<END_DECISION>>>');
@@ -693,7 +759,7 @@ async function runKeepHint(p) {
 async function runAiHint(p) {
   const depth = intParam(p.hintDepth, HINT_DEPTH);
   const args = buildArgs({ ...p, depth }, null, null, false);   // table-less, depth = HINT_DEPTH
-  const r = await spawnAsyncCollect(sessionBin(p), args, { cwd: ROOT, timeout: STEP_TIMEOUT_MS });
+  const r = await spawnAsyncCollect(sessionBin(p), args, { cwd: ROOT, timeout: stepTimeout(p) });
   if (r.error) return { kind: 'hint-error', error: String(r.error) };
   const out = (r.stdout || '') + '\n' + (r.stderr || '');
   const decisionRaw = extractBlock(out, '<<<CLAUDE_DECISION>>>', '<<<END_DECISION>>>');
@@ -716,7 +782,7 @@ async function runAiHint(p) {
 // the caller resolves that first.
 function runValidate(p, line) {
   const args = buildArgs(p, null, line);
-  const r = spawnSync(sessionBin(p), args, { cwd: ROOT, encoding: 'utf8', timeout: STEP_TIMEOUT_MS, maxBuffer: 32 * 1024 * 1024 });
+  const r = spawnSync(sessionBin(p), args, { cwd: ROOT, encoding: 'utf8', timeout: stepTimeout(p), maxBuffer: 32 * 1024 * 1024 });
   if (r.error) return { kind: 'error', error: String(r.error), args };
   const out = (r.stdout || '') + '\n' + (r.stderr || '');
 
@@ -1180,8 +1246,12 @@ let gsession = null;   // { key, bin, pinned, frames: Map<decision_index, finger
 // The identity of a GAME, not of an invocation: `depth` is deliberately absent so the deep-search
 // AI hint (which re-runs the same board at HINT_DEPTH) stays inside the session it is hinting for.
 function gameKey(p) {
-  return [String(p.deck || ''), String(p.version || ''),
-          intParam(p.seed, 1), intParam(p.gameIndex, 0), intParam(p.maxTurns, 8)].join('|');
+  const base = [String(p.deck || ''), String(p.version || ''),
+                intParam(p.seed, 1), intParam(p.gameIndex, 0), intParam(p.maxTurns, isDuel(p) ? duelMode.DUEL_MAX_TURNS : 8)];
+  // A DUEL is a different game from the goldfish game on the same seed: its opponent and the opponent's
+  // seed are part of its identity (and a goldfish key is unchanged, byte for byte).
+  if (isDuel(p)) base.push('duel', String(p.opponent), duelMode.oppSeedOf(p));
+  return base.join('|');
 }
 
 // Copy the engine aside. Best-effort by design: a failure here falls back to the shared binary
@@ -1256,6 +1326,7 @@ function sessionFor(p) {
     console.log('           A rebuild during play could change this game\'s replay; saves are still audited.');
   }
   gsession = { key, bin: pin || BIN, pinned: !!pin, frames: new Map() };
+  if (isDuel(p)) gsession.duelFrames = new Map();   // the duel half of each frame's fingerprint
   return gsession;
 }
 
@@ -1287,6 +1358,10 @@ function recordFrame(p, d) {
   const s = sessionFor(p);
   for (const k of Array.from(s.frames.keys())) { if (k > d.decision_index) s.frames.delete(k); }
   s.frames.set(d.decision_index, frameFingerprint(d));
+  if (s.duelFrames) {
+    for (const k of Array.from(s.duelFrames.keys())) { if (k > d.decision_index) s.duelFrames.delete(k); }
+    s.duelFrames.set(d.decision_index, duelMode.frameFingerprint(d));
+  }
 }
 
 // PURE, so it is testable without a filesystem or a server (test/viewer_save_parity_check.js).
@@ -1297,7 +1372,7 @@ function recordFrame(p, d) {
 // decision and cannot be aligned against the live frame ledger. See the note in auditTrace.
 const SIDE_CHANNEL_DECISIONS = new Set(['firebreathe', 'jitte', 'storage_hold']);
 
-function auditTrace(traceObj, frames) {
+function auditTrace(traceObj, frames, duelFrames) {
   const problems = [];
   const decs = (traceObj && traceObj.decisions) || [];
   let checked = 0, unverified = 0, lastIdx = -1;
@@ -1350,6 +1425,14 @@ function auditTrace(traceObj, frames) {
       problems.push(`decision ${i} (turn ${d.turn}): the replay's board is not the one you played `
                   + `from  [live ${want}] != [replay ${got}]`);
     }
+    // DUEL: the opponent's public state the frame showed (absent for a goldfish game: no duelFrames).
+    if (duelFrames && typeof duelFrames.get === 'function') {
+      const dw = duelFrames.get(i), dg = duelMode.frameFingerprint(d);
+      if (dw != null && dg != null && dw !== dg) {
+        problems.push(`decision ${i} (turn ${d.turn}): the replay's opponent is not the one you played `
+                    + `against  [live ${dw}] != [replay ${dg}]`);
+      }
+    }
   }
   // (3) TRUNCATION. The user's corrupted log ended after 36 decisions on a session that had played
   // far more: the replay's game simply finished early. A live frame past the trace's last decision
@@ -1377,9 +1460,19 @@ function moveFile(src, dst) {
 // makes "refuse" possible at all -- and it is load-bearing for /api/save-reference, whose
 // destination is references/, where a corrupted overwrite would destroy user ground truth that the
 // repo's own rules say may never be discarded.
-function saveTrace(p, destDir) {
+// DUEL (opts, all optional): the file is duel_s<ee>-<opp>_gi<gi>.json; the audit ALSO compares the opponent's
+// public state per frame and every opponent_log digest with the live game's (opts.liveDuel); opts.augment(trace)
+// returns the object to publish (the trace plus its provenance); opts.noOverwrite refuses to replace a file.
+function saveTrace(p, destDir, opts) {
+  opts = opts || {};
+  const duel = isDuel(p);
   const seed = intParam(p.seed, 1), gi = intParam(p.gameIndex, 0);
-  const name = `claude_s${seed}_gi${gi}.json`;
+  const name = duel ? duelMode.fileName(seed, duelMode.oppSeedOf(p), gi) : `claude_s${seed}_gi${gi}.json`;
+  if (opts.noOverwrite && fs.existsSync(path.join(destDir, name))) {
+    return { kind: 'error', savedAs: null, exists: true,
+             error: 'SAVE REFUSED -- ' + path.join(destDir, name) + ' already exists, and a saved reference is never '
+                  + 'overwritten. Nothing was written.' };
+  }
   const stage = path.join(STAGING_DIR, `${process.pid}-${Date.now()}`);
   fs.mkdirSync(stage, { recursive: true });
   const r = runStep(p, stage);
@@ -1388,8 +1481,19 @@ function saveTrace(p, destDir) {
   // instead). Unchanged behaviour -- savedAs null, and the caller reports whatever `r` says.
   if (!fs.existsSync(staged)) { rmrf(stage); return { ...r, savedAs: null }; }
 
-  let audit;
-  try { audit = auditTrace(JSON.parse(fs.readFileSync(staged, 'utf8')), sessionFor(p).frames); }
+  let audit, traceObj = null;
+  try {
+    traceObj = JSON.parse(fs.readFileSync(staged, 'utf8'));
+    const sess = sessionFor(p);
+    audit = auditTrace(traceObj, sess.frames, duel ? sess.duelFrames : undefined);
+    if (duel) {
+      // The opponent is re-run, never replayed: its digests per half-turn are what prove the fresh process
+      // played the game the user played (protocol section 4).
+      const dp = duelMode.compareDuelResults(traceObj.duel, opts.liveDuel);
+      if (dp.length) { audit.problems = audit.problems.concat(dp); audit.ok = false; }
+      audit.duelHalfTurns = Array.isArray(traceObj.duel && traceObj.duel.opponent_log) ? traceObj.duel.opponent_log.length : 0;
+    }
+  }
   catch (e) { audit = { ok: false, checked: 0, unverified: 0, decisions: 0,
                         problems: ['the replayed trace could not be read back: ' + e.message] }; }
 
@@ -1412,10 +1516,158 @@ function saveTrace(p, destDir) {
   }
 
   const dst = path.join(destDir, name);
+  if (opts.augment && traceObj) {
+    fs.writeFileSync(staged, JSON.stringify(opts.augment(traceObj), null, 2) + '\n');
+  }
+  if (opts.noOverwrite && fs.existsSync(dst)) {   // re-checked: the replay took a while
+    rmrf(stage);
+    return { kind: 'error', savedAs: null, exists: true,
+             error: 'SAVE REFUSED -- ' + dst + ' appeared during the save; a reference is never overwritten.' };
+  }
   moveFile(staged, dst);
   rmrf(stage);
-  return { ...r, savedAs: path.relative(ROOT, dst),
-           verified: audit.checked, unverified: audit.unverified };
+  const out = { ...r, savedAs: path.relative(opts.relRoot || ROOT, dst),
+                verified: audit.checked, unverified: audit.unverified };
+  if (duel) out.duelHalfTurnsVerified = audit.duelHalfTurns;
+  return out;
+}
+
+// ---- DUEL session bookkeeping: the undo gate, the undo log, the live result, the engine identity ----------
+// Keyed by gameKey (deck|version|seed|gi|maxTurns|duel|opponent|oppSeed) and kept for the life of the
+// server, NOT per gsession: restarting the same duel from scratch is itself an undo (the user has seen the
+// opponent's turns), so its history must outlive the session that is replaced at decision 0.
+const duelGames = new Map();   // key -> { ledger, undoEvents, lastChoices, liveResult, identity }
+function duelGame(p) {
+  const key = gameKey(p);
+  let g = duelGames.get(key);
+  if (!g) { g = { ledger: [], undoEvents: [], lastChoices: null, liveResult: null, identity: null }; duelGames.set(key, g); }
+  return g;
+}
+const sameChoice = (a, b) => String(a) === String(b);
+
+// Gate one /api/step of a duel. A choice stream that does not EXTEND the last one is a rewind: it is allowed
+// only inside EE's own half-turn before anything of the opponent was revealed (duelMode.undoAllowed), and
+// EVERY rewind is logged (session.undo_events in the save). A restart from decision 0 is never refused (the
+// user may always start the game again) but is logged with whether it would have been a clean undo.
+// Returns null to proceed, or the refusal to send.
+function duelStepGate(p) {
+  const g = duelGame(p);
+  const ch = Array.isArray(p.choices) ? p.choices.map(String) : [];
+  const prev = g.lastChoices;
+  if (prev && !(ch.length >= prev.length && prev.every((c, i) => sameChoice(c, ch[i])))) {
+    let common = 0;
+    while (common < prev.length && common < ch.length && sameChoice(prev[common], ch[common])) common++;
+    const verdict = duelMode.undoAllowed(g.ledger, common);
+    const restart = ch.length === 0;
+    const last = g.ledger.length ? g.ledger[g.ledger.length - 1] : null;
+    g.undoEvents.push({ at: new Date().toISOString(), kind: restart ? 'restart' : 'undo',
+                        from_decision: prev.length, to_decision: common,
+                        from_turn: last ? last.turn : null, allowed: verdict.ok || restart,
+                        clean: verdict.ok, reason: verdict.reason });
+    if (!verdict.ok && !restart) {
+      return { kind: 'error', undoRefused: true,
+               error: 'UNDO REFUSED (duel) -- ' + verdict.reason + '. Undo is free only within your own half-turn, '
+                    + 'before anything of the opponent is revealed. The attempt is logged with the game.' };
+    }
+    g.ledger = restart ? [] : g.ledger.filter(e => e.di <= common);
+  }
+  g.lastChoices = ch;
+  if (!g.identity) g.identity = engineIdentity();
+  return null;
+}
+function duelRecord(p, out) {
+  if (!out) return;
+  const g = duelGame(p);
+  const d = out.kind === 'decision' ? out.decision : (out.decision || null);
+  if (d && typeof d.decision_index === 'number') {
+    g.ledger = g.ledger.filter(e => e.di < d.decision_index);
+    g.ledger.push(duelMode.ledgerEntry(d));
+  }
+  if (out.kind === 'result' && out.result && out.result.duel_result) g.liveResult = out.result.duel_result;
+}
+
+function gitOut(args) {
+  const r = spawnSync('git', args, { cwd: ROOT, encoding: 'utf8' });
+  return r.status === 0 ? String(r.stdout).trim() : null;
+}
+function sha256File(abs) {
+  try { return require('crypto').createHash('sha256').update(fs.readFileSync(abs)).digest('hex'); }
+  catch (e) { return null; }
+}
+// The source identity of the engine a duel ran on, taken at the duel's FIRST step (the nearest moment to the
+// pinned binary's build). duel-references.md section 2: a reference from a dirty src/ cannot be rebuilt, so it
+// is saved anyway and flagged.
+function engineIdentity() {
+  const dirty = gitOut(['status', '--porcelain', '--', 'src']);
+  return { commit: gitOut(['rev-parse', 'HEAD']), src_tree: gitOut(['rev-parse', 'HEAD:src']),
+           src_dirty: dirty === null ? null : dirty.length > 0 };
+}
+// The reference's provenance block (duel-references.md section 2), computed at save time from the files the
+// engine read and the session's pinned binary.
+function duelProvenance(p, seedSeen) {
+  const ee = resolveDuelEe(p);
+  const opp = resolveDuelOpponent(p.opponent);
+  const rel = (abs) => path.relative(ROOT, abs).split(path.sep).join('/');
+  const side = (f) => { const a = path.join(opp.dir, f); return fs.existsSync(a) ? sha256File(a) : null; };
+  let keep = null;
+  for (const ext of KEEPMODEL_EXTS) { if (fs.existsSync(path.join(opp.dir, opp.fstem + ext))) { keep = side(opp.fstem + ext); break; } }
+  const g = duelGame(p);
+  const id = g.identity || engineIdentity();
+  const sess = sessionFor(p);
+  return {
+    kind: 'duel', format_version: 1,
+    ee: { deck: duelMode.EE_DECK, list_path: rel(ee.deckPath), list_sha256: sha256File(ee.deckPath),
+          variant: p.version || null },
+    opponent: { deck: opp.name, list_path: rel(opp.deckPath), list_sha256: sha256File(opp.deckPath),
+                profile_sha256: side(opp.fstem + '.profile.json'), keep_table_sha256: keep,
+                value_sidecar_sha256: side(opp.fstem + '.value.json') },
+    engine: { commit: id.commit, src_tree: id.src_tree, src_dirty: id.src_dirty,
+              cards_json_sha256: sha256File(CARDS_JSON), binary_sha256: sha256File(sess.bin),
+              binary_pinned: !!sess.pinned, build_mode: 'Release' },
+    session: { undo_events: g.undoEvents.slice(), seed_seen_before: !!seedSeen },
+  };
+}
+
+// Save a duel as a REFERENCE: references/duel/<EE>/[<variant>/]vs-<Opp>/duel_s<ee>-<opp>_gi<gi>.json, audited
+// (saveTrace: fresh stateless replay on the pinned binary, per-decision fingerprints + opponent digests),
+// never overwriting, then through the SAME reference-safety path as a goldfish save (backup copy, autosave
+// commit, push, the red banner on any failure).
+async function saveDuelReference(p) {
+  resolveDuelEe(p);
+  resolveDuelOpponent(p.opponent);
+  const segs = duelMode.relDirSegments(duelMode.EE_DECK, p.opponent, p.version || null);
+  const relDir = path.join(...segs);
+  const dir = path.join(REFS_REPO, relDir);
+  let names = [];
+  try { names = fs.readdirSync(dir); } catch (e) { names = []; }
+  const seed = intParam(p.seed, 1), oppSeed = duelMode.oppSeedOf(p);
+  const seen = duelMode.seedSeenBefore(names, seed, oppSeed);
+  const relFile = path.join(relDir, duelMode.fileName(seed, oppSeed, intParam(p.gameIndex, 0)));
+  if (fs.existsSync(path.join(REFS_REPO, relFile))) {
+    return { kind: 'error', savedAs: null, exists: true,
+             error: `SAVE REFUSED -- ${relFile.split(path.sep).join('/')} already exists, and a saved reference is `
+                  + 'never overwritten. Nothing was written.' };
+  }
+  fs.mkdirSync(dir, { recursive: true });
+  const g = duelGame(p);
+  const liveDuel = g.liveResult || (p.duelResult && typeof p.duelResult === 'object' ? p.duelResult : null);
+  const prov = duelProvenance(p, seen);
+  const out = saveTrace(p, dir, {
+    noOverwrite: true, relRoot: REFS_REPO, liveDuel,
+    augment: (trace) => Object.assign({}, prov, trace),
+  });
+  out.liveDuelSource = g.liveResult ? 'server' : liveDuel ? 'client' : null;
+  out.seedSeenBefore = seen;
+  out.undoEvents = prov.session.undo_events.length;
+  if (prov.engine.src_dirty) {
+    out.warning = 'This duel ran on an engine built from a DIRTY src/ tree: the reference is saved, but its '
+                + 'frozen opponent cannot be rebuilt from source. Keep the pinned binary.';
+  }
+  if (out.savedAs) {
+    out.backup = await refsafe.protect(REFS_REPO, [relFile]);
+    lastSaveBackup = out.backup;
+  }
+  return out;
 }
 
 // Session end = process end (single-user tool, one live game). Keyed on PIN_BIN rather than on
@@ -1494,9 +1746,35 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
       return res.end(js);
     }
+    if (req.method === 'GET' && url.pathname === '/duel.js') {
+      // Duel-mode helpers (also require()d by this server and test/viewer_duel_check.js).
+      const js = fs.readFileSync(path.join(__dirname, 'duel.js'));
+      res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
+      return res.end(js);
+    }
     if (req.method === 'GET' && url.pathname === '/api/decks') {
       return sendJson(res, 200, { decks: listDecks(), binExists: fs.existsSync(BIN),
-                                  serverApi: SERVER_API, referenceSafety: referenceSafetyState() });
+                                  serverApi: SERVER_API, referenceSafety: referenceSafetyState(),
+                                  duel: duelChoices() });
+    }
+    if (req.method === 'GET' && url.pathname === '/api/duel-reference-exists') {
+      // Has the user already SAVED a duel for this seed pair (any game index)? A seen pair is still
+      // playable; its save is marked seed_seen_before (duel-references.md 5.3).
+      try {
+        const opponent = url.searchParams.get('opponent');
+        resolveDuelOpponent(opponent);
+        const seed = intParam(url.searchParams.get('seed'), 1);
+        const oppSeed = duelMode.oppSeedOf({ seed, oppSeed: url.searchParams.get('oppSeed') });
+        const gi = intParam(url.searchParams.get('gi'), 0);
+        const relDir = path.join(...duelMode.relDirSegments(duelMode.EE_DECK, opponent, url.searchParams.get('version') || null));
+        let names = [];
+        try { names = fs.readdirSync(path.join(REFS_REPO, relDir)); } catch (e) { names = []; }
+        const file = duelMode.fileName(seed, oppSeed, gi);
+        return sendJson(res, 200, { exists: names.includes(file), seen: duelMode.seedSeenBefore(names, seed, oppSeed),
+                                    path: path.join(relDir, file).split(path.sep).join('/'), oppSeed });
+      } catch (e) {
+        return sendJson(res, 200, { exists: false, seen: false, path: null, error: String(e.message || e) });
+      }
     }
     if (req.method === 'GET' && url.pathname === '/api/reference-exists') {
       // Does a saved reference game already exist for this (deck, seed, game#)? The top bar shows a
@@ -1521,10 +1799,13 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && url.pathname === '/api/step') {
       const p = await readBody(req);
+      // DUEL: the undo gate runs BEFORE the engine is touched (a refused rewind must not respawn anything).
+      if (isDuel(p)) { const refused = duelStepGate(p); if (refused) return sendJson(res, 200, refused); }
       const out = await runStepCached(p, null);
       // Ledger the frame the human is about to answer -- this is the ONLY record of what the live
       // session actually saw, and it is what /api/save is audited against (see auditTrace).
       if (out && out.kind === 'decision') recordFrame(p, out.decision);
+      if (isDuel(p)) duelRecord(p, out);
       return sendJson(res, 200, out);
     }
     if (req.method === 'POST' && url.pathname === '/api/ai-hint') {
@@ -1555,6 +1836,7 @@ const server = http.createServer(async (req, res) => {
       // Both shapes carry the pending frame under `decision` (a verdict nests it; a non-main-phase
       // fallthrough IS one), so one line covers the verdict, the fallthrough and a reject/retry.
       if (out && out.decision) recordFrame(p, out.decision);
+      if (isDuel(p)) duelRecord(p, out);
       return sendJson(res, 200, out);
     }
     if (req.method === 'POST' && url.pathname === '/api/reject-artifact') {
@@ -1616,6 +1898,8 @@ const server = http.createServer(async (req, res) => {
       // target (you believe the win is reachable EARLIER), kept out of the verified benchmark the
       // checker gates on (see references/suboptimal/README.md).
       const p = await readBody(req);
+      // A DUEL reference has its own layout, provenance and never-overwrite rule (saveDuelReference).
+      if (isDuel(p)) return sendJson(res, 200, await saveDuelReference(p));
       const { stem, version } = resolveDeck(p.deck, p.version);
       // A reference belongs to the LIST it was played on, so an archived list's games are saved
       // one level deeper -- references/<Deck>/<Version>/ mirroring decks/<Deck>/<Version>/. This is
@@ -1658,6 +1942,12 @@ const server = http.createServer(async (req, res) => {
       const p = await readBody(req);
       const logDir = path.join(ROOT, 'logs', 'play');
       fs.mkdirSync(logDir, { recursive: true });
+      if (isDuel(p)) {
+        const g = duelGame(p);
+        const liveDuel = g.liveResult || (p.duelResult && typeof p.duelResult === 'object' ? p.duelResult : null);
+        const prov = duelProvenance(p, false);
+        return sendJson(res, 200, saveTrace(p, logDir, { liveDuel, augment: (trace) => Object.assign({}, prov, trace) }));
+      }
       return sendJson(res, 200, saveTrace(p, logDir));
     }
     res.writeHead(404); res.end('not found');
@@ -1739,4 +2029,7 @@ module.exports = { runStep, runValidate, listDecks, resolveDeck, buildArgs, BIN,
                    SERVER_API,
                    // reference safety, for test/viewer_reference_backup_check.js
                    refsafe, startupReferenceScan, referenceSafetyState,
-                   setReferenceRepoForTest: (dir) => { REFS_REPO = dir; } };
+                   setReferenceRepoForTest: (dir) => { REFS_REPO = dir; },
+                   // duel mode, for test/viewer_duel_check.js
+                   duelMode, isDuel, resolveDuelOpponent, resolveDuelEe, duelChoices, duelStepGate, duelRecord,
+                   duelGame, duelProvenance, saveDuelReference, engineIdentity };
