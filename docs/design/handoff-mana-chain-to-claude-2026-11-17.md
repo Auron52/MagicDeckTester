@@ -39,6 +39,20 @@ visible). A second Opus agent continues from that worktree's
 `logs/sea-enumgap/handoff.md` to cut the CPU (WIP `5691523c9`, retry-only binding)
 and re-measure. CI 48368478753 (e9978fdf1): Windows green.
 
+**Update (22:50 UTC):** the second agent finished (`e78b98beb`). All three seeds still
+read MISS 0 and the held-out A/B (Sea 2000, others 1000) has 0 slower and 3 faster
+games, but the CPU cost is unsolved: EDF +61%, Sea +50%, Jumbo +20% on the A/B, with
+about 98% of retries staying refused. A proposed lossy lever `MTG_WALK_RETRY_PLAYOUT_OFF`
+(skip the retry inside horizon playouts; default OFF) is a USER decision: Sea +51% ->
++4%, EDF +86% -> +66%, Jumbo +90% -> +53%. Now running: (1) a third Opus agent in
+`sea-enumgap` making SOUND cuts only (a retry-verdict memo, an exact necessary
+condition, a cheaper rung), with a stop rule to write up
+`docs/design/sea-enumgap-walk-retry-cost.md` if no large reduction is found; (2) an
+Opus agent in `.claude/worktrees/sea-oracle-leak` (branch
+`wip/sea-oracle-leak-20261209`, small lane, 2 slots) fixing the oracle identity leak
+at gi 132019 (rollout game cache). The fix lands only after the cost is cut, or with
+the USER's call on the trade-off.
+
 **Open (unfixed) ENUM-GAPs** from block 128000–132999:
 * 30130115 T3 (Forest + Koma + Overgrowth@2, no Grove): refused by the
   enumerator's land-Aura supply check (`ef-aura-scalar`, TurnSolver.cpp).
