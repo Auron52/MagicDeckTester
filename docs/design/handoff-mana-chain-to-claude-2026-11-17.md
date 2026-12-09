@@ -1,7 +1,30 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
-**Sea Creatures filter land Aura color-feasibility (2026-12-08, validation
-underway):** Fresh gate Koma enum gaps `30102251` T3 and `30102562` T4
+**Sea Creatures filter free-mode `{C}` prepay (2026-12-09, validation
+complete):** Fresh gate seed `30103777` T4 m2 showed an `ORACLE-GAP`: staged
+Aura prepay tapped Flooded Grove's free `{C}` face with Wild Growth, then
+relabelled its physical `{C}` as a flexible generic unit. The subsequent
+Kiora Bests the Sea God cast spent that unit as a second `{U}`, leaving a
+Breeding Pool untapped. `MTG_PREPAY_FILTER_C_PHYS` now counts one physical
+`{C}` from a filter's free face in the prepay's `pure_c_tapped` bound. Its
+default is on; `=0` restores the old behavior. The exact seed's gap clears
+and `=0` reproduces it. Source-matched Release A/B on Sea games
+103000–107999 reduced ORACLE-GAP **1→0** with the other 44 misses unchanged,
+zero new caps or unmodeled choices, and byte-identical oracle-on/off play in
+both arms. The cross-arm 5,000-game play digest and average win turn are
+identical. Reports: `logs/mana_oracle/codex-sea-filter-c-{off,on}-20261209/report.md`.
+The combined Release gate ran 745 jobs / 205,106 games in 27m57s of game
+batch time; total tier wall through the audits was 33m24s (the targeted
+regression unit build took 3m32s). Scenario sanity passed 711/711;
+reference replay had 0 play drift or board divergence across 1,063 refs.
+Smoke moved two searched play digests and regression moved nine, all with
+unchanged win turns and no slower or faster games. The eleven per-game lines
+were reviewed: changes were in Cyclone, Hinata, and Niv filter-land decks,
+consistent with the removed `{C}`-as-colored payment. Both tier baselines
+were accepted. Final standalone smoke, safety scan, and queue landing remain.
+
+**Sea Creatures filter land Aura color-feasibility (2026-12-08, landed
+as `9a8623e14`):** Fresh gate Koma enum gaps `30102251` T3 and `30102562` T4
 were false rejects in `BuildColorFeasibility`: the conversion-source branch
 credited Flooded Grove's printed filter output, then returned before adding
 Overgrowth/Wild Growth's separate colored mana. `MTG_COLOR_EXACT_PROBE=1`
@@ -29,8 +52,9 @@ not a same-seed regression; the same-block A/B improved 25→23. Ledger:
 games: **108000–112999**. The oracle gap seed `30103777` T4 m2 has
 Kiora Bests the Sea God plus Overgrowth on an Aura-stacked Breeding Pool;
 the oracle's nearest payment taps a second Breeding Pool and leaves {G}
-floating, unlike the engine board. Investigate this separately after
-landing. Final smoke and queue landing remain pending.
+floating, unlike the engine board. The filter free-mode `{C}` prepay repair
+above resolves this gap. Final smoke passed 283/283; the reference safety
+scan passed and the queue landing completed.
 
 **Sea Creatures filter land with land Aura payment (2026-12-08, validation
 underway):** Exact seed `30095454` T2 m2 had a double Overgrowth plan omitted
