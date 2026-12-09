@@ -39014,6 +39014,12 @@ inline std::uint64_t Str(const std::string& v)
 }
 }
 void FluctKeepPayableClearMemo() { for (fluctkeep::Entry& e : fluctkeep::t_cache) { e = fluctkeep::Entry{}; } }
+void FluctKeepPayableObserverSwap(bool restore)
+{
+    static thread_local fluctkeep::Entry s_stash[4];
+    for (int i = 0; i < 4; ++i) { std::swap(fluctkeep::t_cache[i], s_stash[i]); }
+    if (restore) { for (fluctkeep::Entry& e : s_stash) { e = fluctkeep::Entry{}; } }
+}
 static bool FluctKeepPayable(const GameState& s, const CardDefinition& cost_def, const std::string* land)
 {
     fluctkeep::Entry* const t_cache = fluctkeep::t_cache;

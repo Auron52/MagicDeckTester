@@ -155598,6 +155598,9 @@ std::vector<Action> TurnSolver::CollectActionsUnderRootForTest(const GameState& 
 
 // ---- OBSERVER ISOLATION (TurnSolver::ObserverIsolationScope; see TurnSolver.h) ------------------------------
 // Every per-game cache ClearPerGameCaches empties is SWAPPED with an empty stash on entry and swapped back on
+// (KEEP THIS TRUE: a cache added to ClearPerGameCaches belongs in Stash/SwapAll too -- the SubsetPayableSequential memo
+// was missing and moved play, Sea Creatures gi 132019 2026-12-09; only the diagnostic MTG_TREE_REUSE_PROBE and the
+// spsx game counter, which the observer never bumps, are left out)
 // exit (std::swap of the containers: O(1), nothing copied), then the stash -- now holding what the observer
 // stored -- is dropped. The plan-pool byte counters are borrowed from a GLOBAL pool, so the observer's bytes are
 // released through plancache::Release and the game's own counters restored; the tier-1 ledger and the work
@@ -155641,6 +155644,25 @@ struct Stash
     std::size_t                     spsx_bytes = 0;
     decltype(spsx::t_table)         spsx_table;
     heurarm::Arm                    spsx_arm = heurarm::Unset();
+    // The rest of ClearPerGameCaches' list, each as a game starts: the game-persistent rollout cache (rgc, E3) and the
+    // suffix probe whose pending keys feed its stores; the previous decisions' id hints (MTG_ID_HINT_GAME); the in-window
+    // cache (MTG_INWIN_CACHE); Extra Turns' chain trial (etchain); the root rollout's consecutive-cut count (_pzb).
+    decltype(rgc::t_map)            rgc_map;
+    long long                       rgc_hit_cost = -1, rgc_hit_sum = 0, rgc_pab_sum = 0;
+    int                             rgc_pab_cut = 0, rgc_pab_ucut = 0;
+    decltype(sfxprobe::t_map)       sfx_map;
+    decltype(sfxprobe::t_pending)   sfx_pending;
+    decltype(sfxprobe::t_pending_u) sfx_pending_u;
+    bool                            sfx_collect = false;
+    IdHintMap                       idh_prev;
+    decltype(inwin::t_map)          inwin_map;
+    decltype(inwin::t_ctx)          inwin_ctx;
+    std::size_t                     inwin_bytes = 0;
+    bool                            et_active = false;
+    uint64_t                        et_seed = 0;
+    int                             et_first_seq = -1, et_failed_round = -1;
+    decltype(etchain::steps)        et_steps;
+    int                             p18_zcuts = 0;
 };
 inline thread_local int           t_depth = 0;
 inline thread_local std::uint64_t t_seq = 0;
@@ -155658,6 +155680,9 @@ struct Saved
     long long work_n[workctr::kKinds] = {};
     long long work_replayed[workctr::kKinds] = {};
     long long work_priced = 0;
+    // The Incinerator pin cursor advances on every unpinned Incinerator trigger the observer's applies fire, and
+    // BuildBreakpointKey reads it. Saved, not swapped: the observer continues from play's position, play gets it back.
+    std::size_t incinerator_cursor = 0;
 };
 inline thread_local Saved t_saved;
 
@@ -155705,8 +155730,30 @@ void SwapAll(bool restore)
     std::swap(spsx::t_bytes, s.spsx_bytes);
     std::swap(spsx::t_table, s.spsx_table);
     std::swap(spsx::t_arm_seen, s.spsx_arm);
+    std::swap(rgc::t_map, s.rgc_map);
+    std::swap(rgc::t_hit_cost, s.rgc_hit_cost);
+    std::swap(rgc::t_hit_sum, s.rgc_hit_sum);
+    std::swap(rgc::t_pab_sum, s.rgc_pab_sum);
+    std::swap(rgc::t_pab_cut, s.rgc_pab_cut);
+    std::swap(rgc::t_pab_ucut, s.rgc_pab_ucut);
+    std::swap(sfxprobe::t_map, s.sfx_map);
+    std::swap(sfxprobe::t_pending, s.sfx_pending);
+    std::swap(sfxprobe::t_pending_u, s.sfx_pending_u);
+    std::swap(sfxprobe::t_collect, s.sfx_collect);
+    std::swap(idhgame::t_prev, s.idh_prev);
+    std::swap(inwin::t_map, s.inwin_map);
+    std::swap(inwin::t_ctx, s.inwin_ctx);
+    std::swap(inwin::t_bytes, s.inwin_bytes);
+    std::swap(etchain::active, s.et_active);
+    std::swap(etchain::seed, s.et_seed);
+    std::swap(etchain::first_seq, s.et_first_seq);
+    std::swap(etchain::failed_round, s.et_failed_round);
+    std::swap(etchain::steps, s.et_steps);
+    std::swap(p18::t_zcuts, s.p18_zcuts);
     ManaCacheObserverSwap(restore);
     RouteMemosObserverSwap(restore);
+    FluctKeepPayableObserverSwap(restore);
+    manaoracle::RefineMemoObserverSwap(restore);
     if (restore) { s = Stash{}; }   // what the observer stored
 }
 }   // namespace observeriso
@@ -155782,6 +155829,7 @@ TurnSolver::ObserverIsolationScope::ObserverIsolationScope() : m_outer(observeri
     v.dec_charge_acc = decisionwork::t_charge_acc;
     for (int k = 0; k < workctr::kKinds; ++k) { v.work_n[k] = workctr::t_n[k]; v.work_replayed[k] = workctr::t_replayed[k]; }
     v.work_priced    = workctr::t_priced;
+    v.incinerator_cursor = g_incinerator_pin_cursor;
     observeriso::SwapAll(/*restore=*/false);
     g_decision_epoch = (1ull << 63) | (++observeriso::t_seq << 24);
 }
@@ -155803,6 +155851,7 @@ TurnSolver::ObserverIsolationScope::~ObserverIsolationScope()
     decisionwork::t_charge_acc = v.dec_charge_acc;
     for (int k = 0; k < workctr::kKinds; ++k) { workctr::t_n[k] = v.work_n[k]; workctr::t_replayed[k] = v.work_replayed[k]; }
     workctr::t_priced          = v.work_priced;
+    g_incinerator_pin_cursor   = v.incinerator_cursor;
     g_decision_epoch           = v.epoch;
 }
 
@@ -155938,6 +155987,9 @@ std::uint64_t TurnSolver::PerGameCacheDigestForTest()
     mix(static_cast<std::uint64_t>(gamework::t_used)); mix(static_cast<std::uint64_t>(workctr::t_priced));
     mix(static_cast<std::uint64_t>(g_single_R_n)); mix(g_emul_key.size());
     mix(spsx::t_table.size()); mix(spsx::t_epoch); mix(static_cast<std::uint64_t>(spsx::t_bytes));
+    mix(rgc::t_map.size()); mix(sfxprobe::t_map.size()); mix(idhgame::t_prev.size()); mix(inwin::t_map.size());
+    mix(static_cast<std::uint64_t>(inwin::t_bytes)); mix(etchain::steps.size()); mix(static_cast<std::uint64_t>(p18::t_zcuts));
+    mix(g_incinerator_pin_cursor);
     return h;
 }
 
