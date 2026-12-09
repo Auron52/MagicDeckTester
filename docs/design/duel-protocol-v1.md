@@ -202,9 +202,10 @@ lines (`"lines":[...]`) the in-process `[duel-msg]` log prints.
 
 | `t` | when | request | reply |
 |---|---|---|---|
-| `view` | before X's turn (RunDuel: Y's snapshot and response setup) | `{"round":r,"oi":k,"reads_lib":bool}` | `{"view":PublicView,"view_life":n,"blocks":"Searched\|Rule\|None","respond":bool,"inert":bool,"window":bool,"devil_removal":n,"devil_soon":bool}` |
+| `view` | before X's turn (RunDuel: Y's snapshot and response setup) | `{"round":r,"oi":k,"reads_lib":bool}` | `{"view":PublicView,"view_life":n,"blocks":"Searched\|Rule\|None","respond":bool,"inert":bool,"fov":bool,"window":bool,"devil_removal":n,"devil_soon":bool}` |
 | `export` | X forecasts Y (`MakeForecast`, design 3.2 item 4a) | `{}` | `{"export":Export}` |
 | `blocks` | Y declares blockers (`ctrlblock` duel block hook) | `{"combat":Combat,"active":Export}` | `{"plan":[[blocker numbers] per attacker],"deviated":bool}` |
+| `combat_response` | declare attackers: Y's Wave exiles, searched jointly with its blocks (`t_combat_response`); asked only when Y is not inert and `fov` is false | `{"combat":Combat,"active":Export}` | `{"ops":[[number,wave]...],"changed":bool}` |
 | `devil` | Vexing Devil's ETB choice (`t_devil`) | `{"active":Export,"amount":n,"devil":number}` | `{"through":bool}` |
 | `apply_turn` | after X's turn: Y's own responses (`ApplyResponses`), then X's batch | `{"msgs":[Msg],"from_life":n}` | `{"y_lost":bool,"reply":[Msg]}` |
 | `hop` | a bounce hop delivered to Y | `{"msgs":[Msg],"from_life":n}` | `{"reply":[Msg]}` |
@@ -213,13 +214,22 @@ lines (`"lines":[...]`) the in-process `[duel-msg]` log prints.
 | `end_half` | the half-turn's end (Y books its response counters) | `{}` | `{"lines":[...]}` (the `[duel-resp]` lines) |
 
 `inert` = Y holds no Force of Vigor, no Wave counters and names no window: every response hook declines, so the
-active side's stubs answer for it without a call. NOT YET SPLIT (a `[duel-split] GAP` line; the duel's
-`DuelResult::proc_gaps` > 0 marks it not comparable; never approximated): `combat_response`, `cycle_response`,
-`end_step_response` and `window` (+ `counter`) when Y is not inert, and the `annihilator` edict. Their planned shapes:
+active side's stubs answer for it without a call. `fov` = Y holds a Force of Vigor.
+
+`combat_response` runs Y's unchanged `CombatResponse` on a scratch import of the export. `ops` lists its changes to
+that state in order: `[n, wave]` = attacker `n` exiled by Y's Parallax Wave `wave` (Y's card number; X links the exile
+to the Wave's projection with `FadeExilePermanent`), or `[n, 0]` = a plain exile. X replays them on its real state and
+re-finds the attackers by number. The joint search's block plan stays in Y's process and answers the `blocks` request
+that follows. `changed` is the hook's result.
+
+NOT YET SPLIT (a `[duel-split] GAP` line; the duel's `DuelResult::proc_gaps` > 0 marks it not comparable; never
+approximated): `combat_response` when Y holds a Force of Vigor (its scorer needs the active side's engine),
+`cycle_response`, `end_step_response` and `window` (+ `counter`) when Y is not inert, and the `annihilator` edict.
+Their planned shapes:
 
 | `t` | request | reply |
 |---|---|---|
-| `combat_response` | `{"combat":Combat,"active":Export}` | `{"patch":[edits],"exile":[numbers],"plan":[[...]]\|null,"changed":bool}` |
+| `combat_response` with a Force | `{"combat":Combat,"active":Export}` | the same, plus the Force's edits (`patch`) |
 | `annihilator` | `{"combat":Combat,"n":k,"active":Export}` | `{"victims":[numbers],"patch":[edits]}` |
 | `cycle_response` | `{"active":Export,"cycled":"<card name>"}` | `{"patch":[edits],"changed":bool}` |
 | `end_step_response` | `{"active":Export}` | `{"patch":[edits],"changed":bool}` |

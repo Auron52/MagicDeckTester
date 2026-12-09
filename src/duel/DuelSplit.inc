@@ -12,9 +12,11 @@
 // server's Y operations (nested callbacks) with its LocalPeer of A; when A is active it runs Half with a RemotePeer of
 // B. Both processes answer Y operations with the same dispatcher (ServeYOp).
 //
-// NOT YET SPLIT (a GAP: logged, counted in DuelResult::proc_gaps, never approximated): a remote responder that holds a
-// live response (a Force of Vigor in hand, Parallax Wave counters, a WP10 window) and the annihilator edict. A duel
-// with a gap is reported but is not comparable.
+// SPLIT: blocks, Vexing Devil, the forecast, and combat_response's Wave exiles (Y's CombatResponse on a scratch import,
+// its changes replayed on X's real state: ApplyCombatReply).
+// NOT YET SPLIT (a GAP: logged, counted in DuelResult::proc_gaps, never approximated): combat_response with a Force of
+// Vigor in hand, the cycle / end-step responses and a WP10 window of a responder that is not inert, and the annihilator
+// edict. A duel with a gap is reported but is not comparable.
 
 namespace
 {
@@ -261,6 +263,7 @@ struct YBrief
     Blocks blocks = Blocks::Searched;
     bool respond = false;
     bool inert = true;       // no Force in hand, no Wave counters, no window: every response hook declines
+    bool fov = false;        // a Force of Vigor in hand (its scorer needs the active side's engine: not split yet)
     bool window = false;     // a WP10 window is named (win_mask != 0): t_window is installed
     int devil_removal = 0;
     bool devil_soon = false;
@@ -310,6 +313,28 @@ ctrlblock::Plan PlanOfReply(const json& r, const std::vector<int>& atk_idx)
                                 + std::to_string(atk_idx.size()) + " attackers");
     }
     return plan;
+}
+
+// A `combat_response` reply replayed on the active side's REAL state, exactly as CombatResponse changed the scratch:
+// each Wave exile in its order (FadeExilePermanent linked to the Wave's projection, or a plain exile), then the attackers
+// re-found by number (RebuildAttackers, from the numbers read before the exiles). Returns the hook's result.
+bool ApplyCombatReply(GameState& s, const json& r, std::vector<int>& atk_idx, int& declared_n)
+{
+    const json& ops = r.at("ops");
+    if (!ops.empty())
+    {
+        std::vector<int> nums;
+        for (int i : atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+        for (const json& o : ops)
+        {
+            const int n = o.at(0).get<int>();
+            const int wave = o.at(1).get<int>();
+            if (wave != 0) { FadeExilePermanent(s, 1, kProjBase + wave, "Parallax Wave", n, /*linked=*/true); }
+            else { ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Exile, { n }); }
+        }
+        RebuildAttackers(s, nums, declared_n, atk_idx, declared_n);
+    }
+    return r.at("changed").get<bool>();
 }
 
 class Peer
@@ -452,6 +477,7 @@ public:
         b.blocks = Y.cfg->blocks;
         b.respond = Y.cfg->respond;
         b.inert = RespInert(Y.resp);
+        b.fov = !Y.resp.fov.empty();
         b.window = Y.resp.win_mask != 0;
         b.devil_removal = Y.devil_removal;
         b.devil_soon = Y.devil_soon;
@@ -505,6 +531,7 @@ public:
             t_emu = this;
             ctrlblock::SetDuelBlockHook(&X.st, &EmuBlocks, this);
             duelhook::t_devil.kill_choice = &EmuDevil;
+            if (Y.cfg->respond) { duelhook::t_combat_response = &EmuCombatResponse; }
         }
     }
     long long BlockCpu() const override { return Y.block.cpu_us; }
@@ -620,6 +647,39 @@ public:
         });
         return json{ { "through", through } };
     }
+    // combat_response (Wave exiles; a Force of Vigor in hand is a gap at the asking side): Y's UNCHANGED CombatResponse
+    // on a scratch import of X's export, its changes to that state recorded (RespCtx::x_ops) for X to replay. What Y did
+    // stays in Y.resp (wave_ex, wave_spent) and Y.block (the joint search's preset plan, in card numbers), exactly as
+    // in-process, for ApplyResponses and the blocks request that follows.
+    json CombatResp(const json& req)
+    {
+        const wire::CombatView cv = wire::CombatFromJson(req.at("combat"));
+        if (!Y.resp.fov.empty()) { throw wire::ProtocolGap("combat_response: a Force of Vigor in hand is not split yet"); }
+        json out;
+        Y.thread.Run([&]
+        {
+            GameState xs = ScratchX(req.at("active"), 0x435253ull);
+            std::vector<int> atk = wire::IndicesOf(xs, cv.atk);
+            if (atk.size() != cv.atk.size())
+            { throw wire::ProtocolGap("combat_response: an attacker of the combat view is not on the imported battlefield"); }
+            int declared_n = cv.declared_n;
+            std::vector<std::pair<int, int>> ops;
+            const GameState* const saved_real = Y.resp.real;
+            RespCtx* const saved = t_resp;
+            Y.resp.real = &xs;
+            Y.resp.x_ops = &ops;
+            t_resp = &Y.resp;
+            const bool changed = CombatResponse(xs, atk, cv.exalted_bonus, declared_n);
+            t_resp = saved;
+            Y.resp.x_ops = nullptr;
+            Y.resp.real = saved_real;
+            json o = json::array();
+            for (const auto& [n, wave] : ops) { o.push_back(json::array({ n, wave })); }
+            out["ops"] = o;
+            out["changed"] = changed;
+        });
+        return out;
+    }
     json Export()
     {
         json out;
@@ -638,6 +698,16 @@ private:
                         { "active", ExportJsonOf(*p.emu_x_) } };
         const json r = p.Blocks(req);
         return PlanOfReply(r, atk_idx);
+    }
+    static bool EmuCombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, int& declared_n)
+    {
+        LocalPeer& p = *t_emu;
+        // The split asks only for a responder that is not inert and holds no Force (RemoteCombatResponse); anything else
+        // runs direct, as in-process (an inert responder declines either way; a Force in hand is the split's gap).
+        if (RespInert(p.Y.resp) || !p.Y.resp.fov.empty()) { return CombatResponse(s, atk_idx, exalted_bonus, declared_n); }
+        const json req{ { "combat", wire::CombatToJson(wire::CombatOf(s, atk_idx, declared_n, exalted_bonus)) },
+                        { "active", ExportJsonOf(*p.emu_x_) } };
+        return ApplyCombatReply(s, p.CombatResp(req), atk_idx, declared_n);
     }
     static bool EmuDevil(const GameState&, int defender, int amount, int devil_number)
     {
@@ -708,6 +778,7 @@ public:
         b.blocks = wire::BlocksFromWire(r.at("blocks").get<std::string>());
         b.respond = r.at("respond").get<bool>();
         b.inert = r.at("inert").get<bool>();
+        b.fov = r.at("fov").get<bool>();
         b.window = r.at("window").get<bool>();
         b.devil_removal = r.at("devil_removal").get<int>();
         b.devil_soon = r.at("devil_soon").get<bool>();
@@ -811,19 +882,26 @@ private:
         t_remote->Gap("annihilator");
         return false;
     }
-    static bool RemoteCombatResponse(GameState&, std::vector<int>&, int, int&)
+    static bool RemoteCombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, int& declared_n)
     {
-        if (!t_remote->brief_.inert) { t_remote->Gap("combat_response"); }
-        return false;
+        RemotePeer& p = *t_remote;
+        if (p.brief_.inert) { return false; }   // every response declines (in-process CombatResponse returns false)
+        if (p.brief_.fov) { p.Gap("combat_response (Force of Vigor in hand)"); return false; }
+        const json r = p.s_.Call("combat_response", json{ { "combat", wire::CombatToJson(wire::CombatOf(s, atk_idx, declared_n,
+                                                                                                         exalted_bonus)) },
+                                                          { "active", p.ExportX() } });
+        return ApplyCombatReply(s, r, atk_idx, declared_n);
     }
+    // Both act only through a Force of Vigor (CycleResponse / EndStepResponse return false at !FovPayable, which needs
+    // one in hand), so without one they decline exactly as in-process; with one they are the split's gap.
     static bool RemoteCycleResponse(GameState&, const CardDefinition&)
     {
-        if (!t_remote->brief_.inert) { t_remote->Gap("cycle_response"); }
+        if (t_remote->brief_.fov) { t_remote->Gap("cycle_response"); }
         return false;
     }
     static bool RemoteEndStepResponse(GameState&)
     {
-        if (!t_remote->brief_.inert) { t_remote->Gap("end_step_response"); }
+        if (t_remote->brief_.fov) { t_remote->Gap("end_step_response"); }
         return false;
     }
     static bool RemoteWindow(GameState&, duelhook::WindowSite&)
@@ -864,6 +942,7 @@ json ServeYOp(LocalPeer& p, const XInfo& x, const DuelConfig& cfg, const std::st
         out["blocks"] = wire::BlocksWire(b.blocks);
         out["respond"] = b.respond;
         out["inert"] = b.inert;
+        out["fov"] = b.fov;
         out["window"] = b.window;
         out["devil_removal"] = b.devil_removal;
         out["devil_soon"] = b.devil_soon;
@@ -885,6 +964,7 @@ json ServeYOp(LocalPeer& p, const XInfo& x, const DuelConfig& cfg, const std::st
     else if (t == "end_half") { out["lines"] = p.EndHalf(); }
     else if (t == "export") { return p.Export(); }
     else if (t == "blocks") { return p.Blocks(req); }
+    else if (t == "combat_response") { return p.CombatResp(req); }
     else if (t == "devil") { return p.Devil(req); }
     else { throw wire::ProtocolGap("unknown request '" + t + "'"); }
     Facts(p, out);
