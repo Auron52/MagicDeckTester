@@ -51,6 +51,17 @@ struct Option
     // An ACTIVE side's answer only: it counters the responder's action, whose `resolve` is then skipped (its `pay` and
     // `pay_active` stand).
     bool counters_answered = false;
+    // WP10e, an EtbTrigger option only: its part that acts on the ENTERING creature, run on the active state right after
+    // the spell and its inline enters trigger resolved (WindowSite::after_resolve). May be empty.
+    std::function<void(GameState& active)> after_resolve;
+    // WP10e: this option, not pass, wins a TIE with pass (and with any option that does not set it). The default (false)
+    // keeps "pass wins every tie". Set ONLY by a deck rule the USER gave (Enchanted Evening's loop sweep: "eliminate
+    // creatures at the first chance"); the search still decides -- a strictly better pass or option beats it.
+    bool wins_ties = false;
+    // WP10e, AfterCast / EtbTrigger: the option moves permanents the spell does NOT target (an exile, a blink), so the
+    // spell's permanent targets -- battlefield indices -- are re-found by card number after it (DuelRunner GenericWindow).
+    // An option that removes a target must not set this (it sets `counter`, or is not offered).
+    bool remap_spell_targets = false;
 };
 
 // The window a responder's menu is asked for.

@@ -252,6 +252,32 @@ void CardDatabase::LoadFromJson(const std::filesystem::path& path)
                 || live.contains("toughness_equals_devotion_color"))
             { duel_twin_params.emplace_back(def.card.m_name.str(), std::move(live)); }
         }
+        // WP10e: CardDefinition::self_etb_trigger, from the raw parameter keys. "etb_*" keys are the card's own enters
+        // triggers except the replacements / as-enters choices and the modifiers of a watcher of OTHER permanents
+        // (below); a few self-inclusive "this or another" enters triggers are named outright.
+        if (entry.contains("parameters") && entry["parameters"].is_object())
+        {
+            static const char* const kNotTrigger[] = { "etb_pay_life_to_untap", "etb_bounce_land", "etb_choose_color",
+                "etb_choose_color_fixed", "etb_choose_player", "etb_choose_keyword_count", "etb_choose_keyword_menu",
+                "etb_replace_sacrifice_untapped_lands", "etb_replace_sacrifice_land_subtype", "etb_token_requires_subtype",
+                "etb_optional_tapped_rad" };
+            static const char* const kSelfToo[] = { "dragon_ping_on_enter", "land_search_on_enter_or_attack",
+                "hone_counters_on_enter_or_attack", "enters_look_top_land_or_hand", "creature_enters_includes_self",
+                "etb_token_includes_self" };
+            for (auto it = entry["parameters"].begin(); it != entry["parameters"].end() && !def.self_etb_trigger; ++it)
+            {
+                const std::string& k = it.key();
+                if (it.value().is_boolean() && !it.value().get<bool>()) { continue; }
+                bool trig = false;
+                if (k.rfind("etb_", 0) == 0 && k.rfind("etb_other_", 0) != 0 && k.rfind("etb_created_token_", 0) != 0)
+                {
+                    trig = true;
+                    for (const char* n : kNotTrigger) { if (k == n) { trig = false; break; } }
+                }
+                for (const char* n : kSelfToo) { if (k == n) { trig = true; break; } }
+                def.self_etb_trigger = trig;
+            }
+        }
         // Planar Nexus: the CDA lives on the card's subtype set, where every subtype reader looks.
         if (def.params.all_nonbasic_land_types) { def.card.m_subtypes.SetAllNonbasicLandTypes(true); }
         // BEHAVIOURAL IDENTITY (see CardDefinition::behaviour_identity). Digest the WHOLE entry

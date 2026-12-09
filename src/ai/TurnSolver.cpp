@@ -53906,6 +53906,24 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             // stays offered by the phase as always.
             if (sd->params.fade_exile_target_creature && src.fade_counters >= 1)
             {
+                // WP10e: the whole Wave + Opalescence loop as ONE action (SpellEffects.h WaveLoopSweepOffered; duel only,
+                // loop live, an opponent's creature a target), enumerated FIRST of this Wave's actions. Not in human
+                // play (the viewer offers the single activations).
+                if (!HumanPlayActive() && WaveLoopSweepOffered(state, state.active_player_index, src))
+                {
+                    Action a;
+                    a.kind = Action::Kind::ActivatePermAbility;
+                    a.card_name = src.card.m_name;
+                    a.def = sd;
+                    a.hand_index = -1;
+                    a.sac_source_id = src.card.m_number;
+                    a.sac_victim_id = kWaveLoopSweepPin;
+                    a.ability_mode = Action::AbilityMode::FadeExileCreature;
+                    a.cost = ManaCost{};
+                    a.eval = 0;
+                    a.is_noncreature = true;
+                    actions.push_back(std::move(a));
+                }
                 for (int ti : FadeExileAdmittedTargets(state, state.active_player_index, src))
                 {
                     Action a;

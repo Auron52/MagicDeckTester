@@ -24385,8 +24385,19 @@ inline bool FadeExilePermanent(GameState& state, int controller, int source_numb
 // the cost paid then (CR 602.2b): one fade counter off the source. A pinned target that is gone or no longer legal is
 // caught by PermAbilitySourceLive before anything is paid; an unpinned call (never emitted: every searched and human
 // activation carries its target) takes the first legal target.
+// WP10e: the pin of the LOOP-SWEEP macro activation (TurnSolver CollectActions, Parallax Wave block): the whole loop
+// (PerformWaveOpalSweep) as ONE searched action of our own main phase. Never a card number.
+constexpr int kWaveLoopSweepPin = -0x5753;   // "WS"
+inline int PerformWaveOpalSweep(GameState& state, const char* when = "opponent's end step");
+inline bool WaveLoopSweepOffered(const GameState& state, int controller, const Permanent& src);
 inline void ResolveFadeExileCreature(GameState& state, int controller, int source_id, int target_num)
 {
+    if (target_num == kWaveLoopSweepPin)
+    {
+        // The loop's activations pay their own counters (the self-exile refunds them); the macro pays nothing more.
+        if (controller == state.active_player_index) { (void)PerformWaveOpalSweep(state, "our main phase"); }
+        return;
+    }
     int si = -1;
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
@@ -24483,7 +24494,7 @@ inline bool WaveSelfTargetEnablers(const GameState& state, int controller, int w
 // Returns the loop cycles run: 0 = the sweep did nothing (no Opalescence, no legal loop, or nothing to exile / top up).
 // The duel driver (WP9, DuelRunner.cpp SweepWindow) offers its searched sweep / hold choice only when a copy returns > 0:
 // otherwise both choices leave the same state (an identity fold).
-inline int PerformWaveOpalSweep(GameState& state)
+inline int PerformWaveOpalSweep(GameState& state, const char* when)
 {
     if (!state.deck_has_wave_opal_sweep) { return 0; }
     const int me = state.active_player_index;   // ours: it stays ours through the passive opponent's turn
@@ -24569,13 +24580,54 @@ inline int PerformWaveOpalSweep(GameState& state)
             counters = std::max(counters, p.fade_counters);
         }
         EmitPlayEvent(state.turn_number, "ability",
-                      "\xF0\x9F\x8C\x8C " + wave_name + " + Opalescence (opponent's end step): exiles "
+                      "\xF0\x9F\x8C\x8C " + wave_name + " + Opalescence (" + when + "): exiles "
                       + std::to_string(exiled) + " opponent creature" + (exiled == 1 ? "" : "s")
                       + "; the Wave returns with " + std::to_string(counters) + " fade counters");
     }
     RefreshTypeStatics(state);
     TypeStaticsSbaCheckpoint(state);
     return cycles;
+}
+
+// WP10e: THE OWN-TURN LOOP SWEEP (USER 2026-12-09: *"So yeah, it actually might make sense to immediately sweep once the
+// combo is active and prepare to do it again every time a creature enters."*). In our own main phase the Wave's
+// activations are already searched one at a time (a loop is a sequence of them); the whole loop is offered as ONE more
+// action of the Wave the sweep would use, pinned kWaveLoopSweepPin, at every node where the loop is live (USER ruling
+// 17: never without it) and an opponent's creature is a target. It is searched like any action ("do nothing more" stays
+// offered); it is enumerated FIRST among the Wave's actions (the sweep's tie order). DUEL ONLY, by validity: the target
+// must be a duel opponent's creature (a projection, number >= kDuelProjectionBase) -- the goldfish and control
+// opponents' creatures are swept by the ruling-7 default at their notional end step, and the macro is not offered there.
+inline bool WaveLoopSweepOffered(const GameState& state, int controller, const Permanent& src)
+{
+    if (!state.deck_has_wave_opal_sweep || controller != state.active_player_index) { return false; }
+    bool target = false;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index == controller || q.card.m_number < GameState::kDuelProjectionBase) { continue; }
+        if (FadeExileTargetLegal(state, q, controller)) { target = true; break; }
+    }
+    if (!target) { return false; }
+    bool opal = false;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.static_animate_other_nonaura_enchantments_mv) { opal = true; break; }
+    }
+    if (!opal) { return false; }
+    // The Wave PerformWaveOpalSweep would use: the first of ours whose loop is legal.
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& w = state.battlefield[static_cast<std::size_t>(i)];
+        if (w.controller_index != controller || w.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(w.card);
+        if (d == nullptr || !d->params.fade_exile_target_creature) { continue; }
+        std::vector<int> en;
+        if (!WaveSelfTargetEnablers(state, controller, i, en) || w.fade_counters < static_cast<int>(en.size()) + 1)
+        { continue; }
+        return w.card.m_number == src.card.m_number;
+    }
+    return false;
 }
 
 // ---- White Orchid Phantom (Spirits, 2026-11-13) --------------------------------------------------
@@ -43260,11 +43312,16 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
             const CardDefinition* wd = CardDatabase::Instance().LookupCached(p.card);
             if (wd == nullptr || !wd->params.fade_exile_target_creature || p.fade_counters < 1) { return false; }
             const int want = g_tap_target_pump_pin.target;
+            // WP10e: the loop-sweep macro is live while the loop is and a duel opponent's creature is its target.
             bool target_ok = false;
-            for (const Permanent& q : state.battlefield)
+            if (want == kWaveLoopSweepPin) { target_ok = WaveLoopSweepOffered(state, controller, p); }
+            else
             {
-                if (want != 0 && q.card.m_number != want) { continue; }
-                if (FadeExileTargetLegal(state, q, controller)) { target_ok = true; break; }
+                for (const Permanent& q : state.battlefield)
+                {
+                    if (want != 0 && q.card.m_number != want) { continue; }
+                    if (FadeExileTargetLegal(state, q, controller)) { target_ok = true; break; }
+                }
             }
             if (!target_ok) { return false; }
         }
