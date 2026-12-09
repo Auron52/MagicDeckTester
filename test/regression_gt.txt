@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 8b20bec62  date 2026-12-09
+# Regression ground truth -- commit 733a27ce5  date 2026-12-09
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -44,7 +44,7 @@ boars_smoke_d0_s1001=5.1920/1aa5765149efb9b7
 boars_smoke_d3_s1001=4.6800/7538690206283c47
 boars_smoke_d5_s1001=4.7600/3c40c3069536e1ee
 boars2hg_smoke_d5_s1001=5.1600/76b21a7a51cab629
-sea_smoke_d0_s1001=6.2460/5f5095c280beaca3
+sea_smoke_d0_s1001=6.2460/5c74dd3286e704f4
 sea_smoke_d3_s1001=5.8600/4f12927ed031bf83
 sea_smoke_d5_s1001=5.8100/ba1fd155068f225e
 sea2hg_smoke_d5_s1001=6.5200/878c67a93f45dfa0
@@ -229,7 +229,7 @@ pd_smoke_d0_s1001=7.2540/23ceb1782d0fce01
 pd_smoke_d3_s1001=5.2800/3afbd5c19df3b8fe
 pd_smoke_d5_s1001=5.4900/9e7d12cfb888578b
 bruna2hg_smoke_d5_s1001=5.2800/dc87a22dd4b08791
-bruna_smoke_d0_s1001=5.9260/4654093e9b01efc9
+bruna_smoke_d0_s1001=5.9260/08d91d33fc4a351a
 bruna_smoke_d3_s1001=4.7200/094b225e5c442cdf
 bruna_smoke_d5_s1001=4.7067/2e7221c3dae1d06d
 edf2hg_smoke_d5_s1001=3.9600/eaf4f68c9403ab1d
@@ -360,7 +360,7 @@ boars_regression_d3_s2002=4.7200/7ae17f8fb87a8a25
 boars_regression_d5_s2002=4.7467/2bf051dd60107449
 boars_regression_d5_s3003=4.7000/cbcd8badd854eab0
 boars2hg_regression_d5_s2002=5.0933/58eb2ce9c4658fe9
-sea_regression_d0_s2002=6.2400/28f403991e03341b
+sea_regression_d0_s2002=6.2400/2e60dc1d231cc289
 sea_regression_d3_s2002=5.8200/be449c8b3a6e216e
 sea_regression_d5_s2002=5.8733/b9e2518cfc02cd7e
 sea_regression_d5_s3003=5.6333/12ea74f0cccc26e8
@@ -652,7 +652,7 @@ pd_regression_d0_s2002=7.3270/a3542681fa6edb51
 pd_regression_d3_s2002=5.7200/f217f5da91b4fa87
 pd_regression_d5_s2002=5.4533/4ef9ecfad348b0ea
 pd_regression_d5_s3003=5.5133/136fe36cfac27d72
-bruna_regression_d0_s2002=5.8760/64cdf094b1e28e91
+bruna_regression_d0_s2002=5.8750/d6a792ae6f14849d
 bruna_regression_d3_s2002=4.7200/8a05267c559ee032
 bruna_regression_d5_s2002=4.8600/57bdbbff9a69137e
 bruna_regression_d5_s3003=4.7000/53cc7a0f6f446670

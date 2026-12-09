@@ -3907,6 +3907,23 @@ static bool TapFlowInfeasible(const GameState& state, const ManaCost& cost, bool
                 const int ftotal = std::popcount(static_cast<unsigned>(fbits));
                 srcs.push_back({ fbits, ftotal, 1, i });
             }
+            // A conversion land's tap also produces its attached land Aura's mana.
+            // The ordinary-source branch below has a separate Aura edge, but this
+            // early return skipped it. Flooded Grove + Overgrowth was therefore
+            // priced two {G} short and the flow prune rejected a payable Lorthos.
+            // The extra edge only adds supply to this infeasibility proof.
+            static const bool s_filter_aura = EnvOn("MTG_TAP_FLOW_FILTER_AURA", true);
+            if (s_filter_aura && state.battlefield[i].card.IsLand())
+            {
+                const int aura_units = LandAuraBonus(state, state.battlefield[i]);
+                const int am = LandAuraColorMask(state, state.battlefield[i]);
+                if (aura_units > 0 && am != 0)
+                {
+                    std::uint8_t abits = 0;
+                    for (int ci = 0; ci < 5; ++ci) { if (am & (1 << ci)) { abits |= (1u << ci); } }
+                    srcs.push_back({ abits, aura_units, aura_units, i });
+                }
+            }
             continue;
         }
 

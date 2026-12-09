@@ -1,5 +1,33 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Sea Creatures max-flow conversion-Aura bound (2026-12-09, validated):**
+Fresh-block seed `30108493` T3 m2 had a legal Lorthos cast paid by Breeding Pool,
+Sol Ring, and Flooded Grove enchanted with Overgrowth, but the menu omitted it.
+The candidate trace rejected it at `ef-no-interact`: the flat payer failed and
+its filter-payment retry was cut by `TapFlowInfeasible`. Disabling the flow
+prune alone restored the plan. That bound added an Aura edge for ordinary lands
+and scaled lands, but its conversion-source branch returned before adding the
+same edge. `MTG_TAP_FLOW_FILTER_AURA` now adds the attached Aura's colored mana
+to conversion lands' flow supply (default on; `=0` reproduces the miss).
+Exact seed: ENUM-GAP 1→0. Source-matched Release Sea A/B on games
+108000–112999: engine misses **42→34**, split ENUM-GAP **11→7**,
+APPLY-DROP **13→9**, APPLY-DROP-ORDER 18→18; zero oracle gaps,
+unmodeled or capped cases, and byte-identical oracle-on/off play within each
+arm. Cross-arm play changed in four of 5,000 games, all same win turn. The
+replayed lines add a legal same-turn Wild Growth/Overgrowth plus a creature
+in three games; the fourth chooses a different Aura sequence and reaches the
+same turn-five win. Reports:
+`logs/mana_oracle/codex-sea-flow-aura-{off,on}-20261209/report.md`.
+Combined Release smoke/regression ran 745 configurations in 28m06s of game
+batch time and 29m11s total tier wall. Scenario sanity passed 711/711;
+1,063 references had zero play drift, board divergence, or enumeration gap.
+No searched-depth games changed. Sea and Bruna each moved their depth-zero
+smoke/regression digests; the per-game audit found no slower games, one faster
+Bruna game (T6→T5), and same-score play changes otherwise. Representative
+Sea and Bruna lines were inspected; both tier baselines were accepted and
+`test/check_gt_logs.py` passed all 1,653 entries. The combined tier remains
+well below its 45-minute limit, so this run did not warrant pruning jobs.
+
 **Sea Creatures original Aura order cover (2026-12-09, validated):**
 The fresh-block oracle gap at seed `30108420` was in audit coverage, not
 engine payment. The plan vector already put Wild Growth before Serpent of
