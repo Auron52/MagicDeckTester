@@ -1,16 +1,8 @@
 {
  "entries": [
   {
-   "branch": "phase-1-2-deck-analyzer",
-   "head_since": "2026-12-09T12:03:24Z",
-   "heartbeat": "2026-12-09T13:33:45Z",
-   "host": "8854e545ddab",
-   "id": "8854e545ddab:phase-1-2-deck-analyzer",
-   "joined": "2026-12-09T12:03:24Z",
-   "note": ""
-  },
-  {
    "branch": "wip/wf-post-song-storage-20261206",
+   "head_since": "2026-12-09T13:39:27Z",
    "host": "839667a3a15d",
    "id": "839667a3a15d:wip/wf-post-song-storage-20261206",
    "joined": "2026-12-09T12:26:26Z",
