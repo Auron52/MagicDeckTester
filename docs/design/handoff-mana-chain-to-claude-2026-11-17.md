@@ -40,7 +40,7 @@ Play: 16/5,000 games changed, **3 faster (T6 -> T5), 0 slower**, avg
 Residual APPLY-DROP: 30126861 T5 (Hullbreaker / Kiora + Overgrowth@9,
 depth-1 rollback), not yet diagnosed.
 
-**Validated (15:20 UTC):** held-out play A/B of fixes 1–3 on vs off
+**Validated (15:04 UTC):** held-out play A/B of fixes 1–3 on vs off
 (`build/scratch/claude-landaura-ab/`): sea 2,000 games 19 changed, 2 faster;
 alchemist 1,000 games 36 changed, 1 faster (T7 -> T5); beasts 16 changed and
 edf 5 changed, none faster or slower; bruna, fungusv3 and jumbo byte-identical.
