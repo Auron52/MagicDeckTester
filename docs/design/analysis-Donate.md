@@ -285,3 +285,36 @@ How a fix would look (all are play changes for EVERY deck, so the USER's call / 
    pure growth ratio c_k^2/c_(k-1), which Donate's put-back fan defeats.
 3. Making passes complete instead of abort -- which is what `MTG_NESTED_EXH_PUTBACK` does from the deck side (it
    removes the post-exhaustion fan work that drives the passes into the ceiling).
+
+#### `MTG_NESTED_EXH_PUTBACK` held-out A/B (s5005, 50 games/shape, A vs N interleaved in ONE pooled batch; `p3_heldout.*`)
+| shape | A units/g | N units/g | A ms/g | N ms/g | A avg wt (wins) | N avg wt (wins) | per game |
+|---|---|---|---|---|---|---|---|
+| d3 b10 | 1,381,971 | 860,717 (0.62x) | 45,789 | 29,263 (0.64x) | 5.660 (50) | **5.520** (50) | 5 faster (gi8 6->5, gi36 7->6, gi39 7->5, gi42 8->5, gi49 8->7), 1 slower (gi33 5->6) |
+| d5 b20 | 2,088,706 | 1,188,987 (0.57x) | 48,667 | 30,980 (0.64x) | 5.490 (49) | **5.360** (50) | 7 faster (gi0 6->5, gi10 no-win->5, gi20 7->5, gi25 6->5, gi31 7->5, gi36 7->6, gi39 7->5), 3 slower (gi15 7->8, gi33 5->6, gi49 6->7) |
+**Cheaper AND better overall on held-out seeds** (d3 -0.140, d5 -0.130 avg turns plus one extra win; 12 faster / 4
+slower over 100 paired games; 0.57-0.62x units). It is a budget re-price, so it is the CLAUDE.md "good shape" (inert at
+`--budget-ms 0`). It moves only decks that play a put-back card (Brainstorm / Brainsurge: Donate, Cyclone, Niv) and only
+when the flag is on; DEFAULT OFF here. Recommendation to the USER/parent: adopt (default ON) after the slower games'
+d8 b0 recovery check and an A/B on the other put-back decks (Cyclone, NivMizzetCombo), since ON would move their play
+and GT too. Recovery probe (d8 b0, `abandon_units` 20M, `p4_recovery.*`): all three slower games (seeds 5020 gi15, 5038 gi33, 5054 gi49) were ABANDONED at 20M units (456-974 s each) -- d8 unbudgeted is intractable for Donate today, so the recovery bar cannot be checked at that cap (OWED; it needs either a much larger cap or the ID-waste fix first). The lever is inert at b0 by construction, so the d8 b0 answer is the same with it on or off.
+
+### Step 4 -- pooled re-measure, Donate + Hinata in ONE batch (p2, s2002; `p2.*`)
+Metric = suite_gate's: max pooled ms/game over the searched (depth, budget) shapes. Hinata same run: d3 b10 2,500,
+d5 b30 3,394, **hinata2hg d5 b30 3,562 ms/g (worst shape)**; units d5 62,803/g. 3x gate = 10,686 ms/g in this run.
+| Donate arm | worst shape ms/g | ratio vs Hinata (wall) | d5 units/g vs Hinata d5 units/g |
+|---|---|---|---|
+| A shipped | 142,723 (d3) | **40.1x** | 4,144,897 = 66x |
+| N `MTG_NESTED_EXH_PUTBACK` | 75,118 (d3) | **21.1x** | 1,651,200 = 26x |
+| NP N + `MTG_NESTED_EXH_AXIS` | 51,281 (d5) | **14.4x** | 1,542,205 = 25x |
+Wall on the shared box is noisy (A's d3 shape ran slower per game than its d5 shape despite fewer units). Donate is far
+over the 3x gate in every arm: NOT added to the suite. `suite_gate.py --require decks/Donate` -> BLOCKED (rc 3, not in
+the suite); `--cost` cannot run until it is (it measures through `regression.sh --deck`). Committed table: hinata
+6,251 ms/g on the reference box (3x = 18,753).
+Avg win turns (s2002): A 5.367 d3 / 5.333 d5; N and NP 5.333 / 5.300. Held-out s5005: A 5.660 / 5.490, N 5.520 / 5.360.
+
+### What is left between Donate and 3x (ordered by size)
+1. ID waste: 65.5% of shipped units are discarded passes (engine-wide; fix shapes above; USER/parent decision).
+2. Mulligan bottom probes (~96% of a mulligan game before a keep table) -- they shrink with every play-cost cut, and
+   the keep table removes them; keep policy itself is NOT a lever (USER 12-05).
+3. Every-turn searched main 2 (`MTG_DONATE_M2_ON_DAMAGE`, USER-owned, OFF): 0.67-0.74x units, slightly worse.
+4. The 1-ply tail leaf (`leaf_greedy_from_depth 1`): ~0.25x units but +0.1..0.3 turns -- cheaper and worse.
