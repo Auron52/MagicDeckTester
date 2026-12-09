@@ -19,6 +19,8 @@ import json
 import os
 import subprocess
 import sys
+import threading
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EE = os.path.join(ROOT, "decks", "Enchanted Evening", "Enchanted Evening.cod")
@@ -68,6 +70,15 @@ def policy(d):
             return -1
         best = max(range(len(plans)), key=lambda i: (len(plans[i].get("casts", [])), -i))
         return plans[best].get("index", best)
+    # Every other frame: the engine's own pick. A mulligan frame's ai_choice is a bare int (1 keep / 0 mulligan) and
+    # has no heuristic_default; answering it 0 mulligans FOREVER (2026-12-09: a 7-hour spin), so read it first.
+    ai = d.get("ai_choice")
+    if isinstance(ai, bool):
+        return int(ai)
+    if isinstance(ai, int):
+        return ai
+    if isinstance(ai, dict) and isinstance(ai.get("index"), int):
+        return ai["index"]
     if isinstance(d.get("heuristic_default"), int):
         return d["heuristic_default"]
     return 0
@@ -78,8 +89,37 @@ def play(binary, opp, ee_seed, opp_seed, gi, log_dir):
     p = subprocess.Popen(args_for(binary, opp, ee_seed, opp_seed, gi) + ["--interactive", "--log-dir", log_dir],
                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
     choices, types, acted = [], [], set()
+    # Per-step wall check (never a timeout): a watcher prints a STALL line every 60 s without a new frame, so a hang
+    # is visible in the log within a minute, and every 100 frames a progress line is printed.
+    last = {"t": time.time(), "n": 0, "type": "-"}
+    done = threading.Event()
+
+    def watch():
+        while not done.wait(60):
+            idle = time.time() - last["t"]
+            if idle >= 60:
+                print(f"  [e2e] STALL? seeds {ee_seed}/{opp_seed}: {idle:.0f}s since frame {last['n']} "
+                      f"({last['type']})", flush=True)
+    threading.Thread(target=watch, daemon=True).start()
+    try:
+        return _play_loop(p, choices, types, acted, last, ee_seed, opp_seed)
+    finally:
+        done.set()
+
+
+def _play_loop(p, choices, types, acted, last, ee_seed, opp_seed):
+    mulls = 0
     while True:
         kind, d = read_block(p.stdout)
+        if kind == "decision":
+            last.update(t=time.time(), n=len(choices) + 1, type=d.get("type"))
+            if len(choices) % 100 == 99:
+                print(f"  [e2e] seeds {ee_seed}/{opp_seed}: frame {len(choices) + 1} ({d.get('type')})", flush=True)
+            if d.get("type") == "mulligan":
+                mulls += 1
+                if mulls > 8:   # a logic guard, not a time limit: more than 7 mulligans means the policy is broken
+                    p.kill()
+                    raise RuntimeError(f"seeds {ee_seed}/{opp_seed}: {mulls} mulligan frames -- the policy is looping")
         if kind is None:
             p.wait()
             raise RuntimeError(f"child ended without a result (exit {p.returncode}) after {len(choices)} choices")
