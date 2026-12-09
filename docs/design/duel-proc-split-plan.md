@@ -27,9 +27,15 @@ answer responder operations with one dispatcher (`ServeYOp`). Wire messages: pro
   `peer_b` / `peer_fb` (the split's scratch forecast / scratch blocks+Devil emulated in one process: `split` must equal
   `peer_fb`, so every split difference is attributed to one of the two).
 * SPLIT so far: the channel (view, apply, bounces, end-step syncs), blocks (all modes), Vexing Devil, the forecast
-  (from the export). NOT split (a `[duel-split] GAP` line, `DuelResult::proc_gaps`, never approximated): a responder
-  that is not INERT (a Force of Vigor in hand, Wave counters, a WP10 window) and the annihilator edict -- next in
-  order: combat_response (Wave + FoV, scratch + patch), cycle / end-step responses, window + counter, annihilator.
+  (from the export), and combat_response's Wave exiles (12ec35c0b: Y's unchanged CombatResponse on a scratch import;
+  `RespCtx::x_ops` records its exiles, X replays them with `ApplyCombatReply`). Cycle / end-step responses act only
+  through a Force, so without one they decline as in-process. NOT split (a `[duel-split] GAP` line,
+  `DuelResult::proc_gaps`, never approximated): anything with a Force of Vigor in hand (combat / cycle / end step: its
+  scorer needs the active side's engine, `RespCtx::x_ai`), a WP10 window (+ counter) and the annihilator edict -- next
+  in order: the Force (build an AIEngine for X's deck from the OtherSpec in Y's process; CastFov's edits on X's state
+  as ops), window + counter, annihilator.
+* 2026-12-09 fix f49c3559f: block plans are CARD NUMBERS end to end (`ctrlblock::Plan`); the earlier code indexed the
+  scratch battlefield by them (the 360-duel comparison's SIGSEGV) and mapped replies back through `IndicesOf`.
 * Known fidelity differences of the split (by design, measured): the forecast and the block search run on a scratch
   state whose hidden zones are determinised (the in-process code reads the other side's real hand / library), with a
   fresh engine (no committed line) and default per-job arms for the modelled side; the block search runs on the
