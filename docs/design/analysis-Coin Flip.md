@@ -488,3 +488,10 @@ The route builds. Replays use 1 thread per game, run concurrently on one box, so
 - **Next:**
   1. Read `census_2020.tsv` to find the decision(s) that blow past the budget and why.
   2. Fix or fold, then re-run the cost gate from `coin-rebase`. The draft rows there are uncommitted.
+
+**Cost diagnosis (2026-12-09 ~15:00 UTC)** (`build/scratch/claude-coin/`):
+- Census of 2020/18: **72% of the wall is mulligan-bottoming trial games** (`probe=1`, 295 of 415 s). The rest is real-play decisions. Almost every non-trivial decision in both runs to the **25x overrun ceiling** (450K units against an 18K budget). Coin Flip's first pass starts straight at d5 (sparse ladder) and its d5 tree is far larger than the ceiling, so a decision costs about min(tree, 25 x budget).
+- `MTG_BRANCH_HEAVY`: the greedy rollout walk (unbudgeted, uncharged) visits 29M subsets in one d5 game, 25M of them on rollout turn 7. Each untapped **Forbidden Orchard was a 6-way group** (none + WUBRG), so two Orchards multiplied every walk by 36.
+- **Orchard colour fold** (`f0acd1012` on `wip/coin-rebase`, `MTG_ORCHARD_COLOR_FOLD`, default ON, sound): the Orchard offers only the colours `ChosenFloatColorCandidates` admits (the deck-wide pip-demand filter already used for Treasure/Lotus floats). d5 b20, 64 games: units -24..-26% on s2002 and -2% on s3003; avg 4.125 -> 4.094 (s2002), 4.656 unchanged (s3003). It also touches Hinata, Creature Giving and Stuffy Doll, so their GT is owed at landing.
+- **Bottoming-eval A/B** (fold binary, 64 games, units / avg s2002 / s3003): none 41.1M 4.094/4.656; d0 + top-5 29.2M, same; **d0 + top-2 20.3M, same**; units=600 19.5M, 4.125/4.688 (worse). Adopted **d0 + top-2 (the Gods setting) PROVISIONALLY** in the profile; this is the USER's call. When the Stage 4 discard step rewrites the profile, re-add `mulligan.bottom_eval_depth=0, bottom_eval_topk=2`.
+- Formal gate re-run with both: `build/scratch/claude-coin/costgate2.log`.
