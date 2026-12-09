@@ -1755,6 +1755,12 @@ duel::proc::FrameChannel& OpponentServer()
 
 int BatchRunner::RunDuelOpponentServer(const std::string& provenance_json)
 {
+#if defined(_WIN32)
+    // The split transport is POSIX-only for now (duel-proc-split-plan.md: the viewer and bench run on Linux).
+    (void)provenance_json;
+    std::fprintf(stderr, "--duel-opponent-server: not supported on Windows yet (POSIX-only split transport)\n");
+    return 2;
+#else
     // The frames go to the ORIGINAL stdout; anything else this process writes to stdout lands on stderr instead.
     const int out_fd = ::dup(1);
     ::dup2(2, 1);
@@ -1791,6 +1797,7 @@ int BatchRunner::RunDuelOpponentServer(const std::string& provenance_json)
     duel::ServeOpponent(ch, b);
     ::close(out_fd);
     return 0;
+#endif
 }
 
 void BatchRunner::SetSplitCardsJson(const std::string& path) { g_split_cards_json = path; }
