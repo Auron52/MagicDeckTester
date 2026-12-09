@@ -404,3 +404,91 @@ TEST_CASE("DonateProvider: Toxic Deluge only with our Persecutor out; Donate's l
     CHECK(std::string(DetectDecisionProvider(deck).Name()) == "Donate");
     CHECK(GoldFishRunner::DeckUsesSecondMain(deck));
 }
+
+namespace
+{
+int DnToken(GameState& s, int controller, int pw, int tg)
+{
+    Permanent p;
+    p.card.m_name = std::to_string(pw) + "/" + std::to_string(tg) + " Token";
+    p.card.RehashName();
+    p.card.AddType(CardType::Creature);
+    p.card.m_power     = pw;
+    p.card.m_toughness = tg;
+    p.card.m_number    = g_ndn++;
+    p.is_token         = true;
+    p.def_absent       = true;
+    p.controller_index = controller;
+    p.owner_index      = controller;
+    s.battlefield.push_back(p);
+    return p.card.m_number;
+}
+}   // namespace
+
+TEST_CASE("Puca's Mischief: the option list (decline + legal MV pairs), the front, the pin, and the order before echo")
+{
+    DonateProvider prov;
+    GameState s = DnBoard();
+    s.m_provider = &prov;
+    s.deck_has_upkeep_exchange = true;
+    DnPut(s, "Puca's Mischief");
+    const int il = DnPut(s, "Illusions of Grandeur");
+    // No opponent nonland permanent: decline is the only option.
+    CHECK(UpkeepExchangeOptions(s, 0).size() == 1);
+    const int small = DnToken(s, 1, 1, 1);
+    const int big   = DnToken(s, 1, 2, 2);
+    const std::vector<std::pair<int, int>> opts = UpkeepExchangeOptions(s, 0);
+    // The Pareto fold drops the 1/1 for every one of our sides; the front is Illusions for the 2/2.
+    for (const auto& o : opts) { CHECK(o.second != small); }
+    REQUIRE(opts.size() >= 2);
+    CHECK(opts.front() == std::make_pair(il, big));
+    bool decline = false;
+    for (const auto& o : opts) { if (o.first == 0) { decline = true; } }
+    CHECK(decline);
+    // MV check: an opponent Illusions (MV 4) is not a legal partner for our MV-0 token.
+    GameState m = DnBoard();
+    m.deck_has_upkeep_exchange = true;
+    const int ours = DnToken(m, 0, 3, 3);
+    const int theirs = DnPut(m, "Illusions of Grandeur", 1, 1);
+    CHECK_FALSE(UpkeepExchangePairLegal(m, 0, ours, theirs));
+    CHECK(UpkeepExchangePairLegal(m, 1, theirs, ours));
+    // Unpinned: the front -- the exchange happens; the 2/2 we receive is summoning sick (CR 302.6).
+    GameState a = s;
+    PerformUpkeepExchange(a);
+    REQUIRE(DnFind(a, il) != nullptr);
+    CHECK(DnFind(a, il)->controller_index == 1);
+    CHECK(DnFind(a, big)->controller_index == 0);
+    CHECK(DnFind(a, big)->gained_control_this_turn);
+    // Pinned to the decline's rank: nothing moves.
+    int decline_rank = -1;
+    for (int k = 0; k < static_cast<int>(opts.size()); ++k) { if (opts[static_cast<std::size_t>(k)].first == 0) { decline_rank = k; } }
+    GameState b = s;
+    b.scripted_upkeep_land_search = decline_rank;
+    PerformUpkeepExchange(b);
+    CHECK(DnFind(b, il)->controller_index == 0);
+    CHECK(DnFind(b, big)->controller_index == 1);
+    // The rollout's crossing: the exchange resolves BEFORE Illusions' cumulative upkeep (age 1 -> {4}, no lands),
+    // so it is not sacrificed and we lose nothing; the opponent now holds it.
+    GameState r = s;
+    for (Permanent& p : r.battlefield) { if (p.card.m_number == il) { p.age_counters = 1; p.echo_resolved = true; } }
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(r));
+    REQUIRE(DnFind(r, il) != nullptr);
+    CHECK(DnFind(r, il)->controller_index == 1);
+    CHECK(DnFind(r, il)->age_counters == 1);
+    CHECK(r.players[0].life == 20);
+}
+
+TEST_CASE("Toxic Deluge X=6 kills our Persecutor and the lock releases")
+{
+    GameState s = DnBoard();
+    s.players[1].life = -1;
+    DnPut(s, "Abyssal Persecutor");
+    CHECK_FALSE(OpponentHasLost(s));
+    // Control arm: X=5 leaves the 6/6 alive -- still locked.
+    GameState t = s;
+    CHECK(ResolveAllCreaturesMinusX(t, 0, DnDef("Toxic Deluge"), 5) == 0);
+    CHECK_FALSE(OpponentHasLost(t));
+    CHECK(ResolveAllCreaturesMinusX(s, 0, DnDef("Toxic Deluge"), 6) == 1);
+    CHECK(DnCount(s, "Abyssal Persecutor") == 0);
+    CHECK(OpponentHasLost(s));
+}
