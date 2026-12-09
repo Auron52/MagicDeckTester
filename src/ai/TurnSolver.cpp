@@ -35,6 +35,7 @@
 #include "../core/RevelationPackages.h"   // Blood Sun step 6: the Diabolic Revelation package axis
 #include "../core/Trace.h"
 #include "../core/DuelHooks.h"   // the duel's race-aware lookahead (null outside a duel side thread)
+#include "RootTrace.h"   // the root candidate recorder (log only; the duel replay's "why")
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -8243,6 +8244,11 @@ namespace leafeval
 // of kInvalid: a VALID quantity worse than every real one (Quantity is bounded far below it), so the
 // tie-break ranks any live no-win line above it. Never published on an unarmed deck.
 inline constexpr long long kOwnDeath = kInvalid - 1;
+static_assert(kInvalid == roottrace::kInvalidTb && kOwnDeath == roottrace::kOwnDeathTb, "RootTrace.h mirrors leafeval");
+}   // namespace leafeval
+thread_local std::vector<roottrace::Solve>* roottrace::t_sink = nullptr;   // RootTrace.h (log only)
+namespace leafeval
+{
 
 // LOWER is better. Written by every rollout frame at every return point (see the FRAME RULE below)
 // and consumed by the pass loop immediately after its own SimulateToEnd call -- thread_local because
@@ -134930,6 +134936,22 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         { if (old == nullptr) { g_current_search_root_state = &s; } }
         ~RootStateScope() { g_current_search_root_state = old; }
     } _root_state_scope(state);
+    // THE ROOT CANDIDATE RECORDER (RootTrace.h; LOG ONLY): the outermost solve on a thread whose sink is armed (the
+    // duel replay) records its committed pass's scored candidates. It copies scores and reads nothing back.
+    const bool rt_on = roottrace::t_sink != nullptr && _root_state_scope.old == nullptr;
+    std::size_t rt_idx = 0;
+    std::vector<roottrace::Cand> rt_pass;
+    if (rt_on)
+    {
+        rt_idx = roottrace::t_sink->size();
+        roottrace::Solve rs;
+        rs.turn = state.turn_number;
+        rs.main1 = is_pre_combat;
+        rs.depth = depth;
+        rs.max_turns = max_turns;
+        rs.budgeted = enforce_budget;
+        roottrace::t_sink->push_back(std::move(rs));
+    }
     const heavyfangate::Frame _hfg(state);
     if (enforce_budget) { g_solve_committed_tb = leafeval::kInvalid; }   // see LastCommittedTieBreak
     RevealLogPause _rlp;  // planning: suppress scry/dig reveal logging (real play only)
@@ -135428,6 +135450,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         long long pass_best_life   = leafeval::kInvalid;   // ...and its life term (exposure telemetry)
         int       pass_best_inf    = -1;                   // ...and its winning rollout's inf stamp
         bool      pass_has_best    = false;
+        if (rt_on) { rt_pass.clear(); }   // the root candidate recorder: this pass's scores
         bool      pass_aborted     = false;
         bool      void_cut         = false;   // the candidate loop stopped for a VOID game (see there)
         long long candidates_done  = 0;
@@ -137189,6 +137212,15 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // Feed the rollout result back so the census can count HARM -- a dominated candidate
             // that outscored its dominator is a win the prune would have deleted (see RecordWin).
             if (DomActive()) { domin::RecordWin(dom_archive, dom_probe, win_turn); }
+            if (rt_on)
+            {
+                roottrace::Cand rc;
+                rc.desc = PlanDesc(plan);
+                rc.value = plan.value;
+                rc.win = win_turn;
+                rc.tb = leaf_tb;
+                rt_pass.push_back(std::move(rc));
+            }
             if (trace_this)
             {
                 std::cerr << "  " << PlanDesc(plan)
@@ -137292,6 +137324,14 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 committed_win       = pass_best_win;
                 if (enforce_budget) { g_solve_committed_tb = pass_best_tb; }
                 committed_sub_depth = sub_depth;
+                if (rt_on)   // the root candidate recorder (log only): this pass is the committed one now
+                {
+                    roottrace::Solve& rs = (*roottrace::t_sink)[rt_idx];
+                    rs.sub_depth = sub_depth;
+                    rs.chosen = PlanDesc(pass_best);
+                    rs.chosen_win = pass_best_win;
+                    rs.cands = rt_pass;
+                }
                 m2yield::RecordCommit(sub_depth);
                 committed_esc_pool  = std::move(esc_pool);
             }
@@ -137449,6 +137489,16 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     const int win_turn = SimulateToEnd(std::move(copy), sub_depth, max_turns, budget,
                                                        wave_cutoff, second_main, tt);
                     bp_twins.Close(true, win_turn);   // P5b-3: this variant's evaluation ends here
+                    if (rt_on)   // the root candidate recorder (log only)
+                    {
+                        roottrace::Cand rc;
+                        rc.desc = PlanDesc(v);
+                        rc.value = v.value;
+                        rc.win = win_turn;
+                        rc.tb = leafeval::kInvalid;
+                        rc.wave = true;
+                        rt_pass.push_back(std::move(rc));
+                    }
                     // STRICTLY better only. Wave 0's variants share their base plan's `value`, so the
                     // equal-turn value tiebreak the main loop uses would let a deferred rank displace
                     // an equally-good searched line for no measured reason; requiring a strict
@@ -137527,6 +137577,16 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             const int win_turn = SimulateToEnd(std::move(copy), sub_depth, max_turns, budget,
                                                gw_cutoff, second_main, tt);
             bp_twins.Close(true, win_turn);   // P5b-3: this tranche plan's evaluation ends here
+            if (rt_on)   // the root candidate recorder (log only)
+            {
+                roottrace::Cand rc;
+                rc.desc = PlanDesc(v);
+                rc.value = v.value;
+                rc.win = win_turn;
+                rc.tb = leafeval::kInvalid;
+                rc.wave = true;
+                rt_pass.push_back(std::move(rc));
+            }
             // STRICTLY better only -- same reasoning as the bp wave phase above.
             if (pass_has_best && win_turn >= pass_best_win) { return true; }
             if (groupwave::ProbeOn()) { groupwave::g_probe.improved.fetch_add(1); }
@@ -137689,6 +137749,14 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             committed_win       = pass_best_win;
             if (enforce_budget) { g_solve_committed_tb = pass_best_tb; }
             committed_sub_depth = sub_depth;
+            if (rt_on)   // the root candidate recorder (log only): this pass is the committed one now
+            {
+                roottrace::Solve& rs = (*roottrace::t_sink)[rt_idx];
+                rs.sub_depth = sub_depth;
+                rs.chosen = PlanDesc(pass_best);
+                rs.chosen_win = pass_best_win;
+                rs.cands = rt_pass;
+            }
             m2yield::RecordCommit(sub_depth);
             committed_esc_pool  = std::move(esc_pool);   // escalation reads the COMMITTED pass
             if (trace_this)
