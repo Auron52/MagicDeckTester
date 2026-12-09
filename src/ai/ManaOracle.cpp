@@ -3925,6 +3925,14 @@ bool SameOption(bool fa, const PayOption& a, bool fb, const PayOption& b)
 // how often RefinePaymentImpl runs -- and so the payments it counts (workctr::kPay), which the priced budget and
 // the priced ceiling read -- depend on which games shared the worker thread (2026-11-04).
 void ClearRefineMemoPerGame() { t_refine_memo.clear(); }
+// The observer's isolation (TurnSolver::ObserverIsolationScope): the oracle's applies pay through the same refine, so
+// without the swap a later play refine was served the oracle's entry and skipped the payments it counts (kPay).
+void RefineMemoObserverSwap(bool restore)
+{
+    static thread_local std::unordered_map<RefineKey, RefineMemoEntry, RefineKeyHash> s_stash;
+    std::swap(t_refine_memo, s_stash);
+    if (restore) { s_stash.clear(); }
+}
 
 // RefinePaymentImpl under MTG_PAY_REFINE_BOUND_VERIFY (see there).
 static bool RefineImplChecked(const GameState& pre, const GameState& post, const ManaCost& cost, bool for_creature,

@@ -47,6 +47,9 @@ namespace manaoracle
     int  Level();
     // Empty the payment-refine memo; once per game from TurnSolver::ClearPerGameCaches.
     void ClearRefineMemoPerGame();
+    // The observer isolation scope (TurnSolver::ObserverIsolationScope): swap the refine memo with an empty per-thread
+    // stash; restore=true swaps it back and drops what the observer stored.
+    void RefineMemoObserverSwap(bool restore);
     inline bool On() { return Level() > 0; }
     // AuditDecision's deterministic priced cap, polled by breakpoint enumeration
     // before its deferred odometer charge is posted. A stopped derivation is
