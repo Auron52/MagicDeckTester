@@ -52547,6 +52547,18 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 return d && d->params.taps_spawn_opp_token;
             }))
         {
+            // ORCHARD COLOUR FOLD (MTG_ORCHARD_COLOR_FOLD, default ON; a sound fold, not a heuristic).
+            // Forbidden Orchard taps for any colour, so each untapped Orchard was a 6-way odometer group
+            // (none + W/U/B/R/G), and two of them multiplied every greedy walk by 36 (Coin Flip: 11.5K
+            // subset visits per rollout step, 25M on one rollout turn). A colour no card in ANY of the
+            // active player's zones has a pip for can only ever pay generic, which a demanded colour pays
+            // equally well -- the same DEMAND filter ChosenFloatColorCandidates applies to every other
+            // any-colour float (Treasure, Lotus), and that filter is explicitly not a heuristic (it is not
+            // lifted by MTG_UNPRUNED). The Orchard's colour has no other effect (the Spirit goes to the
+            // opponent either way). Kruphix banking keeps its full menu: it is untouched here.
+            static const bool s_orchard_fold = EnvOn("MTG_ORCHARD_COLOR_FOLD", true);
+            std::string orchard_colours;   // lazily filled, letters from ChosenFloatColorCandidates
+            bool orchard_colours_done = false;
             for (const Permanent& p : state.battlefield)
             {
                 if (p.controller_index != state.active_player_index || p.tapped) { continue; }
@@ -52554,8 +52566,15 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 const bool orchard = pd && pd->params.taps_spawn_opp_token;
                 if (!kruphix_menu && !orchard) { continue; }
                 const HumanPreTapOffer offer = HumanPreTapOfferFor(state, p);
+                if (orchard && s_orchard_fold && !orchard_colours_done)
+                {
+                    for (const std::string& c : ChosenFloatColorCandidates(state)) { orchard_colours += c; }
+                    orchard_colours_done = true;
+                }
                 for (const char face : offer.free_faces)
                 {
+                    if (orchard && s_orchard_fold && face != 'C'
+                        && orchard_colours.find(face) == std::string::npos) { continue; }
                     Action a;
                     a.kind = Action::Kind::BankManaTap;
                     a.card_name = p.card.m_name;

@@ -399,6 +399,9 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         {"Keep Mana", "KeepMana"},
         // High mana value burn cards use their own searched target and reveal policy.
         {"CMC Burn", "CmcBurn"},
+        // Coin Flip (2026-12-09): CoinFlipProvider, routed on the coin-flip card params (Krark's Thumb,
+        // Tavern Scoundrel, Frenetic Efreet); its folder became "profiled" when the Stage 4 profile landed.
+        {"Coin Flip", "CoinFlip"},
     };
 
     namespace fs = std::filesystem;
