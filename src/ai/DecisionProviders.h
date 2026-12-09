@@ -5769,7 +5769,71 @@ public:
     bool CastOrderTotalByName() const override;
     bool OrderOpaqueCastsByRank() const override;
     const char* CastOrderTierName(int rank) const override;
+
+    // ---- THE KEEP BUCKETS AND THE CONTROL-SPELL PRUNE (USER 2026-12-09; docs/design/donate-keep-buckets.md). ONE
+    // ranking (donatebuckets::DonateBucketRank, below), four consumers, each behind its own lever:
+    //   * MTG_DONATE_CONTROL_PRUNE (OffersCastNow): Thoughtseize / Memory Lapse never offered; Innocent Blood only
+    //     while we control a Persecutor. DEFAULT OFF until measured.
+    //   * MTG_DONATE_KEEP_BUCKETS: the cleanup discard sheds fodder first, then the lowest bucket; Ponder's default
+    //     keeps the three in bucket order iff one fills an open bucket, else shuffles; Preordain's default keeps on
+    //     top the cards that fill an open bucket (bucket order) and bottoms the rest. DEFAULT OFF.
+    //   * MTG_DONATE_BUCKET_RESTRICT (ON under the buckets): the buckets PRUNE -- one discard candidate, Ponder's fan
+    //     is the bucket disposition alone (ReorderSingleCandidate), Preordain's per-card verdicts and kept order are
+    //     firm (ScryVerdict / ScryKeptOrder). =0 -> ordering only (the bucket pick is candidate 0, all searched).
+    //   * MTG_DONATE_PUTBACK_BUCKETS (proposed, pending the USER; DEFAULT OFF): Brainstorm's put-back ranking and Dig
+    //     Through Time's take ranking follow the buckets. ORDER only.
+    // Human play and the unpruned audit see every option (the rules are only their defaults).
+    TopDisposition TopDispositionPick(const GameState& s, const std::vector<Card>& looked,
+                                      LookKind kind, int keep_decision) const override;
+    bool KeepReorderTop(const GameState& s, const std::vector<Card>& top) const override;
+    bool ReorderSingleCandidate(const GameState& s) const override;
+    int  ScryVerdict(const GameState& s, const Card& card) const override;
+    bool ScryKeptOrder(const GameState& s, const std::vector<Card>& looked, std::vector<int>& kept) const override;
+    std::vector<int> PutBackRanking(const GameState& s, int controller) const override;
+    bool PutBackRankingPerCard(const GameState& s) const override;
+    std::vector<int> LookTakeRanking(const GameState& s, const std::vector<Card>& looked) const override;
+    std::vector<int> CleanupDiscardCandidates(
+        const GameState& s, const std::vector<std::string>* required_pieces) const override;
+    std::vector<int> CleanupDiscardShedOrder(
+        const GameState& s, const std::vector<std::string>* required_pieces) const override;
+    bool CleanupDiscardShedStable() const override;
 };
+
+// Donate's keep buckets (DonateProvider above; docs/design/donate-keep-buckets.md section 2), exposed for the unit tests.
+namespace donatebuckets
+{
+// Bucket ids in the spec's priority order (1 = highest). kFodder fills no bucket and is shed first.
+enum Bucket : int { kWin = 1, kExchange = 2, kLandsFirst = 3, kCantrip = 4, kDelve = 5, kKill = 6, kLandsRest = 7,
+                    kFodder = 8 };
+struct Entry
+{
+    int hand_index = -1;   // >= 0: a hand card (non-staged); -1: a looked-at card (look_index)
+    int look_index = -1;
+    int bucket     = kFodder;
+    int key        = 0;    // keep value: HIGHER keeps; the shed order is ascending key
+};
+struct Rank
+{
+    std::vector<Entry> entries;   // hand cards (non-staged) in hand order, then the looked cards in look order
+    bool win_filled      = false; // bucket 1 (Illusions, or a Persecutor substitute) held -- battlefield included
+    bool exchange_filled = false; // bucket 2 (Donate, or a Puca's Mischief substitute) held
+    bool persecutor_win  = false; // a Persecutor holds bucket 1
+    bool pieces          = false; // win_filled && exchange_filled: lands up to 5 rank ahead of the cantrips
+};
+// The pool is `me`'s hand plus `looked` (a dig spell's cards, may be null); caps count the battlefield.
+Rank DonateBucketRank(const GameState& s, int me, const std::vector<Card>* looked = nullptr);
+// Hand indices, most expendable first (ascending key; ties shed the later hand card first).
+std::vector<int> ShedOrder(const Rank& r);
+// Look indices best first (descending key; ties in look order); `fill_only` keeps only bucket-filling cards.
+std::vector<int> LookedOrder(const Rank& r, bool fill_only);
+// The control-spell prune's verdict for a cast of `def` when the prune is LIVE (the lever on, not human play, not
+// unpruned); `prune_live` false -> always offered. Pure, so the unit tests can pin both branches.
+bool ControlCastOffered(const GameState& s, int controller, const CardDefinition& def, bool prune_live);
+bool ControlPruneOn();    // MTG_DONATE_CONTROL_PRUNE, DEFAULT OFF
+bool KeepBucketsOn();     // MTG_DONATE_KEEP_BUCKETS, DEFAULT OFF
+bool RestrictOn();        // MTG_DONATE_BUCKET_RESTRICT, ON under KeepBucketsOn
+bool PutBackOn();         // MTG_DONATE_PUTBACK_BUCKETS, DEFAULT OFF
+}
 
 // Keep Mana's search prunes (KeepManaProvider above), exposed for the unit tests.
 namespace keepmanaprune

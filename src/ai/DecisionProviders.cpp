@@ -81554,6 +81554,11 @@ bool DonateProvider::OffersCastNow(const GameState& s, int controller, const Car
         }
         return false;
     }
+    // THE CONTROL-SPELL PRUNE (MTG_DONATE_CONTROL_PRUNE, DEFAULT OFF; USER 2026-12-09, the block at the end of this
+    // file): Thoughtseize and Memory Lapse never; Innocent Blood only while we control a Persecutor.
+    if (!donatebuckets::ControlCastOffered(s, controller, def,
+                                           donatebuckets::ControlPruneOn() && !HumanPlayActive() && !DecisionUnpruned()))
+    { return false; }
     return DeckProvider::OffersCastNow(s, controller, def);
 }
 
@@ -81641,3 +81646,397 @@ void DonateProvider::UpkeepExchangeOrder(const GameState& s, int controller,
     opts = std::move(kept);
 }
 
+
+// ==== DonateProvider: THE KEEP BUCKETS AND THE CONTROL-SPELL PRUNE (2026-12-09) ======================================
+// The USER, VERBATIM (2026-12-09 ~22:10 UTC): "We can heuristically prune a lot of the control spells in donate, though
+// Toxic Deluge and Innocent Blood should be available when we have an Abyssal Persecutor out. For Ponder and Preordain we
+// should make a discard heuristic and then use what we keep there to inform it. The Heuristic is pretty simple: Keep
+// Illusions of Grandeur (Abyssal Persecutor backup) + Donate (Puca's Mischief backup if the opponent has targets), lands
+// to get to 5 followed by cantrips. For the cantrips keeping one delve spell is a good idea as long as we can drop a
+// number of spells. Arguably we could keep a kill spell as well if we are relying on or have an Abyssal Persecutor out.
+// So with the cantrips we would attempt to have the discussed cards in hand, particularly trying to get Illusions. If we
+// are lacking in these pieces we would prioritize cantrips over lands beyond the next 2, since we are highly likely to
+// draw them later."
+// The drafted buckets and the five interpretation defaults: docs/design/donate-keep-buckets.md. Every consumer is a
+// provider ORDER or RESTRICTION; nothing here picks inside the search window that the search did not branch on.
+namespace donatebuckets
+{
+bool ControlPruneOn()
+{
+    static const bool e = EnvOn("MTG_DONATE_CONTROL_PRUNE");   // DEFAULT OFF until measured; =1 prunes
+    return heurarm::Flag(heurarm::DONATE_CONTROL_PRUNE, e);
+}
+bool KeepBucketsOn()
+{
+    static const bool e = EnvOn("MTG_DONATE_KEEP_BUCKETS");    // DEFAULT OFF pending its A/B
+    return heurarm::Flag(heurarm::DONATE_KEEP_BUCKETS, e);
+}
+bool RestrictOn()
+{
+    static const bool e = EnvOn("MTG_DONATE_BUCKET_RESTRICT", true);   // ON under the buckets; =0 -> ordering only
+    return KeepBucketsOn() && heurarm::Flag(heurarm::DONATE_BUCKET_RESTRICT, e);
+}
+bool PutBackOn()
+{
+    static const bool e = EnvOn("MTG_DONATE_PUTBACK_BUCKETS");  // DEFAULT OFF (proposed, pending the USER)
+    return heurarm::Flag(heurarm::DONATE_PUTBACK_BUCKETS, e);
+}
+
+namespace
+{
+enum Role : int { kRoleOther, kRoleIllusions, kRolePersecutor, kRoleDonate, kRolePuca, kRoleLand, kRoleCantrip,
+                  kRoleDelve, kRoleKill };
+const CardDefinition* DefOf(const Card& c) { return CardDatabase::Instance().LookupCached(c); }
+bool IsIllusions(const CardDefinition& d)
+{ return d.params.ltb_controller_loses_life > 0 && d.params.cumulative_upkeep_cost.has_value(); }
+Role RoleOf(const CardDefinition* d)
+{
+    if (d == nullptr) { return kRoleOther; }
+    if (d->card.IsLand()) { return kRoleLand; }
+    if (IsIllusions(*d)) { return kRoleIllusions; }
+    if (d->params.cant_win_opponents_cant_lose) { return kRolePersecutor; }
+    if (d->params.donate_own_permanent) { return kRoleDonate; }
+    if (d->params.upkeep_exchange_control_nonland) { return kRolePuca; }
+    if (d->params.delve) { return kRoleDelve; }
+    if (d->params.spell_each_player_sacrifice_creature || d->params.pay_x_life_all_creatures_minus_x) { return kRoleKill; }
+    // A cantrip: a one-mana instant / sorcery that draws (Brainstorm, Ponder, Preordain, Gitaxian Probe).
+    if ((d->card.IsInstant() || d->card.IsSorcery()) && d->card.m_mana_cost.ManaValue() <= 1
+        && (d->params.draw > 0 || d->params.cast_reorder > 0 || d->params.cast_scry > 0))
+    { return kRoleCantrip; }
+    return kRoleOther;   // Thoughtseize, Memory Lapse
+}
+// Interpretation 3: Brainstorm, Ponder, Preordain, Gitaxian Probe (higher keeps).
+int CantripSub(const CardDefinition* d)
+{
+    if (d->params.put_back_from_hand > 0) { return 3; }
+    if (d->params.cast_reorder > 0)       { return 2; }
+    if (d->params.cast_scry > 0)          { return 1; }
+    return 0;
+}
+// The keep tier per bucket (higher keeps). Bucket 7 merges into bucket 3 when both pieces are held.
+int Tier(int bucket, bool pieces)
+{
+    switch (bucket)
+    {
+    case kWin:        return 9;
+    case kExchange:   return 8;
+    case kLandsFirst: return 7;
+    case kCantrip:    return 6;
+    case kDelve:      return 5;
+    case kKill:       return 4;
+    case kLandsRest:  return pieces ? 7 : 3;
+    default:          return 0;
+    }
+}
+// Fodder sub-order (shed first = lowest): a dead spell, a kill spell nothing needs, a land beyond 5, an unfuelled or
+// second delve spell, a copy of a piece beyond its cap (it is the next piece once the first is spent).
+enum FodderSub : int { kFDead = 0, kFKill = 1, kFLand = 2, kFDelve = 3, kFPiece = 4 };
+bool WeControlPersecutor(const GameState& s, int me)
+{
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me || q.def_absent) { continue; }
+        const CardDefinition* d = DefOf(q.card);
+        if (d != nullptr && d->params.cant_win_opponents_cant_lose) { return true; }
+    }
+    return false;
+}
+}   // namespace
+
+bool ControlCastOffered(const GameState& s, int controller, const CardDefinition& def, bool prune_live)
+{
+    if (!prune_live) { return true; }
+    if (def.params.discard_target_player_chosen_nonland > 0) { return false; }   // Thoughtseize (interpretation 4)
+    if (def.params.goldfish_inert && !def.params.pay_x_life_all_creatures_minus_x) { return false; }   // Memory Lapse
+    if (def.params.spell_each_player_sacrifice_creature) { return WeControlPersecutor(s, controller); }   // Innocent Blood
+    return true;
+}
+
+Rank DonateBucketRank(const GameState& s, int me, const std::vector<Card>* looked)
+{
+    Rank r;
+    const Player& pl = s.players[static_cast<std::size_t>(me)];
+    // The battlefield half of every cap.
+    int lands_bf = 0;
+    bool illusions_bf = false, persecutor_bf = false, puca_bf = false, opp_target = false;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != me)
+        {
+            if (!q.card.IsLand()) { opp_target = true; }   // a nonland permanent an opponent controls (Puca's target)
+            continue;
+        }
+        if (q.card.IsLand()) { ++lands_bf; continue; }
+        if (q.def_absent) { continue; }
+        const CardDefinition* d = DefOf(q.card);
+        if (d == nullptr) { continue; }
+        if (IsIllusions(*d)) { illusions_bf = true; }
+        if (d->params.cant_win_opponents_cant_lose) { persecutor_bf = true; }
+        if (d->params.upkeep_exchange_control_nonland) { puca_bf = true; }
+    }
+    // The pool: hand (non-staged), then the looked cards; hand cards take a slot before looked ones.
+    struct P { const CardDefinition* d; Role role; };
+    std::vector<P> pool;
+    for (int i = 0; i < static_cast<int>(pl.hand.size()); ++i)
+    {
+        const Card& c = pl.hand[static_cast<std::size_t>(i)];
+        if (c.m_is_staged) { continue; }
+        Entry e; e.hand_index = i;
+        r.entries.push_back(e);
+        const CardDefinition* d = DefOf(c);
+        pool.push_back({ d, RoleOf(d) });
+    }
+    if (looked != nullptr)
+    {
+        for (int i = 0; i < static_cast<int>(looked->size()); ++i)
+        {
+            Entry e; e.look_index = i;
+            r.entries.push_back(e);
+            const CardDefinition* d = DefOf((*looked)[static_cast<std::size_t>(i)]);
+            pool.push_back({ d, RoleOf(d) });
+        }
+    }
+    const int n = static_cast<int>(pool.size());
+    auto any = [&](Role role) { for (const P& p : pool) { if (p.role == role) { return true; } } return false; };
+    std::vector<int> sub(static_cast<std::size_t>(n), kFDead);
+    auto fill_one = [&](Role role, int bucket) -> bool   // the first pool card of `role` takes `bucket`; the rest fodder
+    {
+        bool got = false;
+        for (int i = 0; i < n; ++i)
+        {
+            if (pool[static_cast<std::size_t>(i)].role != role) { continue; }
+            if (!got) { r.entries[static_cast<std::size_t>(i)].bucket = bucket; got = true; }
+            else { sub[static_cast<std::size_t>(i)] = kFPiece; }
+        }
+        return got;
+    };
+    auto all_fodder = [&](Role role, int fs)
+    { for (int i = 0; i < n; ++i) { if (pool[static_cast<std::size_t>(i)].role == role) { sub[static_cast<std::size_t>(i)] = fs; } } };
+    // Bucket 1 -- Illusions; Abyssal Persecutor only while no Illusions is in the pool or ours (interpretation 1).
+    if (illusions_bf)
+    {
+        r.win_filled = true;
+        all_fodder(kRoleIllusions, kFPiece);
+        all_fodder(kRolePersecutor, kFPiece);
+    }
+    else if (any(kRoleIllusions))
+    {
+        r.win_filled = fill_one(kRoleIllusions, kWin);
+        all_fodder(kRolePersecutor, kFPiece);
+    }
+    else if (persecutor_bf)
+    {
+        r.win_filled = r.persecutor_win = true;
+        all_fodder(kRolePersecutor, kFPiece);
+    }
+    else
+    {
+        r.win_filled = r.persecutor_win = fill_one(kRolePersecutor, kWin);
+    }
+    // Bucket 2 -- Donate; Puca's Mischief only while no Donate is in the pool and the opponent has a legal target.
+    if (any(kRoleDonate))
+    {
+        r.exchange_filled = fill_one(kRoleDonate, kExchange);
+        all_fodder(kRolePuca, kFPiece);
+    }
+    else if (!opp_target)
+    {
+        all_fodder(kRolePuca, kFPiece);
+    }
+    else if (puca_bf)
+    {
+        r.exchange_filled = true;
+        all_fodder(kRolePuca, kFPiece);
+    }
+    else
+    {
+        r.exchange_filled = fill_one(kRolePuca, kExchange);
+    }
+    r.pieces = r.win_filled && r.exchange_filled;
+    // Buckets 3 and 7 -- lands: the next two drops (up to 5 in all), then the rest up to 5; beyond 5 is fodder.
+    int room_first = std::max(0, std::min(5, lands_bf + 2) - lands_bf);
+    int room_rest  = std::max(0, 5 - lands_bf - room_first);
+    // Bucket 5's fuel (interpretation 2): graveyard + cantrips in the pool >= 4.
+    int cantrips = 0;
+    for (int i = 0; i < n; ++i)
+    {
+        const P& p = pool[static_cast<std::size_t>(i)];
+        Entry& e = r.entries[static_cast<std::size_t>(i)];
+        if (p.role == kRoleLand)
+        {
+            if (room_first > 0)     { e.bucket = kLandsFirst; --room_first; }
+            else if (room_rest > 0) { e.bucket = kLandsRest; --room_rest; }
+            else                    { sub[static_cast<std::size_t>(i)] = kFLand; }
+        }
+        else if (p.role == kRoleCantrip) { e.bucket = kCantrip; ++cantrips; }
+    }
+    const bool fuelled = static_cast<int>(pl.graveyard.size()) + cantrips >= 4;
+    if (fuelled) { fill_one(kRoleDelve, kDelve); }
+    all_fodder(kRoleDelve, kFDelve);   // only the non-bucket ones read this
+    // Bucket 6 -- one kill spell, only while we control a Persecutor or a Persecutor holds bucket 1.
+    if (persecutor_bf || r.persecutor_win) { fill_one(kRoleKill, kKill); }
+    all_fodder(kRoleKill, kFKill);
+    for (int i = 0; i < n; ++i)
+    {
+        Entry& e = r.entries[static_cast<std::size_t>(i)];
+        const P& p = pool[static_cast<std::size_t>(i)];
+        if (e.bucket != kFodder)
+        {
+            e.key = Tier(e.bucket, r.pieces) * 10 + (e.bucket == kCantrip ? CantripSub(p.d) : 0);
+        }
+        else
+        {
+            e.key = sub[static_cast<std::size_t>(i)];
+        }
+    }
+    return r;
+}
+
+std::vector<int> ShedOrder(const Rank& r)
+{
+    std::vector<const Entry*> v;
+    for (const Entry& e : r.entries) { if (e.hand_index >= 0) { v.push_back(&e); } }
+    std::stable_sort(v.begin(), v.end(), [](const Entry* a, const Entry* b)
+    {
+        if (a->key != b->key) { return a->key < b->key; }
+        return a->hand_index > b->hand_index;
+    });
+    std::vector<int> out;
+    for (const Entry* e : v) { out.push_back(e->hand_index); }
+    return out;
+}
+
+std::vector<int> LookedOrder(const Rank& r, bool fill_only)
+{
+    std::vector<const Entry*> v;
+    for (const Entry& e : r.entries)
+    { if (e.look_index >= 0 && (!fill_only || e.bucket != kFodder)) { v.push_back(&e); } }
+    std::stable_sort(v.begin(), v.end(), [](const Entry* a, const Entry* b) { return a->key > b->key; });
+    std::vector<int> out;
+    for (const Entry* e : v) { out.push_back(e->look_index); }
+    return out;
+}
+}   // namespace donatebuckets
+
+// PONDER (Reorder) and PREORDAIN (Scry) -- the buckets' disposition, candidate 0 of every searched fan. Ponder keeps the
+// three in bucket order iff one of them fills an open bucket (the hand and the battlefield fill theirs first), else
+// shuffles; the forced keep (keep_decision 1) is the same order. Preordain keeps the bucket-filling cards on top in
+// bucket order and bottoms the rest. Other looks (none in the list) keep the generic rule.
+TopDisposition DonateProvider::TopDispositionPick(const GameState& s, const std::vector<Card>& looked,
+                                                  LookKind kind, int keep_decision) const
+{
+    if (!donatebuckets::KeepBucketsOn() || (kind != LookKind::Reorder && kind != LookKind::Scry))
+    { return DeckProvider::TopDispositionPick(s, looked, kind, keep_decision); }
+    const donatebuckets::Rank r = donatebuckets::DonateBucketRank(s, s.active_player_index, &looked);
+    TopDisposition disp;
+    if (kind == LookKind::Reorder)
+    {
+        const bool keep = !donatebuckets::LookedOrder(r, true).empty();
+        if (keep_decision == 0 || (keep_decision == -1 && !keep)) { disp.shuffle = true; return disp; }
+        disp.top_order = donatebuckets::LookedOrder(r, false);
+        return disp;
+    }
+    disp.top_order = donatebuckets::LookedOrder(r, true);
+    return disp;
+}
+
+bool DonateProvider::KeepReorderTop(const GameState& s, const std::vector<Card>& top) const
+{
+    if (!donatebuckets::KeepBucketsOn()) { return DeckProvider::KeepReorderTop(s, top); }
+    return !donatebuckets::LookedOrder(donatebuckets::DonateBucketRank(s, s.active_player_index, &top), true).empty();
+}
+
+// The RESTRICTION (MTG_DONATE_BUCKET_RESTRICT, ON under the buckets): Ponder's fan is the bucket disposition alone.
+bool DonateProvider::ReorderSingleCandidate(const GameState&) const
+{ return donatebuckets::RestrictOn() && !HumanPlayActive() && !DecisionUnpruned(); }
+
+// ...and Preordain's: a FIRM verdict per looked card -- keep iff it fills an open bucket once the hand and the
+// battlefield have filled theirs. Judged per card, so two looked copies competing for ONE open slot (two lands with one
+// land slot left, two Illusions with none held) both read +1: the fan then holds the bucket pick (one kept) and the
+// keep-both twin. A rare two-option fan, never a lost line.
+int DonateProvider::ScryVerdict(const GameState& s, const Card& card) const
+{
+    if (!donatebuckets::RestrictOn() || HumanPlayActive() || DecisionUnpruned()) { return DeckProvider::ScryVerdict(s, card); }
+    const std::vector<Card> one{ card };
+    const donatebuckets::Rank r = donatebuckets::DonateBucketRank(s, s.active_player_index, &one);
+    return donatebuckets::LookedOrder(r, true).empty() ? 0 : 1;
+}
+
+bool DonateProvider::ScryKeptOrder(const GameState& s, const std::vector<Card>& looked, std::vector<int>& kept) const
+{
+    if (!donatebuckets::RestrictOn() || HumanPlayActive() || DecisionUnpruned())
+    { return DeckProvider::ScryKeptOrder(s, looked, kept); }
+    const donatebuckets::Rank r = donatebuckets::DonateBucketRank(s, s.active_player_index, &looked);
+    std::vector<int> order;
+    for (int idx : donatebuckets::LookedOrder(r, false))
+    { if (std::find(kept.begin(), kept.end(), idx) != kept.end()) { order.push_back(idx); } }
+    kept = std::move(order);
+    return true;
+}
+
+// BRAINSTORM'S PUT-BACK (MTG_DONATE_PUTBACK_BUCKETS, proposed): the two most expendable by the buckets, read per card.
+// With the buckets on and this lever off, the put-back stays on the GENERIC shed order (the base PutBackRanking reads
+// the virtual shed order, which would hand it the buckets), so each lever moves its own consumer only.
+std::vector<int> DonateProvider::PutBackRanking(const GameState& s, int controller) const
+{
+    if (donatebuckets::PutBackOn() && controller == s.active_player_index)
+    {
+        const Player& pl = s.players[static_cast<std::size_t>(controller)];
+        std::vector<int> out;
+        for (int i : donatebuckets::ShedOrder(donatebuckets::DonateBucketRank(s, controller)))
+        { if (PutBackEligible(pl.hand[static_cast<std::size_t>(i)])) { out.push_back(i); } }
+        return out;   // ineligible cards are omitted: they rank last, in hand order
+    }
+    if (!donatebuckets::KeepBucketsOn()) { return DeckProvider::PutBackRanking(s, controller); }
+    const int n = static_cast<int>(s.players[static_cast<std::size_t>(controller)].hand.size());
+    std::vector<int> out;
+    std::vector<char> seen(static_cast<std::size_t>(n), 0);
+    if (controller == s.active_player_index)
+    {
+        // DeckProvider::CleanupDiscardCandidates, NOT DeckProvider::CleanupDiscardShedOrder: the base shed order
+        // re-dispatches to the VIRTUAL candidates (this class's buckets), which is exactly what this branch avoids.
+        for (int i : DeckProvider::CleanupDiscardCandidates(s, s.m_required_pieces))
+        {
+            if (i < 0 || i >= n || seen[static_cast<std::size_t>(i)]) { continue; }
+            seen[static_cast<std::size_t>(i)] = 1;
+            out.push_back(i);
+        }
+    }
+    for (int i = 0; i < n; ++i) { if (!seen[static_cast<std::size_t>(i)]) { out.push_back(i); } }
+    return out;
+}
+
+bool DonateProvider::PutBackRankingPerCard(const GameState&) const { return donatebuckets::PutBackOn(); }
+
+// DIG THROUGH TIME's take (MTG_DONATE_PUTBACK_BUCKETS): the seven ranked by the buckets over hand + look, best first.
+// Ordering only: ResolveLookTakeN still offers every distinct pair.
+std::vector<int> DonateProvider::LookTakeRanking(const GameState& s, const std::vector<Card>& looked) const
+{
+    if (!donatebuckets::PutBackOn()) { return DeckProvider::LookTakeRanking(s, looked); }
+    return donatebuckets::LookedOrder(donatebuckets::DonateBucketRank(s, s.active_player_index, &looked), false);
+}
+
+// THE CLEANUP DISCARD (MTG_DONATE_KEEP_BUCKETS): fodder first, then the lowest bucket; one candidate under the
+// restriction (the executor's searched shed is then the bucket pick alone), the full order otherwise.
+std::vector<int> DonateProvider::CleanupDiscardShedOrder(
+    const GameState& s, const std::vector<std::string>* required_pieces) const
+{
+    if (!donatebuckets::KeepBucketsOn() || s.players[s.active_player_index].hand.empty())
+    { return DeckProvider::CleanupDiscardShedOrder(s, required_pieces); }
+    const std::vector<int> order =
+        donatebuckets::ShedOrder(donatebuckets::DonateBucketRank(s, s.active_player_index));
+    return CleanupDiscardRankingWithOrder(s, required_pieces, order);
+}
+
+std::vector<int> DonateProvider::CleanupDiscardCandidates(
+    const GameState& s, const std::vector<std::string>* required_pieces) const
+{
+    if (!donatebuckets::KeepBucketsOn() || s.players[s.active_player_index].hand.empty())
+    { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    std::vector<int> ranked = CleanupDiscardShedOrder(s, required_pieces);
+    if (ranked.size() > 1 && donatebuckets::RestrictOn() && !DecisionUnpruned()) { ranked.resize(1); }
+    return ranked;
+}
+
+// A shed can move the buckets (shedding the held Illusions lets a Persecutor substitute in), so re-ask per shed.
+bool DonateProvider::CleanupDiscardShedStable() const { return !donatebuckets::KeepBucketsOn(); }

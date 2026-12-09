@@ -1213,6 +1213,10 @@ enum Slot : int
     DONATE_M2_ONLY,           // MTG_DONATE_M2_ONLY  Donate (USER 2026-12-10): offer only the idle pass in main 1, all actions in the every-turn searched main 2. DEFAULT OFF while the held-out A/B is measured.
     DONATE_CAST_ORDER,        // MTG_DONATE_CAST_ORDER  Donate's complete USER-reviewed nonland cast order (docs/design/donate-cast-ability-order-2026-12-10.md). DEFAULT OFF for a paired A/B against the generic order.
     NESTED_EXH_PUTBACK,       // MTG_NESTED_EXH_PUTBACK  Donate cost (2026-12-09; cantrip-search-optimization.md section 3.4 B2, Brainstorm form -- the put-back twin of MTG_NESTED_EXH_AXIS): a NESTED (non-enforcing) per-turn solve under a finite decision budget that is already EXHAUSTED admits a Brainstorm / Brainsurge put-back variant only below rank MTG_NESTED_EXH_PUTBACK_W (default 2: the provider's default pair + the next). Budget-staged admission: inert at an unlimited budget and before exhaustion; a larger budget reaches every rank. RE-PRICE (a play change under a budget). DEFAULT ON since 2026-12-10 (held-out s5005 Donate: d3 b10 5.660 -> 5.520, d5 b20 5.490 -> 5.360 avg win turn, 0.57-0.62x units, 12 faster / 4 slower, the slower ones recovered at b200 or clairvoyance; Cyclone / Niv / Worldfire digests identical; analysis-Donate.md PERF parts 2-4); =0 -> off
+    DONATE_CONTROL_PRUNE,     // MTG_DONATE_CONTROL_PRUNE  Donate (USER 2026-12-09, docs/design/donate-keep-buckets.md section 1): a LOSSY provider prune of the control spells -- Thoughtseize and Memory Lapse are never offered; Innocent Blood only while we control an Abyssal Persecutor (Toxic Deluge already has that rule, unflagged). Never in human play or under MTG_UNPRUNED. DEFAULT OFF until measured not worse (the USER has ruled to prune)
+    DONATE_KEEP_BUCKETS,      // MTG_DONATE_KEEP_BUCKETS  Donate (USER 2026-12-09, donate-keep-buckets.md sections 2-3): the keep buckets (DonateBucketRank) drive the cleanup discard's shed order, Ponder's keep/shuffle default and order, and Preordain's top/bottom default. DEFAULT OFF pending its A/B
+    DONATE_BUCKET_RESTRICT,   // MTG_DONATE_BUCKET_RESTRICT  ...and under MTG_DONATE_KEEP_BUCKETS the buckets RESTRICT, not just order: the cleanup discard is one index, Ponder's fan is the bucket disposition alone, Preordain's per-card verdicts and kept order are firm. =0 -> ORDERING ONLY (every option still searched, the bucket pick first). ON under the buckets
+    DONATE_PUTBACK_BUCKETS,   // MTG_DONATE_PUTBACK_BUCKETS  Donate (proposed, pending the USER): Brainstorm's put-back ranking and Dig Through Time's take ranking follow the keep buckets. ORDERING ONLY (the searched candidate sets are unchanged; under MTG_NESTED_EXH_PUTBACK the order decides which two pairs a nested exhausted solve tries). DEFAULT OFF
     COUNT
 };
 
@@ -2370,6 +2374,10 @@ inline const char* Name(int slot)
         "MTG_DONATE_M2_ONLY",
         "MTG_DONATE_CAST_ORDER",
         "MTG_NESTED_EXH_PUTBACK",
+        "MTG_DONATE_CONTROL_PRUNE",
+        "MTG_DONATE_KEEP_BUCKETS",
+        "MTG_DONATE_BUCKET_RESTRICT",
+        "MTG_DONATE_PUTBACK_BUCKETS",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
