@@ -1332,7 +1332,7 @@ DuelResult RunDuelSplit(const DuelConfig& cfg, const SplitPaths& paths, proc::Fr
     res.parity_forced = (cfg.a.seed % 2) == (cfg.b.seed % 2);
     const int b_force = res.a_on_play ? 0 : 1;
     ws.Call("open", json{ { "side", SideToJson(cfg.b, paths.b) }, { "other", SideToJson(cfg.a, paths.a) },
-                          { "duel", DuelSpecToJson(cfg) }, { "force_play", b_force } });
+                          { "spec", DuelSpecToJson(cfg) }, { "force_play", b_force } });
     SplitBegin(A, -1, cfg, b_tricks, cfg.b.deck->mainboard);
     ws.Call("begin", json{ { "force_play", b_force } });
 
@@ -1415,7 +1415,7 @@ void ServeOpponent(proc::FrameChannel& ch, const SideBuilder& build)
             {
                 if (t == "open")
                 {
-                    const json& dj = req.at("duel");
+                    const json& dj = req.at("spec");
                     d.job = dj.at("job").get<std::string>();
                     d.cfg.game_index = dj.at("game_index").get<int>();
                     d.cfg.max_turns = dj.at("max_turns").get<int>();
