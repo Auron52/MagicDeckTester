@@ -105,6 +105,7 @@ declare -A DECK_FILE=(
   [mazesend]="decks/Maze's End/Maze's End.cod"
   [worldfire]=decks/Worldfire/Worldfire.cod
   [keepmana]="decks/Keep Mana/Keep Mana.cod"
+  [coinflip]="decks/Coin Flip/Coin Flip.cod"
   [elves]=decks/Elves/Elves.cod
   [wwelves]="decks/Wellwisher Elves/Wellwisher Elves.cod"
   [storagelands]="decks/Storage Lands/Storage Lands.cod"
@@ -180,6 +181,7 @@ declare -A DECK_PROF=(
   [mazesend]="decks/Maze's End/Maze's End.profile.json"
   [worldfire]=decks/Worldfire/Worldfire.profile.json
   [keepmana]="decks/Keep Mana/Keep Mana.profile.json"
+  [coinflip]="decks/Coin Flip/Coin Flip.profile.json"
   [elves]=decks/Elves/Elves.profile.json
   [wwelves]="decks/Wellwisher Elves/Wellwisher Elves.profile.json"
   [storagelands]="decks/Storage Lands/Storage Lands.profile.json"
@@ -256,6 +258,14 @@ SMOKE_CASES=(
   "keepmana     3 1001   10 10"
   "keepmana     5 1001   40 20"
   "keepmana2hg  5 1001   20 20"
+  # coinflip (Coin Flip): DRAFTED 2026-12-09 for the same-run suite cost gate (docs/design/analysis-Coin Flip.md);
+  # pre-keep-table ENTRY set, P5 shape (d5 b20 play rows, one small d3 b10 sanity row). CoinFlipProvider, no
+  # value_play block -> play rows are d5 b20. No keep table / value leaf yet, so GT WILL move when they land.
+  # coinflip2hg: small searched 2HG canary -- Braingeyser decks ONE head (the team loses), Tavern/Efreet unchanged.
+  "coinflip     0 1001 1000 0"
+  "coinflip     3 1001   10 10"
+  "coinflip     5 1001   40 20"
+  "coinflip2hg  5 1001   20 20"
   # elves (Elves, mono-G): ADDED 2026-11-26 by the analysis (docs/design/analysis-Elves.md), all three tiers at
   # once, pre-keep-table ENTRY set, P5 shape (d5 b20 play rows, one small d3 b10 sanity row). ElvesProvider (derives
   # SelesnyaLifegainProvider), no value_play block -> play rows are d5 b20. No keep table / value leaf yet, so GT WILL
@@ -976,6 +986,12 @@ REGRESSION_CASES=(
   "keepmana     5 2002   60 20"
   "keepmana     5 3003   60 20"
   "keepmana2hg  5 2002   30 20"
+  # coinflip: ENTRY set (see the SMOKE block).
+  "coinflip     0 2002 1000 0"
+  "coinflip     3 2002   15 10"
+  "coinflip     5 2002   60 20"
+  "coinflip     5 3003   60 20"
+  "coinflip2hg  5 2002   30 20"
   # elves: see the SMOKE block (2026-11-26 entry set).
   "elves        0 2002 1000 0"
   "elves        3 2002   15 10"
@@ -1690,6 +1706,17 @@ OVERNIGHT_CASES=(
   "keepmana     5  5005  300 20"
   "keepmana     5  6006  300 20"
   "keepmana     5  7007  300 20"
+  # coinflip: overnight ENTRY set (2026-12-09; Hinata's pre-keep-table shape, P5: one d3 sanity row). No
+  # coinflip2hg overnight rows (the smoke/regression canary covers the 2HG path).
+  "coinflip     0  4004 2000 0"
+  "coinflip     0  6006 2000 0"
+  "coinflip     0  8008 2000 0"
+  "coinflip     0 10010 2000 0"
+  "coinflip     3  4004   25 10"
+  "coinflip     5  4004  300 20"
+  "coinflip     5  5005  300 20"
+  "coinflip     5  6006  300 20"
+  "coinflip     5  7007  300 20"
   # elves: overnight FULL set (2026-11-27, resized from the ENTRY set just before the keep-table adoption and
   # accepted with the profile ABSENT). Landfall's shape: similar per-game cost (suite_cost 1499 vs 1352 ms/game).
   # No elves2hg overnight rows (the smoke/regression canary covers the 2HG path).
