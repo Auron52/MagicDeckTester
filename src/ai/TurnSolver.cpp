@@ -34212,6 +34212,7 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
     fold(static_cast<uint64_t>(p.freshmode_choice + 2) * 43 + static_cast<uint64_t>(p.lackey_choice + 2));
     fold(static_cast<uint64_t>(p.ponder_choice + 2) * 47 + static_cast<uint64_t>(p.discard_choice + 2));
     fold(static_cast<uint64_t>(p.putback_choice + 2) * 53);
+    if (p.looktake_choice != -1) { fold(0x4C4B54ull * 61 + static_cast<uint64_t>(p.looktake_choice + 2)); }   // "LKT", gated: unchanged elsewhere
     fold(static_cast<uint64_t>(p.saga_target_choice + 2) * 59);
     // Abiding Grace's packed end-step mode/target ranks: must-fold (two ranks are two plans), gated on
     // the non-default value so every plan of every deck without the card keeps its exact fingerprint.
@@ -34698,7 +34699,7 @@ static bool IsApplyEmptyPlan(const TurnSolver::Plan& p)
         && p.look_top_pins.empty() && p.dredge_pins.empty() && p.keranos_targets.empty() && p.incinerator_targets.empty()
         && p.reflect_targets.empty()
         && p.lackey_choice == -1 && p.ponder_choice == -1 && p.discard_choice == -1
-        && p.putback_choice == -1
+        && p.putback_choice == -1 && p.looktake_choice == -1
         && p.etbcounter_choice == -1 && p.sweep_choice == -1 && p.le_fire_choice == -1
         && p.vial_charge_choice == -1 && p.saga_target_choice == -1 && p.grace_choice == -1
         && p.athreos_coin_choice == -1
@@ -34749,6 +34750,7 @@ static bool PlanIsAxisVariantExceptOrder(const TurnSolver::Plan& p)
     return p.bp_choice >= 0 || p.scry_choice >= 0 || p.etbdig_choice >= 0 || p.tutor_choice >= 0
         || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.discard_choice >= 0
         || p.putback_choice >= 0   // Brainstorm put-back: a clamped (too-wide) rank lands on a sibling's state
+        || p.looktake_choice >= 0  // Dig Through Time's take: likewise (its own axis; no fold, so the dedup is it)
         || p.etbcounter_choice >= 0 || p.sweep_choice >= 0 || p.le_fire_choice >= 0
         || p.bounce_choice >= 1
         // A landfall-target rank that turned out inert (one class at resolution, or no targeted
@@ -35776,7 +35778,7 @@ inline std::uint64_t PlanH(const TurnSolver::Plan& p, int ax)
                           p.well_combat_pay,
                           p.tapmode_choice,
                           p.freshmode_choice, p.vial_charge_choice, p.atk_dork_release, p.bounce_choice,
-                          p.etbdig_choice, p.etbcounter_choice, p.ponder_choice, p.putback_choice,
+                          p.etbdig_choice, p.etbcounter_choice, p.ponder_choice, p.putback_choice, p.looktake_choice,
                           p.combat_landfall_target_choice, p.combat_crack_choice, p.lackey_choice,
                           p.saga_target_choice, p.saga_ch1_choice, p.sweep_choice, p.le_fire_choice };
     for (int x : extra) { h = Mix(h, static_cast<std::uint64_t>(x + 7)); }
@@ -36175,6 +36177,7 @@ inline void CopyScratch(TurnSolver::Plan& t, const TurnSolver::Plan& from)
     t.combo_off_rule     = from.combo_off_rule;
     t.searched_order     = from.searched_order;
     t.putback_choice     = from.putback_choice;
+    t.looktake_choice    = from.looktake_choice;
     t.putback_group      = from.putback_group;
     t.bounce_group       = from.bounce_group;
     t.dig_group          = from.dig_group;
@@ -40068,7 +40071,7 @@ struct SummitTwinFold
         auto skip_plan = [&](const TurnSolver::Plan& p, std::size_t i)
         {
             return p.bounce_group != 0 || p.dig_choice >= 0 || p.dig_group != 0 || p.putback_group != 0
-                || p.putback_choice >= 0 || p.etbcounter_choice >= 0 || excluded(i);
+                || p.putback_choice >= 0 || p.looktake_choice >= 0 || p.etbcounter_choice >= 0 || excluded(i);
         };
         std::unordered_multimap<std::uint64_t, int> bases;
         for (std::size_t i = 0; i < n; ++i)
@@ -67672,7 +67675,7 @@ namespace solvememo
             || a.land_search_before_land != b.land_search_before_land
             || a.tapmode_choice != b.tapmode_choice || a.freshmode_choice != b.freshmode_choice
             || a.lackey_choice != b.lackey_choice || a.ponder_choice != b.ponder_choice
-            || a.putback_choice != b.putback_choice
+            || a.putback_choice != b.putback_choice || a.looktake_choice != b.looktake_choice
             || a.etbcounter_choice != b.etbcounter_choice || a.sweep_choice != b.sweep_choice
             || a.le_fire_choice != b.le_fire_choice
             || a.discard_choice != b.discard_choice || a.vial_charge_choice != b.vial_charge_choice
@@ -78356,6 +78359,7 @@ struct BpPrefixSnap
     bool cascade_free = false;       // the cascade one-shot as the prefix left it: apply_one takes it
                                      // at its head, so false at every capture (kept for exactness)
     int  pin_top = -1, pin_etbdig = -1, pin_tutor = -1, pin_reorder = -1, pin_putback = -1;   // scripted-pin state
+    int  pin_looktake = -1;                                                 // ... incl. Dig Through Time's take
     int  pin_sagach1 = -1;                                                  // ... incl. chapter I
     int  pin_sac_cursor = 0;         // sac-pin consumption point (the LIST is the plan's own
                                      // sac_pins, re-installed by the resumed apply's entry guard;
@@ -80970,6 +80974,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
     // pin because chapter I fires inside this apply, on the Saga's own enter.
     ScriptedSagaCh1 _ssc1(plan.saga_ch1_choice);
     ScriptedReorder _sr(plan.ponder_choice);
+    ScriptedLookTake _slt_dtt(plan.looktake_choice);   // searched Dig Through Time take (own pin; see ScriptedLookTake)
     ScriptedPutBack _spb_pb(plan.putback_choice);   // searched Brainstorm put-back (own pin; see ScriptedPutBack)   // searched Ponder disposition (own pin; see ScriptedReorder)
     // MTG_PB_EXACT_WIDTH_VERIFY (F2): this plan's fan width, checked at the put-back that consumes the pin. Not on a
     // node RESUME (its put-back resolved in the snapshot's prefix).
@@ -85206,13 +85211,11 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     { apd_pb_w = g_putback_resolved_w; apd_pb_i = g_putback_resolved_i; }
                 }
                 // Dig Through Time (look 7, put 2 into hand): the shared ResolveLookTakeN, inside the resolution
-                // where the executor runs it (lockstep twin: EffectHandler::ResolveDrawSpell). Its searched pick rides
-                // Plan::putback_choice, so it reports to the put-back fold exactly as a put-back does.
+                // where the executor runs it (lockstep twin: EffectHandler::ResolveDrawSpell). Its searched pick is
+                // its OWN axis (Plan::looktake_choice, ScriptedLookTake), never the put-back fold's business.
                 if (def.params.dig_take > 0)
                 {
                     ResolveLookTakeN(state, state.active_player_index, def);
-                    if (apd_pb_w < 0 && g_putback_resolved_w >= 0)
-                    { apd_pb_w = g_putback_resolved_w; apd_pb_i = g_putback_resolved_i; }
                 }
             }
 
@@ -89148,6 +89151,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         if (bp_resume->pin_tutor >= 0) { tutorpin::NoteAnyRead(); }   // a captured pin re-installed: provenance unknown
         g_scripted_reorder_choice= bp_resume->pin_reorder;// the outer values on exit)
         g_scripted_putback_choice= bp_resume->pin_putback;
+        g_scripted_looktake_choice = bp_resume->pin_looktake;
         g_scripted_sac_cursor    = bp_resume->pin_sac_cursor; // list already re-installed by _ssac
         g_scripted_land_search_cursor = bp_resume->pin_land_search_cursor;   // ...and by _sls
         g_prophets_champion_cursor = bp_resume->pin_champion_cursor;
@@ -89744,6 +89748,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             bp_capture->pin_tutor    = g_scripted_tutor_choice;
             bp_capture->pin_reorder  = g_scripted_reorder_choice;
             bp_capture->pin_putback  = g_scripted_putback_choice;
+            bp_capture->pin_looktake = g_scripted_looktake_choice;
             bp_capture->pin_sac_cursor = g_scripted_sac_cursor;
             bp_capture->pin_land_search_cursor = g_scripted_land_search_cursor;
             bp_capture->pin_champion_cursor = g_prophets_champion_cursor;
@@ -89790,6 +89795,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             bp_capture->pin_tutor    = g_scripted_tutor_choice;
             bp_capture->pin_reorder  = g_scripted_reorder_choice;
             bp_capture->pin_putback  = g_scripted_putback_choice;
+            bp_capture->pin_looktake = g_scripted_looktake_choice;
             bp_capture->pin_sac_cursor = g_scripted_sac_cursor;
             bp_capture->pin_land_search_cursor = g_scripted_land_search_cursor;
             bp_capture->pin_champion_cursor = g_prophets_champion_cursor;
@@ -90238,7 +90244,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 {
                     const bool other_axis = plan.scry_choice >= 0 || plan.tutor_choice >= 0
                         || plan.etbdig_choice >= 0 || plan.lackey_choice >= 0 || plan.ponder_choice >= 0
-                        || plan.putback_choice >= 0
+                        || plan.putback_choice >= 0 || plan.looktake_choice >= 0
                         || plan.discard_choice >= 0 || plan.vial_charge_choice >= 0
                         || plan.fling_victim_choice != -1 || plan.tectonic_mode_choice >= 0
                         || plan.tectonic_keep_choice >= 0 || plan.bruna_gather_choice >= 0
@@ -109951,18 +109957,12 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 if (act.kind != Action::Kind::CastFromHand && !tap_loot && !threshold_loot
                     && !(act.kind == Action::Kind::CastFromGraveyard && d != nullptr
                          && d->params.post_draw_discard > 0)) { continue; }
-                if (d == nullptr || (!tap_loot && !threshold_loot && d->params.put_back_from_hand <= 0
-                                     && d->params.dig_take <= 0)) { continue; }
-                // DIG THROUGH TIME (dig_take > 0) rides this axis: its resolution (ResolveLookTakeN) consumes the same
-                // pin. Width = the distinct identity-class selections among the CURRENT top dig_look cards when nothing
-                // else in the plan can touch the library first, else the class-blind bound C(n, 2) (the Brainstorm rule:
-                // a too-wide index clamps onto a sibling, which the put-back fold declines).
-                const bool look_take = !tap_loot && !threshold_loot && d->params.put_back_from_hand <= 0
-                                    && d->params.dig_take > 0;
+                // (Dig Through Time, dig_take > 0, is NOT on this axis: its own look-take axis follows.)
+                if (d == nullptr || (!tap_loot && !threshold_loot && d->params.put_back_from_hand <= 0)) { continue; }
                 // F2 (MTG_PB_EXACT_WIDTH, see PutBackExactWidth): the resolution's exact count when it is
                 // predictable, else the upper bound.
                 bool w_is_exact = false;   // false: a tight upper bound (a ritual ahead of it may be dropped)
-                int w_exact = (PbExactWidthOn() && !look_take) ? PutBackExactWidth(state, p, ai, *d, &w_is_exact) : -1;
+                int w_exact = PbExactWidthOn() ? PutBackExactWidth(state, p, ai, *d, &w_is_exact) : -1;
                 // The provider's PLAN-LEVEL admission (CantripPlansActive / CantripFanCap, a hard prune, default
                 // off) shortens the resolution's list below the class count: the exact count is then an upper
                 // bound, capped like PutBackAxisWidth's (integration of F2 with the plan-level prunes).
@@ -109972,8 +109972,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                     const int cap = ResolveProvider(state).CantripFanCap(state, /*putback=*/true);
                     if (cap > 0) { w_exact = std::min(w_exact, cap); }
                 }
-                const int w = look_take ? LookTakeAxisWidth(state, p, ai, *d)
-                            : w_exact >= 0 ? w_exact : PutBackAxisWidth(state, p, ai, *d);
+                const int w = w_exact >= 0 ? w_exact : PutBackAxisWidth(state, p, ai, *d);
                 if (pb_materialize)   // diagnostic counters (one per real fan; read by the [pb-exact-width] line)
                 {
                     if (w_exact >= 0)
@@ -110072,6 +110071,47 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         }
     }
 
+    // SEARCHED LOOK-N-TAKE-K (Dig Through Time: look at the top 7, put 2 into hand) -- its OWN axis
+    // (Plan::looktake_choice -> ScriptedLookTake -> ResolveLookTakeN), Donate 2026-12-09. It used to ride the
+    // put-back axis's single pin, so a plan casting Brainstorm AND Dig Through Time searched only whichever came
+    // first and the other silently took the provider default (a greedy pick inside the search window, CLAUDE.md
+    // hard rule). One clone per candidate rank k = 1..w-1 of the FIRST look-take action of every base plan (the
+    // put-back axis's shape: a second look-take in one plan takes the default; the deck runs one copy), the base
+    // being rank 0. Width = the distinct identity-class selections among the CURRENT top dig_look cards when
+    // nothing else in the plan can touch the library first, else the class-blind bound C(n, 2): a too-wide index
+    // clamps onto a sibling's state, which the post-apply state dedup skips (PlanIsAxisVariantExceptOrder).
+    // Runs on base plans only, like every axis (a put-back variant's DTT takes the default there; the joint
+    // choice is reached when the Brainstorm's draw breakpoint re-solves the rest of the turn). Not width-capped,
+    // not in human play (the `dig` chooser asks). Clones are not materialised in a front-only derivation (the
+    // put-back axis's argument: the front is never a clone).
+    if (!HumanPlayActive() && t_bp_front_only_depth != g_bp_enum_depth)
+    {
+        std::vector<TurnSolver::Plan> extra;
+        const std::size_t n_now = all.size();
+        for (std::size_t pi = 0; pi < n_now; ++pi)
+        {
+            const TurnSolver::Plan& p = all[pi];
+            if (p.scry_choice >= 0 || p.bp_choice >= 0 || p.etbdig_choice >= 0 || p.lackey_choice >= 0
+                || p.ponder_choice >= 0 || p.putback_choice >= 0 || p.looktake_choice >= 0) { continue; }
+            for (std::size_t ai = 0; ai < p.actions.size(); ++ai)
+            {
+                const Action& act = p.actions[ai];
+                if (act.kind != Action::Kind::CastFromHand) { continue; }
+                const CardDefinition* d = act.def ? act.def : CardDatabase::Instance().LookupInterned(act.card_name);
+                if (d == nullptr || d->params.dig_take <= 0 || d->params.put_back_from_hand > 0) { continue; }
+                const int w = LookTakeAxisWidth(state, p, ai, *d);
+                for (int k = 1; k < w; ++k)
+                {
+                    TurnSolver::Plan v = p;
+                    v.looktake_choice = k;
+                    extra.push_back(std::move(v));
+                }
+                break;   // vary ONE look-take per variant
+            }
+        }
+        all.insert(all.end(), std::make_move_iterator(extra.begin()), std::make_move_iterator(extra.end()));
+    }
+
     // SEARCHED OPTIONAL ETB COUNTER (Emiel the Blessed's "you may pay {G/W}") -- 2026-09-30. The
     // engine no longer decides this payment (USER HARD RULE, docs/design/no-greedy-in-search-window.md);
     // the provider supplies the default (EldraziFlickerProvider declines: USER *"should almost never
@@ -110100,7 +110140,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         {
             if (p.actions.empty() || p.etbcounter_choice >= 0) { continue; }
             if (p.scry_choice >= 0 || p.bp_choice >= 0 || p.etbdig_choice >= 0
-                || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0 || p.tutor_choice >= 0
+                || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0 || p.looktake_choice >= 0 || p.tutor_choice >= 0
                 || p.discard_choice >= 0) { continue; }   // base plans only -- additive, not a product
             bool live = watcher;
             for (std::size_t ai = 0; !live && ai < p.actions.size(); ++ai)
@@ -110187,7 +110227,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             // Base plans only -- one axis at a time, so cost stays additive.
             if (p.landfall_target_choice >= 0 || p.cast_trigger_target_choice >= 0
                 || p.scry_choice >= 0 || p.bp_choice >= 0
-                || p.etbdig_choice >= 0 || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0
+                || p.etbdig_choice >= 0 || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0 || p.looktake_choice >= 0
                 || p.tutor_choice >= 0 || p.discard_choice >= 0 || p.etbcounter_choice >= 0
                 || !p.sac_pins.empty()) { continue; }
             if (p.land_to_play.empty() && p.actions.empty()) { continue; }   // no land can enter
@@ -110246,7 +110286,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
         {
             if (p.landfall_target_choice >= 0 || p.cast_trigger_target_choice >= 0
                 || p.scry_choice >= 0 || p.bp_choice >= 0
-                || p.etbdig_choice >= 0 || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0
+                || p.etbdig_choice >= 0 || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0 || p.looktake_choice >= 0
                 || p.tutor_choice >= 0 || p.discard_choice >= 0 || p.etbcounter_choice >= 0
                 || !p.sac_pins.empty()) { continue; }
             if (!p.land_decided || !TurnSolver::LandCarriesEtbPump(p.land_to_play)) { continue; }
@@ -110482,7 +110522,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             // Base plans only -- one axis at a time, so cost stays additive.
             if (p.cast_trigger_target_choice >= 0 || p.landfall_target_choice >= 0 || p.scry_choice >= 0
                 || p.bp_choice >= 0 || p.etbdig_choice >= 0 || p.lackey_choice >= 0 || p.ponder_choice >= 0
-                || p.putback_choice >= 0 || p.tutor_choice >= 0 || p.discard_choice >= 0
+                || p.putback_choice >= 0 || p.looktake_choice >= 0 || p.tutor_choice >= 0 || p.discard_choice >= 0
                 || p.etbcounter_choice >= 0 || !p.sac_pins.empty()) { continue; }
             int ragga_inst = 0;
             long long ragga_w = RaggaUntapPumpAxisWidth(state, p, &ragga_inst);   // Raggadragga (Boars I3b/I4c)
@@ -110643,7 +110683,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             {
                 if (p.sweep_choice >= 0 || p.etbcounter_choice >= 0 || p.le_fire_choice >= 0) { continue; }
                 if (p.scry_choice >= 0 || p.bp_choice >= 0 || p.etbdig_choice >= 0
-                    || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0 || p.tutor_choice >= 0
+                    || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0 || p.looktake_choice >= 0 || p.tutor_choice >= 0
                     || p.discard_choice >= 0) { continue; }   // base plans only
                 // No emission-time prune: a variant whose pin turns out inert (the rule would have
                 // swept anyway, or had nothing to sweep) lands on its base plan's state and the
@@ -111121,7 +111161,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 {
                     // Base plans only -- one axis at a time, so cost stays additive.
                     if (p.scry_choice >= 0 || p.bp_choice >= 0 || p.tutor_choice >= 0
-                        || p.etbdig_choice >= 0 || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0
+                        || p.etbdig_choice >= 0 || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0 || p.looktake_choice >= 0
                         || p.discard_choice >= 0 || p.vial_charge_choice >= 0
                         || p.fling_victim_choice != -1 || p.tectonic_mode_choice >= 0
                         || p.tectonic_keep_choice >= 0
@@ -111238,7 +111278,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 {
                     // Base plans only -- one axis at a time, so cost stays additive.
                     if (p.scry_choice >= 0 || p.bp_choice >= 0 || p.tutor_choice >= 0
-                        || p.etbdig_choice >= 0 || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0
+                        || p.etbdig_choice >= 0 || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0 || p.looktake_choice >= 0
                         || p.discard_choice >= 0 || p.vial_charge_choice >= 0
                         || p.fling_victim_choice != -1 || p.tectonic_mode_choice >= 0
                         || p.tectonic_keep_choice >= 0
@@ -111356,7 +111396,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 const TurnSolver::Plan& p = all[i];
                 // Base plans only -- one axis at a time, so cost stays additive.
                 if (p.scry_choice >= 0 || p.bp_choice >= 0 || p.tutor_choice >= 0
-                    || p.etbdig_choice >= 0 || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0
+                    || p.etbdig_choice >= 0 || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0 || p.looktake_choice >= 0
                     || p.discard_choice >= 0 || p.vial_charge_choice >= 0
                     || p.fling_victim_choice != -1 || p.tectonic_mode_choice >= 0
                     || p.tectonic_keep_choice >= 0
@@ -111509,7 +111549,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             const TurnSolver::Plan& p = all[i];
             // Base plans only -- one axis at a time, so cost stays additive.
             if (p.scry_choice >= 0 || p.bp_choice >= 0 || p.tutor_choice >= 0
-                || p.etbdig_choice >= 0 || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0
+                || p.etbdig_choice >= 0 || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0 || p.looktake_choice >= 0
                 || p.discard_choice >= 0 || p.vial_charge_choice >= 0
                 || p.fling_victim_choice != -1 || p.tectonic_mode_choice >= 0
                 || p.tectonic_keep_choice >= 0
@@ -111712,7 +111752,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                         const TurnSolver::Plan& p = all[i];
                         // Base plans only -- one axis at a time, so cost stays additive.
                         if (p.scry_choice >= 0 || p.bp_choice >= 0 || p.tutor_choice >= 0
-                            || p.etbdig_choice >= 0 || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0
+                            || p.etbdig_choice >= 0 || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0 || p.looktake_choice >= 0
                             || p.discard_choice >= 0 || p.vial_charge_choice >= 0
                             || p.fling_victim_choice != -1 || p.tectonic_mode_choice >= 0
                             || p.tectonic_keep_choice >= 0
@@ -112007,7 +112047,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 const TurnSolver::Plan& p = all[i];
                 // Base plans only -- one axis at a time, so cost stays additive (tutor's rule).
                 if (p.scry_choice >= 0 || p.bp_choice >= 0 || p.tutor_choice >= 0
-                    || p.etbdig_choice >= 0 || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0
+                    || p.etbdig_choice >= 0 || p.lackey_choice >= 0 || p.ponder_choice >= 0 || p.putback_choice >= 0 || p.looktake_choice >= 0
                     || p.discard_choice >= 0 || p.vial_charge_choice >= 0
                     || p.fling_victim_choice != -1 || p.tectonic_mode_choice >= 0
                     || p.tectonic_keep_choice >= 0
@@ -113994,7 +114034,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
             tutor_variant = p.tutor_choice != -1;
             return p.bp_choice < 0 && p.scry_choice < 0 && p.etbdig_choice < 0
                 && p.lackey_choice < 0 && p.ponder_choice < 0 && p.discard_choice < 0
-                && p.putback_choice < 0 && p.etbcounter_choice < 0 && p.sweep_choice < 0
+                && p.putback_choice < 0 && p.looktake_choice < 0 && p.etbcounter_choice < 0 && p.sweep_choice < 0
                 && p.le_fire_choice < 0 && p.bounce_choice < 1 && p.landfall_target_choice < 0
                 && p.cast_trigger_target_choice < 0
                 && p.combat_landfall_target_choice < 0 && (p.dig_choice == -1 || p.dig_choice == 2)
@@ -115904,7 +115944,7 @@ static std::vector<TurnSolver::Plan> EnumerateM2PlansBody(const GameState& state
     return plans;
 }
 
-static constexpr std::size_t kPlanDomAssertedSize = 816;   // +8: Plan::wf_skerry_ponder_before_brainstorm, keyed in Xaxes below.
+static constexpr std::size_t kPlanDomAssertedSize = 824;   // +8: Plan::looktake_choice (Dig Through Time's own take axis), keyed in Xaxes below; +8 before: Plan::wf_skerry_ponder_before_brainstorm.
 // Recheck after integrating Boars axes with dynamic Mihail choices.
 // ---- PLAN-LEVEL SUBSET DOMINANCE CENSUS (MTG_PLANDOM_CENSUS, default OFF) ----------------------
 //
@@ -116082,7 +116122,7 @@ static void PlanDomCensus(const std::vector<TurnSolver::Plan>& all)
             add(pl.bruna_gather_choice); add(pl.combat_aura_swap_choice); add(pl.attack_attach_choice);
             add(pl.attack_reanimate_choice); add(pl.attack_choose_mode_choice); add(pl.combat_dig_choice);
             add(pl.ponder_choice); add(pl.discard_choice); add(pl.vial_charge_choice);
-            add(pl.putback_choice); add(pl.putback_group);
+            add(pl.putback_choice); add(pl.putback_group); add(pl.looktake_choice);
             add(pl.etbcounter_choice); add(pl.sweep_choice); add(pl.le_fire_choice);
             add(pl.saga_target_choice); add(pl.saga_ch1_choice); add(pl.dig_choice);
             add(pl.grace_choice); add(pl.athreos_coin_choice);
@@ -116359,6 +116399,7 @@ static std::string PbVerifyFieldDiff(const TurnSolver::Plan& a, const TurnSolver
     if (!(a.ponder_choice == b.ponder_choice)) { d += " ponder_choice"; }
     if (!(a.putback_choice == b.putback_choice)) { d += " putback_choice"; }
     if (!(a.putback_group == b.putback_group)) { d += " putback_group"; }
+    if (!(a.looktake_choice == b.looktake_choice)) { d += " looktake_choice"; }
     if (!(a.etbcounter_choice == b.etbcounter_choice)) { d += " etbcounter_choice"; }
     if (!(a.sweep_choice == b.sweep_choice)) { d += " sweep_choice"; }
     if (!(a.le_fire_choice == b.le_fire_choice)) { d += " le_fire_choice"; }
@@ -141301,7 +141342,7 @@ TurnSolver::Plan TurnSolver::ReshuffleAvgChoosePlan(const GameState& state, int 
                 iv("atk_dork_release", q.atk_dork_release, -1); iv("atk_forfeit", q.atk_forfeit, 0);
                 iv("attack_attach", q.attack_attach_choice, -1); iv("attack_reanimate", q.attack_reanimate_choice, -1); iv("attack_choose_mode", q.attack_choose_mode_choice, -1); iv("combat_dig", q.combat_dig_choice, -1); iv("etbdig", q.etbdig_choice, -1); iv("dig", q.dig_choice, -1);
                 iv("tutor", q.tutor_choice, -1); iv("bp", q.bp_choice, -1); iv("ponder", q.ponder_choice, -1);
-                iv("putback", q.putback_choice, -1); iv("discard", q.discard_choice, -1); iv("scry", q.scry_choice, -1);
+                iv("putback", q.putback_choice, -1); iv("looktake", q.looktake_choice, -1); iv("discard", q.discard_choice, -1); iv("scry", q.scry_choice, -1);
                 iv("etbcounter", q.etbcounter_choice, -1); iv("le_fire", q.le_fire_choice, -1); iv("grace", q.grace_choice, -1); iv("demontrig", q.demon_trigger_choice, -1);
                 iv("echo", q.echo_choice, -1);
                 iv("doth", q.doth_put_choice, -1);
@@ -142808,6 +142849,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     ax_i("tapmode",  q.tapmode_choice,     -1);
                     ax_i("ponder",   q.ponder_choice,      -1);
                     ax_i("putback",  q.putback_choice,     -1);
+                    ax_i("looktake", q.looktake_choice,    -1);
                     ax_i("discard",  q.discard_choice,     -1);
                     ax_i("freshmode", q.freshmode_choice,  -1);
                     ax_i("bp_at",    q.bp_at,               0);
@@ -145378,6 +145420,7 @@ std::vector<TurnSolver::Plan> TurnSolver::EnumerateMainPlans(const GameState& st
                 const int   sv_tutor   = g_scripted_tutor_choice;
                 const int   sv_reorder = g_scripted_reorder_choice;
                 const int   sv_putback = g_scripted_putback_choice;
+                const int   sv_looktake = g_scripted_looktake_choice;
                 const int   sv_tapmode = g_scripted_tapmode;
                 const int   sv_fresh   = g_scripted_freshmode;
                 const int   sv_saccur  = g_scripted_sac_cursor;
@@ -145392,6 +145435,7 @@ std::vector<TurnSolver::Plan> TurnSolver::EnumerateMainPlans(const GameState& st
                 g_scripted_tutor_choice   = sv_tutor;
                 g_scripted_reorder_choice = sv_reorder;
                 g_scripted_putback_choice = sv_putback;
+                g_scripted_looktake_choice = sv_looktake;
                 g_scripted_tapmode        = sv_tapmode;
                 g_scripted_freshmode      = sv_fresh;
                 g_scripted_sac_cursor     = sv_saccur;
@@ -145836,6 +145880,7 @@ static TranspositionTable::Key BuildBreakpointKey(const GameState& state, bool i
         && g_scripted_sac_cursor < static_cast<int>(g_scripted_sac_pins->size());
     if (g_scripted_top_choice >= 0 || g_scripted_etbdig_choice >= 0
         || g_scripted_tutor_choice >= 0 || g_scripted_reorder_choice >= 0 || g_scripted_putback_choice >= 0
+        || g_scripted_looktake_choice >= 0
         || g_scripted_tapmode != 0 || g_scripted_freshmode != 0 || sac_pins_live
         // NB `!= kSagaCh1Heuristic`, not `>= 0`: a pending DECLINE is -2 and is every bit as
         // future-determining as a rank, so a `>= 0` gate would let two different states collide.
@@ -145849,6 +145894,8 @@ static TranspositionTable::Key BuildBreakpointKey(const GameState& state, bool i
         Fold(k, static_cast<uint64_t>(g_scripted_reorder_choice + 1));
         if (g_scripted_putback_choice >= 0)   // Brainstorm's put-back pin (value-gated: exact prior key elsewhere)
         { Fold(k, 0x9B7A); Fold(k, static_cast<uint64_t>(g_scripted_putback_choice + 1)); }
+        if (g_scripted_looktake_choice >= 0)   // Dig Through Time's take pin (value-gated likewise)
+        { Fold(k, 0x4C4B); Fold(k, static_cast<uint64_t>(g_scripted_looktake_choice + 1)); }
         Fold(k, static_cast<uint64_t>(g_scripted_tapmode));
         Fold(k, static_cast<uint64_t>(g_scripted_freshmode));
         if (sac_pins_live)

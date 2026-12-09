@@ -60382,10 +60382,22 @@ void ResolveExpressiveIteration(GameState& state);
 // right where Brainstorm's put-back runs): look at the top min(dig_look, library) cards, PUT min(dig_take, looked)
 // of them into hand (HandEntryReason::Dig -- not draws: no draw count, no draw triggers; the new-material breakpoint
 // still makes them castable this turn), the rest to the bottom in LOOK ORDER (PROVISIONAL: "in any order" is inert,
-// see the card note). WHICH cards is SEARCHED: it rides the put-back axis (Plan::putback_choice ->
-// g_scripted_putback_choice, consumed here; the fan's width is LookTakeCandidateCount or its class-blind bound), an
-// ordinal into LookTakeCandidates; the stale-index clamp and the put-back fold (g_putback_resolved_w/_i) apply as for
-// Brainstorm. Human play asks the `dig` chooser once per card taken. Mandatory ("Put two of them").
+// see the card note). WHICH cards is SEARCHED on its OWN axis (Plan::looktake_choice -> g_scripted_looktake_choice,
+// consumed here; the fan's width is LookTakeCandidateCount or its class-blind bound), an ordinal into
+// LookTakeCandidates; a stale index clamps onto a sibling, which the post-apply state dedup skips
+// (PlanIsAxisVariantExceptOrder). Its own pin, NOT Brainstorm's put-back pin: a plan casting both searches both
+// (it used to ride Plan::putback_choice, so whichever resolved first consumed the pin and the other silently took
+// the provider default -- a greedy pick inside the search window). Human play asks the `dig` chooser once per card
+// taken. Mandatory ("Put two of them").
+inline thread_local int g_scripted_looktake_choice = -1;   // -1 = the provider's default (ordinal 0)
+struct ScriptedLookTake
+{
+    explicit ScriptedLookTake(int k) : saved(g_scripted_looktake_choice) { g_scripted_looktake_choice = k; }
+    ~ScriptedLookTake() { g_scripted_looktake_choice = saved; }
+    ScriptedLookTake(const ScriptedLookTake&) = delete;
+    ScriptedLookTake& operator=(const ScriptedLookTake&) = delete;
+    int saved;
+};
 std::vector<std::vector<int>> LookTakeCandidates(const GameState& state, const std::vector<Card>& looked, int take);
 int  LookTakeCandidateCount(const GameState& state, int controller, const CardParams& pp);
 void ResolveLookTakeN(GameState& state, int controller, const CardDefinition& def);

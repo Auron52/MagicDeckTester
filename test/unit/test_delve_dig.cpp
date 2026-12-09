@@ -312,11 +312,15 @@ TEST_CASE("Dig Through Time: the resolver takes the pinned class pair, the rest 
     for (int k = 0; k < 18; ++k)   // 16, 17: stale ranks clamp onto the last candidate
     {
         GameState t = s;
-        { ScriptedPutBack pin(k); ResolveLookTakeN(t, 0, dt); CHECK(g_scripted_putback_choice == -1); }
+        {
+            ScriptedLookTake pin(k);
+            ScriptedPutBack other(3);   // Brainstorm's pin is NOT this resolution's: left untouched
+            ResolveLookTakeN(t, 0, dt);
+            CHECK(g_scripted_looktake_choice == -1);
+            CHECK(g_scripted_putback_choice == 3);
+        }
         REQUIRE(t.players[0].hand.size() == 2u);
         REQUIRE(t.players[0].library.size() == 10u);
-        CHECK(g_putback_resolved_w == 16);
-        CHECK(g_putback_resolved_i == std::min(k, 15));
         std::vector<std::string> h = { t.players[0].hand[0].m_name.str(), t.players[0].hand[1].m_name.str() };
         std::sort(h.begin(), h.end());
         takes.insert(h);
@@ -356,7 +360,8 @@ TEST_CASE("Dig Through Time: the plan fan reaches every distinct take exactly on
     std::set<std::vector<std::string>> outcomes;
     for (const TurnSolver::Plan* p : digs)
     {
-        INFO("putback_choice=" << p->putback_choice);
+        INFO("looktake_choice=" << p->looktake_choice);
+        CHECK(p->putback_choice == -1);
         GameState roll = s;
         TurnSolver::ApplyPlan(roll, *p, true);
         GameState exec = DvExec(s, *p);
@@ -372,4 +377,48 @@ TEST_CASE("Dig Through Time: the plan fan reaches every distinct take exactly on
         outcomes.insert(h);
     }
     CHECK(outcomes.size() == 16u);
+}
+
+TEST_CASE("Dig Through Time: its take is its OWN axis -- a plan casting Brainstorm and Dig searches both picks")
+{
+    // Three Islands and nine graveyard cards: Brainstorm {U} + Dig {U}{U} (max delve). The take used to ride the
+    // put-back pin, so in a plan casting both only the first-listed card's pick was fanned and the other took the
+    // provider default (a greedy pick inside the search window). Now the same base plan gets BOTH fans, each on its
+    // own pin (the resolver case above: Dig consumes only its pin, Brainstorm's stays for Brainstorm). Here Dig is
+    // ordered after Brainstorm (delve after its feeders), so in both worlds Brainstorm's draw breakpoint re-decides
+    // the rest of the turn and that continuation fans its own take; the outer take pin binds when no breakpoint
+    // intervenes (Dig resolving first, or a frame with no breakpoint left).
+    const std::vector<std::string> top = { "Ponder", "Brainstorm", "Island", "Island", "Preordain", "Swamp",
+                                           "Thoughtseize" };
+    GameState s = DvBoard(3, 9, { "Brainstorm", "Dig Through Time", "Swamp", "Donate" }, top, 6);
+    const std::vector<TurnSolver::Plan> plans = TurnSolver::EnumerateMainPlans(s, true);
+    auto casts_both = [](const TurnSolver::Plan& p)
+    {
+        bool bs = false, dig = false;
+        for (const Action& a : p.actions)
+        {
+            if (a.kind != Action::Kind::CastFromHand) { continue; }
+            if (a.card_name.str() == "Brainstorm") { bs = true; }
+            if (a.card_name.str() == "Dig Through Time" && a.delve_exile < 0) { dig = true; }
+        }
+        return bs && dig && p.land_to_play.empty();
+    };
+    int pb_vars = 0, lt_vars = 0, bases = 0;
+    std::set<std::vector<int>> exec_putbacks;
+    for (const TurnSolver::Plan& p : plans)
+    {
+        if (!casts_both(p)) { continue; }
+        CHECK(!(p.putback_choice >= 1 && p.looktake_choice >= 1));   // one deviation per variant
+        if (p.putback_choice >= 1) { ++pb_vars; } else if (p.looktake_choice >= 1) { ++lt_vars; continue; }
+        else { ++bases; }
+        // The put-back pin reaches Brainstorm (the first resolution) in a plan that also carries Dig's axis.
+        GameState exec = DvExec(s, p);
+        std::vector<int> lib;
+        for (const Card& c : exec.players[0].library) { lib.push_back(c.m_number); }
+        exec_putbacks.insert(lib);
+    }
+    CHECK(bases >= 1);
+    CHECK(pb_vars >= 1);   // Brainstorm's put-back is searched in the plan...
+    CHECK(lt_vars >= 1);   // ...and so is Dig's take, in the SAME plan (0 before: Brainstorm took the only pin)
+    CHECK(exec_putbacks.size() >= 2u);   // the put-back variants really put back different cards
 }
