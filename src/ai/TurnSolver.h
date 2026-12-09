@@ -58,6 +58,7 @@ struct ContPins
     int put_bounce = -1;   // Plan::bounce_choice as the put-Karoo pin (a Genesis Wave the continuation
                            // casts; PutBouncePinOf -- -1 when its own drop is the Karoo)
     int putback    = -1;   // Plan::putback_choice (a Brainstorm the continuation casts)
+    int looktake   = -1;   // Plan::looktake_choice (a Dig Through Time the continuation casts)
     // Plan::mihail_pay_choice: the continuation's OWN optional cast-trigger payments (Leaf-Crowned Visionary's
     // pay {G} to draw, Emperor Mihail II's pay {1}), one bit per trigger of ITS casts in resolution order. Unlike
     // the thread-local pins above it lives in GameState (scripted_mihail_pay_choice + its ordinal), so
@@ -67,7 +68,7 @@ struct ContPins
     {
         return etbdig >= 0 || saga_ch1 >= 0 || ponder >= 0 || etbcounter >= 0 || tutor >= 0
             || scry >= 0 || bounce >= 1 || !sac.empty() || !land_search.empty() || put_bounce >= 1
-            || putback >= 0 || !look_top.empty() || !dredge.empty() || !incinerator_targets.empty()
+            || putback >= 0 || looktake >= 0 || !look_top.empty() || !dredge.empty() || !incinerator_targets.empty()
             || !reflect_targets.empty()
             || !champion.empty() || mihail.IsPinned();
     }
@@ -2196,6 +2197,12 @@ public:
         // read by an apply, in no dedup key. Stamped on the variants by the fan and on the base after
         // every axis has cloned, so no later clone inherits it.
         int putback_group = 0;
+        // LOOK-N-TAKE-K (Dig Through Time, CardParams::dig_take): which candidate of LookTakeCandidates
+        // (SpellEffects.h) the FIRST look-take resolution of this plan's apply takes. -1 == candidate 0, the
+        // provider's default (LookTakeRanking order). Its OWN axis and pin (ScriptedLookTake), separate from
+        // putback_choice, so a plan casting Brainstorm and Dig Through Time searches both. A DURING-CAST pin,
+        // so a breakpoint continuation carries its own (ContPins::looktake).
+        int looktake_choice = -1;
 
         // OPTIONAL ETB COUNTER PAYMENT (Emiel the Blessed's "you may pay {G/W}"): -1 (default) ==
         // the provider's answer (DecisionProvider::PaysOptionalEtbCounter); 0 = decline at every

@@ -5573,6 +5573,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     ScriptedSagaCh1 _ssc1_exec(plan.saga_ch1_choice);
     ScriptedReorder _sr_exec(plan.ponder_choice);   // executor/rollout lockstep for the Ponder disposition
     ScriptedPutBack _sputback_exec(plan.putback_choice);   // executor/rollout lockstep for the Brainstorm put-back
+    ScriptedLookTake _slooktake_exec(plan.looktake_choice);   // ...and for Dig Through Time's take (its own pin)
     PlanPutBackKeepScope _pb_keep_exec(pb_keep_exec, !pb_keep_exec.empty());
     // BLIND SEARCH (blindsearch; off => null => byte-identical): the real game's put-back / Ponder choice is made
     // at the resolution, after the reveal, by the blind chooser (never inside a trial game).

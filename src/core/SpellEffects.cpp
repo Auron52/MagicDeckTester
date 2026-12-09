@@ -1579,7 +1579,6 @@ int LookTakeCandidateCount(const GameState& state, int controller, const CardPar
 
 void ResolveLookTakeN(GameState& state, int controller, const CardDefinition& def)
 {
-    g_putback_resolved_w = -1;
     Player& pl = state.players[static_cast<std::size_t>(controller)];
     const int look = std::min(def.params.dig_look, static_cast<int>(pl.library.size()));
     if (look <= 0) { return; }
@@ -1602,20 +1601,17 @@ void ResolveLookTakeN(GameState& state, int controller, const CardDefinition& de
         const std::vector<std::vector<int>> cands = LookTakeCandidates(state, looked, take);
         const int count = static_cast<int>(cands.size());
         int want = 0;
-        if (g_scripted_putback_choice >= 0)
+        if (g_scripted_looktake_choice >= 0)
         {
-            want = g_scripted_putback_choice;
-            g_scripted_putback_choice = -1;   // consumed by this resolution (the put-back axis's pin)
+            want = g_scripted_looktake_choice;
+            g_scripted_looktake_choice = -1;   // consumed by this resolution (the look-take axis's own pin)
         }
         const int at = std::min(want, count - 1);
-        g_putback_resolved_w = count;
-        g_putback_resolved_i = at;
         pick = cands[static_cast<std::size_t>(at)];
         if (g_play_dig_chooser != nullptr && !OpponentHasLost(state))
         {
             // HUMAN PLAY: the shared `dig` chooser, once per card ("(take 1 of 2)", "(take 2 of 2)"), over the
             // looked cards not yet taken. Mandatory: -1 / out of range takes the default's card for that slot.
-            g_putback_resolved_w = -1;   // a human's pick is no fold's business
             std::vector<int> chosen;
             for (int slot = 0; slot < take; ++slot)
             {

@@ -25,6 +25,7 @@ struct ContPinScope
     std::optional<ScriptedDredge>     dredge;
     std::optional<ScriptedPutBounce>  put_bounce;   // the continuation's Genesis Wave put Karoo
     std::optional<ScriptedPutBack>    putback;      // the continuation's Brainstorm put-back
+    std::optional<ScriptedLookTake>   looktake;     // the continuation's Dig Through Time take
 
     // `st` is the state the continuation's casts resolve on: the one pin kept in GameState (ContPins::mihail)
     // is written there.
@@ -67,6 +68,7 @@ struct ContPinScope
         if (!p->dredge.empty())      { dredge.emplace(p->dredge); }
         if (p->put_bounce >= 1)      { put_bounce.emplace(p->put_bounce); }
         if (p->putback >= 0)         { putback.emplace(p->putback); }
+        if (p->looktake >= 0)        { looktake.emplace(p->looktake); }
     }
     ContPinScope(const ContPinScope&) = delete;
     ContPinScope& operator=(const ContPinScope&) = delete;
@@ -92,6 +94,7 @@ inline ContPins ContPinsOf(const TurnSolver::Plan& p)
     c.reflect_targets = p.reflect_targets;
     c.put_bounce  = PutBouncePinOf(p.bounce_choice, p.land_decided, p.land_to_play);
     c.putback     = p.putback_choice;
+    c.looktake    = p.looktake_choice;
     c.mihail      = p.mihail_pay_choice;
     return c;
 }
