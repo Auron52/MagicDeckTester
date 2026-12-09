@@ -15057,6 +15057,18 @@ inline constexpr const char* kFieldNames[] = {
 SPSX_FIELDS(SPSX_NAME)
 #undef SPSX_NAME
 };
+// The memo itself (SpsCrossEnumMemo): its table, the scope it was filled under, its byte estimate and the lever arm
+// it was walked under. Here rather than function-local statics so TurnSolver::ObserverIsolationScope can SWAP them
+// (observeriso::SwapAll). The scope test clears the table whenever the scope changes, and an observer runs under an
+// isolated epoch (bit 63), i.e. under a different scope: without the swap the mana oracle's first walk CLEARED play's
+// game-scoped table, and play's next walk cleared the observer's in turn, so play re-walked boards it had already
+// walked. A hit replays the walk's counters, but a re-walk is not a hit: its nested probes fill and read the other
+// caches as a first walk does, and that moved play (Sea Creatures seed 30132019 gi 132019: digest 6c5959de off,
+// d670f729 with MTG_MANA_ORACLE=2 audits on turn 1 or 2 alone; the T4 main-2 cast order moved).
+inline thread_local std::uint64_t t_epoch = ~0ull;
+inline thread_local std::size_t t_bytes = 0;
+inline thread_local std::unordered_map<K, Entry, KH> t_table;
+inline thread_local heurarm::Arm t_arm_seen = heurarm::Unset();
 inline constexpr int kNFields = static_cast<int>(sizeof(kFieldNames) / sizeof(kFieldNames[0]));
 inline std::atomic<long long> g_field[kNFields]{};
 inline void CensusAll(const Action& a, const Action& b)
@@ -15124,16 +15136,19 @@ static bool SpsCrossEnumMemo(const GameState& state, const std::vector<Action>& 
     if (!spsx::On() || HumanPlayActive() || indexcarry::t_sink != nullptr) { return run(); }
     if (CurrentPlanContext() != nullptr || CurrentPlanTraits() != nullptr)
     { if (spsx::Verify()) { spsx::g_bypass_ctx.fetch_add(1, std::memory_order_relaxed); } return run(); }
-    static thread_local std::uint64_t epoch = ~0ull;
-    static thread_local std::size_t bytes = 0;
-    static thread_local std::unordered_map<spsx::K, spsx::Entry, spsx::KH> table;
+    // The memo's state lives in namespace spsx (t_epoch / t_bytes / t_table / t_arm_seen) so the observer scope can
+    // swap it; these are references to it.
+    std::uint64_t& epoch = spsx::t_epoch;
+    std::size_t& bytes = spsx::t_bytes;
+    std::unordered_map<spsx::K, spsx::Entry, spsx::KH>& table = spsx::t_table;
     // The per-job lever arm is not in the key: a verdict walked under one arm is never served under another. In
     // play the arm changes only at a job switch (a new decision epoch anyway); a scoped override inside a decision
     // (ManaOracle's PAY_ROLLBACK probe) and the unit tests that flip levers between enumerations of ONE board with
     // no decision root in between (test_jumbo_cactuar's PO_UNLOCK_ORDER / SEQ_TRAILING_EQUIP
     // cases) used to read a stale verdict.
-    static thread_local heurarm::Arm arm_seen = heurarm::Unset();
-    // MTG_SPSX_GAME: one scope per game (an observer's isolated epochs, bit 63, keep the decision scope).
+    heurarm::Arm& arm_seen = spsx::t_arm_seen;
+    // MTG_SPSX_GAME: one scope per game (an observer's isolated epochs, bit 63, keep the decision scope -- and run on
+    // their own table: ObserverIsolationScope swaps this one aside, see spsx::t_table).
     const bool game = spsx::GameOn() && (TurnSolver::DecisionEpoch() >> 63) == 0;
     const std::uint64_t scope = game ? (spsx::t_game_gen | (1ull << 62)) : TurnSolver::DecisionEpoch();
     if (epoch != scope || bytes > spsx::kMaxBytes || arm_seen != heurarm::t_arm)
@@ -155357,6 +155372,12 @@ struct Stash
     int    emul_Rn[16] = {0}, emul_Gn[16] = {0};
     int    single_R_n = 0;
     std::string emul_key, single_R_key;
+    // SubsetPayableSequential's cross-enumeration memo (spsx::t_table and its scope): an EMPTY table under no scope,
+    // as the memo starts a game. Without it the observer's first walk cleared play's table (see spsx::t_table).
+    std::uint64_t                   spsx_epoch = ~0ull;
+    std::size_t                     spsx_bytes = 0;
+    decltype(spsx::t_table)         spsx_table;
+    heurarm::Arm                    spsx_arm = heurarm::Unset();
 };
 inline thread_local int           t_depth = 0;
 inline thread_local std::uint64_t t_seq = 0;
@@ -155417,6 +155438,10 @@ void SwapAll(bool restore)
     SwapArr(g_emul_G, s.emul_G, 16);
     SwapArr(g_emul_Rn, s.emul_Rn, 16);
     SwapArr(g_emul_Gn, s.emul_Gn, 16);
+    std::swap(spsx::t_epoch, s.spsx_epoch);
+    std::swap(spsx::t_bytes, s.spsx_bytes);
+    std::swap(spsx::t_table, s.spsx_table);
+    std::swap(spsx::t_arm_seen, s.spsx_arm);
     ManaCacheObserverSwap(restore);
     RouteMemosObserverSwap(restore);
     if (restore) { s = Stash{}; }   // what the observer stored
@@ -155649,6 +155674,7 @@ std::uint64_t TurnSolver::PerGameCacheDigestForTest()
     mix(static_cast<std::uint64_t>(plancache::t_enum_bytes)); mix(static_cast<std::uint64_t>(plancache::t_bp_bytes));
     mix(static_cast<std::uint64_t>(gamework::t_used)); mix(static_cast<std::uint64_t>(workctr::t_priced));
     mix(static_cast<std::uint64_t>(g_single_R_n)); mix(g_emul_key.size());
+    mix(spsx::t_table.size()); mix(spsx::t_epoch); mix(static_cast<std::uint64_t>(spsx::t_bytes));
     return h;
 }
 
