@@ -168,3 +168,52 @@ OPEN before Stage 4:
    (11M units). Unprofiled; suspects: echo decision per plan every turn, Puca fan, cantrip shell.
 3. Same-turn delve credit gaps: Thoughtseize-on-self extra discard; line prepay.
 4. Generic cast order gained a delve-after-feeders rule (affinity rule 25 analogue).
+
+## PERF + DTT axis (perf agent, 2026-12-09 ~16:00-18:30 UTC)
+
+### Done
+- **1d27c3bfe DTT take on its own searched axis** (`Plan::looktake_choice`, `ScriptedLookTake`). OPEN item 1 closed.
+  Note found on the way: Dig is ordered after Brainstorm (delve after feeders), and Brainstorm's draw breakpoint
+  re-decides the rest of the turn in BOTH worlds, so in practice the joint pick was already reached through the
+  continuation; the separate pin matters where no breakpoint intervenes. Pre-existing, NOT fixed: a SECOND
+  put-back spell in one plan (two Brainstorms) still takes the provider default (documented card-note limitation).
+- `MTG_DONATE_M2_ON_DAMAGE` (heurarm, DEFAULT OFF): opens the post-combat main only on a turn whose combat damaged
+  the opponent, instead of the implementer's every-turn main 2 (GoldFishRunner Persecutor pairing).
+
+### Measurements (s2002, 30 games per shape, 6 threads, shared box -> wall is noisy, UNITS are the measure)
+Raw per-game lines: `logs/donate/perf/{m0,m1,m2}.games.txt`; tools `slow.py` / `cmp.py` / `cen.py` there.
+
+| arm | d3 b10 units/game | d3 avg wt | d5 b20 units/game | d5 avg wt | d5 ms/game |
+|---|---|---|---|---|---|
+| A shipped (1d27c3bfe) | 2,170,094 (28 g) | 5.357 | 4,144,897 | 5.333 | 142,341 |
+| B `MTG_DONATE_M2_ON_DAMAGE=1` | 1,597,549 (0.74x) | 5.429 | 2,759,981 (0.67x) | 5.433 | 148,384 (load) |
+| C B + greedy tail leaf (`leaf_greedy_from_depth 1`) | 617,615 | 5.500 | 1,018,974 (0.25x of A) | 5.500 | 40,672 |
+| D B + tail-rollout cantrip defaults (deleted) | 770,447 | 5.633 | 1,159,537 | 5.600 | 42,892 |
+| Hinata (same run as C/D) d3 b10 / d5 b30 | 50,431 | 5.440 | 73,343 | 5.480 | 3,173 (d3 2,844) |
+
+- **Ratio vs Hinata (same run, wall, standard rows only):** best arm C 42.1 s / 3.17 s = **~13x**; shipped arm A
+  ~45x (cross-run), ~56x in units. **Far over the 3x gate. Do NOT add Donate to the suite yet.**
+- Every cheaper arm is WORSE on these seeds: B 8 worse / 3 better; C and D +0.07..+0.3 turns. "Cheaper and worse".
+  The 1-ply tail leaf matters on this deck (cantrip lines need searched playouts). D deleted (delete, don't lever).
+
+### Root causes (census `MTG_TURN_CENSUS`, `MTG_LA_HIST`, `MTG_BF_DUMP`)
+1. **Mulligan bottom probes dominate a mulligan game** (pre-keep-table bottoming plays every candidate bottom as a
+   full game at play settings): seed 2031 gi29 d5 -- real game 20-68K units, probes 1.81M of 1.88M (96%). Keep-
+   policy changes are NOT a gate lever (USER 12-05); only play-search cost counts and the probes scale with it.
+2. **Aborted iterative-deepening passes**: 51% of gi29's units (leaf-0 run) are 4 passes the start gate admitted
+   (c_k x growth estimate) that blew through the 25x-budget overrun ceiling and were discarded. Per-decision use
+   of 10-25x the budget is within the engine's design ceiling (kOverrunBudgetMult 25) -- the budget DOES bind, at
+   25x; Donate's growth just defeats the estimate. A start-gate change is engine-wide (every deck's play moves).
+3. **Every-turn searched main 2** nested a main-2 solve under every main-1 candidate of every rollout turn
+   (`[lahist]` T5 post-combat 22,750 lists / 489,577 cands vs 388 / 49,795 pre-combat on gi12).
+4. **Brainstorm put-back fans** (ordered class pairs, ~60-90 per Brainstorm; two in hand double it): on gi12
+   `MTG_PUTBACK_AXIS=0` takes 174K -> 57K units (upper bound on any put-back treatment). Most of it is in the
+   TAIL rollout's 1-ply lists (beyond the horizon), the rest in-window.
+5. Not the cause: the echo/Illusions axis and Puca's crossing were not visible in any hot list (not measured
+   separately -- `MTG_ECHO_AXIS=0` is the cheap check, owed).
+
+### Open questions for the USER (defaults kept)
+- **Main-2 placement (USER-owned):** the every-turn main 2 came from the implementer's Persecutor pairing. The
+  damage-only main 2 (`MTG_DONATE_M2_ON_DAMAGE=1`) is 0.67-0.74x units but measured slightly worse (8 worse / 3
+  better of 58 paired games). Default kept: every-turn main 2. Recommendation: keep OFF unless a larger A/B says
+  otherwise.
