@@ -409,3 +409,41 @@ USER 2026-12-09: *"We need go-off heuristics for this deck. It is pretty easy to
   2. Build `mtg-test` and run `test_coin_route`.
   3. Replay `build/scratch/claude-coin/jobs3.txt` (`route_*`: 8 combo seeds at d3/b10, scoring g1 and g15 at d5/b20) against the `fix2_*` baselines; `MTG_COIN_ROUTE=0` is the control.
   4. Slower-game audit at d8 b0; then the cost re-measure toward the 3x gate.
+
+### Go-off route: first replays (2026-12-09 ~12:00 UTC, Claude)
+
+The route builds. Replays use 1 thread per game, run concurrently on one box, so compare `route` against `ctl` (same binary with `MTG_COIN_ROUTE=0`, run at the same time). The `fix2` column is the earlier, uncontended pre-route baseline. Each cell is win turn / wall.
+
+| job | fix2 | ctl (route off) | route | route + memo |
+|---|---|---|---|---|
+| 72041/0 d3b10 | T4 / 0.5 s | T4 / 0.5 s | T4 / 0.4 s | T4 / 0.3 s |
+| 72008/0 d3b10 | T6 / 8 s | T6 / 9 s | **T5** / 0.9 s | T5 / 0.4 s |
+| 72037/0 d3b10 | T5 / 0.4 s | T5 / 0.3 s | **T4** / 0.4 s | T4 / 0.2 s |
+| 72127/0 d3b10 | T5 / 31 s | T5 / 50 s | T5 / 55 s | T5 / 55 s |
+| 1011/10 d3b10 | T4 / 0.9 s | T4 / 0.9 s | **T3** / 0.7 s | T3 / 0.5 s |
+| 1014/13 d3b10 | T7 / 47 s | T7 / 75 s | *T8* / 94 s | T8 / 106 s |
+| 2003/1 d3b10 | T5 / 33 s | T5 / 42 s | T5 / 61 s | T5 / 69 s |
+| 3003/0 d3b10 | T5 / 113 s | T5 / 223 s | T5 / 163 s | T5 / 140 s |
+| scoring g1 d5b20 | T6 / 325 s | T6 / 512 s | T6 / 467 s | T6 / 331 s |
+| scoring g15 d5b20 | T5 / 2,555 s | (running) | **T4** / 419 s | **T4 / 277 s** |
+
+- **Control is clean:** with the route off, every win turn and unit count matches `fix2` exactly. Units: 2003 463,447 and 72127 481,688 in both arms.
+- **The memo is sound:** play is identical with and without it (2003: 962,001 units in both arms).
+- **Cost:** wall tracks units. The route's own work is negligible: the traced 2003 game spent 0.26 s in trials and 0.22 s in applies, out of 68 s. Units move both ways:
+
+  | game | units, route vs off |
+  |---|---|
+  | g1 | −15% |
+  | 3003 | −25% |
+  | 72127 | −4% |
+  | 2003 | +108% (same turn, different line) |
+  | 1014 | +53% |
+
+  The route also wins a turn earlier on 4 of 10 games.
+- **Slower game 1014/13:**
+  - It **recovers at d8 b0**: both arms win T4 (`d8_{route,ctl}_1014`).
+  - The game logs (`gl_{route,ctl}`) diverge on turn 4, before the route ever fires. The route arm casts Braingeyser on itself and Gambles for Krark's Thumb; the route-off arm Gambles for Efreet.
+  - So the route causes no misplay. The budgeted search spends its units differently because its lookahead now sees route wins on T5 and later.
+- **Bug found by the unit test, now fixed:** after the Efreet stack resolves, the Efreet has phased out (won flip) or been sacrificed (lost flip). `NextLink` step 4 then returned -1 before step 5 could run (Muddle for Braingeyser). Steps 3 and 4 now fall through. The traced trial logs every candidate action when it stops (`MTG_COIN_ROUTE_TRACE`).
+- **Exact memo:** `coinroute::WinningLandMemo` keeps 32 entries per thread, keyed on `BoardHash` and confirmed by `BoardsEqual`. The procedure is a pure function of the board: coin flips hash (game_seed, card number, n) from the state's own counters.
+- Artifacts are in `build/scratch/claude-coin/` (`cmp.sh fix2 ctl route memo`).
