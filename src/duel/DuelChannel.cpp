@@ -1792,7 +1792,8 @@ int ResolveDeclaredCombat(GameState& probe, const std::vector<int>& nums, int de
 RespSearchResult SearchResponse(const GameState& s, int n_y, const std::function<int(int y)>& n_x,
                                 const std::function<int(GameState& probe, int y, int x, int det)>& play,
                                 const std::function<FovScore(GameState& probe, int resume, int y, int x, int det)>& score,
-                                std::uint64_t seed, bool race_ties, int k_dets)
+                                std::uint64_t seed, bool race_ties, int k_dets,
+                                const std::function<bool(int y)>& wins_ties)
 {
     RespSearchResult out;
     const int kd = std::max(1, k_dets);
@@ -1829,11 +1830,15 @@ RespSearchResult SearchResponse(const GameState& s, int n_y, const std::function
             const FovScore f = leaf(y, x);
             if (f < ans) { ans = f; ans_x = x; }
         }
-        if (out.best_score < ans) { out.best_score = ans; out.y = y; out.x = ans_x; }
+        // WP10e TIE ORDER: an option flagged wins_ties (Option::wins_ties) takes a tie from pass and from any unflagged
+        // option; between two flagged ones the earlier keeps it. Unflagged: ties keep the earlier candidate (pass).
+        const bool tie_win = wins_ties && wins_ties(y) && !(out.y != 0 && wins_ties(out.y)) && !(ans < out.best_score);
+        if (out.best_score < ans || tie_win) { out.best_score = ans; out.y = y; out.x = ans_x; }
     }
     // RACE TIES: the best option is the full order's best, so it also has the best race keys of every option; when those
     // equal pass's, no option improves the race and the tie keeps pass.
-    if (race_ties && out.y != 0 && !out.pass_score.RaceLess(out.best_score))
+    // A wins_ties option is never demoted: a tie (race keys included) is its by the same deck rule.
+    if (race_ties && out.y != 0 && !(wins_ties && wins_ties(out.y)) && !out.pass_score.RaceLess(out.best_score))
     {
         out.demoted = out.y;
         out.y = 0;
