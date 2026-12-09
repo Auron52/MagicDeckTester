@@ -190,7 +190,12 @@ Card CardFromJson(const json& j)
 }
 
 // Every Permanent data member except `card`, `counters` and the two interned names: (wire name, member, json type).
-// Adding a member to Permanent without listing it here fails the sizeof guard in test_duel_wire.cpp.
+// Adding a member to Permanent or Card fails these guards: list it here (Permanent) or in CardToJson / CardFromJson
+// (Card), then update the size. (Dominance.h guards Permanent's size for its own reasons as well.)
+static_assert(sizeof(Permanent) == 336, "Permanent changed: put the new member on the duel wire (MTG_PERM_FIELDS)");
+#if !defined(_MSC_VER)   // measured on GCC; a new member trips it on the Linux builds (MSVC's layout is not measured)
+static_assert(sizeof(Card) == 136, "Card changed: put the new member on the duel wire (CardToJson / CardFromJson)");
+#endif
 #define MTG_PERM_FIELDS(X)                                                                                             \
     X("ctl", controller_index, int) X("own", owner_index, int) X("tapped", tapped, bool)                              \
     X("def_absent", def_absent, bool) X("token", is_token, bool) X("entered_this_turn", entered_this_turn, bool)      \
