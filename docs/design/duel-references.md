@@ -832,3 +832,16 @@ ordered pair (how many references, on the play/on the draw) rather than a target
 one game per opponent; play/draw alternates across successive games; more come only as the user has time. Every
 measurement built on the references (agreement rate, per-pair numbers) states its n per pair; nothing waits on a pair
 reaching a count.
+
+**Follow-up, same day (USER, verbatim):** *"All that said, I do want to make a significant number of reference games as I
+think that will be the only thing keeping the engine honest here and the problem is a very difficult one, so we do need a
+significant number."*
+
+So "start small" is about the ORDER, not the total: the reference set is meant to grow large. Consequences:
+* The coverage list orders duels by what a reference is worth: first breadth (every gauntlet opponent, play and draw),
+  then the pairs where the engine looks weakest (EE's worst matchups, the games the A/B flips, duels whose forecast
+  was close), so each game the user plays buys the most honesty.
+* Reference throughput matters: the viewer must make a duel quick to play (no waiting on the opponent's search beyond
+  what play needs, quick save), and the replay/agreement report must handle hundreds of references per deck pair.
+* The engine's duel A/B numbers are checked against the references as they accumulate; a reference the engine loses
+  where the user won is a defect to root-cause (same standing as goldfish references).
