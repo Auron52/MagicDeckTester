@@ -217,3 +217,71 @@ Raw per-game lines: `logs/donate/perf/{m0,m1,m2}.games.txt`; tools `slow.py` / `
   damage-only main 2 (`MTG_DONATE_M2_ON_DAMAGE=1`) is 0.67-0.74x units but measured slightly worse (8 worse / 3
   better of 58 paired games). Default kept: every-turn main 2. Recommendation: keep OFF unless a larger A/B says
   otherwise.
+
+## PERF, part 2 (perf agent #2, 2026-12-09 ~18:30-21:00 UTC)
+
+All on s2002, 30 games/shape, 6 threads on a shared box (wall noisy; UNITS are the measure). Raw lines + manifests:
+`logs/donate/perf/{c1_single,c2_lever,p1_base,p1_price,p2}.*`. `cmp.py` pairs games by (job, gi).
+
+### Step 1 -- single-game upper bounds (seed 2031 gi29 d5 b20 / seed 2014 gi12 d3 b10, units, win turn)
+| arm | gi29 | gi12 |
+|---|---|---|
+| base | 1,482,002 wt5 | 620,548 wt6 |
+| `MTG_ECHO_AXIS` off | 1,478,934 (1.00x) wt5 | 620,527 (1.00x) wt6 |
+| `MTG_PONDER_AXIS=0` | 1,312,197 (0.89x) wt5 | 685,940 (1.11x) wt6 |
+| `MTG_PUTBACK_AXIS=0` (upper bound, not a lever) | 779,077 (0.53x) wt5 | 56,541 (0.09x) wt6 |
+| `MTG_PUTBACK_PRICE` (gross, incl. price) | 2,066,925 wt5 | 653,939 wt **7** |
+Echo is not a cost. The put-back fan is THE cost driver; Ponder's order axis is minor.
+
+### Step 1 -- pooled `MTG_PUTBACK_PRICE` arm (same binary 222c11a, base and price as two 3-thread processes)
+| shape | base units/g | price units/g gross / NET | base avg wt | price avg wt | per-game |
+|---|---|---|---|---|---|
+| d3 b10 | 2,718,601 | 3,195,235 / 2,190,882 (0.81x net) | 5.367 | **5.500** | 3 slower (gi4 5->7, gi12 6->7, gi28 5->6), 0 faster |
+| d5 b20 | 4,144,897 | 5,083,270 / 3,503,836 (0.85x net) | 5.333 | 5.333 | none |
+**Verdict: WORSE (d3 +0.133 turns, 0 better / 3 worse); stays OFF.** (The base arm reproduces m0's d5 units exactly;
+m0's d3 had 28 games, these 30.)
+
+### Step 2 -- sound folds: none left of consequence (evidence)
+- **F3 mirror fold never fires on Donate**: `[pb-fold-x] F3 groups=0` over 1.30M fan tables (pooled base). The plan-level
+  window needs a tutor / trailing land-search activation after the put-back; Donate's fetches resolve AT the land drop
+  (no hold) and a base plan never puts the land after its casts (no `LandOrderMatters`), so "Brainstorm, then fetch"
+  exists only as a breakpoint CONTINUATION.
+- **Node-level F3** (that continuation): the mirror child (b,a)+fetch reaches the identical state as (a,b)+fetch, and
+  the node's cross-pend post-apply dedup already discards it before any rollout (`[bp-node] child_dupes` = 577,884 of
+  1,339,084 children, pooled base). A pre-apply fold would save only the apply + key build, and a folded child is still
+  charged its unit (the NodePutBackFold contract) -- units unchanged. Not built.
+- **Gitaxian Probe pay-life vs pay-U twins**: already folded by `SubsetPhyrexianDominated` (weak dominance; off in human play).
+- Ordered put-back pairs over a library that is NOT shuffled before the next draw are genuinely distinct states (each
+  order changes a later draw), so there is no further identity: the residue is real breadth, which is why the
+  remaining lever is a budget RE-PRICE (below), not a fold.
+
+### NEW LEVER -- `MTG_NESTED_EXH_PUTBACK` (heurarm NESTED_EXH_PUTBACK, DEFAULT OFF)
+The design's B2 in its Brainstorm form (cantrip-search-optimization.md 3.4; `MTG_NESTED_EXH_AXIS` is the Ponder form):
+once the decision budget is EXHAUSTED, a nested (non-enforcing) SolveWithLookahead admits put-back variants only below
+rank W (`MTG_NESTED_EXH_PUTBACK_W`, default and minimum 2: the provider's default pair + the next). Budget-staged
+admission: inert at an unlimited budget and before exhaustion, never collapses a fan to one option, root / bp-node /
+FSLineWin hosts untouched. Lever off = byte-identical (base units reproduce exactly).
+Single games: gi12 620,548 -> 344,162 (0.55x) wt6=6; gi29 1,482,002 -> 1,002,758 (0.68x) wt5=5.
+Pooled (p2, ONE batch with Hinata):
+| shape | A shipped units/g, ms/g, avg wt | N (+lever) | NP (+lever + `MTG_NESTED_EXH_AXIS`) |
+|---|---|---|---|
+| d3 b10 | 2,718,601 / 142,723 / 5.367 | 1,192,050 (0.44x) / 75,118 / 5.333 | 1,032,195 (0.38x) / 42,443 / 5.333 |
+| d5 b20 | 4,144,897 / 84,483 / 5.333 | 1,651,200 (0.40x) / 40,508 / 5.300 | 1,542,205 (0.37x) / 51,281 / 5.300 |
+Per game (N and NP identical): d3 gi22 6->5 (faster); d5 gi9 7->6, gi22 6->5 (faster), **gi18 6->7 (slower)**.
+3 faster / 1 slower in 60 -- cheaper AND better on these (training) seeds. Held-out A/B: see below.
+
+### Step 3 -- the iterative-deepening waste (engine-wide; NOT changed)
+Pooled base (60 games, `MTG_ROLLOUT_STATS`): `id_pass starts=2242 aborted=1110 rescuable=662 waste_units=134.8M`
+of `units_total=205.9M` -> **65.5% of Donate's units are passes discarded at the 25x overrun ceiling** (price arm:
+77.1%). `rescuable` = the aborted pass had already proven a strictly better win, which `MTG_ID_ANYTIME` (default ON)
+keeps, so those units are not wholly lost. Anatomy (gi12 census): the T3/T4 decisions' FIRST FSLine pass blows through
+225K units (25 x 9,000) and is discarded with nothing committed (`lad_commit_units=0`), so ~73% of that game is waste.
+How a fix would look (all are play changes for EVERY deck, so the USER's call / an engine-wide A/B):
+1. An in-pass projection abort for the FSLine ladder, the twin of SolveWithLookahead's root `kOverrunBeta` guard
+   ("finish if almost done, else abort"): once the budget is exhausted, project the pass from root candidates done and
+   abort as soon as the projection clears the ceiling, instead of spending to 25x first. Re-price; inert at unlimited.
+   Moves: where an aborted pass would have finished under 25x (lost commit) and what the anytime rescue keeps.
+2. A start-gate estimate that sees a fan's width (per-root-candidate cost x projected candidate count) instead of the
+   pure growth ratio c_k^2/c_(k-1), which Donate's put-back fan defeats.
+3. Making passes complete instead of abort -- which is what `MTG_NESTED_EXH_PUTBACK` does from the deck side (it
+   removes the post-exhaustion fan work that drives the passes into the ceiling).

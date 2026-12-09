@@ -1216,6 +1216,7 @@ enum Slot : int
     LINE_KEEP_CRIT_HOST_FLOAT, // MTG_LINE_KEEP_CRIT_HOST_FLOAT  the crit gate passes while a later land Aura's declared host is untapped, and its filter test lets the bill take floating units (Sea s30130895 / s30130784 / s30126861). Correctness fix, DEFAULT ON; =0 -> the colour tests alone
     BURN_SCEPTER_IMPRINT_ORDER, // MTG_BURN_SCEPTER_IMPRINT_ORDER  Creatureless Burn: order useful Scepter imprints ahead of the blank cast. Default ON after paired depth-3/5 screen and held-out validation.
     DONATE_M2_ON_DAMAGE,      // MTG_DONATE_M2_ON_DAMAGE  Donate (2026-12-09, perf): the deck plays NO full searched post-combat main; DonateProvider::RestrictedSecondMainLive opens one (full menu) only on a turn whose combat dealt the opponent damage -- the Abyssal Persecutor line (attack to <= 0, then a lock breaker). On every other turn combat changed nothing, so every main-2 play has its main-1 twin off the same state and mana (the SkipsUnproductiveSecondMain dominance). The full every-turn main 2 nests a main-2 solve under every main-1 candidate of every searched rollout turn (3.3x units on one profiled game; 0.67x d5 b20 / 0.74x d3 b10 units over 30 paired games). NOT AN IDENTITY in practice: the rollouts lose their searched second main, so leaf scores move -- paired d3+d5 s2002 8 games worse / 3 better (+0.07 / +0.10 avg turns). Main-1-vs-main-2 placement is USER-owned, so DEFAULT OFF (the every-turn main 2 stays) pending the USER; =1 arms it
+    NESTED_EXH_PUTBACK,       // MTG_NESTED_EXH_PUTBACK  Donate cost (2026-12-09; cantrip-search-optimization.md section 3.4 B2, Brainstorm form -- the put-back twin of MTG_NESTED_EXH_AXIS): a NESTED (non-enforcing) per-turn solve under a finite decision budget that is already EXHAUSTED admits a Brainstorm / Brainsurge put-back variant only below rank MTG_NESTED_EXH_PUTBACK_W (default 2: the provider's default pair + the next). Budget-staged admission: inert at an unlimited budget and before exhaustion; a larger budget reaches every rank. RE-PRICE (a play change under a budget), DEFAULT OFF
     COUNT
 };
 
@@ -2376,6 +2377,7 @@ inline const char* Name(int slot)
         "MTG_LINE_KEEP_CRIT_HOST_FLOAT",
         "MTG_BURN_SCEPTER_IMPRINT_ORDER",
         "MTG_DONATE_M2_ON_DAMAGE",
+        "MTG_NESTED_EXH_PUTBACK",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
