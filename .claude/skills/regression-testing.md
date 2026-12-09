@@ -45,7 +45,9 @@ The harness lives in `test/`:
 
 Unit build selection is part of the tier driver: smoke compiles no C++ unit
 target, regression builds and runs the six-source `mtg-regression-test` target,
-and overnight builds and runs the complete `mtg-test` target. Each target is
+and overnight builds and runs the complete `mtg-test` target -- except a `--deck=` overnight run, a deck-scoped
+GT update, which builds only `mtg-regression-test` (USER 2026-12-09: *"it doesn't make sense to me that a
+deck-specific overnight update has to run all of the tests"*; the periodic unfiltered overnight covers the rest). Each target is
 built from current sources immediately before it runs, so a previously built
 unit executable cannot be mistaken for a current test result. Ordinary
 `./build.sh` builds only `mtg` and `mtg-analyze`; build `mtg-test` explicitly

@@ -374,10 +374,14 @@ report_card_audit() {
 # Build only the unit coverage this tier needs. Smoke stays a quick engine fingerprint gate;
 # regression exercises shared engine seams, while the occasional overnight run pays for all
 # unit sources. Building here prevents a previous mtg-test binary from silently testing old code.
+# A --deck run of the overnight tier is a deck-scoped GT update, not the periodic overnight run, so it builds only
+# the regression tier's six-source target. USER 2026-12-09: "it doesn't make sense to me that a deck-specific
+# overnight update has to run all of the tests" -- on the slow box a stale full mtg-test is about 1 h of compile for a
+# few minutes of one deck's games. The unit tests read no deck, so the periodic UNFILTERED overnight still covers them.
 UNIT_TARGET=""
-if [[ " ${MODES[*]} " == *" overnight "* ]]; then
+if [[ " ${MODES[*]} " == *" overnight "* && -z "$DECK_ONLY" ]]; then
   UNIT_TARGET=mtg-test
-elif [[ " ${MODES[*]} " == *" regression "* ]]; then
+elif [[ " ${MODES[*]} " == *" regression "* || " ${MODES[*]} " == *" overnight "* ]]; then
   UNIT_TARGET=mtg-regression-test
 fi
 if [ -n "$UNIT_TARGET" ]; then

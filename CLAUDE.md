@@ -21,7 +21,7 @@ An ordinary `./build.sh` builds `mtg` and `mtg-analyze`, not the 377-source unit
 executable. Build it explicitly when needed with
 `./build.sh release -- --target mtg-test` (or `build.cmd release -- --target mtg-test`
 on Windows). `test/regression.sh` builds and runs the six-source `mtg-regression-test`
-target in regression mode; overnight builds and runs the full `mtg-test` target.
+target in regression mode; overnight builds and runs the full `mtg-test` target (a `--deck=` overnight run builds only `mtg-regression-test`).
 Smoke does not compile unit tests. Never run a pre-existing `mtg-test` binary as
 evidence for current source without first building its target.
 
