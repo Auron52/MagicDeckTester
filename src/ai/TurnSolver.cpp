@@ -62472,19 +62472,27 @@ static void CapGroupsBySituationalRank(const GameState& state, const std::vector
             // the user's s15/gi14/t5 frame was blocked on.
             if (viewerplancap::AnyPinned())
             {
-                for (const std::pair<int, int>& r : vranked)
+                // A pinned card can have both paid and free-cast groups. Keep a
+                // payable group first: Fiery Gambit's many stop counts otherwise
+                // fill the cap with its unaffordable paid copies and hide Yusri's
+                // legal free cast (Coin Flip seed 72160, main ordinal 16).
+                for (int affordable = 1; affordable >= 0; --affordable)
                 {
-                    const std::vector<int>& g = groups[r.second];
-                    if (g.empty()) { continue; }
-                    // A mutual-exclusion family (generic cycle seeds) can name several cards.
-                    // Pin membership is per CARD, not whichever member happens to be first.
-                    if (std::none_of(g.begin(), g.end(), [&](int j)
-                        { return viewerplancap::IsPinned(cands[j].card_name.str()); })) { continue; }
-                    if (!try_add(r.second)) { continue; }
-                    const auto ck = cover_key(g);
-                    if (std::find(kinds.begin(), kinds.end(), ck) == kinds.end())
-                    { kinds.push_back(ck); }
-                    ++pinned_kept;
+                    for (const std::pair<int, int>& r : vranked)
+                    {
+                        const std::vector<int>& g = groups[r.second];
+                        if (g.empty() || (group_min_mv(g) <= pool_total) != (affordable != 0))
+                        { continue; }
+                        // A mutual-exclusion family (generic cycle seeds) can name several cards.
+                        // Pin membership is per CARD, not whichever member happens to be first.
+                        if (std::none_of(g.begin(), g.end(), [&](int j)
+                            { return viewerplancap::IsPinned(cands[j].card_name.str()); })) { continue; }
+                        if (!try_add(r.second)) { continue; }
+                        const auto ck = cover_key(g);
+                        if (std::find(kinds.begin(), kinds.end(), ck) == kinds.end())
+                        { kinds.push_back(ck); }
+                        ++pinned_kept;
+                    }
                 }
             }
             // THE BUNDLE GOES NEXT, before anything else competes for the budget.

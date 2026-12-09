@@ -1649,9 +1649,12 @@ bool EffectHandler::ResolveTriggered(GameState& state, const StackEntry& entry,
                     if (def.params.fiery_gambit && g_play_target_chooser)
                     {
                         std::vector<ChosenTarget> suggested;
-                        for (const Target& t : copy.targets)
-                        { if (t.type == Target::Type::Permanent)
-                          { suggested.push_back({1, t.permanent_index, 0}); break; } }
+                        for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+                        {
+                            if (state.battlefield[static_cast<std::size_t>(bi)].card.m_number
+                                == copy.enchant_target)
+                            { suggested.push_back({1, bi, 0}); break; }
+                        }
                         const auto picked = (*g_play_target_chooser)(state, def,
                             entry.controller_index, 1, 3, suggested);
                         if (!picked.empty() && picked[0].kind == 1
