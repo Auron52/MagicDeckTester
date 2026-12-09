@@ -383,3 +383,29 @@ The source-matched full unit suite passed 4,685 cases (`/tmp/coin_gamble_fulltes
 **Game 15 after the fix is search-bound, not payment-bound.** `perf` of the fix arm: flat profile (greedy payer 4.2%, `BuildSimKeyBase` 3.1%; backtracker not in the top 15), 2,499 s, 35.0M units, won T5. The base arm was still running at 91 min.
 
 **Where Coin Flip's per-game cost actually is (`MTG_TURN_CENSUS`, scoring game 1, fix binary, `build/scratch/claude-coin/census_g1.tsv`).** 131 decisions, 22.17M units, 312 s wall, **14.1 us/unit**. **42 of 131 decisions (32%) run to the 450K-unit work ceiling, 25x their 18,000-unit budget, and hold 86% of the wall.** The budget does not bind on these turns; the ceiling stops them. Site split: `la_cand` 53%, `rollout_step` 23%, `greedy_fallback` 22%. Example (census `explain` decision #0): **turn 1**, empty board, hand {Chance Encounter x2, Krark's Thumb, Mountain, Stitch in Time}. It cost 458K units / 4.2 s, with 213K plans emitted, 2.59M odometer steps, 175K rollouts, 371K pay calls, and 674K units of iterative-deepening waste over 4 passes. The worst decision (turn 3) emitted 555K plans and scored 405K deep-lookahead candidates in 2,408 lists. **Next lead:** find why a d5 lookahead from a one-land turn-1 board enumerates 200K+ plans. Likely suspects are the future-turn enumeration of the coin/Thumb/Chance cards and identical-card symmetry. Do not reach for budget or depth settings (play depth floor 5; the budget may re-price, never remove).
+
+## Go-off route checkpoint (2026-12-09, Claude)
+
+USER 2026-12-09: *"We need go-off heuristics for this deck. It is pretty easy to go-off when you have the three combo pieces."*
+
+- WIP commit `c7e5cbc78` on `wip/coin-paysac-colors` (worktree `.claude/worktrees/coin-pay`, on top of the Treasure-colour fix `fb3a85a10`). It adds a fourth ComboRoute sibling, `DecisionProvider::CoinRouteEnabled` (CoinFlipProvider true; `MTG_COIN_ROUTE`, default on; `MTG_COIN_ROUTE_TRACE`).
+- `coinroute::Run` (DecisionProviders.cpp) applies engine actions one at a time via `TurnSolver::CollectActionsForRoute` + `ApplyPlan`, in this order:
+  1. optional land drop;
+  2. cast or tutor Tavern (Muddle, Recruiter);
+  3. cast or Recruiter Efreet;
+  4. Efreet stack at the provider's largest offered count;
+  5. Muddle transmute for Braingeyser;
+  6. Braingeyser at the opponent for the lethal X.
+- The trial runs on copies, trying no land first and then each land in hand. The action is emitted only if the opponent has lost. The apply is all-or-nothing.
+- Wiring in TurnSolver.cpp:
+  - emission in CollectActions after the equip route;
+  - a verified cut in the EnumeratePlans host (land deferred, re-verify by apply) and in the SolveUncached host;
+  - the greedy land fallback treats the route as owning the drop;
+  - breakpoint canon off inside the route;
+  - plan-cache context bits and the enum memo exclude in-route frames.
+- Unit test: `test/unit/test_coin_route.cpp` (added to CMakeLists).
+- **Next:**
+  1. Finish the worktree build (`build/scratch_route_build.log` in the worktree) and fix compile errors.
+  2. Build `mtg-test` and run `test_coin_route`.
+  3. Replay `build/scratch/claude-coin/jobs3.txt` (`route_*`: 8 combo seeds at d3/b10, scoring g1 and g15 at d5/b20) against the `fix2_*` baselines; `MTG_COIN_ROUTE=0` is the control.
+  4. Slower-game audit at d8 b0; then the cost re-measure toward the 3x gate.
