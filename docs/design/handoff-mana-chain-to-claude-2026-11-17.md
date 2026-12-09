@@ -29,7 +29,8 @@ oracle-on/off play identity. Report:
 `logs/mana_oracle/codex-sea-mono-ci-scope-20261209/report.md`. The newer Windows run
 `48277119919` is for the pre-repair `413961c77` head; it may show the same
 failure. The repaired shared head's Windows run is `48287837713` (pending as
-of 11:06 UTC); the WIP branch's repair run is `48280149396` (in progress).
+of 11:06 UTC); the WIP branch's repair run `48280149396` **passed** all
+Windows build, unit and viewer checks.
 
 **Landing and resume steps:** The source-matched Release combined smoke and full regression
 gate (`MTG_PGO=0 bash test/regression.sh --both`) passed: smoke **283/283**,
