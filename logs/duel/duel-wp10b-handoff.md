@@ -74,6 +74,8 @@ Driver (DuelRunner.cpp):
 
 ## 4. Running jobs
 
+* **UPDATE 2026-12-09:** the build FINISHED cleanly (`build1.log`: `[505/505] ... >>> done`, 0 errors) at 811c0251e (same src as the handoff commit). Nothing of mine is running. Start at step 1's freeze copy, then step 2 (units).
+
 * **Build, queued.** `flock BOX.lock env -C <wt> ./build.sh release -- --target mtg mtg-test`.
   * PID **2444703**; log `build/scratch/duel/wp10b/build1.log`.
   * It waits on BOX.lock behind the wp9b A/B (`build/scratch/duel/wp9b/ab_sweepties`: 500/900 at 23:25 UTC; marker
