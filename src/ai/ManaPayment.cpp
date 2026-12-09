@@ -3139,6 +3139,27 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                     }
                     sur = has_col ? worst : (1 << 20);
                 }
+                // DEFAULT ON; =0 restores the equal-rank land tie. A generic
+                // payment early in a declared Aura line should spend the mono
+                // colour the later casts owe less of. The enchanted dual can
+                // then provide the larger colour bundle after the new Aura.
+                static const bool aura_line_mono_tie = EnvOn("MTG_AURA_LINE_MONO_TIE", true);
+                if (aura_line_mono_tie && !hp_demand_live && kind == 1 && any
+                    && state.deck_has_land_aura && p.card.IsLand() && LandAuraBonus(state, p) == 0
+                    && !g_line_opens_unseen && g_line_unpaid_cost.ManaValue() > cost_in.ManaValue())
+                {
+                    const std::vector<Color>& prod = pay_produces(*def, &p);
+                    if (prod.size() == 1)
+                    {
+                        const int ci = static_cast<int>(prod[0]);
+                        if (ci >= 0 && ci < 5)
+                        {
+                            int later[5];
+                            LineOwedAfterOwnPips(later);
+                            sur = -later[ci];
+                        }
+                    }
+                }
                 // Provider HOLD VALUE (ManaSourceHoldValue): among equal-rank candidates, the
                 // one whose body is worth LESS this turn taps first -- the attack-turn creature
                 // order (MTG_ATTACK_BODY_TAP_ORDER). Sits between the rank and the depletion /

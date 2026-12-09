@@ -1,5 +1,26 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Sea Creatures generic source tie on Aura lines (2026-12-09, validated):**
+Fresh-block seed `30113593` T3 m2 exposed the remaining menu gap after
+`94a66822c`. The legal route casts Sol Ring from the newly played Island,
+then Overgrowth from Forest plus Sol Ring, then Koma from the enchanted
+Breeding Pool. The sequential walk spent Forest on Sol Ring's generic pip,
+leaving the route unpayable. `MTG_AURA_LINE_MONO_TIE` (default on, `=0`
+reproduces) breaks an otherwise equal plain-land tie by the declared line's
+later color demand when paying generic in a land-Aura deck. Exact seed:
+ENUM-GAP 1 and APPLY-DROP 1 become zero, with the same opening play and T5
+win; T3 gains Overgrowth. Source-matched Release paired oracle A/B on Sea
+games **113000–117999**: misses **27→25** (ENUM-GAP 1→0, APPLY-DROP 10→9,
+APPLY-DROP-ORDER 16→16), zero oracle gaps/unmodeled/caps, oracle-on/off play
+identity in both arms. Complete ordinary-play replay changed **only game
+113593** of 5,000, still a T5 win; zero faster or slower. Reports:
+`logs/mana_oracle/codex-sea-aura-mono-{off,on}-20261209/report.md`.
+Combined Release smoke/regression passed **283/462** configs with zero changed
+games, 711 scenarios passed, 1,063 strict viewer refs with zero drift/gaps,
+and both require-beat refs held. Batch 28m16s; total tier 29m22s. No ground
+truth rebaseline was needed. The periodic overnight tier remains for its next
+pooled checkpoint.
+
 **Sea Creatures Aura line color choice (2026-12-09, validated):**
 On a land already enchanted with green-producing Auras, the per-pip payer
 could tap a dual land for green even when those Aura units covered the current
