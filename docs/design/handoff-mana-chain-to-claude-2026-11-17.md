@@ -1,5 +1,21 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Sea Aura/rock order candidate (2026-12-09, local `4f02a53a3`):**
+`MTG_PO_LAND_AURA_ROCK_ORDER` (default on, `=0` prior behavior) extends the
+Sea-only payable-order domain when a mana rock ranks before two same-host
+Auras and the stronger Aura ranks first. It lets the walk price a cheap Aura
+before the rock. Exact fresh-block seed `30126426` T2 m2: flag off has two
+misses (one ENUM-GAP, one APPLY-DROP); flag on has zero, same T6 win.
+Source-matched Release 5k A/B on games **123000–127999** is in progress;
+off-arm command/log:
+`build/scratch/sea-rock-order-off-audit-20261209.log`. When it finishes run
+the on arm with `python3 scripts/mana_oracle.py sea --games 5000 --seed
+30123000 --game-index 123000 --threads 32 --name
+codex-sea-rock-order-on-20261209 --bin build/Release/mtg` (no flag), compare
+miss classes, oracle identity, play outcomes and work cost. Then run the
+combined Release smoke/regression and strict refs before landing. The current
+source edit is committed locally, not landed.
+
 **Fresh Sea mana-clean block after the CI repair (2026-12-09):** PGO+LTO
 source tree `b4e11576797143e04ba6b504e390a44cfc4a9d10`, games
 **123000–127999**, 5,000 paired games. The official gate found **28 issues**:
@@ -8,9 +24,15 @@ cases or caps. Oracle-on/off play was byte-identical. Report:
 `logs/mana_clean/codex-sea-next-fresh-20261209/report.md`; ledger:
 `test/mana_clean.json`. The one menu gap is seed `30126426` T2 m2: Forest,
 Sol Ring, Overgrowth on Breeding Pool#1, then two Wild Growths on that land.
-The oracle pays by using Forest for Sol Ring, Breeding Pool for Overgrowth,
-and Sol Ring plus Aura mana for the Wild Growths. Reproduce with the command
-in the report; identify the rejecting gate before changing code. The next
+The witness uses Forest, then Breeding Pool, then Sol Ring, then float for its
+four payments. The sequential gate's ranked walk instead casts Sol Ring first,
+taps enchanted Breeding Pool for its generic pip, then fails on the first Wild
+Growth. `MTG_PO_LAND_AURA_ORDER` does not enter its reorder search here because
+Overgrowth ranks before both weaker Wild Growths; its domain currently requires
+a stronger or different equal-yield Aura *later* in the list. Trace:
+`build/scratch/sea-next-gap-126426-debug-20261209.log` (around line 248199).
+Reproduce with the command in the report, then test a narrow order-domain
+extension before changing the payer. The next
 official fresh Sea block will be **128000–132999** after the next fix lands.
 
 **Live Codex-to-Claude checkpoint (2026-12-09):** Work in
