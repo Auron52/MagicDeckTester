@@ -30,8 +30,10 @@
   - test/unit/test_duel_wp10d.cpp (12 cases; added to CMakeLists).
 
 ## Remaining, in order
-1. Syntax check: `bash build/scratch/duel/wp10d/syncheck.sh` (output syncheck.out; was queued in box_lane, may have
-   finished) -> fix errors, commit.
+1. Syntax check DONE (2026-12-09, after the stop): 0 errors in all 8 changed TUs (OpponentResponses, test_duel_wp10d,
+   DuelRunner, DuelChannel, EnchantedEveningDuel, ManaPayment, GameEngine, test_duel_wp10a); the only warnings are
+   pre-existing (e.g. DuelRunner.cpp:1530 %d with std::optional, from 258c17975). TurnSolver.cpp was not checked
+   (a one-line reset). Link / unit errors are still possible.
 2. Launch `nohup bash build/scratch/duel/wp10d/chain.sh &` (build under BOX.lock -> bin/ freeze -> build.DONE ->
    full units -> identity (23 goldfish/control jobs vs wp10a/identity/gold -> identity_result.txt) -> new arm
    ab/new via ab.sh). Fix unit failures, rebuild if needed (chain is re-runnable; delete build.DONE first).
