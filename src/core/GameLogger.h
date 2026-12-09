@@ -1566,6 +1566,14 @@ extern thread_local bool g_human_play_suppressed;
 // hand-back (AIEngine::TakeTurn) and read by DecisionUnpruned, so the prefix replays unpruned and
 // the search plays shipped. thread_local like the flag above.
 extern thread_local bool g_unpruned_suppressed;
+// DUEL HUMAN SIDE (docs/design/duel-references.md 5.1, stage 1c): in a duel with a human side (mtg --claude-play
+// --duel-opponent), MTG_HUMAN_PLAY is set for the whole process but only the HUMAN side's own thread plays human. Every
+// other thread -- the engine opponent's side thread, the forecasts and window scorers on scratch threads -- must play
+// exactly as in an engine-vs-engine duel, so it reads human play as off. Set once before the duel and never cleared;
+// false in every other run, where HumanPlayThreadOff() is one load of a false global behind the env test.
+inline bool g_human_play_one_thread = false;
+extern thread_local bool g_human_play_thread;   // true only on the human side's thread
+inline bool HumanPlayThreadOff() { return g_human_play_one_thread && !g_human_play_thread; }
 
 // FORCED INLINE (2026-10-17, docs/design/edf-round3-2026-10-17.md): the payer and the mana-source
 // rankers call this hundreds of millions of times per generation run and GCC kept it out of line
@@ -1578,7 +1586,7 @@ inline __attribute__((always_inline)) bool HumanPlayActive()
 #endif
 {
     static const bool s_env = EnvSet("MTG_HUMAN_PLAY");
-    return s_env && !g_human_play_suppressed;
+    return s_env && !g_human_play_suppressed && !HumanPlayThreadOff();
 }
 
 // HUMAN-PLAY AURA-SWAP TIMING -- NOW A REPLAY-ONLY RULE. From 2026-10-06 to 2026-10-22 a main-phase

@@ -35,6 +35,8 @@
 #include "ai/MulliganProfileIO.h"
 #include "ai/Profiler.h"
 #include "ai/DecisionProviders.h"   // SelectDecisionProvider for --scenario
+#include "ai/duel/DuelProviders.h"  // --duel-opponent: each side's duel provider
+#include "duel/DuelRunner.h"        // --duel-opponent: the human duel (duel-references.md stage 1c)
 #include "ai/ManaPayment.h"      // CastOrderKey for the --cast-order-report sort; the pre-tap API
 #include "ai/EngineFlags.h"      // HumanPreTapEnabled (the decision JSON's `taps` affordance)
 #include "ai/ManaOracle.h"       // AuditLine: the validation's "can the search find this line"
@@ -1645,6 +1647,9 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
 // sub-decision (scry/surveil/reorder/target/bounce) so the GUI always has the full board to render
 // and highlight instead of blanking it. reveal_count > 0 appends the next draws (--reveal). Emits
 // two top-level keys ("me": {...}, "opponent": {...}) each followed by a trailing comma+newline.
+// DUEL FRAMES (--claude-play --duel-opponent, duel-references.md stage 1c): appends the "duel" key -- the opponent's
+// public zones and the public turn log -- to every frame's board context. Null outside a human duel.
+static void (*g_duel_frame_writer)(std::ostream&) = nullptr;
 static void WriteBoardContext(std::ostream& os, const GameState& s, int reveal_count)
 {
     const Player& me  = s.ActivePlayer();
@@ -2082,6 +2087,7 @@ static void WriteBoardContext(std::ostream& os, const GameState& s, int reveal_c
     // Alternate win by effect (Maze's End). Emitted only when set -> every other game's JSON is unchanged.
     if (s.won_by_effect) { os << ", \"alt_win\": true"; }
     os << " },\n";
+    if (g_duel_frame_writer != nullptr) { g_duel_frame_writer(os); }
 }
 
 // ---- DecisionJson: the shared emitter for every claude-play decision frame ------------------
@@ -6983,23 +6989,10 @@ g_play_soulfire_chooser = nullptr;
 // deck-out -- happened after it and reached no decision frame. The file recorded that the human
 // picked plan N and then won, and nothing whatsoever about how. Additive key: every existing
 // reference simply lacks it, and nothing that reads these files validates the schema.
-void WriteClaudePlayTrace(const std::filesystem::path& log_dir, uint64_t seed, int game_index,
-                          bool won, int win_turn, const std::string& mulligan_json,
-                          const std::vector<std::string>& trace,
-                          const std::vector<PlayEvent>& final_events,
-                          bool opponent_land_model, bool opponent_shuffle_ordinal)
+// The replay-compatibility stamps of a claude-play trace (each a rule the recording was made under). Shared by the
+// goldfish trace and the duel trace, so a duel reference carries exactly the stamps a goldfish one would.
+static void WriteTraceStamps(std::ostream& out, bool opponent_land_model, bool opponent_shuffle_ordinal)
 {
-if (!log_dir.empty())
-{
-    std::error_code ec;
-    std::filesystem::create_directories(log_dir, ec);
-    std::ostringstream fn;
-    fn << "claude_s" << seed << "_gi" << game_index << ".json";
-    std::ofstream out(log_dir / fn.str());
-    out << "{\n  \"seed\": " << seed << ", \"game_index\": " << game_index
-        << ", \"win_turn\": " << (won ? win_turn : -1)
-        << ", \"won\": " << (won ? "true" : "false")
-        << ",\n  \"mulligan\": " << mulligan_json;
     // RECORDING-RULE STAMP: this game was played under the 2026-10-06..22 human-play Aura-swap
     // DEFERRAL (HumanCombatSwapOn -- a main-phase host-tapping swap onto a would-be attacker moved to
     // combat). Live play no longer defers (USER 2026-10-22: no option may be lost), so only a replay
@@ -7054,6 +7047,26 @@ if (!log_dir.empty())
     // This adds a positional pre-draw decision only to viewer sessions that opted in.
     // Reference replay must pass the same flag; older games omit the stamp and keep their choices.
     if (g_play_magus_upkeep_prompt) { out << ", \"magus_upkeep_prompt\": 1"; }
+}
+
+void WriteClaudePlayTrace(const std::filesystem::path& log_dir, uint64_t seed, int game_index,
+                          bool won, int win_turn, const std::string& mulligan_json,
+                          const std::vector<std::string>& trace,
+                          const std::vector<PlayEvent>& final_events,
+                          bool opponent_land_model, bool opponent_shuffle_ordinal)
+{
+if (!log_dir.empty())
+{
+    std::error_code ec;
+    std::filesystem::create_directories(log_dir, ec);
+    std::ostringstream fn;
+    fn << "claude_s" << seed << "_gi" << game_index << ".json";
+    std::ofstream out(log_dir / fn.str());
+    out << "{\n  \"seed\": " << seed << ", \"game_index\": " << game_index
+        << ", \"win_turn\": " << (won ? win_turn : -1)
+        << ", \"won\": " << (won ? "true" : "false")
+        << ",\n  \"mulligan\": " << mulligan_json;
+    WriteTraceStamps(out, opponent_land_model, opponent_shuffle_ordinal);
     out << ",\n  \"decisions\": [\n";
     for (size_t i = 0; i < trace.size(); ++i)
     {
@@ -10191,6 +10204,29 @@ void ClaudePlayHarness::InstallLandAndSoulfireChoosers(AIEngine& ai)
     g_play_soulfire_chooser = &soulfire_chooser;
 }
 
+static void ParseFullEnumPins(const std::string& full_enum_spec, std::map<int, std::vector<std::string>>& pins)
+{
+    {
+        std::stringstream fs(full_enum_spec);
+        std::string entry;
+        while (std::getline(fs, entry, ';'))
+        {
+            const std::size_t eq = entry.find(':');
+            if (eq == std::string::npos) { continue; }   // no names => nothing to pin
+            int ord = -1;
+            try { ord = std::stoi(entry.substr(0, eq)); }
+            catch (...) { continue; }                    // skip a malformed ordinal
+            if (ord < 0) { continue; }
+            std::vector<std::string>& names = pins[ord];
+            std::stringstream ns(entry.substr(eq + 1));
+            std::string nm;
+            while (std::getline(ns, nm, '|'))
+            { if (!nm.empty()) { names.push_back(nm); } }
+            if (names.empty()) { pins.erase(ord); }
+        }
+    }
+}
+
 static int RunClaudePlay(const Decklist& deck, const MulliganProfile& profile,
                          uint64_t seed, int game_index, int max_turns,
                          int lookahead_depth, int timeout_ms, std::vector<int> choices,
@@ -10270,25 +10306,7 @@ static int RunClaudePlay(const Decklist& deck, const MulliganProfile& profile,
     // Parsed permissively and silently -- a malformed entry is skipped, the same rule every other
     // side-channel parser above follows, so a hand-edited reference cannot abort a replay. Unset =>
     // empty => every frame behaves exactly as before.
-    {
-        std::stringstream fs(full_enum_spec);
-        std::string entry;
-        while (std::getline(fs, entry, ';'))
-        {
-            const std::size_t eq = entry.find(':');
-            if (eq == std::string::npos) { continue; }   // no names => nothing to pin
-            int ord = -1;
-            try { ord = std::stoi(entry.substr(0, eq)); }
-            catch (...) { continue; }                    // skip a malformed ordinal
-            if (ord < 0) { continue; }
-            std::vector<std::string>& names = h.full_enum_pins[ord];
-            std::stringstream ns(entry.substr(eq + 1));
-            std::string nm;
-            while (std::getline(ns, nm, '|'))
-            { if (!nm.empty()) { names.push_back(nm); } }
-            if (names.empty()) { h.full_enum_pins.erase(ord); }
-        }
-    }
+    ParseFullEnumPins(full_enum_spec, h.full_enum_pins);
     h.storage_hold_by_land = ParseStorageHoldSpec(storage_hold_spec);
     h.firebreathe_prompt   = firebreathe_prompt;
     h.storage_hold_prompt  = storage_hold_prompt;
@@ -10346,6 +10364,421 @@ static int RunClaudePlay(const Decklist& deck, const MulliganProfile& profile,
 // Plays a (post-mulligan) state to a win turn at the given lookahead depth.
 // Takes state by value so the caller's copy is preserved for reuse.
 // trace: enable per-pass candidate trace output for the T1 decision.
+// ---- --claude-play --duel-opponent: a HUMAN side in a duel (docs/design/duel-references.md stage 1c) -------------
+// The human plays side A (Enchanted Evening for the USER's duel references) through the claude-play protocol; side B is
+// the engine at its shipped duel settings (the duel manifest's defaults, its play profile, its duel provider). Side A's
+// own turns run its AIEngine with the ClaudePlayHarness choosers installed on its side thread; its decisions on B's turn
+// are duel::HumanSide::Ask frames (duel/DuelHuman.h). Every frame carries a "duel" key: B's PUBLIC zones (battlefield,
+// graveyard, exile, life, poison, hand and library sizes: duel-references.md question 3's default) and the public turn
+// log. Hidden zones never reach a frame. B plays exactly as in an engine-vs-engine duel (HumanPlayThreadOff).
+struct DuelPublicSnap
+{
+    int life = 0, poison = 0;
+    std::size_t hand = 0, library = 0;
+    std::vector<std::pair<int, std::string>> bf, gy, ex;   // (card number, name), the side's OWN cards only
+};
+static DuelPublicSnap SnapPublic(const GameState& o)
+{
+    DuelPublicSnap p;
+    p.life = o.players[0].life;
+    p.poison = o.players[0].poison_counters;
+    p.hand = o.players[0].hand.size();
+    p.library = o.players[0].library.size();
+    for (const Permanent& q : o.battlefield)
+    { if (q.controller_index == 0 && q.card.m_number < duel::kProjBase) { p.bf.emplace_back(q.card.m_number, q.card.m_name.str()); } }
+    for (const Card& c : o.players[0].graveyard) { p.gy.emplace_back(c.m_number, c.m_name.str()); }
+    for (const Card& c : o.exile) { if (c.m_number < duel::kProjBase) { p.ex.emplace_back(c.m_number, c.m_name.str()); } }
+    return p;
+}
+static bool HasNum(const std::vector<std::pair<int, std::string>>& v, int n)
+{
+    for (const auto& e : v) { if (e.first == n) { return true; } }
+    return false;
+}
+// What changed in the opponent's public zones between two snapshots, as log lines (never a hidden card).
+static void PublicDiff(const DuelPublicSnap& a, const DuelPublicSnap& b, std::vector<std::string>& out)
+{
+    for (const auto& e : b.bf) { if (!HasNum(a.bf, e.first)) { out.push_back(e.second + " entered the battlefield"); } }
+    for (const auto& e : a.bf)
+    {
+        if (HasNum(b.bf, e.first)) { continue; }
+        const char* to = HasNum(b.gy, e.first) ? "the graveyard" : HasNum(b.ex, e.first) ? "exile" : "its hand or library";
+        out.push_back(e.second + " left the battlefield (to " + to + ")");
+    }
+    for (const auto& e : b.gy)
+    { if (!HasNum(a.gy, e.first) && !HasNum(a.bf, e.first)) { out.push_back(e.second + " was put into the graveyard"); } }
+    for (const auto& e : b.ex)
+    { if (!HasNum(a.ex, e.first) && !HasNum(a.bf, e.first)) { out.push_back(e.second + " was exiled"); } }
+    if (a.life != b.life) { out.push_back("life " + std::to_string(a.life) + " -> " + std::to_string(b.life)); }
+    if (a.poison != b.poison) { out.push_back("poison " + std::to_string(a.poison) + " -> " + std::to_string(b.poison)); }
+}
+// A per-half-turn fingerprint of a side's state (the save audit compares it; it is never shown in a frame).
+static std::string DuelStateDigest(const GameState& s)
+{
+    std::uint64_t h = 1469598103934665603ull;
+    auto mix = [&h](long long v) { h ^= static_cast<std::uint64_t>(v); h *= 1099511628211ull; };
+    mix(s.players[0].life); mix(s.players[0].poison_counters); mix(s.players[1].life); mix(s.turn_number);
+    for (const Card& c : s.players[0].hand) { mix(c.m_number); }
+    mix(-1);
+    for (const Card& c : s.players[0].library) { mix(c.m_number); }
+    mix(-2);
+    for (const Card& c : s.players[0].graveyard) { mix(c.m_number); }
+    mix(-3);
+    for (const Card& c : s.exile) { mix(c.m_number); }
+    mix(-4);
+    for (const Permanent& p : s.battlefield)
+    { mix(p.card.m_number); mix(p.controller_index); mix(p.tapped ? 1 : 0); mix(p.damage); mix(p.fade_counters); }
+    char buf[17];
+    std::snprintf(buf, sizeof(buf), "%016llx", static_cast<unsigned long long>(h));
+    return buf;
+}
+
+class ClaudeDuelHuman final : public duel::HumanSide
+{
+public:
+    ClaudeDuelHuman(ClaudePlayHarness& h, std::string opp_name) : m_h(h), m_opp_name(std::move(opp_name)) {}
+
+    void InstallOnThread(AIEngine& ai, GameState& own) override
+    {
+        g_human_play_thread = true;      // this thread plays human; every other one reads human play as off
+        g_play_hooks_installed = true;
+        m_h.state = &own;
+        m_ai = &ai;
+        m_h.Install(ai);
+    }
+    void Bind(const GameState* own, const GameState* opp) override
+    {
+        m_own = own;
+        m_opp = opp;
+        m_last = SnapPublic(*opp);
+        m_opp_mull = 7 - static_cast<int>(opp->players[0].hand.size());   // its London bottoms are public in count
+        if (m_opp_mull > 0) { m_log.push_back(Line{ 0, "opp", "mulliganed to " + std::to_string(7 - m_opp_mull) }); }
+        if (m_ai != nullptr) { CaptureMulligan(); }
+    }
+    int Ask(const duel::HumanAsk& a) override
+    {
+        if (a.active != nullptr) { NoteLive(*a.active); }
+        m_live = a.active;
+        const int di = static_cast<int>(m_h.cursor);
+    retry:
+        if (m_h.cursor < m_h.choices.size())
+        {
+            const int chosen = m_h.choices[m_h.cursor++];
+            ++m_h.decisions_made;
+            if (chosen < 0 || chosen >= static_cast<int>(a.options.size()))
+            {
+                std::cerr << "[duel-human] choice " << chosen << " is out of range for the " << a.type << " decision "
+                          << di << " (" << a.options.size() << " options)\n";
+                std::cout.flush();
+                std::_Exit(2);
+            }
+            if (!m_h.log_dir.empty())
+            {
+                std::ostringstream ss;
+                ss << "{ \"chosen\": " << chosen << ", \"intent\": { \"type\": \"" << a.type << "\", \"label\": ";
+                JsonStr(ss, a.options[static_cast<std::size_t>(chosen)].label);
+                ss << " }, \"decision\": ";
+                Write(ss, a, di);
+                ss << "}";
+                m_h.trace.push_back(ss.str());
+            }
+            m_live = nullptr;
+            return chosen;
+        }
+        std::cout << "<<<CLAUDE_DECISION>>>\n";
+        Write(std::cout, a, di);
+        std::cout << "<<<END_DECISION>>>\n";
+        std::cout.flush();
+        if (m_h.AwaitMoreChoices()) { goto retry; }
+        std::cout.flush();
+        std::_Exit(70);   // stateless route: the next step re-runs the prefix (a side thread must not run exit())
+    }
+
+    // The "duel" key of a frame (g_duel_frame_writer).
+    void WriteDuelBlock(std::ostream& os) const
+    {
+        os << "  \"duel\": { \"opponent_deck\": ";
+        JsonStr(os, m_opp_name);
+        const GameState* o = m_live != nullptr ? m_live : m_opp;
+        os << ", \"opponent_turn\": " << (m_live != nullptr ? "true" : "false");
+        if (o != nullptr)
+        {
+            const DuelPublicSnap p = SnapPublic(*o);
+            os << ", \"opp\": { \"life\": " << p.life << ", \"poison\": " << p.poison << ", \"hand_size\": " << p.hand
+               << ", \"library_size\": " << p.library << ", \"mulligans\": " << m_opp_mull << ", \"battlefield\": ";
+            JsonBattlefield(os, *o, 0);
+            std::vector<std::string> gy, ex;
+            for (const auto& e : p.gy) { gy.push_back(e.second); }
+            for (const auto& e : p.ex) { ex.push_back(e.second); }
+            os << ", \"graveyard\": ";
+            JsonNameArray(os, gy);
+            os << ", \"exile\": ";
+            JsonNameArray(os, ex);
+            os << " }";
+        }
+        else { os << ", \"pregame\": true"; }
+        os << ", \"log\": [";
+        for (std::size_t i = 0; i < m_log.size(); ++i)
+        {
+            os << (i ? ", " : "") << "{ \"round\": " << m_log[i].round << ", \"half\": \"" << m_log[i].half << "\", \"text\": ";
+            JsonStr(os, m_log[i].text);
+            os << " }";
+        }
+        os << "] },\n";
+    }
+
+    // DuelConfig::on_half_turn: the public log of the half-turn just played, and both sides' digests.
+    void OnHalfTurn(int round, bool ee_moved, const GameState& ee, const GameState& opp)
+    {
+        if (m_ai != nullptr && m_mulligan_json.empty()) { CaptureMulligan(); }
+        const DuelPublicSnap now = SnapPublic(opp);
+        std::vector<std::string> lines;
+        PublicDiff(m_last, now, lines);
+        m_last = now;
+        for (const std::string& l : lines) { m_log.push_back(Line{ round, ee_moved ? "ee" : "opp", l }); }
+        Half h;
+        h.round = round;
+        h.half = ee_moved ? "ee" : "opp";
+        h.ee_digest = DuelStateDigest(ee);
+        h.opp_digest = DuelStateDigest(opp);
+        h.events = std::move(lines);
+        m_halves.push_back(std::move(h));
+        m_ee_final = ee;
+        m_opp_final = opp;
+        m_have_final = true;
+    }
+    void WriteOpponentLog(std::ostream& os) const
+    {
+        os << "[";
+        for (std::size_t i = 0; i < m_halves.size(); ++i)
+        {
+            const Half& h = m_halves[i];
+            os << (i ? ",\n    " : "\n    ") << "{ \"round\": " << h.round << ", \"half\": \"" << h.half
+               << "\", \"public_events\": ";
+            JsonNameArray(os, h.events);
+            os << ", \"opp_digest\": \"" << h.opp_digest << "\", \"ee_digest\": \"" << h.ee_digest << "\" }";
+        }
+        os << (m_halves.empty() ? "]" : "\n  ]");
+    }
+    const std::string& MulliganJson() const { return m_mulligan_json; }
+    int OppMulligans() const { return m_opp_mull; }
+    bool HaveFinal() const { return m_have_final; }
+    GameState& EeFinal() { return m_ee_final; }
+    const GameState& OppFinal() const { return m_opp_final; }
+    void EndGame() { m_live = nullptr; m_own = nullptr; m_opp = m_have_final ? &m_opp_final : nullptr; }
+
+private:
+    struct Line { int round; std::string half; std::string text; };
+    struct Half { int round = 0; std::string half; std::vector<std::string> events; std::string ee_digest, opp_digest; };
+    void NoteLive(const GameState& live)
+    {
+        const DuelPublicSnap now = SnapPublic(live);
+        std::vector<std::string> lines;
+        PublicDiff(m_last, now, lines);
+        m_last = now;
+        for (const std::string& l : lines) { m_log.push_back(Line{ static_cast<int>(m_halves.size() / 2) + 1, "opp", l }); }
+    }
+    void CaptureMulligan()
+    {
+        std::ostringstream ms;
+        ms << "{ \"count\": " << m_ai->LastMulliganCount() << ", \"bottom\": [";
+        for (std::size_t i = 0; i < m_ai->LastBottomedNumbers().size(); ++i)
+        { ms << (i ? ", " : "") << m_ai->LastBottomedNumbers()[i]; }
+        ms << "] }";
+        m_mulligan_json = ms.str();
+    }
+    void Write(std::ostream& os, const duel::HumanAsk& a, int di) const
+    {
+        DecisionJson d(os, di);
+        d.Type(a.type);
+        if (m_own != nullptr) { d.Turn(*m_own); }
+        d.Str("prompt", a.prompt);
+        os << "  \"options\": [";
+        for (std::size_t i = 0; i < a.options.size(); ++i)
+        {
+            os << (i ? ", " : "") << "{ \"index\": " << i << ", \"label\": ";
+            JsonStr(os, a.options[i].label);
+            os << ", \"cards\": [";
+            for (std::size_t k = 0; k < a.options[i].cards.size(); ++k) { os << (k ? ", " : "") << a.options[i].cards[k]; }
+            os << "] }";
+        }
+        os << "],\n";
+        if (!a.extra_json.empty()) { os << "  " << a.extra_json << ",\n"; }
+        d.HeuristicDefault(a.default_index);
+        if (m_own != nullptr) { d.Board(*m_own); }
+        d.Note(a.prompt + " Reply with an option index (0 = " + a.options[0].label + ").");
+    }
+
+    ClaudePlayHarness& m_h;
+    std::string m_opp_name;
+    AIEngine* m_ai = nullptr;
+    const GameState* m_own = nullptr;
+    const GameState* m_opp = nullptr;
+    const GameState* m_live = nullptr;
+    DuelPublicSnap m_last;
+    int m_opp_mull = 0;
+    std::vector<Line> m_log;
+    std::vector<Half> m_halves;
+    std::string m_mulligan_json;
+    GameState m_ee_final, m_opp_final;
+    bool m_have_final = false;
+};
+static ClaudeDuelHuman* g_duel_human = nullptr;
+static void WriteDuelFrameBlock(std::ostream& os) { if (g_duel_human != nullptr) { g_duel_human->WriteDuelBlock(os); } }
+
+static std::shared_ptr<const MulliganProfile> LoadDuelOpponentProfile(const std::filesystem::path& path)
+{
+    // As the batch's duel block loads side B (BatchRunner ProfileCache::load with no arm): profile + keep table +
+    // eval and value sidecars.
+    auto prof = std::filesystem::exists(path) ? std::make_shared<MulliganProfile>(LoadDeckProfile(path))
+                                              : std::make_shared<MulliganProfile>(MulliganProfile::DefaultProfile());
+    AttachExhaustiveSidecar(*prof, path);
+    AttachEvalSidecar(*prof, path);
+    AttachValueSidecar(*prof, path);
+    return prof;
+}
+
+static int RunClaudeDuel(const Decklist& deck, const MulliganProfile& profile, const std::filesystem::path& deck_path,
+                         const std::filesystem::path& opp_path, uint64_t ee_seed, uint64_t opp_seed, int game_index,
+                         int max_turns, int depth, int budget_ms, std::vector<int> choices,
+                         const std::filesystem::path& log_dir, bool interactive, const std::string& cast_order_spec,
+                         const std::string& validate_line, const std::string& full_enum_spec)
+{
+    g_human_play_one_thread = true;   // only side A's thread plays human (GameLogger.h HumanPlayThreadOff)
+    const Decklist opp_deck = DeckLoader::LoadFromFile(opp_path);
+    const std::filesystem::path opp_prof_path = opp_path.parent_path() / (opp_path.stem().string() + ".profile.json");
+    const std::shared_ptr<const MulliganProfile> opp_prof = LoadDuelOpponentProfile(opp_prof_path);
+    const PlaySettings ops = ResolvePlaySettings(*opp_prof, -1, -1, false);
+    const DecisionProvider& a_gold = SelectDecisionProvider(deck);
+    const DecisionProvider& b_gold = DetectDecisionProvider(opp_deck);
+    duelprov::OpponentProfile a_view, b_view;
+    const DecisionProvider& a_sel = duelprov::SelectDuelProvider(a_gold, opp_deck, b_gold, &a_view);
+    const DecisionProvider& b_sel = duelprov::SelectDuelProvider(b_gold, deck, a_gold, &b_view);
+    std::cerr << "[duel-human] opponent " << opp_path.string() << " depth=" << ops.depth << " budget=" << ops.budget_ms
+              << "ms source=" << ops.source << "\n";
+
+    ClaudePlayHarness h;
+    h.choices = std::move(choices);
+    h.log_dir = log_dir;
+    h.profile = &profile;
+    h.cast_order_by_main = ParseCastOrderSpec(cast_order_spec);
+    h.validate_line = validate_line;
+    ParseFullEnumPins(full_enum_spec, h.full_enum_pins);
+    h.interactive = interactive;
+    h.auto_second_main = GoldFishRunner::DeckUsesSecondMain(deck);
+    const std::string opp_name = opp_path.parent_path().filename().string();
+    ClaudeDuelHuman human(h, opp_name);
+    g_duel_human = &human;
+    g_duel_frame_writer = &WriteDuelFrameBlock;
+
+    // The duel manifest's defaults (BatchRunner's "duel" block) on both sides; side A is the human.
+    duel::DuelConfig dc;
+    auto defaults = [](duel::SideConfig& c)
+    {
+        c.blocks = duel::Blocks::Searched;
+        c.channel = duel::Channel::Full;
+        c.race = true;
+        c.land_life = true;
+        c.gifts = true;
+        c.fetch_mode = 3;   // "ruled"
+        c.vexing_defender = true;
+        c.respond = true;
+        c.develop = true;
+        c.develop_turns = 3;
+        c.develop_alt = true;
+        c.fov_race_ties = true;
+    };
+    defaults(dc.a);
+    defaults(dc.b);
+    dc.a.name = "A";
+    dc.a.deck = &deck;
+    dc.a.profile = std::make_shared<MulliganProfile>(profile);
+    dc.a.depth = depth;
+    dc.a.budget_ms = budget_ms;
+    dc.a.second_main = GoldFishRunner::DeckUsesSecondMain(deck);
+    dc.a.seed = ee_seed;
+    dc.a.provider = &a_sel;
+    dc.a.human = &human;
+    dc.a.develop = false;   // the forecast feeds only side A's own search, which the human replaces
+    dc.b.name = "B";
+    dc.b.deck = &opp_deck;
+    dc.b.profile = opp_prof;
+    dc.b.depth = ops.depth;
+    dc.b.budget_ms = ops.budget_ms;
+    dc.b.second_main = GoldFishRunner::DeckUsesSecondMain(opp_deck);
+    dc.b.seed = opp_seed;
+    dc.b.provider = &b_sel;
+    // The batch route computes B's mulligan on a helper thread (the shared-mulligan path); so does this one, so the
+    // opponent keeps the hand the bench's duel would give it (the 2026-12-05 route-identity lesson).
+    dc.b.share_key = "B|human-duel|" + opp_path.string() + "|seed=" + std::to_string(opp_seed) + "|gi="
+                   + std::to_string(game_index);
+    dc.game_index = game_index;
+    dc.max_turns = max_turns;
+    dc.job = "human-duel";
+    dc.on_half_turn = [&human](int round, bool a_moved, const GameState& a, const GameState& b)
+    { human.OnHalfTurn(round, a_moved, a, b); };
+    const duel::DuelResult r = duel::RunDuel(dc);
+    human.EndGame();
+
+    const char* winner = r.draw ? "draw" : r.winner == 1 ? "ee" : r.winner == 2 ? "opp" : "none";
+    const bool won = r.winner == 1;
+    std::ostringstream duel_json;
+    duel_json << "{ \"kind\": \"duel\", \"format_version\": 1, \"opponent_deck\": ";
+    JsonStr(duel_json, opp_name);
+    duel_json << ", \"opponent_list_path\": ";
+    JsonStr(duel_json, opp_path.generic_string());
+    duel_json << ", \"ee_list_path\": ";
+    JsonStr(duel_json, deck_path.generic_string());
+    duel_json << ",\n  \"seeds\": { \"ee_seed\": " << ee_seed << ", \"opp_seed\": " << opp_seed << ", \"game_index\": "
+              << game_index << ", \"ee_on_play\": " << (r.a_on_play ? "true" : "false") << ", \"parity_forced\": "
+              << (r.parity_forced ? "true" : "false") << " }"
+              << ",\n  \"config\": { \"max_turns\": " << max_turns << ", \"ee_depth\": " << depth << ", \"ee_budget_ms\": "
+              << budget_ms << ", \"opp_depth\": " << ops.depth << ", \"opp_budget_ms\": " << ops.budget_ms
+              << ", \"opp_play_source\": ";
+    JsonStr(duel_json, ops.source);
+    duel_json << ", \"blocks\": \"searched\", \"channel\": \"full\", \"race\": \"on\", \"land_life\": \"searched\", "
+                 "\"gifts\": \"searched\", \"fetch\": \"ruled\", \"vexing\": \"defender\", \"respond\": \"on\", "
+                 "\"develop\": \"on\", \"ee_develop\": \"off\", \"develop_turns\": 3, \"develop_alt\": \"on\", "
+                 "\"fov_ties\": \"race\", \"provider\": \"duel\", \"ee_provider\": ";
+    JsonStr(duel_json, a_sel.DuelName() ? a_sel.DuelName() : a_sel.Name());
+    duel_json << ", \"opp_provider\": ";
+    JsonStr(duel_json, b_sel.DuelName() ? b_sel.DuelName() : b_sel.Name());
+    duel_json << " }"
+              << ",\n  \"outcome\": { \"winner\": \"" << winner << "\", \"round\": " << r.round << ", \"ee_life\": "
+              << r.a_life << ", \"opp_life\": " << r.b_life << ", \"abandoned\": " << (r.abandoned ? "true" : "false")
+              << ", \"ee_digest\": \"" << r.a_digest << "\", \"opp_digest\": \"" << r.b_digest << "\" }"
+              << ",\n  \"opponent_mulligans\": " << human.OppMulligans()
+              << ",\n  \"opponent_log\": ";
+    human.WriteOpponentLog(duel_json);
+    duel_json << " }";
+    const std::string mulligan_json = human.MulliganJson().empty() ? "{ \"count\": 0, \"bottom\": [] }" : human.MulliganJson();
+
+    if (!log_dir.empty())
+    {
+        std::error_code ec;
+        std::filesystem::create_directories(log_dir, ec);
+        std::ostringstream fn;
+        fn << "duel_s" << ee_seed << "-" << opp_seed << "_gi" << game_index << ".json";
+        std::ofstream out(log_dir / fn.str());
+        out << "{\n  \"seed\": " << ee_seed << ", \"game_index\": " << game_index << ", \"win_turn\": "
+            << (won ? r.round : -1) << ", \"won\": " << (won ? "true" : "false") << ",\n  \"mulligan\": " << mulligan_json;
+        WriteTraceStamps(out, false, false);
+        out << ",\n  \"duel\": " << duel_json.str() << ",\n  \"decisions\": [\n";
+        for (std::size_t i = 0; i < h.trace.size(); ++i) { out << "    " << h.trace[i] << (i + 1 < h.trace.size() ? ",\n" : "\n"); }
+        out << "  ]\n}\n";
+        std::cerr << "Claude-play duel trace written to " << (log_dir / fn.str()).string() << "\n";
+    }
+    std::cout << "<<<CLAUDE_RESULT>>>\n{\n";
+    if (human.HaveFinal()) { WriteBoardContext(std::cout, human.EeFinal(), 0); }
+    std::cout << "  \"won\": " << (won ? "true" : "false") << ",\n  \"win_turn\": " << (won ? r.round : -1)
+              << ",\n  \"decisions_made\": " << h.decisions_made << ",\n  \"mulligan\": " << mulligan_json
+              << ",\n  \"duel_result\": " << duel_json.str() << "\n}\n<<<END_RESULT>>>\n";
+    std::cout.flush();
+    // The human side's pooled thread still holds this function's choosers in its thread_locals: end the process here
+    // rather than unwinding them (nothing is left to write).
+    std::_Exit(0);
+}
+
 static int PlayOutWinTurn(GameState state, const MulliganProfile& profile,
                           int depth, int timeout_ms, int max_turns,
                           bool trace = false)
@@ -12399,6 +12832,10 @@ int main(int argc, char* argv[])
     std::filesystem::path cards_json   = "src/cards/data/cards.json";
     std::filesystem::path profile_path;
     std::filesystem::path log_dir;
+    std::filesystem::path duel_opponent;   // --duel-opponent: --claude-play plays a human duel (duel-references.md 1c)
+    uint64_t duel_opp_seed  = 0;
+    bool     duel_opp_seed_provided = false;
+    bool     max_turns_provided = false;
     int      num_games      = 10000;
     int      max_turns      = 8;   // goldfish horizon: wins on turn >8 are not useful data (a
                                    // real game is lost by then; goldfishing can't model control).
@@ -12503,6 +12940,16 @@ int main(int argc, char* argv[])
                 else if (flag == "--max-turns")
                 {
                     max_turns = std::stoi(argv[++i]);
+                    max_turns_provided = true;
+                }
+                else if (flag == "--duel-opponent")
+                {
+                    duel_opponent = argv[++i];
+                }
+                else if (flag == "--duel-opp-seed")
+                {
+                    duel_opp_seed = std::stoull(argv[++i]);
+                    duel_opp_seed_provided = true;
                 }
                 else if (flag == "--profile")
                 {
@@ -12772,6 +13219,14 @@ int main(int argc, char* argv[])
                               << "ms source=" << ps.source << " (then-auto, from the hand-back)\n";
                 }
                 catch (const std::exception& e) { std::cerr << "Error: " << e.what() << "\n"; return 1; }
+            }
+            if (!duel_opponent.empty())
+            {
+                // HUMAN DUEL (duel-references.md stage 1c): side A is this deck played by the human, side B the engine.
+                return RunClaudeDuel(deck, profile, deck_path, duel_opponent, seed,
+                                     duel_opp_seed_provided ? duel_opp_seed : seed + 1, base_game_index,
+                                     max_turns_provided ? max_turns : 15, lookahead_depth, timeout_ms, choices,
+                                     log_dir, play_interactive, cast_order_str, validate_line, full_enum_str);
             }
             return RunClaudePlay(deck, profile, seed, base_game_index, max_turns,
                                  lookahead_depth, timeout_ms, choices, reveal_count, log_dir,

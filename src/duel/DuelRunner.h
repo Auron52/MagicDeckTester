@@ -3,11 +3,13 @@
 // GameState on its own helper thread (3.1), the channel (DuelChannel.h) between their turns. Reached only by a batch
 // job with a "duel" block (BatchRunner) and the unit tests.
 #include "DuelChannel.h"
+#include "DuelHuman.h"
 #include "../ai/HeuristicArm.h"
 #include "../ai/MulliganProfile.h"
 #include "../ai/ValueArm.h"
 #include "../deck/DeckLoader.h"
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 
@@ -111,6 +113,9 @@ struct SideConfig
     // candidate, pass included, is scored over `fov_k` shuffles of the hidden zones (the same K seeds for every
     // candidate) and compared on the per-key sums. Removes no candidate. Manifest "fov_window_k" (1..kFovKMax, default 1).
     int fov_k = 1;
+    // HUMAN SIDE (DuelHuman.h; duel-references.md stage 1c): non-null = this side's decisions come from a person through
+    // the claude-play protocol, its own turns AND its decisions on the other side's turn. Null on every engine side.
+    HumanSide* human = nullptr;
 };
 
 struct DuelConfig
@@ -125,6 +130,9 @@ struct DuelConfig
     // logger, so play is unchanged; the mulligan is not shared in this mode (a shared entry carries a digest-only log).
     std::string trace_dir;
     const char* job = "";
+    // OBSERVER (the human duel route's per-half-turn record; null everywhere else): called on the driver's thread after
+    // each half-turn's channel exchange, with both side threads idle. `a_moved` = side A took that half-turn.
+    std::function<void(int round, bool a_moved, const GameState& a, const GameState& b)> on_half_turn;
 };
 
 struct DuelResult
