@@ -585,7 +585,8 @@ struct RespSearchResult
 RespSearchResult SearchResponse(const GameState& s, int n_y, const std::function<int(int y)>& n_x,
                                 const std::function<int(GameState& probe, int y, int x, int det)>& play,
                                 const std::function<FovScore(GameState& probe, int resume, int y, int x, int det)>& score,
-                                std::uint64_t seed, bool race_ties = false, int k_dets = 1);
+                                std::uint64_t seed, bool race_ties = false, int k_dets = 1,
+                                const std::function<bool(int y)>& wins_ties = {});
 
 // ---- DEVELOPMENT FORECAST (spec 2.4; manifest "develop", DEFAULT OFF: an opponent model, like "race") ------------
 // The opponent's own play for its next few turns, on ONE seeded determinisation of its hidden zones (public

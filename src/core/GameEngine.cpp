@@ -1974,6 +1974,18 @@ void GameEngine::ResolveStack(GameState& state)
             if (duelhook::t_window(state, site)) { m_ai.DropCommittedLineForCtrlInject(); }
             if (duelhook::TurnOver()) { return; }   // the response ended the game (CR 704.5a): nothing more resolves
             if (site.countered) { continue; }
+            // WP10e: the EtbTrigger window (core/DuelResponseHooks.h) -- a creature spell whose card has its own enters
+            // trigger: the responder's priority while that trigger waits. The part of a response that acts on the
+            // entering creature runs right after the resolution below (t_after_resolve).
+            if (def->self_etb_trigger && def->card.IsCreature())
+            {
+                duelhook::WindowSite et;
+                et.window = duelhook::Window::EtbTrigger;
+                et.spell = &entry;
+                if (duelhook::t_window(state, et)) { m_ai.DropCommittedLineForCtrlInject(); }
+                if (duelhook::TurnOver()) { return; }
+                if (et.after_resolve) { duelhook::t_after_resolve = { entry.source.m_number, std::move(et.after_resolve) }; }
+            }
         }
         // CONTROL-EFFECT INJECTION: an opponent's counterspell (core/ControlInject.h), REAL game only. The spell's
         // cast triggers have already fired (CR 603.2: they trigger on the cast) and its mana stays spent; the
@@ -1993,6 +2005,14 @@ void GameEngine::ResolveStack(GameState& state)
                 : -1;
         EffectHandler::Resolve(state, entry, *def);
         if (ctrl_sched_tok >= 0) { ctrlsched::ResolveEnd(state, ctrl_sched_tok); }
+        // WP10e: a duel response's part that acts on the creature this spell entered (the EtbTrigger window). Empty
+        // (one int compare) everywhere else.
+        if (duelhook::t_after_resolve.fn && duelhook::t_after_resolve.spell_num == entry.source.m_number)
+        {
+            const std::function<void(GameState&)> fn = std::move(duelhook::t_after_resolve.fn);
+            duelhook::t_after_resolve = duelhook::AfterResolve{};
+            fn(state);
+        }
 
         if (m_logger && is_draw_spell)
         {

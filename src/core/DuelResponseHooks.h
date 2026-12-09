@@ -7,6 +7,7 @@
 #include "GameState.h"
 
 #include <cstdint>
+#include <functional>
 #include <vector>
 
 struct CardDefinition;
@@ -47,8 +48,25 @@ inline thread_local EndStepRespFn t_end_step_response = nullptr;
 //                    which the other side can act before the active side casts a sorcery-speed spell (Ranger-Captain
 //                    of Eos's "your opponents can't cast noncreature spells this turn"). Last in the enum so the
 //                    other windows keep their bits.
-enum class Window : std::uint8_t { BeginCombat = 0, AfterAttackers, AfterBlockers, EndStep, AfterCast, DrawStep };
-constexpr int kWindowCount = 6;
+//   EtbTrigger     : (WP10e) a creature spell of the active side whose card has its own enters trigger
+//                    (CardDefinition::self_etb_trigger), right after its AfterCast window and before it resolves. It
+//                    stands for the priority the responder gets while that trigger waits on the stack (CR 603.3,
+//                    117.3d): the engine enters the creature and resolves its trigger inline, so a response is split in
+//                    two -- what it does to the board the creature enters (an option's `resolve`, applied now) and what
+//                    it does to the creature itself (WindowSite::after_resolve, applied as soon as the spell and its
+//                    trigger have resolved; the trigger resolves with last-known information, CR 603.10a / 608.2h, so
+//                    removing the creature only after it is the same outcome for every trigger that does not read the
+//                    creature's own presence). A counter is not offered here (the spell is already resolving).
+//                    Simplification, stated: "whenever another creature enters" watchers of the board's OTHER creatures
+//                    that the response removes do not trigger (in the rules they trigger on the enter and resolve with
+//                    last-known information). A creature with no enters trigger opens no such window: the responder's
+//                    next priority is the next spell's AfterCast window (its costs already paid -- a cost reducer cannot
+//                    be removed before it applies), begin combat, or the end step.
+//                    (cand11: both WP10d's DrawStep and WP10e's EtbTrigger were added last; DrawStep keeps bit 5,
+//                    EtbTrigger takes bit 6.)
+enum class Window : std::uint8_t { BeginCombat = 0, AfterAttackers, AfterBlockers, EndStep, AfterCast, DrawStep,
+                                   EtbTrigger };
+constexpr int kWindowCount = 7;
 constexpr unsigned WindowBit(Window w) { return 1u << static_cast<unsigned>(w); }
 inline const char* WindowName(Window w)
 {
@@ -60,6 +78,7 @@ inline const char* WindowName(Window w)
         case Window::EndStep:        return "end-step";
         case Window::AfterCast:      return "after-cast";
         case Window::DrawStep:       return "draw-step";
+        case Window::EtbTrigger:     return "etb-trigger";
     }
     return "?";
 }
@@ -74,9 +93,22 @@ struct WindowSite
     // AfterBlockers: per attacker k (atk_idx order) its declared blockers' card numbers. A blocker that leaves stays in
     // its row, so its attacker remains BLOCKED (CR 509.1h, 506.4); the row of an attacker that left is dropped.
     const std::vector<std::vector<int>>* blocks = nullptr;
-    const StackEntry* spell = nullptr;           // AfterCast: the spell about to resolve (already popped off the stack)
+    const StackEntry* spell = nullptr;           // AfterCast / EtbTrigger: the spell about to resolve (already popped)
     bool countered = false;                      // out, AfterCast: the window countered it and moved the card; skip it
+    // out, EtbTrigger: the chosen response's part that acts on the entering creature, run on the active state right
+    // after the spell (and its inline enters trigger) resolved. Empty = none.
+    std::function<void(GameState&)> after_resolve;
 };
+// THE PENDING AFTER-RESOLVE (WP10e; EtbTrigger): `fn` runs on whatever state resolves the spell `spell_num` next on this
+// thread (GameEngine::ResolveStack, right after EffectHandler::Resolve), then is cleared. Set by the engine from
+// WindowSite::after_resolve for the real game, and by the window scorer's playout thread for its probe. Empty on every
+// goldfish, control, mulligan, search and rollout thread.
+struct AfterResolve
+{
+    int spell_num = 0;
+    std::function<void(GameState&)> fn;
+};
+inline thread_local AfterResolve t_after_resolve;
 // Returns true iff the active state changed (the executor then drops its committed line, as the windows above do).
 using WindowFn = bool (*)(GameState& s, WindowSite& site);
 inline thread_local WindowFn t_window = nullptr;

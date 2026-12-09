@@ -370,8 +370,10 @@ TEST_CASE("Duel WP10b: after attackers -- a non-attacking lord that pumps the at
     site.declared_n = 1;
     const std::vector<duelresp::Option> m = Menu(b, site);
     INFO(Labels(m));
-    REQUIRE(m.size() == 1);
-    CHECK(m[0].label.find("Lord of Atlantis") != std::string::npos);
+    // WP10e: the loop is live on this board (Opalescence + Wave), so the loop sweep comes first.
+    REQUIRE(m.size() == 2);
+    CHECK(m[0].label.find("Opalescence loop") != std::string::npos);
+    CHECK(m[1].label.find("Lord of Atlantis") != std::string::npos);
 }
 
 TEST_CASE("Duel WP10b: the windows EE names before the opponent's turn follow its board")
@@ -380,8 +382,17 @@ TEST_CASE("Duel WP10b: the windows EE names before the opponent's turn follow it
     using duelhook::Window;
     using duelhook::WindowBit;
     Board b = MakeBoard(false);
+    // WP10e: the loop is live on this board, so begin combat and the enters-trigger window are named too.
     CHECK(prov.DuelResponseWindows(b.own)
-          == (WindowBit(Window::AfterCast) | WindowBit(Window::AfterBlockers) | WindowBit(Window::AfterAttackers)));
+          == (WindowBit(Window::AfterCast) | WindowBit(Window::AfterBlockers) | WindowBit(Window::AfterAttackers)
+              | WindowBit(Window::BeginCombat) | WindowBit(Window::EtbTrigger)));
+    {   // without the Opalescence: WP10b's windows only
+        GameState o = b.own;
+        o.battlefield.erase(o.battlefield.begin() + Idx(o, 1));
+        RefreshTypeStatics(o);
+        CHECK(prov.DuelResponseWindows(o)
+              == (WindowBit(Window::AfterCast) | WindowBit(Window::AfterBlockers) | WindowBit(Window::AfterAttackers)));
+    }
     GameState g = Fresh10();
     Put(g, "Sterling Grove", 5);
     CHECK(prov.DuelResponseWindows(g) == (WindowBit(Window::AfterCast) | WindowBit(Window::AfterBlockers)));

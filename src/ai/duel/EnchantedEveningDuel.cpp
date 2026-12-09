@@ -419,6 +419,167 @@ std::string SpellName(const duelresp::MenuCtx& c)
 {
     return c.site != nullptr && c.site->spell != nullptr ? c.site->spell->source.m_name.str() : std::string("the spell");
 }
+
+// ==== WP10e: THE LOOP SWEEP IN EVERY WINDOW OF THE OPPONENT'S TURN (duel-audit-round2.md WP10e) =====================
+// USER (2026-12-09): *"Are we not sweeping at their attack step? That was one of the ideas. End of our turn is not a
+// complete waste, but not as crucial. The more likely problem case would be if they played creatures that play off each
+// other. In that case, we may want to sweep in response. In theory we could just do that. Eliminate creatures as the next
+// step we can exile them. To be clear, this does not allow us to eliminate a cost reducer before the cost reduction for
+// the next spell has occurred, but it does let us prevent extra powerful ETBs that depend on the other creatures."* and
+// *"So yeah, it actually might make sense to immediately sweep once the combo is active and prepare to do it again every
+// time a creature enters."* With the Parallax Wave + Opalescence loop LIVE (USER ruling 17: never without it), the
+// ruling-7 sweep (every targetable creature of theirs exiled for good, the Wave and the Grove enablers back as new
+// objects with five counters: PerformWaveOpalSweep's loop) is a menu option in EVERY window of their turn: after each
+// spell (in response: exiling does not counter it -- a creature spell still resolves and its enters trigger still
+// triggers), the enters-trigger window of a creature spell (the entering creature itself is exiled once its trigger has
+// resolved: last-known information, see core/DuelResponseHooks.h EtbTrigger), begin combat, after attackers, after
+// blockers. The opponent's END STEP keeps WP9's sweep window (DuelRunner SweepWindow). TIE ORDER: the sweep WINS TIES
+// (Option::wins_ties) -- the USER's "eliminate creatures as the next step we can exile them"; pass is always offered and
+// a strictly better pass or option still beats it (the search decides).
+// A spell with permanent targets: a target the loop removes (their creature exiled; our Wave / Grove blinked into a new
+// object, CR 400.7) is illegal, so a spell ALL of whose targets it removes does not resolve (CR 608.2b: the graveyard
+// route); one none of whose targets it touches keeps them (the driver re-finds them by card number: remap_spell_targets);
+// a spell it would make only partly illegal gets no sweep option here (the next window sweeps).
+struct LoopNow
+{
+    OwnWave w;
+    std::vector<int> en;   // own numbers of the Grove enablers (exiled first, back with the Wave)
+};
+// The loop is live in our state as of now with what the active side did this turn seen (a permanent of ours whose
+// projection left the active side's battlefield is gone): an Opalescence, a Wave that is a creature, and enough counters
+// for the enablers and itself (WaveSelfTargetEnablers, as PerformWaveOpalSweep).
+bool LoopLive(const GameState& own, const GameState* act, LoopNow& out)
+{
+    if (!own.deck_has_wave_opal_sweep) { return false; }
+    GameState g = own;
+    if (act != nullptr)
+    {
+        g.battlefield.erase(std::remove_if(g.battlefield.begin(), g.battlefield.end(), [&](const Permanent& p)
+                            { return p.controller_index == 0 && !ProjLive(*act, p.card.m_number); }), g.battlefield.end());
+        (void)RefreshTypeStatics(g);
+    }
+    bool opal = false;
+    for (const Permanent& p : g.battlefield)
+    {
+        if (p.controller_index != 0) { continue; }
+        const CardDefinition* d = DefOf(p);
+        if (d != nullptr && d->params.static_animate_other_nonaura_enchantments_mv) { opal = true; break; }
+    }
+    if (!opal) { return false; }
+    for (int i = 0; i < static_cast<int>(g.battlefield.size()); ++i)
+    {
+        const Permanent& p = g.battlefield[static_cast<std::size_t>(i)];
+        if (p.controller_index != 0 || p.fade_counters < 1) { continue; }
+        const CardDefinition* d = DefOf(p);
+        if (!IsWaveDef(d)) { continue; }
+        std::vector<int> en;
+        if (!WaveSelfTargetEnablers(g, 0, i, en) || p.fade_counters < static_cast<int>(en.size()) + 1) { continue; }
+        out.w = OwnWave{ p.card.m_number, p.fade_counters, d->params.fading_counters, FindNum(own, p.card.m_number) };
+        out.en = std::move(en);
+        return true;
+    }
+    return false;
+}
+// The active side's creatures our Wave may target now (active-state numbers).
+std::vector<int> LoopTargets(const GameState& act)
+{
+    std::vector<int> out;
+    for (const Permanent& q : act.battlefield)
+    {
+        if (q.controller_index == act.active_player_index && CreatureNow(q) && FadeExileTargetLegal(act, q, 1))
+        { out.push_back(q.card.m_number); }
+    }
+    return out;
+}
+// The loop in the ACTIVE side's state: every targetable creature of its exiled for good, then the enablers and our Wave's
+// projection blinked (ActiveWaveSeq: back with the fading count). A creature the blink returned (one our Wave held
+// linked) is a target of the next cycle, as in PerformWaveOpalSweep.
+void ActiveLoopSweep(GameState& s, int wave, const std::vector<int>& en_proj, int fading)
+{
+    const int wp = kProj + wave;
+    for (int cycle = 0; cycle < 8; ++cycle)
+    {
+        const std::vector<int> t = LoopTargets(s);
+        const int wi = FindNum(s, wp);
+        if (t.empty() || wi < 0) { return; }
+        const std::string name = s.battlefield[static_cast<std::size_t>(wi)].card.m_name.str();
+        for (int n : t) { (void)FadeExilePermanent(s, 1, wp, name, n, /*linked=*/false); }
+        ActiveWaveSeq(s, wave, en_proj, /*blink=*/true, fading);
+    }
+}
+std::string LoopLabel(const GameState& act, const std::vector<int>& t)
+{
+    return "Parallax Wave + Opalescence loop exiles " + std::to_string(t.size()) + " creature"
+         + (t.size() == 1 ? "" : "s") + (t.empty() ? std::string() : " (" + NamesOf(act, t) + ")");
+}
+
+// WP10e: the loop sweep option at window `c` (none when the loop is not live or nothing would be exiled). Appended FIRST
+// to the menu (DuelResponseMenu).
+void LoopSweepOption(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out)
+{
+    using duelhook::Window;
+    using duelresp::Option;
+    const GameState& act = *c.active;
+    const GameState& own = *c.owner;
+    if (c.window == Window::EndStep) { return; }   // the opponent's end step is WP9's sweep window
+    LoopNow ln;
+    if (!LoopLive(own, &act, ln)) { return; }
+    const std::vector<int> t = LoopTargets(act);
+    const StackEntry* e = (c.window == Window::AfterCast || c.window == Window::EtbTrigger) ? c.site->spell : nullptr;
+    // The entering creature (EtbTrigger): exiled after its trigger resolved, unless it has hexproof.
+    int entrant = 0;
+    if (c.window == Window::EtbTrigger && e != nullptr && !e->source.HasKeyword(Keyword::Hexproof))
+    { entrant = e->source.m_number; }
+    if (t.empty() && entrant == 0) { return; }
+    Option o;
+    o.wins_ties = true;
+    // The spell's permanent targets against what the loop removes (their creatures; our Wave and enablers blinked).
+    if (e != nullptr)
+    {
+        std::vector<int> removed = t;
+        removed.push_back(kProj + ln.w.num);
+        for (int n : ln.en) { removed.push_back(kProj + n); }
+        int perm_n = 0, hit = 0;
+        bool other = false;
+        for (const Target& tg : e->targets)
+        {
+            if (tg.type != Target::Type::Permanent) { other = true; continue; }
+            if (tg.permanent_index < 0 || tg.permanent_index >= static_cast<int>(act.battlefield.size())) { return; }
+            ++perm_n;
+            const int n = act.battlefield[static_cast<std::size_t>(tg.permanent_index)].card.m_number;
+            if (std::find(removed.begin(), removed.end(), n) != removed.end()) { ++hit; }
+        }
+        if (hit > 0 && (hit < perm_n || other)) { return; }   // partly illegal: the next window sweeps
+        if (hit > 0)
+        {
+            if (c.window != Window::AfterCast) { return; }
+            o.counter = Option::Counter::Graveyard;   // every target gone: it does not resolve (CR 608.2b)
+        }
+        else if (perm_n > 0) { o.remap_spell_targets = true; }
+    }
+    o.label = LoopLabel(act, t) + (entrant != 0 ? " and " + e->source.m_name.str() + " after its enters trigger" : "")
+            + " (" + duelhook::WindowName(c.window) + ")";
+    const int wave = ln.w.num, fading = ln.w.fading;
+    const std::vector<int> en = ln.en, en_proj = ToProj(ln.en);
+    o.resolve = [wave, en_proj, fading](GameState& s) { ActiveLoopSweep(s, wave, en_proj, fading); };
+    o.pay = [wave, en](GameState& st) { (void)OwnWaveSeq(st, wave, en, /*blink=*/true, /*check=*/false); };
+    if (entrant != 0)
+    {
+        o.after_resolve = [wave, entrant](GameState& s)
+        {
+            const int i = FindNum(s, entrant);
+            if (i < 0) { return; }
+            const Permanent& q = s.battlefield[static_cast<std::size_t>(i)];
+            if (q.controller_index != s.active_player_index || !CreatureNow(q) || !FadeExileTargetLegal(s, q, 1)) { return; }
+            const int wi = FindNum(s, kProj + wave);
+            const std::string name = wi >= 0 ? s.battlefield[static_cast<std::size_t>(wi)].card.m_name.str()
+                                             : std::string("Parallax Wave");
+            (void)FadeExilePermanent(s, 1, kProj + wave, name, entrant, /*linked=*/false);
+            (void)SbaKillDeadCreatures(s, "a duel response");
+        };
+    }
+    out.push_back(std::move(o));
+}
 }  // namespace
 
 unsigned EnchantedEveningDuel::DuelResponseWindows(const GameState& own) const
@@ -433,6 +594,14 @@ unsigned EnchantedEveningDuel::DuelResponseWindows(const GameState& own) const
     }
     using duelhook::Window;
     unsigned m = 0;
+    // WP10e: the loop live -> the sweep is an option in every window of their turn but the end step (WP9's).
+    LoopNow ln;
+    if (LoopLive(own, nullptr, ln))
+    {
+        m |= duelhook::WindowBit(Window::BeginCombat) | duelhook::WindowBit(Window::AfterAttackers)
+           | duelhook::WindowBit(Window::AfterBlockers) | duelhook::WindowBit(Window::AfterCast)
+           | duelhook::WindowBit(Window::EtbTrigger);
+    }
     if (wave || grove) { m |= duelhook::WindowBit(Window::AfterCast) | duelhook::WindowBit(Window::AfterBlockers); }
     if (wave) { m |= duelhook::WindowBit(Window::AfterAttackers); }
     return m | opresp::CounterMenuWindows(own);   // WP10d: a counterspell, if the list ever holds one (A4: a duel deck)
@@ -441,11 +610,13 @@ unsigned EnchantedEveningDuel::DuelResponseWindows(const GameState& own) const
 void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out) const
 {
     if (c.active == nullptr || c.owner == nullptr || c.site == nullptr) { return; }
+    LoopSweepOption(c, out);       // WP10e: first in the menu
     opresp::CounterMenu(c, out);   // WP10d: card-driven counters (none in the current list)
     const GameState& act = *c.active;
     const GameState& own = *c.owner;
     using duelresp::Option;
     using duelhook::Window;
+    if (c.window == Window::BeginCombat || c.window == Window::EtbTrigger) { return; }   // WP10b offers nothing there
     const std::vector<OwnWave> waves = LiveOwnWaves(own, act);
     // Our Groves (own numbers) still on the active side's battlefield.
     std::vector<int> groves;

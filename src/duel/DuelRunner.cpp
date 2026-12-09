@@ -258,6 +258,9 @@ struct RespCtx
     // turn and GameOverCheck reads it against x_view_life (X's ViewLife at the turn start).
     int x_window_dmg = 0;
     int x_view_life = 0;
+    // WP10e: the EtbTrigger option's after-resolve part for the probe being scored (installed on the scorer's X thread
+    // as duelhook::t_after_resolve for its playout; empty otherwise).
+    duelhook::AfterResolve probe_after;
     int gw_windows = 0, gw_taken = 0, gw_answered = 0;   // windows searched (a non-empty menu), actions taken, answered
     // WP10b, THE WAVE SYNC: a menu's Wave actions spend (and a blink refreshes) the counters on Y's Wave PROJECTIONS in
     // X's state, where the earlier combat Wave exiles of the turn never wrote them. So at the first searched generic
@@ -1219,12 +1222,37 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
         answers[y].push_back(std::move(pay));
     }
     auto dest_of = [](Option::Counter c) { return c == Option::Counter::Graveyard ? 0 : (c == Option::Counter::Hand ? 1 : 2); };
+    // WP10e: the spell's permanent targets by card number (Option::remap_spell_targets re-finds them after an option that
+    // moved other permanents); `remap_now` carries the applied option's flag from apply_pair to the continuation.
+    std::vector<int> tgt_nums;
+    if (site.spell != nullptr)
+    {
+        for (const Target& t : site.spell->targets)
+        {
+            const bool perm = t.type == Target::Type::Permanent && t.permanent_index >= 0
+                           && t.permanent_index < static_cast<int>(s.battlefield.size());
+            tgt_nums.push_back(perm ? s.battlefield[static_cast<std::size_t>(t.permanent_index)].card.m_number : 0);
+        }
+    }
+    bool remap_now = false;
+    auto remap = [&tgt_nums](StackEntry& e, const GameState& g)
+    {
+        for (std::size_t k = 0; k < e.targets.size() && k < tgt_nums.size(); ++k)
+        {
+            if (tgt_nums[k] == 0) { continue; }
+            for (std::size_t i = 0; i < g.battlefield.size(); ++i)
+            {
+                if (g.battlefield[i].card.m_number == tgt_nums[k]) { e.targets[k].permanent_index = static_cast<int>(i); break; }
+            }
+        }
+    };
     // The pair (y, x) on state g (y, x 1-based; 0 = pass). Returns whether the window's spell is countered.
     // WP10c: `added` receives the projections the pair put onto X's battlefield (see RespCtx::added_perms), `x_dmg` the
     // life X lost to Y's action (RespCtx::x_window_dmg).
     auto apply_pair = [&](GameState& g, int y, int x, std::vector<std::pair<int, bool>>* added = nullptr,
                           int* x_dmg = nullptr) -> bool
     {
+        remap_now = false;
         if (y == 0) { return false; }
         std::vector<int> before;
         if (added != nullptr)
@@ -1247,6 +1275,7 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
             }
         } done{ g, before, added };
         const Option& yo = menu[static_cast<std::size_t>(y - 1)];
+        remap_now = yo.remap_spell_targets;
         if (yo.pay_active) { yo.pay_active(g); }
         bool y_countered = false;
         if (x > 0)
@@ -1298,7 +1327,12 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
             case duelhook::Window::EndStep:
                 return FovResumeAfter(g);
             case duelhook::Window::AfterCast:
-                if (!spell_countered && site.spell != nullptr) { g.stack.push_back(*site.spell); }
+            case duelhook::Window::EtbTrigger:   // WP10e: the spell then resolves, its creature entering
+                if (!spell_countered && site.spell != nullptr)
+                {
+                    g.stack.push_back(*site.spell);
+                    if (remap_now) { remap(g.stack.back(), g); }
+                }
                 return FovResumeAfter(g);
             case duelhook::Window::DrawStep:
                 return static_cast<int>(GameEngine::ResumeAt::Main1);   // WP10d: the first main phase comes next
@@ -1310,7 +1344,7 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
     const FovCpuMark m(r);
     r.win_seed = FovSeed(r, s, 8 + static_cast<int>(site.window), static_cast<std::uint64_t>(r.gw_windows));
     r.fc_n = leaves;
-    r.resolve_stack_first = site.window == duelhook::Window::AfterCast;
+    r.resolve_stack_first = site.window == duelhook::Window::AfterCast || site.window == duelhook::Window::EtbTrigger;
     const FovScorer scorer = ScorerFor(r);
     const RespSearchResult res = SearchResponse(
         s, static_cast<int>(menu.size()),
@@ -1323,10 +1357,13 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
         [&](GameState& probe, int resume, int y, int x, int det)
         {
             r.probe_owner_ops.clear();
+            r.probe_after = duelhook::AfterResolve{};
             if (y > 0)
             {
                 const Option& yo = menu[static_cast<std::size_t>(y - 1)];
                 if (yo.pay) { r.probe_owner_ops.push_back(yo.pay); }
+                if (yo.after_resolve && site.spell != nullptr && site.window == duelhook::Window::EtbTrigger)
+                { r.probe_after = duelhook::AfterResolve{ site.spell->source.m_number, yo.after_resolve }; }
                 if (x > 0)
                 {
                     const Option& xo = answers[static_cast<std::size_t>(y - 1)][static_cast<std::size_t>(x - 1)];
@@ -1335,9 +1372,11 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
             }
             const FovScore f = scorer(probe, resume, /*cast=*/false, det);
             r.probe_owner_ops.clear();
+            r.probe_after = duelhook::AfterResolve{};
             return f;
         },
-        r.win_seed, RaceTies(r), FovK(r));
+        r.win_seed, RaceTies(r), FovK(r),
+        [&menu](int y) { return y > 0 && menu[static_cast<std::size_t>(y - 1)].wins_ties; });
     r.resolve_stack_first = false;
     r.probe_added_perms.clear();
     ++r.gw_windows;
@@ -1356,7 +1395,10 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
     if (res.y == 0) { return false; }
     // The choice, in X's real state; Y's side of it queued for Y's state.
     if (apply_pair(s, res.y, res.x, &r.added_perms, &r.x_window_dmg)) { site.countered = true; }
+    // WP10e: the engine's own copy of the spell (ResolveStack's local entry, handed in read-only) keeps its targets.
+    if (remap_now && !site.countered && site.spell != nullptr) { remap(*const_cast<StackEntry*>(site.spell), s); }
     const Option& yo = menu[static_cast<std::size_t>(res.y - 1)];
+    if (site.window == duelhook::Window::EtbTrigger && yo.after_resolve) { site.after_resolve = yo.after_resolve; }
     if (yo.pay) { r.owner_ops.push_back(yo.pay); r.owner_ops_at.push_back(r.wave_ex.size()); }
     if (res.x > 0)
     {
@@ -1874,8 +1916,10 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
             xe->SetStopAfterTurn(xs.turn_number);
             // WP10a: an after-cast window's probe holds the spell (unless countered) and the stack below it, which
             // resolve before the rest of the phase, as in the real ResolveStack the window interrupted.
+            duelhook::t_after_resolve = r.probe_after;   // WP10e: empty unless an EtbTrigger option is scored
             if (r.resolve_stack_first && !xs.stack.empty()) { xe->ResolveStackForDuelWindow(xs); }
             (void)xe->PlayOutFrom(xs, r.max_turns, static_cast<GameEngine::ResumeAt>(resume));
+            duelhook::t_after_resolve = duelhook::AfterResolve{};
             xe->SetStopAfterTurn(0);
         }
         xs.proven_no_win = false;   // a goldfish proof was made against a passive opponent

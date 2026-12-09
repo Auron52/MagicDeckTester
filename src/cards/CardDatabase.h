@@ -6160,6 +6160,13 @@ struct CardDefinition
     // and fall back to name equality, which is the pre-existing behaviour -- never as a match, or
     // every Register-built card would fold into every other.
     std::uint64_t behaviour_identity = 0;
+    // WP10e (duel EtbTrigger window, core/DuelResponseHooks.h): the card has a triggered ability of its OWN that fires
+    // when it enters ("When this creature enters", "Whenever this or another <type> enters"), so a player gets priority
+    // while that trigger waits on the stack (CR 603.3, 117.3). DERIVED at load from the raw `parameters` keys
+    // (ClassifySelfEtbKey in CardDatabase.cpp): the engine never reads oracle text. Read ONLY by the duel window; false
+    // for a replacement ("enters tapped", "enters with counters", "as it enters, choose": CR 614.1c / 614.12 -- no
+    // trigger, no priority) and for a watcher of OTHER permanents' enters.
+    bool self_etb_trigger = false;
     // BLOOD SUN (core/LandAbilityLoss.h; docs/design/blood-sun-pipeline.md 2.3-2.4), all three DERIVED at load from
     // the raw `parameters` keys through the classification of cards/LandAbilityClasses.h:
     //   land_ability_loss_twin -- the MANA-ONLY PROJECTION of a land: a copy of this definition whose params drop
