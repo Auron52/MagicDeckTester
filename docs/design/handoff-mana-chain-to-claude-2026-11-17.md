@@ -1,5 +1,30 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+## Claude takeover — 2026-12-09 13:04 UTC
+
+The user asked Codex to hand off to Claude now. Codex stopped its live
+`push_queue.py wait` process (PID 2699298, session 96126; exit 143) and will
+stop mana work. **The queue entry was intentionally retained**, because its
+identity is `<hostname>:<branch>` and Claude in this same worktree and branch
+reuses it. As of 13:04 UTC, `839667a3a15d:wip/wf-post-song-storage-20261206`
+is first behind live head `8854e545ddab:phase-1-2-deck-analyzer` (last alive
+13:02). Claude should start with `python3 scripts/push_queue.py status`, then
+`python3 scripts/push_queue.py wait` from this worktree; if already head,
+proceed straight to the landing sequence below. Do not leave and rejoin the
+queue from this branch, as that would forfeit the current position. If Claude
+uses a different host or branch, leave the old entry explicitly before joining
+under the new identity.
+
+Windows WIP CI `48301570000` was still in its Release build step at handoff.
+The worktree was clean before this handoff edit; local branch was seven commits
+ahead of remote WIP, including the backed-up candidate's later ledger and
+handoff updates. Recheck both before acting. The validated candidate is still
+not on the shared branch. The immediate continuation is the queued rebase,
+reference safety, Release build, full smoke, GT log check, and landing described
+in the next section. After landing, rebuild PGO and run the next official Sea
+mana-clean block, games 128000–132999. The residual Sea diagnoses and the
+Worldfire backlog are recorded below.
+
 ## Current checkpoint — 2026-12-09 12:43 UTC
 
 The active worktree is `/workspaces/MagicDeckTester/.claude/worktrees/wf-storage-batch-20261206`
