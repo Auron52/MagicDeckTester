@@ -19,10 +19,16 @@ scenarios 711/711, refs 0 drift; searched regression 1 faster / 0 slower;
 d0 smoke 3 slower (Cyclone). GT accepted. Windows CI `48335243875` for
 `09b1534e4` PASSED; CI `48368478753` for `e9978fdf1` is being watched.
 
-**Running:** PGO build + official fresh Sea block **133000–137999**
-(`build/scratch/claude-sea-fresh2-chain-20261209.{sh,log}`, DONE marker
-`claude-sea-fresh2.DONE`, run name `claude-sea-fresh2-20261209`), in worktree
-`.claude/worktrees/sea-walk-color`.
+**Official fresh Sea block 133000–137999** (PGO, src `0c53e29f8073`):
+**1 issue**, ENUM-GAP 30137005 T6 (Overgrowth + Wild Growth + Overgrowth on
+Flooded Grove). Report `logs/mana_clean/claude-sea-fresh2-20261209/report.md`;
+ledger `de75c982a` (on the WIP branch, rides with the next landing). Next
+official block: **138000–142999**.
+
+**In progress (18:55 UTC):** a fresh Opus subagent works the ENUM-GAP family
+(30137005, 30130115, 30130893) in `.claude/worktrees/sea-enumgap`, branch
+`wip/sea-enumgap-20261209`. Its handoff file, if it stops early:
+`logs/sea-enumgap/handoff.md` in that worktree.
 
 **Open (unfixed) ENUM-GAPs** from block 128000–132999:
 * 30130115 T3 (Forest + Koma + Overgrowth@2, no Grove): refused by the
