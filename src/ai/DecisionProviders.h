@@ -6939,6 +6939,9 @@ int  EdfComboRouteApply(GameState& s, int controller);        // same codes; liv
 void EdfComboRouteClearMemo();
 // Empty Fluctuator's keep-needed payability memo (FluctKeepPayable), per game from ClearPerGameCaches.
 void FluctKeepPayableClearMemo();
+// The observer isolation scope (TurnSolver::ObserverIsolationScope): swap Fluctuator's keep-needed payability memo with
+// an empty per-thread stash; restore=true swaps it back and drops what the observer stored.
+void FluctKeepPayableObserverSwap(bool restore);
 // Test seam (MTG_EDF_ROUTE_AURA_ORDER): the HAND INDEX of the land Aura the route's deploy step 2 casts
 // first on this board, -1 when the hand holds none. Reads only; plays nothing.
 int  EdfComboRouteFirstAuraPick(const GameState& s, int controller);
