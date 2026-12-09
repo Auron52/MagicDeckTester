@@ -44,10 +44,12 @@ smoke passed **283/283** with zero changed games in **7m21s** batch time, and
 `check_gt_logs.py` reported **1,653 consistent**. The repair and handoff were
 landed as `7d1e9377e`; the main checkout was fast-forwarded. Watch the new
 Windows CI, and continue with the fresh PGO Sea block
-123000–127999 outside the queue lease. `./build.sh pgo` is running now, log
-`build/scratch/sea-fresh-pgo-build-20261209.log`; when it finishes, run
-`python3 scripts/mana_clean.py run sea --games 5000 --name codex-sea-next-fresh-20261209`
-(the ledger selects the next block), inspect its report, and update
+123000–127999 outside the queue lease. `./build.sh pgo` passed with source
+tree stamp `b4e11576797143e04ba6b504e390a44cfc4a9d10`, matching `HEAD:src`;
+log: `build/scratch/sea-fresh-pgo-build-20261209.log`. The official next block
+is running as `python3 scripts/mana_clean.py run sea --games 5000 --name
+codex-sea-next-fresh-20261209`; log:
+`build/scratch/sea-next-fresh-mana-clean-20261209.log`. Inspect its report and update
 `test/mana_clean.json` and this handoff. Logs for the current repair are in this
 worktree under `build/scratch/sea-aura-mono-*20261209.log`; the prior Windows
 failure log is `build/scratch/ci-118c-failed-20261209.log` in the main checkout.
