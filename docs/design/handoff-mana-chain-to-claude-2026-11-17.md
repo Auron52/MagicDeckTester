@@ -47,7 +47,10 @@ before the stronger Overgrowth), yet apply drops Overgrowth while the oracle
 pays `Overgrowth > Utopia > Utopia`. Trace:
 `build/scratch/sea-next-order-125147-debug-20261209.log` (around line
 223711). Inspect the site-0 `ApplyPayableCastOrder` / `AuraPayableOrder`
-decision and its sequential walk before expanding the domain again.
+decision and its sequential walk before expanding the domain again. An exact
+repro with `MTG_UO_DFS_VERIFY=1` still reports the miss and no tree mismatch;
+`MTG_UO_STATS=1` shows aggregate nearest searches but cannot attribute one to
+this plan. Logs: `build/scratch/sea-next-order-125147-{verify,stats}-20261209.log`.
 
 **Fresh Sea mana-clean block after the CI repair (2026-12-09):** PGO+LTO
 source tree `b4e11576797143e04ba6b504e390a44cfc4a9d10`, games
