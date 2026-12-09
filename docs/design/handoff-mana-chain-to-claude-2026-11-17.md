@@ -59,8 +59,18 @@ Kiora}: the engine pays Overgrowth's {2}{G} with Flooded Grove, the only
 G -> UU filter, so Hullbreaker has one {U}. The oracle pays Overgrowth with
 Island + Hedge Maze + new Forest, then Forest#9 (6 green after the third
 Aura) feeds Grove for UU. The line has no rock, so it binds in crit mode, and
-`LineKeepCritGate` counts a filter land as one unit per colour. Next step:
-instrument the rung (gate verdict, hold-out walks) on this seed.
+`LineKeepCritGate` counts a filter land as one unit per colour.
+Instrumented (16:00 UTC, debug edits reverted): the crit gate PASSES, and
+`LineSeqPayingIndex` finds the line ({Overgrowth, Hullbreaker}, next=1,
+rest {5}{U}{U}). But at the rung's entry, Island, Hedge Maze and the new
+Forest#10 are already TAPPED with only 2 mana floating (Forest#9 reserved as
+Overgrowth's host). So `LineSeqRestAmountBound` refuses (`why=2`: need 10,
+float 2, board Forest#9 6 + Grove). Some payer stage before
+`LineReducerKeepHold` has tapped those three lands into the float and lost one
+unit, or spent it. Next step: find which pre-stage in `TapForCost` taps ahead
+for a land-Aura cast on this board (candidates: the scarce hold, the
+host-reserve retry, a tap-ahead), and whether the third unit went to the
+Overgrowth pip. One game in 5,000; parked behind the fresh block.
 
 ## Claude takeover — 2026-12-09 13:04 UTC
 
