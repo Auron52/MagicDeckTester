@@ -845,3 +845,43 @@ So "start small" is about the ORDER, not the total: the reference set is meant t
   what play needs, quick save), and the replay/agreement report must handle hundreds of references per deck pair.
 * The engine's duel A/B numbers are checked against the references as they accumulate; a reference the engine loses
   where the user won is a defect to root-cause (same standing as goldfish references).
+
+## 10. Duel replay viewer: engine vs engine, before the user plays (built 2026-12-09)
+
+USER, verbatim (2026-12-09): *"Another thing I think is necessary before I play games against the engine is a replay
+viewer that shows one card played at a time for 1v1. I would like to evaluate the play of each player before I play
+against them as we need that feedback first."* and *"The speed should be configurable in case it runs too slowly of
+course."*
+
+So the user's per-step feedback on engine-vs-engine duels comes BEFORE recording duel references (stage 1 play).
+
+* **Recording (engine, LOG ONLY).** With `--game-trace-dir D`, `RunDuel` writes `D/<job>_gi<n>_duel.json` beside the
+  per-side logs: one merged timeline in true game order. Each side's `GameLogger` gets an observer (called after every
+  recorded action, at phase start and commit; nothing is folded into the digest), and the duel's own decision points
+  add steps: the attack declaration and the defender's blocks (the block hook), every response-window line of the
+  non-active side (Wave exile, Force of Vigor cast, HOLD = the window passed), the end-of-turn fetch crack / gift
+  choice, TURN / END_TURN markers, the cross-side SYNC after each turn, mulligans/keeps, GAME_OVER. Each step carries
+  BOTH boards (life, battlefield with tapped / counters / P/T / tokens / new, hand incl. staged, graveyard, exile,
+  library count). During X's turn the defender's battlefield and life are X's state's view of it (where blocks, Wave
+  exiles and damage happen first); its hidden zones are its own state. The `[duel-*]` lines printed since the previous
+  step (they now go through one `Trace()` that also writes stderr unchanged) are the step's "why". The two per-side
+  logs are unchanged (`WriteToFile` output is byte-identical; `GameLogger::ToJsonString` is the same document).
+* **What the "why" shows / does not show yet.** Shown: the per-turn forecast of the other side (`[duel-dev]`), the block
+  search (candidates, chosen, rule, tier/clock), Force of Vigor windows (cost, candidates scored, pass-vs-cast keys,
+  race ties, pitch), Wave exiles (subsets, counters left), end-of-turn crack/gift choices, and the channel messages
+  (SYNC). NOT shown: the active side's own turn search (which plans it compared and their scores) -- TurnSolver reports
+  no candidate list, and getting one would need new instrumentation in the search (a follow-up, logging only).
+* **Viewer.** `tools/replay/duel.html`, served by the play server at `/duel-replay` (so it runs from the primary checkout
+  under the refsafe gate). Picker opponent -> duel; B on top, EE below; hide-opponent-hand toggle (EE's view); auto-play
+  with a configurable per-action delay (Very slow 5 s ... Turbo 0.15 s, remembered across sessions) and optional stop
+  at the next decision of A or B; jump to next turn / next decision of A / of B. Usage: `tools/replay/README.md`,
+  "Duel replays".
+* **Feedback = USER work.** `references/duel/review/replay_feedback/vs-<Opp>/<job>_gi<n>.json`, append-only (verdict
+  good / misplay / rules-bug / unsure + note per step, overall notes), saved through `refsafe.protect` like a reference.
+  Nothing reads it automatically yet; triage of the user's verdicts is the next step after the first batch of feedback.
+* **Sets.** `scripts/duel_replay.py pick|index`; set1 = breadth first, one EE win and one EE loss per gauntlet v2
+  opponent (by the base9/cand10 results; the replaying engine plays its own game, so the label can differ), Breaching
+  excluded. Replays live on the build volume (`build/scratch/duel/replays/<set>/`); an on-demand seed pair can be
+  generated from the page.
+* **Checks.** `test/duel_replay_check.py <trace dir>` (per-side action streams reproduced exactly, mulligans, card
+  conservation, card moves, life deltas, turn order) and `--syntax` (page + server module).

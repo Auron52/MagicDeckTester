@@ -3583,15 +3583,17 @@ DuelResult RunDuel(const DuelConfig& cfg)
             Y.thread.Run([&] { Y.block.prune.wave_loop_need = WaveLoopNeed(Y.st); });
             if (rec)
             {
+                // Both boards from their own states: X's view of Y is projected only inside X's turn (Project).
                 rec->round = round;
-                rec->active = X.idx;
-                rec->attack_open = false;
-                rec->resp = &Y.resp;
-                rec->resp_seen = 0;
+                rec->active = -1;
                 rec->phase[X.idx] = "BEGIN";
                 rec->Step(X.idx, "TURN", { { "turn", X.st.turn_number + 1 }, { "extra", extra_turn } },
                           std::string("round ") + std::to_string(round) + ": " + name(X)
                           + (extra_turn ? " takes an extra turn" : "'s turn"));
+                rec->active = X.idx;
+                rec->attack_open = false;
+                rec->resp = &Y.resp;
+                rec->resp_seen = 0;
             }
             std::vector<Msg> msgs;
             std::vector<std::string> notes;

@@ -116,6 +116,68 @@ are cached (keyed by the command and the engine), so a rerun only plays what cha
 reviewable as soon as their own ladder is in; the page shows a build in progress and fills in the
 non-clairvoyant hints as they land (on the combo decks those take the longest).
 
+## Duel replays (engine vs engine, 1v1) — `/duel-replay`
+
+A step-through of a whole DUEL, both players, one action per step, so you can judge each side's play before playing
+against the engine (USER 2026-12-09). It is served by the play server, so it runs from the primary checkout:
+
+```
+MDT_REFERENCE_BACKUP_DIR=/home/vscode/.claude/mdt-reference-backups ./play.sh     # then open
+http://localhost:8080/duel-replay
+```
+
+- **Picker**: opponent deck → duel (`s<EE seed>-<opp seed> · EE win/loss · R<rounds>`, `✎n` = feedback entries).
+  `?file=<set>/<path>` opens one directly. A `_duel.json` can also be dropped on the page (feedback then needs the
+  server).
+- **Board**: the opponent (B) on top, Enchanted Evening (A) below, both hands visible; **hide opponent's hand** shows
+  EE's view (B's hand as card backs, B's draws and mulligan hands unnamed). Life with the change from the previous step,
+  library and hand counts, permanents (tapped rotated, counters, P/T on creatures, new this step outlined green, the
+  cards the action names outlined gold), lands, graveyard, exile. The acting side is framed in its colour; the action
+  banner between the boards says who did what, with the card images.
+- **One action per step**: mulligan / keep, draw, land, cast (mana paid, X, targets), ability, scry/reveal, the attack
+  declaration, the defender's blocks, each response-window decision of the non-active side (Parallax Wave exile, Force
+  of Vigor cast, or a HOLD = the window passed), combat damage, end-of-turn fetch cracks / gifts, the end of each turn,
+  and SYNC (the other side applying what crossed the channel: life, exiles, returns).
+- **Transport**: ←/→ one action, Space auto-play, Home/End, `N`/Shift+`N` next/previous turn, `a`/`b` next decision of
+  A/B (Shift = previous), slider, clickable timeline on the left.
+- **Auto-play speed is configurable**: Very slow (5 s per action) / Slow (3 s) / Normal (1.8 s) / Fast (1 s) / Very
+  fast (0.5 s) / Turbo (0.15 s). A change applies at the next step, and the choice is remembered across sessions
+  (browser localStorage, with the hide-hand and stop-at settings). **stop at A / stop at B** pause auto-play at that
+  side's next decision.
+- **Timing caveat**: the non-active side's hidden zones come from its own state, which takes in what happened during
+  the other side's turn only at SYNC -- a Force of Vigor cast in a response window leaves its hand (and the pitched
+  card its hand) at the SYNC step after that turn; its battlefield and life are live (the active side's view).
+- **Why**: the engine's `[duel-*]` trace lines printed for that step — the forecast of the other side at the start of
+  each turn (`[duel-dev]`), the block search (`[duel-block]`: candidates, chosen, tier/clock), each Force of Vigor
+  window (cost, candidates scored, the keys of pass vs the cast, race ties), Wave exiles (subsets, counters left), the
+  pitch, the end-of-turn crack/gift choice, and the cross-side messages (SYNC). NOT shown yet: the active player's own
+  turn search (which casts/attacks it compared and their scores) — the turn search reports no candidates today.
+- **Feedback** (USER work): on any step pick a verdict for the acting side — `good` / `misplay` / `rules-bug` /
+  `unsure` (keys 1-4) — and/or a note, then **Save verdict** (Ctrl+Enter); plus an **overall note** per duel. Saved to
+  `references/duel/review/replay_feedback/vs-<Opp>/<job>_gi<n>.json`, APPEND-ONLY (a later verdict on the same step is
+  a new entry; the newest is shown, nothing is removed), and protected like a reference game (backup outside the repo,
+  `references-autosave` commit + push). Each entry records the step, actor, kind, round and the action's label; the
+  file header records the seed pair, engine commit and both play digests.
+- **Generate a seed pair** (header): plays one duel (EE vs the named deck, both seeds and game indices) with the
+  server's engine in the small-job lane and lists it as *on-demand*. A long duel takes minutes.
+
+Replays are regenerable engine output on the build volume, `build/scratch/duel/replays/<set>/` (`index.json` is the
+picker's list; `MDT_DUEL_REPLAY_DIR` overrides the root). Any duel batch run with `--game-trace-dir D` writes
+`D/<job>_gi<n>_duel.json` beside the two per-side logs (`_A.json`, `_B.json`); set `"log": true` in the job's `duel`
+block, or the why panel is empty. A set:
+
+```
+python3 scripts/duel_replay.py pick --out build/scratch/duel/replays/<set>      # ~2 duels per opponent deck
+mtg --batch build/scratch/duel/replays/<set>/manifest.json --threads N --cards-json src/cards/data/cards.json \
+    --game-trace-dir build/scratch/duel/replays/<set>/trace --game-log-dir build/scratch/duel/replays/<set>/logs
+python3 scripts/duel_replay.py index build/scratch/duel/replays/<set> --commit <sha>
+python3 test/duel_replay_check.py build/scratch/duel/replays/<set>/trace          # consistency (see its header)
+python3 test/duel_replay_check.py --syntax                                        # page + server module parse
+```
+
+The recorder is LOG ONLY: the duel plays the same game with or without it (per-duel digests identical with the trace
+on, off, and against the binary before it existed; docs/design/duel-references.md, "Duel replay viewer").
+
 ## Planned
 
 - **Non-tap ability visuals** — sac / pay-life / discard-cost abilities are logged (`ABILITY`)
