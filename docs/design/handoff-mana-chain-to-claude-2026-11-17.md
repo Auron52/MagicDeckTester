@@ -17,10 +17,13 @@ seed `30126426`, still T6; zero faster or slower. Its T2 play changed from
 `Forest > Wild Growth@Breeding Pool > Sol Ring > Overgrowth@Breeding Pool >
 Wild Growth@Breeding Pool`, with the same later T6 win. Replay logs and traces
 are `build/scratch/sea-rock-order-play-{off,on}-20261209.log` and
-`build/scratch/sea-rock-order-trace-{off,on}/`. The combined Release
-smoke/regression and strict refs are now running; log:
-`build/scratch/sea-rock-order-combined-20261209.log`. Inspect the per-game
-audit before any ground-truth acceptance or landing. The current
+`build/scratch/sea-rock-order-trace-{off,on}/`. The combined Release gate
+passed: smoke **283/283**, regression **462/462**, zero changed configs or
+games, scenarios **711/711**, strict viewer refs **1,063** with zero drift or
+gaps, both require-beat games. Batch **27m54s**, tier **29m00s**, only
+`mtg-regression-test` built; log:
+`build/scratch/sea-rock-order-combined-20261209.log`. No ground-truth
+acceptance was needed. The current
 source edit is committed locally, not landed.
 
 **Fresh Sea mana-clean block after the CI repair (2026-12-09):** PGO+LTO
