@@ -397,7 +397,7 @@ TEST_CASE("Duel WP10c: Searing Blood, Lightning Helix, Skullcrack and Needle Dro
 }
 
 TEST_CASE("Duel WP10c: Fireblast's alternative cost sacrifices two Mountains (tapped ones first); Shard Volley "
-          "sacrifices a land")
+          "sacrifices a land; a land-sacrificing face shot is offered only when it kills")
 {
     Load();
     GameState own = Fresh(), X = Fresh();
@@ -405,13 +405,16 @@ TEST_CASE("Duel WP10c: Fireblast's alternative cost sacrifices two Mountains (ta
     Ours(own, X, "Mountain", 21, true);
     Ours(own, X, "Mountain", 22, false);
     own.players[0].hand.push_back(Real("Fireblast", 12));
+    // A land-sacrificing face shot that does not kill is not offered (the sac-land hold); at 4 life it is.
+    CHECK(Labelled(MenuAt(X, own, Window::EndStep), "Fireblast (sacrificing two Mountains) -> face") == nullptr);
+    X.players[0].life = 4;
     const std::vector<Option> m = MenuAt(X, own, Window::EndStep);
     INFO(Labels(m));
     const Option* o = Labelled(m, "Fireblast (sacrificing two Mountains) -> face");
     REQUIRE(o != nullptr);
     GameState x2 = X, own2 = own;
     Take(*o, x2, own2);
-    CHECK(x2.players[0].life == 16);
+    CHECK(x2.players[0].life == 0);
     CHECK(Find(own2, 20) < 0);
     CHECK(Find(own2, 21) < 0);
     CHECK(Find(own2, 22) >= 0);   // the untapped one kept
@@ -420,13 +423,15 @@ TEST_CASE("Duel WP10c: Fireblast's alternative cost sacrifices two Mountains (ta
     Ours(own3, X3, "Mountain", 20);
     Ours(own3, X3, "Mountain", 21);
     own3.players[0].hand.push_back(Real("Shard Volley", 12));
+    CHECK(Labelled(MenuAt(X3, own3, Window::EndStep), "Shard Volley -> face") == nullptr);
+    X3.players[0].life = 3;
     const std::vector<Option> m3 = MenuAt(X3, own3, Window::EndStep);
     INFO(Labels(m3));
     const Option* v = Labelled(m3, "Shard Volley -> face");
     REQUIRE(v != nullptr);
     GameState x4 = X3, own4 = own3;
     Take(*v, x4, own4);
-    CHECK(x4.players[0].life == 17);
+    CHECK(x4.players[0].life == 0);
     // One Mountain paid the {R} and was then sacrificed (the tapped one first); the other is untouched.
     int lands = 0, untapped = 0;
     for (const Permanent& p : own4.battlefield) { if (p.card.IsLand()) { ++lands; untapped += p.tapped ? 0 : 1; } }
