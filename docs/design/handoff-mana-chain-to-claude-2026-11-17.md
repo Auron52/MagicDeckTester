@@ -1,5 +1,29 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+## Claude live checkpoint — 2026-12-09 13:20 UTC
+
+Claude (Opus) took over; overnight autonomous per the user. Queue: our entry
+`839667a3a15d:wip/wf-post-song-storage-20261206` is #1 behind `8854e545ddab`;
+waiter log `build/scratch/claude-queue-wait-20261209.log`. The rock-order
+candidate here lands at our turn (sequence unchanged).
+
+**New fix 1 (order-miss family) — worktree `.claude/worktrees/sea-walk-color`,
+branch `wip/sea-walk-aura-color-20261209`, commit `71c038d24`:**
+`MTG_WALK_AURA_COLOR_LOCK` (default on). Root cause of the T2 APPLY-DROP-ORDER
+family: `SeqWalkFixedOrder` and `SubsetPayableWithFilters` staged a same-plan
+Utopia Sprawl with `chosen_color = -1`, so `LandAuraProducesFor` credited the
+five-colour menu as wild. The real cast locks blue (`MTG_SEA_SPRAWL_BLUE`), so
+the walk called Sprawl > Sprawl > Overgrowth payable and the reorder search
+never ran. Exact repros 30125147, 30124298, 30123077 go MISS 1 -> 0.
+5k oracle A/B on 123000-127999 running: `claude-sea-walkcolor-on-20261209`
+(off arm = `codex-sea-rock-order-on-20261209`, same source minus the fix).
+
+**New fix 2 (future-host APPLY-DROP, uncommitted in that worktree):**
+`MTG_LINE_SEQ_LAND_AURA` (default on): `LineSeqRestPaysOn` (the line-keep
+rung's in-order rest walk) attaches a later land Aura to its declared host, so
+a hold-out of the future host can be shown to keep the line (30126371 T2).
+Build + test after the A/B finishes.
+
 ## Claude takeover — 2026-12-09 13:04 UTC
 
 The user asked Codex to hand off to Claude now. Codex stopped its live
