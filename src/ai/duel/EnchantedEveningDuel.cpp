@@ -435,12 +435,13 @@ unsigned EnchantedEveningDuel::DuelResponseWindows(const GameState& own) const
     unsigned m = 0;
     if (wave || grove) { m |= duelhook::WindowBit(Window::AfterCast) | duelhook::WindowBit(Window::AfterBlockers); }
     if (wave) { m |= duelhook::WindowBit(Window::AfterAttackers); }
-    return m;
+    return m | opresp::CounterMenuWindows(own);   // WP10d: a counterspell, if the list ever holds one (A4: a duel deck)
 }
 
 void EnchantedEveningDuel::DuelResponseMenu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out) const
 {
     if (c.active == nullptr || c.owner == nullptr || c.site == nullptr) { return; }
+    opresp::CounterMenu(c, out);   // WP10d: card-driven counters (none in the current list)
     const GameState& act = *c.active;
     const GameState& own = *c.owner;
     using duelresp::Option;

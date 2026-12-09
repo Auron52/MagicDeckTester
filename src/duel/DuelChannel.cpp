@@ -1621,10 +1621,20 @@ FovSearchResult SearchFovCycle(const GameState& s, const CardDefinition& cycled,
                                bool every_permanent_enchantment, bool unlimited, const FovScorer& score,
                                bool race_ties, int k_dets)
 {
-    const int me = s.active_player_index;
     const std::vector<std::vector<int>> classes = FovTargetClasses(s, every_permanent_enchantment, {});
     const int resume = FovResumeAfter(s);
     auto cont = [&](GameState& probe, std::size_t, int det) -> int
+    {
+        FovCycleResolve(probe, cycled, seed, det);
+        return resume;
+    };
+    RevealLogPause pause;
+    return SearchFovTargets(s, classes, max_targets, unlimited, seed ^ 0xF0F0C1C1Eull, cont, score, race_ties, k_dets);
+}
+
+void FovCycleResolve(GameState& probe, const CardDefinition& cycled, std::uint64_t seed, int det)
+{
+    const int me = probe.active_player_index;
     {
         // The cycle resolves: with the replacer still there, its walk (one seeded determinisation of the cycler's
         // hidden zones, determinisation `det`) and a creature hit put onto the battlefield; without it, the plain draw.
@@ -1649,10 +1659,7 @@ FovSearchResult SearchFovCycle(const GameState& s, const CardDefinition& cycled,
             Player& pl = probe.players[static_cast<std::size_t>(me)];
             if (!pl.library.empty()) { pl.hand.push_back(pl.library.DrawTop()); }
         }
-        return resume;
-    };
-    RevealLogPause pause;
-    return SearchFovTargets(s, classes, max_targets, unlimited, seed ^ 0xF0F0C1C1Eull, cont, score, race_ties, k_dets);
+    }
 }
 
 std::vector<int> SearchFov(const GameState& s, const CardDefinition& cycled, std::uint64_t seed, int max_targets,

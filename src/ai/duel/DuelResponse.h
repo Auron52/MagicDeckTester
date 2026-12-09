@@ -51,6 +51,15 @@ struct Option
     // An ACTIVE side's answer only: it counters the responder's action, whose `resolve` is then skipped (its `pay` and
     // `pay_active` stand).
     bool counters_answered = false;
+    // WP10d. A TAX COUNTER ("counter target spell unless its controller pays {N}": Vodalian Hexcatcher, Mausoleum
+    // Wanderer): N > 0 on a responder's AfterCast counter. The driver then offers the active side the answer "pay {N}"
+    // whenever it can still pay it (GenericWindow); paying is a searched answer like any other, and not paying is its
+    // pass. 0 = an unconditional counter.
+    int tax = 0;
+    // WP10d. The option is a SPELL being cast (so a counterspell may target it): its card's definition and its number in
+    // the caster's own state. Null for an ability, a special action or a put (nothing a counterspell can target).
+    const CardDefinition* spell_def = nullptr;
+    int spell_number = 0;
 };
 
 // The window a responder's menu is asked for.
@@ -70,6 +79,13 @@ struct CounterCtx
     const GameState* active = nullptr;   // the active side's state with the action cast (its pay_active applied)
     const Option* answering = nullptr;   // the responder's action, on the stack
     const duelhook::WindowSite* site = nullptr;
+    // WP10d: can the RESPONDER (the answered spell's controller) still pay {n} generic now? A tax counter ("unless its
+    // controller pays") is offered only when it cannot: the payment costs it nothing it could use on the active side's
+    // turn, so paying is the answer it would take (a sound dominance; see CounterResponses). Unset = it cannot pay.
+    std::function<bool(int n)> payer_can_pay;
+    // WP10d: the responder's own state now (read only; it is player 0 there), e.g. its graveyard for Drown in the Loch's
+    // mana-value bound. May be null.
+    const GameState* responder = nullptr;
 };
 
 // The menu interface, mixed into every duel provider by DuelBase (ai/duel/DuelBase.h); the driver reaches it with a
@@ -92,7 +108,8 @@ public:
         (void)out;
     }
     // As the ACTIVE side: its answers to the responder's action, without "pass" (always offered). One level deep: the
-    // responder does not answer an answer (a counter war is not modelled; see WP10d).
+    // responder does not answer an answer (a counter war is not modelled: WP10d gives every deck its counterspells as
+    // responses and as answers, but an answer is never itself answered).
     virtual void DuelCounterMenu(const CounterCtx& c, std::vector<Option>& out) const
     {
         (void)c;

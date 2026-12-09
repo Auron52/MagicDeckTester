@@ -171,6 +171,10 @@ public:
     unsigned DuelResponseWindows(const GameState& own) const override { return opresp::Windows(own); }
     void DuelResponseMenu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out) const override
     { opresp::Menu(c, out); }
+    // WP10d: as the ACTIVE side, the counters to the other side's spell (Remand / Counterspell / Hexcatcher ... vs a
+    // Force of Vigor cast on our turn). Card-driven; empty for a deck holding none.
+    void DuelCounterMenu(const duelresp::CounterCtx& c, std::vector<duelresp::Option>& out) const override
+    { opresp::Answers(c, out); }
 
 protected:
     const duelprov::OpponentProfile& Opp() const { return m_opp; }

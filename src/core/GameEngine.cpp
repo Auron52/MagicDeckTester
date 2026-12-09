@@ -495,6 +495,15 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         DrawStep(state);
         if (state.player_lost_on_draw) { return; }
         sched_sync();
+        // DUEL WINDOW, DRAW STEP (core/DuelResponseHooks.h, WP10d; null outside a duel side's real turn): after the draw,
+        // before the first main phase (CR 504.2), where the other side acts before any sorcery-speed spell of ours.
+        if (duelhook::t_window != nullptr)
+        {
+            duelhook::WindowSite site;
+            site.window = duelhook::Window::DrawStep;
+            if (duelhook::t_window(state, site)) { m_ai.DropCommittedLineForCtrlInject(); }
+            if (duelhook::TurnOver()) { return; }   // the response ended the game (CR 704.5a)
+        }
     }
     if (at <= static_cast<int>(ResumeAt::Main1)) { MainPhase(state, /*is_pre_combat=*/true); sched_sync(); }
     // A duel window whose response ended the game (core/DuelResponseHooks.h TurnOver, CR 704.5a): the turn stops at
@@ -616,6 +625,7 @@ void GameEngine::UntapStep(GameState& state)
     state.duel_opp_searched = false;
     state.players_cant_gain_life_this_turn = false;
     state.damage_cant_be_prevented_this_turn = false;
+    state.noncreature_cast_lock = false;   // Ranger-Captain's lock lasts one turn (WP10d; lockstep w/ TurnSolver)
     state.creature_died_this_turn = false;   // morbid resets each turn (lockstep w/ SimulateEndAndStartNextTurn)
     state.permanent_left_under_control_this_turn = false;
     state.player_dealt_damage_this_turn = {};   // Needle Drop's damaged-this-turn (lockstep w/ SimulateEndAndStartNextTurn)
