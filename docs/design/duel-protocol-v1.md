@@ -141,7 +141,7 @@ Site   {"window":"after-cast","atk":[...],"declared_n":0,"exalted_bonus":0,"bloc
 ```
 
 `atk` and `blocks` hold CARD NUMBERS of the active side's state (never battlefield indices: indices do not survive a
-rebuild). Window names are `duelhook::WindowName`: `begin-combat after-attackers after-blockers end-step after-cast`.
+rebuild). Window names are `duelhook::WindowName`: `begin-combat after-attackers after-blockers end-step after-cast draw-step etb-trigger`.
 
 ### 3.6 Patch: a decision's effect on the asking side's state
 
