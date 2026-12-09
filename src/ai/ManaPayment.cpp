@@ -6443,6 +6443,20 @@ static int FirstUnpayablePosImpl(const GameState& state, const std::vector<Actio
 // pay" is "does it pay under SOME release order", so walk every permutation of `prio` (identity first).
 // Hosts are distinct land-Aura targets of ONE order, so h! stays tiny (two hosts: two walks). One host
 // (or none): the single walk, exactly as before.
+// MTG_PO_LAND_AURA_UNHELD (DEFAULT ON; =0 -> held walks only): in the land-Aura domain the payable-order decider walks
+// every order with the Aura hosts HELD, released one at a time only when a cast cannot be paid without one. That walk
+// spends the rest of the pool first, so an order that pays only by tapping a host BEFORE its Aura resolves (legal; the
+// bonus simply goes unused) reads as unpayable. Sea Creatures s30124560 / s30124928 T2 {fetch -> Breeding Pool,
+// Overgrowth -> Island, Sol Ring} on a lone Island: the held walk paid Sol Ring's {1} with the Pool's {G} and then had
+// no {G} for Overgrowth, so the rank order (Overgrowth first, unpayable) was kept and Overgrowth dropped; "Sol Ring
+// (Island + Pool, {G} floats), then Overgrowth" pays. With the lever an order also pays when the UNHELD walk (the
+// plain pool, every host an ordinary source) pays it. Only ever admits more orders, each a real walk's verdict.
+static bool PoLandAuraUnheldOn()
+{
+    static const bool on = EnvOn("MTG_PO_LAND_AURA_UNHELD", true);
+    return on;
+}
+
 template <class Walk>
 static bool PoLandAuraWalkAnyRelease(PoLandAuraHold* la, Walk&& walk)
 {
@@ -7025,13 +7039,33 @@ static int ExactOrderWalkImpl(const GameState& state, const std::vector<Action>&
     // it, then its tap plus the bonus of every Aura of the order resolved on it by then.
     PoLandAuraHold la;
     const bool held = PoLandAuraHoldFor(state, acts, order, la) != nullptr;
-    if (!held || la.prio.size() < 2)
-    { return ExactOrderWalkOnce(state, acts, order, paid, life_scaled, scaled_early, held ? &la : nullptr); }
+    if (!held) { return ExactOrderWalkOnce(state, acts, order, paid, life_scaled, scaled_early, nullptr); }
+    // MTG_PO_LAND_AURA_UNHELD: an order the held walks refuse may still pay with every host an ordinary source (a
+    // host tapped before its Aura resolves; the bonus goes unused). The held verdict is reported when neither pays.
+    auto unheld = [&]() -> bool
+    {
+        if (!PoLandAuraUnheldOn()) { return false; }
+        std::vector<char> scratch;
+        std::vector<char>* pm = paid != nullptr ? &scratch : nullptr;
+        if (pm != nullptr) { scratch = *paid; }
+        bool se = scaled_early != nullptr ? *scaled_early : false;
+        if (ExactOrderWalkOnce(state, acts, order, pm, life_scaled, scaled_early != nullptr ? &se : nullptr, nullptr) >= 0)
+        { return false; }
+        if (paid != nullptr) { *paid = scratch; }
+        if (scaled_early != nullptr) { *scaled_early = se; }
+        return true;
+    };
+    if (la.prio.size() < 2)
+    {
+        const int r = ExactOrderWalkOnce(state, acts, order, paid, life_scaled, scaled_early, &la);
+        return (r >= 0 && unheld()) ? -1 : r;
+    }
     // Several hosts: the order pays if SOME release order pays it; otherwise report the identity order's walk.
     const bool any = PoLandAuraWalkAnyRelease(&la, [&]
     { return ExactOrderWalkOnce(state, acts, order, paid, life_scaled, scaled_early, &la) < 0; });
     if (any) { return -1; }
-    return ExactOrderWalkOnce(state, acts, order, paid, life_scaled, scaled_early, &la);
+    const int r = ExactOrderWalkOnce(state, acts, order, paid, life_scaled, scaled_early, &la);
+    return (r >= 0 && unheld()) ? -1 : r;
 }
 
 int ExactOrderFirstUnpayable(const GameState& state, const std::vector<Action>& acts,
@@ -7978,10 +8012,22 @@ static bool PayableCastOrderCoreImpl(const GameState& state, const std::vector<A
         if (producer_only)
         {
             return PoLandAuraWalkAnyRelease(la_p, [&]
-            { return FirstUnpayablePosImpl(state, acts, ord, la_pool0, nullptr, la_p) < 0; });
+            { return FirstUnpayablePosImpl(state, acts, ord, la_pool0, nullptr, la_p) < 0; })
+                || (la_p != nullptr && PoLandAuraUnheldOn()
+                    && FirstUnpayablePosImpl(state, acts, ord, pool0, nullptr, nullptr) < 0);
         }
         return PoLandAuraWalkAnyRelease(la_p, [&]
-        { hand = hand0; return FirstUnpayablePosImpl(state, acts, ord, la_pool0, &hand, la_p) < 0; });
+        { hand = hand0; return FirstUnpayablePosImpl(state, acts, ord, la_pool0, &hand, la_p) < 0; })
+            || (la_p != nullptr && PoLandAuraUnheldOn()
+                && (hand = hand0, FirstUnpayablePosImpl(state, acts, ord, pool0, &hand, nullptr) < 0));
+    };
+    // The unheld walk (MTG_PO_LAND_AURA_UNHELD) of pays_at: the plain pool, no hold, no fail trie.
+    auto unheld_pays = [&](const std::vector<int>& ord) -> bool
+    {
+        if (la_p == nullptr || !PoLandAuraUnheldOn()) { return false; }
+        if (producer_only) { return FirstUnpayablePosImpl(state, acts, ord, pool0, nullptr, nullptr) < 0; }
+        hand = hand0;
+        return FirstUnpayablePosImpl(state, acts, ord, pool0, &hand, nullptr) < 0;
     };
     // pays(ord) where ord[p] == order[pp[p]], skipping every walk a recorded failed prefix already answers
     // (PoFailTrie): the same verdict, release order for release order, as pays() -- which it calls outright
@@ -8008,11 +8054,11 @@ static bool PayableCastOrderCoreImpl(const GameState& state, const std::vector<A
             t.Insert(pp, fp + 1);
             return false;
         };
-        if (la_p == nullptr || la_p->prio.size() < 2) { return try_release(0); }
+        if (la_p == nullptr || la_p->prio.size() < 2) { return try_release(0) || unheld_pays(ord); }
         std::sort(la_p->prio.begin(), la_p->prio.end());
         std::size_t ri = 0;
         do { if (try_release(ri++)) { return true; } } while (std::next_permutation(la_p->prio.begin(), la_p->prio.end()));
-        return false;
+        return unheld_pays(ord);
     };
     std::vector<std::uint16_t> ident_pp(order.size());
     for (std::size_t p = 0; p < ident_pp.size(); ++p) { ident_pp[p] = static_cast<std::uint16_t>(p); }
@@ -8147,7 +8193,9 @@ static bool PayableCastOrderCoreImpl(const GameState& state, const std::vector<A
     const bool any_checked = n >= 3 && n <= 7 && !(vial_treasure_maker && !in_vial_order_walk) && !widen_only
                           && !exact;
     const bool any_none = any_checked
-                       && !PoAnyOrderPays(state, acts, order, la_pool0, producer_only ? nullptr : &hand0, la_p);
+                       && !PoAnyOrderPays(state, acts, order, la_pool0, producer_only ? nullptr : &hand0, la_p)
+                       && !(la_p != nullptr && PoLandAuraUnheldOn()
+                            && PoAnyOrderPays(state, acts, order, pool0, producer_only ? nullptr : &hand0, nullptr));
     if (any_none && !s_any_verify)
     {
         g_po_stats.none[site].fetch_add(1, std::memory_order_relaxed);
