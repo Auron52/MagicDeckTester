@@ -187,6 +187,9 @@ struct DuelResult
         int fov_windows = 0;
         long long fov_scored = 0, fov_cpu_us = 0;
         int fov_w[3] = { 0, 0, 0 };
+        long long fov_cpu_x_us = 0, fov_cpu_y_us = 0, fov_cpu_pitch_us = 0;   // the scorer's CPU by part (the [duel-fov] line)
+        int gw_windows = 0, gw_taken = 0;   // WP10c: generalised windows searched / taken as the responder (the [duel-gw] line)
+        long long gw_scored = 0, gw_cpu_us = 0;
     };
     SideCost a_cost, b_cost;
     int proc_gaps = 0;         // the two-process duel: decisions not split yet (DuelSplit.inc); > 0 = not comparable
