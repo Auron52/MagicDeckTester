@@ -228,6 +228,10 @@ struct RespCtx
     using WaveEx = FovWaveUse;
     std::vector<WaveEx> wave_ex;
     std::vector<WaveEx> fov_probe_wave_ex;   // current FoV combat candidate only
+    // THE SPLIT'S PATCH RECORD (DuelSplit.inc, combat_response): when set, CombatResponse appends each change it makes
+    // to the active side's state -- {exiled attacker's number, paying Wave's number in Y's state (0 = a plain exile)} --
+    // in the order it makes them, so the scratch run's effect can be replayed on the real state. Null in-process.
+    std::vector<std::pair<int, int>>* x_ops = nullptr;
     int pending_pitch = 0;   // alternative-cost casts this window, whose exiled card is chosen on Y's thread
     // pitched = the alternative cost (ApplyResponses chooses); window = 0 a cycle, 1 declare attackers, 2 end step.
     struct Fov { int card = 0; bool pitched = false; int window = 0; };
@@ -516,6 +520,7 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
             { if (pp.perm.card.m_number == kProjBase + n) { ex.proj = pp.perm.card; ex.token = pp.perm.is_token; break; } }
             if (wave != 0) { FadeExilePermanent(s, 1, kProjBase + wave, "Parallax Wave", n, /*linked=*/true); }
             else { ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Exile, { n }); }
+            if (r->x_ops != nullptr) { r->x_ops->emplace_back(n, wave); }
             if (!InExile(s, n)) { ex.proj = Card{}; }   // WP6: sacrificed (a targeted Image), not exiled: nothing to park
             r->wave_ex.push_back(std::move(ex));
         }
