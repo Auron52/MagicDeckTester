@@ -26853,6 +26853,32 @@ static bool OrderingPlacesSweeperBeforeGrant(const std::vector<Action>& acts)
     return false;
 }
 
+// ABYSSAL PERSECUTOR'S LOCK in the damage-vs-life win PROJECTION (Donate cluster, 2026-12-09). While we control a
+// cant_win_opponents_cant_lose permanent, damage alone never ends the game, so a projected `wins` is credible only
+// if the lock can break THIS turn: the subset casts a lock breaker (Donate, Innocent Blood, Toxic Deluge) or one is
+// still in hand for a later main (the post-combat main where the Persecutor line kills). Optimistic on purpose --
+// the lethal-exempt drops must keep every subset a main-2 removal can still convert; execution arbitrates.
+// Gated on the deck stamp, so it is byte-identical for every other deck.
+static bool IsLockBreakerDef(const CardDefinition* d)
+{
+    return d != nullptr && (d->params.donate_own_permanent || d->params.spell_each_player_sacrifice_creature
+                            || d->params.pay_x_life_all_creatures_minus_x);
+}
+static bool PersecutorLockBlocksProjectedWin(const GameState& state, const std::vector<Action>& cands,
+                                             const std::vector<int>& sel)
+{
+    if (!PlayerCantWin(state, state.active_player_index)) { return false; }
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind == Action::Kind::CastFromHand
+            && IsLockBreakerDef(a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name))) { return false; }
+    }
+    for (const Card& c : state.ActivePlayer().hand)
+    { if (IsLockBreakerDef(CardDatabase::Instance().LookupCached(c))) { return false; } }
+    return true;
+}
+
 static bool SubsetHasMissingTrickTarget(const GameState& state,
                                         const std::vector<Action>& cands,
                                         const std::vector<int>& sel,
@@ -27003,7 +27029,10 @@ static bool SubsetHasMissingTrickTarget(const GameState& state,
                 && [&] { const CardDefinition* jd = cands[j].def ? cands[j].def
                              : CardDatabase::Instance().LookupInterned(cands[j].card_name);
                          return jd != nullptr && jd->params.trick_targets_artifact_or_creature; }();
-            if (kd && (kd->card.IsCreature() || art_ok) && cands[k].card_name == cands[j].trick_hand_target)
+            // Donate may name a same-plan hand PERMANENT of any type (an Illusions of Grandeur cast this plan).
+            const bool donate_ok = kd != nullptr && kd->card.IsPermanentCard() && cands[j].def != nullptr
+                && cands[j].def->params.donate_own_permanent;
+            if (kd && (kd->card.IsCreature() || art_ok || donate_ok) && cands[k].card_name == cands[j].trick_hand_target)
             { found = true; break; }
         }
         if (!found) { return true; }
@@ -61208,6 +61237,109 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
     }
 
+    // DONATE (CardParams::donate_own_permanent, 2026-12-09): "Target player gains control of target permanent you
+    // control." WHICH permanent is a searched axis: one variant per DonateTargetOptions entry (our battlefield
+    // permanents, identity-folded, provider-restricted) and one per same-plan HAND permanent NAME (the copy the
+    // name's first cast lands: an Illusions cast and donated in one turn) -- trick_hand_target makes
+    // SubsetHasMissingTrickTarget require that cast and ApplyAttachSpellDependencyOrder puts Donate after it. Action::
+    // enchant_target carries the permanent (#DN), Action::player_target the player (#PT): autonomous play offers only
+    // the OPPONENT (giving a permanent to ourselves is a no-op, dominated by not casting -- a sound fold). No legal
+    // target -> no cast (CR 601.2c). Human play keeps the one cast and asks both targets at resolution (apply_one).
+    {
+        const std::size_t dn_n = actions.size();
+        std::vector<std::size_t> dn_drop;
+        const Player& dn_ap = state.players[static_cast<std::size_t>(state.active_player_index)];
+        for (std::size_t i = 0; i < dn_n; ++i)
+        {
+            if (actions[i].kind != Action::Kind::CastFromHand || actions[i].def == nullptr
+                || !actions[i].def->params.donate_own_permanent || actions[i].enchant_target != 0) { continue; }
+            if (HumanPlayActive()) { actions[i].player_target = 1; continue; }
+            const CardDefinition& dd = *actions[i].def;
+            const std::vector<int> bf = DonateTargetOptions(state, state.active_player_index, dd);
+            // Same-plan hand permanents, one per name: cast_by_name's pick (a STAGED copy over a hand copy, the
+            // earliest-expiring among staged ones), so the pin names the permanent that cast creates.
+            std::vector<int> hidx;
+            for (int h = 0; h < static_cast<int>(dn_ap.hand.size()); ++h)
+            {
+                const Card& c = dn_ap.hand[static_cast<std::size_t>(h)];
+                if (c.m_number <= 0 || h == actions[i].hand_index) { continue; }
+                const CardDefinition* cd = CardDatabase::Instance().LookupCached(c);
+                if (cd == nullptr || !cd->card.IsPermanentCard() || cd->card.IsLand()) { continue; }
+                int seen = -1;
+                for (int k = 0; k < static_cast<int>(hidx.size()); ++k)
+                {
+                    if (dn_ap.hand[static_cast<std::size_t>(hidx[static_cast<std::size_t>(k)])].m_name == c.m_name)
+                    { seen = k; break; }
+                }
+                if (seen < 0) { hidx.push_back(h); continue; }
+                const Card& cur = dn_ap.hand[static_cast<std::size_t>(hidx[static_cast<std::size_t>(seen)])];
+                if (c.m_is_staged && (!cur.m_is_staged || c.m_staged_expiry < cur.m_staged_expiry))
+                { hidx[static_cast<std::size_t>(seen)] = h; }
+            }
+            std::vector<int> hnums;
+            for (int h : hidx) { hnums.push_back(dn_ap.hand[static_cast<std::size_t>(h)].m_number); }
+            if (!DecisionUnpruned())
+            {
+                const std::vector<int> offered = hnums;
+                ResolveProvider(state).RestrictDonateTargets(state, dd, /*hand=*/true, hnums);
+                hnums.erase(std::remove_if(hnums.begin(), hnums.end(), [&](int n)
+                            { return std::find(offered.begin(), offered.end(), n) == offered.end(); }), hnums.end());
+            }
+            const Action base = actions[i];
+            bool first = true;
+            auto emit = [&](int num, const std::string& nm)
+            {
+                Action v = base;
+                v.player_target     = 1;
+                v.enchant_target    = num;
+                v.trick_hand_target = nm;
+                if (first) { actions[i] = std::move(v); first = false; }
+                else       { actions.push_back(std::move(v)); }
+            };
+            for (int n : bf) { emit(n, std::string()); }
+            for (int n : hnums)
+            {
+                for (const Card& c : dn_ap.hand) { if (c.m_number == n) { emit(n, c.m_name.str()); break; } }
+            }
+            if (first) { dn_drop.push_back(i); }
+        }
+        for (auto it = dn_drop.rbegin(); it != dn_drop.rend(); ++it)
+        { actions.erase(actions.begin() + static_cast<std::ptrdiff_t>(*it)); }
+    }
+
+    // INNOCENT BLOOD (CardParams::spell_each_player_sacrifice_creature, 2026-12-09): "Each player sacrifices a
+    // creature of their choice." OUR victim is a searched axis: one variant per identity class of our creatures
+    // (RemovalSelfTargetFoldKey -- an exact fold), its number riding chosen_x (#IB). With no creature of ours one
+    // unpinned cast (only the opponent sacrifices). Human play keeps the one cast and is asked at resolution
+    // (`sacrifice`). A creature the same plan casts before it is not pinned: the cast order is the plan's own, and
+    // casting a body only to sacrifice it is the same as not casting it (the opponent's sacrifice is unchanged).
+    {
+        const std::size_t ib_n = actions.size();
+        for (std::size_t i = 0; i < ib_n && !HumanPlayActive(); ++i)
+        {
+            if (actions[i].kind != Action::Kind::CastFromHand || actions[i].def == nullptr
+                || !actions[i].def->params.spell_each_player_sacrifice_creature || actions[i].chosen_x != 0) { continue; }
+            std::vector<int> victims;
+            std::vector<std::string> seen;
+            for (const Permanent& q : state.battlefield)
+            {
+                if (q.controller_index != state.active_player_index || !q.card.IsCreature()) { continue; }
+                std::string k = RemovalSelfTargetFoldKey(state, q);
+                if (std::find(seen.begin(), seen.end(), k) != seen.end()) { continue; }
+                seen.push_back(std::move(k));
+                victims.push_back(q.card.m_number);
+            }
+            const Action base = actions[i];
+            for (std::size_t k = 0; k < victims.size(); ++k)
+            {
+                Action v = base;
+                v.chosen_x = victims[k];
+                if (k == 0) { actions[i] = std::move(v); }
+                else        { actions.push_back(std::move(v)); }
+            }
+        }
+    }
+
     // REMAND post-pass (CardParams::counters_target_spell_to_hand; Remand -- Hinata2, Unpredictable
     // Cyclone, NivMizzetCombo). Remand's only legal target is one of OUR OWN spells on the stack (the
     // passive opponent never casts; CR 115.1), so it has no cast of its own (the hand loop skips it,
@@ -71089,6 +71221,8 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         // the ritual-payoff guard).
         if (!wins && has_extra_lethal && projects_alt_win(casting))
         { wins = true; }
+        // Abyssal Persecutor's lock (Donate cluster): no projected win while it holds and nothing can break it.
+        if (wins && state.deck_has_cant_lose_lock && PersecutorLockBlocksProjectedWin(state, cands, sel)) { wins = false; }
         // MTG_SOLVE_VERIFIED_WIN (see route_win_j): the trial-verified COMBO OFF route wins this turn
         // whatever the damage projection says. `sel` was sorted on entry.
         const bool verified_win = route_win_j >= 0
@@ -85916,6 +86050,29 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             }
             ResolveTargetPlayerSacrificeCreature(state, me_idx, who, enchant_target, def);
         }
+        // DONATE (Donate cluster): the searched permanent to the TARGET player, through the shared ResolveDonate
+        // (lockstep with EffectHandler's custom branch). Human play asks the player here (the players-only board
+        // click; the default is the opponent) and the permanent inside the helper (`target`).
+        if (!remand_countered && def.params.donate_own_permanent)
+        {
+            const int me_idx = state.active_player_index;
+            int who = cast_player_target != 0 ? 1 - me_idx : me_idx;
+            if (g_play_target_chooser != nullptr)
+            {
+                const std::vector<ChosenTarget> picked = (*g_play_target_chooser)(
+                    state, def, me_idx, 1, 0, { ChosenTarget{ 0, who, 0 } });
+                if (!picked.empty() && picked[0].kind == 0 && (picked[0].index == 0 || picked[0].index == 1))
+                { who = picked[0].index; }
+            }
+            ResolveDonate(state, me_idx, who, enchant_target, def);
+        }
+        // INNOCENT BLOOD (Donate cluster): each player sacrifices a creature, ours the searched pin (chosen_x), through
+        // the Fleshbag resolver with a spell source (lockstep with EffectHandler). Human play: the `sacrifice` click.
+        if (!remand_countered && def.params.spell_each_player_sacrifice_creature)
+        {
+            ResolveEachPlayerSacrificeCreatureEtb(state, state.active_player_index, /*entering_number=*/0, chosen_x,
+                                                  "Innocent Blood");
+        }
         if (!remand_countered && (def.params.spell_mill_opponent > 0
                                   || def.params.spell_exile_opponent_until_mv > 0))
         {
@@ -90913,6 +91070,12 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
         state.compressed_opponent_upkeep = true;
         PerformMogisOpponentUpkeep(state);
         if (OpponentHasLost(state)) { state.compressed_opponent_upkeep = false; return true; }
+        // Illusions of Grandeur under the opponent's control (executor twin: RunTurnFrom's opponent_turn).
+        if (state.deck_has_cumulative_upkeep_cost)
+        {
+            PerformOpponentCumulativeUpkeep(state);
+            if (OpponentHasLost(state)) { state.compressed_opponent_upkeep = false; return true; }
+        }
         PerformEpharaUpkeep(state);
         state.compressed_opponent_upkeep = false;
         if (state.player_lost_on_draw) { return false; }
@@ -90933,6 +91096,10 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
         DayNightTurnBoundary(state);
         return true;
     };
+    // An opponent LIFE loss inside its own turn (a Mogis trigger, a donated Illusions of Grandeur sacrificed at its
+    // upkeep) is credited to OUR turn N, as the executor does (PlayOutFrom checks CheckWinCondition before the next
+    // RunTurn advances the counter). Recorded here, tested beside the deck-out return below.
+    const bool lost_before_opp_turn = OpponentHasLost(state);
     while (state.NextExtraTurnIsOpponent() && !state.opponent_decked)
     {
         state.ConsumeOpponentExtraTurn();
@@ -90968,6 +91135,11 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     // ...and the same for Maze's End's off-main WIN (our end step / their turn, TryOffMainAltWinActivation): the
     // executor credits it to OUR turn (CheckWinCondition before the increment), so the rollout must too.
     if (state.opponent_decked || state.won_by_effect) { return true; }
+    // ...and an opponent LIFE loss during its own turn (Q2 of docs/design/donate-control-exchange.md, 2026-12-09):
+    // before this fix the counter advanced and the rollout credited N+1 for a kill the executor credits to N (a
+    // pre-existing lockstep gap for Mogis; the Donate deck's main kill). SimulateToEndImpl's loop head returns the
+    // frozen counter on the flag, exactly as for a deck-out.
+    if (!lost_before_opp_turn && OpponentHasLost(state)) { state.opponent_lost_in_own_turn = true; return true; }
 
     // Start of next turn: ++turn_number, or a pending EXTRA turn (the round stays; GameState::
     // AdvanceTurnCounter, shared with GameEngine::RunTurnFrom). ++turn_number for every other deck.
@@ -91296,6 +91468,9 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
     // other echo creature (Stingscourger) pays. This is the rollout/search world; it mirrors the executor's
     // AIEngine::ResolveEchoUpkeep using TapForCostDirect (the byte-identical mirror of AIEngine::TapForCost)
     // and OnCreatureDies -> lockstep. Gated on echo_cost, so it is a no-op for every non-echo deck.
+    // Puca's Mischief's upkeep exchange (Donate cluster), BEFORE the echo obligations -- executor twin: GameEngine::
+    // UpkeepTail, before ResolveEchoUpkeep. Deck-gated.
+    if (state.deck_has_upkeep_exchange) { PerformUpkeepExchange(state); }
     bool echo_processed = false;   // did an echo obligation actually come due this upkeep?
     RefreshRepeatingUpkeepObligations(state);
     // The pin is CONSUMED by this upkeep whatever it finds (the executor's twin: GameEngine::UpkeepTail),
@@ -91309,9 +91484,12 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
         if (p.controller_index != state.active_player_index || p.echo_resolved)
         { ++i; continue; }
         const CardDefinition* edef = CardDatabase::Instance().LookupCached(p.card);
-        if (!edef || !edef->params.echo_cost) { ++i; continue; }
+        if (!edef || !HasUpkeepSacUnlessPay(edef->params)) { ++i; continue; }
         p.echo_resolved = true;   // obligation resolved this upkeep, whatever the outcome
         echo_processed  = true;
+        // CUMULATIVE UPKEEP (Illusions of Grandeur): +1 age counter, then the per-age cost (executor twin:
+        // AIEngine::ResolveEchoUpkeep).
+        if (edef->params.cumulative_upkeep_cost.has_value()) { ++p.age_counters; }
         // Pay-vs-decline: the provider's judgement (PayEchoToKeep) inverted where the searched pin says so
         // -- the SAME function the executor (AIEngine::ResolveEchoUpkeep) uses on the same ordinal, so
         // autonomous play and this rollout stay in lockstep. TapForCostDirect still gates on real
@@ -91321,7 +91499,7 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
         if (EchoUpkeepWantsPay(state, p, echo_ord++, echo_pin))
         {
             // Pay the echo to keep the body (taps real lands -> unavailable for this turn's plays).
-            kept = TapForCostDirect(state, UpkeepSacUnlessPayCost(state, *edef), /*for_creature=*/false);
+            kept = TapForCostDirect(state, UpkeepSacUnlessPayCost(state, *edef, p), /*for_creature=*/false);
         }
         if (kept) { ++i; continue; }
         // Declined or unaffordable -> sacrifice; fire OnCreatureDies (Mogg's death token, etc.).
@@ -92914,6 +93092,8 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && RemovalSearchesForController(*d)) { w.Put("#PX"); w.Int(act.enchant_target); }
                 if (d && IsTargetedDestroy(d->params) && act.enchant_target != 0) { w.Put("#MR"); w.Int(act.enchant_target); }   // the destroy's target
                 if (d && d->params.cast_target_player_sacrifices_creature && act.enchant_target != 0) { w.Put("#CV"); w.Int(act.enchant_target); }   // Vapors' own victim
+                if (d && d->params.donate_own_permanent && act.enchant_target != 0) { w.Put("#DN"); w.Int(act.enchant_target); }   // Donate's permanent
+                if (d && d->params.spell_each_player_sacrifice_creature && act.chosen_x != 0) { w.Put("#IB"); w.Int(act.chosen_x); }   // Innocent Blood's own victim
                 if (d && d->params.loyalty_start > 0 && act.loyalty_ability >= 0) { w.Put("#L"); w.Int(act.loyalty_ability); }
                 if (act.phyrexian_life > 0) { w.Put("#P"); w.Int(act.phyrexian_life); }
                 if (act.twobrid_colored > 0) { w.Put("#W"); w.Int(act.twobrid_colored); }
@@ -97498,6 +97678,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         // its own question; widening it here would change other decks.
         if (!wins && has_extra_lethal && !ResolveProvider(state).AlternateWinNeedsAction()   // Maze's End: I3b
             && ResolveProvider(state).ProjectsAlternateWin(state, {})) { wins = true; }
+        // Abyssal Persecutor's lock (Donate cluster) -- twin of Solve's gate.
+        if (wins && state.deck_has_cant_lose_lock && PersecutorLockBlocksProjectedWin(state, cands, sel)) { wins = false; }
         // POISON (Beasts G): the drops below exempt a LETHAL subset, and `wins` above projects LIFE only. A subset that
         // could still finish by poison this turn (PoisonWinReachableThisTurn, an over-approximation hoisted out of the
         // walk) is kept too, so a poison kill is never dropped as a non-winning line. Not written into
@@ -100047,6 +100229,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         if (cd && IsTargetedDestroy(cd->params) && act.enchant_target != 0) { k += "#MR"; k += std::to_string(act.enchant_target); }
                         // Consuming Vapors' own victim (the target player rides #PT).
                         if (cd && cd->params.cast_target_player_sacrifices_creature && act.enchant_target != 0) { k += "#CV"; k += std::to_string(act.enchant_target); }
+                        // Donate's searched permanent (the target player rides #PT).
+                        if (cd && cd->params.donate_own_permanent && act.enchant_target != 0) { k += "#DN"; k += std::to_string(act.enchant_target); }
+                        // Innocent Blood's searched own victim.
+                        if (cd && cd->params.spell_each_player_sacrifice_creature && act.chosen_x != 0) { k += "#IB"; k += std::to_string(act.chosen_x); }
                         // Planeswalker cast + same-turn loyalty activation (CritterLifegain's Ajani):
                         // the plain cast and each "cast + activate #k" variant are DISTINCT plans
                         // (core invariant; the name-only dedup would keep the first and hide the
@@ -106313,7 +106499,7 @@ static int EchoEntriesOfPlan(const TurnSolver::Plan& p)
     {
         if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::ActivateVial) { continue; }
         const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
-        if (d != nullptr && d->params.echo_cost.has_value()) { ++n; }
+        if (d != nullptr && HasUpkeepSacUnlessPay(d->params)) { ++n; }
     }
     return n;
 }
@@ -106332,7 +106518,7 @@ static std::size_t AppendEchoAxisRange(const GameState& state, std::vector<TurnS
     for (const Card& c : state.ActivePlayer().hand)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-        if (d != nullptr && d->params.echo_cost.has_value()) { echo_in_hand = true; break; }
+        if (d != nullptr && HasUpkeepSacUnlessPay(d->params)) { echo_in_hand = true; break; }
     }
     if (!echo_in_hand && pending <= cov) { return 0; }
     std::vector<TurnSolver::Plan> extra;
@@ -122467,7 +122653,9 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
         // one game 5 -> 4 and changed a line at equal score. Whether that early-out is an
         // improvement is a separate question with its own A/B; it is not this change's business.
         // Gated on the new field, this is unreachable for every deck without an opponent library.
-        if (state.opponent_decked)
+        // ...and the same for an opponent LIFE loss inside its own turn (opponent_lost_in_own_turn: set only by
+        // SimulateEndAndStartNextTurn, which froze the counter on our turn N).
+        if (state.opponent_decked || state.opponent_lost_in_own_turn)
         { leafeval::Publish(leafeval::kInvalid); leafeval::t_inf = state.inf_life_turn;
           return state.turn_number; }
 
@@ -127612,6 +127800,17 @@ static bool UpkeepLandUncoveredPending(const GameState& state)
         // A REBOUND arrival (Consuming Vapors): its edict's target / victim is one ordinal of this pin stream
         // (CastOffSuspend's rebound branch). A one-option menu reads width 1, so the fan records nothing.
         if (!d->card.IsPermanentCard() && d->params.rebound) { return true; }
+    }
+    // PUCA'S MISCHIEF (Donate cluster): each trigger at that upkeep is one ordinal of this stream
+    // (PerformUpkeepExchange). A decline-only menu reads width 1, so the fan records nothing.
+    if (state.deck_has_upkeep_exchange)
+    {
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != state.active_player_index || p.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d != nullptr && d->params.upkeep_exchange_control_nonland) { return true; }
+        }
     }
     return false;
 }

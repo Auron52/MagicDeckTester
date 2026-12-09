@@ -3319,6 +3319,14 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
         p.transform_cost = ManaCostFromString(params["transform_cost"].get<std::string>());
     p.transform_min_controlled_subtype = params.value("transform_min_controlled_subtype", std::string{});
     p.transform_min_controlled_count   = params.value("transform_min_controlled_count", 0);
+    // Donate control-exchange cluster (2026-12-09).
+    p.cant_win_opponents_cant_lose = params.value("cant_win_opponents_cant_lose", false);
+    p.donate_own_permanent         = params.value("donate_own_permanent", false);
+    if (params.contains("cumulative_upkeep_cost"))
+        p.cumulative_upkeep_cost = ManaCostFromString(params["cumulative_upkeep_cost"].get<std::string>());
+    p.ltb_controller_loses_life            = params.value("ltb_controller_loses_life", 0);
+    p.upkeep_exchange_control_nonland      = params.value("upkeep_exchange_control_nonland", false);
+    p.spell_each_player_sacrifice_creature = params.value("spell_each_player_sacrifice_creature", false);
 
     return p;
 }

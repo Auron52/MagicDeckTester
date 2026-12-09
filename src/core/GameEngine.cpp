@@ -176,7 +176,7 @@ int GameEngine::PlayOutFrom(GameState& state, int max_turns, ResumeAt from)
         RunTurnFrom(state, from);
         if (state.player_lost_on_draw)      { return -1; }
         if (CheckWinCondition(state))       { return state.turn_number; }
-        if (state.ActivePlayer().HasLost()) { return -1; }
+        if (state.ActivePlayer().HasLost() && !PlayerCantLose(state, state.active_player_index)) { return -1; }
     }
     // An extra turn owed at the end of round max_turns is still played (it is part of that round:
     // USER 2026-10-26, extra turns do not count toward the turn count). `pending_extra_turns` is 0 for
@@ -215,7 +215,7 @@ int GameEngine::PlayOutFrom(GameState& state, int max_turns, ResumeAt from)
         // Check opponent loss first: if we dealt lethal and also triggered ourselves to
         // death in the same turn, the win still counts.
         if (CheckWinCondition(state)) { return tnote(state.turn_number); }
-        if (state.ActivePlayer().HasLost()) { return tnote(-1); }
+        if (state.ActivePlayer().HasLost() && !PlayerCantLose(state, state.active_player_index)) { return tnote(-1); }
         // The search refuted every line through max_turns (see GameState::proven_no_win).
         if (state.proven_no_win) { return tnote(-1); }
     }
@@ -358,6 +358,14 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         state.compressed_opponent_upkeep = true;
         PerformMogisOpponentUpkeep(state);
         if (OpponentHasLost(state)) { state.compressed_opponent_upkeep = false; return; }
+        // Illusions of Grandeur under the opponent's control (Donate cluster): its cumulative upkeep at the opponent's
+        // upkeep -- the passive opponent does not pay, so it is sacrificed and the opponent loses 20. Deck-gated.
+        // Lockstep twin: the rollout's opponent_turn.
+        if (state.deck_has_cumulative_upkeep_cost)
+        {
+            PerformOpponentCumulativeUpkeep(state);
+            if (OpponentHasLost(state)) { state.compressed_opponent_upkeep = false; return; }
+        }
         PerformEpharaUpkeep(state);
         state.compressed_opponent_upkeep = false;
         if (state.player_lost_on_draw) { return; }
@@ -905,6 +913,9 @@ void GameEngine::UpkeepTail(GameState& state)
     // AIEngine::ResolveEchoUpkeep for why this matters (goblins gi=149: a declined echo's
     // death-trigger impulse exile must eat the pre-draw library top, exactly as the search
     // modelled it). Param-gated on echo_cost -> byte-identical for every non-echo deck.
+    // Puca's Mischief's upkeep exchange (Donate cluster), BEFORE the echo-family obligations (a sound trigger-order
+    // fold: an exchanged Illusions owes us nothing). Lockstep twin: the rollout's, before its echo block. Deck-gated.
+    if (state.deck_has_upkeep_exchange) { PerformUpkeepExchange(state); }
     m_ai.ResolveEchoUpkeep(state);
     // ...and the searched echo pin (Plan::echo_choice) is CONSUMED by this upkeep whatever it found -- the
     // rollout's echo block clears it the same way -- so a pin whose obligation left the battlefield before

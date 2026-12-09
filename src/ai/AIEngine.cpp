@@ -1838,15 +1838,18 @@ void AIEngine::ResolveEchoUpkeep(GameState& state)
         if (p.controller_index != state.active_player_index || p.echo_resolved)
         { ++i; continue; }
         const CardDefinition* edef = CardDatabase::Instance().LookupCached(p.card);
-        if (!edef || !edef->params.echo_cost) { ++i; continue; }
+        if (!edef || !HasUpkeepSacUnlessPay(edef->params)) { ++i; continue; }
         p.echo_resolved = true;   // obligation resolved this upkeep, whatever the outcome
         echo_processed  = true;
+        // CUMULATIVE UPKEEP (Illusions of Grandeur, CR 702.24a): the age counter goes on FIRST, then the cost is
+        // priced per age counter. Lockstep twin: the rollout's echo block.
+        if (edef->params.cumulative_upkeep_cost.has_value()) { ++p.age_counters; }
         // Affordability decided up front so the human-play chooser is offered only a REAL choice
         // (paying is possible); if unaffordable the creature is simply sacrificed (no decision).
         // AvailableManaPool is a read-only snapshot (taps nothing), so computing it unconditionally
         // is behaviourally identical to the old non-self_token-only path.
         ManaPool avail = AvailableManaPool(state);
-        const ManaCost upkeep_cost = UpkeepSacUnlessPayCost(state, *edef);
+        const ManaCost upkeep_cost = UpkeepSacUnlessPayCost(state, *edef, p);
         const bool affordable = avail.CanPay(upkeep_cost);
         // Pay-vs-decline: the provider's judgement (PayEchoToKeep) inverted where the searched pin says so
         // -- ONE function shared with the rollout (EchoUpkeepWantsPay, the same ordinal) -> lockstep. The
@@ -4601,7 +4604,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             // OpponentHasLost also covers the DECK-OUT (opponent_decked: a lethal Stroke of Genius,
             // AccomplishedAlchemist sweep seed 80016 -- the decked opponent was still handed a
             // 2,000-plan main-phase menu, ~12 s of enumeration, before the win was reported).
-            if (state.players[1 - state.active_player_index].life <= 0 || OpponentHasLost(state)) { break; }
+            // The open-coded `life <= 0` was dropped (Donate, 2026-12-09): with our Abyssal Persecutor out the
+            // opponent sits at <= 0 and is ALIVE, and the main-2 Donate / Innocent Blood / Deluge that wins must
+            // still be offered. OpponentHasLost is exactly `life <= 0 || ...` for every deck without the lock.
+            if (OpponentHasLost(state)) { break; }
             // ...and WE are dead (Prevent Damage: a payment / a Manabarbs hit / a sweeper killed us
             // mid-main, or a failed draw on any board). The game is over; re-prompting would show the
             // player a frame of a lost game (sweep gi9: one extra main_phase frame at the parked
@@ -11393,6 +11399,13 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
             // Consuming Vapors (Black Drain): the searched target player; our victim rides entry.enchant_target.
             // Human play is asked at the shared apply_one resolution (the viewer executes plans through ApplyPlan).
             else if (def->params.cast_target_player_sacrifices_creature)
+            {
+                t.player_index = riders.player_target != 0 ? opp_index : state.active_player_index;
+                entry.player_target = riders.player_target;
+            }
+            // Donate (Donate cluster): the searched target player; the permanent rides entry.enchant_target. Human play
+            // is asked at the shared apply_one resolution.
+            else if (def->params.donate_own_permanent)
             {
                 t.player_index = riders.player_target != 0 ? opp_index : state.active_player_index;
                 entry.player_target = riders.player_target;

@@ -15992,7 +15992,8 @@ inline int ConsumeProphetsChampionPin()
 }
 inline void ResolveMerfolkChampion(GameState& state, int controller, int entered_index);
 inline void ResolveEachPlayerSacrificeCreatureEtb(GameState& state, int controller,
-                                                 int entering_number, int pinned_victim);
+                                                 int entering_number, int pinned_victim,
+                                                 const char* source_name = "Fleshbag Marauder");
 namespace dmgrx { inline void EtbChoosePlayer(GameState& s, int controller, int entered_index,
                                               const CardDefinition& def, int etb_kx); }   // DamageReflection.h
 inline bool ScepterImprintCandidate(const Card& card)
@@ -18137,6 +18138,37 @@ inline void FireLeavesBattlefieldTriggers(GameState& state, int controller, cons
     // destroy all tokens created with it." Keyed on the departed Burst's card number (DestroyTokensCreatedBy). Was
     // open-coded at the fading sacrifice only; here it fires on every leave route. Param-gated (one bool test).
     if (d && d->params.fade_ltb_destroys_created_tokens) { DestroyTokensCreatedBy(state, left.m_number); }
+    // Illusions of Grandeur (CardParams::ltb_controller_loses_life, 2026-12-09): "When this enchantment leaves the
+    // battlefield, you lose 20 life." LIFE LOSS (not damage: no prevention, no damage watchers) for the permanent's
+    // LAST controller (CR 603.10a: `controller` here) -- so a donated Illusions sacrificed at the OPPONENT's upkeep
+    // costs the opponent 20, ours costs us 20. Every leave route that reaches this hook, both worlds. The
+    // ApplyLoseLifeOnResolve shape: a game already over for that player is not charged again; the armed damage
+    // model's state-based check runs for our own loss. 0 for every other card.
+    if (d && d->params.ltb_controller_loses_life > 0)
+    {
+        const int n = d->params.ltb_controller_loses_life;
+        Player& pl = state.players[static_cast<std::size_t>(controller)];
+        const bool ours = controller == state.active_player_index;
+        if (!(ours && state.own_death_live && pl.life <= 0))
+        {
+            const int before = pl.life;
+            pl.life -= n;
+            if (g_play_event_sink && !g_tap_speculating)
+            {
+                EmitPlayEvent(state.turn_number, "lifeloss",
+                              "\xF0\x9F\xA9\xB8 " + left.m_name.str() + " left the battlefield: "
+                              + (ours ? std::string("you lose ") : std::string("the opponent loses "))
+                              + std::to_string(n) + " life (" + std::to_string(before) + "\xE2\x86\x92"
+                              + std::to_string(pl.life) + ")");
+            }
+            if (!ours)
+            {
+                state.opponent_lost_life_this_turn = true;
+                FireOppLifeLossWatchers(state, controller, n);
+            }
+            else if (state.dmg_events_armed) { dmgev::SbaCheckpoint(state); }
+        }
+    }
     // Thragtusk (Beasts 2026-11-21): "When this creature leaves the battlefield, create a 3/3 green Beast creature
     // token." The left card's own trigger, under its last controller; CreateTokens = the doubler chokepoint + the
     // enter cascade (a Packleader draws off the 3/3). Every leave route funnels here, so death, sacrifice and blink
@@ -22980,8 +23012,12 @@ inline void SacrificePermanentAt(GameState& state, int controller, int idx)
 // Fleshbag Marauder's two choices are made from the same battlefield snapshot. Each player's
 // creature is then removed before either set of death triggers is delivered. A cast pin of zero
 // chooses Fleshbag itself; positive pins name another own creature. Put effects use the heuristic.
+// INNOCENT BLOOD (spell_each_player_sacrifice_creature, 2026-12-09) reuses it with a SPELL source:
+// entering_number 0 (no entrant, so the "itself" pin names nothing), our victim pinned by the cast's
+// searched chosen_x (a battlefield number), and its own name on the human's sacrifice prompt.
 inline void ResolveEachPlayerSacrificeCreatureEtb(GameState& state, int controller,
-                                                 int entering_number, int pinned_victim)
+                                                 int entering_number, int pinned_victim,
+                                                 const char* source_name)
 {
     struct Victim { Permanent permanent; int index; };
     std::vector<Victim> victims;
@@ -23001,7 +23037,7 @@ inline void ResolveEachPlayerSacrificeCreatureEtb(GameState& state, int controll
         { if (state.battlefield[static_cast<std::size_t>(i)].is_token) { choice = i; break; } }
         if (side == 0 && pinned_victim != -1)
         {
-            if (pinned_victim == 0)
+            if (pinned_victim == 0 && entering_number != 0)
             {
                 for (int i : legal)
                 { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == entering_number)
@@ -23026,7 +23062,7 @@ inline void ResolveEachPlayerSacrificeCreatureEtb(GameState& state, int controll
             int def = 0;
             for (int j = 0; j < static_cast<int>(legal.size()); ++j)
             { if (legal[static_cast<std::size_t>(j)] == choice) { def = j; break; } }
-            const int selected = (*g_play_sacrifice_chooser)(state, who, "Fleshbag Marauder", legal, def);
+            const int selected = (*g_play_sacrifice_chooser)(state, who, source_name, legal, def);
             if (selected >= 0 && selected < static_cast<int>(legal.size()))
             { choice = legal[static_cast<std::size_t>(selected)]; }
         }
@@ -34044,12 +34080,22 @@ inline bool EchoPinInverts(int pin, int ordinal)
 { return ordinal >= 0 && ordinal < EchoPinCount(pin) && ((EchoPinMask(pin) >> ordinal) & 1) != 0; }
 // The active player's echo obligations still to come due: permanents with an echo cost whose first upkeep
 // has not resolved it yet. The same predicate both upkeep loops walk, in the same order.
+// THE ECHO FAMILY: every "at the beginning of your upkeep, sacrifice it unless you pay <mana>" obligation the
+// searched echo axis owns. Echo (echo_cost; Draco's repeating upkeep_domain_repeat) and -- since 2026-12-09 --
+// a MANA cumulative upkeep (cumulative_upkeep_cost, Illusions of Grandeur: CR 702.24a, +1 age counter at each of
+// its controller's upkeeps, then pay the cost once per age counter or sacrifice it). A cumulative upkeep REPEATS
+// (it triggers at every upkeep, not only the first), exactly like Draco, so it is re-armed by
+// RefreshRepeatingUpkeepObligations and always pending.
+inline bool HasUpkeepSacUnlessPay(const CardParams& p)
+{ return p.echo_cost.has_value() || p.cumulative_upkeep_cost.has_value(); }
+inline bool UpkeepSacUnlessPayRepeats(const CardParams& p)
+{ return p.upkeep_domain_repeat || p.cumulative_upkeep_cost.has_value(); }
 inline bool IsPendingEchoObligation(const GameState& s, const Permanent& p)
 {
     if (p.controller_index != s.active_player_index) { return false; }
     const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-    return d != nullptr && d->params.echo_cost.has_value()
-        && (!p.echo_resolved || d->params.upkeep_domain_repeat);
+    return d != nullptr && HasUpkeepSacUnlessPay(d->params)
+        && (!p.echo_resolved || UpkeepSacUnlessPayRepeats(d->params));
 }
 inline void RefreshRepeatingUpkeepObligations(GameState& s)
 {
@@ -34057,11 +34103,24 @@ inline void RefreshRepeatingUpkeepObligations(GameState& s)
     {
         if (p.controller_index != s.active_player_index) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d && d->params.upkeep_domain_repeat) { p.echo_resolved = false; }
+        if (d && UpkeepSacUnlessPayRepeats(d->params)) { p.echo_resolved = false; }
     }
 }
-inline ManaCost UpkeepSacUnlessPayCost(const GameState& s, const CardDefinition& d)
+// The cost of the obligation `p` (a cumulative upkeep reads its age counters, so the upkeep loops add the age
+// counter BEFORE they price it -- CR 702.24a: "put an age counter on this permanent, then sacrifice it unless you
+// pay its upkeep cost for each age counter on it").
+inline ManaCost UpkeepSacUnlessPayCost(const GameState& s, const CardDefinition& d, const Permanent& p)
 {
+    if (d.params.cumulative_upkeep_cost.has_value())
+    {
+        const ManaCost& per = *d.params.cumulative_upkeep_cost;
+        const int n = std::max(0, p.age_counters);
+        ManaCost cost;
+        cost.generic   = per.generic * n;   cost.white = per.white * n;   cost.blue  = per.blue * n;
+        cost.black     = per.black * n;     cost.red   = per.red * n;     cost.green = per.green * n;
+        cost.colorless = per.colorless * n;
+        return cost;
+    }
     ManaCost cost = d.params.echo_cost.value();
     if (d.params.upkeep_domain_repeat)
     { cost.generic = std::max(0, cost.generic - d.params.cost_less_per_basic_land_type
@@ -34154,6 +34213,49 @@ inline void PerformUpkeepCumulativeGifts(GameState& state)
             CreateToken(state, 1 - active, d->params.upkeep_token_power,
                         d->params.upkeep_token_toughness, d->params.upkeep_token_subtypes);
         }
+    }
+}
+
+// THE OPPONENT'S CUMULATIVE UPKEEP (Illusions of Grandeur under the opponent's control -- a Donate or a Puca's
+// Mischief exchange; 2026-12-09). Before this deck the opponent never controlled a permanent with an upkeep
+// obligation, so nothing processed one. ONE function for both worlds, called at the head of both opponent_turn
+// lambdas (GameEngine::RunTurnFrom, the rollout's SimulateEndAndStartNextTurn) right after Mogis's upkeep trigger:
+// +1 age counter (CR 702.24a), then the opponent pays or sacrifices it. WHETHER it pays is the opponent's choice,
+// not ours (never searched): DecisionProvider::OpponentPaysCumulativeUpkeep, default FALSE -- the passive opponent
+// takes no optional action (PROVISIONAL, ledger Q1). A sacrifice goes through SacrificePermanentAt, so the LTB
+// ("you lose 20") fires for its controller, the opponent. Walks a snapshot of card numbers (a sacrifice erases).
+// Deck-gated by the caller (deck_has_cumulative_upkeep_cost).
+inline void PerformOpponentCumulativeUpkeep(GameState& state)
+{
+    const int opp = 1 - state.active_player_index;
+    std::vector<int> sources;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != opp || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d && d->params.cumulative_upkeep_cost.has_value()) { sources.push_back(p.card.m_number); }
+    }
+    for (int num : sources)
+    {
+        int idx = -1;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+            if (q.controller_index == opp && q.card.m_number == num) { idx = i; break; }
+        }
+        if (idx < 0) { continue; }
+        const int age = ++state.battlefield[static_cast<std::size_t>(idx)].age_counters;
+        const bool pays = ResolveProvider(state).OpponentPaysCumulativeUpkeep(state, idx);
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "trigger",
+                          state.battlefield[static_cast<std::size_t>(idx)].card.m_name.str()
+                          + " (opponent's upkeep): age counter " + std::to_string(age) + " -- the opponent "
+                          + (pays ? "pays its cumulative upkeep" : "does not pay; sacrificed"));
+        }
+        if (pays) { continue; }
+        SacrificePermanentAt(state, opp, idx);
+        if (OpponentHasLost(state)) { return; }
     }
 }
 
@@ -61006,6 +61108,226 @@ inline void GainControlOfPermanent(GameState& state, int idx, int new_controller
                       src_name + " (Chapter III): gains control of " + q.card.m_name.str()
                       + (untap ? std::string(" and untaps it") : std::string()));
     }
+}
+
+// ---- DONATE CONTROL-EXCHANGE CLUSTER (2026-12-09, docs/design/donate-control-exchange.md) -----------------------
+// A control change (CR 613.1b layer 2) of the permanent at `idx` to `new_controller`, logged under `label`. Not an
+// entering: no ETB, no enter watchers, counters / tapped state / attachments kept; the OWNER is unchanged (so a
+// donated card that dies goes to OUR graveyard). Summoning sickness (CR 302.6) is marked only when the new
+// controller is the ACTIVE player -- the opponent's sickness never matters and only the active player's untap
+// clears it. Persecutor's lock and Illusions' upkeep are derived from controller_index, so they follow at once.
+// (Kiora III keeps its own GainControlOfPermanent above, byte-identical.)
+inline void ChangeControlOfPermanent(GameState& state, int idx, int new_controller, const std::string& label)
+{
+    if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { return; }
+    Permanent& q = state.battlefield[static_cast<std::size_t>(idx)];
+    if (q.controller_index == new_controller) { return; }
+    q.controller_index         = new_controller;
+    q.gained_control_this_turn = new_controller == state.active_player_index;
+    q.skip_next_untap          = false;
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "trigger",
+                      label + ": " + (new_controller == state.active_player_index ? std::string("you gain")
+                                                                                 : std::string("the opponent gains"))
+                      + " control of " + q.card.m_name.str());
+    }
+}
+inline int BattlefieldIndexOfNumber(const GameState& state, int number)
+{
+    if (number == 0) { return -1; }
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    { if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == number) { return i; } }
+    return -1;
+}
+// Donate's searched BATTLEFIELD targets (card numbers), in battlefield order: every permanent `controller`
+// controls, folded by full identity (RemovalSelfTargetFoldKey -- an exact fold: identical permanents are
+// interchangeable as the one given away), then the provider's restriction (RestrictDonateTargets; never in human
+// play or under MTG_UNPRUNED). Lands are kept here; whether a land is ever worth giving is the provider's call.
+inline std::vector<int> DonateTargetOptions(const GameState& state, int controller, const CardDefinition& spell)
+{
+    std::vector<int> out;
+    std::vector<std::string> seen;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != controller || q.card.m_number == 0) { continue; }
+        std::string k = RemovalSelfTargetFoldKey(state, q);
+        if (std::find(seen.begin(), seen.end(), k) != seen.end()) { continue; }
+        seen.push_back(std::move(k));
+        out.push_back(q.card.m_number);
+    }
+    if (!HumanPlayActive() && !DecisionUnpruned())
+    {
+        const std::vector<int> offered = out;
+        ResolveProvider(state).RestrictDonateTargets(state, spell, /*hand=*/false, out);
+        out.erase(std::remove_if(out.begin(), out.end(), [&](int n)
+                  { return std::find(offered.begin(), offered.end(), n) == offered.end(); }), out.end());
+    }
+    return out;
+}
+// PUCA'S MISCHIEF (CardParams::upkeep_exchange_control_nonland): "At the beginning of your upkeep, you may exchange
+// control of target nonland permanent you control and target nonland permanent an opponent controls with equal or
+// lesser mana value." Mana value of a permanent for the comparison: its definition's (a definition-less spawn or
+// token is 0).
+inline int ExchangeManaValueOf(const Permanent& p)
+{
+    if (p.def_absent) { return 0; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+    return d != nullptr ? d->card.m_mana_cost.ManaValue() : p.card.m_mana_cost.ManaValue();
+}
+inline bool UpkeepExchangePairLegal(const GameState& s, int controller, int ours, int theirs)
+{
+    const int oi = BattlefieldIndexOfNumber(s, ours), ti = BattlefieldIndexOfNumber(s, theirs);
+    if (oi < 0 || ti < 0) { return false; }
+    const Permanent& o = s.battlefield[static_cast<std::size_t>(oi)];
+    const Permanent& t = s.battlefield[static_cast<std::size_t>(ti)];
+    return o.controller_index == controller && t.controller_index != controller
+        && !o.card.IsLand() && !t.card.IsLand() && ExchangeManaValueOf(t) <= ExchangeManaValueOf(o);
+}
+// The searched option list: decline, then every legal (ours, theirs) pair with both sides folded by full identity
+// (RemovalSelfTargetFoldKey -- an exact fold: identical permanents are interchangeable as the one exchanged), then
+// the provider's restriction / order (UpkeepExchangeOrder; skipped in human play and under MTG_UNPRUNED).
+inline std::vector<std::pair<int, int>> UpkeepExchangeOptions(const GameState& state, int controller)
+{
+    std::vector<int> ours, theirs;
+    std::vector<std::string> seen_o, seen_t;
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.card.IsLand() || q.card.m_number == 0) { continue; }
+        const bool mine = q.controller_index == controller;
+        std::string k = RemovalSelfTargetFoldKey(state, q);
+        std::vector<std::string>& seen = mine ? seen_o : seen_t;
+        if (std::find(seen.begin(), seen.end(), k) != seen.end()) { continue; }
+        seen.push_back(std::move(k));
+        (mine ? ours : theirs).push_back(q.card.m_number);
+    }
+    std::vector<std::pair<int, int>> out{ { 0, 0 } };
+    for (int o : ours)
+    {
+        for (int t : theirs)
+        { if (UpkeepExchangePairLegal(state, controller, o, t)) { out.emplace_back(o, t); } }
+    }
+    if (out.size() > 1 && !HumanPlayActive() && !DecisionUnpruned())
+    {
+        const std::vector<std::pair<int, int>> offered = out;
+        ResolveProvider(state).UpkeepExchangeOrder(state, controller, out);
+        out.erase(std::remove_if(out.begin(), out.end(), [&](const std::pair<int, int>& o)
+                  { return std::find(offered.begin(), offered.end(), o) == offered.end(); }), out.end());
+        if (out.empty()) { out = offered; }
+    }
+    return out;
+}
+// Each Puca's Mischief trigger at OUR upkeep, ONE function for both worlds (GameEngine::UpkeepTail, the rollout's
+// SimulateEndAndStartNextTurn), BEFORE the echo-family obligations: our triggers' order is ours (CR 603.3b), and
+// resolving the exchange first weakly dominates -- an exchanged Illusions is no longer ours, so its cumulative
+// upkeep cannot sacrifice it and nothing is paid (a sound fold). WHICH option (decline included) is SEARCHED: one
+// ordinal of the upkeep pin stream per trigger (ConsumeUpkeepLandPin -- the Consuming Vapors rebound route, decided
+// where the search CROSSES into this upkeep, BoundaryFan / UpkeepLandUncoveredPending, and at the executor's
+// crossing node, ChooseRealCrossingLand); unpinned (beyond the horizon) = the provider's front. Both targets are
+// rechecked at resolution (an exchange with an illegal target does not happen). Human play: `free_cast`
+// "exchange?" then our permanent and theirs (`target`). Deck-gated by the callers (deck_has_upkeep_exchange).
+inline void PerformUpkeepExchange(GameState& state)
+{
+    const int me = state.active_player_index;
+    std::vector<int> sources;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.upkeep_exchange_control_nonland) { sources.push_back(p.card.m_number); }
+    }
+    for (int src : sources)
+    {
+        (void)src;
+        const std::vector<std::pair<int, int>> opts = UpkeepExchangeOptions(state, me);
+        int rank = ConsumeUpkeepLandPin(state, static_cast<int>(opts.size()));
+        if (rank < 0 || rank >= static_cast<int>(opts.size())) { rank = 0; }
+        std::pair<int, int> pick = opts[static_cast<std::size_t>(rank)];
+        if (g_play_free_cast_chooser != nullptr && !g_tap_speculating && opts.size() > 1)
+        {
+            const CardDefinition* pd = CardDatabase::Instance().Lookup("Puca's Mischief");
+            const std::vector<Card> offered = { pd != nullptr ? pd->card : Card{} };
+            const std::vector<std::string> walked;
+            const bool yes = (*g_play_free_cast_chooser)(state, me, "Puca's Mischief (exchange?)", offered,
+                                                         pick.first != 0 ? 0 : -1, walked) >= 0;
+            pick = { 0, 0 };
+            if (yes && g_play_loyalty_chooser != nullptr)
+            {
+                std::vector<int> legal_o;
+                for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+                {
+                    const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
+                    if (q.controller_index != me || q.card.IsLand()) { continue; }
+                    bool any = false;
+                    for (const Permanent& t : state.battlefield)
+                    { if (UpkeepExchangePairLegal(state, me, q.card.m_number, t.card.m_number)) { any = true; break; } }
+                    if (any) { legal_o.push_back(i); }
+                }
+                if (!legal_o.empty())
+                {
+                    const int co = (*g_play_loyalty_chooser)(state, me, "Puca's Mischief",
+                                                             "your nonland permanent to exchange", legal_o, 0);
+                    const int oi = legal_o[static_cast<std::size_t>(co >= 0 && co < static_cast<int>(legal_o.size()) ? co : 0)];
+                    const int on = state.battlefield[static_cast<std::size_t>(oi)].card.m_number;
+                    std::vector<int> legal_t;
+                    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+                    {
+                        if (UpkeepExchangePairLegal(state, me, on, state.battlefield[static_cast<std::size_t>(i)].card.m_number))
+                        { legal_t.push_back(i); }
+                    }
+                    const int ct = (*g_play_loyalty_chooser)(state, me, "Puca's Mischief",
+                                                             "the opponent's nonland permanent (mana value <= yours)",
+                                                             legal_t, 0);
+                    const int ti = legal_t[static_cast<std::size_t>(ct >= 0 && ct < static_cast<int>(legal_t.size()) ? ct : 0)];
+                    pick = { on, state.battlefield[static_cast<std::size_t>(ti)].card.m_number };
+                }
+            }
+        }
+        if (pick.first == 0 || !UpkeepExchangePairLegal(state, me, pick.first, pick.second))
+        {
+            if (pick.first != 0 && g_play_event_sink && !g_tap_speculating)
+            { EmitPlayEvent(state.turn_number, "trigger", "Puca's Mischief: a target is illegal -- no exchange"); }
+            continue;
+        }
+        ChangeControlOfPermanent(state, BattlefieldIndexOfNumber(state, pick.first), 1 - me, "Puca's Mischief");
+        ChangeControlOfPermanent(state, BattlefieldIndexOfNumber(state, pick.second), me, "Puca's Mischief");
+    }
+}
+
+// Donate's resolution, ONE function for both worlds (apply_one, EffectHandler): "Target player gains control of
+// target permanent you control." `who` = the target player; `target_number` = the permanent (a battlefield card
+// number, or the number a same-plan hand cast landed). Both targets are checked at resolution (CR 608.2b): a
+// target no longer on the battlefield or no longer ours -> the spell does nothing. Human play: the permanent is
+// asked here (`target`, over every permanent we control) when the cast carries no pin or the pinned one is gone.
+inline void ResolveDonate(GameState& state, int caster, int who, int target_number, const CardDefinition& def)
+{
+    if (who < 0 || who > 1) { return; }
+    int idx = BattlefieldIndexOfNumber(state, target_number);
+    if (idx >= 0 && state.battlefield[static_cast<std::size_t>(idx)].controller_index != caster) { idx = -1; }
+    if (g_play_loyalty_chooser != nullptr && !g_tap_speculating)
+    {
+        std::vector<int> legal;
+        int dflt = 0;
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            if (state.battlefield[static_cast<std::size_t>(i)].controller_index != caster) { continue; }
+            if (i == idx) { dflt = static_cast<int>(legal.size()); }
+            legal.push_back(i);
+        }
+        if (!legal.empty())
+        {
+            const int c = (*g_play_loyalty_chooser)(state, caster, def.card.m_name.str(),
+                                                    "a permanent you control, given to the target player", legal, dflt);
+            if (c >= 0 && c < static_cast<int>(legal.size())) { idx = legal[static_cast<std::size_t>(c)]; }
+        }
+    }
+    if (idx < 0)
+    {
+        if (g_play_event_sink && !g_tap_speculating)
+        { EmitPlayEvent(state.turn_number, "trigger", def.card.m_name.str() + ": no legal permanent -- does nothing"); }
+        return;
+    }
+    ChangeControlOfPermanent(state, idx, who, def.card.m_name.str());
 }
 
 // Kiora III: which permanent. SEARCHED via the chapter-target rank pin (state.scripted_saga_target, set by the

@@ -8409,11 +8409,21 @@ bool SacFodderSubsetOrderPays(const GameState& state, const std::vector<Action>&
 
 // Does cast `c` satisfy a dependent Theft's same-plan target of name `nm`? `equipment` selects which
 // side (an Equipment cast for attach_equip_hand, a creature cast for trick_hand_target).
-static bool CastSatisfiesAttachTarget(const Action& c, const std::string& nm, bool equipment)
+static bool CastSatisfiesAttachTarget(const Action& c, const std::string& nm, bool equipment,
+                                      bool any_permanent = false)
 {
     if (c.kind != Action::Kind::CastFromHand || c.attach_equip_id != 0 || c.card_name.str() != nm) { return false; }
     const CardDefinition* d = c.def ? c.def : CardDatabase::Instance().Lookup(c.card_name);
+    if (d != nullptr && any_permanent) { return d->card.IsPermanentCard(); }
     return d != nullptr && (equipment ? d->params.is_equipment : d->card.IsCreature());
+}
+// Donate (CardParams::donate_own_permanent) naming a SAME-PLAN hand permanent (trick_hand_target): it must resolve
+// after that permanent's cast, under any cast-order rank (the target must exist at cast, CR 601.2c).
+static bool IsDonateOfHandPermanent(const Action& a)
+{
+    if (a.kind != Action::Kind::CastFromHand || a.trick_hand_target.empty()) { return false; }
+    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+    return d != nullptr && d->params.donate_own_permanent;
 }
 static bool IsDependentAttachSpell(const Action& a)
 {
@@ -8428,6 +8438,7 @@ static bool IsDependentAttachSpell(const Action& a)
     // ...and a CHAMPION cast (Nova Chaser) whose exile pick is a SAME-LINE hand entrant (CollectActions'
     // champion variants): the trigger reads the board it resolves on, so the champion follows that cast.
     if (a.trick_hand_target.empty() || a.attach_equip_id != 0) { return false; }
+    if (IsDonateOfHandPermanent(a)) { return true; }
     const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
     return a.emerge || (d != nullptr && (SacCreatureCostFoldsByReadiness(d->params)
                                          || !d->params.champion_subtype.empty()));
@@ -8452,6 +8463,7 @@ void ApplyAttachSpellDependencyOrder(const std::vector<Action>& acts, std::vecto
             // (SubsetHasStrandedAttachSpell); here the last one found is the best effort.
             std::size_t need = 0;
             bool need_set = false;
+            const bool donate = IsDonateOfHandPermanent(t);
             auto nth_cast = [&](const std::string& nm, bool equipment, int nth)
             {
                 int seen = 0;
@@ -8459,7 +8471,7 @@ void ApplyAttachSpellDependencyOrder(const std::vector<Action>& acts, std::vecto
                 {
                     // Never itself: a champion naming another copy of its own name (Nova championing Nova).
                     if (q == p) { continue; }
-                    if (CastSatisfiesAttachTarget(acts[static_cast<std::size_t>(order[q])], nm, equipment))
+                    if (CastSatisfiesAttachTarget(acts[static_cast<std::size_t>(order[q])], nm, equipment, donate))
                     {
                         if (!need_set || q > need) { need = q; need_set = true; }
                         if (++seen > nth) { return; }

@@ -1,0 +1,38 @@
+{
+  "_comment": "Abyssal Persecutor ready, opponent at 6, Donate in hand, three Islands. The 6/6 attack takes the opponent to 0 -- alive under the lock -- and the post-combat Donate of Persecutor releases it (second main: DeckUsesSecondMain's Persecutor + lock-breaker rule; the projection gate keeps the attack line lethal-exempt). PASS = win T5.",
+  "deck": "decks/Donate/Donate.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 6,
+  "library_filler": "Island",
+  "library_size": 40,
+  "depth": 3,
+  "budget_ms": 200,
+  "turn": 5,
+  "max_turns": 5,
+  "battlefield": [
+    {
+      "name": "Island",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Island",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Island",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Abyssal Persecutor",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Donate"
+  ],
+  "expect_win_turn": 5
+}

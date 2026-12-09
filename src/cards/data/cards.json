@@ -16032,7 +16032,7 @@
    ],
    "subtypes": [],
    "keywords": [],
-   "oracle_text": "As an additional cost to cast this spell, pay X life.\nAll creatures get -X/-X until end of turn. [Goldfish-inert (USER ruling 2026-10-27: 'I wouldn't cast Toxic Deluge, personally. That is fine to prune, just like the do-nothing-in-goldfish cards'). The passive opponent's spawned tokens are never a threat, so the only real use is against our OWN creatures -- killing an Emrakul or an Ulamog, the Infinite Gyre to shuffle the graveyard back into the library -- and the USER rules that out: 'You can argue that getting the shuffle and card back in the library is useful, but it's not worth losing your threat on board.' So for Cyclone it is never cast (the Memory Lapse precedent: TurnSolver skips a goldfish_inert cast) -- a dead card in hand that can still be bottomed, discarded, put back by Brainstorm / Brainsurge, or walked past by a Cyclone (it is a sorcery, not a creature). MODELLED SINCE 2026-12-04 (pay_x_life_all_creatures_minus_x), cast ONLY by a provider that opts in (DecisionProvider::CastsModelledInertCard; every other provider, Cyclone included, still never casts it): the X life is an additional cost paid at the cast in both worlds (X <= life - 1: paying to 0 loses before it resolves), every creature gets -X/-X until end of turn (temporary P/T, cleared at cleanup), and the state-based deaths happen at once (owner's graveyard, undying / death triggers, Massacre Wurm's drain per opponent creature -- including a Wurm that dies in the same sweep, CR 603.10a look-back). X is SEARCHED: the smallest X per distinct death set (a sound dominance fold, MTG_TOXIC_DELUGE_X_FOLD, off when a later same-turn -N/-N or creature damage could use a survivor's lower toughness), never above the X that kills every creature; human play offers every X. BLACK DRAIN (USER 2026-12-04: 'Toxic Deluge could be worth it with Wurm and opponent creatures, but that is the only case I can think of.') opts in, and its removal prune (MTG_BLACKDRAIN_REMOVAL_PRUNE) offers the cast with Massacre Wurm on our battlefield AND an opponent creature, or (MTG_BLACKDRAIN_DELUGE_UNDYING, default ON pending the USER) with an own counterless undying creature (the USER's Geralf's Messenger exception: X=2 kills every counterless Messenger, each returns and drains 2), or (MTG_BLACKDRAIN_EDICT_SETUP) while a Consuming Vapors is pending with a payoff and the opponent has creatures of differing toughness. REMAND-ONLY TARGET (2026-10-28, opt-in: DecisionProvider::AdmitRemandOnlyCast, keyed on goldfish_inert; Unpredictable Cyclone at ceiling >= 3 with MTG_CYCLONE_REMAND_INERT=1, default off): it may be cast ONLY with a Remand riding it -- it never resolves (back to hand), so X = 0 life is paid and the sweep is never realised.]",
+   "oracle_text": "As an additional cost to cast this spell, pay X life.\nAll creatures get -X/-X until end of turn. [Goldfish-inert (USER ruling 2026-10-27: 'I wouldn't cast Toxic Deluge, personally. That is fine to prune, just like the do-nothing-in-goldfish cards'). The passive opponent's spawned tokens are never a threat, so the only real use is against our OWN creatures -- killing an Emrakul or an Ulamog, the Infinite Gyre to shuffle the graveyard back into the library -- and the USER rules that out: 'You can argue that getting the shuffle and card back in the library is useful, but it's not worth losing your threat on board.' So for Cyclone it is never cast (the Memory Lapse precedent: TurnSolver skips a goldfish_inert cast) -- a dead card in hand that can still be bottomed, discarded, put back by Brainstorm / Brainsurge, or walked past by a Cyclone (it is a sorcery, not a creature). MODELLED SINCE 2026-12-04 (pay_x_life_all_creatures_minus_x), cast ONLY by a provider that opts in (DecisionProvider::CastsModelledInertCard; every other provider, Cyclone included, still never casts it): the X life is an additional cost paid at the cast in both worlds (X <= life - 1: paying to 0 loses before it resolves), every creature gets -X/-X until end of turn (temporary P/T, cleared at cleanup), and the state-based deaths happen at once (owner's graveyard, undying / death triggers, Massacre Wurm's drain per opponent creature -- including a Wurm that dies in the same sweep, CR 603.10a look-back). X is SEARCHED: the smallest X per distinct death set (a sound dominance fold, MTG_TOXIC_DELUGE_X_FOLD, off when a later same-turn -N/-N or creature damage could use a survivor's lower toughness), never above the X that kills every creature; human play offers every X. BLACK DRAIN (USER 2026-12-04: 'Toxic Deluge could be worth it with Wurm and opponent creatures, but that is the only case I can think of.') opts in, and its removal prune (MTG_BLACKDRAIN_REMOVAL_PRUNE) offers the cast with Massacre Wurm on our battlefield AND an opponent creature, or (MTG_BLACKDRAIN_DELUGE_UNDYING, default ON pending the USER) with an own counterless undying creature (the USER's Geralf's Messenger exception: X=2 kills every counterless Messenger, each returns and drains 2), or (MTG_BLACKDRAIN_EDICT_SETUP) while a Consuming Vapors is pending with a payoff and the opponent has creatures of differing toughness. Donate (2026-12-09, PROVISIONAL ledger Q5): DonateProvider opts in and offers the cast only while we control an Abyssal Persecutor -- the sweep is a lock breaker (X=6 kills it, the opponent at <= 0 then loses); its only other goldfish effects (killing the opponent's spawns, Puca's Mischief's targets, or our stolen bodies) never help. REMAND-ONLY TARGET (2026-10-28, opt-in: DecisionProvider::AdmitRemandOnlyCast, keyed on goldfish_inert; Unpredictable Cyclone at ceiling >= 3 with MTG_CYCLONE_REMAND_INERT=1, default off): it may be cast ONLY with a Remand riding it -- it never resolves (back to hand), so X = 0 life is paid and the sweep is never realised.]",
    "template": "custom",
    "parameters": {
     "goldfish_inert": true,
@@ -18438,6 +18438,88 @@
     "cast_target_player_sacrifices_creature": true,
     "gain_life_sacrificed_toughness": true,
     "rebound": true
+   }
+  },
+  {
+   "name": "Donate",
+   "mana_cost": "{2}{U}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Target player gains control of target permanent you control. [MODELLED (donate_own_permanent, ResolveDonate; both worlds). TARGET PLAYER is Action::player_target -- autonomous play offers only the opponent (giving a permanent to ourselves is a no-op, dominated by not casting; a sound fold), human play asks both (players-only board click, default the opponent); 2HG's heads are one team. TARGET PERMANENT is Action::enchant_target, one cast variant per identity class of permanent we control (DonateTargetOptions; DonateProvider drops lands -- giving a land only removes a mana source and no card in the pool rewards it), plus one per same-plan HAND permanent name (an Illusions cast earlier in the same plan: cast and donated in one turn); human play asks the permanent at resolution. No legal target -> no cast. Both targets are rechecked at resolution (gone or no longer ours -> nothing happens). The control change is permanent and is not an entering (no ETB); the owner is unchanged (a donated card dies into OUR graveyard). The donated permanent keeps its counters and abilities under the opponent: Illusions' cumulative upkeep triggers at the opponent's upkeep, Persecutor's lock stops applying to us.]",
+   "template": "custom",
+   "parameters": {
+    "targeting": "player",
+    "donate_own_permanent": true
+   }
+  },
+  {
+   "name": "Illusions of Grandeur",
+   "mana_cost": "{3}{U}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "keywords": [
+    "Cumulative upkeep"
+   ],
+   "oracle_text": "Cumulative upkeep {2} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)\nWhen this enchantment enters, you gain 20 life.\nWhen this enchantment leaves the battlefield, you lose 20 life. [MODELLED. Cumulative upkeep (cumulative_upkeep_cost {2}): at each of its CONTROLLER's upkeeps +1 age counter, then pay {2} per age counter or sacrifice it. OUR upkeep: pay-vs-decline is the SEARCHED echo axis (the echo family: Plan::echo_choice / GameState::scripted_echo; the provider's PayEchoToKeep only orders the answers -- pay when affordable first); human play gets the echo prompt (asked only when paying is affordable). THE OPPONENT's upkeep (a donated / exchanged Illusions): +1 age, then the passive opponent does NOT pay (PROVISIONAL, ledger Q1; DecisionProvider::OpponentPaysCumulativeUpkeep) -> sacrificed -> it loses 20, a kill credited to OUR turn in both worlds. ETB: etb_self_lifegain 20 (GainLife). LTB: ltb_controller_loses_life 20 -- life LOSS (not damage) by whoever controlled it as it left, on every leave route that reaches the shared leave hook (sacrifice, death, the Innocent Blood / echo sacrifice). A Puca's Mischief exchange of it at our upkeep resolves BEFORE its cumulative-upkeep trigger (controller-optimal trigger order, a sound fold): the trigger then cannot sacrifice what we no longer control, so no payment is made; the age counter that trigger would add is not modelled (inert while the opponent never pays).]",
+   "template": "custom",
+   "parameters": {
+    "cumulative_upkeep_cost": "{2}",
+    "etb_self_lifegain": 20,
+    "ltb_controller_loses_life": 20
+   }
+  },
+  {
+   "name": "Abyssal Persecutor",
+   "mana_cost": "{2}{B}{B}",
+   "types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Demon"
+   ],
+   "keywords": [
+    "Flying",
+    "Trample"
+   ],
+   "power": 6,
+   "toughness": 6,
+   "oracle_text": "Flying, trample\nYou can't win the game and your opponents can't lose the game. [MODELLED (cant_win_opponents_cant_lose): a DERIVED lock folded into THE win predicate (OpponentHasLost / dmgev::OpponentLostRaw / SelfHasLost), so executor, rollout and projections agree: while WE control a Persecutor the opponent does not lose whatever its life (it may go below 0 and stay there); the moment no Persecutor is under our control -- Donate, Innocent Blood, Toxic Deluge X>=6, a Puca's Mischief exchange -- the next check finds the opponent at <= 0 and the game ends on that turn (PROVISIONAL semantics, ledger Q3). Under the OPPONENT's control it stops OUR loss only ('your opponents can't lose' = us). The damage-vs-life win projections refuse a projected win while the lock holds and no lock breaker is cast or in hand. A deck-out attempted while the lock held would be consumed by that state-based check (CR 704.5b) -- inert: nothing here mills. Flying and trample are inert: the passive opponent never blocks.]",
+   "template": "vanilla_creature",
+   "parameters": {
+    "cant_win_opponents_cant_lose": true
+   }
+  },
+  {
+   "name": "Innocent Blood",
+   "mana_cost": "{B}",
+   "types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Each player sacrifices a creature of their choice. [MODELLED (spell_each_player_sacrifice_creature): both choices are made from one snapshot and the creatures leave simultaneously (the Fleshbag Marauder resolver with a spell source). OUR victim is a SEARCHED axis (one cast per identity class of our creatures, the pin riding chosen_x, keyed #IB; human play: the sacrifice board click). With no creature of ours one cast (only the opponent sacrifices). The passive OPPONENT's victim: the resolver's rule (a token first, else its first creature) -- inert here (its only creatures are interchangeable-for-us spawns, or a Persecutor we donated). The sacrifice goes through the shared death cascade, so sacrificing our Abyssal Persecutor releases its lock at once. 2HG: the opposing team is one player in this engine, so only one opposing creature is sacrificed (disclosed, inert: no card here reads the opponent's creature count).]",
+   "template": "custom",
+   "parameters": {
+    "spell_each_player_sacrifice_creature": true
+   }
+  },
+  {
+   "name": "Puca's Mischief",
+   "mana_cost": "{3}{U}",
+   "types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "At the beginning of your upkeep, you may exchange control of target nonland permanent you control and target nonland permanent an opponent controls with equal or lesser mana value. [MODELLED (upkeep_exchange_control_nonland, PerformUpkeepExchange; both worlds): one trigger per copy at OUR upkeep, resolved BEFORE our echo / cumulative-upkeep obligations (controller-optimal trigger order, a sound fold: an exchanged Illusions owes us nothing). WHICH pair -- or decline -- is SEARCHED: one ordinal of the upkeep pin stream per trigger (the Consuming Vapors rebound route: decided where the search crosses into that upkeep, and at the executor's crossing node), over the identity-folded option list; DonateProvider only orders it and folds Pareto-dominated opponent spawns (a bigger body we receive is never worse here); beyond the horizon its front is the playout policy (Persecutor for a spawn when the opponent is at <= 0, else the oldest Illusions, else decline). Legal pairs: our nonland permanent and an opponent nonland permanent with mana value <= ours (a scheduled spawn or token is mana value 0); both rechecked at resolution, no exchange if either is illegal. The permanent we receive is summoning sick (CR 302.6). GOLDFISH SCOPE (disclosed, ledger Q4): the passive opponent's only nonland permanents are scheduled spawns (none in 2 of the 10 spawn patterns, none before they arrive) and whatever we gave it, so Puca's is sometimes a dead card here. Human play: a free_cast 'exchange?' prompt, then our permanent and theirs (target).]",
+   "template": "custom",
+   "parameters": {
+    "upkeep_exchange_control_nonland": true
    }
   },
   {

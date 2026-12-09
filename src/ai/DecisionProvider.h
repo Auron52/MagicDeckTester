@@ -2921,6 +2921,15 @@ public:
     // OPPONENT (`victim` null) or US with `victim` as the sacrificed creature (one identity class's
     // representative). Read by the hand cast's fan AND the rebound cast's upkeep menu. A RESTRICTION hook;
     // human play never asks it. Default: every option is offered (no pruning).
+    // RestrictDonateTargets (Donate cluster, 2026-12-09) -- which of OUR permanents a Donate
+    // (CardParams::donate_own_permanent) may give away, by card number: battlefield permanents (identity-folded by
+    // the engine, DonateTargetOptions) and same-plan HAND permanents (`hand` true: the copy the name's first cast
+    // lands). May only REMOVE or ORDER (anything added is dropped); never consulted in human play or under
+    // MTG_UNPRUNED. Generic: every option.
+    virtual void RestrictDonateTargets(const GameState& s, const CardDefinition& spell, bool hand,
+                                       std::vector<int>& nums) const
+    { (void)s; (void)spell; (void)hand; (void)nums; }
+
     virtual bool OffersSacrificeEdictTarget(const GameState& s, const CardDefinition& spell,
                                             const Permanent* victim) const
     { (void)s; (void)spell; (void)victim; return true; }
@@ -3234,6 +3243,23 @@ public:
     // (dies_watch_includes_self + a death token, e.g. Mogg War Marshal) DECLINES (the death token replaces
     // it, saving the mana); every other echo creature (Stingscourger) PAYS. So every deck is byte-identical
     // until a provider overrides -- GoblinsProvider adds the lethal/no-gas keep exceptions for Mogg.
+    // OpponentPaysCumulativeUpkeep (Donate cluster, 2026-12-09) -- the OPPONENT's choice at ITS upkeep for a
+    // cumulative-upkeep permanent it controls (a donated Illusions of Grandeur; battlefield index `idx`, its age
+    // counter already added). Not our decision, so never searched: a model of the passive opponent. DEFAULT FALSE
+    // (it takes no optional action -> the permanent is sacrificed; PROVISIONAL, USER question Q1 of
+    // docs/design/donate-control-exchange.md). Read by PerformOpponentCumulativeUpkeep in both worlds.
+    virtual bool OpponentPaysCumulativeUpkeep(const GameState& s, int idx) const
+    { (void)s; (void)idx; return false; }
+
+    // UpkeepExchangeOrder (Donate cluster, 2026-12-09) -- Puca's Mischief's upkeep options for `controller`:
+    // (ours, theirs) card-number pairs, {0, 0} = decline, in the engine's order (decline first, then the legal pairs
+    // in battlefield order, identity-folded). WHICH option is SEARCHED (one ordinal of the upkeep pin stream); this
+    // hook may only REMOVE or REORDER (anything added is dropped, never to nothing), and its FRONT is the playout
+    // policy beyond the horizon. Never consulted in human play or under MTG_UNPRUNED. Generic: unchanged.
+    virtual void UpkeepExchangeOrder(const GameState& s, int controller,
+                                     std::vector<std::pair<int, int>>& opts) const
+    { (void)s; (void)controller; (void)opts; }
+
     virtual bool PayEchoToKeep(const GameState& s, const Permanent& p) const
     {
         (void)s;

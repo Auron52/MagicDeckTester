@@ -29927,6 +29927,7 @@ namespace
     const EnchantedEveningProvider g_enchanted_evening;
     const WallsProvider          g_walls;
     const KeepManaProvider       g_keep_mana;
+    const DonateProvider         g_donate;
 }
 
 // Our own damage is useful whenever a gain engine is on the board (see the class comment). Rules
@@ -33565,6 +33566,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Returns FIRST: the fetchlands and tutors set `anti` alone.
     bool worldfire = false;
     bool storage_lands = false;   // StorageLandsProvider: Drop of Honey / Fall of the Titans / Tinder Farm / a green storage land
+    // DONATE (Stage 2, 2026-12-09): Abyssal Persecutor's lock param ALONE, or Donate's control gift TOGETHER with
+    // Illusions of Grandeur's leave-life-loss. None of the three params is carried by any other card.
+    bool donate_lock = false, donate_spell = false, donate_ltb_loss = false;
     // ENCHANTED EVENING (onboarding 2026-11-25): OR of params no other card carries -- Sterling Grove's
     // enchantment shroud grant, Enchantress's Presence's cast-TYPE draw (draw_on_cast_types; Sram's
     // subtype form is a different param), and the lock cluster's params as they land (Enchanted Evening's
@@ -33642,6 +33646,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
             || !p.damage_all_creatures_x_per_subtype.empty()) { mazes_end = true; }
         if (p.exile_all_permanents_hands_graveyards || p.each_player_life_becomes >= 0
             || (def->card.IsCreature() && p.suspend_time_counters > 0)) { worldfire = true; }
+        if (p.cant_win_opponents_cant_lose) { donate_lock = true; }
+        if (p.donate_own_permanent)         { donate_spell = true; }
+        if (p.ltb_controller_loses_life > 0) { donate_ltb_loss = true; }
         // STORAGE LANDS: see StorageLandsProvider (DecisionProviders.h) for the four-card signature.
         if (p.upkeep_destroy_least_power_creature || p.sacrifice_when_no_creatures
             || p.surge_cost.has_value() || p.x_damage_max_targets > 0
@@ -34323,6 +34330,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Keep Mana: FIRST -- its signature is carried by no other deck (see the flag), and it must beat `anti`
     // (Misty Rainforest / Nature's Lore) and `goblin` (Eye of Ugin).
     if (creatureless_burn) { return g_creatureless_burn; }
+    // Donate: FIRST -- its signature is carried by no other deck (see the flag); it must beat `anti` (the
+    // fetchlands) and Black Drain's (Thoughtseize / Toxic Deluge).
+    if (donate_lock || (donate_spell && donate_ltb_loss)) { return g_donate; }
     if (keep_mana)     { return g_keep_mana; }
     if (walls)         { return g_walls; }
     // Clerics: FIRST -- its signature is carried by no other deck, so the position is free, and it must beat
@@ -81424,3 +81434,119 @@ bool keepmanaprune::UlamogFixedTargetOn()
     return heurarm::Flag(heurarm::KEEPMANA_ULAMOG_FIXED_TARGET, env);
 }
 bool KeepManaProvider::CastTriggerTargetFixedPick() const { return keepmanaprune::UlamogFixedTargetOn(); }
+
+// ==== DonateProvider (Stage 2, 2026-12-09; see the class comment in DecisionProviders.h) ===============================
+void DonateProvider::RestrictDonateTargets(const GameState& s, const CardDefinition& spell, bool hand,
+                                           std::vector<int>& nums) const
+{
+    (void)spell;
+    if (hand) { return; }
+    nums.erase(std::remove_if(nums.begin(), nums.end(), [&](int n)
+    {
+        for (const Permanent& q : s.battlefield)
+        { if (q.card.m_number == n) { return q.card.IsLand(); } }
+        return false;
+    }), nums.end());
+}
+
+bool DonateProvider::OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const
+{
+    // Toxic Deluge only while we control Abyssal Persecutor (ledger Q5, PROVISIONAL). Human play and MTG_UNPRUNED
+    // see every cast (OffersCastNow is a provider prune).
+    if (def.params.pay_x_life_all_creatures_minus_x && !HumanPlayActive() && !DecisionUnpruned())
+    {
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.controller_index != controller || q.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+            if (d != nullptr && d->params.cant_win_opponents_cant_lose) { return true; }
+        }
+        return false;
+    }
+    return DeckProvider::OffersCastNow(s, controller, def);
+}
+
+int DonateProvider::ExtraLethalDamage(const GameState& s, const std::vector<const CardDefinition*>& casting) const
+{
+    int donates = 0, illusions = 0;
+    for (const CardDefinition* d : casting)
+    {
+        if (d == nullptr) { continue; }
+        if (d->params.donate_own_permanent) { ++donates; }
+        if (d->params.ltb_controller_loses_life > 0 && d->params.cumulative_upkeep_cost.has_value()) { ++illusions; }
+    }
+    if (donates == 0) { return 0; }
+    int loss = 0;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != s.active_player_index || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d != nullptr && d->params.ltb_controller_loses_life > 0 && d->params.cumulative_upkeep_cost.has_value())
+        { ++illusions; loss = std::max(loss, d->params.ltb_controller_loses_life); }
+    }
+    if (loss == 0)
+    {
+        for (const CardDefinition* d : casting)
+        { if (d != nullptr && d->params.ltb_controller_loses_life > 0) { loss = std::max(loss, d->params.ltb_controller_loses_life); } }
+    }
+    return loss * std::min(donates, illusions);
+}
+
+void DonateProvider::UpkeepExchangeOrder(const GameState& s, int controller,
+                                         std::vector<std::pair<int, int>>& opts) const
+{
+    auto perm = [&](int num) -> const Permanent*
+    {
+        for (const Permanent& q : s.battlefield) { if (q.card.m_number == num) { return &q; } }
+        return nullptr;
+    };
+    auto def_of = [&](const Permanent* p) -> const CardDefinition*
+    { return (p == nullptr || p->def_absent) ? nullptr : CardDatabase::Instance().LookupCached(p->card); };
+    // Pareto fold: for one of OUR sides, drop a definition-less spawn partner another spawn partner dominates
+    // (power >= and toughness >=, one strictly).
+    std::vector<std::pair<int, int>> kept;
+    for (const auto& o : opts)
+    {
+        const Permanent* t = o.first != 0 ? perm(o.second) : nullptr;
+        bool dominated = false;
+        if (t != nullptr && def_of(t) == nullptr && t->card.IsCreature())
+        {
+            for (const auto& o2 : opts)
+            {
+                if (o2.first != o.first || o2.second == o.second) { continue; }
+                const Permanent* t2 = perm(o2.second);
+                if (t2 == nullptr || def_of(t2) != nullptr || !t2->card.IsCreature()) { continue; }
+                const int p1 = t->card.m_power.value_or(0), x1 = t->card.m_toughness.value_or(0);
+                const int p2 = t2->card.m_power.value_or(0), x2 = t2->card.m_toughness.value_or(0);
+                if (p2 >= p1 && x2 >= x1 && (p2 > p1 || x2 > x1)) { dominated = true; break; }
+            }
+        }
+        if (!dominated) { kept.push_back(o); }
+    }
+    // The front.
+    auto body = [&](int num) { const Permanent* t = perm(num); return t == nullptr ? 0 : t->card.m_power.value_or(0) + t->card.m_toughness.value_or(0); };
+    int front = -1, best = -1;
+    const bool opp_dead = s.players[static_cast<std::size_t>(1 - controller)].life <= 0;
+    for (int i = 0; i < static_cast<int>(kept.size()) && opp_dead; ++i)
+    {
+        const CardDefinition* d = def_of(perm(kept[static_cast<std::size_t>(i)].first));
+        if (d != nullptr && d->params.cant_win_opponents_cant_lose && body(kept[static_cast<std::size_t>(i)].second) > best)
+        { best = body(kept[static_cast<std::size_t>(i)].second); front = i; }
+    }
+    if (front < 0)
+    {
+        int best_age = -1;
+        for (int i = 0; i < static_cast<int>(kept.size()); ++i)
+        {
+            const Permanent* o = perm(kept[static_cast<std::size_t>(i)].first);
+            const CardDefinition* d = def_of(o);
+            if (d == nullptr || d->params.ltb_controller_loses_life <= 0) { continue; }
+            const int b = body(kept[static_cast<std::size_t>(i)].second);
+            if (o->age_counters > best_age || (o->age_counters == best_age && b > best))
+            { best_age = o->age_counters; best = b; front = i; }
+        }
+    }
+    if (front > 0) { std::rotate(kept.begin(), kept.begin() + front, kept.begin() + front + 1); }
+    opts = std::move(kept);
+}
+

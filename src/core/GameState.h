@@ -786,6 +786,26 @@ struct GameState
     // main + sideboard -- it only gates a scan that would find nothing): DiscardScryTriggers' battlefield
     // scan at every discard and cycle runs only while set. DEFAULT FALSE.
     bool                     deck_has_discard_scry_watcher = false;
+    // ---- DONATE CONTROL-EXCHANGE CLUSTER (2026-12-09, docs/design/donate-control-exchange.md) ----------
+    //   deck_has_cant_lose_lock -- DECK CONSTANT (StampDeckTraits, main + sideboard): the list holds a
+    //     CardParams::cant_win_opponents_cant_lose card (Abyssal Persecutor). Gates the battlefield scan inside
+    //     PlayerCantWin / PlayerCantLose, so THE win predicate is byte-identical for every other deck. DEFAULT
+    //     FALSE (a unit test that wants the lock sets it by hand). Never folded (a deck constant).
+    //   deck_has_cumulative_upkeep_cost -- DECK CONSTANT (StampDeckTraits, mainboard): the list holds a
+    //     CardParams::cumulative_upkeep_cost card (Illusions of Grandeur). Gates the OPPONENT-side upkeep walk
+    //     (PerformOpponentCumulativeUpkeep) in both opponent_turn lambdas. DEFAULT FALSE.
+    //   deck_has_upkeep_exchange -- DECK CONSTANT (StampDeckTraits, mainboard): a
+    //     CardParams::upkeep_exchange_control_nonland card (Puca's Mischief). Gates PerformUpkeepExchange and
+    //     the BoundaryFan's puca axis. DEFAULT FALSE.
+    //   opponent_lost_in_own_turn -- the opponent LOST during its own (compressed) turn after our turn N (a
+    //     donated Illusions sacrificed at its upkeep, a Mogis trigger). Set by the rollout's
+    //     SimulateEndAndStartNextTurn, which then does NOT advance the turn counter, so the rollout credits OUR
+    //     turn N exactly as the executor does (PlayOutFrom). Terminal (OpponentHasLost is already true), so it
+    //     needs no fold; reset at setup.
+    bool                     deck_has_cant_lose_lock          = false;
+    bool                     deck_has_cumulative_upkeep_cost  = false;
+    bool                     deck_has_upkeep_exchange         = false;
+    bool                     opponent_lost_in_own_turn        = false;
     // CAN THIS DECK SPEND {C} ON A {C} PIP (a cost carrying CardParams' blink_cost / drain_cost /
     // exile_opponent_top_cost / tap_damage_cost {C}, or a {C} in a mana cost: Eldrazi Displacer, Essence
     // Depleter, Dimensional Infiltrator -- EldraziDisplacerFlicker)? DECK CONSTANT (StampDeckTraits, main +
@@ -2436,8 +2456,26 @@ bool ProliferateCandBeneficial(const GameState& s, int controller, const Prolife
 //
 // `opponent_decked` is false unless the deck was stamped opponent_library_dealt, so this is
 // byte-identical to the old `life <= 0` for every deck that cannot mill.
+// ABYSSAL PERSECUTOR'S LOCK (CardParams::cant_win_opponents_cant_lose, 2026-12-09): "You can't win the game and
+// your opponents can't lose the game." A DERIVED predicate over the live battlefield -- never stored state -- so the
+// lock follows every control change, death and exchange with no extra wiring, and the executor, the rollout and the
+// projections read one answer. Gated on the deck stamp, so every other deck pays one bool test.
+//   ControlsCantLoseLock(s, p): p controls a permanent with the param (body in SpellEffects.cpp: it needs the DB).
+//   PlayerCantWin(s, p):  p controls one (p "can't win").
+//   PlayerCantLose(s, p): an opponent of p controls one (p is "your opponents" to its controller).
+bool ControlsCantLoseLock(const GameState& s, int p);
+inline bool PlayerCantWin(const GameState& s, int p)
+{ return s.deck_has_cant_lose_lock && ControlsCantLoseLock(s, p); }
+inline bool PlayerCantLose(const GameState& s, int p)
+{ return s.deck_has_cant_lose_lock && ControlsCantLoseLock(s, 1 - p); }
+
 inline bool OpponentHasLost(const GameState& s)
 {
+    // Persecutor: while WE control one we can't win (an opponent-controlled one stops only OUR loss, below). The
+    // opponent may sit at <= 0 life; the first check after the lock leaves our control finds it lost (CR 704.5a).
+    // Unstamped decks skip this entirely (deck_has_cant_lose_lock is false).
+    if (PlayerCantWin(s, s.active_player_index)) { return false; }
+
     // inf_life_turn is deliberately NOT folded here (USER 2026-09-05): going infinite is not a
     // win, only a separately-reported marker + search tiebreak (see the field's comment), so the
     // game plays on until the actual kill. Because every consumer -- search projection, executor,
@@ -2455,7 +2493,11 @@ inline bool OpponentHasLost(const GameState& s)
     // core/DamageEvents.h makes every later hit on us a no-op), and a loss is made sticky by
     // parking our life at dmgev::kLostLife, so `our life <= 0 && opponent dead` can only mean
     // "we died first" or "we died together". Unarmed decks read `raw` -- byte-identical.
-    if (s.own_death_live) { return raw && s.ActivePlayer().life > 0; }
+    if (s.own_death_live)
+    {
+        // An opponent-controlled Persecutor: we (its opponent) can't lose, so our life <= 0 is not a loss.
+        return raw && (s.ActivePlayer().life > 0 || PlayerCantLose(s, s.active_player_index));
+    }
     return raw;
 }
 

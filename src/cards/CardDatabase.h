@@ -6085,6 +6085,23 @@ struct CardParams
     std::optional<ManaCost>  transform_cost;
     std::string              transform_min_controlled_subtype;
     int                      transform_min_controlled_count = 0;
+    // ---- DONATE CONTROL-EXCHANGE CLUSTER (2026-12-09, docs/design/donate-control-exchange.md) ----------
+    // Abyssal Persecutor: "You can't win the game and your opponents can't lose the game." A DERIVED lock
+    // (PlayerCantWin / PlayerCantLose, core/GameState.h) folded into THE win predicate; it follows control.
+    bool                     cant_win_opponents_cant_lose = false;
+    // Donate: "Target player gains control of target permanent you control." (ResolveDonate).
+    bool                     donate_own_permanent = false;
+    // Illusions of Grandeur: "Cumulative upkeep {2}" -- the per-age-counter MANA cost of an echo-family
+    // pay-or-sacrifice obligation that REPEATS every upkeep of its controller (HasUpkeepSacUnlessPay).
+    std::optional<ManaCost>  cumulative_upkeep_cost;
+    // Illusions of Grandeur: "When this enchantment leaves the battlefield, you lose 20 life." Life LOSS for
+    // the permanent's LAST controller (CR 603.10a), on every leave route (FireLeavesBattlefieldTriggers).
+    int                      ltb_controller_loses_life = 0;
+    // Puca's Mischief: "At the beginning of your upkeep, you may exchange control of target nonland permanent
+    // you control and target nonland permanent an opponent controls with equal or lesser mana value."
+    bool                     upkeep_exchange_control_nonland = false;
+    // Innocent Blood: "Each player sacrifices a creature of their choice." (the Fleshbag resolver, spell source)
+    bool                     spell_each_player_sacrifice_creature = false;
 };
 
 // A BOARD-COUNTED cost reducer: the spell's price falls as permanents enter the battlefield THIS turn

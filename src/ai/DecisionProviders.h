@@ -5728,6 +5728,49 @@ public:
     bool CastTriggerTargetFixedPick() const override;
 };
 
+// ==== DonateProvider (Donate / Illusions of Grandeur / Abyssal Persecutor; Stage 2 2026-12-09) ==========================
+// docs/design/donate-control-exchange.md section 4.4; ledger docs/design/analysis-Donate.md. ROUTED by a signature no
+// other deck carries: Abyssal Persecutor's cant_win_opponents_cant_lose, OR Donate's donate_own_permanent together
+// with Illusions' ltb_controller_loses_life. Its own class (NOT CreatureGivingProvider, whose AgeCounters
+// MoreDominates would be wrong here: Illusions' age counters price its upkeep). Every hook below either RESTRICTS /
+// ORDERS options or adds a projection; nothing picks inside the search window.
+//   * RestrictDonateTargets: lands are dropped from Donate's BATTLEFIELD targets -- giving a land only removes a mana
+//     source and no card in the pool rewards it (a disclosed prune). Hand targets are kept.
+//   * CastsModelledInertCard + OffersCastNow: Toxic Deluge (goldfish_inert by the 2026-10-27 Cyclone ruling) is CAST
+//     here, offered only while we control a cant_win_opponents_cant_lose creature (PROVISIONAL, ledger Q5): its only
+//     other goldfish effects kill the opponent's spawns (Puca's targets) or our own stolen bodies, never a gain.
+//   * HasExtraLethalModel / ExtraLethalDamage: Donate on Illusions is a THIS-TURN kill (the opponent loses 20 at its
+//     upkeep, credited to our turn), so 20 per Donate cast with an Illusions ours or cast this plan (optimistic:
+//     execution arbitrates). The Persecutor lock's projection gate is the engine's (PersecutorLockBlocksProjectedWin).
+//   * NOT implemented, deliberately (design section 2.5): ProvenWinlessThisTurn (a damage-only proof would delete the
+//     Donate kill, which deals no damage) and PostCombatCannotKillOptIn (main 2 is where Persecutor lines kill).
+//   * OpponentPaysCumulativeUpkeep: inherited FALSE (Q1). Cast order: the generic order (USER-owned, Q6).
+class DonateProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "Donate"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "NOT ASSESSED. A winless-this-turn proof must count the NON-damage kills: Donate (or a Puca's "
+               "Mischief exchange) giving the opponent an Illusions of Grandeur that it sacrifices at its upkeep "
+               "(20 life loss, credited to this turn), and Abyssal Persecutor's lock -- an opponent at <= 0 is alive "
+               "until Donate / Innocent Blood / Toxic Deluge X>=6 / an exchange removes it, usually in main 2. A "
+               "damage-only bound would delete both lines." }; }
+    void RestrictDonateTargets(const GameState& s, const CardDefinition& spell, bool hand,
+                               std::vector<int>& nums) const override;
+    bool CastsModelledInertCard(const CardDefinition& def) const override
+    { return def.params.pay_x_life_all_creatures_minus_x; }
+    bool OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const override;
+    bool HasExtraLethalModel() const override { return true; }
+    int  ExtraLethalDamage(const GameState& s, const std::vector<const CardDefinition*>& casting) const override;
+    // Puca's Mischief's options: a SOUND Pareto fold among the opponent's definition-less spawns (a bigger body we
+    // receive is never worse in the goldfish: the opponent never blocks, and a body survives more of a Deluge), then
+    // the FRONT (the playout policy beyond the horizon): Persecutor for the best spawn when the opponent is at <= 0
+    // (an immediate win), else the oldest Illusions for the best partner, else decline. Everything else stays searched.
+    void UpkeepExchangeOrder(const GameState& s, int controller,
+                             std::vector<std::pair<int, int>>& opts) const override;
+};
+
 // Keep Mana's search prunes (KeepManaProvider above), exposed for the unit tests.
 namespace keepmanaprune
 {

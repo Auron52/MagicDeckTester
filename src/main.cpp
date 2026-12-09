@@ -8069,6 +8069,14 @@ void ClaudePlayHarness::InstallEngineChoosers(AIEngine& ai)
             std::string echo_cost;
             const CardDefinition* d = CardDatabase::Instance().LookupCached(creature.card);
             if (d && d->params.echo_cost) { echo_cost = d->params.echo_cost->ToString(); }
+            // Illusions of Grandeur's cumulative upkeep rides the echo prompt: the total ({2} x age counters, the
+            // counter already added) and how it was reached.
+            else if (d && d->params.cumulative_upkeep_cost)
+            {
+                echo_cost = UpkeepSacUnlessPayCost(s, *d, creature).ToString() + " (cumulative upkeep "
+                          + d->params.cumulative_upkeep_cost->ToString() + " x " + std::to_string(creature.age_counters)
+                          + " age counters)";
+            }
             int di = static_cast<int>(cursor);
         claude_retry_3:  // --interactive: new picks arrived on stdin; re-test the consume branch
             if (cursor < choices.size())
@@ -11150,7 +11158,10 @@ static int RunScenario(const std::filesystem::path& scenario_path)
             }
             else { p.card = make_card(e.at("name").get<std::string>()); }
             p.controller_index  = e.value("controller", 0);
-            p.owner_index       = p.controller_index;
+            // "owner" (Donate cluster): a permanent one player owns and the other controls (a donated Illusions of
+            // Grandeur, an exchanged spawn). Default = the controller, so every existing fixture is unchanged.
+            p.owner_index       = e.value("owner", p.controller_index);
+            p.age_counters      = e.value("age_counters", 0);   // cumulative upkeep (Illusions of Grandeur)
             p.tapped            = e.value("tapped", false);
             p.entered_this_turn = e.value("sick", false);   // false => can attack (not summoning sick)
             // Optional counters so a scenario can stage a CHARGED storage land (Mercadian Bazaar /

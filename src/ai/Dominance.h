@@ -729,7 +729,11 @@ static_assert(sizeof(Player) == 224,
 // +16 bytes (2026-12-05, Keep Mana): GameState::m2_tail, THIS turn's pending post-combat tail (a shared pointer) --
 // future-determining while set (between a main-1 apply and the combat that consumes it): FOLDED in Build() value-gated
 // through M2TailKeyOf.
-static_assert(sizeof(GameState) == 1816,   // + Keep Mana's post-combat tail pointer (16)
+// +8 bytes (2026-12-09, Donate cluster): deck_has_cant_lose_lock / deck_has_cumulative_upkeep_cost /
+// deck_has_upkeep_exchange (DECK CONSTANTS stamped in StampDeckTraits -- nothing to fold); opponent_lost_in_own_turn
+// (terminal: set only when OpponentHasLost is already true -- nothing to fold). (Puca's Mischief rides the existing
+// upkeep land-search pin stream, already folded.) Padding took the rest.
+static_assert(sizeof(GameState) == 1824,   // + the Donate cluster's stamps (8, with padding)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");

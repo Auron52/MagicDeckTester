@@ -823,7 +823,9 @@ static bool FbProbeCombat(GameState& probe, std::vector<int>& idx, FbPayer payer
     { exalted += DoublerDeferExaltedExtra(probe, probe.battlefield[static_cast<std::size_t>(idx[0])], exalted); }
     WellDrawSuppressScope _nowell;   // a lethality probe: no Well ordinal, no prompt
     ResolveCombatDamage(probe, idx, exalted, /*collect_descs=*/false);
-    return probe.Opponent().life <= 0 || dmgev::OpponentLostRaw(probe);
+    // (Under Abyssal Persecutor's lock damage alone never ends the game; OpponentLostRaw is gated, and the raw
+    // life test is too -- byte-identical for every deck without the lock.)
+    return (probe.Opponent().life <= 0 && !PlayerCantWin(probe, active)) || dmgev::OpponentLostRaw(probe);
 }
 
 // MTG_FB_HOLD_BANKED_NEXT_TURN: `probe` (a copy, after this turn's combat) one turn on -- an idle storage

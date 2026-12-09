@@ -144,12 +144,17 @@ inline int ManabarbsAmounts(const GameState& s, int* out, int cap)
     return n;
 }
 
+// Gated through the Persecutor lock exactly as OpponentHasLost is (core/GameState.h), so the two copies of the raw
+// predicate cannot drift apart: while we control a cant_win_opponents_cant_lose permanent nothing is "lost".
 inline bool OpponentLostRaw(const GameState& s)
-{ return s.Opponent().HasLost() || s.opponent_decked || s.won_by_effect; }
+{
+    if (PlayerCantWin(s, s.active_player_index)) { return false; }
+    return s.Opponent().HasLost() || s.opponent_decked || s.won_by_effect;
+}
 
 // The won-lock (point 4): the opponent has lost and we have not -> the game is over.
 inline bool WonLocked(const GameState& s)
-{ return OpponentLostRaw(s) && s.ActivePlayer().life > 0; }
+{ return OpponentLostRaw(s) && (s.ActivePlayer().life > 0 || PlayerCantLose(s, s.active_player_index)); }
 
 inline void Log(const GameState& s, const char* kind, const std::string& text)
 {
@@ -1557,10 +1562,15 @@ inline bool PainAwarePay(GameState& s, ManaPool* available, bool allow_lethal, A
 }   // namespace dmgev
 
 // The own-death predicate (CR 704.5a + a draw from an empty library).
+// An opponent-controlled Abyssal Persecutor ("your opponents can't lose") stops it (PlayerCantLose; byte-identical
+// for every deck without the lock).
 inline bool SelfHasLost(const GameState& s)
-{ return s.ActivePlayer().life <= 0 || s.player_lost_on_draw; }
+{
+    return (s.ActivePlayer().life <= 0 || s.player_lost_on_draw) && !PlayerCantLose(s, s.active_player_index);
+}
 
 // The life-loss model is armed only for decks that can hurt themselves, but
 // drawing from an empty library loses regardless of that deck-level gate.
 inline bool SelfHasLostUnderModel(const GameState& s)
-{ return s.player_lost_on_draw || (s.own_death_live && s.ActivePlayer().life <= 0); }
+{ return (s.player_lost_on_draw || (s.own_death_live && s.ActivePlayer().life <= 0))
+         && !PlayerCantLose(s, s.active_player_index); }

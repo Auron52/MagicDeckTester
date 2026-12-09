@@ -1,0 +1,42 @@
+{
+  "_comment": "Puca's Mischief and Illusions of Grandeur (age 1) on our side, one opponent 1/1 token, two Islands, empty hand; the fixture starts at the T5 untap. At the T5 upkeep Puca's exchanges Illusions (MV 4) for the token (MV 0) -- one searched ordinal of the upkeep pin stream -- BEFORE Illusions' cumulative upkeep (which would otherwise cost {4}: unpayable); at the opponent's upkeep it does not pay and loses 20, credited to T5. PASS = win T5.",
+  "deck": "decks/Donate/Donate.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 20,
+  "library_filler": "Island",
+  "library_size": 40,
+  "depth": 3,
+  "budget_ms": 200,
+  "turn": 5,
+  "max_turns": 5,
+  "battlefield": [
+    {
+      "name": "Island",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Island",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Puca's Mischief",
+      "controller": 0
+    },
+    {
+      "name": "Illusions of Grandeur",
+      "controller": 0,
+      "age_counters": 1
+    },
+    {
+      "token": true,
+      "power": 1,
+      "toughness": 1,
+      "controller": 1
+    }
+  ],
+  "hand": [],
+  "expect_win_turn": 5
+}

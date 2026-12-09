@@ -85,6 +85,15 @@ MANIFEST = {
     "destroy_target": ("target", truthy),
     "cast_target_player_sacrifices_creature": ("sacrifice", truthy),
     "rebound": ("free_cast", truthy),
+    # Donate cluster (2026-12-09): Donate's target player is the players-only `target` click at apply_one's
+    # resolution and its permanent the `target` (g_play_loyalty_chooser) pick inside ResolveDonate; Illusions'
+    # cumulative upkeep rides the `echo` pay/decline prompt (asked only when paying is affordable); Innocent Blood's
+    # own victim is the `sacrifice` click (the Fleshbag resolver); Puca's Mischief's upkeep exchange is the
+    # `free_cast` "exchange?" prompt then two `target` picks (PerformUpkeepExchange).
+    "donate_own_permanent": ("target", truthy),
+    "cumulative_upkeep_cost": ("echo", present),
+    "spell_each_player_sacrifice_creature": ("sacrifice", truthy),
+    "upkeep_exchange_control_nonland": ("free_cast", truthy),
     "counters_target_spell_to_graveyard": ("main_phase", truthy),
     "self_bounce_cost": ("main_phase", present),
     "surgical_extraction": ("main_phase", truthy),
@@ -1274,6 +1283,9 @@ INERT_PARAMS = {
     "land_search_pair_distinct_subtypes": "Krosan Verge's first and second land search roles are chosen through the tutor_etb prompts",
     "land_search_subtype_alt": "Krosan Verge's second land subtype filter; the choice rides land_search_activation_cost",
     "upkeep_domain_repeat": "Draco's domain reduction and repetition of the upkeep cost; the pay choice rides echo_cost",
+    # Donate cluster (2026-12-09) -- statics and automatic triggers, no choice.
+    "cant_win_opponents_cant_lose": "Abyssal Persecutor's static lock folded into the win predicate -- no choice",
+    "ltb_controller_loses_life": "Illusions of Grandeur's leave trigger -- mandatory life loss for its last controller, no choice",
     # Keep Mana (2026-12-03) -- mana retention statics and automatic untap triggers. The bank fold that rides them
     # is a SOUND dominance fold (ManaPayment.cpp BankFoldTapAll), not a choice; the human still hand-taps via `tap=`.
     "retains_unspent_green_mana": "Omnath, Locus of Mana's 'you don't lose unspent green mana' -- a static replacement of the boundary emptying, no choice",

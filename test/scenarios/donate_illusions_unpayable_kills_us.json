@@ -1,0 +1,22 @@
+{
+  "_comment": "Our life 15, Illusions of Grandeur at age 1 and NO mana source; the fixture starts at the T5 untap, so its T5 cumulative upkeep costs {4} (unpayable): it is sacrificed and its leave trigger costs US 20 -- own death is live for this deck (Thoughtseize's life loss arms it). Guards the LTB self-loss. PASS = no win through T6.",
+  "deck": "decks/Donate/Donate.cod",
+  "on_the_play": true,
+  "active_life": 15,
+  "opponent_life": 20,
+  "library_filler": "Swamp",
+  "library_size": 40,
+  "depth": 3,
+  "budget_ms": 200,
+  "turn": 5,
+  "max_turns": 6,
+  "battlefield": [
+    {
+      "name": "Illusions of Grandeur",
+      "controller": 0,
+      "age_counters": 1
+    }
+  ],
+  "hand": [],
+  "expect_no_win": true
+}
