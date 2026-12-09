@@ -50,6 +50,15 @@ lines.forEach((line, i) => {
   const arg = line.slice(at + 6);
   const lits = literalsIn(arg.slice(0, arg.indexOf(')') >= 0 ? arg.indexOf(')') + 1 : arg.length));
   if (lits.length) { lits.forEach(t => engineTypes.add(t)); return; }
+  // `.Type(a.type)` — the human duel side's frames (ClaudeDuelHuman::Write): their types are the
+  // `.type = "duel_..."` assignments where src/duel/DuelRunner.cpp builds each HumanAsk.
+  if (/^\s*a\.type\s*\)/.test(arg)) {
+    const duelCpp = fs.readFileSync(path.join(ROOT, 'src', 'duel', 'DuelRunner.cpp'), 'utf8');
+    const duelTypes = (duelCpp.match(/\.type\s*=\s*"([a-z_]+)"/g) || []).map(m => m.match(/"([a-z_]+)"/)[1]);
+    if (!duelTypes.length) { fail(`main.cpp:${i + 1}: .Type(a.type) — no duel HumanAsk types found in DuelRunner.cpp`); }
+    duelTypes.forEach(t => engineTypes.add(t));
+    return;
+  }
   // `.Type(<identifier>)` — resolve the identifier from its declaration elsewhere in the file.
   const ident = (arg.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*\)/) || [])[1];
   if (!ident) { fail(`main.cpp:${i + 1}: cannot resolve .Type() argument: ${line.trim()}`); }

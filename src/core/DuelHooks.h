@@ -69,6 +69,8 @@ struct DevilDefender
     // The kill-blocker case is scored on both complete outcomes by the duel channel (WP14).
     bool (*kill_choice)(const GameState&, int defender, int amount, int devil_number) = nullptr;
     const DecisionProvider* defender_provider = nullptr;
+    // A HUMAN defender (duel/DuelHuman.h, stage 1c) answers the real resolution itself: true = lets the Devil through.
+    bool (*human_choice)(const GameState&, int defender, int amount, int devil_number) = nullptr;
 };
 inline thread_local DevilDefender t_devil{};
 

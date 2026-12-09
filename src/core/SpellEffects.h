@@ -17133,6 +17133,8 @@ inline int HeldCardCount(const GameState& s, int who);   // defined below (Browb
 inline bool DuelDefenderLetsDevilThrough(const GameState& s, int opponent, int amount, int devil_number = -1)
 {
     const int devil_ctrl = 1 - opponent;
+    if (duelhook::t_devil.human_choice != nullptr && duelhook::t_devil.real == &s)   // a human defender decides itself
+    { return duelhook::t_devil.human_choice(s, opponent, amount, devil_number); }
     if (s.players[static_cast<std::size_t>(opponent)].life - amount <= 0) { return true; }   // (L)
     int dev_pow = amount, dev_tough = 3;   // the printed 4/3 when the Devil is not on the battlefield yet
     for (const Permanent& p : s.battlefield)

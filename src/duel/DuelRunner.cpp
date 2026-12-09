@@ -170,6 +170,7 @@ struct BlockCtx
     // The declaration the response window's joint Wave + block search already chose for this combat (consumed once).
     bool has_preset = false;
     ctrlblock::Plan preset;
+    HumanSide* human = nullptr;   // the DEFENDER is a human side (DuelHuman.h): it declares its own blocks
 };
 
 // RESPONSE WINDOW context of the RESPONDING side (Y), read on the ACTIVE side's (X's) thread during X's real turn.
@@ -635,6 +636,158 @@ void NoteFovWindow(RespCtx& r, const FovSearchResult& fr, int window, const FovC
     }
 }
 
+// ---- HUMAN DEFENDER (DuelHuman.h; duel-references.md stage 1c) ----------------------------------------------------
+// Each helper builds the human's menu from the same candidates the search would consider, "pass" first, and asks.
+// Called on the ACTIVE side's thread with its real state `s`; the human side's own state is idle.
+HumanSide* HumanResponder(const RespCtx* r) { return (r != nullptr && r->y_cfg != nullptr) ? r->y_cfg->human : nullptr; }
+
+std::string PermLabel(const GameState& s, const Permanent& p)
+{
+    std::string l = p.card.m_name.str();
+    if (p.card.IsCreature()) { l += " " + std::to_string(CombatPowerOf(p, s)) + "/" + std::to_string(LethalToughness(p, s)); }
+    return l;
+}
+// The card number a frame names: a projection's OWNER number (the human's own card, or the opponent's own number).
+int FrameNumber(int n) { return IsProjection(n) ? OwnerNumber(n) : n; }
+
+// Force of Vigor targets, chosen by the human: up to two, "don't cast" first. Empty = pass.
+std::vector<int> HumanFovTargets(HumanSide& h, const GameState& s, const std::vector<std::vector<int>>& classes,
+                                 int window, bool pitched)
+{
+    std::vector<int> all;
+    for (const std::vector<int>& c : classes)
+    { for (int n : c) { if (std::find(all.begin(), all.end(), n) == all.end()) { all.push_back(n); } } }
+    auto label_of = [&](int n)
+    {
+        for (const Permanent& p : s.battlefield) { if (p.card.m_number == n) { return PermLabel(s, p); } }
+        return std::to_string(n);
+    };
+    const std::string how = pitched ? "exiling a green card from your hand" : "paying its mana cost";
+    HumanAsk a;
+    a.type = "duel_fov";
+    a.active = &s;
+    a.prompt = std::string("Force of Vigor at ") + kFovWindowName[window] + " (" + how + ")? Pick a first target.";
+    a.extra_json = std::string("\"window\": \"") + kFovWindowName[window] + "\", \"pitched\": " + (pitched ? "true" : "false");
+    a.options.push_back(HumanOption{ "Don't cast Force of Vigor", {} });
+    for (int n : all) { a.options.push_back(HumanOption{ "Destroy " + label_of(n), { FrameNumber(n) } }); }
+    const int first = h.Ask(a);
+    if (first <= 0) { return {}; }
+    std::vector<int> picked{ all[static_cast<std::size_t>(first - 1)] };
+    HumanAsk b;
+    b.type = "duel_fov_second";
+    b.active = &s;
+    b.prompt = "Force of Vigor: a second target?";
+    b.extra_json = a.extra_json;
+    b.options.push_back(HumanOption{ "Only " + label_of(picked[0]), {} });
+    std::vector<int> rest;
+    for (int n : all) { if (n != picked[0]) { rest.push_back(n); } }
+    for (int n : rest) { b.options.push_back(HumanOption{ "Also destroy " + label_of(n), { FrameNumber(n) } }); }
+    if (!rest.empty())
+    {
+        const int second = h.Ask(b);
+        if (second > 0) { picked.push_back(rest[static_cast<std::size_t>(second - 1)]); }
+    }
+    return picked;
+}
+
+// Cast the human's Force of Vigor (the search's CastFov, on a one-candidate result).
+void CastHumanFov(GameState& s, RespCtx& r, const std::vector<int>& targets, bool pitched, int window)
+{
+    FovSearchResult fr;
+    fr.cands = { {}, targets };
+    fr.best = 1;
+    ++r.fov_windows;
+    CastFov(s, r, fr, pitched, window);
+}
+
+// The human's Parallax Wave exiles at the attacker's declare-attackers step: one attacker per fade counter, "done"
+// first. Card numbers of the attackers (in the active state).
+std::vector<int> HumanWaveExiles(HumanSide& h, const GameState& s, const std::vector<int>& atk_idx, int wave_left)
+{
+    std::vector<int> exile;
+    while (static_cast<int>(exile.size()) < wave_left)
+    {
+        HumanAsk a;
+        a.type = "duel_wave";
+        a.active = &s;
+        a.prompt = "Parallax Wave: exile an attacker? (" + std::to_string(wave_left - static_cast<int>(exile.size()))
+                 + " fade counter(s) left)";
+        a.options.push_back(HumanOption{ exile.empty() ? "Don't use Parallax Wave" : "Done", {} });
+        std::vector<int> cand;
+        for (int i : atk_idx)
+        {
+            const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+            if (std::find(exile.begin(), exile.end(), p.card.m_number) != exile.end() || !WaveTargetable(p, s)) { continue; }
+            cand.push_back(p.card.m_number);
+            a.options.push_back(HumanOption{ "Exile " + PermLabel(s, p), { p.card.m_number } });
+        }
+        if (cand.empty()) { break; }
+        a.extra_json = "\"counters_left\": " + std::to_string(wave_left - static_cast<int>(exile.size()));
+        const int k = h.Ask(a);
+        if (k <= 0) { break; }
+        exile.push_back(cand[static_cast<std::size_t>(k - 1)]);
+    }
+    return exile;
+}
+
+// The human's block declaration: one frame per potential blocker (its legal attackers, "no block" first). A menace
+// attacker left with one blocker, or a "can't be blocked by more than one" attacker with several, is corrected to a
+// legal declaration (CR 509.1c) and the correction is said on stderr.
+ctrlblock::Plan HumanBlocks(HumanSide& h, const GameState& s, const std::vector<int>& atk_idx)
+{
+    ctrlblock::Plan plan{ std::vector<std::vector<int>>(atk_idx.size()) };
+    const int defender = 1 - s.active_player_index;
+    std::string atk_json = "\"attackers\": [";
+    for (std::size_t k = 0; k < atk_idx.size(); ++k)
+    {
+        const Permanent& a = s.battlefield[static_cast<std::size_t>(atk_idx[k])];
+        atk_json += std::string(k ? ", " : "") + "{ \"num\": " + std::to_string(a.card.m_number) + ", \"label\": \""
+                  + PermLabel(s, a) + "\", \"menace\": " + (ctrlblock::HasMenace(a, s) ? "true" : "false") + " }";
+    }
+    atk_json += "]";
+    for (const Permanent& b : s.battlefield)
+    {
+        if (!ctrlblock::IsPotentialBlocker(b, defender)) { continue; }
+        HumanAsk q;
+        q.type = "duel_block";
+        q.active = &s;
+        q.prompt = "Block with " + PermLabel(s, b) + "?";
+        q.options.push_back(HumanOption{ "No block", {} });
+        std::vector<std::size_t> ks;
+        for (std::size_t k = 0; k < atk_idx.size(); ++k)
+        {
+            const Permanent& a = s.battlefield[static_cast<std::size_t>(atk_idx[k])];
+            if (!ctrlblock::CanBlock(s, b, a)) { continue; }
+            ks.push_back(k);
+            q.options.push_back(HumanOption{ "Block " + PermLabel(s, a), { a.card.m_number } });
+        }
+        if (ks.empty()) { continue; }
+        q.extra_json = "\"blocker\": " + std::to_string(FrameNumber(b.card.m_number)) + ", " + atk_json;
+        const int pick = h.Ask(q);
+        if (pick > 0) { plan.by_atk[ks[static_cast<std::size_t>(pick - 1)]].push_back(b.card.m_number); }
+    }
+    if (!ctrlblock::LegalDeclaration(s, atk_idx, plan))
+    {
+        for (std::size_t k = 0; k < atk_idx.size(); ++k)
+        {
+            const Permanent& a = s.battlefield[static_cast<std::size_t>(atk_idx[k])];
+            std::vector<int>& row = plan.by_atk[k];
+            if (ctrlblock::HasMenace(a, s) && row.size() == 1)
+            {
+                std::fprintf(stderr, "[duel-human] %s has menace: its single blocker is removed\n", a.card.m_name.str().c_str());
+                row.clear();
+            }
+            if (ctrlblock::MaxOneBlocker(s, a) && row.size() > 1)
+            {
+                std::fprintf(stderr, "[duel-human] %s can't be blocked by more than one creature: first blocker kept\n",
+                             a.card.m_name.str().c_str());
+                row.resize(1);
+            }
+        }
+    }
+    return plan;
+}
+
 bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, int& declared_n)
 {
     RespCtx* r = t_resp;
@@ -656,7 +809,21 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
         const bool ee = EeOut(s, *r);
         std::vector<int> nums;
         for (int i : atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
-        if (!FovTargetClasses(s, ee, nums).empty())
+        HumanSide* const human = HumanResponder(r);
+        const std::vector<std::vector<int>> hclasses = human != nullptr ? FovTargetClasses(s, ee, nums)
+                                                                        : std::vector<std::vector<int>>{};
+        if (human != nullptr && !hclasses.empty())
+        {
+            const std::vector<int> t = HumanFovTargets(*human, s, hclasses, 1, pitched);
+            if (!t.empty())
+            {
+                CastHumanFov(s, *r, t, pitched, 1);
+                RebuildAttackers(s, nums, declared_n, atk_idx, declared_n);
+                changed = true;
+                if (atk_idx.empty()) { return true; }
+            }
+        }
+        else if (human == nullptr && !FovTargetClasses(s, ee, nums).empty())
         {
             const FovCpuMark m(*r);
             r->win_seed = FovSeed(*r, s, 1, 0);
@@ -692,14 +859,23 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
         }
     }
     if (wave_left <= 0 || b.mode != Blocks::Searched) { return changed; }
-    const long long c0 = ThisThreadCpuUs();
-    const std::vector<LeafWave> leaf_waves = RespLeafWaves(s, *r);
-    WaveChoice wc = SearchWaveBlocks(s, atk_idx, exalted_bonus, declared_n, wave_left, b.unlimited, &b.prune,
-                                     /*real_exile=*/true, &leaf_waves);
-    b.cpu_us += ThisThreadCpuUs() - c0;   // booked as the defender's block CPU, like the block search
-    b.cands += wc.cands;
-    b.preset = wc.plan;
-    b.has_preset = true;
+    WaveChoice wc;
+    if (HumanSide* const human = HumanResponder(r))
+    {
+        // The human's exiles first; its blocks then come through BlockHook (no preset), on the rebuilt attackers.
+        wc.exile = HumanWaveExiles(*human, s, atk_idx, wave_left);
+    }
+    else
+    {
+        const long long c0 = ThisThreadCpuUs();
+        const std::vector<LeafWave> leaf_waves = RespLeafWaves(s, *r);
+        wc = SearchWaveBlocks(s, atk_idx, exalted_bonus, declared_n, wave_left, b.unlimited, &b.prune,
+                              /*real_exile=*/true, &leaf_waves);
+        b.cpu_us += ThisThreadCpuUs() - c0;   // booked as the defender's block CPU, like the block search
+        b.cands += wc.cands;
+        b.preset = wc.plan;
+        b.has_preset = true;
+    }
     if (wc.exile.empty()) { return changed; }
     std::vector<int> nums;
     for (int i : atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
@@ -816,6 +992,20 @@ std::vector<std::vector<int>> DefenderSacClasses(const GameState& s, const GameS
 // A1: the defender's kill-blocker case for Vexing Devil. Score the take-four outcome against a
 // legal single-Devil attack with its best block. This is a one-combat counterfactual, not a
 // creature-card rule: the defender leaf includes its race and deck-owned permanent values.
+thread_local HumanSide* t_human_devil = nullptr;   // the defender of this turn's Vexing Devil, when it is a human side
+bool HumanDevilChoice(const GameState& s, int defender, int amount, int devil_number)
+{
+    HumanAsk a;
+    a.type = "duel_devil";
+    a.active = &s;
+    a.prompt = "Vexing Devil entered: have it deal " + std::to_string(amount) + " damage to you (it is sacrificed)?";
+    a.options.push_back(HumanOption{ "Let Vexing Devil stay (take no damage)", { devil_number } });
+    a.options.push_back(HumanOption{ "Take " + std::to_string(amount) + " damage (Vexing Devil is sacrificed)", { devil_number } });
+    a.extra_json = "\"amount\": " + std::to_string(amount) + ", \"life\": "
+                 + std::to_string(s.players[static_cast<std::size_t>(defender)].life);
+    return t_human_devil->Ask(a) == 0;   // true = lets it through
+}
+
 bool DevilKillChoice(const GameState& s, int defender, int amount, int devil_number)
 {
     return SearchDevilKillChoice(s, defender, amount, devil_number, duelhook::t_devil.defender_provider);
@@ -900,6 +1090,13 @@ bool CycleResponse(GameState& s, const CardDefinition& cycled)
     const bool ee = EeOut(s, *r);
     const std::vector<std::vector<int>> classes = FovTargetClasses(s, ee, {});
     if (classes.empty()) { return false; }
+    if (HumanSide* const human = HumanResponder(r))
+    {
+        const std::vector<int> t = HumanFovTargets(*human, s, classes, 0, pitched);
+        if (t.empty()) { return false; }
+        CastHumanFov(s, *r, t, pitched, 0);
+        return true;
+    }
     const std::uint64_t seed = r->seed ^ (static_cast<std::uint64_t>(s.turn_number) * 0x9E3779B97F4A7C15ull)
                              ^ static_cast<std::uint64_t>(cycled.card.m_name.str().size());
     const FovCpuMark m(*r);
@@ -933,6 +1130,13 @@ bool EndStepResponse(GameState& s)
     const bool ee = EeOut(s, *r);
     const std::vector<std::vector<int>> classes = FovTargetClasses(s, ee, {});
     if (classes.empty()) { return false; }
+    if (HumanSide* const human = HumanResponder(r))
+    {
+        const std::vector<int> t = HumanFovTargets(*human, s, classes, 2, pitched);
+        if (t.empty()) { return false; }
+        CastHumanFov(s, *r, t, pitched, 2);
+        return true;
+    }
     const int resume = FovResumeAfter(s);
     const FovCpuMark m(*r);
     r->win_seed = FovSeed(*r, s, 2, 0);
@@ -1346,7 +1550,55 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
     r.fc_n = leaves;
     r.resolve_stack_first = site.window == duelhook::Window::AfterCast || site.window == duelhook::Window::EtbTrigger;
     const FovScorer scorer = ScorerFor(r);
-    const RespSearchResult res = SearchResponse(
+    RespSearchResult res;
+    if (HumanSide* const human = HumanResponder(&r))
+    {
+        // The human picks its own option; the ACTIVE side's answer to it is still searched (the engine's decision):
+        // SearchResponse over that one option, with pass scored below every leaf so the answer is the one returned.
+        HumanAsk a;
+        a.type = "duel_window";
+        a.active = &s;
+        a.prompt = std::string("Respond at ") + duelhook::WindowName(site.window) + "?";
+        a.extra_json = std::string("\"window\": \"") + duelhook::WindowName(site.window) + "\"";
+        a.options.push_back(HumanOption{ "Pass", {} });
+        for (const Option& o : menu) { a.options.push_back(HumanOption{ o.label, {} }); }
+        res.y = human->Ask(a);
+        if (res.y > 0 && !answers[static_cast<std::size_t>(res.y - 1)].empty())
+        {
+            const int hy = res.y;
+            const RespSearchResult ax = SearchResponse(
+                s, 1, [&](int) { return static_cast<int>(answers[static_cast<std::size_t>(hy - 1)].size()); },
+                [&](GameState& probe, int y, int x, int)
+                {
+                    r.probe_added_perms.clear();   // WP10c (cand11): as the searched path below
+                    return cont(probe, apply_pair(probe, y == 0 ? 0 : hy, x, &r.probe_added_perms));
+                },
+                [&](GameState& probe, int resume, int y, int x, int det)
+                {
+                    if (y == 0) { FovScore worst; worst.outcome = -1; return worst; }
+                    r.probe_owner_ops.clear();
+                    r.probe_after = duelhook::AfterResolve{};
+                    const Option& yo = menu[static_cast<std::size_t>(hy - 1)];
+                    if (yo.pay) { r.probe_owner_ops.push_back(yo.pay); }
+                    // WP10e (cand11): an EtbTrigger option's after-resolve part, as the searched path below.
+                    if (yo.after_resolve && site.spell != nullptr && site.window == duelhook::Window::EtbTrigger)
+                    { r.probe_after = duelhook::AfterResolve{ site.spell->source.m_number, yo.after_resolve }; }
+                    if (x > 0)
+                    {
+                        const Option& xo = answers[static_cast<std::size_t>(hy - 1)][static_cast<std::size_t>(x - 1)];
+                        if (xo.pay) { r.probe_owner_ops.push_back(xo.pay); }
+                    }
+                    const FovScore f = scorer(probe, resume, /*cast=*/false, det);
+                    r.probe_owner_ops.clear();
+                    r.probe_after = duelhook::AfterResolve{};
+                    return f;
+                },
+                r.win_seed, /*race_ties=*/false, FovK(r));
+            res.x = ax.x;
+            res.scored = ax.scored;
+        }
+    }
+    else res = SearchResponse(
         s, static_cast<int>(menu.size()),
         [&](int y) { return static_cast<int>(answers[static_cast<std::size_t>(y - 1)].size()); },
         [&](GameState& probe, int y, int x, int)
@@ -1425,6 +1677,15 @@ ctrlblock::Plan BlockHook(const GameState& s, const std::vector<int>& atk_idx, i
         return none;
     }
     if (c.mode == Blocks::Rule) { return ctrlblock::RulePlan(s, atk_idx); }
+    if (c.human != nullptr)
+    {
+        // A HUMAN defender declares its own blocks (DuelHuman.h); the Wave exiles were its own too (no preset).
+        c.has_preset = false;
+        const ctrlblock::Plan p = HumanBlocks(*c.human, s, atk_idx);
+        if (ctrlblock::MatchDeclaration(s, atk_idx, { p }, ctrlblock::RulePlan(s, atk_idx)) != 0) { c.deviated = true; }
+        ++c.searched;
+        return p;
+    }
     if (c.has_preset)
     {
         // The response window searched this declaration jointly with the Wave exiles (CombatResponse).
@@ -2379,7 +2640,21 @@ void EndOfTurnFetchCracks(Side& X, int round, const DuelConfig& cfg, int gi)
         long long c = 0;
         const std::uint64_t seed = (X.cfg->seed * 0xC2B2AE3D27D4EB4Full) ^ (static_cast<std::uint64_t>(round) << 24)
                                  ^ static_cast<std::uint64_t>(num);
-        const int pick = SearchFetchCrack(X, snap, num, cands, seed, cfg.abandon_units, gi, c);
+        int pick = 0;
+        if (X.cfg->human != nullptr)
+        {
+            std::string fetch;
+            for (const Permanent& p : snap.battlefield) { if (p.card.m_number == num) { fetch = p.card.m_name.str(); break; } }
+            HumanAsk a;
+            a.type = "duel_fetch_crack";
+            a.prompt = "End of the opponent's turn: crack " + fetch + "? (the land enters tapped; pay 1 life)";
+            a.options.push_back(HumanOption{ "Hold " + fetch, { num } });
+            for (const std::string& t : cands) { a.options.push_back(HumanOption{ "Crack for " + t, { num } }); }
+            a.extra_json = "\"fetch\": " + std::to_string(num);
+            const int k = X.cfg->human->Ask(a);
+            pick = k <= 0 ? static_cast<int>(cands.size()) : k - 1;
+        }
+        else { pick = SearchFetchCrack(X, snap, num, cands, seed, cfg.abandon_units, gi, c); }
         X.xc_cpu_us += c;
         if (pick >= static_cast<int>(cands.size()))
         {
@@ -2534,8 +2809,24 @@ bool SweepWindow(Side& X, bool own_end, int round, const DuelConfig& cfg, int gi
                              ^ (own_end ? 0x53574F574Eull : 0x5357455050ull);   // "SWOWN" / "SWEEP"
     long long c = 0;
     std::string keys;   // WP9b (log only): the candidates' keys on the window's log line
-    const int pick = SearchBoundary(X, X.st, cands.size(), apply, seed, cfg.abandon_units, gi, c, between,
-                                    cfg.log ? &keys : nullptr);
+    int pick = 0;
+    if (X.cfg->human != nullptr)
+    {
+        HumanAsk a;
+        a.type = "duel_sweep";
+        a.prompt = std::string("Parallax Wave + Opalescence at ") + (own_end ? "your" : "the opponent's")
+                 + " end step: sweep (exile and return your enchantment creatures, resetting the Wave's counters)?";
+        a.options.push_back(HumanOption{ "Hold (no sweep)", {} });
+        a.options.push_back(HumanOption{ "Sweep", {} });
+        a.extra_json = std::string("\"own_end\": ") + (own_end ? "true" : "false");
+        const bool sw = X.cfg->human->Ask(a) == 1;
+        pick = static_cast<int>(std::find(cands.begin(), cands.end(), sw) - cands.begin());
+    }
+    else
+    {
+        pick = SearchBoundary(X, X.st, cands.size(), apply, seed, cfg.abandon_units, gi, c, between,
+                              cfg.log ? &keys : nullptr);
+    }
     X.sw_cpu_us += c;
     const bool sweep = cands[static_cast<std::size_t>(pick)];
     if (own_end) { ++X.sw_own_n; if (sweep) { ++X.sw_own_sweep; } }
@@ -2608,6 +2899,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             if (c.provider != nullptr) { x.st.m_provider = c.provider; }   // WP11: the duel provider, before the mulligan
             x.ai.emplace(*c.profile, c.depth, c.budget_ms);
             x.ai->SetSearchPostCombat(c.second_main);
+            if (c.human != nullptr) { c.human->InstallOnThread(*x.ai, x.st); }   // stage 1c: before the mulligan
             x.engine.emplace(*x.ai);
             x.tricks = TricksOf(c.deck->mainboard);
             x.reads_lib = ReadsOpponentLibrary(c.deck->mainboard);
@@ -2635,7 +2927,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
         const TrickList& other_tricks = (&x == &A) ? B.tricks : A.tricks;
         std::shared_ptr<const MullEntry> e;
         long long computed_cpu = 0;
-        if (!c.share_key.empty() && !cfg.trace_dir.empty())
+        if (c.human != nullptr) {}   // a human side mulligans on its own thread, through its own choosers
+        else if (!c.share_key.empty() && !cfg.trace_dir.empty())
         {
             // TRACED: the mulligan is computed on a helper thread exactly as an untraced duel's (with a full logger,
             // never cached), so a traced replay plays the SAME game as the batch run it replays. It used to run on the
@@ -2722,6 +3015,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
     };
     begin(A, -1);
     begin(B, res.a_on_play ? 0 : 1);
+    if (cfg.a.human != nullptr) { cfg.a.human->Bind(&A.st, &B.st); }
+    if (cfg.b.human != nullptr) { cfg.b.human->Bind(&B.st, &A.st); }
 
     Side& first  = res.a_on_play ? A : B;
     Side& second = res.a_on_play ? B : A;
@@ -2959,6 +3254,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             // combat (the probe copies are X's states; the score is Y's race leaf on them).
             Y.block.unlimited = Y.cfg->PlayBudgetMs() == 0;
             Y.block.mode = Y.cfg->blocks;
+            Y.block.human = Y.cfg->human;
             Y.block.log = cfg.log;
             Y.block.job = cfg.job;
             Y.block.gi = gi;
@@ -3038,8 +3334,14 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 const int fgy0 = fetch_gy(X.st);
                 duelhook::t_devil = duelhook::DevilDefender{ &X.st, Y.devil_removal, Y.devil_soon,
                                                               &DevilKillChoice, Y.cfg->provider };
+                if (Y.cfg->human != nullptr)
+                {
+                    t_human_devil = Y.cfg->human;
+                    duelhook::t_devil.human_choice = &HumanDevilChoice;
+                }
                 X.engine->RunDuelTurn(X.st);
                 duelhook::t_devil = duelhook::DevilDefender{};
+                t_human_devil = nullptr;
                 // A response ended the game (GameOverCheck, CR 704.5a): X's state is the one at that moment; whatever the
                 // engine did while it unwound the rest of the turn never happened.
                 if (Y.resp.turn_over && Y.resp.dead_state) { X.st = *Y.resp.dead_state; }
@@ -3109,6 +3411,21 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 // also classifies the re-solve for the cost line, so it must see the line still queued).
                 auto choose_pitch = [&](const GameState& s, const std::vector<int>& cands)
                 {
+                    if (Y.cfg->human != nullptr && !cands.empty())
+                    {
+                        // A human responder pitches the green card of its choice (no pass: the cast is committed).
+                        HumanAsk a;
+                        a.type = "duel_fov_pitch";
+                        a.prompt = "Force of Vigor: exile which green card from your hand?";
+                        for (int n : cands)
+                        {
+                            std::string nm = std::to_string(n);
+                            for (const Card& h : s.players[0].hand) { if (h.m_number == n) { nm = h.m_name.str(); break; } }
+                            a.options.push_back(HumanOption{ "Exile " + nm, { n } });
+                        }
+                        return cands[static_cast<std::size_t>(std::clamp(Y.cfg->human->Ask(a), 0,
+                                                                         static_cast<int>(cands.size()) - 1))];
+                    }
                     // Already searched by a window's scorer on this very state (FovPitch): the same result.
                     const std::vector<int> key = PitchKey(s, cands);
                     for (const RespCtx::PitchMemo& m : Y.resp.pitch_memo)
@@ -3191,6 +3508,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 for (const std::string& n : Y.resp.lines)
                 { std::fprintf(stderr, "[duel-resp] job=%s gi=%d round=%d by=%s %s\n", cfg.job, gi, round, name(Y), n.c_str()); }
             }
+            if (cfg.on_half_turn) { cfg.on_half_turn(round, &X == &A, A.st, B.st); }
             if (X.abandoned || y_lost || x_won || x_lost)
             {
                 over = true;
