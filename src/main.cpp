@@ -2183,6 +2183,9 @@ public:
         const int life = gamesetup::StartingLife();
         m_os << "  \"me\": { \"life\": " << life << ", \"battlefield\": [] },\n";
         m_os << "  \"opponent\": { \"life\": " << life << ", \"battlefield\": [] },\n";
+        // A duel's pre-game frames (EE's mulligan / bottom) carry the "duel" key too: { ..., "pregame": true }
+        // (docs/design/duel-viewer-protocol.md). Null outside a duel, so every goldfish frame is unchanged.
+        if (g_duel_frame_writer != nullptr) { g_duel_frame_writer(m_os); }
         return *this;
     }
 
