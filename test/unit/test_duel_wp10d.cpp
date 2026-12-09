@@ -1,0 +1,450 @@
+// WP10d (docs/design/duel-audit-round2.md WP10 10d, R2-15, round-1 E2): counterspells and their kin in the duel response
+// windows (ai/duel/OpponentResponses.h section 5). Per card: Counterspell, Drown in the Loch, Remand, Sink into Stupor,
+// Vodalian Hexcatcher, Mausoleum Wanderer, Boros Charm, Ranger-Captain of Eos -- legal targets, mana, "can't be
+// countered", where the countered spell goes, the closures in both states; the active side's answers to the other
+// side's spell (Remand vs a Force of Vigor); the tax counter's "pay" helpers; Ranger-Captain's lock and its window.
+// "Pass" is never listed by a menu: the driver always offers it (GenericWindow / SearchResponse, WP10a's units).
+#include <doctest/doctest.h>
+
+#include "ai/ManaPayment.h"
+#include "ai/duel/DuelResponse.h"
+#include "ai/duel/OpponentResponses.h"
+#include "cards/CardDatabase.h"
+#include "core/ControlInject.h"
+#include "core/DuelResponseHooks.h"
+#include "core/GameState.h"
+#include "core/HeuristicDefaults.h"
+#include "core/SpellEffects.h"
+#include "duel/DuelChannel.h"
+
+#include <algorithm>
+#include <string>
+#include <vector>
+
+namespace
+{
+using duel::kProjBase;
+using duelhook::Window;
+using duelhook::WindowBit;
+using duelresp::Option;
+
+void Load()
+{
+    static const bool loaded = []
+    {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+}
+
+GameState Fresh()
+{
+    GameState s;
+    s.players[0].life = 20;
+    s.players[1].life = 20;
+    s.turn_number = 3;
+    duel::PrepareDuelState(s);
+    return s;
+}
+
+Card Real(const std::string& name, int number)
+{
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE(d != nullptr);
+    Card c = d->card;
+    c.m_number = number;
+    return c;
+}
+
+int Find(const GameState& s, int number)
+{
+    for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
+    { if (s.battlefield[static_cast<std::size_t>(i)].card.m_number == number) { return i; } }
+    return -1;
+}
+
+// A permanent of the responder (player 0 of `own`) and its projection in X's state (controller 1).
+Permanent& Ours(GameState& own, GameState& X, const std::string& name, int number, bool tapped = false)
+{
+    Permanent p;
+    p.card = Real(name, number);
+    p.controller_index = 0;
+    p.owner_index = 0;
+    p.tapped = tapped;
+    own.battlefield.push_back(p);
+    const duel::PublicView v = duel::Snapshot(own);
+    for (const duel::PubPerm& pp : v.perms)
+    {
+        if (pp.perm.card.m_number != kProjBase + number) { continue; }
+        X.battlefield.push_back(pp.perm);
+        X.battlefield.back().tapped = tapped;
+    }
+    return own.battlefield.back();
+}
+
+// A permanent of the active side (player 0 of X's state).
+Permanent& Mine(GameState& X, const std::string& name, int number, bool tapped = false)
+{
+    Permanent p;
+    p.card = Real(name, number);
+    p.controller_index = 0;
+    p.owner_index = 0;
+    p.tapped = tapped;
+    X.battlefield.push_back(p);
+    return X.battlefield.back();
+}
+
+StackEntry SpellOf(const std::string& name, int number)
+{
+    StackEntry e;
+    e.type = StackEntry::EntryType::Spell;
+    e.source = Real(name, number);
+    e.controller_index = 0;
+    return e;
+}
+
+std::vector<Option> MenuAt(const GameState& X, const GameState& own, Window w, const StackEntry* spell = nullptr)
+{
+    duelresp::MenuCtx c;
+    c.window = w;
+    c.active = &X;
+    c.owner = &own;
+    duelhook::WindowSite site;
+    site.window = w;
+    site.spell = spell;
+    c.site = &site;
+    std::vector<Option> out;
+    opresp::Menu(c, out);
+    return out;
+}
+
+const Option* Labelled(const std::vector<Option>& m, const std::string& prefix)
+{
+    for (const Option& o : m) { if (o.label.rfind(prefix, 0) == 0) { return &o; } }
+    return nullptr;
+}
+
+int CountLabelled(const std::vector<Option>& m, const std::string& prefix)
+{
+    int n = 0;
+    for (const Option& o : m) { if (o.label.rfind(prefix, 0) == 0) { ++n; } }
+    return n;
+}
+
+bool InZone(const std::vector<Card>& z, int number)
+{ return std::any_of(z.begin(), z.end(), [&](const Card& c) { return c.m_number == number; }); }
+}  // namespace
+
+TEST_CASE("Duel WP10d: Counterspell -- {U}{U} at the after-cast window only, against any spell that can be countered; "
+          "the lands are tapped in both states and the card goes to the graveyard")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Island", 20);
+    own.players[0].hand.push_back(Real("Counterspell", 12));
+    CHECK((opresp::Windows(own) & WindowBit(Window::AfterCast)) != 0u);
+    const StackEntry opal = SpellOf("Opalescence", 50);
+    // One Island: not payable.
+    CHECK(Labelled(MenuAt(X, own, Window::AfterCast, &opal), "Counterspell") == nullptr);
+    Ours(own, X, "Island", 21);
+    const std::vector<Option> m = MenuAt(X, own, Window::AfterCast, &opal);
+    const Option* o = Labelled(m, "Counterspell");
+    REQUIRE(o != nullptr);
+    CHECK(o->counter == Option::Counter::Graveyard);
+    CHECK(o->tax == 0);
+    CHECK(o->answerable);
+    // Not at another window (nothing on the stack to target).
+    CHECK(Labelled(MenuAt(X, own, Window::EndStep), "Counterspell") == nullptr);
+    // pay_active taps both Island projections; pay moves the card and taps the lands.
+    GameState x2 = X;
+    o->pay_active(x2);
+    CHECK(x2.battlefield[static_cast<std::size_t>(Find(x2, kProjBase + 20))].tapped);
+    CHECK(x2.battlefield[static_cast<std::size_t>(Find(x2, kProjBase + 21))].tapped);
+    GameState o2 = own;
+    o->pay(o2);
+    CHECK(InZone(o2.players[0].graveyard, 12));
+    CHECK(!InZone(o2.players[0].hand, 12));
+    // "This spell can't be countered" (Hullbreaker Horror): no counter.
+    const StackEntry hull = SpellOf("Hullbreaker Horror", 51);
+    CHECK(Labelled(MenuAt(X, own, Window::AfterCast, &hull), "Counterspell") == nullptr);
+    // A countered spell goes to its owner's graveyard (the driver's move).
+    GameState x3 = X;
+    (void)ctrlinject::MoveCounteredSpell(x3, opal, 0);
+    CHECK(InZone(x3.players[0].graveyard, 50));
+}
+
+TEST_CASE("Duel WP10d: Drown in the Loch -- counters only a spell of mana value at most the caster's graveyard size")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Island", 20);
+    Ours(own, X, "Swamp", 21);
+    own.players[0].hand.push_back(Real("Drown in the Loch", 12));
+    const StackEntry opal = SpellOf("Opalescence", 50);   // mana value 4
+    for (int i = 0; i < 3; ++i) { X.players[0].graveyard.push_back(Real("Forest", 60 + i)); }
+    CHECK(Labelled(MenuAt(X, own, Window::AfterCast, &opal), "Drown in the Loch") == nullptr);
+    X.players[0].graveyard.push_back(Real("Forest", 63));
+    const Option* o = Labelled(MenuAt(X, own, Window::AfterCast, &opal), "Drown in the Loch");
+    REQUIRE(o != nullptr);
+    CHECK(o->counter == Option::Counter::Graveyard);
+}
+
+TEST_CASE("Duel WP10d: Remand -- {1}{U}, the spell returns to its owner's hand and Remand's caster draws a card")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Island", 20);
+    Ours(own, X, "Island", 21);
+    own.players[0].hand.push_back(Real("Remand", 12));
+    own.players[0].library.push_back(Real("Island", 30));
+    const StackEntry opal = SpellOf("Opalescence", 50);
+    const Option* o = nullptr;
+    const std::vector<Option> m = MenuAt(X, own, Window::AfterCast, &opal);
+    o = Labelled(m, "Remand");
+    REQUIRE(o != nullptr);
+    CHECK(o->counter == Option::Counter::Hand);
+    GameState o2 = own;
+    o->pay(o2);
+    CHECK(InZone(o2.players[0].graveyard, 12));
+    CHECK(InZone(o2.players[0].hand, 30));   // the draw
+    GameState x2 = X;
+    (void)ctrlinject::MoveCounteredSpell(x2, opal, 1);
+    CHECK(InZone(x2.players[0].hand, 50));
+    CHECK(!InZone(x2.players[0].graveyard, 50));
+    // Can't be countered: no Remand.
+    const StackEntry hull = SpellOf("Hullbreaker Horror", 51);
+    CHECK(Labelled(MenuAt(X, own, Window::AfterCast, &hull), "Remand") == nullptr);
+}
+
+TEST_CASE("Duel WP10d: Sink into Stupor's spell mode returns even a spell that can't be countered")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Island", 20);
+    Ours(own, X, "Island", 21);
+    Ours(own, X, "Island", 22);
+    own.players[0].hand.push_back(Real("Sink into Stupor", 12));
+    const StackEntry hull = SpellOf("Hullbreaker Horror", 51);
+    const Option* o = nullptr;
+    const std::vector<Option> m = MenuAt(X, own, Window::AfterCast, &hull);
+    o = Labelled(m, "Sink into Stupor");
+    REQUIRE(o != nullptr);
+    CHECK(o->counter == Option::Counter::Hand);
+}
+
+TEST_CASE("Duel WP10d: Vodalian Hexcatcher -- sacrifice a Merfolk (one per name, tapped first), noncreature spells only, "
+          "a tax of {1}; the sacrificed projection leaves the active state")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Vodalian Hexcatcher", 20);
+    Ours(own, X, "Lord of Atlantis", 21, /*tapped=*/false);
+    Ours(own, X, "Lord of Atlantis", 22, /*tapped=*/true);
+    CHECK((opresp::Windows(own) & WindowBit(Window::AfterCast)) != 0u);
+    const StackEntry opal = SpellOf("Opalescence", 50);
+    const std::vector<Option> m = MenuAt(X, own, Window::AfterCast, &opal);
+    CHECK(CountLabelled(m, "Vodalian Hexcatcher") == 2);   // Hexcatcher itself, one Lord (the tapped one)
+    const Option* lord = Labelled(m, "Vodalian Hexcatcher (sacrificing Lord");
+    REQUIRE(lord != nullptr);
+    CHECK(lord->tax == 1);
+    CHECK(lord->counter == Option::Counter::Graveyard);
+    GameState x2 = X;
+    lord->pay_active(x2);
+    CHECK(Find(x2, kProjBase + 22) < 0);   // the tapped Lord went
+    CHECK(Find(x2, kProjBase + 21) >= 0);
+    GameState o2 = own;
+    lord->pay(o2);
+    CHECK(Find(o2, 22) < 0);
+    // A creature spell: no Hexcatcher counter.
+    const StackEntry elf = SpellOf("Llanowar Elves", 52);
+    CHECK(CountLabelled(MenuAt(X, own, Window::AfterCast, &elf), "Vodalian Hexcatcher") == 0);
+}
+
+TEST_CASE("Duel WP10d: Vodalian Hexcatcher has flash -- cast from hand ({1}{U}) then sacrifice it or another Merfolk; "
+          "only when none is on the battlefield")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Island", 20);
+    Ours(own, X, "Island", 21);
+    Ours(own, X, "Lord of Atlantis", 22);
+    own.players[0].hand.push_back(Real("Vodalian Hexcatcher", 12));
+    CHECK((opresp::Windows(own) & WindowBit(Window::AfterCast)) != 0u);
+    const StackEntry opal = SpellOf("Opalescence", 50);
+    const std::vector<Option> m = MenuAt(X, own, Window::AfterCast, &opal);
+    CHECK(CountLabelled(m, "Vodalian Hexcatcher (flash") == 2);
+    const Option* keep = Labelled(m, "Vodalian Hexcatcher (flash; sacrificing Lord");
+    REQUIRE(keep != nullptr);
+    GameState x2 = X;
+    keep->pay_active(x2);
+    CHECK(Find(x2, kProjBase + 22) < 0);
+    CHECK(Find(x2, kProjBase + 12) >= 0);   // the flashed Hexcatcher stays, projected
+    GameState o2 = own;
+    keep->pay(o2);
+    CHECK(Find(o2, 12) >= 0);
+    CHECK(Find(o2, 22) < 0);
+    // With a Hexcatcher already out, no flash option.
+    Ours(own, X, "Vodalian Hexcatcher", 23);
+    CHECK(CountLabelled(MenuAt(X, own, Window::AfterCast, &opal), "Vodalian Hexcatcher (flash") == 0);
+}
+
+TEST_CASE("Duel WP10d: Mausoleum Wanderer -- instants and sorceries only, the tax is its power")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Mausoleum Wanderer", 20);
+    const StackEntry tutor = SpellOf("Idyllic Tutor", 50);
+    const std::vector<Option> m = MenuAt(X, own, Window::AfterCast, &tutor);
+    const Option* o = Labelled(m, "Mausoleum Wanderer");
+    REQUIRE(o != nullptr);
+    CHECK(o->tax == 1);
+    const StackEntry opal = SpellOf("Opalescence", 51);
+    CHECK(Labelled(MenuAt(X, own, Window::AfterCast, &opal), "Mausoleum Wanderer") == nullptr);
+    // A pumped Wanderer (its projection's power in X's state) taxes more.
+    X.battlefield[static_cast<std::size_t>(Find(X, kProjBase + 20))].temp_power_bonus = 2;
+    const Option* o3 = nullptr;
+    const std::vector<Option> m3 = MenuAt(X, own, Window::AfterCast, &tutor);
+    o3 = Labelled(m3, "Mausoleum Wanderer");
+    REQUIRE(o3 != nullptr);
+    CHECK(o3->tax == 3);
+}
+
+TEST_CASE("Duel WP10d: Boros Charm's indestructible mode answers a destroy spell, and gives our projections "
+          "indestructible in the active state")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Mountain", 20);
+    Ours(own, X, "Plains", 21);
+    Ours(own, X, "Eidolon of the Great Revel", 22);
+    own.players[0].hand.push_back(Real("Boros Charm", 12));
+    const StackEntry verse = SpellOf("Calming Verse", 50);
+    const Option* o = nullptr;
+    const std::vector<Option> m = MenuAt(X, own, Window::AfterCast, &verse);
+    o = Labelled(m, "Boros Charm (indestructible)");
+    REQUIRE(o != nullptr);
+    CHECK(o->counter == Option::Counter::None);
+    GameState x2 = X;
+    o->resolve(x2);
+    CHECK(x2.battlefield[static_cast<std::size_t>(Find(x2, kProjBase + 22))].temp_indestructible);
+    const StackEntry opal = SpellOf("Opalescence", 51);
+    CHECK(Labelled(MenuAt(X, own, Window::AfterCast, &opal), "Boros Charm (indestructible)") == nullptr);
+}
+
+TEST_CASE("Duel WP10d: Ranger-Captain of Eos -- the sacrifice at the draw step locks the active side's noncreature "
+          "spells for the turn (priced out of reach), not its creature spells; the lock ends at the untap step")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Ranger-Captain of Eos", 20);
+    const unsigned w = opresp::Windows(own);
+    CHECK((w & WindowBit(Window::DrawStep)) != 0u);
+    CHECK((w & WindowBit(Window::BeginCombat)) != 0u);
+    CHECK((w & WindowBit(Window::AfterCast)) != 0u);
+    const std::vector<Option> m = MenuAt(X, own, Window::DrawStep);
+    const Option* o = Labelled(m, "Ranger-Captain of Eos");
+    REQUIRE(o != nullptr);
+    GameState x2 = X;
+    o->pay_active(x2);
+    CHECK(Find(x2, kProjBase + 20) < 0);
+    o->resolve(x2);
+    CHECK(x2.noncreature_cast_lock);
+    const CardDefinition* opal = CardDatabase::Instance().Lookup("Opalescence");
+    const CardDefinition* elf = CardDatabase::Instance().Lookup("Llanowar Elves");
+    REQUIRE(opal != nullptr);
+    REQUIRE(elf != nullptr);
+    CHECK(EffectiveSpellCost(*opal, x2).generic >= 99);
+    CHECK(EffectiveSpellCost(*elf, x2).generic == EffectiveSpellCost(*elf, X).generic);
+    CHECK(EffectiveSpellCost(*opal, X).generic == opal->card.m_mana_cost.generic);
+    // Once locked, not offered again.
+    CHECK(Labelled(MenuAt(x2, own, Window::DrawStep), "Ranger-Captain of Eos") == nullptr);
+}
+
+TEST_CASE("Duel WP10d: the active side answers the responder's spell -- Remand on a Force of Vigor returns it to the "
+          "responder's hand; a Hexcatcher tax counter only when the responder cannot pay")
+{
+    Load();
+    GameState X = Fresh();
+    Mine(X, "Island", 1);
+    Mine(X, "Island", 2);
+    X.players[0].hand.push_back(Real("Remand", 3));
+    X.players[0].library.push_back(Real("Island", 4));
+    const CardDefinition* fov = CardDatabase::Instance().Lookup("Force of Vigor");
+    REQUIRE(fov != nullptr);
+    Option f;
+    f.label = "Force of Vigor";
+    f.spell_def = fov;
+    f.spell_number = 77;
+    duelresp::CounterCtx cc;
+    cc.window = Window::AfterAttackers;
+    cc.active = &X;
+    cc.answering = &f;
+    std::vector<Option> a;
+    opresp::Answers(cc, a);
+    const Option* r = Labelled(a, "Remand");
+    REQUIRE(r != nullptr);
+    CHECK(r->counters_answered);
+    GameState x2 = X;
+    r->pay_active(x2);
+    r->resolve(x2);
+    CHECK(InZone(x2.players[0].graveyard, 3));
+    CHECK(InZone(x2.players[0].hand, 4));   // Remand's draw
+    GameState y = Fresh();
+    y.players[0].graveyard.push_back(Real("Force of Vigor", 77));
+    r->pay(y);
+    CHECK(InZone(y.players[0].hand, 77));
+    // An ability or a put (no spell_def): nothing to counter.
+    Option wave;
+    wave.label = "Parallax Wave";
+    a.clear();
+    cc.answering = &wave;
+    opresp::Answers(cc, a);
+    CHECK(a.empty());
+    // Hexcatcher: offered only when the responder cannot pay {1}.
+    GameState X2 = Fresh();
+    Mine(X2, "Vodalian Hexcatcher", 5);
+    cc.active = &X2;
+    cc.answering = &f;
+    a.clear();
+    cc.payer_can_pay = [](int) { return true; };
+    opresp::Answers(cc, a);
+    CHECK(Labelled(a, "Vodalian Hexcatcher") == nullptr);
+    a.clear();
+    cc.payer_can_pay = [](int) { return false; };
+    opresp::Answers(cc, a);
+    const Option* h = Labelled(a, "Vodalian Hexcatcher");
+    REQUIRE(h != nullptr);
+    GameState x3 = X2;
+    h->pay_active(x3);
+    CHECK(Find(x3, 5) < 0);
+}
+
+TEST_CASE("Duel WP10d: the tax payment helpers -- the active side pays {N} from its untapped sources")
+{
+    Load();
+    GameState X = Fresh();
+    Mine(X, "Island", 1);
+    CHECK(opresp::CanPayGenericActive(X, 1));
+    CHECK(!opresp::CanPayGenericActive(X, 2));
+    CHECK(opresp::PayGenericActive(X, 1));
+    CHECK(X.battlefield[static_cast<std::size_t>(Find(X, 1))].tapped);
+    CHECK(!opresp::CanPayGenericActive(X, 1));
+    // The responder's payability reads its sources still usable at the window (a projection tapped in X's state is not).
+    GameState own = Fresh(), Xa = Fresh();
+    Ours(own, Xa, "Island", 20);
+    CHECK(opresp::CanPayGeneric(Xa, own, 1));
+    Xa.battlefield[static_cast<std::size_t>(Find(Xa, kProjBase + 20))].tapped = true;
+    CHECK(!opresp::CanPayGeneric(Xa, own, 1));
+}
+
+TEST_CASE("Duel WP10d: a deck with none of these cards names no counter window and lists no counter")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    Ours(own, X, "Forest", 20);
+    own.players[0].hand.push_back(Real("Llanowar Elves", 12));
+    CHECK(opresp::CounterMenuWindows(own) == 0u);
+    const StackEntry opal = SpellOf("Opalescence", 50);
+    CHECK(MenuAt(X, own, Window::AfterCast, &opal).empty());
+}

@@ -4928,6 +4928,11 @@ static int NoncreatureSpellTax(const CardDefinition& def, const GameState& state
 // for every game whose batch job carries no ctrl_inject.
 static int CtrlInjectSpellTax(const CardDefinition& def, const GameState& state)
 {
+    // WP10d: Ranger-Captain of Eos's lock ("your opponents can't cast noncreature spells this turn"; GameState::
+    // noncreature_cast_lock, duel only): a noncreature spell priced out of reach at every pricing site, search and
+    // executor alike. The cast-time permission is modelled as a cost no board can pay; no deck facing the Captain
+    // casts a noncreature spell any other way than by paying its cost on its own turn (Enchanted Evening).
+    if (state.noncreature_cast_lock && !def.card.IsCreature()) { return 99; }
     if (state.ctrl_tax_all == 0 && state.ctrl_tax_split == 0) { return 0; }
     return state.ctrl_tax_all + (def.card.IsCreature() ? (state.ctrl_tax_split >> 4) : (state.ctrl_tax_split & 0x0F));
 }

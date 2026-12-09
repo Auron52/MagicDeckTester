@@ -47,4 +47,23 @@ namespace opresp
 unsigned Windows(const GameState& own);
 // Our legal actions at one window of the other side's turn (without "pass").
 void Menu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out);
+
+// ---- WP10d: COUNTERSPELLS AND THEIR KIN (OpponentResponses.cpp section 5) -------------------------------------------
+// Card-driven like the rest: Counterspell, Drown in the Loch (counter mode), Remand, Sink into Stupor (spell mode),
+// Vodalian Hexcatcher and Mausoleum Wanderer (tax counters), Boros Charm (indestructible vs a destroy spell),
+// Ranger-Captain of Eos (the noncreature lock). Menu() includes CounterMenu(); a deck class that overrides the menu
+// (Enchanted Evening) calls it itself.
+//   CounterMenu        -- as the RESPONDER: at the after-cast window (and Ranger-Captain at the draw step / beginning of
+//                         combat too);
+//   CounterMenuWindows -- the windows it needs (included in Windows());
+//   Answers            -- as the ACTIVE side: the counters to the responder's spell (DuelBase::DuelCounterMenu).
+void CounterMenu(const duelresp::MenuCtx& c, std::vector<duelresp::Option>& out);
+unsigned CounterMenuWindows(const GameState& own);
+void Answers(const duelresp::CounterCtx& c, std::vector<duelresp::Option>& out);
+// Mana helpers of the tax counters (the driver's "pay {N}" answer, GenericWindow): can the responder (player 0 of
+// `own`) still pay {n} from its sources usable at this window of `active`; can / does the active side (player 0 of
+// `active`) pay {n} now.
+bool CanPayGeneric(const GameState& active, const GameState& own, int n);
+bool CanPayGenericActive(const GameState& active, int n);
+bool PayGenericActive(GameState& active, int n);
 }  // namespace opresp
