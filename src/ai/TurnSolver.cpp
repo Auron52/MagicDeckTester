@@ -11709,6 +11709,22 @@ static int LandTapCastColor(const GameState& state, const Action& a)
     return ResolveProvider(state).EtbChosenColor(state, state.active_player_index, *a.def);
 }
 
+// MTG_WALK_AURA_COLOR_LOCK (DEFAULT ON; =0 -> the staged Aura keeps chosen_color -1). A colour-choosing land Aura
+// (Utopia Sprawl) LOCKS its colour as it enters, and the cast's pin (chosen_x) or the provider's unpinned default is
+// what FireOwnEtbTriggers resolves. The payability walks stage the Aura on a scratch board; left unlocked it credited
+// the whole five-colour menu (LandAuraProducesFor's fallback) as WILD mana, so the walk called an order payable
+// that the real cast cannot pay. Sea Creatures s30125147 T2 (the USER's always-blue Sprawl): Sprawl, Sprawl,
+// Overgrowth read payable on a {G} credit, the apply locked {U} and dropped Overgrowth, and the reorder search
+// (Overgrowth first) never ran because the given order "paid". Stamps the same colour the real cast locks.
+static void StampWalkAuraColor(const GameState& state, const Action& a, const CardDefinition& def, Permanent& aura)
+{
+    static const bool on = EnvOn("MTG_WALK_AURA_COLOR_LOCK", true);
+    if (!on || !def.params.etb_choose_color) { return; }
+    const int c = (a.chosen_x >= 1 && a.chosen_x <= 5)
+        ? a.chosen_x - 1 : ResolveProvider(state).EtbChosenColor(state, state.active_player_index, def);
+    if (c >= 0 && c < 5) { aura.chosen_color = static_cast<int8_t>(c); }
+}
+
 // THE SAME-PLAN LAND-TAP x LAND-PUT CREDIT, exact (Hydras Claude-play sweep F1, 2026-11-11; seed 50000 T5,
 // seed 50004 T4). Two same-plan credits are each stamped off the board the plan was enumerated on: a
 // land-tap bonus source's (SamePlanLandTapBonusCredit) counts only lands ALREADY on the board, and a
@@ -12838,6 +12854,7 @@ static bool SubsetPayableWithFiltersImpl(const GameState& state, const std::vect
                     ap.controller_index = cp.active_player_index;
                     ap.owner_index      = cp.active_player_index;
                     ap.aura_attached_to = host;
+                    StampWalkAuraColor(cp, a, *def, ap);
                     cp.battlefield.push_back(ap);
                 }
             }
@@ -14443,6 +14460,7 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
                 aura.controller_index = cp.active_player_index;
                 aura.owner_index      = cp.active_player_index;
                 aura.aura_attached_to = host;
+                StampWalkAuraColor(cp, a, def, aura);
                 cp.battlefield.push_back(aura);
             }
         }
