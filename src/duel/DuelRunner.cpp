@@ -2770,9 +2770,12 @@ void EndOfTurnGifts(Side& X, int round, const DuelConfig& cfg, int gi)
 bool SweepWindow(Side& X, bool own_end, int round, const DuelConfig& cfg, int gi, const Forecast* fc)
 {
     if (!SweepChanges(X.st)) { return !own_end; }   // inert either way: the slot's tie default
-    // WP9b OWN-END TIE ORDER (MTG_DUEL_OWN_END_SWEEP_TIES, A/B lever, default off = WP9's {hold, sweep}): on = {sweep,
-    // hold}, so an exact tie at our own end step sweeps there (hold stays a searched candidate).
-    static const bool s_own_sweep_ties = EnvOn("MTG_DUEL_OWN_END_SWEEP_TIES");
+    // WP9b OWN-END TIE ORDER (MTG_DUEL_OWN_END_SWEEP_TIES, DEFAULT ON since cand11): on = {sweep, hold}, so an exact tie
+    // at our own end step sweeps there; hold stays a searched candidate and wins whenever it scores strictly better.
+    // =0 restores WP9's {hold, sweep} order (ties hold). USER 2026-12-09 on the tie order: "2 is fine. In fact, as I
+    // mentioned, always sweeping creatures immediately upon combo availability and when new creatures enter is possibly
+    // the best option."
+    static const bool s_own_sweep_ties = EnvOn("MTG_DUEL_OWN_END_SWEEP_TIES", true);
     const std::vector<bool> cands = (own_end && !s_own_sweep_ties) ? std::vector<bool>{ false, true }
                                                                     : std::vector<bool>{ true, false };
     const auto apply = [&](std::size_t ci, GameState& g) { if (cands[ci]) { PerformWaveOpalSweep(g); } };
