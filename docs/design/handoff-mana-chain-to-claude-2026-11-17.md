@@ -23,8 +23,15 @@ games, scenarios **711/711**, strict viewer refs **1,063** with zero drift or
 gaps, both require-beat games. Batch **27m54s**, tier **29m00s**, only
 `mtg-regression-test` built; log:
 `build/scratch/sea-rock-order-combined-20261209.log`. No ground-truth
-acceptance was needed. The current
-source edit is committed locally, not landed.
+acceptance was needed, and `check_gt_logs.py` passed 1,653 entries. The
+candidate is backed up on remote WIP branch
+`wip/wf-post-song-storage-20261206` at `6b7a22c01`; Windows CI run
+`48301570000` is in progress. Joined the push queue as number 1 behind the
+current head; `push_queue.py wait` is active with log
+`build/scratch/sea-rock-order-queue-wait-20261209.log`. At the head, fetch,
+rebase, run reference safety, Release build, full standalone smoke, and GT log
+check under `push_queue.py hold`, then land and fast-forward the main checkout.
+The source edit is committed locally, not yet landed.
 
 **Fresh Sea mana-clean block after the CI repair (2026-12-09):** PGO+LTO
 source tree `b4e11576797143e04ba6b504e390a44cfc4a9d10`, games
