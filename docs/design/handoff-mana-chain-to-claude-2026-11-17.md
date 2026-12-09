@@ -1,5 +1,18 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Sea Creatures fresh mana-clean block (2026-12-09):** After landing the
+filter free-mode `{C}` prepay repair at `c85c440c9`, rebuilt PGO+LTO from
+the exact landed `HEAD:src` and ran official Sea games 108000–112999.
+Paired oracle-on/off play is byte-identical. The fresh block has **43
+issues**: 11 ENUM-GAP, 13 APPLY-DROP, 18 APPLY-DROP-ORDER, and one
+ORACLE-GAP; zero UNMODELED or CAPPED. This is a new block, not a same-seed
+change from the previous 45. Ledger: `test/mana_clean.json`; report:
+`logs/mana_clean/codex-sea-filter-c-fresh-20261209/report.md`. Next Sea
+games: **113000–117999**. The new oracle gap is seed `30108420` T5 m2,
+`{land=Flooded Grove, Wild Growth@10, Serpent of Yawning Depths}`: the
+engine leaves Worn Powerstone untapped, while the oracle's nearest outcome
+taps it and leaves `{G}`. Diagnose physical payment versus oracle coverage.
+
 **Sea Creatures filter free-mode `{C}` prepay (2026-12-09, validation
 complete):** Fresh gate seed `30103777` T4 m2 showed an `ORACLE-GAP`: staged
 Aura prepay tapped Flooded Grove's free `{C}` face with Wild Growth, then

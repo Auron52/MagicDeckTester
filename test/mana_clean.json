@@ -15661,6 +15661,47 @@
      "seed": 30103000,
      "src": "c98582930592b0396d7c55e94612a202e3627261",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 13,
+      "APPLY-DROP-ORDER": 18,
+      "DOMINATED-LAND": 2193,
+      "ENUM-GAP": 11,
+      "ORACLE-GAP": 1,
+      "PHANTOM": 1066
+     },
+     "commit": "c85c440c9c239cf161034d0f850b7b2360e51ad6",
+     "date": "2026-12-09T02:03:37Z",
+     "decisions": 52484,
+     "deck": "decks/Sea Creatures/Sea Creatures.cod",
+     "deck_sha": "0e59aa40cddeda18c231ae9c574ce20b2c2f0d59",
+     "game_index": 108000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 43,
+     "life_breakpoints": [],
+     "ms_off": 3365957,
+     "ms_on": 3515989,
+     "report": "logs/mana_clean/codex-sea-filter-c-fresh-20261209/report.md",
+     "run": "codex-sea-filter-c-fresh-20261209",
+     "seed": 30108000,
+     "src": "303024b3ac3e73fee6ddf509d2c5a6a69c9656a5",
+     "verdict": "issues"
     }
    ]
   },
