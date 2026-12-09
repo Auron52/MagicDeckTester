@@ -942,7 +942,7 @@ def CostAggregateDiagnostic(deck_path: Path, cards_json: Path, card_names: list[
     try:
         scratch = REPO_ROOT / "logs" / "analyze" / deck_path.stem / "cost_diag"
         base, reframe, play = RunCostDiagBatch(deck_path, games, seed, scratch,
-                                               threads or min(20, os.cpu_count() or 8))
+                                               threads or min(20, len(os.sched_getaffinity(0))))
     except RuntimeError as e:
         out["verdict"] = "SKIPPED"
         out["detail"]  = f"cost A/B skipped: {e}"

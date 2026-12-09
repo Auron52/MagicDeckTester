@@ -423,6 +423,7 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
 
 void GameEngine::UntapStep(GameState& state)
 {
+    RefreshRepeatingUpkeepObligations(state);
     state.phase = Phase::Beginning;
     state.step  = Step::Untap;
     state.opponent_lost_life_this_turn = false;

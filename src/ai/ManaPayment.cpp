@@ -5103,6 +5103,29 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
     {
         reduce_generic(cost, CreatureCount(state, 0) + CreatureCount(state, 1));
     }
+    if (def.params.cost_less_per_life_below_start)
+    {
+        const int starting = gamesetup::StartingLife();
+        const int current = state.players[state.active_player_index].life;
+        reduce_generic(cost, std::max(0, starting - current));
+    }
+    if (def.params.cost_less_per_basic_land_type > 0)
+    {
+        reduce_generic(cost, def.params.cost_less_per_basic_land_type
+                             * ControlledBasicLandTypeCount(state, state.active_player_index));
+    }
+    if (def.params.cost_less_controlled_dragon_mv)
+    {
+        int reduction = 0;
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != state.active_player_index || !CardHasSubtype(p.card, "Dragon"))
+            { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            reduction += d ? d->card.m_mana_cost.ManaValue() : p.card.m_mana_cost.ManaValue();
+        }
+        reduce_generic(cost, reduction);
+    }
     // THE THREE REDUCER WALKS BELOW RUN ONLY IF THE DECK CAN CONTAIN A REDUCER AT ALL.
     //
     // Each of them walks the whole battlefield with a LookupCached per permanent, and two are gated

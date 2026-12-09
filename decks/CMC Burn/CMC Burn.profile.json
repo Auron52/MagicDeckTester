@@ -1,0 +1,98 @@
+{
+  "card_scores": {
+    "Ancient Tomb": [
+      0.8444170771756978,
+      0.16575091575091605
+    ],
+    "Autochthon Wurm": [
+      -0.3085402876623702,
+      -0.07365816520746105
+    ],
+    "Blast of Genius": [
+      -0.2637186435736716
+    ],
+    "Blood Crypt": [
+      0.15956923527749556
+    ],
+    "Boseiju, Who Endures": [
+      -0.04850750110688917
+    ],
+    "Calibrated Blast": [
+      0.6645897435897439,
+      0.4182955023118957
+    ],
+    "Draco": [
+      -0.30086941162617187,
+      -0.5697002774366675
+    ],
+    "Earthquake Dragon": [
+      -0.4073713775436394,
+      -0.3028069025775446
+    ],
+    "Emrakul, the Aeons Torn": [
+      -0.28496525256716065,
+      -0.46217911549206736
+    ],
+    "Island": [
+      -0.1823789472301236
+    ],
+    "Kaboom!": [
+      -0.02129359049288926,
+      -0.09981851179673296
+    ],
+    "Krosan Verge": [
+      0.3515661387983231,
+      -0.22353982300884923
+    ],
+    "Mountain": [
+      0.1756784660766959,
+      -0.20448798988621952
+    ],
+    "Myriad Landscape": [
+      0.35510152284263885
+    ],
+    "Raugrin Triome": [
+      0.18308060654429426
+    ],
+    "Sacred Foundry": [
+      0.18262444452742788
+    ],
+    "Savai Triome": [
+      0.20745658835546532
+    ],
+    "Scalding Tarn": [
+      0.40967727733016357
+    ],
+    "Shadow of Mortality": [
+      -0.36766319460101293,
+      -0.48384847780618223
+    ],
+    "Stomping Ground": [
+      0.08106716012171056
+    ],
+    "Swamp": [
+      -0.12314431113636726
+    ],
+    "Throes of Chaos": [
+      0.4193255512321654
+    ],
+    "Zagoth Triome": [
+      -0.030061963903996514
+    ],
+    "Ziatora's Proving Ground": [
+      -0.004089024982262046
+    ]
+  },
+  "hand_score_threshold": -1e+18,
+  "mulligan": {
+    "bottom_order": "count_first",
+    "curve_check": "none",
+    "max_lands": 5,
+    "min_color_sources": {},
+    "min_lands": 1,
+    "min_playable": 1,
+    "required_pieces": [],
+    "stop_at": 4
+  },
+  "version": 1
+}

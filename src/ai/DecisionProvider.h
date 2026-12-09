@@ -321,6 +321,9 @@ public:
     // Decks may opt into the complete target axis; human/unpruned always see it.
     // This is a provider-owned narrowing, not a legality restriction.
     virtual bool SearchesFixedBurnTargets() const { return false; }
+    // Kaboom!'s optional zero-target cast is a legal line. A deck provider may
+    // certify it has no useful cast triggers or other payoff and omit that line.
+    virtual bool PrunesKaboomZeroTarget() const { return false; }
     // A goldfish deck may prove that spending targeted burn on its own life or
     // permanents cannot improve its clock. Human and unpruned play retain every
     // legal target; the provider only narrows autonomous plan enumeration.

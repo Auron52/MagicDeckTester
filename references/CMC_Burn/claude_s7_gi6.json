@@ -1,0 +1,488 @@
+{
+  "seed": 7, "game_index": 6, "win_turn": 5, "won": true,
+  "mulligan": { "count": 1, "bottom": [43] }, "karoo_float": 1, "fetch_activation": 1, "opponent_land_model": 1, "opponent_land_entry": 1, "free_turns": 1, "opponent_spawn_land": 1, "opponent_bounce_opening": 1, "opponent_shuffle_ordinal": 1, "fetch_on_play": 1, "combat_damage_steps": 1, "pain_defer": 1, "gsz_copy_id": 1, "spell_copy_id": 1, "cavern_type": 1, "magus_upkeep_prompt": 1,
+  "decisions": [
+    { "chosen": 0, "decision": {
+  "decision_index": 0,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 0,
+  "on_the_play": false,
+  "to_bottom": 0,
+  "hand": [{ "num": 55, "name": "Swamp" }, { "num": 35, "name": "Krosan Verge" }, { "num": 21, "name": "Earthquake Dragon" }, { "num": 5, "name": "Autochthon Wurm" }, { "num": 50, "name": "Shadow of Mortality" }, { "num": 31, "name": "Kaboom!" }, { "num": 29, "name": "Island" }],
+  "ai_choice": 0,
+  "note": "reply 1 to KEEP this hand (then bottom 0 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 1,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 1,
+  "on_the_play": false,
+  "to_bottom": 1,
+  "hand": [{ "num": 55, "name": "Swamp" }, { "num": 41, "name": "Mountain" }, { "num": 16, "name": "Calibrated Blast" }, { "num": 48, "name": "Scalding Tarn" }, { "num": 44, "name": "Myriad Landscape" }, { "num": 34, "name": "Kaboom!" }, { "num": 43, "name": "Myriad Landscape" }],
+  "ai_choice": 1,
+  "note": "reply 1 to KEEP this hand (then bottom 1 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 6, "decision": {
+  "decision_index": 2,
+  "type": "bottom",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "bottom_step": 0,
+  "bottom_total": 1,
+  "hand": [{ "num": 55, "name": "Swamp", "win_optimal": true }, { "num": 41, "name": "Mountain", "win_optimal": true }, { "num": 16, "name": "Calibrated Blast", "win_optimal": true }, { "num": 48, "name": "Scalding Tarn", "win_optimal": true }, { "num": 44, "name": "Myriad Landscape", "win_optimal": true }, { "num": 34, "name": "Kaboom!", "win_optimal": true }, { "num": 43, "name": "Myriad Landscape", "win_optimal": true }],
+  "ai_choice": { "index": 0, "num": 55, "name": "Swamp" },
+  "ai_set": [],
+  "note": "reply the hand INDEX (0-based) of the card to put on the bottom (step 1 of 1)"
+}
+},
+    { "chosen": 13, "decision": {
+  "decision_index": 3,
+  "main_ordinal": 0,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 1, "card": "Shadow of Mortality" }],
+  "events": [{ "turn": 0, "kind": "land", "text": "opponent plays Reflecting Pool" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [], "vial_counters": [], "hand": [{ "num": 16, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 34, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 41, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 44, "name": "Myriad Landscape", "cost": "", "mv": 0, "kind": "land" }, { "num": 48, "name": "Scalding Tarn", "cost": "", "mv": 0, "kind": "land" }, { "num": 52, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 55, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 53, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }], "library_size": 53, "hand_size": 6, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Scalding Tarn; cast: Scalding Tarn: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "(hold: crack later)", "casts": ["Scalding Tarn"], "actions": [{ "card": "Scalding Tarn", "src_num": 48, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 1, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Blood Crypt", "casts": [], "actions": [] },
+    { "index": 2, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Savai Triome", "casts": [], "actions": [] },
+    { "index": 3, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Ziatora's Proving Ground", "casts": [], "actions": [] },
+    { "index": 4, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Raugrin Triome", "casts": [], "actions": [] },
+    { "index": 5, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Mountain", "casts": [], "actions": [] },
+    { "index": 6, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Stomping Ground", "casts": [], "actions": [] },
+    { "index": 7, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Zagoth Triome", "casts": [], "actions": [] },
+    { "index": 8, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Sacred Foundry", "casts": [], "actions": [] },
+    { "index": 9, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Island", "casts": [], "actions": [] },
+    { "index": 10, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "(hold: crack later)", "casts": [], "actions": [] },
+    { "index": 11, "summary": "land=Swamp; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": [], "actions": [] },
+    { "index": 12, "summary": "land=Mountain; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Mountain", "casts": [], "actions": [] },
+    { "index": 13, "summary": "land=Myriad Landscape; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Myriad Landscape", "casts": [], "actions": [] },
+    { "index": 14, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 4,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Myriad Landscape", "idx": 2, "num": 44, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 16, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 34, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 41, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 48, "name": "Scalding Tarn", "cost": "", "mv": 0, "kind": "land" }, { "num": 52, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 55, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 53, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }], "library_size": 53, "hand_size": 6, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 5,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Myriad Landscape", "idx": 2, "num": 44, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 16, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 34, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 41, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 48, "name": "Scalding Tarn", "cost": "", "mv": 0, "kind": "land" }, { "num": 52, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 55, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 53, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }], "library_size": 53, "hand_size": 6, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 12, "decision": {
+  "decision_index": 6,
+  "main_ordinal": 1,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 2, "card": "Raugrin Triome" }],
+  "events": [{ "turn": 1, "kind": "land", "text": "opponent plays Misty Rainforest" }, { "turn": 1, "kind": "fetch", "text": "opponent cracks Misty Rainforest for Breeding Pool (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Myriad Landscape", "idx": 3, "num": 44, "is_land": true, "taps": "C" }], "vial_counters": [], "hand": [{ "num": 16, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 34, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 41, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 45, "name": "Raugrin Triome", "cost": "", "mv": 0, "kind": "land" }, { "num": 48, "name": "Scalding Tarn", "cost": "", "mv": 0, "kind": "land" }, { "num": 52, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 55, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 52, "land_drops_left": 1 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Breeding Pool", "idx": 2, "num": 100038, "tapped": true, "is_land": true }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }], "library_size": 51, "hand_size": 6, "graveyard": ["Misty Rainforest"] },
+  "plans": [
+    { "index": 0, "summary": "land=Scalding Tarn; cast: Scalding Tarn: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "(hold: crack later)", "casts": ["Scalding Tarn"], "actions": [{ "card": "Scalding Tarn", "src_num": 48, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 1, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Blood Crypt", "casts": [], "actions": [] },
+    { "index": 2, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Savai Triome", "casts": [], "actions": [] },
+    { "index": 3, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Ziatora's Proving Ground", "casts": [], "actions": [] },
+    { "index": 4, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Mountain", "casts": [], "actions": [] },
+    { "index": 5, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Stomping Ground", "casts": [], "actions": [] },
+    { "index": 6, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Zagoth Triome", "casts": [], "actions": [] },
+    { "index": 7, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Sacred Foundry", "casts": [], "actions": [] },
+    { "index": 8, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Island", "casts": [], "actions": [] },
+    { "index": 9, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "(hold: crack later)", "casts": [], "actions": [] },
+    { "index": 10, "summary": "land=Swamp; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": [], "actions": [] },
+    { "index": 11, "summary": "land=Mountain; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Mountain", "casts": [], "actions": [] },
+    { "index": 12, "summary": "land=Raugrin Triome; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Raugrin Triome", "casts": [], "actions": [] },
+    { "index": 13, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 84,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 7,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Myriad Landscape", "idx": 3, "num": 44, "is_land": true, "taps": "C" }, { "name": "Raugrin Triome", "idx": 4, "num": 45, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 16, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 34, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 41, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 48, "name": "Scalding Tarn", "cost": "", "mv": 0, "kind": "land" }, { "num": 52, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 55, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Breeding Pool", "idx": 2, "num": 100038, "tapped": true, "is_land": true }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }], "library_size": 51, "hand_size": 6, "graveyard": ["Misty Rainforest"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 8,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Myriad Landscape", "idx": 3, "num": 44, "is_land": true, "taps": "C" }, { "name": "Raugrin Triome", "idx": 4, "num": 45, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 16, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 34, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 41, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 48, "name": "Scalding Tarn", "cost": "", "mv": 0, "kind": "land" }, { "num": 52, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 55, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Breeding Pool", "idx": 2, "num": 100038, "tapped": true, "is_land": true }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }], "library_size": 51, "hand_size": 6, "graveyard": ["Misty Rainforest"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 11, "cast_order": ["**", "land=Mountain", "cast=Calibrated Blast"], "decision": {
+  "decision_index": 9,
+  "main_ordinal": 2,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 3, "card": "Blast of Genius" }],
+  "events": [{ "turn": 2, "kind": "land", "text": "opponent plays City of Brass" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Myriad Landscape", "idx": 4, "num": 44, "is_land": true, "taps": "C" }, { "name": "Raugrin Triome", "idx": 5, "num": 45, "is_land": true, "taps": "URW" }], "vial_counters": [], "hand": [{ "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 16, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 34, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 41, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 48, "name": "Scalding Tarn", "cost": "", "mv": 0, "kind": "land" }, { "num": 52, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 55, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 51, "land_drops_left": 1 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Breeding Pool", "idx": 2, "num": 100038, "is_land": true }, { "name": "City of Brass", "idx": 3, "num": 100023, "is_land": true }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }], "library_size": 50, "hand_size": 6, "graveyard": ["Misty Rainforest"] },
+  "plans": [
+    { "index": 0, "summary": "land=Scalding Tarn; cast: Scalding Tarn: sacrifice it: search for land(s), put them onto the battlefield, Calibrated Blast → opponent", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "(hold: crack later)", "casts": ["Scalding Tarn", "Calibrated Blast"], "actions": [{ "card": "Scalding Tarn", "src_num": 48, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Calibrated Blast", "burn_target": "opponent" }] },
+    { "index": 5, "summary": "land=Scalding Tarn; cast: Calibrated Blast → opponent", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Blood Crypt", "casts": ["Calibrated Blast"], "actions": [{ "card": "Calibrated Blast", "burn_target": "opponent" }] },
+    { "index": 6, "summary": "land=Scalding Tarn; cast: Calibrated Blast → opponent", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Mountain", "casts": ["Calibrated Blast"], "actions": [{ "card": "Calibrated Blast", "burn_target": "opponent" }] },
+    { "index": 7, "summary": "land=Scalding Tarn; cast: Calibrated Blast → opponent", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Island", "casts": ["Calibrated Blast"], "actions": [{ "card": "Calibrated Blast", "burn_target": "opponent" }] },
+    { "index": 8, "summary": "land=Scalding Tarn; cast: Calibrated Blast → opponent", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Stomping Ground", "casts": ["Calibrated Blast"], "actions": [{ "card": "Calibrated Blast", "burn_target": "opponent" }] },
+    { "index": 9, "summary": "land=Scalding Tarn; cast: Calibrated Blast → opponent", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Sacred Foundry", "casts": ["Calibrated Blast"], "actions": [{ "card": "Calibrated Blast", "burn_target": "opponent" }] },
+    { "index": 10, "summary": "land=Swamp; cast: Calibrated Blast → opponent", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Calibrated Blast"], "actions": [{ "card": "Calibrated Blast", "burn_target": "opponent" }] },
+    { "index": 11, "summary": "land=Mountain; cast: Calibrated Blast → opponent", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Calibrated Blast"], "actions": [{ "card": "Calibrated Blast", "burn_target": "opponent" }] },
+    { "index": 12, "summary": "land=Scalding Tarn; cast: Scalding Tarn: sacrifice it: search for land(s), put them onto the battlefield, Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "(hold: crack later)", "casts": ["Scalding Tarn", "Myriad Landscape"], "actions": [{ "card": "Scalding Tarn", "src_num": 48, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Myriad Landscape", "src_num": 44, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 17, "summary": "land=Scalding Tarn; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Blood Crypt", "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "src_num": 44, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 18, "summary": "land=Scalding Tarn; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Mountain", "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "src_num": 44, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 19, "summary": "land=Scalding Tarn; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Island", "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "src_num": 44, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 20, "summary": "land=Scalding Tarn; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Stomping Ground", "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "src_num": 44, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 21, "summary": "land=Scalding Tarn; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Sacred Foundry", "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "src_num": 44, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 22, "summary": "land=Scalding Tarn; cast: Scalding Tarn: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "(hold: crack later)", "casts": ["Scalding Tarn"], "actions": [{ "card": "Scalding Tarn", "src_num": 48, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 23, "summary": "land=Swamp; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "src_num": 44, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 24, "summary": "land=Mountain; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Mountain", "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "src_num": 44, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 25, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Blood Crypt", "casts": [], "actions": [] },
+    { "index": 26, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Savai Triome", "casts": [], "actions": [] },
+    { "index": 27, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Ziatora's Proving Ground", "casts": [], "actions": [] },
+    { "index": 28, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Zagoth Triome", "casts": [], "actions": [] },
+    { "index": 29, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Mountain", "casts": [], "actions": [] },
+    { "index": 30, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Island", "casts": [], "actions": [] },
+    { "index": 31, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Stomping Ground", "casts": [], "actions": [] },
+    { "index": 32, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Sacred Foundry", "casts": [], "actions": [] },
+    { "index": 33, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "(hold: crack later)", "casts": [], "actions": [] },
+    { "index": 34, "summary": "land=Swamp; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": [], "actions": [] },
+    { "index": 35, "summary": "land=Mountain; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Mountain", "casts": [], "actions": [] },
+    { "index": 36, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 8,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 10,
+  "type": "target",
+  "source": "Calibrated Blast",
+  "turn": 3,
+  "per_target_damage": 0, "max_targets": 1, "min_targets": 1,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 6, "num": 41, "is_land": true, "taps": "R" }, { "name": "Myriad Landscape", "idx": 4, "num": 44, "is_land": true, "taps": "C" }, { "name": "Raugrin Triome", "idx": 5, "num": 45, "is_land": true, "taps": "URW" }], "vial_counters": [], "hand": [{ "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 16, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 34, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 48, "name": "Scalding Tarn", "cost": "", "mv": 0, "kind": "land" }, { "num": 52, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 55, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Breeding Pool", "idx": 2, "num": 100038, "is_land": true }, { "name": "City of Brass", "idx": 3, "num": 100023, "is_land": true }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }], "library_size": 50, "hand_size": 6, "graveyard": ["Misty Rainforest"] },
+  "legal_targets": [{ "kind": "player", "index": 1, "label": "Opponent (face)" }, { "kind": "player", "index": 0, "label": "You (face)" }, { "kind": "permanent", "index": 1, "label": "3/3 Creature (opponent)" }],
+  "heuristic_default": 0,
+  "options": [{ "index": 0, "label": "Opponent (face)", "targets": [{ "kind": "player", "index": 1 }] }, { "index": 1, "label": "You (face)", "targets": [{ "kind": "player", "index": 0 }] }, { "index": 2, "label": "3/3 Creature (opponent)", "targets": [{ "kind": "permanent", "index": 1 }] }],
+  "note": "reply an option index (options[].index, NOT legal_targets[].index -- that is the game-object index). Each chosen target takes 0 damage (up to 1 target(s)). Default = the AI's pick (face)."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 11,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "reveals": [{ "turn": 3, "source": "Calibrated Blast", "cards": [{ "name": "Kaboom!", "disposition": "to the bottom" }] }],
+  "events": [{ "turn": 3, "kind": "damage", "text": "🔥 Calibrated Blast: 5 to opponent (19→14)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 6, "num": 41, "tapped": true, "is_land": true }, { "name": "Myriad Landscape", "idx": 4, "num": 44, "tapped": true, "is_land": true }, { "name": "Raugrin Triome", "idx": 5, "num": 45, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 34, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 48, "name": "Scalding Tarn", "cost": "", "mv": 0, "kind": "land" }, { "num": 52, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 55, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Calibrated Blast"], "retrace_gy": ["Calibrated Blast"], "flashback_gy": ["Calibrated Blast"], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 14, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Breeding Pool", "idx": 2, "num": 100038, "is_land": true }, { "name": "City of Brass", "idx": 3, "num": 100023, "is_land": true }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }], "library_size": 50, "hand_size": 6, "graveyard": ["Misty Rainforest"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 12,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 6, "num": 41, "tapped": true, "is_land": true }, { "name": "Myriad Landscape", "idx": 4, "num": 44, "tapped": true, "is_land": true }, { "name": "Raugrin Triome", "idx": 5, "num": 45, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 34, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 48, "name": "Scalding Tarn", "cost": "", "mv": 0, "kind": "land" }, { "num": 52, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 55, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Calibrated Blast"], "retrace_gy": ["Calibrated Blast"], "flashback_gy": ["Calibrated Blast"], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 14, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Breeding Pool", "idx": 2, "num": 100038, "is_land": true }, { "name": "City of Brass", "idx": 3, "num": 100023, "is_land": true }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }], "library_size": 50, "hand_size": 6, "graveyard": ["Misty Rainforest"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 19, "cast_order": ["**", "land=Swamp", "landsearch=Myriad Landscape#44"], "decision": {
+  "decision_index": 13,
+  "main_ordinal": 3,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 4, "card": "Autochthon Wurm" }],
+  "events": [{ "turn": 3, "kind": "land", "text": "opponent plays Temple Garden (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 7, "num": 41, "is_land": true, "taps": "R" }, { "name": "Myriad Landscape", "idx": 5, "num": 44, "is_land": true, "taps": "C" }, { "name": "Raugrin Triome", "idx": 6, "num": 45, "is_land": true, "taps": "URW" }], "vial_counters": [], "hand": [{ "num": 8, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 34, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 48, "name": "Scalding Tarn", "cost": "", "mv": 0, "kind": "land" }, { "num": 52, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 55, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Calibrated Blast"], "retrace_gy": ["Calibrated Blast"], "flashback_gy": ["Calibrated Blast"], "library_size": 50, "land_drops_left": 1 },
+  "opponent": { "life": 14, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Breeding Pool", "idx": 2, "num": 100038, "is_land": true }, { "name": "City of Brass", "idx": 3, "num": 100023, "is_land": true }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }, { "name": "Temple Garden", "idx": 4, "num": 100037, "tapped": true, "is_land": true }], "library_size": 49, "hand_size": 6, "graveyard": ["Misty Rainforest"] },
+  "plans": [
+    { "index": 0, "summary": "land=Scalding Tarn; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield, Scalding Tarn: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "(hold: crack later)", "casts": ["Myriad Landscape", "Scalding Tarn"], "actions": [{ "card": "Myriad Landscape", "src_num": 44, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }, { "card": "Scalding Tarn", "src_num": 48, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 1, "summary": "land=Scalding Tarn; cast: Scalding Tarn: sacrifice it: search for land(s), put them onto the battlefield, Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "(hold: crack later)", "casts": ["Scalding Tarn", "Myriad Landscape"], "actions": [{ "card": "Scalding Tarn", "src_num": 48, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Myriad Landscape", "src_num": 44, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 9, "summary": "land=Scalding Tarn; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Ziatora's Proving Ground", "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "src_num": 44, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 10, "summary": "land=Scalding Tarn; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Zagoth Triome", "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "src_num": 44, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 11, "summary": "land=Scalding Tarn; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Blood Crypt", "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "src_num": 44, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 12, "summary": "land=Scalding Tarn; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Savai Triome", "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "src_num": 44, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 13, "summary": "land=Scalding Tarn; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Stomping Ground", "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "src_num": 44, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 14, "summary": "land=Scalding Tarn; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Mountain", "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "src_num": 44, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 15, "summary": "land=Scalding Tarn; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Island", "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "src_num": 44, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 16, "summary": "land=Scalding Tarn; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Sacred Foundry", "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "src_num": 44, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 17, "summary": "land=Scalding Tarn; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "(hold: crack later)", "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "src_num": 44, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 18, "summary": "land=Scalding Tarn; cast: Scalding Tarn: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "(hold: crack later)", "casts": ["Scalding Tarn"], "actions": [{ "card": "Scalding Tarn", "src_num": 48, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 19, "summary": "land=Swamp; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Swamp", "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "src_num": 44, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 20, "summary": "land=none; cast: Myriad Landscape: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": null, "casts": ["Myriad Landscape"], "actions": [{ "card": "Myriad Landscape", "src_num": 44, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 21, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Ziatora's Proving Ground", "casts": [], "actions": [] },
+    { "index": 22, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Zagoth Triome", "casts": [], "actions": [] },
+    { "index": 23, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Blood Crypt", "casts": [], "actions": [] },
+    { "index": 24, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Savai Triome", "casts": [], "actions": [] },
+    { "index": 25, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Stomping Ground", "casts": [], "actions": [] },
+    { "index": 26, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Mountain", "casts": [], "actions": [] },
+    { "index": 27, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Island", "casts": [], "actions": [] },
+    { "index": 28, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Sacred Foundry", "casts": [], "actions": [] },
+    { "index": 29, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "(hold: crack later)", "casts": [], "actions": [] },
+    { "index": 30, "summary": "land=Swamp; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": [], "actions": [] },
+    { "index": 31, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 7,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 14,
+  "type": "tutor_etb",
+  "source": "Myriad Landscape -- basic land onto the battlefield tapped (1 of up to 2)",
+  "turn": 4,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 6, "num": 41, "tapped": true, "is_land": true }, { "name": "Raugrin Triome", "idx": 5, "num": 45, "is_land": true, "taps": "URW" }, { "name": "Swamp", "idx": 7, "num": 55, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 8, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 34, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 48, "name": "Scalding Tarn", "cost": "", "mv": 0, "kind": "land" }, { "num": 52, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }], "graveyard": ["Calibrated Blast", "Myriad Landscape"], "retrace_gy": ["Calibrated Blast"], "flashback_gy": ["Calibrated Blast"], "library_size": 50, "land_drops_left": 0 },
+  "opponent": { "life": 14, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Breeding Pool", "idx": 2, "num": 100038, "is_land": true }, { "name": "City of Brass", "idx": 3, "num": 100023, "is_land": true }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }, { "name": "Temple Garden", "idx": 4, "num": 100037, "tapped": true, "is_land": true }], "library_size": 49, "hand_size": 6, "graveyard": ["Misty Rainforest"] },
+  "heuristic_default": 0,
+  "candidates": [{ "index": 0, "name": "Island" }, { "index": 1, "name": "Mountain" }, { "index": 2, "name": "Swamp" }],
+  "note": "reply a candidate index to search that card up, or -1 to decline the optional search. Default = the AI's pick."
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 15,
+  "type": "tutor_etb",
+  "source": "Myriad Landscape -- basic land onto the battlefield tapped (2 of up to 2)",
+  "turn": 4,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 6, "num": 41, "tapped": true, "is_land": true }, { "name": "Raugrin Triome", "idx": 5, "num": 45, "is_land": true, "taps": "URW" }, { "name": "Swamp", "idx": 7, "num": 55, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 8, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 34, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 48, "name": "Scalding Tarn", "cost": "", "mv": 0, "kind": "land" }, { "num": 52, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }], "graveyard": ["Calibrated Blast", "Myriad Landscape"], "retrace_gy": ["Calibrated Blast"], "flashback_gy": ["Calibrated Blast"], "library_size": 50, "land_drops_left": 0 },
+  "opponent": { "life": 14, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Breeding Pool", "idx": 2, "num": 100038, "is_land": true }, { "name": "City of Brass", "idx": 3, "num": 100023, "is_land": true }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }, { "name": "Temple Garden", "idx": 4, "num": 100037, "tapped": true, "is_land": true }], "library_size": 49, "hand_size": 6, "graveyard": ["Misty Rainforest"] },
+  "heuristic_default": 0,
+  "candidates": [{ "index": 0, "name": "Mountain" }],
+  "note": "reply a candidate index to search that card up, or -1 to decline the optional search. Default = the AI's pick."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 16,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 4, "kind": "sacrifice", "text": "🔪 Myriad Landscape -- sacrificed (cost)" }, { "turn": 4, "kind": "tutor", "text": "🔎 Myriad Landscape: Mountain, Mountain onto the battlefield tapped" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 6, "num": 41, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 8, "num": 42, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 9, "num": 40, "tapped": true, "is_land": true }, { "name": "Raugrin Triome", "idx": 5, "num": 45, "is_land": true, "taps": "URW" }, { "name": "Swamp", "idx": 7, "num": 55, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 8, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 34, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 48, "name": "Scalding Tarn", "cost": "", "mv": 0, "kind": "land" }, { "num": 52, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }], "graveyard": ["Calibrated Blast", "Myriad Landscape"], "retrace_gy": ["Calibrated Blast"], "flashback_gy": ["Calibrated Blast"], "library_size": 48, "land_drops_left": 0 },
+  "opponent": { "life": 14, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Breeding Pool", "idx": 2, "num": 100038, "is_land": true }, { "name": "City of Brass", "idx": 3, "num": 100023, "is_land": true }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }, { "name": "Temple Garden", "idx": 4, "num": 100037, "tapped": true, "is_land": true }], "library_size": 49, "hand_size": 6, "graveyard": ["Misty Rainforest"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 17,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 6, "num": 41, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 8, "num": 42, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 9, "num": 40, "tapped": true, "is_land": true }, { "name": "Raugrin Triome", "idx": 5, "num": 45, "is_land": true, "taps": "URW" }, { "name": "Swamp", "idx": 7, "num": 55, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 8, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 34, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 48, "name": "Scalding Tarn", "cost": "", "mv": 0, "kind": "land" }, { "num": 52, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }], "graveyard": ["Calibrated Blast", "Myriad Landscape"], "retrace_gy": ["Calibrated Blast"], "flashback_gy": ["Calibrated Blast"], "library_size": 48, "land_drops_left": 0 },
+  "opponent": { "life": 14, "battlefield": [{ "name": "3/3 Creature", "idx": 1, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Breeding Pool", "idx": 2, "num": 100038, "is_land": true }, { "name": "City of Brass", "idx": 3, "num": 100023, "is_land": true }, { "name": "Reflecting Pool", "idx": 0, "num": 100015, "is_land": true }, { "name": "Temple Garden", "idx": 4, "num": 100037, "tapped": true, "is_land": true }], "library_size": 49, "hand_size": 6, "graveyard": ["Misty Rainforest"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 8, "cast_order": ["**", "land=Scalding Tarn", "cast=Blast of Genius"], "decision": {
+  "decision_index": 18,
+  "main_ordinal": 4,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 5, "card": "Draco" }],
+  "events": [{ "turn": 4, "kind": "land", "text": "opponent plays Azorius Chancery (tapped, returns Reflecting Pool to hand)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Mountain", "idx": 6, "num": 41, "is_land": true, "taps": "R" }, { "name": "Mountain", "idx": 8, "num": 42, "is_land": true, "taps": "R" }, { "name": "Mountain", "idx": 9, "num": 40, "is_land": true, "taps": "R" }, { "name": "Raugrin Triome", "idx": 5, "num": 45, "is_land": true, "taps": "URW" }, { "name": "Swamp", "idx": 7, "num": 55, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 8, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 34, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 48, "name": "Scalding Tarn", "cost": "", "mv": 0, "kind": "land" }, { "num": 52, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }], "graveyard": ["Calibrated Blast", "Myriad Landscape"], "retrace_gy": ["Calibrated Blast"], "flashback_gy": ["Calibrated Blast"], "library_size": 47, "land_drops_left": 1 },
+  "opponent": { "life": 14, "battlefield": [{ "name": "3/3 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Azorius Chancery", "idx": 4, "num": 100050, "tapped": true, "is_land": true }, { "name": "Breeding Pool", "idx": 1, "num": 100038, "is_land": true }, { "name": "City of Brass", "idx": 2, "num": 100023, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100037, "is_land": true }], "library_size": 48, "hand_size": 7, "graveyard": ["Misty Rainforest"] },
+  "plans": [
+    { "index": 0, "summary": "land=Scalding Tarn; cast: Kaboom! → opponent, Scalding Tarn: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "(hold: crack later)", "casts": ["Kaboom!", "Scalding Tarn"], "actions": [{ "card": "Kaboom!", "burn_target": "opponent" }, { "card": "Scalding Tarn", "src_num": 48, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 1, "summary": "land=Scalding Tarn; cast: Scalding Tarn: sacrifice it: search for land(s), put them onto the battlefield, Blast of Genius → opponent", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "(hold: crack later)", "casts": ["Scalding Tarn", "Blast of Genius"], "actions": [{ "card": "Scalding Tarn", "src_num": 48, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Blast of Genius", "burn_target": "opponent" }] },
+    { "index": 6, "summary": "land=Scalding Tarn; cast: Blast of Genius → opponent", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Stomping Ground", "casts": ["Blast of Genius"], "actions": [{ "card": "Blast of Genius", "burn_target": "opponent" }] },
+    { "index": 7, "summary": "land=Scalding Tarn; cast: Blast of Genius → opponent", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Blood Crypt", "casts": ["Blast of Genius"], "actions": [{ "card": "Blast of Genius", "burn_target": "opponent" }] },
+    { "index": 8, "summary": "land=Scalding Tarn; cast: Blast of Genius → opponent", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Island", "casts": ["Blast of Genius"], "actions": [{ "card": "Blast of Genius", "burn_target": "opponent" }] },
+    { "index": 9, "summary": "land=Scalding Tarn; cast: Blast of Genius → opponent", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Sacred Foundry", "casts": ["Blast of Genius"], "actions": [{ "card": "Blast of Genius", "burn_target": "opponent" }] },
+    { "index": 10, "summary": "land=Scalding Tarn; cast: Blast of Genius → opponent", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Mountain", "casts": ["Blast of Genius"], "actions": [{ "card": "Blast of Genius", "burn_target": "opponent" }] },
+    { "index": 11, "summary": "land=Scalding Tarn; cast: Kaboom! → opponent", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "(hold: crack later)", "casts": ["Kaboom!"], "actions": [{ "card": "Kaboom!", "burn_target": "opponent" }] },
+    { "index": 12, "summary": "land=none; cast: Kaboom! → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Kaboom!"], "actions": [{ "card": "Kaboom!", "burn_target": "opponent" }] },
+    { "index": 13, "summary": "land=Scalding Tarn; cast: Scalding Tarn: sacrifice it: search for land(s), put them onto the battlefield, Kaboom! → opponent", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "(hold: crack later)", "casts": ["Scalding Tarn", "Kaboom!"], "actions": [{ "card": "Scalding Tarn", "src_num": 48, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Kaboom!", "burn_target": "opponent" }] },
+    { "index": 21, "summary": "land=Scalding Tarn; cast: Kaboom! → opponent", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Ziatora's Proving Ground", "casts": ["Kaboom!"], "actions": [{ "card": "Kaboom!", "burn_target": "opponent" }] },
+    { "index": 22, "summary": "land=Scalding Tarn; cast: Kaboom! → opponent", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Stomping Ground", "casts": ["Kaboom!"], "actions": [{ "card": "Kaboom!", "burn_target": "opponent" }] },
+    { "index": 23, "summary": "land=Scalding Tarn; cast: Kaboom! → opponent", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Zagoth Triome", "casts": ["Kaboom!"], "actions": [{ "card": "Kaboom!", "burn_target": "opponent" }] },
+    { "index": 24, "summary": "land=Scalding Tarn; cast: Kaboom! → opponent", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Blood Crypt", "casts": ["Kaboom!"], "actions": [{ "card": "Kaboom!", "burn_target": "opponent" }] },
+    { "index": 25, "summary": "land=Scalding Tarn; cast: Kaboom! → opponent", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Island", "casts": ["Kaboom!"], "actions": [{ "card": "Kaboom!", "burn_target": "opponent" }] },
+    { "index": 26, "summary": "land=Scalding Tarn; cast: Kaboom! → opponent", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Savai Triome", "casts": ["Kaboom!"], "actions": [{ "card": "Kaboom!", "burn_target": "opponent" }] },
+    { "index": 27, "summary": "land=Scalding Tarn; cast: Kaboom! → opponent", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Sacred Foundry", "casts": ["Kaboom!"], "actions": [{ "card": "Kaboom!", "burn_target": "opponent" }] },
+    { "index": 28, "summary": "land=Scalding Tarn; cast: Kaboom! → opponent", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Mountain", "casts": ["Kaboom!"], "actions": [{ "card": "Kaboom!", "burn_target": "opponent" }] },
+    { "index": 29, "summary": "land=Scalding Tarn; cast: Scalding Tarn: sacrifice it: search for land(s), put them onto the battlefield, Calibrated Blast (flashback)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "(hold: crack later)", "casts": ["Scalding Tarn", "Calibrated Blast"], "actions": [{ "card": "Scalding Tarn", "src_num": 48, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Calibrated Blast" }] },
+    { "index": 30, "summary": "land=Scalding Tarn; cast: Calibrated Blast (flashback)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "(hold: crack later)", "casts": ["Calibrated Blast"], "actions": [{ "card": "Calibrated Blast" }] },
+    { "index": 31, "summary": "land=none; cast: Calibrated Blast (flashback)", "declared_order_payability": "not_verified", "land": null, "casts": ["Calibrated Blast"], "actions": [{ "card": "Calibrated Blast" }] },
+    { "index": 32, "summary": "land=Scalding Tarn; cast: Scalding Tarn: sacrifice it: search for land(s), put them onto the battlefield, Calibrated Blast (flashback)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "(hold: crack later)", "casts": ["Scalding Tarn", "Calibrated Blast"], "actions": [{ "card": "Scalding Tarn", "src_num": 48, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Calibrated Blast" }] },
+    { "index": 40, "summary": "land=Scalding Tarn; cast: Calibrated Blast (flashback)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Ziatora's Proving Ground", "casts": ["Calibrated Blast"], "actions": [{ "card": "Calibrated Blast" }] },
+    { "index": 41, "summary": "land=Scalding Tarn; cast: Calibrated Blast (flashback)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Stomping Ground", "casts": ["Calibrated Blast"], "actions": [{ "card": "Calibrated Blast" }] },
+    { "index": 42, "summary": "land=Scalding Tarn; cast: Calibrated Blast (flashback)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Zagoth Triome", "casts": ["Calibrated Blast"], "actions": [{ "card": "Calibrated Blast" }] },
+    { "index": 43, "summary": "land=Scalding Tarn; cast: Calibrated Blast (flashback)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Blood Crypt", "casts": ["Calibrated Blast"], "actions": [{ "card": "Calibrated Blast" }] },
+    { "index": 44, "summary": "land=Scalding Tarn; cast: Calibrated Blast (flashback)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Island", "casts": ["Calibrated Blast"], "actions": [{ "card": "Calibrated Blast" }] },
+    { "index": 45, "summary": "land=Scalding Tarn; cast: Calibrated Blast (flashback)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Savai Triome", "casts": ["Calibrated Blast"], "actions": [{ "card": "Calibrated Blast" }] },
+    { "index": 46, "summary": "land=Scalding Tarn; cast: Calibrated Blast (flashback)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Sacred Foundry", "casts": ["Calibrated Blast"], "actions": [{ "card": "Calibrated Blast" }] },
+    { "index": 47, "summary": "land=Scalding Tarn; cast: Calibrated Blast (flashback)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Mountain", "casts": ["Calibrated Blast"], "actions": [{ "card": "Calibrated Blast" }] },
+    { "index": 48, "summary": "land=Scalding Tarn; cast: Scalding Tarn: sacrifice it: search for land(s), put them onto the battlefield, Draco", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "(hold: crack later)", "casts": ["Scalding Tarn", "Draco"], "actions": [{ "card": "Scalding Tarn", "src_num": 48, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }, { "card": "Draco" }] },
+    { "index": 49, "summary": "land=Scalding Tarn; cast: Draco", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Stomping Ground", "casts": ["Draco"], "actions": [{ "card": "Draco" }] },
+    { "index": 50, "summary": "land=Scalding Tarn; cast: Scalding Tarn: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "(hold: crack later)", "casts": ["Scalding Tarn"], "actions": [{ "card": "Scalding Tarn", "src_num": 48, "activate": true, "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "fetch_mana": true, "x": 1 }] },
+    { "index": 51, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Ziatora's Proving Ground", "casts": [], "actions": [] },
+    { "index": 52, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Stomping Ground", "casts": [], "actions": [] },
+    { "index": 53, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Zagoth Triome", "casts": [], "actions": [] },
+    { "index": 54, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Blood Crypt", "casts": [], "actions": [] },
+    { "index": 55, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Island", "casts": [], "actions": [] },
+    { "index": 56, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Savai Triome", "casts": [], "actions": [] },
+    { "index": 57, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Sacred Foundry", "casts": [], "actions": [] },
+    { "index": 58, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "Mountain", "casts": [], "actions": [] },
+    { "index": 59, "summary": "land=Scalding Tarn; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Scalding Tarn", "fetch_target": "(hold: crack later)", "casts": [], "actions": [] },
+    { "index": 60, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 78,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 19,
+  "type": "target",
+  "source": "Blast of Genius",
+  "turn": 5,
+  "per_target_damage": 0, "max_targets": 1, "min_targets": 1,
+  "mdfc_backs": [],
+  "me": { "life": 19, "battlefield": [{ "name": "Island", "idx": 10, "num": 30, "is_land": true, "taps": "U" }, { "name": "Mountain", "idx": 6, "num": 41, "is_land": true, "taps": "R" }, { "name": "Mountain", "idx": 8, "num": 42, "is_land": true, "taps": "R" }, { "name": "Mountain", "idx": 9, "num": 40, "is_land": true, "taps": "R" }, { "name": "Raugrin Triome", "idx": 5, "num": 45, "is_land": true, "taps": "URW" }, { "name": "Swamp", "idx": 7, "num": 55, "is_land": true, "taps": "B" }], "vial_counters": [], "hand": [{ "num": 8, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 34, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 52, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }], "graveyard": ["Calibrated Blast", "Myriad Landscape", "Scalding Tarn"], "retrace_gy": ["Calibrated Blast"], "flashback_gy": ["Calibrated Blast"], "library_size": 46, "land_drops_left": 0 },
+  "opponent": { "life": 14, "battlefield": [{ "name": "3/3 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Azorius Chancery", "idx": 4, "num": 100050, "tapped": true, "is_land": true }, { "name": "Breeding Pool", "idx": 1, "num": 100038, "is_land": true }, { "name": "City of Brass", "idx": 2, "num": 100023, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100037, "is_land": true }], "library_size": 48, "hand_size": 7, "graveyard": ["Misty Rainforest"] },
+  "legal_targets": [{ "kind": "player", "index": 1, "label": "Opponent (face)" }, { "kind": "player", "index": 0, "label": "You (face)" }, { "kind": "permanent", "index": 0, "label": "3/3 Creature (opponent)" }],
+  "heuristic_default": 0,
+  "options": [{ "index": 0, "label": "Opponent (face)", "targets": [{ "kind": "player", "index": 1 }] }, { "index": 1, "label": "You (face)", "targets": [{ "kind": "player", "index": 0 }] }, { "index": 2, "label": "3/3 Creature (opponent)", "targets": [{ "kind": "permanent", "index": 0 }] }],
+  "note": "reply an option index (options[].index, NOT legal_targets[].index -- that is the game-object index). Each chosen target takes 0 damage (up to 1 target(s)). Default = the AI's pick (face)."
+}
+},
+    { "chosen": 3, "decision": {
+  "decision_index": 20,
+  "type": "discard",
+  "turn": 5,
+  "over_by": 1,
+  "discard_context": "effect",
+  "source": "Blast of Genius",
+  "mdfc_backs": [],
+  "me": { "life": 19, "battlefield": [{ "name": "Island", "idx": 10, "num": 30, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 6, "num": 41, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 8, "num": 42, "tapped": true, "is_land": true }, { "name": "Mountain", "idx": 9, "num": 40, "tapped": true, "is_land": true }, { "name": "Raugrin Triome", "idx": 5, "num": 45, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 7, "num": 55, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 4, "name": "Ancient Tomb", "cost": "", "mv": 0, "kind": "land" }, { "num": 8, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 29, "name": "Island", "cost": "", "mv": 0, "kind": "land" }, { "num": 34, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 52, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 50, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }], "graveyard": ["Calibrated Blast", "Myriad Landscape", "Scalding Tarn"], "retrace_gy": ["Calibrated Blast"], "flashback_gy": ["Calibrated Blast"], "library_size": 43, "land_drops_left": 0 },
+  "opponent": { "life": 14, "battlefield": [{ "name": "3/3 Creature", "idx": 0, "num": 500000, "is_land": false, "power": 3, "toughness": 3 }, { "name": "Azorius Chancery", "idx": 4, "num": 100050, "tapped": true, "is_land": true }, { "name": "Breeding Pool", "idx": 1, "num": 100038, "is_land": true }, { "name": "City of Brass", "idx": 2, "num": 100023, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100037, "is_land": true }], "library_size": 48, "hand_size": 7, "graveyard": ["Misty Rainforest"] },
+  "drew": [{ "turn": 5, "card": "Ancient Tomb" }, { "turn": 5, "card": "Island" }, { "turn": 5, "card": "Shadow of Mortality" }],
+  "ai_set": [3],
+  "heuristic_default": 3,
+  "options": [{ "index": 0, "name": "Kaboom!" }, { "index": 1, "name": "Shadow of Mortality" }, { "index": 2, "name": "Autochthon Wurm" }, { "index": 3, "name": "Draco" }, { "index": 4, "name": "Ancient Tomb" }, { "index": 5, "name": "Island" }, { "index": 6, "name": "Shadow of Mortality" }],
+  "note": "reply the `index` VALUE of one of the options below (the engine's draw-order hand index) -- NOT a position in the displayed `me.hand`, which is sorted by name. An index that is not in options is silently replaced by the AI's pick. Default = the AI's pick."
+}
+}
+  ],
+  "final_events": [
+    { "turn": 5, "kind": "damage", "text": "🔥 Blast of Genius: 16 to opponent (14→-2)" }
+  ]
+}

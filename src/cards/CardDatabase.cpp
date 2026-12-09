@@ -1728,6 +1728,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.grants_deathtouch     = params.value("grants_deathtouch", false);
     p.affinity_for_subtype   = params.value("affinity_for_subtype", false);
     p.cost_less_per_creature_on_battlefield = params.value("cost_less_per_creature_on_battlefield", false);
+    p.cost_less_per_life_below_start = params.value("cost_less_per_life_below_start", false);
+    p.cost_less_per_basic_land_type = params.value("cost_less_per_basic_land_type", 0);
+    p.cost_less_controlled_dragon_mv = params.value("cost_less_controlled_dragon_mv", false);
     p.upkeep_adds_charge     = params.value("upkeep_adds_charge", false);
     p.can_animate            = params.value("can_animate", false);
     p.animate_power          = params.value("animate_power", 0);
@@ -1747,6 +1750,8 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.colored_creature_chosen_type   = params.value("colored_creature_chosen_type", false);
     if (params.contains("gy_return_cost"))
         p.gy_return_cost = ManaCostFromString(params["gy_return_cost"].get<std::string>());
+    if (params.contains("gy_self_return_hand_cost"))
+        p.gy_self_return_hand_cost = ManaCostFromString(params["gy_self_return_hand_cost"].get<std::string>());
     p.gy_return_requires_subtype  = params.value("gy_return_requires_subtype", std::string());
     p.gy_return_requires_creature = params.value("gy_return_requires_creature", false);
     p.gy_return_sacrifices_source = params.value("gy_return_sacrifices_source", true);
@@ -2309,6 +2314,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.discount_targets_permanents = params.value("discount_targets_permanents", false);
     p.etb_bounce_land           = params.value("etb_bounce_land", false);
     p.damage_equals_top_mv      = params.value("damage_equals_top_mv", false);
+    p.damage_reveal_nonland_mv   = params.value("damage_reveal_nonland_mv", false);
+    p.damage_reveal_nonland_ordered = params.value("damage_reveal_nonland_ordered", false);
+    p.damage_post_draw_discard_mv = params.value("damage_post_draw_discard_mv", false);
     p.untap_x_mana_sources      = params.value("untap_x_mana_sources", false);
     p.ritual_floating_mana      = params.value("ritual_floating_mana", 0);
     p.ritual_float_color        = params.value("ritual_float_color", std::string());
@@ -2433,12 +2441,15 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.land_search_count               = params.value("land_search_count", 0);
     p.land_search_basic_only          = params.value("land_search_basic_only", false);
     p.land_search_share_land_type     = params.value("land_search_share_land_type", false);
+    p.land_search_pair_distinct_subtypes = params.value("land_search_pair_distinct_subtypes", false);
     p.land_search_to_hand             = params.value("land_search_to_hand", 0);
     p.land_search_tapped              = params.value("land_search_tapped", false);
     p.land_search_optional            = params.value("land_search_optional", false);
     p.land_search_allow_partial       = params.value("land_search_allow_partial", false);
     p.land_search_subtype_id          = SubtypeRegistry::Instance().Intern(
                                             params.value("land_search_subtype", std::string()));
+    p.land_search_subtype_alt_id      = SubtypeRegistry::Instance().Intern(
+                                            params.value("land_search_subtype_alt", std::string()));
     p.land_search_on_resolve          = params.value("land_search_on_resolve", false);
     p.land_search_on_enter_or_attack  = params.value("land_search_on_enter_or_attack", false);
     p.land_search_for_removal_controller = params.value("land_search_for_removal_controller", false);
@@ -2723,6 +2734,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.channel_damage            = params.value("channel_damage", 0);
     if (params.contains("echo_cost"))
         p.echo_cost = ManaCostFromString(params["echo_cost"].get<std::string>());
+    p.upkeep_domain_repeat = params.value("upkeep_domain_repeat", false);
     for (const std::string& s : params.value("combat_damage_puts_subtype_from_hand", json::array()))
         p.combat_damage_puts_subtype_from_hand.push_back(s);
     p.mana_per_creature_subtype       = params.value("mana_per_creature_subtype", std::string());

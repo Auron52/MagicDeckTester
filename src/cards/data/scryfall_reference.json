@@ -549,6 +549,18 @@
     "toughness": null,
     "type_line": "Instant"
   },
+  "Autochthon Wurm": {
+    "cmc": 15.0,
+    "keywords": [
+      "Trample",
+      "Convoke"
+    ],
+    "mana_cost": "{10}{G}{G}{G}{W}{W}",
+    "oracle_text": "Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)\nTrample",
+    "power": "9",
+    "toughness": "14",
+    "type_line": "Creature — Wurm"
+  },
   "Avacyn's Pilgrim": {
     "cmc": 1.0,
     "keywords": [],
@@ -773,6 +785,15 @@
     "keywords": [],
     "mana_cost": "{8}{R}",
     "oracle_text": "This spell costs {1} less to cast for each creature on the battlefield.\nBlasphemous Act deals 13 damage to each creature.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
+  "Blast of Genius": {
+    "cmc": 6.0,
+    "keywords": [],
+    "mana_cost": "{4}{U}{R}",
+    "oracle_text": "Choose any target. Draw three cards, then discard a card. Blast of Genius deals damage equal to the discarded card's mana value to that permanent or player.",
     "power": null,
     "toughness": null,
     "type_line": "Sorcery"
@@ -1227,6 +1248,17 @@
     "power": "2",
     "toughness": "1",
     "type_line": "Creature — Minotaur Wizard"
+  },
+  "Calibrated Blast": {
+    "cmc": 3.0,
+    "keywords": [
+      "Flashback"
+    ],
+    "mana_cost": "{2}{R}",
+    "oracle_text": "Reveal cards from the top of your library until you reveal a nonland card. Put the revealed cards on the bottom of your library in a random order. When you reveal a nonland card this way, Calibrated Blast deals damage equal to that card's mana value to any target.\nFlashback {3}{R}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
   },
   "Call Forth the Tempest": {
     "cmc": 8.0,
@@ -2172,6 +2204,18 @@
     "toughness": null,
     "type_line": "Enchantment"
   },
+  "Draco": {
+    "cmc": 16.0,
+    "keywords": [
+      "Flying",
+      "Domain"
+    ],
+    "mana_cost": "{16}",
+    "oracle_text": "Domain — This spell costs {2} less to cast for each basic land type among lands you control.\nFlying\nDomain — At the beginning of your upkeep, sacrifice this creature unless you pay {10}. This cost is reduced by {2} for each basic land type among lands you control.",
+    "power": "9",
+    "toughness": "9",
+    "type_line": "Artifact Creature — Dragon"
+  },
   "Dragon Tempest": {
     "cmc": 2.0,
     "keywords": [],
@@ -2355,6 +2399,18 @@
     "power": "3",
     "toughness": "4",
     "type_line": "Legendary Creature — Elf Warrior"
+  },
+  "Earthquake Dragon": {
+    "cmc": 15.0,
+    "keywords": [
+      "Flying",
+      "Trample"
+    ],
+    "mana_cost": "{14}{G}",
+    "oracle_text": "This spell costs {X} less to cast, where X is the total mana value of Dragons you control.\nFlying, trample\n{2}{G}, Sacrifice a land: Return this card from your graveyard to your hand.",
+    "power": "10",
+    "toughness": "10",
+    "type_line": "Creature — Elemental Dragon"
   },
   "Eidolon of the Great Revel": {
     "cmc": 2.0,
@@ -4512,6 +4568,15 @@
     "toughness": "7",
     "type_line": "Creature — Plant"
   },
+  "Kaboom!": {
+    "cmc": 5.0,
+    "keywords": [],
+    "mana_cost": "{4}{R}",
+    "oracle_text": "Choose any number of target players or planeswalkers. For each of them, reveal cards from the top of your library until you reveal a nonland card, Kaboom! deals damage equal to that card's mana value to that player or planeswalker, then you put the revealed cards on the bottom of your library in any order.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Kaheera, the Orphanguard": {
     "cmc": 3.0,
     "keywords": [
@@ -4843,6 +4908,15 @@
     "power": "3",
     "toughness": "3",
     "type_line": "Legendary Creature — Goblin Warrior"
+  },
+  "Krosan Verge": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "This land enters tapped.\n{T}: Add {C}.\n{2}, {T}, Sacrifice this land: Search your library for a Forest card and a Plains card, put them onto the battlefield tapped, then shuffle.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land"
   },
   "Krosan Warchief": {
     "cmc": 3.0,
@@ -6819,6 +6893,17 @@
     "toughness": "2",
     "type_line": "Legendary Creature — Human Warrior"
   },
+  "Raugrin Triome": {
+    "cmc": 0.0,
+    "keywords": [
+      "Cycling"
+    ],
+    "mana_cost": "",
+    "oracle_text": "({T}: Add {U}, {R}, or {W}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land — Island Mountain Plains"
+  },
   "Ravenous Chupacabra": {
     "cmc": 4.0,
     "keywords": [],
@@ -7253,6 +7338,17 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Savai Triome": {
+    "cmc": 0.0,
+    "keywords": [
+      "Cycling"
+    ],
+    "mana_cost": "",
+    "oracle_text": "({T}: Add {R}, {W}, or {B}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land — Mountain Plains Swamp"
+  },
   "Scalding Tarn": {
     "cmc": 0.0,
     "keywords": [],
@@ -7546,6 +7642,15 @@
     "power": "2",
     "toughness": "2",
     "type_line": "Creature — Spirit"
+  },
+  "Shadow of Mortality": {
+    "cmc": 15.0,
+    "keywords": [],
+    "mana_cost": "{13}{B}{B}",
+    "oracle_text": "If your life total is less than your starting life total, this spell costs {X} less to cast, where X is the difference.",
+    "power": "7",
+    "toughness": "7",
+    "type_line": "Creature — Avatar"
   },
   "Shadowborn Apostle": {
     "cmc": 1.0,
@@ -10026,5 +10131,16 @@
     "power": "1",
     "toughness": "1",
     "type_line": "Creature — Human Druid"
+  },
+  "Ziatora's Proving Ground": {
+    "cmc": 0.0,
+    "keywords": [
+      "Cycling"
+    ],
+    "mana_cost": "",
+    "oracle_text": "({T}: Add {B}, {R}, or {G}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land — Swamp Mountain Forest"
   }
 }

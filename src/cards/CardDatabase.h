@@ -507,6 +507,11 @@ struct CardParams
     // falls as creatures enter THIS turn, so every site that treats affinity's per-subset discount as
     // invisible to a scalar bound reads it through CostFallsAsCreaturesEnter below.
     bool cost_less_per_creature_on_battlefield = false;
+    // Shadow of Mortality: reduce generic mana by life below the game's starting total.
+    // The printed mana value remains unchanged for reveal and discard effects.
+    bool cost_less_per_life_below_start = false;
+    int  cost_less_per_basic_land_type = 0; // Draco: two generic per basic land type
+    bool cost_less_controlled_dragon_mv = false;
     // Medallion static cost reducer: a permanent (e.g. Ruby Medallion = "R") that reduces the
     // GENERIC cost of every spell of this colour YOU cast by 1 (floored at 0, stacks per copy).
     // Empty = not a reducer. Applied in EffectiveCost off permanents already in play; a Medallion
@@ -576,6 +581,7 @@ struct CardParams
     // means tapping it forgoes that turn's attack. Cid still never targets itself (not an
     // Equipment), but a false value does NOT license assuming that in general.
     std::optional<ManaCost> gy_return_cost;
+    std::optional<ManaCost> gy_self_return_hand_cost;
     std::string             gy_return_requires_subtype;
     bool                    gy_return_requires_creature = false;
     bool                    gy_return_sacrifices_source = true;
@@ -2561,6 +2567,12 @@ struct CardParams
     // yourself/creatures to draw into the combo) is the deferred Layer-2 item; this captures the
     // clairvoyant face-damage faithfully and under-rates the dig. Gated false.
     bool damage_equals_top_mv = false;
+    // Calibrated Blast: reveal through the first nonland, bottom the entire reveal in a
+    // seeded random order, then deal that nonland card's printed mana value.
+    bool damage_reveal_nonland_mv = false;
+    bool damage_reveal_nonland_ordered = false; // Kaboom!: bottom revealed cards in the controller's order
+    // Blast of Genius: draw, discard one, then deal that card's printed mana value.
+    bool damage_post_draw_discard_mv = false;
 
     // Reality Spasm (partial): "Untap X target permanents." On resolution, untap X of the
     // caster's tapped mana sources. With Hinata in play discount_targets_scale_x cancels the
@@ -3151,11 +3163,14 @@ struct CardParams
     int  land_search_count            = 0;
     bool land_search_basic_only       = false;
     bool land_search_share_land_type  = false;
+    // Krosan Verge: two finds must fill distinct Forest and Plains roles.
+    bool land_search_pair_distinct_subtypes = false;
     int  land_search_to_hand          = 0;
     bool land_search_tapped           = false;
     bool land_search_optional         = false;
     bool land_search_allow_partial    = false;
     std::uint16_t land_search_subtype_id = 0;
+    std::uint16_t land_search_subtype_alt_id = 0;
     // WHERE it fires. on_resolve: an instant/sorcery's resolution (Rampant Growth, Search for
     // Tomorrow -- also off suspend -- Cultivate). on_enter_or_attack: ONE printed trigger with two
     // fire sites (Primeval Titan): FireOwnEtbTriggers and FireAttackLandSearch (declare-attackers,
@@ -3996,6 +4011,7 @@ struct CardParams
     // cost." Modelled as an upkeep pay-echo_cost-or-sacrifice decision. The pay-or-not is a real
     // choice (Mogg's death token means NOT paying keeps a body while saving mana). Empty = no echo.
     std::optional<ManaCost>  echo_cost;
+    bool upkeep_domain_repeat = false; // Draco pays its reduced {10} at every upkeep
 
     // Goblin Lackey: "Whenever this creature deals damage to a player, you may put a Goblin
     // permanent card from your hand onto the battlefield." Non-empty gates a combat-damage-to-

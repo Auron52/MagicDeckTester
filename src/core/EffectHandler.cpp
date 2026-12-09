@@ -957,6 +957,11 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
     { state.damage_cant_be_prevented_this_turn = true; }
     // An {X} burn deals its chosen X (carried on the stack entry; CR 202.3). A fixed-damage
     // burn uses params.damage, with the landfall boost if a land entered this turn.
+    FixedBurnPin kaboom_pin;
+    const bool kaboom_multi = def.params.damage_reveal_nonland_ordered
+        && DecodeFixedBurnPin(entry.tutor_target, kaboom_pin) && kaboom_pin.second != -2;
+    const bool kaboom_none = def.params.damage_reveal_nonland_ordered
+        && kaboom_pin.first == -2;
     int damage;
     if (def.card.m_mana_cost.has_x)
     {
@@ -990,6 +995,24 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
             state.players[entry.controller_index].life -= sr.self_damage;
             state.MarkPlayerDealtDamage(entry.controller_index, sr.self_damage);
         }
+        if (def.params.damage_reveal_nonland_mv)
+        { damage = RevealNonlandMvAndBottomRandom(state, entry.controller_index); }
+        if (def.params.damage_reveal_nonland_ordered && !kaboom_multi && !kaboom_none)
+        { damage = RevealNonlandMvAndBottomChosen(state, entry.controller_index); }
+        if (def.params.damage_post_draw_discard_mv)
+        {
+            Player& cp = state.players[entry.controller_index];
+            std::vector<std::pair<int, InternedName>> actual_draws;
+            const DrawBatchResult draws = DrawIntoHandDetailed(
+                state, entry.controller_index, def.params.cast_draw, HandEntryReason::Draw,
+                g_reveal_logger ? &actual_draws : nullptr);
+            cp.cards_drawn_this_turn += draws.drawn;
+            if (draws.satisfied < def.params.cast_draw) { state.player_lost_on_draw = true; }
+            if (g_reveal_logger != nullptr)
+            { for (const auto& draw : actual_draws) { g_reveal_logger->LogDraw(draw.first, draw.second); } }
+            ResolvePutBackFromHand(state, entry.controller_index, 1, def.card.m_name.str(),
+                                   true, &damage);
+        }
     }
 
     // A scaled divided-damage spell (Magma Opus) commits only the searched face level to the opponent's
@@ -1012,6 +1035,11 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
         // pass below adds nothing.
         chain_hit_controller = BurnTargetController(state, entry.controller_index, fixed_burn_pin.first);
         ResolveXBurnPin(state, entry.controller_index, def, fixed_burn_pin, damage);
+    }
+    else if (kaboom_multi)
+    {
+        chain_hit_controller = BurnTargetController(state, entry.controller_index, kaboom_pin.first);
+        ResolveKaboomPin(state, entry.controller_index, def, kaboom_pin);
     }
     else if (FixedTargetedBurn(def) && DecodeFixedBurnPin(entry.tutor_target, fixed_burn_pin))
     {
@@ -1126,7 +1154,7 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
     // already ruled on, in EmitReveal's comment: a digest-free side channel added to dodge a
     // rebaseline "is the wrong way round -- it made the saved log strictly less informative than the
     // screen... Pay the rebaseline." Win turns are untouched: nothing in play reads the digest.
-    if (def.params.cast_draw > 0)
+    if (def.params.cast_draw > 0 && !def.params.damage_post_draw_discard_mv)
     {
         Player& cp = state.players[entry.controller_index];
         std::vector<std::pair<int, InternedName>> actual_draws;

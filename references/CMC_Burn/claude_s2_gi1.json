@@ -1,0 +1,480 @@
+{
+  "seed": 2, "game_index": 1, "win_turn": 6, "won": true,
+  "mulligan": { "count": 2, "bottom": [22, 23] }, "karoo_float": 1, "fetch_activation": 1, "opponent_land_model": 1, "opponent_land_entry": 1, "free_turns": 1, "opponent_spawn_land": 1, "opponent_bounce_opening": 1, "opponent_shuffle_ordinal": 1, "fetch_on_play": 1, "combat_damage_steps": 1, "pain_defer": 1, "gsz_copy_id": 1, "spell_copy_id": 1, "cavern_type": 1, "magus_upkeep_prompt": 1,
+  "decisions": [
+    { "chosen": 0, "decision": {
+  "decision_index": 0,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 0,
+  "on_the_play": true,
+  "to_bottom": 0,
+  "hand": [{ "num": 43, "name": "Myriad Landscape" }, { "num": 48, "name": "Scalding Tarn" }, { "num": 46, "name": "Sacred Foundry" }, { "num": 17, "name": "Draco" }, { "num": 49, "name": "Scalding Tarn" }, { "num": 50, "name": "Shadow of Mortality" }, { "num": 9, "name": "Blast of Genius" }],
+  "ai_choice": 0,
+  "note": "reply 1 to KEEP this hand (then bottom 0 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 1,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 1,
+  "on_the_play": true,
+  "to_bottom": 1,
+  "hand": [{ "num": 28, "name": "Emrakul, the Aeons Torn" }, { "num": 46, "name": "Sacred Foundry" }, { "num": 16, "name": "Calibrated Blast" }, { "num": 20, "name": "Draco" }, { "num": 17, "name": "Draco" }, { "num": 4, "name": "Ancient Tomb" }, { "num": 21, "name": "Earthquake Dragon" }],
+  "ai_choice": 0,
+  "note": "reply 1 to KEEP this hand (then bottom 1 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 2,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 2,
+  "on_the_play": true,
+  "to_bottom": 2,
+  "hand": [{ "num": 11, "name": "Blood Crypt" }, { "num": 47, "name": "Savai Triome" }, { "num": 38, "name": "Krosan Verge" }, { "num": 22, "name": "Earthquake Dragon" }, { "num": 23, "name": "Earthquake Dragon" }, { "num": 32, "name": "Kaboom!" }, { "num": 37, "name": "Krosan Verge" }],
+  "ai_choice": 0,
+  "note": "reply 1 to KEEP this hand (then bottom 2 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 3, "decision": {
+  "decision_index": 3,
+  "type": "bottom",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "bottom_step": 0,
+  "bottom_total": 2,
+  "hand": [{ "num": 11, "name": "Blood Crypt", "win_optimal": true }, { "num": 47, "name": "Savai Triome", "win_optimal": true }, { "num": 38, "name": "Krosan Verge", "win_optimal": true }, { "num": 22, "name": "Earthquake Dragon", "win_optimal": true }, { "num": 23, "name": "Earthquake Dragon", "win_optimal": true }, { "num": 32, "name": "Kaboom!", "win_optimal": true }, { "num": 37, "name": "Krosan Verge", "win_optimal": true }],
+  "ai_choice": { "index": 2, "num": 38, "name": "Krosan Verge" },
+  "ai_set": [],
+  "note": "reply the hand INDEX (0-based) of the card to put on the bottom (step 1 of 2)"
+}
+},
+    { "chosen": 3, "decision": {
+  "decision_index": 4,
+  "type": "bottom",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "bottom_step": 1,
+  "bottom_total": 2,
+  "hand": [{ "num": 11, "name": "Blood Crypt", "win_optimal": true }, { "num": 47, "name": "Savai Triome", "win_optimal": true }, { "num": 38, "name": "Krosan Verge", "win_optimal": true }, { "num": 23, "name": "Earthquake Dragon", "win_optimal": true }, { "num": 32, "name": "Kaboom!", "win_optimal": true }, { "num": 37, "name": "Krosan Verge", "win_optimal": true }],
+  "ai_choice": { "index": 2, "num": 38, "name": "Krosan Verge" },
+  "ai_set": [],
+  "note": "reply the hand INDEX (0-based) of the card to put on the bottom (step 2 of 2)"
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 5,
+  "main_ordinal": 0,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [], "vial_counters": [], "hand": [{ "num": 11, "name": "Blood Crypt", "cost": "", "mv": 0, "kind": "land" }, { "num": 32, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 38, "name": "Krosan Verge", "cost": "", "mv": 0, "kind": "land" }, { "num": 37, "name": "Krosan Verge", "cost": "", "mv": 0, "kind": "land" }, { "num": 47, "name": "Savai Triome", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 55, "land_drops_left": 1 },
+  "opponent": { "life": 20, "battlefield": [], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Blood Crypt; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Blood Crypt", "casts": [], "actions": [] },
+    { "index": 1, "summary": "land=Savai Triome; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Savai Triome", "casts": [], "actions": [] },
+    { "index": 2, "summary": "land=Krosan Verge; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Krosan Verge", "casts": [], "actions": [] },
+    { "index": 3, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 24,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 6,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Savai Triome", "idx": 0, "num": 47, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 11, "name": "Blood Crypt", "cost": "", "mv": 0, "kind": "land" }, { "num": 32, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 38, "name": "Krosan Verge", "cost": "", "mv": 0, "kind": "land" }, { "num": 37, "name": "Krosan Verge", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 55, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 7,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Savai Triome", "idx": 0, "num": 47, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 11, "name": "Blood Crypt", "cost": "", "mv": 0, "kind": "land" }, { "num": 32, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 38, "name": "Krosan Verge", "cost": "", "mv": 0, "kind": "land" }, { "num": 37, "name": "Krosan Verge", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 55, "land_drops_left": 0 },
+  "opponent": { "life": 20, "battlefield": [], "library_size": 53, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 8,
+  "main_ordinal": 1,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 2, "card": "Autochthon Wurm" }],
+  "events": [{ "turn": 1, "kind": "land", "text": "opponent plays Bloodstained Mire" }, { "turn": 1, "kind": "fetch", "text": "opponent cracks Bloodstained Mire for Godless Shrine (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Savai Triome", "idx": 1, "num": 47, "is_land": true, "taps": "RWB" }], "vial_counters": [], "hand": [{ "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 11, "name": "Blood Crypt", "cost": "", "mv": 0, "kind": "land" }, { "num": 32, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 38, "name": "Krosan Verge", "cost": "", "mv": 0, "kind": "land" }, { "num": 37, "name": "Krosan Verge", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 54, "land_drops_left": 1 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "Godless Shrine", "idx": 0, "num": 100050, "tapped": true, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": ["Bloodstained Mire"] },
+  "plans": [
+    { "index": 0, "summary": "land=Blood Crypt; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Blood Crypt", "casts": [], "actions": [] },
+    { "index": 1, "summary": "land=Krosan Verge; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Krosan Verge", "casts": [], "actions": [] },
+    { "index": 2, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 9,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Krosan Verge", "idx": 2, "num": 38, "tapped": true, "is_land": true }, { "name": "Savai Triome", "idx": 1, "num": 47, "is_land": true, "taps": "RWB" }], "vial_counters": [], "hand": [{ "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 11, "name": "Blood Crypt", "cost": "", "mv": 0, "kind": "land" }, { "num": 32, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 37, "name": "Krosan Verge", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 54, "land_drops_left": 0 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "Godless Shrine", "idx": 0, "num": 100050, "tapped": true, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": ["Bloodstained Mire"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 10,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Krosan Verge", "idx": 2, "num": 38, "tapped": true, "is_land": true }, { "name": "Savai Triome", "idx": 1, "num": 47, "is_land": true, "taps": "RWB" }], "vial_counters": [], "hand": [{ "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 11, "name": "Blood Crypt", "cost": "", "mv": 0, "kind": "land" }, { "num": 32, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 37, "name": "Krosan Verge", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 54, "land_drops_left": 0 },
+  "opponent": { "life": 19, "battlefield": [{ "name": "Godless Shrine", "idx": 0, "num": 100050, "tapped": true, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": ["Bloodstained Mire"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Blood Crypt", "landsearch=Krosan Verge#38"], "decision": {
+  "decision_index": 11,
+  "main_ordinal": 2,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 3, "card": "Earthquake Dragon" }],
+  "events": [{ "turn": 2, "kind": "land", "text": "opponent plays Wooded Foothills" }, { "turn": 2, "kind": "fetch", "text": "opponent cracks Wooded Foothills for Forest" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Krosan Verge", "idx": 3, "num": 38, "is_land": true, "taps": "C" }, { "name": "Savai Triome", "idx": 2, "num": 47, "is_land": true, "taps": "RWB" }], "vial_counters": [], "hand": [{ "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 11, "name": "Blood Crypt", "cost": "", "mv": 0, "kind": "land" }, { "num": 21, "name": "Earthquake Dragon", "cost": "{14}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 32, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 37, "name": "Krosan Verge", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 53, "land_drops_left": 1 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=Blood Crypt; cast: Krosan Verge: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Blood Crypt", "casts": ["Krosan Verge"], "actions": [{ "card": "Krosan Verge", "src_num": 38, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 1, "summary": "land=Blood Crypt; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Blood Crypt", "casts": [], "actions": [] },
+    { "index": 2, "summary": "land=Krosan Verge; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Krosan Verge", "casts": [], "actions": [] },
+    { "index": 3, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 12,
+  "type": "land_entry",
+  "source": "Blood Crypt",
+  "turn": 3,
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Krosan Verge", "idx": 3, "num": 38, "is_land": true, "taps": "C" }, { "name": "Savai Triome", "idx": 2, "num": 47, "is_land": true, "taps": "RWB" }], "vial_counters": [], "hand": [{ "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 11, "name": "Blood Crypt", "cost": "", "mv": 0, "kind": "land" }, { "num": 21, "name": "Earthquake Dragon", "cost": "{14}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 32, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 37, "name": "Krosan Verge", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 53, "land_drops_left": 1 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills"] },
+  "pay_life": 2,
+  "reveal_types": [],
+  "heuristic_default": 1,
+  "note": "reply 1 to enter UNTAPPED (pay 2 life), or 0 to enter tapped. Default = the AI's pick."
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 13,
+  "type": "tutor_etb",
+  "source": "Krosan Verge -- land onto the battlefield tapped (1 of up to 2)",
+  "turn": 3,
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Blood Crypt", "idx": 3, "num": 11, "tapped": true, "is_land": true }, { "name": "Savai Triome", "idx": 2, "num": 47, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Earthquake Dragon", "cost": "{14}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 32, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 37, "name": "Krosan Verge", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Krosan Verge"], "library_size": 53, "land_drops_left": 0 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills"] },
+  "heuristic_default": 0,
+  "candidates": [{ "index": 0, "name": "Raugrin Triome" }, { "index": 1, "name": "Sacred Foundry" }, { "index": 2, "name": "Stomping Ground" }, { "index": 3, "name": "Zagoth Triome" }, { "index": 4, "name": "Ziatora's Proving Ground" }],
+  "note": "reply a candidate index to search that card up, or -1 to decline the optional search. Default = the AI's pick."
+}
+},
+    { "chosen": 2, "decision": {
+  "decision_index": 14,
+  "type": "tutor_etb",
+  "source": "Krosan Verge -- land onto the battlefield tapped (2 of up to 2)",
+  "turn": 3,
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Blood Crypt", "idx": 3, "num": 11, "tapped": true, "is_land": true }, { "name": "Savai Triome", "idx": 2, "num": 47, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Earthquake Dragon", "cost": "{14}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 32, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 37, "name": "Krosan Verge", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Krosan Verge"], "library_size": 53, "land_drops_left": 0 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills"] },
+  "heuristic_default": 0,
+  "candidates": [{ "index": 0, "name": "Stomping Ground" }, { "index": 1, "name": "Zagoth Triome" }, { "index": 2, "name": "Ziatora's Proving Ground" }],
+  "note": "reply a candidate index to search that card up, or -1 to decline the optional search. Default = the AI's pick."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 15,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 3, "kind": "sacrifice", "text": "🔪 Krosan Verge -- sacrificed (cost)" }, { "turn": 3, "kind": "tutor", "text": "🔎 Krosan Verge: Raugrin Triome, Ziatora's Proving Ground onto the battlefield tapped" }],
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Blood Crypt", "idx": 3, "num": 11, "tapped": true, "is_land": true }, { "name": "Raugrin Triome", "idx": 4, "num": 45, "tapped": true, "is_land": true }, { "name": "Savai Triome", "idx": 2, "num": 47, "tapped": true, "is_land": true }, { "name": "Ziatora's Proving Ground", "idx": 5, "num": 60, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Earthquake Dragon", "cost": "{14}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 32, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 37, "name": "Krosan Verge", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Krosan Verge"], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 16,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Blood Crypt", "idx": 3, "num": 11, "tapped": true, "is_land": true }, { "name": "Raugrin Triome", "idx": 4, "num": 45, "tapped": true, "is_land": true }, { "name": "Savai Triome", "idx": 2, "num": 47, "tapped": true, "is_land": true }, { "name": "Ziatora's Proving Ground", "idx": 5, "num": 60, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Earthquake Dragon", "cost": "{14}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 32, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 37, "name": "Krosan Verge", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Krosan Verge"], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 18, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 17,
+  "main_ordinal": 3,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 4, "card": "Draco" }],
+  "events": [{ "turn": 3, "kind": "land", "text": "opponent plays Wooded Foothills" }, { "turn": 3, "kind": "fetch", "text": "opponent cracks Wooded Foothills for Stomping Ground (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Blood Crypt", "idx": 4, "num": 11, "is_land": true, "taps": "BR" }, { "name": "Raugrin Triome", "idx": 5, "num": 45, "is_land": true, "taps": "URW" }, { "name": "Savai Triome", "idx": 3, "num": 47, "is_land": true, "taps": "RWB" }, { "name": "Ziatora's Proving Ground", "idx": 6, "num": 60, "is_land": true, "taps": "BRG" }], "vial_counters": [], "hand": [{ "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Earthquake Dragon", "cost": "{14}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 32, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }, { "num": 37, "name": "Krosan Verge", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Krosan Verge"], "library_size": 50, "land_drops_left": 1 },
+  "opponent": { "life": 17, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "tapped": true, "is_land": true }], "library_size": 47, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=Krosan Verge; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Krosan Verge", "casts": [], "actions": [] },
+    { "index": 1, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 18,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Blood Crypt", "idx": 4, "num": 11, "is_land": true, "taps": "BR" }, { "name": "Krosan Verge", "idx": 7, "num": 37, "tapped": true, "is_land": true }, { "name": "Raugrin Triome", "idx": 5, "num": 45, "is_land": true, "taps": "URW" }, { "name": "Savai Triome", "idx": 3, "num": 47, "is_land": true, "taps": "RWB" }, { "name": "Ziatora's Proving Ground", "idx": 6, "num": 60, "is_land": true, "taps": "BRG" }], "vial_counters": [], "hand": [{ "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Earthquake Dragon", "cost": "{14}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 32, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }], "graveyard": ["Krosan Verge"], "library_size": 50, "land_drops_left": 0 },
+  "opponent": { "life": 17, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "tapped": true, "is_land": true }], "library_size": 47, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 19,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Blood Crypt", "idx": 4, "num": 11, "is_land": true, "taps": "BR" }, { "name": "Krosan Verge", "idx": 7, "num": 37, "tapped": true, "is_land": true }, { "name": "Raugrin Triome", "idx": 5, "num": 45, "is_land": true, "taps": "URW" }, { "name": "Savai Triome", "idx": 3, "num": 47, "is_land": true, "taps": "RWB" }, { "name": "Ziatora's Proving Ground", "idx": 6, "num": 60, "is_land": true, "taps": "BRG" }], "vial_counters": [], "hand": [{ "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Earthquake Dragon", "cost": "{14}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 32, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }], "graveyard": ["Krosan Verge"], "library_size": 50, "land_drops_left": 0 },
+  "opponent": { "life": 17, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "tapped": true, "is_land": true }], "library_size": 47, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 20,
+  "main_ordinal": 4,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 5, "card": "Island" }],
+  "events": [{ "turn": 4, "kind": "land", "text": "opponent plays Wooded Foothills" }, { "turn": 4, "kind": "fetch", "text": "opponent cracks Wooded Foothills for Temple Garden (tapped)" }],
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Blood Crypt", "idx": 5, "num": 11, "is_land": true, "taps": "BR" }, { "name": "Krosan Verge", "idx": 8, "num": 37, "is_land": true, "taps": "C" }, { "name": "Raugrin Triome", "idx": 6, "num": 45, "is_land": true, "taps": "URW" }, { "name": "Savai Triome", "idx": 4, "num": 47, "is_land": true, "taps": "RWB" }, { "name": "Ziatora's Proving Ground", "idx": 7, "num": 60, "is_land": true, "taps": "BRG" }], "vial_counters": [], "hand": [{ "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Earthquake Dragon", "cost": "{14}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 29, "name": "Island", "cost": "", "mv": 0, "kind": "land" }, { "num": 32, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }], "graveyard": ["Krosan Verge"], "library_size": 49, "land_drops_left": 1 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "tapped": true, "is_land": true }], "library_size": 45, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=Island; cast: Kaboom! → opponent", "declared_order_payability": "not_verified", "land": "Island", "casts": ["Kaboom!"], "actions": [{ "card": "Kaboom!", "burn_target": "opponent" }] },
+    { "index": 1, "summary": "land=none; cast: Kaboom! → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Kaboom!"], "actions": [{ "card": "Kaboom!", "burn_target": "opponent" }] },
+    { "index": 2, "summary": "land=Island; cast: Draco", "declared_order_payability": "not_verified", "land": "Island", "casts": ["Draco"], "actions": [{ "card": "Draco" }] },
+    { "index": 3, "summary": "land=Island; cast: Krosan Verge: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Island", "casts": ["Krosan Verge"], "actions": [{ "card": "Krosan Verge", "src_num": 37, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 4, "summary": "land=none; cast: Krosan Verge: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": null, "casts": ["Krosan Verge"], "actions": [{ "card": "Krosan Verge", "src_num": 37, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 5, "summary": "land=Island; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Island", "casts": [], "actions": [] },
+    { "index": 6, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 21,
+  "type": "target",
+  "source": "Kaboom!",
+  "turn": 5,
+  "per_target_damage": 0, "max_targets": 2, "min_targets": 0,
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Blood Crypt", "idx": 5, "num": 11, "is_land": true, "taps": "BR" }, { "name": "Krosan Verge", "idx": 8, "num": 37, "is_land": true, "taps": "C" }, { "name": "Raugrin Triome", "idx": 6, "num": 45, "is_land": true, "taps": "URW" }, { "name": "Savai Triome", "idx": 4, "num": 47, "is_land": true, "taps": "RWB" }, { "name": "Ziatora's Proving Ground", "idx": 7, "num": 60, "is_land": true, "taps": "BRG" }], "vial_counters": [], "hand": [{ "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Earthquake Dragon", "cost": "{14}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 29, "name": "Island", "cost": "", "mv": 0, "kind": "land" }, { "num": 32, "name": "Kaboom!", "cost": "{4}{R}", "mv": 5, "kind": "nonpermanent" }], "graveyard": ["Krosan Verge"], "library_size": 49, "land_drops_left": 1 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "tapped": true, "is_land": true }], "library_size": 45, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "legal_targets": [{ "kind": "player", "index": 1, "label": "Opponent (face)" }, { "kind": "player", "index": 0, "label": "You (face)" }],
+  "heuristic_default": 1,
+  "options": [{ "index": 0, "label": "(no target)", "targets": [] }, { "index": 1, "label": "Opponent (face)", "targets": [{ "kind": "player", "index": 1 }] }, { "index": 2, "label": "You (face)", "targets": [{ "kind": "player", "index": 0 }] }, { "index": 3, "label": "Opponent (face) + You (face)", "targets": [{ "kind": "player", "index": 1 }, { "kind": "player", "index": 0 }] }],
+  "note": "reply an option index (options[].index, NOT legal_targets[].index -- that is the game-object index). Each chosen target takes 0 damage (up to 2 target(s)). Default = the AI's pick (face)."
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 22,
+  "type": "bottom_order",
+  "source": "Kaboom! bottom order",
+  "turn": 5,
+  "away_zone": "bottom",
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Blood Crypt", "idx": 5, "num": 11, "tapped": true, "is_land": true }, { "name": "Krosan Verge", "idx": 8, "num": 37, "tapped": true, "is_land": true }, { "name": "Raugrin Triome", "idx": 6, "num": 45, "tapped": true, "is_land": true }, { "name": "Savai Triome", "idx": 4, "num": 47, "tapped": true, "is_land": true }, { "name": "Ziatora's Proving Ground", "idx": 7, "num": 60, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Earthquake Dragon", "cost": "{14}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 29, "name": "Island", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Krosan Verge"], "library_size": 47, "land_drops_left": 1 },
+  "opponent": { "life": 16, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "tapped": true, "is_land": true }], "library_size": 45, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "looked": [{ "name": "Ancient Tomb", "is_land": true }, { "name": "Shadow of Mortality", "is_land": false }],
+  "heuristic_default": 0,
+  "options": [{ "index": 0, "label": "Put next on bottom: Ancient Tomb", "shuffle": false, "top": ["Ancient Tomb"], "away": ["Shadow of Mortality"] }, { "index": 1, "label": "Put next on bottom: Shadow of Mortality", "shuffle": false, "top": ["Shadow of Mortality"], "away": ["Ancient Tomb"] }],
+  "note": "reply an option index. Pick the next revealed card to put on the library bottom. Repeat until all are ordered."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 23,
+  "main_ordinal": 5,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 5, "kind": "damage", "text": "🔥 Kaboom!: 15 to opponent (16→1)" }],
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Blood Crypt", "idx": 5, "num": 11, "tapped": true, "is_land": true }, { "name": "Krosan Verge", "idx": 8, "num": 37, "tapped": true, "is_land": true }, { "name": "Raugrin Triome", "idx": 6, "num": 45, "tapped": true, "is_land": true }, { "name": "Savai Triome", "idx": 4, "num": 47, "tapped": true, "is_land": true }, { "name": "Ziatora's Proving Ground", "idx": 7, "num": 60, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Earthquake Dragon", "cost": "{14}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 29, "name": "Island", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Kaboom!", "Krosan Verge"], "library_size": 49, "land_drops_left": 1 },
+  "opponent": { "life": 1, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "tapped": true, "is_land": true }], "library_size": 45, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=Island; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Island", "casts": [], "actions": [] },
+    { "index": 1, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 24,
+  "main_ordinal": 6,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "post_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Blood Crypt", "idx": 5, "num": 11, "tapped": true, "is_land": true }, { "name": "Krosan Verge", "idx": 8, "num": 37, "tapped": true, "is_land": true }, { "name": "Raugrin Triome", "idx": 6, "num": 45, "tapped": true, "is_land": true }, { "name": "Savai Triome", "idx": 4, "num": 47, "tapped": true, "is_land": true }, { "name": "Ziatora's Proving Ground", "idx": 7, "num": 60, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Earthquake Dragon", "cost": "{14}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 29, "name": "Island", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Kaboom!", "Krosan Verge"], "library_size": 49, "land_drops_left": 1 },
+  "opponent": { "life": 1, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "tapped": true, "is_land": true }], "library_size": 45, "hand_size": 7, "graveyard": ["Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=Island; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Island", "casts": [], "actions": [] },
+    { "index": 1, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 1, "cast_order": ["**", "land=Island", "cast=Calibrated Blast"], "decision": {
+  "decision_index": 25,
+  "main_ordinal": 7,
+  "type": "main_phase",
+  "turn": 6,
+  "phase": "pre_main",
+  "on_the_play": true,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 6, "card": "Calibrated Blast" }],
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Blood Crypt", "idx": 5, "num": 11, "is_land": true, "taps": "BR" }, { "name": "Krosan Verge", "idx": 8, "num": 37, "is_land": true, "taps": "C" }, { "name": "Raugrin Triome", "idx": 6, "num": 45, "is_land": true, "taps": "URW" }, { "name": "Savai Triome", "idx": 4, "num": 47, "is_land": true, "taps": "RWB" }, { "name": "Ziatora's Proving Ground", "idx": 7, "num": 60, "is_land": true, "taps": "BRG" }], "vial_counters": [], "hand": [{ "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 16, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Earthquake Dragon", "cost": "{14}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 29, "name": "Island", "cost": "", "mv": 0, "kind": "land" }], "graveyard": ["Kaboom!", "Krosan Verge"], "library_size": 48, "land_drops_left": 1 },
+  "opponent": { "life": 1, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 44, "hand_size": 7, "graveyard": ["Birds of Paradise", "Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "plans": [
+    { "index": 0, "summary": "land=Island; cast: Calibrated Blast → opponent, Krosan Verge: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Island", "casts": ["Calibrated Blast", "Krosan Verge"], "actions": [{ "card": "Calibrated Blast", "burn_target": "opponent" }, { "card": "Krosan Verge", "src_num": 37, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 1, "summary": "land=Island; cast: Calibrated Blast → opponent", "declared_order_payability": "not_verified", "land": "Island", "casts": ["Calibrated Blast"], "actions": [{ "card": "Calibrated Blast", "burn_target": "opponent" }] },
+    { "index": 2, "summary": "land=none; cast: Calibrated Blast → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Calibrated Blast"], "actions": [{ "card": "Calibrated Blast", "burn_target": "opponent" }] },
+    { "index": 3, "summary": "land=Island; cast: Krosan Verge: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Island", "casts": ["Krosan Verge"], "actions": [{ "card": "Krosan Verge", "src_num": 37, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 4, "summary": "land=none; cast: Krosan Verge: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": null, "casts": ["Krosan Verge"], "actions": [{ "card": "Krosan Verge", "src_num": 37, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 5, "summary": "land=Island; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Island", "casts": [], "actions": [] },
+    { "index": 6, "summary": "land=Island; cast: Draco", "declared_order_payability": "not_verified", "land": "Island", "casts": ["Draco"], "actions": [{ "card": "Draco" }] },
+    { "index": 7, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 26,
+  "type": "target",
+  "source": "Calibrated Blast",
+  "turn": 6,
+  "per_target_damage": 0, "max_targets": 1, "min_targets": 1,
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Blood Crypt", "idx": 5, "num": 11, "is_land": true, "taps": "BR" }, { "name": "Island", "idx": 9, "num": 29, "is_land": true, "taps": "U" }, { "name": "Krosan Verge", "idx": 8, "num": 37, "is_land": true, "taps": "C" }, { "name": "Raugrin Triome", "idx": 6, "num": 45, "is_land": true, "taps": "URW" }, { "name": "Savai Triome", "idx": 4, "num": 47, "is_land": true, "taps": "RWB" }, { "name": "Ziatora's Proving Ground", "idx": 7, "num": 60, "is_land": true, "taps": "BRG" }], "vial_counters": [], "hand": [{ "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 16, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 21, "name": "Earthquake Dragon", "cost": "{14}{G}", "mv": 15, "kind": "permanent", "is_creature": true }], "graveyard": ["Kaboom!", "Krosan Verge"], "library_size": 48, "land_drops_left": 0 },
+  "opponent": { "life": 1, "battlefield": [{ "name": "Forest", "idx": 1, "num": 100015, "is_land": true }, { "name": "Godless Shrine", "idx": 0, "num": 100050, "is_land": true }, { "name": "Stomping Ground", "idx": 2, "num": 100041, "is_land": true }, { "name": "Temple Garden", "idx": 3, "num": 100016, "is_land": true }], "library_size": 44, "hand_size": 7, "graveyard": ["Birds of Paradise", "Bloodstained Mire", "Wooded Foothills", "Wooded Foothills", "Wooded Foothills"] },
+  "legal_targets": [{ "kind": "player", "index": 1, "label": "Opponent (face)" }, { "kind": "player", "index": 0, "label": "You (face)" }],
+  "heuristic_default": 0,
+  "options": [{ "index": 0, "label": "Opponent (face)", "targets": [{ "kind": "player", "index": 1 }] }, { "index": 1, "label": "You (face)", "targets": [{ "kind": "player", "index": 0 }] }],
+  "note": "reply an option index (options[].index, NOT legal_targets[].index -- that is the game-object index). Each chosen target takes 0 damage (up to 1 target(s)). Default = the AI's pick (face)."
+}
+}
+  ],
+  "final_events": [
+    { "turn": 6, "kind": "damage", "text": "🔥 Calibrated Blast: 3 to opponent (1→-2)" }
+  ]
+}

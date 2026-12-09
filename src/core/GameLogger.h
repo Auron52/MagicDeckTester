@@ -317,7 +317,7 @@ struct GameState;
 struct Permanent;
 struct Card;
 enum class LookKind { Scry, Reorder, Surveil, ReorderNoShuffle,  // ReorderNoShuffle: Mirri's Guile (arrange top N, no shuffle option)
-                      ExileThenReorder };  // Dimir Machinations: exile any number, the rest back on top in any order
+                      ExileThenReorder, BottomPick };  // BottomPick: select the next card in Kaboom!'s bottom order
 
 // The player's chosen disposition of the looked-at top cards. `top_order` lists indices into
 // the looked-at vector (look order) to place back on top, FIRST = nearest the top (drawn

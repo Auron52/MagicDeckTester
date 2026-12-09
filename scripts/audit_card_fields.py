@@ -49,7 +49,7 @@ ORACLE_SIMILARITY_MIN = 0.80   # below this, the oracle text is flagged (advisor
 MODELED_ELSEWHERE_KEYWORDS = {
     # Ability words -- never real keywords (CR 207.2c: italic, zero rules meaning; the
     # ability they label is what has to be modelled, and the tag would say nothing):
-    "landfall", "ferocious", "spectacle", "rot fly", "constellation", "addendum",
+    "landfall", "ferocious", "spectacle", "rot fly", "constellation", "addendum", "domain",
     "kinship",  # Leaf-Crowned Elder's upkeep trigger is modeled structurally.
     "revolt", "raid", "delirium", "threshold", "hellbent", "morbid",
     "10,000 needles",  # Jumbo Cactuar's ability word; the attack trigger is modeled separately.

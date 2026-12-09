@@ -4321,9 +4321,9 @@ static void WriteTopDecisionJson(std::ostream& os, const GameState& s, const std
                                  const std::vector<TopOption>& opts, int heuristic_default,
                                  int decision_index)
 {
-    const char* kindstr   = kind == LookKind::Scry ? "scry" : kind == LookKind::Surveil ? "surveil"
+    const char* kindstr   = kind == LookKind::BottomPick ? "bottom_order" : kind == LookKind::Scry ? "scry" : kind == LookKind::Surveil ? "surveil"
                           : kind == LookKind::ExileThenReorder ? "exile_reorder" : "reorder";
-    const char* away_zone = kind == LookKind::Surveil ? "graveyard" : kind == LookKind::Scry ? "bottom"
+    const char* away_zone = kind == LookKind::BottomPick ? "bottom" : kind == LookKind::Surveil ? "graveyard" : kind == LookKind::Scry ? "bottom"
                           : kind == LookKind::ExileThenReorder ? "exile" : "none";
     const int   m         = static_cast<int>(looked.size());
 
@@ -4367,6 +4367,7 @@ static void WriteTopDecisionJson(std::ostream& os, const GameState& s, const std
          : kind == LookKind::Surveil ? "Kept cards stay on top; the rest go to the graveyard."
          : kind == LookKind::ExileThenReorder ? "Kept cards go back on top in the listed order; the rest are exiled."
          : kind == LookKind::ReorderNoShuffle ? "Order all cards on top (no shuffle option)."
+         : kind == LookKind::BottomPick ? "Pick the next revealed card to put on the library bottom. Repeat until all are ordered."
          :                             "Order all cards on top, or shuffle them away.")
        << "\"\n";
     os << "}\n";
@@ -5487,10 +5488,27 @@ static void WriteLackeyDecisionJson(std::ostream& os, const GameState& s, const 
 // demonstrate frames now carry (and their choosers clear) the pending list too, so the viewer's
 // history stays current through a 20-decision chain (USER request 2026-09-03). Same bytes as
 // WriteDecisionJson's inline block.
-static void EmitRevealsField(std::ostream& os, const std::vector<PlayReveal>& reveals)
+static void EmitDrawsField(std::ostream& os,
+                           const std::vector<std::pair<int, std::string>>& drew,
+                           const char* field = "drew", bool trailing_comma = true)
+{
+    if (drew.empty()) { return; }
+    os << "  \"" << field << "\": [";
+    for (size_t i = 0; i < drew.size(); ++i)
+    {
+        if (i) { os << ", "; }
+        os << "{ \"turn\": " << drew[i].first << ", \"card\": ";
+        JsonStr(os, drew[i].second);
+        os << " }";
+    }
+    os << "]" << (trailing_comma ? ",\n" : "");
+}
+
+static void EmitRevealsField(std::ostream& os, const std::vector<PlayReveal>& reveals,
+                             const char* field = "reveals", bool trailing_comma = true)
 {
     if (reveals.empty()) { return; }
-    os << "  \"reveals\": [";
+    os << "  \"" << field << "\": [";
     for (size_t ri = 0; ri < reveals.size(); ++ri)
     {
         if (ri) { os << ", "; }
@@ -5507,7 +5525,7 @@ static void EmitRevealsField(std::ostream& os, const std::vector<PlayReveal>& re
         }
         os << "] }";
     }
-    os << "],\n";
+    os << "]" << (trailing_comma ? ",\n" : "");
 }
 
 static void WriteFreeCastDecisionJson(std::ostream& os, const GameState& s,
@@ -5995,7 +6013,8 @@ static void WriteRummageDecisionJson(std::ostream& os, const GameState& s, const
 // decision fires per over-limit card.
 static void WriteDiscardDecisionJson(std::ostream& os, const GameState& s,
                                      const std::vector<int>& hand_indices, int heuristic_default,
-                                     int decision_index)
+                                     int decision_index,
+                                     const std::vector<std::pair<int, std::string>>& drew)
 {
     const Player& ap = s.players[s.active_player_index];
     DecisionJson d(os, decision_index);
@@ -6014,6 +6033,14 @@ static void WriteDiscardDecisionJson(std::ostream& os, const GameState& s,
         d.Str("source", NonCleanupDiscardContext());
     }
     d.Board(s);
+    // An effect can draw before asking for a discard (Blast of Genius). Surface those
+    // cards now: the game may end before another main-phase decision is emitted.
+    d.Array("drew", drew.size(), [&](std::size_t i)
+    {
+        os << "{ \"turn\": " << drew[i].first << ", \"card\": ";
+        JsonStr(os, drew[i].second);
+        os << " }";
+    });
     // AI's FULL cleanup-discard set (original hand indices), by simulating the shared selector forward
     // on a state copy: record the pick, erase it from the copy's hand, repeat until at max hand size.
     // Lets the viewer pre-select and commit the whole set in ONE step instead of one card per engine
@@ -7093,6 +7120,8 @@ g_play_soulfire_chooser = nullptr;
 void WriteClaudePlayTrace(const std::filesystem::path& log_dir, uint64_t seed, int game_index,
                           bool won, int win_turn, const std::string& mulligan_json,
                           const std::vector<std::string>& trace,
+                          const std::vector<std::pair<int, std::string>>& final_draws,
+                          const std::vector<PlayReveal>& final_reveals,
                           const std::vector<PlayEvent>& final_events,
                           bool opponent_land_model, bool opponent_shuffle_ordinal)
 {
@@ -7170,6 +7199,16 @@ if (!log_dir.empty())
         out << "    " << trace[i] << (i + 1 < trace.size() ? ",\n" : "\n");
     }
     out << "  ]";
+    if (!final_draws.empty())
+    {
+        out << ",\n";
+        EmitDrawsField(out, final_draws, "final_draws", false);
+    }
+    if (!final_reveals.empty())
+    {
+        out << ",\n";
+        EmitRevealsField(out, final_reveals, "final_reveals", false);
+    }
     if (!final_events.empty())
     {
         out << ",\n  \"final_events\": [\n";
@@ -7191,7 +7230,10 @@ if (!log_dir.empty())
 
 // The <<<CLAUDE_RESULT>>> frame. Takes `state` by non-const reference because it temporarily forces
 // the goldfish perspective for the board dump and restores it -- the original did the same inline.
-void WriteClaudePlayResult(GameState& state, const std::vector<PlayEvent>& event_log,
+void WriteClaudePlayResult(GameState& state,
+                           const std::vector<std::pair<int, std::string>>& draw_log,
+                           const std::vector<PlayReveal>& reveal_log,
+                           const std::vector<PlayEvent>& event_log,
                            const std::vector<std::string>& dropped_log, bool won, int win_turn,
                            int decisions_made, const std::string& mulligan_json,
                            const std::vector<std::string>& dropped_reason_log)
@@ -7208,6 +7250,9 @@ state.active_player_index = 0;
 std::cout << "<<<CLAUDE_RESULT>>>\n{\n";
 WriteBoardContext(std::cout, state, 0);   // emits "me": {...}, "opponent": {...},
 state.active_player_index = saved_ap;
+// A reveal or draw after the final choice has no following main-phase frame to carry it.
+EmitDrawsField(std::cout, draw_log);
+EmitRevealsField(std::cout, reveal_log);
 // Events since the last decision -- crucially the WINNING turn's combat/damage/life swings, which
 // happen after the final chooser call and would otherwise be dropped (no next decision to carry them).
 if (!event_log.empty())
@@ -8695,6 +8740,7 @@ void ClaudePlayHarness::InstallResolutionChoosers(AIEngine& ai)
                 : copy_entrant ? 0   // "you MAY have it enter as a copy": decline is a real option
                 : bounce_trigger ? 0 // Hullbreaker's "choose up to one" / Brinelin's "you may"
                 : pull_viewer  ? 0   // Shaman en-Kor's pull: activating none is a real option
+                : def.params.damage_reveal_nonland_ordered ? 0
                 : (trick && def.params.trick_up_to_one && max_targets == 1) ? 0
                 : trick   ? std::min(max_targets, std::max(1, static_cast<int>(heuristic.size())))
                 : 1;
@@ -9723,14 +9769,17 @@ void ClaudePlayHarness::InstallCardChoosers(AIEngine& ai)
                 {
                     std::ostringstream ss;
                     ss << "{ \"chosen\": " << chosen << ", \"decision\": ";
-                    WriteDiscardDecisionJson(ss, s, hand_indices, heuristic_pick, di);
+                    WriteDiscardDecisionJson(ss, s, hand_indices, heuristic_pick, di, draw_log);
                     ss << "}";
                     trace.push_back(ss.str());
                 }
+                // The discard frame already displayed these draws. A later target or
+                // main-phase frame must not report the same cards again.
+                draw_log.clear();
                 return chosen;
             }
             std::cout << "<<<CLAUDE_DECISION>>>\n";
-            WriteDiscardDecisionJson(std::cout, s, hand_indices, heuristic_pick, di);
+            WriteDiscardDecisionJson(std::cout, s, hand_indices, heuristic_pick, di, draw_log);
             std::cout << "<<<END_DECISION>>>\n";
             std::cout.flush();
             if (AwaitMoreChoices()) { goto claude_retry_22; }
@@ -10467,10 +10516,11 @@ static int RunClaudePlay(const Decklist& deck, const MulliganProfile& profile,
 
     // Game completed (every decision was supplied). Write the per-game trace if asked.
     WriteClaudePlayTrace(log_dir, seed, game_index, won, win_turn, mulligan_json, h.trace,
-                         h.event_log, state.opponent_plays_lands,
+                         h.draw_log, h.reveal_log, h.event_log, state.opponent_plays_lands,
                          state.opponent_plays_lands && !state.legacy_shared_shuffle_ordinal);
 
-    WriteClaudePlayResult(state, h.event_log, h.dropped_log, won, win_turn, h.decisions_made,
+    WriteClaudePlayResult(state, h.draw_log, h.reveal_log, h.event_log, h.dropped_log,
+                          won, win_turn, h.decisions_made,
                           mulligan_json, h.dropped_reason_log);
     return 0;
 }

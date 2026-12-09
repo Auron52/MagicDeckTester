@@ -102,6 +102,15 @@
    "total_core_ms": 7415794,
    "worst_case": "clerics_regression_d5_b20"
   },
+  "cmcburn": {
+   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
+   "cost_per_game_ms": 8921.4967,
+   "jobs": 5,
+   "key": "cmcburn",
+   "tier": "regression",
+   "total_core_ms": 3428416,
+   "worst_case": "cmcburn_regression_d5_b20"
+  },
   "colossus": {
    "cost_metric": "searched_depth_budget_pooled_seeds_v2",
    "cost_per_game_ms": 255.8725,

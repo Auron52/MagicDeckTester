@@ -999,6 +999,9 @@ MANIFEST = {
     "land_search_on_resolve":          ("tutor_etb",  truthy),
     "land_search_on_enter_or_attack":  ("tutor_etb",  truthy),
     "land_search_activation_cost":     ("tutor_etb",  present),
+    "damage_reveal_nonland_ordered": ("bottom_order", truthy),  # Kaboom!: human orders each revealed batch
+    "damage_post_draw_discard_mv": ("discard", truthy),  # Blast of Genius: choose the post-draw discard
+    "gy_self_return_hand_cost": ("main_phase", present),  # Earthquake Dragon: activate from graveyard
     # ---- Colossus Hammer (2026-10-17) ----
     # Magnetic Theft, "Attach target Equipment to target creature": WHICH (Equipment, creature) pair
     # is a searched main_phase plan variant for the engine, but for a HUMAN both targets are asked at
@@ -1261,6 +1264,13 @@ def _cost_mv(card, cost_from):
 # one dangerous error; under-listing just yields a longer, safe review list.
 # ---------------------------------------------------------------------------
 INERT_PARAMS = {
+    "cost_less_controlled_dragon_mv": "Earthquake Dragon's automatic cast cost reduction from controlled Dragons; casting remains the main-phase choice",
+    "cost_less_per_basic_land_type": "Draco's automatic domain cast cost reduction; casting remains the main-phase choice",
+    "cost_less_per_life_below_start": "Shadow of Mortality's automatic life-based cast cost reduction; casting remains the main-phase choice",
+    "damage_reveal_nonland_mv": "Calibrated Blast's mandatory reveal and random bottom order; target choice rides targeting",
+    "land_search_pair_distinct_subtypes": "Krosan Verge's first and second land search roles are chosen through the tutor_etb prompts",
+    "land_search_subtype_alt": "Krosan Verge's second land subtype filter; the choice rides land_search_activation_cost",
+    "upkeep_domain_repeat": "Draco's domain reduction and repetition of the upkeep cost; the pay choice rides echo_cost",
     # Keep Mana (2026-12-03) -- mana retention statics and automatic untap triggers. The bank fold that rides them
     # is a SOUND dominance fold (ManaPayment.cpp BankFoldTapAll), not a choice; the human still hand-taps via `tap=`.
     "retains_unspent_green_mana": "Omnath, Locus of Mana's 'you don't lose unspent green mana' -- a static replacement of the boundary emptying, no choice",
@@ -2551,6 +2561,11 @@ RES_RE = re.compile(r"<<<CLAUDE_RESULT>>>")
 # targeted seed-search cannot reach either: a forward driver can only cast cards, it cannot stock a
 # graveyard. Keep this list SHORT and every entry backed by a test that exercises the human chooser.
 STATE_GATED_TYPES = {
+    ("retrace", "retrace_discard"):
+        "Throes of Chaos asks WHICH land to discard only when cast from the graveyard with at least "
+        "two lands in hand; a cast from hand or a single legal land has no choice. The live "
+        "retrace_discard protocol frame is recorded in references/Treasure_Hunt/claude_s8_gi7.json "
+        "and emitted by the shared ApplyPlan retrace-cost path.",
     ("cast_trigger_untap_pump_target_min_spent", "target"):
         "Raggadragga asks for a target only after a spell costing at least seven mana is cast while it is "
         "on the battlefield; the short forward sweep can cast Raggadragga without reaching that later "
@@ -2692,6 +2707,10 @@ def expected_for_card(card, deck_cards=None):
             pass  # classified: inert / main_phase-ride / user-approved deferral
         else:
             unmapped.add(key)   # UNCLASSIFIED -> unmapped decision (wire it to surface) or new param -> guard trips
+    # Blast of Genius uses the generic hand-choice fan for its post-draw discard.
+    # put_back_from_hand is a `dig` prompt only for a real library put-back (Brainstorm).
+    if p.get("put_back_from_hand", 0) > 0 and p.get("post_draw_discard", 0) > 0:
+        exp.discard("dig")
     # Fiend Hunter / Leonin Relic-Warder: the OPTIONAL exile-until-leaves is the `dig` modal, never O-Ring's `target`.
     if p.get("etb_exile_until_leaves_optional") and p.get("etb_exile_nonland_until_leaves"):
         exp.discard("target")

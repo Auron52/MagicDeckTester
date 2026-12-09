@@ -397,6 +397,8 @@ TEST_CASE("Pirates routing: every deck in decks/ resolves exactly as before, Pir
         // end_step_untap_lands / each_upkeep_untap_all / reduces_spell_subtype_colorless_only (Omnath, Wilderness
         // Reclamation, Awakening, Eye of Ugin). Before its own routing it rode AntiLifegain (Misty Rainforest).
         {"Keep Mana", "KeepMana"},
+        // High mana value burn cards use their own searched target and reveal policy.
+        {"CMC Burn", "CmcBurn"},
     };
 
     namespace fs = std::filesystem;

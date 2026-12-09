@@ -2761,6 +2761,21 @@ inline bool LandHasSubtypeNow(const GameState& state, const Permanent& land,
     return subs.AllNonbasicLandTypes() && SubtypeSet::IsNonbasicLandTypeName(subtype);
 }
 
+inline int ControlledBasicLandTypeCount(const GameState& state, int controller)
+{
+    static const char* const types[] = {"Plains", "Island", "Swamp", "Mountain", "Forest"};
+    int total = 0;
+    for (const char* type : types)
+    {
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index == controller && p.card.IsLand()
+                && LandHasSubtypeNow(state, p, type)) { ++total; break; }
+        }
+    }
+    return total;
+}
+
 inline bool CanRevealAdditionalCost(const GameState& state, int controller,
                                     int source_number, const std::string& subtype)
 {
@@ -4245,6 +4260,7 @@ struct LandSearchSpec
     int  count           = 0;      // "up to N" (0 = not a land search)
     bool basic_only      = false;  // "basic land card(s)" -- IsBasicLandCard on the definition
     bool share_land_type = false;  // the picks share at least one land subtype (Myriad Landscape)
+    bool pair_distinct_subtypes = false; // Krosan Verge: one Forest and one Plains
     int  to_hand         = 0;      // how many picks go to HAND (the rest: battlefield)
     bool tapped          = false;  // battlefield entries forced tapped
     bool optional        = false;  // "you MAY search" -- human-only decline
@@ -4258,11 +4274,13 @@ inline LandSearchSpec LandSearchSpecOf(const CardParams& p)
     s.count           = p.land_search_count;
     s.basic_only      = p.land_search_basic_only;
     s.share_land_type = p.land_search_share_land_type;
+    s.pair_distinct_subtypes = p.land_search_pair_distinct_subtypes;
     s.to_hand         = p.land_search_to_hand;
     s.tapped          = p.land_search_tapped;
     s.optional        = p.land_search_optional;
     s.allow_partial   = p.land_search_allow_partial;
     s.subtype         = p.land_search_subtype_id;
+    s.subtype_alt     = p.land_search_subtype_alt_id;
     if (p.karametra_cast_land_search)
     { s.subtype_alt = SubtypeRegistry::Instance().Id("Plains"); }
     if (p.land_search_activation_cost.has_value() && p.fetch_land_types.size() >= 2)
@@ -21153,7 +21171,18 @@ inline std::vector<FixedBurnPin> FixedBurnCandidates(const GameState& s, int cas
             if (hd->card.HasType(CardType::Planeswalker)) { walkers.push_back({c.m_number, caster}); }
         }
     }
-    if (d.params.targeting == Targeting::Multi)
+    if (d.params.damage_reveal_nonland_ordered)
+    {
+        // Kaboom!: each player target gets a separate reveal, opponent first.
+        out.push_back({0, -2, -1});
+        out.push_back({-1, -2, -1});
+        out.push_back({0, -1, -1});
+        if (HumanPlayActive() || DecisionUnpruned(UnprunedGate::FixedBurnTarget)
+            || !ResolveProvider(s).PrunesKaboomZeroTarget())
+        { out.push_back({-2, -2, -1}); }
+        for (const auto& w : walkers) { out.push_back({w.first, -2, -1}); }
+    }
+    else if (d.params.targeting == Targeting::Multi)
     {
         for (const auto& c : creatures)
         {
@@ -21313,6 +21342,26 @@ inline bool PrepareFixedBurnPin(const GameState& s, int caster, const CardDefini
     // Human decisions use the existing target protocol twice, with a filtered second set.
     if (g_play_target_chooser)
     {
+        if (d.params.damage_reveal_nonland_ordered)
+        {
+            // Choose one or both players. The normal target chooser restricts
+            // Targeting::Player to faces; if both are chosen, opponent resolves first.
+            auto picked = (*g_play_target_chooser)(s, d, caster, 2, 0,
+                                                   {BurnChoiceForPin(s, caster, 0)});
+            if (picked.empty())
+            {
+                selected = {-2, -2, -1};
+                return true;
+            }
+            if (picked.size() > 2) { return false; }
+            selected.first = BurnPinForChoice(s, caster, picked.front());
+            selected.second = picked.size() == 2 ? BurnPinForChoice(s, caster, picked.back()) : -2;
+            if (selected.first == -1 && selected.second == 0)
+            { std::swap(selected.first, selected.second); }
+            for (const auto& p : legal)
+            { if (p.first == selected.first && p.second == selected.second) { return true; } }
+            return false;
+        }
         // A paired pin is preselected from the human ranking, never from the plan's collapsed
         // representative (HumanPairedBurnDefault states why). Human play only: a host that installs a
         // chooser outside it keeps the plan's pin.
@@ -21709,8 +21758,43 @@ inline int GyReturnRandomPick(const GameState& state, const std::vector<Card>& g
 // Returns true when the ability was ACTIVATED (its {T} / sacrifice paid), false for that no-op: the
 // apply sites name a false to the act-drop sink (NoteGraveyardReturnDrop; reporting only).
 inline bool ApplyGraveyardReturnAbility(GameState& state, int controller, int source_id,
-                                        const std::string& target_name)
+                                        const std::string& target_name, int sacrifice_land_id = 0)
 {
+    // Earthquake Dragon's ability is activated IN THE GRAVEYARD. The caller pays {2}{G};
+    // a land is then sacrificed as the other cost, and this same physical card returns
+    // to hand. A land tapped for mana during that payment can be sacrificed here.
+    if (sacrifice_land_id > 0)
+    {
+        std::vector<Card>& gy = state.players[controller].graveyard;
+        int gi = -1, li = -1;
+        for (int i = 0; i < static_cast<int>(gy.size()); ++i)
+        {
+            const Card& c = gy[static_cast<std::size_t>(i)];
+            if (c.m_number != source_id) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d && d->params.gy_self_return_hand_cost.has_value()) { gi = i; break; }
+        }
+        for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+        {
+            const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+            if (p.controller_index == controller && p.card.IsLand()
+                && p.card.m_number == sacrifice_land_id) { li = i; break; }
+        }
+        if (gi < 0 || li < 0) { return false; }
+        const Card returned = gy[static_cast<std::size_t>(gi)];
+        SacrificePermanentAt(state, controller, li);
+        // Re-find after sacrifice watchers: they can change the graveyard.
+        for (int i = 0; i < static_cast<int>(gy.size()); ++i)
+        {
+            if (gy[static_cast<std::size_t>(i)].m_number != source_id) { continue; }
+            gy.erase(gy.begin() + i);
+            EnterHand(state, controller, returned, HandEntryReason::Recur);
+            if (g_play_event_sink)
+            { EmitPlayEvent(state.turn_number, "ability", target_name + ": returned from graveyard to hand"); }
+            return true;
+        }
+        return true; // activated; a watcher moved the card before resolution
+    }
     int src = -1;
     const CardDefinition* d = nullptr;
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
@@ -22337,7 +22421,8 @@ inline int CanonicalSacVictim(const GameState& state, int controller, int source
 // CanonicalSacVictim (its only consumer's neighbour), which is well above the activation appliers.
 inline void ApplyPermAbility(GameState& state, int controller, int source_id, PermAbilityMode mode);
 inline void ResolvePutBackFromHand(GameState& state, int controller, int n,
-                                   const std::string& source, bool discard_instead);
+                                   const std::string& source, bool discard_instead = false,
+                                   int* discarded_mv = nullptr);
 
 // The Action::sac_victim_id an emitter bakes when the victim does not exist yet. Chosen INT_MAX for
 // two reasons that both matter: no permanent can ever carry it (token ids count up from 1000), and
@@ -33832,9 +33917,27 @@ inline bool EchoPinInverts(int pin, int ordinal)
 // has not resolved it yet. The same predicate both upkeep loops walk, in the same order.
 inline bool IsPendingEchoObligation(const GameState& s, const Permanent& p)
 {
-    if (p.controller_index != s.active_player_index || p.echo_resolved) { return false; }
+    if (p.controller_index != s.active_player_index) { return false; }
     const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-    return d != nullptr && d->params.echo_cost.has_value();
+    return d != nullptr && d->params.echo_cost.has_value()
+        && (!p.echo_resolved || d->params.upkeep_domain_repeat);
+}
+inline void RefreshRepeatingUpkeepObligations(GameState& s)
+{
+    for (Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d && d->params.upkeep_domain_repeat) { p.echo_resolved = false; }
+    }
+}
+inline ManaCost UpkeepSacUnlessPayCost(const GameState& s, const CardDefinition& d)
+{
+    ManaCost cost = d.params.echo_cost.value();
+    if (d.params.upkeep_domain_repeat)
+    { cost.generic = std::max(0, cost.generic - d.params.cost_less_per_basic_land_type
+                               * ControlledBasicLandTypeCount(s, s.active_player_index)); }
+    return cost;
 }
 inline int PendingEchoObligations(const GameState& s)
 {
@@ -57981,6 +58084,16 @@ inline std::vector<TopOption> EnumerateTopDispositions(LookKind kind, const std:
     const char* away = (kind == LookKind::Surveil) ? "graveyard"
                      : (kind == LookKind::Scry)     ? "bottom"
                      : (kind == LookKind::ExileThenReorder) ? "exile" : "below";
+    if (kind == LookKind::BottomPick)
+    {
+        for (int i = 0; i < m; ++i)
+        {
+            TopOption o; o.disp.top_order = {i};
+            o.label = "Put next on bottom: " + name(i);
+            opts.push_back(std::move(o));
+        }
+        return opts;
+    }
     if (kind == LookKind::Reorder || kind == LookKind::ReorderNoShuffle)
     {
         std::vector<int> perm(m);
@@ -58200,6 +58313,12 @@ inline bool ScoredReorderCandidates(const GameState& state, const std::vector<Ca
 inline TopDisposition HeuristicTopDisposition(const GameState& state, const std::vector<Card>& looked,
                                               LookKind kind, int keep_decision)
 {
+    if (kind == LookKind::BottomPick)
+    {
+        TopDisposition d;
+        if (!looked.empty()) { d.top_order = {0}; }
+        return d;
+    }
     if (kind == LookKind::Reorder && keep_decision != 0)
     {
         std::vector<TopDisposition> scored;
@@ -59484,7 +59603,8 @@ inline bool PutBackTouchesPlanKeep(const GameState& state, int controller, const
 // top so that pick[0] is drawn first. Shared by the executor (EffectHandler::ResolveDrawSpell) and the
 // rollout (apply_one's DrawSpell branch) -- lockstep by construction.
 inline void ResolvePutBackFromHand(GameState& state, int controller, int n,
-                                   const std::string& source, bool discard_instead = false)
+                                   const std::string& source, bool discard_instead,
+                                   int* discarded_mv)
 {
     if (n <= 0) { return; }
     // The candidate at the pinned rank (clamped) or the default (rank 0), and the list's length --
@@ -59664,6 +59784,12 @@ inline void ResolvePutBackFromHand(GameState& state, int controller, int n,
         // order so the second selection keeps its identity; the discard hook carries madness,
         // graveyard-shuffle and discard watchers in both the executor and rollout.
         std::vector<int> indices(pick, pick + take);
+        if (discarded_mv != nullptr && take > 0)
+        {
+            const Card& c = pl.hand[static_cast<std::size_t>(pick[0])];
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            *discarded_mv = d ? d->card.m_mana_cost.ManaValue() : c.m_mana_cost.ManaValue();
+        }
         std::sort(indices.begin(), indices.end(), std::greater<int>());
         std::vector<MadnessPending> pending;
         for (int hi : indices)
@@ -66531,6 +66657,134 @@ inline void BottomInRandomOrder(GameState& state, int controller, std::vector<Ca
     tmp.ShuffleByKey(SaltSeed(SearchShuffleSeed(state.game_seed, state.search_count), salt));
     for (auto it = tmp.begin(); it != tmp.end(); ++it) { p.library.push_back(std::move(*it)); }
     ++state.search_count;
+}
+
+// Calibrated Blast's clairvoyant estimate at the current top. The actual resolution
+// below recomputes after earlier draws and shuffles in the cast sequence.
+inline int PeekFirstNonlandMv(const GameState& state, int controller)
+{
+    const Library& lib = state.players[static_cast<std::size_t>(controller)].library;
+    for (const Card& c : lib)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d ? !d->card.IsLand() : !c.IsLand())
+        { return d ? d->card.m_mana_cost.ManaValue() : c.m_mana_cost.ManaValue(); }
+    }
+    return 0;
+}
+
+// An optimistic bound for Blast of Genius before its three draws and searched
+// discard. Earlier spells in a plan may reorder the library, so scan all cards
+// that can still reach the hand rather than only the current top three.
+inline int PostDrawDiscardMvBound(const GameState& state, int controller)
+{
+    const Player& p = state.players[static_cast<std::size_t>(controller)];
+    int best = 0;
+    auto inspect = [&](const Card& c)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        best = std::max(best, d ? d->card.m_mana_cost.ManaValue() : c.m_mana_cost.ManaValue());
+    };
+    for (const Card& c : p.hand) { inspect(c); }
+    for (const Card& c : p.library) { inspect(c); }
+    return best;
+}
+
+// Calibrated Blast: every revealed card, including the hit, goes to the bottom.
+// Drawing from the same library and bottoming through the shared shuffle helper keeps the
+// executor and the search rollout in lockstep. A whole-library land whiff deals zero.
+inline void EmitBottomedBurnReveal(const GameState& state, const std::string& source,
+                                   const std::vector<Card>& revealed)
+{
+    if (!RevealVisible() || revealed.empty()) { return; }
+    std::vector<int> nums;
+    std::vector<std::string> names;
+    nums.reserve(revealed.size());
+    names.reserve(revealed.size());
+    for (const Card& c : revealed)
+    {
+        nums.push_back(c.m_number);
+        names.push_back(c.m_name.str());
+    }
+    EmitReveal(state.turn_number, source, nums, names, {}, nums);
+}
+
+inline int RevealNonlandMvAndBottomRandom(GameState& state, int controller)
+{
+    Player& p = state.players[static_cast<std::size_t>(controller)];
+    std::vector<Card> revealed;
+    int damage = 0;
+    while (!p.library.empty())
+    {
+        Card c = p.library.DrawTop();
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        const bool land = d ? d->card.IsLand() : c.IsLand();
+        if (!land) { damage = d ? d->card.m_mana_cost.ManaValue() : c.m_mana_cost.ManaValue(); }
+        revealed.push_back(std::move(c));
+        if (!land) { break; }
+    }
+    EmitBottomedBurnReveal(state, "Calibrated Blast", revealed);
+    BottomInRandomOrder(state, controller, std::move(revealed));
+    return damage;
+}
+
+// Kaboom!: a player orders every revealed card on the library bottom. The viewer
+// chooses one card at a time so the menu remains linear even after a long land run.
+// Autonomous play puts the cards on the bottom in reveal order.
+inline int RevealNonlandMvAndBottomChosen(GameState& state, int controller)
+{
+    Player& p = state.players[static_cast<std::size_t>(controller)];
+    std::vector<Card> revealed;
+    int damage = 0;
+    while (!p.library.empty())
+    {
+        Card c = p.library.DrawTop();
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        const bool land = d ? d->card.IsLand() : c.IsLand();
+        if (!land) { damage = d ? d->card.m_mana_cost.ManaValue() : c.m_mana_cost.ManaValue(); }
+        revealed.push_back(std::move(c));
+        if (!land) { break; }
+    }
+    EmitBottomedBurnReveal(state, "Kaboom!", revealed);
+    while (!revealed.empty())
+    {
+        std::size_t pick = 0;
+        if (g_play_top_chooser && revealed.size() > 1)
+        {
+            const TopDisposition d = (*g_play_top_chooser)(state, "Kaboom! bottom order", revealed,
+                                                             LookKind::BottomPick);
+            if (!d.top_order.empty() && d.top_order.front() >= 0
+                && static_cast<std::size_t>(d.top_order.front()) < revealed.size())
+            { pick = static_cast<std::size_t>(d.top_order.front()); }
+        }
+        p.library.push_back(std::move(revealed[pick]));
+        revealed.erase(revealed.begin() + static_cast<std::ptrdiff_t>(pick));
+    }
+    return damage;
+}
+
+inline bool ResolveKaboomPin(GameState& state, int caster, const CardDefinition& def,
+                             const FixedBurnPin& pin)
+{
+    bool resolved = false;
+    auto one = [&](int target)
+    {
+        if (target < -1) { return; }
+        if (target > 0)
+        {
+            bool legal = false;
+            for (const Permanent& p : state.battlefield)
+            { if (p.card.m_number == target && p.card.HasType(CardType::Planeswalker)
+                  && BurnPermanentTargetLegal(state, caster, p)) { legal = true; break; } }
+            if (!legal) { return; }
+        }
+        const int amount = RevealNonlandMvAndBottomChosen(state, caster);
+        DealPermanentAbilityDamage(state, caster, def, amount, target, false);
+        resolved = true;
+    };
+    one(pin.first);
+    if (pin.second != -2) { one(pin.second); }
+    return resolved;
 }
 
 // ---- The free cast: take / decline / take-and-Remand ---------------------------------------------------

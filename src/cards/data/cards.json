@@ -21209,6 +21209,124 @@
    }
   },
   {
+   "name": "Autochthon Wurm",
+   "mana_cost": "{10}{G}{G}{G}{W}{W}",
+   "types": ["Creature"],
+   "subtypes": ["Wurm"],
+   "keywords": ["Trample", "Convoke"],
+   "power": 9,
+   "toughness": 14,
+   "oracle_text": "Convoke (Your creatures can help cast this spell. Each creature you tap while casting this spell pays for {1} or one mana of that creature's color.)\nTrample [Convoke uses the existing searched convoke payment path. Trample is inert against the passive opponent, which never blocks.]",
+   "template": "vanilla_creature",
+   "parameters": {"convoke": true}
+  },
+  {
+   "name": "Ziatora's Proving Ground",
+   "mana_cost": "",
+   "types": ["Land"],
+   "subtypes": ["Swamp", "Mountain", "Forest"],
+   "keywords": ["Cycling"],
+   "oracle_text": "({T}: Add {B}, {R}, or {G}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+   "template": "basic_land",
+   "parameters": {"produces": ["B", "R", "G"], "enters_tapped": true, "cycling_cost": "{3}"}
+  },
+  {
+   "name": "Savai Triome",
+   "mana_cost": "",
+   "types": ["Land"],
+   "subtypes": ["Mountain", "Plains", "Swamp"],
+   "keywords": ["Cycling"],
+   "oracle_text": "({T}: Add {R}, {W}, or {B}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+   "template": "basic_land",
+   "parameters": {"produces": ["R", "W", "B"], "enters_tapped": true, "cycling_cost": "{3}"}
+  },
+  {
+   "name": "Raugrin Triome",
+   "mana_cost": "",
+   "types": ["Land"],
+   "subtypes": ["Island", "Mountain", "Plains"],
+   "keywords": ["Cycling"],
+   "oracle_text": "({T}: Add {U}, {R}, or {W}.)\nThis land enters tapped.\nCycling {3} ({3}, Discard this card: Draw a card.)",
+   "template": "basic_land",
+   "parameters": {"produces": ["U", "R", "W"], "enters_tapped": true, "cycling_cost": "{3}"}
+  },
+  {
+   "name": "Shadow of Mortality",
+   "mana_cost": "{13}{B}{B}",
+   "types": ["Creature"],
+   "subtypes": ["Avatar"],
+   "keywords": [],
+   "power": 7,
+   "toughness": 7,
+   "oracle_text": "If your life total is less than your starting life total, this spell costs {X} less to cast, where X is the difference. [Generic cost reduction reads the current life total and the configured starting life at cast time; printed mana value stays 15.]",
+   "template": "vanilla_creature",
+   "parameters": {"cost_less_per_life_below_start": true}
+  },
+  {
+   "name": "Kaboom!",
+   "mana_cost": "{4}{R}",
+   "types": ["Sorcery"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Choose any number of target players or planeswalkers. For each of them, reveal cards from the top of your library until you reveal a nonland card, Kaboom! deals damage equal to that card's mana value to that player or planeswalker, then you put the revealed cards on the bottom of your library in any order. [Goldfish models the opposing player as the target. Each revealed batch is bottomed in reveal order during autonomous play; the viewer asks the human to pick the full order one card at a time. Autonomous play searches opponent, self, and both player targets with opponent-first resolution; the zero-target cast is pruned as inert in this deck.]",
+   "template": "direct_damage",
+   "parameters": {"damage": 0, "targeting": "player", "damage_reveal_nonland_ordered": true}
+  },
+  {
+   "name": "Calibrated Blast",
+   "mana_cost": "{2}{R}",
+   "types": ["Instant"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Reveal cards from the top of your library until you reveal a nonland card. Put the revealed cards on the bottom of your library in a random order. When you reveal a nonland card this way, Calibrated Blast deals damage equal to that card's mana value to any target.\nFlashback {3}{R}{R} (You may cast this card from your graveyard for its flashback cost. Then exile it.) [Reveal and random bottoming use the shared seeded order in executor and search. The printed mana value of the first nonland determines damage. Target selection uses the existing any-target burn chooser; flashback uses the existing graveyard cast path. Instant timing is collapsed to our main phase against the passive opponent.]",
+   "template": "direct_damage",
+   "parameters": {"damage": 0, "targeting": "any", "damage_reveal_nonland_mv": true, "flashback_cost": "{3}{R}{R}"}
+  },
+  {
+   "name": "Krosan Verge",
+   "mana_cost": "",
+   "types": ["Land"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "This land enters tapped.\n{T}: Add {C}.\n{2}, {T}, Sacrifice this land: Search your library for a Forest card and a Plains card, put them onto the battlefield tapped, then shuffle. [The land search's two subtype roles may each be filled by any land bearing that basic land type, including dual lands. Both lands enter tapped, and the search shuffles once. The existing searched activation and tutor_etb viewer choices handle when to activate and which lands to take; the second prompt is restricted to a legal complement of the first.]",
+   "template": "basic_land",
+   "parameters": {"produces": ["C"], "enters_tapped": true, "land_search_activation_cost": "{2}", "land_search_activation_taps": true, "land_search_activation_sacrifice_self": true, "land_search_count": 2, "land_search_tapped": true, "land_search_pair_distinct_subtypes": true, "land_search_subtype": "Forest", "land_search_subtype_alt": "Plains"}
+  },
+  {
+   "name": "Blast of Genius",
+   "mana_cost": "{4}{U}{R}",
+   "types": ["Sorcery"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Choose any target. Draw three cards, then discard a card. Blast of Genius deals damage equal to the discarded card's mana value to that permanent or player. [The post-draw discard uses the shared searched hand-choice fan and human discard chooser. Its printed mana value determines damage; the existing any-target burn chooser presents the target. Draw and discard happen before damage in both worlds.]",
+   "template": "direct_damage",
+   "parameters": {"damage": 0, "targeting": "any", "cast_draw": 3, "put_back_from_hand": 1, "post_draw_discard": 1, "damage_post_draw_discard_mv": true}
+  },
+  {
+   "name": "Draco",
+   "mana_cost": "{16}",
+   "types": ["Artifact", "Creature"],
+   "subtypes": ["Dragon"],
+   "keywords": ["Flying"],
+   "power": 9,
+   "toughness": 9,
+   "oracle_text": "Domain — This spell costs {2} less to cast for each basic land type among lands you control.\nFlying\nDomain — At the beginning of your upkeep, sacrifice this creature unless you pay {10}. This cost is reduced by {2} for each basic land type among lands you control. [The cast reduction and each upkeep payment count distinct basic land types currently controlled. The repeating upkeep pay-or-sacrifice uses the searched echo decision axis and the human upkeep chooser. Flying is inert against the passive opponent.]",
+   "template": "vanilla_creature",
+   "parameters": {"cost_less_per_basic_land_type": 2, "echo_cost": "{10}", "upkeep_domain_repeat": true}
+  },
+  {
+   "name": "Earthquake Dragon",
+   "mana_cost": "{14}{G}",
+   "types": ["Creature"],
+   "subtypes": ["Elemental", "Dragon"],
+   "keywords": ["Flying", "Trample"],
+   "power": 10,
+   "toughness": 10,
+   "oracle_text": "This spell costs {X} less to cast, where X is the total mana value of Dragons you control.\nFlying, trample\n{2}{G}, Sacrifice a land: Return this card from your graveyard to your hand. [The cast discount sums printed mana values of controlled Dragons and reduces generic mana only. The graveyard ability is searched over every land that can be sacrificed; it pays {2}{G}, sacrifices the selected land, then moves this card to hand. Flying and trample are inert against the passive opponent.]",
+   "template": "vanilla_creature",
+   "parameters": {"cost_less_controlled_dragon_mv": true, "gy_self_return_hand_cost": "{2}{G}"}
+  },
+  {
    "name": "Awakening",
    "mana_cost": "{2}{G}{G}",
    "types": [

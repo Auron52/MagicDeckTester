@@ -1,0 +1,413 @@
+{
+  "seed": 1, "game_index": 0, "win_turn": 6, "won": true,
+  "mulligan": { "count": 0, "bottom": [] }, "karoo_float": 1, "fetch_activation": 1, "opponent_land_model": 1, "opponent_land_entry": 1, "free_turns": 1, "opponent_spawn_land": 1, "opponent_bounce_opening": 1, "opponent_shuffle_ordinal": 1, "fetch_on_play": 1, "combat_damage_steps": 1, "pain_defer": 1, "gsz_copy_id": 1, "spell_copy_id": 1, "cavern_type": 1, "magus_upkeep_prompt": 1,
+  "decisions": [
+    { "chosen": 1, "decision": {
+  "decision_index": 0,
+  "type": "mulligan",
+  "turn": 0,
+  "me": { "life": 20, "battlefield": [] },
+  "opponent": { "life": 20, "battlefield": [] },
+  "mulligan_count": 0,
+  "on_the_play": false,
+  "to_bottom": 0,
+  "hand": [{ "num": 13, "name": "Calibrated Blast" }, { "num": 29, "name": "Island" }, { "num": 5, "name": "Autochthon Wurm" }, { "num": 59, "name": "Zagoth Triome" }, { "num": 17, "name": "Draco" }, { "num": 57, "name": "Throes of Chaos" }, { "num": 55, "name": "Swamp" }],
+  "ai_choice": 1,
+  "note": "reply 1 to KEEP this hand (then bottom 0 card(s)), or 0 to mulligan again"
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 1,
+  "main_ordinal": 0,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 1, "card": "Shadow of Mortality" }],
+  "events": [{ "turn": 0, "kind": "land", "text": "opponent plays Seraph Sanctuary" }, { "turn": 0, "kind": "lifegain", "text": "＋ opponent +1 life (Seraph Sanctuary)" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [], "vial_counters": [], "hand": [{ "num": 5, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 13, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 29, "name": "Island", "cost": "", "mv": 0, "kind": "land" }, { "num": 50, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 55, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 57, "name": "Throes of Chaos", "cost": "{3}{R}", "mv": 4, "kind": "nonpermanent" }, { "num": 59, "name": "Zagoth Triome", "cost": "", "mv": 0, "kind": "land" }], "graveyard": [], "library_size": 52, "land_drops_left": 1 },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 53, "hand_size": 6, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Island; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Island", "casts": [], "actions": [] },
+    { "index": 1, "summary": "land=Zagoth Triome; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Zagoth Triome", "casts": [], "actions": [] },
+    { "index": 2, "summary": "land=Swamp; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": [], "actions": [] },
+    { "index": 3, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "plans_hidden": 24,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 2,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Zagoth Triome", "idx": 1, "num": 59, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 5, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 13, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 29, "name": "Island", "cost": "", "mv": 0, "kind": "land" }, { "num": 50, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 55, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 57, "name": "Throes of Chaos", "cost": "{3}{R}", "mv": 4, "kind": "nonpermanent" }], "graveyard": [], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 53, "hand_size": 6, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 3,
+  "type": "main_phase",
+  "turn": 1,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Zagoth Triome", "idx": 1, "num": 59, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 5, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 13, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 29, "name": "Island", "cost": "", "mv": 0, "kind": "land" }, { "num": 50, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 55, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 57, "name": "Throes of Chaos", "cost": "{3}{R}", "mv": 4, "kind": "nonpermanent" }], "graveyard": [], "library_size": 52, "land_drops_left": 0 },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 53, "hand_size": 6, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 1, "decision": {
+  "decision_index": 4,
+  "main_ordinal": 1,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 2, "card": "Blast of Genius" }],
+  "events": [{ "turn": 1, "kind": "land", "text": "opponent plays Plains" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Zagoth Triome", "idx": 2, "num": 59, "is_land": true, "taps": "BGU" }], "vial_counters": [], "hand": [{ "num": 5, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 13, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 29, "name": "Island", "cost": "", "mv": 0, "kind": "land" }, { "num": 50, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 55, "name": "Swamp", "cost": "", "mv": 0, "kind": "land" }, { "num": 57, "name": "Throes of Chaos", "cost": "{3}{R}", "mv": 4, "kind": "nonpermanent" }], "graveyard": [], "library_size": 51, "land_drops_left": 1 },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Plains", "idx": 1, "num": 109000, "is_land": true }, { "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 52, "hand_size": 6, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Island; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Island", "casts": [], "actions": [] },
+    { "index": 1, "summary": "land=Swamp; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Swamp", "casts": [], "actions": [] },
+    { "index": 2, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 5,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Swamp", "idx": 3, "num": 55, "is_land": true, "taps": "B" }, { "name": "Zagoth Triome", "idx": 2, "num": 59, "is_land": true, "taps": "BGU" }], "vial_counters": [], "hand": [{ "num": 5, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 13, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 29, "name": "Island", "cost": "", "mv": 0, "kind": "land" }, { "num": 50, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Throes of Chaos", "cost": "{3}{R}", "mv": 4, "kind": "nonpermanent" }], "graveyard": [], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Plains", "idx": 1, "num": 109000, "is_land": true }, { "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 52, "hand_size": 6, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 6,
+  "type": "main_phase",
+  "turn": 2,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Swamp", "idx": 3, "num": 55, "is_land": true, "taps": "B" }, { "name": "Zagoth Triome", "idx": 2, "num": 59, "is_land": true, "taps": "BGU" }], "vial_counters": [], "hand": [{ "num": 5, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 13, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 29, "name": "Island", "cost": "", "mv": 0, "kind": "land" }, { "num": 50, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Throes of Chaos", "cost": "{3}{R}", "mv": 4, "kind": "nonpermanent" }], "graveyard": [], "library_size": 51, "land_drops_left": 0 },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Plains", "idx": 1, "num": 109000, "is_land": true }, { "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 52, "hand_size": 6, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 7,
+  "main_ordinal": 2,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 3, "card": "Autochthon Wurm" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Swamp", "idx": 3, "num": 55, "is_land": true, "taps": "B" }, { "name": "Zagoth Triome", "idx": 2, "num": 59, "is_land": true, "taps": "BGU" }], "vial_counters": [], "hand": [{ "num": 5, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 13, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 29, "name": "Island", "cost": "", "mv": 0, "kind": "land" }, { "num": 50, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Throes of Chaos", "cost": "{3}{R}", "mv": 4, "kind": "nonpermanent" }], "graveyard": [], "library_size": 50, "land_drops_left": 1 },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Plains", "idx": 1, "num": 109000, "is_land": true }, { "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "land=Island; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Island", "casts": [], "actions": [] },
+    { "index": 1, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 8,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Island", "idx": 4, "num": 29, "is_land": true, "taps": "U" }, { "name": "Swamp", "idx": 3, "num": 55, "is_land": true, "taps": "B" }, { "name": "Zagoth Triome", "idx": 2, "num": 59, "is_land": true, "taps": "BGU" }], "vial_counters": [], "hand": [{ "num": 5, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 13, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 50, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Throes of Chaos", "cost": "{3}{R}", "mv": 4, "kind": "nonpermanent" }], "graveyard": [], "library_size": 50, "land_drops_left": 0 },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Plains", "idx": 1, "num": 109000, "is_land": true }, { "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 9,
+  "type": "main_phase",
+  "turn": 3,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Island", "idx": 4, "num": 29, "is_land": true, "taps": "U" }, { "name": "Swamp", "idx": 3, "num": 55, "is_land": true, "taps": "B" }, { "name": "Zagoth Triome", "idx": 2, "num": 59, "is_land": true, "taps": "BGU" }], "vial_counters": [], "hand": [{ "num": 5, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 13, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 50, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Throes of Chaos", "cost": "{3}{R}", "mv": 4, "kind": "nonpermanent" }], "graveyard": [], "library_size": 50, "land_drops_left": 0 },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Plains", "idx": 1, "num": 109000, "is_land": true }, { "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 51, "hand_size": 7, "graveyard": [] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 10,
+  "main_ordinal": 3,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 4, "card": "Krosan Verge" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Island", "idx": 4, "num": 29, "is_land": true, "taps": "U" }, { "name": "Swamp", "idx": 3, "num": 55, "is_land": true, "taps": "B" }, { "name": "Zagoth Triome", "idx": 2, "num": 59, "is_land": true, "taps": "BGU" }], "vial_counters": [], "hand": [{ "num": 5, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 13, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 35, "name": "Krosan Verge", "cost": "", "mv": 0, "kind": "land" }, { "num": 50, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Throes of Chaos", "cost": "{3}{R}", "mv": 4, "kind": "nonpermanent" }], "graveyard": [], "library_size": 49, "land_drops_left": 1 },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Plains", "idx": 1, "num": 109000, "is_land": true }, { "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": ["Lightstall Inquisitor"] },
+  "plans": [
+    { "index": 0, "summary": "land=Krosan Verge; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Krosan Verge", "casts": [], "actions": [] },
+    { "index": 1, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 11,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Island", "idx": 4, "num": 29, "is_land": true, "taps": "U" }, { "name": "Krosan Verge", "idx": 5, "num": 35, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 3, "num": 55, "is_land": true, "taps": "B" }, { "name": "Zagoth Triome", "idx": 2, "num": 59, "is_land": true, "taps": "BGU" }], "vial_counters": [], "hand": [{ "num": 5, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 13, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 50, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Throes of Chaos", "cost": "{3}{R}", "mv": 4, "kind": "nonpermanent" }], "graveyard": [], "library_size": 49, "land_drops_left": 0 },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Plains", "idx": 1, "num": 109000, "is_land": true }, { "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": ["Lightstall Inquisitor"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 12,
+  "type": "main_phase",
+  "turn": 4,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Island", "idx": 4, "num": 29, "is_land": true, "taps": "U" }, { "name": "Krosan Verge", "idx": 5, "num": 35, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 3, "num": 55, "is_land": true, "taps": "B" }, { "name": "Zagoth Triome", "idx": 2, "num": 59, "is_land": true, "taps": "BGU" }], "vial_counters": [], "hand": [{ "num": 5, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 13, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 50, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Throes of Chaos", "cost": "{3}{R}", "mv": 4, "kind": "nonpermanent" }], "graveyard": [], "library_size": 49, "land_drops_left": 0 },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Plains", "idx": 1, "num": 109000, "is_land": true }, { "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 50, "hand_size": 7, "graveyard": ["Lightstall Inquisitor"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Ancient Tomb", "landsearch=Krosan Verge#35"], "decision": {
+  "decision_index": 13,
+  "main_ordinal": 4,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 5, "card": "Ancient Tomb" }],
+  "events": [{ "turn": 4, "kind": "land", "text": "opponent plays Plains" }],
+  "mdfc_backs": [],
+  "me": { "life": 20, "battlefield": [{ "name": "Island", "idx": 5, "num": 29, "is_land": true, "taps": "U" }, { "name": "Krosan Verge", "idx": 6, "num": 35, "is_land": true, "taps": "C" }, { "name": "Swamp", "idx": 4, "num": 55, "is_land": true, "taps": "B" }, { "name": "Zagoth Triome", "idx": 3, "num": 59, "is_land": true, "taps": "BGU" }], "vial_counters": [], "hand": [{ "num": 1, "name": "Ancient Tomb", "cost": "", "mv": 0, "kind": "land" }, { "num": 5, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 13, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 50, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Throes of Chaos", "cost": "{3}{R}", "mv": 4, "kind": "nonpermanent" }], "graveyard": [], "library_size": 48, "land_drops_left": 1 },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Plains", "idx": 1, "num": 109000, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100048, "is_land": true }, { "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Lightstall Inquisitor"] },
+  "plans": [
+    { "index": 0, "summary": "land=Ancient Tomb; cast: Krosan Verge: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": "Ancient Tomb", "casts": ["Krosan Verge"], "actions": [{ "card": "Krosan Verge", "src_num": 35, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 1, "summary": "land=none; cast: Krosan Verge: sacrifice it: search for land(s), put them onto the battlefield", "declared_order_payability": "not_verified", "land": null, "casts": ["Krosan Verge"], "actions": [{ "card": "Krosan Verge", "src_num": 35, "activate": true, "activation_cost": "{2}", "act_label": "sacrifice it: search for land(s), put them onto the battlefield", "verb": "landsearch", "x": 1 }] },
+    { "index": 2, "summary": "land=Ancient Tomb; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Ancient Tomb", "casts": [], "actions": [] },
+    { "index": 3, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 14,
+  "type": "tutor_etb",
+  "source": "Krosan Verge -- land onto the battlefield tapped (1 of up to 2)",
+  "turn": 5,
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Ancient Tomb", "idx": 6, "num": 1, "tapped": true, "is_land": true }, { "name": "Island", "idx": 5, "num": 29, "is_land": true, "taps": "U" }, { "name": "Swamp", "idx": 4, "num": 55, "is_land": true, "taps": "B" }, { "name": "Zagoth Triome", "idx": 3, "num": 59, "is_land": true, "taps": "BGU" }], "vial_counters": [], "hand": [{ "num": 5, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 13, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 50, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Throes of Chaos", "cost": "{3}{R}", "mv": 4, "kind": "nonpermanent" }], "graveyard": ["Krosan Verge"], "library_size": 48, "land_drops_left": 0 },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Plains", "idx": 1, "num": 109000, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100048, "is_land": true }, { "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Lightstall Inquisitor"] },
+  "heuristic_default": 0,
+  "candidates": [{ "index": 0, "name": "Raugrin Triome" }, { "index": 1, "name": "Sacred Foundry" }, { "index": 2, "name": "Savai Triome" }, { "index": 3, "name": "Stomping Ground" }, { "index": 4, "name": "Ziatora's Proving Ground" }],
+  "note": "reply a candidate index to search that card up, or -1 to decline the optional search. Default = the AI's pick."
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 15,
+  "type": "tutor_etb",
+  "source": "Krosan Verge -- land onto the battlefield tapped (2 of up to 2)",
+  "turn": 5,
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Ancient Tomb", "idx": 6, "num": 1, "tapped": true, "is_land": true }, { "name": "Island", "idx": 5, "num": 29, "is_land": true, "taps": "U" }, { "name": "Swamp", "idx": 4, "num": 55, "is_land": true, "taps": "B" }, { "name": "Zagoth Triome", "idx": 3, "num": 59, "is_land": true, "taps": "BGU" }], "vial_counters": [], "hand": [{ "num": 5, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 13, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 50, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Throes of Chaos", "cost": "{3}{R}", "mv": 4, "kind": "nonpermanent" }], "graveyard": ["Krosan Verge"], "library_size": 48, "land_drops_left": 0 },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Plains", "idx": 1, "num": 109000, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100048, "is_land": true }, { "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Lightstall Inquisitor"] },
+  "heuristic_default": 0,
+  "candidates": [{ "index": 0, "name": "Stomping Ground" }, { "index": 1, "name": "Ziatora's Proving Ground" }],
+  "note": "reply a candidate index to search that card up, or -1 to decline the optional search. Default = the AI's pick."
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 16,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "events": [{ "turn": 5, "kind": "sacrifice", "text": "🔪 Krosan Verge -- sacrificed (cost)" }, { "turn": 5, "kind": "tutor", "text": "🔎 Krosan Verge: Raugrin Triome, Stomping Ground onto the battlefield tapped" }],
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Ancient Tomb", "idx": 6, "num": 1, "tapped": true, "is_land": true }, { "name": "Island", "idx": 5, "num": 29, "is_land": true, "taps": "U" }, { "name": "Raugrin Triome", "idx": 7, "num": 45, "tapped": true, "is_land": true }, { "name": "Stomping Ground", "idx": 8, "num": 54, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 4, "num": 55, "is_land": true, "taps": "B" }, { "name": "Zagoth Triome", "idx": 3, "num": 59, "is_land": true, "taps": "BGU" }], "vial_counters": [], "hand": [{ "num": 5, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 13, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 50, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Throes of Chaos", "cost": "{3}{R}", "mv": 4, "kind": "nonpermanent" }], "graveyard": ["Krosan Verge"], "library_size": 46, "land_drops_left": 0 },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Plains", "idx": 1, "num": 109000, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100048, "is_land": true }, { "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Lightstall Inquisitor"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": -1, "decision": {
+  "decision_index": 17,
+  "type": "main_phase",
+  "turn": 5,
+  "phase": "post_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Ancient Tomb", "idx": 6, "num": 1, "tapped": true, "is_land": true }, { "name": "Island", "idx": 5, "num": 29, "is_land": true, "taps": "U" }, { "name": "Raugrin Triome", "idx": 7, "num": 45, "tapped": true, "is_land": true }, { "name": "Stomping Ground", "idx": 8, "num": 54, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 4, "num": 55, "is_land": true, "taps": "B" }, { "name": "Zagoth Triome", "idx": 3, "num": 59, "is_land": true, "taps": "BGU" }], "vial_counters": [], "hand": [{ "num": 5, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 13, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 50, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Throes of Chaos", "cost": "{3}{R}", "mv": 4, "kind": "nonpermanent" }], "graveyard": ["Krosan Verge"], "library_size": 46, "land_drops_left": 0 },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Plains", "idx": 1, "num": 109000, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100048, "is_land": true }, { "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 49, "hand_size": 7, "graveyard": ["Lightstall Inquisitor"] },
+  "plans": [
+    { "index": 0, "summary": "cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] }
+  ],
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "cast_order": ["**", "land=Ancient Tomb", "cast=Blast of Genius", "cast=Calibrated Blast"], "decision": {
+  "decision_index": 18,
+  "main_ordinal": 5,
+  "type": "main_phase",
+  "turn": 6,
+  "phase": "pre_main",
+  "on_the_play": false,
+  "plan_contract": "enumerated_proposals",
+  "drew": [{ "turn": 6, "card": "Ancient Tomb" }],
+  "events": [{ "turn": 5, "kind": "land", "text": "opponent plays Plains" }],
+  "mdfc_backs": [],
+  "me": { "life": 18, "battlefield": [{ "name": "Ancient Tomb", "idx": 7, "num": 1, "is_land": true, "taps": "C" }, { "name": "Island", "idx": 6, "num": 29, "is_land": true, "taps": "U" }, { "name": "Raugrin Triome", "idx": 8, "num": 45, "is_land": true, "taps": "URW" }, { "name": "Stomping Ground", "idx": 9, "num": 54, "is_land": true, "taps": "RG" }, { "name": "Swamp", "idx": 5, "num": 55, "is_land": true, "taps": "B" }, { "name": "Zagoth Triome", "idx": 4, "num": 59, "is_land": true, "taps": "BGU" }], "vial_counters": [], "hand": [{ "num": 2, "name": "Ancient Tomb", "cost": "", "mv": 0, "kind": "land" }, { "num": 5, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 13, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 50, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Throes of Chaos", "cost": "{3}{R}", "mv": 4, "kind": "nonpermanent" }], "graveyard": ["Krosan Verge"], "library_size": 45, "land_drops_left": 1 },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Plains", "idx": 1, "num": 109000, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100048, "is_land": true }, { "name": "Plains", "idx": 3, "num": 100044, "is_land": true }, { "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 48, "hand_size": 7, "graveyard": ["Lightstall Inquisitor"] },
+  "plans": [
+    { "index": 0, "summary": "land=Ancient Tomb; cast: Blast of Genius → opponent, Calibrated Blast → opponent", "declared_order_payability": "not_verified", "land": "Ancient Tomb", "casts": ["Blast of Genius", "Calibrated Blast"], "cast_order_canonical": ["Blast of Genius", "Calibrated Blast"], "actions": [{ "card": "Blast of Genius", "burn_target": "opponent" }, { "card": "Calibrated Blast", "burn_target": "opponent" }] },
+    { "index": 1, "summary": "land=Ancient Tomb; cast: Throes of Chaos, Calibrated Blast → opponent", "declared_order_payability": "not_verified", "land": "Ancient Tomb", "casts": ["Throes of Chaos", "Calibrated Blast"], "cast_order_canonical": ["Throes of Chaos", "Calibrated Blast"], "actions": [{ "card": "Throes of Chaos" }, { "card": "Calibrated Blast", "burn_target": "opponent" }] },
+    { "index": 2, "summary": "land=none; cast: Throes of Chaos, Calibrated Blast → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Throes of Chaos", "Calibrated Blast"], "cast_order_canonical": ["Throes of Chaos", "Calibrated Blast"], "actions": [{ "card": "Throes of Chaos" }, { "card": "Calibrated Blast", "burn_target": "opponent" }] },
+    { "index": 3, "summary": "land=Ancient Tomb; cast: Calibrated Blast → opponent, Blast of Genius → opponent", "declared_order_payability": "not_verified", "land": "Ancient Tomb", "casts": ["Calibrated Blast", "Blast of Genius"], "cast_order_canonical": ["Calibrated Blast", "Blast of Genius"], "actions": [{ "card": "Calibrated Blast", "burn_target": "opponent" }, { "card": "Blast of Genius", "burn_target": "opponent" }] },
+    { "index": 4, "summary": "land=Ancient Tomb; cast: Blast of Genius → opponent", "declared_order_payability": "not_verified", "land": "Ancient Tomb", "casts": ["Blast of Genius"], "actions": [{ "card": "Blast of Genius", "burn_target": "opponent" }] },
+    { "index": 5, "summary": "land=none; cast: Blast of Genius → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Blast of Genius"], "actions": [{ "card": "Blast of Genius", "burn_target": "opponent" }] },
+    { "index": 6, "summary": "land=Ancient Tomb; cast: Calibrated Blast → opponent, Throes of Chaos", "declared_order_payability": "not_verified", "land": "Ancient Tomb", "casts": ["Calibrated Blast", "Throes of Chaos"], "cast_order_canonical": ["Calibrated Blast", "Throes of Chaos"], "actions": [{ "card": "Calibrated Blast", "burn_target": "opponent" }, { "card": "Throes of Chaos" }] },
+    { "index": 7, "summary": "land=none; cast: Calibrated Blast → opponent, Throes of Chaos", "declared_order_payability": "not_verified", "land": null, "casts": ["Calibrated Blast", "Throes of Chaos"], "cast_order_canonical": ["Calibrated Blast", "Throes of Chaos"], "actions": [{ "card": "Calibrated Blast", "burn_target": "opponent" }, { "card": "Throes of Chaos" }] },
+    { "index": 8, "summary": "land=Ancient Tomb; cast: Calibrated Blast → opponent", "declared_order_payability": "not_verified", "land": "Ancient Tomb", "casts": ["Calibrated Blast"], "actions": [{ "card": "Calibrated Blast", "burn_target": "opponent" }] },
+    { "index": 9, "summary": "land=Ancient Tomb; cast: Calibrated Blast → opponent, Draco", "declared_order_payability": "not_verified", "land": "Ancient Tomb", "casts": ["Calibrated Blast", "Draco"], "cast_order_canonical": ["Calibrated Blast", "Draco"], "actions": [{ "card": "Calibrated Blast", "burn_target": "opponent" }, { "card": "Draco" }] },
+    { "index": 10, "summary": "land=none; cast: Calibrated Blast → opponent", "declared_order_payability": "not_verified", "land": null, "casts": ["Calibrated Blast"], "actions": [{ "card": "Calibrated Blast", "burn_target": "opponent" }] },
+    { "index": 11, "summary": "land=Ancient Tomb; cast: Throes of Chaos", "declared_order_payability": "not_verified", "land": "Ancient Tomb", "casts": ["Throes of Chaos"], "actions": [{ "card": "Throes of Chaos" }] },
+    { "index": 12, "summary": "land=none; cast: Throes of Chaos", "declared_order_payability": "not_verified", "land": null, "casts": ["Throes of Chaos"], "actions": [{ "card": "Throes of Chaos" }] },
+    { "index": 13, "summary": "land=Ancient Tomb; cast: (nothing)", "declared_order_payability": "not_verified", "land": "Ancient Tomb", "casts": [], "actions": [] },
+    { "index": 14, "summary": "land=Ancient Tomb; cast: Draco", "declared_order_payability": "not_verified", "land": "Ancient Tomb", "casts": ["Draco"], "actions": [{ "card": "Draco" }] },
+    { "index": 15, "summary": "land=none; cast: (nothing)", "declared_order_payability": "not_verified", "land": null, "casts": [], "actions": [] },
+    { "index": 16, "summary": "land=none; cast: Draco", "declared_order_payability": "not_verified", "land": null, "casts": ["Draco"], "actions": [{ "card": "Draco" }] }
+  ],
+  "plans_hidden": 60,
+  "pass": { "index": -1, "summary": "pass -- cast nothing this phase" },
+  "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 19,
+  "type": "target",
+  "source": "Blast of Genius",
+  "turn": 6,
+  "per_target_damage": 0, "max_targets": 1, "min_targets": 1,
+  "mdfc_backs": [],
+  "me": { "life": 14, "battlefield": [{ "name": "Ancient Tomb", "idx": 7, "num": 1, "tapped": true, "is_land": true }, { "name": "Ancient Tomb", "idx": 10, "num": 2, "tapped": true, "is_land": true }, { "name": "Island", "idx": 6, "num": 29, "tapped": true, "is_land": true }, { "name": "Raugrin Triome", "idx": 8, "num": 45, "tapped": true, "is_land": true }, { "name": "Stomping Ground", "idx": 9, "num": 54, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 5, "num": 55, "tapped": true, "is_land": true }, { "name": "Zagoth Triome", "idx": 4, "num": 59, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 5, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 9, "name": "Blast of Genius", "cost": "{4}{U}{R}", "mv": 6, "kind": "nonpermanent" }, { "num": 13, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 50, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Throes of Chaos", "cost": "{3}{R}", "mv": 4, "kind": "nonpermanent" }], "graveyard": ["Krosan Verge"], "library_size": 45, "land_drops_left": 0, "floating_mana": {"U": 1, "B": 1, "R": 2, "C": 4, "wild": 1} },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Plains", "idx": 1, "num": 109000, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100048, "is_land": true }, { "name": "Plains", "idx": 3, "num": 100044, "is_land": true }, { "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 48, "hand_size": 7, "graveyard": ["Lightstall Inquisitor"] },
+  "legal_targets": [{ "kind": "player", "index": 1, "label": "Opponent (face)" }, { "kind": "player", "index": 0, "label": "You (face)" }],
+  "heuristic_default": 0,
+  "options": [{ "index": 0, "label": "Opponent (face)", "targets": [{ "kind": "player", "index": 1 }] }, { "index": 1, "label": "You (face)", "targets": [{ "kind": "player", "index": 0 }] }],
+  "note": "reply an option index (options[].index, NOT legal_targets[].index -- that is the game-object index). Each chosen target takes 0 damage (up to 1 target(s)). Default = the AI's pick (face)."
+}
+},
+    { "chosen": 2, "decision": {
+  "decision_index": 20,
+  "type": "discard",
+  "turn": 6,
+  "over_by": 1,
+  "discard_context": "effect",
+  "source": "Blast of Genius",
+  "mdfc_backs": [],
+  "me": { "life": 14, "battlefield": [{ "name": "Ancient Tomb", "idx": 7, "num": 1, "tapped": true, "is_land": true }, { "name": "Ancient Tomb", "idx": 10, "num": 2, "tapped": true, "is_land": true }, { "name": "Island", "idx": 6, "num": 29, "tapped": true, "is_land": true }, { "name": "Raugrin Triome", "idx": 8, "num": 45, "tapped": true, "is_land": true }, { "name": "Stomping Ground", "idx": 9, "num": 54, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 5, "num": 55, "tapped": true, "is_land": true }, { "name": "Zagoth Triome", "idx": 4, "num": 59, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 5, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 8, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 13, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 17, "name": "Draco", "cost": "{16}", "mv": 16, "kind": "permanent", "is_creature": true }, { "num": 40, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 50, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Throes of Chaos", "cost": "{3}{R}", "mv": 4, "kind": "nonpermanent" }, { "num": 58, "name": "Throes of Chaos", "cost": "{3}{R}", "mv": 4, "kind": "nonpermanent" }], "graveyard": ["Krosan Verge"], "library_size": 42, "land_drops_left": 0, "floating_mana": {"B": 1, "R": 1, "wild": 1} },
+  "opponent": { "life": 21, "battlefield": [{ "name": "Plains", "idx": 1, "num": 109000, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100048, "is_land": true }, { "name": "Plains", "idx": 3, "num": 100044, "is_land": true }, { "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 48, "hand_size": 7, "graveyard": ["Lightstall Inquisitor"] },
+  "ai_set": [2],
+  "heuristic_default": 2,
+  "options": [{ "index": 0, "name": "Calibrated Blast" }, { "index": 1, "name": "Autochthon Wurm" }, { "index": 2, "name": "Draco" }, { "index": 3, "name": "Throes of Chaos" }, { "index": 4, "name": "Shadow of Mortality" }, { "index": 5, "name": "Autochthon Wurm" }, { "index": 6, "name": "Throes of Chaos" }, { "index": 7, "name": "Mountain" }, { "index": 8, "name": "Autochthon Wurm" }],
+  "note": "reply the `index` VALUE of one of the options below (the engine's draw-order hand index) -- NOT a position in the displayed `me.hand`, which is sorted by name. An index that is not in options is silently replaced by the AI's pick. Default = the AI's pick."
+}
+},
+    { "chosen": 0, "decision": {
+  "decision_index": 21,
+  "type": "target",
+  "source": "Calibrated Blast",
+  "turn": 6,
+  "per_target_damage": 0, "max_targets": 1, "min_targets": 1,
+  "mdfc_backs": [],
+  "me": { "life": 14, "battlefield": [{ "name": "Ancient Tomb", "idx": 7, "num": 1, "tapped": true, "is_land": true }, { "name": "Ancient Tomb", "idx": 10, "num": 2, "tapped": true, "is_land": true }, { "name": "Island", "idx": 6, "num": 29, "tapped": true, "is_land": true }, { "name": "Raugrin Triome", "idx": 8, "num": 45, "tapped": true, "is_land": true }, { "name": "Stomping Ground", "idx": 9, "num": 54, "tapped": true, "is_land": true }, { "name": "Swamp", "idx": 5, "num": 55, "tapped": true, "is_land": true }, { "name": "Zagoth Triome", "idx": 4, "num": 59, "tapped": true, "is_land": true }], "vial_counters": [], "hand": [{ "num": 5, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 6, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 8, "name": "Autochthon Wurm", "cost": "{10}{W}{W}{G}{G}{G}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 13, "name": "Calibrated Blast", "cost": "{2}{R}", "mv": 3, "kind": "nonpermanent" }, { "num": 40, "name": "Mountain", "cost": "", "mv": 0, "kind": "land" }, { "num": 50, "name": "Shadow of Mortality", "cost": "{13}{B}{B}", "mv": 15, "kind": "permanent", "is_creature": true }, { "num": 57, "name": "Throes of Chaos", "cost": "{3}{R}", "mv": 4, "kind": "nonpermanent" }, { "num": 58, "name": "Throes of Chaos", "cost": "{3}{R}", "mv": 4, "kind": "nonpermanent" }], "graveyard": ["Blast of Genius", "Draco", "Krosan Verge"], "library_size": 42, "land_drops_left": 0, "floating_mana": {"B": 1, "R": 1, "wild": 1} },
+  "opponent": { "life": 5, "battlefield": [{ "name": "Plains", "idx": 1, "num": 109000, "is_land": true }, { "name": "Plains", "idx": 2, "num": 100048, "is_land": true }, { "name": "Plains", "idx": 3, "num": 100044, "is_land": true }, { "name": "Seraph Sanctuary", "idx": 0, "num": 100052, "is_land": true }], "library_size": 48, "hand_size": 7, "graveyard": ["Lightstall Inquisitor"] },
+  "legal_targets": [{ "kind": "player", "index": 1, "label": "Opponent (face)" }, { "kind": "player", "index": 0, "label": "You (face)" }],
+  "heuristic_default": 0,
+  "options": [{ "index": 0, "label": "Opponent (face)", "targets": [{ "kind": "player", "index": 1 }] }, { "index": 1, "label": "You (face)", "targets": [{ "kind": "player", "index": 0 }] }],
+  "note": "reply an option index (options[].index, NOT legal_targets[].index -- that is the game-object index). Each chosen target takes 0 damage (up to 1 target(s)). Default = the AI's pick (face)."
+}
+}
+  ],
+  "final_events": [
+    { "turn": 6, "kind": "damage", "text": "🔥 Blast of Genius: 16 to opponent (21→5)" },
+    { "turn": 6, "kind": "damage", "text": "🔥 Calibrated Blast: 15 to opponent (5→-10)" }
+  ]
+}

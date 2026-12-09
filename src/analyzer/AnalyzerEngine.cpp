@@ -313,6 +313,17 @@ AnalyzerEngine::OptResult AnalyzerEngine::OptimizeMulligan(
     constexpr double NO_GATE = -1e18;   // ComputeHandScore is >= 0, so every hand clears it; serialises to JSON.
 
     MulliganProfile profile;
+    // The static TwoDrop default rejects every seven- and six-card hand when a
+    // deck has no nonland spell of mana value two or less. Keep the baseline
+    // legal for high-curve decks; mulligan optimisation remains a separate stage.
+    bool has_early_spell = false;
+    for (const Card& card : deck.mainboard)
+    {
+        const CardDefinition* def = CardDatabase::Instance().LookupCached(card);
+        if (def && !def->card.IsLand() && def->card.m_mana_cost.ManaValue() <= 2)
+        { has_early_spell = true; break; }
+    }
+    if (!has_early_spell) { profile.curve_check = CurveCheck::None; }
 
     std::cerr << "Computing card scores...\n";
     constexpr uint64_t SCORING_OFFSET = 3'000'000ULL;

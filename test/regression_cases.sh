@@ -33,6 +33,7 @@ declare -A DECK_FILE=(
   [fungusv3]=decks/Fungus/Fungus.cod
   [slivers]=decks/Slivers/Slivers.txt
   [burn]=decks/Burn/Burn.txt
+  [cmcburn]="decks/CMC Burn/CMC Burn.cod"
   [midrangeburn]="decks/Midrange Burn/Midrange Burn.cod"
   [onedropburn]="decks/1 Drop Burn/1 Drop Burn.cod"
   [modernrwburn]="decks/Modern RW Burn/Modern RW Burn.cod"
@@ -117,6 +118,7 @@ declare -A DECK_PROF=(
   [fungusv3]=decks/Fungus/Fungus.profile.json
   [slivers]=decks/Slivers/Slivers.profile.json
   [burn]=decks/Burn/Burn.profile.json
+  [cmcburn]="decks/CMC Burn/CMC Burn.profile.json"
   [midrangeburn]="decks/Midrange Burn/Midrange Burn.profile.json"
   [onedropburn]="decks/1 Drop Burn/1 Drop Burn.profile.json"
   [modernrwburn]="decks/Modern RW Burn/Modern RW Burn.profile.json"
@@ -403,6 +405,9 @@ SMOKE_CASES=(
   "burn    0 1001 1000 0"
   "burn       3  1001   100 10"
   "burn       5  1001   450 30"
+  "cmcburn 0 1001 1000 0"
+  "cmcburn    3 1001   50 10"
+  "cmcburn    5 1001  100 20"
   "th      0 1001 1000 0"
   "th         3  1001    50 10"
   "th         5  1001   175 40"
@@ -669,6 +674,7 @@ SMOKE_CASES=(
   "angels2hg  5  1001   100 20"
   "slivers2hg 5  1001    50 20"
   "burn2hg    5  1001    50 30"
+  "cmcburn2hg 5 1001 25 20"
   "th2hg      5  1001    50 40"
   "dragonstorm2hg 5  1001    50 20"
   "auras2hg   5  1001    50 20"
@@ -1274,6 +1280,10 @@ REGRESSION_CASES=(
   "burn       3  2002   175 10"
   "burn       5  2002   900 30"
   "burn       5  3003   900 30"
+  "cmcburn 0 2002 1000 0"
+  "cmcburn    3 2002   75 10"
+  "cmcburn    5 2002  150 20"
+  "cmcburn    5 3003  150 20"
   "th      0 2002 1000 0"
   "th         3  2002   175 10"
   "th         5  2002   600 40"
@@ -1420,6 +1430,7 @@ REGRESSION_CASES=(
   # the Crackle declared-count search where the second face changes lethality). No canaries here
   # (smoke owns them); the deep default-settings 2HG coverage is the OVERNIGHT block below.
   "hinata2hg  5  2002    75 30"
+  "cmcburn2hg 5 2002 50 20"
   "antilife2hg 5  2002   150 20"
   "minotaur2hg 5  2002   150 20"
   "goblins2hg 5  2002    75 60"
@@ -2029,6 +2040,18 @@ OVERNIGHT_CASES=(
   "burn       5  5005  1925 30"
   "burn       5  6006  1925 30"
   "burn       5  7007  1925 30"
+  "cmcburn 0  4004 2000 0"
+  "cmcburn 0  6006 2000 0"
+  "cmcburn 0  8008 2000 0"
+  "cmcburn 0 10010 2000 0"
+  "cmcburn    3 4004  400 10"
+  "cmcburn    3 5005  400 10"
+  "cmcburn    3 6006  400 10"
+  "cmcburn    3 7007  400 10"
+  "cmcburn    5 4004  300 20"
+  "cmcburn    5 5005  300 20"
+  "cmcburn    5 6006  300 20"
+  "cmcburn    5 7007  300 20"
   "th      0 4004 2000 0"
   "th      0  6006 2000 0"
   "th      0  8008 2000 0"
@@ -2468,6 +2491,10 @@ OVERNIGHT_CASES=(
   "hinata2hg  5  5005   100 30"
   "hinata2hg  5  6006   100 30"
   "hinata2hg  5  7007   100 30"
+  "cmcburn2hg 5 4004 100 20"
+  "cmcburn2hg 5 5005 100 20"
+  "cmcburn2hg 5 6006 100 20"
+  "cmcburn2hg 5 7007 100 20"
   "beasts2hg 5 4004 100 30"
   "beasts2hg 5 5005 100 30"
   "beasts2hg 5 6006 100 30"

@@ -2566,7 +2566,7 @@ function legendKeepLabel(o){
   if (Array.isArray(o.attached) && o.attached.length) bits.push('with '+o.attached.join(', '));
   return bits.join(' · ');
 }
-const SUBDECISIONS = ['scry','reorder','surveil','exile_reorder','target','vial_charge','bounce','sacrifice','legend_keep','dig','discard','dredge','divide','expressive_iteration','retrace_discard','replicate','mulligan','bottom','dragon','lightpaws','firebreathe','storage_hold','lackey_put','free_cast','demonstrate','echo','land_entry','tutor_etb','sac_tutor','revive','rummage','attach_host','flicker','champion','face_up','treasurify','jitte','choose_color','choose_creature_type','choose_abilities','creature_type','attack_mode','lifegain_counters','madness','x_value','gy_return_one','eot_put'];
+const SUBDECISIONS = ['scry','reorder','surveil','exile_reorder','bottom_order','target','vial_charge','bounce','sacrifice','legend_keep','dig','discard','dredge','divide','expressive_iteration','retrace_discard','replicate','mulligan','bottom','dragon','lightpaws','firebreathe','storage_hold','lackey_put','free_cast','demonstrate','echo','land_entry','tutor_etb','sac_tutor','revive','rummage','attach_host','flicker','champion','face_up','treasurify','jitte','choose_color','choose_creature_type','choose_abilities','creature_type','attack_mode','lifegain_counters','madness','x_value','gy_return_one','eot_put'];
 // The plan the engine flagged as a go-off, or null.
 //
 // TWO STRENGTHS, and the button says which (USER 2026-09-10: *"we require a much more aggressive,
@@ -4850,7 +4850,7 @@ function renderDecisionPanel(d, dec){
                   && panel.dataset.decisionType===dec;
   const panelScroll=sameDecision ? panel.scrollTop : 0;
   const gridScroll=sameDecision ? [...panel.querySelectorAll('.tutgrid')].map(g=>g.scrollTop) : [];
-  const isLook = dec==='scry'||dec==='surveil'||dec==='reorder'||dec==='exile_reorder';
+  const isLook = dec==='scry'||dec==='surveil'||dec==='reorder'||dec==='exile_reorder'||dec==='bottom_order';
   const isModal = isLook || dec==='dig' || dec==='discard' || dec==='dredge' || dec==='expressive_iteration' || dec==='retrace_discard'
                 || dec==='replicate' || dec==='mulligan' || dec==='bottom' || dec==='land_entry' || dec==='dragon' || dec==='sac_tutor' || dec==='revive' || dec==='rummage'
                 || dec==='lightpaws' || dec==='firebreathe' || dec==='storage_hold' || dec==='jitte' || dec==='choose_color' || dec==='choose_creature_type' || dec==='choose_abilities' || dec==='creature_type'
@@ -5001,6 +5001,18 @@ function cardMini(name, extraCls, ver){ return `<span class="cardmini ${extraCls
 // kept on top (left, numbered in their final order) then a divider and the cards binned to the
 // bottom/graveyard (right, dimmed). The AI's pick is tagged. Reveal-then-decide; no blind shuffle gate.
 function lookPanelHtml(d, dec){
+  if (dec==='bottom_order') {
+    let h=`<h3>Order Kaboom! reveals — ${esc(d.source||'')}</h3>`+
+          `<div class="sub">Choose the next card to put on the library bottom. Continue until every revealed card is placed.</div>`+
+          `<div class="optgrid">`;
+    (d.options||[]).forEach(o=>{
+      const name=(o.top||[])[0]||o.label||'';
+      const def=o.index===d.heuristic_default;
+      h+=`<button class="optcard${def?' def':''}" data-opt="${o.index}">${cardMini(name)}`+
+         (def?`<span class="deftag">AI pick</span>`:'')+`</button>`;
+    });
+    return h+`</div>`;
+  }
   const awayWord = d.away_zone==='graveyard'?'graveyard':d.away_zone==='bottom'?'bottom':d.away_zone==='exile'?'exile':'shuffle';
   const verb = dec==='scry'?'Scry':dec==='surveil'?'Surveil':dec==='exile_reorder'?'Look (exile any)':'Reorder';
   let h=`<h3>${verb} — ${esc(d.source||'')}</h3>`;
@@ -6234,7 +6246,7 @@ function wireDecisionPanel(d, dec){
     const ag=panel.querySelector('#pullagain');
     if (ag) ag.onclick=()=>pushChoice(d, d.pull_ask_again, `${d.source}: no pull now (ask again)`);
   }
-  if (dec==='scry'||dec==='surveil'||dec==='reorder'||dec==='exile_reorder')
+  if (dec==='scry'||dec==='surveil'||dec==='reorder'||dec==='exile_reorder'||dec==='bottom_order')
     panel.querySelectorAll('button[data-opt]').forEach(b=>b.onclick=()=>commitLook(d, +b.dataset.opt));
   else if (dec==='vial_charge')
     panel.querySelectorAll('button[data-v]').forEach(b=>b.onclick=()=>commitVial(d, +b.dataset.v));
@@ -6403,6 +6415,7 @@ function pushChoices(d, arr, lab){
 }
 function commitLook(d, oi){
   const o=(d.options||[]).find(x=>x.index===oi)||{};
+  if (d.type==='bottom_order') { pushChoice(d, oi, `Kaboom!: bottom next ${(o.top||[])[0]||o.label||''}`); return; }
   const verb=d.type==='scry'?'Scry':d.type==='surveil'?'Surveil':d.type==='exile_reorder'?'Look':'Reorder';
   const awayWord=d.away_zone==='graveyard'?'graveyard':d.away_zone==='bottom'?'bottom':d.away_zone==='exile'?'exile':'shuffle';
   const lab=o.shuffle?`${verb}: shuffle`:`${verb}: ${(o.top||[]).join(' > ')}${(o.away&&o.away.length)?'  | '+awayWord+': '+o.away.join(', '):''}`;
@@ -7260,9 +7273,8 @@ function logGyAdds(me) {
   if (adds.length) S.history.push({ turn:(S.decision&&S.decision.turn)||'', label:'⤓ to graveyard: '+adds.join(', ') });
   S.lastGy=cur; S.lastCasts=new Set();
 }
-// Log the cards drawn since the previous main-phase decision (turn draw + any cantrip draws of
-// this segment), each on the turn the engine reported it was drawn on. dec.drew is incremental
-// (the engine clears its buffer on every resolved decision), so this never double-counts. Draws
+// Log the cards drawn since the previous surfaced decision, each on the turn the engine
+// reported it was drawn on. dec.drew is incremental, so this never double-counts. Draws
 // of the same reported turn collapse into one "＋ drew: a, b" entry.
 function logDraws(dec) {
   if (!dec || !dec.drew || !dec.drew.length) return;
@@ -7494,6 +7506,11 @@ function advanceTo(dec) { (dec&&dec.mdfc_backs||[]).forEach(n=>MDFC_BACKS.add(n)
       tail.forEach(e=>S.history.push(e));
     }
     renderHistory();
+  } else if (dec && ((dec.drew && dec.drew.length) || (dec.reveals && dec.reveals.length))) {
+    // An effect can draw or reveal before a sub-decision, then win without another main phase.
+    // Blast of Genius asks for its discard after drawing three cards.
+    logDraws(dec); logReveals(dec);
+    renderHistory();
   }
   // A multi-victim sacrifice the human already answered in full ("pick 2"): replay the queued picks
   // onto the follow-up frames. Called unconditionally so ANY other frame clears a stale queue.
@@ -7563,6 +7580,8 @@ function showResult(r) {
   // Keep Undo usable AFTER a win (the win can arrive via commitLine/showResult, which bypasses step()
   // where the button state is otherwise set) so the user can step back into the winning turn to inspect.
   $('undo').disabled = !(S.steps && S.steps.length);
+  // The final cast can reveal or draw cards and then win before another decision frame.
+  logDraws(r); logReveals(r);
   logEventList(r.events);   // the winning turn's combat/damage/life events (after the last decision)
   S.history.push({ turn:r.won?r.win_turn:'—', label:r.won?`WON turn ${r.win_turn}`:'no win', win:r.won });
   renderHistory(); renderBoard(); hideVerdict(); $('vialslot').innerHTML='';

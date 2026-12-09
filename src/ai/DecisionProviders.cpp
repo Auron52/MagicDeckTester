@@ -29851,6 +29851,7 @@ namespace
     const CreatureBurnProvider   g_creature_burn;
     const StuffyDollProvider     g_stuffy_doll;
     const BloodSunProvider       g_blood_sun;
+    const CmcBurnProvider        g_cmc_burn;
     const GodsProvider           g_gods;
     const AngelsProvider         g_angels;
     const BrunaProvider          g_bruna;
@@ -33371,6 +33372,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // BLOOD SUN (design 10.3): Blood Sun's own param, carried by no other card. Above `anti` (step 5's Grim Tutor /
     // Diabolic Revelation set it through tutor_to_hand) and every tutor-keyed signature.
     bool bloodsun = false;
+    bool cmc_burn = false;   // Calibrated Blast / Blast of Genius / Shadow of Mortality
     bool knights = false;    // Knight tribal on Aether Vial -- KnightsProvider DERIVES from Vial
     bool wknights = false;   // WhiteKnights: the OTHER Knight list -- derives from Knights
     bool breaching = false;  // Breaching Dragonstorm cascade/free-cast pile -- rode Generic
@@ -33689,6 +33691,8 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
             { sea = true; }
         }
         if (p.lands_lose_nonmana_abilities) { bloodsun = true; }
+        if (p.damage_reveal_nonland_mv || p.damage_reveal_nonland_ordered || p.damage_post_draw_discard_mv
+            || p.cost_less_per_life_below_start) { cmc_burn = true; }
         if (p.self_ping_damage > 0 || p.aura_host_damage_back || p.redirect_shield
             || p.redirect_pull_cost.has_value()
             || p.grants_reflect_to_subtype != CardParams::ReflectTo::None)
@@ -34315,6 +34319,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     if (cburn)       { return g_creature_burn; }
     // Blood Sun: beside Stuffy Doll (see the flag); its signature is carried by no other deck.
     if (bloodsun)    { return g_blood_sun; }
+    if (cmc_burn)    { return g_cmc_burn; }
     if (redelem)     { return g_red_elementals; }
     if (morph)       { return g_morph; }
     // Boars: its signature is carried by no other deck, so the position is free; it must beat `anti` (fetchlands).

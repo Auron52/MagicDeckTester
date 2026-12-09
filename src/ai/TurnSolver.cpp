@@ -18957,7 +18957,11 @@ static int EvalCard(const CardDefinition& def, const GameState& state, int chose
         // spell is still selected when it extends the total subset (e.g. Shard
         // Volley + Bolt beats Bolt alone).
         int penalty = def.params.sacrifice_land ? (DMG / 2) : 0;
-        const int damage = def.params.damage_per_nonbasic_land > 0
+        const int damage = def.params.damage_post_draw_discard_mv
+            ? PostDrawDiscardMvBound(state, state.active_player_index)
+            : (def.params.damage_reveal_nonland_mv || def.params.damage_reveal_nonland_ordered)
+            ? PeekFirstNonlandMv(state, state.active_player_index)
+            : def.params.damage_per_nonbasic_land > 0
             ? NonbasicLandDamage(state, 1 - state.active_player_index, def.params.damage_per_nonbasic_land)
             : def.params.damage;
         return NetOpponentSwing(def, state, damage) * DMG - penalty;
@@ -50966,7 +50970,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         if (def.tmpl == CardTemplate::DirectDamage
             && def.params.targeting != Targeting::Creature)
         {
-            direct = def.params.damage;
+            direct = def.params.damage_post_draw_discard_mv
+                ? PostDrawDiscardMvBound(state, state.active_player_index)
+                : (def.params.damage_reveal_nonland_mv || def.params.damage_reveal_nonland_ordered)
+                ? PeekFirstNonlandMv(state, state.active_player_index) : def.params.damage;
             if (def.params.damage_each_opponent)
             { direct *= gamesetup::OpponentHeads(); }
             if (def.params.landfall_damage > 0
@@ -54714,6 +54721,29 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 // A rebuy is card advantage, not damage: rank it above the inert lifegain mode but
                 // well below a real clock, and let the search price the actual line.
                 a.eval           = 2;
+                a.is_noncreature = true;
+                actions.push_back(std::move(a));
+            }
+        }
+
+        // Earthquake Dragon: activate from the graveyard, paying {2}{G} and sacrificing
+        // one controlled land. Land identity matters, so each is a searched variant.
+        for (const Card& gc : state.players[state.active_player_index].graveyard)
+        {
+            const CardDefinition* gd = CardDatabase::Instance().LookupCached(gc);
+            if (!gd || !gd->params.gy_self_return_hand_cost.has_value()) { continue; }
+            for (const Permanent& land : state.battlefield)
+            {
+                if (land.controller_index != state.active_player_index || !land.card.IsLand()) { continue; }
+                Action a;
+                a.kind = Action::Kind::GraveyardReturnAbility;
+                a.card_name = gc.m_name;
+                a.hand_index = -1;
+                a.cost = gd->params.gy_self_return_hand_cost.value();
+                a.sac_source_id = gc.m_number;
+                a.sac_victim_id = land.card.m_number;
+                a.tutor_target = gc.m_name.str();
+                a.eval = 2;
                 a.is_noncreature = true;
                 actions.push_back(std::move(a));
             }
@@ -61847,7 +61877,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         {
             Action v = a;
             v.tutor_target = WithFixedBurnPin(a.tutor_target.str(), pin);
-            if (pin.first != 0) { v.direct_damage = 0; }
+            if (pin.first != 0 && pin.second != 0) { v.direct_damage = 0; }
             burn_targets.push_back(std::move(v));
         }
     }
@@ -83945,8 +83975,33 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 { deferred_cantrip_resolve = true; deferred_cantrip_site = &def;
                   deferred_hand_before = deferred_snapshot(hand_at_cast); note_acq_nest_rearm(); }
             }
+            if (def.params.damage_reveal_nonland_mv)
+            { dmg = RevealNonlandMvAndBottomRandom(state, state.active_player_index); }
+            if (def.params.damage_reveal_nonland_ordered && fixed_burn_pin.second == -2
+                && fixed_burn_pin.first != -2)
+            { dmg = RevealNonlandMvAndBottomChosen(state, state.active_player_index); }
+            if (def.params.damage_post_draw_discard_mv)
+            {
+                std::vector<std::pair<int, InternedName>> actual_draws;
+                const DrawBatchResult draws = DrawIntoHandDetailed(
+                    state, state.active_player_index, def.params.cast_draw,
+                    HandEntryReason::Draw, g_play_draw_sink ? &actual_draws : nullptr);
+                ap.cards_drawn_this_turn += draws.drawn;
+                if (draws.satisfied < def.params.cast_draw) { state.player_lost_on_draw = true; }
+                if (g_play_draw_sink)
+                { for (const auto& draw : actual_draws)
+                  { g_play_draw_sink->push_back({ state.turn_number, draw.second.str() }); } }
+                ResolvePutBackFromHand(state, state.active_player_index, 1,
+                                       def.card.m_name.str(), true, &dmg);
+            }
 
-            if (fixed_burn_targeted)
+            if (fixed_burn_targeted && def.params.damage_reveal_nonland_ordered
+                && fixed_burn_pin.second != -2)
+            {
+                chain_hit_controller = BurnTargetController(state, state.active_player_index, fixed_burn_pin.first);
+                direct_damage_resolved = ResolveKaboomPin(state, state.active_player_index, def, fixed_burn_pin);
+            }
+            else if (fixed_burn_targeted)
             {
                 chain_hit_controller = BurnTargetController(state, state.active_player_index, fixed_burn_pin.first);
                 direct_damage_resolved = ResolveFixedBurnPin(state, state.active_player_index,
@@ -84244,7 +84299,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 ScryTop(state, def.params.cast_scry, def.card.m_name);
             }
             // Magma Opus rider: "draw two cards." Mirrors EffectHandler (lockstep).
-            if (def.params.cast_draw > 0)
+            if (def.params.cast_draw > 0 && !def.params.damage_post_draw_discard_mv)
             {
                 std::vector<std::pair<int, InternedName>> actual_draws;
                 const DrawBatchResult draws = DrawIntoHandDetailed(
@@ -88270,7 +88325,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             dmgev::PayHoldScope _self_hold(dmgev::t_pay_hold | self_bit);
             const SelfTapSrcScope _self_src(self_bit != 0 ? a.sac_source_id : 0);
             if (!TapForCostDirect(state, a.cost, /*for_creature=*/false)
-                || !ApplyGraveyardReturnAbility(state, state.active_player_index, a.sac_source_id, a.tutor_target))
+                || !ApplyGraveyardReturnAbility(state, state.active_player_index, a.sac_source_id,
+                                                a.tutor_target, a.sac_victim_id))
             { NoteGraveyardReturnDrop(state, a); }
         }
         else if (a.kind == Action::Kind::CompanionToHand)
@@ -91069,6 +91125,7 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
     // AIEngine::ResolveEchoUpkeep using TapForCostDirect (the byte-identical mirror of AIEngine::TapForCost)
     // and OnCreatureDies -> lockstep. Gated on echo_cost, so it is a no-op for every non-echo deck.
     bool echo_processed = false;   // did an echo obligation actually come due this upkeep?
+    RefreshRepeatingUpkeepObligations(state);
     // The pin is CONSUMED by this upkeep whatever it finds (the executor's twin: GameEngine::UpkeepTail),
     // so an over-claimed cover can never leak into the turn it opens.
     const int echo_pin = state.scripted_echo;
@@ -91083,7 +91140,6 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
         if (!edef || !edef->params.echo_cost) { ++i; continue; }
         p.echo_resolved = true;   // obligation resolved this upkeep, whatever the outcome
         echo_processed  = true;
-        const CardParams& ep = edef->params;
         // Pay-vs-decline: the provider's judgement (PayEchoToKeep) inverted where the searched pin says so
         // -- the SAME function the executor (AIEngine::ResolveEchoUpkeep) uses on the same ordinal, so
         // autonomous play and this rollout stay in lockstep. TapForCostDirect still gates on real
@@ -91093,7 +91149,7 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
         if (EchoUpkeepWantsPay(state, p, echo_ord++, echo_pin))
         {
             // Pay the echo to keep the body (taps real lands -> unavailable for this turn's plays).
-            kept = TapForCostDirect(state, *ep.echo_cost, /*for_creature=*/false);
+            kept = TapForCostDirect(state, UpkeepSacUnlessPayCost(state, *edef), /*for_creature=*/false);
         }
         if (kept) { ++i; continue; }
         // Declined or unaffordable -> sacrifice; fire OnCreatureDies (Mogg's death token, etc.).

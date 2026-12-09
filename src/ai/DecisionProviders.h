@@ -4755,6 +4755,18 @@ public:
 // DeckProvider (== Generic) unchanged for now; later steps add the go-off packages (step 6-7), the tutor width / cast
 // time axis, the chain walk (step 8), the Machinations order, and the effective-enters_tapped keep / discard ranks.
 // Cast order is the GENERIC default (USER-OWNED: authored and presented at Stage 5, never adopted here).
+class CmcBurnProvider : public DeckProvider
+{
+public:
+    bool SearchesFixedBurnTargets() const override { return true; }
+    bool PrunesKaboomZeroTarget() const override { return true; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed,
+               "A round-aware no-win certificate needs a proof that includes the library reveal damage, "
+               "Emrakul extra turns, and the changing hand after Blast of Genius." }; }
+    const char* Name() const override { return "CmcBurn"; }
+};
+
 class BloodSunProvider : public DeckProvider
 {
 public:

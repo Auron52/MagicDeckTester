@@ -93,6 +93,17 @@ inline bool LandSearchLegal(const CardDefinition* d, const LandSearchSpec& spec)
     return true;
 }
 
+inline bool LandSearchPairFillsDistinctTypes(const CardDefinition* a, const CardDefinition* b,
+                                             const LandSearchSpec& spec)
+{
+    if (!a || !b || spec.subtype == SubtypeRegistry::kNone
+        || spec.subtype_alt == SubtypeRegistry::kNone) { return false; }
+    return (a->card.m_subtypes.HasId(spec.subtype)
+            && b->card.m_subtypes.HasId(spec.subtype_alt))
+        || (a->card.m_subtypes.HasId(spec.subtype_alt)
+            && b->card.m_subtypes.HasId(spec.subtype));
+}
+
 // Do two land definitions share at least one land subtype (CR 205.3i -- the land types)?
 inline bool LandDefsShareLandType(const CardDefinition* a, const CardDefinition* b)
 {
@@ -211,6 +222,10 @@ inline std::vector<std::vector<std::string>> LandSearchPicksUncached(const GameS
                                            cls[static_cast<std::size_t>(c)].def)) { return false; }
             }
         }
+        if (spec.pair_distinct_subtypes && cur.size() == 1
+            && !LandSearchPairFillsDistinctTypes(
+                cls[static_cast<std::size_t>(cur.front())].def,
+                cls[static_cast<std::size_t>(c)].def, spec)) { return false; }
         return true;
     };
     // Recursive walk. `start` keeps the multiset non-decreasing so each is generated once.
@@ -272,7 +287,8 @@ inline std::vector<std::vector<std::string>> LandSearchPicksUncached(const GameS
     // A fetchland-shaped spec ("X or Y card") has its own pair of hooks (LandSearchFetchPickOrder / Width,
     // whose base is exactly the plain order with no subtype and no narrowing): the ONE list both routes of a
     // battlefield fetchland read -- its activation and its on-play land drop (OnPlayFetchCandidates).
-    const bool fetch_shape = spec.subtype_alt != SubtypeRegistry::kNone;
+    const bool fetch_shape = spec.subtype_alt != SubtypeRegistry::kNone
+        && !spec.pair_distinct_subtypes;
     if (fetch_shape)
     {
         prov.LandSearchFetchPickOrder(s, ctrl, spec.count, spec.to_hand, spec.basic_only, spec.share_land_type,
@@ -295,7 +311,7 @@ inline std::vector<std::vector<std::string>> LandSearchPicksUncached(const GameS
         if (w >= 1 && w < static_cast<int>(out.size())) { out.resize(static_cast<std::size_t>(w)); }
     }
     // A fetchland's search narrows only through its own hook (DecisionProvider::FetchLandSearchPickWidth).
-    if (LandSearchPickPruned() && spec.subtype_alt != SubtypeRegistry::kNone)
+    if (LandSearchPickPruned() && fetch_shape)
     {
         const int w = prov.FetchLandSearchPickWidth(s, ctrl, out);
         if (w >= 1 && w < static_cast<int>(out.size())) { out.resize(static_cast<std::size_t>(w)); }
@@ -327,7 +343,8 @@ struct Key
     std::size_t           prov_type = 0;
     std::uint64_t         prov_key  = 0;
     int                   count = 0, to_hand = 0;
-    bool                  basic_only = false, share = false, allow_partial = false;
+    bool                  basic_only = false, share = false, allow_partial = false,
+                          pair_distinct_subtypes = false;
     std::uint16_t         subtype = 0;      // LandSearchSpec::subtype (Nature's Lore's "Forest card")
     std::uint16_t         subtype_alt = 0;  // fetchland's second legal subtype
     bool                  pruned = false;   // LandSearchPickPruned() -- the provider's narrowing applied
@@ -339,6 +356,7 @@ struct Key
         if (prov_type != o.prov_type || prov_key != o.prov_key || count != o.count
             || to_hand != o.to_hand || basic_only != o.basic_only || share != o.share
             || allow_partial != o.allow_partial
+            || pair_distinct_subtypes != o.pair_distinct_subtypes
             || subtype != o.subtype || subtype_alt != o.subtype_alt || pruned != o.pruned || n != o.n)
         { return false; }
         for (int i = 0; i < n; ++i)
@@ -358,6 +376,7 @@ struct Key
         mix(static_cast<std::uint64_t>(count) | (static_cast<std::uint64_t>(to_hand) << 8)
             | (basic_only ? 1ull << 16 : 0ull) | (share ? 1ull << 17 : 0ull) | (pruned ? 1ull << 18 : 0ull)
             | (allow_partial ? 1ull << 51 : 0ull)
+            | (pair_distinct_subtypes ? 1ull << 52 : 0ull)
             | (static_cast<std::uint64_t>(subtype) << 19)
             | (static_cast<std::uint64_t>(subtype_alt) << 35));
         for (int i = 0; i < n; ++i)
@@ -420,6 +439,7 @@ inline const landsearchmemo::Slot& LandSearchMemoSlot(const GameState& s, int ct
     k.to_hand    = spec.to_hand;
     k.basic_only = spec.basic_only;
     k.share      = spec.share_land_type;
+    k.pair_distinct_subtypes = spec.pair_distinct_subtypes;
     k.subtype    = spec.subtype;
     k.subtype_alt = spec.subtype_alt;
     k.pruned     = LandSearchPickPruned();
@@ -669,6 +689,9 @@ inline std::vector<std::string> LandSearchHumanCandidates(const GameState& s, in
             }
             if (!ok) { continue; }
         }
+        if (spec.pair_distinct_subtypes && chosen.size() == 1
+            && !LandSearchPairFillsDistinctTypes(CardDatabase::Instance().Lookup(chosen.front()),
+                                                 d, spec)) { continue; }
         out.push_back(nm);
     }
     std::sort(out.begin(), out.end());

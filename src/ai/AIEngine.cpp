@@ -1827,13 +1827,13 @@ void AIEngine::ResolveEchoUpkeep(GameState& state)
         if (!edef || !edef->params.echo_cost) { ++i; continue; }
         p.echo_resolved = true;   // obligation resolved this upkeep, whatever the outcome
         echo_processed  = true;
-        const CardParams& ep = edef->params;
         // Affordability decided up front so the human-play chooser is offered only a REAL choice
         // (paying is possible); if unaffordable the creature is simply sacrificed (no decision).
         // AvailableManaPool is a read-only snapshot (taps nothing), so computing it unconditionally
         // is behaviourally identical to the old non-self_token-only path.
         ManaPool avail = AvailableManaPool(state);
-        const bool affordable = avail.CanPay(*ep.echo_cost);
+        const ManaCost upkeep_cost = UpkeepSacUnlessPayCost(state, *edef);
+        const bool affordable = avail.CanPay(upkeep_cost);
         // Pay-vs-decline: the provider's judgement (PayEchoToKeep) inverted where the searched pin says so
         // -- ONE function shared with the rollout (EchoUpkeepWantsPay, the same ordinal) -> lockstep. The
         // ordinal advances for every obligation, affordable or not, as the rollout's does.
@@ -1851,7 +1851,7 @@ void AIEngine::ResolveEchoUpkeep(GameState& state)
         if (m_external_echo_chooser && !m_in_rollout && affordable)
         { pay = m_external_echo_chooser(state, p, pay); }
         bool kept = false;
-        if (pay) { kept = TapForCost(state, *ep.echo_cost, avail, /*for_creature=*/false); }
+        if (pay) { kept = TapForCost(state, upkeep_cost, avail, /*for_creature=*/false); }
         if (kept) { ++i; continue; }
         // Declined or unaffordable -> sacrifice; fire OnCreatureDies (Mogg's death token, etc.).
         const Card dead = p.card;
@@ -6002,7 +6002,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // additional cost. The card is removed from the graveyard onto the stack; on
     // resolution EffectHandler::MoveToGraveyard returns it (Retrace does not exile),
     // so it remains available to retrace again on a later turn.
-    auto cast_from_graveyard = [&](const std::string& name, int discard_lands)
+    auto cast_from_graveyard = [&](const std::string& name, int discard_lands,
+                                   const std::string& tutor_target)
     {
         Player& ap = state.ActivePlayer();
         // Same pre-cast snapshot cast_by_name takes -- without it a later put_in_hand_armed()
@@ -6087,8 +6088,17 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         entry.controller_index = state.active_player_index;
         entry.cast_with_flashback = flashback;
         if (def->params.rebound) { entry.cast_from_hand = false; }   // a graveyard cast never rebounds (CR 702.88a)
-        // Retrace cards in this set (Throes of Chaos) target nothing; if a future
-        // retrace card needs targets, mirror CastSpellFromHand's targeting switch here.
+        // Flashback uses the same fixed target pin as a hand cast. Without it,
+        // Calibrated Blast reveals and bottoms cards but deals no damage on resolution.
+        if (FixedTargetedBurn(*def) && FixedBurnSearchEnabled(state))
+        {
+            FixedBurnPin pin;
+            if (!PrepareFixedBurnPin(state, state.active_player_index, *def,
+                                     tutor_target, pin)) { return; }
+            entry.tutor_target = WithFixedBurnPin(tutor_target, pin);
+        }
+        // Throes of Chaos targets nothing; future graveyard casts with other
+        // target kinds need the corresponding CastSpellFromHand targeting path.
 
         if (m_logger) { m_logger->LogCastSpell(number, name, effective.ToString() + (flashback ? " (flashback)" : " (retrace)")); }
         // A graveyard cast IS a cast: the storm / mana-value counters and the main-2 stager stamp, exactly as
@@ -6124,7 +6134,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                          a.phyrexian_life, a.evoke, a.adventure, a.kicked);
             return;
         }
-        cast_from_graveyard(a.card_name, a.discard_lands);
+        cast_from_graveyard(a.card_name, a.discard_lands, a.tutor_target.str());
     };
 
     // Note whether an action casts a draw-engine spell (DrawUntilNonland / cascade /
@@ -7613,7 +7623,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             dmgev::PayHoldScope _self_hold(dmgev::t_pay_hold | self_bit);
             const SelfTapSrcScope _self_src(self_bit != 0 ? a.sac_source_id : 0);
             if (!TapForCost(state, a.cost, avail, /*for_creature=*/false)
-                || !ApplyGraveyardReturnAbility(state, state.active_player_index, a.sac_source_id, a.tutor_target))
+                || !ApplyGraveyardReturnAbility(state, state.active_player_index, a.sac_source_id,
+                                                a.tutor_target, a.sac_victim_id))
             { NoteGraveyardReturnDrop(state, a); }
         }
         else if (a.kind == Action::Kind::CompanionToHand)
