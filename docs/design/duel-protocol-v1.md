@@ -229,7 +229,7 @@ hashes are computed by the RECORDER (the viewer, design 2), not by the binary.
 * Batch manifest, duel block: `"proc": "inproc"` (default) | `"split"` (side B in a child `--duel-opponent-server`
   of `"opponent_exec"`, default the driver's own binary). One server child per batch process, shared by every
   worker thread (sessions keyed by duel id).
-* Env `MTG_DUEL_WIRE=loopback` (diagnostic, default off): the in-process duel sends every turn-level crossing
+* Env `MTG_DUEL_WIRE_LOOPBACK=1` (diagnostic, default off): the in-process duel sends every turn-level crossing
   (PublicView, Msg) through encode -> decode. It proves the wire is lossless for the turn-level channel: a loopback
   run must be byte-identical to the plain in-process run.
 

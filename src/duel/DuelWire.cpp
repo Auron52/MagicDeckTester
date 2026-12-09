@@ -1,0 +1,666 @@
+// The duel wire protocol v1 codecs (DuelWire.h; docs/design/duel-protocol-v1.md).
+#include "DuelWire.h"
+
+#include "../core/GameState.h"
+#include "../core/SubtypeRegistry.h"
+
+#include <algorithm>
+#include <cinttypes>
+#include <cstdio>
+#include <map>
+
+namespace duel::wire
+{
+namespace
+{
+const char* const kTypeNames[] = { "Land", "Creature", "Instant", "Sorcery", "Enchantment", "Artifact",
+                                   "Planeswalker", "Battle", "Kindred" };
+const char* const kSuperNames[] = { "Legendary", "Basic", "Snow", "World" };
+const char* const kColorNames[] = { "White", "Blue", "Black", "Red", "Green", "Colorless" };
+const char* const kKeywordNames[] = {
+    "Haste", "Flying", "Trample", "Deathtouch", "Lifelink", "FirstStrike", "DoubleStrike", "Vigilance", "Reach",
+    "Defender", "Indestructible", "Flash", "Menace", "Prowess", "Exalted", "Suspend", "Splice", "Storm", "Hexproof",
+    "Enchant", "Equip", "UmbraArmor", "Rampage", "CumulativeUpkeep", "Strive", "Treasure", "Metalcraft", "Regenerate",
+    "Bestow", "Cycling", "Devoid", "Investigate", "Persist", "Evoke", "Convoke", "Ward", "Fear", "Transmute",
+    "Eternalize", "Jump", "AuraSwap", "Landfall", "Reconfigure", "Madness", "Landwalk", "Swampwalk", "Morbid",
+    "Companion", "Islandwalk", "Unearth", "Champion", "Multikicker", "Squad" };
+static_assert(sizeof(kKeywordNames) / sizeof(kKeywordNames[0]) == static_cast<std::size_t>(Keyword::KeywordCount_),
+              "a Keyword was added: name it on the duel wire (kKeywordNames, in enum order)");
+static_assert(sizeof(kTypeNames) / sizeof(kTypeNames[0]) == static_cast<std::size_t>(CardType::Kindred) + 1,
+              "a CardType was added: name it on the duel wire");
+static_assert(sizeof(kSuperNames) / sizeof(kSuperNames[0]) == static_cast<std::size_t>(Supertype::World) + 1,
+              "a Supertype was added: name it on the duel wire");
+static_assert(sizeof(kColorNames) / sizeof(kColorNames[0]) == static_cast<std::size_t>(Color::Colorless) + 1,
+              "a Color was added: name it on the duel wire");
+const char* const kCounterNames[] = { "PlusOnePlusOne", "MinusOneMinusOne", "Loyalty", "Poison", "Depletion", "Coin" };
+static_assert(sizeof(kCounterNames) / sizeof(kCounterNames[0]) == static_cast<std::size_t>(Counter::Type::Coin) + 1,
+              "a Counter::Type was added: name it on the duel wire");
+
+template <std::size_t N>
+json MaskToNames(std::uint64_t mask, const char* const (&names)[N])
+{
+    json a = json::array();
+    for (std::size_t i = 0; i < 64; ++i)
+    {
+        if ((mask & (std::uint64_t{ 1 } << i)) == 0) { continue; }
+        if (i >= N) { throw ProtocolGap("mask bit " + std::to_string(i) + " has no wire name"); }
+        a.push_back(names[i]);
+    }
+    return a;
+}
+template <std::size_t N>
+int IndexOfName(const std::string& s, const char* const (&names)[N], const char* what)
+{
+    for (std::size_t i = 0; i < N; ++i) { if (s == names[i]) { return static_cast<int>(i); } }
+    throw ProtocolGap(std::string("unknown ") + what + " name '" + s + "'");
+}
+template <std::size_t N>
+std::uint64_t NamesToMask(const json& a, const char* const (&names)[N], const char* what)
+{
+    std::uint64_t m = 0;
+    for (const json& x : a) { m |= std::uint64_t{ 1 } << IndexOfName(x.get<std::string>(), names, what); }
+    return m;
+}
+
+json CostToJson(const ManaCost& c)
+{
+    json j = json::object();
+    const ManaCost d{};
+#define MW_INT(f) if (c.f != d.f) { j[#f] = static_cast<int>(c.f); }
+    MW_INT(generic) MW_INT(white) MW_INT(blue) MW_INT(black) MW_INT(red) MW_INT(green) MW_INT(colorless)
+    MW_INT(x_pips) MW_INT(hybrid_count) MW_INT(phyrexian_count) MW_INT(twobrid_count) MW_INT(snow_pips)
+#undef MW_INT
+    if (c.has_x) { j["has_x"] = true; }
+    auto arr = [&](const char* k, const std::uint8_t* a, std::size_t n)
+    {
+        bool any = false;
+        for (std::size_t i = 0; i < n; ++i) { any = any || a[i] != 0; }
+        if (!any) { return; }
+        json v = json::array();
+        for (std::size_t i = 0; i < n; ++i) { v.push_back(static_cast<int>(a[i])); }
+        j[k] = v;
+    };
+    arr("hybrid_pair", c.hybrid_pair, sizeof(c.hybrid_pair));
+    arr("phyrexian_color", c.phyrexian_color, sizeof(c.phyrexian_color));
+    arr("twobrid_color", c.twobrid_color, sizeof(c.twobrid_color));
+    return j;
+}
+ManaCost CostFromJson(const json& j)
+{
+    ManaCost c{};
+#define MR_INT(f) if (j.contains(#f)) { c.f = static_cast<decltype(c.f)>(j.at(#f).get<int>()); }
+    MR_INT(generic) MR_INT(white) MR_INT(blue) MR_INT(black) MR_INT(red) MR_INT(green) MR_INT(colorless)
+    MR_INT(x_pips) MR_INT(hybrid_count) MR_INT(phyrexian_count) MR_INT(twobrid_count) MR_INT(snow_pips)
+#undef MR_INT
+    c.has_x = j.value("has_x", false);
+    auto arr = [&](const char* k, std::uint8_t* a, std::size_t n)
+    {
+        if (!j.contains(k)) { return; }
+        const json& v = j.at(k);
+        if (v.size() != n) { throw ProtocolGap(std::string("cost array ") + k + " has the wrong length"); }
+        for (std::size_t i = 0; i < n; ++i) { a[i] = static_cast<std::uint8_t>(v.at(i).get<int>()); }
+    };
+    arr("hybrid_pair", c.hybrid_pair, sizeof(c.hybrid_pair));
+    arr("phyrexian_color", c.phyrexian_color, sizeof(c.phyrexian_color));
+    arr("twobrid_color", c.twobrid_color, sizeof(c.twobrid_color));
+    return c;
+}
+
+std::string SubtypeName(std::uint16_t id)
+{
+    SubtypeSet one;
+    one.push_back_id(id);
+    return *one.begin();
+}
+}  // namespace
+
+std::string Hex64(std::uint64_t v)
+{
+    char b[24];
+    std::snprintf(b, sizeof b, "%016" PRIx64, v);
+    return b;
+}
+std::uint64_t FromHex64(const std::string& s) { return std::stoull(s, nullptr, 16); }
+
+json CardToJson(const Card& c)
+{
+    json j;
+    j["name"] = c.m_name.str();
+    j["n"] = c.m_number;
+    if (c.m_type_mask != 0) { j["types"] = MaskToNames(c.m_type_mask, kTypeNames); }
+    if (c.m_supertype_mask != 0) { j["super"] = MaskToNames(c.m_supertype_mask, kSuperNames); }
+    if (c.m_color_mask != 0) { j["colors"] = MaskToNames(c.m_color_mask, kColorNames); }
+    if (c.m_keyword_mask != 0) { j["kw"] = MaskToNames(c.m_keyword_mask, kKeywordNames); }
+    if (c.m_power) { j["p"] = *c.m_power; }
+    if (c.m_toughness) { j["t"] = *c.m_toughness; }
+    json cost = CostToJson(c.m_mana_cost);
+    if (!cost.empty()) { j["cost"] = std::move(cost); }
+    if (!c.m_subtypes.empty() || c.m_subtypes.AllNonbasicLandTypes())
+    {
+        json s = json::array();
+        for (const auto& nm : c.m_subtypes) { s.push_back(std::string(nm)); }
+        j["sub"] = s;
+        if (c.m_subtypes.AllNonbasicLandTypes()) { j["sub_all_nonbasic_land"] = true; }
+    }
+    if (c.m_is_staged) { j["staged"] = true; }
+    if (c.m_impulse_no_land) { j["impulse_no_land"] = true; }
+    if (c.m_staged_expiry != 0) { j["staged_expiry"] = c.m_staged_expiry; }
+    if (c.m_ts_mask != 0 || c.m_ts_saved_power != 0 || c.m_ts_saved_tough != 0)
+    { j["ts"] = { { "mask", c.m_ts_mask }, { "p", c.m_ts_saved_power }, { "t", c.m_ts_saved_tough } }; }
+    return j;
+}
+
+Card CardFromJson(const json& j)
+{
+    Card c;
+    c.m_name = j.at("name").get<std::string>();
+    c.RehashName();
+    c.m_number = j.at("n").get<int>();
+    if (j.contains("types")) { c.m_type_mask = static_cast<std::uint32_t>(NamesToMask(j["types"], kTypeNames, "type")); }
+    if (j.contains("super"))
+    { c.m_supertype_mask = static_cast<std::uint32_t>(NamesToMask(j["super"], kSuperNames, "supertype")); }
+    if (j.contains("colors"))
+    { c.m_color_mask = static_cast<std::uint32_t>(NamesToMask(j["colors"], kColorNames, "colour")); }
+    if (j.contains("kw")) { c.m_keyword_mask = NamesToMask(j["kw"], kKeywordNames, "keyword"); }
+    if (j.contains("p")) { c.m_power = j["p"].get<int>(); }
+    if (j.contains("t")) { c.m_toughness = j["t"].get<int>(); }
+    if (j.contains("cost")) { c.m_mana_cost = CostFromJson(j["cost"]); }
+    if (j.contains("sub"))
+    {
+        for (const json& s : j["sub"])
+        {
+            const std::string nm = s.get<std::string>();
+            const std::uint16_t id = SubtypeRegistry::Instance().Id(nm);
+            if (id == 0) { throw ProtocolGap("unknown subtype '" + nm + "'"); }
+            c.m_subtypes.push_back_id(id);
+        }
+        if (j.value("sub_all_nonbasic_land", false)) { c.m_subtypes.SetAllNonbasicLandTypes(true); }
+    }
+    c.m_is_staged = j.value("staged", false);
+    c.m_impulse_no_land = j.value("impulse_no_land", false);
+    c.m_staged_expiry = j.value("staged_expiry", 0);
+    if (j.contains("ts"))
+    {
+        const json& t = j["ts"];
+        c.m_ts_mask = static_cast<std::uint8_t>(t.at("mask").get<int>());
+        c.m_ts_saved_power = static_cast<std::int8_t>(t.at("p").get<int>());
+        c.m_ts_saved_tough = static_cast<std::int8_t>(t.at("t").get<int>());
+    }
+    return c;
+}
+
+// Every Permanent data member except `card`, `counters` and the two interned names: (wire name, member, json type).
+// Adding a member to Permanent without listing it here fails the sizeof guard in test_duel_wire.cpp.
+#define MTG_PERM_FIELDS(X)                                                                                             \
+    X("ctl", controller_index, int) X("own", owner_index, int) X("tapped", tapped, bool)                              \
+    X("def_absent", def_absent, bool) X("token", is_token, bool) X("entered_this_turn", entered_this_turn, bool)      \
+    X("fresh_hold_exempt", fresh_hold_exempt, bool) X("gained_control_this_turn", gained_control_this_turn, bool)     \
+    X("marked_for_destruction", marked_for_destruction, bool) X("is_animated", is_animated, bool)                     \
+    X("animated_printed_types", animated_printed_types, bool) X("temp_haste", temp_haste, bool)                       \
+    X("temp_lifelink", temp_lifelink, bool) X("temp_double_strike", temp_double_strike, bool)                         \
+    X("temp_vigilance", temp_vigilance, bool) X("temp_evasion", temp_evasion, int)                                    \
+    X("temp_indestructible", temp_indestructible, bool) X("skip_next_untap", skip_next_untap, bool)                   \
+    X("etb_tap_pending", etb_tap_pending, bool) X("exile_at_end", exile_at_end, bool)                                 \
+    X("pay_sac_eaten", pay_sac_eaten, bool) X("mana_tap_mark", mana_tap_mark, int) X("mana_flex", mana_flex, int)     \
+    X("echo_resolved", echo_resolved, bool) X("storage_hold_this_turn", storage_hold_this_turn, bool)                 \
+    X("loyalty_activated_this_turn", loyalty_activated_this_turn, bool)                                               \
+    X("colored_cast_lifegain_used_this_turn", colored_cast_lifegain_used_this_turn, bool)                             \
+    X("storied_draw_used_this_turn", storied_draw_used_this_turn, bool) X("once_per_turn_used", once_per_turn_used, bool) \
+    X("landfall_resolved_once", landfall_resolved_once, bool)                                                         \
+    X("landfall_resolved_twice", landfall_resolved_twice, bool) X("attacks_b0", attacks_b0, bool)                     \
+    X("attacks_b1", attacks_b1, bool) X("attacks_b2", attacks_b2, bool)                                               \
+    X("enduring_noncreature", enduring_noncreature, bool) X("cond_haste", cond_haste, bool)                           \
+    X("sac_at_end_step", sac_at_end_step, bool)                                                                       \
+    X("lifegain_counters_used_this_turn", lifegain_counters_used_this_turn, bool)                                     \
+    X("destroy_at_end_if_attacked", destroy_at_end_if_attacked, bool) X("return_at_end_step", return_at_end_step, bool) \
+    X("unearthed", unearthed, bool) X("temp_base_set", temp_base_set, bool)                                           \
+    X("garth_chosen_mask", garth_chosen_mask, int) X("chosen_keyword_mask", chosen_keyword_mask, int)                 \
+    X("oil_counters", oil_counters, int) X("paired_with", paired_with, int) X("damage", damage, int)                  \
+    X("temp_power_bonus", temp_power_bonus, int) X("temp_tough_bonus", temp_tough_bonus, int)                         \
+    X("equipped_to", equipped_to, int) X("aura_attached_to", aura_attached_to, int)                                   \
+    X("islandize_target", islandize_target, int) X("pending_death_trigger", pending_death_trigger, int)               \
+    X("charge_counters", charge_counters, int) X("verse_counters", verse_counters, int)                               \
+    X("lore_counters", lore_counters, int) X("storage_counters", storage_counters, int) X("loyalty", loyalty, int)    \
+    X("ice_counters", ice_counters, int) X("age_counters", age_counters, int) X("spore_counters", spore_counters, int) \
+    X("fade_counters", fade_counters, int) X("created_by_number", created_by_number, int)                             \
+    X("quest_counters", quest_counters, int) X("hone_counters", hone_counters, int)                                   \
+    X("linked_exile_number", linked_exile_number, int) X("time_counters", time_counters, int)
+
+json PermToJson(const Permanent& p)
+{
+    static const Permanent d{};
+    json j;
+    j["card"] = CardToJson(p.card);
+#define PW(name, f, ty) if (p.f != d.f) { j[name] = static_cast<ty>(p.f); }
+    MTG_PERM_FIELDS(PW)
+#undef PW
+    if (p.chosen_subtype_id != 0) { j["chosen_subtype"] = SubtypeName(p.chosen_subtype_id); }
+    if (!p.counters.empty())
+    {
+        json a = json::array();
+        for (const Counter& c : p.counters)
+        { a.push_back(json::array({ kCounterNames[static_cast<int>(c.type)], c.count })); }
+        j["counters"] = a;
+    }
+    if (!p.lens_imprinted_land.str().empty()) { j["lens_imprinted_land"] = p.lens_imprinted_land.str(); }
+    if (!p.copy_printed_name.str().empty()) { j["copy_printed_name"] = p.copy_printed_name.str(); }
+    return j;
+}
+
+Permanent PermFromJson(const json& j)
+{
+    Permanent p{};
+    p.card = CardFromJson(j.at("card"));
+#define PR(name, f, ty) if (j.contains(name)) { p.f = static_cast<decltype(p.f)>(j[name].get<ty>()); }
+    MTG_PERM_FIELDS(PR)
+#undef PR
+    if (j.contains("chosen_subtype"))
+    {
+        const std::string nm = j["chosen_subtype"].get<std::string>();
+        p.chosen_subtype_id = SubtypeRegistry::Instance().Id(nm);
+        if (p.chosen_subtype_id == 0) { throw ProtocolGap("unknown subtype '" + nm + "'"); }
+    }
+    if (j.contains("counters"))
+    {
+        for (const json& c : j["counters"])
+        {
+            const int t = IndexOfName(c.at(0).get<std::string>(), kCounterNames, "counter");
+            p.counters.Add(static_cast<Counter::Type>(t), c.at(1).get<int>());
+        }
+    }
+    if (j.contains("lens_imprinted_land")) { p.lens_imprinted_land = j["lens_imprinted_land"].get<std::string>(); }
+    if (j.contains("copy_printed_name")) { p.copy_printed_name = j["copy_printed_name"].get<std::string>(); }
+    return p;
+}
+
+json ViewToJson(const PublicView& v)
+{
+    json j;
+    j["life"] = v.life;
+    j["poison"] = v.poison;
+    json perms = json::array();
+    for (const PubPerm& pp : v.perms) { perms.push_back(PermToJson(pp.perm)); }
+    j["perms"] = std::move(perms);
+    if (v.has_library)
+    {
+        json lib = json::array();
+        for (const Card& c : v.library) { lib.push_back(CardToJson(c)); }
+        j["library"] = std::move(lib);
+    }
+    j["searched"] = v.searched;
+    return j;
+}
+
+PublicView ViewFromJson(const json& j)
+{
+    PublicView v;
+    v.life = j.at("life").get<int>();
+    v.poison = j.at("poison").get<int>();
+    for (const json& p : j.at("perms")) { v.perms.push_back(PubPerm{ PermFromJson(p) }); }
+    if (j.contains("library"))
+    {
+        v.has_library = true;
+        for (const json& c : j["library"]) { v.library.push_back(CardFromJson(c)); }
+    }
+    v.searched = j.value("searched", false);
+    return v;
+}
+
+namespace
+{
+const char* const kMsgNames[] = { "Life", "Poison", "Destroy", "Exile", "Bounce", "Tap", "Gift", "Return", "Mill",
+                                  "ExileTop", "ExileUntilMv", "ExileName", "Sacrifice", "Dies", "Tuck", "Counters",
+                                  "SearchBasic", "Island" };
+static_assert(sizeof(kMsgNames) / sizeof(kMsgNames[0]) == static_cast<std::size_t>(MsgKind::Island) + 1,
+              "a MsgKind was added: name it on the duel wire (and in docs/design/duel-protocol-v1.md 3.3)");
+const char* const kLifeEvNames[] = { "?", "Damage", "Gain", "SourceDealt" };
+const char* const kBlocksNames[] = { "Searched", "Rule", "None" };
+const char* const kWindowNames[] = { "begin-combat", "after-attackers", "after-blockers", "end-step", "after-cast" };
+static_assert(sizeof(kWindowNames) / sizeof(kWindowNames[0]) == static_cast<std::size_t>(duelhook::kWindowCount),
+              "a response Window was added: name it on the duel wire");
+const char* const kEditNames[] = { "fade_exile", "destroy", "exile", "bounce", "sacrifice", "tap", "untap", "damage",
+                                   "pump", "counters", "life", "perm" };
+static_assert(sizeof(kEditNames) / sizeof(kEditNames[0]) == static_cast<std::size_t>(Edit::Op::Perm) + 1,
+              "an Edit::Op was added: name it on the duel wire");
+}  // namespace
+
+const char* MsgKindWire(MsgKind k) { return kMsgNames[static_cast<int>(k)]; }
+MsgKind MsgKindFromWire(const std::string& s) { return static_cast<MsgKind>(IndexOfName(s, kMsgNames, "message kind")); }
+const char* BlocksWire(Blocks b) { return kBlocksNames[static_cast<int>(b)]; }
+Blocks BlocksFromWire(const std::string& s) { return static_cast<Blocks>(IndexOfName(s, kBlocksNames, "blocks mode")); }
+duelhook::Window WindowFromWire(const std::string& s)
+{
+    return static_cast<duelhook::Window>(IndexOfName(s, kWindowNames, "window"));
+}
+
+json MsgToJson(const Msg& m)
+{
+    json j;
+    j["kind"] = MsgKindWire(m.kind);
+    j["number"] = m.number;
+    j["amount"] = m.amount;
+    j["name"] = m.name;
+    if (m.link != 0) { j["link"] = m.link; }
+    if (m.src_life != 0) { j["src_life"] = m.src_life; }
+    if (m.kind == MsgKind::Gift) { j["gift"] = PermToJson(m.gift); }
+    if (!m.life_ev.empty())
+    {
+        json a = json::array();
+        for (const DuelLifeEv& e : m.life_ev)
+        {
+            if (e.kind >= sizeof(kLifeEvNames) / sizeof(kLifeEvNames[0]) || e.kind == 0)
+            { throw ProtocolGap("life event kind " + std::to_string(e.kind) + " has no wire name"); }
+            a.push_back({ { "kind", kLifeEvNames[e.kind] }, { "flags", e.flags }, { "amount", e.amount } });
+        }
+        j["life_ev"] = std::move(a);
+    }
+    return j;
+}
+
+Msg MsgFromJson(const json& j)
+{
+    Msg m;
+    m.kind = MsgKindFromWire(j.at("kind").get<std::string>());
+    m.number = j.at("number").get<int>();
+    m.amount = j.at("amount").get<int>();
+    m.name = j.at("name").get<std::string>();
+    m.link = j.value("link", 0);
+    m.src_life = j.value("src_life", 0);
+    if (j.contains("gift")) { m.gift = PermFromJson(j["gift"]); }
+    if (j.contains("life_ev"))
+    {
+        for (const json& e : j["life_ev"])
+        {
+            DuelLifeEv ev;
+            ev.kind = static_cast<std::uint8_t>(IndexOfName(e.at("kind").get<std::string>(), kLifeEvNames, "life event"));
+            ev.flags = static_cast<std::uint8_t>(e.at("flags").get<int>());
+            ev.amount = e.at("amount").get<std::int32_t>();
+            m.life_ev.push_back(ev);
+        }
+    }
+    return m;
+}
+
+json MsgsToJson(const std::vector<Msg>& ms)
+{
+    json a = json::array();
+    for (const Msg& m : ms) { a.push_back(MsgToJson(m)); }
+    return a;
+}
+std::vector<Msg> MsgsFromJson(const json& j)
+{
+    std::vector<Msg> out;
+    for (const json& m : j) { out.push_back(MsgFromJson(m)); }
+    return out;
+}
+
+json GivenToJson(const Given& g)
+{
+    json j;
+    j["life"] = g.life;
+    j["poison"] = g.poison;
+    json perms = json::array();
+    for (const auto& [n, t] : g.perms) { perms.push_back(json::array({ n, t })); }
+    j["perms"] = std::move(perms);
+    json linked = json::array();
+    for (const auto& [n, s] : g.linked) { linked.push_back(json::array({ n, s })); }
+    j["linked"] = std::move(linked);
+    j["library"] = g.library;
+    j["island"] = g.island;
+    return j;
+}
+
+Given GivenFromJson(const json& j)
+{
+    Given g;
+    g.life = j.at("life").get<int>();
+    g.poison = j.at("poison").get<int>();
+    for (const json& p : j.at("perms")) { g.perms.emplace_back(p.at(0).get<int>(), p.at(1).get<bool>()); }
+    for (const json& p : j.at("linked")) { g.linked.emplace_back(p.at(0).get<int>(), p.at(1).get<int>()); }
+    g.library = j.at("library").get<std::vector<int>>();
+    g.island = j.at("island").get<std::vector<int>>();
+    return g;
+}
+
+json PlanToJson(const ctrlblock::Plan& p) { return p.by_atk; }
+ctrlblock::Plan PlanFromJson(const json& j)
+{
+    ctrlblock::Plan p;
+    p.by_atk = j.get<std::vector<std::vector<int>>>();
+    return p;
+}
+
+PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, const std::string& deck_path)
+{
+    PublicExport e;
+    e.deck = deck_path;
+    e.turn = s.turn_number;
+    e.active = s.active_player_index;
+    e.on_the_play = s.on_the_play;
+    e.phase = static_cast<int>(s.phase);
+    e.step = static_cast<int>(s.step);
+    e.spells_cast = s.spells_cast_this_turn;
+    e.search_count = s.search_count;
+    for (int i = 0; i < 2; ++i)
+    {
+        const Player& pl = s.players[static_cast<std::size_t>(i)];
+        ExportSeat& st = e.seat[i];
+        st.life = pl.life;
+        st.poison = pl.poison_counters;
+        st.hand_n = static_cast<int>(pl.hand.size());
+        st.library_n = static_cast<int>(pl.library.size());
+        st.graveyard = pl.graveyard;
+        st.lands_played = pl.lands_played_this_turn;
+        st.cards_drawn = pl.cards_drawn_this_turn;
+        st.life_gained = pl.life_gained_this_turn;
+        st.energy = pl.energy_counters;
+    }
+    e.exile = s.exile;
+    e.perms = s.battlefield;
+    // The unseen pool: the open list minus the exporter's own public cards (by name: a projection or a token never
+    // came from the list).
+    std::map<std::string, int> pool;
+    for (const Card& c : mainboard) { ++pool[c.m_name.str()]; }
+    auto take = [&](const Card& c)
+    {
+        if (c.m_number >= kProjBase) { return; }
+        auto it = pool.find(c.m_name.str());
+        if (it != pool.end() && it->second > 0) { --it->second; }
+    };
+    for (const Permanent& p : s.battlefield) { if (p.owner_index == 0 && !p.is_token) { take(p.card); } }
+    for (const Card& c : s.players[0].graveyard) { take(c); }
+    for (const Card& c : s.exile) { take(c); }
+    for (const auto& [n, k] : pool) { for (int i = 0; i < k; ++i) { e.unseen.push_back(n); } }
+    return e;
+}
+
+json ExportToJson(const PublicExport& e)
+{
+    json j;
+    j["deck"] = e.deck;
+    j["seat"] = 0;
+    j["turn"] = e.turn;
+    j["active"] = e.active;
+    j["on_the_play"] = e.on_the_play;
+    j["phase"] = e.phase;
+    j["step"] = e.step;
+    j["spells_cast"] = e.spells_cast;
+    j["search_count"] = Hex64(e.search_count);
+    json players = json::array();
+    for (const ExportSeat& st : e.seat)
+    {
+        json p;
+        p["life"] = st.life;
+        p["poison"] = st.poison;
+        p["hand_n"] = st.hand_n;
+        p["library_n"] = st.library_n;
+        json gy = json::array();
+        for (const Card& c : st.graveyard) { gy.push_back(CardToJson(c)); }
+        p["graveyard"] = std::move(gy);
+        p["lands_played"] = st.lands_played;
+        p["cards_drawn"] = st.cards_drawn;
+        p["life_gained"] = st.life_gained;
+        p["energy"] = st.energy;
+        players.push_back(std::move(p));
+    }
+    j["players"] = std::move(players);
+    json ex = json::array();
+    for (const Card& c : e.exile) { ex.push_back(CardToJson(c)); }
+    j["exile"] = std::move(ex);
+    json perms = json::array();
+    for (const Permanent& p : e.perms) { perms.push_back(PermToJson(p)); }
+    j["perms"] = std::move(perms);
+    j["unseen"] = e.unseen;
+    return j;
+}
+
+PublicExport ExportFromJson(const json& j)
+{
+    PublicExport e;
+    e.deck = j.at("deck").get<std::string>();
+    if (j.value("seat", 0) != 0) { throw ProtocolGap("export seat other than 0"); }
+    e.turn = j.at("turn").get<int>();
+    e.active = j.at("active").get<int>();
+    e.on_the_play = j.at("on_the_play").get<bool>();
+    e.phase = j.value("phase", 0);
+    e.step = j.value("step", 0);
+    e.spells_cast = j.value("spells_cast", 0);
+    e.search_count = FromHex64(j.value("search_count", std::string("0")));
+    const json& players = j.at("players");
+    if (players.size() != 2) { throw ProtocolGap("export must carry two seats"); }
+    for (int i = 0; i < 2; ++i)
+    {
+        const json& p = players.at(static_cast<std::size_t>(i));
+        ExportSeat& st = e.seat[i];
+        st.life = p.at("life").get<int>();
+        st.poison = p.at("poison").get<int>();
+        st.hand_n = p.value("hand_n", 0);
+        st.library_n = p.value("library_n", 0);
+        if (p.contains("graveyard")) { for (const json& c : p["graveyard"]) { st.graveyard.push_back(CardFromJson(c)); } }
+        st.lands_played = p.value("lands_played", 0);
+        st.cards_drawn = p.value("cards_drawn", 0);
+        st.life_gained = p.value("life_gained", 0);
+        st.energy = p.value("energy", 0);
+    }
+    for (const json& c : j.at("exile")) { e.exile.push_back(CardFromJson(c)); }
+    for (const json& p : j.at("perms")) { e.perms.push_back(PermFromJson(p)); }
+    e.unseen = j.at("unseen").get<std::vector<std::string>>();
+    return e;
+}
+
+CombatView CombatOf(const GameState& s, const std::vector<int>& atk_idx, int declared_n, int exalted_bonus)
+{
+    CombatView c;
+    for (int i : atk_idx) { c.atk.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+    c.declared_n = declared_n;
+    c.exalted_bonus = exalted_bonus;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index == s.active_player_index && p.card.IsLand() && !p.tapped) { ++c.untapped_lands; }
+    }
+    return c;
+}
+
+json CombatToJson(const CombatView& c)
+{
+    json j;
+    j["atk"] = c.atk;
+    j["declared_n"] = c.declared_n;
+    j["exalted_bonus"] = c.exalted_bonus;
+    if (!c.blocks.empty()) { j["blocks"] = c.blocks; }
+    j["untapped_lands"] = c.untapped_lands;
+    return j;
+}
+
+CombatView CombatFromJson(const json& j)
+{
+    CombatView c;
+    c.atk = j.at("atk").get<std::vector<int>>();
+    c.declared_n = j.at("declared_n").get<int>();
+    c.exalted_bonus = j.value("exalted_bonus", 0);
+    if (j.contains("blocks")) { c.blocks = j["blocks"].get<std::vector<std::vector<int>>>(); }
+    c.untapped_lands = j.value("untapped_lands", 0);
+    return c;
+}
+
+std::vector<int> IndicesOf(const GameState& s, const std::vector<int>& nums)
+{
+    std::vector<int> out;
+    for (int n : nums)
+    {
+        for (std::size_t i = 0; i < s.battlefield.size(); ++i)
+        {
+            if (s.battlefield[i].card.m_number == n) { out.push_back(static_cast<int>(i)); break; }
+        }
+    }
+    return out;
+}
+
+json EditToJson(const Edit& e)
+{
+    json j;
+    j["op"] = kEditNames[static_cast<int>(e.op)];
+    switch (e.op)
+    {
+        case Edit::Op::FadeExile:
+            j["wave"] = e.wave; j["target"] = e.n; j["linked"] = e.linked; break;
+        case Edit::Op::Exile:
+            j["n"] = e.n; if (e.wave != 0) { j["link"] = e.wave; } break;
+        case Edit::Op::Damage:
+            j["n"] = e.n; j["amount"] = e.amount; break;
+        case Edit::Op::Pump:
+            j["n"] = e.n; j["p"] = e.p; j["t"] = e.t; break;
+        case Edit::Op::Counters:
+            j["n"] = e.n; j["type"] = kCounterNames[static_cast<int>(e.counter)]; j["delta"] = e.amount; break;
+        case Edit::Op::Life:
+            j["seat"] = e.seat; j["delta"] = e.amount; break;
+        case Edit::Op::Perm:
+            j["perm"] = PermToJson(e.perm); break;
+        default:
+            j["n"] = e.n; break;
+    }
+    return j;
+}
+
+Edit EditFromJson(const json& j)
+{
+    Edit e;
+    e.op = static_cast<Edit::Op>(IndexOfName(j.at("op").get<std::string>(), kEditNames, "edit op"));
+    switch (e.op)
+    {
+        case Edit::Op::FadeExile:
+            e.wave = j.at("wave").get<int>(); e.n = j.at("target").get<int>(); e.linked = j.value("linked", false); break;
+        case Edit::Op::Exile:
+            e.n = j.at("n").get<int>(); e.wave = j.value("link", 0); break;
+        case Edit::Op::Damage:
+            e.n = j.at("n").get<int>(); e.amount = j.at("amount").get<int>(); break;
+        case Edit::Op::Pump:
+            e.n = j.at("n").get<int>(); e.p = j.at("p").get<int>(); e.t = j.at("t").get<int>(); break;
+        case Edit::Op::Counters:
+            e.n = j.at("n").get<int>();
+            e.counter = static_cast<Counter::Type>(IndexOfName(j.at("type").get<std::string>(), kCounterNames, "counter"));
+            e.amount = j.at("delta").get<int>();
+            break;
+        case Edit::Op::Life:
+            e.seat = j.at("seat").get<int>(); e.amount = j.at("delta").get<int>(); break;
+        case Edit::Op::Perm:
+            e.perm = PermFromJson(j.at("perm")); break;
+        default:
+            e.n = j.at("n").get<int>(); break;
+    }
+    return e;
+}
+
+json PatchToJson(const std::vector<Edit>& es)
+{
+    json a = json::array();
+    for (const Edit& e : es) { a.push_back(EditToJson(e)); }
+    return a;
+}
+std::vector<Edit> PatchFromJson(const json& j)
+{
+    std::vector<Edit> out;
+    for (const json& e : j) { out.push_back(EditFromJson(e)); }
+    return out;
+}
+}  // namespace duel::wire

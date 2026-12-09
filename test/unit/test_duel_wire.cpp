@@ -1,0 +1,213 @@
+// The duel wire protocol v1 (src/duel/DuelWire.h; docs/design/duel-protocol-v1.md): every message type round-trips,
+// Encode(Decode(Encode(x))) == Encode(x), and the decoded value equals the original member for member.
+#include <doctest/doctest.h>
+
+#include "cards/CardDatabase.h"
+#include "core/GameState.h"
+#include "core/HeuristicDefaults.h"
+#include "deck/DeckLoader.h"
+#include "duel/DuelChannel.h"
+#include "duel/DuelWire.h"
+#include "runner/GoldFishRunner.h"
+
+#include <string>
+#include <vector>
+
+using duel::wire::json;
+
+namespace
+{
+void EnsureWireCards()
+{
+    static const bool loaded = []
+    {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+}
+
+// A real game state: Enchanted Evening's opening hand put onto the battlefield, with assorted public fields set, and
+// Goblins' hand projected in as the other side.
+GameState RichState()
+{
+    EnsureWireCards();
+    const Decklist ee = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Enchanted Evening/Enchanted Evening.cod"));
+    const Decklist gob = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Goblins/Goblins.cod"));
+    GameState s = GoldFishRunner::SetupGame(ee, 11, 3);
+    GameState o = GoldFishRunner::SetupGame(gob, 12, 3);
+    int k = 0;
+    for (const Card& c : s.players[0].hand)
+    {
+        Permanent p;
+        p.card = c;
+        p.tapped = (k % 2) == 0;
+        p.damage = k % 3;
+        p.temp_power_bonus = k;
+        p.fade_counters = (k == 1) ? 4 : 0;
+        if (k == 2) { p.counters.Add(Counter::Type::PlusOnePlusOne, 2); p.counters.Add(Counter::Type::Coin, 1); }
+        if (k == 3) { p.attacks_b1 = true; p.landfall_resolved_once = true; p.copy_printed_name = "Grizzly Bears"; }
+        s.battlefield.push_back(p);
+        ++k;
+    }
+    for (const Card& c : o.players[0].hand)
+    {
+        Permanent p;
+        p.card = c;
+        o.battlefield.push_back(p);
+    }
+    duel::Project(s, duel::Snapshot(o));
+    s.players[0].graveyard.push_back(s.players[0].library.front());
+    s.players[0].life = 13;
+    s.players[0].poison_counters = 2;
+    s.turn_number = 5;
+    return s;
+}
+}  // namespace
+
+TEST_CASE("Duel wire: hex64 round-trips the full 64 bits")
+{
+    for (std::uint64_t v : { std::uint64_t{ 0 }, std::uint64_t{ 1 }, std::uint64_t{ 0x9E3779B97F4A7C15ull }, ~std::uint64_t{ 0 } })
+    { CHECK(duel::wire::FromHex64(duel::wire::Hex64(v)) == v); }
+}
+
+TEST_CASE("Duel wire: Card and Permanent round-trip member for member")
+{
+    const GameState s = RichState();
+    REQUIRE(s.battlefield.size() >= 8);
+    for (const Permanent& p : s.battlefield)
+    {
+        const json j = duel::wire::PermToJson(p);
+        const Permanent q = duel::wire::PermFromJson(j);
+        CHECK(duel::wire::PermToJson(q) == j);
+        CHECK(q.card.m_name.str() == p.card.m_name.str());
+        CHECK(q.card.m_name_hash == p.card.m_name_hash);
+        CHECK(q.card.m_number == p.card.m_number);
+        CHECK(q.card.m_type_mask == p.card.m_type_mask);
+        CHECK(q.card.m_supertype_mask == p.card.m_supertype_mask);
+        CHECK(q.card.m_color_mask == p.card.m_color_mask);
+        CHECK(q.card.m_keyword_mask == p.card.m_keyword_mask);
+        CHECK(q.card.m_power == p.card.m_power);
+        CHECK(q.card.m_toughness == p.card.m_toughness);
+        CHECK(q.card.m_mana_cost == p.card.m_mana_cost);
+        CHECK(q.card.m_subtypes == p.card.m_subtypes);
+        CHECK(q.tapped == p.tapped);
+        CHECK(q.damage == p.damage);
+        CHECK(q.counters == p.counters);
+        CHECK(q.fade_counters == p.fade_counters);
+        CHECK(q.attacks_b1 == p.attacks_b1);
+        CHECK(q.copy_printed_name.str() == p.copy_printed_name.str());
+        CHECK(q.controller_index == p.controller_index);
+        CHECK(q.def_absent == p.def_absent);
+    }
+}
+
+TEST_CASE("Duel wire: PublicView round-trips, the E8 library included")
+{
+    GameState s = RichState();
+    s.active_player_index = 0;
+    duel::PublicView v = duel::Snapshot(s);
+    v.has_library = true;
+    v.library = duel::HiddenLibrary(s, 77);
+    v.searched = true;
+    const json j = duel::wire::ViewToJson(v);
+    const duel::PublicView w = duel::wire::ViewFromJson(json::parse(j.dump()));
+    CHECK(duel::wire::ViewToJson(w) == j);
+    CHECK(w.perms.size() == v.perms.size());
+    CHECK(w.library.size() == v.library.size());
+    CHECK(w.searched);
+    CHECK(w.life == v.life);
+}
+
+TEST_CASE("Duel wire: every Msg kind round-trips, gifts and life events included")
+{
+    const GameState s = RichState();
+    for (int k = 0; k <= static_cast<int>(duel::MsgKind::Island); ++k)
+    {
+        duel::Msg m;
+        m.kind = static_cast<duel::MsgKind>(k);
+        m.number = 700000 + k;
+        m.amount = -k;
+        m.name = "card " + std::to_string(k);
+        m.link = k * 3;
+        m.src_life = 20 - k;
+        if (m.kind == duel::MsgKind::Gift) { m.gift = s.battlefield.front(); }
+        if (m.kind == duel::MsgKind::Life)
+        {
+            m.life_ev.push_back(DuelLifeEv{ DuelLifeEv::Damage, DuelLifeEv::kCombat, 3 });
+            m.life_ev.push_back(DuelLifeEv{ DuelLifeEv::Gain, 0, 2 });
+            m.life_ev.push_back(DuelLifeEv{ DuelLifeEv::SourceDealt, DuelLifeEv::kUnpreventable, 1 });
+        }
+        const json j = duel::wire::MsgToJson(m);
+        const duel::Msg r = duel::wire::MsgFromJson(json::parse(j.dump()));
+        CHECK(duel::wire::MsgToJson(r) == j);
+        CHECK(r.kind == m.kind);
+        CHECK(r.life_ev == m.life_ev);
+        CHECK(r.link == m.link);
+    }
+}
+
+TEST_CASE("Duel wire: Given, Plan, CombatView and the export round-trip")
+{
+    GameState s = RichState();
+    duel::Given g;
+    g.life = 7;
+    g.perms = { { 700003, true }, { 700009, false } };
+    g.linked = { { 700012, 56 } };
+    g.library = { 700040, 700041 };
+    g.island = { 700005 };
+    const json gj = duel::wire::GivenToJson(g);
+    CHECK(duel::wire::GivenToJson(duel::wire::GivenFromJson(gj)) == gj);
+
+    ctrlblock::Plan p;
+    p.by_atk = { { 700003 }, {}, { 700004, 700005 } };
+    CHECK(duel::wire::PlanFromJson(duel::wire::PlanToJson(p)).by_atk == p.by_atk);
+
+    const duel::wire::CombatView cv = duel::wire::CombatOf(s, { 0, 2 }, 1, 1);
+    const json cj = duel::wire::CombatToJson(cv);
+    const duel::wire::CombatView cr = duel::wire::CombatFromJson(cj);
+    CHECK(duel::wire::CombatToJson(cr) == cj);
+    CHECK(duel::wire::IndicesOf(s, cr.atk) == std::vector<int>{ 0, 2 });
+
+    const Decklist ee = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Enchanted Evening/Enchanted Evening.cod"));
+    const duel::wire::PublicExport e = duel::wire::ExportOf(s, ee.mainboard, "decks/Enchanted Evening/Enchanted Evening.cod");
+    const json ej = duel::wire::ExportToJson(e);
+    const duel::wire::PublicExport er = duel::wire::ExportFromJson(json::parse(ej.dump()));
+    CHECK(duel::wire::ExportToJson(er) == ej);
+    CHECK(er.perms.size() == s.battlefield.size());
+    CHECK(er.seat[0].hand_n == static_cast<int>(s.players[0].hand.size()));
+    CHECK(er.seat[0].library_n == static_cast<int>(s.players[0].library.size()));
+    // The unseen pool is the list minus the exporter's public cards: here the battlefield (the opening hand) and the
+    // graveyard card, so it holds exactly library + hand.
+    CHECK(static_cast<int>(er.unseen.size()) == static_cast<int>(ee.mainboard.size()) - 7 - 1);
+}
+
+TEST_CASE("Duel wire: every patch edit round-trips")
+{
+    const GameState s = RichState();
+    using duel::wire::Edit;
+    for (int k = 0; k <= static_cast<int>(Edit::Op::Perm); ++k)
+    {
+        Edit e;
+        e.op = static_cast<Edit::Op>(k);
+        e.n = 56;
+        e.wave = 700077;
+        e.linked = true;
+        e.amount = -3;
+        e.p = -2;
+        e.t = -2;
+        e.seat = 1;
+        e.counter = Counter::Type::MinusOneMinusOne;
+        e.perm = s.battlefield.back();
+        const json j = duel::wire::EditToJson(e);
+        CHECK(duel::wire::EditToJson(duel::wire::EditFromJson(json::parse(j.dump()))) == j);
+    }
+}
+
+TEST_CASE("Duel wire: an unknown name is a protocol gap, never a silent default")
+{
+    json c = { { "name", "Grizzly Bears" }, { "n", 3 }, { "kw", json::array({ "Telepathy" }) } };
+    CHECK_THROWS_AS(duel::wire::CardFromJson(c), duel::wire::ProtocolGap);
+    json m = { { "kind", "Annex" }, { "number", 1 }, { "amount", 0 }, { "name", "" } };
+    CHECK_THROWS_AS(duel::wire::MsgFromJson(m), duel::wire::ProtocolGap);
+}

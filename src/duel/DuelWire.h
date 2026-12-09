@@ -1,0 +1,130 @@
+#pragma once
+// THE DUEL WIRE PROTOCOL, version 1 (docs/design/duel-protocol-v1.md; docs/design/duel-references.md 3.2 item 1).
+// JSON codecs for everything that crosses between the two processes of a split duel: Card, Permanent, the turn-level
+// channel (PublicView, Msg, Given), the block plan, the combat view / window site, the public-state export and the
+// patch edits. Pure functions of value types; nothing here reads a thread-local or a hook.
+//
+// RULES (the spec's section 3 and 8):
+//   * enumerations travel by NAME, never by C++ ordinal; a name the receiver does not know throws ProtocolGap;
+//   * 64-bit values (seeds, digests) travel as lowercase hex strings (JavaScript loses bits above 2^53);
+//   * a Card / Permanent member is sent only when it differs from its default; the receiver starts from a default
+//     object and never re-derives a member from its own cards.json (a projection is BAKED);
+//   * Encode(Decode(x)) == x for every value (test/unit/test_duel_wire.cpp), and an in-process duel run with
+//     MTG_DUEL_WIRE=loopback (every crossing through encode -> decode) is byte-identical to the plain run.
+#include "DuelChannel.h"
+#include "../ai/Blocking.h"
+
+#include <nlohmann/json.hpp>
+
+#include <cstdint>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+namespace duel::wire
+{
+inline constexpr int kVersion = 1;
+using json = nlohmann::json;
+
+// A name (or shape) this receiver cannot represent: the duel is marked PROTOCOL-GAP, never silently defaulted.
+struct ProtocolGap : std::runtime_error
+{
+    using std::runtime_error::runtime_error;
+};
+
+std::string Hex64(std::uint64_t v);
+std::uint64_t FromHex64(const std::string& s);
+
+json CardToJson(const Card& c);
+Card CardFromJson(const json& j);
+json PermToJson(const Permanent& p);
+Permanent PermFromJson(const json& j);
+
+json ViewToJson(const PublicView& v);
+PublicView ViewFromJson(const json& j);
+json MsgToJson(const Msg& m);
+Msg MsgFromJson(const json& j);
+json MsgsToJson(const std::vector<Msg>& ms);
+std::vector<Msg> MsgsFromJson(const json& j);
+json GivenToJson(const Given& g);
+Given GivenFromJson(const json& j);
+json PlanToJson(const ctrlblock::Plan& p);
+ctrlblock::Plan PlanFromJson(const json& j);
+
+const char* MsgKindWire(MsgKind k);
+MsgKind MsgKindFromWire(const std::string& s);
+const char* BlocksWire(Blocks b);
+Blocks BlocksFromWire(const std::string& s);
+duelhook::Window WindowFromWire(const std::string& s);   // duelhook::WindowName's inverse
+
+// ---- the public-state export (spec 3.4) ---------------------------------------------------------------------------
+// What one side's process exports so the other can rebuild a scratch state of it. Built from public information and
+// zone SIZES only: the exporter's hand and library contents are never read (the unseen pool is the open list minus the
+// public zones, computed by the exporter from its decklist).
+struct ExportSeat
+{
+    int life = 20;
+    int poison = 0;
+    int hand_n = 0;
+    int library_n = 0;
+    std::vector<Card> graveyard;
+    int lands_played = 0;
+    int cards_drawn = 0;
+    int life_gained = 0;
+    int energy = 0;
+};
+struct PublicExport
+{
+    std::string deck;                 // the exporter's open decklist path
+    int turn = 0;
+    int active = 0;
+    bool on_the_play = false;
+    int phase = 0, step = 0;          // GameState::phase / step as their ordinals (informational in v1)
+    int spells_cast = 0;
+    std::uint64_t search_count = 0;
+    ExportSeat seat[2];               // [0] the exporter, [1] the other side as projected in the exporter's state
+    std::vector<Card> exile;          // GameState::exile (the exporter's exile zone; linked projections included)
+    std::vector<Permanent> perms;     // the whole battlefield as it stands in the exporter's state
+    std::vector<std::string> unseen;  // open list minus every public zone, sorted (Determinise's pool)
+};
+// `mainboard` = the exporter's open list (the unseen pool's source); may be empty (unseen left empty).
+PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, const std::string& deck_path);
+json ExportToJson(const PublicExport& e);
+PublicExport ExportFromJson(const json& e);
+
+// ---- the combat view and the window site (spec 3.5) ---------------------------------------------------------------
+struct CombatView
+{
+    std::vector<int> atk;                       // the attackers' CARD NUMBERS (atk_idx order)
+    int declared_n = 0;
+    int exalted_bonus = 0;
+    std::vector<std::vector<int>> blocks;       // AfterBlockers: per attacker, its blockers' numbers
+    int untapped_lands = 0;
+};
+// From the engine's view of a combat (`atk_idx` = battlefield indices of `s`).
+CombatView CombatOf(const GameState& s, const std::vector<int>& atk_idx, int declared_n, int exalted_bonus);
+json CombatToJson(const CombatView& c);
+CombatView CombatFromJson(const json& j);
+// The battlefield indices of `nums` in `s` (an attacker no longer there is skipped).
+std::vector<int> IndicesOf(const GameState& s, const std::vector<int>& nums);
+
+// ---- patch edits (spec 3.6) ---------------------------------------------------------------------------------------
+struct Edit
+{
+    enum class Op : std::uint8_t { FadeExile, Destroy, Exile, Bounce, Sacrifice, Tap, Untap, Damage, Pump, Counters,
+                                   Life, Perm };
+    Op op = Op::Tap;
+    int n = 0;          // the card number in the ASKING side's state (FadeExile: the target)
+    int wave = 0;       // FadeExile: the projected Wave's number; Exile: the link source
+    bool linked = false;
+    int amount = 0;     // Damage / Counters delta / Life delta
+    int p = 0, t = 0;   // Pump
+    int seat = 0;       // Life
+    Counter::Type counter = Counter::Type::PlusOnePlusOne;
+    Permanent perm;     // Perm
+};
+json EditToJson(const Edit& e);
+Edit EditFromJson(const json& j);
+json PatchToJson(const std::vector<Edit>& es);
+std::vector<Edit> PatchFromJson(const json& j);
+}  // namespace duel::wire
