@@ -173,7 +173,7 @@ Driver -> server, session control:
 | `t` | request payload | reply payload |
 |---|---|---|
 | `hello` (session `""`) | `{"provenance":Provenance}` | `{"provenance":Provenance,"versions":[1]}` |
-| `open` | `{"side":SideSpec,"other":SideSpec,"duel":DuelSpec,"force_play":0\|1}` | `{"on_the_play":bool}` |
+| `open` | `{"side":SideSpec,"other":SideSpec,"spec":DuelSpec,"force_play":0\|1}` | `{"on_the_play":bool}` |
 | `begin` | `{"force_play":0\|1}` | `{"hand":"n,n,...","mull":0\|1\|2,"setup_cpu_us":n,"life":n}` |
 | `turn` | `{"round":r,"oi":k,"extra_turn":bool}` | `{"half":HalfOut,"gaps":n}` |
 | `finish` | `{"winner":0\|1\|2,"round":r}` | `{"units":n,"abandoned":bool,"cpu_us":n,"digest":"hex","view_life":n,"blocks_searched":n,"cost":SideCost,"gaps":n}` |
