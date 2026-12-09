@@ -29879,6 +29879,44 @@ std::vector<std::string> CoinFlipProvider::TutorCandidates(
     };
     std::stable_sort(all.begin(), all.end(), [&](const std::string& a, const std::string& b)
     { return rank(a) < rank(b); });
+    // Gamble's unrestricted tutor menu multiplies every base plan at the
+    // post-dedup tutor axis. Keep the missing combo pieces and the live flip
+    // payoffs in the searched menu; human play and unpruned audits retain all
+    // legal targets. The flag keeps the prior menu available for paired runs.
+    static const bool s_gamble_pieces = EnvOn("MTG_COIN_GAMBLE_PIECES", true);
+    int lands_in_play = 0;
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == controller && p.card.IsLand()) { ++lands_in_play; } }
+    if (s_gamble_pieces && pp.discard_random_after_tutor && lands_in_play >= 3
+        && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Tutor))
+    {
+        std::vector<std::string> needed;
+        const bool flip_spell = held("Stitch in Time") || held("Fiery Gambit");
+        for (const std::string& name : all)
+        {
+            if (held(name)) { continue; }
+            if (name == "Tavern Scoundrel" || name == "Frenetic Efreet"
+                || name == "Braingeyser"
+                || (name == "Chance Encounter" && held("Frenetic Efreet"))
+                || (name == "Krark's Thumb" && flip_spell))
+            { needed.push_back(name); }
+        }
+        // A fourth land can still be the best Gamble target for the two blue
+        // pips of Braingeyser. Keep one untapped colour fixer in that state.
+        if (lands_in_play <= 4)
+        {
+            for (const std::string& name : {"Shivan Reef", "Forbidden Orchard", "Steam Vents",
+                                            "Sulfur Falls", "Island", "Mountain"})
+            {
+                if (held(name) || std::find(all.begin(), all.end(), name) == all.end()) { continue; }
+                needed.push_back(name);
+                break;
+            }
+        }
+        if (!needed.empty()) { return needed; }
+        all.resize(1);
+        return all;
+    }
     if (!s_tutor_pieces || HumanPlayActive() || DecisionUnpruned(UnprunedGate::Tutor)
         || (pp.tutor_max_power < 0 && pp.tutor_exact_mv != 2))
     { return all; }
