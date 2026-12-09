@@ -154,3 +154,17 @@ Donate + Illusions' LTB param; does NOT implement ProvenWinlessThisTurn / PostCo
 - Text-only fixes: Gitaxian Probe note (opponent hand now dealt), Memory Lapse note (own spells targetable).
 - To MEASURE (not yet a user question): fetch hold for Brainstorm-shuffle lines (11-14 ruling default
   = no hold; Polluted Delta has a hardcoded `LegacyImmediateOutsideMill` name check).
+
+## MERGE 2026-12-09 ~15:5x UTC
+`donate-delve` rebased onto `donate-analysis` (CMakeLists test-list conflict only) and fast-forwarded:
+`donate-analysis` HEAD 8bb40c064 = control cluster (54f1886a7, 578624b7b, 12b1c1c6e) + Aqueduct/Mire/notes
+(de62568a1) + EquivalenceDiscovery fix (cf3fb8d80) + delve/Cruise/DTT (8bb40c064). Delve status notes:
+`logs/donate/delve-status.md` in the (now redundant) `donate-delve` worktree.
+
+OPEN before Stage 4:
+1. DEFECT (no-greedy): Dig Through Time's take-2 pick reuses Brainstorm's put-back choice slot, so a plan
+   with both searches only one; the other takes the provider default. Give DTT its own slot/axis.
+2. PERF: 50-game d3 b200 probe (pre-delve) avg 5.46 turns but 22/50 games > 30 s, worst ~4 min
+   (11M units). Unprofiled; suspects: echo decision per plan every turn, Puca fan, cantrip shell.
+3. Same-turn delve credit gaps: Thoughtseize-on-self extra discard; line prepay.
+4. Generic cast order gained a delve-after-feeders rule (affinity rule 25 analogue).
