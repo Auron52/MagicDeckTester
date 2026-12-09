@@ -21,7 +21,9 @@ Smoke moved two searched play digests and regression moved nine, all with
 unchanged win turns and no slower or faster games. The eleven per-game lines
 were reviewed: changes were in Cyclone, Hinata, and Niv filter-land decks,
 consistent with the removed `{C}`-as-colored payment. Both tier baselines
-were accepted. Final standalone smoke, safety scan, and queue landing remain.
+were accepted. Final standalone smoke passed 283/283, with zero changed
+games, in 8m08s total (7m53s game batch). Reference safety scan and queue
+landing remain.
 
 **Sea Creatures filter land Aura color-feasibility (2026-12-08, landed
 as `9a8623e14`):** Fresh gate Koma enum gaps `30102251` T3 and `30102562` T4
