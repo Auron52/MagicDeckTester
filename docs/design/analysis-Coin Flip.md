@@ -525,3 +525,8 @@ The route builds. Replays use 1 thread per game, run concurrently on one box, so
 - Cost is not monotonic: 4x costs more than 8x, probably because more passes abort and the ladder retries.
 - A ceiling is a budget re-price: it has no effect at unlimited budget. As a per-deck setting it is still the USER's call.
 - Outputs: `build/scratch/claude-coin/om{8,4}.{out,err}`.
+
+**USER ruling (2026-12-09 ~22:00 UTC): the bottoming override is REMOVED.** In the USER's words: *"We should not EVER be changing the bottoming until the mulligan profile. This is just cheating the gate, which I intentionally made high at 3x one of the slowest decks to accomodate slow bottoming."* And: *"Generally I don't want to accept the vast majority of decks being as slow as Hinata because we have a lot of them and Hinata is very sluggish."*
+- The `bottom_eval` d0/top-2 keys are gone from the `coin-rebase` profile, which now equals the Stage 4 output. So the 5.09x gate above is NOT the deck's number; the real gate is higher and must be re-measured.
+- Direction from the USER: an engine-wide fix to how the search predicts its next pass's cost "might be okay", and Coin Flip "absolutely" needs smart heuristic prunes (in the provider) and go-off mechanics.
+- The Keep Mana value leaf runs first. Coin Flip resumes when it finishes.
