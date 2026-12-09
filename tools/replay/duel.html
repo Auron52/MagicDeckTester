@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>MagicDeckTester — Duel Replay</title>
+<style>
+  :root { --bg:#1a1c20; --panel:#24272d; --ink:#e8e8ea; --muted:#9aa0a8; --acc:#5aa9e6;
+          --good:#5ad17a; --bad:#e6695a; --warn:#d6b84c; --land:#caa46a; --spell:#7fb3ff; --line:#33373e;
+          --a:#5aa9e6; --b:#e6695a; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:14px/1.45 -apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:8px 14px; background:var(--panel); border-bottom:1px solid var(--line);
+           display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:15px; margin:0; font-weight:600; color:var(--acc); }
+  select, input, textarea, button { background:#2e323a; color:var(--ink); border:1px solid var(--line); border-radius:6px; padding:4px 6px; font:inherit; }
+  button { cursor:pointer; } button:hover { border-color:var(--acc); } button:disabled { opacity:.4; cursor:default; }
+  .hint { color:var(--muted); font-size:12px; }
+  .drop { border:1px dashed var(--line); border-radius:8px; padding:4px 10px; color:var(--muted); cursor:pointer; font-size:12px; }
+  input[type=file]{ display:none; }
+  #transport { display:none; align-items:center; gap:8px; padding:7px 14px; border-bottom:1px solid var(--line); background:var(--panel); flex-wrap:wrap; }
+  #slider { flex:1; min-width:160px; }
+  #stepinfo { display:flex; gap:8px; align-items:center; white-space:nowrap; }
+  .badge { font-size:12px; font-weight:700; border-radius:11px; padding:2px 10px; border:1px solid var(--line); }
+  .badge.A { color:var(--a); border-color:var(--a); } .badge.B { color:var(--b); border-color:var(--b); }
+  .roundbadge { font-size:18px; font-weight:700; color:var(--acc); }
+  main { display:grid; grid-template-columns:270px 1fr 340px; height:calc(100vh - 96px); }
+  #timeline { background:var(--panel); border-right:1px solid var(--line); overflow:auto; font-size:12px; }
+  .tl { padding:3px 8px; border-left:3px solid transparent; cursor:pointer; display:flex; gap:6px; align-items:baseline; }
+  .tl:hover { background:#2b2f36; }
+  .tl.cur { background:#33404f; }
+  .tl.A { border-left-color:var(--a); } .tl.B { border-left-color:var(--b); }
+  .tl.turn { margin-top:6px; font-weight:700; color:var(--acc); }
+  .tl.minor { color:var(--muted); }
+  .tl .k { flex:none; width:16px; text-align:center; }
+  .tl .v { margin-left:auto; flex:none; }
+  .vdot { display:inline-block; width:9px; height:9px; border-radius:5px; }
+  .vdot.good { background:var(--good); } .vdot.misplay { background:var(--bad); }
+  .vdot.rules-bug { background:#c05bd6; } .vdot.unsure { background:var(--warn); } .vdot.note { background:var(--muted); }
+  #board { overflow:auto; padding:10px 16px 30px; }
+  .side { border:1px solid var(--line); border-radius:10px; padding:6px 10px; margin:6px 0; }
+  .side.acting { box-shadow:0 0 0 2px var(--acc) inset; }
+  .side.A.acting { box-shadow:0 0 0 2px var(--a) inset; } .side.B.acting { box-shadow:0 0 0 2px var(--b) inset; }
+  .sidehead { display:flex; gap:16px; align-items:baseline; flex-wrap:wrap; }
+  .sidehead .nm { font-weight:700; } .side.A .nm { color:var(--a); } .side.B .nm { color:var(--b); }
+  .life b { font-size:22px; } .delta { font-size:12px; margin-left:4px; } .delta.up { color:var(--good); } .delta.dn { color:var(--bad); }
+  .zone { margin-top:4px; } .zone h3 { font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:2px 0; font-weight:600; }
+  .row { display:flex; flex-wrap:wrap; gap:6px; align-items:flex-start; min-height:20px; }
+  .minizones { display:flex; gap:18px; flex-wrap:wrap; }
+  .thumb { width:78px; text-align:center; cursor:help; position:relative; }
+  .thumb img { width:100%; border-radius:5px; display:block; background:#0b0c0e; min-height:50px; }
+  .thumb.tapped { margin:12px 20px; } .thumb.tapped img { transform:rotate(90deg); }
+  .thumb.sm { width:46px; } .thumb.sm em { display:none; }
+  .thumb.new img { box-shadow:0 0 0 2px var(--good); }
+  .thumb.hl img { box-shadow:0 0 0 3px var(--warn); }
+  .thumb em { font-style:normal; font-size:10px; color:var(--muted); display:block; line-height:1.12; margin-top:2px; }
+  .thumb .pt { position:absolute; right:2px; bottom:16px; font-size:10px; font-weight:700; background:rgba(11,12,14,.85); border-radius:4px; padding:0 3px; }
+  .cbadges { position:absolute; top:40%; left:50%; transform:translate(-50%,-50%); display:flex; gap:2px; pointer-events:none; }
+  .cbadge { min-width:18px; height:18px; padding:0 4px; border-radius:10px; font-size:11px; font-weight:700; color:#fff;
+            display:flex; align-items:center; justify-content:center; background:#5b6470; box-shadow:0 0 0 2px #0b0c0e; }
+  .back { width:46px; height:64px; border-radius:5px; background:repeating-linear-gradient(45deg,#3a3550,#3a3550 6px,#2c2840 6px,#2c2840 12px); border:1px solid #555; }
+  #action { margin:8px 0; padding:8px 12px; border-radius:10px; background:#20242a; border:1px solid var(--line); display:flex; gap:14px; align-items:center; min-height:80px; }
+  #action.A { border-color:var(--a); } #action.B { border-color:var(--b); }
+  #action .who { font-weight:700; font-size:13px; } #action.A .who { color:var(--a); } #action.B .who { color:var(--b); }
+  #action .desc { font-size:15px; }
+  #action .imgs { display:flex; gap:6px; margin-left:auto; }
+  #action .imgs img { width:110px; border-radius:6px; }
+  #right { background:var(--panel); border-left:1px solid var(--line); overflow:auto; padding:10px 12px; }
+  #right h2 { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:12px 0 6px; }
+  .why { font:11px/1.35 ui-monospace,Menlo,Consolas,monospace; background:#1b1e23; border:1px solid var(--line); border-radius:6px; padding:6px; white-space:pre-wrap; word-break:break-word; margin-bottom:4px; }
+  .vbtns { display:flex; gap:6px; flex-wrap:wrap; }
+  .vbtn.sel.good { background:rgba(90,209,122,.25); border-color:var(--good); }
+  .vbtn.sel.misplay { background:rgba(230,105,90,.25); border-color:var(--bad); }
+  .vbtn.sel.rules-bug { background:rgba(192,91,214,.25); border-color:#c05bd6; }
+  .vbtn.sel.unsure { background:rgba(214,184,76,.25); border-color:var(--warn); }
+  textarea { width:100%; min-height:62px; resize:vertical; }
+  .fbhist { font-size:12px; color:var(--muted); margin-top:4px; }
+  .fbhist div { border-top:1px dashed var(--line); padding:3px 0; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; }
+  .win { background:rgba(90,209,122,.15); color:var(--good); } .loss { background:rgba(230,105,90,.15); color:var(--bad); }
+  #pop { position:fixed; display:none; z-index:50; pointer-events:none; }
+  #pop img { width:244px; border-radius:12px; box-shadow:0 10px 34px rgba(0,0,0,.65); display:block; background:#0b0c0e; }
+  details summary { cursor:pointer; color:var(--muted); font-size:12px; }
+  .gen { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin-top:4px; }
+  .gen input { width:92px; }
+  .empty { color:var(--muted); padding:40px; text-align:center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Duel Replay</h1>
+  <select id="opp" title="Opponent deck"></select>
+  <select id="duel" title="Duel (seed pair · result · rounds)"></select>
+  <label class="drop">Open _duel.json<input type="file" id="file" accept=".json"/></label>
+  <label class="hint"><input type="checkbox" id="hideOpp"/> hide opponent's hand (EE's view)</label>
+  <span class="hint" id="status">Loading the replay list…</span>
+  <details id="genbox"><summary>Generate a seed pair</summary>
+    <div class="gen">
+      <input id="g_opp" placeholder="Opponent deck" style="width:150px"/>
+      <input id="g_seed" placeholder="EE seed"/>
+      <input id="g_oseed" placeholder="opp seed"/>
+      <input id="g_gi" placeholder="EE gi" value="0"/>
+      <input id="g_ogi" placeholder="opp gi" value="0"/>
+      <button id="g_go">Generate</button>
+      <span class="hint" id="g_status">Runs one duel in the small-job lane; a long duel can take several minutes.</span>
+    </div>
+  </details>
+</header>
+<div id="transport">
+  <span id="stepinfo"></span>
+  <button id="first" title="First (Home)">⏮</button>
+  <button id="prevTurn" title="Previous turn (Shift+N)">◀T</button>
+  <button id="prev" title="Previous action (←)">◀</button>
+  <button id="play" title="Auto-play / pause (Space)">▶</button>
+  <button id="next" title="Next action (→)">▶▏</button>
+  <button id="nextTurn" title="Next turn (N)">T▶</button>
+  <button id="nextA" title="Next decision of A (a; Shift+A = previous)">A▶</button>
+  <button id="nextB" title="Next decision of B (b; Shift+B = previous)">B▶</button>
+  <button id="last" title="Last (End)">⏭</button>
+  <input type="range" id="slider" min="0" value="0"/>
+  <label class="hint">speed
+    <select id="speed" title="Auto-play speed: delay per action (remembered)">
+      <option value="5000">Very slow (5 s)</option>
+      <option value="3000">Slow (3 s)</option>
+      <option value="1800">Normal (1.8 s)</option>
+      <option value="1000">Fast (1 s)</option>
+      <option value="500">Very fast (0.5 s)</option>
+      <option value="150">Turbo (0.15 s)</option>
+    </select></label>
+  <label class="hint" title="Auto-play stops at the next decision of this side, so you can judge it"><input type="checkbox" id="stopAtA"/> stop at A</label>
+  <label class="hint"><input type="checkbox" id="stopAtB"/> stop at B</label>
+</div>
+<main>
+  <div id="timeline"></div>
+  <div id="board"><div class="empty">Pick a duel above (or open a <code>_duel.json</code>).</div></div>
+  <div id="right"></div>
+</main>
+<script>
+// Duel replay (docs/design/duel-references.md "Duel replay viewer"). Reads the merged timeline RunDuel writes as
+// <job>_gi<n>_duel.json: one step per action of either side, each with both boards and the engine's [duel-*] lines.
+const DECISION = new Set(['CAST_SPELL','PLAY_LAND','ABILITY','DECLARE_ATTACK','BLOCK','RESPONSE','HOLD','KEEP',
+                          'MULLIGAN','END_STEP_ACTION','DISCARD','REVEAL','UNTAP_SOURCES']);
+const MINOR = new Set(['DRAW','SYNC','END_TURN']);
+const API = location.protocol.startsWith('http');
+let LIST = [], META = null, REPLAY = null, STEPS = [], idx = 0, timer = null, VERDICTS = ['good','misplay','rules-bug','unsure'];
+let FB = [];               // this duel's feedback entries (append-only log; the latest per step is shown)
+let pendingVerdict = null; // the verdict button selected for the current step (saved with the note)
+
+const $ = (id) => document.getElementById(id);
+function esc(s){ return String(s ?? '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;'); }
+function scryImg(name,ver){ return 'https://api.scryfall.com/cards/named?exact='+encodeURIComponent(name)+'&format=image&version='+(ver||'small'); }
+function sideName(s){ if(!REPLAY) return s; const m = META||{}; return s==='A' ? (m.ee||'A') : (m.opp||'B'); }
+function hideOpp(){ return $('hideOpp').checked; }
+function hiddenFor(side){ return hideOpp() && side==='B'; }
+
+// ---------- persistence of the viewer settings ----------
+const SETTINGS_KEY='mdt.duelReplay.v1';
+function loadSettings(){ try{ const s=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');
+  if(s.speed && [...$('speed').options].some(o=>o.value===String(s.speed))) $('speed').value=String(s.speed);
+  $('hideOpp').checked=!!s.hideOpp; $('stopAtA').checked=!!s.stopAtA; $('stopAtB').checked=!!s.stopAtB; }catch(e){} }
+function saveSettings(){ try{ localStorage.setItem(SETTINGS_KEY, JSON.stringify({ speed:+$('speed').value,
+  hideOpp:$('hideOpp').checked, stopAtA:$('stopAtA').checked, stopAtB:$('stopAtB').checked })); }catch(e){} }
+
+// ---------- describing a step ----------
+function cardsText(list){ return (list||[]).map(c=>c.cardName||('#'+c.card)).join(', '); }
+function describe(s){
+  const a = s.action || {}, who = s.actor, hid = hiddenFor(who);
+  switch(s.kind){
+    case 'CAST_SPELL': {
+      let t = 'casts '+(a.cardName||'?'); if(a.manaPaid) t += ' ('+a.manaPaid+(a.chosenX>=0?' X='+a.chosenX:'')+')';
+      if(a.targets && a.targets.length) t += ' → '+a.targets.map(x=>x.kind==='player'?(x.who==='you'?'self':'opponent'):(x.cardName||'#'+x.card)).join(', ');
+      return t; }
+    case 'PLAY_LAND': return 'plays '+(a.cardName||'?')+(a.from==='library_top'?' (from the library top)':'');
+    case 'DRAW': return hid ? 'draws a card' : 'draws '+(a.cardName||'?');
+    case 'DISCARD': return 'discards '+(a.cardName||'?');
+    case 'ABILITY': return (a.cardName||'?')+': '+(a.ability||'ability');
+    case 'ATTACK': return 'combat damage '+a.damage+' (opponent to '+a.oppLife+' in '+sideName(who)+"'s view)";
+    case 'REVEAL': return hid ? (a.source||'?')+': looks at cards' : (a.source||'?')+': looked at '+cardsText(a.lookedAt)
+                          +((a.bottomed&&a.bottomed.length)?' · away '+a.bottomed.length:'');
+    case 'UNTAP_SOURCES': return 'untaps '+cardsText(a.cards);
+    case 'MULLIGAN': case 'KEEP': return hid ? (s.kind==='KEEP'?'keeps '+(a.hand||[]).length:'mulligans')
+                                             +((a.bottomed&&a.bottomed.length)?' (bottoms '+a.bottomed.length+')':'') : (s.text||s.kind);
+    default: return s.text || s.kind;
+  }
+}
+function kindIcon(k){ return ({CAST_SPELL:'✦',PLAY_LAND:'⛰',DRAW:'↓',ABILITY:'⚙',DECLARE_ATTACK:'⚔',ATTACK:'✸',BLOCK:'⛨',
+  RESPONSE:'↯',HOLD:'∥',TURN:'▶',END_TURN:'■',SYNC:'⇄',MULLIGAN:'↺',KEEP:'✓',GAME_OVER:'★',REVEAL:'👁',DISCARD:'✗',
+  END_STEP_ACTION:'☾'})[k]||'·'; }
+function isDecision(s){ return DECISION.has(s.kind); }
+
+// ---------- feedback ----------
+function latestFor(step){ let v=null; for(const e of FB) if(!e.overall && e.step===step) v=e; return v; }
+function verdictFor(step){ let v=null; for(const e of FB) if(!e.overall && e.step===step && e.verdict) v=e.verdict; return v; }
+async function loadFeedback(){
+  FB=[]; if(!API || !META || !META.key) return;
+  try{ const r=await fetch('/api/duel-replay-feedback?opp='+encodeURIComponent(META.opp)+'&key='+encodeURIComponent(META.key));
+       const j=await r.json(); FB=(j.doc&&j.doc.entries)||[]; }catch(e){}
+}
+async function postFeedback(entry){
+  if(!API || !META || !META.key){ alert('Feedback is saved through the play server (open this page at /duel-replay).'); return false; }
+  const replay={ key:META.key, opp:META.opp, ee:META.ee, job:REPLAY.job, gi:REPLAY.gi, file:META.file,
+                 seed:META.seed, oppSeed:META.oppSeed, gameIndex:META.gameIndex, oppGameIndex:META.oppGameIndex,
+                 commit:META.commit||null, binary:META.binary||null, digests:{A:REPLAY.sides.A.digest,B:REPLAY.sides.B.digest} };
+  const r=await fetch('/api/duel-replay-feedback',{method:'POST',headers:{'Content-Type':'application/json'},
+                        body:JSON.stringify({opp:META.opp,key:META.key,replay,entry})});
+  const j=await r.json();
+  if(!r.ok){ alert('Feedback NOT saved: '+(j.error||r.status)); return false; }
+  FB.push(j.entry);
+  const b=j.backup||{};
+  $('status').textContent='Saved to '+j.savedAs+(b.pushed===false||b.ok===false?' — BACKUP/PUSH ISSUE, check the server log':'');
+  return true;
+}
+
+// ---------- rendering ----------
+function counterBadges(x){ const cs=x.counters; if(!cs||!cs.length) return '';
+  return '<span class="cbadges">'+cs.map(c=>`<span class="cbadge" title="${esc(c.kind)}">${c.count}</span>`).join('')+'</span>'; }
+function thumb(x,opts){ opts=opts||{}; const name=x.cardName||('#'+x.card);
+  return `<span class="thumb ${opts.sm?'sm':''} ${x.tapped?'tapped':''} ${opts.cls||''}" data-name="${esc(name)}" title="${esc(name)}${x.token?' (token)':''}">`
+    +`<img loading="lazy" src="${scryImg(name)}" alt="${esc(name)}" onerror="this.style.opacity=.15"/>`
+    +(x.pt&&x.isCreature?`<span class="pt">${esc(x.pt)}</span>`:'')+counterBadges(x)+`<em>${esc(name)}</em></span>`; }
+function keyOf(x){ return x.card+'|'+x.cardName; }
+function zoneRow(list,opts,prevKeys,hl){ if(!list||!list.length) return '<span class="hint">—</span>';
+  return list.map(x=>{ const cls=[]; if(prevKeys && !prevKeys.has(keyOf(x))) cls.push('new'); if(hl&&hl.has(x.card)) cls.push('hl');
+    return thumb(x,Object.assign({},opts,{cls:cls.join(' ')})); }).join(''); }
+function highlightCards(s){ // card numbers the current action names, per side
+  const h={A:new Set(),B:new Set()}, a=s.action||{}, me=s.actor, them=me==='A'?'B':'A';
+  if(a.card) h[me].add(a.card);
+  for(const t of (a.targets||[])) if(t.card) h[t.who==='you'?me:them].add(t.card);
+  for(const x of (a.attackers||[])) h[me].add(x.card);
+  for(const b of (a.blocks||[])){ h[me].add(b.blocker); h[them].add(b.attacker); }
+  return h; }
+function sideHtml(side, b, prev, acting, hl){
+  const lands=(b.battlefield||[]).filter(x=>x.isLand && !x.isCreature), other=(b.battlefield||[]).filter(x=>!(x.isLand && !x.isCreature));
+  const pk = prev ? new Set((prev.battlefield||[]).map(keyOf)) : null;
+  const d = prev ? b.life - prev.life : 0;
+  const hand = hiddenFor(side) ? (b.hand||[]).map(()=>'<span class="back"></span>').join('') : zoneRow(b.hand,{sm:false});
+  const head = `<div class="sidehead"><span class="nm">${esc(side)} · ${esc(sideName(side))}</span>`
+    +`<span class="life">life <b>${b.life}</b>${d?`<span class="delta ${d>0?'up':'dn'}">${d>0?'+':''}${d}</span>`:''}</span>`
+    +`<span class="hint">library ${b.library} · hand ${(b.hand||[]).length}${b.onPlay?' · on the play':''}</span></div>`;
+  const perms = `<div class="zone"><h3>Permanents</h3><div class="row">${zoneRow(other,{},pk,hl)}</div></div>`;
+  const landz = `<div class="zone"><h3>Lands</h3><div class="row">${zoneRow(lands,{sm:true},pk,hl)}</div></div>`;
+  const handz = `<div class="zone"><h3>Hand</h3><div class="row">${hand}</div></div>`;
+  const mini = `<div class="minizones"><div class="zone"><h3>Graveyard (${(b.graveyard||[]).length})</h3><div class="row">${zoneRow(b.graveyard,{sm:true})}</div></div>`
+    +`<div class="zone"><h3>Exile (${(b.exile||[]).length})</h3><div class="row">${zoneRow(b.exile,{sm:true})}</div></div></div>`;
+  const inner = side==='B' ? head+handz+mini+landz+perms : head+perms+landz+handz+mini;
+  return `<div class="side ${side} ${acting?'acting':''}">${inner}</div>`;
+}
+function actionImgs(s){ const a=s.action||{}; let names=[];
+  if(['CAST_SPELL','PLAY_LAND','ABILITY','DISCARD'].includes(s.kind) && a.cardName) names=[a.cardName];
+  else if(s.kind==='DRAW' && !hiddenFor(s.actor) && a.cardName) names=[a.cardName];
+  else if(s.kind==='DECLARE_ATTACK') names=(a.attackers||[]).map(x=>x.cardName);
+  else if(s.kind==='BLOCK') names=(a.blocks||[]).map(x=>x.blockerName);
+  else if(s.kind==='REVEAL' && !hiddenFor(s.actor)) names=(a.lookedAt||[]).map(x=>x.cardName);
+  return names.slice(0,5).map(n=>`<img src="${scryImg(n)}" data-name="${esc(n)}" title="${esc(n)}" onerror="this.style.opacity=.15"/>`).join(''); }
+function renderBoard(){
+  const s=STEPS[idx], prev=idx>0?STEPS[idx-1]:null, hl=highlightCards(s);
+  const top = sideHtml('B', s.boards.B, prev&&prev.boards.B, s.actor==='B', hl.B);
+  const bot = sideHtml('A', s.boards.A, prev&&prev.boards.A, s.actor==='A', hl.A);
+  const act = `<div id="action" class="${s.actor}"><div><div class="who">${esc(s.actor)} · ${esc(sideName(s.actor))}`
+    +` <span class="hint">${esc(s.kind)}${s.phase?' · '+esc(s.phase):''}${s.active&&s.active!==s.actor?' · in '+esc(s.active)+"'s turn":''}</span></div>`
+    +`<div class="desc">${esc(describe(s))}</div></div><div class="imgs">${actionImgs(s)}</div></div>`;
+  $('board').innerHTML = top + act + bot;
+}
+function renderInfo(){ const s=STEPS[idx];
+  $('stepinfo').innerHTML=`<span class="roundbadge">R${s.round}</span><span class="badge ${s.actor}">${esc(s.actor)}</span>`
+    +`<span class="hint">${idx+1}/${STEPS.length}</span>`;
+  $('slider').value=idx; }
+function renderTimeline(){
+  const el=$('timeline'); let h='';
+  STEPS.forEach((s,i)=>{
+    const v=verdictFor(i), lf=latestFor(i);
+    const dot = v ? `<span class="vdot ${v}" title="${v}"></span>` : (lf&&lf.note?'<span class="vdot note" title="note"></span>':'');
+    const cls=['tl',s.actor, s.kind==='TURN'?'turn':'', MINOR.has(s.kind)?'minor':'', i===idx?'cur':''].join(' ');
+    h+=`<div class="${cls}" data-i="${i}"><span class="k">${kindIcon(s.kind)}</span><span>${s.kind==='TURN'?esc(s.text):esc(s.actor+': '+describe(s))}</span><span class="v">${dot}</span></div>`;
+  });
+  el.innerHTML=h;
+  const cur=el.querySelector('.cur'); if(cur) cur.scrollIntoView({block:'nearest'});
+}
+function updateTimelineCursor(){ const el=$('timeline'); el.querySelectorAll('.tl.cur').forEach(x=>x.classList.remove('cur'));
+  const c=el.querySelector(`.tl[data-i="${idx}"]`); if(c){ c.classList.add('cur'); c.scrollIntoView({block:'nearest'}); } }
+function renderRight(){
+  const s=STEPS[idx], r=REPLAY.result||{};
+  const res = r.winner==='A'?`<span class="pill win">${esc(sideName('A'))} wins · round ${r.round}</span>`
+            : r.winner==='B'?`<span class="pill loss">${esc(sideName('B'))} wins · round ${r.round}</span>`
+            : `<span class="pill">${esc(r.winner)} · round ${r.round}</span>`;
+  let h=`<div>${res}</div><div class="hint">${esc(REPLAY.job)} gi ${REPLAY.gi} · seeds A ${REPLAY.sides.A.seed} / B ${REPLAY.sides.B.seed}`
+       +`${META&&META.commit?' · engine '+esc(String(META.commit).slice(0,10)):''}</div>`;
+  h+=`<h2>Why (engine trace for this step)</h2>`;
+  const why=s.why||[];
+  h+= why.length ? why.map(l=>`<div class="why">${esc(l.replace(/ job=\S+ gi=\d+/,''))}</div>`).join('')
+                 : `<div class="hint">No engine line for this step. ${isDecision(s)?'The search does not report its own-turn candidates yet; only responses, blocks, forecasts and end-step choices carry reasons.':''}</div>`;
+  if(s.text && s.kind!=='TURN') h+=`<div class="why">${esc(s.text)}</div>`;
+  h+=`<h2>Your verdict on ${esc(s.actor)}'s ${isDecision(s)?'decision':'step'}</h2>`;
+  const lf=latestFor(idx), cur=pendingVerdict ?? (lf&&lf.verdict) ?? null;
+  h+=`<div class="vbtns">`+VERDICTS.map((v,i)=>`<button class="vbtn ${v} ${cur===v?'sel':''}" data-v="${v}" title="key ${i+1}">${v}</button>`).join('')+`</div>`;
+  h+=`<textarea id="note" placeholder="What should ${esc(sideName(s.actor))} have done? (Ctrl+Enter saves)"></textarea>`;
+  h+=`<div><button id="saveStep">Save verdict${API?'':' (needs the play server)'}</button> <span class="hint">keys 1-4 pick a verdict</span></div>`;
+  const hist=FB.filter(e=>!e.overall && e.step===idx);
+  if(hist.length) h+=`<div class="fbhist">`+hist.map(e=>`<div>${esc(e.ts.slice(0,16).replace('T',' '))} · <b>${esc(e.verdict||'note')}</b>${e.note?': '+esc(e.note):''}</div>`).join('')+`</div>`;
+  h+=`<h2>Overall note on this duel</h2><textarea id="overall" placeholder="Anything about the whole game (either side)"></textarea><div><button id="saveOverall">Save overall note</button></div>`;
+  const ov=FB.filter(e=>e.overall);
+  if(ov.length) h+=`<div class="fbhist">`+ov.map(e=>`<div>${esc(e.ts.slice(0,16).replace('T',' '))}: ${esc(e.note||'')}</div>`).join('')+`</div>`;
+  h+=`<h2>Keys</h2><div class="hint">← → one action · Space auto-play · N / Shift+N next / previous turn · a / b next decision of A / B (Shift = previous) · Home / End</div>`;
+  $('right').innerHTML=h;
+  // keep a typed-but-unsaved note across re-renders
+  const draftKey='mdt.duelReplay.draft.'+(META&&META.key)+'.'+idx; const n=$('note'); n.value=sessionStorage.getItem(draftKey)||'';
+  n.addEventListener('input',()=>sessionStorage.setItem(draftKey,n.value));
+  n.addEventListener('keydown',e=>{ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); saveStep(); } });
+  const o=$('overall'); const okey='mdt.duelReplay.draft.'+(META&&META.key)+'.overall'; o.value=sessionStorage.getItem(okey)||'';
+  o.addEventListener('input',()=>sessionStorage.setItem(okey,o.value));
+  document.querySelectorAll('.vbtn').forEach(b=>b.onclick=()=>{ pendingVerdict=b.dataset.v; renderRight(); });
+  $('saveStep').onclick=saveStep; $('saveOverall').onclick=saveOverall;
+}
+async function saveStep(){ const s=STEPS[idx]; const note=$('note').value;
+  if(!pendingVerdict && !note.trim()) { alert('Pick a verdict or write a note first.'); return; }
+  const ok=await postFeedback({ step:idx, actor:s.actor, kind:s.kind, round:s.round, label:describe(s), verdict:pendingVerdict, note });
+  if(ok){ sessionStorage.removeItem('mdt.duelReplay.draft.'+META.key+'.'+idx); pendingVerdict=null; renderRight(); renderTimeline(); } }
+async function saveOverall(){ const note=$('overall').value; if(!note.trim()) return;
+  if(await postFeedback({ overall:true, note })){ sessionStorage.removeItem('mdt.duelReplay.draft.'+META.key+'.overall'); renderRight(); } }
+function render(full){ if(!STEPS.length) return; renderInfo(); renderBoard(); renderRight(); if(full) renderTimeline(); else updateTimelineCursor(); }
+
+// ---------- navigation ----------
+function go(i){ const n=Math.max(0,Math.min(STEPS.length-1,i)); if(n!==idx) pendingVerdict=null; idx=n; render(false); }
+function findFrom(dir, pred){ for(let i=idx+dir; i>=0 && i<STEPS.length; i+=dir) if(pred(STEPS[i])) return i; return idx; }
+function nextTurn(dir){ go(findFrom(dir, s=>s.kind==='TURN' || s.kind==='GAME_OVER')); }
+function nextDecision(side,dir){ go(findFrom(dir, s=>s.actor===side && isDecision(s))); }
+function stopHere(s){ return ($('stopAtA').checked && s.actor==='A' && isDecision(s)) || ($('stopAtB').checked && s.actor==='B' && isDecision(s)); }
+function play(){ const btn=$('play');
+  if(timer){ clearTimeout(timer); timer=null; btn.textContent='▶'; return; }
+  if(idx>=STEPS.length-1) go(0);
+  btn.textContent='⏸';
+  const tick=()=>{ if(idx>=STEPS.length-1){ timer=null; btn.textContent='▶'; return; }
+    go(idx+1);
+    if(stopHere(STEPS[idx])){ timer=null; btn.textContent='▶'; return; }
+    timer=setTimeout(tick, +$('speed').value); };   // the speed is re-read every step: a change applies at once
+  timer=setTimeout(tick, +$('speed').value);
+}
+
+// ---------- loading ----------
+async function loadReplay(meta, data){
+  if(timer) play();
+  META=meta; REPLAY=data; STEPS=data.steps||[]; idx=0; pendingVerdict=null;
+  $('transport').style.display='flex'; $('slider').max=Math.max(0,STEPS.length-1);
+  await loadFeedback();
+  $('status').textContent=`${sideName('A')} vs ${sideName('B')} · ${STEPS.length} steps · ${FB.length} feedback entr${FB.length===1?'y':'ies'}`;
+  const p=new URLSearchParams(location.search); if(meta&&meta.file){ p.set('file',meta.file); history.replaceState(null,'','?'+p.toString()); }
+  render(true);
+}
+async function openFile(file){ const m=LIST.find(r=>r.file===file);
+  const r=await fetch('/api/duel-replay?file='+encodeURIComponent(file)); if(!r.ok){ alert('Could not load '+file); return; }
+  await loadReplay(m||{file,opp:'B',ee:'A'}, await r.json()); }
+function fillOpp(){ const opps=[...new Set(LIST.map(r=>r.opp))].sort();
+  $('opp').innerHTML='<option value="">— opponent —</option>'+opps.map(o=>{ const n=LIST.filter(r=>r.opp===o);
+    const fb=n.filter(r=>r.feedback>0).length; return `<option value="${esc(o)}">${esc(o)} (${n.length}${fb?', '+fb+' reviewed':''})</option>`; }).join(''); }
+function fillDuels(){ const o=$('opp').value; const rs=LIST.filter(r=>r.opp===o);
+  $('duel').innerHTML='<option value="">— duel —</option>'+rs.map(r=>{ const w=r.winner==='A'?'EE win':r.winner==='B'?'EE loss':r.winner;
+    return `<option value="${esc(r.file)}">s${r.seed}-${r.oppSeed} · ${w} · R${r.round}${r.feedback?' · ✎'+r.feedback:''}${r.set==='ondemand'?' · on-demand':''}</option>`; }).join(''); }
+async function loadList(){ if(!API){ $('status').textContent='Opened from disk: drop a _duel.json (feedback needs the play server).'; return; }
+  try{ const j=await (await fetch('/api/duel-replays')).json(); LIST=j.replays||[]; if(j.verdicts) VERDICTS=j.verdicts;
+    $('status').textContent=LIST.length?`${LIST.length} duel replays in ${new Set(LIST.map(r=>r.opp)).size} matchups`:'No replays found under '+(j.root||'?');
+    fillOpp(); const f=new URLSearchParams(location.search).get('file');
+    if(f){ const m=LIST.find(r=>r.file===f); if(m){ $('opp').value=m.opp; fillDuels(); $('duel').value=f; } await openFile(f); }
+  }catch(e){ $('status').textContent='Could not read the replay list: '+e.message; } }
+async function generate(){ const body={ opp:$('g_opp').value.trim(), seed:$('g_seed').value, oppSeed:$('g_oseed').value,
+    gameIndex:$('g_gi').value||0, oppGameIndex:$('g_ogi').value||0 };
+  const r=await fetch('/api/duel-replay-generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const j=await r.json(); if(!r.ok){ $('g_status').textContent='Refused: '+j.error; return; }
+  $('g_status').textContent='Running '+j.key+' …';
+  const poll=async()=>{ const s=await (await fetch('/api/duel-replay-generate?key='+encodeURIComponent(j.key))).json();
+    if(s.state==='running'){ setTimeout(poll,5000); return; }
+    $('g_status').textContent = s.state==='done' ? 'Done: '+j.key+' (listed under its opponent, marked on-demand)' : 'Failed: '+(s.error||s.state);
+    if(s.state==='done'){ await loadList(); } };
+  setTimeout(poll,5000); }
+
+// ---------- wiring ----------
+loadSettings();
+$('speed').onchange=saveSettings; $('stopAtA').onchange=saveSettings; $('stopAtB').onchange=saveSettings;
+$('hideOpp').onchange=()=>{ saveSettings(); if(STEPS.length) render(true); };
+$('opp').onchange=fillDuels; $('duel').onchange=()=>{ if($('duel').value) openFile($('duel').value); };
+$('first').onclick=()=>go(0); $('last').onclick=()=>go(STEPS.length-1);
+$('prev').onclick=()=>go(idx-1); $('next').onclick=()=>go(idx+1); $('play').onclick=play;
+$('prevTurn').onclick=()=>nextTurn(-1); $('nextTurn').onclick=()=>nextTurn(1);
+$('nextA').onclick=()=>nextDecision('A',1); $('nextB').onclick=()=>nextDecision('B',1);
+$('slider').addEventListener('input',e=>{ if(timer) play(); go(+e.target.value); });
+$('timeline').addEventListener('click',e=>{ const t=e.target.closest('.tl'); if(t){ if(timer) play(); go(+t.dataset.i); } });
+$('g_go').onclick=generate;
+$('file').addEventListener('change',e=>{ const f=e.target.files[0]; if(!f) return; const rd=new FileReader();
+  rd.onload=()=>{ try{ const d=JSON.parse(rd.result); const m=LIST.find(r=>r.job===d.job && r.gi===d.gi); loadReplay(m||{opp:'B',ee:'A'}, d); }
+                  catch(err){ alert('Not a duel replay: '+err.message); } }; rd.readAsText(f); });
+document.addEventListener('keydown',e=>{ if(!STEPS.length) return; const tag=(e.target.tagName||'').toLowerCase();
+  if(tag==='textarea'||tag==='input'||tag==='select') return;
+  if(e.key==='ArrowRight') go(idx+1); else if(e.key==='ArrowLeft') go(idx-1);
+  else if(e.key===' '){ e.preventDefault(); play(); }
+  else if(e.key==='Home') go(0); else if(e.key==='End') go(STEPS.length-1);
+  else if(e.key==='n') nextTurn(1); else if(e.key==='N') nextTurn(-1);
+  else if(e.key==='a') nextDecision('A',1); else if(e.key==='A') nextDecision('A',-1);
+  else if(e.key==='b') nextDecision('B',1); else if(e.key==='B') nextDecision('B',-1);
+  else if(/^[1-4]$/.test(e.key)){ pendingVerdict=VERDICTS[+e.key-1]; renderRight(); } });
+['dragover','drop'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
+document.addEventListener('drop',e=>{ const f=e.dataTransfer.files[0]; if(f){ $('file').files=e.dataTransfer.files; $('file').dispatchEvent(new Event('change')); } });
+// Scryfall hover popover (as tools/replay/index.html)
+const pop=document.createElement('div'); pop.id='pop'; pop.innerHTML='<img alt=""/>'; document.body.appendChild(pop);
+const popImg=pop.querySelector('img'); let popName=null;
+function placePop(e){ const w=252,h=352; let x=e.clientX+18,y=e.clientY+18;
+  if(x+w>innerWidth)x=e.clientX-w-18; if(y+h>innerHeight)y=Math.max(8,innerHeight-h-8); pop.style.left=x+'px'; pop.style.top=y+'px'; }
+document.addEventListener('mouseover',e=>{ const c=e.target.closest('[data-name]'); if(!c) return; const n=c.getAttribute('data-name'); if(!n) return;
+  if(n!==popName){ popName=n; popImg.src=scryImg(n,'normal'); } pop.style.display='block'; placePop(e); });
+document.addEventListener('mousemove',e=>{ if(pop.style.display==='block') placePop(e); });
+document.addEventListener('mouseout',e=>{ if(e.target.closest('[data-name]')){ pop.style.display='none'; popName=null; } });
+loadList();
+</script>
+</body>
+</html>

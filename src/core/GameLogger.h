@@ -210,6 +210,21 @@ public:
     // "It should be the case that the card was cast in these cases. (cast or played if it is a land)"
     const std::vector<int>& CastNums() const { return m_cast_nums; }
 
+    // DUEL REPLAY OBSERVER (tools/replay/duel.html; docs/design/duel-references.md "Duel replay viewer"). LOG ONLY:
+    // a full (non-digest) logger with an observer calls it after every recorded action and at each phase start /
+    // commit, so the duel runner can stamp one merged, globally ordered timeline across BOTH sides' loggers with a
+    // board snapshot per action. The observer only READS (the logger and the game states); nothing here is folded
+    // into the digest, and with no observer set (every non-duel game, every untraced duel) nothing is called at all.
+    enum ObserverEvent { kObsAction = 1, kObsStartPhase = 2, kObsCommitPhase = 3 };
+    using Observer = void (*)(void* ctx, const GameLogger& log, int event);
+    void SetObserver(Observer fn, void* ctx) { m_obs = fn; m_obs_ctx = ctx; }
+    // The newest action of the open phase, serialised exactly as WriteToFile writes it ("" = none).
+    std::string LastActionJson() const;
+    const std::string& CurrentPhaseName() const { return m_current.phase; }
+    int CurrentPhaseTurn() const { return m_current.turn; }
+    // The whole WriteToFile document as a string (indent < 0 = compact; WriteToFile uses 2).
+    std::string ToJsonString(int indent = -1) const;
+
 private:
     static constexpr uint64_t FNV_OFFSET = 1469598103934665603ULL;
     static constexpr uint64_t FNV_PRIME  = 1099511628211ULL;
@@ -285,6 +300,10 @@ private:
     uint64_t                                m_digest      = FNV_OFFSET;
     std::vector<int>                        m_seen_nums;   // MTG_DUMP_CARDS only; see CardSummaryOn
     std::vector<int>                        m_cast_nums;   // MTG_DUMP_CARDS only
+    Observer                                m_obs     = nullptr;   // DUEL REPLAY observer (log only)
+    void*                                   m_obs_ctx = nullptr;
+    void PushAction(Action&& a);   // append to the open phase, then tell the observer
+    friend struct GameLoggerJson;
 };
 
 // Thread-local logger that captures scry/dig reveals during REAL resolution. It is set

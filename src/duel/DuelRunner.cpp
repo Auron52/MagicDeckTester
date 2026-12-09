@@ -18,7 +18,9 @@
 #include "../ai/ManaPayment.h"
 #include "../cards/CardDatabase.h"
 #include "../runner/GoldFishRunner.h"
+#include <nlohmann/json.hpp>
 #include <condition_variable>
+#include <cstdarg>
 #include <cstdio>
 #include <exception>
 #include <filesystem>
@@ -282,6 +284,275 @@ struct RespCtx
     void Reset() { *this = RespCtx{}; }
 };
 thread_local RespCtx* t_resp = nullptr;
+
+// ---- DUEL REPLAY RECORDER (tools/replay/duel.html; docs/design/duel-references.md "Duel replay viewer") -----------
+// LOG ONLY. With a trace directory set, RunDuel writes <job>_gi<n>_duel.json besides the two per-side logs: ONE
+// timeline in true game order across both sides, one step per action (each side's GameLogger action through its
+// observer, the responder's window decisions as they return, attack declarations and blocks at the block hook, the
+// cross-side sync after each turn), each step carrying a snapshot of BOTH boards and the [duel-*] trace lines printed
+// since the previous step (the "why"). Every read is of a state whose thread is idle or the calling thread's own (the
+// side threads run one at a time, RunDuel's Run() blocks), and nothing is written back: play is byte-identical with
+// the recorder on or off (proved by digests, docs/design/duel-references.md).
+struct ReplayRec
+{
+    const GameState* st[2] = { nullptr, nullptr };       // A's and B's real states
+    const GameLogger* log[2] = { nullptr, nullptr };     // their full loggers (the observer's identity check)
+    int active = -1;                                     // the side whose turn runs (0 A, 1 B), -1 between turns
+    int round = 0;
+    std::string phase[2];                                // each logger's open phase
+    bool attack_open = false;                            // the current combat's attack declaration is recorded
+    const RespCtx* resp = nullptr;                       // the responder's context during the active side's turn
+    std::size_t resp_seen = 0;                           // resp->lines already turned into steps
+    std::vector<std::string> why;                        // trace lines waiting for the next step
+    nlohmann::json steps = nlohmann::json::array();
+    std::mutex mx;
+
+    static nlohmann::json Perm(const Permanent& p, bool proj)
+    {
+        nlohmann::json j;
+        int n = p.card.m_number;
+        std::string nm = p.card.m_name.str();
+        if (proj && n >= kProjBase) { n -= kProjBase; }
+        if (proj && nm.size() > 6 && nm.compare(nm.size() - 6, 6, " (opp)") == 0) { nm.resize(nm.size() - 6); }
+        j["card"] = n;
+        j["cardName"] = nm;
+        j["tapped"] = p.tapped;
+        j["isLand"] = p.card.IsLand();
+        if (p.card.IsCreature() || p.is_animated) { j["isCreature"] = true; }
+        if (p.is_token) { j["token"] = true; }
+        if (p.entered_this_turn) { j["new"] = true; }
+        if (p.card.m_power && p.card.m_toughness) { j["pt"] = std::to_string(*p.card.m_power) + "/" + std::to_string(*p.card.m_toughness); }
+        int at = (p.equipped_to != 0) ? p.equipped_to : p.aura_attached_to;
+        if (proj && at >= kProjBase) { at -= kProjBase; }
+        if (at != 0) { j["attachedTo"] = at; }
+        nlohmann::json cs = nlohmann::json::array();
+        for (const Counter& c : p.counters)
+        {
+            const char* kind = c.type == Counter::Type::PlusOnePlusOne   ? "+1/+1"
+                             : c.type == Counter::Type::MinusOneMinusOne ? "-1/-1"
+                             : c.type == Counter::Type::Loyalty          ? "loyalty"
+                             : c.type == Counter::Type::Poison           ? "poison"
+                             : c.type == Counter::Type::Depletion        ? "depletion"
+                             :                                             "counter";
+            if (c.count != 0) { cs.push_back({ { "kind", kind }, { "count", c.count } }); }
+        }
+        auto add = [&](const char* k, int v) { if (v != 0) { cs.push_back({ { "kind", k }, { "count", v } }); } };
+        add("charge", p.charge_counters);
+        add("verse", p.verse_counters);
+        add("storage", p.storage_counters);
+        add("spore", p.spore_counters);
+        add("quest", p.quest_counters);
+        add("time", p.time_counters);
+        add("oil", p.oil_counters);
+        if (!cs.empty()) { j["counters"] = cs; }
+        return j;
+    }
+    static nlohmann::json Cards(const std::vector<Card>& v, bool proj)
+    {
+        nlohmann::json a = nlohmann::json::array();
+        for (const Card& c : v)
+        {
+            if (!proj && c.m_number >= kProjBase) { continue; }   // the other side's card (shown on its own board)
+            if (proj && c.m_number < kProjBase) { continue; }
+            std::string nm = c.m_name.str();
+            if (nm.size() > 6 && nm.compare(nm.size() - 6, 6, " (opp)") == 0) { nm.resize(nm.size() - 6); }
+            a.push_back({ { "card", proj ? c.m_number - kProjBase : c.m_number }, { "cardName", nm } });
+        }
+        return a;
+    }
+    // Side `x`'s board. During the OTHER side's turn the live battlefield and life are that side's state's view of x
+    // (its projections: blockers, Wave exiles, damage happen there first); x's hidden zones are always x's own state.
+    nlohmann::json Board(int x) const
+    {
+        nlohmann::json b;
+        const GameState& own = *st[x];
+        const Player& p = own.players[0];
+        const bool viewed = active >= 0 && active != x;
+        const GameState& live = viewed ? *st[active] : own;
+        b["life"] = viewed ? live.players[1].life : p.life;
+        nlohmann::json bf = nlohmann::json::array();
+        for (const Permanent& q : live.battlefield)
+        {
+            if (viewed ? q.controller_index != 1 : q.controller_index != 0) { continue; }
+            bf.push_back(Perm(q, viewed));
+        }
+        b["battlefield"] = bf;
+        nlohmann::json hand = Cards(p.hand, false);
+        for (const StagedCard& sc : p.staged_cards)
+        {
+            if (sc.expiry_turn < own.TurnSeq()) { continue; }
+            hand.push_back({ { "card", sc.card.m_number }, { "cardName", sc.card.m_name.str() }, { "staged", true } });
+        }
+        b["hand"] = hand;
+        b["graveyard"] = Cards(p.graveyard, false);
+        nlohmann::json ex = Cards(own.exile, false);
+        if (viewed) { for (auto& e : Cards(live.exile, true)) { ex.push_back(e); } }   // exiled during this turn
+        b["exile"] = ex;
+        b["library"] = static_cast<int>(p.library.size());
+        if (own.on_the_play) { b["onPlay"] = true; }
+        return b;
+    }
+    void Step(int actor, const std::string& kind, nlohmann::json action, const std::string& text)
+    {
+        std::lock_guard<std::mutex> lk(mx);
+        nlohmann::json s;
+        s["seq"] = static_cast<int>(steps.size());
+        s["round"] = round;
+        s["actor"] = actor == 0 ? "A" : "B";
+        s["active"] = active < 0 ? "" : (active == 0 ? "A" : "B");
+        s["turn"] = st[actor] != nullptr ? st[actor]->turn_number : 0;
+        s["phase"] = phase[actor];
+        s["kind"] = kind;
+        if (!action.is_null()) { s["action"] = std::move(action); }
+        if (!text.empty()) { s["text"] = text; }
+        if (!why.empty()) { s["why"] = why; why.clear(); }
+        s["boards"] = { { "A", Board(0) }, { "B", Board(1) } };
+        steps.push_back(std::move(s));
+    }
+    void Why(const std::string& line)
+    {
+        std::lock_guard<std::mutex> lk(mx);
+        why.push_back(line);
+    }
+    // The responder's window lines since the last flush: a decision line is a step of the responder (a cast or exile
+    // RESPONSE, a pass HOLD), a window's cost line is the next step's "why".
+    void FlushResp()
+    {
+        if (resp == nullptr || active < 0) { return; }
+        const int y = 1 - active;
+        for (; resp_seen < resp->lines.size(); ++resp_seen)
+        {
+            const std::string& l = resp->lines[resp_seen];
+            if (l.rfind("force of vigor window cost", 0) == 0) { Why(l); continue; }
+            const bool hold = l.find(": pass") != std::string::npos || l.find("race tie") != std::string::npos;
+            Step(y, hold ? "HOLD" : "RESPONSE", nullptr, l);
+        }
+    }
+    // The active side's attack declaration (once per combat), from the attacker indices in its real state.
+    void Attackers(const GameState& s, const std::vector<int>& atk_idx)
+    {
+        if (attack_open || active < 0 || &s != st[active]) { return; }
+        attack_open = true;
+        nlohmann::json a = nlohmann::json::array();
+        std::string names;
+        for (int i : atk_idx)
+        {
+            const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+            a.push_back({ { "card", p.card.m_number }, { "cardName", p.card.m_name.str() } });
+            names += (names.empty() ? "" : ", ") + p.card.m_name.str();
+        }
+        Step(active, "DECLARE_ATTACK", { { "attackers", a } }, "attacks with " + names);
+    }
+    void BlockStep(const GameState& s, const std::vector<int>& atk_idx, const ctrlblock::Plan& plan)
+    {
+        if (active < 0 || &s != st[active]) { return; }
+        nlohmann::json bl = nlohmann::json::array();
+        std::string text;
+        for (std::size_t k = 0; k < atk_idx.size() && k < plan.by_atk.size(); ++k)
+        {
+            const Permanent& at = s.battlefield[static_cast<std::size_t>(atk_idx[k])];
+            for (int b : plan.by_atk[k])
+            {
+                std::string bn = std::to_string(b);
+                for (const Permanent& q : s.battlefield) { if (q.card.m_number == b) { bn = q.card.m_name.str(); break; } }
+                if (bn.size() > 6 && bn.compare(bn.size() - 6, 6, " (opp)") == 0) { bn.resize(bn.size() - 6); }
+                bl.push_back({ { "blocker", b >= kProjBase ? b - kProjBase : b }, { "blockerName", bn },
+                               { "attacker", at.card.m_number }, { "attackerName", at.card.m_name.str() } });
+                text += (text.empty() ? "" : "; ") + bn + " blocks " + at.card.m_name.str();
+            }
+        }
+        Step(1 - active, "BLOCK", { { "blocks", bl } }, text.empty() ? std::string("no blocks") : text);
+    }
+    // The newest trace line becomes a step of its own (an end-of-turn fetch crack, a gift choice).
+    void PromoteWhy(int actor, const char* kind)
+    {
+        std::string l;
+        {
+            std::lock_guard<std::mutex> lk(mx);
+            if (why.empty()) { return; }
+            l = why.back();
+            why.pop_back();
+        }
+        Step(actor, kind, nullptr, l);
+    }
+    // Side x's mulligan decisions (its logger's mulligan sequence): one step per hand seen.
+    void Mulligan(int x, const GameLogger& g)
+    {
+        const nlohmann::json doc = nlohmann::json::parse(g.ToJsonString());
+        phase[x] = "MULLIGAN";
+        if (!doc.contains("mulliganSequence")) { return; }
+        for (const nlohmann::json& m : doc["mulliganSequence"])
+        {
+            const bool kept = m.value("kept", false);
+            std::string names;
+            for (const nlohmann::json& c : m["hand"]) { names += (names.empty() ? "" : ", ") + c.value("cardName", std::string()); }
+            nlohmann::json a = { { "attempt", m.value("attempt", 0) }, { "kept", kept }, { "hand", m["hand"] } };
+            std::string text = std::string(kept ? "keeps " : "mulligans ") + std::to_string(m["hand"].size()) + ": " + names;
+            if (m.contains("bottomed"))
+            {
+                a["bottomed"] = m["bottomed"];
+                std::string b;
+                for (const nlohmann::json& c : m["bottomed"]) { b += (b.empty() ? "" : ", ") + c.value("cardName", std::string()); }
+                text += " (bottoms " + b + ")";
+            }
+            Step(x, kept ? "KEEP" : "MULLIGAN", std::move(a), text);
+        }
+    }
+    static void OnLog(void* ctx, const GameLogger& g, int ev)
+    {
+        ReplayRec& r = *static_cast<ReplayRec*>(ctx);
+        const int x = (&g == r.log[0]) ? 0 : (&g == r.log[1]) ? 1 : -1;
+        if (x < 0 || !g_real_resolution) { return; }
+        if (ev == GameLogger::kObsStartPhase)
+        {
+            r.phase[x] = g.CurrentPhaseName();
+            if (x == r.active) { r.attack_open = false; }
+            return;
+        }
+        if (ev != GameLogger::kObsAction) { return; }
+        r.FlushResp();
+        const std::string aj = g.LastActionJson();
+        nlohmann::json a = aj.empty() ? nlohmann::json() : nlohmann::json::parse(aj);
+        const std::string kind = a.is_object() ? a.value("type", std::string("ACTION")) : std::string("ACTION");
+        r.Step(x, kind, std::move(a), std::string());
+    }
+};
+thread_local ReplayRec* t_rec = nullptr;
+// The [duel-*] trace lines: printed to stderr exactly as before, and also kept as the replay's "why" when recording.
+void Trace(const char* fmt, ...)
+#if defined(__GNUC__)
+    __attribute__((format(printf, 1, 2)))
+#endif
+    ;
+void Trace(const char* fmt, ...)
+{
+    char buf[4096];
+    va_list ap;
+    va_start(ap, fmt);
+    const int n = std::vsnprintf(buf, sizeof buf, fmt, ap);
+    va_end(ap);
+    std::string s;
+    if (n >= static_cast<int>(sizeof buf))
+    {
+        s.resize(static_cast<std::size_t>(n) + 1);
+        va_start(ap, fmt);
+        std::vsnprintf(&s[0], s.size(), fmt, ap);
+        va_end(ap);
+        s.resize(static_cast<std::size_t>(n));
+    }
+    else if (n > 0) { s.assign(buf, static_cast<std::size_t>(n)); }
+    std::fputs(s.c_str(), stderr);
+    if (t_rec != nullptr)
+    {
+        while (!s.empty() && s.back() == '\n') { s.pop_back(); }
+        t_rec->Why(s);
+    }
+}
+// Flushes the responder's window lines into the replay when a response hook returns (every return path).
+struct RespFlush
+{
+    ~RespFlush() { if (t_rec != nullptr) { t_rec->FlushResp(); } }
+};
 long long ThisThreadCpuUs();
 
 // Y's Wave `wnum`'s live fade counters in X's state `s` (`cnt` = its count read before the turn). Unsynced: `cnt` less
@@ -790,11 +1061,13 @@ ctrlblock::Plan HumanBlocks(HumanSide& h, const GameState& s, const std::vector<
 
 bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, int& declared_n)
 {
+    RespFlush replay_flush;   // the replay's response steps (log only)
     RespCtx* r = t_resp;
     if (r == nullptr || &s != r->real || r->block == nullptr) { return false; }
     BlockCtx& b = *r->block;
     b.has_preset = false;   // a preset belongs to one combat
     if (atk_idx.empty()) { return false; }
+    if (t_rec != nullptr) { t_rec->Attackers(s, atk_idx); }   // the replay's attack declaration (log only)
     // FORCE OF VIGOR at the declare-attackers step, searched JOINTLY with the Wave + blocks below (SearchFovCombat:
     // each target set is scored with the responder's own combat decision on the board it leaves). A cast changes the
     // board the existing decision then runs on; a pass leaves this window exactly as it was.
@@ -1014,6 +1287,7 @@ bool DevilKillChoice(const GameState& s, int defender, int amount, int devil_num
 bool AnnihilatorHook(GameState& s, int defender, int n, std::vector<int>& atk_idx, int& declared_n,
                      std::vector<int>& victims)
 {
+    RespFlush replay_flush;   // the replay's response steps (log only)
     AnnihCtx* a = t_annih;
     if (a == nullptr || &s != a->real || defender != 1 || a->owner == nullptr || a->block == nullptr) { return false; }
     RespCtx* r = a->resp;
@@ -1083,6 +1357,7 @@ bool AnnihilatorHook(GameState& s, int defender, int n, std::vector<int>& atk_id
 
 bool CycleResponse(GameState& s, const CardDefinition& cycled)
 {
+    RespFlush replay_flush;   // the replay's response steps (log only)
     RespCtx* r = t_resp;
     if (r == nullptr || &s != r->real) { return false; }
     bool pitched = false;
@@ -1123,6 +1398,7 @@ bool CycleResponse(GameState& s, const CardDefinition& cycled)
 // THE END STEP (core/DuelResponseHooks.h t_end_step_response): after X's end-step triggers, before its cleanup.
 bool EndStepResponse(GameState& s)
 {
+    RespFlush replay_flush;   // the replay's response steps (log only)
     RespCtx* r = t_resp;
     if (r == nullptr || &s != r->real) { return false; }
     bool pitched = false;
@@ -1281,8 +1557,8 @@ bool ApplyResponses(GameState& st, const RespCtx& r,
             {
                 if (r.log)
                 {
-                    std::fprintf(stderr, "[duel-resp] job=%s gi=%d force of vigor pitched %s (of %zu names)\n", r.job,
-                                 r.gi, ex.back().m_name.str().c_str(), cands.size());
+                    Trace("[duel-resp] job=%s gi=%d force of vigor pitched %s (of %zu names)\n", r.job,
+                          r.gi, ex.back().m_name.str().c_str(), cands.size());
                 }
                 for (Card& x : ex) { st.exile.push_back(std::move(x)); }
             }
@@ -1669,8 +1945,8 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
 
 long long ThisThreadCpuUs();
 
-ctrlblock::Plan BlockHook(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
-                          void* ctx)
+ctrlblock::Plan BlockHookImpl(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
+                              void* ctx)
 {
     BlockCtx& c = *static_cast<BlockCtx*>(ctx);
     ++c.calls;
@@ -1720,15 +1996,25 @@ ctrlblock::Plan BlockHook(const GameState& s, const std::vector<int>& atk_idx, i
     ++c.searched;
     if (c.log)
     {
-        std::fprintf(stderr, "[duel-block] job=%s gi=%d attacker=%s round=%d %s\n", c.job, c.gi, c.attacker,
-                     s.turn_number, info.c_str());
+        Trace("[duel-block] job=%s gi=%d attacker=%s round=%d %s\n", c.job, c.gi, c.attacker,
+              s.turn_number, info.c_str());
     }
+    return p;
+}
+// The defender's block declaration, plus the replay's attack declaration and BLOCK step (log only).
+ctrlblock::Plan BlockHook(const GameState& s, const std::vector<int>& atk_idx, int exalted_bonus, int declared_n,
+                          void* ctx)
+{
+    if (t_rec != nullptr) { t_rec->Attackers(s, atk_idx); }
+    ctrlblock::Plan p = BlockHookImpl(s, atk_idx, exalted_bonus, declared_n, ctx);
+    if (t_rec != nullptr && static_cast<const BlockCtx*>(ctx)->mode != Blocks::None) { t_rec->BlockStep(s, atk_idx, p); }
     return p;
 }
 
 struct Side
 {
     const SideConfig* cfg = nullptr;
+    int idx = 0;   // 0 = A, 1 = B (the replay recorder's side index)
     PooledThread thread;
     std::optional<AIEngine> ai;
     std::optional<GameEngine> engine;
@@ -2683,9 +2969,10 @@ void EndOfTurnFetchCracks(Side& X, int round, const DuelConfig& cfg, int gi)
         X.lands += (X.lands.empty() ? "" : ",") + std::to_string(X.st.turn_number + 1) + ":x" + code;
         if (cfg.log)
         {
-            std::fprintf(stderr, "[duel-resp] job=%s gi=%d by=%s round=%d end-of-turn crack %s -> %s (of %zu)\n",
-                         cfg.job, gi, X.cfg->name.c_str(), round, std::to_string(num).c_str(),
-                         cands[static_cast<std::size_t>(pick)].c_str(), cands.size());
+            Trace("[duel-resp] job=%s gi=%d by=%s round=%d end-of-turn crack %s -> %s (of %zu)\n",
+                  cfg.job, gi, X.cfg->name.c_str(), round, std::to_string(num).c_str(),
+                  cands[static_cast<std::size_t>(pick)].c_str(), cands.size());
+            if (t_rec != nullptr) { t_rec->PromoteWhy(X.idx, "END_STEP_ACTION"); }
         }
     }
     X.xc_held.clear();
@@ -2748,9 +3035,10 @@ void EndOfTurnGifts(Side& X, int round, const DuelConfig& cfg, int gi)
     duelhook::t_gift_pin = duelhook::GiftPin{ &st, ch.orch, ch.cu };
     if (cfg.log)
     {
-        std::fprintf(stderr, "[duel-resp] job=%s gi=%d by=%s round=%d end-of-turn gifts orchard=%d/%d upkeep=%s (%s, of %zu)\n",
-                     cfg.job, gi, X.cfg->name.c_str(), round, ch.orch, n_orch,
-                     ch.cu < 0 ? "-" : ch.cu ? "pay" : "sacrifice", pruned ? "pruned: watcher" : "searched", cands.size());
+        Trace("[duel-resp] job=%s gi=%d by=%s round=%d end-of-turn gifts orchard=%d/%d upkeep=%s (%s, of %zu)\n",
+              cfg.job, gi, X.cfg->name.c_str(), round, ch.orch, n_orch,
+              ch.cu < 0 ? "-" : ch.cu ? "pay" : "sacrifice", pruned ? "pruned: watcher" : "searched", cands.size());
+        if (t_rec != nullptr) { t_rec->PromoteWhy(X.idx, "END_STEP_ACTION"); }
     }
 }
 
@@ -2888,6 +3176,17 @@ DuelResult RunDuel(const DuelConfig& cfg)
     Side A, B;
     A.cfg = &cfg.a;
     B.cfg = &cfg.b;
+    A.idx = 0;
+    B.idx = 1;
+    // THE DUEL REPLAY (log only; ReplayRec): recorded whenever the per-side traces are written.
+    std::unique_ptr<ReplayRec> rec;
+    if (!cfg.trace_dir.empty()) { rec = std::make_unique<ReplayRec>(); }
+    struct RecScope
+    {
+        ReplayRec* prev;
+        explicit RecScope(ReplayRec* r) : prev(t_rec) { t_rec = r; }
+        ~RecScope() { t_rec = prev; }
+    } rec_scope(rec.get());
     const int gi = cfg.game_index;
     auto setup = [&](Side& x, int force_play)
     {
@@ -3027,6 +3326,16 @@ DuelResult RunDuel(const DuelConfig& cfg)
 
     Side& first  = res.a_on_play ? A : B;
     Side& second = res.a_on_play ? B : A;
+    if (rec)
+    {
+        rec->st[0] = &A.st;
+        rec->st[1] = &B.st;
+        rec->log[0] = &A.log;
+        rec->log[1] = &B.log;
+        for (Side* xp : { &A, &B })
+        { xp->thread.Run([&] { xp->log.SetObserver(&ReplayRec::OnLog, rec.get()); t_rec = rec.get(); }); }
+        for (Side* xp : { &first, &second }) { rec->Mulligan(xp->idx, xp->log); }
+    }
     auto name = [&](const Side& x) { return x.cfg->name.c_str(); };
     auto finish = [&](Side& x)
     {
@@ -3036,6 +3345,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
             x.abandoned = x.abandoned || gamework::Abandoned();
             gamework::End();
             x.engine->SetLogger(nullptr);
+            x.log.SetObserver(nullptr, nullptr);   // the replay recorder (log only)
+            t_rec = nullptr;
             x.la_calls = t_lookahead.calls;
             x.la_cands = t_lookahead.cands;
             x.la_pruned = t_lookahead.pruned;
@@ -3239,7 +3550,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                         for (const ForecastTurn& ft : fa.Turns()) { b += ft.burn; }   // (the log forces a lazy one)
                         fl += " alt#" + std::to_string(fa.num - kProjBase) + ":burn=" + std::to_string(b);
                     }
-                    std::fprintf(stderr, "[duel-dev] job=%s gi=%d round=%d by=%s life=%d turns=%zu%s\n", cfg.job, gi,
+                    Trace("[duel-dev] job=%s gi=%d round=%d by=%s life=%d turns=%zu%s\n", cfg.job, gi,
                                  round, name(X), xv.life, fc->turns.size(), fl.c_str());
                 }
             }
@@ -3270,6 +3581,18 @@ DuelResult RunDuel(const DuelConfig& cfg)
                                                  : BlockPrune{ nullptr, nullptr, Y.cfg->provider };
             // WP9b: Y's Opalescence loop at the end of X's turn (Y's state is idle while X's turn has not started).
             Y.thread.Run([&] { Y.block.prune.wave_loop_need = WaveLoopNeed(Y.st); });
+            if (rec)
+            {
+                rec->round = round;
+                rec->active = X.idx;
+                rec->attack_open = false;
+                rec->resp = &Y.resp;
+                rec->resp_seen = 0;
+                rec->phase[X.idx] = "BEGIN";
+                rec->Step(X.idx, "TURN", { { "turn", X.st.turn_number + 1 }, { "extra", extra_turn } },
+                          std::string("round ") + std::to_string(round) + ": " + name(X)
+                          + (extra_turn ? " takes an extra turn" : "'s turn"));
+            }
             std::vector<Msg> msgs;
             std::vector<std::string> notes;
             bool x_lost = false, x_won = false;
@@ -3407,6 +3730,16 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     X.st.players[1].life = proj_life;
                 }
             });
+            if (rec)
+            {
+                rec->FlushResp();
+                rec->phase[X.idx] = "END";
+                rec->Step(X.idx, "END_TURN", nullptr,
+                          std::string(name(X)) + " ends its turn: life " + std::to_string(X.st.players[0].life) + ", "
+                          + name(Y) + " at " + std::to_string(X.st.players[1].life) + " in " + name(X) + "'s view");
+                rec->active = -1;
+                rec->resp = nullptr;
+            }
             // X's effects on Y, applied in Y's state; Y's committed line is stale if anything changed.
             std::vector<std::string> applied;
             std::vector<Msg> reply;   // WP7: what Y's replay of X's messages did to X (Vito / Dina drains, a Return's ping)
@@ -3482,6 +3815,15 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 x_lost = x_lost || sx;
                 y_lost = y_lost || sy;
             }
+            if (rec && (!msgs.empty() || hopped || !Y.resp.wave_ex.empty() || !Y.resp.fov_cast.empty()))
+            {
+                std::string t;
+                for (const std::vector<std::string>* v : { &applied, &bounced, &notes })
+                { for (const std::string& m : *v) { t += (t.empty() ? "" : "; ") + m; } }
+                rec->phase[Y.idx] = "SYNC";
+                rec->Step(Y.idx, "SYNC", nullptr,
+                          t.empty() ? std::to_string(msgs.size()) + " message(s) from " + name(X) + " applied" : t);
+            }
             res.msgs += static_cast<int>(msgs.size());
             for (const Msg& m : msgs)
             {
@@ -3532,7 +3874,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 order.insert(order.begin() + static_cast<std::ptrdiff_t>(oi) + 1, xp);
                 ++X.extra_turns;
                 if (cfg.log)
-                { std::fprintf(stderr, "[duel-turn] job=%s gi=%d round=%d side=%s takes an extra turn\n", cfg.job, gi, round, name(X)); }
+                { Trace("[duel-turn] job=%s gi=%d round=%d side=%s takes an extra turn\n", cfg.job, gi, round, name(X)); }
             }
         }
     }
@@ -3555,6 +3897,32 @@ DuelResult RunDuel(const DuelConfig& cfg)
             x.log.WriteToFile(dir / (stem + ".json"));
             std::ofstream o(dir / (stem + ".txt"));
             for (const std::string& l : x.log.ActionLines()) { o << l << "\n"; }
+        }
+        if (rec)
+        {
+            // The merged timeline: <job>_gi<gi>_duel.json (tools/replay/duel.html reads it).
+            const char* w = res.abandoned ? "abandoned" : res.draw ? "draw" : res.winner == 1 ? "A" : res.winner == 2 ? "B" : "none";
+            rec->active = -1;
+            for (int x = 0; x < 2; ++x) { rec->phase[x] = "END"; }
+            rec->Step(res.winner == 2 ? 1 : 0, "GAME_OVER", { { "winner", w }, { "round", res.round } },
+                      std::string("winner ") + w + " (round " + std::to_string(res.round) + ")");
+            char dg[2][24];
+            std::snprintf(dg[0], sizeof dg[0], "%016llx", static_cast<unsigned long long>(res.a_digest));
+            std::snprintf(dg[1], sizeof dg[1], "%016llx", static_cast<unsigned long long>(res.b_digest));
+            nlohmann::json root;
+            root["format"] = "duel-replay-1";
+            root["job"] = cfg.job;
+            root["gi"] = gi;
+            root["maxTurns"] = cfg.max_turns;
+            root["sides"] = {
+                { "A", { { "name", cfg.a.name }, { "seed", cfg.a.seed }, { "gameIndex", cfg.a.game_index >= 0 ? cfg.a.game_index : gi },
+                         { "onPlay", res.a_on_play }, { "digest", dg[0] } } },
+                { "B", { { "name", cfg.b.name }, { "seed", cfg.b.seed }, { "gameIndex", cfg.b.game_index >= 0 ? cfg.b.game_index : gi },
+                         { "onPlay", !res.a_on_play }, { "digest", dg[1] } } } };
+            root["result"] = { { "winner", w }, { "round", res.round }, { "aLife", res.a_life }, { "bLife", res.b_life } };
+            root["steps"] = std::move(rec->steps);
+            std::ofstream o(std::filesystem::path(cfg.trace_dir) / (std::string(cfg.job) + "_gi" + std::to_string(gi) + "_duel.json"));
+            o << root.dump();
         }
     }
     res.units = A.units + B.units;
