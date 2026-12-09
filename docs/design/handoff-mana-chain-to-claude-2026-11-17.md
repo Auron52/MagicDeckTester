@@ -1,5 +1,25 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Sea Creatures original Aura order cover (2026-12-09, validated):**
+The fresh-block oracle gap at seed `30108420` was in audit coverage, not
+engine payment. The plan vector already put Wild Growth before Serpent of
+Yawning Depths, but `OtherOrders` omitted that original vector while the
+ordinary oracle reordered the casts. The order-cover audit now explicitly
+tries the original vector with `searched_order=true` alongside the alternative
+orders. The exact gap clears; setting `MTG_ORACLE_AURA_STAGE_ORDER_COVER=0`
+restores it. Source-matched Release A/B on Sea games 108000–112999 keeps all
+42 engine misses, reduces ORACLE-GAP **1→0**, has zero caps/unmodeled cases,
+and leaves paired and cross-arm play byte-identical (digest
+`2eaa363052d3ffc6`, average 5.7556). Reports:
+`logs/mana_oracle/codex-sea-aura-original-{off,on}-20261209/report.md`.
+Combined Release smoke/regression passed all 283/462 configurations with no
+changed games, in 27m51s game batch and 28m57s total tier wall. Scenario
+sanity passed 711/711; 1,063 references had zero play drift, board divergence,
+or enumeration gap. `test/check_gt_logs.py` found all 1,653 entries consistent.
+The next independent miss to trace is seed `30108493` T3 m2: the oracle pays
+Lorthos with Breeding Pool, Sol Ring and Aura-enriched Flooded Grove, while
+the engine menu excludes it.
+
 **Sea Creatures fresh mana-clean block (2026-12-09):** After landing the
 filter free-mode `{C}` prepay repair at `c85c440c9`, rebuilt PGO+LTO from
 the exact landed `HEAD:src` and ran official Sea games 108000–112999.

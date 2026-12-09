@@ -7249,7 +7249,18 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
             const std::uint64_t engine_key = CoreKey(e);
             const Res engine_res = Resources(e, true);
             const std::string engine_line = LineKey(root, e);
-            for (const TurnSolver::Plan& order : OtherOrders(plan, false, nullptr, 24))
+            // The canonical apply may reorder the plan's own vector. In particular,
+            // an Aura-first vector can be realised Aura-first by staged prepay while
+            // the unhooked oracle's canonical walk asks for the creature first.
+            // OtherOrders excludes that original vector, so try it explicitly too.
+            std::vector<TurnSolver::Plan> orders = OtherOrders(plan, false, nullptr, 24);
+            if (!plan.searched_order)
+            {
+                TurnSolver::Plan explicit_original = plan;
+                explicit_original.searched_order = true;
+                orders.push_back(std::move(explicit_original));
+            }
+            for (const TurnSolver::Plan& order : orders)
             {
                 const EngineReal oe = EngineApply(root, pre, order);
                 if (!oe.Full() || CoreKey(oe.st) != engine_key || Resources(oe.st, true) != engine_res) { continue; }
