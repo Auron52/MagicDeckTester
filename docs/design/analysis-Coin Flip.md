@@ -478,3 +478,13 @@ The route builds. Replays use 1 thread per game, run concurrently on one box, so
 - Play is strong: average win turn 4.10 (s2002) and 4.48 (s3003) at d5; d3 4.07; d0 5.99.
 - Units are only 0.55–0.63M per game, at about **97 µs/unit** (the earlier census had 14 µs/unit). For example, seed 2022 gi 20 took 272 s on 657K units.
 - So most of the wall is unpriced per-unit work, not search breadth. That is the next lead.
+
+**Cost lead (2026-12-09 13:20 UTC):**
+- **Contention inflates the gate number.** The same game, seed 2022 gi 20 (657,229 units), takes 18 s alone and 272 s inside the full 32-worker tier, with CPU time equal to wall (no waiting). So Coin Flip's large states also pay heavily under contention.
+- **A 32-game batch at d5/b20** (`build/scratch/claude-coin/b32.*`): 32 s/game on average, and 8 slow games hold 911 of the 1,035 core-s.
+- **The worst game is seed 2020 gi 18:** it wins T3 yet costs 415 s and 8.2M units. That is impossible under an 18K-unit decision budget unless some decision runs to a very large ceiling.
+- Census running: `MTG_TURN_CENSUS=build/scratch/claude-coin/census_2020.tsv`, output `c2020.{out,err}`.
+- Also running: the Stage 4 discard step (PID 1400029, single-thread), with a 2-hourly status cron in the session.
+- **Next:**
+  1. Read `census_2020.tsv` to find the decision(s) that blow past the budget and why.
+  2. Fix or fold, then re-run the cost gate from `coin-rebase`. The draft rows there are uncommitted.
