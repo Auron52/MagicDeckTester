@@ -9728,6 +9728,7 @@ thread_local int      g_line_noncreature_mv = 0;   // see ManaPayment.h (LineRed
 thread_local int      g_line_keep_bound = 0;       // see ManaPayment.h (LineReducerCreditScope, LineKeepBound)
 thread_local bool     g_line_hold_has_acts = false;   // see ManaPayment.h (LineUnpaidCostScope)
 thread_local bool     t_scarce_held_only = false;   // see ScarceHeldOnlyScope (ManaPayment.h)
+thread_local int      t_pay_reserved_host = 0;      // see PayReservedHostScope (ManaPayment.h)
 thread_local bool     g_line_opens_unseen = false;   // see ManaPayment.h (LineOpensUnseenScope)
 thread_local const int* g_dig_cont_demand = nullptr;   // see ManaPayment.h (DigContDemandScope)
 DigContDemandScope::DigContDemandScope(const GameState& state) : prev(g_dig_cont_demand)
@@ -14904,6 +14905,53 @@ static bool LineSeqPayOn(GameState& c, const ManaCost& bill, bool for_creature, 
 // entering)? If none does, no mana appears mid-walk, so the walk paying the rest in order implies the summed bill pays it:
 // a summed refusal is then the walk's too, and the rung keeps its cheap refusal. An unknown definition reads as yes (the
 // walk itself refuses it). Unit: Niv payment hole 2 (the Signet being paid is the producer).
+// MTG_LINE_SEQ_LAND_AURA (DEFAULT ON; =0 -> a land Aura adds nothing to the line walk or its bounds): a land Aura in
+// the line joins its DECLARED host, so the host's later tap adds the bonus -- exactly as the real cast attaches it and as
+// both payability walks (SeqWalkFixedOrder, SubsetPayableWithFilters) stage it. Without it the line-keep rung could
+// never show that holding a later Aura's host keeps the line, and its amount bound refused first: Sea Creatures
+// s30126371 T2 {Island, Sol Ring, Overgrowth -> Island, Wild Growth -> Forest+Sprawl}: the greedy paid Sol Ring's {1}
+// with the fresh Island, so Overgrowth's bonus was lost and Wild Growth had no {G}; paying it from the Sprawl'd Forest
+// (holding the Island) keeps every cast. A colour-choosing Aura locks its pinned (else the provider's) colour. An
+// undeclared host earns nothing in the walk (fail toward not crediting). In LineSeqRestAmountBound every such Aura is
+// attached up front, an over-credit (it ignores tap order), so the bound stays a necessary condition.
+static bool LineSeqLandAuraOn()
+{
+    static const bool on = EnvOn("MTG_LINE_SEQ_LAND_AURA", true);
+    return on;
+}
+// The host the payment in progress reserves (PayReservedHostScope) is untapped on the walk's scratch board: it is
+// untapped again as soon as the Aura is paid.
+static void LineSeqReleaseReservedHost(GameState& g)
+{
+    if (!LineSeqLandAuraOn() || t_pay_reserved_host <= 0) { return; }
+    Permanent* h = PermByNumber(g, t_pay_reserved_host);
+    if (h != nullptr && h->controller_index == g.active_player_index) { h->tapped = false; }
+}
+static bool LineSeqIsHostedLandAura(const Action& a, const CardDefinition& d)
+{
+    return LineSeqLandAuraOn() && d.params.is_land_aura && d.params.land_aura_extra_mana > 0 && a.enchant_target > 0;
+}
+static void LineSeqAttachLandAura(GameState& g, const Action& a, const CardDefinition& d, int number)
+{
+    if (!LineSeqIsHostedLandAura(a, d)) { return; }
+    const int active = g.active_player_index;
+    const Permanent* host = PermByNumber(g, a.enchant_target);
+    if (host == nullptr || host->controller_index != active || !host->card.IsLand()) { return; }
+    Permanent aura;
+    aura.card = d.card;
+    aura.card.m_number = number;
+    aura.controller_index = active;
+    aura.owner_index = active;
+    aura.aura_attached_to = a.enchant_target;
+    if (d.params.etb_choose_color)
+    {
+        const int col = (a.chosen_x >= 1 && a.chosen_x <= 5)
+            ? a.chosen_x - 1 : ResolveProvider(g).EtbChosenColor(g, active, d);
+        if (col >= 0 && col < 5) { aura.chosen_color = static_cast<int8_t>(col); }
+    }
+    g.battlefield.push_back(aura);
+}
+
 static bool LineSeqRestMakesMana(int at)
 {
     const LineSeq* q = g_line_seq;
@@ -14916,7 +14964,7 @@ static bool LineSeqRestMakesMana(int at)
         const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
         if (d == nullptr) { return true; }
         if ((IsManaRitual(*d) && !d->params.untap_x_mana_sources) || d->params.impulse_float_amount > 0
-            || (d->card.HasType(CardType::Artifact) && !d->card.IsCreature()))
+            || (d->card.HasType(CardType::Artifact) && !d->card.IsCreature()) || LineSeqIsHostedLandAura(a, *d))
         { return true; }
     }
     return false;
@@ -14951,12 +14999,14 @@ bool LineSeqRestAmountBound(const GameState& state, const ManaCost& cost_in, int
     };
     RampScratch zs(state);
     GameState& z = zs.Board();
+    LineSeqReleaseReservedHost(z);
     for (std::size_t i = static_cast<std::size_t>(at); i < acts.size(); ++i)
     {
         const Action& a = acts[i];
         if (i != static_cast<std::size_t>(at) && !LineSeqIsCast(a)) { continue; }
         const CardDefinition* d = def_of(a);
         if (d == nullptr || !simple(a)) { *why = 1; return false; }
+        LineSeqAttachLandAura(z, a, *d, 100000 + static_cast<int>(&a - acts.data()));   // an over-credit: sound here
         if (!d->card.HasType(CardType::Artifact) || d->card.IsCreature()) { continue; }
         if (d->params.noncreature_spell_tax > 0) { return true; }
         Permanent perm;
@@ -15094,6 +15144,7 @@ static bool LineSeqRestPaysOn(GameState& cb, int at)
     LineUnpaidCostScope _luc(ManaCost{});
     GameState* const c = &cb;
     const int active = c->active_player_index;
+    LineSeqReleaseReservedHost(*c);
     // Non-staged hand copies by name, for an impulse-float cast's "if cast from hand" (the paying card excluded).
     const Card* pc = PayingSpellCard();
     auto from_hand = [&](const InternedName& n) -> bool
@@ -15121,6 +15172,7 @@ static bool LineSeqRestPaysOn(GameState& cb, int at)
             perm.tapped = d.params.enters_tapped;
             c->battlefield.push_back(perm);
         }
+        LineSeqAttachLandAura(*c, a, d, 100000 + static_cast<int>(&a - acts.data()));
     };
     auto def_of = [](const Action& a) -> const CardDefinition*
     { return a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name.str()); };
@@ -15176,7 +15228,27 @@ static bool LineSeqRestPaysOn(GameState& cb, int at)
                 if (owed[x] > 0 && !((made >> x) & 1)) { *kp[x] = owed[x]; }
                 else if (owed[x] > 0 && LineSeqKeepMakerOn()) { *kp[x] = before[x]; }
             }
-            if (ec.ManaValue() > 0 && !LineSeqPayOn(*c, ec, d->card.IsCreature(), keep, cols)) { return false; }
+            // The Aura's OWN declared host is reserved across its payment, as the executor (AuraHostHoldKeepsLine) and
+            // SeqWalkFixedOrder reserve it: tapped for the Aura's cost, the host makes its mana before the bonus exists.
+            // Retried unreserved on failure, so it can only add paying walks. LineSeqPayOn pays its last attempt in
+            // place and does not restore a failed board, so the reserved attempt runs on a copy.
+            bool paid = false;
+            const Permanent* hp = LineSeqIsHostedLandAura(a, *d) && ec.ManaValue() > 0
+                ? PermByNumber(*c, a.enchant_target) : nullptr;
+            if (hp != nullptr && hp->controller_index == active && !hp->tapped)
+            {
+                RampScratch rs(*c);
+                GameState& r = rs.Board();
+                Permanent* h = PermByNumber(r, a.enchant_target);
+                h->tapped = true;
+                if (LineSeqPayOn(r, ec, d->card.IsCreature(), keep, cols))
+                {
+                    if (Permanent* h2 = PermByNumber(r, a.enchant_target)) { h2->tapped = false; }
+                    *c = r;
+                    paid = true;
+                }
+            }
+            if (!paid && ec.ManaValue() > 0 && !LineSeqPayOn(*c, ec, d->card.IsCreature(), keep, cols)) { return false; }
         }
         resolve(a, *d, hand_cast);
     }
@@ -19978,6 +20050,7 @@ std::uint64_t PayContextDigest()
         | (g_snow_pay_strict ? 64u : 0u) | (g_hold_colorless_in_payment ? 128u : 0u) | (g_in_blink_loop ? 256u : 0u)
         | (g_tap_speculating ? 512u : 0u) | (g_pay_need_live ? 1024u : 0u) | (g_paysac_cracked ? 2048u : 0u));
     if (g_cycle_seed_paying) { mix(0x4359434C45534545ull); }
+    if (t_pay_reserved_host > 0) { mix(0x5245534856484F53ull); mix(static_cast<std::uint32_t>(t_pay_reserved_host)); }
     if (g_dig_cont_demand != nullptr)   // MTG_DIG_FLOAT_HAND_DEMAND; unbound -> digest unchanged
     { mix(0xD16C0D3Dull); for (int i = 0; i < 5; ++i) { mix(static_cast<std::uint32_t>(g_dig_cont_demand[i])); } }
     if (g_seed_pay_split != 0) { mix(0x5345454450415948ull); mix(static_cast<std::uint32_t>(g_seed_pay_split)); mix(g_seed_pay_hold); }

@@ -1151,6 +1151,19 @@ private:
 // actually holds something and whose held attempt fails returns false instead of falling through; the caller then
 // releases the host and pays again, scarce providers still held first -- so the Aura is paid off its own host (the
 // bonus lost) rather than off the colour the line needs. Inert when the scarce hold holds nothing (lever off).
+// THE HOST A LAND AURA'S PAYMENT RESERVES (MTG_LINE_SEQ_LAND_AURA). Both per-cast host holds mark the Aura's host tapped
+// for the payment and untap it afterwards, so a payer rule judging the REST of the line from inside that payment (the
+// line-keep rung's walk and its amount bound) would see the host tapped and lose the Aura's own bonus. While this scope
+// is live the rest walk releases that host on its scratch board, as the real cast does once the Aura is paid. 0 = none.
+extern thread_local int t_pay_reserved_host;
+struct PayReservedHostScope
+{
+    int prev;
+    explicit PayReservedHostScope(int host) : prev(t_pay_reserved_host) { if (host > 0) { t_pay_reserved_host = host; } }
+    ~PayReservedHostScope() { t_pay_reserved_host = prev; }
+    PayReservedHostScope(const PayReservedHostScope&)            = delete;
+    PayReservedHostScope& operator=(const PayReservedHostScope&) = delete;
+};
 extern thread_local bool t_scarce_held_only;
 struct ScarceHeldOnlyScope
 {

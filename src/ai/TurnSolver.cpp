@@ -83141,6 +83141,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             bool paid_ok = false;
             {
                 ScarceHeldOnlyScope _sho(reserved_host > 0);   // the scarce hold outranks the host's (ManaPayment.h)
+                PayReservedHostScope _prh(reserved_host);   // the rest walk releases it (MTG_LINE_SEQ_LAND_AURA)
                 // A power doubler pays through the shared combat-payment hook (MTG_DOUBLER_COMBAT_PAY; executor
                 // twin: CastSpellFromHand); every other cast, and every doubler without a ledger, pays here.
                 if (!DoublerCastPay(state, def, cast_zone_number,
