@@ -1,5 +1,36 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+## Current checkpoint — 2026-12-09 12:43 UTC
+
+The active worktree is `/workspaces/MagicDeckTester/.claude/worktrees/wf-storage-batch-20261206`
+on `wip/wf-post-song-storage-20261206`; local HEAD is `24e813a57` and the
+worktree is clean. The Sea Aura/rock order candidate and its completed Linux
+validation are backed up at remote WIP commit `6b7a22c01`; five later local
+commits add handoff details and the official mana-clean ledger. The source
+candidate is **not yet on the shared branch**. Windows WIP CI `48301570000`
+was still in progress at 12:43 UTC. The push queue at that time had another
+agent as live head (`8854e545ddab`, last alive 12:39 UTC); our entry
+`839667a3a15d` was first in line. The active `push_queue.py wait` process is
+session `96126`, log `build/scratch/sea-rock-order-queue-wait-20261209.log`.
+Do not assume that a detached waiter wakes an ended agent turn: inspect queue
+status and resume the landing yourself.
+
+**Immediate continuation:** When our entry reaches queue head, fetch and
+rebase onto `origin/phase-1-2-deck-analyzer`, resolve any conflicts, then run
+`check_references_safe.py`, `landing_scope.py`, `./build.sh`, standalone full
+Release smoke (`MTG_PGO=0 bash test/regression.sh --smoke`), and
+`test/check_gt_logs.py` under `push_queue.py hold`. If green, run
+`push_queue.py land`, fast-forward the main checkout, and watch shared Windows
+CI. If the queue wait is still active, preserve the lease and continue
+read-only diagnosis of the residual Sea misses below. After landing, rebuild
+PGO for the landed source and run the official fresh Sea mana-clean block on
+games **128000–132999**. The 5,000-game candidate A/B and combined full
+regression gate are already complete; do not repeat them without a concrete
+post-rebase risk.
+
+This section is the live state. Older dated sections below are historical and
+may describe a prior shared head or an empty queue.
+
 **Sea Aura/rock order candidate (2026-12-09, local `4f02a53a3`):**
 `MTG_PO_LAND_AURA_ROCK_ORDER` (default on, `=0` prior behavior) extends the
 Sea-only payable-order domain when a mana rock ranks before two same-host
