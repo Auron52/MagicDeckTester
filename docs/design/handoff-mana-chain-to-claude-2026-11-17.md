@@ -6,12 +6,12 @@ Sea-only payable-order domain when a mana rock ranks before two same-host
 Auras and the stronger Aura ranks first. It lets the walk price a cheap Aura
 before the rock. Exact fresh-block seed `30126426` T2 m2: flag off has two
 misses (one ENUM-GAP, one APPLY-DROP); flag on has zero, same T6 win.
-Source-matched Release 5k A/B on games **123000–127999** is in progress;
-off-arm command/log:
-`build/scratch/sea-rock-order-off-audit-20261209.log`. When it finishes run
-the on arm with `python3 scripts/mana_oracle.py sea --games 5000 --seed
-30123000 --game-index 123000 --threads 32 --name
-codex-sea-rock-order-on-20261209 --bin build/Release/mtg` (no flag), compare
+Source-matched Release 5k A/B on games **123000–127999** is in progress.
+The off arm reproduced the fresh block exactly: **28 misses**, split 1/6/21,
+zero oracle gaps, oracle-on/off play identity; report:
+`logs/mana_oracle/codex-sea-rock-order-off-20261209/report.md`.
+The on arm is running as `codex-sea-rock-order-on-20261209`, log:
+`build/scratch/sea-rock-order-on-audit-20261209.log`. Compare
 miss classes, oracle identity, play outcomes and work cost. Then run the
 combined Release smoke/regression and strict refs before landing. The current
 source edit is committed locally, not landed.
