@@ -1732,9 +1732,16 @@ function listDecks() {
   return out;
 }
 
+// DUEL REPLAY viewer routes (tools/play/duel_replay.js; page tools/replay/duel.html at /duel-replay). Its per-step
+// feedback is the USER's work under references/, protected exactly like a saved reference (refsafe.protect).
+const duelReplay = require('./duel_replay').create({
+  ROOT, refsRepo: () => REFS_REPO, refsafe, resolveBin: () => BIN, sendJson, readBody,
+});
+
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
+    if (await duelReplay.handle(req, res, url)) return;
     if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
       const html = fs.readFileSync(path.join(__dirname, 'index.html'));
       // no-store so the browser always re-fetches the GUI after an edit (otherwise a stale cached
@@ -2035,4 +2042,6 @@ module.exports = { runStep, runValidate, listDecks, resolveDeck, buildArgs, BIN,
                    setReferenceRepoForTest: (dir) => { REFS_REPO = dir; },
                    // duel mode, for test/viewer_duel_check.js
                    duelMode, isDuel, resolveDuelOpponent, resolveDuelEe, duelChoices, duelStepGate, duelRecord,
-                   duelGame, duelProvenance, saveDuelReference, engineIdentity };
+                   duelGame, duelProvenance, saveDuelReference, engineIdentity,
+                   // duel replay viewer, for test/duel_replay_check.py's server part
+                   duelReplay };

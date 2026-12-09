@@ -385,6 +385,7 @@ void GameLogger::StartPhase(int turn, const std::string& phase)
     m_current         = PhaseEntry{};
     m_current.turn    = turn;
     m_current.phase   = phase;
+    if (m_obs != nullptr) { m_obs(m_obs_ctx, *this, kObsStartPhase); }
 }
 
 void GameLogger::LogMulliganAttempt(int attempt,
@@ -437,7 +438,7 @@ void GameLogger::LogPlayLand(int card_num, const std::string& card_name, bool fr
     a.card_num  = card_num;
     a.card_name = card_name;
     a.from_library_top = from_library_top;
-    m_current.actions.push_back(std::move(a));
+    PushAction(std::move(a));
 }
 
 void GameLogger::LogCastSpell(int card_num, const std::string& card_name,
@@ -460,7 +461,7 @@ void GameLogger::LogCastSpell(int card_num, const std::string& card_name,
     a.mana_paid = mana_paid;
     a.chosen_x  = chosen_x;
     a.targets   = targets;
-    m_current.actions.push_back(std::move(a));
+    PushAction(std::move(a));
 }
 
 void GameLogger::LogUntapSources(const std::vector<int>& nums,
@@ -477,7 +478,7 @@ void GameLogger::LogUntapSources(const std::vector<int>& nums,
     a.type            = "UNTAP_SOURCES";
     a.looked_at       = nums;
     a.looked_at_names = names;
-    m_current.actions.push_back(std::move(a));
+    PushAction(std::move(a));
 }
 
 void GameLogger::LogReveal(const std::string& source_name,
@@ -500,7 +501,7 @@ void GameLogger::LogReveal(const std::string& source_name,
     a.kept            = kept_nums;
     a.bottomed        = bottomed_nums;
     a.dispositions    = dispositions;
-    m_current.actions.push_back(std::move(a));
+    PushAction(std::move(a));
 }
 
 // See GameLogger.h. The one place a reveal fans out to the saved log and the live viewer.
@@ -557,7 +558,7 @@ void GameLogger::LogAbility(int source_card_num, const std::string& source_card_
     a.card_num  = source_card_num;
     a.card_name = source_card_name;
     a.ability   = ability;
-    m_current.actions.push_back(std::move(a));
+    PushAction(std::move(a));
 }
 
 void GameLogger::LogDraw(int card_num, const std::string& card_name)
@@ -575,7 +576,7 @@ void GameLogger::LogDraw(int card_num, const std::string& card_name)
     a.type      = "DRAW";
     a.card_num  = card_num;
     a.card_name = card_name;
-    m_current.actions.push_back(std::move(a));
+    PushAction(std::move(a));
 }
 
 void GameLogger::NotePutBack(const std::string& source, const std::vector<int>& nums,
@@ -623,7 +624,7 @@ void GameLogger::FlushPutBack(const std::vector<int>& hand_before_nums)
                 d.type      = "DRAW";
                 d.card_num  = m_pb_nums[i];
                 d.card_name = i < m_pb_names.size() ? m_pb_names[i] : std::string();
-                m_current.actions.push_back(std::move(d));
+                PushAction(std::move(d));
             }
         }
         Action a;
@@ -632,7 +633,7 @@ void GameLogger::FlushPutBack(const std::vector<int>& hand_before_nums)
         a.looked_at       = m_pb_nums;
         a.looked_at_names = m_pb_names;
         a.kept            = m_pb_nums;   // top first: the first is drawn first
-        m_current.actions.push_back(std::move(a));
+        PushAction(std::move(a));
     }
     m_pb_source.clear();
     m_pb_nums.clear();
@@ -648,7 +649,7 @@ void GameLogger::LogDiscard(int card_num, const std::string& card_name)
     a.type      = "DISCARD";
     a.card_num  = card_num;
     a.card_name = card_name;
-    m_current.actions.push_back(std::move(a));
+    PushAction(std::move(a));
 }
 
 void GameLogger::LogAttack(int damage, int opp_life_after)
@@ -660,7 +661,7 @@ void GameLogger::LogAttack(int damage, int opp_life_after)
     a.type     = "ATTACK";
     a.damage   = damage;
     a.opp_life = opp_life_after;
-    m_current.actions.push_back(std::move(a));
+    PushAction(std::move(a));
 }
 
 void GameLogger::CommitPhase(int player_life, int opp_life,
@@ -693,6 +694,7 @@ void GameLogger::CommitPhase(int player_life, int opp_life,
     m_current.library_top     = library_top;
     m_phases.push_back(std::move(m_current));
     m_in_phase = false;
+    if (m_obs != nullptr) { m_obs(m_obs_ctx, *this, kObsCommitPhase); }
 }
 
 void GameLogger::EndGame(int win_turn)
@@ -700,7 +702,112 @@ void GameLogger::EndGame(int win_turn)
     m_win_turn = win_turn;
 }
 
+// GameLogger's JSON writers (a friend, so the private Action type stays private).
+struct GameLoggerJson
+{
+    static json ActionJson(const GameLogger::Action& a)
+    {
+        json act;
+        act["type"] = a.type;
+        if (a.type == "PLAY_LAND" || a.type == "CAST_SPELL"
+            || a.type == "DRAW"    || a.type == "DISCARD")
+        {
+            act["card"]     = a.card_num;
+            act["cardName"] = a.card_name;
+            if (a.type == "PLAY_LAND" && a.from_library_top) { act["from"] = "library_top"; }
+            if (a.type == "CAST_SPELL")
+            {
+                if (!a.mana_paid.empty()) { act["manaPaid"] = a.mana_paid; }
+                if (a.chosen_x >= 0)      { act["chosenX"]  = a.chosen_x; }
+                if (!a.targets.empty())
+                {
+                    json tgts = json::array();
+                    for (const GameLogger::TargetDesc& t : a.targets)
+                    {
+                        json tj;
+                        tj["kind"] = t.kind;
+                        tj["who"]  = t.who;
+                        if (t.kind == "permanent")
+                        {
+                            tj["card"]     = t.card_num;
+                            tj["cardName"] = t.card_name;
+                        }
+                        tgts.push_back(std::move(tj));
+                    }
+                    act["targets"] = tgts;
+                }
+            }
+        }
+        else if (a.type == "ATTACK")
+        {
+            act["damage"]  = a.damage;
+            act["oppLife"] = a.opp_life;
+        }
+        else if (a.type == "REVEAL")
+        {
+            act["source"] = a.card_name;
+            json looked = json::array();
+            for (std::size_t i = 0; i < a.looked_at.size(); ++i)
+            {
+                json c;
+                c["card"] = a.looked_at[i];
+                if (i < a.looked_at_names.size()) { c["cardName"] = a.looked_at_names[i]; }
+                if (i < a.dispositions.size() && !a.dispositions[i].empty())
+                { c["to"] = a.dispositions[i]; }
+                looked.push_back(std::move(c));
+            }
+            act["lookedAt"] = looked;
+            json kept = json::array();
+            for (int n : a.kept)     { kept.push_back(n); }
+            act["kept"] = kept;
+            json bot = json::array();
+            for (int n : a.bottomed) { bot.push_back(n); }
+            act["bottomed"] = bot;
+        }
+        else if (a.type == "UNTAP_SOURCES")
+        {
+            // The literal untap ritual's chosen targets (see LogUntapSources): one entry per
+            // untapped source, so the prepay ledger can credit each source's own colours.
+            json cards = json::array();
+            for (std::size_t i = 0; i < a.looked_at.size(); ++i)
+            {
+                json c;
+                c["card"] = a.looked_at[i];
+                if (i < a.looked_at_names.size()) { c["cardName"] = a.looked_at_names[i]; }
+                cards.push_back(std::move(c));
+            }
+            act["cards"] = cards;
+        }
+        else if (a.type == "ABILITY")
+        {
+            act["card"]     = a.card_num;
+            act["cardName"] = a.card_name;
+            act["ability"]  = a.ability;
+        }
+        return act;
+    }
+};
+
+void GameLogger::PushAction(Action&& a)
+{
+    m_current.actions.push_back(std::move(a));
+    if (m_obs != nullptr) { m_obs(m_obs_ctx, *this, kObsAction); }
+}
+
+std::string GameLogger::LastActionJson() const
+{
+    if (m_current.actions.empty()) { return std::string(); }
+    return GameLoggerJson::ActionJson(m_current.actions.back()).dump();
+}
+
 void GameLogger::WriteToFile(const std::filesystem::path& path) const
+{
+    std::ofstream file(path);
+    if (!file) { throw std::runtime_error("Cannot write game log: " + path.string()); }
+    file << ToJsonString(2);
+}
+
+std::string GameLogger::ToJsonString(int indent) const
 {
     json root;
     root["runId"]      = m_run_id;
@@ -789,83 +896,7 @@ void GameLogger::WriteToFile(const std::filesystem::path& path) const
         json actions_arr = json::array();
         for (const Action& a : pe.actions)
         {
-            json act;
-            act["type"] = a.type;
-            if (a.type == "PLAY_LAND" || a.type == "CAST_SPELL"
-                || a.type == "DRAW"    || a.type == "DISCARD")
-            {
-                act["card"]     = a.card_num;
-                act["cardName"] = a.card_name;
-                if (a.type == "PLAY_LAND" && a.from_library_top) { act["from"] = "library_top"; }
-                if (a.type == "CAST_SPELL")
-                {
-                    if (!a.mana_paid.empty()) { act["manaPaid"] = a.mana_paid; }
-                    if (a.chosen_x >= 0)      { act["chosenX"]  = a.chosen_x; }
-                    if (!a.targets.empty())
-                    {
-                        json tgts = json::array();
-                        for (const TargetDesc& t : a.targets)
-                        {
-                            json tj;
-                            tj["kind"] = t.kind;
-                            tj["who"]  = t.who;
-                            if (t.kind == "permanent")
-                            {
-                                tj["card"]     = t.card_num;
-                                tj["cardName"] = t.card_name;
-                            }
-                            tgts.push_back(std::move(tj));
-                        }
-                        act["targets"] = tgts;
-                    }
-                }
-            }
-            else if (a.type == "ATTACK")
-            {
-                act["damage"]  = a.damage;
-                act["oppLife"] = a.opp_life;
-            }
-            else if (a.type == "REVEAL")
-            {
-                act["source"] = a.card_name;
-                json looked = json::array();
-                for (std::size_t i = 0; i < a.looked_at.size(); ++i)
-                {
-                    json c;
-                    c["card"] = a.looked_at[i];
-                    if (i < a.looked_at_names.size()) { c["cardName"] = a.looked_at_names[i]; }
-                    if (i < a.dispositions.size() && !a.dispositions[i].empty())
-                    { c["to"] = a.dispositions[i]; }
-                    looked.push_back(std::move(c));
-                }
-                act["lookedAt"] = looked;
-                json kept = json::array();
-                for (int n : a.kept)     { kept.push_back(n); }
-                act["kept"] = kept;
-                json bot = json::array();
-                for (int n : a.bottomed) { bot.push_back(n); }
-                act["bottomed"] = bot;
-            }
-            else if (a.type == "UNTAP_SOURCES")
-            {
-                // The literal untap ritual's chosen targets (see LogUntapSources): one entry per
-                // untapped source, so the prepay ledger can credit each source's own colours.
-                json cards = json::array();
-                for (std::size_t i = 0; i < a.looked_at.size(); ++i)
-                {
-                    json c;
-                    c["card"] = a.looked_at[i];
-                    if (i < a.looked_at_names.size()) { c["cardName"] = a.looked_at_names[i]; }
-                    cards.push_back(std::move(c));
-                }
-                act["cards"] = cards;
-            }
-            else if (a.type == "ABILITY")
-            {
-                act["card"]     = a.card_num;
-                act["cardName"] = a.card_name;
-                act["ability"]  = a.ability;
-            }
+            json act = GameLoggerJson::ActionJson(a);
             actions_arr.push_back(std::move(act));
         }
         entry["actions"] = actions_arr;
@@ -916,8 +947,5 @@ void GameLogger::WriteToFile(const std::filesystem::path& path) const
         turns_arr.push_back(std::move(entry));
     }
     root["turns"] = turns_arr;
-
-    std::ofstream file(path);
-    if (!file) { throw std::runtime_error("Cannot write game log: " + path.string()); }
-    file << root.dump(2);
+    return root.dump(indent);
 }
