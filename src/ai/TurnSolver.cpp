@@ -75560,7 +75560,14 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
             static const bool s_costly_c = EnvOn("MTG_PREPAY_COSTLY_C", true);
             const bool costly_c = heurarm::Flag(heurarm::PREPAY_COSTLY_C, s_costly_c) && has_c
                                && (bd->params.tap_self_damage > 0 || bd->params.energy_per_colored_tap > 0);
-            if (!counter_gated_c && !costly_c && (!has_c || colours == 0x1Fu)) { continue; }
+            // A hybrid filter's free {T}: {C} face is not in `produces` (that list names
+            // the fed colours). When the solve took the free face, its one {C} cannot
+            // become either fed colour after the tap. Counting one here is conservative
+            // if this tap used the fed face: only existing {C} can be retained, and a
+            // colour it actually made is still booked in its own colour.
+            static const bool s_filter_c = EnvOn("MTG_PREPAY_FILTER_C_PHYS", true); // DEFAULT ON; =0 disables
+            const bool filter_c = s_filter_c && bd->params.is_filter && !bd->params.filter_no_free_colorless;
+            if (!counter_gated_c && !costly_c && !filter_c && (!has_c || colours == 0x1Fu)) { continue; }
             const int y = LandAuraColorMask(state, bp) != 0 ? ManaProducedPerTap(*bd)
                                                             : PermanentManaYield(state, bp, *bd);
             pure += (y >= 0 ? y : ManaProducedPerTap(*bd));
