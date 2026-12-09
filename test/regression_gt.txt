@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 08c1ff64f  date 2026-12-09
+# Regression ground truth -- commit 0fba05801  date 2026-12-09
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -363,7 +363,7 @@ boars2hg_regression_d5_s2002=5.0933/58eb2ce9c4658fe9
 sea_regression_d0_s2002=6.2400/2e60dc1d231cc289
 sea_regression_d3_s2002=5.8200/e41b5e20b1863cb5
 sea_regression_d5_s2002=5.8733/82bf034928cdb125
-sea_regression_d5_s3003=5.6333/6614b7f36fc282fa
+sea_regression_d5_s3003=5.6333/4587ac0b9d398807
 sea2hg_regression_d5_s2002=6.3200/9a9421b7ef101ff7
 boars_regression_d3_s30261=4.6000/51b7d682e20dada8
 boars_regression_d5_s30261=4.6000/51b7d682e20dada8

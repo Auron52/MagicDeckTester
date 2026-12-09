@@ -8278,7 +8278,9 @@ static void PayableCastOrderCore(const GameState& state, const std::vector<Actio
     // UnlockOrderSearch). The enumeration site runs the same search inside SubsetPayableSequentialTail.
     // MTG_PO_DAMAGE_ORDER: ...and a cast that needs same-turn damage (Needle Drop, spectacle, Incinerator) ordered
     // before the burn that supplies it -- the same walk with the damage modelled (TurnSolver::DamagePayableOrder).
-    if (!PayableCastOrderCoreImpl(state, acts, order, hand_exits, extra_wild, site) && site == 0
+    const bool aggregate_pays = PayableCastOrderCoreImpl(state, acts, order, hand_exits, extra_wild, site);
+    if (aggregate_pays && site == 0) { TurnSolver::AuraPayableOrder(state, acts, order); }
+    if (!aggregate_pays && site == 0
         && !TurnSolver::UnlockPayableOrder(state, acts, order) && !TurnSolver::DamagePayableOrder(state, acts, order)
         && ScaledGrowerDeciderOn())
     {

@@ -3816,6 +3816,7 @@ public:
     // unlock equips fired as the apply fires them) pays it; else the nearest permutation that walk pays replaces
     // it. True iff `order` moved. Called by PayableCastOrderCore (ManaPayment.cpp) at the apply site only.
     static bool UnlockPayableOrder(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order);
+    static bool AuraPayableOrder(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order);
     // TEST HOOK (MTG_UO_DFS_MEMO): the unlock-order tree in any-mode (the enumeration site's question: does some
     // order of `order` pay; `include_given` makes the given order a leaf too), with the transposition memo forced on
     // or off. `probes` / `hits`: the memo's node lookups and the subtrees it skipped. `by_order`: the old

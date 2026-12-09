@@ -9059,6 +9059,40 @@ static bool DevotionOrderDomain(const GameState& state, const std::vector<Action
     return false;
 }
 
+// Two land Auras aimed at the same host can pay in only one order when a
+// stronger Aura follows a weaker one, or two different Auras produce the same
+// amount but different colours. The stronger Aura may need to resolve before
+// the host taps to fund the weaker one. The fixed rank order puts Wild Growth
+// ahead of Overgrowth and can spend the only
+// early green on Growth (Sea Creatures s30120020). Price other orders only for
+// this shared-host interaction, in both the menu and the apply fallback. Sea
+// alone uses the domain for now: applying it to other Aura decks moved Jumbo
+// and EDF d0 games later in the 2026-12-09 combined regression.
+static bool LandAuraOrderDomain(const GameState& state, const std::vector<Action>& acts,
+                                const std::vector<int>& order)
+{
+    static const bool on = EnvOn("MTG_PO_LAND_AURA_ORDER", true); // DEFAULT ON; =0 disables
+    if (!on || order.size() < 2 || std::strcmp(ResolveProvider(state).Name(), "SeaCreatures") != 0) { return false; }
+    for (std::size_t i = 0; i < order.size(); ++i)
+    {
+        const Action& a = acts[static_cast<std::size_t>(order[i])];
+        const CardDefinition* ad = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (a.kind != Action::Kind::CastFromHand || ad == nullptr || !ad->params.is_land_aura
+            || ad->params.land_aura_extra_mana <= 0 || a.enchant_target <= 0) { continue; }
+        for (std::size_t k = i + 1; k < order.size(); ++k)
+        {
+            const Action& b = acts[static_cast<std::size_t>(order[k])];
+            const CardDefinition* bd = b.def ? b.def : CardDatabase::Instance().LookupInterned(b.card_name);
+            if (b.kind == Action::Kind::CastFromHand && bd != nullptr && bd->params.is_land_aura
+                && (bd->params.land_aura_extra_mana > ad->params.land_aura_extra_mana
+                    || (bd->params.land_aura_extra_mana == ad->params.land_aura_extra_mana && bd != ad))
+                && b.enchant_target == a.enchant_target)
+            { return true; }
+        }
+    }
+    return false;
+}
+
 // A Bellower put can make a later Beast cheaper only when Bellower resolves first. Price both cast orders
 // even without a devotion land; the fixed rank order may put the discounted spell first.
 static bool EtbPutReducerOrderDomain(const GameState& state, const std::vector<Action>& acts,
@@ -15839,6 +15873,7 @@ static bool SubsetPayableSequentialTail(const GameState& state, const std::vecto
         && (UnlockOrderHasHaste(cands, order, std::any_of(sel.begin(), sel.end(), [&](int j)
                                 { return SeqWalkUnlockEquip(state, cands[static_cast<std::size_t>(j)]); }))
             || DevotionOrderDomain(state, cands, order)
+            || LandAuraOrderDomain(state, cands, order)
             || EtbPutReducerOrderDomain(state, cands, order)
             || BeastsLordReducerOrderDomain(state, cands, order)
             || SacRitualOrderDomain(cands, order)
@@ -16097,6 +16132,7 @@ bool TurnSolver::UnlockPayableOrder(const GameState& state, const std::vector<Ac
         else if (SeqWalkTrailingEquip(state, a)) { sel.push_back(i); }   // priced at the walk's end, as the apply pays it
     }
     if (!UnlockOrderHasHaste(*use, order, any_unlock) && !DevotionOrderDomain(state, *use, order)
+        && !LandAuraOrderDomain(state, *use, order)
         && !EtbPutReducerOrderDomain(state, *use, order)
         && !BeastsLordReducerOrderDomain(state, *use, order)
         && !SacRitualOrderDomain(*use, order)
@@ -16109,6 +16145,15 @@ bool TurnSolver::UnlockPayableOrder(const GameState& state, const std::vector<Ac
     if (uostats::On()) { uostats::Note(3, state, static_cast<int>(order.size()), given_pays, 1, uos_t0); }
     if (given_pays) { return false; }   // the given order pays: kept
     return UnlockOrderSearch(state, *use, sel, order, none, /*nearest=*/true);
+}
+
+// The aggregate payer can project an Aura order payable although the live
+// sequential walk drops a later cast. Recheck only shared-host Aura lines after
+// that projection succeeds; the ordinary unlock fallback handles failures.
+bool TurnSolver::AuraPayableOrder(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order)
+{
+    if (!LandAuraOrderDomain(state, acts, order)) { return false; }
+    return UnlockPayableOrder(state, acts, order);
 }
 
 // MTG_PO_DAMAGE_ORDER: see PoDamageOrderOn. The domain: hand casts only (no reveal surcharge), at least one cast whose

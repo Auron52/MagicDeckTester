@@ -1,5 +1,19 @@
 # Rebase, build, and regression timing reference (2026-12-04)
 
+## Sea Aura order Release measurement, 2026-12-09
+
+On this 32-thread box, the source-matched **Release** pooled smoke/full
+regression ran **745 jobs** in **28m20s** game-batch wall and **29m35s** tier
+wall. Smoke was **283/283** unchanged; regression was **461/462** unchanged,
+with the single Sea Creatures digest change reviewed and accepted at the same
+T5 win. Strict viewer replay checked **1,063** references without drift or
+gap, and both require-beat games passed. The only unit target built was
+`mtg-regression-test` (**10s**). Log:
+`build/scratch/sea-aura-order-sea-scope-both-20261209.log`. This is a pooled
+time, so it does not isolate smoke cost. The source rebuild before the run
+compiled `TurnSolver.cpp` and the two engine executables; it did not build
+the full `mtg-test` target.
+
 ## Clerics audit fix measurement, 2026-12-08
 
 On this 32-thread box, a source-matched PGO pooled smoke/full regression

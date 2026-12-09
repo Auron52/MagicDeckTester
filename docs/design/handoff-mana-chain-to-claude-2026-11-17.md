@@ -1,5 +1,46 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**User ordering guidance (2026-12-09):** For Stuffy Doll, Blasphemous Act
+may go ahead of Chain Reaction, including as the general order, if that helps
+the search find wins. For Angels, allow an extra Lightning Greaves equip
+between creature casts whenever it enables Giada's mana activation for a
+later Angel. These supersede the earlier fixed sweeper tie and end-of-main-1
+equip placement for those mana-dependent lines.
+
+**Sea Creatures shared-host Aura cast order (2026-12-09, validated):**
+Seed `30120020` has three menu gaps across T3/T4/T5: the legal
+line casts Overgrowth before two Wild Growths on Flooded Grove, using the
+fetched Breeding Pool for the first green payment. The rank order spends that
+green on Wild Growth first. `MTG_PO_LAND_AURA_ORDER` (default on for Sea, `=0`
+reproduces) lets the sequential menu walk try other orders when a later Aura
+on the same land is stronger or is a different Aura of equal yield. The apply
+site also rechecks those lines when its aggregate payer predicts the rank
+order affordable, then takes the nearest order the live walk pays. Exact seed
+misses **7→4**, removing all three ENUM-GAPs without converting them into
+APPLY-DROP-ORDER. Release paired oracle on games **118000–122999**: misses
+**54→46** (ENUM-GAP 3→0, APPLY-DROP 12→7, APPLY-DROP-ORDER 39→39), zero
+oracle gaps/unmodeled/caps, oracle-on/off play identity. The first broad
+domain cost +11% in one 5k ordinary batch pair; the final, narrower domain
+measured +5.2% in one pair and -2.1% in another scoped replay, so wall time
+is too noisy for a precise effect. Its work units changed only
+58,501,029→58,504,675 (+0.006%). An overly narrow stronger-only domain
+left two extra ORDER misses. The final and flag-off ordinary batches have
+the same average 5.7326 and **zero per-game win-turn changes** across 5,000
+paired games.
+Reports: `logs/mana_oracle/codex-sea-aura-order-{off,distinct-on}-20261209/report.md`.
+The first combined smoke/regression on an all-deck domain found six changed
+configs in each tier. The searched rows kept win turns, but Jumbo d0 slowed
+T4→T7 in smoke and EDF d0 slowed T6→T8 in regression; EDF's draws were
+identical, so the latter is a real line regression. Strict viewer references
+passed 1,063/1,063. The domain is now scoped to Sea Creatures. The second
+Release combined gate: smoke **283/283** unchanged, regression **461/462**
+unchanged; the one Sea game (gi10) added Utopia Sprawl on T2 and still won T5
+with identical draws. Its regression GT was accepted; `check_gt_logs.py`
+reports **1,653 consistent**. Scenarios **711/711** and strict viewer **1,063/1,063**
+passed, with both require-beat games held. Game batch **28m20s**, tier
+**29m35s**, only `mtg-regression-test` built. No ground truth was accepted
+from the first all-deck run. Landing is pending.
+
 **Sea Creatures next fresh block (2026-12-09):** After landing the generic
 Aura-line source tie at `118c406c5`, rebuilt PGO+LTO from source fingerprint
 `1aa27ef306c0` and ran the official paired mana-clean gate on games
@@ -7,7 +48,7 @@ Aura-line source tie at `118c406c5`, rebuilt PGO+LTO from source fingerprint
 APPLY-DROP 12, APPLY-DROP-ORDER 39; zero oracle gaps, unmodeled cases or
 caps, with oracle-on/off play identity. Report:
 `logs/mana_clean/codex-sea-aura-mono-fresh-20261209/report.md`. All three
-menu gaps are on seed `30120020` (two T3 m2, one T5 m2) and involve
+menu gaps are on seed `30120020` (one each at T3, T4 and T5 m2) and involve
 `Overgrowth + Wild Growth + Wild Growth` on Flooded Grove. The next official
 fresh block is **123000–127999**, after the next fix lands.
 
