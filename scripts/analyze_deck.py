@@ -911,7 +911,7 @@ def RunCostDiagBatch(deck_path: Path, games: int, seed: int, scratch: Path,
             job["profile"] = str(prof)
         jobs.append(job)
     err = _RunBatch({"jobs": jobs}, scratch, threads=threads, extra_env={})
-    play = next((ln.strip() for ln in err.splitlines() if ln.startswith("[play] costdiag_base")), "")
+    play = next((ln.strip() for ln in _LogLines(err) if ln.startswith("[play] costdiag_base")), "")
 
     def _avg(tag: str) -> float:
         wins = _ParseWins(scratch / "wins" / f"costdiag_{tag}.wins")
@@ -994,8 +994,16 @@ DISCARD_TRACE_CAND = re.compile(
 LOSS_TURN = 9   # THE metric: unwon = max_turns + 1
 
 
-def _RunBatch(manifest: dict, log_dir: Path, threads: int, extra_env: dict) -> str:
-    """Run one pooled mtg --batch over `manifest`, return its stderr text."""
+def _RunBatch(manifest: dict, log_dir: Path, threads: int, extra_env: dict,
+              drop_prefixes: tuple[str, ...] = ()) -> Path:
+    """Run one pooled mtg --batch over `manifest`; return the path of its stderr log.
+
+    stdout and stderr STREAM to files in `log_dir` (batch.out / batch.err) and callers read the
+    stderr log line by line. They used to be captured into Python strings, and a traced run
+    (MTG_DISCARD_TRACE=1) on a deck that discards constantly writes gigabytes: on Coin Flip
+    (2026-12-09) the analyzer held 6.7 GB after the 400-game evidence run, and the next
+    subprocess fork failed with [Errno 12] Cannot allocate memory.
+    """
     log_dir.mkdir(parents=True, exist_ok=True)
     manifest_path = log_dir / "manifest.json"
     with open(manifest_path, "w", encoding="utf-8") as f:
@@ -1004,11 +1012,32 @@ def _RunBatch(manifest: dict, log_dir: Path, threads: int, extra_env: dict) -> s
     env.update(extra_env)
     cmd = [str(GoldfishBin()), "--batch", str(manifest_path), "--threads", str(threads),
            "--game-log-dir", str(log_dir / "wins")]
-    result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                            text=True, env=env, cwd=REPO_ROOT)
-    if result.returncode != 0:
-        raise RuntimeError(f"batch exited {result.returncode}: {result.stderr[-500:]}")
-    return result.stderr
+    err_path = log_dir / "batch.err"
+    with open(log_dir / "batch.out", "w", encoding="utf-8") as out_f, \
+         open(err_path, "w", encoding="utf-8") as err_f:
+        if not drop_prefixes:
+            rc = subprocess.run(cmd, stdout=out_f, stderr=err_f, env=env, cwd=REPO_ROOT).returncode
+        else:
+            # Filter while streaming: lines a caller never parses are not worth gigabytes on disk.
+            proc = subprocess.Popen(cmd, stdout=out_f, stderr=subprocess.PIPE, env=env,
+                                    cwd=REPO_ROOT, text=True, errors="replace")
+            for line in proc.stderr:
+                if not line.startswith(drop_prefixes):
+                    err_f.write(line)
+            rc = proc.wait()
+    if rc != 0:
+        with open(err_path, "rb") as f:
+            f.seek(max(0, err_path.stat().st_size - 500))
+            tail = f.read().decode("utf-8", "replace")
+        raise RuntimeError(f"batch exited {rc}: {tail}")
+    return err_path
+
+
+def _LogLines(path: Path):
+    """Iterate a batch log's lines without loading the file."""
+    with open(path, encoding="utf-8", errors="replace") as f:
+        for line in f:
+            yield line.rstrip("\n")
 
 
 # NOT anchored on the closing "===": the engine's SHED STATS line grew trailing fields
@@ -1031,9 +1060,9 @@ def _ShedCensus(deck_path: Path, profile_path: Path, scratch: Path,
         "name": f"{deck_path.stem}_shedcensus", "deck": str(deck_path),
         "profile": str(profile_path), "games": games, "seed": 930000, "depth": 3,
         "ignore_play_profile": True, "weight": 0}]}
-    text = _RunBatch(manifest, scratch / "shed_census", threads=0,
-                     extra_env={"MTG_SHED_STATS": "1"})
-    m = _SHED_STATS_RE.search(text)
+    err = _RunBatch(manifest, scratch / "shed_census", threads=0,
+                    extra_env={"MTG_SHED_STATS": "1"})
+    m = next((mm for mm in map(_SHED_STATS_RE.search, _LogLines(err)) if mm is not None), None)
     if m is None:
         # Never read an unparseable instrument as "zero sheds" -- that is how DISCARD_INERT was
         # reported for decks that shed constantly.
@@ -1055,11 +1084,11 @@ def _ParseWins(path: Path) -> dict[int, int]:
     return out
 
 
-def _ParseTraceDecisions(stderr_text: str) -> list[dict]:
-    """Parse [discard_trace] blocks into decision dicts."""
+def _ParseTraceDecisions(lines) -> list[dict]:
+    """Parse [discard_trace] blocks (an iterable of log lines) into decision dicts."""
     decisions: list[dict] = []
     cur = None
-    for line in stderr_text.splitlines():
+    for line in lines:
         h = DISCARD_TRACE_HEADER.match(line)
         if h:
             cur = {"turn": int(h.group(1)), "depth": int(h.group(2)), "seed": int(h.group(3)),
@@ -1138,13 +1167,18 @@ def DiscardAnalysis(deck_path: Path, evidence_games: int, ab_games: int,
         "name": f"{deck_name}_evidence", "deck": str(deck_path), "profile": str(profile_path),
         "games": evidence_games, "seed": 930000, "depth": 3, "budget_ms": 10,
         "ignore_play_profile": True, "weight": 0}]}
-    stderr_text = _RunBatch(ev_manifest, scratch / "evidence", threads=1,
-                            extra_env={"MTG_DISCARD_NODE": "0", "MTG_DISCARD_TRACE": "1"})
+    err = _RunBatch(ev_manifest, scratch / "evidence", threads=1,
+                    extra_env={"MTG_DISCARD_NODE": "0", "MTG_DISCARD_TRACE": "1"},
+                    # MTG_DISCARD_TRACE also turns on the Gamble random-discard line, printed for
+                    # every discard INSIDE the search: on Coin Flip ~50K lines/game, 99.9% of an
+                    # 84 MB 10-game log, none of it read by _ParseTraceDecisions.
+                    drop_prefixes=("[discard] real=0 ",))
     # Persist the trial tables: the residual-case audit (which label-suboptimal decisions are
-    # clairvoyance vs a visible-info miss) needs them after the fact.
-    with open(scratch / "evidence" / "trace.log", "w", encoding="utf-8") as f:
-        f.write(stderr_text)
-    decisions = _ParseTraceDecisions(stderr_text)
+    # clairvoyance vs a visible-info miss) needs them after the fact. A rename, not a copy: the
+    # log can be gigabytes.
+    trace_path = scratch / "evidence" / "trace.log"
+    os.replace(err, trace_path)
+    decisions = _ParseTraceDecisions(_LogLines(trace_path))
     out["evidence"] = {"games": evidence_games, "decisions": len(decisions)}
     if not decisions:
         # ZERO LABELS IS NOT THE SAME AS ZERO DECISIONS. The labeller above parses
