@@ -320,7 +320,8 @@ static_assert(sizeof(kMsgNames) / sizeof(kMsgNames[0]) == static_cast<std::size_
               "a MsgKind was added: name it on the duel wire (and in docs/design/duel-protocol-v1.md 3.3)");
 const char* const kLifeEvNames[] = { "?", "Damage", "Gain", "SourceDealt" };
 const char* const kBlocksNames[] = { "Searched", "Rule", "None" };
-const char* const kWindowNames[] = { "begin-combat", "after-attackers", "after-blockers", "end-step", "after-cast" };
+const char* const kWindowNames[] = { "begin-combat", "after-attackers", "after-blockers", "end-step", "after-cast",
+                                     "draw-step", "etb-trigger" };
 static_assert(sizeof(kWindowNames) / sizeof(kWindowNames[0]) == static_cast<std::size_t>(duelhook::kWindowCount),
               "a response Window was added: name it on the duel wire");
 const char* const kEditNames[] = { "fade_exile", "destroy", "exile", "bounce", "sacrifice", "tap", "untap", "damage",
