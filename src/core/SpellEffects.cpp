@@ -2825,6 +2825,19 @@ std::vector<ProliferateCand> ProliferateCandidates(const GameState& state)
     return out;
 }
 
+// Abyssal Persecutor's lock (core/GameState.h, PlayerCantWin / PlayerCantLose): does `p` control a permanent with
+// CardParams::cant_win_opponents_cant_lose? Reached only behind GameState::deck_has_cant_lose_lock.
+bool ControlsCantLoseLock(const GameState& s, int p)
+{
+    for (const Permanent& perm : s.battlefield)
+    {
+        if (perm.controller_index != p || perm.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(perm.card);
+        if (d != nullptr && d->params.cant_win_opponents_cant_lose) { return true; }
+    }
+    return false;
+}
+
 // The closed table of PROVEN weakly-beneficial kinds (see DecisionProvider::ProliferateCollapse). Everything else --
 // -1/-1, poison or depletion or coin on a permanent, charge / verse / lore / storage / ice / age / spore / fade / quest
 // / hone, rad, our own poison, any counter on an opponent's permanent, energy on the opponent -- is NOT proven, so a

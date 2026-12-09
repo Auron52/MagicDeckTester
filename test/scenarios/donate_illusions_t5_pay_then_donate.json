@@ -1,0 +1,49 @@
+{
+  "_comment": "Illusions of Grandeur in play (age 0, cast last turn), five Islands, Donate in hand, opponent at 20, our life 40. The T5 upkeep adds its first age counter and pays {2} (the searched echo axis; the provider's front pays), leaving three Islands for Donate. The opponent is given Illusions; at ITS upkeep the passive opponent does not pay (ledger Q1), sacrifices it and loses 20 -- credited to OUR turn 5 in both worlds (the rollout win-credit fix). PASS = win T5.",
+  "deck": "decks/Donate/Donate.cod",
+  "on_the_play": true,
+  "active_life": 40,
+  "opponent_life": 20,
+  "library_filler": "Island",
+  "library_size": 40,
+  "depth": 3,
+  "budget_ms": 200,
+  "turn": 5,
+  "max_turns": 5,
+  "battlefield": [
+    {
+      "name": "Island",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Island",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Island",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Island",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Island",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Illusions of Grandeur",
+      "controller": 0,
+      "age_counters": 0
+    }
+  ],
+  "hand": [
+    "Donate"
+  ],
+  "expect_win_turn": 5
+}

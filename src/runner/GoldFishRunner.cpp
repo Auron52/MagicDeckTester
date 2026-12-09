@@ -498,6 +498,19 @@ bool GoldFishRunner::DeckUsesSecondMain(const Decklist& deck)
                 if (d2 && d2->params.undying) { return true; }
             }
         }
+        // ABYSSAL PERSECUTOR (Donate cluster, 2026-12-09): "you can't win / your opponents can't lose" plus a LOCK
+        // BREAKER -- Donate, Innocent Blood, Toxic Deluge. The attack takes the opponent to <= 0 and only a removal
+        // AFTER it wins, so the removal belongs in main 2 (removing the lock in main 1 throws the attack away).
+        // Pairwise like the own_kill rule; no other deck holds the lock param, so no other deck's mains move.
+        if (def->params.cant_win_opponents_cant_lose)
+        {
+            for (const Card& c2 : deck.mainboard)
+            {
+                const CardDefinition* d2 = CardDatabase::Instance().LookupCached(c2);
+                if (d2 && (d2->params.donate_own_permanent || d2->params.spell_each_player_sacrifice_creature
+                           || d2->params.pay_x_life_all_creatures_minus_x)) { return true; }
+            }
+        }
     }
     return false;
 }
@@ -1682,6 +1695,36 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
         }
         return false;
     }();
+    // DONATE CONTROL-EXCHANGE CLUSTER (2026-12-09). The Persecutor lock: BOTH ZONES (it gates only the lock's
+    // battlefield scan, which finds nothing without the card). Cumulative upkeep / upkeep exchange: MAINBOARD (they
+    // switch on upkeep processing, a behaviour -- the Moraug reasoning).
+    state.deck_has_cant_lose_lock = [&deck]{
+        for (const std::vector<Card>* zone : { &deck.mainboard, &deck.sideboard })
+        {
+            for (const Card& c : *zone)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+                if (d && d->params.cant_win_opponents_cant_lose) { return true; }
+            }
+        }
+        return false;
+    }();
+    state.deck_has_cumulative_upkeep_cost = [&deck]{
+        for (const Card& c : deck.mainboard)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d && d->params.cumulative_upkeep_cost.has_value()) { return true; }
+        }
+        return false;
+    }();
+    state.deck_has_upkeep_exchange = [&deck]{
+        for (const Card& c : deck.mainboard)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d && d->params.upkeep_exchange_control_nonland) { return true; }
+        }
+        return false;
+    }();
     state.deck_has_discard_scry_watcher = [&deck]{
         for (const std::vector<Card>* zone : { &deck.mainboard, &deck.sideboard })
         {
@@ -2153,6 +2196,8 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 if (!d->params.combat_damage_puts_subtype_from_hand.empty()) { combat_put = true; }
                 if (d->params.upkeep_gy_reanimate)             { upkeep_reanimate = true; }
                 if (d->params.echo_cost.has_value())          { echo = true; }
+                // Illusions of Grandeur's cumulative upkeep rides the echo family (HasUpkeepSacUnlessPay).
+                if (d->params.cumulative_upkeep_cost.has_value()) { echo = true; }
                 if (d->params.endstep_morbid_destroy_target_creature) { morbid = true; }
                 if (d->params.revolt_destroy_max_mv > 0) { revolt = true; }
                 if (d->params.target_dealt_damage_this_turn) { reads_damage_dealt = true; }

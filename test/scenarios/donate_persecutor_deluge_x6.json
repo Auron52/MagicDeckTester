@@ -1,0 +1,38 @@
+{
+  "_comment": "Abyssal Persecutor ready, opponent at 6, Toxic Deluge in hand, three Swamps, our life 20: attack to 0, then main-2 Toxic Deluge X=6 (pay 6 life) kills Persecutor and the lock breaks. DonateProvider opts Deluge in only while we control Persecutor (ledger Q5). PASS = win T5.",
+  "deck": "decks/Donate/Donate.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 6,
+  "library_filler": "Swamp",
+  "library_size": 40,
+  "depth": 3,
+  "budget_ms": 200,
+  "turn": 5,
+  "max_turns": 5,
+  "battlefield": [
+    {
+      "name": "Swamp",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Swamp",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Swamp",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Abyssal Persecutor",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Toxic Deluge"
+  ],
+  "expect_win_turn": 5
+}

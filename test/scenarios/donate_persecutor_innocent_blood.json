@@ -1,0 +1,28 @@
+{
+  "_comment": "Abyssal Persecutor ready, opponent at 6, Innocent Blood in hand, one Swamp: attack to 0, then main-2 Innocent Blood sacrifices our only creature (Persecutor) and the lock breaks. PASS = win T5.",
+  "deck": "decks/Donate/Donate.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 6,
+  "library_filler": "Swamp",
+  "library_size": 40,
+  "depth": 3,
+  "budget_ms": 200,
+  "turn": 5,
+  "max_turns": 5,
+  "battlefield": [
+    {
+      "name": "Swamp",
+      "controller": 0,
+      "tapped": false
+    },
+    {
+      "name": "Abyssal Persecutor",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Innocent Blood"
+  ],
+  "expect_win_turn": 5
+}

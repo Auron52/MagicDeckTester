@@ -604,6 +604,21 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                     { if (t.type == Target::Type::Player) { who = t.player_index; break; } }
                     ResolveTargetPlayerSacrificeCreature(state, entry.controller_index, who, entry.enchant_target, def);
                 }
+                // Donate (Donate cluster): the cast's permanent pin (entry.enchant_target) to the TARGET player, through
+                // the shared resolver (lockstep with apply_one).
+                if (def.params.donate_own_permanent)
+                {
+                    int who = entry.player_target != 0 ? 1 - entry.controller_index : entry.controller_index;
+                    for (const Target& t : entry.targets)
+                    { if (t.type == Target::Type::Player) { who = t.player_index; break; } }
+                    ResolveDonate(state, entry.controller_index, who, entry.enchant_target, def);
+                }
+                // Innocent Blood (Donate cluster): our searched victim rides entry.chosen_x (lockstep with apply_one).
+                if (def.params.spell_each_player_sacrifice_creature)
+                {
+                    ResolveEachPlayerSacrificeCreatureEtb(state, entry.controller_index, /*entering_number=*/0,
+                                                          entry.chosen_x.value_or(0), "Innocent Blood");
+                }
                 if (def.params.spell_mill_opponent > 0 || def.params.spell_exile_opponent_until_mv > 0)
                 {
                     int mill_target = 1;
