@@ -869,8 +869,22 @@ So the user's per-step feedback on engine-vs-engine duels comes BEFORE recording
 * **What the "why" shows / does not show yet.** Shown: the per-turn forecast of the other side (`[duel-dev]`), the block
   search (candidates, chosen, rule, tier/clock), Force of Vigor windows (cost, candidates scored, pass-vs-cast keys,
   race ties, pitch), Wave exiles (subsets, counters left), end-of-turn crack/gift choices, and the channel messages
-  (SYNC). NOT shown: the active side's own turn search (which plans it compared and their scores) -- TurnSolver reports
-  no candidate list, and getting one would need new instrumentation in the search (a follow-up, logging only).
+  (SYNC), and the side's own turn search (`[search]`, below).
+* **The own-turn search in the "why" (roottrace, built 2026-12-09, LOG ONLY).** What it needed: TurnSolver's root
+  (`SolveWithLookahead`) already scores every root candidate exactly at a budgeted root -- the exact tie prune is OFF
+  there by design, its escalation pool needs every score -- and the existing `--trace-solve` prints those scores, but
+  that trace is process-global (every thread of a batch), aimed by turn number, writes only to stderr, and DISABLES the
+  tie prune where it would apply (an unbudgeted root), so it is not a play-identical instrument. `src/ai/RootTrace.h`
+  is: a thread-local sink pointer, armed only on the duel side threads while a replay is recorded; the OUTERMOST solve on
+  such a thread (no search root state yet, so never inside a rollout) records the candidates of its last COMMITTED
+  pass (PlanDesc, rollout win turn, graded no-win leaf key, plan value; breakpoint / group-wave variants marked), and
+  the pass's best. It copies values the search computed anyway and gates nothing. Cost: off = one thread-local load
+  per SolveWithLookahead call; on = one PlanDesc string per root candidate per pass (tens per decision, against
+  thousands of rollouts). `ReplayRec::DrainSearch` turns each record into `[search]` lines on the next step. Gaps,
+  stated in the viewer README: the order shown approximates the search's tie rules (the `chose` field is exact); a
+  candidate cut before its rollout (`fb_strict`, kill-only skips) is not listed; later stages that replace the root's
+  pick (the committed multi-turn line, escalation re-solves, the blind view) show as further solves, not as one
+  verdict. Identity: proved with the set1 digests below (trace+recorder on vs off vs the pre-change binary).
 * **Viewer.** `tools/replay/duel.html`, served by the play server at `/duel-replay` (so it runs from the primary checkout
   under the refsafe gate). Picker opponent -> duel; B on top, EE below; hide-opponent-hand toggle (EE's view); auto-play
   with a configurable per-action delay (Very slow 5 s ... Turbo 0.15 s, remembered across sessions) and optional stop

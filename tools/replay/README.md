@@ -150,8 +150,13 @@ http://localhost:8080/duel-replay
 - **Why**: the engine's `[duel-*]` trace lines printed for that step — the forecast of the other side at the start of
   each turn (`[duel-dev]`), the block search (`[duel-block]`: candidates, chosen, tier/clock), each Force of Vigor
   window (cost, candidates scored, the keys of pass vs the cast, race ties), Wave exiles (subsets, counters left), the
-  pitch, the end-of-turn crack/gift choice, and the cross-side messages (SYNC). NOT shown yet: the active player's own
-  turn search (which casts/attacks it compared and their scores) — the turn search reports no candidates today.
+  pitch, the end-of-turn crack/gift choice, and the cross-side messages (SYNC). Plus the side's own turn search
+  (`[search]`, on the first step after each solve): one header per outermost solve (turn, main1/main2, depth, the
+  committed iterative-deepening pass, how many plans it scored, the one it chose and its win turn), then the 8
+  best-scored plans (win turn, the graded no-win leaf key where measured, plan value; `(wave)` = a breakpoint /
+  group-wave variant, which only replaces the best on a strictly earlier win). Ordering is by win turn, then leaf,
+  then value, an approximation of the search's own tie rules; the `chose` field is authoritative. A solve that later
+  stages override (a committed multi-turn line, an escalation re-solve, the blind view) shows each solve it ran.
 - **Feedback** (USER work): on any step pick a verdict for the acting side — `good` / `misplay` / `rules-bug` /
   `unsure` (keys 1-4) — and/or a note, then **Save verdict** (Ctrl+Enter); plus an **overall note** per duel. Saved to
   `references/duel/review/replay_feedback/vs-<Opp>/<job>_gi<n>.json`, APPEND-ONLY (a later verdict on the same step is
