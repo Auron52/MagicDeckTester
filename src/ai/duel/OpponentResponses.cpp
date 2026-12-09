@@ -517,6 +517,13 @@ void BurnOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable, c
         {
             for (int t : targets)
             {
+                // A LAND sacrificed for FACE damage that does not kill X (Shard Volley; Fireblast's two Mountains) is not
+                // offered. The deck's own-turn rule says so (BurnProvider::HoldsSacLandBurn, "3 damage now is worth 3
+                // later while the land costs a mana every turn", measured), and the window's scorer cannot price it: it
+                // forecasts X's turn only, so the land's cost on our later turns is invisible and every such shot would
+                // read as free damage (the WP10c A/B: two Burn wins became losses to a round-2/3 end-step Volley). A
+                // provider restriction; the lethal shot stays, and a creature target (removal) is never held.
+                if (t == 0 && !w.sac.empty() && X.players[0].life > amount) { continue; }
                 const int hn = h.m_number;
                 const ManaCost cost = d->card.m_mana_cost;
                 const int cast_draw = pp.cast_draw;
