@@ -698,3 +698,19 @@ the main branch for this work and everything should land there before I play wit
 * Viewer-ui defaults taken (surfaced to USER, no answer yet): unlimited human mulligans; FoV pays mana when affordable
   else pitch; undo off once the result shows; no "save as suboptimal"; engine decides annihilator / gifts for the human.
 * Cron 6f5292ec (2-hourly, session-only) carries the chain.
+
+### USER request 2026-12-09 ~22:50 UTC: duel REPLAY viewer before the USER plays
+
+Verbatim: "Another thing I think is necessary before I play games against the engine is a replay viewer that shows one
+card played at a time for 1v1. I would like to evaluate the play of each player before I play against them as we need
+that feedback first." and "The speed should be configurable in case it runs too slowly of course."
+
+So the order is: the replay viewer and the USER's feedback on engine-vs-engine duels come BEFORE the USER plays duels.
+Work package: branch wip/duel-replay (worktree .claude/worktrees/duel-replay), handoff file
+logs/duel/duel-replay-handoff.md. Scope:
+* one merged timeline per duel, one action per step, both boards;
+* the engine's reasons per decision, taken from the [duel-*] trace lines;
+* a play-server route under the refsafe gate;
+* per-step verdicts stored under references/ (commit-only USER work);
+* a pre-generated breadth-first set of about 2 duels per opponent deck;
+* auto-play with a configurable speed.
