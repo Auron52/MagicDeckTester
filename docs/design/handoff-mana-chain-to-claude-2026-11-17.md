@@ -1,28 +1,52 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
-## Claude live checkpoint — 2026-12-09 13:20 UTC
+## Claude live checkpoint — 2026-12-09 14:15 UTC
 
-Claude (Opus) took over; overnight autonomous per the user. Queue: our entry
-`839667a3a15d:wip/wf-post-song-storage-20261206` is #1 behind `8854e545ddab`;
-waiter log `build/scratch/claude-queue-wait-20261209.log`. The rock-order
-candidate here lands at our turn (sequence unchanged).
+**Landed:** the rock-order candidate (`MTG_PO_LAND_AURA_ROCK_ORDER`) is on
+`phase-1-2-deck-analyzer` as `aa62432d6` (smoke 287/287, 0 changed;
+`check_gt_logs` 1,678 consistent). Main checkout fast-forwarded. Windows CI
+`48319317937` watched in the background.
 
-**New fix 1 (order-miss family) — worktree `.claude/worktrees/sea-walk-color`,
-branch `wip/sea-walk-aura-color-20261209`, commit `71c038d24`:**
-`MTG_WALK_AURA_COLOR_LOCK` (default on). Root cause of the T2 APPLY-DROP-ORDER
-family: `SeqWalkFixedOrder` and `SubsetPayableWithFilters` staged a same-plan
-Utopia Sprawl with `chosen_color = -1`, so `LandAuraProducesFor` credited the
-five-colour menu as wild. The real cast locks blue (`MTG_SEA_SPRAWL_BLUE`), so
-the walk called Sprawl > Sprawl > Overgrowth payable and the reorder search
-never ran. Exact repros 30125147, 30124298, 30123077 go MISS 1 -> 0.
-5k oracle A/B on 123000-127999 running: `claude-sea-walkcolor-on-20261209`
-(off arm = `codex-sea-rock-order-on-20261209`, same source minus the fix).
+**Next landing candidate — worktree `.claude/worktrees/sea-walk-color`, branch
+`wip/sea-walk-aura-color-20261209` (rebased on `aa62432d6`):** three
+correctness fixes, each a per-job heurarm lever, default on:
 
-**New fix 2 (future-host APPLY-DROP, uncommitted in that worktree):**
-`MTG_LINE_SEQ_LAND_AURA` (default on): `LineSeqRestPaysOn` (the line-keep
-rung's in-order rest walk) attaches a later land Aura to its declared host, so
-a hold-out of the future host can be shown to keep the line (30126371 T2).
-Build + test after the A/B finishes.
+1. `MTG_WALK_AURA_COLOR_LOCK`: the payability walks (`SeqWalkFixedOrder`,
+   `SubsetPayableWithFilters`) staged a same-plan Utopia Sprawl with
+   `chosen_color = -1`, so `LandAuraProducesFor` credited the five-colour menu
+   as wild. The real cast locks blue (`MTG_SEA_SPRAWL_BLUE`), so the walk
+   called Sprawl > Sprawl > Overgrowth payable and the reorder search never
+   ran. This was the whole T2 APPLY-DROP-ORDER family (30125147, 30124298,
+   30123077).
+2. `MTG_LINE_SEQ_LAND_AURA`: the line-keep rung's in-order rest walk
+   (`LineSeqRestPaysOn`) and its amount bound (`LineSeqRestAmountBound`) now
+   attach a later land Aura to its declared host (locked colour). The walk
+   reserves an Aura's own host across its payment (on a scratch copy;
+   `LineSeqPayOn` does not restore a failed board). `PayReservedHostScope`
+   (set beside `ScarceHeldOnlyScope` in both apply worlds) names the host the
+   current payment reserves, so the walk releases it. Fixes the future-host
+   APPLY-DROPs 30126371, 30127955 and 30123042.
+3. `MTG_PO_LAND_AURA_UNHELD`: the order decider's land-Aura domain (plain walk,
+   `ExactOrderWalkImpl`, and `PoAnyOrderPays`' early-out) also accepts an order
+   the unheld walk pays (host tapped before its Aura resolves). Fixes
+   30124560 and 30124928.
+
+Sea 5k oracle A/B on 123000–127999, fixes 1+2 only, vs
+`codex-sea-rock-order-on-20261209`: **MISS 26 -> 4** (APPLY-DROP 5 -> 2,
+ORDER 21 -> 2), zero gaps, oracle on/off identity. Report:
+`.claude/worktrees/sea-walk-color/logs/mana_oracle/claude-sea-fixes-on-20261209/`.
+Play: 16/5,000 games changed, **3 faster (T6 -> T5), 0 slower**, avg
+5.7426 -> 5.7420, units +0.13%. Wins: `build/scratch/claude-sea-fixes-play-wins`.
+Residual APPLY-DROP: 30126861 T5 (Hullbreaker / Kiora + Overgrowth@9,
+depth-1 rollback), not yet diagnosed.
+
+**Running (14:10 UTC):** a pooled held-out play A/B of fixes 1–3, on vs off,
+across every land-Aura deck in the suite (sea 2,000 games; alchemist, beasts,
+bruna, edf, fungusv3 and jumbo 1,000 each), seeds 32200000+ / gi 200000+.
+Directory: `build/scratch/claude-landaura-ab/` (DONE marker, `wins/`).
+Next: Sea 5k oracle with fixes 1–3 on 123000–127999; combined Release gate
+(`--both`) in the fix worktree, accepting GT if play moves; then queue, land,
+PGO, and the official fresh Sea block 128000–132999.
 
 ## Claude takeover — 2026-12-09 13:04 UTC
 
