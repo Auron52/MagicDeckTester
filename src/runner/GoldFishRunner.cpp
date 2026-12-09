@@ -361,6 +361,8 @@ bool GoldFishRunner::DeckUsesSecondMain(const Decklist& deck)
         //     (free_casts_available) that is only spendable in the post-combat main -- without the
         //     second main the resource silently evaporates each turn.
         if (def->params.combat_damage_free_cast) { return true; }
+        // Coin Flip uses its provider's restricted post-combat gate: Yusri
+        // opens that phase only on a turn it attacks, rather than every turn.
 
         //   * SHROOFUS SPROUTSIRE (combat-damage tokens): connecting Saprolings create MORE
         //     Saprolings in the combat-damage step, and in this archetype a Saproling is a

@@ -9,7 +9,7 @@
 
 struct Counter
 {
-    enum class Type { PlusOnePlusOne, MinusOneMinusOne, Loyalty, Poison, Depletion, Coin };
+    enum class Type { PlusOnePlusOne, MinusOneMinusOne, Loyalty, Poison, Depletion, Coin, Luck };
     Type type;
     int count = 1;
     bool operator==(const Counter&) const = default;   // (BoardsEqual)
@@ -58,10 +58,10 @@ inline std::atomic<std::uint64_t> g_counter_overflows{0};
 struct CounterList
 {
     // Counter::Type has five values and storage is canonical, so five entries is the most a
-    // permanent can hold; the sixth slot is spare (and keeps sizeof(Permanent) where it was).
-    static constexpr int kCap = 6;
+    // permanent can hold; Chance Encounter adds a seventh kind (luck).
+    static constexpr int kCap = 7;
     // Keep in step with the LAST Counter::Type enumerator.
-    static_assert(static_cast<int>(Counter::Type::Coin) < kCap,
+    static_assert(static_cast<int>(Counter::Type::Luck) < kCap,
                   "CounterList::kCap must cover every Counter::Type (storage is one entry per type)");
 
     using value_type     = Counter;
@@ -104,7 +104,7 @@ struct CounterList
     std::string KeyFragment() const
     {
         std::string k;
-        for (int t = 0; t <= static_cast<int>(Counter::Type::Depletion); ++t)
+        for (int t = 0; t <= static_cast<int>(Counter::Type::Luck); ++t)
         {
             for (std::int32_t i = 0; i < m_n; ++i)
             {
@@ -447,6 +447,11 @@ enum class PermAbilityMode
     // SEARCHED (the interned spec on Action::steal_spec, TapSacSpec classes); the five leave SIMULTANEOUSLY
     // (SacrificeTogether). Emitted out of band (never a K block). Appended LAST.
     TapSacTransform,
+    // Frenetic Efreet: choose a finite number of {0} activations and put them on the
+    // stack before any resolve. All flips occur even if the first resolution removes it.
+    FreneticStack,
+    // Tavern Scoundrel: {1}, {T}, sacrifice another permanent to flip.
+    TavernFlip,
 };
 // Is `m` one of the two morph turn-face-up modes?
 inline bool IsTurnFaceUpMode(PermAbilityMode m)
@@ -482,6 +487,7 @@ inline bool PermAbilityTaps(PermAbilityMode m)
         && m != PermAbilityMode::CounterPing          // Walking Ballista: "remove a counter: 1 damage"
         && m != PermAbilityMode::CounterDestroyArtEnch // Steelbane Hydra: "{2}{G}, remove a counter: destroy"
         && m != PermAbilityMode::PingLoop             // the Heliod + Ballista loop (pings, no {T})
+        && m != PermAbilityMode::FreneticStack        // {0}, no tap, even while summoning-sick
         && m != PermAbilityMode::SacNamedTutorPut
         && m != PermAbilityMode::FigureTwo
         && m != PermAbilityMode::FigureFour

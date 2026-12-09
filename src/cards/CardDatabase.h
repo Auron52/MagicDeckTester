@@ -36,6 +36,19 @@ constexpr int kUnlimitedDrops = 64;
 // Parameters extracted from a card's JSON definition, forwarded to the template handler.
 struct CardParams
 {
+    // Coin flips: each physical source card owns a seeded event tape (GameState::
+    // coin_flip_events_by_card). Krark's Thumb doubles the raw flips in each event;
+    // only the retained result fires the win watchers.
+    bool coin_flip_double = false;
+    int coin_win_treasure = 0;
+    bool coin_win_luck = false;
+    int upkeep_win_luck = 0;
+    bool extra_turn_requires_coin_win = false;
+    bool frenetic_coin_ability = false;
+    bool fiery_gambit = false;
+    std::optional<ManaCost> tavern_flip_cost;
+    int attack_coin_flips_max = 0;
+    bool krark_cast_flip = false;
     // Phenax: each creature we control gains a tap ability that mills a target
     // player equal to the source creature's current toughness.
     bool grants_tap_mill_toughness = false;
@@ -1837,6 +1850,7 @@ struct CardParams
     //                          card in a library).
     int                      tutor_max_mv = -1;
     int                      tutor_max_toughness = -1;
+    int                      tutor_max_power = -1;
     // Woodland Bellower: "a NONLEGENDARY green creature card with mana value 3 or less". A SUPERTYPE
     // conjunct inside TutorNumericFilterOk (so it reaches every tutor filter site at once, the put
     // route's type match included), read off the printed definition. false = no filter, so every
@@ -2519,6 +2533,7 @@ struct CardParams
     // IS a plain cantrip in both worlds. See docs/design/remand-self-target.md.
     bool counters_target_spell_to_hand = false;
     bool counters_target_spell_to_graveyard = false;
+    bool counter_target_instant_sorcery_only = false;
     // "This spell can't be countered." (Niv-Mizzet, Parun; Emrakul, the Aeons Torn). A Remand
     // aimed at such a spell still resolves: the counter does nothing (CR 701.5a needs the spell to
     // be countered), the spell stays on the stack and resolves normally, and Remand still draws --

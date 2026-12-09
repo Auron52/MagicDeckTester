@@ -1780,6 +1780,16 @@ public:
     // MTG_FUNGUS_DEVOUR_LANDMARKS side. Generic = false.
     virtual bool EquipRouteEnabled() const { return false; }
 
+    // CoinRouteEnabled -- does this deck get the COIN FLIP GO-OFF as a searched plan action
+    // (CoinRouteTrial / CoinRouteApply in DecisionProviders.cpp)? The fourth ComboRoute sibling, same
+    // contract: ONE standalone action, emitted in autonomous play only when playing the go-off out on a
+    // copy WINS this turn. USER 2026-12-09: "We need go-off heuristics for this deck. It is pretty easy to
+    // go-off when you have the three combo pieces." The pieces are Tavern Scoundrel, Frenetic Efreet and
+    // Braingeyser (or Muddle the Mixture to transmute for it); the line casts what is missing, stacks the
+    // Efreet's free flips for Tavern Treasures, and casts Braingeyser at the opponent for the lethal X.
+    // Generic = false.
+    virtual bool CoinRouteEnabled() const { return false; }
+
     // ProvenWinlessThisTurn -- an ADMISSIBLE PRUNING CERTIFICATE, and the only hook on this
     // interface whose contract is a PROOF rather than a judgement.
     //
@@ -2450,6 +2460,26 @@ public:
         std::vector<int> out;
         if (target != 0) { if (max_counters >= 1) { out.push_back(max_counters); } return out; }
         for (int k = 1; k <= max_counters; ++k) { out.push_back(k); }
+        return out;
+    }
+
+    // Frenetic Efreet's zero-cost activations must be stacked before any resolve.
+    // This finite action representation is a deck heuristic: providers choose the
+    // strategically useful stack sizes; human play may offer the full local range.
+    virtual std::vector<int> FreneticStackCounts(const GameState&, const Permanent&, int max_count) const
+    {
+        std::vector<int> out;
+        for (int n = 1; n <= max_count; ++n) { out.push_back(n); }
+        return out;
+    }
+    virtual void TavernVictimCandidates(const GameState&, const Permanent&,
+                                        std::vector<int>&) const {}
+    virtual int YusriFlipCount(const GameState&, const Permanent&, int max_count) const
+    { return max_count; }
+    virtual std::vector<int> FieryStopCounts(const GameState&, const Card&, int max_count) const
+    {
+        std::vector<int> out;
+        for (int n = 1; n <= max_count; ++n) { out.push_back(n); }
         return out;
     }
 

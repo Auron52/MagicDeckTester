@@ -189,15 +189,15 @@ TEST_CASE("Karoo bounce order: lever OFF returns the tapped Monastery, lever ON 
         CHECK(ranked.front() == orc);
 
         // ...and the apply realises exactly what the ranking assumed: the Orchard is tapped in
-        // response (a full-rainbow source floats one unit of free colour choice), and its Spirit is
-        // NOT created a second time -- the turn-start model already assumes the Orchard is tapped.
+        // response (a full-rainbow source floats one unit of free colour choice), and the
+        // committed Orchard tap creates one Spirit for the opponent.
         const int spirits_before = OpponentCreatures(s);
         BounceKarooLand(s, 0, k);
         CHECK(InHand(s, "Forbidden Orchard"));
         CHECK(OnBoard(s, "Mystic Monastery"));
         CHECK(s.floating_mana.Total() == 1);
         CHECK(s.floating_mana.wild == 1);
-        CHECK(OpponentCreatures(s) == spirits_before);
+        CHECK(OpponentCreatures(s) == spirits_before + 1);
     }
 }
 

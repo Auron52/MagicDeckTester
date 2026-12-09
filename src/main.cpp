@@ -1295,6 +1295,10 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                 { tag += " (discard " + a.discard_name.str() + ")"; }
                 if (a.ability_mode == Action::AbilityMode::ThresholdLoot)
                 { tag += a.draw_target ? " (opponent draws)" : " (you draw)"; }
+                // Distinct Tavern sacrifices are distinct plans. Name the victim
+                // (including its copy ordinal) in the external-play menu.
+                if (a.ability_mode == Action::AbilityMode::TavernFlip)
+                { tag += " -- sacrifice " + AuraHostLabel(s, a.sac_victim_id); }
                 // Kessig Wolf Run's pump: the X and the TARGET are the whole decision (the blink lesson).
                 // Immaculate Magistrate has no {X}: name its counter COUNT instead of "X=0" (display only).
                 if (a.ability_mode == Action::AbilityMode::TapTargetPump && a.def != nullptr
@@ -3394,6 +3398,12 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
                 {
                     os << ", \"act_label\": ";
                     JsonStr(os, PermAbilityLabelFor(ac.ability_mode, ac.def));
+                    if (ac.ability_mode == Action::AbilityMode::TavernFlip)
+                    {
+                        os << ", \"victim_num\": " << ac.sac_victim_id
+                           << ", \"victim_name\": ";
+                        JsonStr(os, AuraHostLabel(s, ac.sac_victim_id));
+                    }
                 }
                 // `verb` = the LineSpec token the GUI must write for this activation. Absent means the
                 // ordinary `cast=<card>` (matched inside CheckLine's orderNames multiset), which is

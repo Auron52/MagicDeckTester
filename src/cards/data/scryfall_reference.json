@@ -1452,6 +1452,15 @@
     "toughness": "1",
     "type_line": "Creature — Human Soldier"
   },
+  "Chance Encounter": {
+    "cmc": 4.0,
+    "keywords": [],
+    "mana_cost": "{2}{R}{R}",
+    "oracle_text": "Whenever you win a coin flip, put a luck counter on this enchantment.\nAt the beginning of your upkeep, if this enchantment has ten or more luck counters on it, you win the game.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
+  },
   "Chandra's Incinerator": {
     "cmc": 6.0,
     "keywords": [
@@ -2919,6 +2928,15 @@
     "toughness": "3",
     "type_line": "Creature — Human Cleric"
   },
+  "Fiery Gambit": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{R}",
+    "oracle_text": "Flip a coin until you lose a flip or choose to stop flipping. If you lose a flip, Fiery Gambit has no effect. If you win one or more flips, Fiery Gambit deals 3 damage to target creature. If you win two or more flips, Fiery Gambit deals 6 damage to each opponent. If you win three or more flips, draw nine cards and untap all lands you control.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Fiery Islet": {
     "cmc": 0.0,
     "keywords": [],
@@ -3170,6 +3188,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Sorcery"
+  },
+  "Frenetic Efreet": {
+    "cmc": 3.0,
+    "keywords": [
+      "Flying"
+    ],
+    "mana_cost": "{1}{U}{R}",
+    "oracle_text": "Flying\n{0}: Flip a coin. If you win the flip, this creature phases out. If you lose the flip, sacrifice this creature. (While it's phased out, it's treated as though it doesn't exist. It phases in before you untap during your next untap step.)",
+    "power": "2",
+    "toughness": "1",
+    "type_line": "Creature — Efreet"
   },
   "Frontline Heroism": {
     "cmc": 3.0,
@@ -4331,6 +4360,15 @@
     "toughness": "2",
     "type_line": "Creature — Elf Shaman"
   },
+  "Imperial Recruiter": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{R}",
+    "oracle_text": "When this creature enters, search your library for a creature card with power 2 or less, reveal it, put it into your hand, then shuffle.",
+    "power": "1",
+    "toughness": "1",
+    "type_line": "Creature — Human Advisor"
+  },
   "Imperious Perfect": {
     "cmc": 3.0,
     "keywords": [],
@@ -4899,6 +4937,26 @@
     "power": "2",
     "toughness": "3",
     "type_line": "Creature — Minotaur Warrior"
+  },
+  "Krark's Thumb": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{2}",
+    "oracle_text": "If you would flip a coin, instead flip two coins and ignore one.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Legendary Artifact"
+  },
+  "Krark, the Thumbless": {
+    "cmc": 2.0,
+    "keywords": [
+      "Partner"
+    ],
+    "mana_cost": "{1}{R}",
+    "oracle_text": "Whenever you cast an instant or sorcery spell, flip a coin. If you lose the flip, return that spell to its owner's hand. If you win the flip, copy that spell, and you may choose new targets for the copy.\nPartner (You can have two commanders if both have partner.)",
+    "power": "2",
+    "toughness": "2",
+    "type_line": "Legendary Creature — Goblin Wizard"
   },
   "Krenko, Mob Boss": {
     "cmc": 4.0,
@@ -5880,6 +5938,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Basic Land — Mountain"
+  },
+  "Muddle the Mixture": {
+    "cmc": 2.0,
+    "keywords": [
+      "Transmute"
+    ],
+    "mana_cost": "{U}{U}",
+    "oracle_text": "Counter target instant or sorcery spell.\nTransmute {1}{U}{U} ({1}{U}{U}, Discard this card: Search your library for a card with the same mana value as this card, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.)",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
   },
   "Murderous Redcap": {
     "cmc": 4.0,
@@ -7732,6 +7801,15 @@
     "toughness": null,
     "type_line": "Legendary Land"
   },
+  "Shivan Reef": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "{T}: Add {C}.\n{T}: Add {U} or {R}. This land deals 1 damage to you.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land"
+  },
   "Shriekmaw": {
     "cmc": 5.0,
     "keywords": [
@@ -8395,6 +8473,15 @@
     "toughness": "2",
     "type_line": "Creature — Imp"
   },
+  "Stitch in Time": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{1}{U}{R}",
+    "oracle_text": "Flip a coin. If you win the flip, take an extra turn after this one.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
+  },
   "Stomping Ground": {
     "cmc": 0.0,
     "keywords": [],
@@ -8714,6 +8801,17 @@
     "power": "0",
     "toughness": "1",
     "type_line": "Creature — Elf"
+  },
+  "Tavern Scoundrel": {
+    "cmc": 2.0,
+    "keywords": [
+      "Treasure"
+    ],
+    "mana_cost": "{1}{R}",
+    "oracle_text": "Whenever you win a coin flip, create two Treasure tokens. (They're artifacts with \"{T}, Sacrifice this token: Add one mana of any color.\")\n{1}, {T}, Sacrifice another permanent: Flip a coin.",
+    "power": "1",
+    "toughness": "3",
+    "type_line": "Creature — Human Rogue"
   },
   "Tectonic Giant": {
     "cmc": 4.0,
@@ -10091,6 +10189,17 @@
     "power": "1",
     "toughness": "3",
     "type_line": "Creature — Angel"
+  },
+  "Yusri, Fortune's Flame": {
+    "cmc": 3.0,
+    "keywords": [
+      "Flying"
+    ],
+    "mana_cost": "{1}{U}{R}",
+    "oracle_text": "Flying\nWhenever Yusri attacks, choose a number between 1 and 5. Flip that many coins. For each flip you win, draw a card. For each flip you lose, Yusri deals 2 damage to you. If you won five flips this way, you may cast spells from your hand this turn without paying their mana costs.",
+    "power": "2",
+    "toughness": "3",
+    "type_line": "Legendary Creature — Efreet"
   },
   "Zada, Hedron Grinder": {
     "cmc": 4.0,

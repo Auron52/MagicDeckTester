@@ -2861,7 +2861,7 @@
    ],
    "subtypes": [],
    "keywords": [],
-   "oracle_text": "{T}: Add one mana of any color.\nWhenever you tap this land for mana, target opponent creates a 1/1 colorless Spirit creature token. [5-colour land + the Spirit trigger (taps_spawn_opp_token). Modelled per the deck's actual play: assume the active player taps each Orchard for mana EVERY turn it is in play, so the opponent gets one 1/1 colourless Spirit per Orchard per turn -- created at turn start for copies already in play + on-play for a freshly-played copy (SpawnForbiddenOrchardTokensTurnStart / on-play hook, lockstep in executor + rollout). The Spirits are real opponent creatures, so they are first-class Soulfire-dig / Crackle-discount / removal targets (counted by SoulfireTargetCount, HinataAvailableTargets, FindOpponentCreature). In the passive-opponent goldfish (Hinata flies) they never block -- pure targets. NOT modelled: extra Spirits from Reality Spasm RE-tapping Orchards within a turn (RS is floating-mana, no literal re-tap) -- deferred to the combo heuristic where the Soulfire+RS line is evaluated.]",
+   "oracle_text": "{T}: Add one mana of any color.\nWhenever you tap this land for mana, target opponent creates a 1/1 colorless Spirit creature token. [5-colour land + Spirit trigger (taps_spawn_opp_token). Every committed mana tap creates a real opponent Spirit, including taps for spell costs, manual taps, Reality Spasm's tap-ahead, and Karoo or untap-ability pre-taps. Land entry and turn start do not create Spirits. The token is available to later spells, including Fiery Gambit, but cannot supply a target for the spell whose cost caused its creation. Under Blood Sun the nonmana trigger is suppressed. The passive opponent does not block.]",
    "template": "basic_land",
    "parameters": {
     "produces": [
@@ -3180,7 +3180,7 @@
    ],
    "subtypes": [],
    "keywords": [],
-   "oracle_text": "Choose one -\n- Tap X target permanents.\n- Untap X target permanents. [PARTIAL: the untap mode (untap X of your tapped mana sources) is implemented, and Hinata cancels its {X} via discount_targets_scale_x -- the intended ritual. BUT the static-pool planner does not yet OFFER X-untap spells nor CHAIN the freed mana into a same-turn Crackle, so in the current model Reality Spasm is not cast (a dead card) -- the Reality-Spasm -> Crackle same-turn combo is the headline deferred Layer-2 HinataProvider search item. The tap mode is goldfish-inert (tapping a passive opponent's permanents does nothing).]",
+   "oracle_text": "Choose one -\n- Tap X target permanents.\n- Untap X target permanents. [Untap mode: the planner offers X equal to the mana-source count, taps those sources ahead into floating mana, then literally untaps up to X tapped sources on resolution. The freed sources can pay a later spell in the same turn. Hinata cancels the X generic cost via discount_targets_scale_x. Each committed Forbidden Orchard tap creates its Spirit through the shared tap helper. The tap mode is goldfish-inert against a passive opponent whose permanents do not act or block.]",
    "template": "custom",
    "parameters": {
     "untap_x_mana_sources": true,
@@ -5213,9 +5213,12 @@
    ],
    "subtypes": [],
    "keywords": [],
-   "oracle_text": "Target player draws X cards. [Garth One-Eye conjure target only. BOTH TARGETS ARE MODELLED: the target player is chosen as the copy is cast, and CollectActions emits a self variant and an opponent variant of the Braingeyser GarthActivate (Action::draw_target; ApplyGarthActivate's braingeyser_target). AT US: X = the spare pool after {U}{U} (the auto-maxed X; under MTG_GARTH_ORDERED the USER's reserved-X policy), drawn inside ApplyGarthActivate, and the drawn cards are re-solved as an acquisition breakpoint. AT THE OPPONENT: opponentdeck::ForcedDraw, the Stroke of Genius deck-out (every deck's passive opponent is dealt a real library and draws each turn) -- X >= their library sets opponent_decked (X > library is the CR 704.5b loss; X == library the same win this turn). HEURISTICALLY PRUNED, NOT BY THE ENGINE (USER 2026-11-17: 'Opponent targets for draws are only useful when they have a chance of decking them. I can't see a way for Garth or Unite to make that happen so we should keep it heuristically pruned. (not pruned by the engine)'): DecisionProvider::OpponentDrawCandidates offers the opponent variant only at the minimal lethal X, and only when the pool pays it; a non-lethal forced draw hands a passive opponent cards it never uses, and this copy is once per game per Garth, so there is no second half to finish a split deck-out. MTG_UNPRUNE=oppdraw (or MTG_UNPRUNED) opens every X 1..max. Human play is always offered the opponent target (one variant: the lethal X when payable, else the auto-maxed X). With no opponent library dealt (a legacy-board replay) the opponent variant is not offered.]",
+   "oracle_text": "Target player draws X cards.",
    "template": "draw_x",
-   "parameters": {}
+   "parameters": {
+    "targeting": "player",
+    "draw_target_player": true
+   }
   },
   {
    "name": "Terror",
@@ -21144,6 +21147,162 @@
    "template": "vanilla_creature",
    "parameters": {
     "transform_front_name": "Westvale Abbey"
+   }
+  },
+  {
+   "name": "Stitch in Time",
+   "mana_cost": "{1}{U}{R}",
+   "types": ["Sorcery"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Flip a coin. If you win the flip, take an extra turn after this one.",
+   "template": "custom",
+   "parameters": {
+    "extra_turns_on_resolve": 1,
+    "extra_turn_requires_coin_win": true
+   }
+  },
+  {
+   "name": "Chance Encounter",
+   "mana_cost": "{2}{R}{R}",
+   "types": ["Enchantment"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Whenever you win a coin flip, put a luck counter on this enchantment.\nAt the beginning of your upkeep, if this enchantment has ten or more luck counters on it, you win the game.",
+   "template": "custom",
+   "parameters": {
+    "coin_win_luck": true,
+    "upkeep_win_luck": 10
+   }
+  },
+  {
+   "name": "Krark's Thumb",
+   "mana_cost": "{2}",
+   "types": ["Artifact"],
+   "supertypes": ["Legendary"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "If you would flip a coin, instead flip two coins and ignore one.",
+   "template": "custom",
+   "parameters": {
+    "coin_flip_double": true
+   }
+  },
+  {
+   "name": "Tavern Scoundrel",
+   "mana_cost": "{1}{R}",
+   "types": ["Creature"],
+   "subtypes": ["Human", "Rogue"],
+   "keywords": [],
+   "power": 1,
+   "toughness": 3,
+   "oracle_text": "Whenever you win a coin flip, create two Treasure tokens.\n{1}, {T}, Sacrifice another permanent: Flip a coin.",
+   "template": "vanilla_creature",
+   "parameters": {
+    "coin_win_treasure": 2,
+    "tavern_flip_cost": "{1}"
+   }
+  },
+  {
+   "name": "Frenetic Efreet",
+   "mana_cost": "{1}{U}{R}",
+   "types": ["Creature"],
+   "subtypes": ["Efreet"],
+   "keywords": ["Flying"],
+   "power": 2,
+   "toughness": 1,
+   "oracle_text": "Flying\n{0}: Flip a coin. If you win the flip, this creature phases out. If you lose the flip, sacrifice it.",
+   "template": "vanilla_creature",
+   "parameters": {
+    "frenetic_coin_ability": true
+   }
+  },
+  {
+   "name": "Fiery Gambit",
+   "mana_cost": "{2}{R}",
+   "types": ["Sorcery"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Flip a coin until you lose a flip or choose to stop flipping. If you lose a flip, Fiery Gambit has no effect. If you win one or more flips, Fiery Gambit deals 3 damage to target creature. If you win two or more flips, Fiery Gambit deals 6 damage to each opponent. If you win three or more flips, draw nine cards and untap all lands you control.",
+   "template": "direct_damage",
+   "parameters": {
+    "damage": 0,
+    "targeting": "creature",
+    "fiery_gambit": true
+   }
+  },
+  {
+   "name": "Yusri, Fortune's Flame",
+   "mana_cost": "{1}{U}{R}",
+   "types": ["Creature"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Efreet"],
+   "keywords": ["Flying"],
+   "power": 2,
+   "toughness": 3,
+   "oracle_text": "Flying\nWhenever this creature attacks, choose a number between 1 and 5. Flip that many coins. For each flip you win, draw a card. For each flip you lose, this creature deals 2 damage to you. If you win five flips this way, you may cast spells from your hand without paying their mana costs this turn.",
+   "template": "vanilla_creature",
+   "parameters": {
+    "attack_coin_flips_max": 5
+   }
+  },
+  {
+   "name": "Krark, the Thumbless",
+   "mana_cost": "{1}{R}",
+   "types": ["Creature"],
+   "supertypes": ["Legendary"],
+   "subtypes": ["Goblin", "Wizard"],
+   "keywords": [],
+   "power": 2,
+   "toughness": 2,
+   "oracle_text": "Whenever you cast an instant or sorcery spell, flip a coin. If you lose the flip, return that spell to its owner's hand. If you win the flip, copy that spell, and you may choose new targets for the copy.\nPartner",
+   "template": "vanilla_creature",
+   "parameters": {
+    "krark_cast_flip": true
+   }
+  },
+  {
+   "name": "Muddle the Mixture",
+   "mana_cost": "{U}{U}",
+   "types": ["Instant"],
+   "subtypes": [],
+   "keywords": ["Transmute"],
+   "oracle_text": "Counter target instant or sorcery spell.\nTransmute {1}{U}{U} ({1}{U}{U}, Discard this card: Search your library for a card with the same mana value as this card, reveal it, put it into your hand, then shuffle. Transmute only as a sorcery.)",
+   "template": "counter_spell",
+   "parameters": {
+    "counters_target_spell_to_graveyard": true,
+    "counter_target_instant_sorcery_only": true,
+    "transmute_cost": "{1}{U}{U}"
+   }
+  },
+  {
+   "name": "Imperial Recruiter",
+   "mana_cost": "{2}{R}",
+   "types": ["Creature"],
+   "subtypes": ["Human", "Advisor"],
+   "keywords": [],
+   "power": 1,
+   "toughness": 1,
+   "oracle_text": "When this creature enters, search your library for a creature card with power 2 or less, reveal it, put it into your hand, then shuffle.",
+   "template": "custom",
+   "parameters": {
+    "tutor_to_hand": true,
+    "tutor_types": ["Creature"],
+    "tutor_max_power": 2,
+    "tutor_shuffle_after": true
+   }
+  },
+  {
+   "name": "Shivan Reef",
+   "mana_cost": "",
+   "types": ["Land"],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "{T}: Add {C}.\n{T}: Add {U} or {R}. This land deals 1 damage to you.",
+   "template": "basic_land",
+   "parameters": {
+    "produces": ["U", "R", "C"],
+    "tap_self_damage": 1
    }
   },
   {

@@ -49,10 +49,6 @@ struct LandPlayOptions
     // rollout leaves the default "Scry"/"Surveil"). Affects the reveal log and the claude-play
     // prompt label only -- the autonomous heuristic ignores the source.
     bool label_look_source = false;
-    // Forbidden Orchard's on-play Spirit for the opponent. The executor's SEARCHED drop spawns it,
-    // its GREEDY drop does NOT (a live divergence, see the doc), and the rollout spawns it unless
-    // MTG_LEGACY_SEARCH restores the old model.
-    bool spawn_orchard_spirit = true;
     // Execution-trace: record that this land was played (executor only).
     bool record_touch = false;
     // Game log (executor only; null in every rollout).

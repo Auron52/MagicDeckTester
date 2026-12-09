@@ -2088,6 +2088,9 @@ public:
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. Test: is combat the ONLY route to the opponent's life, and does nothing in the pool grant haste or untap? See SnowProvider/FungusProvider for the worked shape." }; }
     const char* Name() const override { return "Hinata"; }
+    bool RestrictsCollectedActions() const override { return true; }
+    bool CollectedActionAllowed(const GameState& s, const Action& a,
+                                bool is_pre_combat) const override;
     // The Irencrag waste gate (MTG_IRENCRAG_WASTE + the MTG_IRENCRAG_* rule arms): see the definition.
     bool RestrictorSubsetWasted(const GameState& s, const std::vector<Action>& cands,
                                 const std::vector<int>& sel, int j, int pool_total,
@@ -6470,6 +6473,35 @@ public:
     static constexpr int kDiscardManaQuotaRipple = 4;   // a granter on bf ("3 or 4 mana maximum"; 4 = the most needed)
 };
 
+// Coin Flip: a zero-cost Efreet stack has arbitrarily many legal sizes. Keep
+// the search on payoff milestones found from that card's deterministic flip tape.
+class CoinFlipProvider : public DeckProvider
+{
+public:
+    const char* Name() const override { return "CoinFlip"; }
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed, "Coin-flip combo search and deck-out bound not assessed." }; }
+    std::vector<int> FreneticStackCounts(const GameState& s, const Permanent& source,
+                                        int max_count) const override;
+    std::vector<std::string> TutorCandidates(const GameState& s, int controller,
+                                             const CardParams& pp) const override;
+    int EnumGroupCap() const override;
+    void TavernVictimCandidates(const GameState& s, const Permanent& source,
+                                std::vector<int>& indices) const override;
+    int YusriFlipCount(const GameState& s, const Permanent& source, int max_count) const override;
+    std::vector<int> FieryStopCounts(const GameState& s, const Card& source,
+                                    int max_count) const override;
+    bool ShouldAttackWith(const GameState& s, const Permanent& attacker) const override;
+    bool RestrictedSecondMainLive(const GameState& s) const override;
+    bool MayOpenRestrictedSecondMain() const override { return true; }
+    bool ComboCardValue(const GameState& s, const CardDefinition& def,
+                        int dmg_unit, int& out) const override;
+    bool PlanMoveOrderFront(const GameState& s, const std::vector<Action>& cands,
+                            const std::vector<int>& sel, bool projected_lethal) const override;
+    // The Tavern + Efreet + Braingeyser go-off as one verified ComboRoute action (MTG_COIN_ROUTE).
+    bool CoinRouteEnabled() const override;
+};
+
 class PiratesProvider : public DeckProvider
 {
 public:
@@ -7010,6 +7042,16 @@ bool AlchemistComboOffWon(const GameState& s, int controller);
 
 // The ONE dispatch of Action::Kind::ComboRoute (rollout, executor main plan, executor continuation):
 // whichever route the provider owns. Three routes share the kind; they are mutually exclusive per deck.
+// THE COIN FLIP GO-OFF (DecisionProvider::CoinRouteEnabled; Coin Flip, USER 2026-12-09). Same
+// all-or-nothing shape as the equip route:
+//   PiecesInPlace -- the cheap inventory + mana gate (a NECESSARY condition only).
+//   Trial         -- play the go-off out on a COPY; 1 iff the opponent has lost.
+//   Apply         -- the identical procedure on the live state (the lockstep law).
+bool CoinRoutePiecesInPlace(const GameState& s, int controller);
+int  CoinRouteTrial(const GameState& s, int controller);      // 0 no, 1 WIN (lethal this turn)
+int  CoinRouteApply(GameState& s, int controller);            // same codes; live run on `s`
+bool CoinRouteInProgress();                                   // true inside a route playout (trial or apply)
+bool CoinRouteTraceOn();                                      // MTG_COIN_ROUTE_TRACE (diagnostic)
 int  ComboRouteApplyFor(GameState& s, int controller);
 
 // Abiding Grace's DOMINANCE FOLDS for a lifegain deck provider's GraceOptions override (USER-visible

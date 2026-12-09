@@ -15,6 +15,7 @@
 #include "ai/DecisionProviders.h"  // ResolveProvider -- ManaSourceRank, the scarcity-first tap order
 #include "ai/EngineFlags.h"       // RpColorAnchorOn -- shared payer switch
 #include "ai/HeuristicArm.h"  // heurarm::t_arm -- per-test lever control (env reads are static)
+#include "ai/LandPlay.h"
 #include "ai/ManaPayment.h"   // AvailableManaPool: the unified accounting pool (C1 unit 4)
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
@@ -773,6 +774,42 @@ TEST_CASE("mana cache: attaching a land aura splits the key (no stale unpayable 
                               nullptr, nullptr, &leftover));
 }
 
+// TREASURE COLOURS IN THE BACKTRACKER (MTG_BT_PAYSAC_COLORS). A Treasure's `produces` is empty -- its
+// "one mana of any color" lives in EffectiveProduces' pay-sac branch -- and the backtracker read the raw
+// vector, so every Treasure it tapped booked {C}: it could never pay a coloured pip with one (the greedy
+// always could), and on Coin Flip it cracked ~50 Treasures for useless {C} before reaching the lands
+// that made the colours. Pinned: (1) a Treasure pays a coloured pip; (2) Treasures sitting FIRST in
+// battlefield order are not cracked when the lands alone pay.
+TEST_CASE("backtracker: a Treasure pays a coloured pip, and lands pay before Treasures")
+{
+    EnsureCards();
+    ManaCacheClearPerGame();
+    for (const bool leftover_on : { false, true })   // colour collapse runs only without out_leftover
+    {
+        CAPTURE(leftover_on);
+        {   // {U}{R} on Mountain + Treasure: payable ONLY with the Treasure's blue
+            GameState s = MakeBoard({ "Mountain", "Treasure Token" });
+            s.battlefield[1].is_token = true;
+            ManaPool leftover;
+            CHECK(TapForCostBacktrack(s, Cost(0, 0, /*u=*/1, 0, /*r=*/1), false, ManaPool{},
+                                      nullptr, nullptr, leftover_on ? &leftover : nullptr));
+        }
+        ManaCacheClearPerGame();
+        {   // {1}{U} with two Treasures ahead of two Islands: the Islands pay, the Treasures survive
+            GameState s = MakeBoard({ "Treasure Token", "Treasure Token", "Island", "Island" });
+            s.battlefield[0].is_token = s.battlefield[1].is_token = true;
+            ManaPool leftover;
+            REQUIRE(TapForCostBacktrack(s, Cost(1, 0, /*u=*/1), false, ManaPool{},
+                                        nullptr, nullptr, leftover_on ? &leftover : nullptr));
+            CHECK_FALSE(s.battlefield[0].tapped);
+            CHECK_FALSE(s.battlefield[1].tapped);
+            CHECK(s.battlefield[2].tapped);
+            CHECK(s.battlefield[3].tapped);
+        }
+        ManaCacheClearPerGame();
+    }
+}
+
 TEST_CASE("storage land backtracker releases every counter and caches the full burst")
 {
     EnsureCards();
@@ -1313,4 +1350,115 @@ TEST_CASE("plan cache: a free warm entry cannot skip canon-wave enumeration bill
     CHECK(r[5] > 0);
     CHECK(r[5] == r[6]);
     CHECK(r[7] == 1);       // same actual plans, not a branch removal or order substitution
+}
+
+TEST_CASE("Forbidden Orchard creates a Spirit only after a committed mana tap")
+{
+    EnsureCards();
+    GameState s = MakeBoard({});
+    const CardDefinition* orchard = CardDatabase::Instance().Lookup("Forbidden Orchard");
+    REQUIRE(orchard != nullptr);
+    Card land = orchard->card;
+    land.m_number = 41;
+    s.players[0].hand.push_back(land);
+    REQUIRE(PlayLandFromHand(s, 0, *orchard, LandPlayOptions{}));
+    auto spirits = [&]()
+    {
+        int n = 0;
+        for (const Permanent& p : s.battlefield)
+        { if (p.controller_index == 1 && p.card.IsCreature()) { ++n; } }
+        return n;
+    };
+    CHECK(spirits() == 0);
+    REQUIRE(TapForCostDirect(s, Cost(1), false));
+    CHECK(spirits() == 1);
+    CHECK_FALSE(TapForCostDirect(s, Cost(1), false));
+    CHECK(spirits() == 1);
+    s.battlefield[0].tapped = false;
+    REQUIRE(TapForCostDirect(s, Cost(1), false));
+    CHECK(spirits() == 2);
+    s.battlefield[0].tapped = false;
+    REQUIRE(ApplyKruphixBankTap(s, 41, 'R'));
+    CHECK(spirits() == 3);
+    CHECK(s.floating_mana.red == 1);
+}
+
+TEST_CASE("Forbidden Orchard's ritual tap-ahead creates a Spirit only after the cast commits")
+{
+    EnsureCards();
+    auto spirits = [](const GameState& s)
+    {
+        int n = 0;
+        for (const Permanent& p : s.battlefield)
+        { if (p.controller_index == 1 && p.card.IsCreature()) { ++n; } }
+        return n;
+    };
+    GameState failed = MakeBoard({"Forbidden Orchard", "Island"});
+    failed.battlefield[0].card.m_number = 41;
+    failed.battlefield[1].card.m_number = 42;
+    {
+        TapAheadUndo undo;
+        undo.Run(failed, 0, [&] { RitualTapAheadIntoFloat(failed, 2); });
+        CHECK(failed.battlefield[0].tapped);
+        CHECK(spirits(failed) == 0);
+    }
+    CHECK_FALSE(failed.battlefield[0].tapped);
+    CHECK(spirits(failed) == 0);
+
+    GameState committed = MakeBoard({"Forbidden Orchard", "Island"});
+    committed.battlefield[0].card.m_number = 41;
+    committed.battlefield[1].card.m_number = 42;
+    {
+        TapAheadUndo undo;
+        undo.Run(committed, 0, [&] { RitualTapAheadIntoFloat(committed, 2); });
+        CHECK(spirits(committed) == 0);
+        undo.Commit();
+    }
+    CHECK(committed.battlefield[0].tapped);
+    CHECK(spirits(committed) == 1);
+}
+
+TEST_CASE("mana cache replays a payment from a source above ordinal 64")
+{
+    EnsureCards();
+    ManaCacheClearPerGame();
+    GameState board = MakeBoard(std::vector<std::string>(70, "Forest"));
+    for (int i = 0; i < 69; ++i) { board.battlefield[i].tapped = true; }
+    GameState first = board;
+    GameState replay = board;
+    ManaPool first_leftover, replay_leftover;
+    const ManaCost cost = Cost(0, 0, 0, 0, 0, 1);
+
+    CHECK(TapForCostBacktrack(first, cost, false, ManaPool{}, nullptr, nullptr, &first_leftover));
+    CHECK(ManaCacheSizeForTest() == 1);
+    CHECK(TapForCostBacktrack(replay, cost, false, ManaPool{}, nullptr, nullptr, &replay_leftover));
+    CHECK(ManaCacheSizeForTest() == 1);
+    CHECK(first.battlefield[69].tapped);
+    CHECK(replay.battlefield[69].tapped);
+    CHECK(first_leftover.Total() == replay_leftover.Total());
+    ManaCacheClearPerGame();
+}
+
+TEST_CASE("Coin flip outcomes belong to each physical card across turns")
+{
+    EnsureCards();
+    GameState interleaved = MakeBoard({});
+    GameState isolated = interleaved;
+    interleaved.game_seed = isolated.game_seed = 987654;
+    Card first;
+    first.m_name = "Frenetic Efreet";
+    first.RehashName();
+    first.m_number = 101;
+    Card other = first;
+    other.m_number = 202;
+    for (int k = 0; k < 12; ++k)
+    {
+        CHECK(FlipCoin(interleaved, 0, first, true) == FlipCoin(isolated, 0, first, true));
+        CHECK(CoinFlipEventIndex(interleaved, 101) == k + 1);
+        CHECK(CoinFlipEventIndex(isolated, 101) == k + 1);
+        FlipCoin(interleaved, 0, other, true);
+        interleaved.turn_number += 1;
+    }
+    CHECK(CoinFlipEventIndex(interleaved, 202) == 12);
+    CHECK(CoinFlipEventIndex(isolated, 202) == 0);
 }

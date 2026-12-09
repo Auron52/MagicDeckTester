@@ -683,7 +683,8 @@ def CheckExistingCoverage(card_names: list[str], cards_json: Path,
         # audit_viewer_decisions.py's hard failure on an unclassified param.
         TRIGGER_PARAM_RE = re.compile(
             r"(_trigger_|_trigger$|^trigger_|^etb_|^enters_watch_|^attack_|^upkeep_|^end_step_|^dies_|"
-            r"^death_|^spore_|^combat_damage_|^landfall_|^sacrifice_watch_|^cast_trigger)")
+            r"^death_|^spore_|^combat_damage_|^landfall_|^sacrifice_watch_|^cast_trigger|"
+            r"^coin_win_|^krark_cast_)")
         TRIGGER_PARAMS_LEGACY = {
             "persist",                        # "when this creature dies, return it"
             "undying",                        # "when this creature dies, return it" (+1/+1)

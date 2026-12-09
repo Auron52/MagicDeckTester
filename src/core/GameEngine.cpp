@@ -287,11 +287,15 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         // Resumed from inside the Vial charge loop: finish the upkeep the caller interrupted.
         UpkeepTail(state);
     }
+    // Chance Encounter and other upkeep triggers can win before the draw step.
+    // Do not ask the viewer for another choice after that game has ended.
+    if (CheckWinCondition(state)) { return; }
     if (at <= static_cast<int>(ResumeAt::Draw))
     {
         DrawStep(state);
         if (state.player_lost_on_draw) { return; }
     }
+    if (CheckWinCondition(state)) { return; }
     if (at <= static_cast<int>(ResumeAt::Main1)) { MainPhase(state, /*is_pre_combat=*/true); }
     // A main phase that killed the opponent ends the game here (CR 704.5a / 104.3a), exactly like
     // the post-combat check below. Without it a main-1 kill (Walking Ballista pings, a Heliod loop)
@@ -426,6 +430,7 @@ void GameEngine::UntapStep(GameState& state)
     RefreshRepeatingUpkeepObligations(state);
     state.phase = Phase::Beginning;
     state.step  = Step::Untap;
+    PhaseInCoinPermanents(state, state.active_player_index);
     state.opponent_lost_life_this_turn = false;
     state.opponent_searched_library_this_turn = false;
     state.players_cant_gain_life_this_turn = false;
@@ -442,6 +447,7 @@ void GameEngine::UntapStep(GameState& state)
     PerformPreUntapBank(state, m_logger);
     CrossManaBoundary(state, state.active_player_index);
     state.spells_cast_this_turn = 0;    // STORM counter resets each turn (lockstep w/ SimulateEndAndStartNextTurn); no-op for non-storm decks
+    state.yusri_free_cast_this_turn = false;
     state.mv_cast_this_turn     = 0;    // CFT damage accumulator resets with its pair
     DrainPendingZeroToughness(state);   // safety net: a 0/0 Walking Ballista entrant (lockstep w/ the rollout)
     DrainPendingSelfBounces(state);     // safety net: an off-cascade bounce (e.g. off-suspend Dragon) lands by turn start
@@ -608,11 +614,7 @@ void GameEngine::UntapStep(GameState& state)
                                   static_cast<int>(state.battlefield.size()) - 1);
     }
 
-    // Forbidden Orchard: one opponent 1/1 Spirit per Orchard the active player controls this turn
-    // (assume each is tapped for mana). Same point + order as the rollout (TurnSolver SimulateToEnd)
-    // so the executor and the search stay in lockstep. On-play copies are handled in TryPlaySpecificLand.
-    SpawnForbiddenOrchardTokensTurnStart(state);
-    // ENCHANTED EVENING + OPALESCENCE: a spawn body (and an Orchard Spirit) is a definition-less token of mana value
+    // ENCHANTED EVENING + OPALESCENCE: a spawn body is a definition-less token of mana value
     // 0 -- under both statics a 0/0 enchantment creature, dead to the toughness SBA as it appears (these sites push
     // directly, no enter cascade). Lockstep twin: the rollout's spawn site. A no-op without deck_has_type_statics.
     TypeStaticsSbaCheckpoint(state);
@@ -823,6 +825,7 @@ void GameEngine::UpkeepTail(GameState& state)
     // SimulateEndAndStartNextTurn asks the same question at the same point, so a provider that
     // overrides StorageLandHold cannot split the executor from the search.
     PerformUpkeepStorageHolds(state);
+    ResolveUpkeepCoinWins(state, state.active_player_index);
 
     // Emeria, the Sky Ruin: its intervening if and legal targets are fixed as the beginning-of-upkeep
     // triggers go on the stack -- BEFORE any of the upkeep triggers below resolves (CR 603.3d / 603.4).

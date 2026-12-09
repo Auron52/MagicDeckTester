@@ -4160,6 +4160,9 @@ public:
     // The raw candidate list CollectActions emits for `state` (test hook; what both subset walkers index).
     static Action ChandraNestedCastOption(const std::string& option);
     static std::vector<Action> CollectActionsForTest(const GameState& state, bool is_pre_combat);
+    // The same raw candidate list, for a provider-side go-off route that drives the engine's own actions link by
+    // link (CoinRouteTrial): each link is one of these actions, applied alone with ApplyPlan.
+    static std::vector<Action> CollectActionsForRoute(const GameState& state, bool is_pre_combat);
     // The cast-cap rules (TurnSolver.cpp): does executing `acts` in order cast past the cap; does a subset of
     // `cands` hold more casts than a cap LIVE at `state` leaves.
     static bool OrderBreachesCastCapForTest(const GameState& state, const std::vector<Action>& acts);

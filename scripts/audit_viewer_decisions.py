@@ -68,6 +68,13 @@ def positive(v):      return isinstance(v, (int, float)) and v > 0
 def real_target(v):   return isinstance(v, str) and v not in ("none", "player", "")
 
 MANIFEST = {
+    # Coin Flip: physical-card flip tapes; modal stack sizes/stops and victims are
+    # main-phase variants, attack/Thumb picks use the shared dig chooser.
+    "coin_flip_double": ("dig", truthy),
+    "attack_coin_flips_max": ("dig", positive),
+    "fiery_gambit": ("main_phase", truthy),
+    "frenetic_coin_ability": ("main_phase", truthy),
+    "tavern_flip_cost": ("main_phase", present),
     # Mill: cast modes, player targets, and Oboro activation are plan choices.
     "archive_trap_free_if_opponent_searched": ("main_phase", truthy),
     "landfall_mill_target_player": ("main_phase", truthy),
@@ -1277,6 +1284,13 @@ INERT_PARAMS = {
     "pump_per_unspent_green_mana": "Omnath's +1/+1 per unspent green mana -- a characteristic-style static read off the pools, no choice",
     "end_step_untap_lands": "Wilderness Reclamation's 'untap all lands you control' at our end step -- mandatory, untargeted; the bank fold after it is a sound dominance fold",
     "each_upkeep_untap_all": "Awakening's 'untap all creatures and lands' at each upkeep -- mandatory, untargeted; the bank fold after it (opponent's upkeep) is a sound dominance fold",
+    "coin_win_luck": "Chance Encounter automatically gets one luck counter on each won flip",
+    "coin_win_treasure": "Tavern Scoundrel automatically makes two Treasures on each won flip",
+    "counter_target_instant_sorcery_only": "Muddle's target-type restriction; the existing target chooser supplies legal spells",
+    "extra_turn_requires_coin_win": "Stitch's mandatory flip and conditional result; the flip-retention choice belongs to Thumb",
+    "krark_cast_flip": "Krark's mandatory cast trigger; changing a copy's target uses the target chooser",
+    "tutor_max_power": "Imperial Recruiter's printed-power eligibility filter; the tutor picker supplies legal targets",
+    "upkeep_win_luck": "Chance Encounter's mandatory upkeep win threshold",
     # Walls (2026-12-01) -- statics and filters, no choice.
     "own_creatures_toughness_damage": "Assault Formation's 'each creature you control assigns combat damage equal to its toughness' -- a static rule, no choice",
     "own_defenders_toughness_damage": "Arcades, the Strategist's toughness-damage static for defenders -- a static rule, no choice",
@@ -2839,7 +2853,8 @@ def modeled_tokens(card):
             or p.get("target_pump_cost") or "tap_target_pump_cost" in p or "tap_fight_cost" in p or p.get("untap_target_land") \
             or p.get("etb_modal_fight_opp_creature") or p.get("remove_counter_destroy_art_ench_cost"):
         t.add("target")
-    if p.get("sacrifice_land"):                                            t.add("sacrifice")
+    if p.get("sacrifice_land") or p.get("tavern_flip_cost"):
+        t.add("sacrifice")  # Tavern's victim is a named main-phase plan variant.
     if p.get("etb_scry", 0) > 0 or p.get("cast_scry", 0) > 0:              t.add("scry")
     if p.get("cycle_or_discard_trigger_scry", 0) > 0:                      t.add("scry")   # Curator
     if p.get("etb_surveil", 0) > 0:                                        t.add("surveil")

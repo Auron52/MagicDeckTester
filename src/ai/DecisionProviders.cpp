@@ -36,7 +36,7 @@
 #include "ManaPayment.h"            // AvailableManaPool (echo "no gas" check; MTG_LACKEY_RANK=uncast)
 #include "GameWorkMeter.h"          // gamework::t_used (MTG_AA_ROUTE_STATS: the work a route walk runs)
 #include "TurnCensus.h"             // whole-game trial tag for Gods' bottoming-only Loam A/B
-#include "BoardIdentity.h"          // BoardHash: the Elves engine pay check's per-board memo
+#include "BoardIdentity.h"          // BoardHash: the Elves engine pay check's / the coin route's per-board memo
 
 int DecisionProvider::ProphetsMerfolkVictimWidth(
     const GameState&, const std::vector<Action>& actions,
@@ -3840,13 +3840,11 @@ static int StuffyLethalProjection(const GameState& s, const std::vector<const Ca
         if (is_doll(d)) { doll_cast = true; }
         if (d->card.IsCreature()) { ++cast_creatures; }
     }
-    // FORBIDDEN ORCHARD (fix 2026-11-19): tapping an Orchard for the sweeper adds NO creature in this engine. Its
-    // Spirit is made at turn start for every Orchard already in play and at the play of a new one
-    // (SpawnForbiddenOrchardTokensTurnStart, LandPlay's on-play spawn; design section 12, the "tap every Orchard at
-    // the start of main 1" model), so it is already among board_creatures. The projection used to add one Chain
-    // Reaction X (and one Shaman pull target) per untapped Orchard: on the split-lethal arm (MTG_STUFFY_SPLIT_LETHAL_M1)
-    // 27 of its 29 slower d0 games cast a main-1 Chain 1-4 life short and killed their own attackers.
-    // MTG_STUFFY_LETHAL_ORCHARD_LEGACY=1 (heurarm, per-job; DEFAULT OFF) restores the over-count (measurement arm).
+    // Forbidden Orchard now makes its Spirit on a committed mana tap. The board
+    // count includes Spirits from earlier taps; an untapped Orchard may add one
+    // while paying for this spell. The optional legacy projection counts every
+    // untapped Orchard as if it will pay, an upper bound that caused false lethal
+    // predictions in the Stuffy split-lethal measurement. Default stays conservative.
     static const bool s_orchard_legacy_env = EnvOn("MTG_STUFFY_LETHAL_ORCHARD_LEGACY");
     const bool orchard_legacy = heurarm::Flag(heurarm::STUFFY_LETHAL_ORCHARD_LEGACY, s_orchard_legacy_env);
     int board_creatures = 0, orchards = 0;
@@ -6982,6 +6980,15 @@ static bool BounceReplayEntersUntapped(const GameState& s, int controller, int i
 bool DecisionProvider::BounceUserRuleActive() const { return BounceUserRuleOn(); }
 
 // Hinata carries its own rule (MTG_HINATA_BOUNCE_RULE), so it is live here whatever the base default.
+bool HinataProvider::CollectedActionAllowed(const GameState&, const Action& a, bool) const
+{
+    // This deck normally taps Orchard while paying for its X spells. An empty
+    // pre-tap for a Spirit crowds out the searched cantrip/payoff plans at its
+    // shipped budget. The viewer and unpruned search retain every legal face.
+    if (DecisionUnpruned()) { return true; }
+    return a.kind != Action::Kind::BankManaTap || a.card_name != "Forbidden Orchard";
+}
+
 bool HinataProvider::BounceUserRuleActive() const
 {
     return (HinataBounceRuleOn() && KarooTapInResponseOn()) || BounceUserRuleOn();
@@ -29906,6 +29913,7 @@ namespace
     const MerfolkTurnsProvider   g_merfolk_turns;
     const SpiritsProvider        g_spirits;
     const ShadowbornProvider     g_shadowborn;
+    const CoinFlipProvider       g_coin_flip;
     const PreventDamageProvider  g_prevent_damage;
     const BlackDrainProvider     g_black_drain;
     const MazesEndProvider       g_mazes_end;
@@ -29922,6 +29930,811 @@ bool PreventDamageProvider::SelfDamageUseful(const GameState& s, int controller)
 {
     return dmgev::SelfDamageGainEngine(s, controller);
 }
+
+std::vector<int> CoinFlipProvider::FreneticStackCounts(
+    const GameState& s, const Permanent& source, int max_count) const
+{
+    // Once queued, each activation past the first has no further cost and can
+    // only add Treasure/luck counters in this deck. Use the first prefix that
+    // reaches the live payoff; smaller stacks cannot improve the current board.
+    // The unpruned audit still exposes every represented stack size.
+    if (DecisionUnpruned())
+    {
+        std::vector<int> all;
+        for (int k = 1; k <= max_count; ++k) { all.push_back(k); }
+        return all;
+    }
+    const int me = source.controller_index;
+    int treasure_per_win = 0;
+    int chance_to_win = 0;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (!d) { continue; }
+        treasure_per_win += d->params.coin_win_treasure;
+        if (d->params.upkeep_win_luck > 0)
+        {
+            int luck = 0;
+            for (const Counter& c : p.counters)
+            { if (c.type == Counter::Type::Luck) { luck = c.count; break; } }
+            chance_to_win = std::max(chance_to_win, d->params.upkeep_win_luck - luck);
+        }
+    }
+    int goal = chance_to_win;
+    if (treasure_per_win > 0)
+    {
+        // Braingeyser needs X plus {U}{U}; allow three more mana to find it
+        // with Muddle/Recruiter and preserve two flexible Treasure pips.
+        const int lethal_x = opponentdeck::ForcedDrawLethalX(s);
+        const ManaPool available = AvailableManaPool(s);
+        const int treasure_need = std::max({0, lethal_x + 5 - available.Total(),
+                                             2 - available.blue - available.wild});
+        if (treasure_need > 0)
+        { goal = std::max(goal, (treasure_need + treasure_per_win - 1) / treasure_per_win); }
+    }
+    if (goal <= 0) { return {}; }
+    const int source_id = CoinFlipSourceId(source.card);
+    const int start = CoinFlipEventIndex(s, source_id);
+    const int thumbs = CoinFlipThumbCount(s, me);
+    int wins = 0;
+    for (int k = 1; k <= max_count; ++k)
+    {
+        wins += CoinFlipResultAt(s, source_id, start + k - 1, thumbs, true);
+        if (wins >= goal) { return {k}; }
+    }
+    return {max_count};
+}
+
+std::vector<int> CoinFlipProvider::FieryStopCounts(
+    const GameState& s, const Card& source, int max_count) const
+{
+    std::vector<int> out;
+    const int source_id = CoinFlipSourceId(source);
+    const int start = CoinFlipEventIndex(s, source_id);
+    const int thumbs = CoinFlipThumbCount(s, s.active_player_index);
+    bool winning = true;
+    for (int n = 1; n <= max_count; ++n)
+    {
+        winning = winning && CoinFlipResultAt(s, source_id, start + n - 1, thumbs, true);
+        if (n <= 3 || (winning && (n == 4 || n == 6 || n == 8 || n == 10 || n == 16 || n == 32)))
+        { out.push_back(n); }
+        // Every larger stop reaches the same first loss and consumes the same
+        // flips, so later sizes are exact duplicates of this action's result.
+        if (!winning) { break; }
+    }
+    return out;
+}
+
+std::vector<std::string> CoinFlipProvider::TutorCandidates(
+    const GameState& s, int controller, const CardParams& pp) const
+{
+    std::vector<std::string> all = DeckProvider::TutorCandidates(s, controller, pp);
+    if (all.size() < 2) { return all; }
+    static const bool s_tutor_pieces = EnvOn("MTG_COIN_TUTOR_PIECES", true);
+    auto held = [&](const std::string& name)
+    {
+        for (const Card& c : s.players[controller].hand)
+        { if (c.m_name == name) { return true; } }
+        for (const Permanent& p : s.battlefield)
+        { if (p.controller_index == controller && p.card.m_name == name) { return true; } }
+        return false;
+    };
+    auto rank = [&](const std::string& name)
+    {
+        if (pp.tutor_max_power >= 0)
+        {
+            if (name == "Frenetic Efreet") { return held(name) ? 70 : 0; }
+            if (name == "Tavern Scoundrel") { return held(name) ? 80 : 10; }
+            if (name == "Yusri, Fortune's Flame") { return 30; }
+            return 100;
+        }
+        if (pp.tutor_exact_mv == 2)
+        {
+            if (name == "Tavern Scoundrel") { return held(name) ? 70 : 0; }
+            if (name == "Braingeyser") { return held(name) ? 80 : 10; }
+            if (name == "Krark's Thumb") { return held(name) ? 90 : 30; }
+            return 100;
+        }
+        return 100;
+    };
+    std::stable_sort(all.begin(), all.end(), [&](const std::string& a, const std::string& b)
+    { return rank(a) < rank(b); });
+    // Gamble's unrestricted tutor menu multiplies every base plan at the
+    // post-dedup tutor axis. Keep the missing combo pieces and the live flip
+    // payoffs in the searched menu; human play and unpruned audits retain all
+    // legal targets. The flag keeps the prior menu available for paired runs.
+    static const bool s_gamble_pieces = EnvOn("MTG_COIN_GAMBLE_PIECES", true);
+    int lands_in_play = 0;
+    for (const Permanent& p : s.battlefield)
+    { if (p.controller_index == controller && p.card.IsLand()) { ++lands_in_play; } }
+    if (s_gamble_pieces && pp.discard_random_after_tutor && lands_in_play >= 3
+        && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Tutor))
+    {
+        std::vector<std::string> needed;
+        const bool flip_spell = held("Stitch in Time") || held("Fiery Gambit");
+        for (const std::string& name : all)
+        {
+            if (held(name)) { continue; }
+            if (name == "Tavern Scoundrel" || name == "Frenetic Efreet"
+                || name == "Braingeyser"
+                || (name == "Chance Encounter" && held("Frenetic Efreet"))
+                || (name == "Krark's Thumb" && flip_spell))
+            { needed.push_back(name); }
+        }
+        // A fourth land can still be the best Gamble target for the two blue
+        // pips of Braingeyser. Keep one untapped colour fixer in that state.
+        if (lands_in_play <= 4)
+        {
+            for (const std::string& name : {"Shivan Reef", "Forbidden Orchard", "Steam Vents",
+                                            "Sulfur Falls", "Island", "Mountain"})
+            {
+                if (held(name) || std::find(all.begin(), all.end(), name) == all.end()) { continue; }
+                needed.push_back(name);
+                break;
+            }
+        }
+        if (!needed.empty()) { return needed; }
+        all.resize(1);
+        return all;
+    }
+    if (!s_tutor_pieces || HumanPlayActive() || DecisionUnpruned(UnprunedGate::Tutor)
+        || (pp.tutor_max_power < 0 && pp.tutor_exact_mv != 2))
+    { return all; }
+
+    // Tutor-target axes clone every base plan for each legal name. Keep the
+    // missing main-line pieces, and Thumb when a live flip spell can use it.
+    // A fallback preserves a useful target when the main line is already held.
+    const bool thumb_spell = held("Stitch in Time") || held("Fiery Gambit");
+    std::vector<std::string> needed;
+    for (const std::string& name : all)
+    {
+        if (held(name)) { continue; }
+        const bool main_piece = pp.tutor_max_power >= 0
+            ? (name == "Frenetic Efreet" || name == "Tavern Scoundrel")
+            : pp.tutor_exact_mv == 2
+                && (name == "Tavern Scoundrel" || name == "Braingeyser");
+        const bool support = pp.tutor_exact_mv == 2 && name == "Krark's Thumb" && thumb_spell;
+        if (main_piece || support) { needed.push_back(name); }
+    }
+    if (!needed.empty()) { return needed; }
+    if (!all.empty()) { all.resize(1); }
+    return all;
+}
+
+int CoinFlipProvider::EnumGroupCap() const
+{
+    // A deep Braingeyser hand can present 9-12 distinct cast groups. The
+    // generic cap multiplies these into millions of payment questions.
+    // Keep the first eight ranked groups; the engine's unpruned mode and
+    // MTG_SOLVE_GROUP_CAP still expose the wider search for verification.
+    static const bool s_cap8 = EnvOn("MTG_COIN_GROUP_CAP8", true);
+    return s_cap8 ? 8 : DeckProvider::EnumGroupCap();
+}
+
+void CoinFlipProvider::TavernVictimCandidates(
+    const GameState& s, const Permanent&, std::vector<int>& indices) const
+{
+    if (DecisionUnpruned()) { return; }
+    // Treasure copies with the same readiness and fresh-hold status are
+    // interchangeable sacrifice costs here. Retain both tapped and untapped
+    // classes; sacrificing an untapped Treasure can reduce future mana.
+    std::set<std::tuple<bool, bool, bool, std::string>> seen_treasure;
+    indices.erase(std::remove_if(indices.begin(), indices.end(), [&](int i)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        if (p.card.m_name != "Treasure Token") { return false; }
+        return !seen_treasure.emplace(p.tapped, p.fresh_hold_exempt,
+                                      p.entered_this_turn, p.counters.KeyFragment()).second;
+    }), indices.end());
+
+    // Coin-only dominance: both choices pay the same Tavern cost
+    // and use the same flip tape. A plain untapped U/R dual can supply every
+    // colour this deck can spend, now and again after untapping; a Treasure
+    // supplies one such mana once. Retain the Treasure sacrifice and the dual.
+    static const bool s_treasure_over_dual = EnvOn("MTG_COIN_TAVERN_TREASURE_OVER_DUAL", true);
+    if (!s_treasure_over_dual || HumanPlayActive()) { return; }
+    auto unattached = [&](const Permanent& p)
+    {
+        if (p.aura_attached_to != 0 || p.equipped_to != 0) { return false; }
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.aura_attached_to == p.card.m_number || q.equipped_to == p.card.m_number)
+            { return false; }
+        }
+        return true;
+    };
+    auto plain = [&](const Permanent& p)
+    {
+        return p.controller_index == s.active_player_index
+            && p.owner_index == p.controller_index && !p.tapped
+            && !p.pay_sac_eaten && !p.marked_for_destruction
+            && !p.is_animated && !p.exile_at_end && !p.sac_at_end_step
+            && !p.skip_next_untap && !p.etb_tap_pending
+            && !p.storage_hold_this_turn && p.mana_tap_mark == 0
+            && p.counters.empty() && p.charge_counters == 0
+            && p.storage_counters == 0 && unattached(p);
+    };
+    bool treasure_victim = false;
+    for (int i : indices)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        if (p.card.m_name == "Treasure Token" && p.is_token && plain(p))
+        { treasure_victim = true; break; }
+    }
+    if (!treasure_victim) { return; }
+    // The Coin list has no land-ID action for these two duals (its only
+    // BankManaTap land is Forbidden Orchard), nor an artifact-count payoff.
+    indices.erase(std::remove_if(indices.begin(), indices.end(), [&](int i)
+    {
+        const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+        return (p.card.m_name == "Steam Vents" || p.card.m_name == "Sulfur Falls")
+            && !p.is_token && plain(p);
+    }), indices.end());
+}
+
+int CoinFlipProvider::YusriFlipCount(const GameState& s, const Permanent& source,
+                                    int max_count) const
+{
+    const int me = source.controller_index;
+    const int id = CoinFlipSourceId(source.card);
+    const int start = CoinFlipEventIndex(s, id);
+    const int thumbs = CoinFlipThumbCount(s, me);
+    int best = 1;
+    int best_score = std::numeric_limits<int>::min();
+    int wins = 0, losses = 0;
+    for (int n = 1; n <= max_count; ++n)
+    {
+        if (CoinFlipResultAt(s, id, start + n - 1, thumbs, true)) { ++wins; }
+        else { ++losses; }
+        int score = wins * 100 - losses * 45;
+        if (losses * 2 >= s.players[me].life
+            || wins > static_cast<int>(s.players[me].library.size())) { score -= 100000; }
+        if (n == 5 && wins == 5 && !s.players[me].hand.empty()) { score += 1000; }
+        if (score > best_score) { best_score = score; best = n; }
+    }
+    return best;
+}
+
+bool CoinFlipProvider::ShouldAttackWith(const GameState& s, const Permanent& attacker) const
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(attacker.card);
+    if (d != nullptr && d->params.attack_coin_flips_max > 0
+        && s.players[attacker.controller_index].life <= 2)
+    {
+        const int id = CoinFlipSourceId(attacker.card);
+        if (!CoinFlipResultAt(s, id, CoinFlipEventIndex(s, id),
+                              CoinFlipThumbCount(s, attacker.controller_index), true))
+        { return false; }
+    }
+    return DeckProvider::ShouldAttackWith(s, attacker);
+}
+
+bool CoinFlipProvider::RestrictedSecondMainLive(const GameState& s) const
+{
+    // Reopen the search when combat, main-1 draws, or newly made combo
+    // resources create a useful second decision window.
+    if (s.yusri_free_cast_this_turn || s.ActivePlayer().cards_drawn_this_turn > 1)
+    { return true; }
+    const int me = s.active_player_index;
+    bool any_attacker = false;
+    bool fresh_treasure = false;
+    bool efreet_live = false;
+    bool fresh_flip_piece = false;
+    bool tavern_ready = false;
+    bool coin_payoff = false;
+    bool fresh_opponent_creature = false;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me)
+        {
+            if (p.card.IsCreature() && p.entered_this_turn) { fresh_opponent_creature = true; }
+            continue;
+        }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (!d) { continue; }
+        if (p.entered_this_turn && CardHasSubtype(p.card, "Treasure"))
+        { fresh_treasure = true; }
+        if (p.AttacksThisTurn() > 0)
+        {
+            any_attacker = true;
+            if (d->params.attack_coin_flips_max > 0) { return true; }
+        }
+        if (d->params.frenetic_coin_ability) { efreet_live = true; }
+        if (p.entered_this_turn && (d->params.frenetic_coin_ability
+            || d->params.coin_win_treasure > 0 || d->params.coin_win_luck
+            || d->params.coin_flip_double)) { fresh_flip_piece = true; }
+        if (d->params.tavern_flip_cost.has_value() && !p.tapped && CanTapNow(p, s.battlefield))
+        { tavern_ready = true; }
+        if (d->params.coin_win_treasure > 0 || d->params.coin_win_luck)
+        { coin_payoff = true; }
+    }
+    // Tavern's main-1 activation mints spendable Treasures after the plan's
+    // cast list. Main 2 is the first fresh window that can use them.
+    if (fresh_treasure) { return true; }
+    if (fresh_opponent_creature)
+    {
+        for (const Card& c : s.players[me].hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d && d->params.fiery_gambit) { return true; }
+        }
+    }
+    // A zero-cost Efreet cast in main 1 cannot be activated in that plan's
+    // initial action set. Main 2 is its first fresh decision window; likewise
+    // for a payoff or Thumb just cast alongside an Efreet already in play.
+    if (efreet_live && coin_payoff && (any_attacker || fresh_flip_piece)) { return true; }
+    if (!any_attacker) { return false; }
+    if (tavern_ready) { return true; }
+    for (const Card& c : s.players[me].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d && d->params.fiery_gambit) { return true; }
+    }
+    return false;
+}
+
+static bool CoinComboValueOn()
+{
+    // DEFAULT OFF: a broad card-value boost recovered one combo line but
+    // doubled its wall cost. =1 retains the isolated A/B arm.
+    static const bool on = EnvOn("MTG_COIN_COMBO_VALUE");
+    return on;
+}
+
+static bool CoinTutorFrontOn()
+{
+    // DEFAULT ON; =0 restores ordinary plan order for A/B.
+    static const bool on = EnvOn("MTG_COIN_TUTOR_FRONT", true);
+    return on;
+}
+
+bool CoinFlipProvider::ComboCardValue(const GameState& s, const CardDefinition& def,
+                                      int dmg_unit, int& out) const
+{
+    if (!CoinComboValueOn()) { return false; }
+    const int me = s.active_player_index;
+    auto in_play = [&](const char* name)
+    {
+        for (const Permanent& p : s.battlefield)
+        { if (p.controller_index == me && p.card.m_name == name) { return true; } }
+        return false;
+    };
+    auto in_hand = [&](const char* name)
+    {
+        for (const Card& c : s.players[me].hand)
+        { if (c.m_name == name) { return true; } }
+        return false;
+    };
+    const std::string name = def.card.m_name.str();
+    if (name == "Tavern Scoundrel")
+    {
+        out = (in_play("Tavern Scoundrel") ? 5 : 18) * dmg_unit;
+        return true;
+    }
+    if (name == "Frenetic Efreet")
+    {
+        const bool payoff = in_play("Tavern Scoundrel") || in_hand("Tavern Scoundrel")
+                         || in_play("Chance Encounter") || in_hand("Chance Encounter");
+        out = (in_play("Frenetic Efreet") ? 1 : payoff ? 18 : 4) * dmg_unit;
+        return true;
+    }
+    if (name == "Imperial Recruiter")
+    {
+        out = (!in_play("Frenetic Efreet") || !in_play("Tavern Scoundrel") ? 12 : 2) * dmg_unit;
+        return true;
+    }
+    if (name == "Krark's Thumb")
+    {
+        const bool live_spell = in_hand("Stitch in Time") || in_hand("Fiery Gambit")
+                             || in_play("Yusri, Fortune's Flame") || in_play("Krark, the Thumbless");
+        out = (in_play("Krark's Thumb") ? 1 : live_spell ? 4 : 0) * dmg_unit;
+        return true;
+    }
+    return false;
+}
+
+bool CoinFlipProvider::PlanMoveOrderFront(const GameState&,
+                                          const std::vector<Action>& cands,
+                                          const std::vector<int>& sel, bool) const
+{
+    if (!CoinTutorFrontOn()) { return false; }
+    // Tutor actions have little generic evaluation before the searched card
+    // enters play. Reach the main combo's tutor plans early under a budget.
+    for (int j : sel)
+    {
+        if (j < 0 || j >= static_cast<int>(cands.size())) { continue; }
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        if (a.kind == Action::Kind::Channel && a.card_name == "Muddle the Mixture"
+            && (a.tutor_target == "Tavern Scoundrel" || a.tutor_target == "Braingeyser"))
+        { return true; }
+        if (a.kind == Action::Kind::CastFromHand && a.card_name == "Imperial Recruiter"
+            && (a.tutor_target == "Tavern Scoundrel" || a.tutor_target == "Frenetic Efreet"))
+        { return true; }
+    }
+    return false;
+}
+
+// ---- THE COIN FLIP GO-OFF (CoinRouteTrial / CoinRouteApply; USER 2026-12-09) ------------------------
+//
+// USER: *"We need go-off heuristics for this deck. It is pretty easy to go-off when you have the three combo
+// pieces."* The pieces are Tavern Scoundrel ("whenever you win a coin flip, create two Treasures"), Frenetic
+// Efreet ({0}: flip; win -> phase out, lose -> sacrifice) and Braingeyser ({X}{U}{U}: target player draws X).
+// With Tavern and Efreet on the battlefield every stacked Efreet activation resolves (the ability exists
+// apart from its source), each won flip makes two spendable Treasures, and the Treasures pay Braingeyser's X
+// at the opponent for the deck-out. Muddle the Mixture transmutes for Braingeyser or Tavern ({1}{U}{U}, MV 2)
+// and Imperial Recruiter fetches Tavern or Efreet, so either can stand in for a missing piece.
+//
+// WHY A ROUTE. The searched main-phase plan cannot express this turn: abilities are enumerated from the
+// battlefield, so an Efreet cast in a plan has no activation in it, and a plan's Braingeyser is cast BEFORE
+// its trailing Efreet stack makes the Treasures that pay for it. The go-off therefore spans two or three
+// decision windows, each one a full enumeration, and a missed second-main window costs the whole turn (the
+// ledger's seed 1012 t5: 54 Treasures made in main 2 and Braingeyser cast on t6).
+//
+// SOUND, NOT A PROJECTION. The action is emitted only when this procedure, run on a COPY, kills the opponent
+// this turn. A win this turn is maximal under turn-to-win, so the emitted action can never be the wrong
+// choice, and the search hosts may end a frame on it (the equip route's cut). A board where the procedure
+// does not win emits nothing and is searched exactly as before. The procedure itself makes no choice the
+// search would branch on: each link is the engine's own action (CollectActions), the Efreet count is the
+// provider's milestone for the live need, and Braingeyser's X is the minimal lethal X.
+namespace coinroute
+{
+inline bool On() { static const bool v = EnvOn("MTG_COIN_ROUTE", true); return v; }
+inline bool Trace() { static const bool v = EnvOn("MTG_COIN_ROUTE_TRACE"); return v; }
+inline bool& InRouteFlag() { static thread_local bool v = false; return v; }
+struct Scope
+{
+    Scope() : prev(InRouteFlag()) { InRouteFlag() = true; }
+    ~Scope() { InRouteFlag() = prev; }
+    Scope(const Scope&) = delete;
+    Scope& operator=(const Scope&) = delete;
+private:
+    bool prev;
+};
+
+enum class Role { None, Tavern, Efreet, Geyser, Muddle, Recruiter };
+inline Role RoleOf(const CardDefinition* d)
+{
+    if (d == nullptr) { return Role::None; }
+    const CardParams& pp = d->params;
+    if (pp.coin_win_treasure > 0)                                         { return Role::Tavern; }
+    if (pp.frenetic_coin_ability)                                         { return Role::Efreet; }
+    if (d->tmpl == CardTemplate::DrawX && pp.draw_target_player)          { return Role::Geyser; }
+    if (pp.transmute_cost.has_value())                                    { return Role::Muddle; }
+    if (pp.tutor_max_power >= 0 && d->card.IsCreature())                  { return Role::Recruiter; }
+    return Role::None;
+}
+
+struct Inv
+{
+    bool tav_bf = false, efr_bf = false;
+    int  tav_hand = 0, efr_hand = 0, geyser_hand = 0, muddle_hand = 0, recruiter_hand = 0, land_hand = 0;
+};
+inline Inv Inventory(const GameState& s, int me)
+{
+    Inv v;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        const Role r = RoleOf(CardDatabase::Instance().LookupCached(p.card));
+        if (r == Role::Tavern) { v.tav_bf = true; }
+        if (r == Role::Efreet) { v.efr_bf = true; }
+    }
+    for (const Card& c : s.players[me].hand)
+    {
+        if (c.m_is_staged) { continue; }
+        if (c.IsLand()) { ++v.land_hand; continue; }
+        switch (RoleOf(CardDatabase::Instance().LookupCached(c)))
+        {
+            case Role::Tavern:    ++v.tav_hand;       break;
+            case Role::Efreet:    ++v.efr_hand;       break;
+            case Role::Geyser:    ++v.geyser_hand;    break;
+            case Role::Muddle:    ++v.muddle_hand;    break;
+            case Role::Recruiter: ++v.recruiter_hand; break;
+            default: break;
+        }
+    }
+    return v;
+}
+
+// A cheap fingerprint of what a link can change; an apply that leaves it equal did nothing.
+inline std::uint64_t Progress(const GameState& s, int me)
+{
+    std::uint64_t h = 1469598103934665603ULL;
+    auto mix = [&h](std::uint64_t x) { h ^= x; h *= 1099511628211ULL; };
+    mix(s.players[me].hand.size()); mix(s.battlefield.size()); mix(s.phased_out_permanents.size());
+    mix(s.players[me].graveyard.size()); mix(s.players[1 - me].library.size());
+    mix(s.players[me].library.size()); mix(OpponentHasLost(s) ? 1 : 0);
+    return h;
+}
+
+inline bool Payable(const GameState& s, const Action& a)
+{
+    return TurnSolver::CostPayableExact(s, a.cost, a.def != nullptr && a.def->card.IsCreature());
+}
+
+// The next link of the go-off on `s`, or -1 when the procedure has nothing left to do.
+inline int NextLink(const GameState& s, int me, const std::vector<Action>& acts)
+{
+    const Inv v = Inventory(s, me);
+    auto role = [&](const Action& a) { return RoleOf(a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name.str())); };
+    auto find = [&](auto pred) -> int
+    {
+        for (int j = 0; j < static_cast<int>(acts.size()); ++j)
+        { if (pred(acts[static_cast<std::size_t>(j)])) { return j; } }
+        return -1;
+    };
+    // 1. The finisher: Braingeyser at the opponent for a lethal X, once it is payable.
+    const int lethal = opponentdeck::ForcedDrawLethalX(s);
+    if (lethal > 0 && v.geyser_hand > 0)
+    {
+        const int j = find([&](const Action& a)
+        {
+            return a.kind == Action::Kind::CastFromHand && a.draw_target == 1 && a.chosen_x >= lethal
+                && role(a) == Role::Geyser && Payable(s, a);
+        });
+        if (j >= 0) { return j; }
+    }
+    // 2. The engine: every won flip is two Treasures. The provider sizes the stack to the live need
+    //    (FreneticStackCounts); take the largest offered so the Treasures cover the finisher.
+    if (v.tav_bf && v.efr_bf)
+    {
+        int best = -1;
+        for (int j = 0; j < static_cast<int>(acts.size()); ++j)
+        {
+            const Action& a = acts[static_cast<std::size_t>(j)];
+            if (a.kind != Action::Kind::ActivatePermAbility || a.ability_mode != Action::AbilityMode::FreneticStack)
+            { continue; }
+            if (best < 0 || a.chosen_x > acts[static_cast<std::size_t>(best)].chosen_x) { best = j; }
+        }
+        if (best >= 0) { return best; }
+    }
+    // 3. Tavern: cast it, or find it (Muddle while Braingeyser is held or a second Muddle remains;
+    //    Recruiter while Efreet is already accounted for).
+    if (!v.tav_bf)
+    {
+        int j = find([&](const Action& a)
+        { return a.kind == Action::Kind::CastFromHand && role(a) == Role::Tavern && Payable(s, a); });
+        if (j >= 0) { return j; }
+        if (v.tav_hand == 0)
+        {
+            if (v.geyser_hand > 0 || v.muddle_hand > 1)
+            {
+                j = find([&](const Action& a)
+                {
+                    return a.kind == Action::Kind::Channel && role(a) == Role::Muddle
+                        && a.tutor_target == "Tavern Scoundrel" && Payable(s, a);
+                });
+                if (j >= 0) { return j; }
+            }
+            if (v.efr_bf || v.efr_hand > 0 || v.recruiter_hand > 1)
+            {
+                j = find([&](const Action& a)
+                {
+                    return a.kind == Action::Kind::CastFromHand && role(a) == Role::Recruiter
+                        && a.tutor_target == "Tavern Scoundrel" && Payable(s, a);
+                });
+                if (j >= 0) { return j; }
+            }
+        }
+        // No Tavern link now: fall through. Treasures already made still pay for the finisher.
+    }
+    // 4. Efreet: cast it, or fetch it with Recruiter.
+    if (!v.efr_bf)
+    {
+        int j = find([&](const Action& a)
+        { return a.kind == Action::Kind::CastFromHand && role(a) == Role::Efreet && Payable(s, a); });
+        if (j >= 0) { return j; }
+        if (v.efr_hand == 0)
+        {
+            j = find([&](const Action& a)
+            {
+                return a.kind == Action::Kind::CastFromHand && role(a) == Role::Recruiter
+                    && a.tutor_target == "Frenetic Efreet" && Payable(s, a);
+            });
+            if (j >= 0) { return j; }
+        }
+        // No Efreet link now -- typically the stack already ran (a won flip phases the Efreet out, a lost one
+        // sacrifices it): fall through so the Treasures it made can fetch and pay for the finisher.
+    }
+    // 5. Braingeyser not held: transmute Muddle for it (paid from the Treasures).
+    if (v.geyser_hand == 0)
+    {
+        const int j = find([&](const Action& a)
+        {
+            return a.kind == Action::Kind::Channel && role(a) == Role::Muddle
+                && a.tutor_target == "Braingeyser" && Payable(s, a);
+        });
+        if (j >= 0) { return j; }
+    }
+    return -1;
+}
+
+// The distinct lands in hand, in hand order (the land-drop variants the trial tries after "no land").
+inline std::vector<std::string> LandChoices(const GameState& s, int me)
+{
+    std::vector<std::string> out;
+    const Player& pl = s.players[me];
+    if (pl.lands_played_this_turn >= pl.LandDropsAvailable()) { return out; }
+    for (const Card& c : pl.hand)
+    {
+        if (c.m_is_staged || !c.IsLand()) { continue; }
+        const std::string nm = c.m_name.str();
+        if (std::find(out.begin(), out.end(), nm) == out.end()) { out.push_back(nm); }
+    }
+    return out;
+}
+
+// Play the go-off on `s`. `land` = "" plays no land first. 1 = the opponent lost, else 0 (and `s` is left
+// wherever the procedure stopped -- the caller runs this on a copy unless the trial already proved it).
+inline int Run(GameState& s, int me, const std::string& land)
+{
+    Scope _guard;                                       // no nested route emission for the whole playout
+    if (!land.empty())
+    {
+        TurnSolver::Plan lp;
+        lp.value = 0;
+        lp.land_decided = true;
+        lp.land_to_play = land;
+        const std::uint64_t before = Progress(s, me);
+        TurnSolver::ApplyPlan(s, lp, /*is_pre_combat=*/true);
+        if (Progress(s, me) == before) { return 0; }
+    }
+    constexpr int kMaxLinks = 12;
+    for (int link = 0; link < kMaxLinks; ++link)
+    {
+        if (OpponentHasLost(s)) { return s.players[me].life > 0 ? 1 : 0; }
+        const std::vector<Action> acts = TurnSolver::CollectActionsForRoute(s, /*is_pre_combat=*/true);
+        const int j = NextLink(s, me, acts);
+        if (j < 0)
+        {
+            if (Trace())
+            {
+                std::fprintf(stderr, "[coin-route] t%d stop: no link (%d links); %zu actions, pool %d:\n", s.turn_number,
+                             link, acts.size(), AvailableManaPool(s).Total());
+                for (const Action& a : acts)
+                {
+                    std::fprintf(stderr, "[coin-route]     kind=%d %s x=%d tutor=%s payable=%d\n", static_cast<int>(a.kind),
+                                 a.card_name.str().c_str(), a.chosen_x, a.tutor_target.c_str(), Payable(s, a) ? 1 : 0);
+                }
+            }
+            return 0;
+        }
+        TurnSolver::Plan p;
+        p.value = 0;
+        p.land_decided = true;                          // the route owns the land drop (played above or not at all)
+        p.actions.push_back(acts[static_cast<std::size_t>(j)]);
+        const std::uint64_t before = Progress(s, me);
+        TurnSolver::ApplyPlan(s, p, /*is_pre_combat=*/true);
+        if (Trace())
+        {
+            const Action& a = acts[static_cast<std::size_t>(j)];
+            std::fprintf(stderr, "[coin-route] t%d link %d: %s x=%d tutor=%s -> hand=%zu bf=%zu opp_lib=%zu\n",
+                         s.turn_number, link, a.card_name.str().c_str(), a.chosen_x, a.tutor_target.c_str(),
+                         s.players[me].hand.size(), s.battlefield.size(), s.players[1 - me].library.size());
+        }
+        if (Progress(s, me) == before) { return 0; }   // the link did nothing: stop rather than loop
+    }
+    return OpponentHasLost(s) && s.players[me].life > 0 ? 1 : 0;
+}
+
+// The land choice that wins ("" = no land), or nullopt. Runs every attempt on a fresh copy.
+inline std::optional<std::string> WinningLand(const GameState& s, int me)
+{
+    RevealLogPause _rlp;                                // a trial leaks no reveal/draw events into the game log
+    {
+        GameState probe = s;
+        if (Run(probe, me, std::string()) == 1) { return std::string(); }
+    }
+    for (const std::string& land : LandChoices(s, me))
+    {
+        GameState probe = s;
+        if (Run(probe, me, land) == 1) { return land; }
+    }
+    return std::nullopt;
+}
+
+// SOUND MEMO of WinningLand. The procedure is a pure function of the board: every link is the engine's own action
+// on a copy, and a coin flip hashes (game_seed, card number, n) from the state's own flip counters, so two boards
+// that are BoardsEqual (complete memberwise equality, BoardIdentity.h) get the same answer. The search asks the
+// same board many times (each enumeration node that collects actions, the cut's re-verify, the executor's apply),
+// so a small per-thread ring keyed on BoardHash and confirmed by BoardsEqual removes the repeats and nothing else.
+struct MemoEntry
+{
+    std::uint64_t              hash = 0;
+    int                        me = -1;
+    GameState                  board;
+    std::optional<std::string> land;
+};
+inline thread_local std::vector<MemoEntry> t_memo;
+inline thread_local std::size_t            t_memo_next = 0;
+inline thread_local long long              t_memo_hits = 0, t_memo_miss = 0;
+inline thread_local long long              t_trial_ns = 0, t_apply_ns = 0;   // MTG_COIN_ROUTE_TRACE wall split
+inline bool& t_memo_hit_last() { static thread_local bool v = false; return v; }
+
+inline std::optional<std::string> WinningLandMemo(const GameState& s, int me)
+{
+    constexpr std::size_t kRing = 32;
+    const std::uint64_t h = boardid::BoardHash(s);
+    for (const MemoEntry& e : t_memo)
+    {
+        if (e.hash == h && e.me == me && boardid::BoardsEqual(e.board, s))
+        { ++t_memo_hits; t_memo_hit_last() = true; return e.land; }
+    }
+    ++t_memo_miss; t_memo_hit_last() = false;
+    const auto t0 = std::chrono::steady_clock::now();
+    std::optional<std::string> land = WinningLand(s, me);
+    t_trial_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count();
+    if (t_memo.size() < kRing) { t_memo.push_back(MemoEntry{h, me, s, land}); }
+    else { MemoEntry& e = t_memo[t_memo_next]; e.hash = h; e.me = me; e.board = s; e.land = land; }
+    t_memo_next = (t_memo_next + 1) % kRing;
+    return land;
+}
+}   // namespace coinroute
+
+bool CoinRouteInProgress() { return coinroute::InRouteFlag(); }
+bool CoinRouteTraceOn()    { return coinroute::Trace(); }
+
+bool CoinRoutePiecesInPlace(const GameState& s, int me)
+{
+    if (!coinroute::On() || coinroute::InRouteFlag() || HumanPlayActive()) { return false; }
+    if (!s.stack.empty()) { return false; }
+    const coinroute::Inv v = coinroute::Inventory(s, me);
+    // NECESSARY CONDITIONS ONLY. A payoff, an engine and a finisher, each in play, in hand, or one tutor away.
+    const bool tavern = v.tav_bf || v.tav_hand > 0 || v.muddle_hand > 0 || v.recruiter_hand > 0;
+    const bool efreet = v.efr_bf || v.efr_hand > 0 || v.recruiter_hand > 0;
+    const bool geyser = v.geyser_hand > 0 || v.muddle_hand > 0;
+    if (!tavern || !efreet || !geyser) { return false; }
+    // The mana to put Tavern and Efreet on the battlefield must exist before any Treasure does: a cast is
+    // {1}{R} / {1}{U}{R}, a tutor {2}{R} or {1}{U}{U} on top of the cast. The cheapest route to each bounds
+    // the need from below; the land drop counts as one more source.
+    const int tav_need = v.tav_bf ? 0 : v.tav_hand > 0 ? 2 : 5;
+    const int efr_need = v.efr_bf ? 0 : v.efr_hand > 0 ? 3 : 6;
+    const Player& pl = s.players[me];
+    const int drop = (v.land_hand > 0 && pl.lands_played_this_turn < pl.LandDropsAvailable()) ? 1 : 0;
+    return AvailableManaPool(s).Total() + drop >= tav_need + efr_need;
+}
+
+int CoinRouteTrial(const GameState& s, int me)
+{
+    if (!CoinRoutePiecesInPlace(s, me)) { return 0; }
+    const std::optional<std::string> land = coinroute::WinningLandMemo(s, me);
+    if (coinroute::Trace())
+    {
+        std::fprintf(stderr, "[coin-route] TRIAL t%d -> %s%s%s [memo %lld hit / %lld miss]\n", s.turn_number,
+                     land ? "WIN" : "no", land && !land->empty() ? (" (land " + *land + ")").c_str() : "",
+                     coinroute::t_memo_hit_last() ? " (memo)" : "", coinroute::t_memo_hits, coinroute::t_memo_miss);
+    }
+    return land ? 1 : 0;
+}
+
+int CoinRouteApply(GameState& s, int me)
+{
+    if (!coinroute::On()) { return 0; }
+    // ALL-OR-NOTHING: the trial on copies decides; only a proven kill is played on the live state.
+    std::optional<std::string> land;
+    {
+        manaoracle::RouteTapeSuspend _no_tape;
+        if (!CoinRoutePiecesInPlace(s, me)) { return 0; }
+        land = coinroute::WinningLandMemo(s, me);
+    }
+    if (!land)
+    {
+        if (coinroute::Trace()) { std::fprintf(stderr, "[coin-route] APPLY t%d: trial refuted, nothing played\n", s.turn_number); }
+        return 0;
+    }
+    const auto t0 = std::chrono::steady_clock::now();
+    const int r = coinroute::Run(s, me, *land);
+    coinroute::t_apply_ns += std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count();
+    if (coinroute::Trace())
+    {
+        std::fprintf(stderr, "[coin-route] APPLY t%d -> %d [trial %.2fs apply %.2fs]\n", s.turn_number, r,
+                     coinroute::t_trial_ns / 1e9, coinroute::t_apply_ns / 1e9);
+    }
+    return r;
+}
+
+bool CoinFlipProvider::CoinRouteEnabled() const { return coinroute::On(); }
 
 std::vector<ManaCost> PreventDamageProvider::PaymentHoldUp(const GameState& s, int controller) const
 {
@@ -33540,6 +34353,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // black staples), Lotus Bloom (Dragonstorm). Must beat `anti` (the tutors' tutor_to_hand), so it
     // routes FIRST; the signature is carried by no other deck, so the position is free.
     bool shadowborn = false;
+    bool coin_flip = false;
     // MAZE'S END (onboarding 2026-11-17): OR of three params no other card carries -- Maze's End's
     // distinct-names alternate win, Guild Summit's tap-Gates draw, Gates Ablaze's per-Gate X -- so a list
     // that cuts one card still routes. Returns FIRST (a land-tutor list would otherwise risk `anti`).
@@ -33614,6 +34428,9 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
         const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
         if (!def) { continue; }
         const CardParams& p = def->params;
+        if (p.frenetic_coin_ability || p.coin_win_treasure || p.coin_flip_double
+            || p.attack_coin_flips_max > 0)
+        { coin_flip = true; }
         // Each term is unique to a Beasts card in cards.json. The OR survives a
         // single card swap and outranks Herald's shared Boars signature below.
         if (p.attack_choose_one || p.combat_damage_dig_per_damage > 0
@@ -34305,6 +35122,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // Keep Mana: FIRST -- its signature is carried by no other deck (see the flag), and it must beat `anti`
     // (Misty Rainforest / Nature's Lore) and `goblin` (Eye of Ugin).
     if (keep_mana)     { return g_keep_mana; }
+    if (coin_flip)     { return g_coin_flip; }
     if (walls)         { return g_walls; }
     // Clerics: FIRST -- its signature is carried by no other deck, so the position is free, and it must beat
     // `soldiers` (Glowrider) and `critter` (Voice of the Blessed / Heliod), which the full list sets.
@@ -51692,6 +52510,8 @@ static void TapLand(Ctx& cx, int bf_idx)
     }
     TapSourceIntoFloat(cx.s, cx.me, p, *d, best, cx.s.floating_mana, nullptr,
                        /*for_creature=*/false, aura_colors.empty() ? nullptr : &aura_colors);
+    if (IsForbiddenOrchard(d) && !LandNonManaAbilitiesSuppressed(cx.s))
+    { SpawnOpponentSpirit(cx.s); }
 }
 
 // Pay a FLAT cost out of the float: coloured pips from their colour then from wild, {C} pips from
@@ -64004,6 +64824,7 @@ int ComboRouteApplyFor(GameState& s, int me)
     const DecisionProvider& p = ResolveProvider(s);
     if (p.EquipRouteEnabled())     { return EquipRouteApply(s, me); }
     if (p.UntapLoopRouteEnabled()) { return AlchemistComboRouteApply(s, me); }
+    if (p.CoinRouteEnabled())      { return CoinRouteApply(s, me); }
     return EdfComboRouteApply(s, me);
 }
 

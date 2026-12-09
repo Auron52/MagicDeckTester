@@ -4113,7 +4113,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // Human play only (this whole branch is use_external && !m_in_rollout, and the chooser is
         // nulled by RevealLogPause everywhere else), so the autonomous search keeps the plan-variant
         // path and every deck without a live bank is byte-identical.
-        if (!is_pre_combat_main && state.free_casts_available > 0 && g_play_free_cast_chooser)
+        if (!is_pre_combat_main && state.free_casts_available > 0
+            && !state.yusri_free_cast_this_turn && g_play_free_cast_chooser)
         {
             // One enumerated plan per castable hand card, each a single free CastFromHand.
             std::vector<TurnSolver::Plan> fc_plans = TurnSolver::EnumerateMainPlans(state, is_pre_combat_main);
@@ -7985,7 +7986,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             if (ApplyKruphixBankTap(state, a.sac_source_id,
                                     a.chosen_float_color.str().empty() ? 'C' : a.chosen_float_color.str()[0])
                 && m_logger)
-            { m_logger->LogAbility(a.sac_source_id, a.card_name.str(), "bank mana with Kruphix"); }
+            { m_logger->LogAbility(a.sac_source_id, a.card_name.str(),
+                a.card_name == "Forbidden Orchard" ? "tap for mana; create opponent Spirit" : "bank mana with Kruphix"); }
         }
         else if (a.kind == Action::Kind::Eternalize)
         {
@@ -8142,7 +8144,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 a.ability_mode == Action::AbilityMode::CounterPing ? a.sac_victim_id : 0);
             if (a.def != nullptr && PermAbilitySourceLive(state, state.active_player_index,
                                                           src_id, a.ability_mode,
-                                                          &a.discard_name.str()))
+                                                          &a.discard_name.str())
+                && (a.ability_mode != Action::AbilityMode::TavernFlip
+                    || TavernFlipVictimLive(state, state.active_player_index, src_id, a.sac_victim_id)))
             {
                 if (tpump && g_play_target_chooser != nullptr)
                 { g_tap_target_pump_pin.target = ChooseTapTargetPumpTargetAtActivation(
@@ -8151,6 +8155,13 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 if (tfight) { ChooseTapFightTargetsAtActivation(state, state.active_player_index, *a.def); }
                 // {T} half first -- see the rollout twin and SetPermTapped.
                 const bool taps = PermAbilityTaps(a.ability_mode);   // SacDraw/Drain/ExileTop have no {T}
+                std::optional<PlanSourceReserveScope> tavern_reserve;
+                if (a.ability_mode == Action::AbilityMode::TavernFlip)
+                {
+                    std::vector<int> reserve = g_plan_reserved_sources;
+                    reserve.push_back(a.sac_victim_id);
+                    tavern_reserve.emplace(std::move(reserve));
+                }
                 // Lockstep twin of the rollout's creature-source pay scope (D12: Secluded Courtyard
                 // may pay an ability of a creature source). Covers the K-1 repeat payments too.
                 std::optional<CreatureAbilityPayScope> creature_ability_scope;
@@ -8211,8 +8222,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     if (snow_look && TurnSolver::BreakpointHandSnapshotWanted(state))
                     { snow_hand_before = TurnSolver::HandCardNumbers(state); }
                     const ThresholdLootTargetScope _loot_target(a.draw_target);
-                    ApplyPermAbility(state, state.active_player_index, src_id,
-                                     a.ability_mode);
+                    if (a.ability_mode == Action::AbilityMode::FreneticStack)
+                    { ResolveFreneticStack(state, state.active_player_index, src_id, a.chosen_x); }
+                    else if (a.ability_mode == Action::AbilityMode::TavernFlip)
+                    { ResolveTavernFlip(state, state.active_player_index, src_id, a.sac_victim_id); }
+                    else { ApplyPermAbility(state, state.active_player_index, src_id, a.ability_mode); }
                     if (m_logger)
                     {
                         // Gated look (Scrying Sheets / Frost Augur): the find is a PUT-IN-HAND,
@@ -8235,7 +8249,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     // books; the rest are paid here out of what the turn actually produced. If only
                     // one world ran this loop the search would predict a kill the real game never
                     // deals -- the [fd-diverge] shape.
-                    if (!taps && a.chosen_x > 1)
+                    if (!taps && a.chosen_x > 1 && a.ability_mode != Action::AbilityMode::FreneticStack)
                     {
                         // The spore outlet's cost is COUNTERS, so it takes the counter-bounded twin:
                         // SpendRepeatActivations prices in mana and would bail at `per <= 0`,
@@ -10367,7 +10381,6 @@ bool AIEngine::TryPlaySpecificLand(GameState& state, const std::string& name,
         o.fetch_target         = fetch_target;
         o.land_face            = land_face;
         o.label_look_source    = true;
-        o.spawn_orchard_spirit = true;
         o.record_touch         = true;
         o.rad_mode             = rad_mode;
         o.logger               = m_logger;
@@ -10396,7 +10409,6 @@ bool AIEngine::TryPlaySpecificLand(GameState& state, const std::string& name,
         o.fetch_target       = fetch_target;
         o.land_face          = land_face;
         o.label_look_source  = true;    // executor labels the reveal log with the land's name
-        o.spawn_orchard_spirit = true;  // searched drop: the on-play Spirit fires
         o.record_touch       = true;
         o.rad_mode           = rad_mode;   // the SEARCH's rad choice, so the drop realises the plan
         // Deliberately NOT setting honor_entry_chooser: that flag governs the older shock/reveal
@@ -10465,13 +10477,8 @@ bool AIEngine::TryPlayLand(GameState& state)
     {
         LandPlayOptions o;
         o.label_look_source = true;
-        // Forbidden Orchard's on-play Spirit. The GREEDY drop used to omit it while the executor's
-        // searched drop, the rollout's drop, and the turn-start spawn all fire it -- so an Orchard
-        // played on this path silently skipped the opponent's Spirit for that turn, and the rollout
-        // scored lines against a board the executor would not produce. Fires here too, per the
-        // card's modelled approximation (the active player is assumed to tap each Orchard for mana
-        // every turn it is in play; a freshly-played untapped copy is tapped THIS turn).
-        o.spawn_orchard_spirit = true;
+        // Forbidden Orchard creates a Spirit only when tapped for mana, including a
+        // deliberate searched tap for the token; playing the land itself does not.
         o.record_touch      = true;
         o.logger            = m_logger;
         return PlayLandFromHand(state, static_cast<std::size_t>(it - ap.hand.begin()), def, o);
@@ -10490,7 +10497,6 @@ bool AIEngine::TryPlayLand(GameState& state)
         if (!tdef) { return false; }
         LandPlayOptions o;
         o.label_look_source    = true;
-        o.spawn_orchard_spirit = true;
         o.record_touch         = true;
         o.logger               = m_logger;
         return PlayLandFromLibraryTop(state, *tdef, o);
@@ -11586,6 +11592,15 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         case Targeting::None:
         default:
             break;
+    }
+
+    // Preserve Fiery Gambit's target identity across Krark copies and battlefield
+    // index shifts. A copied spell may kill this creature before the original resolves.
+    if (def->params.fiery_gambit && !entry.targets.empty())
+    {
+        const int idx = entry.targets.front().permanent_index;
+        if (idx >= 0 && idx < static_cast<int>(state.battlefield.size()))
+        { entry.enchant_target = state.battlefield[static_cast<std::size_t>(idx)].card.m_number; }
     }
 
     // Desperate Ritual SPLICE: pay (splice_count+1)*printed cost (single Medallion floor inside
