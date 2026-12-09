@@ -33,6 +33,16 @@ rebase, run reference safety, Release build, full standalone smoke, and GT log
 check under `push_queue.py hold`, then land and fast-forward the main checkout.
 The source edit is committed locally, not yet landed.
 
+**Next Sea miss family after this candidate:** The remaining 26 on the same
+block are five APPLY-DROP and 21 APPLY-DROP-ORDER. Most order misses are T2
+same-host Aura chains where the engine ranks Utopia Sprawl before Wild Growth
+or Overgrowth, while an alternate cast order pays (examples `30124298`,
+`30125147`, `30123077`; see the on-arm report). The five apply drops include
+early Sol Ring plus Aura lines (`30126371`, `30127955`) and a filter-land plus
+large-spell pair (`30126861`). Reproduce one representative with the oracle
+and sequential-payment debug flags, then diagnose the apply order/payment
+boundary; do not assume the whole family has one cause.
+
 **Fresh Sea mana-clean block after the CI repair (2026-12-09):** PGO+LTO
 source tree `b4e11576797143e04ba6b504e390a44cfc4a9d10`, games
 **123000–127999**, 5,000 paired games. The official gate found **28 issues**:
@@ -80,9 +90,9 @@ APPLY-DROP-ORDER 16, zero oracle gaps, unmodeled cases or caps, and
 oracle-on/off play identity. Report:
 `logs/mana_oracle/codex-sea-mono-ci-scope-20261209/report.md`. The newer Windows run
 `48277119919` is for the pre-repair `413961c77` head; it may show the same
-failure. The repaired shared head's Windows run is `48287837713` (pending as
-of 11:06 UTC); the WIP branch's repair run `48280149396` **passed** all
-Windows build, unit and viewer checks.
+failure. The repaired shared head's Windows run `48287837713` **passed** all
+Windows build, unit and viewer checks, as did the WIP branch's repair run
+`48280149396`.
 
 **Landing and resume steps:** The source-matched Release combined smoke and full regression
 gate (`MTG_PGO=0 bash test/regression.sh --both`) passed: smoke **283/283**,
