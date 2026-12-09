@@ -940,6 +940,7 @@ struct AnnihCtx
     BlockCtx* block = nullptr;          // Y's blocking context (budget, prune, CPU booking)
     RespCtx* resp = nullptr;            // Y's response context (its Waves), null when Y does not respond
     int n = 0;                          // instrumentation: annihilator choices made
+    bool rebuilt = false;               // out (the split): the last call re-found the attackers (RebuildAttackers)
 };
 thread_local AnnihCtx* t_annih = nullptr;
 
@@ -1057,11 +1058,13 @@ bool AnnihilatorHook(GameState& s, int defender, int n, std::vector<int>& atk_id
             for (const PubPerm& pp : xv.perms)
             { if (pp.perm.card.m_number == kProjBase + an) { ex.proj = pp.perm.card; ex.token = pp.perm.is_token; break; } }
             if (!FadeExilePermanent(s, 1, wproj, "Parallax Wave", an, /*linked=*/true)) { continue; }
+            if (r->x_ops != nullptr) { r->x_ops->emplace_back(an, ex.wave); }   // the split replays it on X's real state
             if (!InExile(s, an)) { ex.proj = Card{}; }   // WP6: sacrificed (a targeted Image), not exiled
             r->wave_ex.push_back(std::move(ex));
             ++r->wave_spent;
         }
         RebuildAttackers(s, nums, declared_n, atk_idx, declared_n);
+        a->rebuilt = true;
     }
     // The sacrificed Waves' unspent counters go with them.
     if (r != nullptr)
