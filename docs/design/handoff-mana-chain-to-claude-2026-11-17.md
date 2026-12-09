@@ -6,13 +6,15 @@ Sea-only payable-order domain when a mana rock ranks before two same-host
 Auras and the stronger Aura ranks first. It lets the walk price a cheap Aura
 before the rock. Exact fresh-block seed `30126426` T2 m2: flag off has two
 misses (one ENUM-GAP, one APPLY-DROP); flag on has zero, same T6 win.
-Source-matched Release 5k A/B on games **123000–127999** is in progress.
-The off arm reproduced the fresh block exactly: **28 misses**, split 1/6/21,
-zero oracle gaps, oracle-on/off play identity; report:
-`logs/mana_oracle/codex-sea-rock-order-off-20261209/report.md`.
-The on arm is running as `codex-sea-rock-order-on-20261209`, log:
-`build/scratch/sea-rock-order-on-audit-20261209.log`. Compare
-miss classes, oracle identity, play outcomes and work cost. Then run the
+Source-matched Release 5k A/B on games **123000–127999**: misses **28→26**,
+ENUM-GAP **1→0**, APPLY-DROP **6→5**, APPLY-DROP-ORDER **21→21**; zero oracle
+gaps, unmodeled cases or caps, oracle-on/off play identity in both arms.
+Reports: `logs/mana_oracle/codex-sea-rock-order-{off,on}-20261209/report.md`.
+Ordinary play averages are both **5.7426**, work units 59,130,694→59,124,808
+(-0.010%), but digests differ. A per-game ordinary replay is now running,
+starting with the flag-off arm (`build/scratch/sea-rock-order-play-off-20261209.log`);
+run the on arm with the same manifest and `--game-log-dir` to inspect changed
+lines. Then run the
 combined Release smoke/regression and strict refs before landing. The current
 source edit is committed locally, not landed.
 
