@@ -195,6 +195,25 @@ void SplitCost(const Side& x, DuelResult::SideCost& c)
     c.extra_turns = x.extra_turns; c.gifts = x.gifts; c.returns = x.returns; c.milled = x.milled;
     c.fov_windows = x.fov_windows; c.fov_scored = x.fov_scored; c.fov_cpu_us = x.fov_cpu_us;
     for (int w = 0; w < 3; ++w) { c.fov_w[w] = x.fov_w[w]; }
+    c.fov_cpu_x_us = x.fov_cpu_x_us; c.fov_cpu_y_us = x.fov_cpu_y_us; c.fov_cpu_pitch_us = x.fov_cpu_pitch_us;
+}
+
+// The [duel-fov] summary lines of RunDuel (same format, A then B), from the per-side costs: on the split path side B's
+// counters live in the server and come back in `finish`'s cost. Instrumentation only.
+void SplitFovLines(const DuelConfig& cfg, const DuelResult& res)
+{
+    if (!cfg.log) { return; }
+    const std::pair<const SideConfig*, const DuelResult::SideCost*> sides[2] = { { &cfg.a, &res.a_cost },
+                                                                                 { &cfg.b, &res.b_cost } };
+    for (const auto& [sc, c] : sides)
+    {
+        if (c->fov_windows == 0) { continue; }
+        std::fprintf(stderr, "[duel-fov] job=%s gi=%d side=%s windows=%d scored=%lld casts=%d/%d/%d cpu_ms=%lld"
+                     " x_ms=%lld y_ms=%lld pitch_ms=%lld\n",
+                     cfg.job, cfg.game_index, sc->name.c_str(), c->fov_windows, c->fov_scored, c->fov_w[0], c->fov_w[1],
+                     c->fov_w[2], c->fov_cpu_us / 1000, c->fov_cpu_x_us / 1000, c->fov_cpu_y_us / 1000,
+                     c->fov_cpu_pitch_us / 1000);
+    }
 }
 
 json CostToJson(const DuelResult::SideCost& c)
@@ -211,7 +230,8 @@ json CostToJson(const DuelResult::SideCost& c)
                  { "xc", { c.xc, c.xc_hold, c.xc_cpu_us } },
                  { "gd", { c.gd_searched, c.gd_pruned, c.gd_orch_held, c.gd_cu_sac, c.gd_cpu_us } },
                  { "e", { c.extra_turns, c.gifts, c.returns, c.milled } },
-                 { "fov", { c.fov_windows, c.fov_scored, c.fov_cpu_us, c.fov_w[0], c.fov_w[1], c.fov_w[2] } } };
+                 { "fov", { c.fov_windows, c.fov_scored, c.fov_cpu_us, c.fov_w[0], c.fov_w[1], c.fov_w[2],
+                           c.fov_cpu_x_us, c.fov_cpu_y_us, c.fov_cpu_pitch_us } } };
 }
 
 DuelResult::SideCost CostFromJson(const json& j)
@@ -239,6 +259,7 @@ DuelResult::SideCost CostFromJson(const json& j)
     c.returns = static_cast<int>(at("e", 2)); c.milled = static_cast<int>(at("e", 3));
     c.fov_windows = static_cast<int>(at("fov", 0)); c.fov_scored = at("fov", 1); c.fov_cpu_us = at("fov", 2);
     for (int w = 0; w < 3; ++w) { c.fov_w[w] = static_cast<int>(at("fov", 3 + static_cast<std::size_t>(w))); }
+    c.fov_cpu_x_us = at("fov", 6); c.fov_cpu_y_us = at("fov", 7); c.fov_cpu_pitch_us = at("fov", 8);
     return c;
 }
 
@@ -1565,6 +1586,7 @@ DuelResult RunDuelPeer(const DuelConfig& cfg, bool emu_forecast, bool emu_blocks
     SplitCost(A, res.a_cost);
     SplitCost(B, res.b_cost);
     res.abandoned = res.abandoned || A.abandoned || B.abandoned;
+    SplitFovLines(cfg, res);
     for (Side* xp : { &A, &B })
     {
         Side& x = *xp;
@@ -1646,6 +1668,7 @@ DuelResult RunDuelSplit(const DuelConfig& cfg, const SplitPaths& paths, proc::Fr
     res.b_cost = CostFromJson(fb.at("cost"));
     res.abandoned = res.abandoned || A.abandoned || fb.at("abandoned").get<bool>();
     res.proc_gaps = pb.gaps + std::max(gaps, fb.value("gaps", 0));
+    SplitFovLines(cfg, res);
     ws.Call("close", json::object());
     A.thread.Run([&] { A.engine.reset(); A.ai.reset(); A.st = GameState{}; });
     return res;

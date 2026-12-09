@@ -178,6 +178,7 @@ struct DuelResult
         // (0 a cycle, 1 declare attackers, 2 the end step), the forecasts' CPU.
         int fov_windows = 0;
         long long fov_scored = 0, fov_cpu_us = 0;
+        long long fov_cpu_x_us = 0, fov_cpu_y_us = 0, fov_cpu_pitch_us = 0;   // the scorer's CPU by part (the [duel-fov] line)
         int fov_w[3] = { 0, 0, 0 };
     };
     SideCost a_cost, b_cost;
