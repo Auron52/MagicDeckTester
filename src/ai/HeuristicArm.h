@@ -1209,6 +1209,9 @@ enum Slot : int
     KEEPMANA_M2_DEFER_OMNATH, // MTG_KEEPMANA_M2_DEFER_OMNATH  Keep Mana main-2 deferral (USER 2026-12-04: "We could try just putting the Eldrazi and Eldrazi search in main 2 all of the time or exactly when Omnath might need it"; 2026-12-05: "I think we should be doing the main 2 thing I mentioned since Omnath likes to be able to attack with power." / "I think we should include the untappers and eldrazi there whenever we do main 2."): on turns an Omnath of ours can attack, the chosen main-1 plan's Eldrazi hand casts, Eye of Ugin tutor and untappers execute after combat (KeepManaProvider). DEFAULT ON (USER-adopted 2026-12-05); =0 -> single-main play
     KEEPMANA_ULAMOG_FIXED_TARGET, // MTG_KEEPMANA_ULAMOG_FIXED_TARGET  Keep Mana (USER 2026-12-05: "I don't believe we really care what it hits on the opponent's side so we should just choose 2 permanents and call it a day." / forced own side: "Preferably we would target useless effects like extra store mana cards first."): Ulamog's cast-trigger targets are ONE fixed pick (DecisionProvider::CastTriggerTargetFixedOrder), no searched target fan. Default ON (USER-approved lossy prune); =0 -> the searched fan
     DUP_LEGEND_INERT,         // MTG_DUP_LEGEND_INERT  the REDUNDANT-LEGEND FOLD (2026-12-05; DuplicateLegendCastDominated): no cast of a second copy of a legend whose card data proves the tie (static abilities / a removal-only cast trigger) in a pool with no watcher -- Kruphix, Omnath, Ulamog in Keep Mana. Sound dominance fold, default ON; =0 -> the template-whitelist prune alone
+    WALK_AURA_COLOR_LOCK,     // MTG_WALK_AURA_COLOR_LOCK  the payability walks (SeqWalkFixedOrder, SubsetPayableWithFilters) stage a colour-choosing land Aura (Utopia Sprawl) with the colour the real cast locks (pin, else the provider's default) instead of crediting its five-colour menu as wild (Sea s30125147 T2). Correctness fix, DEFAULT ON; =0 -> unlocked staging
+    LINE_SEQ_LAND_AURA,       // MTG_LINE_SEQ_LAND_AURA  the line-keep rung's in-order rest walk and its amount bound credit a later land Aura on its declared host, reserve an Aura's own host across its payment, and release the host the current payment reserves (Sea s30126371 / s30123042). Correctness fix, DEFAULT ON; =0 -> land Auras add nothing to the rest walk
+    PO_LAND_AURA_UNHELD,      // MTG_PO_LAND_AURA_UNHELD  the payable-order decider's land-Aura domain also accepts an order its UNHELD walk pays (a host tapped before its Aura resolves; Sea s30124560). Correctness fix, DEFAULT ON; =0 -> held walks only
     COUNT
 };
 
@@ -2362,6 +2365,9 @@ inline const char* Name(int slot)
         "MTG_KEEPMANA_M2_DEFER_OMNATH",
         "MTG_KEEPMANA_ULAMOG_FIXED_TARGET",
         "MTG_DUP_LEGEND_INERT",
+        "MTG_WALK_AURA_COLOR_LOCK",
+        "MTG_LINE_SEQ_LAND_AURA",
+        "MTG_PO_LAND_AURA_UNHELD",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

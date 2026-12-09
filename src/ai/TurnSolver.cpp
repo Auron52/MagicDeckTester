@@ -11718,8 +11718,8 @@ static int LandTapCastColor(const GameState& state, const Action& a)
 // (Overgrowth first) never ran because the given order "paid". Stamps the same colour the real cast locks.
 static void StampWalkAuraColor(const GameState& state, const Action& a, const CardDefinition& def, Permanent& aura)
 {
-    static const bool on = EnvOn("MTG_WALK_AURA_COLOR_LOCK", true);
-    if (!on || !def.params.etb_choose_color) { return; }
+    static const bool env_on = EnvOn("MTG_WALK_AURA_COLOR_LOCK", true);
+    if (!heurarm::Flag(heurarm::WALK_AURA_COLOR_LOCK, env_on) || !def.params.etb_choose_color) { return; }
     const int c = (a.chosen_x >= 1 && a.chosen_x <= 5)
         ? a.chosen_x - 1 : ResolveProvider(state).EtbChosenColor(state, state.active_player_index, def);
     if (c >= 0 && c < 5) { aura.chosen_color = static_cast<int8_t>(c); }

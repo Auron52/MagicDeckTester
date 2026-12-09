@@ -6453,8 +6453,8 @@ static int FirstUnpayablePosImpl(const GameState& state, const std::vector<Actio
 // plain pool, every host an ordinary source) pays it. Only ever admits more orders, each a real walk's verdict.
 static bool PoLandAuraUnheldOn()
 {
-    static const bool on = EnvOn("MTG_PO_LAND_AURA_UNHELD", true);
-    return on;
+    static const bool env_on = EnvOn("MTG_PO_LAND_AURA_UNHELD", true);
+    return heurarm::Flag(heurarm::PO_LAND_AURA_UNHELD, env_on);
 }
 
 template <class Walk>
@@ -14964,8 +14964,8 @@ static bool LineSeqPayOn(GameState& c, const ManaCost& bill, bool for_creature, 
 // attached up front, an over-credit (it ignores tap order), so the bound stays a necessary condition.
 static bool LineSeqLandAuraOn()
 {
-    static const bool on = EnvOn("MTG_LINE_SEQ_LAND_AURA", true);
-    return on;
+    static const bool env_on = EnvOn("MTG_LINE_SEQ_LAND_AURA", true);
+    return heurarm::Flag(heurarm::LINE_SEQ_LAND_AURA, env_on);
 }
 // The host the payment in progress reserves (PayReservedHostScope) is untapped on the walk's scratch board: it is
 // untapped again as soon as the Aura is paid.
