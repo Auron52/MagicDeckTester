@@ -670,3 +670,31 @@ the main branch for this work and everything should land there before I play wit
   until combat and you see what the opponent is doing and then make a choice of what goes."* -> keep offering them; the
   combat windows (after attackers / after blockers) are where that choice is made (WP10a/WP10b already offer it there).
 * **Viewer game counts:** start small, grow as time allows (see duel-references.md, "USER ruling 2026-12-09").
+
+### 2026-12-09 ~22:30 UTC -- PRE-COMPACT checkpoint (parent session 9343bb0f)
+
+* READY: WP9b, WP10a, WP10b, WP10c, **WP10d** (d352a4ff5; screen -0.6 pts, 5 Merfolk/Spirits losses all from real counters;
+  one is an EE misplay: paid Hexcatcher's tax and lost the end-step sweep mana = same root as the "forecast ignores the
+  end-step sweep" follow-up), **viewer-ui** (wip/duel-viewer-ui 772a8f9f6; all gates pass). WP10e: A/B done (screen +1.8
+  pts se 0.5, 17/2 flips; new decks +-0); flip replays were the last step before its READY.
+* **gauntlet v2 DONE** (logs/duel/gauntlet-v2-report.md): full v2 ALL cand10 46.5 / base9 47.0, non-burn 52.9 / 53.4.
+  base9 landfall e013_g00n took 5.9 h (cand10 17 min): old-code perf defect; check cand11's time on it.
+* **cand11 IN FLIGHT** (agent; worktree .claude/worktrees/duel-cand11, branch wip/duel-cand11, integration fd99c8cfb =
+  WP9b + WP10a..e + viewer-ui, MTG_DUEL_OWN_END_SWEEP_TIES default ON). Steps: build -> units -> identity -> viewer checks
+  -> smoke -> READY build/scratch/duel/cand11/READY.txt -> ff-land on feature/control-mode + push + CI watch -> full
+  paired A/B vs base9 on gauntlet_v2/full_manifest.json (3,100 jobs, cand11 arm only) -> REPORT.md incl. the count of
+  loop-live windows where EE HELD (for the always-sweep question). If it hands off: logs/duel/duel-cand11-handoff.md.
+* **viewer-proc IN FLIGHT** (fresh agent; handoff .claude/worktrees/duel-viewer-proc/logs/duel/duel-viewer-proc-handoff.md):
+  crash fixed f49c3559f (tests dealt no hand; LocalPeer::Blocks used card numbers as indices); gate NOT_READY only on
+  1/60 split!=peer_fb (W9__cyclone__e019_g02, a gap duel, b_digest only). Next: resolve it, finish3.DONE verdict
+  (12ec35c0b Wave combat split), READY, then the Force of Vigor split.
+* After cand11 lands: restart the viewer from the PRIMARY checkout with
+  `MDT_REFERENCE_BACKUP_DIR=/home/vscode/.claude/mdt-reference-backups ./play.sh` (after ./build.sh there) and tell the USER.
+* Queued follow-ups (in order): always-sweep arm (default OFF lever; USER decides); forecast prices mana/counters held for
+  the end-step sweep; own-turn search sees opponent counters (bait / hold {1} vs Hexcatcher); opponent fidelity: Snow
+  casts Skred in duels (USER Q6 lift owed), Voracious Hydra fight, ward; viewer coverage-list picker ("next useful duel",
+  USER wants a significant number of references) + duel play speed; gauntlet batch 2 (Minotaur, Shadowborn, Fungus,
+  Selesnya, Knights, Mirrorwing); activated-ability response window; rest of R2-14; WP12a.
+* Viewer-ui defaults taken (surfaced to USER, no answer yet): unlimited human mulligans; FoV pays mana when affordable
+  else pitch; undo off once the result shows; no "save as suboptimal"; engine decides annihilator / gifts for the human.
+* Cron 6f5292ec (2-hourly, session-only) carries the chain.
