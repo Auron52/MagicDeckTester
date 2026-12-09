@@ -30,6 +30,15 @@ official block: **138000–142999**.
 `wip/sea-enumgap-20261209`. Its handoff file, if it stops early:
 `logs/sea-enumgap/handoff.md` in that worktree.
 
+**Update (20:35 UTC):** the first ENUM-GAP agent handed off at 461K context.
+`522f23d8d` fixes all three seeds (MISS 0 on oracle blocks 128000 and 133000; A/B
+0 slower) but costs +55% CPU on Sea, +76% on EDF and +92% on Jumbo (Jumbo's play is
+unchanged, so the cost is pure overhead). The 128000 identity check failed on one game,
+gi 132019 (the rollout game cache carries a difference that MTG_WALK_LINE_SEQ makes
+visible). A second Opus agent continues from that worktree's
+`logs/sea-enumgap/handoff.md` to cut the CPU (WIP `5691523c9`, retry-only binding)
+and re-measure. CI 48368478753 (e9978fdf1): Windows green.
+
 **Open (unfixed) ENUM-GAPs** from block 128000–132999:
 * 30130115 T3 (Forest + Koma + Overgrowth@2, no Grove): refused by the
   enumerator's land-Aura supply check (`ef-aura-scalar`, TurnSolver.cpp).
