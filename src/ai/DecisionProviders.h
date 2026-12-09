@@ -5769,6 +5769,10 @@ public:
     // (an immediate win), else the oldest Illusions for the best partner, else decline. Everything else stays searched.
     void UpkeepExchangeOrder(const GameState& s, int controller,
                              std::vector<std::pair<int, int>>& opts) const override;
+    // THE POST-COMBAT MAIN (MTG_DONATE_M2_ON_DAMAGE, DEFAULT OFF): =1 -> no full every-turn main 2; a FULL-menu one
+    // opens only on a turn whose combat dealt the opponent damage (the Persecutor line: attack to <= 0, then a breaker).
+    bool MayOpenRestrictedSecondMain() const override;
+    bool RestrictedSecondMainLive(const GameState& s) const override;
 };
 
 // Keep Mana's search prunes (KeepManaProvider above), exposed for the unit tests.

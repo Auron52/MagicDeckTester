@@ -81454,6 +81454,32 @@ void DonateProvider::RestrictDonateTargets(const GameState& s, const CardDefinit
     }), nums.end());
 }
 
+// THE POST-COMBAT MAIN (MTG_DONATE_M2_ON_DAMAGE, DEFAULT OFF -- main-2 placement is USER-owned; perf 2026-12-09). The deck used to play a full searched
+// main 2 on EVERY turn (GoldFishRunner::DeckUsesSecondMain's Persecutor + lock-breaker pairing), which nests a main-2
+// solve under every main-1 candidate of every searched rollout turn: 3.3x units on the profiled game (seed 2014 d3
+// b10, 620,548 -> 186,296 with the in-search main 2 removed). Combat changes something main 1 could not use only when
+// it DAMAGES the opponent -- Abyssal Persecutor's attack taking it to <= 0 so a lock breaker (Donate, Innocent Blood,
+// Toxic Deluge) wins after it. On any other turn the post-combat state is the end of main 1 (the passive opponent
+// never blocks, nothing in the list triggers on attacking or on combat, our attackers have no tap abilities), so every
+// main-2 play has its main-1 twin off the same state and mana, which main 1 -- searched -- already prices (the
+// SkipsUnproductiveSecondMain dominance; the Donate-on-Illusions kill does not depend on combat). So the phase opens,
+// with its FULL menu, exactly on the turns combat dealt the opponent damage. Pure state; never in human play (the
+// viewer keeps its own two mains). MEASURED (30 paired games each, s2002): units 0.74x d3 b10 / 0.67x d5 b20, but NOT
+// an identity -- the rollouts lose their searched second main, so leaf scores move: 8 games worse / 3 better
+// (+0.07 / +0.10 avg turns). Off until the USER rules on main-2 placement; =1 arms it.
+bool DonateProvider::MayOpenRestrictedSecondMain() const
+{
+    static const bool e = EnvOn("MTG_DONATE_M2_ON_DAMAGE", false);
+    return heurarm::Flag(heurarm::DONATE_M2_ON_DAMAGE, e);
+}
+
+bool DonateProvider::RestrictedSecondMainLive(const GameState& s) const
+{
+    if (!MayOpenRestrictedSecondMain() || HumanPlayActive()) { return false; }
+    const int opp = 1 - s.active_player_index;
+    return (s.player_dealt_damage_this_turn[opp == 0 ? 0 : 1] & GameState::kDealtDamage) != 0;
+}
+
 bool DonateProvider::OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const
 {
     // Toxic Deluge only while we control Abyssal Persecutor (ledger Q5, PROVISIONAL). Human play and MTG_UNPRUNED

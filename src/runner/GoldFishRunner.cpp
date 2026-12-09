@@ -502,7 +502,10 @@ bool GoldFishRunner::DeckUsesSecondMain(const Decklist& deck)
         // BREAKER -- Donate, Innocent Blood, Toxic Deluge. The attack takes the opponent to <= 0 and only a removal
         // AFTER it wins, so the removal belongs in main 2 (removing the lock in main 1 throws the attack away).
         // Pairwise like the own_kill rule; no other deck holds the lock param, so no other deck's mains move.
-        if (def->params.cant_win_opponents_cant_lose)
+        // MTG_DONATE_M2_ON_DAMAGE (DEFAULT OFF, USER-owned main-2 placement): =1 drops this pairing's FULL every-turn
+        // main 2; DonateProvider::RestrictedSecondMainLive then opens one only on a turn whose combat damaged the opponent.
+        static const bool s_donate_m2_dmg = EnvOn("MTG_DONATE_M2_ON_DAMAGE", false);
+        if (def->params.cant_win_opponents_cant_lose && !heurarm::Flag(heurarm::DONATE_M2_ON_DAMAGE, s_donate_m2_dmg))
         {
             for (const Card& c2 : deck.mainboard)
             {

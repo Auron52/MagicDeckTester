@@ -1215,6 +1215,7 @@ enum Slot : int
     LKR_FLOAT_EXIT_EXACT,     // MTG_LKR_FLOAT_EXIT_EXACT  the line-keep rung's float-pays exit stands only when the fixed-colour float pays the bill alone and none of it can feed an untapped filter land making a colour the rest owes (Sea s30131771 / s30126861). Correctness fix, DEFAULT ON; =0 -> exit on the float's total
     LINE_KEEP_CRIT_HOST_FLOAT, // MTG_LINE_KEEP_CRIT_HOST_FLOAT  the crit gate passes while a later land Aura's declared host is untapped, and its filter test lets the bill take floating units (Sea s30130895 / s30130784 / s30126861). Correctness fix, DEFAULT ON; =0 -> the colour tests alone
     BURN_SCEPTER_IMPRINT_ORDER, // MTG_BURN_SCEPTER_IMPRINT_ORDER  Creatureless Burn: order useful Scepter imprints ahead of the blank cast. Default ON after paired depth-3/5 screen and held-out validation.
+    DONATE_M2_ON_DAMAGE,      // MTG_DONATE_M2_ON_DAMAGE  Donate (2026-12-09, perf): the deck plays NO full searched post-combat main; DonateProvider::RestrictedSecondMainLive opens one (full menu) only on a turn whose combat dealt the opponent damage -- the Abyssal Persecutor line (attack to <= 0, then a lock breaker). On every other turn combat changed nothing, so every main-2 play has its main-1 twin off the same state and mana (the SkipsUnproductiveSecondMain dominance). The full every-turn main 2 nests a main-2 solve under every main-1 candidate of every searched rollout turn (3.3x units on one profiled game; 0.67x d5 b20 / 0.74x d3 b10 units over 30 paired games). NOT AN IDENTITY in practice: the rollouts lose their searched second main, so leaf scores move -- paired d3+d5 s2002 8 games worse / 3 better (+0.07 / +0.10 avg turns). Main-1-vs-main-2 placement is USER-owned, so DEFAULT OFF (the every-turn main 2 stays) pending the USER; =1 arms it
     COUNT
 };
 
@@ -2374,6 +2375,7 @@ inline const char* Name(int slot)
         "MTG_LKR_FLOAT_EXIT_EXACT",
         "MTG_LINE_KEEP_CRIT_HOST_FLOAT",
         "MTG_BURN_SCEPTER_IMPRINT_ORDER",
+        "MTG_DONATE_M2_ON_DAMAGE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
