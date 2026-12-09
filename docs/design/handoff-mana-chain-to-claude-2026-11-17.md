@@ -1,5 +1,20 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Sea Creatures next fresh block (2026-12-09):** After landing the filter-Aura
+max-flow fix at `77334bad9`, rebuilt PGO+LTO from that source and ran the
+official paired mana-clean gate on games **113000–117999**. The block found
+**36 counted issues**: seven ENUM-GAP, 13 APPLY-DROP and 16 APPLY-DROP-ORDER;
+zero ORACLE-GAP, UNMODELED or CAPPED. Oracle-on/off play was byte-identical.
+This is an unseen block, so its 36 is not a same-seed comparison with the
+previous block's 43. Ledger: `test/mana_clean.json`; report:
+`logs/mana_clean/codex-sea-flow-aura-fresh-20261209/report.md`. Next Sea
+games: **118000–122999** after a fix. The seven new menu gaps all pair
+Overgrowth with a large blue spell. Representative seed `30113815` T3 m2
+is rejected by the sequential payment probe (`ef-walk-fail`), while the
+oracle pays Overgrowth from Breeding Pool#1 plus Worn Powerstone and then
+Serpent of Yawning Depths from Breeding Pool#2. Trace:
+`build/scratch/sea-next-gap-113815-debug.log`.
+
 **Sea Creatures max-flow conversion-Aura bound (2026-12-09, validated):**
 Fresh-block seed `30108493` T3 m2 had a legal Lorthos cast paid by Breeding Pool,
 Sol Ring, and Flooded Grove enchanted with Overgrowth, but the menu omitted it.
