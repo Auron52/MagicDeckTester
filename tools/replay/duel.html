@@ -286,9 +286,11 @@ function renderRight(){
   let h=`<div>${res}</div><div class="hint">${esc(REPLAY.job)} gi ${REPLAY.gi} · seeds A ${REPLAY.sides.A.seed} / B ${REPLAY.sides.B.seed}`
        +`${META&&META.commit?' · engine '+esc(String(META.commit).slice(0,10)):''}</div>`;
   h+=`<h2>Why (engine trace for this step)</h2>`;
-  const why=s.why||[];
+  // An indented line continues the line above it (a [search] header's scored candidates): one box per group.
+  const why=[];
+  for(const l of (s.why||[])){ if(/^\s/.test(l) && why.length) why[why.length-1]+='\n'+l; else why.push(l); }
   h+= why.length ? why.map(l=>`<div class="why">${esc(l.replace(/ job=\S+ gi=\d+/,''))}</div>`).join('')
-                 : `<div class="hint">No engine line for this step. ${isDecision(s)?'The search does not report its own-turn candidates yet; only responses, blocks, forecasts and end-step choices carry reasons.':''}</div>`;
+                 : `<div class="hint">No engine line for this step. ${isDecision(s)?'A step after the first of a planned line carries none: the [search] lines sit on the first action after the solve.':''}</div>`;
   if(s.text && s.kind!=='TURN') h+=`<div class="why">${esc(s.text)}</div>`;
   h+=`<h2>Your verdict on ${esc(s.actor)}'s ${isDecision(s)?'decision':'step'}</h2>`;
   const lf=latestFor(idx), cur=pendingVerdict ?? (lf&&lf.verdict) ?? null;
