@@ -1,5 +1,18 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Fresh Sea mana-clean block after the CI repair (2026-12-09):** PGO+LTO
+source tree `b4e11576797143e04ba6b504e390a44cfc4a9d10`, games
+**123000–127999**, 5,000 paired games. The official gate found **28 issues**:
+ENUM-GAP 1, APPLY-DROP 6, APPLY-DROP-ORDER 21; zero oracle gaps, unmodeled
+cases or caps. Oracle-on/off play was byte-identical. Report:
+`logs/mana_clean/codex-sea-next-fresh-20261209/report.md`; ledger:
+`test/mana_clean.json`. The one menu gap is seed `30126426` T2 m2: Forest,
+Sol Ring, Overgrowth on Breeding Pool#1, then two Wild Growths on that land.
+The oracle pays by using Forest for Sol Ring, Breeding Pool for Overgrowth,
+and Sol Ring plus Aura mana for the Wild Growths. Reproduce with the command
+in the report; identify the rejecting gate before changing code. The next
+official fresh Sea block will be **128000–132999** after the next fix lands.
+
 **Live Codex-to-Claude checkpoint (2026-12-09):** Work in
 `/workspaces/MagicDeckTester/.claude/worktrees/wf-storage-batch-20261206`, branch
 `wip/wf-post-song-storage-20261206`. Shared `phase-1-2-deck-analyzer` and the
@@ -7,7 +20,7 @@ main checkout are at landed commit `7d1e9377e`; the push queue is empty and
 the lease was released. This includes the Sea Creatures Aura cast-order fix,
 its accepted Sea regression digest, the official 118000–122999 mana-clean
 ledger, and the Sea-only Aura source-tie CI repair below. The next *fresh*
-PGO Sea mana-clean block is games **123000–127999**.
+PGO Sea mana-clean block is games **128000–132999**, after the next fix lands.
 
 **Windows CI repair landed (`7d1e9377e`):** Windows run `48251009357` for
 `118c406c5` failed five line-keep cases (`test_line_keep_all`,
@@ -43,14 +56,13 @@ The landing rebase was a no-op. Reference safety passed across 136 worktrees;
 smoke passed **283/283** with zero changed games in **7m21s** batch time, and
 `check_gt_logs.py` reported **1,653 consistent**. The repair and handoff were
 landed as `7d1e9377e`; the main checkout was fast-forwarded. Watch the new
-Windows CI, and continue with the fresh PGO Sea block
-123000–127999 outside the queue lease. `./build.sh pgo` passed with source
+Windows CI, and investigate the fresh Sea block above outside the queue
+lease. `./build.sh pgo` passed with source
 tree stamp `b4e11576797143e04ba6b504e390a44cfc4a9d10`, matching `HEAD:src`;
-log: `build/scratch/sea-fresh-pgo-build-20261209.log`. The official next block
-is running as `python3 scripts/mana_clean.py run sea --games 5000 --name
-codex-sea-next-fresh-20261209`; log:
-`build/scratch/sea-next-fresh-mana-clean-20261209.log`. Inspect its report and update
-`test/mana_clean.json` and this handoff. Logs for the current repair are in this
+log: `build/scratch/sea-fresh-pgo-build-20261209.log`. The official block
+completed as `codex-sea-next-fresh-20261209`; log:
+`build/scratch/sea-next-fresh-mana-clean-20261209.log`. The ledger has been
+updated but needs committing with this handoff. Logs for the current repair are in this
 worktree under `build/scratch/sea-aura-mono-*20261209.log`; the prior Windows
 failure log is `build/scratch/ci-118c-failed-20261209.log` in the main checkout.
 
