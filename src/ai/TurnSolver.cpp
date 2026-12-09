@@ -12540,13 +12540,25 @@ static bool ScaledLandCreaturePersists(const GameState& state, const CardDefinit
 //    Leviathan payment stranded it.
 // Correctness fixes (a walk refusing what the executor pays is a completeness defect), DEFAULT ON; =0 -> the walks bind
 // none of it, as before. Each binds the line only on a RETRY of a walk the plain pass refused (the wrappers'
-// notes: SeqWalkFixedOrder, SubsetPayableWithFiltersImpl), which keeps the rung off the walks that pay anyway. The host-hold probe (AuraHostHoldKeepsLine) inside both walks stays keyed as before: it runs
-// with the sequence unbound (LineSeqUnbound), so the walk's memo (MTG_AURA_HOLD_MEMO, keyed on the prefix only) is not
+// notes: SeqWalkFixedOrder, SubsetPayableWithFiltersImpl), so the verdict is the union of the plain and the line-bound
+// walk (nothing the plain walk admitted is lost), and a plain walk refused before any payment the line could steer is
+// not retried (exact). CPU: the retry is the line-keep rung's work on the refused walks, and most refused walks stay
+// refused (EDF: ~2% of SubsetPayableWithFilters retries pay, ~0.2% of the sequential walk's), so it costs much what
+// binding the line on every walk did; measured per lever in the commit that added this note. MTG_WALK_RETRY_STATS
+// prints the retry counts and cycles. The host-hold probe (AuraHostHoldKeepsLine) inside both walks stays keyed as
+// before: it runs with the sequence unbound (LineSeqUnbound), so the walk's memo (MTG_AURA_HOLD_MEMO, keyed on the prefix only) is not
 // asked a question that depends on the casts after the Aura.
 static bool WalkLineSeqOn()
 {
     static const bool env_on = EnvOn("MTG_WALK_LINE_SEQ", true);
     return heurarm::Flag(heurarm::WALK_LINE_SEQ, env_on);
+}
+// MTG_WALK_RETRY_PLAYOUT_OFF (HeuristicArm.h; PROPOSED, DEFAULT OFF): no line-bound retry of a refused walk inside a
+// horizon playout. Measured as a CPU lever for the USER's decision; not adopted.
+static bool WalkRetryPlayoutOffOn()
+{
+    static const bool env_on = EnvOn("MTG_WALK_RETRY_PLAYOUT_OFF", false);
+    return heurarm::Flag(heurarm::WALK_RETRY_PLAYOUT_OFF, env_on);
 }
 static bool SpwfLineHoldOn()
 {
@@ -12573,8 +12585,9 @@ static bool SpwfPaysInProducerPass(const Action& a)
     return is_rock || is_aura;
 }
 static bool SpwfPass(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel,
-                     bool tap_sources, GameState* inplace, bool line_hold)
+                     bool tap_sources, GameState* inplace, bool line_hold, int* choices = nullptr)
 {
+    if (choices != nullptr) { *choices = 0; }
     // PROFILED HOTSPOT (2026-09-07), now on a REUSED board (2026-09-08). This copy is the single
     // largest GameState-copy cost in the engine on this deck: a task-clock profile (EDF s3001 gi0,
     // 41k samples, on a Profile build that is actually -O3 -- see the CMakeLists FORCE note) puts
@@ -12858,6 +12871,7 @@ static bool SpwfPass(const GameState& state, const std::vector<Action>& cands, c
             const bool untapper = untap_walk && IsEtbUntapCast(a);
             if (untapper)
             {
+                if (choices != nullptr) { ++*choices; }   // reads the line hold (see SubsetPayableWithFiltersImpl)
                 EtbUntapTapAheadIntoFloat(cp, cp.active_player_index, def->params.etb_untap_lands,
                                           ColoredPipReserveMask(bill), &bill, &g_line_unpaid_cost);
             }
@@ -12877,6 +12891,7 @@ static bool SpwfPass(const GameState& state, const std::vector<Action>& cands, c
                 if (!cost_ok) { cost_ok = TapForCostDirect(cp, bill, for_creature); reserved_host = -1; }
             }
             if (!cost_ok) { return false; }
+            if (choices != nullptr) { ++*choices; }
             if (line_hold) { SubManaCost(g_line_unpaid_cost, bill); }   // paid: the line no longer owes it
             if (scaled_land_growth && a.kind == Action::Kind::CastFromHand && def->card.IsCreature()
                 && ScaledLandCreaturePersists(cp, *def))
@@ -12956,6 +12971,35 @@ static bool SpwfPass(const GameState& state, const std::vector<Action>& cands, c
     return true;
 }
 
+// MTG_WALK_RETRY_STATS (diagnostic, default off): the two walks' line-bound RETRIES -- plain calls, retries tried,
+// retries that paid, and the cycles the retries spent -- printed at exit. [0] = SubsetPayableWithFilters,
+// [1] = SeqWalkFixedOrder.
+namespace walkretry {
+inline bool On() { static const bool on = EnvOn("MTG_WALK_RETRY_STATS"); return on; }
+inline std::atomic<long long> g_calls[2], g_plain_fail[2], g_tried[2], g_paid[2], g_cyc[2], g_plain_cyc[2];
+inline std::atomic<long long> g_nochoice[2], g_nochoice_paid[2], g_po_tried[2], g_po_paid[2], g_po_cyc[2];
+// MTG_WALK_RETRY_VERIFY (diagnostic): run the retry even where the no-choice cut skips it, and count any that pays
+// (expected none: such a retry replays the plain pass exactly).
+inline bool Verify() { static const bool on = EnvOn("MTG_WALK_RETRY_VERIFY"); return on; }
+struct Dumper
+{
+    ~Dumper()
+    {
+        if (!On()) { return; }
+        static const char* nm[2] = {"spwf", "seq"};
+        for (int i = 0; i < 2; ++i)
+        {
+            std::fprintf(stderr, "[walk-retry] %s calls=%lld plain_fail=%lld tried=%lld paid=%lld plain_cyc=%lld retry_cyc=%lld"
+                                 " nochoice=%lld nochoice_paid=%lld po_tried=%lld po_paid=%lld po_cyc=%lld\n",
+                         nm[i], g_calls[i].load(), g_plain_fail[i].load(), g_tried[i].load(), g_paid[i].load(),
+                         g_plain_cyc[i].load(), g_cyc[i].load(), g_nochoice[i].load(), g_nochoice_paid[i].load(),
+                         g_po_tried[i].load(), g_po_paid[i].load(), g_po_cyc[i].load());
+        }
+    }
+};
+inline Dumper g_dumper;
+}   // namespace walkretry
+
 // MTG_SPWF_LINE_HOLD's RETRY: the walk as before first; only a subset it refuses is walked again with the line bound,
 // and only when the line-keep rung can act on it (two or more held casts, or a reducer credit: LineKeepBound /
 // LineReducerCredit, the bindings the rung reads). Either walk paying exhibits a legal payment, so the verdict is
@@ -12967,10 +13011,43 @@ static bool SubsetPayableWithFiltersImpl(const GameState& state, const std::vect
                                          const std::vector<int>& sel, bool tap_sources,
                                          GameState* inplace = nullptr)
 {
-    if (SpwfPass(state, cands, sel, tap_sources, inplace, /*line_hold=*/false)) { return true; }
+    const bool st = walkretry::On();
+    const unsigned long long t0 = st ? __rdtsc() : 0;
+    if (st) { walkretry::g_calls[0].fetch_add(1, std::memory_order_relaxed); }
+    int choices = 0;
+    const bool p1 = SpwfPass(state, cands, sel, tap_sources, inplace, /*line_hold=*/false, &choices);
+    if (st) { walkretry::g_plain_cyc[0].fetch_add(static_cast<long long>(__rdtsc() - t0), std::memory_order_relaxed); }
+    if (p1) { return true; }
+    if (st) { walkretry::g_plain_fail[0].fetch_add(1, std::memory_order_relaxed); }
     if (inplace != nullptr || !SpwfLineHoldOn()) { return false; }
     if (LineKeepBound(cands, sel) == 0 && LineReducerCredit(state, cands, sel) <= 0) { return false; }
-    return SpwfPass(state, cands, sel, tap_sources, nullptr, /*line_hold=*/true);
+    // NO CHOICE, NO RETRY (exact): the plain pass refused before any payment the line hold could steer had run (no cast
+    // paid, no untapper's tap-ahead), so the line-bound pass reaches the same board and the same refusal -- the hold
+    // only chooses among payments, and the refused payment had none.
+    if (choices == 0)
+    {
+        if (st) { walkretry::g_nochoice[0].fetch_add(1, std::memory_order_relaxed); }
+        if (!(st && walkretry::Verify())) { return false; }
+        if (SpwfPass(state, cands, sel, tap_sources, nullptr, /*line_hold=*/true))
+        { walkretry::g_nochoice_paid[0].fetch_add(1, std::memory_order_relaxed); }
+        return false;
+    }
+    if (TurnSolver::InRolloutPlayout() && WalkRetryPlayoutOffOn()) { return false; }
+    const unsigned long long t1 = st ? __rdtsc() : 0;
+    const bool p2 = SpwfPass(state, cands, sel, tap_sources, nullptr, /*line_hold=*/true);
+    if (st)
+    {
+        walkretry::g_tried[0].fetch_add(1, std::memory_order_relaxed);
+        if (p2) { walkretry::g_paid[0].fetch_add(1, std::memory_order_relaxed); }
+        walkretry::g_cyc[0].fetch_add(static_cast<long long>(__rdtsc() - t1), std::memory_order_relaxed);
+        if (TurnSolver::InRolloutPlayout())
+        {
+            walkretry::g_po_tried[0].fetch_add(1, std::memory_order_relaxed);
+            if (p2) { walkretry::g_po_paid[0].fetch_add(1, std::memory_order_relaxed); }
+            walkretry::g_po_cyc[0].fetch_add(static_cast<long long>(__rdtsc() - t1), std::memory_order_relaxed);
+        }
+    }
+    return p2;
 }
 
 // MTG_RESCUE_TAP_TRACE -- WHICH subsets does MTG_RESCUE_TAP_SOURCE delete? The aggregate counter says
@@ -14155,9 +14232,10 @@ struct SeqWalkDamageScope
 static bool SeqWalkFixedOrderPass(const GameState& state, const std::vector<Action>& cands,
                                   const std::vector<int>& sel, const std::vector<int>& ord,
                                   const std::vector<int>& seq_rv_charged, int* fail_at, bool vial_in_order,
-                                  UnlockOrderDfs* dfs, bool walk_seq)
+                                  UnlockOrderDfs* dfs, bool walk_seq, int* choices = nullptr)
 {
     if (fail_at != nullptr) { *fail_at = -1; }
+    if (choices != nullptr) { *choices = 0; }
     int walk_pos = -1;   // index into `ord` of the cast being paid (reported through fail_at)
     static const bool _dbg = EnvOn("MTG_DBG_SEQ");   // the same static read as the caller's
     const DecisionProvider& prov = ResolveProvider(state);
@@ -14432,6 +14510,7 @@ static bool SeqWalkFixedOrderPass(const GameState& state, const std::vector<Acti
                 // gi=8 T4). g_line_unpaid_cost still includes THIS cast's own cost here (it is
                 // subtracted after payment), which is fine: the pending-pip override outranks the
                 // line priority for the cast's own pips.
+                if (choices != nullptr) { ++*choices; }   // may read the bound sequence (SeqWalkFixedOrder's retry)
                 EtbUntapTapAheadIntoFloat(cp, cp.active_player_index, def.params.etb_untap_lands,
                                           ColoredPipReserveMask(ec), &ec, &g_line_unpaid_cost);
             }
@@ -14494,6 +14573,7 @@ static bool SeqWalkFixedOrderPass(const GameState& state, const std::vector<Acti
                 if (fail_at != nullptr) { *fail_at = walk_pos; }
                 return false;
             }
+            if (choices != nullptr) { ++*choices; }
             // Paid -> the walk no longer owes it (mirrors apply_one's decrement; clamped).
             SubManaCost(g_line_unpaid_cost, ec);
         }
@@ -14836,15 +14916,44 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
                               const std::vector<int>& seq_rv_charged, int* fail_at = nullptr,
                               bool vial_in_order = false, UnlockOrderDfs* dfs = nullptr)
 {
-    int f1 = -1;
-    if (SeqWalkFixedOrderPass(state, cands, sel, ord, seq_rv_charged, &f1, vial_in_order, dfs, /*walk_seq=*/false))
-    { if (fail_at != nullptr) { *fail_at = -1; } return true; }
+    const bool st = walkretry::On();
+    const unsigned long long t0 = st ? __rdtsc() : 0;
+    if (st) { walkretry::g_calls[1].fetch_add(1, std::memory_order_relaxed); }
+    int f1 = -1, choices = 0;
+    const bool p1 = SeqWalkFixedOrderPass(state, cands, sel, ord, seq_rv_charged, &f1, vial_in_order, dfs, /*walk_seq=*/false,
+                                          &choices);
+    if (st) { walkretry::g_plain_cyc[1].fetch_add(static_cast<long long>(__rdtsc() - t0), std::memory_order_relaxed); }
+    if (p1) { if (fail_at != nullptr) { *fail_at = -1; } return true; }
+    if (st) { walkretry::g_plain_fail[1].fetch_add(1, std::memory_order_relaxed); }
     if (fail_at != nullptr) { *fail_at = f1; }
     if (dfs != nullptr || !WalkLineSeqOn() || ord.size() < 2) { return false; }
     if (LineKeepBound(cands, ord) == 0 && LineReducerCredit(state, cands, ord) <= 0) { return false; }
+    // NO CHOICE, NO RETRY (exact; see SubsetPayableWithFiltersImpl).
+    if (choices == 0)
+    {
+        if (st) { walkretry::g_nochoice[1].fetch_add(1, std::memory_order_relaxed); }
+        if (!(st && walkretry::Verify())) { return false; }
+        if (SeqWalkFixedOrderPass(state, cands, sel, ord, seq_rv_charged, nullptr, vial_in_order, nullptr, /*walk_seq=*/true))
+        { walkretry::g_nochoice_paid[1].fetch_add(1, std::memory_order_relaxed); }
+        return false;
+    }
+    if (TurnSolver::InRolloutPlayout() && WalkRetryPlayoutOffOn()) { return false; }
     int f2 = -1;
-    if (SeqWalkFixedOrderPass(state, cands, sel, ord, seq_rv_charged, &f2, vial_in_order, nullptr, /*walk_seq=*/true))
-    { if (fail_at != nullptr) { *fail_at = -1; } return true; }
+    const unsigned long long t1 = st ? __rdtsc() : 0;
+    const bool p2 = SeqWalkFixedOrderPass(state, cands, sel, ord, seq_rv_charged, &f2, vial_in_order, nullptr, /*walk_seq=*/true);
+    if (st)
+    {
+        walkretry::g_tried[1].fetch_add(1, std::memory_order_relaxed);
+        if (p2) { walkretry::g_paid[1].fetch_add(1, std::memory_order_relaxed); }
+        walkretry::g_cyc[1].fetch_add(static_cast<long long>(__rdtsc() - t1), std::memory_order_relaxed);
+        if (TurnSolver::InRolloutPlayout())
+        {
+            walkretry::g_po_tried[1].fetch_add(1, std::memory_order_relaxed);
+            if (p2) { walkretry::g_po_paid[1].fetch_add(1, std::memory_order_relaxed); }
+            walkretry::g_po_cyc[1].fetch_add(static_cast<long long>(__rdtsc() - t1), std::memory_order_relaxed);
+        }
+    }
+    if (p2) { if (fail_at != nullptr) { *fail_at = -1; } return true; }
     if (fail_at != nullptr) { *fail_at = std::max(f1, f2); }
     return false;
 }
