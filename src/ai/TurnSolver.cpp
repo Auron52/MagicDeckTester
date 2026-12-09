@@ -12539,7 +12539,8 @@ static bool ScaledLandCreaturePersists(const GameState& state, const CardDefinit
 //    Overgrowth and three Worn Powerstones pays only with the Growth's {G} fed to the Grove for {U}{U}; the greedy
 //    Leviathan payment stranded it.
 // Correctness fixes (a walk refusing what the executor pays is a completeness defect), DEFAULT ON; =0 -> the walks bind
-// none of it, as before. The host-hold probe (AuraHostHoldKeepsLine) inside both walks stays keyed as before: it runs
+// none of it, as before. Each binds the line only on a RETRY of a walk the plain pass refused (the wrappers'
+// notes: SeqWalkFixedOrder, SubsetPayableWithFiltersImpl), which keeps the rung off the walks that pay anyway. The host-hold probe (AuraHostHoldKeepsLine) inside both walks stays keyed as before: it runs
 // with the sequence unbound (LineSeqUnbound), so the walk's memo (MTG_AURA_HOLD_MEMO, keyed on the prefix only) is not
 // asked a question that depends on the casts after the Aura.
 static bool WalkLineSeqOn()
@@ -12571,9 +12572,8 @@ static bool SpwfPaysInProducerPass(const Action& a)
     const bool is_aura = def && def->params.is_land_aura && def->params.land_aura_extra_mana > 0;
     return is_rock || is_aura;
 }
-static bool SubsetPayableWithFiltersImpl(const GameState& state, const std::vector<Action>& cands,
-                                         const std::vector<int>& sel, bool tap_sources,
-                                         GameState* inplace = nullptr)
+static bool SpwfPass(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel,
+                     bool tap_sources, GameState* inplace, bool line_hold)
 {
     // PROFILED HOTSPOT (2026-09-07), now on a REUSED board (2026-09-08). This copy is the single
     // largest GameState-copy cost in the engine on this deck: a task-clock profile (EDF s3001 gi0,
@@ -12744,7 +12744,6 @@ static bool SubsetPayableWithFiltersImpl(const GameState& state, const std::vect
     std::optional<LineUnpaidCostScope> line_luc;
     std::optional<LineReducerCreditScope> line_lrc;
     std::optional<LineSeqScope> line_lsq;
-    const bool line_hold = SpwfLineHoldOn();
     if (line_hold)
     {
         std::vector<int> line_ord;
@@ -12955,6 +12954,23 @@ static bool SubsetPayableWithFiltersImpl(const GameState& state, const std::vect
         }
     }
     return true;
+}
+
+// MTG_SPWF_LINE_HOLD's RETRY: the walk as before first; only a subset it refuses is walked again with the line bound,
+// and only when the line-keep rung can act on it (two or more held casts, or a reducer credit: LineKeepBound /
+// LineReducerCredit, the bindings the rung reads). Either walk paying exhibits a legal payment, so the verdict is
+// the union of the two -- every subset admitted before still is, and the line-bound payer adds the ones only it pays.
+// The retry keeps the rung's work off the walks that already pay (most of them); binding the line on every walk cost
+// +34..62% CPU (Sea, EDF, Jumbo Cactuar A/B, 2026-12-09). Not on an in-place board (SubsetPayableWithFiltersInPlace:
+// the first walk spends it; its caller, SubsetPayableAsExecuted, binds the line's hold itself).
+static bool SubsetPayableWithFiltersImpl(const GameState& state, const std::vector<Action>& cands,
+                                         const std::vector<int>& sel, bool tap_sources,
+                                         GameState* inplace = nullptr)
+{
+    if (SpwfPass(state, cands, sel, tap_sources, inplace, /*line_hold=*/false)) { return true; }
+    if (inplace != nullptr || !SpwfLineHoldOn()) { return false; }
+    if (LineKeepBound(cands, sel) == 0 && LineReducerCredit(state, cands, sel) <= 0) { return false; }
+    return SpwfPass(state, cands, sel, tap_sources, nullptr, /*line_hold=*/true);
 }
 
 // MTG_RESCUE_TAP_TRACE -- WHICH subsets does MTG_RESCUE_TAP_SOURCE delete? The aggregate counter says
@@ -14136,10 +14152,10 @@ struct SeqWalkDamageScope
     SeqWalkDamageScope(const SeqWalkDamageScope&) = delete;
     SeqWalkDamageScope& operator=(const SeqWalkDamageScope&) = delete;
 };
-static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>& cands,
-                              const std::vector<int>& sel, const std::vector<int>& ord,
-                              const std::vector<int>& seq_rv_charged, int* fail_at = nullptr,
-                              bool vial_in_order = false, UnlockOrderDfs* dfs = nullptr)
+static bool SeqWalkFixedOrderPass(const GameState& state, const std::vector<Action>& cands,
+                                  const std::vector<int>& sel, const std::vector<int>& ord,
+                                  const std::vector<int>& seq_rv_charged, int* fail_at, bool vial_in_order,
+                                  UnlockOrderDfs* dfs, bool walk_seq)
 {
     if (fail_at != nullptr) { *fail_at = -1; }
     int walk_pos = -1;   // index into `ord` of the cast being paid (reported through fail_at)
@@ -14203,7 +14219,6 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
     // MTG_WALK_LINE_SEQ (see WalkLineSeqOn): the walked order is the line's casts in order, as both apply worlds bind a
     // plan's (LineSeqScope beside the hold above); each cast below steps it. Not under the unlock-order search, which
     // resumes shared prefixes (the cursor is not part of what it resumes): its walks keep no sequence.
-    const bool walk_seq = dfs == nullptr && WalkLineSeqOn();
     std::vector<Action> walk_seq_acts;
     std::optional<LineSeqScope> _walk_lsq;
     if (walk_seq)
@@ -14809,6 +14824,29 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
     if (dfs != nullptr) { return UnlockOrderDfsRun(*dfs, cp, unlock_acts, step, finish); }
     for (int j : ord) { if (!step(j)) { return false; } }
     return finish();
+}
+// MTG_WALK_LINE_SEQ's RETRY (as SubsetPayableWithFiltersImpl's): the walk as before first, and an order it refuses walked
+// again with the sequence and the host scopes bound, only where the rung can act (LineKeepBound / LineReducerCredit over
+// the walked order) and never under the unlock-order search (its resumed prefixes carry no sequence cursor). The verdict
+// is the union. The fail position reported for a refused order is the LATER of the two walks' (OrderPaysSequentially's
+// prefix rule prunes every order sharing the failed prefix, so the longer prefix prunes the fewer orders: a line-bound
+// payment also reads the casts after it, so its prefix alone does not decide it).
+static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>& cands,
+                              const std::vector<int>& sel, const std::vector<int>& ord,
+                              const std::vector<int>& seq_rv_charged, int* fail_at = nullptr,
+                              bool vial_in_order = false, UnlockOrderDfs* dfs = nullptr)
+{
+    int f1 = -1;
+    if (SeqWalkFixedOrderPass(state, cands, sel, ord, seq_rv_charged, &f1, vial_in_order, dfs, /*walk_seq=*/false))
+    { if (fail_at != nullptr) { *fail_at = -1; } return true; }
+    if (fail_at != nullptr) { *fail_at = f1; }
+    if (dfs != nullptr || !WalkLineSeqOn() || ord.size() < 2) { return false; }
+    if (LineKeepBound(cands, ord) == 0 && LineReducerCredit(state, cands, ord) <= 0) { return false; }
+    int f2 = -1;
+    if (SeqWalkFixedOrderPass(state, cands, sel, ord, seq_rv_charged, &f2, vial_in_order, nullptr, /*walk_seq=*/true))
+    { if (fail_at != nullptr) { *fail_at = -1; } return true; }
+    if (fail_at != nullptr) { *fail_at = std::max(f1, f2); }
+    return false;
 }
 
 // MTG_SEQ_FREE_ATTACH (DEFAULT ON; =0 -> refused as an unmodelled kind, as before). A FREE attach --
