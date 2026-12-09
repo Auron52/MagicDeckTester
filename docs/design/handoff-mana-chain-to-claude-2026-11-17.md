@@ -3,10 +3,12 @@
 ## Current checkpoint — 2026-12-09 12:43 UTC
 
 The active worktree is `/workspaces/MagicDeckTester/.claude/worktrees/wf-storage-batch-20261206`
-on `wip/wf-post-song-storage-20261206`; local HEAD is `24e813a57` and the
+on `wip/wf-post-song-storage-20261206`; the latest source-analysis checkpoint
+is `24e813a57` and the
 worktree is clean. The Sea Aura/rock order candidate and its completed Linux
 validation are backed up at remote WIP commit `6b7a22c01`; five later local
-commits add handoff details and the official mana-clean ledger. The source
+commits add handoff details and the official mana-clean ledger, followed by
+this handoff checkpoint. The source
 candidate is **not yet on the shared branch**. Windows WIP CI `48301570000`
 was still in progress at 12:43 UTC. The push queue at that time had another
 agent as live head (`8854e545ddab`, last alive 12:39 UTC); our entry
