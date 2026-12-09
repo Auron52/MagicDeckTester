@@ -91,5 +91,5 @@ struct ServerChild
     int pid = -1;
     std::unique_ptr<FrameChannel> ch;
 };
-ServerChild SpawnOpponentServer(const std::string& exec_path);
+ServerChild SpawnOpponentServer(const std::string& exec_path, const std::vector<std::string>& extra_args = {});
 }  // namespace duel::proc

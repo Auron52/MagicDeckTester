@@ -12658,6 +12658,17 @@ int main(int argc, char* argv[])
 
     // Batch mode: pool every game from every job in a manifest into one work queue.
     //   mtg.exe --batch <manifest.json> [--threads N] [--cards-json P]
+    if (std::string(argv[1]) == "--duel-opponent-server")
+    {
+        // THE TWO-PROCESS DUEL's server child (docs/design/duel-protocol-v1.md), spawned by a batch whose duel jobs
+        // say "proc":"split". Frames on stdin / stdout; logs on stderr.
+        std::filesystem::path cards_json = "src/cards/data/cards.json";
+        for (int i = 2; i + 1 < argc; ++i) { if (std::string(argv[i]) == "--cards-json") { cards_json = argv[++i]; } }
+        if (!LoadCardsJsonOrFail(cards_json)) { return 1; }
+        nlohmann::json v = nlohmann::json::parse(MtgBuildInfoJson());
+        v["protocol"] = duel::wire::kVersion;
+        return BatchRunner::RunDuelOpponentServer(v.dump());
+    }
     if (std::string(argv[1]) == "--batch")
     {
         std::filesystem::path manifest;
@@ -12697,6 +12708,7 @@ int main(int argc, char* argv[])
         try
         {
             if (!LoadCardsJsonOrFail(cards_json)) { return 1; }
+            BatchRunner::SetSplitCardsJson(cards_json.string());
             std::cout << "=== BATCH (streaming per-job results as each job finishes) ===\n"
                       << std::flush;
             // Stream each job's line the moment it completes (jobs arrive in completion

@@ -189,9 +189,39 @@ struct DuelResult
         int fov_w[3] = { 0, 0, 0 };
     };
     SideCost a_cost, b_cost;
+    int proc_gaps = 0;         // the two-process duel: decisions not split yet (DuelSplit.inc); > 0 = not comparable
 };
 
 DuelResult RunDuel(const DuelConfig& cfg);
+
+// THE TWO-PROCESS DUEL (stage 1b; docs/design/duel-proc-split-plan.md, wire docs/design/duel-protocol-v1.md). Side B
+// lives in an opponent server process (`mtg --duel-opponent-server`) reached through `server`; side A in this one.
+namespace proc { class FrameChannel; }
+struct SplitSide   // what the server needs to build a side (its own, or its model of the other)
+{
+    std::string deck, profile, exh;
+    int exh_bottom = -1;
+    std::string value_profile;
+    bool duel_provider = true;
+};
+struct SplitPaths { SplitSide a, b; };
+struct BuiltSide
+{
+    SideConfig cfg;                          // deck / profile / provider (the scalars come from the wire)
+    std::shared_ptr<const Decklist> deck;
+};
+struct SideBuilder
+{
+    // `self` against the open list at `opp_deck`; `is_b`: side B (its goldfish provider is DETECTED from its list).
+    std::function<BuiltSide(const SplitSide& self, const std::string& opp_deck, bool is_b)> side;
+    std::function<std::string()> provenance;   // the `mtg --version` object, as JSON text
+};
+DuelResult RunDuelSplit(const DuelConfig& cfg, const SplitPaths& paths, proc::FrameChannel& server);
+// DIAGNOSTIC: both sides in this process through the split's half-turn code (LocalPeer, direct hooks): must be
+// byte-identical to RunDuel. emu_forecast / emu_blocks emulate the split's scratch-state decisions in one process.
+DuelResult RunDuelPeer(const DuelConfig& cfg, bool emu_forecast, bool emu_blocks);
+// The server's loop: one thread per duel session until the input closes.
+void ServeOpponent(proc::FrameChannel& ch, const SideBuilder& build);
 
 // WP9 (G5, R2-11): the sweep windows' gates (DuelRunner.cpp). SweepEngineOut: our Parallax Wave and Opalescence are both
 // on the battlefield under a deck that adopts the sweep rule (the end-step sync runs only then). SweepChanges: a copy's
