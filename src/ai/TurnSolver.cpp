@@ -15387,17 +15387,33 @@ static bool SpsCrossEnumMemo(const GameState& state, const std::vector<Action>& 
     if (!spsx::On() || HumanPlayActive() || indexcarry::t_sink != nullptr) { return run(); }
     if (CurrentPlanContext() != nullptr || CurrentPlanTraits() != nullptr)
     { if (spsx::Verify()) { spsx::g_bypass_ctx.fetch_add(1, std::memory_order_relaxed); } return run(); }
-    static thread_local std::uint64_t epoch = ~0ull;
-    static thread_local std::size_t bytes = 0;
-    static thread_local std::unordered_map<spsx::K, spsx::Entry, spsx::KH> table;
     // The per-job lever arm is not in the key: a verdict walked under one arm is never served under another. In
     // play the arm changes only at a job switch (a new decision epoch anyway); a scoped override inside a decision
     // (ManaOracle's PAY_ROLLBACK probe) and the unit tests that flip levers between enumerations of ONE board with
     // no decision root in between (test_jumbo_cactuar's PO_UNLOCK_ORDER / SEQ_TRAILING_EQUIP
     // cases) used to read a stale verdict.
-    static thread_local heurarm::Arm arm_seen = heurarm::Unset();
     // MTG_SPSX_GAME: one scope per game (an observer's isolated epochs, bit 63, keep the decision scope).
+    // MTG_SPSX_ISO_TABLE (DEFAULT ON; =0 -> one table, as before): the isolated epochs keep a table of their OWN. With one
+    // table, every isolated epoch (play's lookahead isolation, P18EpochIsolate; an observer) cleared the game's table on
+    // entry and the next play walk cleared it again on exit, throwing away the game-long reuse. Each table keeps its own
+    // scope, size and arm, and is cleared on exactly the changes that cleared the one table, so every answer served is one
+    // the one table could have served (exact).
+    struct Tab
+    {
+        std::uint64_t epoch = ~0ull;
+        std::size_t bytes = 0;
+        std::unordered_map<spsx::K, spsx::Entry, spsx::KH> table;
+        heurarm::Arm arm_seen = heurarm::Unset();
+    };
+    static thread_local Tab tabs[2];
+    static const bool s_iso_env = EnvOn("MTG_SPSX_ISO_TABLE", true);
+    const bool s_iso_table = heurarm::Flag(heurarm::SPSX_ISO_TABLE, s_iso_env);
     const bool game = spsx::GameOn() && (TurnSolver::DecisionEpoch() >> 63) == 0;
+    Tab& tab = tabs[(s_iso_table && !game) ? 1 : 0];
+    std::uint64_t& epoch = tab.epoch;
+    std::size_t& bytes = tab.bytes;
+    std::unordered_map<spsx::K, spsx::Entry, spsx::KH>& table = tab.table;
+    heurarm::Arm& arm_seen = tab.arm_seen;
     const std::uint64_t scope = game ? (spsx::t_game_gen | (1ull << 62)) : TurnSolver::DecisionEpoch();
     if (epoch != scope || bytes > spsx::kMaxBytes || arm_seen != heurarm::t_arm)
     { table.clear(); bytes = 0; epoch = scope; arm_seen = heurarm::t_arm; }
@@ -120423,6 +120439,7 @@ void TurnSolver::ClearPerGameCaches()
     FluctKeepPayableClearMemo();               // Fluctuator's keep-needed payability memo
     g_incinerator_pin_cursor = 0;              // advances unpinned on every Incinerator trigger (see BuildBreakpointKey)
     manaoracle::ClearRefineMemoPerGame();      // the mana oracle's payment-refine memo
+    manaoracle::ClearLineKeepTableMemoPerGame();   // MTG_LKR_TABLE_MEMO: the line-keep rung's payment tables
     // The hybrid's per-game learned cost model (emulated ladder R/G, single-pass R, research R).
     HybridLearnedStateClear();
     // The payable-mana cache (SpellEffects.cpp): pure in design, but every key hole it has had was a

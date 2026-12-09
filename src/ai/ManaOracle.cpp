@@ -4049,6 +4049,178 @@ bool RefinePayment(const GameState& pre, const GameState& post, const ManaCost& 
     return found;
 }
 
+// ---- MTG_LKR_TABLE_MEMO (DEFAULT ON; =0 asks MinimalPayments every time) ------------------------------------------------
+// THE LINE-KEEP RUNG'S PAYMENT TABLE, MADE ONCE PER QUESTION PER GAME. The rung (LineReducerKeepHold, ManaPayment.cpp)
+// asks this table for every payment whose greedy strands the rest of the line and no hold-out keeps it, and the payability
+// walks' line-bound retries (MTG_WALK_LINE_SEQ / MTG_SPWF_LINE_HOLD) put the rung on every payment of every refused walk:
+// the same first payment of the same board is asked once per order and once per subset that starts with it. Census
+// 2026-12-09 (64 games each, seed 32500000): 92% (Jumbo Cactuar), 75% (EDF) and 83% (Sea Creatures) of the asks repeat a
+// question already answered in the game, and the tables were ~half of the rung's no-fire time.
+// The table is a function of the board, the bill and the payment context: the KEY is RefinePayment's (above) -- the
+// mid-turn payment key of the board (TurnSolver::MidTurnStateKeyOfPayment), the pay fields (PayFieldsDigest), the payer
+// context (PayContextDigest), the bill, and the paying identity bits a subtype or big-spell source reads -- plus the
+// ask's own arguments (creature mode, creature ability, the rung's no-sac route scope, the option cap), the oracle's
+// opponent-life keying and the per-job lever arm. Stored and compared IN FULL (no hash trust). Bypassed under a plan's
+// pinned sources (t_plan_srcs), the oracle's scripted pay (t_hook) and human play.
+// NO TRACE: the key is built muted (workctr, combat-pin witness), and a hit replays the work counters and witness reads
+// the table recorded when it was made (the table's own payments are nested, t_pay_nest > 1, so they consult no
+// cross-call cache: the replay is what a recompute would count). A make that moved budget units is not stored. Cleared
+// per game (ClearRefineMemoPerGame's twin), so nothing depends on which games shared a worker.
+// MTG_LKR_TABLE_MEMO_VERIFY=1 re-makes every hit, compares option by option (SameOption, the size, each `fail`) and
+// prints hits / misses / mismatches at exit (must be 0).
+namespace
+{
+struct LkTableKey
+{
+    std::uint64_t board = 0, pay = 0, payer = 0, bill = 0;
+    std::uint64_t ctx = 0;
+    bool operator==(const LkTableKey& o) const
+    { return board == o.board && pay == o.pay && payer == o.payer && bill == o.bill && ctx == o.ctx; }
+};
+struct LkTableKeyHash
+{
+    std::size_t operator()(const LkTableKey& k) const
+    {
+        return static_cast<std::size_t>(k.board ^ (k.pay * 0x9E3779B97F4A7C15ULL) ^ (k.payer * 0x165667B19E3779F9ULL)
+                                        ^ (k.bill * 0x27D4EB2F165667C5ULL) ^ (k.ctx * 0xC2B2AE3D27D4EB4FULL));
+    }
+};
+struct LkTableEntry
+{
+    std::vector<PayOption> opts;
+    long long work[workctr::kKinds] = {};
+    unsigned long long cp_reads = 0;
+};
+thread_local std::unordered_map<LkTableKey, LkTableEntry, LkTableKeyHash> t_lk_table_memo;
+thread_local heurarm::Arm t_lk_table_arm = heurarm::Unset();
+std::atomic<long long> g_lkt_hit{0}, g_lkt_miss{0}, g_lkt_bad{0}, g_lkt_bypass{0};
+bool LkTableMemoOn()
+{
+    static const bool env_on = EnvOn("MTG_LKR_TABLE_MEMO", true);
+    return heurarm::Flag(heurarm::LKR_TABLE_MEMO, env_on);
+}
+bool LkTableMemoVerifyOn() { static const bool v = EnvOn("MTG_LKR_TABLE_MEMO_VERIFY"); return v; }
+struct LkTableReport
+{
+    ~LkTableReport()
+    {
+        if (!LkTableMemoVerifyOn() && !EnvOn("MTG_LKR_TABLE_MEMO_STATS")) { return; }
+        std::fprintf(stderr, "[lkr-table-memo] hits=%lld misses=%lld bypass=%lld VERIFY_MISMATCH=%lld%s\n",
+                     g_lkt_hit.load(), g_lkt_miss.load(), g_lkt_bypass.load(), g_lkt_bad.load(),
+                     LkTableMemoVerifyOn() ? "" : " (verify off)");
+    }
+} g_lk_table_report;
+}   // namespace
+
+void ClearLineKeepTableMemoPerGame() { t_lk_table_memo.clear(); }
+
+std::vector<PayOption> LineKeepTable(const GameState& state, const ManaCost& cost, bool for_creature,
+                                     bool creature_ability, std::size_t want, bool no_sac)
+{
+    auto make = [&]() -> std::vector<PayOption>
+    {
+        std::optional<NoSacActionRouteScope> ns;
+        if (no_sac) { ns.emplace(); }
+        return MinimalPayments(state, cost, for_creature, nullptr, creature_ability, /*whole_float=*/false, nullptr,
+                               nullptr, 0, want, 0);
+    };
+    if (!LkTableMemoOn() || t_plan_srcs != nullptr || t_hook != nullptr || HumanPlayActive())
+    {
+        if (LkTableMemoOn()) { g_lkt_bypass.fetch_add(1, std::memory_order_relaxed); }
+        return make();
+    }
+    if (t_lk_table_arm != heurarm::t_arm) { t_lk_table_memo.clear(); t_lk_table_arm = heurarm::t_arm; }
+    LkTableKey k;
+    {
+        const unsigned long long cp0 = combatpin::t_reads;
+        ++workctr::t_mute;
+        k.board = TurnSolver::MidTurnStateKeyOfPayment(state);
+        --workctr::t_mute;
+        combatpin::t_reads = cp0;
+    }
+    k.pay   = PayFieldsDigest(state);
+    k.payer = PayContextDigest();
+    k.bill  = ManaCostDigest(cost);
+    std::uint64_t ctx = (for_creature ? 1u : 0u) | (creature_ability ? 2u : 0u) | (no_sac ? 4u : 0u)
+                      | (t_opp_keyed != 0 ? 8u : 0u) | (PayingCreatureAbility() ? 16u : 0u);
+    ctx |= static_cast<std::uint64_t>(std::min<std::size_t>(want, 0xFFFF)) << 8;
+    // The paying identity a subtype / big-spell / typed-Cavern source reads (RefinePayment's bits, above): the spell's
+    // card as the payment scope holds it, folded only where such a source is on the board.
+    {
+        int bit = 24;
+        auto add = [&](const CardParams& q)
+        {
+            if (bit < 63 && RestrictedManaUsable(q, for_creature, 1)) { ctx |= 1ull << bit; }
+            ++bit;
+        };
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index != state.active_player_index || p.tapped || p.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d != nullptr && ((d->params.creature_mana_only && !d->params.mana_only_subtype.empty())
+                                 || (BigSpellOnlySource(d->params) && OracleBigSpellOn())))
+            { add(d->params); }
+            if (d != nullptr && for_creature && p.chosen_subtype_id != SubtypeRegistry::kNone
+                && d->params.colored_creature_chosen_type)
+            {
+                if (bit < 63 && CcoChosenTypeOk(*d, &p)) { ctx |= 1ull << bit; }
+                ++bit;
+            }
+        }
+        if (state.floating_bigspell_pp != nullptr && state.floating_bigspell_mana.Total() > 0)
+        { add(*state.floating_bigspell_pp); }
+    }
+    k.ctx = ctx;
+    auto it = t_lk_table_memo.find(k);
+    if (it != t_lk_table_memo.end())
+    {
+        g_lkt_hit.fetch_add(1, std::memory_order_relaxed);
+        if (LkTableMemoVerifyOn())
+        {
+            const std::vector<PayOption> fresh = make();
+            bool same = fresh.size() == it->second.opts.size();
+            for (std::size_t i = 0; same && i < fresh.size(); ++i)
+            {
+                const PayOption& a = fresh[i];
+                const PayOption& b = it->second.opts[i];
+                same = a.fail == b.fail && a.engine == b.engine && a.batch_skip == b.batch_skip
+                    && a.batch_storage_keep == b.batch_storage_keep && a.storage_keep_extra == b.storage_keep_extra
+                    && a.what == b.what && SameOption(true, a, true, b);
+            }
+            if (!same)
+            {
+                const long long n = g_lkt_bad.fetch_add(1, std::memory_order_relaxed);
+                if (n < 10)
+                {
+                    std::lock_guard<std::mutex> lk(g_print_mu);
+                    std::fprintf(stderr, "[lkr-table-memo] MISMATCH T%d bill %s: memo %zu options, fresh %zu\n",
+                                 state.turn_number, cost.ToString().c_str(), it->second.opts.size(), fresh.size());
+                }
+            }
+            return fresh;
+        }
+        for (int w = 0; w < workctr::kKinds; ++w)
+        { if (it->second.work[w] != 0) { workctr::IncReplayed(w, it->second.work[w]); } }
+        combatpin::t_reads += it->second.cp_reads;
+        return it->second.opts;
+    }
+    g_lkt_miss.fetch_add(1, std::memory_order_relaxed);
+    long long n0[workctr::kKinds];
+    for (int w = 0; w < workctr::kKinds; ++w) { n0[w] = workctr::t_n[w]; }
+    const unsigned long long r0 = combatpin::t_reads;
+    SearchBudget* const db = TurnSolver::DecisionBudget();
+    const long long u0 = db != nullptr ? db->Used() : 0;
+    std::vector<PayOption> opts = make();
+    if (!workctr::StoresAllowed() || (db != nullptr && db->Used() != u0)) { return opts; }
+    static const std::size_t s_cap = static_cast<std::size_t>(std::max(1024, EnvInt("MTG_LKR_TABLE_MEMO_CAP", 65536)));
+    if (t_lk_table_memo.size() >= s_cap) { t_lk_table_memo.clear(); }
+    LkTableEntry& e = t_lk_table_memo[k];
+    e.opts = opts;
+    for (int w = 0; w < workctr::kKinds; ++w) { e.work[w] = workctr::t_n[w] - n0[w]; }
+    e.cp_reads = combatpin::t_reads - r0;
+    return opts;
+}
+
 namespace
 {
 // THE ORACLE'S BOARD MEMORY BUDGET (Maze's End mana-clean, 2026-11-19). Realize keeps a whole GameState per

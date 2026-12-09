@@ -1217,6 +1217,9 @@ enum Slot : int
     WALK_LINE_SEQ,            // MTG_WALK_LINE_SEQ  the sequential payability walk (SeqWalkFixedOrder) binds its walked order as the line's casts in order and wraps a land Aura's held payment in the apply's reserved-host / scarce-hold scopes, so the line-keep rung judges the rest as the apply does (Sea s30137005 / s30130115). Correctness fix, DEFAULT ON; =0 -> the walk binds neither
     SPWF_LINE_HOLD,           // MTG_SPWF_LINE_HOLD  the filter-board payability walk (SubsetPayableWithFilters) binds the subset's own line hold, rung seed and casts in order, and the Aura host scopes, as the apply binds a plan's (Sea s30130893). Correctness fix, DEFAULT ON; =0 -> no hold of its own
     WALK_RETRY_PLAYOUT_OFF,   // MTG_WALK_RETRY_PLAYOUT_OFF  CPU lever, PROPOSED, DEFAULT OFF (a USER decision): inside a horizon playout (TurnSolver::InRolloutPlayout, beyond the search window, where the greedy policy is permitted; cf. LKR_PLAYOUT_OFF) a refused payability walk is not retried with the line bound (WALK_LINE_SEQ / SPWF_LINE_HOLD), so the playout's menu is the plain walks' as before; the search window, the executor and the d0 runner keep the retry. =1 turns it on
+    LKR_TABLE_MEMO,           // MTG_LKR_TABLE_MEMO  EXACT CPU cut, DEFAULT ON: the line-keep rung's MinimalPayments table memoised per game on RefinePayment's key plus the ask (manaoracle::LineKeepTable); a hit replays the recorded work counters. =0 -> every ask makes its table
+    LINE_KEEP_SEQ_WALK_HOST_GATE, // MTG_LINE_KEEP_SEQ_WALK_HOST_GATE  EXACT CPU cut, DEFAULT ON: the rung's in-order amount bound (LineSeqRestAmountBound) credits no land Aura on a host every payment of this bill taps, where nothing in the board or line can re-tap a land. =0 -> every hosted Aura credited, as before
+    SPSX_ISO_TABLE,           // MTG_SPSX_ISO_TABLE  EXACT CPU cut, DEFAULT ON: the SubsetPayableSequential cross-enumeration memo keeps a separate table for isolated (bit-63) epochs, so play's lookahead isolation no longer clears the game-scoped table on entry and exit. =0 -> one table, as before
     COUNT
 };
 
@@ -2378,6 +2381,9 @@ inline const char* Name(int slot)
         "MTG_WALK_LINE_SEQ",
         "MTG_SPWF_LINE_HOLD",
         "MTG_WALK_RETRY_PLAYOUT_OFF",
+        "MTG_LKR_TABLE_MEMO",
+        "MTG_LINE_KEEP_SEQ_WALK_HOST_GATE",
+        "MTG_SPSX_ISO_TABLE",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

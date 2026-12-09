@@ -47,6 +47,8 @@ namespace manaoracle
     int  Level();
     // Empty the payment-refine memo; once per game from TurnSolver::ClearPerGameCaches.
     void ClearRefineMemoPerGame();
+    // MTG_LKR_TABLE_MEMO (ManaOracle.cpp): the line-keep rung's MinimalPayments table, memoised per game (exact).
+    void ClearLineKeepTableMemoPerGame();
     inline bool On() { return Level() > 0; }
     // AuditDecision's deterministic priced cap, polled by breakpoint enumeration
     // before its deferred odometer charge is posted. A stopped derivation is
@@ -367,6 +369,10 @@ namespace manaoracle
                                            const Card* ability_src = nullptr, int sac_victim = 0,
                                            std::size_t max_opts = static_cast<std::size_t>(-1),
                                            int line_surplus_taps = 0, bool sac_fodder = false);
+    // MTG_LKR_TABLE_MEMO: the line-keep rung's ask of the table above (want options; under NoSacActionRouteScope when
+    // no_sac), answered from a per-game memo when the same question was made before (ManaOracle.cpp).
+    std::vector<PayOption> LineKeepTable(const GameState& state, const ManaCost& cost, bool for_creature,
+                                         bool creature_ability, std::size_t want, bool no_sac);
 
     // PAY REFINE (MTG_PAY_REFINE; TapForCostShared, ManaPayment.cpp). `pre` / `post`: the board before and after
     // ONE outermost payment of `cost` the engine just made. Returns true and `out` = the payment to make instead

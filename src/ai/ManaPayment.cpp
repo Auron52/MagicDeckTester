@@ -13287,13 +13287,9 @@ static LineKeepPlan LineReducerKeepHold(const GameState& state, const ManaCost& 
         const std::size_t want = ask == 0 && s_prefix > 0 ? s_prefix : kLineKeepTableOpts;
         std::chrono::steady_clock::time_point t_mp{};
         if (s_stats) { t_mp = std::chrono::steady_clock::now(); }
-        const std::vector<manaoracle::PayOption> opts = [&]
-        {
-            std::optional<manaoracle::NoSacActionRouteScope> no_sac;   // MTG_LKR_NO_SAC_ACTION (see above)
-            if (s_no_sac_action) { no_sac.emplace(); }
-            return manaoracle::MinimalPayments(state, cost_in, for_creature, nullptr, PayingCreatureAbility(),
-                                               /*whole_float=*/false, nullptr, nullptr, 0, want, 0);
-        }();
+        // MTG_LKR_NO_SAC_ACTION (see above) rides in the ask; MTG_LKR_TABLE_MEMO (ManaOracle.cpp) answers a repeat.
+        const std::vector<manaoracle::PayOption> opts =
+            manaoracle::LineKeepTable(state, cost_in, for_creature, PayingCreatureAbility(), want, s_no_sac_action);
         if (s_stats)
         {
             g_lk_tables.fetch_add(1, std::memory_order_relaxed);
@@ -15145,13 +15141,74 @@ bool LineSeqRestAmountBound(const GameState& state, const ManaCost& cost_in, int
     RampScratch zs(state);
     GameState& z = zs.Board();
     LineSeqReleaseReservedHost(z);
+    // MTG_LINE_KEEP_SEQ_WALK_HOST_GATE (DEFAULT ON; =0 credits every hosted Aura, as before): A HOST THIS BILL MUST TAP
+    // CARRIES NO BONUS (exact). Every Aura below is attached up front, an over-credit that ignores tap order. Its bonus
+    // arrives only when the host taps AFTER the Aura resolves, and the walk untaps nothing, so a host that every payment of
+    // this bill taps earns the walk nothing from it: the bill is paid before acts[at] resolves. A land is tapped by every
+    // payment when the board WITHOUT it cannot cover this bill (UntappedManaUpperBound, PaymentManaCovers' own sound
+    // bound, less the float; either creature mode -- the conversion gate's test below). Such a host's Auras are not
+    // attached, so the bound stays a necessary condition. NOT where anything can re-tap a host: an untap-target-land source
+    // (Arbor Elf: its yield is an enchanted Forest's re-tap), an untap-cost source, or a cast of the line that untaps lands
+    // (etb_untap_lands, untap_x_mana_sources) or is such a source -- then every Aura is attached, as before. Jumbo Cactuar
+    // T1 {Utopia Sprawl -> Forest, Wild Growth -> Forest} on that one Forest: the Forest pays the Sprawl, so neither bonus
+    // can pay the Growth, yet the over-credited bound sent each such payment to the whole repair search.
+    std::vector<int> forced_hosts;
+    {
+        static const bool s_host_env = EnvOn("MTG_LINE_KEEP_SEQ_WALK_HOST_GATE", true);
+        const bool s_host_gate = heurarm::Flag(heurarm::LINE_KEEP_SEQ_WALK_HOST_GATE, s_host_env);
+        const int nb = cost_in.ManaValue() - static_cast<int>(state.floating_mana.Total());
+        const int active = state.active_player_index;
+        auto retaps = [](const CardDefinition& d) -> bool
+        {
+            return (!d.params.mana_requires_land_subtype.empty() && !d.card.IsLand()) || d.params.untap_creature_cost.has_value()
+                || d.params.etb_untap_lands > 0 || d.params.untap_x_mana_sources;
+        };
+        bool gate = s_host_gate && nb > 0 && state.battlefield.size() <= 64;
+        for (std::size_t i = static_cast<std::size_t>(at); gate && i < acts.size(); ++i)
+        {
+            const CardDefinition* d = def_of(acts[i]);
+            if (d == nullptr || retaps(*d)) { gate = false; }
+        }
+        for (const Permanent& p : state.battlefield)
+        {
+            if (!gate) { break; }
+            if (p.controller_index != active) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d != nullptr && retaps(*d)) { gate = false; }
+        }
+        if (gate)
+        {
+            std::vector<std::pair<int, int>> fold;
+            CollectLandAuraFold(state, active, fold);
+            for (std::size_t i = static_cast<std::size_t>(at); i < acts.size(); ++i)
+            {
+                const Action& a = acts[i];
+                if (i != static_cast<std::size_t>(at) && !LineSeqIsCast(a)) { continue; }
+                const CardDefinition* d = def_of(a);
+                if (d == nullptr || !LineSeqIsHostedLandAura(a, *d)) { continue; }
+                if (std::find(forced_hosts.begin(), forced_hosts.end(), a.enchant_target) != forced_hosts.end()) { continue; }
+                for (std::size_t bi = 0; bi < state.battlefield.size(); ++bi)
+                {
+                    const Permanent& p = state.battlefield[bi];
+                    if (p.card.m_number != a.enchant_target) { continue; }
+                    if (p.controller_index == active && !p.tapped && p.card.IsLand()
+                        && UntappedManaUpperBound(state, true, 1ull << bi, nb, &fold) < nb
+                        && UntappedManaUpperBound(state, false, 1ull << bi, nb, &fold) < nb)
+                    { forced_hosts.push_back(a.enchant_target); }
+                    break;
+                }
+            }
+        }
+    }
     for (std::size_t i = static_cast<std::size_t>(at); i < acts.size(); ++i)
     {
         const Action& a = acts[i];
         if (i != static_cast<std::size_t>(at) && !LineSeqIsCast(a)) { continue; }
         const CardDefinition* d = def_of(a);
         if (d == nullptr || !simple(a)) { *why = 1; return false; }
-        LineSeqAttachLandAura(z, a, *d, 100000 + static_cast<int>(&a - acts.data()));   // an over-credit: sound here
+        if (forced_hosts.empty() || a.enchant_target <= 0
+            || std::find(forced_hosts.begin(), forced_hosts.end(), a.enchant_target) == forced_hosts.end())
+        { LineSeqAttachLandAura(z, a, *d, 100000 + static_cast<int>(&a - acts.data())); }   // an over-credit: sound here
         if (!d->card.HasType(CardType::Artifact) || d->card.IsCreature()) { continue; }
         if (d->params.noncreature_spell_tax > 0) { return true; }
         Permanent perm;
