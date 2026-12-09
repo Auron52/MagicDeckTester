@@ -82493,6 +82493,25 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 { ti = bi; break; }
             }
             if (ti < 0) { ti = FindSurvivingOwnCreature(state, state.active_player_index, 0); }
+            // A spell's target is chosen while casting it, before mana abilities
+            // pay its cost. In human play, an Orchard tapped for this Gambit can
+            // create a Spirit only AFTER this chooser has seen the board.
+            if (ti >= 0 && g_play_target_chooser)
+            {
+                int creatures = 0;
+                for (const Permanent& p : state.battlefield)
+                { creatures += p.card.IsCreature(); }
+                if (creatures >= 2)
+                {
+                    const std::vector<ChosenTarget> picked = (*g_play_target_chooser)(
+                        state, def, state.active_player_index, 1, 3, {{1, ti, 0}});
+                    if (!picked.empty() && picked[0].kind == 1
+                        && picked[0].index >= 0
+                        && picked[0].index < static_cast<int>(state.battlefield.size())
+                        && state.battlefield[static_cast<std::size_t>(picked[0].index)].card.IsCreature())
+                    { ti = picked[0].index; }
+                }
+            }
             if (ti >= 0) { fiery_target_number = state.battlefield[static_cast<std::size_t>(ti)].card.m_number; }
             if (fiery_target_number == 0) { return; }
         }
@@ -83797,7 +83816,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                 // heuristic ci), so a lone-creature Blood/Blaze cast adds no decision to saved replays.
                 int creature_count = 0;
                 for (const Permanent& p : state.battlefield) { if (p.card.IsCreature()) { ++creature_count; } }
-                if (g_play_target_chooser && creature_count >= 2)
+                if (g_play_target_chooser && creature_count >= 2 && !def.params.fiery_gambit)
                 {
                     int default_ci = ci;
                     if (default_ci < 0)
