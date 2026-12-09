@@ -346,6 +346,35 @@ async function testEndToEnd(port, repo, origin) {
   g.liveResult = JSON.parse(keep);
 }
 
+// E. the save + audit round trip of a REAL human duel: the choices test/duel_human_e2e.py found (a block and a
+// Wave exile taken), replayed statelessly through /api/step, saved into the scratch repo, and audited.
+async function testE2EChoices(port, repo) {
+  const file = process.env.DUEL_E2E_CHOICES;
+  if (!file) { console.log('--- E. skipped (set DUEL_E2E_CHOICES=<duel_human_e2e.py --out json>) ---'); return; }
+  console.log('--- E. save + audit round trip of a scripted human duel (' + file + ') ---');
+  const why = binarySupportsDuel();
+  if (why) { fail('E: ' + why); return; }
+  const e2e = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const p = duelP({ opponent: e2e.opp, seed: e2e.ee_seed, oppSeed: e2e.opp_seed, gameIndex: e2e.game_index,
+                    choices: e2e.choices.slice() });
+  const out = await post(port, '/api/step', p);
+  chk(out.kind === 'result', `E: the ${e2e.choices.length} choices replay to a result (${out.kind} ${out.error || ''})`);
+  if (out.kind !== 'result') return;
+  chk(JSON.stringify(out.result.duel_result) === JSON.stringify(e2e.duel_result),
+      'E: the viewer replay ends in the same duel_result as the interactive run');
+  const s = await post(port, '/api/save-reference', p);
+  const rel = path.join('references', 'duel', 'Enchanted_Evening', 'vs-' + e2e.opp,
+                        `duel_s${e2e.ee_seed}-${e2e.opp_seed}_gi${e2e.game_index}.json`);
+  chk(s.savedAs && fs.existsSync(path.join(repo, rel)), `E: saved into the scratch repo (${s.savedAs || s.error})`);
+  if (!s.savedAs) { if (s.diverged) s.diverged.slice(0, 5).forEach(x => console.log('    ' + x)); return; }
+  chk(s.duelHalfTurnsVerified === out.result.duel_result.opponent_log.length,
+      `E: the audit verified every opponent half-turn (${s.duelHalfTurnsVerified})`);
+  const saved = JSON.parse(fs.readFileSync(path.join(repo, rel), 'utf8'));
+  const taken = t => saved.decisions.some(e => e && e.decision && e.decision.type === t && typeof e.chosen === 'number' && e.chosen > 0);
+  chk(taken('duel_block'), 'E: the saved file holds a duel_block decision with chosen > 0');
+  chk(taken('duel_wave'), 'E: the saved file holds a duel_wave decision with chosen > 0');
+}
+
 (async () => {
   try {
     testPure();
@@ -358,6 +387,7 @@ async function testEndToEnd(port, repo, origin) {
     try {
       await testRoutes(port, repo);
       await testEndToEnd(port, repo, origin);
+      await testE2EChoices(port, repo);
     } finally {
       await new Promise(r => srv.close(r));
       server.setReferenceRepoForTest(ROOT);
