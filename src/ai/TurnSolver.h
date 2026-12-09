@@ -574,6 +574,15 @@ struct Action
     // CastRiders into both worlds' resolution (a ScriptedTopChoice over ResolveSoloTargetTrick) and the executor's
     // StackEntry; folded into plan_signature / ActionFoldSig / the effect signature only when set.
     std::int8_t scry_pin           = -1;
+    // DELVE (CardParams::delve -- Treasure Cruise / Dig Through Time, Donate 2026-12-09): how many cards the cast
+    // EXILES from our graveyard to pay generic. -1 = the MAX at the moment of the cast (every eligible card, capped at
+    // the generic -- EffectiveSpellCost's price, and the only value a rollout leaf or a non-delve action carries);
+    // k >= 0 = exactly k (clamped to the live max), the rest paid in mana (Action::cost carries DelveAddBack). A
+    // SEARCHED axis: CollectActions' delve post-pass twins the max cast with one variant per smaller k
+    // (DecisionProvider::DelveCountCandidates orders/restricts; the sound MTG_DELVE_MAX_FOLD keeps only the max when
+    // nothing else can ever read the graveyard). Rides CastRiders into both worlds' cast paths (PayDelve); folded
+    // into plan_signature (#DV) / ActSig / ActionFoldSig / the effect signature when set.
+    std::int8_t delve_exile        = -1;
     // LURRUS OF THE DREAM-DEN (CardParams::gy_cast_permanent_max_mv, 2026-11-10): a CastFromGraveyard
     // cast made under a graveyard CAST PERMISSION -- the permission source's card.m_number (a deck card
     // number, so it fits). -1 for every other action, including a retrace cast (which carries
@@ -1301,10 +1310,14 @@ struct CastRiders
     // Action::scry_pin (a spell's own searched scry, Loran's Escape): installed as a ScriptedTopChoice over the
     // trick's resolution by both worlds (rollout apply_one; executor StackEntry -> EffectHandler). -1 = unpinned.
     std::int8_t scry_pin       = -1;
+    // Action::delve_exile (Treasure Cruise / Dig Through Time): -1 = exile the live max, k >= 0 = exactly k
+    // (clamped). Both worlds' cast paths add DelveAddBack to the recomputed cost and PayDelve once paid.
+    std::int8_t delve_exile    = -1;
 
     static CastRiders Of(const Action& a)
     {
         CastRiders r;
+        r.delve_exile       = a.delve_exile;
         r.cast_from_top = a.cast_from_top;
         r.emerge            = a.emerge;
         r.dies_tuck         = a.dies_tuck;
@@ -4163,6 +4176,8 @@ public:
     // The raw candidate list CollectActions emits for `state` (test hook; what both subset walkers index).
     static Action ChandraNestedCastOption(const std::string& option);
     static std::vector<Action> CollectActionsForTest(const GameState& state, bool is_pre_combat);
+    // BuildSimKey (d3, 8 turns, no second main) folded to one word -- the state-key sensitivity tests (delve).
+    static std::uint64_t SimKeyDigestForTest(const GameState& state);
     // The cast-cap rules (TurnSolver.cpp): does executing `acts` in order cast past the cap; does a subset of
     // `cands` hold more casts than a cap LIVE at `state` leaves.
     static bool OrderBreachesCastCapForTest(const GameState& state, const std::vector<Action>& acts);
@@ -4307,6 +4322,10 @@ public:
         // validationLine). Never a matching key; the validation previews the commit in this order.
         std::vector<std::string> sequence;
         int         lands_edge = 0;          // discard this many lands to Land's Edge (0 = none)
+        // "delve=<name>:<k>" (or "delve=<name>:max"): the delve count a line's cast of <name> exiles
+        // (Action::delve_exile; -1 = max). Unset names match every count (a reference saved before delve
+        // existed, or one that does not care, still matches; the viewer's `delve` sub then asks).
+        std::vector<std::pair<std::string, int>> delve_counts;
         std::vector<std::string> vial_deploys;  // creatures put onto the battlefield via Aether
                                                 // Vial (MV == the Vial's charge counters), free
         std::vector<std::string> retrace_casts; // spells cast from the graveyard via Retrace

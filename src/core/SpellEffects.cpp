@@ -1521,6 +1521,164 @@ bool PerformLookTakeDig(GameState& state, int controller_index, int count,
     return took;
 }
 
+// ==== LOOK-N-TAKE-K (Dig Through Time: "Look at the top seven cards of your library. Put two of them into your hand
+// and the rest on the bottom of your library in any order."; CardParams::dig_look / dig_take) ======================
+// See the SpellEffects.h declaration note. Candidates: every distinct UNORDERED selection of `take` (<= 2) identity
+// classes (card name; two copies of one card are the same play) among the looked cards, in the provider's ranking
+// order (DecisionProvider::LookTakeRanking) -- candidate 0 = the two most wanted.
+std::vector<std::vector<int>> LookTakeCandidates(const GameState& state, const std::vector<Card>& looked, int take)
+{
+    std::vector<std::vector<int>> out;
+    if (take <= 0 || looked.empty()) { return out; }
+    const std::vector<int> rank = ResolveProvider(state).LookTakeRanking(state, looked);
+    std::vector<std::pair<std::size_t, std::size_t>> seen;   // sorted class-key pairs already emitted
+    auto key = [&](int i) { return static_cast<std::size_t>(looked[static_cast<std::size_t>(i)].m_name_hash); };
+    if (take == 1 || looked.size() == 1)
+    {
+        for (int a : rank)
+        {
+            const std::pair<std::size_t, std::size_t> k{ key(a), 0 };
+            if (std::find(seen.begin(), seen.end(), k) != seen.end()) { continue; }
+            seen.push_back(k);
+            out.push_back({ a });
+        }
+        return out;
+    }
+    for (std::size_t x = 0; x < rank.size(); ++x)
+    {
+        for (std::size_t y = x + 1; y < rank.size(); ++y)
+        {
+            std::pair<std::size_t, std::size_t> k{ key(rank[x]), key(rank[y]) };
+            if (k.first > k.second) { std::swap(k.first, k.second); }
+            if (std::find(seen.begin(), seen.end(), k) != seen.end()) { continue; }
+            seen.push_back(k);
+            out.push_back({ rank[x], rank[y] });
+        }
+    }
+    return out;
+}
+
+int LookTakeCandidateCount(const GameState& state, int controller, const CardParams& pp)
+{
+    const Player& pl = state.players[static_cast<std::size_t>(controller)];
+    const int look = std::min(pp.dig_look, static_cast<int>(pl.library.size()));
+    const int take = std::min(std::min(pp.dig_take, look), 2);
+    if (take <= 0) { return 0; }
+    std::vector<std::size_t> keys;
+    for (int i = 0; i < look; ++i) { keys.push_back(pl.library[static_cast<std::size_t>(i)].m_name_hash); }
+    std::sort(keys.begin(), keys.end());
+    std::vector<int> mult;
+    for (std::size_t i = 0; i < keys.size(); ++i)
+    { if (i == 0 || keys[i] != keys[i - 1]) { mult.push_back(1); } else { ++mult.back(); } }
+    const int c = static_cast<int>(mult.size());
+    if (take == 1) { return c; }
+    int dup = 0;
+    for (int m : mult) { if (m >= 2) { ++dup; } }
+    return c * (c - 1) / 2 + dup;
+}
+
+void ResolveLookTakeN(GameState& state, int controller, const CardDefinition& def)
+{
+    g_putback_resolved_w = -1;
+    Player& pl = state.players[static_cast<std::size_t>(controller)];
+    const int look = std::min(def.params.dig_look, static_cast<int>(pl.library.size()));
+    if (look <= 0) { return; }
+    const int take = std::min(def.params.dig_take, look);
+    std::vector<Card> looked;
+    for (int i = 0; i < look; ++i)
+    {
+        looked.push_back(pl.library.front());
+        pl.library.erase(pl.library.begin());
+    }
+    std::vector<int> pick;
+    if (take > 2)
+    {
+        // No card takes more than two; the default (ranking order) without a searched axis.
+        const std::vector<int> rank = ResolveProvider(state).LookTakeRanking(state, looked);
+        pick.assign(rank.begin(), rank.begin() + take);
+    }
+    else if (take > 0)
+    {
+        const std::vector<std::vector<int>> cands = LookTakeCandidates(state, looked, take);
+        const int count = static_cast<int>(cands.size());
+        int want = 0;
+        if (g_scripted_putback_choice >= 0)
+        {
+            want = g_scripted_putback_choice;
+            g_scripted_putback_choice = -1;   // consumed by this resolution (the put-back axis's pin)
+        }
+        const int at = std::min(want, count - 1);
+        g_putback_resolved_w = count;
+        g_putback_resolved_i = at;
+        pick = cands[static_cast<std::size_t>(at)];
+        if (g_play_dig_chooser != nullptr && !OpponentHasLost(state))
+        {
+            // HUMAN PLAY: the shared `dig` chooser, once per card ("(take 1 of 2)", "(take 2 of 2)"), over the
+            // looked cards not yet taken. Mandatory: -1 / out of range takes the default's card for that slot.
+            g_putback_resolved_w = -1;   // a human's pick is no fold's business
+            std::vector<int> chosen;
+            for (int slot = 0; slot < take; ++slot)
+            {
+                std::vector<Card> examined;
+                std::vector<int>  look_of;
+                for (int i = 0; i < look; ++i)
+                {
+                    if (std::find(chosen.begin(), chosen.end(), i) != chosen.end()) { continue; }
+                    examined.push_back(looked[static_cast<std::size_t>(i)]);
+                    look_of.push_back(i);
+                }
+                int def_ex = 0;
+                for (std::size_t e = 0; e < look_of.size(); ++e)
+                {
+                    if (slot < static_cast<int>(pick.size()) && look_of[e] == pick[static_cast<std::size_t>(slot)])
+                    { def_ex = static_cast<int>(e); break; }
+                }
+                // The default's other card may already have been chosen by the human: then the best-ranked rest.
+                if (slot < static_cast<int>(pick.size())
+                    && std::find(chosen.begin(), chosen.end(), pick[static_cast<std::size_t>(slot)]) != chosen.end())
+                {
+                    for (int r : ResolveProvider(state).LookTakeRanking(state, looked))
+                    {
+                        if (std::find(chosen.begin(), chosen.end(), r) != chosen.end()) { continue; }
+                        for (std::size_t e = 0; e < look_of.size(); ++e) { if (look_of[e] == r) { def_ex = static_cast<int>(e); } }
+                        break;
+                    }
+                }
+                std::vector<int> legal(examined.size());
+                for (std::size_t e = 0; e < legal.size(); ++e) { legal[e] = static_cast<int>(e); }
+                const std::string src = def.card.m_name.str() + " (take " + std::to_string(slot + 1) + " of "
+                                      + std::to_string(take) + ")";
+                int r = (*g_play_dig_chooser)(state, controller, src, examined, legal, def_ex);
+                if (r < 0 || r >= static_cast<int>(examined.size())) { r = def_ex; }
+                chosen.push_back(look_of[static_cast<std::size_t>(r)]);
+            }
+            pick = chosen;
+        }
+    }
+    std::string took, bottomed;
+    for (int i : pick)
+    {
+        if (!took.empty()) { took += ", "; }
+        took += looked[static_cast<std::size_t>(i)].m_name.str();
+        EnterHand(state, controller, looked[static_cast<std::size_t>(i)], HandEntryReason::Dig);
+    }
+    // "the rest on the bottom of your library in any order": LOOK ORDER (PROVISIONAL deferral, USER sign-off pending
+    // -- the bottom ~45 cards are never reached and any shuffle randomises them).
+    int rest = 0;
+    for (int i = 0; i < look; ++i)
+    {
+        if (std::find(pick.begin(), pick.end(), i) != pick.end()) { continue; }
+        pl.library.push_back(std::move(looked[static_cast<std::size_t>(i)]));
+        ++rest;
+    }
+    if (g_play_event_sink && !g_tap_speculating)
+    {
+        EmitPlayEvent(state.turn_number, "dig",
+                      def.card.m_name.str() + ": looked at " + std::to_string(look) + ", took " + took
+                      + ", " + std::to_string(rest) + " to the bottom");
+    }
+}
+
 // Balan's attach-all (see the SpellEffects.h declaration note). Ids collected FIRST: ApplyEquip
 // can erase (a Wargear re-host sacrifices its former host) and reallocate the battlefield.
 void ApplyAttachAllEquipment(GameState& state, int controller, int balan_id)

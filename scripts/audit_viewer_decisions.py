@@ -155,6 +155,9 @@ MANIFEST = {
     # by the shared ResolvePutBackFromHand (SpellEffects.h); the autonomous engine searches it
     # (Plan::putback_choice).
     "put_back_from_hand":    ("dig",                  positive),
+    # Dig Through Time (Donate 2026-12-09): "Look at the top seven ... Put two of them into your hand" -- the shared
+    # `dig` chooser asked once per card taken ("(take 1 of 2)", "(take 2 of 2)"; ResolveLookTakeN).
+    "dig_take":              ("dig",                  positive),
     "post_draw_discard":     ("discard",              positive),
     "tap_post_draw_discard": ("discard",            positive),
     "threshold_loot_cost":   ("main_phase",           truthy),
@@ -2480,6 +2483,12 @@ MAINPHASE_PARAMS = {
     # Toxic Deluge (Black Drain, 2026-12-04): X is LIFE, not mana -- a main_phase PLAN VARIANT (chosen_x, the
     # CheckLine "x" sub names X and the life), every legal X 0..life-1 offered in human play (the autonomous search
     # folds it soundly). Cast only by a provider that opts in (CastsModelledInertCard); untargeted, nothing else.
+    # Delve (Treasure Cruise / Dig Through Time, Donate 2026-12-09): the exile COUNT is a main_phase PLAN VARIANT
+    # (Action::delve_exile; the `delve` sub 'delve max' / 'delve k (pay the rest in mana)', CheckLine `delve=<name>:<k>`);
+    # WHICH cards is an exact identity fold (oldest first; no name-level graveyard reader in the deck).
+    "delve": "Delve -- the exiled count = a main_phase plan variant (delve_exile, every count in human play, the `delve` sub / CheckLine `delve=` key); which cards is an exact identity fold (oldest first)",
+    # Dig Through Time's look size: the take (dig_take) is the decision, the look is its parameter.
+    "dig_look": "Dig Through Time look size (the decision is dig_take's `dig` prompt)",
     "pay_x_life_all_creatures_minus_x": "Toxic Deluge -- X (life paid) = a main_phase plan variant (chosen_x, every X 0..life-1 in human play, CheckLine `x` sub); an untargeted symmetric -X/-X sweep, so nothing else to choose",
     "sacrifice_draw_cost": "Fiery Islet sac-to-draw activation (main_phase play)",
     "stages_cards":        "Light Up the Stage: staged cards become castable (main_phase plays)",
@@ -2867,6 +2876,7 @@ def modeled_tokens(card):
     if p.get("redirect_pull_cost"):     # Shaman en-Kor's pull: "target creature" (any number, up to the mana)
         t.add("target")
     if p.get("etb_bounce_land"):                                          t.add("bounce")
+    if p.get("dig_take", 0) > 0:                                          t.add("dig")   # Dig Through Time
     if p.get("retrace") or p.get("discard_land_damage"):                  t.add("discard")
     if (p.get("tap_draw_then_discard") or p.get("post_draw_discard", 0) > 0
             or p.get("tap_post_draw_discard", 0) > 0 or p.get("threshold_loot_cost") is not None):

@@ -1,0 +1,68 @@
+{
+  "_comment": [
+    "Donate delve (Treasure Cruise, 2026-12-09): the searched exile COUNT in human play. Five Islands, five Probes in",
+    "the graveyard; the human casts Cruise choosing the 'delve 3' variant ({4}{U}, all five Islands): exactly three Probes",
+    "are exiled (oldest first) and two stay. Exercises the delve post-pass's variants, the `delve` sub label, and the",
+    "executor's PayDelve with a pinned count."
+  ],
+  "deck": "decks/Donate/Donate.cod",
+  "turn": 4,
+  "on_the_play": true,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "active_life": 20,
+  "opponent_life": 20,
+  "battlefield": [
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Treasure Cruise"
+  ],
+  "graveyard": [
+    "Gitaxian Probe",
+    "Gitaxian Probe",
+    "Gitaxian Probe",
+    "Gitaxian Probe",
+    "Gitaxian Probe"
+  ],
+  "library_filler": "Island",
+  "library_size": 30,
+  "depth": 2,
+  "budget_ms": 0,
+  "max_turns": 4,
+  "env": {
+    "MTG_HUMAN_PLAY": "1"
+  },
+  "human_lines": [
+    "cast=Treasure Cruise"
+  ],
+  "human_variants": [
+    "delve3"
+  ],
+  "expect_exile_counts": {
+    "Gitaxian Probe": 3
+  },
+  "expect_history_contains": [
+    "Treasure Cruise (delve 3): exiled"
+  ],
+  "expect_no_win": true
+}

@@ -51,6 +51,7 @@ MODELED_ELSEWHERE_KEYWORDS = {
     # ability they label is what has to be modelled, and the tag would say nothing):
     "landfall", "ferocious", "spectacle", "rot fly", "constellation", "addendum", "domain",
     "kinship",  # Leaf-Crowned Elder's upkeep trigger is modeled structurally.
+    "delve",    # Treasure Cruise / Dig Through Time: modelled by CardParams::delve (searched count, PayDelve).
     "revolt", "raid", "delirium", "threshold", "hellbent", "morbid",
     "10,000 needles",  # Jumbo Cactuar's ability word; the attack trigger is modeled separately.
     # Enrage (Apex Altisaur): ability word, same class as morbid/revolt above. Its ABILITY

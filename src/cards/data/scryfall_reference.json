@@ -2095,6 +2095,17 @@
     "toughness": null,
     "type_line": "Sorcery"
   },
+  "Dig Through Time": {
+    "cmc": 8.0,
+    "keywords": [
+      "Delve"
+    ],
+    "mana_cost": "{6}{U}{U}",
+    "oracle_text": "Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)\nLook at the top seven cards of your library. Put two of them into your hand and the rest on the bottom of your library in any order.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
   "Dimensional Infiltrator": {
     "cmc": 2.0,
     "keywords": [
@@ -2107,6 +2118,15 @@
     "power": "2",
     "toughness": "1",
     "type_line": "Creature — Eldrazi"
+  },
+  "Dimir Aqueduct": {
+    "cmc": 0.0,
+    "keywords": [],
+    "mana_cost": "",
+    "oracle_text": "This land enters tapped.\nWhen this land enters, return a land you control to its owner's hand.\n{T}: Add {U}{B}.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Land"
   },
   "Dimir Guildgate": {
     "cmc": 0.0,
@@ -9313,6 +9333,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Enchantment"
+  },
+  "Treasure Cruise": {
+    "cmc": 8.0,
+    "keywords": [
+      "Delve"
+    ],
+    "mana_cost": "{7}{U}",
+    "oracle_text": "Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)\nDraw three cards.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
   },
   "Treasure Hunt": {
     "cmc": 2.0,

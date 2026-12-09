@@ -1361,6 +1361,9 @@ void EffectHandler::ResolveDrawSpell(GameState& state, const StackEntry& entry,
         if (def.params.put_back_from_hand > 0)
         { ResolvePutBackFromHand(state, entry.controller_index, def.params.put_back_from_hand,
                                  def.card.m_name.str(), def.params.post_draw_discard > 0); }
+        // Dig Through Time: look 7, put 2 into hand, rest to the bottom (the searched pick rides the put-back pin).
+        // Lockstep twin: apply_one's DrawSpell branch.
+        if (def.params.dig_take > 0) { ResolveLookTakeN(state, entry.controller_index, def); }
     }
 
     if (def.params.wheel_discard_hands_then_draw)

@@ -1,0 +1,69 @@
+{
+  "_comment": [
+    "Donate Dig Through Time (2026-12-09): look 7, take 2, in human play. Two Islands, nine graveyard cards (Dig's",
+    "{6} fully delved: {U}{U}); the human takes Thoughtseize and Swamp through the `dig` chooser asked twice ('(take 1",
+    "of 2)', '(take 2 of 2)'). The resolution narrates the take; the five others go to the bottom."
+  ],
+  "deck": "decks/Donate/Donate.cod",
+  "turn": 4,
+  "on_the_play": true,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "active_life": 20,
+  "opponent_life": 20,
+  "battlefield": [
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Dig Through Time"
+  ],
+  "graveyard": [
+    "Gitaxian Probe",
+    "Gitaxian Probe",
+    "Gitaxian Probe",
+    "Gitaxian Probe",
+    "Gitaxian Probe",
+    "Gitaxian Probe",
+    "Gitaxian Probe",
+    "Gitaxian Probe",
+    "Gitaxian Probe"
+  ],
+  "library_top": [
+    "Ponder",
+    "Brainstorm",
+    "Island",
+    "Island",
+    "Preordain",
+    "Swamp",
+    "Thoughtseize"
+  ],
+  "library_filler": "Island",
+  "library_size": 30,
+  "depth": 2,
+  "budget_ms": 0,
+  "max_turns": 4,
+  "env": {
+    "MTG_HUMAN_PLAY": "1"
+  },
+  "human_lines": [
+    "cast=Dig Through Time"
+  ],
+  "human_dig_picks": [
+    "Thoughtseize",
+    "Swamp"
+  ],
+  "expect_exile_counts": {
+    "Gitaxian Probe": 6
+  },
+  "expect_history_contains": [
+    "Dig Through Time: looked at 7, took Thoughtseize, Swamp"
+  ],
+  "expect_no_win": true
+}

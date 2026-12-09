@@ -1009,6 +1009,8 @@ std::uint32_t GoldFishRunner::DeckGraveyardReaders(const Decklist& deck)
         // Lurrus of the Dream-Den: a graveyard CAST permission reads which permanent cards sit in our
         // graveyard (see GyR_GyCastNames -- also the deck gate of every Lurrus site).
         if (p.gy_cast_permanent_max_mv > 0)  { m |= GyR_GyCastNames; }
+        // Delve (Treasure Cruise / Dig Through Time): the cast's price reads the graveyard's nontoken COUNT.
+        if (p.delve)                         { m |= GyR_GraveyardSize; }
     }
     // Timeless Witness (Prevent Damage, 2026-09-27): its ETB returns ANY card from the graveyard and
     // Eternalize reads its own copy there. It is a SIDEBOARD card (reached by Living Wish), and the

@@ -1,0 +1,49 @@
+{
+  "_comment": [
+    "Donate delve (Treasure Cruise, 2026-12-09): the SAME-TURN credit. Three Islands, five cards in the graveyard,",
+    "Ponder + Treasure Cruise in hand. On the standing graveyard Cruise costs {2}{U}, so Ponder + Cruise reads 4 mana > 3;",
+    "Ponder's own card reaches the graveyard before Cruise is paid, so Cruise costs {1}{U} and the line is exactly 3.",
+    "The enumeration must offer it as ONE plan (SameTurnAffinityDiscountFor's delve branch); without the credit it is",
+    "never enumerated."
+  ],
+  "deck": "decks/Donate/Donate.cod",
+  "turn": 4,
+  "on_the_play": true,
+  "resume_at": "main1",
+  "lands_played_this_turn": 1,
+  "active_life": 20,
+  "opponent_life": 20,
+  "battlefield": [
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    },
+    {
+      "name": "Island",
+      "controller": 0
+    }
+  ],
+  "hand": [
+    "Ponder",
+    "Treasure Cruise"
+  ],
+  "graveyard": [
+    "Gitaxian Probe",
+    "Gitaxian Probe",
+    "Gitaxian Probe",
+    "Gitaxian Probe",
+    "Gitaxian Probe"
+  ],
+  "library_filler": "Island",
+  "library_size": 30,
+  "depth": 2,
+  "budget_ms": 0,
+  "max_turns": 5,
+  "validate_line": "cast=Ponder;cast=Treasure Cruise",
+  "expect_verdict": "accept",
+  "expect_no_win": true
+}
