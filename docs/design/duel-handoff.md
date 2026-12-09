@@ -603,3 +603,19 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   * WP9b: units/identity/A-B of the Wave loop-refund fix (WaveLoopNeed) and the sweep-on-ties measurement arm in flight.
   * WP10b (EE's menu, R2-13) on wip/duel-wp10b and WP10c (opponents' menus, R2-14: Vial/Soulstoke, burn, pings first)
     on wip/duel-wp10c, both from 92b0f2127, in parallel; each A/Bs the 900 WP9 jobs against WP9's results.
+* **2026-12-09 ~02:50 UTC checkpoint (pre-compact).** Nothing READY yet; feature/control-mode = cand10 + CI fix + docs.
+  * WP9b (wip/duel-wp9b, WIP 00e7cb0b5 on bceab82fb; worktree .claude/worktrees/duel-wp9b; handoff
+    logs/duel/duel-wp9b-handoff.md): own-end holds are exact ties (189/193); root cause of the hold losses = EE's Wave
+    response priced a spent counter as a cost when the Opalescence loop refunds it -> WaveLoopNeed fix (default on,
+    MTG_DUEL_WAVE_LOOP_REFUND=0 off) + measurement switch MTG_DUEL_OWN_END_SWEEP_TIES. Sweep-on-ties arm: recovers all 9
+    WP9 hold losses, keeps all 6 gains (only the 4 Critter R2-23 losses remain vs cand10). Refund and refund+ties arms
+    done; flip replays running. Tie order at own end = USER question (default hold) pending the final numbers.
+  * WP10b (wip/duel-wp10b; EE's menu R2-13; handoff logs/duel/duel-wp10b-handoff.md): units 4605/4605, identity done,
+    900-duel A/B vs WP9 running/queued; replays prepared. Open: ETB/activation response window (needs a new shared
+    window site; follow-up package), mana-dork exile not offered (ruling 17), no blink after blocks.
+  * WP10c (wip/duel-wp10c 1680e4062 + handoff; opponents' menus R2-14 items 1-4: Vial/Soulstoke, instant burn, pings,
+    firebreathing; one-way-life face damage now counts): units 4609/4609, chain PID 2444623 runs identity + A/B
+    (markers build/scratch/duel/wp10c/ab.DONE|ab.STOPPED). Left of R2-14: Searing Blaze, ETB-copy puts, end-step
+    tutors/digs, combat tricks. No-greedy check of ETB choices on Vial puts (Harbinger tutor, Mimic type) in progress.
+  * Next: when WP10b + WP10c are READY -> WP10d (counters); then integrate WP9b + WP10a..d as cand11 and run the full
+    paired A/B vs base9 (template build/scratch/duel/cand10/launch_ab.sh). Session cron e762537f (2-hourly :17).
