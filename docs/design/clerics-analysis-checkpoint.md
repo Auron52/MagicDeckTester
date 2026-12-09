@@ -529,3 +529,9 @@ Refine is 75.0% frozen (342,713/456,740); roll7 1,596,726 at 16/s; the box is fu
 The ETA was revised LATER because the freeze tail is back-loaded. On Creature Burn, 75% frozen was only about 31% of refine's roll7
 work: 2.376M roll7 over 630,176 cell-sides, which is 3.77 per cell-side. Scaled to Storage Lands, about 1.1-1.4M roll7 remain at
 about 16/s. That puts the end of refine near 08:00-14:00 UTC on 12-09; validation and regression run after that.
+
+### Storage Lands K=18 generation COMPLETE, 2026-12-09 05:42 UTC
+The artifact check passed: K=18, entries=228,370, bottoming_enabled=True, sub_cells=204,414. The profile and raw output were copied to logs/storage-lands/k18_artifacts/.
+mullgen.sh is now in the FIRST VERSION validation. Step 1 is the keep A/B (16 seeds x 1000 games, budget 20 ms, logs/keepmodel_exh_keep_Storage_Lands_r1/; 12/12 workers busy).
+The exh arm costs about 3x the static arm's CPU per job. The projected wall time is about 11 h, so it should end near 17:00 UTC on 12-09. Step 2, the confounded-bottom A/B, and step 3, the regression, follow.
+First seed, s4004: static 6.470, exh 6.144.
