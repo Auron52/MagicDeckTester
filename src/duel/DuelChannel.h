@@ -528,6 +528,9 @@ FovSearchResult SearchFovTargets(const GameState& s, const std::vector<std::vect
                                  const std::function<int(GameState& probe, std::size_t cand, int det)>& cont,
                                  const FovScorer& score, bool race_ties = false, int k_dets = 1);
 // The cycle window with a scorer (SearchFov = this with FovLeafScore).
+// The cycle of `cycled` resolving in a probe (SearchFovCycle's continuation, determinisation `det` of its `seed`): the
+// replacer's walk when the replacer is still there, else the plain draw. Shared with the WP10d counter step.
+void FovCycleResolve(GameState& probe, const CardDefinition& cycled, std::uint64_t seed, int det);
 FovSearchResult SearchFovCycle(const GameState& s, const CardDefinition& cycled, std::uint64_t seed, int max_targets,
                                bool every_permanent_enchantment, bool unlimited, const FovScorer& score,
                                bool race_ties = false, int k_dets = 1);

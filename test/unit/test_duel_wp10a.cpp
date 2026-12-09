@@ -183,6 +183,7 @@ TEST_CASE("Duel WP10a: the windows open at begin-combat, after attackers, at the
             case duelhook::Window::AfterBlockers: ++after_blk; break;
             case duelhook::Window::EndStep: ++end; break;
             case duelhook::Window::AfterCast: ++after_cast; spell_ok = spell_ok && e.spell_ok && e.spell != 0; break;
+            case duelhook::Window::DrawStep: break;   // WP10d's window (its own unit: test_duel_wp10d.cpp)
         }
         if (e.w == duelhook::Window::BeginCombat) { order_ok = order_ok && e.turn != last_turn; last_turn = e.turn; }
         prev = e.w;

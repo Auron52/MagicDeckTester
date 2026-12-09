@@ -87345,6 +87345,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     state.opponent_searched_library_this_turn = false;
     state.players_cant_gain_life_this_turn = false;
     state.damage_cant_be_prevented_this_turn = false;
+    state.noncreature_cast_lock = false;     // Ranger-Captain's lock (WP10d; lockstep w/ GameEngine::UntapStep)
     state.creature_died_this_turn = false;   // morbid resets each turn (lockstep w/ GameEngine::UntapStep)
     state.permanent_left_under_control_this_turn = false;
     state.player_dealt_damage_this_turn = {};   // Needle Drop's damaged-this-turn (lockstep w/ GameEngine::UntapStep)

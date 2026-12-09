@@ -43,8 +43,12 @@ inline thread_local EndStepRespFn t_end_step_response = nullptr;
 //   EndStep        : the end step, after its triggers and the existing Force of Vigor window, before cleanup (CR 513).
 //   AfterCast      : each spell the active side cast, on the stack with its cast triggers resolved, just before it
 //                    resolves (CR 117.4: both players pass with it on top). A counter keeps it from resolving.
-enum class Window : std::uint8_t { BeginCombat = 0, AfterAttackers, AfterBlockers, EndStep, AfterCast };
-constexpr int kWindowCount = 5;
+//   DrawStep       : (WP10d) the draw step, after the draw, before the first main phase (CR 504.2): the last point at
+//                    which the other side can act before the active side casts a sorcery-speed spell (Ranger-Captain
+//                    of Eos's "your opponents can't cast noncreature spells this turn"). Last in the enum so the
+//                    other windows keep their bits.
+enum class Window : std::uint8_t { BeginCombat = 0, AfterAttackers, AfterBlockers, EndStep, AfterCast, DrawStep };
+constexpr int kWindowCount = 6;
 constexpr unsigned WindowBit(Window w) { return 1u << static_cast<unsigned>(w); }
 inline const char* WindowName(Window w)
 {
@@ -55,6 +59,7 @@ inline const char* WindowName(Window w)
         case Window::AfterBlockers:  return "after-blockers";
         case Window::EndStep:        return "end-step";
         case Window::AfterCast:      return "after-cast";
+        case Window::DrawStep:       return "draw-step";
     }
     return "?";
 }

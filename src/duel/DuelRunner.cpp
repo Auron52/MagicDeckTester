@@ -12,6 +12,7 @@
 #include "../core/DuelHooks.h"
 #include "../core/DuelResponseHooks.h"
 #include "../ai/duel/DuelResponse.h"   // the generalised windows' menus (WP10a)
+#include "../ai/duel/OpponentResponses.h"   // WP10d: the mana helpers of the tax counters
 #include "../core/SpellEffects.h"
 #include "../core/EnvFlags.h"
 #include "../ai/ManaPayment.h"
@@ -467,12 +468,24 @@ std::string KeysOf(const FovScore& f)
 }
 
 // Y casts the Force: X's targets destroyed in X's real state (dies triggers fire), Y's resources updated.
-void CastFov(GameState& s, RespCtx& r, const FovSearchResult& fr, bool pitched, int window)
+// WP10d: `answer` = X's counter that the counter step (FovCounterStep) chose: the Force is countered (its costs stand,
+// CR 601.2h; nothing is destroyed), X's answer is paid and resolves in X's real state, and its part in Y's state (a
+// Remand's return to Y's hand) is queued with Y's other window actions.
+void CastFov(GameState& s, RespCtx& r, const FovSearchResult& fr, bool pitched, int window,
+             const duelresp::Option* answer = nullptr)
 {
     const std::vector<int>& targets = fr.cands[static_cast<std::size_t>(fr.best)];
     const int card = r.fov.back();
     const std::string names = NamesOf(s, targets);
-    ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Destroy, targets);
+    if (answer == nullptr) { ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Destroy, targets); }
+    else
+    {
+        if (answer->pay_active) { answer->pay_active(s); }
+        if (answer->resolve) { answer->resolve(s); }
+        (void)SbaKillDeadCreatures(s, "a duel response");
+        if (answer->pay) { r.owner_ops.push_back(answer->pay); }
+        if (r.log) { r.lines.push_back("force of vigor on " + names + " countered by " + answer->label); }
+    }
     r.fov.pop_back();
     if (pitched) { ++r.pending_pitch; }
     else { r.fov_mana_used = true; }
@@ -495,6 +508,102 @@ struct FovCpuMark
     long long all = 0, x = 0, y = 0, pitch = 0;
     explicit FovCpuMark(const RespCtx& r) : all(r.fov_cpu_us), x(r.fov_cpu_x_us), y(r.fov_cpu_y_us), pitch(r.fov_cpu_pitch_us) {}
 };
+
+// WP10d (R2-15): THE ACTIVE SIDE ANSWERS Y'S FORCE OF VIGOR (a counterspell: Remand, Counterspell, Drown in the Loch,
+// Sink into Stupor's spell mode, a Hexcatcher / Wanderer tax counter Y cannot pay). The Force windows choose the
+// Force's targets with no counter in view; once one is chosen, and only when X has an answer to it (X's duel provider,
+// DuelCounterMenu; with none this returns at once and the window is exactly as before), a SearchResponse decides the
+// exchange: Y's candidates are pass and the chosen Force, X answers the Force with each of its counters or passes,
+// X's answer minimises Y's score and Y takes the Force only if its answered score beats pass (ties keep pass). A
+// sequential decomposition (the targets first, then the exchange), stated; every leaf is scored with the window's
+// own continuation `cont` and scorer. Returns the answer X takes (0 = none) and Y's choice (`cast` false = Y passes).
+struct FovCounterResult
+{
+    bool asked = false;                    // X had an answer: the exchange was searched
+    bool cast = true;                      // Y still casts the Force
+    int x = 0;                             // X's answer (1-based in `answers`), 0 = none
+    std::vector<duelresp::Option> answers;
+};
+FovCounterResult FovCounterStep(GameState& s, RespCtx& r, const FovSearchResult& fr, bool pitched,
+                                duelhook::Window as_window, std::uint64_t seed,
+                                const std::function<int(GameState& probe, int det)>& cont, const FovScorer& scorer)
+{
+    FovCounterResult out;
+    if (r.x_menu == nullptr || r.owner == nullptr || r.fov.empty() || fr.best <= 0) { return out; }
+    const int card = r.fov.back();
+    const CardDefinition* fd = nullptr;
+    for (const Card& c : r.owner->players[0].hand)
+    { if (c.m_number == card) { fd = CardDatabase::Instance().LookupCached(c); break; } }
+    if (fd == nullptr) { return out; }
+    duelresp::Option fo;
+    fo.label = fd->card.m_name.str();
+    fo.spell_def = fd;
+    fo.spell_number = card;
+    duelresp::CounterCtx cc;
+    cc.window = as_window;
+    cc.active = &s;
+    cc.answering = &fo;
+    cc.responder = r.owner;
+    // Y's mana left after the Force: the Force's own mana (unless pitched) plus n more, from Y's sources still untapped.
+    const RespCtx* rp = &r;
+    cc.payer_can_pay = [rp, pitched](int n)
+    {
+        if (rp->pre == nullptr || rp->real == nullptr) { return false; }
+        ManaCost c;
+        if (!pitched) { c = rp->fov_cost; }
+        else if (rp->fov_mana_used) { return false; }
+        c.generic += n;
+        return LiveCanPay(*rp->real, *rp->pre, c);
+    };
+    r.x_menu->DuelCounterMenu(cc, out.answers);
+    if (out.answers.empty()) { return out; }
+    out.asked = true;
+    const std::vector<int> targets = fr.cands[static_cast<std::size_t>(fr.best)];
+    const int n_x = static_cast<int>(out.answers.size());
+    r.fc_n = 2 + n_x;
+    const RespSearchResult res = SearchResponse(
+        s, 1, [n_x](int) { return n_x; },
+        [&](GameState& probe, int y, int x, int det)
+        {
+            if (y == 1)
+            {
+                if (x == 0) { ctrlinject::ApplyOwnerOp(probe, ctrlinject::OwnerOp::Destroy, targets); }
+                else
+                {
+                    const duelresp::Option& xo = out.answers[static_cast<std::size_t>(x - 1)];
+                    if (xo.pay_active) { xo.pay_active(probe); }
+                    if (xo.resolve) { xo.resolve(probe); }
+                    (void)SbaKillDeadCreatures(probe, "a duel response");
+                }
+            }
+            return cont(probe, det);
+        },
+        [&](GameState& probe, int resume, int y, int x, int det)
+        {
+            r.probe_owner_ops.clear();
+            if (y == 1 && x > 0)
+            {
+                const duelresp::Option& xo = out.answers[static_cast<std::size_t>(x - 1)];
+                if (xo.pay) { r.probe_owner_ops.push_back(xo.pay); }
+            }
+            const FovScore f = scorer(probe, resume, /*cast=*/y == 1, det);
+            r.probe_owner_ops.clear();
+            return f;
+        },
+        seed ^ 0xC0FFEE10Dull, RaceTies(r), FovK(r));
+    out.cast = res.y == 1;
+    out.x = res.x;
+    if (r.log)
+    {
+        r.lines.push_back(std::string("force of vigor counter step: ")
+                          + (res.y == 0 ? std::string("pass (the Force is held)")
+                                        : (res.x == 0 ? std::string("cast, not answered")
+                                                      : "cast, answered by " + out.answers[static_cast<std::size_t>(res.x - 1)].label))
+                          + " [answers=" + std::to_string(n_x) + " leaves=" + std::to_string(res.scored) + " keys "
+                          + KeysOf(res.pass_score) + "->" + KeysOf(res.best_score) + "]");
+    }
+    return out;
+}
 
 void NoteFovWindow(RespCtx& r, const FovSearchResult& fr, int window, const FovCpuMark& m)
 {
@@ -555,9 +664,24 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
                                                        [r](std::vector<FovWaveUse> uses)
                                                        { r->fov_probe_wave_ex = std::move(uses); });
             NoteFovWindow(*r, fr, 1, m);
+            // WP10d: X may answer the chosen Force (FovCounterStep); its leaves play the rest of the combat with Y's
+            // existing Wave / block decision, as the generalised after-attackers window does.
+            FovCounterResult cr;
             if (fr.best != 0)
             {
-                CastFov(s, *r, fr, pitched, 1);
+                const int dn = declared_n;
+                cr = FovCounterStep(s, *r, fr, pitched, duelhook::Window::AfterAttackers, r->win_seed,
+                                    [&, dn](GameState& g, int) -> int
+                                    {
+                                        RevealLogPause pause;
+                                        return ResolveRestOfCombat(g, nums, dn, exalted_bonus, wave_left, b.mode,
+                                                                   b.unlimited, &b.prune, &live, {});
+                                    },
+                                    ScorerFor(*r));
+            }
+            if (fr.best != 0 && cr.cast)
+            {
+                CastFov(s, *r, fr, pitched, 1, cr.x > 0 ? &cr.answers[static_cast<std::size_t>(cr.x - 1)] : nullptr);
                 RebuildAttackers(s, nums, declared_n, atk_idx, declared_n);
                 changed = true;
                 if (atk_idx.empty()) { return true; }
@@ -781,7 +905,18 @@ bool CycleResponse(GameState& s, const CardDefinition& cycled)
     const FovSearchResult fr = SearchFovCycle(s, cycled, seed, 2, ee, r->unlimited, ScorerFor(*r), RaceTies(*r), FovK(*r));
     NoteFovWindow(*r, fr, 0, m);
     if (fr.best == 0) { return false; }
-    CastFov(s, *r, fr, pitched, 0);
+    // WP10d (R2-15): the active side may answer the Force (Remand in Unpredictable Cyclone); same continuation.
+    const int resume = FovResumeAfter(s);
+    const FovCounterResult cr = FovCounterStep(s, *r, fr, pitched, duelhook::Window::AfterCast, seed,
+                                               [&cycled, seed, resume](GameState& g, int det)
+                                               {
+                                                   RevealLogPause pause;
+                                                   FovCycleResolve(g, cycled, seed, det);
+                                                   return resume;
+                                               },
+                                               ScorerFor(*r));
+    if (!cr.cast) { return false; }
+    CastFov(s, *r, fr, pitched, 0, cr.x > 0 ? &cr.answers[static_cast<std::size_t>(cr.x - 1)] : nullptr);
     return true;
 }
 
@@ -804,7 +939,11 @@ bool EndStepResponse(GameState& s)
                                                 RaceTies(*r), FovK(*r));
     NoteFovWindow(*r, fr, 2, m);
     if (fr.best == 0) { return false; }
-    CastFov(s, *r, fr, pitched, 2);
+    // WP10d: the active side may answer the Force (FovCounterStep); same continuation.
+    const FovCounterResult cr = FovCounterStep(s, *r, fr, pitched, duelhook::Window::EndStep, r->win_seed,
+                                               [resume](GameState&, int) { return resume; }, ScorerFor(*r));
+    if (!cr.cast) { return false; }
+    CastFov(s, *r, fr, pitched, 2, cr.x > 0 ? &cr.answers[static_cast<std::size_t>(cr.x - 1)] : nullptr);
     return true;
 }
 
@@ -1024,8 +1163,8 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
     RespCtx& r = *rp;
     using duelresp::Option;
     std::vector<Option> menu;
+    GameState own = *r.owner;
     {
-        GameState own = *r.owner;
         (void)ApplyResponses(own, r, [&r](const GameState& g, const std::vector<int>& c) { return FovPitch(r, g, c); });
         duelresp::MenuCtx mc;
         mc.window = site.window;
@@ -1050,8 +1189,34 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
             cc.active = &cast;
             cc.answering = &menu[y];
             cc.site = &site;
+            // WP10d: Y's mana left after this option (a tax counter of X's is offered only when Y cannot pay it).
+            const Option* yo = &menu[y];
+            const GameState* X0 = &s;
+            const GameState* own0 = &own;
+            cc.responder = &own;
+            cc.payer_can_pay = [yo, X0, own0](int n)
+            {
+                GameState o = *own0;
+                if (yo->pay) { yo->pay(o); }
+                return opresp::CanPayGeneric(*X0, o, n);
+            };
             r.x_menu->DuelCounterMenu(cc, answers[y]);
         }
+    }
+    // WP10d: Y's TAX COUNTER on X's spell ("unless its controller pays {N}"): X may pay. A searched answer like any
+    // other (pass = X does not pay, and the spell is countered); offered only when X can pay it now, after Y's cost.
+    for (std::size_t y = 0; y < menu.size(); ++y)
+    {
+        if (menu[y].tax <= 0 || !menu[y].answerable) { continue; }
+        GameState cast = s;
+        if (menu[y].pay_active) { menu[y].pay_active(cast); }
+        if (!opresp::CanPayGenericActive(cast, menu[y].tax)) { continue; }
+        Option pay;
+        pay.label = "pay {" + std::to_string(menu[y].tax) + "}";
+        const int n = menu[y].tax;
+        pay.pay_active = [n](GameState& g) { (void)opresp::PayGenericActive(g, n); };
+        pay.counters_answered = true;   // the counter does nothing; Y's cost (the sacrifice) stands
+        answers[y].push_back(std::move(pay));
     }
     auto dest_of = [](Option::Counter c) { return c == Option::Counter::Graveyard ? 0 : (c == Option::Counter::Hand ? 1 : 2); };
     // The pair (y, x) on state g (y, x 1-based; 0 = pass). Returns whether the window's spell is countered.
@@ -1135,6 +1300,8 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
             case duelhook::Window::AfterCast:
                 if (!spell_countered && site.spell != nullptr) { g.stack.push_back(*site.spell); }
                 return FovResumeAfter(g);
+            case duelhook::Window::DrawStep:
+                return static_cast<int>(GameEngine::ResumeAt::Main1);   // WP10d: the first main phase comes next
         }
         return FovResumeAfter(g);
     };

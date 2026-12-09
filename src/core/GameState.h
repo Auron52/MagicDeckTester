@@ -593,6 +593,12 @@ struct GameState
     bool                     won_by_effect                = false;
     bool                     players_cant_gain_life_this_turn = false;
     bool                     damage_cant_be_prevented_this_turn = false;
+    // RANGER-CAPTAIN OF EOS's sacrifice (WP10d, duel only): "Your opponents can't cast noncreature spells this turn",
+    // set in the ACTIVE side's state by the other side's response (ai/duel OpponentResponses). Read where a spell's
+    // cost is priced (ManaPayment.cpp CtrlInjectSpellTax: a noncreature spell becomes unpayable), so the search and the
+    // executor see the lock alike; reset at the untap step with the two flags above (GameEngine::UntapStep and the
+    // search's turn advance, lockstep). False in every goldfish, control and mulligan game.
+    bool                     noncreature_cast_lock = false;
     // SCREAMING NEMESIS (2026-11-17): "If a player is dealt damage this way, they can't gain life for
     // the rest of the game." A per-PLAYER, rest-of-game designation: bit p = players[p] can't gain
     // life. Set only by the damage-reflection pipeline (core/DamageReflection.h) when a
