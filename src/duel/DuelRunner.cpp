@@ -230,10 +230,13 @@ struct RespCtx
     using WaveEx = FovWaveUse;
     std::vector<WaveEx> wave_ex;
     std::vector<WaveEx> fov_probe_wave_ex;   // current FoV combat candidate only
-    // THE SPLIT'S PATCH RECORD (DuelSplit.inc, combat_response): when set, CombatResponse appends each change it makes
-    // to the active side's state -- {exiled attacker's number, paying Wave's number in Y's state (0 = a plain exile)} --
-    // in the order it makes them, so the scratch run's effect can be replayed on the real state. Null in-process.
-    std::vector<std::pair<int, int>>* x_ops = nullptr;
+    // THE SPLIT'S PATCH RECORD (DuelSplit.inc: combat_response, annihilator, cycle / end-step responses): when set,
+    // every change a response makes to the active side's state is appended in the order it is made -- a Wave exile
+    // {exiled attacker's number, paying Wave's number in Y's state (0 = a plain exile)}, or a Force of Vigor's Destroy
+    // of `destroy` -- so the scratch run's effect can be replayed on the real state. Null in-process.
+    struct XOp { int n = 0; int wave = 0; std::vector<int> destroy; };
+    std::vector<XOp>* x_ops = nullptr;
+    int x_unsplit = 0;   // changes to the active state the patch record cannot carry (the split counts them as gaps)
     int pending_pitch = 0;   // alternative-cost casts this window, whose exiled card is chosen on Y's thread
     // pitched = the alternative cost (ApplyResponses chooses); window = 0 a cycle, 1 declare attackers, 2 end step.
     struct Fov { int card = 0; bool pitched = false; int window = 0; };
@@ -488,13 +491,18 @@ void CastFov(GameState& s, RespCtx& r, const FovSearchResult& fr, bool pitched, 
     const std::vector<int>& targets = fr.cands[static_cast<std::size_t>(fr.best)];
     const int card = r.fov.back();
     const std::string names = NamesOf(s, targets);
-    if (answer == nullptr) { ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Destroy, targets); }
+    if (answer == nullptr)
+    {
+        ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Destroy, targets);
+        if (r.x_ops != nullptr) { r.x_ops->push_back(RespCtx::XOp{ 0, 0, targets }); }   // the split replays it
+    }
     else
     {
         if (answer->pay_active) { answer->pay_active(s); }
         if (answer->resolve) { answer->resolve(s); }
         (void)SbaKillDeadCreatures(s, "a duel response");
         if (answer->pay) { r.owner_ops.push_back(answer->pay); }
+        if (r.x_ops != nullptr) { ++r.x_unsplit; }   // X's counter-answer: not split yet (a counted gap)
         if (r.log) { r.lines.push_back("force of vigor on " + names + " countered by " + answer->label); }
     }
     r.fov.pop_back();
@@ -915,7 +923,7 @@ bool CombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, 
             { if (pp.perm.card.m_number == kProjBase + n) { ex.proj = pp.perm.card; ex.token = pp.perm.is_token; break; } }
             if (wave != 0) { FadeExilePermanent(s, 1, kProjBase + wave, "Parallax Wave", n, /*linked=*/true); }
             else { ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Exile, { n }); }
-            if (r->x_ops != nullptr) { r->x_ops->emplace_back(n, wave); }
+            if (r->x_ops != nullptr) { r->x_ops->push_back(RespCtx::XOp{ n, wave, {} }); }
             if (!InExile(s, n)) { ex.proj = Card{}; }   // WP6: sacrificed (a targeted Image), not exiled: nothing to park
             r->wave_ex.push_back(std::move(ex));
         }
@@ -1058,7 +1066,7 @@ bool AnnihilatorHook(GameState& s, int defender, int n, std::vector<int>& atk_id
             for (const PubPerm& pp : xv.perms)
             { if (pp.perm.card.m_number == kProjBase + an) { ex.proj = pp.perm.card; ex.token = pp.perm.is_token; break; } }
             if (!FadeExilePermanent(s, 1, wproj, "Parallax Wave", an, /*linked=*/true)) { continue; }
-            if (r->x_ops != nullptr) { r->x_ops->emplace_back(an, ex.wave); }   // the split replays it on X's real state
+            if (r->x_ops != nullptr) { r->x_ops->push_back(RespCtx::XOp{ an, ex.wave, {} }); }   // the split replays it on X's real state
             if (!InExile(s, an)) { ex.proj = Card{}; }   // WP6: sacrificed (a targeted Image), not exiled
             r->wave_ex.push_back(std::move(ex));
             ++r->wave_spent;
