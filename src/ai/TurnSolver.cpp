@@ -2115,6 +2115,7 @@ static thread_local int g_dvs_in_p2 = 0;
 static std::atomic<long long> g_dvs_p2_site[unitsite::kSiteCount];
 // MTG_ROLLOUT_STATS: slack-0 rollout turns (see Slack0Scope in SimulateToEndImpl).
 static std::atomic<long long> g_nested_exh_skipped{0};   // MTG_NESTED_EXH_AXIS (see NestedExhAxisW)
+static std::atomic<long long> g_nested_exh_pb_skipped{0};   // MTG_NESTED_EXH_PUTBACK (see NestedExhPutBackW)
 namespace slack0diag
 {
 inline std::atomic<long long> g_units[5], g_n[5];
@@ -3039,7 +3040,8 @@ namespace
             for (int i = 0; i < unitsite::kSiteCount; ++i)
             { if (i != unitsite::kMeterRolloutStep && i != unitsite::kMeterGreedyWalk) { site_tot += unitsite::g_units[i].load(); } }
             std::cerr << "[rollout-stats] units_total=" << site_tot << "\n";
-            std::cerr << "[rollout-stats] nested_exh_axis skipped=" << g_nested_exh_skipped.load() << "\n";
+            std::cerr << "[rollout-stats] nested_exh_axis skipped=" << g_nested_exh_skipped.load()
+                      << " putback_skipped=" << g_nested_exh_pb_skipped.load() << "\n";
             {
                 static const char* kR[5] = { "kill-only ARMED", "off: extra-turn deck", "off: no searched m2", "off: m2 fixpoint", "off: other" };
                 for (int r = 0; r < 5; ++r)
@@ -141429,6 +141431,27 @@ static int NestedExhAxisW()
     static const int w = std::max(2, EnvInt("MTG_NESTED_EXH_AXIS_W", 2));
     return w;
 }
+// THE NESTED EXHAUSTED-BUDGET PUT-BACK WIDTH (MTG_NESTED_EXH_PUTBACK, per-job; DEFAULT OFF; the design's B2 in its
+// Brainstorm form -- docs/design/cantrip-search-optimization.md section 3.4; MTG_NESTED_EXH_AXIS above is the Ponder
+// form). Same shape, same site: once the decision budget is spent, a NESTED (non-enforcing) per-turn solve admits a
+// Brainstorm / Brainsurge put-back variant only below rank MTG_NESTED_EXH_PUTBACK_W (default 2, never below 2: the
+// provider's default put-back -- the base plan, rank 0 -- and its next-ranked pair); rank >= W waits for a budget that
+// is not spent. Donate (2026-12-09): the fan is ~60-90 ordered class pairs per Brainstorm and is applied in every
+// rollout turn holding one -- MTG_PUTBACK_AXIS=0 (an upper bound, not a lever) takes seed 2014 gi12 d3 b10 from
+// 620,548 to 56,541 units, most of it in nested solves running after the decision budget is exhausted (the first pass
+// is never cut, and an admitted deeper pass runs to the 25x overrun ceiling).
+// SHAPE: a budget-staged admission, never a gate. Inert at an unlimited budget (Exhausted() is never true) and before
+// exhaustion; a larger budget exhausts later and so reaches every rank -- this turn's root frames finish before the
+// next turns' put-back variants (the USER's turn-complete order). It never collapses a fan to one option, and the
+// enforcing root and the breakpoint-node / FSLineWin hosts are untouched. Under a finite budget it re-prices the leaf,
+// so it is a play change measured as one (per-game diff + held-out A/B before any default change).
+static int NestedExhPutBackW()
+{
+    static const bool env = EnvOn("MTG_NESTED_EXH_PUTBACK", false);   // DEFAULT OFF (re-price lever, A/B arm)
+    if (!heurarm::Flag(heurarm::NESTED_EXH_PUTBACK, env)) { return 0; }
+    static const int w = std::max(2, EnvInt("MTG_NESTED_EXH_PUTBACK_W", 2));
+    return w;
+}
 static bool LaNestedBailOn()
 {
     static const bool env = EnvOn("MTG_LA_NESTED_BAIL", true);
@@ -142062,6 +142085,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     const bool   nested_bail  = !gate && budget != nullptr && !budget->Unlimited() && LaNestedBailOn();
     // MTG_NESTED_EXH_AXIS (see NestedExhAxisW): 0 = off here (the enforcing root, no / an unlimited budget, lever off).
     const int    nested_exh_w = (!gate && budget != nullptr && !budget->Unlimited()) ? NestedExhAxisW() : 0;
+    // MTG_NESTED_EXH_PUTBACK (see NestedExhPutBackW): 0 = off here (same conditions).
+    const int    nested_exh_pb_w = (!gate && budget != nullptr && !budget->Unlimited()) ? NestedExhPutBackW() : 0;
     long long    c_prev       = 0;       // cost of pass k-1 (work units)
     long long    c_prev2      = 0;       // cost of pass k-2
     bool         have_prev    = false;
@@ -143061,6 +143086,19 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // bp_all (none skips at bp_choice < 0), bounce_group / bounce_choice, dig_group / dig_choice, all
             // of which the clone shares with its fan's prototype -- so the same tests on the prototype, then
             // the fold on (group, rank), decide it without building it. The bookkeeping is the fold's own.
+            // MTG_NESTED_EXH_PUTBACK: a put-back variant at rank >= W, once the decision budget is spent -- read off the
+            // lazy clone's rank before it is built (the materialised form is tested after At() below).
+            if (nested_exh_pb_w > 0 && budget->Exhausted())
+            {
+                const Plan* xp = nullptr;
+                int xk = 0;
+                if (cands.PutBackClone(ci, xp, xk) && xk >= nested_exh_pb_w)
+                {
+                    if (s_rollout_stats) { g_nested_exh_pb_skipped.fetch_add(1, std::memory_order_relaxed); }
+                    ++candidates_done;
+                    continue;
+                }
+            }
             {
                 const Plan* pb_proto = nullptr;
                 int pb_k = 0;
@@ -143082,6 +143120,12 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             if (nested_exh_w > 0 && plan.ponder_choice >= nested_exh_w && budget->Exhausted())
             {
                 if (s_rollout_stats) { g_nested_exh_skipped.fetch_add(1, std::memory_order_relaxed); }
+                ++candidates_done;
+                continue;
+            }
+            if (nested_exh_pb_w > 0 && plan.putback_choice >= nested_exh_pb_w && budget->Exhausted())
+            {
+                if (s_rollout_stats) { g_nested_exh_pb_skipped.fetch_add(1, std::memory_order_relaxed); }
                 ++candidates_done;
                 continue;
             }

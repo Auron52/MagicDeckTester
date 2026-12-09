@@ -1210,6 +1210,7 @@ enum Slot : int
     KEEPMANA_ULAMOG_FIXED_TARGET, // MTG_KEEPMANA_ULAMOG_FIXED_TARGET  Keep Mana (USER 2026-12-05: "I don't believe we really care what it hits on the opponent's side so we should just choose 2 permanents and call it a day." / forced own side: "Preferably we would target useless effects like extra store mana cards first."): Ulamog's cast-trigger targets are ONE fixed pick (DecisionProvider::CastTriggerTargetFixedOrder), no searched target fan. Default ON (USER-approved lossy prune); =0 -> the searched fan
     DUP_LEGEND_INERT,         // MTG_DUP_LEGEND_INERT  the REDUNDANT-LEGEND FOLD (2026-12-05; DuplicateLegendCastDominated): no cast of a second copy of a legend whose card data proves the tie (static abilities / a removal-only cast trigger) in a pool with no watcher -- Kruphix, Omnath, Ulamog in Keep Mana. Sound dominance fold, default ON; =0 -> the template-whitelist prune alone
     DONATE_M2_ON_DAMAGE,      // MTG_DONATE_M2_ON_DAMAGE  Donate (2026-12-09, perf): the deck plays NO full searched post-combat main; DonateProvider::RestrictedSecondMainLive opens one (full menu) only on a turn whose combat dealt the opponent damage -- the Abyssal Persecutor line (attack to <= 0, then a lock breaker). On every other turn combat changed nothing, so every main-2 play has its main-1 twin off the same state and mana (the SkipsUnproductiveSecondMain dominance). The full every-turn main 2 nests a main-2 solve under every main-1 candidate of every searched rollout turn (3.3x units on one profiled game; 0.67x d5 b20 / 0.74x d3 b10 units over 30 paired games). NOT AN IDENTITY in practice: the rollouts lose their searched second main, so leaf scores move -- paired d3+d5 s2002 8 games worse / 3 better (+0.07 / +0.10 avg turns). Main-1-vs-main-2 placement is USER-owned, so DEFAULT OFF (the every-turn main 2 stays) pending the USER; =1 arms it
+    NESTED_EXH_PUTBACK,       // MTG_NESTED_EXH_PUTBACK  Donate cost (2026-12-09; cantrip-search-optimization.md section 3.4 B2, Brainstorm form -- the put-back twin of MTG_NESTED_EXH_AXIS): a NESTED (non-enforcing) per-turn solve under a finite decision budget that is already EXHAUSTED admits a Brainstorm / Brainsurge put-back variant only below rank MTG_NESTED_EXH_PUTBACK_W (default 2: the provider's default pair + the next). Budget-staged admission: inert at an unlimited budget and before exhaustion; a larger budget reaches every rank. RE-PRICE (a play change under a budget), DEFAULT OFF
     COUNT
 };
 
@@ -2364,6 +2365,7 @@ inline const char* Name(int slot)
         "MTG_KEEPMANA_ULAMOG_FIXED_TARGET",
         "MTG_DUP_LEGEND_INERT",
         "MTG_DONATE_M2_ON_DAMAGE",
+        "MTG_NESTED_EXH_PUTBACK",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
