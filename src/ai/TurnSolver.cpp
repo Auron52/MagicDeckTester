@@ -92525,8 +92525,10 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                     || act.ability_mode == Action::AbilityMode::TargetPump
                     || act.ability_mode == Action::AbilityMode::UntapLand
                     || act.ability_mode == Action::AbilityMode::CounterDestroyArtEnch
-                    || act.ability_mode == Action::AbilityMode::FadeExileCreature)
+                    || act.ability_mode == Action::AbilityMode::FadeExileCreature
+                    || act.ability_mode == Action::AbilityMode::TavernFlip)
                 { w.Put("#P"); w.Int(act.sac_victim_id); }
+                // TavernFlip's sacrificed permanent changes the resulting state.
                 // Contested Cliffs' fight: WHICH of ours and WHICH of theirs are distinct plans. Lockstep with
                 // the legacy builder. Every other ability: no tag.
                 if (act.ability_mode == Action::AbilityMode::TapFight)
@@ -99510,9 +99512,11 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                                       && act.ability_mode != Action::AbilityMode::TargetPump
                                       && act.ability_mode != Action::AbilityMode::UntapLand
                                       && act.ability_mode != Action::AbilityMode::CounterDestroyArtEnch
-                                      && act.ability_mode != Action::AbilityMode::FadeExileCreature)
+                                      && act.ability_mode != Action::AbilityMode::FadeExileCreature
+                                      && act.ability_mode != Action::AbilityMode::TavernFlip)
                                      ? std::string() : "#P" + std::to_string(act.sac_victim_id))
-                                  // Contested Cliffs' fight pair (TapFight). Every other ability: no tag.
+                                  // TavernFlip's victim and Contested Cliffs' fight pair (TapFight)
+                                  // distinguish plans. Every other ability: no tag.
                                   + (act.ability_mode != Action::AbilityMode::TapFight ? std::string()
                                      : "#F" + std::to_string(act.sac_victim_id) + "/" + std::to_string(act.enchant_target))
                                   // Walking Ballista's ping target (0 = the face, untagged).

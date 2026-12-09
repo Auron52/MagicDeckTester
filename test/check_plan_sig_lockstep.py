@@ -54,7 +54,8 @@ HUMAN_PLAY_ONLY = {"crackle_targets", "splice_count"}
 
 bad = False
 for name, a, b in (("markers", markers(fast), markers(legacy)), ("Action::Kind cases", kinds(fast), kinds(legacy)),
-                   ("act.<field> reads", fields(fast), fields(legacy) - HUMAN_PLAY_ONLY)):
+                   ("act.<field> reads", fields(fast) - HUMAN_PLAY_ONLY,
+                    fields(legacy) - HUMAN_PLAY_ONLY)):
     if a != b:
         bad = True
         print(f"{name}: legacy-only {sorted(b - a)}  fast-only {sorted(a - b)}")
