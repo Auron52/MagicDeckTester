@@ -287,11 +287,15 @@ void GameEngine::RunTurnFrom(GameState& state, ResumeAt from)
         // Resumed from inside the Vial charge loop: finish the upkeep the caller interrupted.
         UpkeepTail(state);
     }
+    // Chance Encounter and other upkeep triggers can win before the draw step.
+    // Do not ask the viewer for another choice after that game has ended.
+    if (CheckWinCondition(state)) { return; }
     if (at <= static_cast<int>(ResumeAt::Draw))
     {
         DrawStep(state);
         if (state.player_lost_on_draw) { return; }
     }
+    if (CheckWinCondition(state)) { return; }
     if (at <= static_cast<int>(ResumeAt::Main1)) { MainPhase(state, /*is_pre_combat=*/true); }
     // A main phase that killed the opponent ends the game here (CR 704.5a / 104.3a), exactly like
     // the post-combat check below. Without it a main-1 kill (Walking Ballista pings, a Heliod loop)
