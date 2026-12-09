@@ -547,3 +547,11 @@ Rebased onto origin (src b4e115767). Ran the scoped regression and smoke tiers. 
 Smoke and regression GT accepted with --deck=storagelands,storagelands2hg.
 Overnight rows stay at the ENTRY set, and their keys are left to the periodic overnight run (slow box: overnight once per deck, USER 11-12). The FULL-set resize is surfaced to the USER.
 Next: land through push_queue, then `MTG_BUILD_JOBS=4 bash scripts/valueleaf.sh run "decks/Storage Lands"`, alone on the box.
+
+### USER 2026-12-09: do the storagelands overnight FULL-set resize AFTER the value leaf
+USER: "yes, I suppose we should do that when we are done with the value-leaf."
+Plan:
+1. Edit the storagelands overnight rows to the FULL set: d5 4x425 b20, d3 125 b10, d0 unchanged.
+2. Run `regression.sh --overnight --deck=storagelands,storagelands2hg` with the keep table AND any value sidecar moved aside, so play is as before adoption, and accept the re-defined keys.
+3. Restore the artifacts, re-run the same command, run keep_adoption_attribution overnight, and accept.
+Cost, measured: d5 b20 is about 3.4 core-s/game with the table, so about 10 min of games per run. The overnight tier also builds the full mtg-test, last built 12-04 and 400+ commits stale, so about 1 h at -j4 for the first build, plus the unit suite. Total about 2-3 h.
