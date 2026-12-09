@@ -313,8 +313,14 @@ duelresp::Option GroveOption(const GroveNow& g, const std::string& tutor, const 
             const int i = FindNum(s, kProj + l);
             if (i >= 0) { s.battlefield[static_cast<std::size_t>(i)].tapped = true; }
         }
-        if (FindNum(s, kProj + grove) >= 0)
-        { (void)ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Sacrifice, { kProj + grove }); }
+        // The projection is controlled by the non-active side (1), so ApplyOwnerOp (active-controller only) would
+        // skip it: sacrifice it through the engine chokepoint as that controller, as DuelChannel does.
+        const int gi = FindNum(s, kProj + grove);
+        if (gi >= 0)
+        {
+            SacrificePermanentAt(s, s.battlefield[static_cast<std::size_t>(gi)].controller_index, gi);
+            SweepOrphanedAuras(s);
+        }
     };
     const int wave = w != nullptr ? w->num : 0, fading = w != nullptr ? w->fading : 0;
     const std::vector<int> act_seq = ToProj(wave_seq);
