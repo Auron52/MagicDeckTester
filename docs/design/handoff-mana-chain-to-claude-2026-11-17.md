@@ -51,6 +51,13 @@ decision and its sequential walk before expanding the domain again. An exact
 repro with `MTG_UO_DFS_VERIFY=1` still reports the miss and no tree mismatch;
 `MTG_UO_STATS=1` shows aggregate nearest searches but cannot attribute one to
 this plan. Logs: `build/scratch/sea-next-order-125147-{verify,stats}-20261209.log`.
+For APPLY-DROP `30126371` T2, real apply taps new Island#18 for Sol Ring's
+generic, then Forest#13 (enchanted with Utopia Sprawl) and Sol Ring for
+Overgrowth@Island, leaving only {C} floating and dropping Wild Growth. The
+oracle uses Forest for the Sol Ring, preserves Island until Overgrowth is on
+it, and pays the last Growth from that Aura-enriched tap. This is a future
+Aura-host source choice, separate from the order miss; trace:
+`build/scratch/sea-next-apply-126371-debug-20261209.log` (around line 250291).
 
 **Fresh Sea mana-clean block after the CI repair (2026-12-09):** PGO+LTO
 source tree `b4e11576797143e04ba6b504e390a44cfc4a9d10`, games
