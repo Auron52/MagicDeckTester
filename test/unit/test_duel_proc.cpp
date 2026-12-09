@@ -37,7 +37,8 @@ TEST_CASE("Duel proc: a call is answered, with a nested callback served while it
                 const duel::wire::json r = s.Call("blocks", { { "atk", req.at("atk") } });
                 return { { "msgs", duel::wire::json::array() }, { "blocked", r.at("plan") } };
             }
-            return duel::wire::json::object();
+            if (t == "close") { return duel::wire::json::object(); }
+            throw duel::wire::ProtocolGap("unknown type " + t);
         });
         while (s.Serve()) {}
     });
