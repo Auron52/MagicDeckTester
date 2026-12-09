@@ -9072,6 +9072,7 @@ static bool LandAuraOrderDomain(const GameState& state, const std::vector<Action
                                 const std::vector<int>& order)
 {
     static const bool on = EnvOn("MTG_PO_LAND_AURA_ORDER", true); // DEFAULT ON; =0 disables
+    static const bool rock_order = EnvOn("MTG_PO_LAND_AURA_ROCK_ORDER", true); // DEFAULT ON; =0 disables
     if (!on || order.size() < 2 || std::strcmp(ResolveProvider(state).Name(), "SeaCreatures") != 0) { return false; }
     for (std::size_t i = 0; i < order.size(); ++i)
     {
@@ -9088,6 +9089,17 @@ static bool LandAuraOrderDomain(const GameState& state, const std::vector<Action
                     || (bd->params.land_aura_extra_mana == ad->params.land_aura_extra_mana && bd != ad))
                 && b.enchant_target == a.enchant_target)
             { return true; }
+            // A rock cast before a strong Aura can make the opposite Aura order
+            // payable: a cheap Growth first increases the host's tap, which
+            // funds the rock and then the strong Aura (Sea s30126426 T2).
+            // The existing stronger-later test misses this rank shape.
+            if (rock_order && b.kind == Action::Kind::CastFromHand && bd != nullptr
+                && bd->params.is_land_aura && b.enchant_target == a.enchant_target
+                && ad->params.land_aura_extra_mana > bd->params.land_aura_extra_mana)
+            {
+                for (std::size_t r = 0; r < i; ++r)
+                { if (acts[static_cast<std::size_t>(order[r])].rock_mana.Total() > 0) { return true; } }
+            }
         }
     }
     return false;
