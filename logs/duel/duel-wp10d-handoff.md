@@ -74,3 +74,11 @@
 * old_arm.sh PID 2585413: waiting loop (see step 3); marker ab/old/DONE | ab/old/STOPPED | ab/old.STOPPED.
 * syncheck (box_lane, 1 slot) -> syncheck.out ends with SYNCHECK-DONE.
 All under /workspaces/MagicDeckTester/build/scratch/duel/wp10d/.
+
+## DONE (2026-12-09 ~19:45 UTC, second agent)
+* Syntax check clean; chain ran: units 4628/4628 (base 4616/4616), identity 23/23, both arms 840/840.
+* Per-deck (perdeck.py): EE 37.5% -> 36.9%, 0 gains / 5 losses (Merfolk 4, Spirits 1), all attributed via replay
+  (replay.sh, replay/flips): Hexcatcher counters Opalescence (e056, e080), Hexcatcher counters a pitched FoV (e070),
+  EE pays Hexcatcher's {1} tax and loses its end-step sweep mana (e043), Wanderer counters a pitched FoV (spirits e007).
+  Cyclone 10 games moved, no flips; every other deck byte-identical (Critter: Ranger offered 12x, taken 0).
+* READY.txt written; audit-doc WP10 note + R2-15 DONE committed; base worktree removed.
