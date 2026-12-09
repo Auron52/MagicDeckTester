@@ -13,6 +13,7 @@
 //     MTG_DUEL_WIRE=loopback (every crossing through encode -> decode) is byte-identical to the plain run.
 #include "DuelChannel.h"
 #include "../ai/Blocking.h"
+#include "../core/DuelResponseHooks.h"
 
 #include <nlohmann/json.hpp>
 
