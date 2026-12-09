@@ -535,3 +535,15 @@ The artifact check passed: K=18, entries=228,370, bottoming_enabled=True, sub_ce
 mullgen.sh is now in the FIRST VERSION validation. Step 1 is the keep A/B (16 seeds x 1000 games, budget 20 ms, logs/keepmodel_exh_keep_Storage_Lands_r1/; 12/12 workers busy).
 The exh arm costs about 3x the static arm's CPU per job. The projected wall time is about 11 h, so it should end near 17:00 UTC on 12-09. Step 2, the confounded-bottom A/B, and step 3, the regression, follow.
 First seed, s4004: static 6.470, exh 6.144.
+
+### Storage Lands keep table ADOPTED locally, 2026-12-09 ~11:55 UTC
+mullgen.sh reported VALIDATION PASSED at 11:11:57 UTC:
+- keep -0.332t (4/4 seeds, early stop t -47)
+- confounded bottoming -0.1195t (4/4 seeds, t -29)
+Rebased onto origin (src b4e115767). Ran the scoped regression and smoke tiers. keep_adoption_attribution explained every changed game, with 0 unexplained:
+- regression: 706 mulligan-count + 74 bottom
+- smoke: 621 + 63 + 1 order-only
+- 2HG: 26 + 4
+Smoke and regression GT accepted with --deck=storagelands,storagelands2hg.
+Overnight rows stay at the ENTRY set, and their keys are left to the periodic overnight run (slow box: overnight once per deck, USER 11-12). The FULL-set resize is surfaced to the USER.
+Next: land through push_queue, then `MTG_BUILD_JOBS=4 bash scripts/valueleaf.sh run "decks/Storage Lands"`, alone on the box.

@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 0fba05801  date 2026-12-09
+# Regression ground truth -- commit 626cf9e7e  date 2026-12-09
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -32,10 +32,10 @@ wwelves_smoke_d0_s1001=5.1180/5a91c11d4c019908
 wwelves_smoke_d3_s1001=4.7000/5e31b6a6cb1f162f
 wwelves_smoke_d5_s1001=4.6250/21aab05cc414aacc
 wwelves2hg_smoke_d5_s1001=4.9500/d44c34e82f299855
-storagelands_smoke_d0_s1001=8.4680/07704a1aacf3c39c
-storagelands_smoke_d3_s1001=5.7000/ec0d9a48581d504c
-storagelands_smoke_d5_s1001=6.1250/a86dfb62f5633b74
-storagelands2hg_smoke_d5_s1001=5.6000/69e47da78f17ba81
+storagelands_smoke_d0_s1001=8.3510/b1c78f1a0d3c18e6
+storagelands_smoke_d3_s1001=6.0000/7fd3799fb2a75a31
+storagelands_smoke_d5_s1001=5.9750/c8c8f49db97698f1
+storagelands2hg_smoke_d5_s1001=5.5500/8aac08680a2d6388
 mill_smoke_d0_s1001=6.1200/398fc11e7602c763
 mill_smoke_d3_s1001=4.8000/c97ac4a6805a7c6c
 mill_smoke_d5_s1001=4.6000/1b45ef7ca83aae45
@@ -331,19 +331,19 @@ wwelves_regression_d3_s2002=4.4000/64a05fd9c47b77be
 wwelves_regression_d5_s2002=4.5000/5fba4acb63517a7b
 wwelves_regression_d5_s3003=4.4000/f032844d9767e829
 wwelves2hg_regression_d5_s2002=5.0333/f6197d8f8e425828
-storagelands_regression_d0_s2002=8.4490/cb20f6c88a60c122
-storagelands_regression_d3_s2002=6.6000/64d70c59f94c6ddb
-storagelands_regression_d5_s2002=6.6333/15a624e743c434b4
-storagelands_regression_d5_s3003=6.5500/efa9c918a17058cb
-storagelands2hg_regression_d5_s2002=5.8667/4fe2ad11e7a2a43d
+storagelands_regression_d0_s2002=8.3440/c92c67df9371f335
+storagelands_regression_d3_s2002=6.0000/cda0c6b0ca7c47b9
+storagelands_regression_d5_s2002=6.1333/50ae8783302328d6
+storagelands_regression_d5_s3003=6.4667/e1b796758b0509ee
+storagelands2hg_regression_d5_s2002=5.3333/114020fe96bf766f
 elves_regression_d3_s30081=4.3500/cb2d0b425b9c3c2b
 elves_regression_d5_s30081=4.3000/52007abc4cc58555
 wwelves_regression_d3_s30061=4.2500/7936b60ae5cfe6f8
 wwelves_regression_d5_s30061=4.2500/cce1d2a46d6360bb
 worldfire_regression_d3_s30401=4.0000/3510abc9db8567d5
 worldfire_regression_d5_s30401=4.0000/3510abc9db8567d5
-storagelands_regression_d3_s30061=5.0000/cd2d632e46dda376
-storagelands_regression_d5_s30061=5.0000/cd2d632e46dda376
+storagelands_regression_d3_s30061=6.0000/c0f11073ae2bf81d
+storagelands_regression_d5_s30061=6.0000/c0f11073ae2bf81d
 keepmana_regression_d3_s30221=6.0000/236a89714039294d
 keepmana_regression_d5_s30221=6.0000/236a89714039294d
 mazesend_regression_d3_s30121=5.0000/e2dafed5a9ca8ba6
