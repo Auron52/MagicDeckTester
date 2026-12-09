@@ -284,6 +284,13 @@ function pick(d) {
   if (typeof ac === 'number') return [ac];
   if (ac && typeof ac.index === 'number') return [ac.index];
   if (typeof d.heuristic_default === 'number') return [d.heuristic_default];
+  // A duel frame has no deep-search hint: passing every main phase leaves EE with no board, so it is never asked
+  // to block or exile. Take the plan with the most casts (test/duel_human_e2e.py's policy).
+  if (d.type === 'main_phase' && Array.isArray(d.plans) && d.plans.length) {
+    let best = 0;
+    d.plans.forEach((pl, i) => { if ((pl.casts || []).length > (d.plans[best].casts || []).length) best = i; });
+    return [typeof d.plans[best].index === 'number' ? d.plans[best].index : best];
+  }
   return [d.type === 'main_phase' ? -1 : 0];
 }
 
@@ -291,23 +298,28 @@ async function testEndToEnd(port, repo, origin) {
   console.log('--- D. a scripted duel vs Giants through the real routes ---');
   const why = binarySupportsDuel();
   if (why) { console.log('  SKIP: ' + why); return; }
-  const p = duelP({ seed: 990101, gameIndex: 0 });
-  let result = null, duelFrames = 0, frames = 0;
-  const seenTypes = new Set();
-  for (let n = 0; n < 3000 && !result; n++) {
-    const out = await post(port, '/api/step', p);
-    if (out.kind === 'result') { result = out.result; break; }
-    if (out.kind !== 'decision') { fail('duel walk: ' + (out.error || out.kind)); return; }
-    const d = out.decision;
-    frames++; seenTypes.add(d.type);
-    if (!d.duel) { fail(`duel walk: frame ${d.decision_index} (${d.type}) has no "duel" key`); return; }
-    if (d.type.indexOf('duel_') === 0) {
-      duelFrames++;
-      if (!(Array.isArray(d.options) && d.options.length && d.options[0].index === 0)) {
-        fail(`duel walk: ${d.type} frame ${d.decision_index} has no option 0`); return;
+  // Whether EE is ever ASKED a duel decision depends on the deal, so walk a few seed pairs (the first ones the
+  // e2e driver saw asking a block / sweep / FoV) and keep the first that asks one.
+  let p = null, result = null, duelFrames = 0, frames = 0, seenTypes = new Set();
+  for (const [seed, oppSeed] of [[990101, 990102], [1, 1001], [6, 1006], [29, 1029]]) {
+    p = duelP({ seed, oppSeed, gameIndex: 0 });
+    result = null; duelFrames = 0; frames = 0; seenTypes = new Set();
+    for (let n = 0; n < 3000 && !result; n++) {
+      const out = await post(port, '/api/step', p);
+      if (out.kind === 'result') { result = out.result; break; }
+      if (out.kind !== 'decision') { fail('duel walk: ' + (out.error || out.kind)); return; }
+      const d = out.decision;
+      frames++; seenTypes.add(d.type);
+      if (!d.duel) { fail(`duel walk: frame ${d.decision_index} (${d.type}) has no "duel" key`); return; }
+      if (d.type.indexOf('duel_') === 0) {
+        duelFrames++;
+        if (!(Array.isArray(d.options) && d.options.length && d.options[0].index === 0)) {
+          fail(`duel walk: ${d.type} frame ${d.decision_index} has no option 0`); return;
+        }
       }
+      p.choices = p.choices.concat(pick(d));
     }
-    p.choices = p.choices.concat(pick(d));
+    if (!result || duelFrames > 0) break;
   }
   if (VERBOSE) console.log(`  frames ${frames}, types: ${[...seenTypes].join(' ')}`);
   chk(!!result, `the duel finished (${frames} frames)`);
@@ -317,7 +329,7 @@ async function testEndToEnd(port, repo, origin) {
       'the result carries duel_result with an opponent_log');
 
   const s = await post(port, '/api/save-reference', p);
-  const rel = path.join('references', 'duel', 'Enchanted_Evening', 'vs-Giants', 'duel_s990101-990102_gi0.json');
+  const rel = path.join('references', 'duel', 'Enchanted_Evening', 'vs-Giants', `duel_s${p.seed}-${p.oppSeed}_gi0.json`);
   chk(s.savedAs && fs.existsSync(path.join(repo, rel)), `the duel saved into the scratch repo (${s.savedAs || s.error})`);
   if (!s.savedAs) { if (s.diverged) s.diverged.slice(0, 5).forEach(x => console.log('    ' + x)); return; }
   chk(s.liveDuelSource === 'server' && s.duelHalfTurnsVerified === result.duel_result.opponent_log.length,
