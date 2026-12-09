@@ -15,9 +15,10 @@
 // SPLIT: blocks, Vexing Devil, the forecast, combat_response's Wave exiles (Y's CombatResponse on a scratch import, its
 // changes replayed on X's real state: ApplyCombatReply), and the annihilator edict (Y's AnnihilatorHook on a scratch
 // import: ApplyAnnihReply).
-// NOT YET SPLIT (a GAP: logged, counted in DuelResult::proc_gaps, never approximated): combat_response with a Force of
-// Vigor in hand, the cycle / end-step responses and a WP10 window of a responder that is not inert. A duel with a gap
-// is reported but is not comparable.
+// A Force of Vigor in hand crosses too (combat / cycle / end-step responses: the request carries X's Given, the scorer's
+// X engine is a fresh one for Y's model of X: ScratchResponse).
+// NOT YET SPLIT (a GAP: logged, counted in DuelResult::proc_gaps, never approximated): a WP10 window of a responder that
+// is not inert. A duel with a gap is reported but is not comparable.
 
 namespace
 {
@@ -264,7 +265,7 @@ struct YBrief
     Blocks blocks = Blocks::Searched;
     bool respond = false;
     bool inert = true;       // no Force in hand, no Wave counters, no window: every response hook declines
-    bool fov = false;        // a Force of Vigor in hand (its scorer needs the active side's engine: not split yet)
+    bool fov = false;        // a Force of Vigor in hand: the response requests carry X's Given (the scorer's input)
     bool window = false;     // a WP10 window is named (win_mask != 0): t_window is installed
     int devil_removal = 0;
     bool devil_soon = false;
@@ -316,29 +317,56 @@ ctrlblock::Plan PlanOfReply(const json& r, const std::vector<int>& atk_idx)
     return plan;
 }
 
-// A `combat_response` reply replayed on the active side's REAL state, exactly as CombatResponse changed the scratch:
-// each Wave exile in its order (FadeExilePermanent linked to the Wave's projection, or a plain exile), then the attackers
-// re-found by number (RebuildAttackers, from the numbers read before the exiles). Returns the hook's result.
-void ApplyXOps(GameState& s, const json& ops, bool rebuild, std::vector<int>& atk_idx, int& declared_n)
+// A response's changes to the active side's state (RespCtx::x_ops) on the wire: a Wave exile as [number, wave], a Force
+// of Vigor's Destroy as {"op":"destroy","targets":[numbers]}, in the order they were made.
+json OpsToJson(const std::vector<RespCtx::XOp>& ops)
 {
-    if (rebuild)
+    json o = json::array();
+    for (const RespCtx::XOp& op : ops)
     {
-        std::vector<int> nums;
-        for (int i : atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
-        for (const json& o : ops)
-        {
-            const int n = o.at(0).get<int>();
-            const int wave = o.at(1).get<int>();
-            if (wave != 0) { FadeExilePermanent(s, 1, kProjBase + wave, "Parallax Wave", n, /*linked=*/true); }
-            else { ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Exile, { n }); }
-        }
-        RebuildAttackers(s, nums, declared_n, atk_idx, declared_n);
+        if (!op.destroy.empty()) { o.push_back(json{ { "op", "destroy" }, { "targets", op.destroy } }); }
+        else { o.push_back(json::array({ op.n, op.wave })); }
     }
+    return o;
 }
+// The ops replayed on the active side's REAL state, exactly as the response changed the scratch: each in its order (a
+// Destroy; FadeExilePermanent linked to the Wave's projection, or a plain exile), then -- `rebuild` -- the attackers
+// re-found by number (RebuildAttackers, from the numbers read before the ops). One rebuild after every op equals the
+// in-process rebuild after the Force and again after the Wave exiles (the survivors keep their order, so the declared
+// count is the same either way, declared_n < 0 included).
+void ApplyXOps(GameState& s, const json& ops, bool rebuild, std::vector<int>* atk_idx, int* declared_n)
+{
+    std::vector<int> nums;
+    if (rebuild)
+    { for (int i : *atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); } }
+    for (const json& o : ops)
+    {
+        if (o.is_object())
+        {
+            if (o.at("op").get<std::string>() != "destroy")
+            { throw wire::ProtocolGap("ops: unknown op '" + o.at("op").get<std::string>() + "'"); }
+            ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Destroy, o.at("targets").get<std::vector<int>>());
+            continue;
+        }
+        const int n = o.at(0).get<int>();
+        const int wave = o.at(1).get<int>();
+        if (wave != 0) { FadeExilePermanent(s, 1, kProjBase + wave, "Parallax Wave", n, /*linked=*/true); }
+        else { ctrlinject::ApplyOwnerOp(s, ctrlinject::OwnerOp::Exile, { n }); }
+    }
+    if (rebuild) { RebuildAttackers(s, nums, *declared_n, *atk_idx, *declared_n); }
+}
+// A `combat_response` reply: the Force (if cast) and the Wave exiles, then the attackers re-found (CombatResponse
+// re-finds them whenever it changed anything). Returns the hook's result.
 bool ApplyCombatReply(GameState& s, const json& r, std::vector<int>& atk_idx, int& declared_n)
 {
     const json& ops = r.at("ops");
-    ApplyXOps(s, ops, !ops.empty(), atk_idx, declared_n);
+    ApplyXOps(s, ops, !ops.empty(), &atk_idx, &declared_n);
+    return r.at("changed").get<bool>();
+}
+// A `cycle_response` / `end_step_response` reply: the Force's Destroy (no combat). Returns the hook's result.
+bool ApplyWindowReply(GameState& s, const json& r)
+{
+    ApplyXOps(s, r.at("ops"), false, nullptr, nullptr);
     return r.at("changed").get<bool>();
 }
 // An `annihilator` reply replayed on the active side's REAL state, exactly as AnnihilatorHook changed the scratch: the
@@ -346,7 +374,7 @@ bool ApplyCombatReply(GameState& s, const json& r, std::vector<int>& atk_idx, in
 // not an identity when declared_n < 0), then the victims (card numbers) for the trigger to sacrifice.
 bool ApplyAnnihReply(GameState& s, const json& r, std::vector<int>& atk_idx, int& declared_n, std::vector<int>& victims)
 {
-    ApplyXOps(s, r.at("ops"), r.at("rebuilt").get<bool>(), atk_idx, declared_n);
+    ApplyXOps(s, r.at("ops"), r.at("rebuilt").get<bool>(), &atk_idx, &declared_n);
     if (!r.at("chosen").get<bool>()) { return false; }
     victims = r.at("victims").get<std::vector<int>>();
     return true;
@@ -546,7 +574,12 @@ public:
             t_emu = this;
             ctrlblock::SetDuelBlockHook(&X.st, &EmuBlocks, this);
             duelhook::t_devil.kill_choice = &EmuDevil;
-            if (Y.cfg->respond) { duelhook::t_combat_response = &EmuCombatResponse; }
+            if (Y.cfg->respond)
+            {
+                duelhook::t_combat_response = &EmuCombatResponse;
+                duelhook::t_cycle_response = &EmuCycleResponse;
+                duelhook::t_end_step_response = &EmuEndStepResponse;
+            }
             if (Y.cfg->blocks == Blocks::Searched) { duelhook::t_annihilator = &EmuAnnihilator; }
         }
     }
@@ -663,38 +696,74 @@ public:
         });
         return json{ { "through", through } };
     }
-    // combat_response (Wave exiles; a Force of Vigor in hand is a gap at the asking side): Y's UNCHANGED CombatResponse
-    // on a scratch import of X's export, its changes to that state recorded (RespCtx::x_ops) for X to replay. What Y did
-    // stays in Y.resp (wave_ex, wave_spent) and Y.block (the joint search's preset plan, in card numbers), exactly as
+    // THE RESPONSES (combat_response, cycle_response, end_step_response): Y's UNCHANGED hook on a scratch import of X's
+    // export, its changes to that state recorded (RespCtx::x_ops) for X to replay. What Y did stays in Y.resp (wave_ex,
+    // wave_spent, fov_cast, pending_pitch) and Y.block (the joint search's preset plan, in card numbers), exactly as
     // in-process, for ApplyResponses and the blocks request that follows.
-    json CombatResp(const json& req)
+    // With a Force of Vigor in hand the window scorer (ScorerFor) also needs the active side's engine and its Given:
+    // the Given comes in the request ("given", X's projection record of Y), and the engine is a FRESH one for this
+    // process's model of X (FreshXAi; in-process it is a copy of X's live engine -- the scorer copies it again and drops
+    // its committed line, so only the engine's internal caches differ). A missing input would fall back to the leaf
+    // scorer silently, so it is a ProtocolGap here instead.
+    template <class F>
+    json ScratchResponse(const json& req, std::uint64_t salt, const char* what, F&& hook)
     {
-        const wire::CombatView cv = wire::CombatFromJson(req.at("combat"));
-        if (!Y.resp.fov.empty()) { throw wire::ProtocolGap("combat_response: a Force of Vigor in hand is not split yet"); }
+        std::optional<Given> xg;
+        std::shared_ptr<const AIEngine> xai;
+        if (!Y.resp.fov.empty())
+        {
+            if (!req.contains("given"))
+            { throw wire::ProtocolGap(std::string(what) + ": a Force of Vigor in hand needs the active side's given"); }
+            xg = wire::GivenFromJson(req.at("given"));
+            xai = FreshXAi();
+        }
         json out;
         Y.thread.Run([&]
         {
-            GameState xs = ScratchX(req.at("active"), 0x435253ull);
+            GameState xs = ScratchX(req.at("active"), salt);
+            std::vector<RespCtx::XOp> ops;
+            const GameState* const saved_real = Y.resp.real;
+            const Given* const saved_given = Y.resp.x_given;
+            std::shared_ptr<const AIEngine> saved_ai = Y.resp.x_ai;
+            RespCtx* const saved = t_resp;
+            Y.resp.real = &xs;
+            Y.resp.x_ops = &ops;
+            if (xg) { Y.resp.x_given = &*xg; Y.resp.x_ai = xai; }
+            t_resp = &Y.resp;
+            const bool changed = hook(xs);
+            t_resp = saved;
+            Y.resp.x_ai = std::move(saved_ai);
+            Y.resp.x_given = saved_given;
+            Y.resp.x_ops = nullptr;
+            Y.resp.real = saved_real;
+            out["ops"] = OpsToJson(ops);
+            out["changed"] = changed;
+        });
+        if (xai) { xai_thread_.Run([&] { xai.reset(); }); }   // destroyed on the thread that built it
+        return out;
+    }
+    json CombatResp(const json& req)
+    {
+        const wire::CombatView cv = wire::CombatFromJson(req.at("combat"));
+        return ScratchResponse(req, 0x435253ull, "combat_response", [&](GameState& xs)
+        {
             std::vector<int> atk = wire::IndicesOf(xs, cv.atk);
             if (atk.size() != cv.atk.size())
             { throw wire::ProtocolGap("combat_response: an attacker of the combat view is not on the imported battlefield"); }
             int declared_n = cv.declared_n;
-            std::vector<std::pair<int, int>> ops;
-            const GameState* const saved_real = Y.resp.real;
-            RespCtx* const saved = t_resp;
-            Y.resp.real = &xs;
-            Y.resp.x_ops = &ops;
-            t_resp = &Y.resp;
-            const bool changed = CombatResponse(xs, atk, cv.exalted_bonus, declared_n);
-            t_resp = saved;
-            Y.resp.x_ops = nullptr;
-            Y.resp.real = saved_real;
-            json o = json::array();
-            for (const auto& [n, wave] : ops) { o.push_back(json::array({ n, wave })); }
-            out["ops"] = o;
-            out["changed"] = changed;
+            return CombatResponse(xs, atk, cv.exalted_bonus, declared_n);
         });
-        return out;
+    }
+    json CycleResp(const json& req)
+    {
+        const std::string name = req.at("cycled").get<std::string>();
+        const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+        if (d == nullptr) { throw wire::ProtocolGap("cycle_response: unknown cycled card '" + name + "'"); }
+        return ScratchResponse(req, 0x435943ull, "cycle_response", [&](GameState& xs) { return CycleResponse(xs, *d); });
+    }
+    json EndStepResp(const json& req)
+    {
+        return ScratchResponse(req, 0x454E44ull, "end_step_response", [&](GameState& xs) { return EndStepResponse(xs); });
     }
     // annihilator (R2-7 / R2-8): Y's UNCHANGED AnnihilatorHook on a scratch import of X's export, with Y's own blocking
     // and response contexts as in-process; the Wave exiles it spends first are recorded (RespCtx::x_ops) for X to replay,
@@ -710,7 +779,7 @@ public:
             if (atk.size() != cv.atk.size())
             { throw wire::ProtocolGap("annihilator: an attacker of the combat view is not on the imported battlefield"); }
             int declared_n = cv.declared_n;
-            std::vector<std::pair<int, int>> ops;
+            std::vector<RespCtx::XOp> ops;
             AnnihCtx a{ &xs, &Y.st, &Y.block, Y.cfg->respond ? &Y.resp : nullptr, annih_.n };
             AnnihCtx* const saved = t_annih;
             t_annih = &a;
@@ -720,9 +789,7 @@ public:
             if (a.resp != nullptr) { a.resp->x_ops = nullptr; }
             t_annih = saved;
             annih_.n = a.n;
-            json o = json::array();
-            for (const auto& [n, wave] : ops) { o.push_back(json::array({ n, wave })); }
-            out["ops"] = o;
+            out["ops"] = OpsToJson(ops);
             out["rebuilt"] = a.rebuilt;
             out["chosen"] = chosen;
             out["victims"] = victims;
@@ -748,15 +815,33 @@ private:
         const json r = p.Blocks(req);
         return PlanOfReply(r, atk_idx);
     }
+    // The active side's request, as RemotePeer builds it: the export, and X's Given while Y holds a Force.
+    json EmuReq(json req) const
+    {
+        req["active"] = ExportJsonOf(*emu_x_);
+        if (!Y.resp.fov.empty()) { req["given"] = wire::GivenToJson(emu_x_->given); }
+        return req;
+    }
     static bool EmuCombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, int& declared_n)
     {
         LocalPeer& p = *t_emu;
-        // The split asks only for a responder that is not inert and holds no Force (RemoteCombatResponse); anything else
-        // runs direct, as in-process (an inert responder declines either way; a Force in hand is the split's gap).
-        if (RespInert(p.Y.resp) || !p.Y.resp.fov.empty()) { return CombatResponse(s, atk_idx, exalted_bonus, declared_n); }
-        const json req{ { "combat", wire::CombatToJson(wire::CombatOf(s, atk_idx, declared_n, exalted_bonus)) },
-                        { "active", ExportJsonOf(*p.emu_x_) } };
+        // The split asks only for a responder that is not inert (RemoteCombatResponse); an inert one declines either way.
+        if (RespInert(p.Y.resp)) { return CombatResponse(s, atk_idx, exalted_bonus, declared_n); }
+        const json req = p.EmuReq(json{ { "combat", wire::CombatToJson(wire::CombatOf(s, atk_idx, declared_n, exalted_bonus)) } });
         return ApplyCombatReply(s, p.CombatResp(req), atk_idx, declared_n);
+    }
+    // The cycle / end-step responses act only through a Force (!FovPayable declines); without one they run direct.
+    static bool EmuCycleResponse(GameState& s, const CardDefinition& cycled)
+    {
+        LocalPeer& p = *t_emu;
+        if (p.Y.resp.fov.empty()) { return CycleResponse(s, cycled); }
+        return ApplyWindowReply(s, p.CycleResp(p.EmuReq(json{ { "cycled", cycled.card.m_name.str() } })));
+    }
+    static bool EmuEndStepResponse(GameState& s)
+    {
+        LocalPeer& p = *t_emu;
+        if (p.Y.resp.fov.empty()) { return EndStepResponse(s); }
+        return ApplyWindowReply(s, p.EndStepResp(p.EmuReq(json::object())));
     }
     static bool EmuAnnihilator(GameState& s, int defender, int n, std::vector<int>& atk_idx, int& declared_n,
                                std::vector<int>& victims)
@@ -774,6 +859,22 @@ private:
         const json r = p.Devil(json{ { "active", ExportJsonOf(*p.emu_x_) }, { "amount", amount }, { "devil", devil_number } });
         return r.at("through").get<bool>();
     }
+    // A fresh engine for this process's model of X (the Force scorer's X side), built as ScratchForecast builds its
+    // model engines, on its own thread (InstallThreadSettings is per thread; Y's thread keeps Y's).
+    std::shared_ptr<const AIEngine> FreshXAi()
+    {
+        std::shared_ptr<const AIEngine> out;
+        xai_thread_.Run([&]
+        {
+            const SideConfig& m = *xmodel_;
+            InstallThreadSettings(m);
+            auto e = std::make_shared<AIEngine>(*m.profile, m.depth, m.budget_ms);
+            e->SetSearchPostCombat(m.second_main);
+            if (m.turn_budget_ms >= 0) { e->SetSearchSettings(m.depth, m.turn_budget_ms); }
+            out = std::move(e);
+        });
+        return out;
+    }
     GameState ScratchX(const json& exp, std::uint64_t salt)
     {
         const wire::PublicExport e = wire::ExportFromJson(exp);
@@ -789,6 +890,7 @@ private:
     const SideConfig* xmodel_ = nullptr;
     AnnihCtx annih_{};
     Side* emu_x_ = nullptr;
+    PooledThread xai_thread_;
 };
 thread_local LocalPeer* LocalPeer::t_emu = nullptr;
 
@@ -948,23 +1050,30 @@ private:
     {
         RemotePeer& p = *t_remote;
         if (p.brief_.inert) { return false; }   // every response declines (in-process CombatResponse returns false)
-        if (p.brief_.fov) { p.Gap("combat_response (Force of Vigor in hand)"); return false; }
-        const json r = p.s_.Call("combat_response", json{ { "combat", wire::CombatToJson(wire::CombatOf(s, atk_idx, declared_n,
-                                                                                                         exalted_bonus)) },
-                                                          { "active", p.ExportX() } });
+        const json r = p.s_.Call("combat_response", p.Req(json{ { "combat", wire::CombatToJson(wire::CombatOf(s, atk_idx,
+                                                                                    declared_n, exalted_bonus)) } }));
         return ApplyCombatReply(s, r, atk_idx, declared_n);
     }
     // Both act only through a Force of Vigor (CycleResponse / EndStepResponse return false at !FovPayable, which needs
-    // one in hand), so without one they decline exactly as in-process; with one they are the split's gap.
-    static bool RemoteCycleResponse(GameState&, const CardDefinition&)
+    // one in hand), so without one they decline exactly as in-process and are not asked.
+    static bool RemoteCycleResponse(GameState& s, const CardDefinition& cycled)
     {
-        if (t_remote->brief_.fov) { t_remote->Gap("cycle_response"); }
-        return false;
+        RemotePeer& p = *t_remote;
+        if (!p.brief_.fov) { return false; }
+        return ApplyWindowReply(s, p.s_.Call("cycle_response", p.Req(json{ { "cycled", cycled.card.m_name.str() } })));
     }
-    static bool RemoteEndStepResponse(GameState&)
+    static bool RemoteEndStepResponse(GameState& s)
     {
-        if (t_remote->brief_.fov) { t_remote->Gap("end_step_response"); }
-        return false;
+        RemotePeer& p = *t_remote;
+        if (!p.brief_.fov) { return false; }
+        return ApplyWindowReply(s, p.s_.Call("end_step_response", p.Req(json::object())));
+    }
+    // A response request: X's export, and X's Given while Y holds a Force (the window scorer's input).
+    json Req(json req) const
+    {
+        req["active"] = ExportX();
+        if (brief_.fov) { req["given"] = wire::GivenToJson(x_->given); }
+        return req;
     }
     static bool RemoteWindow(GameState&, duelhook::WindowSite&)
     {
@@ -1028,6 +1137,8 @@ json ServeYOp(LocalPeer& p, const XInfo& x, const DuelConfig& cfg, const std::st
     else if (t == "blocks") { return p.Blocks(req); }
     else if (t == "combat_response") { return p.CombatResp(req); }
     else if (t == "annihilator") { return p.Annih(req); }
+    else if (t == "cycle_response") { return p.CycleResp(req); }
+    else if (t == "end_step_response") { return p.EndStepResp(req); }
     else if (t == "devil") { return p.Devil(req); }
     else { throw wire::ProtocolGap("unknown request '" + t + "'"); }
     Facts(p, out);
