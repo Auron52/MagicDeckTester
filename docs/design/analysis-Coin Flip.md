@@ -503,3 +503,11 @@ The route builds. Replays use 1 thread per game, run concurrently on one box, so
 - **Tavern victim fold** (`9c5ed6d56`, `MTG_COIN_TAVERN_VICTIM_FOLD`, sound identity fold): four untapped Mountains were four victims. 64 games: s2002 byte-identical at -6% units; s3003 same avg, digest moved.
 - **Open (USER):** (1) keep bottom_eval d0/top-2? (2) the remaining 5.09x is search-shape (pass estimator / sampled K versus the 25x ceiling) and engine-wide; options are an engine change, a Coin Flip shape setting, or the `MTG_ALLOW_UNTESTED_DECK` override.
 - Box: the Keep Mana mulligan generation started 14:50 UTC from `.claude/worktrees/km-gen2` (origin aa62432d6), log `build/scratch/claude-coin/kmgen2.log`.
+
+**Stage 4 finished (2026-12-09 18:07 UTC).** The analyzer wrote the profile:
+- 19 card scores, no hand-score gate, lands 1–5.
+- The `coin-rebase` copy already matches it, plus the provisional `bottom_eval` d0/top-2 keys.
+- Its final discard step died with `[Errno 12] Cannot allocate memory` (Python), while the machine had ~18 GB free.
+- The discard step is re-running alone (`--discard-analysis --discard-ab-threads 2`) in the small lane. Output: `build/scratch/claude-coin/discard.{json,log}`.
+- Its result is report-only; adopting a discard policy is the USER's call.
+- The Keep Mana generation finished, validated, and is being adopted on `wip/km-mull` (`.claude/worktrees/km-gen2`).
