@@ -1386,7 +1386,7 @@ bool KithkinProvider::ArchetypeCardValue(const GameState& state, const CardDefin
 static bool UnpruneHumanSuppressed()
 {
     static const bool hp = EnvSet("MTG_HUMAN_PLAY");
-    return hp && g_human_play_suppressed;
+    return hp && (g_human_play_suppressed || HumanPlayThreadOff());
 }
 
 // Canonical gate name <-> enum table, shared by the MTG_UNPRUNE parser and the gate-probe report.
@@ -1532,6 +1532,7 @@ bool DecisionUnpruned()
     static const bool v = EnvOn("MTG_UNPRUNED");
     if (!v) { return false; }
     if (g_unpruned_suppressed) { return false; }     // the hand-back plays the SHIPPED search (GameLogger.h)
+    if (HumanPlayThreadOff()) { return false; }      // a duel's engine side and scratch threads (GameLogger.h)
     if (UnpruneHumanSuppressed()) { return false; }
     return true;
 }

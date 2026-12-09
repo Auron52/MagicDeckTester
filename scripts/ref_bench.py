@@ -63,7 +63,7 @@ def ref_dirs(root):
         if not os.path.isdir(d):
             continue
         base = deck_registry.slug(os.path.basename(d))
-        if os.path.basename(d) == "suboptimal":
+        if os.path.basename(d) in ("suboptimal", "duel"):   # roots, not decks (duel: duel-references.md 5.2)
             continue
         if glob.glob(os.path.join(d, "claude_s*_gi*.json")):
             out.append((base, d))

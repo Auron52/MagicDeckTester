@@ -89,6 +89,7 @@ thread_local std::vector<std::string>* g_play_dropped_cast_sink = nullptr;
 thread_local std::vector<std::string>*       g_play_dropped_reason_sink = nullptr;   // see GameLogger.h (Q37)
 thread_local const std::vector<std::string>* g_play_dropped_reason_pair = nullptr;
 thread_local bool g_human_play_suppressed = false;
+thread_local bool g_human_play_thread     = false;   // see GameLogger.h (duel human side)
 thread_local bool g_unpruned_suppressed   = false;   // see GameLogger.h (hand-back pruning switch)
 // Live only inside the COMBO OFF verify / apply -- see ComboOffFinishScope in GameLogger.h.
 thread_local bool g_combo_off_finish = false;

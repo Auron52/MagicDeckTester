@@ -1,0 +1,54 @@
+#pragma once
+// HUMAN DUEL SIDE (docs/design/duel-references.md 5.1, stage 1c). A duel side whose decisions come from a person (the
+// play viewer, through the --claude-play protocol) instead of its search. Its OWN turns run its AIEngine with the
+// claude-play choosers installed on its thread (InstallOnThread), exactly as a goldfish claude-play game. The decisions
+// it makes on the OTHER side's turn -- blocks, its Parallax Wave's exiles, Force of Vigor, the Vexing Devil choice,
+// the end-of-turn fetch crack, the Wave + Opalescence sweep window, the WP10 response windows -- are hooks the duel
+// driver answers with a search for an engine side; for a human side each one becomes an Ask: the driver builds the
+// menu (the same candidates the search would consider, "pass" always among them) and the human picks one.
+//
+// Null on every engine side (SideConfig::human), so an engine-vs-engine duel never reaches any of this. Built
+// in-process first (the opponent is the same binary on its own side thread); the two-process split (stage 1b) moves the
+// opponent into an opponent-server process and leaves this interface where it is: it is the EE process's half.
+#include <string>
+#include <vector>
+
+class AIEngine;
+struct GameState;
+
+namespace duel
+{
+struct HumanOption
+{
+    std::string label;          // what the viewer shows
+    std::vector<int> cards;     // the card numbers it involves (for the viewer to highlight); empty = none
+};
+
+struct HumanAsk
+{
+    // duel_block | duel_wave | duel_fov | duel_fov_second | duel_fov_pitch | duel_devil | duel_fetch_crack |
+    // duel_sweep | duel_window
+    const char* type = "";
+    std::string prompt;
+    std::vector<HumanOption> options;   // index 0 is "pass" / "no" / "hold" wherever doing nothing is legal (always)
+    int default_index = 0;              // the frame's heuristic_default (always 0: the do-nothing option)
+    // The state the decision is made in when it is NOT the human side's own (the attacker's real state during its
+    // combat): the frame shows its PUBLIC part only (battlefield, graveyard, exile, life, hand and library SIZES).
+    const GameState* active = nullptr;
+    std::string extra_json;             // extra frame keys, already JSON ("\"k\": v" pairs joined by ", "), or empty
+};
+
+class HumanSide
+{
+public:
+    virtual ~HumanSide() = default;
+    // On the side's own thread, after its AIEngine is built and before its mulligan: install the claude-play choosers
+    // (thread_local hooks + the engine's external choosers) and mark the thread as the human-play thread.
+    virtual void InstallOnThread(AIEngine& ai, GameState& own) = 0;
+    // The two real states, once both sides are set up (the frames read the opponent's PUBLIC zones from `opp`, only
+    // while its thread is idle -- the duel's turns strictly alternate).
+    virtual void Bind(const GameState* own, const GameState* opp) = 0;
+    // One decision. Returns the picked option index (0 <= i < options.size()). May block on the viewer.
+    virtual int Ask(const HumanAsk& a) = 0;
+};
+}  // namespace duel
