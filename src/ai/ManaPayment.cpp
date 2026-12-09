@@ -3139,14 +3139,17 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                     }
                     sur = has_col ? worst : (1 << 20);
                 }
-                // DEFAULT ON; =0 restores the equal-rank land tie. A generic
+                // DEFAULT ON for Sea Creatures; =0 restores the equal-rank land tie. A generic
                 // payment early in a declared Aura line should spend the mono
                 // colour the later casts owe less of. The enchanted dual can
                 // then provide the larger colour bundle after the new Aura.
+                // Synthetic line-keep boards default deck_has_land_aura to true without an Aura;
+                // their later costs must retain the established source tie (Windows CI, 2026-12-09).
                 static const bool aura_line_mono_tie = EnvOn("MTG_AURA_LINE_MONO_TIE", true);
                 if (aura_line_mono_tie && !hp_demand_live && kind == 1 && any
                     && state.deck_has_land_aura && p.card.IsLand() && LandAuraBonus(state, p) == 0
-                    && !g_line_opens_unseen && g_line_unpaid_cost.ManaValue() > cost_in.ManaValue())
+                    && !g_line_opens_unseen && g_line_unpaid_cost.ManaValue() > cost_in.ManaValue()
+                    && std::strcmp(ResolveProvider(state).Name(), "SeaCreatures") == 0)
                 {
                     const std::vector<Color>& prod = pay_produces(*def, &p);
                     if (prod.size() == 1)

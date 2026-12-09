@@ -1,5 +1,48 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Live Codex-to-Claude checkpoint (2026-12-09):** Work in
+`/workspaces/MagicDeckTester/.claude/worktrees/wf-storage-batch-20261206`, branch
+`wip/wf-post-song-storage-20261206`. Shared `phase-1-2-deck-analyzer` and the
+main checkout are at landed commit `413961c77`; the push queue is empty and
+the lease was released. That landing includes the Sea Creatures Aura cast-order
+fix below, its accepted Sea regression digest, and the official 118000–122999
+mana-clean ledger. The next *fresh* PGO Sea mana-clean block is games
+**123000–127999**, after the follow-up repair lands.
+
+**Immediate Windows CI repair in progress:** Windows run `48251009357` for
+`118c406c5` failed five line-keep cases (`test_line_keep_all`,
+`test_line_keep_rock`, `test_line_reducer_keep`). Synthetic unit states default
+`GameState::deck_has_land_aura` to true, so the generic Aura-line source tie
+was also affecting non-Sea line-keep tests. The current local change
+in `src/ai/ManaPayment.cpp` additionally scopes `MTG_AURA_LINE_MONO_TIE` to
+the Sea Creatures provider, matching the audited fix. The Release `mtg-test`
+target built, and targeted `Line keep*` tests passed **19 cases / 759
+assertions**. The full Release unit suite then passed **4,742 cases /
+3,851,527 assertions**, with zero failures; log:
+`build/scratch/sea-aura-mono-ci-full-unit-20261209.log`. Release exact Sea seeds
+`30113593` (source tie) and `30120020` (Aura cast order) still pass their
+expected oracle results. The source-matched
+Sea oracle audit on games **113000–117999** finished with **22 misses**, down
+from 25 on the same range: ENUM-GAP 0, APPLY-DROP 6 (was 9),
+APPLY-DROP-ORDER 16, zero oracle gaps, unmodeled cases or caps, and
+oracle-on/off play identity. Report:
+`logs/mana_oracle/codex-sea-mono-ci-scope-20261209/report.md`. The newer Windows run
+`48277119919` is for the pre-repair `413961c77` head; it may show the same
+failure.
+
+**Resume steps:** The Release combined smoke and full regression gate
+(`MTG_PGO=0 bash test/regression.sh --both`) is running with output at
+`build/scratch/sea-aura-mono-ci-combined-20261209.log`; it builds only the
+regression target. Inspect any changed games and ground-truth digests, strict
+viewer references, and `test/check_gt_logs.py`. The repair and this handoff
+are committed locally; join the push queue, then at its head fetch/rebase, run
+`check_references_safe.py`, `landing_scope.py`, `./build.sh`, standalone smoke,
+and the ground-truth log check, then land and fast-forward the main checkout.
+Watch the new Windows CI. Continue with the fresh PGO Sea block
+123000–127999 outside the queue lease. Logs for the current repair are in this
+worktree under `build/scratch/sea-aura-mono-*20261209.log`; the prior Windows
+failure log is `build/scratch/ci-118c-failed-20261209.log` in the main checkout.
+
 **User ordering guidance (2026-12-09):** For Stuffy Doll, Blasphemous Act
 may go ahead of Chain Reaction, including as the general order, if that helps
 the search find wins. For Angels, allow an extra Lightning Greaves equip
@@ -39,7 +82,7 @@ with identical draws. Its regression GT was accepted; `check_gt_logs.py`
 reports **1,653 consistent**. Scenarios **711/711** and strict viewer **1,063/1,063**
 passed, with both require-beat games held. Game batch **28m20s**, tier
 **29m35s**, only `mtg-regression-test` built. No ground truth was accepted
-from the first all-deck run. Landing is pending.
+from the first all-deck run. Landed at `413961c77`.
 
 **Sea Creatures next fresh block (2026-12-09):** After landing the generic
 Aura-line source tie at `118c406c5`, rebuilt PGO+LTO from source fingerprint
