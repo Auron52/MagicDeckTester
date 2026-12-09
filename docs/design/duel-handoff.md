@@ -645,3 +645,15 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
   * Duel viewer stage 1 (docs/design/duel-references.md): 1a/1b process split on wip/duel-viewer-proc (protocol doc
     docs/design/duel-protocol-v1.md), 1c/1d human EE side + viewer on wip/duel-viewer-ui. Open USER Q: where the duel
     viewer runs (default: land duel code on the shared branch once stage 1 passes).
+
+### 2026-12-09 ~13:10 UTC -- USER ruling: feature/control-mode is the landing branch and runs in the primary checkout
+
+USER, verbatim: *"I think I was clear that control-mode is the equivalent of the shared branch for this new work and what
+should be running in the main checkout for this repository."* / *"(though the branch is not shared yet)"* / *"But it will be
+the main branch for this work and everything should land there before I play with it."*
+
+- Done: the primary checkout `/workspaces/MagicDeckTester` now has `feature/control-mode` checked out; the old
+  `.claude/worktrees/control-mode` worktree was detached (clean, idle) to free the branch.
+- Consequence: viewer stage 1 (wip/duel-viewer-proc + wip/duel-viewer-ui) integrates onto feature/control-mode with the
+  engine WPs, and the viewer runs from the primary checkout on that branch. The former open question "where does the
+  duel viewer run" is CLOSED.
