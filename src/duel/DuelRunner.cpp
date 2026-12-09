@@ -5,6 +5,7 @@
 #include "../ai/GameWorkMeter.h"
 #include "../ai/TurnSolver.h"
 #include "../ai/Dominance.h"
+#include "../ai/RootTrace.h"   // the root candidate recorder (log only): the replay's own-turn search "why"
 #include "../ai/DecisionProviders.h"   // OnPlayFetchCandidates / NarrowOnPlayFetch (the end-step crack's targets)
 #include "../core/GameEngine.h"
 #include "../core/GameLogger.h"
@@ -304,6 +305,7 @@ struct ReplayRec
     const RespCtx* resp = nullptr;                       // the responder's context during the active side's turn
     std::size_t resp_seen = 0;                           // resp->lines already turned into steps
     std::vector<std::string> why;                        // trace lines waiting for the next step
+    std::vector<roottrace::Solve> search[2];             // each side thread's root solves since the last step
     nlohmann::json steps = nlohmann::json::array();
     std::mutex mx;
 
@@ -392,9 +394,49 @@ struct ReplayRec
         if (own.on_the_play) { b["onPlay"] = true; }
         return b;
     }
+    // Side x's own-turn searches (roottrace, filled on x's thread, which is idle or the caller here) as "why" lines:
+    // one header per outermost solve, then its committed pass's best-scored candidates.
+    void DrainSearch(int x)
+    {
+        static constexpr std::size_t kShow = 8;
+        for (roottrace::Solve& r : search[x])
+        {
+            char buf[512];
+            std::snprintf(buf, sizeof buf, "[search] %s T%d %s d%d%s: ", x == 0 ? "A" : "B", r.turn,
+                          r.main1 ? "main1" : "main2", r.depth, r.budgeted ? "" : " (unbudgeted)");
+            std::string h = buf;
+            auto win = [&](int w) { return w > r.max_turns ? std::string("no win") : "win T" + std::to_string(w); };
+            if (r.sub_depth < 0) { h += "no pass committed (a forced or single line)"; why.push_back(h); continue; }
+            std::snprintf(buf, sizeof buf, "pass %d, %zu scored; chose %s (%s)", r.sub_depth, r.cands.size(),
+                          r.chosen.c_str(), win(r.chosen_win).c_str());
+            why.push_back(h + buf);
+            std::vector<const roottrace::Cand*> o;
+            for (const roottrace::Cand& c : r.cands) { o.push_back(&c); }
+            std::stable_sort(o.begin(), o.end(), [](const roottrace::Cand* a, const roottrace::Cand* b)
+            {
+                if (a->win != b->win) { return a->win < b->win; }
+                if (a->tb != b->tb) { return a->tb < b->tb; }
+                return a->value > b->value;
+            });
+            for (std::size_t k = 0; k < o.size() && k < kShow; ++k)
+            {
+                const roottrace::Cand& c = *o[k];
+                std::string tb = c.tb == roottrace::kInvalidTb ? std::string()
+                               : c.tb == roottrace::kOwnDeathTb ? std::string(" leaf=own-death")
+                               : " leaf=" + std::to_string(c.tb);
+                std::snprintf(buf, sizeof buf, "    %s%s v=%lld%s  %s", win(c.win).c_str(), tb.c_str(), c.value,
+                              c.wave ? " (wave)" : "", c.desc.c_str());
+                why.push_back(buf);
+            }
+            if (o.size() > kShow) { why.push_back("    ... " + std::to_string(o.size() - kShow) + " more"); }
+        }
+        search[x].clear();
+    }
     void Step(int actor, const std::string& kind, nlohmann::json action, const std::string& text)
     {
         std::lock_guard<std::mutex> lk(mx);
+        DrainSearch(0);
+        DrainSearch(1);
         nlohmann::json s;
         s["seq"] = static_cast<int>(steps.size());
         s["round"] = round;
@@ -3334,7 +3376,14 @@ DuelResult RunDuel(const DuelConfig& cfg)
         rec->log[0] = &A.log;
         rec->log[1] = &B.log;
         for (Side* xp : { &A, &B })
-        { xp->thread.Run([&] { xp->log.SetObserver(&ReplayRec::OnLog, rec.get()); t_rec = rec.get(); }); }
+        {
+            xp->thread.Run([&]
+            {
+                xp->log.SetObserver(&ReplayRec::OnLog, rec.get());
+                t_rec = rec.get();
+                roottrace::t_sink = &rec->search[xp->idx];   // own-turn search candidates (log only)
+            });
+        }
         for (Side* xp : { &first, &second }) { rec->Mulligan(xp->idx, xp->log); }
     }
     auto name = [&](const Side& x) { return x.cfg->name.c_str(); };
@@ -3348,6 +3397,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             x.engine->SetLogger(nullptr);
             x.log.SetObserver(nullptr, nullptr);   // the replay recorder (log only)
             t_rec = nullptr;
+            roottrace::t_sink = nullptr;
             x.la_calls = t_lookahead.calls;
             x.la_cands = t_lookahead.cands;
             x.la_pruned = t_lookahead.pruned;
