@@ -106,6 +106,11 @@ Donate + Illusions' LTB param; does NOT implement ProvenWinlessThisTurn / PostCo
   the cantrip shell are the suspects).
 - `scripts/audit_card_costs.py --deck decks/Donate/Donate.cod`: rc 0 (12/12 compared match).
 - `scripts/audit_card_fields.py` (new cards, snapshot updated for the 5 cards): hard fields match.
+- Unit: `test/unit/test_donate_control.cpp` 13 cases PASS; full `mtg-test` (3 cores) 4752/4753 -- the one failure is
+  `tier2 overflow: concurrent per-thread stores` (a thread-timing test, untouched code; passes 3/3 re-run alone).
+- `scripts/audit_viewer_decisions.py decks/Donate/Donate.cod --no-sweep`: expected types include target / echo /
+  sacrifice / free_cast; advisory oracle cross-check flags Donate and Puca's 'target' (they ARE modelled -- the
+  regex reads the `targeting` param); the protocol sweep (5h) is not run here.
 - `test/check_plan_sig_lockstep.py`: rc 1, PRE-EXISTING (`crackle_targets`, `splice_count` fast-only on the
   parent commit too); the new #DN / #IB keys are in both signatures.
 
