@@ -300,6 +300,18 @@ void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideCon
 
 json ExportJsonOf(const Side& s) { return wire::ExportToJson(wire::ExportOf(s.st, s.cfg->deck->mainboard, s.cfg->name)); }
 
+// A `blocks` reply's plan: per attacker (atk_idx order) the blockers' card numbers, exactly ctrlblock::Plan's form.
+ctrlblock::Plan PlanOfReply(const json& r, const std::vector<int>& atk_idx)
+{
+    ctrlblock::Plan plan = wire::PlanFromJson(r.at("plan"));
+    if (plan.by_atk.size() != atk_idx.size())
+    {
+        throw wire::ProtocolGap("blocks: the plan has " + std::to_string(plan.by_atk.size()) + " rows for "
+                                + std::to_string(atk_idx.size()) + " attackers");
+    }
+    return plan;
+}
+
 class Peer
 {
 public:
@@ -580,6 +592,8 @@ public:
         {
             GameState xs = ScratchX(req.at("active"), 0x424C4Bull);
             const std::vector<int> atk = wire::IndicesOf(xs, cv.atk);
+            if (atk.size() != cv.atk.size())
+            { throw wire::ProtocolGap("blocks: an attacker of the combat view is not on the imported battlefield"); }
             const GameState* const saved_real = Y.resp.real;
             Y.resp.real = &xs;
             RespCtx* const saved = t_resp;
@@ -587,14 +601,11 @@ public:
             plan = BlockHook(xs, atk, cv.exalted_bonus, cv.declared_n, &Y.block);
             t_resp = saved;
             Y.resp.real = saved_real;
-            json by = json::array();
-            for (const std::vector<int>& bl : plan.by_atk)
-            {
-                json row = json::array();
-                for (int i : bl) { row.push_back(xs.battlefield[static_cast<std::size_t>(i)].card.m_number); }
-                by.push_back(row);
-            }
-            out["plan"] = by;
+            // ctrlblock::Plan rows already hold the blockers' CARD NUMBERS (Blocking.h), and the scratch import keeps
+            // the active state's numbers, so the plan goes on the wire as it is. (It used to index xs.battlefield by
+            // those numbers -- an out-of-range read, the 2026-12-09 cmp SIGSEGV -- and the receivers mapped the rows
+            // back through IndicesOf, so a block survived only by accident.)
+            out["plan"] = wire::PlanToJson(plan);
         });
         out["deviated"] = Y.block.deviated;
         return out;
@@ -626,9 +637,7 @@ private:
         const json req{ { "combat", wire::CombatToJson(wire::CombatOf(s, atk_idx, declared_n, exalted_bonus)) },
                         { "active", ExportJsonOf(*p.emu_x_) } };
         const json r = p.Blocks(req);
-        ctrlblock::Plan plan;
-        for (const json& row : r.at("plan")) { plan.by_atk.push_back(wire::IndicesOf(s, row.get<std::vector<int>>())); }
-        return plan;
+        return PlanOfReply(r, atk_idx);
     }
     static bool EmuDevil(const GameState&, int defender, int amount, int devil_number)
     {
@@ -787,9 +796,7 @@ private:
         const wire::CombatView cv = wire::CombatOf(s, atk_idx, declared_n, exalted_bonus);
         const json r = p.s_.Call("blocks", json{ { "combat", wire::CombatToJson(cv) }, { "active", p.ExportX() } });
         p.deviated_ = r.at("deviated").get<bool>();
-        ctrlblock::Plan plan;
-        for (const json& row : r.at("plan")) { plan.by_atk.push_back(wire::IndicesOf(s, row.get<std::vector<int>>())); }
-        return plan;
+        return PlanOfReply(r, atk_idx);
     }
     static bool RemoteDevil(const GameState& s, int defender, int amount, int devil_number)
     {

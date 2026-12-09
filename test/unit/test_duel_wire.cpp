@@ -36,6 +36,9 @@ GameState RichState()
     const Decklist gob = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Goblins/Goblins.cod"));
     GameState s = GoldFishRunner::SetupGame(ee, 11, 3);
     GameState o = GoldFishRunner::SetupGame(gob, 12, 3);
+    // SetupGame deals no hand (the mulligan step draws it): draw the openers here, or the loops below see nothing.
+    REQUIRE(s.players[0].library.DrawN(7, s.players[0].hand) == 7);
+    REQUIRE(o.players[0].library.DrawN(7, o.players[0].hand) == 7);
     int k = 0;
     for (const Card& c : s.players[0].hand)
     {
