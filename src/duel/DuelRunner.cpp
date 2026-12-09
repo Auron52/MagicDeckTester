@@ -1,5 +1,6 @@
 // The duel driver. See DuelRunner.h and docs/design/duel-s1-plan.md.
 #include "DuelRunner.h"
+#include "DuelWire.h"
 #include "../ai/AIEngine.h"
 #include "../ai/Combat.h"
 #include "../ai/GameWorkMeter.h"
@@ -3387,6 +3388,27 @@ bool SweepChanges(const GameState& st)
 
 void ReleaseThreadSidePool() { DrainThisThreadPool(); }
 
+namespace
+{
+// WIRE LOOPBACK (docs/design/duel-protocol-v1.md section 7; diagnostic, default off): every turn-level crossing of the
+// in-process duel -- the PublicView a side projects, the messages Diff sends and Apply's replies -- goes through the v1
+// JSON wire (encode, serialise, parse, decode) exactly as it would between two processes. A loopback run must be byte
+// identical to the plain run: that is the proof the wire is lossless for the turn-level channel.
+bool WireLoopback()
+{
+    static const bool v = EnvOn("MTG_DUEL_WIRE_LOOPBACK");
+    return v;
+}
+void Loop(PublicView& v)
+{
+    if (WireLoopback()) { v = wire::ViewFromJson(wire::json::parse(wire::ViewToJson(v).dump())); }
+}
+void Loop(std::vector<Msg>& ms)
+{
+    if (WireLoopback()) { ms = wire::MsgsFromJson(wire::json::parse(wire::MsgsToJson(ms).dump())); }
+}
+}  // namespace
+
 DuelResult RunDuel(const DuelConfig& cfg)
 {
     DuelResult res;
@@ -3610,6 +3632,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             const int from_life = from.st.players[0].life;   // WP7b: the replier's real life (its threads are idle)
             std::vector<Msg> in;
             in.swap(reply);
+            Loop(in);
             to.thread.Run([&]
             {
                 std::vector<std::string> lines;
@@ -3632,6 +3655,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
         PublicView pv2;
         O.thread.Run([&] { pv2 = Snapshot(O.st); });   // no library view and no `searched` bit: the next turn's view sends them
         pv2.life = ViewLife(O);
+        Loop(pv2);
         std::vector<Msg> m2;
         std::vector<std::string> notes2;
         S.thread.Run([&]
@@ -3641,6 +3665,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             body();
             m2 = Diff(S.st, g2, S.cfg->channel, &notes2);
         });
+        Loop(m2);
         ++S.sw_syncs;
         std::vector<Msg> reply;
         std::vector<std::string> applied, bounced;
@@ -3782,6 +3807,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 }
             }
             pv.life = ViewLife(Y);
+            Loop(pv);
             Y.resp.block = &Y.block;
             Y.resp.real = &X.st;
             Y.resp.seed = Y.cfg->seed ^ (X.cfg->seed << 1) ^ static_cast<std::uint64_t>(gi);
@@ -3970,6 +3996,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 rec->resp = nullptr;
             }
             // X's effects on Y, applied in Y's state; Y's committed line is stale if anything changed.
+            Loop(msgs);
             std::vector<std::string> applied;
             std::vector<Msg> reply;   // WP7: what Y's replay of X's messages did to X (Vito / Dina drains, a Return's ping)
             const int x_life = X.st.players[0].life;   // WP7b: X's real life, synced into Y's player 1 before the replay

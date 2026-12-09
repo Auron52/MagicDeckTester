@@ -161,6 +161,8 @@ add_library(mtg-core STATIC
     src/runner/BatchPartial.cpp
     src/duel/DuelChannel.cpp
     src/duel/DuelRunner.cpp
+    src/duel/DuelWire.cpp
+    src/duel/DuelProc.cpp
     # Duel providers (docs/design/duel-provider.md B.1): the shared DuelBase + one class per deck
     src/ai/duel/AccomplishedAlchemistDuel.cpp
     src/ai/duel/AngelsDuel.cpp
@@ -357,7 +359,22 @@ if(MTG_USE_FAST_ALLOC)
 endif()
 
 # Runner: goldfish simulator
-add_executable(mtg src/main.cpp)
+# `mtg --version` provenance (cmake/BuildInfo.cmake; docs/design/duel-protocol-v1.md section 6). A tiny generated .cpp
+# linked into the runner only, regenerated every build and rewritten only when the commit / tree / dirty state changes.
+set(MTG_BUILD_INFO_CPP "${MTG_GENERATED_DIR}/build_info.cpp")
+add_custom_target(mtg_build_info
+    BYPRODUCTS "${MTG_BUILD_INFO_CPP}"
+    COMMAND ${CMAKE_COMMAND}
+            -DREPO_DIR=${CMAKE_SOURCE_DIR}
+            -DOUT_FILE=${MTG_BUILD_INFO_CPP}
+            -DBUILD_MODE=$<CONFIG>
+            "-DCOMPILER=${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION}"
+            -P ${CMAKE_SOURCE_DIR}/cmake/BuildInfo.cmake
+    COMMENT "Stamping build provenance (mtg --version)"
+    VERBATIM)
+add_executable(mtg src/main.cpp "${MTG_BUILD_INFO_CPP}")
+set_source_files_properties("${MTG_BUILD_INFO_CPP}" PROPERTIES GENERATED TRUE)
+add_dependencies(mtg mtg_build_info)
 target_link_libraries(mtg PRIVATE mtg-core)
 
 # Analyzer: search-based deck analysis, outputs DeckProfile JSON
@@ -414,6 +431,8 @@ add_executable(mtg-test
     test/unit/test_batch_partial.cpp
     test/unit/test_duel.cpp
     test/unit/test_duel_nc.cpp
+    test/unit/test_duel_wire.cpp
+    test/unit/test_duel_proc.cpp
     test/unit/test_duel_targets.cpp
     test/unit/test_duel_leave.cpp
     test/unit/test_duel_provider.cpp

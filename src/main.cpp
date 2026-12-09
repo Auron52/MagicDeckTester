@@ -41,6 +41,7 @@
 #include "ai/EngineFlags.h"      // HumanPreTapEnabled (the decision JSON's `taps` affordance)
 #include "ai/ManaOracle.h"       // AuditLine: the validation's "can the search find this line"
 #include <nlohmann/json.hpp>        // --scenario board spec
+#include "duel/DuelWire.h"          // --version (the duel wire protocol version), --duel-opponent-server
 
 static void PrintUsage(const char* prog)
 {
@@ -12608,6 +12609,8 @@ static bool LoadCardsJsonOrFail(const std::filesystem::path& cards_json)
     return true;
 }
 
+const char* MtgBuildInfoJson();   // generated per build (cmake/BuildInfo.cmake)
+
 int main(int argc, char* argv[])
 {
     // Apply committed heuristic defaults BEFORE anything reads a toggle (env vars still override).
@@ -12619,6 +12622,16 @@ int main(int argc, char* argv[])
     // starved, naming the games in flight. See src/core/MemBudget.h.
     membudget::StartRssWatchdog("mtg");
     if (argc >= 2 && std::string(argv[1]) == "--list-flags") { PrintFlagRegistry(std::cout); return 0; }
+    // Build provenance + the duel wire protocol version (docs/design/duel-protocol-v1.md section 6): one JSON object.
+    if (argc >= 2 && std::string(argv[1]) == "--version")
+    {
+        nlohmann::json v = nlohmann::json::parse(MtgBuildInfoJson());
+        nlohmann::json out;
+        out["protocol"] = duel::wire::kVersion;
+        for (auto it = v.begin(); it != v.end(); ++it) { out[it.key()] = it.value(); }
+        std::cout << out.dump() << "\n";
+        return 0;
+    }
     // The featurizer version this binary's label dumps write (KeepModel.h kFeaturizerCurrent). Read by
     // scripts/valueleaf.sh to refuse a queue whose banked rows were dumped under another version.
     if (argc >= 2 && std::string(argv[1]) == "--featurizer-version") { std::cout << kFeaturizerCurrent << "\n"; return 0; }
