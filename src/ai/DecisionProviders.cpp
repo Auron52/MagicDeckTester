@@ -30128,6 +30128,38 @@ void CoinFlipProvider::TavernVictimCandidates(
                                       p.entered_this_turn, p.counters.KeyFragment()).second;
     }), indices.end());
 
+    // IDENTICAL-PERMANENT FOLD (MTG_COIN_TAVERN_VICTIM_FOLD, default ON; an identity fold, not a prune).
+    // Four untapped Mountains were four victims, so every Tavern activation fanned out 4x over one
+    // board (measured: 8-option victim groups of which four were Mountains #31-#34). Two non-token
+    // permanents that compare EQUAL in every field once the physical card number is normalised, and
+    // that nothing is attached to, leave identical boards when sacrificed: the flip tape is keyed by the
+    // SOURCE (Tavern Scoundrel), never by the victim. Any differing field (tapped, counters, entered this
+    // turn, a mana mark, ...) keeps both.
+    static const bool s_victim_fold = EnvOn("MTG_COIN_TAVERN_VICTIM_FOLD", true);
+    if (s_victim_fold)
+    {
+        auto free_of_links = [&](const Permanent& p)
+        {
+            if (p.aura_attached_to != 0 || p.equipped_to != 0) { return false; }
+            for (const Permanent& q : s.battlefield)
+            {
+                if (q.aura_attached_to == p.card.m_number || q.equipped_to == p.card.m_number) { return false; }
+            }
+            return true;
+        };
+        std::vector<Permanent> reps;
+        indices.erase(std::remove_if(indices.begin(), indices.end(), [&](int i)
+        {
+            const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+            if (p.is_token || !free_of_links(p)) { return false; }
+            Permanent norm = p;
+            norm.card.m_number = 0;
+            for (const Permanent& r : reps) { if (r == norm) { return true; } }
+            reps.push_back(std::move(norm));
+            return false;
+        }), indices.end());
+    }
+
     // Coin-only dominance: both choices pay the same Tavern cost
     // and use the same flip tape. A plain untapped U/R dual can supply every
     // colour this deck can spend, now and again after untapping; a Treasure

@@ -65136,7 +65136,16 @@ namespace shapestats
                     // paths put the canonical victim on the count==1 variant and 0 on the burst.
                     if (a.sac_source_id != 0) { line += ":src=" + std::to_string(a.sac_source_id); }
                     if (a.pooled_sac)         { line += ":POOLED"; }
-                    if (a.sac_victim_id != 0) { line += ":victim=" + std::to_string(a.sac_victim_id); }
+                    if (a.sac_victim_id != 0)
+                    {
+                        line += ":victim=" + std::to_string(a.sac_victim_id);
+                        for (const Permanent& vp : state.battlefield)
+                        {
+                            if (vp.card.m_number != a.sac_victim_id) { continue; }
+                            line += "(" + vp.card.m_name.str() + (vp.tapped ? ",T" : "") + ")";
+                            break;
+                        }
+                    }
                     // WHICH host an Aura enchants is the ENTIRE content of a land-aura variant.
                     // Without it a 4-wide Wild Growth group renders as four identical "cast"
                     // entries, and a reviewer cannot tell a real choice from a pure symmetry --
