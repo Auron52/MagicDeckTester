@@ -530,3 +530,18 @@ The route builds. Replays use 1 thread per game, run concurrently on one box, so
 - The `bottom_eval` d0/top-2 keys are gone from the `coin-rebase` profile, which now equals the Stage 4 output. So the 5.09x gate above is NOT the deck's number; the real gate is higher and must be re-measured.
 - Direction from the USER: an engine-wide fix to how the search predicts its next pass's cost "might be okay", and Coin Flip "absolutely" needs smart heuristic prunes (in the provider) and go-off mechanics.
 - The Keep Mana value leaf runs first. Coin Flip resumes when it finishes.
+
+**Gate-definition calibration (2026-12-09 ~23:20 UTC), for the USER's idea of a gate at about 0.5x Hinata with bottoming excluded.**
+- Run: Keep Mana `keepmana_regression_d5_s2002`, 60 games, Release snapshot from `wip/km-mull`, `MTG_TURN_CENSUS`, table off (`MTG_EXHAUSTIVE_PROFILE=none`) vs on.
+- Both arms reproduce their GT digests (off `23fb23c9...` = the pre-adoption GT; on `a1aa425c...`).
+- Units per game:
+  - table off: real 16,262, mulligan-trial games (`probe=1`) 139,961, total 156,223;
+  - table on: real 16,562, trials 0.
+- So **pre-table units with bottoming excluded predicted the post-table cost within 1.8%**, and bottoming was 90% of Keep Mana's pre-table cost. One deck and one seed: decks whose keep table moves mulligan rates a lot may drift more.
+- Scratch: `build/scratch/claude-coin/kmcal/`.
+
+**Discard step fixed (`b4c3f60b0` on `wip/coin-rebase`).**
+- `analyze_deck._RunBatch` captured engine stderr in memory.
+- `MTG_DISCARD_TRACE` also prints the Gamble random-discard line for every in-search discard: on Coin Flip ~50K lines/game, so ~3.4 GB per 400 games.
+- Fix: output now streams to files, and the evidence run drops the unread `[discard] real=0` lines. Parse checked identical.
+- The full discard analysis is re-running in the small lane on the `coin-rebase` binary: `build/scratch/claude-coin/discard.{json,log}`.
