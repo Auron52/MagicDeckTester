@@ -67,7 +67,7 @@ TEST_CASE("Duel proc: a scratch state rebuilt from an export keeps the public zo
     CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
     const Decklist ee = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Enchanted Evening/Enchanted Evening.cod"));
     GameState s = GoldFishRunner::SetupGame(ee, 21, 4);
-    PrepareDuelState(s);
+    duel::PrepareDuelState(s);
     // Three hand cards onto the battlefield, one library card into the graveyard.
     for (int i = 0; i < 3; ++i)
     {

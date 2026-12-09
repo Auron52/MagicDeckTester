@@ -160,52 +160,74 @@ asking process applies to its REAL state. Each edit names a card number of the a
 An effect a patch cannot express (a discard from the hidden hand, a library manipulation) is a PROTOCOL-GAP note on
 the reply (`"gaps":["..."]`) and is logged as one; it is never approximated silently.
 
-## 4. Session messages (driver -> server)
+## 4. Session messages
+
+REVISED 2026-12-09 to the first implementation (`src/duel/DuelSplit.inc`; nothing had shipped on v1). The shape is
+SYMMETRIC: a half-turn always runs in the ACTIVE side's process, and the RESPONDER's operations (section 5) are
+requests to whichever process holds the responder. The driver owns side A, the server side B. When A is active the
+driver sends B's responder operations directly; when B is active the driver sends `turn` and answers the server's
+responder operations for A as nested callbacks (spec 2).
+
+Driver -> server, session control:
 
 | `t` | request payload | reply payload |
 |---|---|---|
-| `hello` | `{"provenance":Provenance}` | `{"provenance":Provenance,"versions":[1]}` |
-| `open` | `{"side":SideSpec,"other":OtherSpec,"duel":DuelSpec,"force_play":-1\|0\|1}` | `{"on_the_play":bool}` |
-| `begin` | `{"force_play":0\|1}` | `{"hand":[numbers],"mull":0\|1\|2,"setup_cpu_us":n,"life":20}` |
-| `pre_turn` | `{"round":r,"extra_turn":bool}` | `{"deferred_ends":n,"sweep_out":bool}` |
-| `view` | `{"round":r,"oi":k,"reads_lib":bool,"respond":RespondSpec}` | `{"view":PublicView}` |
-| `export` | `{"round":r}` | `{"export":Export}` |
-| `turn` | `{"round":r,"extra_turn":bool,"view":PublicView,"deferred_ends":n,"other_blocks":"Searched\|Rule\|None"}` | `TurnResult` |
-| `apply` | `{"msgs":[Msg],"from_life":n,"after_turn":bool}` | `{"changed":bool,"reply":[Msg],"lost":bool,"life":n,"view_life":n,"library_empty":bool}` |
-| `end_sync` | `{"round":r,"own_end":bool,"view":PublicView}` | `{"msgs":[Msg],"notes":[...],"lost":bool}` |
-| `finish` | `{"winner":0\|1\|2,"round":r}` | `{"units":n,"abandoned":bool,"cpu_us":n,"digest":"hex","view_life":n,"cost":SideCost}` |
+| `hello` (session `""`) | `{"provenance":Provenance}` | `{"provenance":Provenance,"versions":[1]}` |
+| `open` | `{"side":SideSpec,"other":SideSpec,"duel":DuelSpec,"force_play":0\|1}` | `{"on_the_play":bool}` |
+| `begin` | `{"force_play":0\|1}` | `{"hand":"n,n,...","mull":0\|1\|2,"setup_cpu_us":n,"life":n}` |
+| `turn` | `{"round":r,"oi":k,"extra_turn":bool}` | `{"half":HalfOut,"gaps":n}` |
+| `finish` | `{"winner":0\|1\|2,"round":r}` | `{"units":n,"abandoned":bool,"cpu_us":n,"digest":"hex","view_life":n,"blocks_searched":n,"cost":SideCost,"gaps":n}` |
 | `close` | `{}` | `{}` |
-| `bye` | (no reply; the server exits after its sessions close) | |
 
 * `Provenance` = the `mtg --version` object (section 6).
-* `SideSpec` = the server's own side: `name`, `deck` (path), `profile` (path), `seed` (hex), `game_index`, and every
-  `SideConfig` field by its manifest name (`depth`, `budget_ms`, `turn_budget_ms`, `second_main`, `blocks`,
-  `channel`, `life_taken_only`, `race`, `develop`, `develop_turns`, `develop_alt`, `respond`, `block_prune`,
-  `land_life`, `gifts`, `fetch`, `ee_tutor`, `ee_cast`, `vexing`, `pitch_res`, `fov_turns`, `fov_race_ties`,
-  `fov_close_opp`, `fov_k`, `share_key`, the heuristic / value arms).
-* `OtherSpec` = what the server may know of the driver's side: its `name`, `deck` (the OPEN list: ArmCrossSide,
-  TricksOf, ReadsOpponentLibrary, the forecast's deck), `profile` (its engine config for the server's own model of it),
-  `seed` (the public determinisation seeds are keyed on it).
+* `SideSpec` = a side as the server builds it: `name`, `deck` (path), `profile` (path), `exh` (keep-table override,
+  "" = shipped), `exh_bottom` (-1 unset), `value_profile` ("" = none), `provider` (`"duel"` \| `"goldfish"`), `seed`
+  (hex), `game_index`, and the `SideConfig` scalars: `depth`, `budget_ms`, `turn_budget_ms`, `second_main`, `blocks`,
+  `channel` (0 Full, 1 Damage), `life_taken_only`, `starting_life`, `share_key`, `race`, `land_life`, `gifts`, `fetch`,
+  `ee_tutor`, `ee_cast`, `vexing`, `block_prune`, `respond`, `develop`, `develop_turns`, `develop_alt`, `pitch_res`,
+  `fov_turns`, `fov_race_ties`, `fov_close_opp`, `fov_k`. `side` is the server's own side; `other` is the driver's
+  side, from which the server builds its MODEL of it (open list: ArmCrossSide, TricksOf, ReadsOpponentLibrary; profile
+  and settings: its forecasts of that side; seed: the public determinisation seeds). The per-job heuristic / value
+  ARMS are not sent in v1 (a side with non-default arms is modelled with defaults by the other process).
 * `DuelSpec` = `game_index`, `max_turns`, `abandon_units`, `log`, `job`, `trace_dir`.
-* `TurnResult` = `{"msgs":[Msg],"notes":[...],"lost":bool,"won":bool,"life":n,"view_life":n,"dead":{"x":bool,"y":bool},
-  "extra_turn_next":bool,"lines":[...],"cost":{...}}`.
+* `HalfOut` = `{"over":bool,"draw":bool,"winner":0|1|2,"abandoned":bool,"msgs":n,"extra_next":bool}`; `winner` is
+  RELATIVE: 1 = the side that took the turn, 2 = the responder.
+* `SideCost` = the `[duel-cost]` counters (`DuelSplit.inc` CostToJson).
 
-## 5. Decision callbacks (the turn's owner -> the other side, nested inside `turn`)
+## 5. Responder operations (to the process holding the responder Y, while X takes its turn)
 
-Each one is a decision of the side that RECEIVES it, made in its own process on a scratch state rebuilt from the
-attached export (design 3.2 items 2 and 3). "Pass" (no blocks, no response) is always a legal reply.
+Every reply except `export`, `blocks` and `devil` carries Y's facts: `"life":n` (Y's real life, a bounce's
+`from_life`), `"lost":bool` (Y has lost), `"vlife":n` (Y's view life). `"log":true` in a request asks for the applied
+lines (`"lines":[...]`) the in-process `[duel-msg]` log prints.
 
-| `t` | when (engine hook) | request | reply |
+| `t` | when | request | reply |
 |---|---|---|---|
-| `blocks` | the defender declares blockers (`ctrlblock` duel block hook) | `{"combat":Combat}` | `{"plan":[[blocker numbers] per attacker],"cands":n,"deviated":bool}` |
-| `combat_response` | after attackers, the defender's Parallax Wave (`t_combat_response`) | `{"combat":Combat}` | `{"patch":[edits],"exile":[numbers],"plan":[[...]]\|null,"changed":bool}` |
-| `annihilator` | the defender's edict (`t_annihilator`) | `{"combat":Combat,"n":k}` | `{"victims":[numbers],"patch":[edits]}` |
-| `cycle_response` | a cycling the other side may answer (`t_cycle_response`) | `{"active":Export,"cycled":"<card name>"}` | `{"patch":[edits],"changed":bool}` |
-| `end_step_response` | the active side's end step (`t_end_step_response`) | `{"active":Export}` | `{"patch":[edits],"changed":bool}` |
-| `window` | a generalised window (`t_window`, WP10: begin-combat, after-attackers, after-blockers, end-step, after-cast) | `{"site":Site,"active":Export}` | `{"y":k,"label":"...","patch":[edits],"countered":bool,"turn_over":bool,"x_dead":bool,"y_dead":bool}` |
-| `counter` | the responder's chosen action, for the ACTIVE side's own answer (one level, WP10) | `{"site":Site,"answering":"<label>","patch":[edits of the action]}` | `{"x":k,"label":"...","patch":[edits]}` |
-| `devil` | Vexing Devil's ETB choice (`t_devil`) | `{"active":Export,"amount":4,"devil":56}` | `{"through":bool}` |
-| `export` | the turn's owner forecasts the other side (`MakeForecast`, design 3.2 item 4a) | `{"round":r}` | `{"export":Export}` |
+| `view` | before X's turn (RunDuel: Y's snapshot and response setup) | `{"round":r,"oi":k,"reads_lib":bool}` | `{"view":PublicView,"view_life":n,"blocks":"Searched\|Rule\|None","respond":bool,"inert":bool,"window":bool,"devil_removal":n,"devil_soon":bool}` |
+| `export` | X forecasts Y (`MakeForecast`, design 3.2 item 4a) | `{}` | `{"export":Export}` |
+| `blocks` | Y declares blockers (`ctrlblock` duel block hook) | `{"combat":Combat,"active":Export}` | `{"plan":[[blocker numbers] per attacker],"deviated":bool}` |
+| `devil` | Vexing Devil's ETB choice (`t_devil`) | `{"active":Export,"amount":n,"devil":number}` | `{"through":bool}` |
+| `apply_turn` | after X's turn: Y's own responses (`ApplyResponses`), then X's batch | `{"msgs":[Msg],"from_life":n}` | `{"y_lost":bool,"reply":[Msg]}` |
+| `hop` | a bounce hop delivered to Y | `{"msgs":[Msg],"from_life":n}` | `{"reply":[Msg]}` |
+| `end_view` | an end-step sync's snapshot of Y | `{}` | `{"view":PublicView}` (life = Y's view life) |
+| `end_apply` | an end-step sync's batch delivered to Y | `{"msgs":[Msg],"from_life":n}` | `{"o_lost":bool,"reply":[Msg]}` |
+| `end_half` | the half-turn's end (Y books its response counters) | `{}` | `{"lines":[...]}` (the `[duel-resp]` lines) |
+
+`inert` = Y holds no Force of Vigor, no Wave counters and names no window: every response hook declines, so the
+active side's stubs answer for it without a call. NOT YET SPLIT (a `[duel-split] GAP` line; the duel's
+`DuelResult::proc_gaps` > 0 marks it not comparable; never approximated): `combat_response`, `cycle_response`,
+`end_step_response` and `window` (+ `counter`) when Y is not inert, and the `annihilator` edict. Their planned shapes:
+
+| `t` | request | reply |
+|---|---|---|
+| `combat_response` | `{"combat":Combat,"active":Export}` | `{"patch":[edits],"exile":[numbers],"plan":[[...]]\|null,"changed":bool}` |
+| `annihilator` | `{"combat":Combat,"n":k,"active":Export}` | `{"victims":[numbers],"patch":[edits]}` |
+| `cycle_response` | `{"active":Export,"cycled":"<card name>"}` | `{"patch":[edits],"changed":bool}` |
+| `end_step_response` | `{"active":Export}` | `{"patch":[edits],"changed":bool}` |
+| `window` | `{"site":Site,"active":Export}` | `{"y":k,"label":"...","patch":[edits],"countered":bool,"turn_over":bool,"x_dead":bool,"y_dead":bool}` |
+| `counter` | `{"site":Site,"answering":"<label>","patch":[edits of the action]}` | `{"x":k,"label":"...","patch":[edits]}` |
+
+Each decision is the RECEIVING side's, made in its own process on a scratch state rebuilt from the attached export
+(design 3.2 items 2 and 3). "Pass" (no blocks, no response) is always a legal reply.
 
 A deciding side keeps its OWN record of what it did (Wave counters spent, a Force of Vigor cast, its pitch) and applies
 it to its own state when the driver sends the next `apply` with `"after_turn":true` (today's `ApplyResponses`).
@@ -227,8 +249,9 @@ hashes are computed by the RECORDER (the viewer, design 2), not by the binary.
 ## 7. Selecting the two-process duel
 
 * Batch manifest, duel block: `"proc": "inproc"` (default) | `"split"` (side B in a child `--duel-opponent-server`
-  of `"opponent_exec"`, default the driver's own binary). One server child per batch process, shared by every
-  worker thread (sessions keyed by duel id).
+  of `"opponent_exec"`, default the driver's own binary -- `opponent_exec` is NOT implemented yet: the child is
+  always `/proc/self/exe`, started with the batch's `--cards-json`). One server child per batch process, shared by
+  every worker thread (session id `<job>:<gi>#<seq>`). Each duel prints `[duel-split] job= gi= gaps=`.
 * Env `MTG_DUEL_WIRE_LOOPBACK=1` (diagnostic, default off): the in-process duel sends every turn-level crossing
   (PublicView, Msg) through encode -> decode. It proves the wire is lossless for the turn-level channel: a loopback
   run must be byte-identical to the plain in-process run.
