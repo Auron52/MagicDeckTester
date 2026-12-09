@@ -1641,8 +1641,12 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
         { what += " answered by " + answers[static_cast<std::size_t>(res.y - 1)][static_cast<std::size_t>(res.x - 1)].label; }
         r.lines.push_back(std::string("window ") + duelhook::WindowName(site.window) + ": " + what + " [options="
                           + std::to_string(menu.size()) + " leaves=" + std::to_string(res.scored)
-                          + (res.demoted != 0 ? " race-tie kept pass" : "") + " keys " + KeysOf(res.pass_score) + "->"
-                          + KeysOf(res.best_score) + "]");
+                          + (res.demoted != 0 ? " race-tie kept pass" : "")
+                          // cand11 (log only): a wins_ties option (EE's WP10e loop sweep) was on the menu, so a pass
+                          // here is a window where the loop was live and the responder held.
+                          + (std::any_of(menu.begin(), menu.end(), [](const Option& o) { return o.wins_ties; })
+                                 ? " tie-winner-offered" : "")
+                          + " keys " + KeysOf(res.pass_score) + "->" + KeysOf(res.best_score) + "]");
     }
     if (res.y == 0) { return false; }
     // The choice, in X's real state; Y's side of it queued for Y's state.
