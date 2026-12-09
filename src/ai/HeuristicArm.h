@@ -1212,6 +1212,8 @@ enum Slot : int
     WALK_AURA_COLOR_LOCK,     // MTG_WALK_AURA_COLOR_LOCK  the payability walks (SeqWalkFixedOrder, SubsetPayableWithFilters) stage a colour-choosing land Aura (Utopia Sprawl) with the colour the real cast locks (pin, else the provider's default) instead of crediting its five-colour menu as wild (Sea s30125147 T2). Correctness fix, DEFAULT ON; =0 -> unlocked staging
     LINE_SEQ_LAND_AURA,       // MTG_LINE_SEQ_LAND_AURA  the line-keep rung's in-order rest walk and its amount bound credit a later land Aura on its declared host, reserve an Aura's own host across its payment, and release the host the current payment reserves (Sea s30126371 / s30123042). Correctness fix, DEFAULT ON; =0 -> land Auras add nothing to the rest walk
     PO_LAND_AURA_UNHELD,      // MTG_PO_LAND_AURA_UNHELD  the payable-order decider's land-Aura domain also accepts an order its UNHELD walk pays (a host tapped before its Aura resolves; Sea s30124560). Correctness fix, DEFAULT ON; =0 -> held walks only
+    LKR_FLOAT_EXIT_EXACT,     // MTG_LKR_FLOAT_EXIT_EXACT  the line-keep rung's float-pays exit stands only when the fixed-colour float pays the bill alone and none of it can feed an untapped filter land making a colour the rest owes (Sea s30131771 / s30126861). Correctness fix, DEFAULT ON; =0 -> exit on the float's total
+    LINE_KEEP_CRIT_HOST_FLOAT, // MTG_LINE_KEEP_CRIT_HOST_FLOAT  the crit gate passes while a later land Aura's declared host is untapped, and its filter test lets the bill take floating units (Sea s30130895 / s30130784 / s30126861). Correctness fix, DEFAULT ON; =0 -> the colour tests alone
     COUNT
 };
 
@@ -2368,6 +2370,8 @@ inline const char* Name(int slot)
         "MTG_WALK_AURA_COLOR_LOCK",
         "MTG_LINE_SEQ_LAND_AURA",
         "MTG_PO_LAND_AURA_UNHELD",
+        "MTG_LKR_FLOAT_EXIT_EXACT",
+        "MTG_LINE_KEEP_CRIT_HOST_FLOAT",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

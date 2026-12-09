@@ -12538,6 +12538,49 @@ static LineKeepCritStats g_lkc_stats;
 // a strand it does not see (two sources that are only together the last of a colour, an over-counted any-colour
 // source) is paid as the greedy pays it today, never worse. Supply per source as the 7a supply read it: an
 // unrestricted land, ready dork or rock; a source of n colours counts its per-tap amount / n (at least 1) to each.
+// MTG_LINE_KEEP_CRIT_HOST_FLOAT (DEFAULT ON; =0 -> the colour tests alone, as before): two strands the gate's colour
+// tests cannot see, so the exact judge below never ran on them.
+//  1. A LATER LAND AURA'S HOST. The bound line still casts a land Aura with extra mana (Wild Growth, Utopia Sprawl,
+//     Overgrowth) on a declared host that is untapped now: a payment that taps the host before the Aura resolves loses
+//     the bonus, a strand of AMOUNT in any colour. Sea Creatures s30130895 T6 {Island, Worn Powerstone, Wild Growth ->
+//     Breeding Pool#3, Spawning Kraken}: Powerstone's {3} tapped Pool#3 (Overgrowth + Sprawl, four mana) before Wild
+//     Growth, one unit short for the Kraken; paying it with Grove's {C} + Island + the floating {G} keeps every cast.
+//     s30130784 T5 {Powerstone, Powerstone, Sprawl -> Pool#3}: the first Powerstone tapped Pool#3 the same way. The gate
+//     then passes, and the rung's in-order walk (MTG_LINE_SEQ_LAND_AURA) decides.
+//  2. FLOATING UNITS IN THE FILTER TEST. The bill's non-c pips can take floating units of c (and wild ones) as well as
+//     sources, and a payment drains the float early; the filter test took sources only. s30126861 T5 {Forest, Overgrowth
+//     -> Forest#9, Hullbreaker Horror}: Overgrowth's {2}{G} met a float of {U}{G} + a {G/U} unit and Flooded Grove, the
+//     only {G} -> {U}{U} filter; the payer tapped the Grove for a generic (keeping the wild unit), and Hullbreaker had
+//     no {U}{U}. The units taken only grow, so this only passes more payments to the judge.
+// A reach filter either way: the judge changes a payment only when the greedy's strands the rest and a repair keeps it.
+static bool LineKeepCritHostFloatOn()
+{
+    static const bool env_on = EnvOn("MTG_LINE_KEEP_CRIT_HOST_FLOAT", true);
+    return heurarm::Flag(heurarm::LINE_KEEP_CRIT_HOST_FLOAT, env_on);
+}
+static bool LineSeqIsHostedLandAura(const Action& a, const CardDefinition& d);
+// (1) above: an untapped land of ours is the declared host of a land Aura the bound line casts after this payment.
+static bool LineKeepCritLaterAuraHostUp(const GameState& s)
+{
+    const LineSeq* q = g_line_seq;
+    if (q == nullptr || !q->valid || q->next <= 0) { return false; }
+    const LineSeqView acts = LineSeqActs(*q);
+    const int active = s.active_player_index;
+    for (std::size_t i = static_cast<std::size_t>(q->next); i < acts.size(); ++i)
+    {
+        const Action& a = acts[i];
+        if (!LineSeqIsCast(a) || a.enchant_target <= 0) { continue; }
+        const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().Lookup(a.card_name.str());
+        if (d == nullptr || !LineSeqIsHostedLandAura(a, *d)) { continue; }
+        for (const Permanent& p : s.battlefield)
+        {
+            if (p.card.m_number != a.enchant_target) { continue; }
+            if (p.controller_index == active && !p.tapped && p.card.IsLand()) { return true; }
+            break;
+        }
+    }
+    return false;
+}
 static bool LineKeepCritGate(const GameState& s, const ManaCost& cost_in, const ManaCost& rest, const ManaPool* ritual)
 {
     const int rest_c[5] = { rest.white, rest.blue, rest.black, rest.red, rest.green };
@@ -12545,6 +12588,8 @@ static bool LineKeepCritGate(const GameState& s, const ManaCost& cost_in, const 
     unsigned owed = 0;
     for (int ci = 0; ci < 5; ++ci) { if (rest_c[ci] > 0) { owed |= 1u << ci; } }
     if (owed == 0) { return false; }
+    const bool host_float = LineKeepCritHostFloatOn();
+    if (host_float && LineKeepCritLaterAuraHostUp(s)) { return true; }
     const int mv = cost_in.ManaValue();
     const ManaPool& fl = s.floating_mana;
     int tot[5] = { fl.white + fl.wild, fl.blue + fl.wild, fl.black + fl.wild, fl.red + fl.wild, fl.green + fl.wild };
@@ -12645,10 +12690,16 @@ static bool LineKeepCritGate(const GameState& s, const ManaCost& cost_in, const 
         for (int ci = 0; ci < 5; ++ci)
         {
             if (filt[ci] == 0 || !(owed & (1u << ci)) || mv <= cost_c[ci]) { continue; }
-            int units[kMaxSrc];
+            int units[kMaxSrc + 64];
             int nu = 0;
             for (int k = 0; k < n_src; ++k)
             { if ((src_mask[k] & (1u << ci)) && !src_filter[k]) { units[nu++] = src_each[k]; } }
+            if (host_float)   // MTG_LINE_KEEP_CRIT_HOST_FLOAT (2): the floating units of c, and the wild ones, one each
+            {
+                const int fc[5] = { fl.white, fl.blue, fl.black, fl.red, fl.green };
+                const int nf = std::min(64, fc[ci] + fl.wild);
+                for (int u = 0; u < nf; ++u) { units[nu++] = 1; }
+            }
             std::sort(units, units + nu, std::greater<int>());
             const int nonc = mv - cost_c[ci];
             int took = 0;
@@ -12677,6 +12728,52 @@ static bool LineKeepSeqWalkBoundOn()
 
 // The rung's own payments (its trials, and the oracle table's verifications) never re-enter it.
 static thread_local int t_lrk_depth = 0;
+
+// THE FLOAT-PAYS EXIT MUST BE TRUE (MTG_LKR_FLOAT_EXIT_EXACT, DEFAULT ON; =0 -> the exit on the float's total alone). The
+// rung returns at once when the float covers the bill's mana value, on the premise that the float pays it and nothing is
+// tapped, so nothing the rest needs is spent. Two ways that premise fails, each an APPLY-DROP:
+//  * The float covers the total but not the bill: a colour the fixed units lack, or a wild (prepay {G/U}) unit, whose
+//    generic credit the payer defers (MTG_PREPAY_WILD_DEFER) and taps a land instead. Sea Creatures s30126861 T5
+//    {Forest, Overgrowth -> Forest#9, Hullbreaker Horror}: {U}{G} + a wild unit floating, Overgrowth's {2}{G} tapped
+//    Flooded Grove for a generic, the only {G} -> {U}{U} filter, and Hullbreaker's {U}{U} had no source.
+//  * A floating unit the bill spends is the FEED of an untapped hybrid-fed filter land (Flooded Grove, Cascade Bluffs)
+//    making a colour the rest owes: fed, the filter turns that one unit into two. s30131771 T2 {Flooded Grove, Sol Ring,
+//    Utopia Sprawl x2 -> Forest#9}: the first Sprawl's {G} drained the floating {G}, and the second had no {G} (Sol
+//    Ring's {C}{C} cannot feed the Grove); feeding the {G} to the Grove for {G}{G} pays both.
+// So the exit stands only when the fixed-colour float pays the bill alone and no unit of it can feed such a filter; the
+// rest of the rung (its gates, then the exact judge) decides every other payment, as it does any payment with a tap.
+static bool LkrFloatExitExactOn()
+{
+    static const bool env_on = EnvOn("MTG_LKR_FLOAT_EXIT_EXACT", true);
+    return heurarm::Flag(heurarm::LKR_FLOAT_EXIT_EXACT, env_on);
+}
+static bool LkrFloatAlonePays(const GameState& s, const ManaCost& c, const ManaCost& rest)
+{
+    if (!LkrFloatExitExactOn()) { return true; }
+    if (c.has_x || c.hybrid_count != 0 || c.phyrexian_count != 0 || c.twobrid_count != 0) { return true; }   // as before
+    const ManaPool& f = s.floating_mana;
+    if (f.white < c.white || f.blue < c.blue || f.black < c.black || f.red < c.red || f.green < c.green
+        || f.colorless < c.colorless || static_cast<int>(f.Total()) - f.wild < c.ManaValue())
+    { return false; }
+    const int fc[5] = { f.white, f.blue, f.black, f.red, f.green };
+    const int rc[5] = { rest.white, rest.blue, rest.black, rest.red, rest.green };
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index || p.tapped || p.def_absent || !p.card.IsLand()) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || !d->params.is_filter || LandTypeChangedToIsland(s, p)) { continue; }
+        bool feed = false, makes_owed = false;
+        for (Color col : d->params.produces)
+        {
+            const int ci = static_cast<int>(col);
+            if (ci < 0 || ci >= 5) { continue; }
+            if (fc[ci] > 0 || f.wild > 0) { feed = true; }
+            if (rc[ci] > 0) { makes_owed = true; }
+        }
+        if (feed && makes_owed) { return false; }
+    }
+    return true;
+}
 // MTG_LINE_REDUCER_KEEP's options-table cap: the rung takes the FIRST option of the oracle's table that keeps the rest
 // payable, so it asks for no more than this many (a deterministic prefix of the same table).
 static constexpr std::size_t kLineKeepTableOpts = 64;
@@ -12752,7 +12849,7 @@ static LineKeepPlan LineReducerKeepHold(const GameState& state, const ManaCost& 
     // Only WHICH sources pay can strand a pip; a generic-only rest is a question of amount, the same for every payment.
     if (rest.white + rest.blue + rest.black + rest.red + rest.green + rest.colorless == 0) { return none; }
     const int floating = static_cast<int>(state.floating_mana.Total());
-    if (cost_in.ManaValue() <= floating) { return none; }   // the float pays it: nothing is tapped
+    if (cost_in.ManaValue() <= floating && LkrFloatAlonePays(state, cost_in, rest)) { return none; }   // nothing is tapped
     // MTG_LINE_KEEP_ROCK / MTG_LINE_KEEP_RITUAL: the rock or ritual this payment is for (read once, before the gate,
     // which counts a ritual's float as the rest's supply under MTG_LINE_KEEP_RITUAL_TIGHT).
     const LineKeepRock rock = LineKeepRockFor(state);
