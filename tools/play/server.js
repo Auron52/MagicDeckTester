@@ -757,6 +757,9 @@ async function runKeepHint(p) {
 // be serviced until the hint finished -- the "waiting for lookahead bottoming while making the decision"
 // stall. Async spawn keeps the hint a true background fill-in. Mirrors runKeepHint's async fix.
 async function runAiHint(p) {
+  // DUEL: no deep hint. A depth-5 side A in a duel is a second full duel engine (its own searches and the
+  // opponent's) spawned per mulligan frame, for a hint the human must not lean on anyway.
+  if (isDuel(p)) return { kind: 'hint-error', error: 'no deep-search hint in duel mode' };
   const depth = intParam(p.hintDepth, HINT_DEPTH);
   const args = buildArgs({ ...p, depth }, null, null, false);   // table-less, depth = HINT_DEPTH
   const r = await spawnAsyncCollect(sessionBin(p), args, { cwd: ROOT, timeout: stepTimeout(p) });
