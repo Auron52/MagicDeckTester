@@ -40,13 +40,27 @@ Play: 16/5,000 games changed, **3 faster (T6 -> T5), 0 slower**, avg
 Residual APPLY-DROP: 30126861 T5 (Hullbreaker / Kiora + Overgrowth@9,
 depth-1 rollback), not yet diagnosed.
 
-**Running (14:10 UTC):** a pooled held-out play A/B of fixes 1–3, on vs off,
-across every land-Aura deck in the suite (sea 2,000 games; alchemist, beasts,
-bruna, edf, fungusv3 and jumbo 1,000 each), seeds 32200000+ / gi 200000+.
-Directory: `build/scratch/claude-landaura-ab/` (DONE marker, `wins/`).
-Next: Sea 5k oracle with fixes 1–3 on 123000–127999; combined Release gate
-(`--both`) in the fix worktree, accepting GT if play moves; then queue, land,
-PGO, and the official fresh Sea block 128000–132999.
+**Validated (15:20 UTC):** held-out play A/B of fixes 1–3 on vs off
+(`build/scratch/claude-landaura-ab/`): sea 2,000 games 19 changed, 2 faster;
+alchemist 1,000 games 36 changed, 1 faster (T7 -> T5); beasts 16 changed and
+edf 5 changed, none faster or slower; bruna, fungusv3 and jumbo byte-identical.
+**3 faster, 0 slower** overall. Sea 5k oracle with all three fixes on
+123000–127999 (`claude-sea-fix3-on-20261209`): **MISS 26 -> 2**, only the
+30126861 pair left. Combined Release gate: the first run failed scenario
+`edf_wish_first_keeps_trace`. That fixture pins a weaker payer so Wish-first
+still drops Trace; the rest walk now keeps Trace. It is pinned with
+`MTG_LINE_SEQ_LAND_AURA=0`, like its two earlier pins. Re-run: scenarios
+711/711; viewer refs 0 drift, 0 gaps. Searched smoke 1 faster / 0 slower,
+searched regression 0 / 0; d0 net faster. GT accepted (`996767c63`). Next:
+queue -> land -> PGO -> official fresh Sea block 128000–132999.
+
+**Residual 30126861 T5** {Overgrowth -> Forest#9, Hullbreaker Horror /
+Kiora}: the engine pays Overgrowth's {2}{G} with Flooded Grove, the only
+G -> UU filter, so Hullbreaker has one {U}. The oracle pays Overgrowth with
+Island + Hedge Maze + new Forest, then Forest#9 (6 green after the third
+Aura) feeds Grove for UU. The line has no rock, so it binds in crit mode, and
+`LineKeepCritGate` counts a filter land as one unit per colour. Next step:
+instrument the rung (gate verdict, hold-out walks) on this seed.
 
 ## Claude takeover — 2026-12-09 13:04 UTC
 
