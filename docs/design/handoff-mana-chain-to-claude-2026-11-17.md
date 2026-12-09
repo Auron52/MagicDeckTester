@@ -33,7 +33,9 @@ failure.
 **Resume steps:** The Release combined smoke and full regression gate
 (`MTG_PGO=0 bash test/regression.sh --both`) is running with output at
 `build/scratch/sea-aura-mono-ci-combined-20261209.log`; it builds only the
-regression target. Inspect any changed games and ground-truth digests, strict
+regression target. The repaired commit is backed up on remote branch
+`wip/wf-post-song-storage-20261206`; Windows CI run `48280149396` is in
+progress. Inspect any changed games and ground-truth digests, strict
 viewer references, and `test/check_gt_logs.py`. The repair and this handoff
 are committed locally; join the push queue, then at its head fetch/rebase, run
 `check_references_safe.py`, `landing_scope.py`, `./build.sh`, standalone smoke,
