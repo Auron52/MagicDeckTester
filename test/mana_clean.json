@@ -15743,6 +15743,46 @@
      "seed": 30113000,
      "src": "712534fc07e0918557fa87369afc6c7a04534b5e",
      "verdict": "issues"
+    },
+    {
+     "binary": "PGO",
+     "by_class": {
+      "APPLY-DROP": 12,
+      "APPLY-DROP-ORDER": 39,
+      "DOMINATED-LAND": 2107,
+      "ENUM-GAP": 3,
+      "PHANTOM": 1178
+     },
+     "commit": "118c406c5eb9f24bdc1e80923af2616d50579842",
+     "date": "2026-12-09T07:42:43Z",
+     "decisions": 52277,
+     "deck": "decks/Sea Creatures/Sea Creatures.cod",
+     "deck_sha": "0e59aa40cddeda18c231ae9c574ce20b2c2f0d59",
+     "game_index": 118000,
+     "games": 5000,
+     "identity": true,
+     "issue_classes": [
+      "ENUM-GAP",
+      "APPLY-DROP",
+      "APPLY-DROP-ORDER",
+      "DOMINATED-CREATURE",
+      "DOMINATED-ONESHOT",
+      "DOMINATED-HASTE",
+      "DOMINATED-OTHER",
+      "ORACLE-GAP",
+      "UNMODELED",
+      "CAPPED",
+      "CAPPED-DECISION"
+     ],
+     "issues": 54,
+     "life_breakpoints": [],
+     "ms_off": 3551563,
+     "ms_on": 3644137,
+     "report": "logs/mana_clean/codex-sea-aura-mono-fresh-20261209/report.md",
+     "run": "codex-sea-aura-mono-fresh-20261209",
+     "seed": 30118000,
+     "src": "1aa27ef306c0b686231ad0bfcf809291c8f31340",
+     "verdict": "issues"
     }
    ]
   },

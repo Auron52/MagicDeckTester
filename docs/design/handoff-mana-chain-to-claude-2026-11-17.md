@@ -1,5 +1,16 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Sea Creatures next fresh block (2026-12-09):** After landing the generic
+Aura-line source tie at `118c406c5`, rebuilt PGO+LTO from source fingerprint
+`1aa27ef306c0` and ran the official paired mana-clean gate on games
+**118000–122999**. The block found **54 issues**: ENUM-GAP 3,
+APPLY-DROP 12, APPLY-DROP-ORDER 39; zero oracle gaps, unmodeled cases or
+caps, with oracle-on/off play identity. Report:
+`logs/mana_clean/codex-sea-aura-mono-fresh-20261209/report.md`. All three
+menu gaps are on seed `30120020` (two T3 m2, one T5 m2) and involve
+`Overgrowth + Wild Growth + Wild Growth` on Flooded Grove. The next official
+fresh block is **123000–127999**, after the next fix lands.
+
 **Sea Creatures generic source tie on Aura lines (2026-12-09, validated):**
 Fresh-block seed `30113593` T3 m2 exposed the remaining menu gap after
 `94a66822c`. The legal route casts Sol Ring from the newly played Island,
