@@ -3,17 +3,17 @@
 **Live Codex-to-Claude checkpoint (2026-12-09):** Work in
 `/workspaces/MagicDeckTester/.claude/worktrees/wf-storage-batch-20261206`, branch
 `wip/wf-post-song-storage-20261206`. Shared `phase-1-2-deck-analyzer` and the
-main checkout are at landed commit `413961c77`; the push queue is empty and
-the lease was released. That landing includes the Sea Creatures Aura cast-order
-fix below, its accepted Sea regression digest, and the official 118000–122999
-mana-clean ledger. The next *fresh* PGO Sea mana-clean block is games
-**123000–127999**, after the follow-up repair lands.
+main checkout are at landed commit `7d1e9377e`; the push queue is empty and
+the lease was released. This includes the Sea Creatures Aura cast-order fix,
+its accepted Sea regression digest, the official 118000–122999 mana-clean
+ledger, and the Sea-only Aura source-tie CI repair below. The next *fresh*
+PGO Sea mana-clean block is games **123000–127999**.
 
-**Immediate Windows CI repair in progress:** Windows run `48251009357` for
+**Windows CI repair landed (`7d1e9377e`):** Windows run `48251009357` for
 `118c406c5` failed five line-keep cases (`test_line_keep_all`,
 `test_line_keep_rock`, `test_line_reducer_keep`). Synthetic unit states default
 `GameState::deck_has_land_aura` to true, so the generic Aura-line source tie
-was also affecting non-Sea line-keep tests. The current local change
+was also affecting non-Sea line-keep tests. The landed change
 in `src/ai/ManaPayment.cpp` additionally scopes `MTG_AURA_LINE_MONO_TIE` to
 the Sea Creatures provider, matching the audited fix. The Release `mtg-test`
 target built, and targeted `Line keep*` tests passed **19 cases / 759
@@ -28,21 +28,21 @@ APPLY-DROP-ORDER 16, zero oracle gaps, unmodeled cases or caps, and
 oracle-on/off play identity. Report:
 `logs/mana_oracle/codex-sea-mono-ci-scope-20261209/report.md`. The newer Windows run
 `48277119919` is for the pre-repair `413961c77` head; it may show the same
-failure.
+failure. The repaired shared head's Windows run is `48287837713` (pending as
+of 11:06 UTC); the WIP branch's repair run is `48280149396` (in progress).
 
-**Resume steps:** The source-matched Release combined smoke and full regression
+**Landing and resume steps:** The source-matched Release combined smoke and full regression
 gate (`MTG_PGO=0 bash test/regression.sh --both`) passed: smoke **283/283**,
 regression **462/462**, zero changed configs or per-game results, scenarios
 **711/711**, strict viewer refs **1,063** with zero drift/gaps, and both
 require-beat games. Batch **28m04s**, tier **29m08s**, only the regression
 target built. Log: `build/scratch/sea-aura-mono-ci-combined-20261209.log`.
-The repaired commit is backed up on remote branch
-`wip/wf-post-song-storage-20261206`; Windows CI run `48280149396` is still in
-progress. The repair and this handoff are committed locally; join the push
-queue, then at its head fetch/rebase, run
-`check_references_safe.py`, `landing_scope.py`, `./build.sh`, standalone smoke,
-and the ground-truth log check, then land and fast-forward the main checkout.
-Watch the new Windows CI. Continue with the fresh PGO Sea block
+The landing rebase was a no-op. Reference safety passed across 136 worktrees;
+`landing_scope.py` required full smoke, `./build.sh` passed, standalone Release
+smoke passed **283/283** with zero changed games in **7m21s** batch time, and
+`check_gt_logs.py` reported **1,653 consistent**. The repair and handoff were
+landed as `7d1e9377e`; the main checkout was fast-forwarded. Watch the new
+Windows CI, and continue with the fresh PGO Sea block
 123000–127999 outside the queue lease. Logs for the current repair are in this
 worktree under `build/scratch/sea-aura-mono-*20261209.log`; the prior Windows
 failure log is `build/scratch/ci-118c-failed-20261209.log` in the main checkout.
