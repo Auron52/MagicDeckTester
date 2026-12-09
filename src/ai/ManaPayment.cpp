@@ -1924,6 +1924,41 @@ static Color PainlessAuraPipColor(const GameState& state, int active, const Perm
     return later[ni] == 0 ? Color::Colorless : needed;
 }
 
+// A land Aura can pay this cast's coloured pip while its dual land supplies a
+// different colour the rest of the declared line needs. Prefer that colour
+// when the Aura covers every remaining pip of `needed` on this bill. This
+// changes only the chosen mode of the source already selected by the payer;
+// the same land taps and the current bill still has its named colour.
+static Color AuraLinePipColor(const GameState& state, const Permanent& p,
+                              const CardDefinition& def, const std::vector<Color>& produces, Color needed,
+                              const int nd_left[7], const ManaCost& cost_in)
+{
+    // DEFAULT ON; =0 restores the prior selected-source colour for paired A/B.
+    static const bool on = EnvOn("MTG_AURA_LINE_COLOR", true);
+    const int ni = static_cast<int>(needed);
+    if (!on || ni < 0 || ni >= 5 || !state.deck_has_land_aura || !p.card.IsLand()
+        || g_line_opens_unseen || g_line_unpaid_cost.ManaValue() <= cost_in.ManaValue()
+        || def.params.tap_self_damage > 0 || def.params.energy_per_colored_tap > 0
+        || cost_in.white + cost_in.blue + cost_in.black + cost_in.red + cost_in.green != 1
+        || LandAuraBonus(state, p) <= 0)
+    { return needed; }
+    ManaPool bonus;
+    LandAuraAddToPoolOfLand(bonus, state, p);
+    const int have[5] = { bonus.white, bonus.blue, bonus.black, bonus.red, bonus.green };
+    if (have[ni] < nd_left[ni]) { return needed; }
+    int later[5];
+    LineOwedAfterOwnPips(later);
+    Color best = needed;
+    int best_need = 0;
+    for (Color c : produces)
+    {
+        const int ci = static_cast<int>(c);
+        if (ci >= 0 && ci < 5 && ci != ni && later[ci] > best_need)
+        { best = c; best_need = later[ci]; }
+    }
+    return best;
+}
+
 static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, bool for_creature,
                                      std::uint64_t reserved_mask, ManaPool* available,
                                      bool honor_legacy_cco)
@@ -3842,8 +3877,11 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                 const std::vector<Color>& prod = pay_produces(*bdef, &bp);
                 const Color gen_pick = BurstPendingActColour(state, *bdef, prod, floating,
                                                              LineDemandAnyPipColor(state, prod, floating, prod[0]), &bp);
+                const Color pip_pick = any ? needed
+                    : PainlessAuraPipColor(state, active, bp, *bdef, needed, nd_left, cost_in);
                 tap_source(bp, *bdef, any ? DripLandAnyPipColor(state, active, *bdef, gen_pick)
-                                          : PainlessAuraPipColor(state, active, bp, *bdef, needed, nd_left, cost_in));
+                                          : (pip_pick != needed ? pip_pick
+                                                : AuraLinePipColor(state, bp, *bdef, prod, needed, nd_left, cost_in)));
                 return true;
             }
             if (best_kind == 3)

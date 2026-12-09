@@ -1,5 +1,32 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+**Sea Creatures Aura line color choice (2026-12-09, validated):**
+On a land already enchanted with green-producing Auras, the per-pip payer
+could tap a dual land for green even when those Aura units covered the current
+green pip and the declared line still owed blue. `MTG_AURA_LINE_COLOR` makes
+that selected source produce a legal later-owed color in this narrow case.
+The source still taps and the current bill remains payable. It defaults on;
+`=0` reproduces fresh-block seed `30113815` T3 m2's two missed
+`Overgrowth + Serpent of Yawning Depths` menu outcomes. Exact older seed
+`30111123` clears three related gaps, and fresh seed `30117149` clears two.
+Source-matched Release A/B on Sea games 113000–117999: misses **36→27**,
+split ENUM-GAP **7→1**, APPLY-DROP **13→10**, APPLY-DROP-ORDER 16→16;
+zero oracle gaps/caps and byte-identical oracle-on/off play in both arms.
+Cross-arm play changed in 15 of 5,000 games, all same win turn; three
+reviewed traces add a same-turn Wild Growth or Overgrowth alongside the
+large spell. Reports: `logs/mana_oracle/codex-sea-aura-line-color-{off,on}-20261209/report.md`.
+Combined Release smoke/regression completed in **29m43s** (batch 28m16s):
+smoke 279 unchanged/4 changed configs, regression 458 unchanged/4 changed;
+no slower or faster games in either tier. All eight searched changes kept
+their win turn and added or advanced payable Sea spells. One smoke d0 Beasts
+game changed its cast timing but still won T5. Strict viewer protocol checked
+1,063 refs with zero enum gaps or play drift, and both require-beat refs held.
+Accepted both baselines; `test/check_gt_logs.py` reports 1,653 consistent.
+The periodic overnight tier remains for its next scheduled pooled checkpoint.
+The remaining one fresh-block menu gap is seed `30113593` T3 m2, a
+three-cast `Overgrowth + Koma + Sol Ring` line. Its debug trace is
+`build/scratch/sea-next-gap-113593-debug.log`.
+
 **Sea Creatures next fresh block (2026-12-09):** After landing the filter-Aura
 max-flow fix at `77334bad9`, rebuilt PGO+LTO from that source and ran the
 official paired mana-clean gate on games **113000–117999**. The block found

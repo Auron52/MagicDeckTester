@@ -1,4 +1,4 @@
-# Regression ground truth -- commit 733a27ce5  date 2026-12-09
+# Regression ground truth -- commit 08c1ff64f  date 2026-12-09
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
@@ -45,9 +45,9 @@ boars_smoke_d3_s1001=4.6800/7538690206283c47
 boars_smoke_d5_s1001=4.7600/3c40c3069536e1ee
 boars2hg_smoke_d5_s1001=5.1600/76b21a7a51cab629
 sea_smoke_d0_s1001=6.2460/5c74dd3286e704f4
-sea_smoke_d3_s1001=5.8600/4f12927ed031bf83
-sea_smoke_d5_s1001=5.8100/ba1fd155068f225e
-sea2hg_smoke_d5_s1001=6.5200/878c67a93f45dfa0
+sea_smoke_d3_s1001=5.8600/92ef34e8b028ba84
+sea_smoke_d5_s1001=5.8100/f399ec1e6772e86b
+sea2hg_smoke_d5_s1001=6.5200/3a6b2ac3c11c83c0
 stuffy_smoke_d0_s1001=5.7890/09ee308fc63f6680
 stuffy_smoke_d3_s1001=4.4600/7e74d951af35e593
 stuffy_smoke_d5_s1001=4.5000/af7828334f36f934
@@ -116,7 +116,7 @@ antilife_smoke_d5_s1001=4.2092/07a43f98ff4b18f2
 hinata_smoke_d0_s1001=6.7380/6b186ccf0619e7e4
 hinata_smoke_d3_s1001=5.4800/a977f7ac428f8d10
 hinata_smoke_d5_s1001=5.4000/e5cd2b732653a1ee
-beasts_smoke_d0_s1001=5.5320/a3844e5838a14a95
+beasts_smoke_d0_s1001=5.5320/3524bf26f294340e
 beasts_smoke_d3_s1001=4.9667/1e5c6cc10dd5e2a3
 beasts_smoke_d5_s1001=4.8667/e6d04931875dad2e
 cyclone_smoke_d0_s1001=8.2680/f4dd2c93740d4646
@@ -361,10 +361,10 @@ boars_regression_d5_s2002=4.7467/2bf051dd60107449
 boars_regression_d5_s3003=4.7000/cbcd8badd854eab0
 boars2hg_regression_d5_s2002=5.0933/58eb2ce9c4658fe9
 sea_regression_d0_s2002=6.2400/2e60dc1d231cc289
-sea_regression_d3_s2002=5.8200/be449c8b3a6e216e
-sea_regression_d5_s2002=5.8733/b9e2518cfc02cd7e
-sea_regression_d5_s3003=5.6333/12ea74f0cccc26e8
-sea2hg_regression_d5_s2002=6.3200/e27ac74a8f619283
+sea_regression_d3_s2002=5.8200/e41b5e20b1863cb5
+sea_regression_d5_s2002=5.8733/82bf034928cdb125
+sea_regression_d5_s3003=5.6333/6614b7f36fc282fa
+sea2hg_regression_d5_s2002=6.3200/9a9421b7ef101ff7
 boars_regression_d3_s30261=4.6000/51b7d682e20dada8
 boars_regression_d5_s30261=4.6000/51b7d682e20dada8
 sea_regression_d3_s30011=5.6000/25390dba696c15e5
