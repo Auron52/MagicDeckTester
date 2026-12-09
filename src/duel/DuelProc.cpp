@@ -242,10 +242,11 @@ bool WireSession::Serve()
 }
 
 // ---- the server child -------------------------------------------------------------------------------------------------
-ServerChild SpawnOpponentServer(const std::string& exec_path)
+ServerChild SpawnOpponentServer(const std::string& exec_path, const std::vector<std::string>& extra_args)
 {
 #ifdef _WIN32
     (void)exec_path;
+    (void)extra_args;
     throw std::runtime_error("the two-process duel is not supported on Windows yet");
 #else
     int to_child[2], from_child[2];
@@ -259,8 +260,10 @@ ServerChild SpawnOpponentServer(const std::string& exec_path)
         ::dup2(from_child[1], 1);
         ::close(to_child[0]); ::close(to_child[1]);
         ::close(from_child[0]); ::close(from_child[1]);
-        const char* argv[] = { exec_path.c_str(), "--duel-opponent-server", nullptr };
-        ::execv(exec_path.c_str(), const_cast<char* const*>(argv));
+        std::vector<const char*> argv{ exec_path.c_str(), "--duel-opponent-server" };
+        for (const std::string& a : extra_args) { argv.push_back(a.c_str()); }
+        argv.push_back(nullptr);
+        ::execv(exec_path.c_str(), const_cast<char* const*>(argv.data()));
         ::_exit(127);
     }
     ::close(to_child[0]);

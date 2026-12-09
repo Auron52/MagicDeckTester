@@ -11,6 +11,7 @@
 #include "../core/SpellEffects.h"   // MTG_PREPAY_WILD_AUDIT per-game counts (t_pwt_game_*)
 #include "../core/ControlInject.h"  // ctrl_inject / ctrl_record job fields (default off)
 #include "../ai/Blocking.h"        // ctrl_block job field (default off)
+#include "../duel/DuelProc.h"      // the two-process duel's opponent server child
 #include "../duel/DuelRunner.h"    // the "duel" job block (docs/design/duel-s1-plan.md; absent = no duel)
 #include "../ai/duel/DuelProviders.h"   // the duel block's "provider" key (duel-provider.md B.3; WP11)
 #include "../core/ControlSched.h"   // ctrl_log_cards job field: the [ctrl-sched] schedule log (default off)
@@ -241,6 +242,8 @@ struct Job
         bool             log = false;
         bool             a_race = true, b_race = true;   // "race" / "a_race" / "b_race": "on" | "off" (default on)
         bool             share_mulligan = true;   // "share_mulligan": false = the mulligan on each duel's own side thread
+        bool             split = false;           // "proc": "split" = side B in the opponent server (DuelSplit.inc)
+        int              peer = 0;                // "proc": "peer" / "peer_f" / "peer_b" / "peer_fb" (diagnostic): 1 + f + 2b
         bool             a_land_life = true, b_land_life = true;   // "land_life" / "a_" / "b_": "searched" | "rule"
         bool             a_gifts = true, b_gifts = true;           // "gifts" / "a_" / "b_": "searched" | "model" (WP20)
         bool             a_vexing = true, b_vexing = true;         // "vexing" / "a_" / "b_": "defender" | "rule"
@@ -1221,6 +1224,17 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         ds.b_life_taken = life(dj.value("b_life", std::string("real")));
         ds.log = dj.value("log", false);
         ds.share_mulligan = dj.value("share_mulligan", true);
+        {
+            const std::string pr = dj.value("proc", std::string("inproc"));
+            if (pr != "inproc" && pr != "split" && pr != "peer" && pr != "peer_f" && pr != "peer_b" && pr != "peer_fb")
+            {
+                throw std::runtime_error("manifest job \"" + j.name
+                                         + "\": duel proc must be inproc / split / peer / peer_f / peer_b / peer_fb, not \"" + pr + "\"");
+            }
+            ds.split = pr == "split";
+            if (pr.rfind("peer", 0) == 0)
+            { ds.peer = 1 + (pr.find('f', 5) != std::string::npos ? 1 : 0) + (pr.find('b', 5) != std::string::npos ? 2 : 0); }
+        }
         auto race = [&](const std::string& v)
         {
             if (v == "on")  { return true; }
@@ -1719,6 +1733,67 @@ private:
     std::map<std::size_t, std::vector<batchpartial::Record>>       reused_;
 };
 } // namespace
+
+// THE OPPONENT SERVER of the two-process duel ("proc":"split"; DuelSplit.inc): one child per batch process, spawned on
+// first use, each duel a session on it. The child inherits the working directory and gets the same cards.json.
+namespace
+{
+std::filesystem::path g_split_cards_json = "src/cards/data/cards.json";
+}
+duel::proc::FrameChannel& OpponentServer()
+{
+    static std::mutex mx;
+    static std::unique_ptr<duel::proc::ServerChild> child;
+    std::lock_guard<std::mutex> lk(mx);
+    if (!child)
+    {
+        child = std::make_unique<duel::proc::ServerChild>(duel::proc::SpawnOpponentServer(
+            "/proc/self/exe", { "--cards-json", std::filesystem::absolute(g_split_cards_json).string() }));
+    }
+    return *child->ch;
+}
+
+int BatchRunner::RunDuelOpponentServer(const std::string& provenance_json)
+{
+    // The frames go to the ORIGINAL stdout; anything else this process writes to stdout lands on stderr instead.
+    const int out_fd = ::dup(1);
+    ::dup2(2, 1);
+    duel::proc::FrameChannel ch(0, out_fd);
+    ch.Start();
+    ProfileCache cache(ProfileCacheCap());
+    std::mutex deck_mx;
+    std::map<std::string, std::shared_ptr<const Decklist>> decks;
+    auto deck_of = [&](const std::string& path)
+    {
+        std::lock_guard<std::mutex> lk(deck_mx);
+        auto it = decks.find(path);
+        if (it == decks.end()) { it = decks.emplace(path, std::make_shared<const Decklist>(DeckLoader::LoadFromFile(path))).first; }
+        return it->second;
+    };
+    duel::SideBuilder b;
+    b.provenance = [provenance_json] { return provenance_json; };
+    b.side = [&](const duel::SplitSide& self, const std::string& opp_deck, bool is_b)
+    {
+        duel::BuiltSide out;
+        out.deck = deck_of(self.deck);
+        const std::shared_ptr<const Decklist> opp = deck_of(opp_deck);
+        out.cfg.deck = out.deck.get();
+        out.cfg.profile = cache.get(self.profile, self.value_profile, self.exh, self.exh_bottom);
+        if (self.duel_provider)
+        {
+            // As ParseJob: A's goldfish provider honours MTG_PROVIDER_DECK, B's is detected from its own list.
+            const DecisionProvider& self_gold = is_b ? DetectDecisionProvider(*out.deck) : SelectDecisionProvider(*out.deck);
+            const DecisionProvider& opp_gold = is_b ? SelectDecisionProvider(*opp) : DetectDecisionProvider(*opp);
+            out.cfg.provider = &duelprov::SelectDuelProvider(self_gold, *opp, opp_gold);
+        }
+        return out;
+    };
+    duel::ServeOpponent(ch, b);
+    ::close(out_fd);
+    return 0;
+}
+
+void BatchRunner::SetSplitCardsJson(const std::string& path) { g_split_cards_json = path; }
 
 std::vector<BatchJobResult> BatchRunner::RunManifest(
     const std::filesystem::path& manifest_path, int num_threads,
@@ -2979,7 +3054,19 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.log = ds.log;
                     dc.job = job.name.c_str();
                     if (!trace_dir.empty()) { dc.trace_dir = trace_dir.string(); }
-                    const duel::DuelResult dr = duel::RunDuel(dc);
+                    duel::DuelResult dr;
+                    if (ds.split)
+                    {
+                        duel::SplitPaths sp;
+                        sp.a = duel::SplitSide{ job.deck_path, job.profile_path, job.exh_profile, job.exh_bottom,
+                                                job.arm.value_profile, ds.a_prov != nullptr };
+                        sp.b = duel::SplitSide{ ds.deck_path, ds.profile_path, ds.exh_profile, -1, std::string(),
+                                                ds.b_prov != nullptr };
+                        dr = duel::RunDuelSplit(dc, sp, OpponentServer());
+                        std::fprintf(stderr, "[duel-split] job=%s gi=%d gaps=%d\n", job.name.c_str(), global_gi, dr.proc_gaps);
+                    }
+                    else if (ds.peer > 0) { dr = duel::RunDuelPeer(dc, ((ds.peer - 1) & 1) != 0, ((ds.peer - 1) & 2) != 0); }
+                    else { dr = duel::RunDuel(dc); }
                     wt = dr.abandoned ? GameEngine::kAbandoned : dr.winner == 1 ? dr.round : -1;
                     duel_digest = dr.a_digest * 1099511628211ull ^ dr.b_digest;
                     duel_cpu_us = dr.a_cpu_us + dr.b_cpu_us;
