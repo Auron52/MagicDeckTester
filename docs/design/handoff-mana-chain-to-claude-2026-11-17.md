@@ -1,5 +1,28 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+## Claude live checkpoint — 2026-12-09 16:20 UTC
+
+**Landed:** `aa62432d6` (rock-order candidate; Windows CI `48319317937`
+PASSED) and `09b1534e4` (the three land-Aura walk fixes + accepted GT; CI
+`48335243875` watched in the background).
+
+**Official fresh Sea block 128000–132999** (PGO, src `985ffdd3ede4`):
+**8 issues** (ENUM-GAP 2, APPLY-DROP 6, APPLY-DROP-ORDER 0), down from 28 on
+the previous fresh block. Report:
+`logs/mana_clean/claude-sea-fresh-20261209/report.md`; ledger committed as
+`1f0709794` on `wip/sea-walk-aura-color-20261209` (not yet on the shared
+branch: it rides with the next landing). Every APPLY-DROP involves Flooded
+Grove (the G/U filter land). The next official block is **133000–137999**,
+after the Grove fix lands.
+
+**In progress:** an Opus subagent diagnoses the Flooded Grove family in
+worktree `.claude/worktrees/sea-grove`, branch
+`wip/sea-grove-filter-20261209`. It will report: root cause, lever, the 5k
+oracle on 128000–132999, and a held-out play A/B (seeds 32300000+). Its
+handoff file, if it stops early: `logs/sea-grove/grove-handoff.md` in that
+worktree. The parent then runs the gate, accepts GT, lands, and runs the next
+official block.
+
 ## Claude live checkpoint — 2026-12-09 14:15 UTC
 
 **Landed:** the rock-order candidate (`MTG_PO_LAND_AURA_ROCK_ORDER`) is on
