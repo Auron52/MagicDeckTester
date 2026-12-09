@@ -31,11 +31,10 @@ answer responder operations with one dispatcher (`ServeYOp`). Wire messages: pro
   `RespCtx::x_ops` records its exiles, X replays them with `ApplyCombatReply`), and the annihilator edict (Y's unchanged
   AnnihilatorHook on a scratch import; its pre-sacrifice Wave exiles as `x_ops`, `rebuilt`, victims by number:
   `ApplyAnnihReply`; it was the only gap in the f49c3559f 60-duel comparison, the 1 split != peer_fb duel). Cycle / end-step responses act only
-  through a Force, so without one they decline as in-process. NOT split (a `[duel-split] GAP` line,
-  `DuelResult::proc_gaps`, never approximated): anything with a Force of Vigor in hand (combat / cycle / end step: its
-  scorer needs the active side's engine, `RespCtx::x_ai`), and a WP10 window (+ counter) -- next in order: the Force
-  (build an AIEngine for X's deck from the OtherSpec in Y's process; CastFov's edits on X's state as ops), window +
-  counter.
+  through a Force, so without one they decline as in-process. The Force of Vigor crosses too (combat / cycle / end step:
+  `ScratchResponse`; the request carries X's `given`, Y's process builds a fresh AIEngine for its model of X
+  (`FreshXAi`), `CastFov` records its Destroy as an op). NOT split (a `[duel-split] GAP` line,
+  `DuelResult::proc_gaps`, never approximated): a WP10 window (+ counter) -- next.
 * 2026-12-09 fix f49c3559f: block plans are CARD NUMBERS end to end (`ctrlblock::Plan`); the earlier code indexed the
   scratch battlefield by them (the 360-duel comparison's SIGSEGV) and mapped replies back through `IndicesOf`.
 * Known fidelity differences of the split (by design, measured): the forecast and the block search run on a scratch
