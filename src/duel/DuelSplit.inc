@@ -12,11 +12,12 @@
 // server's Y operations (nested callbacks) with its LocalPeer of A; when A is active it runs Half with a RemotePeer of
 // B. Both processes answer Y operations with the same dispatcher (ServeYOp).
 //
-// SPLIT: blocks, Vexing Devil, the forecast, and combat_response's Wave exiles (Y's CombatResponse on a scratch import,
-// its changes replayed on X's real state: ApplyCombatReply).
+// SPLIT: blocks, Vexing Devil, the forecast, combat_response's Wave exiles (Y's CombatResponse on a scratch import, its
+// changes replayed on X's real state: ApplyCombatReply), and the annihilator edict (Y's AnnihilatorHook on a scratch
+// import: ApplyAnnihReply).
 // NOT YET SPLIT (a GAP: logged, counted in DuelResult::proc_gaps, never approximated): combat_response with a Force of
-// Vigor in hand, the cycle / end-step responses and a WP10 window of a responder that is not inert, and the annihilator
-// edict. A duel with a gap is reported but is not comparable.
+// Vigor in hand, the cycle / end-step responses and a WP10 window of a responder that is not inert. A duel with a gap
+// is reported but is not comparable.
 
 namespace
 {
@@ -318,10 +319,9 @@ ctrlblock::Plan PlanOfReply(const json& r, const std::vector<int>& atk_idx)
 // A `combat_response` reply replayed on the active side's REAL state, exactly as CombatResponse changed the scratch:
 // each Wave exile in its order (FadeExilePermanent linked to the Wave's projection, or a plain exile), then the attackers
 // re-found by number (RebuildAttackers, from the numbers read before the exiles). Returns the hook's result.
-bool ApplyCombatReply(GameState& s, const json& r, std::vector<int>& atk_idx, int& declared_n)
+void ApplyXOps(GameState& s, const json& ops, bool rebuild, std::vector<int>& atk_idx, int& declared_n)
 {
-    const json& ops = r.at("ops");
-    if (!ops.empty())
+    if (rebuild)
     {
         std::vector<int> nums;
         for (int i : atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
@@ -334,7 +334,22 @@ bool ApplyCombatReply(GameState& s, const json& r, std::vector<int>& atk_idx, in
         }
         RebuildAttackers(s, nums, declared_n, atk_idx, declared_n);
     }
+}
+bool ApplyCombatReply(GameState& s, const json& r, std::vector<int>& atk_idx, int& declared_n)
+{
+    const json& ops = r.at("ops");
+    ApplyXOps(s, ops, !ops.empty(), atk_idx, declared_n);
     return r.at("changed").get<bool>();
+}
+// An `annihilator` reply replayed on the active side's REAL state, exactly as AnnihilatorHook changed the scratch: the
+// Wave exiles it spent first (R2-8), the attackers re-found when the hook re-found them (`rebuilt`: RebuildAttackers is
+// not an identity when declared_n < 0), then the victims (card numbers) for the trigger to sacrifice.
+bool ApplyAnnihReply(GameState& s, const json& r, std::vector<int>& atk_idx, int& declared_n, std::vector<int>& victims)
+{
+    ApplyXOps(s, r.at("ops"), r.at("rebuilt").get<bool>(), atk_idx, declared_n);
+    if (!r.at("chosen").get<bool>()) { return false; }
+    victims = r.at("victims").get<std::vector<int>>();
+    return true;
 }
 
 class Peer
@@ -532,6 +547,7 @@ public:
             ctrlblock::SetDuelBlockHook(&X.st, &EmuBlocks, this);
             duelhook::t_devil.kill_choice = &EmuDevil;
             if (Y.cfg->respond) { duelhook::t_combat_response = &EmuCombatResponse; }
+            if (Y.cfg->blocks == Blocks::Searched) { duelhook::t_annihilator = &EmuAnnihilator; }
         }
     }
     long long BlockCpu() const override { return Y.block.cpu_us; }
@@ -680,6 +696,39 @@ public:
         });
         return out;
     }
+    // annihilator (R2-7 / R2-8): Y's UNCHANGED AnnihilatorHook on a scratch import of X's export, with Y's own blocking
+    // and response contexts as in-process; the Wave exiles it spends first are recorded (RespCtx::x_ops) for X to replay,
+    // what Y did with them stays in Y.resp (wave_ex, wave_spent, the sacrificed Waves' counters).
+    json Annih(const json& req)
+    {
+        const wire::CombatView cv = wire::CombatFromJson(req.at("combat"));
+        json out;
+        Y.thread.Run([&]
+        {
+            GameState xs = ScratchX(req.at("active"), 0x414E4Eull);
+            std::vector<int> atk = wire::IndicesOf(xs, cv.atk);
+            if (atk.size() != cv.atk.size())
+            { throw wire::ProtocolGap("annihilator: an attacker of the combat view is not on the imported battlefield"); }
+            int declared_n = cv.declared_n;
+            std::vector<std::pair<int, int>> ops;
+            AnnihCtx a{ &xs, &Y.st, &Y.block, Y.cfg->respond ? &Y.resp : nullptr, annih_.n };
+            AnnihCtx* const saved = t_annih;
+            t_annih = &a;
+            if (a.resp != nullptr) { a.resp->x_ops = &ops; }
+            std::vector<int> victims;
+            const bool chosen = AnnihilatorHook(xs, 1, req.at("n").get<int>(), atk, declared_n, victims);
+            if (a.resp != nullptr) { a.resp->x_ops = nullptr; }
+            t_annih = saved;
+            annih_.n = a.n;
+            json o = json::array();
+            for (const auto& [n, wave] : ops) { o.push_back(json::array({ n, wave })); }
+            out["ops"] = o;
+            out["rebuilt"] = a.rebuilt;
+            out["chosen"] = chosen;
+            out["victims"] = victims;
+        });
+        return out;
+    }
     json Export()
     {
         json out;
@@ -708,6 +757,15 @@ private:
         const json req{ { "combat", wire::CombatToJson(wire::CombatOf(s, atk_idx, declared_n, exalted_bonus)) },
                         { "active", ExportJsonOf(*p.emu_x_) } };
         return ApplyCombatReply(s, p.CombatResp(req), atk_idx, declared_n);
+    }
+    static bool EmuAnnihilator(GameState& s, int defender, int n, std::vector<int>& atk_idx, int& declared_n,
+                               std::vector<int>& victims)
+    {
+        LocalPeer& p = *t_emu;
+        if (defender != 1) { return false; }   // AnnihilatorHook declines any other defender
+        const json req{ { "combat", wire::CombatToJson(wire::CombatOf(s, atk_idx, declared_n, 0)) },
+                        { "active", ExportJsonOf(*p.emu_x_) }, { "n", n } };
+        return ApplyAnnihReply(s, p.Annih(req), atk_idx, declared_n, victims);
     }
     static bool EmuDevil(const GameState&, int defender, int amount, int devil_number)
     {
@@ -877,10 +935,14 @@ private:
         const json r = p.s_.Call("devil", json{ { "active", p.ExportX() }, { "amount", amount }, { "devil", devil_number } });
         return r.at("through").get<bool>();
     }
-    static bool RemoteAnnihilator(GameState&, int, int, std::vector<int>&, int&, std::vector<int>&)
+    static bool RemoteAnnihilator(GameState& s, int defender, int n, std::vector<int>& atk_idx, int& declared_n,
+                                  std::vector<int>& victims)
     {
-        t_remote->Gap("annihilator");
-        return false;
+        RemotePeer& p = *t_remote;
+        if (defender != 1) { return false; }   // AnnihilatorHook declines any other defender
+        const json r = p.s_.Call("annihilator", json{ { "combat", wire::CombatToJson(wire::CombatOf(s, atk_idx, declared_n, 0)) },
+                                                      { "active", p.ExportX() }, { "n", n } });
+        return ApplyAnnihReply(s, r, atk_idx, declared_n, victims);
     }
     static bool RemoteCombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, int& declared_n)
     {
@@ -965,6 +1027,7 @@ json ServeYOp(LocalPeer& p, const XInfo& x, const DuelConfig& cfg, const std::st
     else if (t == "export") { return p.Export(); }
     else if (t == "blocks") { return p.Blocks(req); }
     else if (t == "combat_response") { return p.CombatResp(req); }
+    else if (t == "annihilator") { return p.Annih(req); }
     else if (t == "devil") { return p.Devil(req); }
     else { throw wire::ProtocolGap("unknown request '" + t + "'"); }
     Facts(p, out);
