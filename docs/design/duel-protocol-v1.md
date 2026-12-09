@@ -205,7 +205,9 @@ lines (`"lines":[...]`) the in-process `[duel-msg]` log prints.
 | `view` | before X's turn (RunDuel: Y's snapshot and response setup) | `{"round":r,"oi":k,"reads_lib":bool}` | `{"view":PublicView,"view_life":n,"blocks":"Searched\|Rule\|None","respond":bool,"inert":bool,"fov":bool,"window":bool,"devil_removal":n,"devil_soon":bool}` |
 | `export` | X forecasts Y (`MakeForecast`, design 3.2 item 4a) | `{}` | `{"export":Export}` |
 | `blocks` | Y declares blockers (`ctrlblock` duel block hook) | `{"combat":Combat,"active":Export}` | `{"plan":[[blocker numbers] per attacker],"deviated":bool}` |
-| `combat_response` | declare attackers: Y's Wave exiles, searched jointly with its blocks (`t_combat_response`); asked only when Y is not inert and `fov` is false | `{"combat":Combat,"active":Export}` | `{"ops":[[number,wave]...],"changed":bool}` |
+| `combat_response` | declare attackers: Y's Force of Vigor and Wave exiles, searched jointly with its blocks (`t_combat_response`); asked only when Y is not inert | `{"combat":Combat,"active":Export,"given":Given}` (`given` only when `fov`) | `{"ops":[Op...],"changed":bool}` |
+| `cycle_response` | a cycle a replacer would replace (`t_cycle_response`: Y's Force of Vigor); asked only when `fov` | `{"cycled":"<card name>","active":Export,"given":Given}` | `{"ops":[Op...],"changed":bool}` |
+| `end_step_response` | X's end step (`t_end_step_response`: Y's Force of Vigor); asked only when `fov` | `{"active":Export,"given":Given}` | `{"ops":[Op...],"changed":bool}` |
 | `annihilator` | the defender's searched edict (`t_annihilator`, R2-7 / R2-8); asked whenever Y's blocks are `Searched` | `{"combat":Combat,"n":k,"active":Export}` | `{"ops":[[number,wave]...],"rebuilt":bool,"chosen":bool,"victims":[numbers]}` |
 | `devil` | Vexing Devil's ETB choice (`t_devil`) | `{"active":Export,"amount":n,"devil":number}` | `{"through":bool}` |
 | `apply_turn` | after X's turn: Y's own responses (`ApplyResponses`), then X's batch | `{"msgs":[Msg],"from_life":n}` | `{"y_lost":bool,"reply":[Msg]}` |
@@ -217,22 +219,21 @@ lines (`"lines":[...]`) the in-process `[duel-msg]` log prints.
 `inert` = Y holds no Force of Vigor, no Wave counters and names no window: every response hook declines, so the
 active side's stubs answer for it without a call. `fov` = Y holds a Force of Vigor.
 
-`combat_response` runs Y's unchanged `CombatResponse` on a scratch import of the export. `ops` lists its changes to
-that state in order: `[n, wave]` = attacker `n` exiled by Y's Parallax Wave `wave` (Y's card number; X links the exile
-to the Wave's projection with `FadeExilePermanent`), or `[n, 0]` = a plain exile. X replays them on its real state and
-re-finds the attackers by number. The joint search's block plan stays in Y's process and answers the `blocks` request
-that follows. `changed` is the hook's result.
+The responses (`combat_response`, `cycle_response`, `end_step_response`, and the `annihilator` edict) run Y's
+unchanged hook on a scratch import of the export. `ops` lists the hook's changes to that state in order; an `Op` is
+`[n, wave]` = attacker `n` exiled by Y's Parallax Wave `wave` (Y's card number; X links the exile to the Wave's
+projection with `FadeExilePermanent`), `[n, 0]` = a plain exile, or `{"op":"destroy","targets":[numbers]}` = Y's Force
+of Vigor destroying those permanents. X replays them on its real state and, in combat, re-finds the attackers by number
+(once, after every op; the annihilator says when with `rebuilt`). The joint search's block plan stays in Y's process
+and answers the `blocks` request that follows. `changed` is the hook's result. With a Force in hand the window scorer
+plays X forward with X's engine and X's projection record of Y: `given` carries the latter, and Y's process builds a
+fresh engine for its model of X (the open spec's profile and settings; in-process it is a copy of X's live engine).
 
 NOT YET SPLIT (a `[duel-split] GAP` line; the duel's `DuelResult::proc_gaps` > 0 marks it not comparable; never
-approximated): `combat_response` when Y holds a Force of Vigor (its scorer needs the active side's engine),
-`cycle_response`, `end_step_response` and `window` (+ `counter`) when Y is not inert.
-Their planned shapes:
+approximated): `window` (+ `counter`) when Y is not inert. Their planned shapes:
 
 | `t` | request | reply |
 |---|---|---|
-| `combat_response` with a Force | `{"combat":Combat,"active":Export}` | the same, plus the Force's edits (`patch`) |
-| `cycle_response` | `{"active":Export,"cycled":"<card name>"}` | `{"patch":[edits],"changed":bool}` |
-| `end_step_response` | `{"active":Export}` | `{"patch":[edits],"changed":bool}` |
 | `window` | `{"site":Site,"active":Export}` | `{"y":k,"label":"...","patch":[edits],"countered":bool,"turn_over":bool,"x_dead":bool,"y_dead":bool}` |
 | `counter` | `{"site":Site,"answering":"<label>","patch":[edits of the action]}` | `{"x":k,"label":"...","patch":[edits]}` |
 
