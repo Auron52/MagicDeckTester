@@ -1,5 +1,37 @@
 # Mana queue handoff: Codex to Claude, 2026-11-17
 
+## Claude live checkpoint — 2026-12-09 18:05 UTC
+
+**Landed `e9978fdf1`:** the Flooded Grove line-keep fixes (subagent commit
+`95a2d34f6`, cherry-picked as `128e68383`). Two default-on heurarm levers in
+`src/ai/ManaPayment.cpp`:
+* `MTG_LKR_FLOAT_EXIT_EXACT`: the rung's "the float pays it" early exit
+  stands only if the fixed-colour float pays the bill alone and no floating
+  unit could feed an untapped filter land making a colour the rest owes
+  (30131771, 30126861).
+* `MTG_LINE_KEEP_CRIT_HOST_FLOAT`: the crit gate passes while a later land
+  Aura's host is untapped, and its filter test counts floating and wild units
+  (30130895 x4, 30130784, 30126861).
+
+Sea 5k oracle on 128000–132999: 8 -> 2 (both ENUM-GAPs). Held-out play A/B
+(28,000 games, 14 decks, seeds 32300000+): 2 faster, 0 slower. Combined gate:
+scenarios 711/711, refs 0 drift; searched regression 1 faster / 0 slower;
+d0 smoke 3 slower (Cyclone). GT accepted. Windows CI `48335243875` for
+`09b1534e4` PASSED; CI `48368478753` for `e9978fdf1` is being watched.
+
+**Running:** PGO build + official fresh Sea block **133000–137999**
+(`build/scratch/claude-sea-fresh2-chain-20261209.{sh,log}`, DONE marker
+`claude-sea-fresh2.DONE`, run name `claude-sea-fresh2-20261209`), in worktree
+`.claude/worktrees/sea-walk-color`.
+
+**Open (unfixed) ENUM-GAPs** from block 128000–132999:
+* 30130115 T3 (Forest + Koma + Overgrowth@2, no Grove): refused by the
+  enumerator's land-Aura supply check (`ef-aura-scalar`, TurnSolver.cpp).
+  `MTG_EF_SCALAR_VERIFY` agrees with the sequential walk, so both refuse it.
+  Suspect: the two Wild Growths stacked on Breeding Pool#1 are under-credited.
+* 30130893 T5: the menu offers the same casts with Island as the land drop;
+  only the keep-Island-in-hand variant is missing. Not traced.
+
 ## Claude live checkpoint — 2026-12-09 16:20 UTC
 
 **Landed:** `aa62432d6` (rock-order candidate; Windows CI `48319317937`
