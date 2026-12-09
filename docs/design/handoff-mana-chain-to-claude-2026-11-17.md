@@ -11,11 +11,16 @@ ENUM-GAP **1→0**, APPLY-DROP **6→5**, APPLY-DROP-ORDER **21→21**; zero ora
 gaps, unmodeled cases or caps, oracle-on/off play identity in both arms.
 Reports: `logs/mana_oracle/codex-sea-rock-order-{off,on}-20261209/report.md`.
 Ordinary play averages are both **5.7426**, work units 59,130,694→59,124,808
-(-0.010%), but digests differ. A per-game ordinary replay is now running,
-starting with the flag-off arm (`build/scratch/sea-rock-order-play-off-20261209.log`);
-run the on arm with the same manifest and `--game-log-dir` to inspect changed
-lines. Then run the
-combined Release smoke/regression and strict refs before landing. The current
+(-0.010%). A per-game replay found exactly **one changed game of 5,000**:
+seed `30126426`, still T6; zero faster or slower. Its T2 play changed from
+`Forest > Sol Ring > Wild Growth@Forest` to
+`Forest > Wild Growth@Breeding Pool > Sol Ring > Overgrowth@Breeding Pool >
+Wild Growth@Breeding Pool`, with the same later T6 win. Replay logs and traces
+are `build/scratch/sea-rock-order-play-{off,on}-20261209.log` and
+`build/scratch/sea-rock-order-trace-{off,on}/`. The combined Release
+smoke/regression and strict refs are now running; log:
+`build/scratch/sea-rock-order-combined-20261209.log`. Inspect the per-game
+audit before any ground-truth acceptance or landing. The current
 source edit is committed locally, not landed.
 
 **Fresh Sea mana-clean block after the CI repair (2026-12-09):** PGO+LTO
