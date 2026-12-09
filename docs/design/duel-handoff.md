@@ -619,3 +619,29 @@ WP23's two-slot build is queued behind WP19e replay. Base9 still awaits the veri
     tutors/digs, combat tricks. No-greedy check of ETB choices on Vial puts (Harbinger tutor, Mimic type) in progress.
   * Next: when WP10b + WP10c are READY -> WP10d (counters); then integrate WP9b + WP10a..d as cand11 and run the full
     paired A/B vs base9 (template build/scratch/duel/cand10/launch_ab.sh). Session cron e762537f (2-hourly :17).
+* **2026-12-09 ~06:20 UTC checkpoint (USER rulings + new packages).**
+  * USER rulings today (verbatim):
+    * "I would remove breaching from 1v1 screens. It basically wins all of the time against most other decks and was.
+      Instead we should add more of the other decks as most of the ones so far are very aggressive and fast."
+    * "'spawns during the mulligan' That's fine I think, since the profiles were also created that way. Any decks are
+      okay to add. At this point I want to work through all of them. It also seems like we need to get the play viewer
+      ready so that I can start providing feedback and creating references playing as one of the decks vs another. I
+      suppose I can start by playing enchanted evening against decks that you have already been testing against."
+    * "Are we not sweeping at their attack step? ... The more likely problem case would be if they played creatures
+      that play off each other. In that case, we may want to sweep in response. In theory we could just do that.
+      Eliminate creatures as the next step we can exile them. To be clear, this does not allow us to eliminate a cost
+      reducer before the cost reduction for the next spell has occurred, but it does let us prevent extra powerful
+      ETBs that depend on the other creatures."
+    * "So yeah, it actually might make sense to immediately sweep once the combo is active and prepare to do it again
+      every time a creature enters."
+  * In-duel play has no goldfish spawns (PrepareDuelState); mulligan playouts keep them (USER OK).
+  * WP9b DONE (wip/duel-wp9b 41641362d, READY build/scratch/duel/wp9b/READY.txt): vs WP9 sweepties +0.010 (9/0),
+    refund -0.003 (8/11, flips = early near-ties, no defect found; kept ON), refund_ties +0.008 (16/9). Tie order: the
+    USER's sweep-ASAP direction is read as sweep on ties (MTG_DUEL_OWN_END_SWEEP_TIES on at cand11) -- stated to USER.
+  * Gauntlet v2 (build/scratch/duel/gauntlet_v2/): Breaching dropped; batch 1 = Galadriel, Landfall, Snow, Hydras,
+    Merfolk Turns, Boars (smoke clean; Galadriel 10/10 vs EE); baselines wp10a (screen) / cand10 + base9 (full) queued.
+  * WP10e (wip/duel-wp10e, off WP10b; handoff logs/duel/duel-wp10e-handoff.md): loop sweep in every EE window + an ETB
+    window + own-turn sweep action; building/testing.
+  * Duel viewer stage 1 (docs/design/duel-references.md): 1a/1b process split on wip/duel-viewer-proc (protocol doc
+    docs/design/duel-protocol-v1.md), 1c/1d human EE side + viewer on wip/duel-viewer-ui. Open USER Q: where the duel
+    viewer runs (default: land duel code on the shared branch once stage 1 passes).
