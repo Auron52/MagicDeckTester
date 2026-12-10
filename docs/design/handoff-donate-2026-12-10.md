@@ -30,9 +30,39 @@ detailed handoffs it names are the working state. Nothing here is pushed to the 
 
 USER 2026-12-09: *"the intention is to use 12 cores for landing CMC burn and 6 for the analysis."* Donate work has run
 at <= 6 threads in total (perf 4 + buckets 2). Build with `MTG_BUILD_JOBS=N ./build.sh release`; `./build.sh -- -jN`
-does NOT cap the build. The landing is finished; whether Donate may now use the whole box is the USER's call. Ask.
+does NOT cap the build.
+
+USER 2026-12-10, answering whether Donate may now use the whole box: *"I would keep the cores as-is for codex, though we
+can use 12 when landing something that would hold up the queue."* So Donate analysis work stays at <= 6 threads. A
+push-queue landing (validation under the lease, which holds other sessions up) may use 12.
 
 ## Remaining work, in order
+
+0. **NEW USER direction (2026-12-10): main 2 only.** The USER, answering the `MTG_DONATE_M2_ON_DAMAGE` question:
+
+   > I'm actually thinking that we might want to always use only Main 2. Main 1 is not needed in the deck as the only
+   > creature Abyssal Persecutor cannot get haste or pumped. However, we might need to kill or Donate it in the second
+   > main and that is probably why it did worse.
+
+   - **What to build:** a DonateProvider restriction under a new flag (e.g. `MTG_DONATE_M2_ONLY`). On our turns,
+     main 1 offers only the idle pass. "Do nothing" is always available, so it stays offered (CLAUDE.md). Every spell
+     and land is searched in main 2, every turn. Main 2 must stay searched whether or not combat damage was dealt.
+   - **Why `MTG_DONATE_M2_ON_DAMAGE` did worse:** it skipped main 2 when no damage was dealt, and that is where a
+     Persecutor kill or Donate can be needed. Confirm the mechanism on its 8 worse games and say so.
+   - **Soundness argument to check:** in a goldfish game nothing cast in main 1 changes combat. Persecutor cannot
+     gain haste or power, the opponent never blocks, and killing or donating our own Persecutor before damage is
+     dominated. So main 1 should be equivalent to main 2 and the restriction is close to an identity fold. Look for an
+     exception in the deck: a card whose main-1 cast changes combat or the upkeep/draw that follows. If there is
+     none, report it as near-sound.
+   - **Measurement:**
+     1. Run a held-out A/B at d3 and d5: avg win turn, units, wall.
+     2. Classify each slower game (bigger budget + known-top blind).
+     3. Report to the USER. Main-1-vs-main-2 is a USER-owned decision. The USER has given the direction; the
+        measurement informs it.
+   - **Why it is high priority:** the main-2 lists nested inside main-1 rollouts are ~90% of Donate's search cost
+     (PERF part 4). Do this before more fold work, and re-check whether the `MTG_XTURN_M2_FOLD` work still matters
+     afterwards.
+   - **Ownership:** the perf stream owns it (`donate-analysis`). Remeasure Donate vs Hinata with it on.
 
 1. **Perf stream** (`perf-handoff.md`):
    1. Validate 270a0344b (unit tests, scenarios).
@@ -102,9 +132,9 @@ does NOT cap the build. The landing is finished; whether Donate may now use the 
 
 ## Open USER questions (defaults in force)
 
-1. `MTG_DONATE_M2_ON_DAMAGE` (main 2 only after combat damage). OFF: 0.67-0.74x units but slightly worse
-   (8 worse / 3 better of 58 paired games). It is the only wholesale cut of the every-turn main 2, which carries
-   ~90% of nested candidate cost.
+1. ANSWERED 2026-12-10: thread budget (stays at 6; 12 for a queue landing) and main 2 (USER direction: main 2
+   only; see item 0 of the remaining work). `MTG_DONATE_M2_ON_DAMAGE` stays OFF and is superseded by the main-2-only
+   lever. Delete it once main-2-only is measured.
 2. Interpretation points in `donate-keep-buckets.md` section 4:
    - backup substitutes;
    - delve threshold 4;

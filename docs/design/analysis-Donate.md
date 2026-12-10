@@ -9,6 +9,12 @@ Branch `donate-analysis`, worktree `.claude/worktrees/donate`. Updated continuou
   Every Donate-analysis job (builds, batches, sweeps) runs at **<= 6 threads** (`MTG_BUILD_JOBS=6`,
   `--threads 6`, `taskset` to 6 cores where a harness ignores the flag).
 - 2026-12-09 USER: "analyze the Donate deck overnight" (full analyze-deck workflow).
+- 2026-12-10 USER (threads, for the Codex handoff): *"I would keep the cores as-is for codex, though we can use 12 when
+  landing something that would hold up the queue."*
+- 2026-12-10 USER (main 2): *"I'm actually thinking that we might want to always use only Main 2. Main 1 is not needed
+  in the deck as the only creature Abyssal Persecutor cannot get haste or pumped. However, we might need to kill or
+  Donate it in the second main and that is probably why it did worse."* -> build and measure a main-2-only lever; see
+  `docs/design/handoff-donate-2026-12-10.md` item 0.
 
 ## Deck concept
 
