@@ -1,6 +1,8 @@
 // THE MANA-SOLVER SPIKE'S QUERY INTERFACE: registry, the DO NOTHING check, and LineQueryFromPlan.
 // See LineQuery.h and docs/design/unified-mana-payment-solver.md §9.1 (H1). Reporting only: no play reads it.
 #include "LineQuery.h"
+#include "Certificate.h"
+#include "Play.h"
 
 #include "../DecisionProviders.h"   // ResolveProvider (CastEnablerFirst / CastOrderRank)
 #include "../EngineFlags.h"         // GarthOrderedEnabled
@@ -269,7 +271,7 @@ Step MakeLandStep(const TurnSolver::Plan& plan)
 }
 }  // namespace
 
-LineQuery LineQueryFromPlan(const GameState& state, const TurnSolver::Plan& plan, bool pre_combat)
+static LineQuery BuildLineQuery(const GameState& state, const TurnSolver::Plan& plan, bool pre_combat)
 {
     LineQuery q;
     q.board            = &state;
@@ -415,6 +417,50 @@ LineQuery LineQueryFromPlan(const GameState& state, const TurnSolver::Plan& plan
     { if (TurnSolver::IsTrailingActivation(acts[static_cast<std::size_t>(i)].kind)) { push(i, false); } }
     for (int i = 0; i < n; ++i) { push(i, true); }
     return q;
+}
+
+bool RealiseAddedManaOrder(const GameState& state, TurnSolver::Plan& plan, bool pre_combat)
+{
+    if (!plan.mana_solver_added || plan.searched_order || !ManaIdealOrderEnabled()
+        || !play::AugmentOn() || !play::PlanCertificateOn() || HumanPlayActive()
+        || plan.human_sequence || plan.human_action_order || plan.bp_choice != -1 || !plan.breakpoint_actions.empty()
+        || (pre_combat && ResolveProvider(state).MayDeferToPostCombat())) { return false; }
+    // A static breakpoint marker also covers ordinary resource changes. It cannot reject a
+    // complete plan here: the strict and SAFE certificate preflights verify the full apply.
+    GameState landed;
+    const GameState* board = &state;
+    if (pre_combat && !plan.land_decided)
+    {
+        landed = TurnSolver::BoardWithPlanLandDrop(state, plan);
+        board = &landed;
+    }
+    const LineQuery q = BuildLineQuery(*board, plan, pre_combat);
+    std::vector<Action> acts;
+    std::vector<int> order;
+    for (std::size_t i = 0; i < q.steps.size(); ++i)
+    { acts.push_back(q.steps[i].action); order.push_back(static_cast<int>(i)); }
+    int conflicts = 0;
+    const bool changed = ApplyManaIdealCastArrangement(*board, acts, order, &conflicts);
+    if (!changed || conflicts != 0) { return false; }
+    bool approx = false;
+    TurnSolver::Plan realised = PlanInOrder(q, order, &approx);
+    if (approx) { return false; }
+    // Pin scopes in the executor may refer to the other vectors. Only these three fields are
+    // changed by PlanInOrder; keep every other pin's storage and lifetime intact.
+    plan.actions = std::move(realised.actions);
+    plan.searched_order = realised.searched_order;
+    plan.land_slot = realised.land_slot;
+    return true;
+}
+
+LineQuery LineQueryFromPlan(const GameState& state, const TurnSolver::Plan& plan, bool pre_combat)
+{
+    if (plan.mana_solver_added && !plan.searched_order && ManaIdealOrderEnabled())
+    {
+        TurnSolver::Plan realised = plan;
+        if (RealiseAddedManaOrder(state, realised, pre_combat)) { return BuildLineQuery(state, realised, pre_combat); }
+    }
+    return BuildLineQuery(state, plan, pre_combat);
 }
 
 std::vector<int> StepActionOrder(const LineQuery& q)

@@ -298,6 +298,11 @@ long long DoNothingViolations();
 // and mint hoist, and a human sequence, are not reproduced. Every action of the plan appears exactly once.
 LineQuery LineQueryFromPlan(const GameState& state, const TurnSolver::Plan& plan, bool pre_combat);
 
+// Default-off MTG_MANA_IDEAL_ORDER: realise the approved ideal only on an A-admitted plan.
+// Shared by query construction and both apply worlds, including oracle-hook applies. Existing
+// searched orders, explicit continuations and deferred tails remain scope limits. No payment search.
+bool RealiseAddedManaOrder(const GameState& state, TurnSolver::Plan& plan, bool pre_combat);
+
 // The steps' action_index list in step order (-1 for the land) -- for tests and the report's repro lines.
 std::vector<int> StepActionOrder(const LineQuery& q);
 

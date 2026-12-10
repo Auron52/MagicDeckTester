@@ -321,6 +321,35 @@ TEST_CASE("mana ideal order: a concrete early-untapper fallback remains unencode
     CHECK(refused.kind == manasolve::Verdict::Unpayable); // approved ideal fails; no fallback yet
 }
 
+TEST_CASE("mana ideal order: only A-admitted plans realise a new order")
+{
+    EnsureCards();
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = 1;
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+    heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 1;
+    GameState s = Board({ "Forest", "Forest" }, { "Utopia Sprawl", "Wild Growth" });
+    Action sprawl = Cast(s, "Utopia Sprawl"); sprawl.enchant_target = 1;
+    Action growth = Cast(s, "Wild Growth"); growth.enchant_target = 2;
+    TurnSolver::Plan original;
+    original.land_decided = true; original.actions = { sprawl, growth };
+    std::vector<int> ordinary_order{ 0, 1 };
+    ApplyDeckCastArrangement(s, original.actions, ordinary_order);
+    CHECK(ordinary_order == std::vector<int>{ 0, 1 }); // no global change to an old accepted plan
+    CHECK_FALSE(manasolve::RealiseAddedManaOrder(s, original, true));
+    CHECK(original.actions.front().card_name.str() == "Utopia Sprawl");
+    TurnSolver::Plan added = original;
+    added.mana_solver_added = true;
+    const auto q = manasolve::LineQueryFromPlan(s, added, true);
+    CHECK(q.plan->searched_order);
+    CHECK(q.plan->actions.front().card_name.str() == "Wild Growth");
+    CHECK(added.actions.front().card_name.str() == "Utopia Sprawl"); // query owns its realised copy
+    CHECK(manasolve::RealiseAddedManaOrder(s, added, true));
+    CHECK(added.searched_order);
+    CHECK(added.actions.front().card_name.str() == "Wild Growth");
+    CHECK_FALSE(manasolve::RealiseAddedManaOrder(s, added, true)); // explicit orders stay explicit
+}
+
 TEST_CASE("resource solver: an Aura enlarged land is eligible for a later ETB untap")
 {
     EnsureCards();

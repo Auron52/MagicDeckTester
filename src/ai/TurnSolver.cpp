@@ -80461,6 +80461,13 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
                             BpPrefixSnap* bp_capture, const BpPrefixSnap* bp_resume,
                             int caller_line)
 {
+    std::unique_ptr<TurnSolver::Plan> ordered;
+    if (plan_in.mana_solver_added && !plan_in.searched_order && ManaIdealOrderEnabled())
+    {
+        auto candidate = std::make_unique<TurnSolver::Plan>(plan_in);
+        if (manasolve::RealiseAddedManaOrder(state, *candidate, is_pre_combat)) { ordered = std::move(candidate); }
+    }
+    const TurnSolver::Plan& executable = ordered ? *ordered : plan_in;
     // Only a final plan A added, with a replay-verified action order and no deferred main-2 tail. A draw
     // is eligible only when the complete apply consumes exactly this script; unseen continuation bills
     // fail the strict replay. The executor calls the same helper.
@@ -80470,7 +80477,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
         && (!is_pre_combat || !ResolveProvider(state).MayDeferToPostCombat()))
     {
         std::vector<manaoracle::PayOption> script;
-        if (manasolve::play::PlanCertificateScript(state, plan_in, is_pre_combat, script))
+        if (manasolve::play::PlanCertificateScript(state, executable, is_pre_combat, script))
         { plan_cert_pay.emplace(state, std::move(script)); }
     }
     const int m2_seen0 = std::exchange(t_m2_tail_seen0_in, 0);
@@ -80481,7 +80488,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
     // One deck-level virtual call on every other deck.
     if (!is_pre_combat || !ResolveProvider(state).MayDeferToPostCombat())
     {
-        ApplyPlanDirectBody(state, plan_in, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume,
+        ApplyPlanDirectBody(state, executable, executable, is_pre_combat, out_breakpoint, bp_capture, bp_resume,
                             caller_line, m2_seen0, nullptr);
         return;
     }

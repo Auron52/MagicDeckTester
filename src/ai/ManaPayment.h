@@ -244,7 +244,7 @@ void ApplyDeckCastArrangement(const GameState& state, const std::vector<Action>&
 
 // Mana-redesign A-E ideal constraints, in contiguous ordinary hand-cast sections. Stable topological
 // ordering, never searched. A conflicting section stays unchanged and increments *conflicts if supplied.
-// Pure helper; ApplyDeckCastArrangement calls it only under default-off MTG_MANA_IDEAL_ORDER.
+// Pure helper, used by A and the default-off ordering of A-admitted plans.
 bool ApplyManaIdealCastArrangement(const GameState& state, const std::vector<Action>& actions,
                                    std::vector<int>& order, int* conflicts = nullptr);
 

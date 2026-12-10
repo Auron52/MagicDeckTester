@@ -5563,6 +5563,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // ETB dig takes the card the line assumed. Executor/rollout lockstep: without it the search
     // would score one Knight and the real game would put a different one into hand. Scoped to the
     // rest of the phase; the first dig consumes it. -1 (no variant chosen) is inert.
+    manasolve::RealiseAddedManaOrder(state, plan, is_pre_combat_main);
     ScriptedEtbDig _sed_exec(plan.etbdig_choice);
     // Same for the Saga chapter I pick, so the realised free cast is the one that was scored.
     ScriptedSagaCh1 _ssc1_exec(plan.saga_ch1_choice);

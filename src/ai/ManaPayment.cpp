@@ -5675,7 +5675,6 @@ void ApplyDeckCastArrangement(const GameState& state, const std::vector<Action>&
 {
     // The one shared entry, so the executor and the rollout apply cannot drift (see the header).
     ResolveProvider(state).ArrangeCastOrder(state, acts, order);
-    if (ManaIdealOrderEnabled()) { ApplyManaIdealCastArrangement(state, acts, order); }
 }
 
 bool SacLandCastsInOrder(const GameState& state)
