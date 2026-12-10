@@ -1822,6 +1822,7 @@ void ApplyJitteMode(GameState& state, int controller, int jitte_id, int mode, in
         // Unearth's replacement (CR 702.84a): an unearthed creature shrunk to 0 is exiled instead.
         if (tough <= 0 && !UnearthExileInstead(state, static_cast<std::size_t>(ti), "would die (0 toughness)"))
         {
+            const PendingDeathDamage pending_death{t.controller_index, DeathTriggerDamageLki(t)};
             const int dead_num = t.card.m_number;
             const bool is_token = t.is_token;
             if (!is_token)
@@ -1832,6 +1833,7 @@ void ApplyJitteMode(GameState& state, int controller, int jitte_id, int mode, in
                 if (e.equipped_to      == dead_num) { e.equipped_to = 0; }
                 if (e.aura_attached_to == dead_num) { e.aura_attached_to = 0; }
             }
+            ResolvePendingDeathDamage(state, pending_death.controller, pending_death.amount);
         }
     }
     else if (mode == 2)

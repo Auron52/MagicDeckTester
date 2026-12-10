@@ -10698,8 +10698,14 @@ AIEngine::DigOutcome AIEngine::PerformDigFull(GameState& state, const std::strin
         for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
         { if (state.battlefield[i].card.m_number == src_num) { idx = i; break; } }
         if (m_logger) { m_logger->LogDiscard(state.battlefield[idx].card.m_number, source); }
-        state.players[state.battlefield[idx].owner_index].graveyard.push_back(RevealedCard(state.battlefield[idx].card));
-        state.battlefield.erase(state.battlefield.begin() + idx);
+        const PendingDeathDamage pending_death{state.battlefield[idx].controller_index,
+                                                 DeathTriggerDamageLki(state.battlefield[idx])};
+        if (!UnearthExileInstead(state, static_cast<std::size_t>(idx), "sacrificed to draw"))
+        {
+            state.players[state.battlefield[idx].owner_index].graveyard.push_back(RevealedCard(state.battlefield[idx].card));
+            state.battlefield.erase(state.battlefield.begin() + idx);
+            ResolvePendingDeathDamage(state, pending_death.controller, pending_death.amount);
+        }
     }
     else
     {

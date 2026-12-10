@@ -1381,7 +1381,8 @@ inline void ApplyLandSearchActivationPinned(GameState& state, int controller, in
         const int        num = sq.card.m_number;
         const Card       dead = sq.card;
         const bool       tok  = sq.is_token;
-        const int        own  = sq.owner_index;   // its graveyard (CR 400.3)
+        const int        own  = sq.owner_index;
+        const PendingDeathDamage pending_death{sq.controller_index, DeathTriggerDamageLki(sq)};   // its graveyard (CR 400.3)
         state.battlefield.erase(state.battlefield.begin() + src_idx);
         for (Permanent& o : state.battlefield)
         {
@@ -1392,6 +1393,7 @@ inline void ApplyLandSearchActivationPinned(GameState& state, int controller, in
         if (g_play_event_sink && !g_tap_speculating)
         { EmitPlayEvent(state.turn_number, "sacrifice", "\xF0\x9F\x94\xAA " + src_name + " -- sacrificed (cost)"); }
         FireSacrificeWatchers(state, controller);
+        ResolvePendingDeathDamage(state, pending_death.controller, pending_death.amount);
     }
     PerformLandSearch(state, controller, LandSearchSpecOf(p), src_name, pin);
 }

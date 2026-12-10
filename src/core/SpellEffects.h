@@ -1333,6 +1333,10 @@ inline void PermanentsLeftBattlefieldTogether(GameState& state, const std::vecto
 inline void DestroyTokensCreatedBy(GameState& state, int source_number);
 // Unearth's leave-the-battlefield replacement (CR 702.84a), routed through every leave site; defined
 // beside SacrificePermanentAt.
+struct PendingDeathDamage { int controller; int amount; };
+inline int DeathTriggerDamageLki(const Permanent& p);
+inline void CollectPendingDeathDamage(std::vector<PendingDeathDamage>& out, const Permanent& p);
+inline void ResolvePendingDeathDamage(GameState& state, const std::vector<PendingDeathDamage>& pending);
 inline bool UnearthExileInstead(GameState& state, std::size_t idx, const char* event);
 inline bool UnearthExileDeferred(GameState& state, std::size_t idx, const char* event,
                                  std::vector<Permanent>& left);
@@ -3623,6 +3627,8 @@ inline void OpponentLandEnters(GameState& state, const Card& entering, const Car
                                std::vector<Card>* graveyard, std::vector<std::string>& notes,
                                std::vector<std::pair<std::string, int>>& life_gains)
 {
+    std::vector<PendingDeathDamage> death_damage;
+    std::vector<Permanent> unearth_left;
     const std::string& name = face.card.m_name.str();
     if (entering.m_name != face.card.m_name) { notes.push_back("as " + name); }
     // BLOOD SUN (G4): "All lands" -- the opponent's too. A land entering while a Blood Sun is on the battlefield has
@@ -3647,8 +3653,12 @@ inline void OpponentLandEnters(GameState& state, const Card& entering, const Car
             return;
         }
         const Card gone = state.battlefield[static_cast<std::size_t>(victim)].card;
-        state.battlefield.erase(state.battlefield.begin() + victim);
-        if (graveyard != nullptr) { graveyard->push_back(OffBattlefieldCard(gone)); }
+        if (!UnearthExileDeferred(state, static_cast<std::size_t>(victim), "sacrificed", unearth_left))
+        {
+            CollectPendingDeathDamage(death_damage, state.battlefield[static_cast<std::size_t>(victim)]);
+            state.battlefield.erase(state.battlefield.begin() + victim);
+            if (graveyard != nullptr) { graveyard->push_back(OffBattlefieldCard(gone)); }
+        }
         notes.push_back("sacrifices " + gone.m_name.str());
     }
 
@@ -3681,8 +3691,12 @@ inline void OpponentLandEnters(GameState& state, const Card& entering, const Car
             const Permanent& p = state.battlefield[i];
             if (i == idx || !HeadControls(p, head) || p.card.m_name != face.card.m_name) { continue; }
             const Card dead = state.battlefield[idx].card;
-            state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(idx));
-            if (graveyard != nullptr) { graveyard->push_back(OffBattlefieldCard(dead)); }
+            if (!UnearthExileDeferred(state, idx, "legend rule", unearth_left))
+            {
+                CollectPendingDeathDamage(death_damage, state.battlefield[idx]);
+                state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(idx));
+                if (graveyard != nullptr) { graveyard->push_back(OffBattlefieldCard(dead)); }
+            }
             notes.push_back("legend rule: it goes to the graveyard");
             on_battlefield = false;
             break;
@@ -3718,6 +3732,8 @@ inline void OpponentLandEnters(GameState& state, const Card& entering, const Car
         }
     }
     if (face.params.etb_lifegain > 0 && !suppressed) { life_gains.emplace_back(name, face.params.etb_lifegain); }
+    FireUnearthedLeaves(state, unearth_left);
+    ResolvePendingDeathDamage(state, death_damage);
 }
 
 // REPLAY ONLY (--legacy-opponent-land-entry, GameLogger.h OpponentLandEntryRulesOn): the land drop as it was
@@ -6616,7 +6632,7 @@ inline void ResolvePendingDeathDamage(GameState& state, int dead_controller, int
                       + std::to_string(amount) + " damage to that creature's controller");
     }
 }
-struct PendingDeathDamage { int controller; int amount; };
+
 inline void CollectPendingDeathDamage(std::vector<PendingDeathDamage>& out, const Permanent& p)
 {
     const int amount = DeathTriggerDamageLki(p);
@@ -6791,19 +6807,27 @@ inline bool CanAutoFireAltPayload(const GameState& state, int controller_index,
 // Flame / Tainted Remedy. Each goes to its owner's graveyard. Shared by both paths.
 inline void DestroyAllEnchantments(GameState& state)
 {
+    std::vector<PendingDeathDamage> death_damage;
+    std::vector<Permanent> unearth_left;
     for (std::vector<Permanent>::iterator it = state.battlefield.begin();
          it != state.battlefield.end(); )
     {
-        if (it->card.HasType(CardType::Enchantment))
+        if (it->card.HasType(CardType::Enchantment) && !it->HasKeyword(Keyword::Indestructible))
         {
             // An Exploration / Fastbond destroyed here takes its drops with it (Blood Sun step 4; deck-gated).
             OnStaticLandDropSourceLeft(state, it->controller_index,
                                        it->def_absent ? nullptr : CardDatabase::Instance().LookupCached(it->card));
+            const auto at = it - state.battlefield.begin();
+            if (UnearthExileDeferred(state, static_cast<std::size_t>(at), "destroyed", unearth_left))
+            { it = state.battlefield.begin() + at; continue; }
+            CollectPendingDeathDamage(death_damage, *it);
             state.players[it->owner_index].graveyard.push_back(it->card);
             it = state.battlefield.erase(it);
         }
         else { ++it; }
     }
+    FireUnearthedLeaves(state, unearth_left);
+    ResolvePendingDeathDamage(state, death_damage);
 }
 
 // WORLDFIRE: "Exile all permanents. Exile all cards from all hands and graveyards. Each player's life
@@ -12328,8 +12352,13 @@ inline void FireCreatureDiesWatchers(GameState& state, int dead_controller,
     // O(watchers) per death instead of O(battlefield) -- and the walk below is a LookupCached per
     // permanent, which `perf annotate` measured at 44% of OnCreatureDies on that very case. The
     // list is a UNION with the `reactions` gather's predicate, so the own_creature_dies_lifegain
-    // test is KEPT here; an empty list is a proof this function can do nothing. Byte-identical by
-    // construction: same order (ascending index), same per-permanent test, same body.
+    // test is KEPT here; an empty list is a proof this function can do nothing. Trigger gathering
+    // preserves the existing ascending-index order and per-permanent eligibility test.
+    // Snapshot triggered payloads before any resolution can mutate the battlefield. A Well
+    // payment can sacrifice a body and create a death token, leaving size unchanged while
+    // shifting indices. A triggered ability survives its source leaving (CR 113.7a).
+    struct GainTrigger { InternedName source; int amount; };
+    std::vector<GainTrigger> triggers;
     const int n = static_cast<int>(prefiltered ? prefiltered->size() : state.battlefield.size());
     for (int k = 0; k < n; ++k)
     {
@@ -12338,11 +12367,15 @@ inline void FireCreatureDiesWatchers(GameState& state, int dead_controller,
         if (w.controller_index != dead_controller) { continue; }
         const CardDefinition* wd = CardDatabase::Instance().LookupCached(w.card);
         if (!wd || wd->params.own_creature_dies_lifegain <= 0) { continue; }
-        const int amt = wd->params.own_creature_dies_lifegain;
+        triggers.push_back({w.card.m_name, wd->params.own_creature_dies_lifegain});
+    }
+    for (const GainTrigger& trigger : triggers)
+    {
+        const int amt = trigger.amount;
         if (g_play_event_sink && !g_tap_speculating)
         {
             EmitPlayEvent(state.turn_number, "lifegain",
-                          "\xE2\x9D\xA4\xEF\xB8\x8F " + w.card.m_name.str() + " -- a creature died: gain "
+                          "\xE2\x9D\xA4\xEF\xB8\x8F " + trigger.source.str() + " -- a creature died: gain "
                           + std::to_string(amt) + " life");
         }
         GainLife(state, dead_controller, amt);
@@ -13023,7 +13056,7 @@ inline void PerformEndStepLifegainTokens(GameState& state)
 // at the first creature, and a param scan only on a creature-less board.
 inline void PerformEndStepNoCreatureSacrifice(GameState& state)
 {
-    for (const Permanent& q : state.battlefield) { if (q.card.IsCreature()) { return; } }
+    for (const Permanent& q : state.battlefield) { if (q.card.IsCreature() || q.is_animated) { return; } }
     for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
     {
         const Permanent& q = state.battlefield[i];
@@ -15242,6 +15275,7 @@ inline int CountEtbDestroyTargets(const GameState& state, int controller)
 inline void AskHumanEtbDestroyVictims(GameState& state, int controller, const CardDefinition& def, int k)
 {
     const CardParams& p = def.params;
+    std::vector<PendingDeathDamage> death_damage;
     // The rule's whole order on THIS board (the autonomous loop's: class, tapped first, last slot
     // first), by card number -- a pick's default is its first entry not yet targeted.
     std::vector<int> rule_order;
@@ -15311,6 +15345,7 @@ inline void AskHumanEtbDestroyVictims(GameState& state, int controller, const Ca
             }
             if (!UnearthExileInstead(state, i, "destroyed"))
             {
+                CollectPendingDeathDamage(death_damage, q);
                 state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));
                 state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
             }
@@ -15323,6 +15358,7 @@ inline void AskHumanEtbDestroyVictims(GameState& state, int controller, const Ca
         CreateToken(state, ctrl, p.etb_created_token_power, p.etb_created_token_toughness,
                     p.etb_created_token_subtypes, p.created_token_color);
     }
+    ResolvePendingDeathDamage(state, death_damage);
 }
 
 // kEtbKxHeuristic (declared with the FireOwnEtbTriggers fwd decl above): the PUT paths (Natural
@@ -15683,6 +15719,7 @@ inline void PerformMvCastDamageOppCreatures(GameState& state, int controller,
     if (dmg <= 0) { return; }
     const int opp = 1 - controller;
     int hit = 0, killed = 0;
+    std::vector<PendingDeathDamage> death_damage;
     for (std::size_t i = state.battlefield.size(); i-- > 0; )
     {
         Permanent& q = state.battlefield[i];
@@ -15696,6 +15733,7 @@ inline void PerformMvCastDamageOppCreatures(GameState& state, int controller,
             const int dead_controller = q.controller_index;
             if (!UnearthExileInstead(state, i, "would die (lethal damage)"))
             {
+                CollectPendingDeathDamage(death_damage, q);
                 state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));
                 state.battlefield.erase(state.battlefield.begin()
                                         + static_cast<std::ptrdiff_t>(i));
@@ -15710,6 +15748,7 @@ inline void PerformMvCastDamageOppCreatures(GameState& state, int controller,
                       + " to each opponent creature (" + std::to_string(hit) + " hit, "
                       + std::to_string(killed) + " died)");
     }
+    ResolvePendingDeathDamage(state, death_damage);
 }
 
 // Sakashima's Protege: choose which this-turn entrant to enter as a copy of. Priority:
@@ -16705,6 +16744,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
         // the loop below on a copy); the hook (g_tera_drain_hook, installed by the AI layer: ApplyEnginePreTap)
         // is null in core-only builds, which keeps the old behaviour.
         std::vector<Permanent> unearth_left;
+        std::vector<PendingDeathDamage> death_damage;
         if (g_tera_drain_hook != nullptr && TeraDrainDoomedOn())
         {
             std::vector<int> victims;  // card m_numbers, the rule loop's own order (a dry run of it, below)
@@ -16721,6 +16761,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                         const Permanent& q = state.battlefield[i];
                         if (taken[i] || q.tapped != want_tapped) { continue; }
                         if (EtbDestroyVictimClass(state, controller, q) != cls) { continue; }
+                        if (q.HasKeyword(Keyword::Indestructible)) { continue; }
                         taken[i] = true; --kk;
                         victims.push_back(q.card.m_number);
                         if (!q.tapped && q.card.IsLand())
@@ -16740,8 +16781,10 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                 for (std::size_t i = 0; i < state.battlefield.size(); ++i)
                 {
                     if (state.battlefield[i].card.m_number != num) { continue; }
+                    if (state.battlefield[i].HasKeyword(Keyword::Indestructible)) { break; }
                     if (!UnearthExileDeferred(state, i, "destroyed", unearth_left))
                     {
+                        CollectPendingDeathDamage(death_damage, state.battlefield[i]);
                         state.players[state.battlefield[i].owner_index].graveyard.push_back(state.battlefield[i].card);
                         state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
                     }
@@ -16761,8 +16804,10 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                     Permanent& q = state.battlefield[i];
                     if (q.tapped != want_tapped) { continue; }
                     if (EtbDestroyVictimClass(state, controller, q) != cls) { continue; }
+                    if (q.HasKeyword(Keyword::Indestructible)) { continue; }
                     if (!UnearthExileDeferred(state, i, "destroyed", unearth_left))
                     {
+                        CollectPendingDeathDamage(death_damage, q);
                         state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));
                         state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
                     }
@@ -16877,6 +16922,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                           def->card.m_name.str() + " -- investigate ("
                           + std::to_string(p.etb_investigate) + " Clue)");
         }
+        ResolvePendingDeathDamage(state, death_damage);
     }
 
     // (1b) ETB OPPONENT-token gift (Hunted Phantasm: "target opponent creates five 1/1 red Goblin
@@ -19167,11 +19213,13 @@ inline void ApplyGarthActivate(GameState& state, int controller, int garth_id,
         if (pick >= 0)
         {
             const Permanent dead = state.battlefield[pick];
-            if (!UnearthExileInstead(state, static_cast<std::size_t>(pick), "destroyed"))
+            if (!dead.HasKeyword(Keyword::Indestructible)
+                && !UnearthExileInstead(state, static_cast<std::size_t>(pick), "destroyed"))
             {
                 if (!dead.is_token)
                 { state.players[dead.owner_index].graveyard.push_back(RevealedCard(dead.card)); }
                 state.battlefield.erase(state.battlefield.begin() + pick);
+                ResolvePendingDeathDamage(state, dead.controller_index, DeathTriggerDamageLki(dead));
             }
         }
     }
@@ -19890,13 +19938,15 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         if (pick >= 0)
         {
             Permanent dead = state.battlefield[pick];
-            if (!UnearthExileInstead(state, static_cast<std::size_t>(pick), "destroyed"))
+            if (!dead.HasKeyword(Keyword::Indestructible)
+                && !UnearthExileInstead(state, static_cast<std::size_t>(pick), "destroyed"))
             {
                 for (Permanent& q : state.battlefield)
                 { if (q.equipped_to == dead.card.m_number) { q.equipped_to = 0; } }
                 if (!dead.is_token)
                 { state.players[dead.owner_index].graveyard.push_back(RevealedCard(dead.card)); }
                 state.battlefield.erase(state.battlefield.begin() + pick);
+                ResolvePendingDeathDamage(state, dead.controller_index, DeathTriggerDamageLki(dead));
             }
         }
     }
@@ -20031,8 +20081,11 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
         if (q.controller_index != controller || q.card.m_number != walker_id) { continue; }
         if (q.loyalty > 0) { break; }
         const Card dead_card = q.card;
+        const PendingDeathDamage pending_death{q.controller_index, DeathTriggerDamageLki(q)};
+        if (UnearthExileInstead(state, static_cast<std::size_t>(i), "would die (zero loyalty)")) { break; }
         state.players[q.owner_index].graveyard.push_back(RevealedCard(dead_card));
         state.battlefield.erase(state.battlefield.begin() + i);
+        ResolvePendingDeathDamage(state, pending_death.controller, pending_death.amount);
         RefreshDevotionCreatures(state);   // a dead walker's pips leave devotion (Ajani {2}{W}{W})
         RefreshTypeStatics(state);   // Enchanted Evening / Opalescence (layer 4 / 7b; retypes only)
         RefreshReconfigureCreatures(state);   // reconfigure (Lizard Blades): a departed host frees its piece -- RefreshReconfigureCreatures
@@ -21919,14 +21972,21 @@ inline bool ApplyGraveyardReturnAbility(GameState& state, int controller, int so
         const std::string src_label = sacrificed.m_name.str();
         if (d->params.gy_return_sacrifices_source)
         {
-            state.battlefield.erase(state.battlefield.begin() + src);
-            for (Permanent& o : state.battlefield)   // CR 301.5c, parity with every leave path
+            const PendingDeathDamage pending_death{state.battlefield[src].controller_index,
+                                                     DeathTriggerDamageLki(state.battlefield[src])};
+            const bool died = !UnearthExileInstead(state, static_cast<std::size_t>(src), "sacrificed");
+            if (died)
             {
-                if (o.equipped_to      == sacrificed.m_number) { o.equipped_to      = 0; }
-                if (o.aura_attached_to == sacrificed.m_number) { o.aura_attached_to = 0; }
+                state.battlefield.erase(state.battlefield.begin() + src);
+                for (Permanent& o : state.battlefield)   // CR 301.5c, parity with every leave path
+                {
+                    if (o.equipped_to      == sacrificed.m_number) { o.equipped_to      = 0; }
+                    if (o.aura_attached_to == sacrificed.m_number) { o.aura_attached_to = 0; }
+                }
+                state.players[sac_owner].graveyard.push_back(RevealedCard(sacrificed));
             }
-            state.players[sac_owner].graveyard.push_back(RevealedCard(sacrificed));
             FireSacrificeWatchers(state, controller);
+            if (died) { ResolvePendingDeathDamage(state, pending_death.controller, pending_death.amount); }
         }
         else
         {
@@ -21970,17 +22030,24 @@ inline bool ApplyGraveyardReturnAbility(GameState& state, int controller, int so
     // forgoes that turn's attack. Haven of the Spirit Dragon keeps the default (true) and is
     // byte-identical. Cid still cannot target itself -- it is not an Equipment -- but a false value
     // does NOT license assuming that in general, which is why the pick is resolved before this.
+    const Card target_before_costs = gy[static_cast<std::size_t>(pick)];
     std::string src_label;
     if (d->params.gy_return_sacrifices_source)
     {
         // The source is a Land here, so it can never be its own target even though it is in the
         // graveyard by the time we move the picked card.
-        // (`pick` stays valid: the sacrifice push_back only APPENDS to the graveyard.)
+        // Re-find the chosen physical card after cost callbacks, which may change the graveyard.
         const Card sacrificed = state.battlefield[src].card;
         const int  sac_owner  = state.battlefield[src].owner_index;
         src_label = sacrificed.m_name.str();
-        state.battlefield.erase(state.battlefield.begin() + src);
-        state.players[sac_owner].graveyard.push_back(RevealedCard(sacrificed));
+        const PendingDeathDamage pending_death{state.battlefield[src].controller_index,
+                                                 DeathTriggerDamageLki(state.battlefield[src])};
+        if (!UnearthExileInstead(state, static_cast<std::size_t>(src), "sacrificed"))
+        {
+            state.battlefield.erase(state.battlefield.begin() + src);
+            state.players[sac_owner].graveyard.push_back(RevealedCard(sacrificed));
+            ResolvePendingDeathDamage(state, pending_death.controller, pending_death.amount);
+        }
     }
     else
     {
@@ -21989,6 +22056,16 @@ inline bool ApplyGraveyardReturnAbility(GameState& state, int controller, int so
     }
 
     std::vector<Card>& gy2 = state.players[controller].graveyard;
+    if (d->params.gy_return_sacrifices_source)
+    {
+        pick = -1;
+        for (std::size_t i = 0; i < gy2.size(); ++i)
+        {
+            if (gy2[i].m_number == target_before_costs.m_number && gy2[i].m_name == target_before_costs.m_name)
+            { pick = static_cast<int>(i); break; }
+        }
+        if (pick < 0) { return true; } // activated; its physical target left before resolution
+    }
     const Card returned = gy2[static_cast<std::size_t>(pick)];
     gy2.erase(gy2.begin() + pick);
     EnterHand(state, controller, returned, HandEntryReason::Recur);
@@ -23717,6 +23794,7 @@ inline void ResolveEtbDestroyMandatory(GameState& state, int controller, int sou
         OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner, death_damage);
         if (dead_ctrl != controller) { FireOppCreatureDies(state, dead_ctrl); }
     }
+    else { ResolvePendingDeathDamage(state, dead_ctrl, death_damage); }
     (void)source_id;
 }
 
@@ -24119,6 +24197,7 @@ inline void ResolveCastTriggerTargets(GameState& state, int controller, const st
         else
         {
             if (destroy) { FireGraveyardEntryTriggers(state, dead_owner, dead); }
+            if (destroy) { ResolvePendingDeathDamage(state, dead_ctrl, death_damage); }
             FireLeavesBattlefieldTriggers(state, dead_ctrl, dead);
             RefreshDevotionCreatures(state);
             RefreshTypeStatics(state);   // Enchanted Evening / Opalescence (layer 4 / 7b; retypes only)
@@ -24206,6 +24285,7 @@ inline void DestroyFireTogether(GameState& state, int controller, const std::vec
         if (g.controller == state.active_player_index) { state.permanent_left_under_control_this_turn = true; }
         if (!g.token) { FireGraveyardEntryTriggers(state, g.owner, g.card); }
         FireLeavesBattlefieldTriggers(state, g.controller, g.card);
+        ResolvePendingDeathDamage(state, g.controller, g.death_damage);
         noncreature_left = true;
     }
     if (noncreature_left)
@@ -24665,6 +24745,7 @@ inline void ResolveOptionalDestroyArtifactEnchantment(GameState& state, int cont
         OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner, death_damage);
         if (dead_ctrl != controller) { FireOppCreatureDies(state, dead_ctrl); }
     }
+    else { ResolvePendingDeathDamage(state, dead_ctrl, death_damage); }
 }
 // Foundation Breaker's ETB (etb_destroy_artifact_enchantment_optional): the shared resolver above.
 // EtbDestroyTargetLegal's optional arm is the same artifact-or-enchantment predicate.
@@ -25468,6 +25549,7 @@ inline void ResolveEtbDestroyNonbasicLandOptional(GameState& state, int controll
             OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner, death_damage);
             if (dead_ctrl != controller) { FireOppCreatureDies(state, dead_ctrl); }
         }
+        else { ResolvePendingDeathDamage(state, dead_ctrl, death_damage); }
     }
     if (dead_ctrl == controller)
     {
@@ -28058,6 +28140,7 @@ inline void ResolveDestroyTargetNonbasicLand(GameState& state, int controller, c
     const Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
     if (q.HasKeyword(Keyword::Indestructible)) { return; }
     const Card dead = q.card;
+    const PendingDeathDamage pending_death{q.controller_index, DeathTriggerDamageLki(q)};
     const int  owner = q.owner_index;
     const bool own = q.controller_index == controller;
     if (g_play_event_sink && !g_tap_speculating)
@@ -28066,8 +28149,10 @@ inline void ResolveDestroyTargetNonbasicLand(GameState& state, int controller, c
                       src_name + ": destroys " + (own ? std::string("your ") : std::string("the opponent's "))
                       + dead.m_name.str());
     }
+    if (UnearthExileInstead(state, static_cast<std::size_t>(bi), "destroyed")) { return; }
     state.players[static_cast<std::size_t>(owner)].graveyard.push_back(RevealedCard(dead));
     state.battlefield.erase(state.battlefield.begin() + bi);
+    ResolvePendingDeathDamage(state, pending_death.controller, pending_death.amount);
 }
 
 inline void ApplySacCreatureOutlet(GameState& state, int controller, int source_id, int victim_id,
@@ -32370,12 +32455,20 @@ inline bool PayFireblastAlternative(GameState& state, int controller, const std:
     }
     // Choose BOTH before mutation: atomic payment; remove high index first.
     if (a < b) { std::swap(a, b); }
+    std::vector<PendingDeathDamage> death_damage;
+    std::vector<Permanent> unearth_left;
     for (int i : {a, b})
     {
-        state.players[state.battlefield[i].owner_index].graveyard.push_back(RevealedCard(state.battlefield[i].card));
-        state.battlefield.erase(state.battlefield.begin() + i);
+        if (!UnearthExileDeferred(state, static_cast<std::size_t>(i), "sacrificed", unearth_left))
+        {
+            CollectPendingDeathDamage(death_damage, state.battlefield[i]);
+            state.players[state.battlefield[i].owner_index].graveyard.push_back(RevealedCard(state.battlefield[i].card));
+            state.battlefield.erase(state.battlefield.begin() + i);
+        }
         FireSacrificeWatchers(state, controller);
     }
+    FireUnearthedLeaves(state, unearth_left);
+    ResolvePendingDeathDamage(state, death_damage);
     return true;
 }
 
@@ -33080,8 +33173,11 @@ inline void ApplySacForMana(GameState& state, int controller, int sac_source_id,
         // creature source (the Spawn is a pay-sac source by default and no suite deck runs Nest
         // Invader), so the artifact / land path below is the only one taken there -> byte-identical.
         if (p.card.IsCreature()) { SacrificePermanentAt(state, controller, i); return; }
+        const PendingDeathDamage pending_death{p.controller_index, DeathTriggerDamageLki(p)};
+        if (UnearthExileInstead(state, static_cast<std::size_t>(i), "sacrificed")) { return; }
         state.players[p.owner_index].graveyard.push_back(RevealedCard(p.card));   // Lotus: sacrifice the source
         state.battlefield.erase(state.battlefield.begin() + i);
+        ResolvePendingDeathDamage(state, pending_death.controller, pending_death.amount);
         return;
     }
 }
@@ -34010,8 +34106,10 @@ inline void PerformUpkeepFading(GameState& state)
         }
 
         // Cannot remove one -> sacrifice, then the LTB destroys every token it made.
+        const PendingDeathDamage pending_death{state.battlefield[static_cast<std::size_t>(idx)].controller_index, DeathTriggerDamageLki(state.battlefield[static_cast<std::size_t>(idx)])};
         const Card dead = state.battlefield[static_cast<std::size_t>(idx)].card;
         const int  dead_owner = state.battlefield[static_cast<std::size_t>(idx)].owner_index;
+        if (UnearthExileInstead(state, static_cast<std::size_t>(idx), "sacrificed")) { continue; }
         state.battlefield.erase(state.battlefield.begin() + idx);
         if (g_play_event_sink)
         {
@@ -34023,6 +34121,7 @@ inline void PerformUpkeepFading(GameState& state)
         // Its LTB ("destroy all tokens created with it") lives in the shared FireLeavesBattlefieldTriggers,
         // so every leave route fires it (a bounce, Worldfire's mass exile), not only this sacrifice.
         FireLeavesBattlefieldTriggers(state, active, dead);
+        ResolvePendingDeathDamage(state, pending_death.controller, pending_death.amount);
     }
 }
 
@@ -34482,9 +34581,15 @@ inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note =
         Player&           ap       = state.players[active];
 
         // Sacrifice the enchantment (the cost of the resolution) BEFORE the search.
-        state.players[state.battlefield[src_index].owner_index].graveyard.push_back(
-            RevealedCard(state.battlefield[src_index].card));
-        state.battlefield.erase(state.battlefield.begin() + src_index);
+        const PendingDeathDamage pending_death{
+            state.battlefield[src_index].controller_index, DeathTriggerDamageLki(state.battlefield[src_index])};
+        const bool source_died = !UnearthExileInstead(state, static_cast<std::size_t>(src_index), "sacrificed");
+        if (source_died)
+        {
+            state.players[state.battlefield[src_index].owner_index].graveyard.push_back(
+                RevealedCard(state.battlefield[src_index].card));
+            state.battlefield.erase(state.battlefield.begin() + src_index);
+        }
 
         // The put-list: the searched rank into the provider's menu (the provider's pick when the pin does
         // not cover this ordinal) -- ONE function in both worlds -- overridable by the human chooser.
@@ -34598,6 +34703,7 @@ inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note =
                           "\xF0\x9F\x92\x9A " + src_name + ": " + std::to_string(puts)
                           + " creature(s) onto the battlefield");
         }
+        if (source_died) { ResolvePendingDeathDamage(state, pending_death.controller, pending_death.amount); }
     }
 }
 
@@ -34633,9 +34739,15 @@ inline void PerformUpkeepSlumber(GameState& state)
         const std::string src_name = state.battlefield[src_index].card.m_name.str();
 
         // Sacrifice the enchantment FIRST (part of the resolution, before the token exists).
-        state.players[state.battlefield[src_index].owner_index].graveyard
-            .push_back(state.battlefield[src_index].card);
-        state.battlefield.erase(state.battlefield.begin() + src_index);
+        const PendingDeathDamage pending_death{
+            state.battlefield[src_index].controller_index, DeathTriggerDamageLki(state.battlefield[src_index])};
+        const bool source_died = !UnearthExileInstead(state, static_cast<std::size_t>(src_index), "sacrificed");
+        if (source_died)
+        {
+            state.players[state.battlefield[src_index].owner_index].graveyard
+                .push_back(state.battlefield[src_index].card);
+            state.battlefield.erase(state.battlefield.begin() + src_index);
+        }
 
         if (pp.upkeep_sac_creates_token)
         {
@@ -34663,6 +34775,7 @@ inline void PerformUpkeepSlumber(GameState& state)
                           + std::to_string(pp.upkeep_sac_token_power) + "/"
                           + std::to_string(pp.upkeep_sac_token_toughness) + ")");
         }
+        if (source_died) { ResolvePendingDeathDamage(state, pending_death.controller, pending_death.amount); }
     }
 }
 
@@ -35044,11 +35157,13 @@ inline void DestroyLargestOppCreature(GameState& state, int controller)
     if (pick >= 0)
     {
         const Permanent dead = state.battlefield[pick];
-        if (!UnearthExileInstead(state, static_cast<std::size_t>(pick), "destroyed"))
+        if (!dead.HasKeyword(Keyword::Indestructible)
+            && !UnearthExileInstead(state, static_cast<std::size_t>(pick), "destroyed"))
         {
             if (!dead.is_token)
             { state.players[dead.owner_index].graveyard.push_back(RevealedCard(dead.card)); }
             state.battlefield.erase(state.battlefield.begin() + pick);
+            ResolvePendingDeathDamage(state, dead.controller_index, DeathTriggerDamageLki(dead));
         }
     }
 }
@@ -36118,6 +36233,8 @@ inline void FireAttackOneOrMoreTokens(GameState& state, int controller, const st
 inline int SweepOrphanedAuras(GameState& state)
 {
     int moved = 0;
+    std::vector<PendingDeathDamage> death_damage;
+    std::vector<Permanent> unearth_left;
     for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
     {
         const Permanent& a = state.battlefield[static_cast<std::size_t>(i)];
@@ -36139,10 +36256,14 @@ inline int SweepOrphanedAuras(GameState& state)
             EmitPlayEvent(state.turn_number, "sba",
                           dead.m_name.str() + " is not attached to anything -- put into the graveyard");
         }
+        if (UnearthExileDeferred(state, static_cast<std::size_t>(i), "orphaned Aura", unearth_left)) { ++moved; continue; }
+        CollectPendingDeathDamage(death_damage, a);
         state.battlefield.erase(state.battlefield.begin() + i);
         if (!token) { state.players[owner].graveyard.push_back(RevealedCard(dead)); }
         ++moved;
     }
+    FireUnearthedLeaves(state, unearth_left);
+    ResolvePendingDeathDamage(state, death_damage);
     return moved;
 }
 
@@ -36177,6 +36298,8 @@ inline bool LegendSameHead(int controller, const Permanent& a, const Permanent& 
 inline void EnforceWorldRule(GameState& state)
 {
     int newest = -1, count = 0;
+    std::vector<PendingDeathDamage> death_damage;
+    std::vector<Permanent> unearth_left;
     for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
     {
         if (state.battlefield[static_cast<std::size_t>(i)].card.HasSupertype(Supertype::World)) { newest = i; ++count; }
@@ -36189,6 +36312,8 @@ inline void EnforceWorldRule(GameState& state)
         EmitPlayEvent(state.turn_number, "legend", "\xE2\x9A\x96 world rule: " + wp.card.m_name.str()
                       + " is put into the graveyard -- a newer World permanent entered");
         const int num = wp.card.m_number;
+        if (UnearthExileDeferred(state, static_cast<std::size_t>(i), "world rule", unearth_left)) { continue; }
+        CollectPendingDeathDamage(death_damage, wp);
         state.players[wp.owner_index].graveyard.push_back(RevealedCard(wp.card));
         state.battlefield.erase(state.battlefield.begin() + i);
         for (Permanent& e : state.battlefield)
@@ -36197,7 +36322,9 @@ inline void EnforceWorldRule(GameState& state)
             if (e.equipped_to == num)      { e.equipped_to = 0; }
         }
     }
+    FireUnearthedLeaves(state, unearth_left);
     SweepOrphanedAuras(state);
+    ResolvePendingDeathDamage(state, death_damage);
 }
 
 inline void EnforceLegendRule(GameState& state, int controller_index)
@@ -36301,7 +36428,8 @@ inline void EnforceLegendRule(GameState& state, int controller_index)
     // "erase first, then OnCreatureDies" discipline every other death site follows.
     struct DoomedDeath { Card card; int controller; bool token; int minus; int total; int owner; int death_damage; };
     std::vector<DoomedDeath> doomed_creatures;
-    std::vector<Permanent> unearth_left;   // unearthed: put into EXILE instead (CR 702.84a), does not die
+    std::vector<Permanent> unearth_left;
+    std::vector<PendingDeathDamage> animated_deaths;   // unearthed: put into EXILE instead (CR 702.84a), does not die
     for (int idx : doomed)   // ascending -> graveyard order matches the old scan
     {
         const Permanent& dp = state.battlefield[idx];
@@ -36315,6 +36443,7 @@ inline void EnforceLegendRule(GameState& state, int controller_index)
         if (dp.card.IsCreature())
         { doomed_creatures.push_back({ dp.card, dp.controller_index, dp.is_token,
                                        MinusCountersOn(dp), DyingCountersTotal(dp), dp.owner_index, DeathTriggerDamageLki(dp) }); }
+        else { CollectPendingDeathDamage(animated_deaths, dp); }
         // History narration (sink-guarded -> search/rollout byte-identical): a legend-rule death
         // is otherwise INVISIBLE in the viewer -- the user's Protege copied their own Maelstrom
         // Wanderer and "just vanished" (2026-09-04). A doomed copy-entrant is named by its
@@ -36339,6 +36468,7 @@ inline void EnforceLegendRule(GameState& state, int controller_index)
     FireUnearthedLeaves(state, unearth_left);
     for (const DoomedDeath& dd : doomed_creatures)
     { OnCreatureDies(state, dd.controller, dd.card, dd.token, dd.minus, nullptr, dd.total, dd.owner, dd.death_damage); }
+    ResolvePendingDeathDamage(state, animated_deaths);
 }
 
 // Does `controller` control two legendary permanents with the same name? Allocation-free; the cheap guard the
@@ -44678,6 +44808,7 @@ inline void ResolveCounterDestroyArtEnch(GameState& state, int controller, int s
         OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner, death_damage);
         if (dead_ctrl != controller) { FireOppCreatureDies(state, dead_ctrl); }
     }
+    else { ResolvePendingDeathDamage(state, dead_ctrl, death_damage); }
 }
 
 inline bool ResolveCounterPing(GameState& state, int controller, int source_id, bool ask_human, bool quiet)
@@ -46912,8 +47043,12 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
         case PermAbilityMode::SacDraw:
         {
             // "Sacrifice this token" is part of the COST, so the permanent is gone before the draw.
-            state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(idx));
-            FireSacrificeWatchers(state, controller);   // a sac cost IS a sacrifice
+            const PendingDeathDamage pending_death{state.battlefield[idx].controller_index,
+                                                     DeathTriggerDamageLki(state.battlefield[idx])};
+            const bool died = !UnearthExileInstead(state, static_cast<std::size_t>(idx), "sacrificed");
+            if (died) { state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(idx)); }
+            FireSacrificeWatchers(state, controller);
+            if (died) { ResolvePendingDeathDamage(state, pending_death.controller, pending_death.amount); }   // a sac cost IS a sacrifice
             TrickDraw(state, controller, 1);
             break;
         }
@@ -46930,9 +47065,16 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             // paying {U}; remove it before either player's first draw.
             const Card raw = state.battlefield[static_cast<std::size_t>(idx)].card;
             const int  raw_owner = state.battlefield[static_cast<std::size_t>(idx)].owner_index;
-            state.battlefield.erase(state.battlefield.begin() + idx);
-            state.players[static_cast<std::size_t>(raw_owner)].graveyard.push_back(RevealedCard(raw));
+            const PendingDeathDamage pending_death{state.battlefield[idx].controller_index,
+                                                     DeathTriggerDamageLki(state.battlefield[idx])};
+            const bool died = !UnearthExileInstead(state, static_cast<std::size_t>(idx), "sacrificed");
+            if (died)
+            {
+                state.battlefield.erase(state.battlefield.begin() + idx);
+                state.players[static_cast<std::size_t>(raw_owner)].graveyard.push_back(RevealedCard(raw));
+            }
             FireSacrificeWatchers(state, controller);
+            if (died) { ResolvePendingDeathDamage(state, pending_death.controller, pending_death.amount); }
             if (g_threshold_loot_target == 0)
             {
                 TrickDraw(state, controller, 3);
@@ -47207,26 +47349,34 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             // (Haven's own ApplyGraveyardReturnAbility omits that hook -- a pre-existing gap in a
             // deck with no sacrifice watcher. Not copied here.)
             const int per = d->params.sac_lifegain_per_creature;
+            PendingDeathDamage pending_death{};
+            bool source_died = false;
             {
                 const Permanent& sq   = state.battlefield[static_cast<std::size_t>(idx)];
                 const int        snum = sq.card.m_number;
                 const Card       dead = sq.card;
                 const bool       tok  = sq.is_token;
                 const int        own  = sq.owner_index;   // its graveyard (CR 400.3)
-                state.battlefield.erase(state.battlefield.begin() + idx);
-                for (Permanent& o : state.battlefield)   // CR 301.5c, parity with every death path
+                pending_death = {sq.controller_index, DeathTriggerDamageLki(sq)};
+                source_died = !UnearthExileInstead(state, static_cast<std::size_t>(idx), "sacrificed");
+                if (source_died)
                 {
-                    if (o.equipped_to      == snum) { o.equipped_to      = 0; }
-                    if (o.aura_attached_to == snum) { o.aura_attached_to = 0; }
+                    state.battlefield.erase(state.battlefield.begin() + idx);
+                    for (Permanent& o : state.battlefield)   // CR 301.5c, parity with every death path
+                    {
+                        if (o.equipped_to      == snum) { o.equipped_to      = 0; }
+                        if (o.aura_attached_to == snum) { o.aura_attached_to = 0; }
+                    }
+                    // The is_token guard is Bilbo's (see LifeGatedPutCreatures above): a token ceases to
+                    // exist and must not leave a phantom card in the graveyard. Blighted Steppe is never
+                    // a token today; the guard is parity with the sibling case, not speculation about it.
+                    // PUSHED BEFORE the watchers fire, so a "whenever you sacrifice" trigger that reads
+                    // the graveyard sees the card there (CR 701.17b).
+                    if (!tok) { state.players[own].graveyard.push_back(RevealedCard(dead)); }
                 }
-                // The is_token guard is Bilbo's (see LifeGatedPutCreatures above): a token ceases to
-                // exist and must not leave a phantom card in the graveyard. Blighted Steppe is never
-                // a token today; the guard is parity with the sibling case, not speculation about it.
-                // PUSHED BEFORE the watchers fire, so a "whenever you sacrifice" trigger that reads
-                // the graveyard sees the card there (CR 701.17b).
-                if (!tok) { state.players[own].graveyard.push_back(RevealedCard(dead)); }
             }
-            FireSacrificeWatchers(state, controller);   // a sac cost IS a sacrifice
+            FireSacrificeWatchers(state, controller);
+            if (source_died) { ResolvePendingDeathDamage(state, pending_death.controller, pending_death.amount); }   // a sac cost IS a sacrifice
             // ONE life-gain EVENT of per*N (CR 119.10), never N events of `per`. This is the
             // load-bearing line on the card in THIS deck: Ageless Entity's "that many" wants 2N
             // counters in one trigger, and Nykthos Paragon's "Do this only once each turn" would
@@ -47282,14 +47432,22 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             std::vector<MadnessPending> mq;
             DiscardCardFromHand(state, controller, hi, &mq, src_name);
             ++ap.cards_cycled_or_discarded_this_turn;
+            PendingDeathDamage pending_death{};
+            bool source_died = false;
             // Re-find the token by number (a discard never touches the battlefield, but be exact).
             for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
             {
                 if (state.battlefield[static_cast<std::size_t>(i)].card.m_number == source_id
                     && state.battlefield[static_cast<std::size_t>(i)].controller_index == controller)
-                { state.battlefield.erase(state.battlefield.begin() + i); break; }
+                {
+                    pending_death = {state.battlefield[i].controller_index, DeathTriggerDamageLki(state.battlefield[i])};
+                    source_died = !UnearthExileInstead(state, static_cast<std::size_t>(i), "sacrificed");
+                    if (source_died) { state.battlefield.erase(state.battlefield.begin() + i); }
+                    break;
+                }
             }
             FireSacrificeWatchers(state, controller);   // a sac cost IS a sacrifice
+            if (source_died) { ResolvePendingDeathDamage(state, pending_death.controller, pending_death.amount); }
             // MADNESS (A1): above the ability on the stack -- resolves before the draw below.
             ResolvePendingMadness(state, mq, MadnessWindowNow(state), TakeMadnessPin(), src_name);
             if (g_play_event_sink && !g_tap_speculating)
@@ -47814,7 +47972,13 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             {
                 // Food's sacrifice is part of its activation cost, before the life-gain
                 // ability resolves. Tokens cease to exist and never enter a graveyard.
-                state.battlefield.erase(state.battlefield.begin() + idx);
+                const PendingDeathDamage pending_death{state.battlefield[idx].controller_index,
+                                                         DeathTriggerDamageLki(state.battlefield[idx])};
+                if (!UnearthExileInstead(state, static_cast<std::size_t>(idx), "sacrificed"))
+                {
+                    state.battlefield.erase(state.battlefield.begin() + idx);
+                    ResolvePendingDeathDamage(state, pending_death.controller, pending_death.amount);
+                }
             }
             if (amt > 0)
             {
@@ -52773,6 +52937,8 @@ inline void CommitPaySacSacrifices(GameState& state, int controller)
     const bool verify  = PaySacVerifyEnabled();
     g_paysac_cracked = false;
     if (!cracked && !verify) { return; }
+    std::vector<PendingDeathDamage> death_damage;
+    std::vector<Permanent> unearth_left;
     for (int i = static_cast<int>(state.battlefield.size()) - 1; i >= 0; --i)
     {
         const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
@@ -52795,9 +52961,13 @@ inline void CommitPaySacSacrifices(GameState& state, int controller)
                         p.card.m_name.str().c_str());
                 }
             }
+            if (UnearthExileDeferred(state, static_cast<std::size_t>(i), "sacrificed for mana", unearth_left)) { continue; }
+            CollectPendingDeathDamage(death_damage, p);
             state.battlefield.erase(state.battlefield.begin() + i);
         }
     }
+    FireUnearthedLeaves(state, unearth_left);
+    ResolvePendingDeathDamage(state, death_damage);
 }
 
 // §2a FRESH-HOLD (USER doctrine 2026-08-12, strict-bar fix 2026-08-25): a magnetless Gold Rush is
@@ -61554,8 +61724,11 @@ inline void SacrificeSagaAt(GameState& state, int idx)
     if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { return; }
     Permanent& p = state.battlefield[static_cast<std::size_t>(idx)];
     if (p.card.IsCreature()) { SacrificePermanentAt(state, p.controller_index, idx); return; }
+    const PendingDeathDamage pending_death{p.controller_index, DeathTriggerDamageLki(p)};
+    if (UnearthExileInstead(state, static_cast<std::size_t>(idx), "sacrificed")) { return; }
     state.players[p.owner_index].graveyard.push_back(RevealedCard(p.card));
     state.battlefield.erase(state.battlefield.begin() + idx);
+    ResolvePendingDeathDamage(state, pending_death.controller, pending_death.amount);
 }
 
 // Drain the pending Saga-enter queue. CR 714.2a puts the first lore counter on AS the Saga enters
@@ -63415,9 +63588,16 @@ inline void PerformSacrificeLandCost(GameState& state, const std::string& spell_
     }
     if (idx >= 0)
     {
-        state.players[state.battlefield[idx].owner_index].graveyard.push_back(RevealedCard(state.battlefield[idx].card));
-        state.battlefield.erase(state.battlefield.begin() + idx);
-        FireSacrificeWatchers(state, state.active_player_index);   // Slaughter-Priest
+        const PendingDeathDamage pending_death{
+            state.battlefield[idx].controller_index, DeathTriggerDamageLki(state.battlefield[idx])};
+        const bool died = !UnearthExileInstead(state, static_cast<std::size_t>(idx), "sacrificed");
+        if (died)
+        {
+            state.players[state.battlefield[idx].owner_index].graveyard.push_back(RevealedCard(state.battlefield[idx].card));
+            state.battlefield.erase(state.battlefield.begin() + idx);
+        }
+        FireSacrificeWatchers(state, state.active_player_index);
+        if (died) { ResolvePendingDeathDamage(state, pending_death.controller, pending_death.amount); }   // Slaughter-Priest
     }
 }
 
@@ -63429,6 +63609,7 @@ inline void PerformSacrificeLandCost(GameState& state, const std::string& spell_
 inline void SacrificeLandAt(GameState& state, int controller, int idx)
 {
     if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { return; }
+    const PendingDeathDamage pending_death{state.battlefield[static_cast<std::size_t>(idx)].controller_index, DeathTriggerDamageLki(state.battlefield[static_cast<std::size_t>(idx)])};
     const Card dead     = state.battlefield[static_cast<std::size_t>(idx)].card;
     const int  dead_num = dead.m_number;
     for (Permanent& q : state.battlefield)
@@ -63436,9 +63617,12 @@ inline void SacrificeLandAt(GameState& state, int controller, int idx)
         if (dead_num != 0 && q.equipped_to      == dead_num) { q.equipped_to      = 0; }
         if (dead_num != 0 && q.aura_attached_to == dead_num) { q.aura_attached_to = 0; }
     }
+    if (UnearthExileInstead(state, static_cast<std::size_t>(idx), "sacrificed"))
+    { FireSacrificeWatchers(state, controller); return; }
     state.players[state.battlefield[static_cast<std::size_t>(idx)].owner_index].graveyard.push_back(RevealedCard(dead));
     state.battlefield.erase(state.battlefield.begin() + idx);
-    FireSacrificeWatchers(state, controller);   // Slaughter-Priest ("whenever you sacrifice ...")
+    FireSacrificeWatchers(state, controller);
+    ResolvePendingDeathDamage(state, pending_death.controller, pending_death.amount);   // Slaughter-Priest ("whenever you sacrifice ...")
 }
 
 // WHICH land a "sacrifice a <subtype>" cost or replacement eats (Lake of the Dead's entry replacement
@@ -66292,6 +66476,8 @@ bool TapForCostBacktrack(GameState& state, const ManaCost& cost,
 inline void SacrificeDepletedLands(GameState& state)
 {
     bool sacked = false;
+    std::vector<PendingDeathDamage> death_damage;
+    std::vector<Permanent> unearth_left;
     for (std::vector<Permanent>::iterator it = state.battlefield.begin();
          it != state.battlefield.end(); )
     {
@@ -66307,6 +66493,10 @@ inline void SacrificeDepletedLands(GameState& state)
         }
         if (depleted)
         {
+            const auto at = it - state.battlefield.begin();
+            if (UnearthExileDeferred(state, static_cast<std::size_t>(at), "sacrificed (depleted)", unearth_left))
+            { it = state.battlefield.begin() + at; sacked = true; continue; }
+            CollectPendingDeathDamage(death_damage, *it);
             state.players[it->owner_index].graveyard.push_back(it->card);
             it = state.battlefield.erase(it);
             sacked = true;
@@ -66317,6 +66507,8 @@ inline void SacrificeDepletedLands(GameState& state)
     // the Remote Farm that just ran out of counters goes to the graveyard in the same SBA pass.
     // Both worlds run this function at their existing sack points; no-op unless a land was sacked.
     if (sacked) { SweepOrphanedAuras(state); }
+    FireUnearthedLeaves(state, unearth_left);
+    ResolvePendingDeathDamage(state, death_damage);
 }
 
 // Fires prowess triggers for all Prowess creatures the active player controls.
@@ -67750,6 +67942,8 @@ inline void ResolveCreatureRemovalAt(GameState& state, int bi, const CardDefinit
     // Reconfigure (Lizard Blades): a piece freed by the detach above is a creature again. After the
     // detach, not before, so the refresh sees the host link already cleared.
     RefreshReconfigureCreatures(state);
+    if (def.params.damage <= 0 && !unearth_exile)
+    { ResolvePendingDeathDamage(state, leaving.controller_index, DeathTriggerDamageLki(leaving)); }
     if (def.params.controller_lifegain_equals_power && tgt_power > 0)
     {
         OpponentGainsLife(state, 1 - tgt_controller, tgt_power);

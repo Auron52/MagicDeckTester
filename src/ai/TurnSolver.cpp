@@ -87823,8 +87823,14 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 // Buccaneer and left the tapped Fiery Islet in play (Treasure #34 sat ahead of the Islet).
                 for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
                 { if (state.battlefield[i].card.m_number == src_num) { idx = i; break; } }
-                state.players[state.battlefield[idx].owner_index].graveyard.push_back(RevealedCard(state.battlefield[idx].card));
-                state.battlefield.erase(state.battlefield.begin() + idx);
+                const PendingDeathDamage pending_death{state.battlefield[idx].controller_index,
+                                                         DeathTriggerDamageLki(state.battlefield[idx])};
+                if (!UnearthExileInstead(state, static_cast<std::size_t>(idx), "sacrificed to draw"))
+                {
+                    state.players[state.battlefield[idx].owner_index].graveyard.push_back(RevealedCard(state.battlefield[idx].card));
+                    state.battlefield.erase(state.battlefield.begin() + idx);
+                    ResolvePendingDeathDamage(state, pending_death.controller, pending_death.amount);
+                }
             }
             else
             {
@@ -90184,8 +90190,14 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 // Buccaneer and left the tapped Fiery Islet in play (Treasure #34 sat ahead of the Islet).
                 for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
                 { if (state.battlefield[i].card.m_number == src_num) { idx = i; break; } }
-                state.players[state.battlefield[idx].owner_index].graveyard.push_back(RevealedCard(state.battlefield[idx].card));
-                state.battlefield.erase(state.battlefield.begin() + idx);
+                const PendingDeathDamage pending_death{state.battlefield[idx].controller_index,
+                                                         DeathTriggerDamageLki(state.battlefield[idx])};
+                if (!UnearthExileInstead(state, static_cast<std::size_t>(idx), "sacrificed to draw"))
+                {
+                    state.players[state.battlefield[idx].owner_index].graveyard.push_back(RevealedCard(state.battlefield[idx].card));
+                    state.battlefield.erase(state.battlefield.begin() + idx);
+                    ResolvePendingDeathDamage(state, pending_death.controller, pending_death.amount);
+                }
             }
             else
             {
