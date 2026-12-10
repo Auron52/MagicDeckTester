@@ -861,3 +861,18 @@ gate from source defaults, then admission (regression rows + GT accept) -> mulli
 - **Backstop screen** (28 blocks x3 games, d3+d5, b0, abandon 2M, MTG_SLOW_GAME_MS=5000; 52/56 jobs, the 4
   unfinished were the slowest blocks): ~1/3 of blocks lose a game to the 2M-unit cap. All 3 games under ~6 s total
   at BOTH depths: 30001, 30041, 30101, 30341, 30381, 30541. Re-screened on the DUP_THUMB-ON binary before use.
+
+#### 2026-12-10 10:10 UTC: full smoke+regression on wip/coin-admit (rebased) -- what the branch moves
+- Backstop rows committed (f8611f9ac). Scoped Coin Flip run: all keys NEW (not yet accepted).
+- **Reference stage FAILS on the branch, passes on origin** (origin-base worktree, 25c36677a): 6 enum-gap + 2
+  shuffle-dead in Hinata/Stuffy refs, all from the Orchard rules correction (recordings relied on the illegal free
+  Spirits). A replay-only legacy-Orchard-tap FALLBACK repair is in progress on wip/coin-refs (27/29 Orchard refs pass).
+- **Split GT halves fixed:** the squash carried 8 unaccepted Orchard-deck smoke `.wins`; restored to origin's side
+  (071048f4a). Origin binary reproduces its own GT digests (8 failing jobs checked), so every move below is ours.
+- **Per-config audit (loss scored 12):** non-Orchard decks neutral or better (searched: Maze's End smoke d5 +1,
+  regression d5 -2 / d3 -1; d0: Worldfire 9+5 losses -> wins, Mirrorwing better, Melira/Cyclone one game each;
+  ~20 decks d0 play-only digest changes = shared payer changes). **Orchard decks slower:** Creature Giving d5
+  regression +87 / +83 turns over 150 games each (76/70 slower, 0/1 faster), smoke d5 +19/50, 2HG +12; Stuffy d5
+  +10/+10, smoke +11; Hinata searched ~neutral; Orchard-deck d0 much slower. gi51 (CG d5 s2002): old line won T5 on
+  three free Spirits feeding Defense of the Heart -- the legal equivalent (tap the Orchards for DotH) exists, so
+  whether the search finds Orchard-tap lines is an open question. Classifier (4x/16x) running.
