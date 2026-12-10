@@ -770,3 +770,14 @@ identical**. Wall not comparable (arms ran sequentially under different lane con
 the three small decks while other lane jobs overlapped it) -- an uncontended wall A/B is owed before landing.
 gi 184 with the skip: 1043 -> 705 (cap) -> 504-525 s, same digest throughout; payment share 35% -> 14%. Seed 920175
 gi 175 (mtg4): 980 s, T4, 7.97M units -- a search-VOLUME game, not a per-node one; turn census running.
+
+#### gi 184 log and gi 175 census (2026-12-10 ~07:00 UTC)
+- gi 184 (`tapdepth/glog2`): T4 main 2 Efreet go-off makes 56 Treasures with no kill in hand; two Stitch in Time
+  extra turns grow the board 60 -> 76 -> 150 -> 166 Treasures before the T5 (credited) win. Search copies reach ~317.
+- gi 175 (`tapdepth/census175.tsv`, MTG_TURN_CENSUS, mtg5): 62 decisions, **33 end at exactly 225K units = 25.0x
+  the 9,000-unit decision budget** (the overrun ceiling, `MTG_OVERRUN_MULT` 25), 14-32 s each, many on T1-T4 before
+  any go-off. Decision #0 is turn 1 with an EMPTY board: 43% rollout steps, 42% greedy fallback, 15% lookahead
+  candidates; 6 aborted iterative-deepening passes worth 465K units. So this game's cost is pass-admission waste
+  (passes the predictor admits that then overrun), not Treasures -- the USER's "engine-wide fix to how the search
+  predicts its next pass's cost". Census of the gate's d5 b20 row running (`build/scratch/claude-coin/census_d5`) to
+  split the deck's cost between the two shapes.
