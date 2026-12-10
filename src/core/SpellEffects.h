@@ -2982,6 +2982,63 @@ inline void ShuffleUnseenFuture(GameState& s, uint64_t seed)
     s.ActivePlayer().library.ShuffleUnseen(seed);
 }
 
+// ---- THE NON-CLAIRVOYANT LIBRARY COPY (docs/design/duel-nc.md; the blind search and duel NC share it) ----------------
+// A state a decision may read without reading its own future: every library position its owner does NOT know is
+// re-randomised (Library::BlindUnknownOrder: known top positions, the known bottom and the placed bottom block are kept),
+// and the shuffle salts are re-keyed, so a shuffle inside the copy (a fetch, a tutor, Ponder's "shuffle") lands on an
+// order the real game will never produce. The order depends on the card NUMBERS in the unknown positions and the key,
+// never on their real order: two libraries holding the same unseen cards in different orders give the same copy.
+namespace nclib
+{
+inline std::uint64_t Mix(std::uint64_t h, std::uint64_t v)
+{
+    h ^= v + 0x9e3779b97f4a7c15ull + (h << 6) + (h >> 2);
+    h *= 0x100000001b3ull;
+    return h ^ (h >> 29);
+}
+// Re-key only the salts (a copy whose libraries were already resampled, e.g. by duel::Determinise).
+inline void RekeySalts(GameState& s, std::uint64_t key)
+{
+    const std::uint64_t salt = Mix(key, 0x5A17ull) | (1ull << 62);   // never the real (small) salts
+    s.shuffle_salt        = salt;
+    s.shuffle_salt_search = salt;
+}
+inline void BlindCopy(GameState& s, std::uint64_t key)
+{
+    NoteVisibleLibraryTop(s);   // a continuously revealed top (Courser) is known, though never placed
+    for (std::size_t pi = 0; pi < s.players.size(); ++pi)
+    { s.players[pi].library.BlindUnknownOrder(Mix(key, 0x51ull + pi)); }
+    RekeySalts(s, key);
+}
+}   // namespace nclib
+
+// THE BLIND OUTCOME CHOOSER (non-clairvoyant play only; null otherwise => byte-identical). A choice a real player
+// makes AFTER a reveal -- a scry / surveil disposition, a look-take dig's pick, a looked-at land's battlefield-or-hand
+// -- was pinned by a plan searched against a SAMPLED library, so the pin names an arbitrary option of the real
+// reveal. Under the blind search the real resolution asks this chooser instead: `apply(i, copy)` puts option i on a
+// copy of the state the reveal stands at, `after(copy)` (optional) finishes what the resolution does next once the
+// unseen order is sampled (a scry watcher's reveal), and the chooser values each option with the executor's own
+// search from the blinded copy. Every option is searched; ties go to option 0 (the provider's order). Returns -1 to
+// leave the resolution's own rule. Installed by AIEngine for the real game only (TakeTurn, and a duel's real turn).
+struct BlindOutcomeChooser
+{
+    virtual ~BlindOutcomeChooser() = default;
+    virtual int Choose(const GameState& state, int n, const std::function<void(int, GameState&)>& apply,
+                       const std::function<void(GameState&)>& after, const char* site) = 0;
+};
+// (g_blind_outcome_chooser lives in GameLogger.h so RevealLogPause nulls it in every search / rollout.)
+// Ask the installed chooser. Null while it runs, so a trial resolution takes its own rule.
+inline int AskBlindOutcome(const GameState& state, int n, const std::function<void(int, GameState&)>& apply,
+                           const std::function<void(GameState&)>& after, const char* site)
+{
+    BlindOutcomeChooser* ch = g_blind_outcome_chooser;
+    if (ch == nullptr || n < 2) { return -1; }
+    g_blind_outcome_chooser = nullptr;
+    const int r = ch->Choose(state, n, apply, after, site);
+    g_blind_outcome_chooser = ch;
+    return (r >= 0 && r < n) ? r : -1;
+}
+
 // THE BASIC-LAND PREDICATE (2026-10-15) -- the one definition every "basic land" reader shares:
 // Phylath, World Sculptor's "for each basic land you control" (etb_tokens_per_land_basic_only), and
 // every "search your library for a basic land card" (Rampant Growth, Cultivate, Search for Tomorrow,
@@ -25564,6 +25621,38 @@ inline void PerformLookTopPutCreature(GameState& state, int controller, const Ca
                                       const std::string& chosen_name,
                                       const std::string& source_name)
 {
+    // NON-CLAIRVOYANT PLAY (BlindOutcomeChooser; null otherwise): the plan's pick was named against a SAMPLED top N, so
+    // the put is decided at the reveal -- each creature among the real look (by name) and "put nothing" searched from
+    // what it leaves.
+    if (g_blind_outcome_chooser != nullptr)
+    {
+        const Player& cp = state.players[controller];
+        const int n = std::min(pp.look_top_put_creature_count, static_cast<int>(cp.library.size()));
+        std::vector<std::string> opts;
+        for (int i = 0; i < n; ++i)
+        {
+            const Card& lc = cp.library.RawAt(static_cast<std::size_t>(i));
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(lc);
+            if (!(d ? d->card : lc).IsCreature()) { continue; }
+            const std::string nm = lc.m_name.str();
+            if (std::find(opts.begin(), opts.end(), nm) == opts.end()) { opts.push_back(nm); }
+        }
+        if (!opts.empty())
+        {
+            opts.push_back("TURNTIMBER_NONE");
+            const int r = AskBlindOutcome(state, static_cast<int>(opts.size()), [&](int i, GameState& c)
+            { PerformLookTopPutCreature(c, controller, pp, opts[static_cast<std::size_t>(i)], source_name); },
+            {}, "look-top put");
+            if (r >= 0)
+            {
+                BlindOutcomeChooser* saved = g_blind_outcome_chooser;
+                g_blind_outcome_chooser = nullptr;
+                PerformLookTopPutCreature(state, controller, pp, opts[static_cast<std::size_t>(r)], source_name);
+                g_blind_outcome_chooser = saved;
+                return;
+            }
+        }
+    }
     Player& ap = state.players[controller];
     const int look = std::min(pp.look_top_put_creature_count,
                               static_cast<int>(ap.library.size()));
@@ -44186,6 +44275,8 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
                                           + " (snow) into hand");
                         }
                     }
+                    // A whiff (or a decline) leaves the looked card on top, KNOWN (marked under the blind search only).
+                    else if (gamesetup::BlindSearchSalt() >= 0) { ap.library.NoteKnownAt(0); }
                 }
             }
             else { TrickDraw(state, controller, std::max(1, d->params.tap_draw_count)); }
@@ -55812,8 +55903,38 @@ inline std::vector<TopDisposition> TopDispositionCandidates(const GameState& sta
 // identically.
 inline TopDisposition ChooseTopDisposition(const GameState& state, const std::string& source,
                                            const std::vector<Card>& looked, LookKind kind,
-                                           int keep_decision = -1)
+                                           int keep_decision = -1,
+                                           const std::function<void(GameState&)>& after = {})
 {
+    // NON-CLAIRVOYANT PLAY (BlindOutcomeChooser; null otherwise): a scry / surveil is decided at the reveal, every
+    // disposition searched from the state it leaves (the looked cards known where they were put, the rest sampled).
+    // The plan's pin, chosen against a sampled library, is consumed and ignored. Reorder is the put-back / Ponder
+    // chooser's (BlindDrawSpellChooser).
+    if (g_blind_outcome_chooser != nullptr && (kind == LookKind::Scry || kind == LookKind::Surveil))
+    {
+        const int look = static_cast<int>(looked.size());
+        const Library& lib = state.ActivePlayer().library;
+        bool on_top = look > 0 && static_cast<int>(lib.size()) >= look;
+        for (int i = 0; on_top && i < look; ++i)
+        { on_top = lib.RawAt(static_cast<std::size_t>(i)).m_number == looked[static_cast<std::size_t>(i)].m_number; }
+        if (on_top)
+        {
+            const std::vector<TopDisposition> cands = TopDispositionCandidates(state, looked, kind, keep_decision);
+            const int r = AskBlindOutcome(state, static_cast<int>(cands.size()),
+                [&](int i, GameState& c)
+                {
+                    Library& cl = c.ActivePlayer().library;
+                    std::vector<Card> lk;
+                    for (int j = 0; j < look; ++j) { lk.push_back(cl.front()); cl.erase(cl.begin()); }
+                    ApplyTopDisposition(c, lk, cands[static_cast<std::size_t>(i)], kind);
+                }, after, kind == LookKind::Scry ? "scry" : "surveil");
+            if (r >= 0)
+            {
+                g_scripted_top_choice = -1;
+                return cands[static_cast<std::size_t>(r)];
+            }
+        }
+    }
     if (g_scripted_top_choice >= 0)
     {
         const int k = g_scripted_top_choice;
@@ -56292,6 +56413,9 @@ inline bool ScryChainPolicyBind(const GameState& state)
     int k = -1;
     if (g_scripted_top_choice >= 0) { k = g_scripted_top_choice; g_scripted_top_choice = -1; }
     else if (g_play_top_chooser != nullptr) { g_scry_chain.policy = false; return false; }
+    // Non-clairvoyant play (BlindOutcomeChooser): the plan's chain pin was searched against a sampled library, so every
+    // look of the chain is decided at its own reveal, as for a human (the pin, if any, is consumed above).
+    if (g_blind_outcome_chooser != nullptr) { g_scry_chain.policy = false; return false; }
     const std::vector<int> cands = ScryChainCandidates(state);
     const std::size_t idx = k < 0 ? 0 : std::min(static_cast<std::size_t>(k), cands.size() - 1);
     g_scry_chain.live_default = cands[idx] < 0;
@@ -56338,7 +56462,9 @@ inline void ScryTop(GameState& state, int n, const std::string& source = "Scry")
     if (watched) { chain_scope.emplace(); }
     TopDisposition disp = (watched && look == 1 && ScryChainPolicyBind(state))
                         ? ScryChainDisposition(state, looked[0])
-                        : ChooseTopDisposition(state, source, looked, LookKind::Scry);
+                        : ChooseTopDisposition(state, source, looked, LookKind::Scry, -1,
+                                               watched ? std::function<void(GameState&)>([](GameState& c) { FireScryWatchers(c); })
+                                                       : std::function<void(GameState&)>());
 
     // Reveal capture (real play only; null during search): seen cards in look order, and which
     // were kept on top vs bottomed -- read from the chosen disposition BEFORE looked is consumed.
@@ -57619,6 +57745,9 @@ inline void PerformUpkeepHornReveal(GameState& state)
             if (g_play_event_sink && !g_tap_speculating)
             { EmitPlayEvent(state.turn_number, "ability", horns[h].first + ": looked at "
                             + ap.library.front().m_name.str() + " (not the chosen creature type; left on top)"); }
+            // The player now KNOWS his top card (non-clairvoyant play keeps it: docs/design/duel-nc.md). Marked only
+            // under the blind search, so every other mode's knowledge mask is unchanged.
+            if (gamesetup::BlindSearchSalt() >= 0) { ap.library.NoteKnownAt(0); }
             continue;
         }
         const int later = static_cast<int>(horns.size() - h - 1);
@@ -60142,8 +60271,20 @@ inline void ResolveOneLookTop(GameState& state, int controller, const std::strin
     {
         to_bf = ResolveProvider(state).LookTopLandToBattlefield(state, controller, *d);
         const int pin = ConsumeScriptedLookTopLandPin();
-        if (pin == kLookTopLandFlip) { to_bf = !to_bf; }
-        else if (pin >= 0)           { to_bf = (pin == 0); }
+        // NON-CLAIRVOYANT PLAY (BlindOutcomeChooser): the land is seen now; both outcomes are searched from here and
+        // the plan's pin (chosen against a sampled top) is ignored. Option 0 = the provider's default, 1 = the other.
+        const bool dflt_bf = to_bf;
+        const int blind = AskBlindOutcome(state, 2, [&](int i, GameState& c)
+        {
+            Player& cp = c.players[static_cast<std::size_t>(controller)];
+            Card cc = cp.library.DrawTop();
+            if ((i == 0) == dflt_bf)
+            { EnterLand(c, *d, cc.m_number, /*resolve_full_etb=*/true, /*fire_landfall=*/true, LandEntryTap::ForcedTapped); }
+            else { EnterHand(c, controller, std::move(cc), HandEntryReason::Dig); }
+        }, {}, "look-top land");
+        if (blind >= 0)                   { to_bf = (blind == 0) == dflt_bf; }
+        else if (pin == kLookTopLandFlip) { to_bf = !to_bf; }
+        else if (pin >= 0)                { to_bf = (pin == 0); }
         if (g_play_dig_chooser != nullptr && !g_tap_speculating)
         {
             const std::vector<Card> examined{ top };
@@ -60276,7 +60417,12 @@ inline void FireScryWatchers(GameState& state)
                        { top.m_number }, { top.m_name.str() }, {}, {},
                        { is_land ? "battlefield (tapped)" : "stays on top" });
         }
-        if (!is_land) { continue; }
+        if (!is_land)
+        {
+            // A revealed nonland stays on top, known (marked under the blind search only; see Herald's Horn).
+            if (gamesetup::BlindSearchSalt() >= 0) { ap.library.NoteKnownAt(0); }
+            continue;
+        }
         const Card c = ap.library.DrawTop();
         EnterLand(state, *d, c.m_number, /*resolve_full_etb=*/true, /*fire_landfall=*/true,
                   LandEntryTap::ForcedTapped);

@@ -10690,6 +10690,7 @@ static int RunClaudeDuel(const Decklist& deck, const MulliganProfile& profile, c
         c.develop_turns = 3;
         c.develop_alt = true;
         c.fov_race_ties = true;
+        c.nc = EnvOn("MTG_DUEL_NC", true);   // non-clairvoyant duels (USER 2026-12-10), as the batch manifest default
     };
     defaults(dc.a);
     defaults(dc.b);
@@ -10714,7 +10715,7 @@ static int RunClaudeDuel(const Decklist& deck, const MulliganProfile& profile, c
     // The batch route computes B's mulligan on a helper thread (the shared-mulligan path); so does this one, so the
     // opponent keeps the hand the bench's duel would give it (the 2026-12-05 route-identity lesson).
     dc.b.share_key = "B|human-duel|" + opp_path.string() + "|seed=" + std::to_string(opp_seed) + "|gi="
-                   + std::to_string(game_index);
+                   + std::to_string(game_index) + (dc.b.nc ? "|nc=1" : "");
     dc.game_index = game_index;
     dc.max_turns = max_turns;
     dc.job = "human-duel";

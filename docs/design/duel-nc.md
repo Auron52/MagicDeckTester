@@ -1,0 +1,154 @@
+# Non-clairvoyant duels: each side never reads its own library order
+
+Work package `wip/duel-nc` (worktree `.claude/worktrees/duel-nc`), 2026-12-10. Status and measurements: section 6.
+
+## 0. The USER ruling (verbatim)
+
+> "I didn't use the replay viewer as much for goldfishing, but that was because it was clairvoyant and would take
+> weird lines. My hope is that the non-clairvoyant 1v1 play will be much closer to human play and hence be easier to
+> evaluate."
+>
+> "Okay, we need to fix that. You can't play fairly vs the opponent unless you hide your library."
+>
+> Clarification: "Beyond any cards you actually know like those that were revealed by Ponder or other effects and
+> those that we put back with Brainstorm etc."
+
+So, in DUELS only and on BOTH sides (EE = side A, the gauntlet opponent = side B): no decision reads the order of the
+side's own unseen library. The unseen cards are a multiset; their order is sampled. What the side actually knows stays
+known: a Ponder / scry keep on top in the chosen order, a Brainstorm put-back, a revealed top left in place (Galadriel's
+nonland, a Herald's Horn miss, a Scrying Sheets whiff, Courser's continuously revealed top), cards put on the bottom in
+a known order. A shuffle (a fetch, a tutor, Ponder's shuffle) erases all of it; a draw consumes the known top.
+Goldfish and control play are out of scope and stay byte-identical.
+
+This supersedes `duel-references.md` section 4's "the engine DOES see its own library order" for duels.
+
+## 1. The mechanism: one primitive, one per-side switch
+
+* **`nclib::BlindCopy(state, key)`** (`src/core/SpellEffects.h`): re-randomise every library position its owner does
+  not know (`Library::BlindUnknownOrder`: the known-top mask, the KNOWN bottom and the placed-bottom block are kept;
+  the order of the rest is a function of the card NUMBERS and the key, never of their real order) and re-key both
+  shuffle salts, so a shuffle inside the copy (a fetch, a tutor, Ponder's shuffle) does not land on the real post-
+  shuffle order (`ShuffleAfterSearch` keys on `game_seed`, the shuffle ordinal and the salt, so without the re-key a
+  copy's fetch reproduces the real future exactly). This was the goldfish blind search's `BlindInPlace`; it is now
+  shared. `BlindUnknownOrder` gained one fix: the known bottom (`KnownBottom`, scry-bottomed cards) stays fixed rather
+  than being permuted with the rest of the placed block.
+* **`SideConfig::nc`** (`src/duel/DuelRunner.h`). On a side's OWN threads (its real turns and decisions, its mulligan
+  helper) `InstallThreadSettings(c, own_side=true)` sets `gamesetup::t_setup.blind_salt`, which switches on the
+  existing known-respecting blind search for every AIEngine decision on that thread (`blindsearch::View` for every
+  search root, blinded trial games, no replay of a line past the phase, re-solved breakpoint continuations). Scratch
+  threads (forecasts, window scorers, boundary searches) keep the plain mode: their callers already hand them a
+  sampled copy (below), and a second blind layer would only cost time.
+* **The manifest switch:** duel `"nc": "on" | "off"` (per side `"a_nc"` / `"b_nc"`), default ON. `MTG_DUEL_NC=0` flips
+  the default (`EnvOn`); `"nc": "off"` is the clairvoyant A/B arm. The struct default is OFF (control mode, unit tests,
+  any non-batch caller). The human duel route (`main.cpp`) takes the same default. The shared-mulligan keys carry
+  `|nc=1`, so a blind and a clairvoyant mulligan never share a cache entry.
+
+The determinism contract holds: every key is a function of the game seed, the turn, a site tag and the visible state
+(`blindsearch::Key`: hand numbers, library size, the shuffle ordinal, battlefield size) or of the scorer's own seed, so
+the same seeds give the same duel at any thread count.
+
+Non-clairvoyance stays SEARCHED. Each decision searches one sampled future (the determinisation is keyed per decision,
+so successive decisions see independent samples); nothing is replaced by a heuristic. A decision a real player makes
+after a reveal is re-decided at the reveal by searching every option (section 3). "Pass" stays on every root (the
+roots are unchanged; only the library they read is sampled). Nothing is gated on the budget, and nothing is
+unbudgeted-only.
+
+## 2. The audit: every site that could read its own library, and how it is closed
+
+Paths relative to `src/`. "View" = `blindsearch::View` (a BlindCopy of the real state keyed per decision).
+
+### 2.1 The turn search and its playouts
+* `AIEngine::TakeTurn`: `FullSearchLineHybrid`, `SolveWithLookahead` (both mains), the second-main re-solve, the
+  `DecideCrossing*` / resolution-fetch / resolution-land / attack-land searches already ran on the View in blind mode.
+  The playouts beyond the horizon run inside those searches, on the sampled copy.
+* **Fixed here:** the depth-0 runner's three `TurnSolver::Solve` calls (`AIEngine.cpp`, D0Runner sites) read the real
+  state (`TreasureHuntProvider::ExtraLethalDamage` counts the real run of lands on top; the lethal check applies the
+  plan to a real copy). They now solve on a View.
+* **Fixed here:** `TrySecondMainStrandedKill` probed each plan for lethal on a real copy (a cantrip into burn was
+  taken only when the real draw made it lethal). The probe is now blinded.
+
+### 2.2 The executor after draws
+* Committed lines are not replayed past the phase in blind mode (`blindsearch::NoReplay`), and the guarded breakpoint
+  continuations re-solve on a View.
+* **Fixed here:** the two unguarded site-9 (post-entry activation) continuations replayed a breakpoint index chosen on
+  the sampled library; under NoReplay they re-solve on a View like the guarded sites.
+* **Fixed here:** `GameEngine::MainPhase` re-enters `TakeTurn` after an UNKNOWN real draw (the `MTG_NC_REDRAW` loop)
+  in blind mode too, so a card drawn mid-phase is new information the side decides with, bounded by the library size.
+
+### 2.3 Response windows, blocks, the race lookahead, the forecast (duel code)
+* Blocks (`SearchBlocks`, `PruneObviousNoBlocks`), the Wave (`SearchWaveBlocks`), annihilator, the Vexing Devil
+  choice and the race lookahead (`LookaheadOpponentCombat`) read only the board and life: already non-clairvoyant. The
+  lookahead runs inside the side's own search, on the View.
+* **Fixed here, `FovForecast`** (the Force of Vigor windows, the WP10 generic windows, the counter step): the
+  responder's state was copied, the option's pays ran (a cast-draw trick or Remand drew the responder's REAL top), and
+  only then was the library fully reshuffled (forgetting what the responder knew). Under nc the copy is blinded BEFORE
+  the pays, keeping known positions; the active side's determinised copy gets its salts re-keyed.
+* **Fixed here, `SearchPitch`, `SearchBoundary`** (the end-of-turn fetch crack, the gifts, the WP9 sweep window): a
+  full `Shuffle` / `ShuffleByKey` (forgets known positions; salts real) becomes the BlindCopy under nc, keyed by the
+  scorer's seed so every candidate shares the sample.
+* **Fixed here, `PlayForecast`** (the development forecast of the other side): `Determinise` already resamples the
+  other side's hand and library; its salts are now re-keyed under nc too, so a fetch in the forecast does not land on
+  the other side's real post-fetch order. The forecaster's OWN library is never read there.
+
+### 2.4 Mulligan keep and bottoming
+* Keep tables and `KeepHand` read the hand only. The London bottomer's trial games (`RolloutWinTurnFrom`) are played on
+  a BlindCopy in blind mode, which now covers the duel's mulligan (the side's mulligan helper thread is an own-side
+  thread). The human side's mulligan hints (`ai_pick`, `win_optimal`) come from the same blinded trials.
+
+### 2.5 Cantrip, scry and dig choices (decisions taken after a reveal)
+A plan searched on a sampled library pins these as indices; at the real reveal the index names an arbitrary option.
+Each is now decided AT THE REVEAL by searching every option (`BlindOutcomeChooser`, section 3):
+* Brainstorm's put-back pair, Ponder's order / shuffle (`BlindChooseDrawSpell`, existed). **Fixed here:** its trial
+  resolution ran on the real order (the "shuffle" candidate drew the real post-shuffle card); the copy is now blinded
+  first, with the cards the player sees (the put-back's draws, Ponder's look) marked known.
+* **New:** scry / surveil dispositions (`ChooseTopDisposition`; temples, Galadriel's scry chain with its watcher reveal
+  sampled after the disposition, Ocelot Pride-style scries).
+* **New:** a looked-at land's battlefield-or-hand (`ResolveOneLookTop`: Risen Reef, Flamekin Harbinger).
+* **New:** a look-take dig's pick (`PerformLookTakeDig`: ETB digs, Garruk's Harbinger's combat dig, Recruitment
+  Officer).
+* **New:** Turntimber Symbiosis's put (`PerformLookTopPutCreature`: the plan named a creature from a sampled top 7).
+* Tutor / fetch targets choose from the library CONTENT, which the View holds exactly: valid as is.
+* Known gaps (no gauntlet card uses them; listed so they are not forgotten): a miracle's cast decision
+  (`scripted_miracle_choice`), Dimir Machinations' look, Expressive Iteration, `stages_cards` draws. They keep the plan's
+  pin.
+
+### 2.6 Knowledge bookkeeping
+* Marked already: scry / Ponder keeps, put-backs, Long-Term Plans, tutor-to-top, the placed bottom; a draw shifts the
+  mask; any shuffle clears it.
+* **Fixed here** (marked under the blind search only, so other modes keep their masks): a Herald's Horn miss, a
+  Galadriel nonland reveal and a Scrying Sheets / Frost Augur whiff leave the card on top KNOWN.
+* Limits: positions below 32 from the top are not tracked as known (never reached in practice); Courser's top is noted
+  for the active player only.
+
+### 2.7 The human side's hints in the viewer
+* Every duel ask offers `HeuristicDefault(0)`; there is no search hint in duel mode. The mulligan frame's hints use the
+  blinded bottoming trials (2.4).
+
+## 3. The blind outcome chooser
+
+`BlindOutcomeChooser` (`src/core/SpellEffects.h`, pointer in `GameLogger.h` so every `RevealLogPause` nulls it): a
+resolution offers `n` options as `apply(i, copy)`, plus an optional `after(copy)` that runs once the unseen order is
+sampled (a scry watcher's reveal). `AIEngine::BlindChooseOutcome` puts each option on a copy of the state at the reveal,
+blinds it (one key for all options: common random numbers), and values it with the executor's own search
+(`BlindValueFrom`: `FullSearchLineHybrid` pre-combat, `SolveWithLookahead` post-combat; win turn, then the graded
+tie-break). Ties go to option 0, the provider's order. Installed for the real game only: by `TakeTurn` (its phase) and
+by `GameEngine::RunDuelTurn` (`AIEngine::BlindRealTurnScope`, phase read off `state.phase`; an end-step reveal keeps the
+resolution's own rule).
+
+## 4. Tests (`test/unit/test_duel_nc.cpp`)
+* A BlindCopy depends on the unseen multiset, not its order; salts re-keyed.
+* Ponder kept-on-top stays known through the copy, and the draw consumes the known top.
+* Brainstorm's put-back stays known on top.
+* A shuffle erases knowledge; the known bottom stays on the bottom.
+* Decision invariance to permuting the unseen library, per site class: the turn search (`TakeTurn`), a scry
+  (`BlindChooseOutcome`), Ponder (`BlindChooseDrawSpell`).
+* A non-clairvoyant duel is deterministic.
+
+## 5. Settings (USER-owned)
+The NC search spends one search per decision on one sample, at the side's existing depth and budget; the reveal
+choosers add one search per option at each reveal. Cost and win-rate numbers are in section 6. Averaging each decision
+over K samples is the natural quality lever if one sample proves too noisy; its cost is K times the search, and it is
+the USER's call.
+
+## 6. Status / measurements
+(filled in as the gates run)

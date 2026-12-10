@@ -168,8 +168,12 @@ public:
         unknown.reserve(upper);
         for (std::size_t i = 0; i < upper; ++i) { if (!KnownAt(i)) { unknown.push_back(i); } }
         refill(unknown, 0);
+        // The KNOWN bottom (KnownBottom: scry-bottomed cards in the order the player put them) stays fixed; only the rest
+        // of the placed block (an order he may not know) is permuted among itself (USER 2026-12-10: "known cards put on
+        // the bottom are known on the bottom").
+        const std::size_t fixed_bottom = std::min<std::size_t>(KnownBottom(), bottom);
         std::vector<std::size_t> bot;
-        for (std::size_t i = upper; i < n; ++i) { if (!KnownAt(i)) { bot.push_back(i); } }
+        for (std::size_t i = upper; i < n - fixed_bottom; ++i) { if (!KnownAt(i)) { bot.push_back(i); } }
         refill(bot, 0x5bd1e9955bd1e995ull);
     }
 
