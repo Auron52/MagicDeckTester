@@ -199,3 +199,8 @@ The USER added `decks/Triple Triad/Triple Triad.cod` on 2026-12-10: *"I added Tr
 - Continuity: first standby lacked tools; replacement `/root/continuity_backup` verified shell/repository/collaboration access and acknowledged standby duty. Root session timer: yielded cell 5. No durable guarantee after host conversation closure.
 - Next run: `flock /workspaces/MagicDeckTester/build/heavy.lock bash -c './build.sh && ./build.sh release -- --target mtg-test && MTG_RSS_CAP_GB=20 build/Release/mtg-test'` from coin-admit. Log `build/scratch/codex-coin/build-units.log`. PID will be in sibling `build-units.pid`. Completion waiter and separate 2-hour status timer live in owner tools.
 - Existing CI 48539943392 still building; watcher inherited PID 1939073.
+
+### Final validation running
+- Release build and full mtg-test completed successfully; exact count in build/scratch/codex-coin/build-units.log.
+- Starting full combined smoke/regression under shared heavy lock with MTG_PGO=0 MTG_RSS_CAP_GB=20 MTG_FLAG_NONCONV=1 MTG_FD_ORACLE=1 and all 32 affinity CPUs. Log build/scratch/codex-coin/final-both.log; PID final-both.pid; exit marker final-both.exit.
+- Next: review per-game audit, classify slower games at 4x/16x pooled with flip-blind Tavern A/B, inspect persistent Orchard cases, accept only justified GT, cost gate, queue landing.
