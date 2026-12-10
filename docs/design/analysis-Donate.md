@@ -313,8 +313,101 @@ the suite); `--cost` cannot run until it is (it measures through `regression.sh 
 Avg win turns (s2002): A 5.367 d3 / 5.333 d5; N and NP 5.333 / 5.300. Held-out s5005: A 5.660 / 5.490, N 5.520 / 5.360.
 
 ### What is left between Donate and 3x (ordered by size)
-1. ID waste: 65.5% of shipped units are discarded passes (engine-wide; fix shapes above; USER/parent decision).
+1. ID waste: 65.5% of shipped units are discarded passes (engine-wide; fix shapes above; USER/parent decision). **CORRECTED in part 3: true discarded-pass waste is ~5.7%; the 65.5% double-counts nested aborts and counts rescued passes.**
 2. Mulligan bottom probes (~96% of a mulligan game before a keep table) -- they shrink with every play-cost cut, and
    the keep table removes them; keep policy itself is NOT a lever (USER 12-05).
 3. Every-turn searched main 2 (`MTG_DONATE_M2_ON_DAMAGE`, USER-owned, OFF): 0.67-0.74x units, slightly worse.
 4. The 1-ply tail leaf (`leaf_greedy_from_depth 1`): ~0.25x units but +0.1..0.3 turns -- cheaper and worse.
+
+## PERF, part 3 (perf agent #3, 2026-12-09 ~21:15- UTC)
+
+Raw: `logs/donate/perf3/` (b1 = Donate s2002 30 games/shape, arms A/P/P2/NP + Hinata in ONE pooled 6-thread batch on
+binary `mtg.idp1`; `pair.py` pairs games by (shape, gi), `sim.py` replays the cut rule offline from the lever-OFF
+trace). Lever OFF is byte-identical to the previous binary (A digests d89dfbd6524f2f0c / 38f8d54d124fc1af and units
+equal p2's exactly). Box shared (load 25-32 on 24 cores), so wall is noise; UNITS are the measure.
+
+### Correction: the "65.5% ID waste" is mostly NOT waste
+`[rollout-stats] id_pass ... waste_units` sums every abort site (the top-level ladder, nested ladders, the escalation
+and SolveWithLookahead pass ceilings), so a nested abort inside a top-level pass is counted twice, and it counts a
+RESCUED pass (cut at 25x, its proven best line committed by `MTG_ID_ANYTIME`) as waste. New print-only trace
+`MTG_IDPROJ_TRACE` (`[idproj]` per pass-root candidate, `[idproj-pass]` per top-level pass) splits the top-level
+passes of A (1,984 passes, 196M units = ~95% of A's 206M):
+
+| top-level pass outcome | passes | units | share |
+|---|---|---|---|
+| pass 1 completed | 1,297 | 78.7M | 40.2% |
+| pass 1 cut at 25x, RESCUED (its best line is the commit) | 326 | 103.7M | 52.9% |
+| pass 1 cut at 25x, discarded | 26 | 7.7M | 3.9% |
+| pass >= 2 completed | 325 | 2.3M | 1.2% |
+| pass >= 2 cut, discarded | 10 | 3.6M | 1.8% |
+
+**True discarded-pass waste is ~5.7% of Donate's units**, so no ID-pass fix can move Donate far: its whole ceiling is
+~40x -> ~38x. The start gate barely matters (deeper passes are 3% of units). Donate's cost IS pass 1: the decision's
+only pass, a depth-1 search whose leaf rollouts (searched rollouts with nested per-turn solves and Brainstorm fans)
+cost several decision budgets EACH. Median pass 1 has 15 root candidates, and its costliest root candidate holds 50%
+of the pass's units (p25 27%). Once the 25x ceiling trips, the rest of the root list costs ~1 unit each, so the cut
+itself is already prompt.
+
+### Task 1 -- projected pass abort (`MTG_ID_PROJ_ABORT`, heurarm ID_PROJ_ABORT; DEFAULT OFF) -- REFUTED
+Design: at the ladder's PASS ROOT (FSLineWin with the ladder's arm flag), before each root candidate after the first,
+once the decision budget is exhausted, project the pass's total as (pass units so far) x n / i; if that exceeds
+`MTG_ID_PROJ_ABORT_X` (default 1.0) x the armed ceiling's allowance, tighten the ceiling to the units used, so every
+host and the ladder take exactly today's overrun path (same unwind, same anytime rescue, same rollback). Inert at
+`--budget-ms 0` by construction (never Exhausted; the ceiling is LLONG_MAX). What it changes at a finite budget: a
+pass projected not to finish is cut earlier, so the rescue keeps the best of FEWER root candidates, and a misjudged
+pass (one that would have finished under 25x) loses its completed commit. Variant `MTG_ID_PROJ_ABORT_P2` arms it only
+on a pass with a completed pass below it (pass >= 2, the turn-complete form).
+
+| arm (s2002, 30 g/shape) | d3 b10 units/g | d3 avg wt | d5 b20 units/g | d5 avg wt | per game |
+|---|---|---|---|---|---|
+| A shipped | 2,718,601 | 5.367 | 4,144,897 | 5.333 | -- |
+| P `MTG_ID_PROJ_ABORT` (X=1) | 1,710,424 (0.63x) | **5.867** | 2,505,747 (0.60x) | **5.733** | d3 9 slower / 1 faster, d5 8 slower / 1 faster |
+| P2 (pass >= 2 only) | 2,715,814 (1.00x) | 5.367 | 4,137,524 (1.00x) | 5.333 | digest-identical to A |
+| NP (P + `MTG_NESTED_EXH_PUTBACK`) | 577,290 (0.21x) | 5.600 | 880,699 (0.21x) | 5.533 | vs N alone (p2: 5.333 / 5.300) clearly worse |
+
+Offline replay of the rule on A's trace (`b1.sim.txt`): the mean-cost projection badly over-predicts because the
+cost is front-loaded in one or two heavy candidates. At X=1 it cuts 743 passes, 381 of which COMPLETED in A; commits
+change in 310 passes, 284 to a worse projected win and 0 to a better one. Even at X=16 it changes 31 commits, all
+worse. The 25x exploration is load-bearing on this deck, as the 2026-09-08/09 ceiling sweeps found engine-wide.
+**Verdict: worse on the deck it was built for (+0.50 / +0.40 turns); fails the adoption bar, so no cross-deck sample
+was run for it** (every deck's aggregate must be net <= 0, and Donate's is +15 / +12 turn-sum). P2 is inert on
+Donate (saves 0.1-0.2% of units). Both stay DEFAULT OFF; the lever and the trace stay in the tree for the record
+pending the USER (conventions rule 5: delete the losing branch with sign-off).
+
+### Ratio vs Hinata (same run b1, wall; worst shape ms/game, heavy contention)
+Hinata: d3 b10 5,610, d5 b30 8,357 (worst), 2hg d5 b30 5,267 ms/g; d5 units 73,591/g.
+| Donate arm | worst shape ms/g | ratio | d5 units/g vs Hinata d5 |
+|---|---|---|---|
+| A shipped | 198,833 (d5) | 23.8x | 56x |
+| P | 90,789 (d5) | 10.9x | 34x |
+| NP | 42,060 (d3) | 5.0x | 12x |
+Wall is untrustworthy here: P2's d3 ran 141 s/g against A's 92 s/g for the same units. By units, shipped Donate is
+~56x Hinata at d5.
+
+### Task 2 -- `MTG_NESTED_EXH_PUTBACK` on the other put-back decks (held-out s61061, ONE pooled 4-thread batch, `t4.*`)
+Every shipping list holding Brainstorm / Brainsurge: Unpredictable Cyclone, NivMizzetCombo, and **Worldfire** (4
+Brainstorm; not in the brief's list, but ON would move it too). All their REGRESSION-tier searched shapes, A vs N
+interleaved, 100 games/shape (Worldfire 30), 1,380 games.
+
+| shape | games | A avg wt | N avg wt | digest | units/g A -> N |
+|---|---|---|---|---|---|
+| cyclone d3 b10 | 100 | 4.690 | 4.690 | identical | 45,020 -> 45,021 |
+| cyclone d5 b20 | 100 | 4.580 | 4.580 | identical | 52,615 -> 52,616 |
+| cyclone2hg d3 b10 | 100 | 4.730 | 4.730 | identical | 71,606 -> 71,608 |
+| niv d3 b10 | 100 | 4.580 | 4.580 | identical | 18,469 -> 18,469 |
+| niv d5 b20 | 100 | 4.510 | 4.510 | identical | 26,429 -> 26,429 |
+| niv2hg d5 b20 | 100 | 4.510 | 4.510 | identical | 25,954 -> 25,954 |
+| worldfire d3 b10 | 30 | 4.733 | 4.733 | identical | 20,977 -> 20,977 |
+| worldfire d5 b20 | 30 | 4.567 | 4.567 | identical | 37,591 -> 37,591 |
+| worldfire2hg d5 b20 | 30 | 4.633 | 4.633 | identical | 39,128 -> 39,128 |
+
+**Play-neutral on all three (every digest identical, 0 games moved; units +0 to +0.004%).** These decks rarely reach
+an exhausted budget with a put-back fan inside a nested solve, so the admission never binds. Default ON would
+therefore move Donate only (held-out s5005: 0.57-0.62x units, d3 -0.140 / d5 -0.130 turns, 12 faster / 4 slower).
+The open item for adoption is still the d8 b0 recovery of Donate's slower games, which is intractable at 20M units
+(the lever is inert at b0, so that answer does not depend on it).
+
+### What this leaves
+The route to 3x runs through pass-1 rollout cost, not ID passes: `MTG_NESTED_EXH_PUTBACK` (and `_AXIS`) is the
+working shape (per-rollout work re-priced after exhaustion, which is what is actually expensive); then the
+every-turn searched main 2 (USER-owned) and the mulligan bottom probes (keep table).
