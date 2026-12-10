@@ -146,7 +146,10 @@ http://localhost:8080/duel-replay
   side's next decision.
 - **Timing caveat**: the non-active side's hidden zones come from its own state, which takes in what happened during
   the other side's turn only at SYNC -- a Force of Vigor cast in a response window leaves its hand (and the pitched
-  card its hand) at the SYNC step after that turn; its battlefield and life are live (the active side's view).
+  card its hand) at the SYNC step after that turn; its battlefield and life are live (the active side's view). Where
+  the live view has already moved one of its cards (a Parallax Wave exile that came back, an Aether Vial put, a card
+  milled and exiled in the active side's view) the card is shown once, in the live zone (battlefield > exile >
+  graveyard > hand), until the SYNC catches the hidden zones up.
 - **Why**: the engine's `[duel-*]` trace lines printed for that step — the forecast of the other side at the start of
   each turn (`[duel-dev]`), the block search (`[duel-block]`: candidates, chosen, tier/clock), each Force of Vigor
   window (cost, candidates scored, the keys of pass vs the cast, race ties), Wave exiles (subsets, counters left), the

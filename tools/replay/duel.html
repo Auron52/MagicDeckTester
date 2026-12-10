@@ -219,10 +219,15 @@ function thumb(x,opts){ opts=opts||{}; const name=x.cardName||('#'+x.card);
     +`<img loading="lazy" src="${scryImg(name)}" alt="${esc(name)}" onerror="this.style.opacity=.15"/>`
     +(x.pt&&x.isCreature?`<span class="pt">${esc(x.pt)}</span>`:'')+counterBadges(x)+`<em>${esc(name)}</em></span>`; }
 function keyOf(x){ return x.card+'|'+x.cardName; }
-// A card exiled during the other side's turn can be listed twice by older replays (own + projected exile).
-// ...and, during the other side's turn, a card its view has already returned to the battlefield (a Parallax Wave exile
-// that came back) can still be in the side's own exile until the SYNC: the battlefield wins.
-function uniqCards(a,bf){ const seen=new Set((bf||[]).filter(p=>!p.token).map(p=>p.card)); return (a||[]).filter(c=>!seen.has(c.card) && seen.add(c.card)); }
+// During the other side's turn a side's battlefield and life are the ACTIVE side's view of it (live), while its hidden
+// zones are its own state, updated at the SYNC. Where the live view has already moved a card (a Parallax Wave exile
+// that came back, an Aether Vial put, a mill-and-exile in the active side's view), the card can show twice until the
+// SYNC. Display precedence: battlefield > exile > graveyard > hand (a card is shown once, in the live zone).
+function liveBoard(b){
+  const seen=new Set((b.battlefield||[]).filter(p=>!p.token).map(p=>p.card));
+  const keep=a=>(a||[]).filter(c=>!seen.has(c.card) && seen.add(c.card));
+  const exile=keep(b.exile), graveyard=keep(b.graveyard), hand=keep(b.hand);
+  return Object.assign({},b,{exile,graveyard,hand}); }
 function zoneRow(list,opts,prevKeys,hl){ if(!list||!list.length) return '<span class="hint">—</span>';
   return list.map(x=>{ const cls=[]; if(prevKeys && !prevKeys.has(keyOf(x))) cls.push('new'); if(hl&&hl.has(x.card)) cls.push('hl');
     return thumb(x,Object.assign({},opts,{cls:cls.join(' ')})); }).join(''); }
@@ -234,6 +239,7 @@ function highlightCards(s){ // card numbers the current action names, per side
   for(const b of (a.blocks||[])){ h[me].add(b.blocker); h[them].add(b.attacker); }
   return h; }
 function sideHtml(side, b, prev, acting, hl){
+  b=liveBoard(b);
   const lands=(b.battlefield||[]).filter(x=>x.isLand && !x.isCreature), other=(b.battlefield||[]).filter(x=>!(x.isLand && !x.isCreature));
   const pk = prev ? new Set((prev.battlefield||[]).map(keyOf)) : null;
   const d = prev ? b.life - prev.life : 0;
@@ -245,7 +251,7 @@ function sideHtml(side, b, prev, acting, hl){
   const landz = `<div class="zone"><h3>Lands</h3><div class="row">${zoneRow(lands,{sm:true},pk,hl)}</div></div>`;
   const handz = `<div class="zone"><h3>Hand</h3><div class="row">${hand}</div></div>`;
   const mini = `<div class="minizones"><div class="zone"><h3>Graveyard (${(b.graveyard||[]).length})</h3><div class="row">${zoneRow(b.graveyard,{sm:true})}</div></div>`
-    +`<div class="zone"><h3>Exile (${uniqCards(b.exile,b.battlefield).length})</h3><div class="row">${zoneRow(uniqCards(b.exile,b.battlefield),{sm:true})}</div></div></div>`;
+    +`<div class="zone"><h3>Exile (${b.exile.length})</h3><div class="row">${zoneRow(b.exile,{sm:true})}</div></div></div>`;
   const inner = side==='B' ? head+handz+mini+landz+perms : head+perms+landz+handz+mini;
   return `<div class="side ${side} ${acting?'acting':''}">${inner}</div>`;
 }

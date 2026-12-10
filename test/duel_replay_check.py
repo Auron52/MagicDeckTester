@@ -95,16 +95,16 @@ def check_replay(path):
     for i, st in enumerate(steps):
         for s in 'AB':
             b = st['boards'][s]
-            # Replays recorded before the fix list a card exiled during the other side's turn twice once it is in the
-            # side's own exile too (own + projected exile overlap). The viewer dedupes it; count it once, as a note.
-            # Likewise a card the active side's view has returned to the battlefield (a Parallax Wave exile that came
-            # back) can linger in the defender's own exile until the SYNC; the battlefield wins (viewer: uniqCards).
-            ex = [c['card'] for c in b.get('exile', [])]
-            bf = {p['card'] for p in b.get('battlefield', []) if not p.get('token')}
-            if len(ex) != len(set(ex)) or bf & set(ex):
-                seen = set(bf)
-                b = dict(b, exile=[c for c in b['exile'] if not (c['card'] in seen or seen.add(c['card']))])
-                notes.append(f'step {i} {s}: exile overlap (pre-fix recorder: listed twice or back on the battlefield)')
+            # During the other side's turn the live view (battlefield, its exiles) can be ahead of the side's own
+            # hidden zones until the SYNC (a Wave exile that came back, an Aether Vial put, a mill-and-exile in the
+            # active side's view). Same precedence as the viewer's liveBoard: battlefield > exile > graveyard > hand.
+            seen = {p['card'] for p in b.get('battlefield', []) if not p.get('token')}
+            fixed = {}
+            for z in ('exile', 'graveyard', 'hand'):
+                fixed[z] = [c for c in b.get(z, []) if not (c['card'] in seen or seen.add(c['card']))]
+                if len(fixed[z]) != len(b.get(z, [])):
+                    notes.append(f'step {i} {s}: {z} overlaps a live zone (pending SYNC)')
+            b = dict(b, **fixed)
             cards = own_cards(b)
             nums = [c for _, c in cards]
             dup = {c for c in nums if nums.count(c) > 1}
