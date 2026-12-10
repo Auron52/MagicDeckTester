@@ -913,3 +913,26 @@ more cache memory, and fails the 3x relative-cost gate at both sampled depths.
 The two three-thread batches shared a six-thread host, so the small CPU
 differences should not be used as a precise speed claim. Keep the default
 cap at 8,192. No suite entry or artifact generation follows this probe.
+
+### Combined speed levers and one-ply main-2 probe (2026-12-10)
+
+The seed-92008 sample above was repeated with both
+`MTG_NESTED_EXH_AXIS=1` and `MTG_BP_ENUM_CACHE_CAP=32768`
+(`axis-bpcap32-sample.*`, 60 games, six threads). This combination did not
+compound the earlier Donate savings. Versus the default-cap/default-axis arm
+on the same hands, Donate d3 changed from 5.90 to 5.70 average win turn but
+units rose from 3,530,950 to 3,857,874 per 10 games; d5 changed from 5.60
+to 5.70 and units rose from 4,565,930 to 5,651,833. Hinata d5 fell from
+1,867,648 to 1,199,842 units per 20 games. The largest cost averages were
+32,098 ms/game for Donate and 6,051 for Hinata, a 5.30x same-run ratio.
+Keep both experimental levers OFF.
+
+An independent sample (`m2cap1-sample.*`, same seed and shape, 60 games)
+enabled the existing `MTG_M2_CAP1` only on Donate jobs and left Hinata pinned.
+Donate d5 retained the exact default digest and 4,565,930 units across 10
+games; d3 retained the digest and used 3,525,781 instead of 3,530,950 units,
+only 0.15% less. The apparent d5 CPU ratio was 23,004 / 7,705 = 2.99x,
+but search work was identical and the two batches ran under different host
+loads. This small timing difference is not evidence that the deck meets the
+3x rule. The cap does not address the dominant pass-0 nested main-2 lists;
+keep it OFF and require a full pooled tier measurement before any admission.
