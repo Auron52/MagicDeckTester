@@ -29,9 +29,12 @@ namespace duel::proc
 // the card numbers match), then the export's battlefield, graveyards, exile, life, poison and turn fields; the hidden
 // zones are the list's cards in no public zone, `hand_n` of them in hand and the rest (trimmed to `library_n`) in the
 // library, determinised with `det_seed` (never the exporter's real order: the export does not carry it).
+// `other_mainboard` = the IMPORTING side's own open list: the scratch is armed for it exactly as the exporter's real
+// state was at the duel's start (ArmCrossSide: the other side's punishers / statics / enter watchers).
 // `fidelity` (optional) collects what the rebuild could not reproduce (a size mismatch of the hidden zones).
 GameState ImportScratch(const wire::PublicExport& e, const Decklist& deck, std::uint64_t seed, int game_index,
-                        std::uint64_t det_seed, std::vector<std::string>* fidelity = nullptr);
+                        std::uint64_t det_seed, const std::vector<Card>& other_mainboard,
+                        std::vector<std::string>* fidelity = nullptr);
 
 // Newline-delimited JSON over (in_fd, out_fd). Send is thread-safe. A reader thread (Start) parses every incoming line
 // and queues it under its "duel" session id ("" for frames without one); Recv blocks on that queue. A closed or broken
