@@ -147,6 +147,7 @@ TEST_CASE("Prevent Damage: scripted Pyrohemia payment preserves damage-trigger s
         {
             CHECK(scripted.battlefield[i].tapped == direct.battlefield[i].tapped);
             CHECK(scripted.battlefield[i].mana_tap_mark == direct.battlefield[i].mana_tap_mark);
+            CHECK(scripted.battlefield[i].mana_tap_life_loss == direct.battlefield[i].mana_tap_life_loss);
         }
 
         GameState audited = root;
@@ -165,6 +166,7 @@ TEST_CASE("Prevent Damage: scripted Pyrohemia payment preserves damage-trigger s
         {
             CHECK(audited.battlefield[i].tapped == direct.battlefield[i].tapped);
             CHECK(audited.battlefield[i].mana_tap_mark == direct.battlefield[i].mana_tap_mark);
+            CHECK(audited.battlefield[i].mana_tap_life_loss == direct.battlefield[i].mana_tap_life_loss);
         }
     }
 }

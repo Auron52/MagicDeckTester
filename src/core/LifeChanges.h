@@ -17,7 +17,9 @@ inline bool LockedNow(const GameState& state, int player)
 {
     for (const Permanent& p : state.battlefield)
     {
-        if (p.controller_index != player || p.def_absent) { continue; }
+        // Mana-ability sacrifices are logically paid before their deferred zone commit.
+        // A merely reserved additional-cost victim has not set this marker and stays live.
+        if (p.controller_index != player || p.def_absent || p.pay_sac_eaten) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d != nullptr && d->params.controller_life_cant_change) { return true; }
     }
@@ -31,7 +33,7 @@ inline LockSnapshot Snapshot(const GameState& state)
     LockSnapshot out;
     for (const Permanent& p : state.battlefield)
     {
-        if (p.def_absent || p.controller_index < 0
+        if (p.def_absent || p.pay_sac_eaten || p.controller_index < 0
             || p.controller_index >= static_cast<int>(state.players.size())) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d != nullptr && d->params.controller_life_cant_change)

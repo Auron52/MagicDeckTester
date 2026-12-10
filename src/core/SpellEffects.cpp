@@ -4348,7 +4348,8 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                                 // indexed by Color ordinal; nullptr at the top level = compute here
                                 // and thread down (the same shape `untapped_max` uses). See
                                 // TapColorGateEnabled / SourceColorCapLive.
-                                const int* colcap = nullptr)
+                                const int* colcap = nullptr,
+                                bool life_history_sensitive = false)
 {
     TapSpeculationScope _spec;   // suppress phantom drip-land life events from speculative taps
     // MTG_TAP_DEPTH_TRACE (DIAGNOSTIC, default OFF; no play change): this worker recurses one level per tapped
@@ -4949,7 +4950,7 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
         colcap = colcap_local;
     }
 
-    std::pair<std::uint64_t, std::uint64_t> key{0, 0};
+    TapBacktrackMemoKey key{};
     if (fail_memo)
     {
         // key.first = the active player's tapped-source bitmask. Computed ONCE by scanning at the
@@ -5003,6 +5004,11 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
         // are free; 0 whenever no cap is live (every unarmed board), so those keys are unchanged.
         if (dmgev::t_pay_cap.live && dmgev::t_pay_cap.cap < dmgev::kNoCap)
         { key.second |= (dmgev::PaymentCapKey(state, active, &dmgev::t_bt_dmg) & 0xFFull) << 56; }
+        // A lock sacrificed during this request changes later pain/life-cost
+        // eligibility. Keep the latch after it leaves; the same mask/pool may
+        // have arrived through a different actual life and pending-event history.
+        if (life_history_sensitive)
+        { key.payment_state = TurnSolver::MidTurnStateKeyOfPayment(state); }
         if (fail_memo->count(key)) { return false; }
     }
 
@@ -5453,6 +5459,7 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
         const int src_max_net  = source_max_net(state.battlefield[i], *def); // captured pre-tap (storage_snap-aware)
         const int life_snap = state.players[active].life;
         const std::uint8_t mark_snap = state.battlefield[i].mana_tap_mark;   // Prevent Damage (armed only)
+        const int tap_loss_snap = state.battlefield[i].mana_tap_life_loss;
         const int opp_life_snap = state.players[1 - active].life;   // for tap_opponent_lifegain undo
         const bool oll_snap = state.opponent_lost_life_this_turn;
         const decltype(GameState::player_dealt_damage_this_turn) pdd_snap = state.player_dealt_damage_this_turn;   // rides with oll_snap
@@ -5538,7 +5545,11 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                                     hurts ? def->params.tap_self_damage : 0);
             }
             else if (hurts)
-            { state.players[active].life -= def->params.tap_self_damage; }
+            {
+                if (def->params.tap_is_life_payment)
+                { (void)lifechange::PayNoEvents(state, active, def->params.tap_self_damage); }
+                else { lifechange::ChangeNoEvents(state, active, -def->params.tap_self_damage); }
+            }
             // Deathrite Shaman: the tap exiles a graveyard land (eligibility guaranteed one).
             // Remember which slot so a failed branch re-inserts it exactly (byte-identical undo).
             // gy_exiled_card is lazy (std::optional): a plain `Card` here default-constructs an
@@ -5651,7 +5662,8 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                                     tapped_mask | (1ull << ((TapMemoBattlefieldGate()
                                                              ? static_cast<std::size_t>(i) : ci) & 63)),
                                     untapped_max < 0 ? -1 : untapped_max - src_max_net,
-                                    reserved_mask, out_full_pool, src_cands, child_cap)) { return true; }
+                                    reserved_mask, out_full_pool, src_cands, child_cap,
+                                    life_history_sensitive)) { return true; }
             }
             state.battlefield[i].tapped = tapped_snap;   // only this source was touched at this level
             if (has_counters) { state.battlefield[i].counters = counters_snap; }
@@ -5664,6 +5676,7 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
             }
             state.players[active].life = life_snap;
             state.battlefield[i].mana_tap_mark  = mark_snap;
+            state.battlefield[i].mana_tap_life_loss = tap_loss_snap;
             state.players[1 - active].life      = opp_life_snap;
             state.opponent_lost_life_this_turn  = oll_snap;
             state.player_dealt_damage_this_turn = pdd_snap;
@@ -6151,6 +6164,18 @@ static bool TapForCostBacktrackSolve(GameState& state, const ManaCost& cost, boo
                                      std::uint64_t reserved_mask, ManaPool* out_full_pool,
                                      const std::vector<std::pair<int, const CardDefinition*>>* src_cands)
 {
+    // Inspect definitions, not LockedNow: a logically removed source can already
+    // have stopped protecting life, but its earlier taps still determine history.
+    // Both controllers count, with no initial deck-stamp gate. Passed explicitly
+    // to every recursive child, so a later removal cannot turn this off.
+    bool life_history_sensitive = false;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d && d->params.controller_life_cant_change)
+        { life_history_sensitive = true; break; }
+    }
     if (fail_memo == nullptr && !g_bt_painless_pass && PayPainLastOn() && !state.dmg_events_armed
         && !g_bt_pay_with_pain && BoardHasPainfulColourSource(state, reserved_mask))
     {
@@ -6161,12 +6186,12 @@ static bool TapForCostBacktrackSolve(GameState& state, const ManaCost& cost, boo
         } _pass;
         if (TapForCostBacktrackWorker(state, cost, for_creature, floating, rp_colors, nullptr,
                                       out_leftover, tapped_mask, untapped_max, reserved_mask,
-                                      out_full_pool, src_cands))
+                                      out_full_pool, src_cands, nullptr, life_history_sensitive))
         { return true; }
     }
     return TapForCostBacktrackWorker(state, cost, for_creature, floating, rp_colors, fail_memo,
                                      out_leftover, tapped_mask, untapped_max, reserved_mask,
-                                     out_full_pool, src_cands);
+                                     out_full_pool, src_cands, nullptr, life_history_sensitive);
 }
 
 // ============================ PAYABLE MANA CACHE (MTG_MANA_CACHE) ============================
@@ -6248,6 +6273,7 @@ struct ManaCacheTap
     // events are per tap (Dina drains per event). Always 0 on an unarmed board. The pain it records
     // depends on Purity and on the pay-with-pain mode, both hashed into the key when armed.
     std::uint8_t dmg_mark;
+    int life_loss; // observed armed life loss; key admission requires no pre-existing marks
     // The tap's any-colour label (Permanent::mana_flex), replayed onto the hit (0 unless the prepay collects).
     std::uint8_t flex = 0;
 };
@@ -6525,6 +6551,21 @@ inline bool ManaCacheKey(const GameState& state, const ManaCost& cost, bool for_
 {
     auto mix = [](std::uint64_t& h, std::uint64_t v){ h ^= v; h *= 1099511628211ull; h ^= h >> 29; };
     std::uint64_t h1 = 1469598103934665603ull, h2 = 14695981039346656037ull;
+    // Entries carry observed life deltas. Locks are live controller state, even
+    // on an unarmed board or for an Emperion stolen from the opponent.
+    const auto locks = lifechange::Snapshot(state);
+    if (locks.mask != 0)
+    {
+        mix(h1, 0x11FEC10C01ull ^ locks.mask);
+        mix(h2, 0x11FEC10C02ull ^ locks.mask);
+    }
+    // A tap entry stores fresh event totals. Do not merge/replay a cached solve
+    // into a payment that already carries historical damage and life loss.
+    if (state.dmg_events_armed)
+    {
+        for (const Permanent& p : state.battlefield)
+        { if (p.mana_tap_mark != 0 || p.mana_tap_life_loss != 0) { return false; } }
+    }
     // Any flag that changes the BACKTRACKER'S ANSWER for the same board+cost must be hashed into
     // the key: the cache is thread_local and outlives a batch job switch, so in a mixed-arm pooled
     // batch (per-job heurarm flags) a worker would otherwise replay one arm's solve inside the
@@ -7626,6 +7667,7 @@ static bool TapForCostBacktrackTop(GameState& state, const ManaCost& cost,
                 Permanent& p = state.battlefield[idx];
                 p.tapped = true;
                 p.mana_tap_mark |= t.dmg_mark;   // Prevent Damage (0 unless armed)
+                p.mana_tap_life_loss += t.life_loss;
                 if (t_bt_flex_collect && out_full_pool != nullptr) { p.mana_flex = t.flex; }   // the prepay's label
                 const CardDefinition* td = CardDatabase::Instance().LookupCached(p.card);
                 if (!td) { continue; }
@@ -7943,7 +7985,8 @@ static bool TapForCostBacktrackTop(GameState& state, const ManaCost& cost,
                         slot = 0;                                        // ORDINAL position in the source list
                         for (int q = 0; q < i; ++q) { if (mc_desc[q] != 0ull) { ++slot; } }
                     }
-                    e.taps.push_back({ desc, slot, burn, p.mana_tap_mark, t_bt_flex_collect ? p.mana_flex : std::uint8_t{0} });
+                    e.taps.push_back({ desc, slot, burn, p.mana_tap_mark, p.mana_tap_life_loss,
+                                       t_bt_flex_collect ? p.mana_flex : std::uint8_t{0} });
                 }
             }
             e.drip_life = std::abs(mc_opp_life_post - mc_opp_life_pre + mc_ping_total);

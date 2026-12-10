@@ -1832,7 +1832,7 @@ void GameEngine::CheckStateBasedActions(GameState& state)
         // impulse / Mogg death token) fire AFTER the erase loop -- OnCreatureDies may append tokens
         // to the battlefield, which would invalidate the iterator if fired mid-loop.
         struct DeadCreature { Card card; int controller; bool was_token; int minus_counters; int total_counters;
-                              int owner; };
+                              int owner; int death_damage; };
         std::vector<DeadCreature> died;
         std::vector<Permanent> unearth_left;   // unearthed: exiled instead (UnearthExileDeferred)
         for (std::vector<Permanent>::iterator it = state.battlefield.begin();
@@ -1885,7 +1885,7 @@ void GameEngine::CheckStateBasedActions(GameState& state)
             {
                 if (is_creature)
                 { died.push_back(DeadCreature{p.card, p.controller_index, p.is_token,
-                                               MinusCountersOn(p), DyingCountersTotal(p), p.owner_index}); }
+                                               MinusCountersOn(p), DyingCountersTotal(p), p.owner_index, DeathTriggerDamageLki(p)}); }
                 // The OWNER's graveyard (CR 400.3): a stolen creature goes home. Every token and
                 // every permanent we did not steal has owner == controller.
                 state.players[p.owner_index].graveyard.push_back(RevealedCard(p.card));
@@ -1908,7 +1908,7 @@ void GameEngine::CheckStateBasedActions(GameState& state)
         {
             // no-op unless a death-watcher (or persist) is in play
             OnCreatureDies(state, d.controller, d.card, d.was_token, d.minus_counters,
-                           nullptr, d.total_counters, d.owner);
+                           nullptr, d.total_counters, d.owner, d.death_damage);
         }
     }
 }

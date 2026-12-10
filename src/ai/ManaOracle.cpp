@@ -806,6 +806,7 @@ std::uint64_t CoreKey(const GameState& s, bool canonical = true)
         p.tapped        = false;
         p.temp_haste    = false;
         p.mana_tap_mark = 0;
+        p.mana_tap_life_loss = 0;
         p.pay_sac_eaten = false;
     }
     n.floating_mana.Clear();
@@ -1363,12 +1364,14 @@ std::uint64_t TapFoldKey(const GameState& sc)
     std::uint64_t k = TurnSolver::MidTurnStateKeyOfPayment(sc);
     for (const Permanent& p : sc.battlefield)
     {
-        if (!p.tapped && p.mana_tap_mark == 0 && !p.pay_sac_eaten && !p.temp_haste) { continue; }
+        if (!p.tapped && p.mana_tap_mark == 0 && p.mana_tap_life_loss == 0 && !p.pay_sac_eaten && !p.temp_haste) { continue; }
         k = (k ^ (0x7A9Dull + static_cast<std::uint64_t>(p.card.m_number)
                   + (static_cast<std::uint64_t>(p.mana_tap_mark) << 32)
                   + (static_cast<std::uint64_t>(p.tapped ? 1 : 0) << 48)
                   + (static_cast<std::uint64_t>(p.pay_sac_eaten ? 1 : 0) << 49)
                   + (static_cast<std::uint64_t>(p.temp_haste ? 1 : 0) << 50))) * 0x9E3779B97F4A7C15ULL;
+        if (p.mana_tap_life_loss != 0)
+        { k = (k ^ (0x11FEC055ull + static_cast<std::uint64_t>(p.mana_tap_life_loss))) * 0x9E3779B97F4A7C15ULL; }
     }
     return k;
 }
@@ -6906,6 +6909,7 @@ GameState UnSwept(const GameState& s, const std::vector<int>& taps, const int li
         if (std::find(taps.begin(), taps.end(), p.card.m_number) == taps.end()) { continue; }
         p.tapped        = false;
         p.mana_tap_mark = 0;
+        p.mana_tap_life_loss = 0;
     }
     for (int i = 0; i < 2 && i < static_cast<int>(u.players.size()); ++i) { u.players[i].life = life[i]; }
     return u;

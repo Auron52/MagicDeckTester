@@ -232,7 +232,9 @@
 // Creature Burn's time_counters also present, Permanent is 336 bytes; both counters are folded below.
 // Coin Flip: CounterList now stores all seven counter types, including luck.
 // Luck and coin counts are folded as exact-match fields in Build() below.
-static_assert(sizeof(Permanent) == 344,
+// Actual pending mana-tap life loss is a BOUNDARY ASSERTION beside mana_tap_mark;
+// it is transported/hashed during payments and refused at clean boundaries.
+static_assert(sizeof(Permanent) == 352,
               "Permanent changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
 // The point of CounterList: this is what makes the erase path a memmove. If a future field breaks
@@ -955,7 +957,7 @@ inline bool AtCleanBoundary(const GameState& s)
         if (p.temp_indestructible)                                  { return false; }   // Boros Charm until-EOT grant
         if (p.etb_tap_pending)                                      { return false; }   // Colossification deferral (mid-turn only)
         if (p.marked_for_destruction)                               { return false; }
-        if (p.mana_tap_mark != 0)                                   { return false; }   // Prevent Damage: an unflushed tap trigger
+        if (p.mana_tap_mark != 0 || p.mana_tap_life_loss != 0)       { return false; }   // Prevent Damage: an unflushed tap trigger
     }
     return true;
 }

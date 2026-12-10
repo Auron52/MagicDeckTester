@@ -1860,9 +1860,10 @@ void AIEngine::ResolveEchoUpkeep(GameState& state)
         const bool tok  = p.is_token;
         const int  m1   = MinusCountersOn(p);
         const int  total_counters = DyingCountersTotal(p);
+        const int death_damage = DeathTriggerDamageLki(p);
         state.players[owner].graveyard.push_back(RevealedCard(dead));
         state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
-        OnCreatureDies(state, ctrl, dead, tok, m1, nullptr, total_counters, owner);
+        OnCreatureDies(state, ctrl, dead, tok, m1, nullptr, total_counters, owner, death_damage);
         // Do not advance i: the erased slot now holds the next permanent.
     }
     // END OF THE UPKEEP STEP (CR 500.4): the pool empties. Echo is resolved here rather than in

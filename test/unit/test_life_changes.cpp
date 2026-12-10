@@ -1,8 +1,13 @@
+#include <type_traits>
+#include "mtg_test_seam.h"
+#include "core/GameEngine.h"
+#include "ai/AIEngine.h"
 #include <doctest/doctest.h>
 #include "core/LifeChanges.h"
 #include "ai/LandPlay.h"
 #include "ai/TurnSolver.h"
 #include "core/EffectHandler.h"
+#include "runner/GoldFishRunner.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 
@@ -69,6 +74,12 @@ TEST_CASE("life lock: live controller and removal determine protection without d
     GameState copied = s;
     copied.battlefield.clear();
     CHECK_FALSE(lifechange::LockedNow(copied, 1));
+    CHECK(lifechange::LockedNow(s, 1));
+    s.battlefield[0].pay_sac_eaten = true; // a mana ability already paid its sacrifice cost
+    CHECK_FALSE(lifechange::LockedNow(s, 1));
+    CHECK_FALSE(lifechange::Snapshot(s).Locked(1));
+    CHECK_FALSE(dmgev::ReadGainChain(s, 0).opp_life_locked);
+    s.battlefield[0].pay_sac_eaten = false; // a failed payment restores its snapshot
     CHECK(lifechange::LockedNow(s, 1));
 }
 
@@ -429,4 +440,414 @@ TEST_CASE("life lock: real and simulated burn retain damage and suppress actual-
         CHECK_FALSE(state->opponent_lost_life_this_turn);
         CHECK((state->player_dealt_damage_this_turn[1] & GameState::kDealtDamage) != 0);
     }
+}
+
+
+TEST_CASE("life lock mana damage: zero life loss still queues nominal Tamanoa after lock removal")
+{
+    GameState s = LockedBoard();
+    s.dmg_events_armed = true;
+    s.own_death_live = true;
+    AddPermanent(s, "Tamanoa", 72, 0);
+    AddPermanent(s, "Vito, Thorn of the Dusk Rose", 73, 0);
+    AddPermanent(s, "Ancient Tomb", 74, 0);
+    dmgev::ArmedManaTap(s, 0, s.battlefield.back(), 2);
+    CHECK(s.players[0].life == 20);
+    CHECK((s.battlefield.back().mana_tap_mark >> dmgev::kMarkPainShift) == 2);
+    CHECK(s.battlefield.back().mana_tap_life_loss == 0);
+    s.battlefield.erase(s.battlefield.begin()); // a later cost removes the lock before triggers resolve
+    dmgev::FlushDamageEvents(s);
+    CHECK(s.players[0].life == 22);
+    CHECK(s.players[1].life == 18);
+    for (const Permanent& p : s.battlefield)
+    { CHECK(p.mana_tap_mark == 0); CHECK(p.mana_tap_life_loss == 0); }
+}
+
+TEST_CASE("life lock mana damage: mixed history adds actual loss and flushes nominal damage")
+{
+    GameState s = LockedBoard();
+    s.dmg_events_armed = true;
+    s.own_death_live = true;
+    AddPermanent(s, "Tamanoa", 72, 0);
+    AddPermanent(s, "Vito, Thorn of the Dusk Rose", 73, 0);
+    AddPermanent(s, "Ancient Tomb", 74, 0);
+    dmgev::ArmedManaTap(s, 0, s.battlefield.back(), 2);
+    s.battlefield.erase(s.battlefield.begin());
+    dmgev::ArmedManaTap(s, 0, s.battlefield.back(), 2); // same source, now unlocked
+    CHECK(s.players[0].life == 18);
+    CHECK(s.battlefield.back().mana_tap_life_loss == 2);
+    CHECK((s.battlefield.back().mana_tap_mark >> dmgev::kMarkPainShift) == 4);
+    dmgev::FlushDamageEvents(s);
+    CHECK(s.players[0].life == 22);
+    CHECK(s.players[1].life == 16);
+    CHECK(s.battlefield.back().mana_tap_life_loss == 0);
+}
+
+TEST_CASE("life lock mana damage: mixed lock history cannot manufacture a floated rescue")
+{
+    GameState s = LockedBoard();
+    s.players[0].life = 3;
+    s.dmg_events_armed = true;
+    s.own_death_live = true;
+    AddPermanent(s, "Tamanoa", 72, 0);
+    AddPermanent(s, "Ancient Tomb", 73, 0);
+    dmgev::ArmedManaTap(s, 0, s.battlefield.back(), 2);
+    s.battlefield.erase(s.battlefield.begin());
+    AddPermanent(s, "Tarnished Citadel", 74, 0);
+    dmgev::ArmedManaTap(s, 0, s.battlefield.back(), 3);
+    REQUIRE(s.players[0].life == 0);
+    dmgev::FlushDamageEvents(s);
+    CHECK(SelfHasLost(s)); // ordinary post-cost batch loses before its triggers
+}
+
+TEST_CASE("life lock projections: damage is nominal but each controller's life result is locked")
+{
+    GameState s = LockedBoard();
+    AddPermanent(s, "Tamanoa", 72, 0);
+    AddPermanent(s, "Vito, Thorn of the Dusk Rose", 73, 0);
+    auto v = dmgev::DamageEventValue(dmgev::ReadGainChain(s, 0), 3);
+    CHECK(v.life == 0); CHECK(v.opp == 0);
+    s.battlefield[0].controller_index = 1;
+    v = dmgev::DamageEventValue(dmgev::ReadGainChain(s, 0), 3);
+    CHECK(v.life == 0); CHECK(v.opp == 0); // damage -3, own Tamanoa +3; locked opponent loses zero
+}
+
+TEST_CASE("life lock Browbeat: withdrawing locked response damage cannot create life")
+{
+    GameState s = LockedBoard(1);
+    s.deck_has_tap_ping = true;
+    s.phase = Phase::PostCombatMain;
+    s.players[1].life = 5;
+    AddPermanent(s, "Cinder Pyromancer", 72, 0);
+    const CardDefinition* bolt = CardDatabase::Instance().Lookup("Lightning Bolt");
+    REQUIRE(bolt != nullptr);
+    TapPingCastUntap(s, 0, *bolt);
+    CHECK(s.players[1].life == 5);
+    CHECK(s.OptPingsLive() == 0);
+    BrowbeatFlipPrePings(s, 0, 5, false);
+    CHECK(s.players[1].life == 5);
+    s.battlefield.erase(s.battlefield.begin());
+    s.players[1].life = 7;
+    TapPingCastUntap(s, 0, *bolt);
+    CHECK(s.players[1].life == 6);
+    CHECK(s.OptPingsLive() == 1);
+    BrowbeatFlipPrePings(s, 0, 5, false); // anticipated 5 -> restore the one real earlier loss
+    CHECK(s.players[1].life == 7);
+    CHECK(s.OptPingsLive() == 0);
+}
+
+
+TEST_CASE("pending mana life loss is future-determining even with identical nominal marks and life")
+{
+    GameState a = LockedBoard();
+    a.dmg_events_armed = true;
+    AddPermanent(a, "Ancient Tomb", 72, 0);
+    dmgev::ArmedManaTap(a, 0, a.battlefield.back(), 2);
+    GameState b = a;
+    b.battlefield.back().mana_tap_life_loss = 2; // different historical result, same nominal damage
+    CHECK(a.battlefield.back() != b.battlefield.back());
+    CHECK(TurnSolver::MidTurnStateKeyOfPayment(a) != TurnSolver::MidTurnStateKeyOfPayment(b));
+}
+
+
+TEST_CASE("mana cache: observed life loss splits live locks and preserves pending history")
+{
+    (void)LockCard(71); // initialise the ordinary card data first
+    static const bool registered = []
+    {
+        auto& db = CardDatabase::Instance();
+        const CardDefinition copy = *db.Lookup("Tamanoa");
+        db.Register("Mana cache non-source life lock fixture", [copy]
+        {
+            CardDefinition d = copy;
+            d.card.m_name = "Mana cache non-source life lock fixture";
+            d.card.RehashName();
+            d.params = CardParams{};
+            d.params.controller_life_cant_change = true;
+            return d;
+        });
+        return true;
+    }();
+    REQUIRE(registered);
+    GameState root;
+    root.active_player_index = 0;
+    root.players[0].life = root.players[1].life = 20;
+    AddPermanent(root, "Mana cache non-source life lock fixture", 81, 0);
+    AddPermanent(root, "Ancient Tomb", 82, 0);
+    ManaCost cost;
+    cost.generic = 2;
+    auto pay = [&](GameState& s)
+    {
+        ManaPool pool;
+        return TapForCostBacktrack(s, cost, false, ManaPool{}, nullptr, nullptr,
+                                   nullptr, 0, -1, 0, &pool);
+    };
+    SUBCASE("unarmed") { root.dmg_events_armed = false; }
+    SUBCASE("armed") { root.dmg_events_armed = true; }
+    // The only key difference is a non-source's live lock; cold and warm replay
+    // must both reproduce their own board, independently of cache fill order.
+    for (int locked : {1, 0, 1, 0})
+    {
+        GameState s = root;
+        s.battlefield[0].def_absent = locked == 0;
+        REQUIRE(pay(s));
+        CHECK(s.players[0].life == (locked ? 20 : 18));
+        if (s.dmg_events_armed)
+        { CHECK(s.battlefield.back().mana_tap_life_loss == (locked ? 0 : 2)); }
+    }
+    if (root.dmg_events_armed)
+    {
+        GameState pending = root;
+        pending.battlefield[0].def_absent = true;
+        // A prior tap was untapped while its pending event remains. Cache replay
+        // must not OR a fresh event over this history and lose nominal damage.
+        dmgev::ArmedManaTap(pending, 0, pending.battlefield.back(), 2);
+        REQUIRE(pay(pending));
+        CHECK(pending.players[0].life == 16);
+        CHECK(pending.battlefield.back().mana_tap_life_loss == 4);
+        CHECK((pending.battlefield.back().mana_tap_mark >> dmgev::kMarkPainShift) == 4);
+    }
+}
+
+
+TEST_CASE("life lock: deck certification keeps ordinary own-loss checks live")
+{
+    Decklist deck; deck.mainboard.push_back(LockCard(71));
+    GameState s;
+    GoldFishRunner::StampDeckTraits(s, deck);
+    CHECK(s.own_death_live);
+    CHECK_FALSE(s.deck_reads_life_total); // the lock does not inspect the numeric total
+}
+
+
+TEST_CASE("life lock payment identity retains logical sacrifice and nominal damage history")
+{
+    GameState a = LockedBoard();
+    a.dmg_events_armed = true;
+    AddPermanent(a, "Ancient Tomb", 72, 0);
+    const auto clean = TurnSolver::MidTurnStateKeyOfPayment(a);
+    GameState b = a;
+    b.battlefield[0].pay_sac_eaten = true;
+    CHECK(clean != TurnSolver::MidTurnStateKeyOfPayment(b));
+    b = a;
+    dmgev::ArmedManaTap(b, 0, b.battlefield.back(), 2);
+    REQUIRE(b.players[0].life == a.players[0].life); // actual delta zero, damage still pending
+    REQUIRE(b.battlefield.back().mana_tap_life_loss == 0);
+    CHECK(clean != TurnSolver::MidTurnStateKeyOfPayment(b));
+    // These were the same legacy internal mask/pool. Lookup and a copied memo
+    // must preserve the distinguishing state identity as data, not only a hash.
+    TapBacktrackMemo memo;
+    const TapBacktrackMemoKey ka{7, 9, clean};
+    const TapBacktrackMemoKey kb{7, 9, TurnSolver::MidTurnStateKeyOfPayment(b)};
+    memo.insert(ka);
+    CHECK(memo.count(kb) == 0);
+    TapBacktrackMemo copied = memo;
+    copied.insert(kb);
+    CHECK(copied.size() == 2);
+    CHECK(memo.size() == 1);
+}
+
+TEST_CASE("life lock: lethal Fiery Gambit damage waits until all spell riders finish")
+{
+    GameState s = LockedBoard(1);
+    SUBCASE("one lock") {}
+    SUBCASE("another lock survives")
+    {
+        Permanent p = s.battlefield.front();
+        p.card.m_number = 79;
+        s.battlefield.push_back(p);
+    }
+    s.turn_number = 4;
+    s.players[0].lands_played_this_turn = 1;
+    for (int n = 0; n < 3; ++n) { AddPermanent(s, "Mountain", 80 + n, 0); }
+    const CardDefinition* gambit = CardDatabase::Instance().Lookup("Fiery Gambit");
+    REQUIRE(gambit != nullptr);
+    Card card = gambit->card; card.m_number = 72;
+    s.players[0].hand.push_back(card);
+    // Pick a real two-win tape, rather than mocking either resolver's flips.
+    do { ++s.game_seed; }
+    while (!CoinFlipResultAt(s, 72, 0, 0, true)
+        || !CoinFlipResultAt(s, 72, 1, 0, true));
+    GameState real = s;
+    StackEntry entry; entry.source = card; entry.controller_index = 0;
+    entry.enchant_target = 71; entry.chosen_x = 2;
+    Target target; target.type = Target::Type::Permanent; target.permanent_index = 0;
+    entry.targets.push_back(target);
+    REQUIRE(EffectHandler::Resolve(real, entry, *gambit));
+    CHECK(real.players[1].life == 20); // still locked during the six-damage rider
+    SbaKillDeadCreatures(real, "test resolution boundary");
+    Action cast; cast.kind = Action::Kind::CastFromHand; cast.card_name = card.m_name;
+    cast.def = gambit; cast.hand_index = -1; cast.cost = card.m_mana_cost;
+    cast.is_noncreature = true; cast.chosen_x = 2;
+    TurnSolver::Plan plan; plan.actions.push_back(cast);
+    TurnSolver::ApplyPlan(s, plan, true);
+    for (const GameState* state : {&s, &real})
+    {
+        CHECK(state->players[1].life == 20);
+        CHECK_FALSE(state->opponent_lost_life_this_turn);
+        bool target_live = false;
+        for (const Permanent& p : state->battlefield) { target_live |= p.card.m_number == 71; }
+        CHECK_FALSE(target_live);
+        REQUIRE(state->players[1].graveyard.size() == 1);
+        CHECK(state->players[1].graveyard.front().m_number == 71);
+        CHECK(CoinFlipEventIndex(*state, 72) == 2);
+    }
+}
+
+
+namespace
+{
+constexpr const char* kDeathLock = "Searing Emperion death fixture";
+Card DeathLockCard(int number)
+{
+    static const bool loaded = []
+    {
+        auto& db = CardDatabase::Instance();
+        db.LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        const CardDefinition* elf = db.Lookup("Arbor Elf");
+        REQUIRE(elf != nullptr);
+        const CardDefinition copy = *elf;
+        db.Register(kDeathLock, [copy]
+        {
+            CardDefinition d = copy;
+            d.card.m_name = kDeathLock; d.card.RehashName();
+            d.card.m_power = d.card.m_toughness = 8;
+            d.params.controller_life_cant_change = true;
+            return d;
+        });
+        return true;
+    }();
+    REQUIRE(loaded);
+    Card c = CardDatabase::Instance().Lookup(kDeathLock)->card;
+    c.m_number = number;
+    return c;
+}
+GameState DeathBoard()
+{
+    GameState s;
+    s.active_player_index = 0;
+    s.players[0].life = s.players[1].life = 20;
+    Permanent p;
+    p.card = DeathLockCard(71);
+    p.controller_index = 1; p.owner_index = 0; // stolen: damage follows controller; graveyard follows owner
+    p.damage = 6;
+    s.battlefield.push_back(p);
+    return s;
+}
+void RegisterBlood(GameState& s, int damage = 2)
+{
+    REQUIRE(!s.battlefield.empty());
+    Permanent& p = s.battlefield.front();
+    const int before = p.damage;
+    p.damage += damage;
+    ApplyBurnToCreature(s, p, before, 3, 0);
+}
+void CheckPendingOnly(const GameState& s)
+{
+    REQUIRE(!s.battlefield.empty());
+    CHECK(s.battlefield.front().pending_death_trigger == 3);
+    CHECK(s.players[0].life == 20);
+    CHECK(s.players[1].life == 20);
+    CHECK_FALSE(s.opponent_lost_life_this_turn);
+    CHECK(s.player_dealt_damage_this_turn[1] == 0);
+}
+}
+
+static_assert(std::is_trivially_copyable_v<Permanent>);
+
+TEST_CASE("Searing death: last Emperion-like lock dies before delayed damage is delivered")
+{
+    GameState s = DeathBoard();
+    RegisterBlood(s);
+    CheckPendingOnly(s); // lethal marking is still inside the resolving burn
+    SUBCASE("shared rollout death boundary")
+    { CHECK(SbaKillDeadCreatures(s, "Searing Blood damage") == 1); }
+    SUBCASE("real executor SBA boundary")
+    {
+        AIEngine e(MulliganProfile::DefaultProfile(), 3, 20);
+        GameEngine ge(e);
+        MtgTestSeam::GeCheckSba(ge, s);
+    }
+    CHECK(s.battlefield.empty());
+    CHECK(s.players[1].life == 17);
+    CHECK(s.players[0].life == 20);
+    CHECK(s.opponent_lost_life_this_turn);
+    CHECK((s.player_dealt_damage_this_turn[1] & GameState::kDealtDamage) != 0);
+    REQUIRE(s.players[0].graveyard.size() == 1);
+    CHECK(s.players[0].graveyard.front().m_number == 71);
+    CHECK(s.players[1].graveyard.empty());
+    CHECK(SbaKillDeadCreatures(s, "repeat check") == 0);
+    CHECK(s.players[1].life == 17); // no duplicate delivery
+}
+
+TEST_CASE("Searing death: a second surviving lock blocks loss but delayed damage remains dealt")
+{
+    GameState s = DeathBoard();
+    Permanent second = s.battlefield.front();
+    second.card.m_number = 72; second.damage = 0;
+    s.battlefield.push_back(second);
+    RegisterBlood(s);
+    CHECK(SbaKillDeadCreatures(s, "Searing Blood damage") == 1);
+    REQUIRE(s.battlefield.size() == 1);
+    CHECK(s.battlefield.front().card.m_number == 72);
+    CHECK(s.players[1].life == 20);
+    CHECK_FALSE(s.opponent_lost_life_this_turn);
+    CHECK((s.player_dealt_damage_this_turn[1] & GameState::kDealtDamage) != 0);
+}
+
+TEST_CASE("Searing death: indestructible marking and Unearth replacement are not deaths")
+{
+    GameState s = DeathBoard();
+    SUBCASE("indestructible survives; pending later fires on sacrifice")
+    {
+        s.battlefield.front().temp_indestructible = true;
+        RegisterBlood(s);
+        CheckPendingOnly(s);
+        CHECK(SbaKillDeadCreatures(s, "lethal marking") == 0);
+        CheckPendingOnly(s);
+        SacrificePermanentAt(s, 1, 0); // sacrifice bypasses indestructible, and now it really dies
+        CHECK(s.battlefield.empty());
+        CHECK(s.players[1].life == 17);
+    }
+    SUBCASE("Unearth exiles instead; no delayed death damage")
+    {
+        s.battlefield.front().unearthed = true;
+        RegisterBlood(s);
+        CheckPendingOnly(s);
+        CHECK(SbaKillDeadCreatures(s, "lethal marking") == 1);
+        CHECK(s.battlefield.empty());
+        CHECK(s.players[0].graveyard.empty());
+        CHECK(s.players[1].graveyard.empty());
+        REQUIRE(s.exile.size() == 1);
+        CHECK(s.exile.front().m_number == 71);
+        CHECK(s.players[1].life == 20);
+        CHECK(s.player_dealt_damage_this_turn[1] == 0);
+    }
+}
+
+TEST_CASE("Searing death: later death damages last controller and uses owner's graveyard")
+{
+    GameState s = DeathBoard();
+    s.battlefield.front().damage = 0;
+    s.battlefield.front().owner_index = 1;
+    RegisterBlood(s); // two damage does not kill the 8/8
+    CheckPendingOnly(s);
+    s.battlefield.front().controller_index = 0;
+    SacrificePermanentAt(s, 0, 0);
+    CHECK(s.battlefield.empty());
+    CHECK(s.players[0].life == 17);
+    CHECK(s.players[1].life == 20);
+    CHECK_FALSE(s.opponent_lost_life_this_turn);
+    REQUIRE(s.players[1].graveyard.size() == 1);
+    CHECK(s.players[1].graveyard.front().m_number == 71);
+}
+
+TEST_CASE("Searing death: Crackle legacy erase delivers only real pending death damage")
+{
+    GameState s = DeathBoard();
+    s.battlefield.front().damage = 0;
+    RegisterBlood(s);
+    CHECK_FALSE(CrackleApplyTargets(s, 0, 6, {0})); // no face targeted: only the marked 8/8
+    CHECK(s.battlefield.empty());
+    CHECK(s.players[1].life == 17);
 }

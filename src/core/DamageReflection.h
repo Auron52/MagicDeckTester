@@ -267,7 +267,7 @@ inline int ApplyDamageToPlayer(GameState& s, const SourceRef& src, int player, i
 // Returns the number of creatures that left (died, or -- unearthed -- were exiled instead, CR 702.84a).
 inline int SbaPass(GameState& s)
 {
-    struct Dead { Card card; int controller; bool was_token; int minus_counters; int total_counters; int owner; };
+    struct Dead { Card card; int controller; bool was_token; int minus_counters; int total_counters; int owner; int death_damage; };
     int total = 0;
     for (;;)
     {
@@ -279,7 +279,7 @@ inline int SbaPass(GameState& s)
             if (!CounterPingSbaDead(q, s)) { ++i; continue; }
             if (UnearthExileDeferred(s, i, "would die (lethal damage)", unearth_left)) { continue; }
             died.push_back({ q.card, q.controller_index, q.is_token, MinusCountersOn(q), TotalCountersOn(q),
-                             q.owner_index });
+                             q.owner_index, DeathTriggerDamageLki(q) });
             s.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));
             s.battlefield.erase(s.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
         }
@@ -299,7 +299,7 @@ inline int SbaPass(GameState& s)
         {
             Log(s, "death", "\xE2\x98\xA0 " + d.card.m_name.str() + " dies (lethal damage)");
             OnCreatureDies(s, d.controller, d.card, d.was_token, d.minus_counters, nullptr, d.total_counters,
-                           d.owner);
+                           d.owner, d.death_damage);
             if (d.controller != s.active_player_index) { FireOppCreatureDies(s, d.controller); }
         }
         total += static_cast<int>(died.size());

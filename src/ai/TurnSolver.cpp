@@ -79058,7 +79058,8 @@ static bool HumanTwinPermanents(const GameState* state, int x, int y)
         && a.temp_attack_despite_defender == b.temp_attack_despite_defender
         && a.skip_next_untap == b.skip_next_untap && a.etb_tap_pending == b.etb_tap_pending
         && a.exile_at_end == b.exile_at_end && a.pay_sac_eaten == b.pay_sac_eaten
-        && a.mana_tap_mark == b.mana_tap_mark && a.echo_resolved == b.echo_resolved
+        && a.mana_tap_mark == b.mana_tap_mark && a.mana_tap_life_loss == b.mana_tap_life_loss
+        && a.echo_resolved == b.echo_resolved
         && a.storage_hold_this_turn == b.storage_hold_this_turn
         && a.loyalty_activated_this_turn == b.loyalty_activated_this_turn
         && a.colored_cast_lifegain_used_this_turn == b.colored_cast_lifegain_used_this_turn
@@ -84607,13 +84608,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                             ApplyBurnToCreature(state, tp, before, 0, state.active_player_index);
                         }
                     }
-                    // State-based actions: the executor's creature-death pass, SHARED
-                    // (SbaKillDeadCreatures), so this rollout SBA kills exactly what
-                    // GameEngine::CheckStateBasedActions kills, the way it kills it: indestructible
-                    // survives lethal damage (CR 704.5g), the dead go to the graveyard and fire
-                    // OnCreatureDies (morbid, death watchers, persist, LTB). It used to be an inline
-                    // loop with no indestructible test and no OnCreatureDies (design R7).
-                    SbaKillDeadCreatures(state, "lethal damage");
+                    // The spell's remaining instructions resolve before the SBA
+                    // pass below; a lethally damaged life lock still applies.
                 }
                 else if (def.params.target_dealt_damage_this_turn
                          && !DamagedThisTurnPinLegal(state, state.active_player_index, 0))
@@ -84727,17 +84723,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     // copies on one creature both fire on death. Shared with EffectHandler (lockstep).
                     ApplyBurnToCreature(state, tgt, before, def.params.death_trigger_damage,
                                         state.active_player_index);
-                    // State-based action: a creature with lethal damage is destroyed.
-                    // Without this the rollout keeps the dead creature on the battlefield
-                    // as a phantom target, so a later creature-targeting burn (Searing
-                    // Blaze/Blood) "re-kills" it and invents face damage -> phantom early
-                    // win. The executor's SBA death, SHARED (CounterPingSbaDead +
-                    // CounterPingKillAt): LethalToughness, indestructible survives (CR 704.5g),
-                    // the card goes to the graveyard and OnCreatureDies fires. It used to be a
-                    // bare EffectiveToughness test and an erase with no graveyard and no death
-                    // triggers (design R7).
-                    if (CounterPingSbaDead(tgt, state))
-                    { CounterPingKillAt(state, static_cast<std::size_t>(ci), "lethal damage"); }
+                    // Apply SBAs after every remaining instruction, matching
+                    // the executor's outer resolution boundary.
                 }
             }
             // An all-illegal-target spell does not resolve any rider (CR 608.2b).
@@ -84800,6 +84787,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             }
             if (def.params.fiery_gambit)
             { ResolveFieryGambitRiders(state, state.active_player_index, fiery_wins); }
+            // A later spell must see actual deaths, but no instruction of this
+            // spell may observe an SBA that has not happened yet (CR 704.4).
+            SbaKillDeadCreatures(state, "lethal damage");
             } // direct damage resolved: riders and scry
         }
         else if (is_creature)
@@ -91687,9 +91677,10 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
         const bool tok  = p.is_token;
         const int  m1   = MinusCountersOn(p);
         const int total_counters = DyingCountersTotal(p);
+        const int death_damage = DeathTriggerDamageLki(p);
         state.players[owner].graveyard.push_back(RevealedCard(dead));
         state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
-        OnCreatureDies(state, ctrl, dead, tok, m1, nullptr, total_counters, owner);   // may append a token at the end -> safe (no echo_cost)
+        OnCreatureDies(state, ctrl, dead, tok, m1, nullptr, total_counters, owner, death_damage);   // may append a token at the end -> safe (no echo_cost)
         // Do not advance i: the erased slot now holds the next permanent.
     }
     // END OF THE UPKEEP STEP (CR 500.4): the pool empties, so an echo cost paid off a lumpy source
@@ -119361,6 +119352,7 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
         mix(static_cast<std::uint64_t>(static_cast<std::uint8_t>(pm.chosen_color)) | (static_cast<std::uint64_t>(pm.garth_chosen_mask) << 8)
             | (static_cast<std::uint64_t>(pm.chosen_keyword_mask) << 16) | (static_cast<std::uint64_t>(pm.chosen_subtype_id) << 24));
         if (pm.chosen_player >= 0) { mix(0xD011ull ^ (static_cast<std::uint64_t>(pm.chosen_player) << 20)); }   // Stuffy Doll
+        if (pm.mana_tap_life_loss != 0) { mix(0x11FEC055ull); mix(static_cast<std::uint64_t>(pm.mana_tap_life_loss)); }
         mix(static_cast<std::uint64_t>(pm.paired_with));
         mix(static_cast<std::uint64_t>(pm.damage));
         mix(static_cast<std::uint64_t>(pm.temp_power_bonus) ^ (static_cast<std::uint64_t>(pm.temp_tough_bonus) << 32));
@@ -121634,6 +121626,17 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         TranspositionTable::Key ck;             // canon: per-perm sub-key, folded sorted below
         TranspositionTable::Key& tk = canon ? ck : k;
         Fold(tk, perm.card.m_name_hash);
+        // Pending payment history determines live lock eligibility and the later
+        // trigger/undo result. Zero at clean boundaries, so unrelated keys stay
+        // byte-identical. Physical identity binds history to the actual source.
+        if (perm.pay_sac_eaten || perm.mana_tap_mark != 0 || perm.mana_tap_life_loss != 0)
+        {
+            Fold(tk, 0x50415948495354ull);
+            Fold(tk, static_cast<uint64_t>(perm.card.m_number));
+            Fold(tk, perm.pay_sac_eaten ? 1u : 0u);
+            Fold(tk, static_cast<uint64_t>(perm.mana_tap_mark));
+            Fold(tk, static_cast<uint64_t>(static_cast<int64_t>(perm.mana_tap_life_loss)));
+        }
         Fold(tk, static_cast<uint64_t>(perm.controller_index));
         Fold(tk, perm.tapped ? 1u : 0u);
         Fold(tk, perm.entered_this_turn ? 1u : 0u);

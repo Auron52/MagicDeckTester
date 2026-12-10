@@ -2475,9 +2475,10 @@ inline int ApplyTapManaPing(GameState& state, int active, const CardDefinition& 
     const int dmg = per * gamesetup::OpponentHeads();
     const int opp = 1 - active;
     const int before = state.players[opp].life;
-    state.players[opp].life -= dmg;
-    state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, dmg);
-    FireOppLifeLossWatchersEachHead(state, opp, per);   // Exquisite Blood: one event per head
+    const int damage_lost = -lifechange::ChangeNoEvents(state, opp, -(dmg));
+    if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+    state.MarkPlayerDealtDamage(opp, dmg);
+    if (damage_lost > 0) { FireOppLifeLossWatchersEachHead(state, opp, per); }   // Exquisite Blood: one event per head
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "damage", def.card.m_name.str() + ": tapped for mana, "
@@ -2633,7 +2634,7 @@ inline void TapDripLandsIfUseful(GameState& state, int controller_index)
         const int self_dmg = EffectiveTapSelfDamage(state, *def);   // G5 (Blood Sun)
         if (state.dmg_events_armed)
         { dmgev::ArmedManaTap(state, controller_index, p, self_dmg); }
-        else if (self_dmg > 0) { state.players[controller_index].life -= self_dmg; }
+        else if (self_dmg > 0) { lifechange::ChangeNoEvents(state, controller_index, -self_dmg); }
         OpponentGainsLife(state, controller_index, def->params.tap_opponent_lifegain);
     }
     dmgev::FlushDamageEvents(state);   // no-op unless armed
@@ -3360,7 +3361,7 @@ inline void ResolveLandPlayDamage(GameState& state, int player)
         }
         Player& pl = state.players[static_cast<std::size_t>(player)];
         if (state.own_death_live && pl.life <= 0) { break; }   // the game is already over
-        pl.life -= dmg;
+        lifechange::ChangeNoEvents(state, player, -dmg);
         state.MarkPlayerDealtDamage(player, dmg);
         if (g_play_event_sink && !g_tap_speculating)
         {
@@ -6580,26 +6581,50 @@ inline int FindLifegainRemovalTarget(const GameState& state, int active)
 // OWN delayed trigger, so two of them on one creature deal 3+3 = 6 to the controller when it dies --
 // the OLD code fired only the single copy that happened to push the creature to lethal (a 4/4 hit by
 // two Bloods lost the first Blood's 3). We instead ACCUMULATE each copy's death_trigger_damage as
-// `pending_death_trigger` and fire the whole pile the moment the creature FIRST reaches lethal damage
-// (from any source -- a later Bolt that finishes an already-Blooded creature still triggers it). The
-// lethal-TRANSITION gate (damage_before < toughness <= damage now) fires exactly once and never double.
-// Call AFTER adding this source's damage to target.damage; pass the pre-add damage and this source's
-// death_trigger_damage (0 for a plain burn -- it still fires any pending left by a prior Blood).
+// `pending_death_trigger`; the real death path later delivers the captured pile after the permanent leaves.
+// A later sacrifice, destruction or toughness death works as well as lethal damage.
+// Actual death sites capture DeathTriggerDamageLki before erase and forward it to OnCreatureDies.
+// Lethal marking alone never fires the delayed trigger (indestructible / Unearth may prevent death).
+// Call after adding this source's damage; 0 registers no new delayed trigger.
 inline void ApplyBurnToCreature(GameState& state, Permanent& target, int damage_before,
                                 int source_death_trigger, int caster_index)
 {
+    (void)state; (void)damage_before; (void)caster_index;
     if (source_death_trigger > 0) { target.pending_death_trigger += source_death_trigger; }
-    const int tough = target.EffectiveToughness();
-    if (damage_before < tough && target.damage >= tough && target.pending_death_trigger > 0)
+}
+
+// Captured at an ACTUAL death before the permanent is erased. An object that
+// stopped being a creature does not die when its noncreature permanent leaves.
+inline int DeathTriggerDamageLki(const Permanent& p)
+{
+    return (p.card.IsCreature() || p.is_animated) ? p.pending_death_trigger : 0;
+}
+
+// Scalar-only transient delivery. This retains the existing aggregated amount
+// semantics; source/controller/per-instance attribution is not invented here.
+inline void ResolvePendingDeathDamage(GameState& state, int dead_controller, int amount)
+{
+    if (amount <= 0) { return; }
+    const int lost = -lifechange::ChangeNoEvents(state, dead_controller, -amount);
+    if (dead_controller != state.active_player_index && lost > 0)
+    { state.opponent_lost_life_this_turn = true; }
+    state.MarkPlayerDealtDamage(dead_controller, amount);
+    FireOppLifeLossWatchers(state, dead_controller, lost);
+    if (g_play_event_sink && !g_tap_speculating)
     {
-        const int ctrl = target.controller_index;
-        state.players[ctrl].life -= target.pending_death_trigger;
-        if (ctrl != caster_index) { state.opponent_lost_life_this_turn = true; }
-        state.MarkPlayerDealtDamage(ctrl, target.pending_death_trigger);   // Needle Drop's damaged-this-turn: ANY damaged player
-        const int blood_loss = target.pending_death_trigger;
-        target.pending_death_trigger = 0;   // cleared before the hook: its drain must never re-read it
-        FireOppLifeLossWatchers(state, ctrl, blood_loss);   // Exquisite Blood   // fired -- the transition gate also prevents a re-fire
+        EmitPlayEvent(state.turn_number, "damage", "Delayed death trigger: "
+                      + std::to_string(amount) + " damage to that creature's controller");
     }
+}
+struct PendingDeathDamage { int controller; int amount; };
+inline void CollectPendingDeathDamage(std::vector<PendingDeathDamage>& out, const Permanent& p)
+{
+    const int amount = DeathTriggerDamageLki(p);
+    if (amount > 0) { out.push_back({p.controller_index, amount}); }
+}
+inline void ResolvePendingDeathDamage(GameState& state, const std::vector<PendingDeathDamage>& pending)
+{
+    for (const auto& p : pending) { ResolvePendingDeathDamage(state, p.controller, p.amount); }
 }
 
 // Target selection for a creature-targeting burn that carries a "when that creature dies" rider
@@ -8724,7 +8749,7 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
             }
             else
             {
-                state.players[active].life -= def->params.on_cast_trigger_damage;
+                lifechange::ChangeNoEvents(state, active, -def->params.on_cast_trigger_damage);
                 RecordNoncombatDamageToPlayer(state, p.controller_index, active, def->params.on_cast_trigger_damage);
             }
         }
@@ -8737,17 +8762,17 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
         {
             const int before = state.players[1 - active].life;
             const int dmg = cast_def.card.ColorCount();
-            state.players[1 - active].life -= dmg;
+            const int damage_lost = -lifechange::ChangeNoEvents(state, 1 - active, -(dmg));
             RecordNoncombatDamageToPlayer(state, p.controller_index, 1 - active, dmg);
-            state.opponent_lost_life_this_turn = true;
-            FireOppLifeLossWatchers(state, 1 - active, dmg);   // Exquisite Blood
+            if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+            FireOppLifeLossWatchers(state, 1 - active, damage_lost);   // Exquisite Blood
             if (g_play_event_sink)
             {
                 EmitPlayEvent(state.turn_number, "damage",
                               "\xF0\x9F\x94\xA5 Mana Cannons (" + cast_def.card.m_name.str() + ", "
                               + std::to_string(dmg) + " colors): " + std::to_string(dmg)
                               + " to opponent (" + std::to_string(before)
-                              + "\xE2\x86\x92" + std::to_string(before - dmg) + ")");
+                              + "\xE2\x86\x92" + std::to_string(before - damage_lost) + ")");
             }
         }
 
@@ -8773,10 +8798,10 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
             const int before = state.players[1 - active].life;
             state.battlefield[i].verse_counters += 1;
             const int dmg = state.battlefield[i].verse_counters;
-            state.players[1 - active].life -= dmg;
+            const int damage_lost = -lifechange::ChangeNoEvents(state, 1 - active, -(dmg));
             RecordNoncombatDamageToPlayer(state, p.controller_index, 1 - active, dmg);
-            state.opponent_lost_life_this_turn = true;
-            FireOppLifeLossWatchers(state, 1 - active, dmg);   // Exquisite Blood
+            if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+            FireOppLifeLossWatchers(state, 1 - active, damage_lost);   // Exquisite Blood
             // Play-viewer history: Aria's verse damage as a "damage" event (nulled by RevealLogPause
             // during search -> byte-identical). Reports the counter count driving the damage.
             if (g_play_event_sink)
@@ -8784,7 +8809,7 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
                 EmitPlayEvent(state.turn_number, "damage",
                               "\xF0\x9F\x94\xA5 Aria of Flame (" + std::to_string(dmg) + " verse): "
                               + std::to_string(dmg) + " to opponent (" + std::to_string(before)
-                              + "\xE2\x86\x92" + std::to_string(before - dmg) + ")");
+                              + "\xE2\x86\x92" + std::to_string(before - damage_lost) + ")");
             }
         }
 
@@ -11138,10 +11163,10 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
             const int opp = 1 - w.controller_index;
             const int damage = wp.own_creature_enters_opp_damage * gamesetup::OpponentHeads();
             const int before = state.players[opp].life;
-            state.players[opp].life -= damage;
+            const int damage_lost = -lifechange::ChangeNoEvents(state, opp, -(damage));
             RecordNoncombatDamageToPlayer(state, w.controller_index, opp, damage);
-            if (opp != state.active_player_index) { state.opponent_lost_life_this_turn = true; }
-            FireOppLifeLossWatchersEachHead(state, opp, wp.own_creature_enters_opp_damage);   // Exquisite Blood
+            if (opp != state.active_player_index && damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+            if (damage_lost > 0) { FireOppLifeLossWatchersEachHead(state, opp, wp.own_creature_enters_opp_damage); }   // Exquisite Blood
             if (log)
             {
                 EmitPlayEvent(state.turn_number, "damage", w.card.m_name.str() + ": "
@@ -13452,6 +13477,7 @@ inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, st
         | (p.fresh_hold_exempt ? 32u : 0u) | (p.pay_sac_eaten ? 64u : 0u));
     mix(static_cast<std::uint64_t>(p.owner_index));
     mix(static_cast<std::uint64_t>(p.mana_tap_mark));
+    if (p.mana_tap_life_loss != 0) { mix(0x11FEC055ull); mix(static_cast<std::uint64_t>(p.mana_tap_life_loss)); }
     mix(static_cast<std::uint64_t>(p.created_by_number));
     if (mix_doom)
     {
@@ -15113,9 +15139,10 @@ inline void FireEtbWatchers(GameState& state, int controller, int entered_index,
         const CardDefinition* sdef = CardDatabase::Instance().LookupCached(src.card);
         if (!sdef || !sdef->params.dragon_ping_on_enter) { continue; }
         const int before = state.players[opp].life;
-        state.players[opp].life -= dragon_count;
-        state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, dragon_count);
-        FireOppLifeLossWatchers(state, opp, dragon_count);   // Exquisite Blood
+        const int damage_lost = -lifechange::ChangeNoEvents(state, opp, -(dragon_count));
+        if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+        state.MarkPlayerDealtDamage(opp, dragon_count);
+        FireOppLifeLossWatchers(state, opp, damage_lost);   // Exquisite Blood
         if (g_play_event_sink)   // nulled by RevealLogPause during search/rollout -> byte-identical
         {
             EmitPlayEvent(state.turn_number, "damage",
@@ -15123,7 +15150,7 @@ inline void FireEtbWatchers(GameState& state, int controller, int entered_index,
                           + std::to_string(dragon_count) + " Dragons): "
                           + std::to_string(dragon_count) + " to opponent ("
                           + std::to_string(before) + "\xE2\x86\x92"
-                          + std::to_string(before - dragon_count) + ")");
+                          + std::to_string(before - damage_lost) + ")");
         }
     }
 }
@@ -16877,21 +16904,25 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     {
         const int opp_ix = 1 - controller;
         std::vector<Permanent> unearth_left;
+        std::vector<PendingDeathDamage> death_damage;
         for (std::size_t i = state.battlefield.size(); i-- > 0; )
         {
             Permanent& q = state.battlefield[i];
             if (q.controller_index != opp_ix || !(q.card.IsCreature() || q.is_animated)) { continue; }
             q.temp_tough_bonus -= p.etb_opp_creatures_debuff;
-            if (q.EffectiveToughness() - q.damage > 0) { continue; }
+            const int tough = q.EffectiveToughness();
+            if (tough > 0 && (q.damage < tough || q.HasKeyword(Keyword::Indestructible))) { continue; }
             const int dead_controller = q.controller_index;
             if (!UnearthExileDeferred(state, i, "would die (state-based action)", unearth_left))
             {
+                CollectPendingDeathDamage(death_damage, q);
                 state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));
                 state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
                 FireOppCreatureDies(state, dead_controller);
             }
         }
         FireUnearthedLeaves(state, unearth_left);
+        ResolvePendingDeathDamage(state, death_damage);
     }
 
     // (1h) Dwalin, Weaponmaster's ENTERS half: "whenever Dwalin enters or attacks, put a hone
@@ -16980,8 +17011,9 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     if (face_dmg > 0)
     {
         const int before = state.players[opp].life;
-        state.players[opp].life -= face_dmg;
-        state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, face_dmg);
+        const int damage_lost = -lifechange::ChangeNoEvents(state, opp, -(face_dmg));
+        if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+        state.MarkPlayerDealtDamage(opp, face_dmg);
         // Play-viewer history: an ETB burn moves the opponent's life with NOTHING on screen to
         // explain it -- the creature just enters and the total drops. Every other life-changing
         // site emits an event; this one did not, so Fanatic of Mogis's damage was invisible in the
@@ -16999,11 +17031,11 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                                : std::string{})
                           + ": " + std::to_string(face_dmg) + " to opponent ("
                           + std::to_string(before) + "\xE2\x86\x92"
-                          + std::to_string(before - face_dmg) + ")");
+                          + std::to_string(before - damage_lost) + ")");
         }
         // Exquisite Blood: the single-target hit is one loss event, each "each opponent" hit one per head.
-        FireOppLifeLossWatchers(state, opp, any_dmg);
-        FireOppLifeLossWatchersEachHead(state, opp, p.etb_damage_each_opponent + devotion_dmg);
+        if (damage_lost > 0) { FireOppLifeLossWatchers(state, opp, any_dmg); }
+        if (damage_lost > 0) { FireOppLifeLossWatchersEachHead(state, opp, p.etb_damage_each_opponent + devotion_dmg); }
     }
     // (2c) SUNSPINE LYNX: "it deals damage to each player equal to the number of nonbasic lands that
     //      player controls" -- Price of Progress's shared resolver, so it hits US for our own nonbasics
@@ -17030,6 +17062,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
         // effects, so this is a no-op in the usual passive goldfish). No SBA re-entrancy: we prune
         // inline. entered_index belongs to `controller`, never the opponent, so it is untouched.
         std::vector<Permanent> unearth_left;
+        std::vector<PendingDeathDamage> death_damage;
         for (std::size_t i = state.battlefield.size(); i-- > 0; )
         {
             Permanent& q = state.battlefield[i];
@@ -17041,6 +17074,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                 const int dead_controller = q.controller_index;
                 if (!UnearthExileDeferred(state, i, "would die (lethal damage)", unearth_left))
                 {
+                    CollectPendingDeathDamage(death_damage, q);
                     state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));
                     state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
                     // Opponent-death watchers (Massacre Wurm clause 2) require a death.
@@ -17049,6 +17083,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
             }
         }
         FireUnearthedLeaves(state, unearth_left);
+        ResolvePendingDeathDamage(state, death_damage);
     }
 
     // (3b) Fury: "it deals N damage divided as you choose among any number of target creatures and/or
@@ -18672,8 +18707,17 @@ inline void ResolveDiesCountersToOwnCreature(GameState& state, int dead_controll
 inline void OnCreatureDies(GameState& state, int dead_controller, const Card& dead_card,
                            bool dead_was_token, int dead_minus_counters,
                            const std::vector<int>* dwatch,
-                           int dead_total_counters, int dead_owner = -1)
+                           int dead_total_counters, int dead_owner = -1,
+                           int pending_death_damage = 0)
 {
+    // The real death caller has already removed this object (and all objects in
+    // its simultaneous death batch). A dying last life-lock source no longer
+    // protects its controller from this LATER damage event. Keep the historical
+    // aggregated amount semantics; per-instance source attribution is separate.
+    ResolvePendingDeathDamage(state, dead_controller, pending_death_damage);
+    // Life-loss reactions may change the live battlefield. A caller's cached
+    // watcher indices were collected before that newly delivered event.
+    if (pending_death_damage > 0) { dwatch = nullptr; }
     const int gy_owner = dead_owner >= 0 ? dead_owner : dead_controller;
     if (dead_controller == state.active_player_index)
     { state.permanent_left_under_control_this_turn = true; }
@@ -18877,11 +18921,15 @@ inline void OnCreatureDies(GameState& state, int dead_controller, const Card& de
             const int heads = wp.dies_trigger_damage_each_opponent ? gamesetup::OpponentHeads() : 1;
             const int dmg   = wp.dies_trigger_damage * heads;
             const int before = state.players[opp].life;
-            state.players[opp].life -= dmg;                      // "1 damage to any target" -> face
-            state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, dmg);
+            const int damage_lost = -lifechange::ChangeNoEvents(state, opp, -(dmg));                      // "1 damage to any target" -> face
+            if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+            state.MarkPlayerDealtDamage(opp, dmg);
             // Exquisite Blood: "each opponent" is one event per head, "any target" one event.
-            if (heads > 1) { FireOppLifeLossWatchersEachHead(state, opp, wp.dies_trigger_damage); }
-            else           { FireOppLifeLossWatchers(state, opp, dmg); }
+            if (damage_lost > 0)
+            {
+                if (heads > 1) { FireOppLifeLossWatchersEachHead(state, opp, wp.dies_trigger_damage); }
+                else           { FireOppLifeLossWatchers(state, opp, damage_lost); }
+            }
             // The history panel had NO entry for this damage. Near-invisible while the only card
             // here was Pashalik Mons (it fires rarely); with Slimefoot it fires on EVERY Saproling
             // sacrifice, so a human would watch the opponent's life fall all game with nothing
@@ -19905,9 +19953,10 @@ inline void ApplyLoyaltyAbility(GameState& state, int controller, int walker_id,
     {
         // Bolas -9: 7 damage to the opponent's face (the discard-7 / sacrifice-7 riders are
         // inert vs a hand-less opponent whose only permanents are spawn tokens; user-approved).
-        state.players[1 - controller].life -= ab.amount;
-        state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, ab.amount);
-        FireOppLifeLossWatchers(state, 1 - controller, ab.amount);   // Exquisite Blood
+        const int damage_lost = -lifechange::ChangeNoEvents(state, 1 - controller, -(ab.amount));
+        if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+        state.MarkPlayerDealtDamage(1 - controller, ab.amount);
+        FireOppLifeLossWatchers(state, 1 - controller, damage_lost);   // Exquisite Blood
     }
     else if (ab.effect == "food_token")
     {
@@ -22618,7 +22667,7 @@ inline bool CardIsLord(const Card& c)
 // `why` names the cause in the viewer's play event only (no digest reads it).
 inline int SweepZeroToughnessSba(GameState& state, const char* why = "a lord left")
 {
-    struct Dead { Card card; int controller; bool was_token; int minus; int total; int owner; };
+    struct Dead { Card card; int controller; bool was_token; int minus; int total; int owner; int death_damage; };
     std::vector<Dead> died;
     std::vector<Permanent> unearth_left;   // unearthed: exiled instead (CR 702.84a)
     for (std::size_t i = 0; i < state.battlefield.size(); )
@@ -22627,7 +22676,7 @@ inline int SweepZeroToughnessSba(GameState& state, const char* why = "a lord lef
         if (!p.card.IsCreature() || p.EffectiveToughness() > 0 || LethalToughness(p, state) > 0) { ++i; continue; }
         if (UnearthExileDeferred(state, i, "would die (0 toughness)", unearth_left)) { continue; }
         died.push_back(Dead{ p.card, p.controller_index, p.is_token, MinusCountersOn(p), DyingCountersTotal(p),
-                             p.owner_index });
+                             p.owner_index, DeathTriggerDamageLki(p) });
         state.players[p.owner_index].graveyard.push_back(RevealedCard(p.card));   // OWNER's (CR 400.3)
         state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
     }
@@ -22644,7 +22693,7 @@ inline int SweepZeroToughnessSba(GameState& state, const char* why = "a lord lef
     FireUnearthedLeaves(state, unearth_left);
     for (const Dead& d : died)
     {
-        OnCreatureDies(state, d.controller, d.card, d.was_token, d.minus, nullptr, d.total, d.owner);
+        OnCreatureDies(state, d.controller, d.card, d.was_token, d.minus, nullptr, d.total, d.owner, d.death_damage);
         // Massacre Wurm ("whenever a creature an opponent controls dies, that player loses 2"): every other
         // death site fires it beside OnCreatureDies, and this sweep did not (a Liliana of the Dark Realms -X
         // kill, a lord leaving). FireOppCreatureDies counts only watchers the dead creature's controller does
@@ -22890,6 +22939,7 @@ inline void SacrificePermanentAt(GameState& state, int controller, int idx)
     const bool was_tok  = state.battlefield[idx].is_token;
     const int  dead_m1  = MinusCountersOn(state.battlefield[idx]);
     const int  dead_total = DyingCountersTotal(state.battlefield[idx]);
+    const int death_damage = DeathTriggerDamageLki(state.battlefield[idx]);
     // Attachments fall off a sacrificed host (CR 301.5c), exactly as they do on every other death
     // path. This was MISSING here, and this is the SHARED sac chokepoint -- the combat-death SBA
     // (GameEngine.cpp) only walks creatures the SBA ITSELF destroyed, so a sacrificed host was
@@ -22911,7 +22961,7 @@ inline void SacrificePermanentAt(GameState& state, int controller, int idx)
     state.players[dead_owner].graveyard.push_back(RevealedCard(dead));
     state.battlefield.erase(state.battlefield.begin() + idx);
     FireSacrificeWatchers(state, controller);   // Slaughter-Priest ("whenever YOU sacrifice ...")
-    OnCreatureDies(state, controller, dead, was_tok, dead_m1, nullptr, dead_total, dead_owner);
+    OnCreatureDies(state, controller, dead, was_tok, dead_m1, nullptr, dead_total, dead_owner, death_damage);
     // A sacrificed LORD drops what it held above 0 toughness (item B (a); see SweepZeroToughnessSba).
     if (LordLeaveSbaOn() && CardIsLord(dead)) { SweepZeroToughnessSba(state); }
 }
@@ -23000,7 +23050,7 @@ inline void ResolveEachPlayerSacrificeCreatureEtb(GameState& state, int controll
         {
             OnCreatureDies(state, v.permanent.controller_index, v.permanent.card, v.permanent.is_token,
                            MinusCountersOn(v.permanent), nullptr, DyingCountersTotal(v.permanent),
-                           v.permanent.owner_index);
+                           v.permanent.owner_index, DeathTriggerDamageLki(v.permanent));
         }
     }
     if (LordLeaveSbaOn())
@@ -23311,6 +23361,7 @@ inline void DestroyAttackedAtEndStep(GameState& state)
             const bool was_token = q.is_token;
             const int  m1        = MinusCountersOn(q);
             const int  total     = DyingCountersTotal(q);
+            const int death_damage = DeathTriggerDamageLki(q);
             if (g_play_event_sink && !g_tap_speculating)
             {
                 EmitPlayEvent(state.turn_number, "trigger",
@@ -23327,7 +23378,7 @@ inline void DestroyAttackedAtEndStep(GameState& state)
             {
                 state.players[owner].graveyard.push_back(RevealedCard(dead));
                 state.battlefield.erase(state.battlefield.begin() + i);
-                OnCreatureDies(state, d.second, dead, was_token, m1, nullptr, total, owner);
+                OnCreatureDies(state, d.second, dead, was_token, m1, nullptr, total, owner, death_damage);
             }
             break;
         }
@@ -23419,7 +23470,7 @@ inline void PerformDamageAllCreatures(GameState& state, int controller,
     // other deck keeps the legacy body below, byte-for-byte.
     if (state.reflect_armed) { dmgrx::Sweep(state, controller, def, dmg); return; }
     (void)controller;
-    struct SweptDeath { Card card; int controller; bool was_token; int minus_counters; int total_counters; int owner; };
+    struct SweptDeath { Card card; int controller; bool was_token; int minus_counters; int total_counters; int owner; int death_damage; };
     std::vector<SweptDeath> died;
     int hit = 0;
 
@@ -23442,7 +23493,7 @@ inline void PerformDamageAllCreatures(GameState& state, int controller,
         if (q.HasKeyword(Keyword::Indestructible)) { continue; }
         if (UnearthExileDeferred(state, i, "would die (lethal damage)", unearth_left)) { continue; }
         died.push_back({ q.card, q.controller_index, q.is_token,
-                         MinusCountersOn(q), DyingCountersTotal(q), q.owner_index });
+                         MinusCountersOn(q), DyingCountersTotal(q), q.owner_index, DeathTriggerDamageLki(q) });
         state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));
         state.battlefield.erase(state.battlefield.begin()
                                 + static_cast<std::ptrdiff_t>(i));
@@ -23463,7 +23514,7 @@ inline void PerformDamageAllCreatures(GameState& state, int controller,
     for (const SweptDeath& d : died)
     {
         OnCreatureDies(state, d.controller, d.card, d.was_token, d.minus_counters,
-                       nullptr, d.total_counters, d.owner);
+                       nullptr, d.total_counters, d.owner, d.death_damage);
         if (d.controller != controller) { FireOppCreatureDies(state, d.controller); }
     }
 
@@ -23640,6 +23691,7 @@ inline void ResolveEtbDestroyMandatory(GameState& state, int controller, int sou
     const bool was_token = q.is_token;
     const int  m1 = MinusCountersOn(q);
     const int  total_counters = DyingCountersTotal(q);
+    const int death_damage = DeathTriggerDamageLki(q);
     PdStats::Count(p.etb_destroy_artifact_enchantment_land ? PdStats::SlimeOwn
                    : (dead_ctrl == controller ? PdStats::ShriekmawOwn : PdStats::ShriekmawOpp));
     if (g_play_event_sink && !g_tap_speculating)
@@ -23662,7 +23714,7 @@ inline void ResolveEtbDestroyMandatory(GameState& state, int controller, int sou
     // one leaving). Same shape as PerformDamageAllCreatures' pass 3.
     if (was_creature)
     {
-        OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner);
+        OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner, death_damage);
         if (dead_ctrl != controller) { FireOppCreatureDies(state, dead_ctrl); }
     }
     (void)source_id;
@@ -24030,6 +24082,7 @@ inline void ResolveCastTriggerTargets(GameState& state, int controller, const st
         const bool was_token = q.is_token || q.card.m_number >= GameState::kFirstOppSpawnNumber;
         const int  m1 = MinusCountersOn(q);
         const int  total_counters = DyingCountersTotal(q);
+        const int death_damage = DeathTriggerDamageLki(q);
         if (destroy && q.HasKeyword(Keyword::Indestructible))
         {
             if (g_play_event_sink && !g_tap_speculating)
@@ -24060,7 +24113,7 @@ inline void ResolveCastTriggerTargets(GameState& state, int controller, const st
         }
         if (destroy && was_creature)
         {
-            OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner);
+            OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner, death_damage);
             if (dead_ctrl != controller) { FireOppCreatureDies(state, dead_ctrl); }
         }
         else
@@ -24098,6 +24151,7 @@ struct DestroyedTogether
     bool token;
     int  minus_counters;
     int  total_counters;
+    int  death_damage;
 };
 inline int DestroyRemoveTogether(GameState& state, const std::vector<int>& numbers, const std::string& src_name,
                                  std::vector<DestroyedTogether>& gone, std::vector<Permanent>& unearth_left)
@@ -24122,7 +24176,7 @@ inline int DestroyRemoveTogether(GameState& state, const std::vector<int>& numbe
         if (UnearthExileDeferred(state, static_cast<std::size_t>(bi), "destroyed", unearth_left)) { ++n; continue; }
         DestroyedTogether g{ q.card, q.controller_index, q.owner_index, q.card.IsCreature() || q.is_animated,
                              q.is_token || q.card.m_number >= GameState::kFirstOppSpawnNumber,
-                             MinusCountersOn(q), DyingCountersTotal(q) };
+                             MinusCountersOn(q), DyingCountersTotal(q), DeathTriggerDamageLki(q) };
         if (!g.token) { state.players[static_cast<std::size_t>(g.owner)].graveyard.push_back(RevealedCard(g.card)); }
         state.battlefield.erase(state.battlefield.begin() + bi);
         for (Permanent& o : state.battlefield)
@@ -24145,7 +24199,7 @@ inline void DestroyFireTogether(GameState& state, int controller, const std::vec
     {
         if (g.creature)
         {
-            OnCreatureDies(state, g.controller, g.card, g.token, g.minus_counters, nullptr, g.total_counters, g.owner);
+            OnCreatureDies(state, g.controller, g.card, g.token, g.minus_counters, nullptr, g.total_counters, g.owner, g.death_damage);
             if (g.controller != controller) { FireOppCreatureDies(state, g.controller); }
             continue;
         }
@@ -24174,7 +24228,7 @@ inline void DestroyFireTogether(GameState& state, int controller, const std::vec
 // Sacrifice ignores indestructible (CR 701.21a). Returns how many left.
 inline int SacrificeTogether(GameState& state, int controller, const std::vector<int>& numbers)
 {
-    struct Gone { Card card; bool tok; int m1; int total; int owner; };
+    struct Gone { Card card; bool tok; int m1; int total; int owner; int death_damage; };
     std::vector<Gone> gone;
     std::vector<Permanent> unearth_left;
     int n = 0;
@@ -24191,7 +24245,7 @@ inline int SacrificeTogether(GameState& state, int controller, const std::vector
         ++n;
         if (UnearthExileDeferred(state, static_cast<std::size_t>(bi), "sacrificed", unearth_left)) { continue; }
         const Permanent& q = state.battlefield[static_cast<std::size_t>(bi)];
-        Gone g{ q.card, q.is_token, MinusCountersOn(q), DyingCountersTotal(q), q.owner_index };
+        Gone g{ q.card, q.is_token, MinusCountersOn(q), DyingCountersTotal(q), q.owner_index, DeathTriggerDamageLki(q) };
         state.players[static_cast<std::size_t>(g.owner)].graveyard.push_back(RevealedCard(g.card));
         state.battlefield.erase(state.battlefield.begin() + bi);
         for (Permanent& o : state.battlefield)
@@ -24208,7 +24262,7 @@ inline int SacrificeTogether(GameState& state, int controller, const std::vector
     for (const Gone& g : gone)
     {
         FireSacrificeWatchers(state, controller);
-        OnCreatureDies(state, controller, g.card, g.tok, g.m1, nullptr, g.total, g.owner);
+        OnCreatureDies(state, controller, g.card, g.tok, g.m1, nullptr, g.total, g.owner, g.death_damage);
     }
     if (lord_left && LordLeaveSbaOn()) { SweepZeroToughnessSba(state); }
     return n;
@@ -24590,6 +24644,7 @@ inline void ResolveOptionalDestroyArtifactEnchantment(GameState& state, int cont
     const bool was_token = q.is_token;
     const int  m1 = MinusCountersOn(q);
     const int  total_counters = DyingCountersTotal(q);
+    const int death_damage = DeathTriggerDamageLki(q);
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "trigger",
@@ -24607,7 +24662,7 @@ inline void ResolveOptionalDestroyArtifactEnchantment(GameState& state, int cont
     }
     if (was_creature)
     {
-        OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner);
+        OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner, death_damage);
         if (dead_ctrl != controller) { FireOppCreatureDies(state, dead_ctrl); }
     }
 }
@@ -24737,8 +24792,9 @@ inline void FireExiledOwnerIllusion(GameState& state, const Card& left)
             if (!q.is_token || q.controller_index != owner || !q.card.IsCreature()) { continue; }
             const Card dead = q.card;
             const int  tok_owner = q.owner_index;
+            const int death_damage = DeathTriggerDamageLki(q);
             state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
-            OnCreatureDies(state, owner, dead, /*was_token=*/true, 0, nullptr, 0, tok_owner);
+            OnCreatureDies(state, owner, dead, /*was_token=*/true, 0, nullptr, 0, tok_owner, death_damage);
             if (owner != state.active_player_index) { FireOppCreatureDies(state, owner); }
         }
         return;
@@ -25389,6 +25445,7 @@ inline void ResolveEtbDestroyNonbasicLandOptional(GameState& state, int controll
     const bool was_token = q.is_token;
     const int  m1 = MinusCountersOn(q);
     const int  total_counters = DyingCountersTotal(q);
+    const int death_damage = DeathTriggerDamageLki(q);
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "trigger",
@@ -25408,7 +25465,7 @@ inline void ResolveEtbDestroyNonbasicLandOptional(GameState& state, int controll
         }
         if (was_creature)
         {
-            OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner);
+            OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner, death_damage);
             if (dead_ctrl != controller) { FireOppCreatureDies(state, dead_ctrl); }
         }
     }
@@ -25531,7 +25588,7 @@ inline void ResolveEtbDividedCreatureDamage(GameState& state, int controller, co
                       + (desc.empty() ? std::string("no targets (deals no damage)") : desc));
     }
     if (hit_numbers.empty()) { return; }
-    struct DividedDeath { Card card; int controller; bool was_token; int minus_counters; int total_counters; int owner; };
+    struct DividedDeath { Card card; int controller; bool was_token; int minus_counters; int total_counters; int owner; int death_damage; };
     std::vector<DividedDeath> died;
     std::vector<Permanent> unearth_left;   // unearthed: exiled instead (CR 702.84a)
     for (std::size_t i = state.battlefield.size(); i-- > 0; )
@@ -25543,7 +25600,7 @@ inline void ResolveEtbDividedCreatureDamage(GameState& state, int controller, co
         if (q.HasKeyword(Keyword::Indestructible)) { continue; }
         if (UnearthExileDeferred(state, i, "would die (lethal damage)", unearth_left)) { continue; }
         died.push_back({ q.card, q.controller_index, q.is_token,
-                         MinusCountersOn(q), DyingCountersTotal(q), q.owner_index });
+                         MinusCountersOn(q), DyingCountersTotal(q), q.owner_index, DeathTriggerDamageLki(q) });
         if (!q.is_token) { state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card)); }
         state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
     }
@@ -25559,7 +25616,7 @@ inline void ResolveEtbDividedCreatureDamage(GameState& state, int controller, co
     for (const DividedDeath& d : died)
     {
         OnCreatureDies(state, d.controller, d.card, d.was_token, d.minus_counters,
-                       nullptr, d.total_counters, d.owner);
+                       nullptr, d.total_counters, d.owner, d.death_damage);
         if (d.controller != controller) { FireOppCreatureDies(state, d.controller); }
     }
 }
@@ -25892,9 +25949,10 @@ inline void FireAttackSacFlingImpl(GameState& state, int controller,
 
         if (dmg > 0)
         {
-            state.players[1 - controller].life -= dmg;
-            state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, dmg);
-            FireOppLifeLossWatchers(state, 1 - controller, dmg);   // Exquisite Blood
+            const int damage_lost = -lifechange::ChangeNoEvents(state, 1 - controller, -(dmg));
+            if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+            state.MarkPlayerDealtDamage(1 - controller, dmg);
+            FireOppLifeLossWatchers(state, 1 - controller, damage_lost);   // Exquisite Blood
         }
         if (g_play_event_sink)   // nulled by RevealLogPause -> autonomous byte-identity
         {
@@ -25909,7 +25967,7 @@ inline void FireAttackSacFlingImpl(GameState& state, int controller,
 // ---- DEVOUR (CR 702.81; Mycoloth "Devour 2") ----------------------------------------------------
 // One creature that died to a devour sacrifice, held so its death triggers can fire AFTER the
 // devouring creature has entered.
-struct DevourDeath { Card card; bool was_token; int minus_counters; int total_counters; int owner = 0; };
+struct DevourDeath { Card card; bool was_token; int minus_counters; int total_counters; int owner = 0; int death_damage = 0; };
 
 // Apply devour AS THE CREATURE ENTERS, returning how many +1/+1 counters it should enter with.
 //
@@ -26057,7 +26115,7 @@ inline int ApplyDevourAsEnters(GameState& state, int controller, const CardParam
         // the sacrifice watchers below), but exiled and never dies (no deferred death).
         if (UnearthExileDeferred(state, static_cast<std::size_t>(idx), "devoured", unearth_left)) { continue; }
         deferred.push_back(DevourDeath{ v.card, v.is_token,
-                                        MinusCountersOn(v), DyingCountersTotal(v), v.owner_index });
+                                        MinusCountersOn(v), DyingCountersTotal(v), v.owner_index, DeathTriggerDamageLki(v) });
         state.players[v.owner_index].graveyard.push_back(RevealedCard(v.card));   // OWNER's (CR 400.3)
         state.battlefield.erase(state.battlefield.begin() + idx);
     }
@@ -26107,7 +26165,7 @@ inline void FireDeferredDevourDeaths(GameState& state, int controller,
         // the trigger ACTUALLY created instead of what we predicted it would.
         const std::size_t before = state.battlefield.size();
         OnCreatureDies(state, controller, d.card, d.was_token, d.minus_counters,
-                       nullptr, d.total_counters, d.owner);
+                       nullptr, d.total_counters, d.owner, d.death_damage);
         if (g_play_event_sink && !g_tap_speculating && state.battlefield.size() > before)
         {
             std::string ev = d.card.m_name.str() + " died \xE2\x86\x92 ";
@@ -27513,13 +27571,13 @@ inline void ApplyMassDeathBulk(GameState& state, const std::vector<int>& dying_d
                                BoardSources (&bsrc)[2])
 {
     // Snapshot what the triggers need: the bodies themselves do not survive the compaction.
-    struct Body { Card card; int ctrl; int minus; int total; int owner; };
+    struct Body { Card card; int ctrl; int minus; int total; int owner; int death_damage; };
     std::vector<Body> bodies;
     bodies.reserve(dying_desc.size());
     for (int i : dying_desc)
     {
         const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-        bodies.push_back({ q.card, q.controller_index, MinusCountersOn(q), DyingCountersTotal(q), q.owner_index });
+        bodies.push_back({ q.card, q.controller_index, MinusCountersOn(q), DyingCountersTotal(q), q.owner_index, DeathTriggerDamageLki(q) });
     }
     // ONE pass. `dying_desc` is descending, so walking it from the back yields ascending indices
     // and no membership set is needed. Survivors keep their relative order, so anything elsewhere
@@ -27541,7 +27599,7 @@ inline void ApplyMassDeathBulk(GameState& state, const std::vector<int>& dying_d
         const std::size_t    expect = state.battlefield.size();
         const BoardSources*  ds     = &bsrc[b.ctrl];
         OnCreatureDies(state, b.ctrl, b.card, /*dead_was_token=*/true, b.minus,
-                       &ds->dwatch, b.total, b.owner);
+                       &ds->dwatch, b.total, b.owner, b.death_damage);
         // A trigger that added or removed a permanent (a death token) invalidates the lists.
         if (state.battlefield.size() != expect)
         {
@@ -27603,6 +27661,7 @@ inline void SweepDeadFadeTokens(GameState& state, int source_number)
         const int  owner  = q.owner_index;
         const int  minus  = MinusCountersOn(q);
         const int  total  = DyingCountersTotal(q);
+        const int death_damage = DeathTriggerDamageLki(q);
         if (!tok) { state.players[owner].graveyard.push_back(RevealedCard(dead)); }
         state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
         // Maintain the prefilters across the removal, then across whatever OnCreatureDies did.
@@ -27615,7 +27674,7 @@ inline void SweepDeadFadeTokens(GameState& state, int source_number)
         // The erase is already applied to the lists above, so `dwatch` is valid for the board
         // OnCreatureDies is about to see -- which is the board the unprefiltered walk would read.
         const BoardSources* ds = srcs(ctrl);
-        OnCreatureDies(state, ctrl, dead, tok, minus, ds ? &ds->dwatch : nullptr, total, owner);
+        OnCreatureDies(state, ctrl, dead, tok, minus, ds ? &ds->dwatch : nullptr, total, owner, death_damage);
         if (state.battlefield.size() != expect)
         {
             bsrc[0] = GatherBoardSources(state.battlefield, 0);
@@ -27682,6 +27741,7 @@ inline void DestroyTokensCreatedBy(GameState& state, int source_number)
         const int  owner = q.owner_index;
         const int  minus = MinusCountersOn(q);
         const int  total = DyingCountersTotal(q);
+        const int death_damage = DeathTriggerDamageLki(q);
         if (!gathered)
         {
             bsrc[0] = GatherBoardSources(state.battlefield, 0);
@@ -27697,7 +27757,7 @@ inline void DestroyTokensCreatedBy(GameState& state, int source_number)
         const std::size_t expect = state.battlefield.size();
         const BoardSources* ds = (ctrl == 0 || ctrl == 1) ? &bsrc[ctrl] : nullptr;
         OnCreatureDies(state, ctrl, dead, /*dead_was_token=*/true, minus,
-                       ds ? &ds->dwatch : nullptr, total, owner);
+                       ds ? &ds->dwatch : nullptr, total, owner, death_damage);
         if (state.battlefield.size() != expect)
         {
             bsrc[0] = GatherBoardSources(state.battlefield, 0);
@@ -27943,6 +28003,7 @@ inline void ShrinkCreatureUntilEot(GameState& state, int target_id, int dp, int 
     const bool dead_token  = t.is_token;
     const int  dead_minus  = MinusCountersOn(t);
     const int  dead_total  = DyingCountersTotal(t);
+    const int death_damage = DeathTriggerDamageLki(t);
     if (!dead_token) { state.players[dead_owner].graveyard.push_back(RevealedCard(dead_card)); }
     state.battlefield.erase(state.battlefield.begin() + ti);
     for (Permanent& e : state.battlefield)
@@ -27950,7 +28011,7 @@ inline void ShrinkCreatureUntilEot(GameState& state, int target_id, int dp, int 
         if (e.equipped_to      == dead_num) { e.equipped_to = 0; }
         if (e.aura_attached_to == dead_num) { e.aura_attached_to = 0; }
     }
-    OnCreatureDies(state, dead_ctrl, dead_card, dead_token, dead_minus, nullptr, dead_total, dead_owner);
+    OnCreatureDies(state, dead_ctrl, dead_card, dead_token, dead_minus, nullptr, dead_total, dead_owner, death_damage);
     // A LORD shrunk to death drops what it held above 0 toughness (item B (a); see SweepZeroToughnessSba).
     if (LordLeaveSbaOn() && CardIsLord(dead_card)) { SweepZeroToughnessSba(state); }
 }
@@ -28093,6 +28154,7 @@ inline void ApplySacCreatureOutlet(GameState& state, int controller, int source_
     // Find + remove the chosen victim (a controlled creature of the required subtype; self-inclusive).
     Card victim; bool found = false; bool victim_tok = false; int victim_m1 = 0;
     int victim_total_counters = 0;
+    int victim_death_damage = 0;
     int victim_owner = controller;   // the victim's OWNER: its graveyard (CR 400.3)
     // Dina, Soul Steeper: "+X/+0 where X is the sacrificed creature's power" -- LAST-KNOWN
     // information (Scryfall ruling: "the power the creature had when it was on the battlefield"),
@@ -28107,6 +28169,7 @@ inline void ApplySacCreatureOutlet(GameState& state, int controller, int source_
     auto take_victim = [&](int at)
     {
         victim_owner = state.battlefield[static_cast<std::size_t>(at)].owner_index;
+        victim_death_damage = DeathTriggerDamageLki(state.battlefield[static_cast<std::size_t>(at)]);
         if (state.battlefield[static_cast<std::size_t>(at)].unearthed)
         {
             EmitUnearthReplaced(state, state.battlefield[static_cast<std::size_t>(at)], "sacrificed");
@@ -28201,7 +28264,7 @@ inline void ApplySacCreatureOutlet(GameState& state, int controller, int source_
         {
             const int before = state.players[1 - controller].life;
             ev += " \xE2\x86\x92 " + std::to_string(dmg) + " to opponent ("
-                + std::to_string(before) + "\xE2\x86\x92" + std::to_string(before - dmg) + ")";
+                + std::to_string(before) + "\xE2\x86\x92" + std::to_string(before - (lifechange::LockedNow(state, 1 - controller) ? 0 : dmg)) + ")";
         }
         if (sac_gain > 0) { ev += " (gain " + std::to_string(sac_gain) + " life)"; }
         if (self_ctr > 0) { ev += " (+" + std::to_string(self_ctr) + "/+"
@@ -28214,8 +28277,13 @@ inline void ApplySacCreatureOutlet(GameState& state, int controller, int source_
     if (!mana_color.empty()) { AddChosenColorFloat(state, mana_color, mana_amt); }
     else if (mana_any && !any_color_float.empty())
     { AddChosenColorFloat(state, any_color_float, std::max(1, mana_amt)); }
-    if (dmg > 0) { state.players[1 - controller].life -= dmg; state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, dmg); }
-    FireOppLifeLossWatchers(state, 1 - controller, dmg);   // Exquisite Blood (no-op at dmg 0)
+    if (dmg > 0)
+    {
+        const int damage_lost = -lifechange::ChangeNoEvents(state, 1 - controller, -(dmg));
+        if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+        state.MarkPlayerDealtDamage(1 - controller, dmg);
+        FireOppLifeLossWatchers(state, 1 - controller, damage_lost);
+    }   // Exquisite Blood (no-op at dmg 0)
     // LIFE payload (Brindle Boar): ONE gain event through the shared hook -> life_gained_this_turn
     // (Accomplished Alchemist's X) and the lifegain watchers, identically in both worlds.
     if (sac_gain > 0) { GainLife(state, controller, sac_gain); }
@@ -28393,7 +28461,7 @@ inline void ApplySacCreatureOutlet(GameState& state, int controller, int source_
     else
     {
         OnCreatureDies(state, controller, victim, victim_tok, victim_m1,
-                       nullptr, victim_total_counters, victim_owner);   // death triggers / persist
+                       nullptr, victim_total_counters, victim_owner, victim_death_damage);   // death triggers / persist
     }
     // The ability's own effects resolve AFTER the death triggers its cost caused (CR 603.3: those
     // triggers go on the stack above it). `op` points into the card DB, unaffected by the cascade.
@@ -29686,9 +29754,10 @@ inline void ApplyChannel(GameState& state, int controller, int hand_index,
     std::vector<MadnessPending> mq;
     DiscardCardFromHand(state, controller, idx, &mq, card_name);
     ResolvePendingMadness(state, mq, MadnessWindowNow(state), TakeMadnessPin(), card_name);
-    state.players[1 - controller].life -= damage;
-    state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, damage);
-    FireOppLifeLossWatchers(state, 1 - controller, damage);   // Exquisite Blood
+    const int damage_lost = -lifechange::ChangeNoEvents(state, 1 - controller, -(damage));
+    if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+    state.MarkPlayerDealtDamage(1 - controller, damage);
+    FireOppLifeLossWatchers(state, 1 - controller, damage_lost);   // Exquisite Blood
 }
 
 // TRANSMUTE (Dimir House Guard, CR 702.53): "{1}{B}{B}, Discard this card: Search your library for a
@@ -30334,7 +30403,7 @@ inline void ApplyAttackDrawTriggers(GameState& state, int controller,
                 }
                 else
                 {
-                    state.players[controller].life -= 2;
+                    lifechange::ChangeNoEvents(state, controller, -2);
                     RecordNoncombatDamageToPlayer(state, controller, controller, 2);
                 }
             }
@@ -30717,9 +30786,10 @@ inline void ApplyAttackTriggerDamage(GameState& state, int controller,
         const CardDefinition* d = CardDatabase::Instance().LookupCached(self.card);
         if (!d || d->params.attack_trigger_damage_any <= 0) { continue; }
         const int dmg = d->params.attack_trigger_damage_any;
-        state.players[opp].life -= dmg;
-        state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, dmg);
-        FireOppLifeLossWatchers(state, opp, dmg);   // Exquisite Blood
+        const int damage_lost = -lifechange::ChangeNoEvents(state, opp, -(dmg));
+        if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+        state.MarkPlayerDealtDamage(opp, dmg);
+        FireOppLifeLossWatchers(state, opp, damage_lost);   // Exquisite Blood
         if (g_play_event_sink)   // nulled by RevealLogPause -> autonomous byte-identity
         {
             EmitPlayEvent(state.turn_number, "damage",
@@ -30936,9 +31006,10 @@ inline void ApplyAttackModalTriggersImpl(GameState& state, int controller,
             const int dmg = d->params.attack_trigger_damage_each_opponent;
             if (dmg <= 0) { continue; }
             const int heads = gamesetup::OpponentHeads();
-            state.players[1 - controller].life -= dmg * heads;
-            state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, dmg);
-            FireOppLifeLossWatchersEachHead(state, 1 - controller, dmg);   // Exquisite Blood
+            const int damage_lost = -lifechange::ChangeNoEvents(state, 1 - controller, -(dmg * heads));
+            if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+            state.MarkPlayerDealtDamage(1 - controller, dmg);
+            if (damage_lost > 0) { FireOppLifeLossWatchersEachHead(state, 1 - controller, dmg); }   // Exquisite Blood
             if (g_play_event_sink)
             {
                 EmitPlayEvent(state.turn_number, "damage",
@@ -32026,9 +32097,10 @@ inline int ApplyFirebreathing(GameState& state, int controller,
             {
                 const int opp = 1 - controller;
                 const int before = state.players[opp].life;
-                state.players[opp].life -= d->params.firebreathing_threshold_damage;
-                state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, d->params.firebreathing_threshold_damage);
-                FireOppLifeLossWatchers(state, opp, d->params.firebreathing_threshold_damage);   // Exquisite Blood
+                const int damage_lost = -lifechange::ChangeNoEvents(state, opp, -(d->params.firebreathing_threshold_damage));
+                if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+                state.MarkPlayerDealtDamage(opp, d->params.firebreathing_threshold_damage);
+                FireOppLifeLossWatchers(state, opp, damage_lost);   // Exquisite Blood
                 if (g_play_event_sink && !g_tap_speculating)
                 {
                     EmitPlayEvent(state.turn_number, "damage",
@@ -32036,7 +32108,7 @@ inline int ApplyFirebreathing(GameState& state, int controller,
                                   + " (power " + std::to_string(d->params.firebreathing_threshold_power)
                                   + "): " + std::to_string(d->params.firebreathing_threshold_damage)
                                   + " to opponent (" + std::to_string(before) + "\xE2\x86\x92"
-                                  + std::to_string(before - d->params.firebreathing_threshold_damage) + ")");
+                                  + std::to_string(before - damage_lost) + ")");
                 }
             }
         }
@@ -32133,13 +32205,20 @@ inline int NonbasicLandDamage(const GameState& state, int controller, int multip
 inline void ResolveNonbasicLandDamage(GameState& state, int controller, int multiplier)
 {
     NoncombatTriggerScope noncombat_scope(state);
+    // One simultaneous player-damage event. Commit both life results before a
+    // resulting loss watcher can resolve; this mask is local to this event only.
+    const auto life_locks = lifechange::Snapshot(state);
+    std::array<int, 2> amounts{}, losses{};
     for (int who = 0; who < static_cast<int>(state.players.size()); ++who)
     {
-        const int amount = NonbasicLandDamage(state, who, multiplier);
-        state.players[who].life -= amount;
-        RecordNoncombatDamageToPlayer(state, controller, who, amount);
-        if (who != controller && amount > 0) { state.opponent_lost_life_this_turn = true; }
-        FireOppLifeLossWatchers(state, who, amount);   // Exquisite Blood
+        amounts[who] = NonbasicLandDamage(state, who, multiplier);
+        losses[who] = -lifechange::ChangeNoEvents(state, who, -amounts[who], &life_locks);
+    }
+    for (int who = 0; who < static_cast<int>(state.players.size()); ++who)
+    {
+        RecordNoncombatDamageToPlayer(state, controller, who, amounts[who]);
+        if (who != controller && losses[who] > 0) { state.opponent_lost_life_this_turn = true; }
+        FireOppLifeLossWatchers(state, who, losses[who]);   // Exquisite Blood
     }
 }
 
@@ -36220,7 +36299,7 @@ inline void EnforceLegendRule(GameState& state, int controller_index)
     // (creature-ness is read on the doomed body as it leaves: a Heliod that is a creature at this
     // moment dies as a creature) and fired AFTER every erase, when no saved index is live -- the
     // "erase first, then OnCreatureDies" discipline every other death site follows.
-    struct DoomedDeath { Card card; int controller; bool token; int minus; int total; int owner; };
+    struct DoomedDeath { Card card; int controller; bool token; int minus; int total; int owner; int death_damage; };
     std::vector<DoomedDeath> doomed_creatures;
     std::vector<Permanent> unearth_left;   // unearthed: put into EXILE instead (CR 702.84a), does not die
     for (int idx : doomed)   // ascending -> graveyard order matches the old scan
@@ -36235,7 +36314,7 @@ inline void EnforceLegendRule(GameState& state, int controller_index)
         }
         if (dp.card.IsCreature())
         { doomed_creatures.push_back({ dp.card, dp.controller_index, dp.is_token,
-                                       MinusCountersOn(dp), DyingCountersTotal(dp), dp.owner_index }); }
+                                       MinusCountersOn(dp), DyingCountersTotal(dp), dp.owner_index, DeathTriggerDamageLki(dp) }); }
         // History narration (sink-guarded -> search/rollout byte-identical): a legend-rule death
         // is otherwise INVISIBLE in the viewer -- the user's Protege copied their own Maelstrom
         // Wanderer and "just vanished" (2026-09-04). A doomed copy-entrant is named by its
@@ -36259,7 +36338,7 @@ inline void EnforceLegendRule(GameState& state, int controller_index)
     GyShuffleBatch _gyb(state);
     FireUnearthedLeaves(state, unearth_left);
     for (const DoomedDeath& dd : doomed_creatures)
-    { OnCreatureDies(state, dd.controller, dd.card, dd.token, dd.minus, nullptr, dd.total, dd.owner); }
+    { OnCreatureDies(state, dd.controller, dd.card, dd.token, dd.minus, nullptr, dd.total, dd.owner, dd.death_damage); }
 }
 
 // Does `controller` control two legendary permanents with the same name? Allocation-free; the cheap guard the
@@ -36813,11 +36892,12 @@ inline void RunDrawPingStack(GameState& state, std::vector<DrawPingItem>& st, co
         {
             const int idx = t.idx[it.slot];
             const CardDefinition* d = CardDatabase::Instance().LookupCached(state.battlefield[static_cast<std::size_t>(idx)].card);
-            state.players[opp].life -= d->params.draw_trigger_damage;   // "any target" -> face (fold)
-            state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, d->params.draw_trigger_damage);
+            const int damage_lost = -lifechange::ChangeNoEvents(state, opp, -(d->params.draw_trigger_damage));   // "any target" -> face (fold)
+            if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+            state.MarkPlayerDealtDamage(opp, d->params.draw_trigger_damage);
             // Exquisite Blood. Inline is safe: the stack holds battlefield slots (t.idx), and a gain never
             // adds or removes a permanent.
-            FireOppLifeLossWatchers(state, opp, d->params.draw_trigger_damage);
+            FireOppLifeLossWatchers(state, opp, damage_lost);
             ++pings;
             if (OpponentHasLost(state)) { return; }
             // Damage dealt TO AN OPPONENT by this creature: its Curiosity / Lookout draws trigger, mandatory
@@ -39955,6 +40035,7 @@ inline SoulfireResult SoulfireDig(GameState& state, int controller, int own_targ
     SoulfireResult r;
     std::vector<std::string> disp(mvs.size());
     std::vector<int> dead;
+    std::vector<PendingDeathDamage> death_damage;
     for (int slot = 0; slot < n && slot < static_cast<int>(mvs.size()); ++slot)
     {
         const int t   = chosen[slot];
@@ -39982,7 +40063,7 @@ inline SoulfireResult SoulfireDig(GameState& state, int controller, int own_targ
             const char* who = (cre.controller_index == controller) ? "your" : "opponent";
             if (capture) { disp[slot] = "→ " + std::string(who) + " " + std::string(cre.card.m_name) + " (" + std::to_string(dmg) + ")"; }
             cre.damage += dmg;
-            if (cre.damage >= cre.EffectiveToughness()) { dead.push_back(t); }
+            if (cre.damage >= cre.EffectiveToughness() && !cre.HasKeyword(Keyword::Indestructible)) { dead.push_back(t); }
         }
     }
 
@@ -39993,10 +40074,12 @@ inline SoulfireResult SoulfireDig(GameState& state, int controller, int own_targ
         if (UnearthExileDeferred(state, static_cast<std::size_t>(bi), "would die (lethal damage)", unearth_left))
         { continue; }
         Permanent& cre = state.battlefield[bi];
+        CollectPendingDeathDamage(death_damage, cre);
         state.players[cre.owner_index].graveyard.push_back(RevealedCard(cre.card));
         state.battlefield.erase(state.battlefield.begin() + bi);
     }
     FireUnearthedLeaves(state, unearth_left);
+    ResolvePendingDeathDamage(state, death_damage);
 
     if (capture && !flip_nums.empty())
     {
@@ -41126,9 +41209,10 @@ inline int SpendSurplusOnDamageSinks(GameState& state, int controller, const Man
         if (!pay(c)) { SetPermTapped(state, controller, sink, false); continue; }
         // Shivan Gorge: "deals 1 damage to each opponent" -- once per head (2HG = x2, shared pool).
         const int dmg = d->params.tap_damage_each_opponent * gamesetup::OpponentHeads();
-        state.players[1 - controller].life -= dmg;
-        state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, dmg);
-        FireOppLifeLossWatchersEachHead(state, 1 - controller, d->params.tap_damage_each_opponent);   // Exquisite Blood
+        const int damage_lost = -lifechange::ChangeNoEvents(state, 1 - controller, -(dmg));
+        if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+        state.MarkPlayerDealtDamage(1 - controller, dmg);
+        if (damage_lost > 0) { FireOppLifeLossWatchersEachHead(state, 1 - controller, d->params.tap_damage_each_opponent); }   // Exquisite Blood
         dealt += dmg;
         if (g_play_event_sink)
         {
@@ -43389,7 +43473,7 @@ inline void CounterPingKillAt(GameState& state, std::size_t i, const char* why)
                       "\xE2\x98\xA0 " + q.card.m_name.str() + " dies (" + why + ")");
     }
     OnCreatureDies(state, q.controller_index, q.card, q.is_token,
-                   MinusCountersOn(q), nullptr, DyingCountersTotal(q), q.owner_index);
+                   MinusCountersOn(q), nullptr, DyingCountersTotal(q), q.owner_index, DeathTriggerDamageLki(q));
 }
 
 // The executor SBA's CREATURE-death pass (GameEngine::CheckStateBasedActions), for a rollout site that
@@ -43402,7 +43486,7 @@ inline void CounterPingKillAt(GameState& state, std::size_t i, const char* why)
 // unearthed -- exiled instead: CR 702.84a; callers read it as "the board changed").
 inline int SbaKillDeadCreatures(GameState& state, const char* why)
 {
-    struct Dead { Card card; int controller; bool was_token; int minus_counters; int total_counters; int owner; };
+    struct Dead { Card card; int controller; bool was_token; int minus_counters; int total_counters; int owner; int death_damage; };
     int total = 0;
     for (;;)
     {
@@ -43414,7 +43498,7 @@ inline int SbaKillDeadCreatures(GameState& state, const char* why)
             if (!CounterPingSbaDead(q, state)) { ++i; continue; }
             if (UnearthExileDeferred(state, i, why, unearth_left)) { continue; }
             died.push_back({ q.card, q.controller_index, q.is_token, MinusCountersOn(q), DyingCountersTotal(q),
-                             q.owner_index });
+                             q.owner_index, DeathTriggerDamageLki(q) });
             state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));
             state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
         }
@@ -43436,7 +43520,7 @@ inline int SbaKillDeadCreatures(GameState& state, const char* why)
                               "\xE2\x98\xA0 " + d.card.m_name.str() + " dies (" + why + ")");
             }
             OnCreatureDies(state, d.controller, d.card, d.was_token, d.minus_counters, nullptr, d.total_counters,
-                           d.owner);
+                           d.owner, d.death_damage);
         }
         total += static_cast<int>(died.size());
     }
@@ -43531,7 +43615,7 @@ inline int ResolveAllCreaturesMinusX(GameState& state, int controller, const Car
                       + std::to_string(x) + " until end of turn");
     }
     const std::string why = def.card.m_name.str() + " -" + std::to_string(x) + "/-" + std::to_string(x);
-    struct Dead { Card card; int controller; bool was_token; int minus_counters; int total_counters; int owner; };
+    struct Dead { Card card; int controller; bool was_token; int minus_counters; int total_counters; int owner; int death_damage; };
     int total = 0;
     for (;;)
     {
@@ -43543,7 +43627,7 @@ inline int ResolveAllCreaturesMinusX(GameState& state, int controller, const Car
             if (!CounterPingSbaDead(q, state)) { ++i; continue; }
             if (UnearthExileDeferred(state, i, why.c_str(), unearth_left)) { continue; }
             died.push_back({ q.card, q.controller_index, q.is_token, MinusCountersOn(q), DyingCountersTotal(q),
-                             q.owner_index });
+                             q.owner_index, DeathTriggerDamageLki(q) });
             state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));   // OWNER's (CR 400.3)
             state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
         }
@@ -43582,7 +43666,7 @@ inline int ResolveAllCreaturesMinusX(GameState& state, int controller, const Car
         for (const Dead& d : died)
         {
             OnCreatureDies(state, d.controller, d.card, d.was_token, d.minus_counters, nullptr, d.total_counters,
-                           d.owner);
+                           d.owner, d.death_damage);
         }
         total += static_cast<int>(died.size());
     }
@@ -44573,6 +44657,7 @@ inline void ResolveCounterDestroyArtEnch(GameState& state, int controller, int s
     const bool was_token = q.is_token;
     const int  m1 = MinusCountersOn(q);
     const int  total_counters = DyingCountersTotal(q);
+    const int death_damage = DeathTriggerDamageLki(q);
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "ability",
@@ -44590,7 +44675,7 @@ inline void ResolveCounterDestroyArtEnch(GameState& state, int controller, int s
     }
     if (was_creature)
     {
-        OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner);
+        OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner, death_damage);
         if (dead_ctrl != controller) { FireOppCreatureDies(state, dead_ctrl); }
     }
 }
@@ -46395,9 +46480,10 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
         {
             // "Each opponent" -- once per head (2HG = x2, shared pool).
             const int dmg = d->params.tap_damage_each_opponent * gamesetup::OpponentHeads();
-            state.players[1 - controller].life -= dmg;
-            state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, dmg);
-            FireOppLifeLossWatchersEachHead(state, 1 - controller, d->params.tap_damage_each_opponent);   // Exquisite Blood
+            const int damage_lost = -lifechange::ChangeNoEvents(state, 1 - controller, -(dmg));
+            if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+            state.MarkPlayerDealtDamage(1 - controller, dmg);
+            if (damage_lost > 0) { FireOppLifeLossWatchersEachHead(state, 1 - controller, d->params.tap_damage_each_opponent); }   // Exquisite Blood
             if (g_play_event_sink)
             {
                 EmitPlayEvent(state.turn_number, "damage",
@@ -51762,6 +51848,7 @@ inline void CrackleHitExtraTargets(GameState& state, int controller, int per_tar
     std::vector<int> order = CrackleExtraTargetOrder(state, controller, per_target_dmg, spell);
     const int n = std::min(count, static_cast<int>(order.size()));
     std::vector<int> dead;
+    std::vector<PendingDeathDamage> death_damage;
     for (int s = 0; s < n; ++s)
     {
         int bi = order[s];
@@ -51776,7 +51863,7 @@ inline void CrackleHitExtraTargets(GameState& state, int controller, int per_tar
         if (bi < 0) { lifechange::ChangeNoEvents(state, controller, -per_target_dmg); continue; }   // self
         Permanent& cre = state.battlefield[bi];
         cre.damage += per_target_dmg;
-        if (cre.damage >= cre.EffectiveToughness()) { dead.push_back(bi); }
+        if (cre.damage >= cre.EffectiveToughness() && !cre.HasKeyword(Keyword::Indestructible)) { dead.push_back(bi); }
     }
     std::sort(dead.begin(), dead.end(), std::greater<int>());   // descending -> erase stays valid
     std::vector<Permanent> unearth_left;   // unearthed: exiled instead (CR 702.84a)
@@ -51785,10 +51872,12 @@ inline void CrackleHitExtraTargets(GameState& state, int controller, int per_tar
         if (UnearthExileDeferred(state, static_cast<std::size_t>(bi), "would die (lethal damage)", unearth_left))
         { continue; }
         Permanent& cre = state.battlefield[bi];
+        CollectPendingDeathDamage(death_damage, cre);
         state.players[cre.owner_index].graveyard.push_back(RevealedCard(cre.card));
         state.battlefield.erase(state.battlefield.begin() + bi);
     }
     FireUnearthedLeaves(state, unearth_left);
+    ResolvePendingDeathDamage(state, death_damage);
 }
 
 // Crackle with Power FULL target order, opponent face FIRST (CRACKLE_OPP_FACE), then the extra
@@ -51818,6 +51907,7 @@ inline bool CrackleApplyTargets(GameState& state, int controller, int per_target
     bool hit_opp = false;
     if (per_target_dmg <= 0) { return hit_opp; }
     std::vector<int> dead;
+    std::vector<PendingDeathDamage> death_damage;
     for (int t : targets)
     {
         if (t == CRACKLE_OPP_FACE || t == CRACKLE_OPP_FACE2)   // either head -> the shared team pool
@@ -51833,7 +51923,7 @@ inline bool CrackleApplyTargets(GameState& state, int controller, int per_target
         {
             Permanent& cre = state.battlefield[t];
             cre.damage += per_target_dmg;
-            if (cre.damage >= cre.EffectiveToughness()) { dead.push_back(t); }
+            if (cre.damage >= cre.EffectiveToughness() && !cre.HasKeyword(Keyword::Indestructible)) { dead.push_back(t); }
         }
     }
     std::sort(dead.begin(), dead.end(), std::greater<int>());   // descending -> erase stays valid
@@ -51843,10 +51933,12 @@ inline bool CrackleApplyTargets(GameState& state, int controller, int per_target
         if (UnearthExileDeferred(state, static_cast<std::size_t>(bi), "would die (lethal damage)", unearth_left))
         { continue; }
         Permanent& cre = state.battlefield[bi];
+        CollectPendingDeathDamage(death_damage, cre);
         state.players[cre.owner_index].graveyard.push_back(RevealedCard(cre.card));
         state.battlefield.erase(state.battlefield.begin() + bi);
     }
     FireUnearthedLeaves(state, unearth_left);
+    ResolvePendingDeathDamage(state, death_damage);
     return hit_opp;
 }
 
@@ -57915,15 +58007,16 @@ inline void FireCycleWatchers(GameState& state, int controller)
         const int dmg    = wd->params.cycle_trigger_damage_each_opponent
                              * gamesetup::OpponentHeads();
         const int before = state.players[opp].life;
-        state.players[opp].life -= dmg;
-        state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp, dmg);
-        FireOppLifeLossWatchersEachHead(state, opp, wd->params.cycle_trigger_damage_each_opponent);   // Exquisite Blood
+        const int damage_lost = -lifechange::ChangeNoEvents(state, opp, -(dmg));
+        if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+        state.MarkPlayerDealtDamage(opp, dmg);
+        if (damage_lost > 0) { FireOppLifeLossWatchersEachHead(state, opp, wd->params.cycle_trigger_damage_each_opponent); }   // Exquisite Blood
         if (g_play_event_sink && !g_tap_speculating)
         {
             EmitPlayEvent(state.turn_number, "damage",
                           w.card.m_name.str() + " (cycle trigger): " + std::to_string(dmg)
                           + " to opponent (" + std::to_string(before)
-                          + "\xE2\x86\x92" + std::to_string(before - dmg) + ")");
+                          + "\xE2\x86\x92" + std::to_string(before - damage_lost) + ")");
         }
     }
 }
@@ -60841,7 +60934,7 @@ inline bool FloatLandBeforeSacrifice(GameState& state, int controller, int idx, 
     else if (pain_land && KarooFloatPainlandOwedOn() && FloatLineOwedColour(state, controller, *d, p))
     {
         pain_paid = d->params.tap_self_damage;   // KarooBounceFloatable refused an armed damage-event board
-        state.players[controller].life -= pain_paid;
+        lifechange::ChangeNoEvents(state, controller, -pain_paid);
     }
     else if (plain_c) { state.floating_mana.Add(Color::Colorless, 1); }
     else if (!FloatLineOwedColour(state, controller, *d, p))
@@ -64107,6 +64200,7 @@ inline void PerformSacrificeCreatureCost(GameState& state, const std::string& sp
     const bool was_tok = state.battlefield[idx].is_token;
     const int  dead_m1 = MinusCountersOn(state.battlefield[idx]);
     const int  dead_total = DyingCountersTotal(state.battlefield[idx]);
+    const int death_damage = DeathTriggerDamageLki(state.battlefield[idx]);
     const int  dead_owner = state.battlefield[idx].owner_index;
     state.players[dead_owner].graveyard.push_back(RevealedCard(dead));
     state.battlefield.erase(state.battlefield.begin() + idx);
@@ -64116,7 +64210,7 @@ inline void PerformSacrificeCreatureCost(GameState& state, const std::string& sp
                       "\xF0\x9F\x94\xAA " + spell_name + " -- sacrificed " + dead.m_name.str());
     }
     FireSacrificeWatchers(state, active);   // Slaughter-Priest (a sac cost IS a sacrifice)
-    OnCreatureDies(state, active, dead, was_tok, dead_m1, nullptr, dead_total, dead_owner);
+    OnCreatureDies(state, active, dead, was_tok, dead_m1, nullptr, dead_total, dead_owner, death_damage);
 }
 
 // ===== SHADOWBORN INT-2: THE DEMON TRIGGERS (Reaper from the Abyss, Abhorrent Overlord, Sire of Insanity)
@@ -64408,6 +64502,7 @@ inline void PerformEndStepMorbidDestroy(GameState& state, int n_triggers)
         const bool was_token = q.is_token;
         const int  m1        = MinusCountersOn(q);
         const int  total_counters = DyingCountersTotal(q);
+        const int death_damage = DeathTriggerDamageLki(q);
         if (g_play_event_sink && !g_tap_speculating)
         {
             EmitPlayEvent(state.turn_number, "trigger",
@@ -64423,7 +64518,7 @@ inline void PerformEndStepMorbidDestroy(GameState& state, int n_triggers)
             if (o.equipped_to      == dead.m_number) { o.equipped_to      = 0; }
             if (o.aura_attached_to == dead.m_number) { o.aura_attached_to = 0; }
         }
-        OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner);
+        OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner, death_damage);
         if (dead_ctrl != me) { FireOppCreatureDies(state, dead_ctrl); }
     }
 }
@@ -64648,6 +64743,7 @@ inline void PerformUpkeepDestroyLeastPower(GameState& state)
         const bool was_token  = q.is_token;
         const int  m1         = MinusCountersOn(q);
         const int  total_counters = DyingCountersTotal(q);
+        const int death_damage = DeathTriggerDamageLki(q);
         if (g_play_event_sink && !g_tap_speculating)
         {
             EmitPlayEvent(state.turn_number, "trigger",
@@ -64663,7 +64759,7 @@ inline void PerformUpkeepDestroyLeastPower(GameState& state)
             if (o.equipped_to      == dead.m_number) { o.equipped_to      = 0; }
             if (o.aura_attached_to == dead.m_number) { o.aura_attached_to = 0; }
         }
-        OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner);
+        OnCreatureDies(state, dead_ctrl, dead, was_token, m1, nullptr, total_counters, dead_owner, death_damage);
         if (dead_ctrl != me) { FireOppCreatureDies(state, dead_ctrl); }
     }
     DropOfHoneyStateCheck(state);
@@ -64871,17 +64967,27 @@ inline int DepletionCountersOn(const Permanent& source)
 // and tap self-damage); on failure it leaves `state` exactly as it found it. Intended to
 // run ONLY after the greedy fails, so every payment the greedy already solves stays
 // byte-identical. `floating` carries mana produced-but-unconsumed down the recursion.
-// Hash for the failure-memo key (active player's tapped-source bitmask, packed floating pool).
+// The legacy mask/pool key is sufficient only while tap order cannot change
+// live life locks. Keep the full payment-state identity as a separate word,
+// latched on for an entire request that starts with a life-lock definition.
+struct TapBacktrackMemoKey
+{
+    std::uint64_t first = 0, second = 0;
+    std::uint64_t payment_state = 0;
+    bool operator==(const TapBacktrackMemoKey&) const = default;
+};
 struct TapBacktrackMemoHash
 {
-    std::size_t operator()(const std::pair<std::uint64_t, std::uint64_t>& p) const
+    std::size_t operator()(const TapBacktrackMemoKey& p) const
     {
-        return std::hash<std::uint64_t>{}(p.first)
+        const std::size_t legacy = std::hash<std::uint64_t>{}(p.first)
              ^ (std::hash<std::uint64_t>{}(p.second) * 1099511628211ull);
+        if (p.payment_state == 0) { return legacy; }
+        return legacy ^ (std::hash<std::uint64_t>{}(p.payment_state) * 0x9E3779B97F4A7C15ull);
     }
 };
 using TapBacktrackMemo =
-    std::unordered_set<std::pair<std::uint64_t, std::uint64_t>, TapBacktrackMemoHash>;
+    std::unordered_set<TapBacktrackMemoKey, TapBacktrackMemoHash>;
 
 // Backtracker-entry counter (MTG_TAP_STATS, off by default = zero cost). Counts top-level
 // TapForCostBacktrack invocations -- i.e. how often the greedy stranded and fell to the exponential
@@ -67499,6 +67605,7 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
     add(p.charge_counters); add(p.verse_counters); add(p.lore_counters); add(p.storage_counters);
     add(p.loyalty); add(p.ice_counters); add(p.age_counters); add(p.spore_counters);
     add(p.fade_counters); add(p.quest_counters); add(p.hone_counters); add(p.mana_tap_mark);
+    if (p.mana_tap_life_loss != 0) { k += "|taploss"; add(p.mana_tap_life_loss); }
     if (p.time_counters != 0) { k += "|tm"; add(p.time_counters); }   // vanishing's time counters (gated)
     if (p.oil_counters != 0) { k += "|oil"; add(p.oil_counters); }   // Migloz (Beasts E; gated)
     add(p.chosen_color); add(p.garth_chosen_mask); add(p.chosen_keyword_mask); add(p.chosen_subtype_id);
@@ -68077,10 +68184,10 @@ inline void ResolveFieryGambitRiders(GameState& state, int controller, int wins)
         NoncombatTriggerScope damage_scope(state);
         const int opp = 1 - controller;
         const int damage = 6 * gamesetup::OpponentHeads();
-        state.players[opp].life -= damage;
+        const int damage_lost = -lifechange::ChangeNoEvents(state, opp, -(damage));
         RecordNoncombatDamageToPlayer(state, controller, opp, damage);
-        state.opponent_lost_life_this_turn = true;
-        FireOppLifeLossWatchersEachHead(state, opp, 6);
+        if (damage_lost > 0) { state.opponent_lost_life_this_turn = true; }
+        if (damage_lost > 0) { FireOppLifeLossWatchersEachHead(state, opp, 6); }
         if (g_play_event_sink)
         { EmitPlayEvent(state.turn_number, "damage", "Fiery Gambit: " + std::to_string(damage) + " to opponent"); }
     }

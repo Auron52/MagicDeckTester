@@ -897,7 +897,9 @@ struct Permanent
     // ---- COLD: per-card resources and display state; never touched by a whole-board walk -----------
     // Accumulated "when this creature dies this turn" damage owed to its controller from delayed
     // triggers (Searing Blood: 3 per copy). Two Searing Bloods on one creature leave 6 pending; it
-    // all fires when the creature dies (CR 603.7). Reset each cleanup with damage.
+    // all fires through the actual death hook after it leaves (CR 603.7), never
+    // merely at lethal marking. Captured into transient death records before
+    // erase; non-death departures do not deliver it. Reset each cleanup with damage.
     int       pending_death_trigger = 0;
     int       charge_counters      = 0;    // Aether Vial charge counter count
     int       verse_counters       = 0;    // Aria of Flame verse counter count
@@ -1008,6 +1010,11 @@ struct Permanent
     // (user-reported 2026-09-03). Never read by game logic: the copy IS the copied card, and
     // per-copy identity already rides card.m_number. Empty for every non-copy permanent.
     InternedName copy_printed_name;
+
+    // Actual life lost to pending armed mana damage, independent of the nominal
+    // damage in mana_tap_mark. Semantic undo replays this history even if a lock
+    // entered or left later. Payment snapshots restore it; flush clears it.
+    int mana_tap_life_loss = 0;
 
     int  EffectivePower()     const;
     int  EffectiveToughness() const;

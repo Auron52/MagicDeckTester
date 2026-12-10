@@ -425,6 +425,7 @@ struct PermPaySnap
     int  storage;
     bool eaten;       // §2b: marked as sac-outlet fodder by THIS payment attempt (Permanent::pay_sac_eaten)
     std::uint8_t dmg_mark;   // Prevent Damage: Permanent::mana_tap_mark (0 on every unarmed board)
+    int life_loss;
 };
 
 static const bool g_pay_snap_verify = EnvOn("MTG_PAY_SNAP_VERIFY");
@@ -484,7 +485,7 @@ static void SnapPayFields(const std::vector<Permanent>& bf, std::vector<PermPayS
         for (const Counter& c : bf[i].counters)
         { if (c.type == Counter::Type::Depletion) { dep = c.count; break; } }
         out[i] = PermPaySnap{ bf[i].tapped, dep, bf[i].charge_counters, bf[i].storage_counters, bf[i].pay_sac_eaten,
-                              bf[i].mana_tap_mark };
+                              bf[i].mana_tap_mark, bf[i].mana_tap_life_loss };
     }
 }
 
@@ -502,6 +503,7 @@ static void RestorePayFields(std::vector<Permanent>& bf, const std::vector<PermP
         p.storage_counters = snap[i].storage;
         p.pay_sac_eaten    = snap[i].eaten;   // §2b: a failed attempt eats nothing
         p.mana_tap_mark    = snap[i].dmg_mark; // a failed attempt records no damage event
+        p.mana_tap_life_loss = snap[i].life_loss;
         if (snap[i].depletion >= 0)
         {
             for (Counter& c : p.counters)
@@ -552,6 +554,7 @@ static void VerifyPaySnapRestore(const std::vector<Permanent>& now,
         if (a.storage_hold_this_turn != b.storage_hold_this_turn) { fail(i, "storage_hold_this_turn"); }
         if (a.pay_sac_eaten != b.pay_sac_eaten)       { fail(i, "pay_sac_eaten"); }
         if (a.mana_tap_mark != b.mana_tap_mark)       { fail(i, "mana_tap_mark"); }
+        if (a.mana_tap_life_loss != b.mana_tap_life_loss) { fail(i, "mana_tap_life_loss"); }
         if (a.garth_chosen_mask != b.garth_chosen_mask) { fail(i, "garth_chosen_mask"); }
         if (a.loyalty != b.loyalty)                   { fail(i, "loyalty"); }
         if (a.loyalty_activated_this_turn != b.loyalty_activated_this_turn) { fail(i, "loyalty_activated_this_turn"); }
@@ -751,7 +754,10 @@ void TapSourceIntoFloat(GameState& state, int active, Permanent& p, const CardDe
         // tested `col == Colorless && has_c_mode` alone, so the payment and the pre-tap took the
         // Tomb for free while the search's plan application charged it (the mana oracle's Fungus
         // DOMINATED-LIFE "+2 life", docs/design/mana-completeness-oracle.md section 7.1).
-        state.players[active].life -= dmgev::PainForTap(def, col, has_c_mode);
+        const int pain = dmgev::PainForTap(def, col, has_c_mode);
+        if (def.params.tap_is_life_payment)
+        { (void)lifechange::PayNoEvents(state, active, pain); } // preflighted before tapping
+        else { lifechange::ChangeNoEvents(state, active, -pain); }
     }
     // Grove of the Burnwillows: the COLOURED tap ({R}/{G}) makes the opponent gain 1 (-> 1 damage
     // with Tainted Remedy out). A `col == Colorless` tap is the painless "{T}: Add {C}" mode --
@@ -14060,7 +14066,8 @@ void ExactLineFloatAfter(GameState& state, const ManaCost& cost_in, const PayRef
         const Permanent& b = alternate.battlefield[i];
         if (a.card.m_number != b.card.m_number || a.tapped != b.tapped
             || a.charge_counters != b.charge_counters || a.storage_counters != b.storage_counters
-            || a.pay_sac_eaten != b.pay_sac_eaten || a.mana_tap_mark != b.mana_tap_mark)
+            || a.pay_sac_eaten != b.pay_sac_eaten || a.mana_tap_mark != b.mana_tap_mark
+            || a.mana_tap_life_loss != b.mana_tap_life_loss)
         { return; }
     }
     alternate.floating_mana = leftover;

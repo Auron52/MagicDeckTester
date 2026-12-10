@@ -2465,6 +2465,9 @@ void GoldFishRunner::StampDeckTraits(GameState& state, const Decklist& deck)
                 if (d && (d->params.hellbent_upkeep_life_loss > 0 || d->params.upkeep_life_loss > 0   // + Phyrexian Arena
                           || d->params.tap_blood_cost.has_value()
                           || d->params.tap_is_life_payment || d->params.damage_per_nonbasic_land > 0
+                          // A life lock does not prevent losing at a nonpositive total. Keep the
+                          // ordinary own-loss checks live before, during and after its presence.
+                          || d->params.controller_life_cant_change
                           || d->params.etb_damage_each_player_per_nonbasic_land > 0
                           // WORLDFIRE (2026-11-21): "each player's life total becomes 1" leaves us at 1,
                           // where a fetchland's 1 life is lethal; the executor already loses at the turn's
