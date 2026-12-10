@@ -1124,3 +1124,99 @@ the payment hook, so merely multiplying bills cannot supply a faithful witness. 
 cover that pre-tap as well as the payment and untap. The agreed ordering ideals, remaining admission groups,
 unknown-card continuations and budget-sensitive quality losses also remain. No adoption, ground-truth or mana
 ledger change is made here.
+
+
+## 16. Sacrifice fodder through a live outlet (Session 14)
+
+### Model and recovered line
+
+Existing physical bodies, including tapped creatures and tokens, become one-shot sources through the
+payer's canonical `LiveSacPayOutlet` / `IsSacPayFodder` gates. Newly cast ordinary creature bodies enter
+at the following payment boundary, bound to their real hand-copy ids. Printed types come from the definition:
+real runner hand cards can contain only a name and identity. Reserved victims and the live outlet participate
+in memo identity; a hand-held death payoff changing the canonical gate also changes that identity.
+
+The Goblins turn-2 line from §15 now pays: **Stingscourger, Lightning Bolt, channel Twinshot Sniper**.
+Muxus and Piledriver pay Stingscourger; its new body pays Bolt; Lackey and Prospector pay the channel.
+The uncapped seed30145054 /gi145054 oracle replay reports ENUM-GAP1 off ->0 augpc, and all four final-plan
+certificates pass. Both games still winT3 with identical final state/digest. This is a recovered candidate
+line, with no demonstrated selected-game improvement on this seed.
+
+Unsupported interactions preserve ordinary-mana proofs: counted creatures are withheld as fodder, an incoming
+counted source disables fodder supply for that line, and a body claimed by a named action is conservatively
+withheld for the whole line. New outlets, newly created token identities, tap-versus-sacrifice choices for
+mana creatures and later sacrifice of a claimed action source remain unresolved. These exclusions are not
+claims of complete outlet coverage. The final review also removes a restriction wrongly inherited from the
+sacrificed creature's own tap ability; mana is produced by the outlet's ability.
+
+### Additional search for user review
+
+`outlet-retire` is one new bounded choice site. Normal direct flow keeps the selected outlet until the final
+payment. Only if that fails without a simple total shortfall does it try earlier payment positions, latest
+first, with every other choice fixed. It stops at the first proof or the query's existing budget. Other bodies
+must have arrived before the cut and be converted by it; their mana may be spent later. This admits an early
+Prospector sacrifice to launch Rite of Flame, while rejecting a later body that needs the now-dead outlet.
+The full choice DFS also includes this choice; augd/augpc leave that extension off. There are no cast permutations.
+
+Physical counters exclude memo hits and include final certificate queries. In the 13,500-game i10 pool:
+
+| deck / arm | fallback executions | candidate attempts | elapsed ms | games with fallback /500 |
+|---|---:|---:|---:|---:|
+| Goblins /augd | 485 | 677 | 0.334 | 38 |
+| Goblins /augpc | 489 | 686 | 0.357 | 37 |
+| all other augmented arms | 0 | 0 | 0 | 0 |
+
+These are steady-clock elapsed timings, not isolated thread CPU. Most attempts fail a cheap aggregate check.
+The earlier-retirement unit proves a successful fallback; counts alone do not establish successful recoveries.
+The existing extra choices remain Aura windows, filter mode, untap selection and single-colour bundles, with
+fixed engine-rule ordering candidates. This new site is experimental and requires review before adoption.
+
+### Validation, quality and CPU
+
+Build43/i10 passes the full suite: **4,773 cases /3,852,348 assertions**. The old-i6 /new-i10 paired audits
+(pc8fodder-old42/new43) complete18jobs/144games each across nine decks. Every win turn and final fingerprint
+matches, key/prefilter checks are zero and board-cache mismatch count is zero. Final-plan asks2109,
+payable2097, passes2069, failures28, old-payer drops59 and rescues53 are unchanged. The sample contains
+existing certificate failures; this is cache integrity and identity evidence, not universal certificate success.
+
+`ip500fodder43` completes **27jobs/13,500games**,500 per deck x off/augd/augpc, one pooled32-worker batch,
+40GB RSS cap, engine and wrapper rc0. Compare its seven earlier decks with `ip500composite34`, and Goblins /
+Fungus with old-i6 `ip500sacbase40`: **every individual win turn and final-state fingerprint matches**.
+Default-off identity is exact on the established96games. Canonical totals and baseline links are preserved in
+`logs/mana-proto-a/fodder43.json`. Frozen i10 SHA256:
+`836ab5dc00ab42e0b62129adcb23f615f3d5fc2369c8151ac9fbab522000a41a`.
+
+Whole-prototype thread CPU versus off, in the same i10 pool:
+
+| deck | augd | augpc | average turn delta, augd /augpc |
+|---|---:|---:|---:|
+| Sea | +23.7% | +26.4% | -0.002 /-0.002 |
+| Jumbo | +14.8% | +15.9% | 0.000 /0.000 |
+| Elves | +6.9% | +8.1% | 0.000 /0.000 |
+| Niv | +5.4% | +4.8% | -0.004 /-0.004 |
+| EDF | +8.8% | +9.3% | -0.006 /-0.006 |
+| AA | +15.0% | +30.9% | +0.002 /+0.002 |
+| Mirrorwing | +5.3% | +4.2% | 0.000 /+0.002 |
+| Goblins | +7.0% | +13.1% | 0.000 /0.000 |
+| Fungus | ~0.0% | +3.4% | 0.000 /0.000 |
+
+This is total arm overhead, not causal attribution to fodder. Old/new runs use different pool composition,
+so cross-pool elapsed/CPU changes cannot isolate its cost. AA and Mirrorwing's previously diagnosed slower
+seeds remain adoption blockers. Several decks still exceed the user's few-percent CPU target.
+
+Final restriction correction: build44/i11 focused tests pass26cases/563assertions and the exact Goblins
+strict/SAFE replay passes unchanged. Its full suite passes4,773cases/3,852,357assertions (test_all44, rc0). The final-source144game audit
+(pc8fodder-new44, rc0) matches i6 on every win turn/fingerprint, kcx0/pfu0 and no board mismatch. The
+large pool above is explicitly i10. Source commit `ea493ee74`, src tree
+`432b530d55620232b027333b57db98bbc1c72a4c`. i11 SHA256:
+`f24706149cd8a5e16acd081044ce318ddf30fb71b4d85982043e1ebc1911c999`.
+
+| fix | development /rework | evidence | remaining limit |
+|---|---|---|---|
+| Sacrifice fodder | canonical gates and one-shot sources; adds a retirement deadline and script tap ordering | uncapped missing Goblins line recovered; strict/SAFE units;13,500 prior-source identities | new outlets/tokens, counted and claimed bodies, tap-or-sac choice |
+
+Next work is structural: encode the approved ideal ordering rules, represent repeated actions as ordered
+internal events, and bind new sources without card-specific exceptions. Case B's fallback still requires
+leftover examples shown to the user before encoding. Unknown-card continuations, Cyclone's dig/drop query,
+unmarked-plan payment rollback and budget-sensitive quality losses remain. No adoption, ground-truth or
+mana-ledger change is made.

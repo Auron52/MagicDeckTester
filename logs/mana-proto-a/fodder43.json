@@ -1,0 +1,1091 @@
+{
+  "run": "ip500fodder43",
+  "complete_jobs": 27,
+  "games": 13500,
+  "jobs": {
+    "AccomplishedAlchemist-augd": {
+      "games": 500,
+      "game_cpu_ns": 787721882417,
+      "units": 9185294,
+      "pc": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "retire": [
+        0,
+        0,
+        0
+      ]
+    },
+    "AccomplishedAlchemist-augpc": {
+      "games": 500,
+      "game_cpu_ns": 896773299572,
+      "units": 9186752,
+      "pc": [
+        20155,
+        18791,
+        16369,
+        1223,
+        2422,
+        4374765026,
+        0,
+        0
+      ],
+      "retire": [
+        0,
+        0,
+        0
+      ]
+    },
+    "AccomplishedAlchemist-off": {
+      "games": 500,
+      "game_cpu_ns": 685234052648,
+      "units": 9228940
+    },
+    "EldraziDisplacerFlicker-augd": {
+      "games": 500,
+      "game_cpu_ns": 1087791967778,
+      "units": 5831600,
+      "pc": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "retire": [
+        0,
+        0,
+        0
+      ]
+    },
+    "EldraziDisplacerFlicker-augpc": {
+      "games": 500,
+      "game_cpu_ns": 1093112066598,
+      "units": 5832806,
+      "pc": [
+        38606,
+        37194,
+        33932,
+        571,
+        3262,
+        12595188841,
+        0,
+        0
+      ],
+      "retire": [
+        0,
+        0,
+        0
+      ]
+    },
+    "EldraziDisplacerFlicker-off": {
+      "games": 500,
+      "game_cpu_ns": 999826141742,
+      "units": 5486487
+    },
+    "Elves-augd": {
+      "games": 500,
+      "game_cpu_ns": 56537238003,
+      "units": 931158,
+      "pc": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "retire": [
+        0,
+        0,
+        0
+      ]
+    },
+    "Elves-augpc": {
+      "games": 500,
+      "game_cpu_ns": 57164771702,
+      "units": 931423,
+      "pc": [
+        2099,
+        1200,
+        341,
+        778,
+        859,
+        160571056,
+        0,
+        0
+      ],
+      "retire": [
+        0,
+        0,
+        0
+      ]
+    },
+    "Elves-off": {
+      "games": 500,
+      "game_cpu_ns": 52902711553,
+      "units": 903427
+    },
+    "Fungus-augd": {
+      "games": 500,
+      "game_cpu_ns": 166401418790,
+      "units": 3116312,
+      "pc": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "retire": [
+        0,
+        0,
+        0
+      ]
+    },
+    "Fungus-augpc": {
+      "games": 500,
+      "game_cpu_ns": 172075159280,
+      "units": 3116419,
+      "pc": [
+        5233,
+        4725,
+        4052,
+        129,
+        673,
+        758891475,
+        0,
+        0
+      ],
+      "retire": [
+        0,
+        0,
+        0
+      ]
+    },
+    "Fungus-off": {
+      "games": 500,
+      "game_cpu_ns": 166422131536,
+      "units": 3101715
+    },
+    "Goblins-augd": {
+      "games": 500,
+      "game_cpu_ns": 283400831360,
+      "units": 8035788,
+      "pc": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "retire": [
+        485,
+        677,
+        333822
+      ]
+    },
+    "Goblins-augpc": {
+      "games": 500,
+      "game_cpu_ns": 299567459532,
+      "units": 8035788,
+      "pc": [
+        1334,
+        1334,
+        1135,
+        76,
+        199,
+        151238671,
+        0,
+        0
+      ],
+      "retire": [
+        489,
+        686,
+        356614
+      ]
+    },
+    "Goblins-off": {
+      "games": 500,
+      "game_cpu_ns": 264812425926,
+      "units": 8031019
+    },
+    "JumboCactuar-augd": {
+      "games": 500,
+      "game_cpu_ns": 216395190029,
+      "units": 4347761,
+      "pc": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "retire": [
+        0,
+        0,
+        0
+      ]
+    },
+    "JumboCactuar-augpc": {
+      "games": 500,
+      "game_cpu_ns": 218605588197,
+      "units": 4347719,
+      "pc": [
+        3830,
+        2606,
+        2412,
+        62,
+        194,
+        583021835,
+        0,
+        0
+      ],
+      "retire": [
+        0,
+        0,
+        0
+      ]
+    },
+    "JumboCactuar-off": {
+      "games": 500,
+      "game_cpu_ns": 188534628091,
+      "units": 4184201
+    },
+    "MirrorwingDragon-augd": {
+      "games": 500,
+      "game_cpu_ns": 140146416401,
+      "units": 2416256,
+      "pc": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "retire": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MirrorwingDragon-augpc": {
+      "games": 500,
+      "game_cpu_ns": 138591021449,
+      "units": 2372600,
+      "pc": [
+        19007,
+        12330,
+        9867,
+        3841,
+        2463,
+        1665584114,
+        0,
+        0
+      ],
+      "retire": [
+        0,
+        0,
+        0
+      ]
+    },
+    "MirrorwingDragon-off": {
+      "games": 500,
+      "game_cpu_ns": 133029749521,
+      "units": 2398114
+    },
+    "NivMizzetCombo-augd": {
+      "games": 500,
+      "game_cpu_ns": 1102439864870,
+      "units": 13723380,
+      "pc": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "retire": [
+        0,
+        0,
+        0
+      ]
+    },
+    "NivMizzetCombo-augpc": {
+      "games": 500,
+      "game_cpu_ns": 1096673374303,
+      "units": 13722093,
+      "pc": [
+        52642,
+        49284,
+        47579,
+        0,
+        1705,
+        7507588427,
+        0,
+        0
+      ],
+      "retire": [
+        0,
+        0,
+        0
+      ]
+    },
+    "NivMizzetCombo-off": {
+      "games": 500,
+      "game_cpu_ns": 1046035371494,
+      "units": 13737367
+    },
+    "SeaCreatures-augd": {
+      "games": 500,
+      "game_cpu_ns": 635307488552,
+      "units": 5425673,
+      "pc": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "retire": [
+        0,
+        0,
+        0
+      ]
+    },
+    "SeaCreatures-augpc": {
+      "games": 500,
+      "game_cpu_ns": 649390297730,
+      "units": 5431495,
+      "pc": [
+        144771,
+        144768,
+        135630,
+        24040,
+        9138,
+        30760607849,
+        0,
+        0
+      ],
+      "retire": [
+        0,
+        0,
+        0
+      ]
+    },
+    "SeaCreatures-off": {
+      "games": 500,
+      "game_cpu_ns": 513648934188,
+      "units": 5425359
+    }
+  },
+  "engine_sha256": "836ab5dc00ab42e0b62129adcb23f615f3d5fc2369c8151ac9fbab522000a41a",
+  "source_note": "i10 sacrifice-fodder source before removing an inherited restriction from sacrificed tap sources; final source correction validated separately",
+  "baseline_runs": [
+    "ip500composite34",
+    "ip500sacbase40"
+  ],
+  "quality_changes_vs_previous": [],
+  "audit": {
+    "old": {
+      "run": "pc8fodder-old42",
+      "complete_jobs": 18,
+      "games": 144,
+      "jobs": {
+        "AccomplishedAlchemist-augd": {
+          "games": 8,
+          "game_cpu_ns": 13667189344,
+          "units": 42895,
+          "pc": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "AccomplishedAlchemist-augpc": {
+          "games": 8,
+          "game_cpu_ns": 13609833985,
+          "units": 42895,
+          "pc": [
+            15,
+            15,
+            15,
+            0,
+            0,
+            942684,
+            0,
+            0
+          ]
+        },
+        "EldraziDisplacerFlicker-augd": {
+          "games": 8,
+          "game_cpu_ns": 18336059336,
+          "units": 84315,
+          "pc": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "EldraziDisplacerFlicker-augpc": {
+          "games": 8,
+          "game_cpu_ns": 18450984355,
+          "units": 84315,
+          "pc": [
+            500,
+            488,
+            488,
+            0,
+            0,
+            109481770,
+            22,
+            18
+          ]
+        },
+        "Elves-augd": {
+          "games": 8,
+          "game_cpu_ns": 1033257592,
+          "units": 9646,
+          "pc": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "Elves-augpc": {
+          "games": 8,
+          "game_cpu_ns": 1042850674,
+          "units": 9646,
+          "pc": [
+            24,
+            24,
+            19,
+            0,
+            5,
+            3720232,
+            0,
+            0
+          ]
+        },
+        "Fungus-augd": {
+          "games": 8,
+          "game_cpu_ns": 691983722,
+          "units": 13275,
+          "pc": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "Fungus-augpc": {
+          "games": 8,
+          "game_cpu_ns": 695102847,
+          "units": 13275,
+          "pc": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "Goblins-augd": {
+          "games": 8,
+          "game_cpu_ns": 1963191650,
+          "units": 179857,
+          "pc": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "Goblins-augpc": {
+          "games": 8,
+          "game_cpu_ns": 1977572014,
+          "units": 179857,
+          "pc": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "JumboCactuar-augd": {
+          "games": 8,
+          "game_cpu_ns": 4912199285,
+          "units": 69417,
+          "pc": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "JumboCactuar-augpc": {
+          "games": 8,
+          "game_cpu_ns": 5007876887,
+          "units": 69417,
+          "pc": [
+            16,
+            16,
+            16,
+            0,
+            0,
+            3141554,
+            0,
+            0
+          ]
+        },
+        "MirrorwingDragon-augd": {
+          "games": 8,
+          "game_cpu_ns": 822857441,
+          "units": 11685,
+          "pc": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "MirrorwingDragon-augpc": {
+          "games": 8,
+          "game_cpu_ns": 846012159,
+          "units": 11685,
+          "pc": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "NivMizzetCombo-augd": {
+          "games": 8,
+          "game_cpu_ns": 8242865326,
+          "units": 116868,
+          "pc": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "NivMizzetCombo-augpc": {
+          "games": 8,
+          "game_cpu_ns": 8267872920,
+          "units": 116908,
+          "pc": [
+            279,
+            279,
+            276,
+            0,
+            3,
+            48860443,
+            12,
+            10
+          ]
+        },
+        "SeaCreatures-augd": {
+          "games": 8,
+          "game_cpu_ns": 9244959710,
+          "units": 61000,
+          "pc": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "SeaCreatures-augpc": {
+          "games": 8,
+          "game_cpu_ns": 9307707533,
+          "units": 60934,
+          "pc": [
+            1275,
+            1275,
+            1255,
+            196,
+            20,
+            245262454,
+            25,
+            25
+          ]
+        }
+      }
+    },
+    "new": {
+      "run": "pc8fodder-new43",
+      "complete_jobs": 18,
+      "games": 144,
+      "jobs": {
+        "AccomplishedAlchemist-augd": {
+          "games": 8,
+          "game_cpu_ns": 31300213530,
+          "units": 42895,
+          "pc": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "retire": [
+            0,
+            0,
+            0
+          ]
+        },
+        "AccomplishedAlchemist-augpc": {
+          "games": 8,
+          "game_cpu_ns": 31314021714,
+          "units": 42895,
+          "pc": [
+            15,
+            15,
+            15,
+            0,
+            0,
+            2983979,
+            0,
+            0
+          ],
+          "retire": [
+            0,
+            0,
+            0
+          ]
+        },
+        "EldraziDisplacerFlicker-augd": {
+          "games": 8,
+          "game_cpu_ns": 36131679894,
+          "units": 84315,
+          "pc": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "retire": [
+            0,
+            0,
+            0
+          ]
+        },
+        "EldraziDisplacerFlicker-augpc": {
+          "games": 8,
+          "game_cpu_ns": 32563383813,
+          "units": 84315,
+          "pc": [
+            500,
+            488,
+            488,
+            0,
+            0,
+            301371160,
+            22,
+            18
+          ],
+          "retire": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Elves-augd": {
+          "games": 8,
+          "game_cpu_ns": 1599032354,
+          "units": 9646,
+          "pc": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "retire": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Elves-augpc": {
+          "games": 8,
+          "game_cpu_ns": 1590753095,
+          "units": 9646,
+          "pc": [
+            24,
+            24,
+            19,
+            0,
+            5,
+            4677546,
+            0,
+            0
+          ],
+          "retire": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Fungus-augd": {
+          "games": 8,
+          "game_cpu_ns": 1013926547,
+          "units": 13275,
+          "pc": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "retire": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Fungus-augpc": {
+          "games": 8,
+          "game_cpu_ns": 995137504,
+          "units": 13275,
+          "pc": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "retire": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Goblins-augd": {
+          "games": 8,
+          "game_cpu_ns": 2991575873,
+          "units": 179857,
+          "pc": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "retire": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Goblins-augpc": {
+          "games": 8,
+          "game_cpu_ns": 3174541424,
+          "units": 179857,
+          "pc": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "retire": [
+            0,
+            0,
+            0
+          ]
+        },
+        "JumboCactuar-augd": {
+          "games": 8,
+          "game_cpu_ns": 7572643931,
+          "units": 69417,
+          "pc": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "retire": [
+            0,
+            0,
+            0
+          ]
+        },
+        "JumboCactuar-augpc": {
+          "games": 8,
+          "game_cpu_ns": 7214219998,
+          "units": 69417,
+          "pc": [
+            16,
+            16,
+            16,
+            0,
+            0,
+            4287867,
+            0,
+            0
+          ],
+          "retire": [
+            0,
+            0,
+            0
+          ]
+        },
+        "MirrorwingDragon-augd": {
+          "games": 8,
+          "game_cpu_ns": 1261629061,
+          "units": 11685,
+          "pc": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "retire": [
+            0,
+            0,
+            0
+          ]
+        },
+        "MirrorwingDragon-augpc": {
+          "games": 8,
+          "game_cpu_ns": 1169818451,
+          "units": 11685,
+          "pc": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "retire": [
+            0,
+            0,
+            0
+          ]
+        },
+        "NivMizzetCombo-augd": {
+          "games": 8,
+          "game_cpu_ns": 11782164596,
+          "units": 116868,
+          "pc": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "retire": [
+            0,
+            0,
+            0
+          ]
+        },
+        "NivMizzetCombo-augpc": {
+          "games": 8,
+          "game_cpu_ns": 12356539320,
+          "units": 116908,
+          "pc": [
+            279,
+            279,
+            276,
+            0,
+            3,
+            69600274,
+            12,
+            10
+          ],
+          "retire": [
+            0,
+            0,
+            0
+          ]
+        },
+        "SeaCreatures-augd": {
+          "games": 8,
+          "game_cpu_ns": 18386474123,
+          "units": 61000,
+          "pc": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "retire": [
+            0,
+            0,
+            0
+          ]
+        },
+        "SeaCreatures-augpc": {
+          "games": 8,
+          "game_cpu_ns": 19006506586,
+          "units": 60934,
+          "pc": [
+            1275,
+            1275,
+            1255,
+            196,
+            20,
+            443135049,
+            25,
+            25
+          ],
+          "retire": [
+            0,
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "quality_changes": 0,
+    "kcx": 0,
+    "pfu": 0
+  },
+  "final_source": {
+    "binary": "mtg-i11",
+    "sha256": "f24706149cd8a5e16acd081044ce318ddf30fb71b4d85982043e1ebc1911c999",
+    "unit_log": "s8/test_all44.log",
+    "audit_run": "pc8fodder-new44",
+    "audit_jobs": 18,
+    "audit_games": 144,
+    "quality_changes": 0,
+    "kcx": 0,
+    "pfu": 0,
+    "target_replay": "s8/goblins_fodder44.{out,err}",
+    "target_enum_gap": {
+      "off": 1,
+      "augpc": 0
+    },
+    "target_capped": 0,
+    "commit": "ea493ee74",
+    "src_tree": "432b530d55620232b027333b57db98bbc1c72a4c",
+    "unit_cases": 4773,
+    "unit_assertions": 3852357,
+    "unit_tool_rc": 0,
+    "audit_tool_rc": 0
+  }
+}

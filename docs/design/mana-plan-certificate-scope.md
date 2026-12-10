@@ -70,6 +70,51 @@ and the existing AA search-budget regression. No ground truth or ledger edits.
 
 The second recovery path is a plan today's checks admitted but whose old payer drops an action. Detecting that only after an apply is too late to change the earlier taps. A rollback would trial the plan on a copy, identify a drop, then re-ask A and replay from the original board. Do this only after the marked-plan path is measured; it adds an apply copy to far more plans and needs a separate cost measurement.
 
+## Session 14 checkpoint: sacrifice-fodder resources
+
+The source now models existing fodder and cast creature bodies through canonical LiveSacPayOutlet /
+IsSacPayFodder gates. Tapped/new bodies are one-use sources. Hand copies can be skeletal; instantiate the
+printed body from its definition and bind its actual hand-copy id. Live outlet identity, reserved bodies and
+staged hand copies enter the memo identities. Unsupported counted-source interactions retain ordinary-mana
+proofs while withholding the problematic fodder supply. Action-owned sources/victims are conservatively
+withheld for the whole line. New outlets and token identities remain open.
+
+The selected outlet has an explicit retirement choice. Normal direct solve keeps it to the final bill;
+only failure tries earlier payment positions, all other choices fixed. Bodies must exist before that cut
+and be converted before it; mana can float afterwards. The script eats the selected outlet last within
+that payment. This is a NEW bounded extra-search site (`outlet-retire`) for user review. It is inside the
+existing default-off prototype. No cast permutation search was added.
+
+The exact Goblins seed30145054 /gi145054 T2 probe is now uncapped with ENUM-GAP1 off ->0 augpc. All four final
+certificates pass strict+SAFE checks; both games still winT3 with identical final state/digest. Initial test
+fixtures failed because generic GameState defaults disable the canonical outlet through reanimation traits;
+corrected fixtures assert the live outlet. The first real replay still failed because skeletal hand cards
+lost their Goblin subtype in the model; the fixed fixture reproduces that runner representation.
+
+Frozen i10 (build43), SHA256836ab5dc00ab42e0b62129adcb23f615f3d5fc2369c8151ac9fbab522000a41a:
+full units4773cases/3852348assertions, tool49247 rc0. Matched pc8fodder-old42/new43 audits complete18jobs/144games
+each, tools10055/80423 rc0, every win turn/fingerprint identical, kcx0/pfu0, board mismatches0. Final-plan counts
+unchanged: asks2109/payable2097/pass2069/fail28, olddrop59/rescued53. These are not all certified candidates.
+ip500fodder43 completes27jobs/13500games (nine decks,500 x off/augd/augpc),32workers/40GB, engine+wrapper rc0
+(tool52766). Every game matches prior i6 results (ip500composite34 plus ip500sacbase40). 96-game default-off
+identity is exact (ident_fodder43, tool82020 rc0). Retire fallback: Goblins augd485fires/677attempts/0.334ms,
+augpc489/686/0.357ms, all other augmented arms zero; timings are physical steady elapsed including cert queries,
+not isolated thread CPU. Whole-prototype overhead is still above the user's few-percent target on several decks.
+
+Review then removed an incorrect restriction inherited from a sacrificed body's own tap ability: the outlet
+makes that mana. Build44 succeeds (tool52640 rc0), focused26cases/563assertions pass. Frozen i11 SHA256
+f24706149cd8a5e16acd081044ce318ddf30fb71b4d85982043e1ebc1911c999. Source commit ea493ee74, src tree432b530d55620232b027333b57db98bbc1c72a4c. Final-source strict/SAFE target replay passes
+again (goblins_fodder44, own rc0). Full44 units pass4773cases/3852357assertions (80214 rc0). Final audit
+pc8fodder-new44 passes18jobs/144games (26029 rc0), all wts/fps identical to i6 and kcx0/pfu0, no board mismatch. Large held-out evidence is i10, before this restriction correction, and is labelled
+as such. Final reference scan references_safe43 (79167) is running. Windows d3331d05b run48571968680 passed
+(watcher1848 rc0);9c5c7ee4f run48590533129 remains in progress (watcher81787).
+
+Next: finish final-source checks, commit/push this slice with report§16 and inspect Windows; then implement
+the approved ordering ideals and repeat the diagnostic census (case B fallback examples BEFORE encoding it),
+followed by ordered internal mana events / new source identities / continuations and search-quality preservation.
+AA and Mirrorwing regressions remain adoption blockers. Full-gamut goal stays active. No adoption, GT/ledger
+edits or old c8 resume. Report§16 and logs/mana-proto-a/fodder43.json preserve the current measurements.
+
 ## Session 13 checkpoint: composite activation bills
 
 Source `2e2efff2e` adds ordered extra bills within a declared action. Investigate uses the
