@@ -52,6 +52,14 @@ E0 subsequently calibrated `emul_r=[232.53, 94.26, 55.41, 887.28]`; the chain en
 40,000-game A/B and shape/trust batch at 21:06 UTC. That batch is live under PID 1035163. Do not treat the
 phase-D staged metadata as an adoption decision; wait for the phase-E decision report.
 
+**Codex check 2026-12-10 ~22:00 UTC:** The phase-E manifest supplies a `Storage Lands.profile.json` path for
+each arm. `make_variant_deck` links the adopted `.keepmodel.exhaustive.profile.json.gz` into every variant
+directory, and the batch process has no `MTG_EXHAUSTIVE_PROFILE` override. `BatchRunner` calls
+`AttachExhaustiveSidecar` on each profile load, and the gzip sidecar contains an `exhaustive_keep` table. Thus
+phase E is configured to use the adopted exhaustive mulligan profile in every arm. This checks the loader
+path and files, not an individual game's hidden keep decision. The user chose to wait for the *entire*
+Storage value-leaf chain before any Creatureless Burn build or unit test; static review may continue.
+
 **Phase-A slow bar (passed):** valueleaf.sh fails phase A out when >= 2% of the 2,500 queued games (50) ran >=
 7,200 s. The final count was 45 (1.8%), so the normal `run` chain advanced to C0 and C without `finish`.
 
