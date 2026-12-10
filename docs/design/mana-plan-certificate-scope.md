@@ -70,6 +70,46 @@ and the existing AA search-budget regression. No ground truth or ledger edits.
 
 The second recovery path is a plan today's checks admitted but whose old payer drops an action. Detecting that only after an apply is too late to change the earlier taps. A rollback would trial the plan on a copy, identify a drop, then re-ask A and replay from the original board. Do this only after the marked-plan path is measured; it adds an apply copy to far more plans and needs a separate cost measurement.
 
+## Session 11 checkpoint: bill labels and cast-source binding
+
+Local commit `474ec4609` labels creature payments after the existing haste-tagged {C} take. It passes 25 solver
+cases / 622 assertions (`s8/test_bill27.log`) and 96-game lever-off identity (`s8/ident_bill27.out`). Niv gi950004
+safe certificates improve 22/24 -> 23/24; its physical-source failure remains. Saved binaries: `mtg-i1` = R11
+source, `mtg-i2` = bill fix. No new flow demand or tap attribution was introduced by the label correction.
+
+Binding commit `d0d5166fa` tracks the declared hand in realised order, choosing by name and staged expiry
+as both engine cast worlds do. It stops trusting Action::hand_index for new source identity. The per-candidate
+key includes all same-named source copies' ids and staging/expiry fields, so the augment fast memo can construct
+the identical key without a whole-hand key. This can also correct a later FindSrc association, so verify gate
+and prefilter checks and include augd in the final paired measurement. Drawn/tutored cards and other unrepresented
+hand mutations remain subject to strict/safe replay; this is not a claim to simulate arbitrary zone effects.
+
+Current-source targets built (`s8/build_bind28.log`). The solver cases pass 26 / 664 assertions. Niv gi950004
+now passes 24/24 certificates and rescues its marked old-payer drop; six-deck audit `pc8bind-new` improves Niv
+59/78 -> 78/78 and total rescue 42/49 -> 43/49. Other decks' counts and all 96 game final states / win turns are
+unchanged. Key and prefilter checks both zero. Full units pass 4,768 cases / 3,852,229 assertions
+(`test_all28.log`); 96-game default-off identity passes (`ident_bind28.out`).
+
+Pooled `ip500bind` completed: 500 x six decks x off/augd/augpc, 32 workers,
+`s8/ip500bind.log`, `inplay/ip500bind/batch.{out,err}`. That attempt hit its 16 GB RSS cap (engine rc=137); its
+partial report was invalidated. `mana_inplay.py` now propagates failure, refuses incomplete reports, and resumes
+every arm of an incomplete deck while preserving completed decks. The retry reruns all six Niv/Sea jobs (3,000
+games) at 40 GB, `s8/ip500bind-resume.log`, with the same binary/settings. Its engine and wrapper exited zero.
+The final report has exactly 9,000 records; every win turn and final-state fingerprint matches ip500s9n in all
+three arms. There is no newly slower game; AA's prior slowdown remains. The incomplete-report
+guard fails as expected, while the completed ip500s9n report still succeeds.
+
+The old sweep's driver 197042 and child 197043 are absent. Coordinator commit `d3331d05b` explains that it was
+deliberately stopped after a 12-hour completion projection; the updated original handoff asks for a smaller
+current-binary convergence measurement after the ENUM-GAP diagnosis. Do not resume the obsolete c8 sweep.
+Reference safety passed all 145 checkouts/worktrees (`s8/references_safe28.log`). Next: push the validated source
+and report, inspect CI, and run a smaller current convergence measurement. Harness commits `3bb3ef732` and
+`68a07cb42` retain only metrics from each job's completing attempt; a replacement with a missing metrics line
+is rejected rather than patched with stale data. The original failed-child and incomplete-report guards also
+pass, as does report-only rendering of a completed historical run.
+Windows run 48558800241 passed (watch rc=0). Run 48568827261 was cancelled while queued, without any jobs
+(watch rc=1); it was replaced by d3331d05b's run 48571968680. No adoption or GT edits.
+
 The first marked-plan audit (eight held-out games on each of six decks) found 235 applied marked plans whose old payer dropped an action; 42 replayed with A's checked certificate. EDF supplied 12 of 40, Niv 5 of 49, Sea 25 of 55, and Elves and Jumbo 0 of 17 and 74. All 48 games had the same final state and win turn with the certificate flag off and on, so the sample shows a real capability at candidate applies, not yet a selected-game improvement. EDF's failing certificates often try to tap a land that the engine's deterministic Cloud of Faeries untap did not return; the resource model searches an untap selection the engine does not necessarily make. A successful flow is therefore only a proposed payment, and full replay remains mandatory.
 
 That initial audit checked the oracle's strict hook, while the live `RealPayScope` safe hook also requires each

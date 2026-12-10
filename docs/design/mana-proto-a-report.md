@@ -859,3 +859,70 @@ distinct safe-hook mismatch: the certificate labels a Generator Servant cast `{1
 taken its haste-tagged {C} and asks the payer only for `{R}`. Strict replay passes that plan while safe replay
 rejects its label. Any label correction must account for the engine's pre-payment take, without changing the
 actual tap/spend model. These give concrete next payment tasks rather than another untap-policy change.
+
+## 12. Haste payment labels and binding newly cast sources (2026-12-10)
+
+The two Niv failures at the end of §11 are now fixed separately. `474ec4609` carries the payer's actual bill after
+the existing pre-payment haste-{C} take. The original full cost remains the flow's demand; its tap and stash
+attribution is unchanged. A native script preserves the adjusted label through the final-plan helper. The new
+safe-hook regression casts Generator Servant with one tagged {C} and a Mountain, verifies the `{R}` payer bill,
+complete script consumption, and haste on the resulting creature.
+
+`d0d5166fa` binds new mana sources through the declared hand in realised order. Both engine cast worlds select by
+name and prefer the earliest-expiring staged copy, while the old `HandNumber` trusted an enumeration hand_index
+on the initial hand. A three-Signet line could consequently try to tap a copy not cast yet. The new binding
+consumes the copy selected by the cast rule at each step. The memo's per-candidate fragment includes all
+same-named source copies' physical ids, staged flags and expiries; the fast augment probe constructs the same
+fragment. Tests cover repeated copies, staging priority, safe replay, and a later id changing without a cache
+clear. This is declared-hand binding, not a simulation of arbitrary draws, tutoring or discard costs; both
+certificate replays still guard execution.
+
+Isolated eight-game six-deck audits use the same seeds 950000–950007 and frozen binaries. All 96 ordinary game
+final states and win turns agree across the three stages. The combined audit enables key/prefilter checks;
+both are zero. Deckwise passing-certificate counts outside Niv are unchanged.
+
+| fix / audit | Niv certificate replays | Niv old-payer rescues | total old-payer rescues | new regression checks |
+|---|---:|---:|---:|---|
+| R11 baseline, `pc8untap-new` | 59/78 | 5/6 | 42/49 | §11 |
+| haste label only, `pc8bill-only` | 74/78 | 5/6 | 42/49 | 25 solver cases / 622 assertions; 96-game off identity |
+| + cast binding, `pc8bind-new` | 78/78 | 6/6 | 43/49 | 26 solver cases / 664 assertions; key=0, prefilter=0 |
+
+These are net candidate-certificate gains, not games won. The Niv seed-950004 failure reproduces in isolation:
+22/24 → 23/24 → 24/24 certificates, with the final change rescuing its one marked payer drop. No deck's passing
+count declines. The aggregate audit does not store a per-query alignment, so it cannot independently enumerate
+every previously passing certificate; the full game comparison below checks the play consequence. Neither fix
+adds a solver choice point, cast-order search, or a plan option. The identity correction touches the shared
+new-source binding and key, without reworking a deck's mana-effect model.
+
+The full current-source unit suite passes **4,768 cases / 3,852,229 assertions** (`s8/test_all28.log`), and the
+96-game lever-off output matches the previous binary after removing timing (`ident_bind28.out`). The final
+`ip500bind` comparison contains all 9,000 expected records (500 x six decks x off/augd/augpc). Every win turn and
+final-state fingerprint matches its pre-change `ip500s9n` counterpart in all three arms. There is no new slower
+game; AA's existing seed-950077 budget-displacement slowdown remains.
+
+| deck | direct augment CPU vs off | + certificate CPU vs off | paired turns vs off (both arms) |
+|---|---:|---:|---:|
+| Sea Creatures | +26.5% | +31.1% | -0.002 |
+| Jumbo Cactuar | +14.6% | +20.2% | 0.000 |
+| Elves | +5.9% | +4.6% | 0.000 |
+| NivMizzetCombo | +9.4% | +12.0% | -0.004 |
+| Eldrazi Displacer Flicker | +8.3% | +8.2% | -0.006, one extra win |
+| Accomplished Alchemist | +14.6% | +20.6% | +0.002 |
+
+This is total arm cost against off within each deck's cohort, not an isolated cost attribution for the new
+binding/key code. The pool used 32 workers. Its first attempt hit a 16 GB RSS cap after 13/18 jobs; the original
+Python harness printed rc=137 but incorrectly exited zero and generated a partial report. That report was
+invalidated. `3bb3ef732` propagates child failure and refuses reports without every expected game and completed
+job. Its `--resume` preserves attempts and reruns every arm of any incomplete deck. The retry used the unchanged
+binary at 40 GB and reran all six Niv/Sea jobs (3,000 games), so each deck's arms share a batch. Only completed
+jobs from their own attempt contribute. The retry engine returned zero, and the final report contains exactly
+9,000 records. Failure propagation was also checked with `/bin/false` (parent exit 1), incomplete historical
+output is rejected (exit 1), and a complete historical report still succeeds.
+
+The remaining six marked drops in this audit are EDF's fused-investigate cases from §11. Unmarked old-payer
+drops, repeated activation untaps, unsupported admission effects and the agreed ordering ideals remain work.
+The old `c8` sweep was deliberately stopped by the coordinator (updated original handoff, `d3331d05b`): its tail
+was projected at another 12 hours. Do not resume that obsolete binary. The next convergence census must use
+current source and smaller per-deck samples on the oracle-heavy decks, with its coverage stated explicitly.
+Reference safety passed all 145 checkouts/worktrees (`references_safe28.log`). The prototype remains default-off
+and unadopted; no ground truth or ledger was changed.
