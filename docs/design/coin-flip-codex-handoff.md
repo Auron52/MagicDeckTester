@@ -214,3 +214,5 @@ The USER added `decks/Triple Triad/Triple Triad.cod` on 2026-12-10: *"I added Tr
 ### Additional USER authorization — 2026-12-10
 USER: "If we somehow run out of work to do for either deck feel free to run a mulligan profile or value-leaf for CMC burn, after all of its 10 references are pushed by another agent on a different machine."
 This is conditional fallback work, not a replacement for Coin Flip/Triple Triad. Before any CMC Burn artifact generation, verify all 10 references are pushed on origin by the other agent. Follow mulligan-profile/value-leaf workflows and stage ordering; no artifact run alongside other heavy work. Coin Flip artifact generation remains excluded.
+
+USER overnight clarification: "I doubt we will run out of work, but this is the overnight period now, so I don't want the machine to be idle." Keep the owner turn active, maintain completion watchers plus separate 2-hour status timer, check utilization and immediately advance completed stages. Continue useful preparation/review beside long runs; one heavy run at a time. CMC Burn is the authorized fallback only after its 10 pushed references are verified.
