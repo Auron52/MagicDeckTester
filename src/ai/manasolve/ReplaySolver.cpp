@@ -97,7 +97,6 @@ enum Bucket : int
 {
     B_EMPTY = 0,      // the empty line
     B_PREFILTER,      // refused by the relaxation, no apply
-    B_PREFILTER_POST, // refused by the relaxation over the engine apply's bills (1 apply)
     B_ENGINE,         // the engine's own payment of the anchor order paid (1 apply, no extra search)
     B_BACKTRACK,      // found by the minimal-payment backtrack on the anchor order
     B_ORDER_ENGINE,   // found by another order's engine payment
@@ -108,7 +107,7 @@ enum Bucket : int
     B_SINGLE,         // a one-payment query with no plan (tfcs): the payment table
     B_N
 };
-const char* const kBucketName[B_N] = { "empty", "prefilter", "prefilter-post", "engine", "backtrack", "order-engine", "order-back",
+const char* const kBucketName[B_N] = { "empty", "prefilter", "engine", "backtrack", "order-engine", "order-back",
                                        "unpayable", "capped", "unmodeled", "single" };
 
 struct Hist
@@ -340,24 +339,19 @@ bool LineCredit(const LineQuery& q, int& credit, std::string* why = nullptr)
     return true;
 }
 
-// Flat + Hall over a demand (`bills`, each a bill the line must pay) against `s`'s board and float plus `credit` wild
-// units. true = refuses (no payment can pay it all).
-// `at` (optional, parallel to `bills`): the mana-decision index of each bill; only bills at index >= `from` count.
-bool SupplyRefuses(const GameState& s, int controller, const std::vector<ManaCost>& bills, std::size_t from, int credit,
-                   const std::vector<std::size_t>* at = nullptr)
+// Flat + Hall over a demand (`bills`, each a bill the line must still pay) against `s`'s board and float plus `credit`
+// wild units. true = refuses (no payment can pay it all).
+bool SupplyRefuses(const GameState& s, const std::vector<ManaCost>& bills, int credit)
 {
     int mv = 0;
     int pips[5] = { 0, 0, 0, 0, 0 };
-    for (std::size_t i = 0; i < bills.size(); ++i)
+    for (const ManaCost& c : bills)
     {
-        if (at != nullptr ? (i >= at->size() || (*at)[i] < from) : i < from) { continue; }
-        const ManaCost& c = bills[i];
         if (c.hybrid_count > 0) { return false; }   // (hybrid pips: not modelled here -- no refusal)
         pips[0] += c.white; pips[1] += c.blue; pips[2] += c.black; pips[3] += c.red; pips[4] += c.green;
         mv += c.ManaValue();
     }
     if (mv == 0) { return false; }
-    (void)controller;
     // Board-only (no in-hand land-Aura credit: the line's own Auras are credited by LineCredit, and one it does not cast adds nothing).
     const ColorFeasibility cf = BuildColorFeasibility(s, /*noncreature=*/false, nullptr, /*pending_auras=*/false);
     ManaPool cr = s.floating_mana;
@@ -375,17 +369,8 @@ int PrefilterPre(const LineQuery& q, std::string* why = nullptr)
     if (!LineCredit(q, credit, why)) { return -1; }
     std::vector<ManaCost> bills;
     for (const Step& st : q.steps) { if (st.kind == StepKind::Cast) { bills.push_back(st.pins.cost); } }
-    return SupplyRefuses(*q.board, q.controller, bills, 0, credit) ? 1 : 0;
+    return SupplyRefuses(*q.board, bills, credit) ? 1 : 0;
 }
-// The POST-APPLY form (after the engine's own apply): the bills the engine actually asked (live costs).
-int PrefilterPost(const LineQuery& q, const std::vector<ManaCost>& bills)
-{
-    if (!PrefilterOn()) { return -1; }
-    int credit = 0;
-    if (!LineCredit(q, credit)) { return -1; }
-    return SupplyRefuses(*q.board, q.controller, bills, 0, credit) ? 1 : 0;
-}
-
 // ---- the search --------------------------------------------------------------------------------------------------
 struct UseAcc { long long fires = 0, leaves = 0, ns = 0; };
 
@@ -396,6 +381,25 @@ public:
     {
         int c = 0;
         m_credit = (PrefilterOn() && FrontBoundOn() && LineCredit(q, c)) ? c : -1;
+        for (const Step& st : q.steps)
+        {
+            if (st.kind == StepKind::Cast) { m_casts.emplace_back(st.action.card_name.str(), st.pins.cost); }
+        }
+    }
+    bool FrontierRefuses(const ReplayFrontier& front) const
+    {
+        const GameState& b = ReplayLine::Board(front);
+        std::map<std::string, int> in_hand;
+        for (const Card& c : b.players[static_cast<std::size_t>(m_q.controller)].hand) { ++in_hand[c.m_name.str()]; }
+        std::vector<ManaCost> owed{ ReplayLine::Bill(front) };
+        for (const auto& nc : m_casts)
+        {
+            auto it = in_hand.find(nc.first);
+            if (it == in_hand.end() || it->second <= 0) { continue; }
+            --it->second;
+            owed.push_back(nc.second);
+        }
+        return SupplyRefuses(b, owed, m_credit);
     }
     long long BoundCuts() const { return m_bound_cuts; }
     long long Dominated() const { return m_dominated; }
@@ -456,10 +460,10 @@ private:
             if (!fr.frontier || fr.dead || fr.front == nullptr) { continue; }
             const ReplayFrontier& front = *fr.front;
             if (DeadMemoOn() && L.Dominated(front)) { ++m_dominated; continue; }
-            // THE FRONTIER BOUND (the relaxation, again, at payment j): the bills the engine's continuation asked from j
-            // on against this frontier board's supply plus the whole line's credit. Refuses only what no payment pays.
-            if (m_credit >= 0 && std::string(ReplayLine::FrontKind(front)) == "pay"
-                && SupplyRefuses(ReplayLine::Board(front), m_q.controller, r.bills, static_cast<std::size_t>(j), m_credit, &r.bill_at))
+            // THE FRONTIER BOUND (the relaxation, again, at payment j; bounded lines only): what must still be paid -- this
+            // payment's bill, plus every cast of the line whose card is still in the frontier's hand -- against the
+            // frontier board's supply plus the whole line's credit (an over-count for what already resolved: sound).
+            if (m_credit >= 0 && std::string(ReplayLine::FrontKind(front)) == "pay" && FrontierRefuses(front))
             { ++m_bound_cuts; continue; }
             std::vector<std::string> unm;
             std::vector<PayOption> opts = L.Options(front, &unm);
@@ -505,6 +509,7 @@ private:
     std::vector<PayOption>            m_cert;
     long long                         m_applies = 0, m_units = 0, m_dominated = 0, m_bound_cuts = 0;
     int                               m_credit = -1;   // the line's supply credit (LineCredit), -1 = no frontier bound
+    std::vector<std::pair<std::string, ManaCost>> m_casts;   // the line's casts: card name, enumerated cost
     bool                              m_capped = false;
     std::map<std::string, UseAcc>     m_uses;
     std::vector<std::string>          m_notes;
@@ -628,7 +633,7 @@ public:
                 Bucket fb = B_UNPAYABLE;
                 long long a2 = 0;
                 std::map<std::string, UseAcc> u2;
-                const Verdict full = SearchAll(q, a2, u2, &fb, /*post_prefilter=*/false);
+                const Verdict full = SearchAll(q, a2, u2, &fb);
                 if (full.kind == Verdict::Payable)
                 {
                     g_summary.pre_wrong.fetch_add(1, std::memory_order_relaxed);
@@ -641,14 +646,13 @@ public:
             return finish(B_PREFILTER);
         }
         Bucket b = B_UNPAYABLE;
-        v = SearchAll(q, applies, uses, &b, /*post_prefilter=*/true);
+        v = SearchAll(q, applies, uses, &b);
         return finish(b);
     }
 
 private:
-    // Steps 1-3 of the search (the file comment), with the post-apply relaxation between 1 and 2.
-    Verdict SearchAll(const LineQuery& q, long long& applies, std::map<std::string, UseAcc>& uses, Bucket* bucket,
-                      bool post_prefilter)
+    // Steps 1-3 of the search (the file comment).
+    Verdict SearchAll(const LineQuery& q, long long& applies, std::map<std::string, UseAcc>& uses, Bucket* bucket)
     {
         Verdict v;
         Search s(q);
@@ -710,32 +714,6 @@ private:
         ReplayLine::Result r0;
         if (s.EngineFirst(anchor, r0)) { return done_payable(nullptr, nullptr, B_ENGINE); }
         if (r0.tap_error) { s.Notes().push_back("engine apply: " + r0.why); }
-        // 1b. The relaxation over the bills the engine's apply asked for (live costs).
-        if (post_prefilter)
-        {
-            const int post = PrefilterPost(q, r0.bills);
-            if (post == 1)
-            {
-                if (StatsOn()) { g_summary.post_refused.fetch_add(1, std::memory_order_relaxed); }
-                bool wrong = false;
-                if (PrefilterVerify())
-                {
-                    long long a2 = 0;
-                    std::map<std::string, UseAcc> u2;
-                    Bucket b2 = B_UNPAYABLE;
-                    wrong = SearchAll(q, a2, u2, &b2, /*post_prefilter=*/false).kind == Verdict::Payable;
-                    if (wrong)
-                    {
-                        g_summary.post_wrong.fetch_add(1, std::memory_order_relaxed);
-                        std::fprintf(stderr, "[replay] PREFILTER-WRONG (post) site=%s steps=%zu\n", q.site.c_str(), q.steps.size());
-                    }
-                }
-                v.kind = Verdict::Unpayable;
-                merge();
-                *bucket = B_PREFILTER_POST;
-                return v;
-            }
-        }
         // 2. The minimal-payment backtrack on the anchor order.
         {
             const int got = s.Capped() ? -1 : s.Backtrack(anchor, r0);

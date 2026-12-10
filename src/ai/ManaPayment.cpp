@@ -17594,8 +17594,6 @@ bool manaoracle::ScriptedPay(GameState& state, const ManaCost& cost_in, bool for
         if (s_rpt) { std::fprintf(stderr, "[rp-pay]   engine fallback ok=%d\n", eok ? 1 : 0); }
         return eok;
     }
-    // Every outermost bill asked of the hook, for a caller that reads them (manaoracle::ReplayLine's relaxation).
-    if (h.bills != nullptr) { h.bills->push_back(cost_in); if (h.bill_at != nullptr) { h.bill_at->push_back(h.next); } }
     // ENGINE STEP (the rollback census): the engine's own payment, made exactly as an unhooked apply
     // makes it -- the hook stood down and the nest unwound, so it is the normal outermost payment. A
     // failure drops the cast and the apply goes on, as it does in search; the first one is recorded.

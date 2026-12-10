@@ -114,8 +114,6 @@ TEST_CASE("replay solver: the engine's own payment pays a plain line -- one appl
     const manaoracle::ReplayLine::Result rr = L.Apply(v.cert.script, /*engine_tail=*/false);
     CHECK(rr.clean);
     CHECK_FALSE(rr.frontier);
-    INFO("payments=", rr.payments, " bills=", rr.bills.size());
-    CHECK(rr.bill_at.size() == rr.bills.size());
 }
 
 TEST_CASE("replay solver: a line the board cannot pay is Unpayable, never Capped without a budget")

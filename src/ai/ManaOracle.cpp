@@ -8849,8 +8849,6 @@ ReplayLine::Result ReplayLine::Apply(const std::vector<PayOption>& script, bool 
     h.script     = script;
     h.f_state    = &fr->f.st;
     h.all_engine = engine_tail;
-    h.bills      = &res.bills;
-    h.bill_at    = &res.bill_at;
     std::vector<std::string> cast_drops, act_drops;
     h.drops_cast = &cast_drops;
     h.drops_act  = &act_drops;
@@ -9013,4 +9011,5 @@ std::string ReplayLine::FrontText(const ReplayFrontier& rf)
 }
 
 const GameState& ReplayLine::Board(const ReplayFrontier& rf) { return rf.f.st; }
+const ManaCost& ReplayLine::Bill(const ReplayFrontier& rf) { return rf.f.cost; }
 } // namespace manaoracle
