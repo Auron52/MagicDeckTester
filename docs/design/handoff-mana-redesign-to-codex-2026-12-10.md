@@ -165,3 +165,10 @@ wakes no agent: check them first.
   13:05 UTC: `conv.py resume c8 --bin $S8/mtg-h0 --threads 20`, driver pid 197042, log `$S8/c8/driver2.log`.
   Attempts 0 and 1 died (the RSS cap, then an unexplained silent death, probably a kill of the parent shell).
   `conv.py tally c8` / `sigs c8` combine every attempt.
+- **14:50 UTC: the coordinator STOPPED that relaunch** (attempt 2). After 1 h 50 min it had finished 41 of 1,398
+  remaining jobs. Oracle games on the remaining decks take 7 to 80 minutes each: EDF gi 5004 ran for 4,838 s, and an
+  AA game was still running at 1.8 h. Batch RSS reached 26 GB, with 11 GB available. Finishing would have taken
+  around 12 h, and its augd arm may be obsolete once the ENUM-GAP diagnosis lands.
+  **For Codex:** re-measure convergence AFTER the diagnosis (and any wiring fix). Use a smaller per-deck game count
+  on the oracle-heavy decks (EDF, AA, Niv, Snow, Storage Lands, Landfall), and treat the slow EDF/AA oracle games as a
+  cost lead of their own: `run.2.err` has `SLOW-GAME` repro lines. The 43-deck table above stands.
