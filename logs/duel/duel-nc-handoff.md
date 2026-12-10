@@ -1,7 +1,7 @@
-# duel-nc handoff (compact, current state only; parent session 9343bb0f; 2026-12-10 ~14:40 UTC)
+# duel-nc handoff (compact, current state only; parent session 9343bb0f; 2026-12-10 ~14:35 UTC)
 
-Worktree `.claude/worktrees/duel-nc`, branch `wip/duel-nc` (pushed; tip = this handoff commit). Design + audit:
-`docs/design/duel-nc.md` (sections 1-5, 2.8 opponent hidden zones, 2.9 resolution isolation; section 6 EMPTY -> fill).
+Worktree `.claude/worktrees/duel-nc`, branch `wip/duel-nc` (local tip = this handoff commit; remote still has the pre-rebase tip). Design + audit:
+`docs/design/duel-nc.md` (sections 1-5, 2.8 opponent hidden zones, 2.9 resolution isolation; section 6.1-6.3 filled, 6.4-6.6 pending).
 History: git log of wip/duel-nc. Scratch: `build/scratch/duel/nc/` (S below).
 
 ## USER rulings (verbatim, 2026-12-10)
@@ -13,70 +13,34 @@ back with Brainstorm etc."
 Also (via parent): "We do need the duel-viewer to act the same as normal play." Settings (K, budget, depth) are the
 USER's: report numbers, don't settle them.
 
-## Commits (all on wip/duel-nc, pushed)
-* 45ae6ea67 NC implementation (own library blind; see doc sections 1-4).
-* 497ae79aa `MTG_BLIND_K` (default 1, inert): K samples at TakeTurn's main FullSearchLineHybrid, plurality vote,
-  `[nc-k]` stderr line (agree0 / changed).
-* 6a48fbf5f (a) `duel::t_nc_canon` (DuelChannel.h; set in InstallThreadSettings from SideConfig::nc on every duel
-  thread): Determinise sorts the pooled hidden cards by number before the seeded shuffle + clears top_stacked_*;
-  unit test "determinising the opponent's hidden zones never reads their real order". (b) `blindsearch::
-  ResolutionIsolation` (AIEngine.cpp) around each blind-chooser trial: fixes a LEAK -- searches inside a real
-  DrainPendingLookTop queued look-top triggers that resolved in the real game (Elementals e004_g15: 24 lands in one
-  turn). (c) unit-test cards Grizzly Bears/Giant Growth (not in cards.json) -> Elvish Mystic/Lightning Bolt.
-* a698202c3 `ClearPrivatePins` (DuelRunner.cpp): PlayForecast's copy of the opponent drops every GameState::scripted_*
-  pin under nc (scripted_upkeep_tutor etc.). Doc 2.8 updated. FoV probes keep the active side's in-turn pins (open).
-* 8b6759a2a doc.
+## Commits (wip/duel-nc, REBASED 14:27 UTC onto origin/feature/control-mode 946237abf; pre-rebase tip kept as
+   backup/2026-12-10/duel-nc-prerebase = e17c65aac; not yet pushed after the rebase)
+* fb5358155 NC implementation; a1a10d968 MTG_BLIND_K (default 1); f1574f171 canonical determinisation + resolution
+  isolation; 014cc050a ClearPrivatePins; c9e1554d5 doc 6.1-6.3 (cost root cause).
 
-## Binary under test: S/bin3/mtg = a698202c3 (HEAD:src b6bfcbcc4f74), sha in S/bin3/SHA.txt
+## Goal 1 DONE (no code change): the "~670 s unexplained" was a misread. `[duel-cost] dev=<n>/<cpu_ms>/<added>`, so
+Elementals' dev=8/700483/26632 = 700 s in B's 8 development forecasts of EE (perf profile agrees: B 549 s, forecasts
+543 s). Forecast scratch threads are not blind; per-forecast ratio NC/cand11 median ~0.95x, heavy tail where the NC game
+reached a big EE board. Doc section 6.3 has the numbers. => bin3 stays the A/B binary; ab3 not touched.
 
-## Measurements so far
-* Build: clean compile (no errors) at 45ae6ea67.
-* bin3 units: 4648/4648 pass (S/units3.log). Identity goldfish/control vs cand11: 23/23 byte-identical
-  (S/identity3/identity_result.txt).
-* Smoke 21 duels (cand11's manifest_log.json), bin3 K=1 vs cand11 (`python3 S/pair_nc.py S/smoke3/batch.err
-  build/scratch/duel/cand11/smoke/log/batch.err`): EE delta -0.048 (se 0.146), 4 flips to EE / 5 to opp, CPU 1.42x.
-  Heavy: dragons 7.75x, elementals 7.06x (B side 703 s vs 70 s cand11; NOT the leak any more -- lands normal).
-  B's [duel-cost] buckets (fresh 2.4 s, dev 26.6 s, setup 2 ms) do NOT account for ~670 s: unknown -> profile below.
-  Across the smoke, unbucketed CPU grew ~667 s -> ~2076 s.
-* K=4 vs K=1 (PRE-FIX binary bin/, so indicative): 261 main decisions, 13.0% picked a different plan than sample 0;
-  all 4 samples agreed 69% (agree0 dist 1:37 2:18 3:27 4:179); smoke CPU 1.26x; EE delta 0.000 (1 flip each way).
-  Rerun on bin3 queued (smoke3_k4 below).
-* Pre-fix smoke (bin/, has the leak; superseded): CPU 1.99x, delta -0.048.
-
-## Running jobs (leave running; mine; all restartable)
-* post3 chain, PID 2998079 (S/post3.sh, log S/post3.log): remaining step = smoke3_k4 (MTG_BLIND_K=4, lane 2 slots)
-  -> S/smoke3_k4/{batch.err,DONE}; then S/post3.DONE. Compare: pair_nc.py smoke3_k4/batch.err smoke3/batch.err, and
-  `grep '^\[nc-k\]' smoke3_k4/batch.err` (fields agree0, changed).
-* A/B chain, PID 2998115 (S/chain_ab3.sh -> S/ab3_run.sh): gates passed, now queued on BOX.lock (flock PID 3044128,
-  behind another agent's job PID 3032254). ONE pooled batch, 1200 screen duels N9__*, nc on, --threads $(nproc),
-  bin3. Output S/ab3/ (loop.log, batch.err.iterN, batch.err when finished), markers S/ab3/DONE | S/ab3/STOPPED.
-  Check `[batch] heartbeat` in its first 10 min. Pair: `python3 S/pair_nc.py S/ab3/batch.err
-  build/scratch/duel/cand11/ab/batch.err` (cand11 full A/B: B9__ jobs, 3100; check it has finished -- it was 2472/3100
-  at 05:50 UTC).
-* Profile, PID 3044679: perf record -F 49 -g of the single Elementals duel (S/elem/manifest.json, bin3, lane 1 slot)
-  -> S/elemperf/perf.data, marker S/elemperf/DONE. Read with `perf report -i S/elemperf/perf.data --no-children
-  --sort symbol | head -60` (and --children for callers). Goal: name B's ~670 s.
-
-## Hypothesis for the Elementals cost (check against the profile)
-The London bottomer's trial games (AIEngine::RolloutWinTurnFrom ~line 2397) run on a BlindCopy but then play the
-WHOLE trial with the blind machinery still on (thread blind_salt): View copies, NoReplay => every phase re-searches at
-depth 6 instead of replaying one committed line, the MainPhase NC redraw loop. Proposed fix if confirmed: inside the
-trial (already a sampled library) scope `gamesetup::t_setup.blind_salt = -1` for the PlayOut, gated on a new
-Setup flag set only by the duel's InstallThreadSettings (so the goldfish MTG_SEARCH_BLIND_* instrument is unchanged).
-That is PIMC on a sample (same principle as the scratch threads) -- sound, but it moves play: rebuild, units,
-identity, smoke, then the A/B must use the new binary (kill my own queued/running ab3 if so; it is my experiment).
-Note: setup_cpu_ms=2 suggests the mulligan is NOT it -- so also look at B's work during A's turns and the dev forecast.
+## Running jobs (all mine)
+* ab3 chain PID 2998115 (S/ab3_run.sh, bin3, 1200 screen duels, nc on, full cores) queued on BOX.lock behind another
+  agent's c11fix measurement (PID 3032254). Markers S/ab3/DONE | STOPPED. Pair: `python3 S/pair_nc.py S/ab3/batch.err
+  build/scratch/duel/cand11/ab/batch.err` (cand11 ab complete: 3100 duels).
+* K=4 smoke relaunch PID 3048535 (S/k4b.sh, bin3, MTG_BLIND_K=4, lane 2) -> S/smoke3_k4/{batch.err,DONE}. (The first
+  K=4 launch was stopped by me at 14:12 to let the profile run; its partial err is batch.err.part1, ignore.)
+  Compare: pair_nc.py smoke3_k4/batch.err smoke3/batch.err; costsum.py; grep '^\[nc-k\]' (agree0, changed).
+* build4 chain PID 3050667 (S/build4.sh): rebased build -> S/bin4 (+SHA.txt) -> units4 -> identity4 -> replay4 (5 smoke
+  flips cyclone/landfall/mill/snow/pd with --game-trace-dir S/replay4/trace; their [duel] digests must equal smoke3's ->
+  bin4 play == bin3). Marker S/build4.ALLDONE.
 
 ## Remaining, in order
-1. Read the profile; fix the Elementals/dragons cost if it is a defect (above). Rebuild via
-   `bash scripts/box_lane.sh --slots 2 -- env -C <wt> ./build.sh release -- --target mtg mtg-test`, copy to S/bin4/.
-2. smoke3_k4 result -> K=1 vs K=4 numbers (cost ratio, % decisions changed, flips) for the USER (default stays K=1).
-3. A/B (ab3, or redo on the fixed binary): per-deck EE delta, se, flips, CPU ratio vs cand11.
-4. Replay 3-4 moved games (log on): each loss must be explained by not knowing the draw, not a bug.
-5. Fill duel-nc.md section 6; rebase wip/duel-nc onto origin/feature/control-mode (never merge; never during a build);
-   write S/READY.txt (binary sha, commit, HEAD:src, units, identity, smoke, cost, K, A/B); push wip/duel-nc;
-   `gh run list --branch wip/duel-nc --limit 3` then `gh run watch <id> --interval 60 --exit-status` in background;
-   report Windows.
+1. K=4 numbers (smoke3_k4 vs smoke3): CPU ratio, % decisions changed, flips. Default stays K=1 (USER).
+2. build4 chain: units4 pass, identity4 23/23, replay4 digests == smoke3 -> bin4 is the READY binary (play == bin3).
+   Explain each replayed EE loss (cyclone, landfall, mill, snow) from the trace: not knowing the draw, not a bug.
+3. ab3 result: per-deck EE win %, delta vs cand11 with se, flips, CPU; EE goal >50% overall, ~60% vs creature decks.
+4. Fill duel-nc.md 6.4-6.6; write S/READY.txt; push wip/duel-nc (force-with-lease: it was rebased); CI watch
+   `gh run watch <id> --interval 60 --exit-status` in background; report Windows.
 
 ## Open questions (defaults taken)
 * K (samples per decision): default 1; K=4 numbers above for the USER.
