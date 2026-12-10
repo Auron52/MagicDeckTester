@@ -5770,6 +5770,8 @@ public:
     bool CastsModelledInertCard(const CardDefinition& def) const override
     { return def.params.pay_x_life_all_creatures_minus_x; }
     bool OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const override;
+    bool LandPlayOffered(const GameState& s, int controller, const CardDefinition& def) const override;
+    bool GreedyLandHonoursOffer() const override;
     bool HasExtraLethalModel() const override { return true; }
     int  ExtraLethalDamage(const GameState& s, const std::vector<const CardDefinition*>& casting) const override;
     // Puca's Mischief's options: a SOUND Pareto fold among the opponent's definition-less spawns (a bigger body we

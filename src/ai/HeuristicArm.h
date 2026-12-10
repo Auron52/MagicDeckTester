@@ -1227,6 +1227,7 @@ enum Slot : int
     DONATE_ILLUSIONS_PAY,     // MTG_DONATE_ILLUSIONS_PAY  Donate (USER 2026-12-10, donate-keep-buckets.md section 6: "We need to pay it unless we can change control of it using something like Puca's Mischief."): our own Illusions of Grandeur's cumulative upkeep -- the searched echo axis offers PAY only (DecisionProvider::EchoInvertOffered); a Puca's Mischief exchange already resolves before the obligation in both worlds, so a moved Illusions owes nothing. LOSSY provider prune; never in human play or under MTG_UNPRUNED. DEFAULT ON (USER: the decline branch is dominated); =0 -> the full pay/decline axis
     DONATE_ILLUSIONS_DECLINE_FIRST, // MTG_DONATE_ILLUSIONS_DECLINE_FIRST  ...under MTG_DONATE_ILLUSIONS_PAY, the USER's fallback (2026-12-10: "if the delve does matter at all I would at least prune doing this with our only copy of Illusions and only consider it for the first turn"): decline stays offered when another Illusions is still in hand after the plan and the upkeep is its first (one age counter). DEFAULT OFF (used only if the decline branch measures as mattering)
     DONATE_SOLVE_MEMO_64K,   // MTG_DONATE_SOLVE_MEMO_64K  Donate-only 65,536-entry solve-memo cap; DEFAULT OFF after the same-run A/B found only 1-2% CPU saving and a failed 3x gate.
+    DONATE_T1_ISLAND_PONDER, // MTG_DONATE_T1_ISLAND_PONDER  Diagnostic of the seed-89008 blind loss: with Ponder and Island in the opening hand, defer a fetch land on T1 so Island can cast Ponder before a later shuffle. DEFAULT OFF; provider land-offer restriction, human/unpruned play unchanged.
     COUNT
 };
 
@@ -2398,6 +2399,7 @@ inline const char* Name(int slot)
         "MTG_DONATE_ILLUSIONS_PAY",
         "MTG_DONATE_ILLUSIONS_DECLINE_FIRST",
         "MTG_DONATE_SOLVE_MEMO_64K",
+        "MTG_DONATE_T1_ISLAND_PONDER",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

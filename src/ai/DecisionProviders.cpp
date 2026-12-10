@@ -81587,6 +81587,30 @@ bool DonateProvider::OffersCastNow(const GameState& s, int controller, const Car
     return DeckProvider::OffersCastNow(s, controller, def);
 }
 
+static bool DonateT1IslandPonderOn()
+{
+    static const bool e = EnvOn("MTG_DONATE_T1_ISLAND_PONDER"); // DEFAULT OFF; targeted opening-line diagnosis
+    return donatebuckets::KeepBucketsOn() && heurarm::Flag(heurarm::DONATE_T1_ISLAND_PONDER, e);
+}
+
+bool DonateProvider::LandPlayOffered(const GameState& s, int controller, const CardDefinition& def) const
+{
+    if (!DonateT1IslandPonderOn() || s.turn_number != 1 || controller != s.active_player_index)
+    { return true; }
+    const std::string& name = def.card.m_name.str();
+    if (name != "Polluted Delta" && name != "Flooded Strand" && name != "Bloodstained Mire")
+    { return true; }
+    bool island = false, ponder = false;
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        island = island || c.m_name.str() == "Island";
+        ponder = ponder || c.m_name.str() == "Ponder";
+    }
+    return !island || !ponder;
+}
+
+bool DonateProvider::GreedyLandHonoursOffer() const { return DonateT1IslandPonderOn(); }
+
 int DonateProvider::ExtraLethalDamage(const GameState& s, const std::vector<const CardDefinition*>& casting) const
 {
     int donates = 0, illusions = 0;
