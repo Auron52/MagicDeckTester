@@ -1,7 +1,7 @@
 # Platinum Emperion life integration — read-only site audit
 
 Source reviewed: triple-triad-codex HEAD00f1a2e06. Root owns all source edits/builds/runs.
-Manifest: `emperion-life-sites.csv`, beside this document: every one of the159 input matches classified, plus the missed multiline shock/MDFC payment (160 rows). Coordinates are from this source snapshot, not stable future offsets.
+Manifest: `triple-triad-emperion-life-sites.csv`, beside this document: every one of the159 input matches classified, plus the missed multiline shock/MDFC payment (160 rows). Coordinates are from this source snapshot, not stable future offsets.
 
 ## Scope/counts
 
