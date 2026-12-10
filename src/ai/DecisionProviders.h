@@ -1,4 +1,6 @@
 #pragma once
+#ifndef MTG_DECISION_PROVIDERS_H
+#define MTG_DECISION_PROVIDERS_H
 
 // Concrete DecisionProvider implementations + per-deck selection.
 //
@@ -7161,3 +7163,5 @@ int  ComboRouteApplyFor(GameState& s, int controller);
 // resolution from the cards still in the graveyard, so an earlier trigger's return is already gone.)
 bool GraceReturnDominatesOn();
 void LifegainGraceFolds(const GameState& s, int controller, std::vector<int>& opts);
+
+#endif // MTG_DECISION_PROVIDERS_H
