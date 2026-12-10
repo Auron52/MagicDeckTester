@@ -607,3 +607,7 @@ analysis):
   Tavern, Efreet; Gamble: any, last), then land quota, support, surplus (extra Efreets are surplus).
 - 3024/21 replay (one game, T4 win in every arm): base 2.73M units / 359 s / 65 aborted passes; split 2.73M; always
   {cap,cap-2,cap-3} 2.72M / 303 s / 61 aborted; cap-only 0.99M / 100 s / 0 aborted -- the narrow menu lets passes finish.
+- USER: *"Gamble should be prioritized below other tutors because of the random effect, but should fill in any
+  remaining gaps."* Specific tutors are assigned to open roles first (Efreet <- Recruiter, kill <- Muddle, Tavern <-
+  either); Gamble then fills any role still open, at CORE 900 (specific tutors 920); a spare Gamble ranks 420 (spare
+  tutor 450).
