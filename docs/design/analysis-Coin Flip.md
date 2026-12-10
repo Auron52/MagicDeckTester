@@ -827,3 +827,8 @@ choosing a victim), so a neutral result is conservative for the prunes.
 | d5 / 2HG ms per game | 35.1 / 39.6 s | 26.3 / 34.8 s | 19.6 / 26.2 s |
 Both arms are net better and much cheaper. 2HG is the heavy-tailed shape on these seeds (26 s/game even with both).
 Defaults are the USER's call (lossy heuristics); recommended ON (both). Gate with both ON via env running (`gate5.log`).
+
+#### Cost gate with both Tavern victim prunes ON (env only), 2026-12-10 08:17 UTC: **2.51x PASS**
+`gate5.log`: coinflip 16,909 ms/game (worst coinflip_regression_d5_b20) vs hinata 6,741, same run. The source defaults
+are still OFF: whether they ship is the USER's call (question asked 08:10). If ON: flip both defaults, re-run the
+gate from source defaults, then admission (regression rows + GT accept) -> mulligan profile -> value leaf.
