@@ -141,7 +141,9 @@ push-queue landing (validation under the lease, which holds other sessions up) m
 3. Earlier defaults:
    - Q4: Puca's Mischief has no target before the opponent's spawns arrive.
    - Q5: Deluge only with our own Persecutor; now part of the prune.
-   - Q6: the generic cast order.
+   - Q6: the generic cast order. USER 2026-12-10: *"I'll ask Codex to create a non-generic cast order."* So Donate
+     gets its own cast order (USER-owned). Draft it, show it to the USER before measuring, then A/B it. If it measures
+     worse, root-cause it and propose an amendment; never fall back to the generic order on your own.
    - Dig Through Time: bottom order is the look order, and instant timing is collapsed to main.
    - The agent-added delve cast-order rule.
 
