@@ -9,6 +9,7 @@
 
 #include "ai/DecisionProviders.h"
 #include "ai/HeuristicArm.h"
+#include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameLogger.h"
 #include "core/GameState.h"
@@ -432,4 +433,135 @@ TEST_CASE("Donate buckets: Brainstorm's put-back and Dig's take follow the bucke
     CHECK(take[1] == 4);   // Island (bucket 3: the next two drops)
     CHECK(take[2] == 6);   // Brainstorm
     CHECK(take[3] == 2);   // Ponder
+}
+
+TEST_CASE("Donate buckets: MTG_DONATE_FETCH_FIRST -- a fetch takes the land slot first; a looked fetch never displaces a held land")
+{
+    // 4 lands out: ONE land slot left (bucket 3: min(5, 4+2) - 4 = 1).
+    GameState s = DbBoard(4, { "Island", "Polluted Delta" });
+    {
+        DbArm off{{heurarm::DONATE_FETCH_FIRST, 0}};
+        const Rank r = DonateBucketRank(s, 0);
+        CHECK(HandBucket(r, 0) == kLandsFirst);   // pool order: the Island first
+        CHECK(HandBucket(r, 1) == kFodder);
+        CHECK(ShedOrder(r).front() == 1);
+    }
+    DbArm on{{heurarm::DONATE_FETCH_FIRST, 1}};
+    const Rank r = DonateBucketRank(s, 0);
+    CHECK(HandBucket(r, 1) == kLandsFirst);       // the fetch takes the slot
+    CHECK(HandBucket(r, 0) == kFodder);
+    CHECK(ShedOrder(r).front() == 0);             // the Island is shed first
+    // Inside one bucket the fetch keys above the basic (2 slots: both lands keep, the Island sheds first).
+    GameState t = DbBoard(3, { "Polluted Delta", "Island" });
+    const Rank rt = DonateBucketRank(t, 0);
+    CHECK(HandBucket(rt, 0) == kLandsFirst);
+    CHECK(HandBucket(rt, 1) == kLandsFirst);
+    CHECK(ShedOrder(rt).front() == 1);
+    // A looked fetch does not displace a held land: hand cards take the slot first.
+    GameState u = DbBoard(4, { "Island" });
+    const std::vector<Card> look = DbLook({ "Flooded Strand" });
+    const Rank ru = DonateBucketRank(u, 0, &look);
+    CHECK(HandBucket(ru, 0) == kLandsFirst);
+    CHECK(LookBucket(ru, 0) == kFodder);
+}
+
+TEST_CASE("Donate buckets: MTG_DONATE_FETCH_FIRST -- a fetch counts toward the delve fuel")
+{
+    // Graveyard 0, two cantrips: unfuelled (2 < 4) without the lever; + two fetches = 4 with it.
+    GameState s = DbBoard(1, { "Dig Through Time", "Brainstorm", "Ponder", "Polluted Delta", "Flooded Strand" });
+    {
+        DbArm off{{heurarm::DONATE_FETCH_FIRST, 0}};
+        CHECK(HandBucket(DonateBucketRank(s, 0), 0) == kFodder);
+    }
+    DbArm on{{heurarm::DONATE_FETCH_FIRST, 1}};
+    CHECK(HandBucket(DonateBucketRank(s, 0), 0) == kDelve);
+}
+
+TEST_CASE("Donate Illusions pay prune: our cumulative upkeep is offered PAY only; the first-upkeep fallback keeps decline")
+{
+    const CardDefinition& il = DbDef("Illusions of Grandeur");
+    const CardDefinition& is = DbDef("Island");
+    // The pure verdict.
+    CHECK_FALSE(IllusionsDeclineOffered(il, 1, 1, false));
+    CHECK_FALSE(IllusionsDeclineOffered(il, 1, 0, true));    // our only copy
+    CHECK_FALSE(IllusionsDeclineOffered(il, 2, 1, true));    // not its first upkeep
+    CHECK(IllusionsDeclineOffered(il, 1, 1, true));
+    CHECK(IllusionsDeclineOffered(is, 3, 0, false));          // not an Illusions: untouched
+    // Through the echo axis's boundary fan: an Illusions we cast this turn, another one in hand.
+    DonateProvider prov;
+    GameState s = DbBoard(4, { "Illusions of Grandeur" });
+    s.m_provider = &prov;
+    DbPut(s, "Illusions of Grandeur");
+    s.battlefield.back().entered_this_turn = true;
+    const std::vector<int> both{ EchoPinPack(1, 0), EchoPinPack(1, 1) };
+    const std::vector<int> pay{ EchoPinPack(1, 0) };
+    const bool unpruned = DecisionUnpruned();   // process-static; the normal unit run: false
+    {
+        DbArm off{{heurarm::ECHO_AXIS, 1}, {heurarm::DONATE_ILLUSIONS_PAY, 0}};
+        CHECK_FALSE(prov.EchoInvertRestrictLive(s));
+        CHECK(TurnSolver::EchoBoundaryPinsForTest(s) == both);
+    }
+    {
+        DbArm on{{heurarm::ECHO_AXIS, 1}, {heurarm::DONATE_ILLUSIONS_PAY, 1}};
+        CHECK(prov.EchoInvertRestrictLive(s) == !unpruned);
+        CHECK(TurnSolver::EchoBoundaryPinsForTest(s) == (unpruned ? both : pay));
+    }
+    {
+        DbArm first{{heurarm::ECHO_AXIS, 1}, {heurarm::DONATE_ILLUSIONS_PAY, 1}, {heurarm::DONATE_ILLUSIONS_DECLINE_FIRST, 1}};
+        CHECK(TurnSolver::EchoBoundaryPinsForTest(s) == both);   // first upkeep, a copy in hand
+        GameState only = s;
+        only.players[0].hand.clear();
+        CHECK(TurnSolver::EchoBoundaryPinsForTest(only) == (unpruned ? both : pay));   // our only copy
+        GameState aged = s;
+        aged.battlefield.back().age_counters = 1;   // its next upkeep is its second
+        CHECK(TurnSolver::EchoBoundaryPinsForTest(aged) == (unpruned ? both : pay));
+    }
+    // A main-1 plan that CASTS the Illusions: the enumeration-time fan follows the same verdict.
+    GameState m = DbBoard(4, { "Illusions of Grandeur" });
+    m.m_provider = &prov;
+    auto casts_pins = [&](const GameState& g)
+    {
+        std::vector<int> pins;
+        for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(g, true))
+        {
+            bool casts = false;
+            for (const Action& a : p.actions) { if (a.card_name.str() == "Illusions of Grandeur") { casts = true; } }
+            if (casts && std::find(pins.begin(), pins.end(), p.echo_choice) == pins.end()) { pins.push_back(p.echo_choice); }
+        }
+        std::sort(pins.begin(), pins.end());
+        return pins;
+    };
+    {
+        DbArm off{{heurarm::ECHO_AXIS, 1}, {heurarm::DONATE_ILLUSIONS_PAY, 0}};
+        CHECK(casts_pins(m) == both);
+    }
+    {
+        DbArm on{{heurarm::ECHO_AXIS, 1}, {heurarm::DONATE_ILLUSIONS_PAY, 1}};
+        CHECK(casts_pins(m) == (unpruned ? both : pay));
+    }
+}
+
+TEST_CASE("Donate section 5: the land drop AFTER Brainstorm / Ponder is already a searched position (no new axis)")
+{
+    // The USER: "We just might want to play the land after brainstorm or ponder." Donate has no LandOrderMatters, so
+    // every land plan plays its land FIRST -- but the no-land ("defer") family is enumerated beside them, and a cantrip's
+    // draw opens the hand-entry breakpoint whose continuation re-solves the rest of the main, land drop included. So
+    // "Brainstorm, then play and crack the fetch" is reachable today; this pins the half that lives in the root list:
+    // the cantrip is offered both after a land (land-first) and with the drop still open (no land).
+    DonateProvider prov;
+    GameState s = DbBoard(1, { "Polluted Delta", "Brainstorm", "Ponder" });
+    s.m_provider = &prov;
+    bool bs_land = false, bs_open = false, pd_land = false, pd_open = false;
+    for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        for (const Action& a : p.actions)
+        {
+            if (a.card_name.str() == "Brainstorm") { (p.land_to_play.empty() ? bs_open : bs_land) = true; }
+            if (a.card_name.str() == "Ponder")     { (p.land_to_play.empty() ? pd_open : pd_land) = true; }
+        }
+    }
+    CHECK(bs_land);
+    CHECK(bs_open);
+    CHECK(pd_land);
+    CHECK(pd_open);
 }

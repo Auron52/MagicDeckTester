@@ -60,7 +60,19 @@ Priority from highest; a card fills the first open slot it qualifies for.
 4. Thoughtseize is pruned even as a self-discard for delve fuel.
 5. Lands are not split by colour or by Dimir Aqueduct vs basics.
 
-## 5. Implementation (branch `donate-buckets`, 2026-12-09; all levers per-job `heurarm` slots)
+## USER ruling: put-back / take buckets (verbatim, 2026-12-10)
+
+> "Yes, Brainstorm put-back and Dig Through Time would be best taking advantage of the discard buckets. We should test it
+> non-clairvoyantly, though, and address any issues we run into."
+
+So `MTG_DONATE_PUTBACK_BUCKETS` is USER-approved in principle; it goes default ON only after a NON-CLAIRVOYANT test (the
+known-library-top blind, manifest `blind_salt`: only the unknown library positions are re-randomised, the seen top is
+kept), paired against the same arm without it on top of the adopted prune + buckets, held-out seeds, d3 and d5, in ONE
+pooled batch. Every game where the put-back / take choice looks wrong or comes out slower under the blind is read, the
+bucket rule that caused it named and amended (amendments reported to the USER: the buckets are the USER's heuristic),
+and re-measured. Default ON once better or equal under the blind, cheaper, and with no unexplained slower game.
+
+## 7. Implementation (branch `donate-buckets`, 2026-12-09; all levers per-job `heurarm` slots)
 
 | Lever | Default | What it does |
 |---|---|---|
@@ -132,7 +144,7 @@ axis; never in human play or under `MTG_UNPRUNED`; flag, measured like the rest)
 - When we cannot pay, it is sacrificed as before (no choice exists).
 - Context: the echo axis measured as no cost driver (1.00x units, PERF part 2), so this is a quality/fidelity prune.
 
-## 6. Measurement (IN PROGRESS, 2026-12-10; pooled batch `ab2`, 2 threads, no profile)
+## 8. Measurement ab2 (2026-12-10; pooled batch `ab2`, 2 threads, no profile)
 
 Arms (per-job flags): A base; P prune; B buckets (restrict on); PB prune+buckets; PBO prune+buckets ordering-only
 (`MTG_DONATE_BUCKET_RESTRICT=false`); PBT prune+buckets+put-back ordering. Shapes d3 b10 / d5 b20; train s2002 x10,
@@ -148,3 +160,43 @@ held-out s7007 x25. Complete (420/420 games), all games won:
 | PBT | 5.280 | 0.49 | 5.240 | 0.46 | 5.500 / 5.500 |
 
 Owed: the final table, the per-game faster/slower lists (`cmp.py <m.err> x`), and the recovery check on the slower games.
+
+## 9. Sections 5 and 6: what was built (2026-12-10)
+
+### Section 5 (fetch lands): the land-after-cantrip position ALREADY EXISTS; only the ranking was added
+
+How the engine sequences the land drop against the casts in Donate's main 1 (checked before adding anything):
+`LandOrderMatters` is false (no landfall, no scry watcher, no land-ability loss), so every LAND plan plays its land
+first and no `land_slot` clone is made. But the no-land ("defer") family is enumerated beside the land plans
+(`EnumeratePlansWithLandUncached`, `add_for_land("", "")`; Donate does not override `NoLandPlanDominated`,
+`OffersLandDeferral` or `Main1PlanFoldLive`), and a Brainstorm / Ponder draw opens the hand-entry breakpoint whose
+continuation re-solves the rest of the main with the drop still open. So "Brainstorm (drop open), then play the fetch
+and crack it" is a searched line today, as is "land first, then Brainstorm"; neither is forced. Evidence: the PERF part 2
+census saw the node-level children "(b,a)+fetch" under exactly this continuation (577,884 child dupes), and the unit test
+"Donate section 5: the land drop AFTER Brainstorm / Ponder is already a searched position" pins the root half (each
+cantrip offered both after a land and with the drop open). **So no new axis was added**: one would duplicate a line the
+search already reaches (and the USER's "no fetch holding" stands: `ConsiderFetchHold` stays false).
+
+What WAS added is the ranking half, `MTG_DONATE_FETCH_FIRST` (heurarm `DONATE_FETCH_FIRST`, under the buckets):
+- a fetch land takes a land-bucket slot before a non-fetch land of the same group (hand cards still before looked
+  ones, so a looked fetch never displaces a held land), and keys one above a non-fetch land in the same bucket, so a
+  non-fetch land is shed first (cleanup discard, Brainstorm put-back under the put-back lever, Ponder / Preordain);
+- a fetch in the pool counts toward the delve fuel test (graveyard + cantrips + fetches >= 4).
+It is inert without `MTG_DONATE_KEEP_BUCKETS`.
+
+### Section 6 (our own Illusions' cumulative upkeep): PAY only
+
+The searched echo axis (cumulative upkeep rides it) offers, per new obligation, the provider's answer ("follow":
+`PayEchoToKeep`, which pays a non-self-token permanent) and its inverse. A new provider RESTRICTION hook pair,
+`DecisionProvider::EchoInvertRestrictLive` / `EchoInvertOffered`, is read at both fan sites (`AppendEchoAxisRange`, the
+enumeration-time fan, and `EchoBoundaryPins`, the boundary fan) through `EchoInvertAllowedMask`, which maps each new
+ordinal to its obligation (pending battlefield obligations in battlefield order, then the plan's echo casts) with its
+age at that upkeep and the copies left in hand. "Follow" is never removed. Default: no restriction (every other deck
+byte-identical).
+
+Donate (`MTG_DONATE_ILLUSIONS_PAY`, heurarm `DONATE_ILLUSIONS_PAY`, DEFAULT ON): our Illusions is offered PAY only. The
+USER's control-change exception needs no branch: both worlds resolve the Puca's Mischief upkeep exchange BEFORE the
+echo obligations (TurnSolver's upkeep block / `GameEngine::UpkeepTail`), so an Illusions it moved owes nothing (CR
+702.24a / 701.17a). An unaffordable cost still sacrifices. `MTG_DONATE_ILLUSIONS_DECLINE_FIRST` (DEFAULT OFF) is the
+USER's fallback: decline stays offered at the FIRST upkeep (one age counter) while another Illusions is still in hand
+after the plan. Never in human play (the axis is not live there) or under `MTG_UNPRUNED`.
