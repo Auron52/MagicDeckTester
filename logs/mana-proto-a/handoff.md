@@ -5,6 +5,70 @@ harness `0ab75bbd7` (origin/wip/mana-spike-harness-20261210). Pushed. Nothing to
 IDENTICAL). The §9.3 report is `docs/design/mana-proto-a-report.md`; its five-deck numbers come from run `a5-five20`
 (see "Running"), still partial at handoff.
 
+## Session 8 (2026-12-10) -- convergence run, fallback payer, consider cache, dominance -- READ THIS FIRST
+Stopped early on the coordinator's instruction (near the context limit). USER rulings: unchanged (verbatim in the
+Session 6 section and at the bottom), PLUS the USER's rulings on ordering cases A-E, verbatim in
+`logs/mana-proto-a/ordering-rulings.md` (committed in 964088faf; NOT acted on yet -- the coordinator said not this round).
+- Commit: `964088faf` (WIP, compiles; checks pending) + this handoff commit. Binaries: `s8/mtg-h0` = HEAD 6fed29a40 src
+  (= session 7's mtg-g11), `s8/mtg-h1` = fallback + consider cache, `s8/mtg-h2` = 964088faf (h1 + dominance).
+  (`S8 = /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8`.)
+- What 964088faf adds (all default OFF in play; the two augment cuts default ON *within* augment, `=0` restores session 7):
+  * `MTG_MANA_FALLBACK_PAY` (per-job heurarm slot; arm `augfb` in scripts/mana_inplay.py): FallbackPay (Play.h) -- only
+    after the engine's cast payment failed, A is asked for that ONE cast on the current board; its certificate is served
+    by a SAFE `manaoracle::RealPayScope` while the site's own payment call runs once more. Hook sites: TWO (apply_one in
+    ApplyPlanDirect, after the reserved-host retry; AIEngine::CastSpellFromHand, same place) + `CastRiders::src_action`
+    (set by CastRiders::Of). Casts only; activations / puts are further sites (ApplyPlanDirect ~88247 / ~88600 and their
+    executor twins). Skipped on an oracle/certificate-scripted board (t_hook) and inside A. `[mana-play]` gets `fb=`
+    (asks/apay/paid/refused/nocert/nofit/ns); with the audit, `afb=` (forced replays) and `afb<site>=` = A-admitted lines
+    the engine drops that the fallback realises (compare with pay_drop / pay_drop_cert in the site field).
+    Containment verdict so far (not yet measured): CONTAINED as a hook (2 cast sites + riders pointer, no copy, no
+    plan-wide certificate, no breakpoint issue: it acts on the board as it stands). Its YIELD is the open question:
+    it recovers only drops whose failing cast is payable on the board the engine's earlier payments left; a drop caused
+    by an EARLIER mis-tap needs the plan-wide certificate (Stage 2). The afb numbers answer this.
+  * `MTG_AUGMENT_CONSIDER_CACHE` (exact by construction; check with KEY_CHECK kcx=0): the consider board cached per
+    (scope, phase, hold) -- `TurnSolver::UndecidedLandHold` / `BoardWithLandHold` split BoardWithPlanLandDrop's undecided
+    branch -- and the fast memo probe on it (`ResourceAugmentMemoProbeOn`, its own AugPre slots, cleared with the boards).
+  * `MTG_AUGMENT_DOMINANCE` (+ `_CHECK` diagnostic, `domx=`): a gate subset = an already-refused subset of the scope +
+    only PURE consumers (`ResourceAugmentCandPure`) is refused before the full route. Argument in the Play.cpp comment;
+    it must be checked empirically (domx=0) -- a cost reducer or a life-gain spell feeding a board Alchemist could be
+    "pure" by the AugCand fields and break monotonicity. If domx > 0, tighten the purity test or drop the lever.
+- RUNNING (mine, killable; their completion wakes NO agent):
+  1. Convergence run `c8`: driver pid in `$S8/c8/driver.pid` (4131356), DONE marker `$S8/c8/DONE`. ONE pooled batch,
+     32 threads, `mtg-h0`, `MTG_MANA_ORACLE=2`, every ledger deck x {off, augd} (per-job heurarm flags), the first N games
+     of each deck's latest ledger block (same seed / game index), N sized to ~6000 core-s per deck per arm (3..500 games;
+     `$S8/c8/meta.json`). Started 09:13 UTC; ~2-3 h. Read it with `python3 $S8/conv.py tally c8` (per deck/arm ISSUE
+     counts by class, decks clean on the sample) and `python3 $S8/conv.py sigs c8` (-> `$S8/c8/sigs.json`, normalised plan
+     signatures per deck/arm/class for the (a)-(d) grouping). A copy of conv.py is in `logs/mana-proto-a/conv8/`.
+  2. `$S8/chk1.sh` (box_lane, 2 threads; progress `$S8/chk1.progress`, CHK1-DONE): lever-off identity of mtg-h1 vs HEAD
+     (`$S8/ident/run.log`, sorted diff, must say IDENTICAL), then `s8k` (augd + augfb, 8 games/deck, --audit, KEY_CHECK:
+     kcx must be 0; fb= / afb= numbers), then `s8c0` / `s8c1` (augd with the consider cache off / on: per-game fp must
+     match). Reports `logs/mana-proto-a/inplay/s8*/report.md`, raw `build/scratch/mana-proto-a/inplay/s8*/batch.err`.
+  3. `$S8/chk2.sh` (pid `$S8/chk2.pid`, waits for CHK1-DONE; progress `$S8/chk2.progress`, CHK2-DONE): identity of
+     mtg-h2 (`$S8/ident2/run.log`), `s8d` (DOMINANCE/KEY/PREFILTER checks: domx, kcx, pfu all 0), `s8d0` / `s8d1`
+     (both cuts off vs on: per-game fp and win turn must match).
+- Remaining, in order:
+  1. Read chk1 / chk2. Any non-IDENTICAL, kcx, pfu or domx > 0: fix or drop that lever before anything else.
+  2. Convergence (task 1): when c8 is DONE, tally + sigs; report per deck MISS off/on by class, decks clean off -> on
+     (on the sample), and group the remaining MISS: (a) A does not model it (augd ENUM-GAP left), (b) the payer drops a
+     line (APPLY-DROP; new-in-augd = lines A admitted), (c) ordering (APPLY-DROP-ORDER, and ENUM-GAPs whose payment needs
+     another order -- now covered by the USER's rulings), (d) other (ORACLE-GAP / UNMODELED / CAPPED / CAPPED-DECISION /
+     DOMINATED-*). Measurement only: no ledger edit, no accept.
+  3. Fallback payer (task 2): the `s8k` afb numbers on 8 games; then 50 games/deck `--arms augd,augfb --audit` for
+     realised/dropped, and play identity augfb vs augd (fp / win turn per game). Write the containment verdict.
+  4. CPU (task 3): with chk2 clean, the 50-game interim (`--arms off,augd`, gi 950000) then ONE pooled ip500 at the end
+     (`--games 500 --arms off,augd --gi0 950000 --threads 32`, MTG_PGO=0 -- mana_inplay.py takes --bin, use mtg-h2 or
+     later). Session-7 per-route time (s7e, 50 games augd): Sea consider 3.6 s (memo hits 1.4 s, the landed board's cost
+     -- the consider cache's target), Sea gate 2.7 s; AA gate bound 1.7 s + direct refusals 3.3 s; EDF gate bound 3.0 s +
+     refusals 1.7 s + prefilter 1.1 s (the dominance's target). Remaining §9.5 levers if still short: IsEnabler cache by
+     board-part key + step fragment, one board-source copy.
+  5. Unit tests (task 4): `./build.sh release -- --target mtg-test` ONCE with full cores (after c8 finishes), then
+     `mtg-test --source-file=*manasolve*` and the mana tests (test_mana_payment, test_mana_oracle, test_keep_mana*,
+     test_sea_creatures_mana, test_izzet_mana_fidelity); a test expecting a non-rule reorder becomes an ordering case.
+  6. Report §10 (convergence table, (a)-(d), fallback verdict, CPU before/after, unit tests), commit, push
+     wip/mana-proto-a-20261210, `gh run watch <id> --interval 60 --exit-status` in the background (CI for 964088faf+ not
+     yet checked; last known red was fixed in a91a2fff7).
+  7. Encode the ordering rulings (ordering-rulings.md) + re-run the order census.
+
 ## Session 7 (2026-12-10) -- augment CPU, extension OFF, R15, ordering cases -- READ THIS FIRST
 - USER rulings: unchanged from session 6 (verbatim below, in the Session 6 section). The target for augment stays "a few
   percent CPU at most on every deck, budget essentially untouched"; ordering cases are PROPOSALS only (USER agrees each).
