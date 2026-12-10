@@ -115,3 +115,27 @@ payments, spread thin (no single function above ~30% of the rung). The next cand
 * An exact pre-test that a bill has only ONE payment (then no repair exists), cheaper than the table.
 * Whether the rest walk could share work between the options of one search (they differ only in which
   sources one payment tapped).
+
+## Fourth agent (2026-12-10): stopped before any cut, route deprioritised
+
+The USER deprioritised the incremental mana route in favour of a payment-solver redesign, so this pass stopped
+after the first measurement. No cut was built, and play is unchanged.
+
+* **g49 now** (Jumbo seed 32500049 gi 500049, HEAD f07b7e785, `MTG_LINE_REDUCER_KEEP_STATS=1`, one thread): 33.1 s of wall.
+  The rung (keep_all, every call in crit mode) takes 15.3 s. Of that, strand-nofire is 328,747 searches and
+  12.4 s (~38 us each, all in walk mode). The table now takes 1.8 s (9.2 s before MTG_LKR_TABLE_MEMO). Per no-fire
+  search there are ~2 hold-out tries (657,651 held_try, 416,614 paid) and ~4 table options made (1,305,109 opt_try).
+  The amount bound cut 552,445 walks.
+* **Profile** (perf, same game, inclusive): LineReducerKeepHold 42.9%, LineSeqRestPaysOn 21.2% (LineSeqPayOn 16.6%,
+  TapForCostBacktrack ~10%), GameState copies (operator= 11.3%, memmove 8.8% self), LineSeqRestAmountBound 5.2%,
+  LineKeepTable 5.5%, MidTurnStateKeyOfPayment 3.9%. So the rest walks and the per-option board copies are most of
+  what is left. That points at candidate 3 (sharing walk work between the options of one search) and at a walk-level
+  memo, more than at candidate 2.
+* **Census NOT run.** `MTG_LKR_NOFIRE_CENSUS=1` (WIP commit on this branch, diagnostic only and default off; it builds
+  but has not been run) times every walk-mode no-fire search and every rest walk, and counts repeats with hashed
+  keys: of the whole search per game, of each walk within its search, and of each walk across the game. It also
+  splits the time into hold-out loop, table and option make, and counts outcome mismatches as a check on the key.
+  To resume, run it on the c64 manifests (`build/scratch/sea-enumgap4/census.sh <bin> cen MTG_LKR_NOFIRE_CENSUS=1`)
+  and on g49 before building either memo. Remove it (and its TurnSolver.cpp per-game hook) once read.
+* Unchanged: CPU vs both levers off is still the d515e7e86 numbers above (Jumbo +56.9%, EDF +46.9%, Sea +22.7%,
+  Alchemist +11.9%, Beasts +3.5%).

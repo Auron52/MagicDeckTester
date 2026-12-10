@@ -120440,6 +120440,7 @@ void TurnSolver::ClearPerGameCaches()
     g_incinerator_pin_cursor = 0;              // advances unpinned on every Incinerator trigger (see BuildBreakpointKey)
     manaoracle::ClearRefineMemoPerGame();      // the mana oracle's payment-refine memo
     manaoracle::ClearLineKeepTableMemoPerGame();   // MTG_LKR_TABLE_MEMO: the line-keep rung's payment tables
+    { extern void ClearLkrNofireCensusPerGame(); ClearLkrNofireCensusPerGame(); }   // TEMP census
     // The hybrid's per-game learned cost model (emulated ladder R/G, single-pass R, research R).
     HybridLearnedStateClear();
     // The payable-mana cache (SpellEffects.cpp): pure in design, but every key hole it has had was a

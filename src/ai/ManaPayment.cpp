@@ -12277,6 +12277,32 @@ struct LineReducerKeepStats
 };
 LineReducerKeepStats g_lrk_stats;
 
+// DIAGNOSTIC CENSUS (MTG_LKR_NOFIRE_CENSUS=1, print-only, TEMPORARY): how much of the walk-mode repair search repeats, by
+// the whole search and by each rest walk (keys hashed, approximate: a "bad" count is a key that missed an input).
+namespace lkcen
+{
+std::atomic<unsigned long long> n_s{0}, ns_s{0}, n_s_rep{0}, ns_s_rep{0}, s_bad{0}, n_fire{0};
+std::atomic<unsigned long long> n_w{0}, ns_w{0}, n_w_rep_s{0}, ns_w_rep_s{0}, n_w_rep_g{0}, ns_w_rep_g{0}, w_bad{0};
+std::atomic<unsigned long long> ns_held{0}, ns_tab{0}, ns_make{0}, n_held_only{0}, n_one_opt{0}, ns_one_opt{0};
+thread_local std::unordered_map<std::uint64_t, int> t_search, t_walk;
+bool On() { static const bool v = EnvOn("MTG_LKR_NOFIRE_CENSUS"); return v; }
+struct Report
+{
+    ~Report()
+    {
+        if (!On()) { return; }
+        std::fprintf(stderr, "[lkcen-search] n=%llu ms=%.1f rep=%llu rep_ms=%.1f bad=%llu fired=%llu\n", n_s.load(),
+                     ns_s.load() / 1e6, n_s_rep.load(), ns_s_rep.load() / 1e6, s_bad.load(), n_fire.load());
+        std::fprintf(stderr, "[lkcen-walk] n=%llu ms=%.1f rep_in_search=%llu ms=%.1f rep_game=%llu ms=%.1f bad=%llu\n",
+                     n_w.load(), ns_w.load() / 1e6, n_w_rep_s.load(), ns_w_rep_s.load() / 1e6, n_w_rep_g.load(),
+                     ns_w_rep_g.load() / 1e6, w_bad.load());
+        std::fprintf(stderr, "[lkcen-split] held_ms=%.1f table_ms=%.1f make_ms=%.1f one_opt=%llu one_opt_ms=%.1f\n",
+                     ns_held.load() / 1e6, ns_tab.load() / 1e6, ns_make.load() / 1e6, n_one_opt.load(),
+                     ns_one_opt.load() / 1e6);
+    }
+} g_report;
+}   // namespace lkcen
+
 // `bill` payable on a copy of `s` (the complete backtracker; RampLaterPayable's shape with the creature mode exposed).
 // MTG_LINE_KEEP_ROCK: the mana rock this payment is FOR (PayingSpellCard), when it is one that enters untapped --
 // RampLaterPayable's rule -- so the rest of the line is judged on a board that holds it: it resolves before the casts
@@ -13209,6 +13235,102 @@ static LineKeepPlan LineReducerKeepHold(const GameState& state, const ManaCost& 
     }
     _ph.phase = 3;
     (keep_all ? g_lka_strand : g_lrk_strand).fetch_add(1, std::memory_order_relaxed);
+    // TEMP census (MTG_LKR_NOFIRE_CENSUS)
+    const bool cen = walk && lkcen::On();
+    std::uint64_t cen_ctx = 0, cen_key = 0;
+    std::vector<std::uint64_t> cen_seen;
+    auto cmix = [](std::uint64_t& h, std::uint64_t v) { h ^= v + 0x9E3779B97F4A7C15ULL + (h << 6) + (h >> 2); h *= 0xBF58476D1CE4E5B9ULL; };
+    auto board_key = [&](const GameState& g) -> std::uint64_t
+    {
+        std::uint64_t h = 0x1234;
+        const unsigned long long cp0 = combatpin::t_reads;
+        ++workctr::t_mute;
+        cmix(h, TurnSolver::MidTurnStateKeyOfPayment(g));
+        --workctr::t_mute;
+        combatpin::t_reads = cp0;
+        const ManaPool& f = g.floating_mana;
+        cmix(h, (std::uint64_t)f.white | ((std::uint64_t)f.blue << 8) | ((std::uint64_t)f.black << 16) | ((std::uint64_t)f.red << 24)
+                | ((std::uint64_t)f.green << 32) | ((std::uint64_t)f.colorless << 40) | ((std::uint64_t)f.wild << 48));
+        for (const Permanent& p : g.battlefield)
+        { cmix(h, (std::uint64_t)p.card.m_number * 4 + (p.tapped ? 1 : 0) + (p.controller_index ? 2 : 0)); }
+        for (const Card& c : g.players[(std::size_t)g.active_player_index].hand) { cmix(h, (std::uint64_t)c.m_number * 2 + (c.m_is_staged ? 1 : 0)); }
+        cmix(h, (std::uint64_t)g.players[(std::size_t)g.active_player_index].life);
+        return h;
+    };
+    struct CenEnd
+    {
+        bool on = false; std::uint64_t key = 0; int fire = 0; std::chrono::steady_clock::time_point t0;
+        ~CenEnd()
+        {
+            if (!on) { return; }
+            const unsigned long long ns = (unsigned long long)std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now() - t0).count();
+            lkcen::n_s.fetch_add(1); lkcen::ns_s.fetch_add(ns);
+            if (fire) { lkcen::n_fire.fetch_add(1); }
+            auto it = lkcen::t_search.find(key);
+            if (it != lkcen::t_search.end())
+            {
+                lkcen::n_s_rep.fetch_add(1); lkcen::ns_s_rep.fetch_add(ns);
+                if (it->second != fire) { lkcen::s_bad.fetch_add(1); }
+            }
+            else { lkcen::t_search.emplace(key, fire); }
+        }
+    } cen_end;
+    if (cen)
+    {
+        std::uint64_t h = 0x5EA5;
+        cmix(h, ManaCostDigest(cost_in));
+        cmix(h, (for_creature ? 1u : 0u) | (honor_legacy_cco ? 2u : 0u) | (available ? 4u : 0u) | (PayingCreatureAbility() ? 8u : 0u));
+        if (available) { cmix(h, (std::uint64_t)available->Total() * 131 + available->white + available->blue * 7 + available->green * 31); }
+        cmix(h, PayContextDigest());
+        cmix(h, (std::uint64_t)(g_line_reducer_credit + 1000) | ((std::uint64_t)(g_line_noncreature_mv + 1000) << 16)
+                | ((std::uint64_t)(g_line_noncreature_left + 1000) << 32) | ((std::uint64_t)(g_line_keep_bound + 10) << 48));
+        cmix(h, g_line_hold_has_acts ? 1 : 0);
+        cmix(h, (std::uint64_t)seq_at);
+        if (const LineSeq* q = g_line_seq)
+        {
+            cmix(h, (std::uint64_t)q->next * 2 + (q->valid ? 1 : 0));
+            const LineSeqView av = LineSeqActs(*q);
+            for (std::size_t i = 0; i < av.size(); ++i)
+            {
+                const Action& a = av[i];
+                cmix(h, (std::uint64_t)(std::uintptr_t)&a.card_name.str());
+                cmix(h, (std::uint64_t)a.kind | ((std::uint64_t)(a.enchant_target + 1) << 8) | ((std::uint64_t)(a.chosen_x + 1) << 32));
+                cmix(h, ManaCostDigest(a.cost));
+                cmix(h, (std::uint64_t)a.splice_count | ((std::uint64_t)a.free_cast << 8) | ((std::uint64_t)a.alt_cost << 9)
+                        | ((std::uint64_t)a.kicked << 10) | ((std::uint64_t)(std::uintptr_t)&a.chosen_float_color.str() << 12));
+            }
+        }
+        if (const Card* pc = PayingSpellCard()) { cmix(h, (std::uint64_t)pc->m_number * 2 + (pc->m_is_staged ? 1 : 0)); }
+        cmix(h, (std::uint64_t)(std::uintptr_t)tap_pref);
+        cmix(h, (std::uint64_t)t_pay_reserved_host);
+        cen_ctx = h;
+        cen_key = h;
+        cmix(cen_key, board_key(state));
+        cen_end.on = true; cen_end.key = cen_key; cen_end.t0 = std::chrono::steady_clock::now();
+    }
+    auto walk_on = [&](GameState& g) -> bool
+    {
+        if (!cen) { return LineSeqRestPaysOn(g, seq_at); }
+        std::uint64_t wk = cen_ctx;
+        cmix(wk, board_key(g));
+        const auto t0 = std::chrono::steady_clock::now();
+        const bool r = LineSeqRestPaysOn(g, seq_at);
+        const unsigned long long ns = (unsigned long long)std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now() - t0).count();
+        lkcen::n_w.fetch_add(1); lkcen::ns_w.fetch_add(ns);
+        if (std::find(cen_seen.begin(), cen_seen.end(), wk) != cen_seen.end())
+        { lkcen::n_w_rep_s.fetch_add(1); lkcen::ns_w_rep_s.fetch_add(ns); }
+        else { cen_seen.push_back(wk); }
+        auto it = lkcen::t_walk.find(wk);
+        if (it != lkcen::t_walk.end())
+        {
+            lkcen::n_w_rep_g.fetch_add(1); lkcen::ns_w_rep_g.fetch_add(ns);
+            if (it->second != (r ? 1 : 0)) { lkcen::w_bad.fetch_add(1); }
+        }
+        else { lkcen::t_walk.emplace(wk, r ? 1 : 0); }
+        return r;
+    };
     if (!keep_all) { PaymentTapped(state, a.Board(), tapped, nullptr); }
     // DIAGNOSTIC (print-only / bisection; default off, both inert unless set): MTG_LKA_FIRE_LIMIT=N lets only the first
     // N no-credit strands of this thread be repaired (the rest pay as the greedy); MTG_LKA_FIRE_DUMP=N prints the N-th
@@ -13240,6 +13362,10 @@ static LineKeepPlan LineReducerKeepHold(const GameState& state, const ManaCost& 
     }
     const int nt = static_cast<int>(tapped.size());
     std::vector<int> held;
+    struct CenClk { bool on; std::atomic<unsigned long long>* acc; std::chrono::steady_clock::time_point t0;
+        ~CenClk() { if (on) { acc->fetch_add((unsigned long long)std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count()); } } };
+    std::optional<CenClk> cen_held;
+    if (cen) { cen_held.emplace(CenClk{true, &lkcen::ns_held, std::chrono::steady_clock::now()}); }
     for (int k = 1; k <= (nt <= 10 ? nt : 0); ++k)
     {
         for (unsigned m = 1; m < (1u << nt); ++m)
@@ -13253,8 +13379,9 @@ static LineKeepPlan LineReducerKeepHold(const GameState& state, const ManaCost& 
             if (!PayHoldingSet(b.Board(), held, cost_in, for_creature, available ? &av_b : nullptr, honor_legacy_cco))
             { continue; }
             if (s_stats) { g_lk_held_paid.fetch_add(1, std::memory_order_relaxed); }
-            if (walk ? !LineSeqRestPaysOn(b.Board(), seq_at) : !LineBillPayableOn(b.Board(), rest, rest_creature, rock))
+            if (walk ? !walk_on(b.Board()) : !LineBillPayableOn(b.Board(), rest, rest_creature, rock))
             { continue; }
+            cen_end.fire = 1;
             (keep_all ? g_lka_fired : g_lrk_fired).fetch_add(1, std::memory_order_relaxed);
             if (keep_all && g_line_keep_bound == kLineKeepCrit) { g_lkc_fired.fetch_add(1, std::memory_order_relaxed); }
             if (rock.def != nullptr) { g_lkr_fired.fetch_add(1, std::memory_order_relaxed); }
@@ -13282,14 +13409,18 @@ static LineKeepPlan LineReducerKeepHold(const GameState& state, const ManaCost& 
     static const std::size_t s_prefix = static_cast<std::size_t>(
         std::clamp(EnvInt("MTG_LKR_TABLE_PREFIX", 2), 0, static_cast<int>(kLineKeepTableOpts)));
     std::size_t made = 0;   // options of the table already made (they failed)
+    cen_held.reset();
     for (int ask = 0; ask < 2; ++ask)
     {
         const std::size_t want = ask == 0 && s_prefix > 0 ? s_prefix : kLineKeepTableOpts;
         std::chrono::steady_clock::time_point t_mp{};
         if (s_stats) { t_mp = std::chrono::steady_clock::now(); }
         // MTG_LKR_NO_SAC_ACTION (see above) rides in the ask; MTG_LKR_TABLE_MEMO (ManaOracle.cpp) answers a repeat.
+        std::optional<CenClk> cen_t;
+        if (cen) { cen_t.emplace(CenClk{true, &lkcen::ns_tab, std::chrono::steady_clock::now()}); }
         const std::vector<manaoracle::PayOption> opts =
             manaoracle::LineKeepTable(state, cost_in, for_creature, PayingCreatureAbility(), want, s_no_sac_action);
+        cen_t.reset();
         if (s_stats)
         {
             g_lk_tables.fetch_add(1, std::memory_order_relaxed);
@@ -13304,11 +13435,16 @@ static LineKeepPlan LineReducerKeepHold(const GameState& state, const ManaCost& 
             if (s_stats) { g_lk_opt_try.fetch_add(1, std::memory_order_relaxed); }
             RampScratch b(state);
             ManaPool av_b = available ? *available : ManaPool{};
-            if (!MakeLineKeepOption(b.Board(), opt, cost_in, for_creature, available ? &av_b : nullptr,
-                                    honor_legacy_cco))
+            std::optional<CenClk> cen_m;
+            if (cen) { cen_m.emplace(CenClk{true, &lkcen::ns_make, std::chrono::steady_clock::now()}); }
+            const bool made_ok = MakeLineKeepOption(b.Board(), opt, cost_in, for_creature, available ? &av_b : nullptr,
+                                    honor_legacy_cco);
+            cen_m.reset();
+            if (!made_ok)
             { continue; }
-            if (walk ? !LineSeqRestPaysOn(b.Board(), seq_at) : !LineBillPayableOn(b.Board(), rest, rest_creature, rock))
+            if (walk ? !walk_on(b.Board()) : !LineBillPayableOn(b.Board(), rest, rest_creature, rock))
             { continue; }
+            cen_end.fire = 1;
             (keep_all ? g_lka_fired : g_lrk_fired).fetch_add(1, std::memory_order_relaxed);
             if (keep_all && g_line_keep_bound == kLineKeepCrit) { g_lkc_fired.fetch_add(1, std::memory_order_relaxed); }
             if (rock.def != nullptr) { g_lkr_fired.fetch_add(1, std::memory_order_relaxed); }
@@ -20299,3 +20435,5 @@ long long PayRefineDiagCount(int k)
         default: return g_refine_us.load(std::memory_order_relaxed);
     }
 }
+
+void ClearLkrNofireCensusPerGame() { lkcen::t_search.clear(); lkcen::t_walk.clear(); }   // TEMP census
