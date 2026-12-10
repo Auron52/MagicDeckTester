@@ -84,6 +84,9 @@ struct Lane
     bool wild  = false;          // a `wild` unit already floating (ManaPool::wild: any one colour, or generic)
     int  alt   = 0;              // > 0: one of a set of ALTERNATIVE faces of the same tap (a painland's free {C} vs its
                                  // coloured face): lanes of one group sharing an alt id share ONE cap (their max)
+    std::uint16_t subtype = 0;   // creature_only of ONE creature type (a typed Cavern): the bill's card must have it
+    bool energy_pool = false;    // a face paid from the player's ENERGY (Aether Hub's colour): all such faces share one
+                                 // cap, the energy on hand (RunFlow's energy node)
 };
 constexpr int kMaxAlt = 8;
 
@@ -128,6 +131,8 @@ struct Source
     Mask feed_mask = 0; int feed_amt = 0;
     std::vector<Lane> fed_out;   // the fed mode's output lanes (+ Aura bonus)
     bool fixed_out = false;      // ramp filter: outputs one of EACH colour
+    bool one_colour = false;     // "X mana of any ONE colour" (Accomplished Alchemist, Somberwald Sage): every unit of a
+                                 // tap is one colour -- the colour-pick choice, or one colour fixed when one serves
 };
 
 struct Demand
@@ -140,18 +145,19 @@ struct Demand
     bool noncreature = false;    // a noncreature spell (haste {C} spent here is wasted)
     int  pos = -1;               // the realised position it belongs to; -1 = reserve
     int  feed_src = -1;          // a filter's feed: the source it feeds
+    const Card* card = nullptr;  // the spell paid (a typed creature-only lane checks its subtypes); null = a bare bill
 };
 
 struct Reducer { int from_time; std::string subtype; Mask colour = 0; int amount = 1; bool creature_only = false; };
 
 // A choice point (extra search) around the flow.
-enum class ChoiceKind : std::uint8_t { AuraWindow, FilterMode, UntapSelect };
+enum class ChoiceKind : std::uint8_t { AuraWindow, FilterMode, UntapSelect, ColourPick };
 struct Choice
 {
     ChoiceKind kind;
     int src;
     std::vector<int> domain;     // AuraWindow: window index (m..0). FilterMode: -1 = free {C}, t >= 0 = fed at pos t.
-                                 // UntapSelect: an index into `picks`
+                                 // UntapSelect: an index into `picks`. ColourPick: a colour ordinal
     int event = -1;              // UntapSelect: which UntapEvent
     std::vector<std::vector<int>> picks;   // UntapSelect: per domain value, the source indices given a second tap
 };
@@ -185,6 +191,8 @@ struct LineModel
     std::vector<Retap> retaps;
     std::vector<int> fed_k_of;   // per source: its fed-filter ordinal (kFedOut slot), -1 none
     std::vector<int> change_pos; // positions where new supply appears (filter activation candidates)
+    int life_line = 0;           // life gained by the line's steps so far (a life-scaled dork's growth)
+    int energy = 0;              // the player's energy on hand (the cap shared by every `energy_pool` face)
     bool enabler_effect[256] = {};
     std::vector<char> pays;      // per position: the step makes an outermost payment (a cast with a non-empty cost)
     std::string hard_unmodeled;  // non-empty: the line holds something the model cannot answer
@@ -246,6 +254,7 @@ bool LaneServes(const Lane& l, int lane_avail, const Demand& d, int until = std:
     if ((l.mask & d.mask) == 0) { return false; }
     if (d.snow && !l.snow) { return false; }
     if (l.creature_only && !d.creature) { return false; }
+    if (l.subtype != 0 && (d.card == nullptr || !d.card->m_subtypes.HasId(l.subtype))) { return false; }
     return true;
 }
 
@@ -257,7 +266,11 @@ struct Solved
     std::vector<std::vector<std::vector<std::pair<int, int>>>> use;   // [group][lane] -> (demand, units)
 };
 
-Solved RunFlow(const std::vector<Group>& groups, const std::vector<Demand>& dem, bool use_cost, bool want_use)
+// `energy`: the cap shared by every `energy_pool` lane. Those lanes all come from board sources tapped at time 0 with
+// one mask, so they are interchangeable: each group's energy face feeds ONE merged node (cap = energy) that serves the
+// demands, and the use is split back over the groups afterwards. A face that is not interchangeable (a later group, an
+// untap's second tap, a source that leaves, another mask) is dropped -- an under-count, never an over-count.
+Solved RunFlow(const std::vector<Group>& groups, const std::vector<Demand>& dem, bool use_cost, bool want_use, int energy)
 {
     Solved out;
     int need = 0;
@@ -271,7 +284,19 @@ Solved RunFlow(const std::vector<Group>& groups, const std::vector<Demand>& dem,
         abase[i] = n; n += kMaxAlt;   // one node per alternative-face set (unused ones stay isolated)
     }
     const int dbase = n; n += static_cast<int>(dem.size());
+    const int en_in = n++, en_out = n++;   // the energy pool: merge node, then the shared cap
+    Mask en_mask = 0;
+    for (const Group& gr : groups) { for (const Lane& ln : gr.lanes) { if (ln.energy_pool && en_mask == 0) { en_mask = ln.mask; } } }
+    std::vector<std::pair<int, int>> en_src;   // (group, lane) -> edge id into the merge node
+    std::vector<std::pair<int, int>> en_dem;   // (demand, edge id) out of the shared cap
     Flow f(n);
+    if (en_mask != 0)
+    {
+        f.Add(en_in, en_out, std::max(0, energy), 0);
+        Lane rep; rep.mask = en_mask;
+        for (std::size_t j = 0; j < dem.size(); ++j)
+        { if (LaneServes(rep, 0, dem[j])) { en_dem.push_back({ static_cast<int>(j), f.Add(en_out, dbase + static_cast<int>(j), std::max(0, energy), 0) }); } }
+    }
     for (std::size_t j = 0; j < dem.size(); ++j) { f.Add(dbase + static_cast<int>(j), 1, dem[j].amount, 0); }
     std::vector<std::vector<std::vector<std::pair<int, int>>>> edge_ids(groups.size());   // [g][lane] -> (demand, edge)
     for (std::size_t i = 0; i < groups.size(); ++i)
@@ -286,6 +311,12 @@ Solved RunFlow(const std::vector<Group>& groups, const std::vector<Demand>& dem,
         {
             const Lane& ln = gr.lanes[l];
             const int from = (ln.alt > 0 && ln.alt < kMaxAlt) ? abase[i] + ln.alt : gnode[i];
+            if (ln.energy_pool)
+            {
+                if (gr.avail == 0 && !gr.untap && gr.until == std::numeric_limits<int>::max() && ln.mask == en_mask)
+                { en_src.push_back({ static_cast<int>(i) * 64 + static_cast<int>(l), f.Add(from, en_in, ln.cap, gr.cost + ln.cost) }); }
+                continue;
+            }
             f.Add(from, lbase[i] + static_cast<int>(l), ln.cap, gr.cost + ln.cost);
             for (std::size_t j = 0; j < dem.size(); ++j)
             {
@@ -313,6 +344,20 @@ Solved RunFlow(const std::vector<Group>& groups, const std::vector<Demand>& dem,
                     const int used = f.e[static_cast<std::size_t>(id) ^ 1].cap;
                     if (used > 0) { out.use[i][l].push_back({ j, used }); }
                 }
+        }
+        // The energy pool's use, split back over its (interchangeable) faces in order.
+        std::size_t dj = 0; int dleft = 0;
+        for (const auto& [gl, id] : en_src)
+        {
+            int units = f.e[static_cast<std::size_t>(id) ^ 1].cap;
+            while (units > 0 && dj < en_dem.size())
+            {
+                if (dleft == 0) { dleft = f.e[static_cast<std::size_t>(en_dem[dj].second) ^ 1].cap; if (dleft == 0) { ++dj; continue; } }
+                const int u = std::min(units, dleft);
+                out.use[static_cast<std::size_t>(gl / 64)][static_cast<std::size_t>(gl % 64)].push_back({ en_dem[dj].first, u });
+                units -= u; dleft -= u;
+                if (dleft == 0) { ++dj; }
+            }
         }
     }
     return out;
@@ -414,6 +459,53 @@ void PainFaces(const CardParams& q, std::vector<Lane>& lanes)
     lanes.swap(split);
 }
 
+// THE CREATURE-ONLY-COLOURS mechanic (Cavern of Souls, Unclaimed Territory: colored_creature_only): {C} for anything,
+// or a colour for a creature spell (of the chosen type when typed) -- two ALTERNATIVE faces of one tap. The coloured
+// face goes through the engine's restricted creature route (the certificate's Tap::creature_route). `perm` is the
+// land on the board (its stored type), or null for a land played in the line (the provider's as-enters pick, with
+// the engine's identity fold: a type every creature card has stores nothing).
+void CavernFaces(const GameState& s, const CardDefinition& d, const Permanent* perm, std::vector<Lane>& lanes)
+{
+    const CardParams& q = d.params;
+    if (!q.colored_creature_only || q.creature_mana_only) { return; }
+    std::uint16_t type = 0;
+    if (q.colored_creature_chosen_type && !g_play_legacy_cavern_type)
+    {
+        if (perm != nullptr) { type = perm->chosen_subtype_id; }
+        else
+        {
+            const int a = s.active_player_index;
+            type = ResolveProvider(s).ChosenCreatureSubtypeId(s, a, d);
+            if (type != SubtypeRegistry::kNone && AllCreatureCardsHaveSubtype(s, a, type)) { type = 0; }
+        }
+    }
+    const Mask all = MaskOf(q.produces);
+    lanes.clear();
+    if (all & kColourless) { Lane c; c.mask = kColourless; c.cap = 1; c.alt = 1; lanes.push_back(c); }
+    if (all & kAnyColour)
+    { Lane k; k.mask = all & kAnyColour; k.cap = 1; k.alt = 1; k.creature_only = true; k.subtype = type; lanes.push_back(k); }
+}
+
+// THE ENERGY mechanic (Aether Hub: "{T}: Add {C}. {T}, Pay {E}: Add one mana of any color"; energy_per_colored_tap).
+// Two ALTERNATIVE faces: {C} free, or a colour for energy (objective tier 4). Energy is a PLAYER pool: on the board the
+// colour faces of every such source share it (`energy_pool`: one capacity node in RunFlow, cap = the energy on hand).
+// A source played in the line is funded by its own ETB energy (etb_energy), so its colour face needs no pool; what
+// its ETB leaves over is not credited to other sources (an under-count: Payable stays sound).
+void EnergyFaces(const CardParams& q, bool on_board, std::vector<Lane>& lanes)
+{
+    if (q.energy_per_colored_tap <= 0) { return; }
+    const Mask all = MaskOf(q.produces);
+    lanes.clear();
+    if (all & kColourless) { Lane c; c.mask = kColourless; c.cap = 1; c.alt = 1; lanes.push_back(c); }
+    if (!on_board && q.etb_energy < q.energy_per_colored_tap) { return; }
+    if (all & kAnyColour)
+    {
+        Lane k; k.mask = all & kAnyColour; k.cap = 1; k.alt = 1; k.energy = q.energy_per_colored_tap;
+        k.cost = kWEnergy * q.energy_per_colored_tap; k.energy_pool = on_board;
+        if (!on_board || q.energy_per_colored_tap == 1) { lanes.push_back(k); }   // the pool counts units (1 energy each)
+    }
+}
+
 // THE UNTAP-TARGET-LAND mechanic (Arbor Elf, Voyaging Satyr: "{T}: Untap target Forest"), as the engine models it
 // (SpellEffects.h, UNTAP-TARGET-LAND SOURCES): live only while a Forest is controlled; one tap = ONE MORE TAP of a
 // Forest, its land-Aura bonus included. The Forest is a choice among the non-dominated bonus classes: one class is a
@@ -479,7 +571,7 @@ bool BoardSourceOf(const GameState& s, const Permanent& p, Source& src, std::str
         if (!CanTapNow(p, s.battlefield)) { return true; }
         return UntapperLanes(s, p, *d, snow, src.lanes, why);
     }
-    if (q.storage_land || q.domain_mana || q.energy_per_colored_tap > 0 || q.mana_per_creature_feeder_generic > 0)
+    if (q.storage_land || q.domain_mana || q.mana_per_creature_feeder_generic > 0)
     { why = "source shape not built: " + src.name; return false; }
     if (o.route == R::PaySac)   // Treasure: one-shot, any colour it offers
     {
@@ -499,8 +591,15 @@ bool BoardSourceOf(const GameState& s, const Permanent& p, Source& src, std::str
     int own = PermanentManaYield(s, p, *d) - LandAuraBonus(s, p);
     if (IsScaledManaDork(*d)) { own = ScaledDorkCount(s, a, *d); }
     std::vector<Lane> lanes;
-    if (!PlainLanes(*d, letters, own, lanes, why)) { return false; }
+    if (IsSingleColorBurstSource(*d))   // X of any ONE colour: one lane; the colour is fixed by BuildLine / the choice
+    {
+        src.one_colour = true;
+        if (own > 0) { Lane l; l.mask = letters; l.cap = own; lanes.push_back(l); }
+    }
+    else if (!PlainLanes(*d, letters, own, lanes, why)) { return false; }
     PainFaces(q, lanes);
+    CavernFaces(s, *d, &p, lanes);
+    EnergyFaces(q, /*on_board=*/true, lanes);
     for (Lane& l : lanes) { l.snow = snow; }
     src.lanes = lanes;
     for (const Lane& b : bonus) { src.lanes.push_back(b); }
@@ -508,7 +607,8 @@ bool BoardSourceOf(const GameState& s, const Permanent& p, Source& src, std::str
 }
 
 // ---- THE LINE: bills and in-line effects, one function per mechanic ---------------------------------------
-void AddBill(const ManaCost& c0, int time, int pos, bool creature, bool noncreature, std::vector<Demand>& out)
+void AddBill(const ManaCost& c0, int time, int pos, bool creature, bool noncreature, std::vector<Demand>& out,
+             const Card* card = nullptr)
 {
     ManaCost c = c0;
     int col[6] = { c.white, c.blue, c.black, c.red, c.green, c.colorless };
@@ -523,6 +623,7 @@ void AddBill(const ManaCost& c0, int time, int pos, bool creature, bool noncreat
     {
         if (amt <= 0) { return; }
         Demand d; d.time = time; d.mask = m; d.amount = amt; d.snow = snow; d.creature = creature; d.noncreature = noncreature; d.pos = pos;
+        d.card = card;
         out.push_back(d);
     };
     for (int k = 0; k < 6; ++k) { push(Bit(k), col[k], false); }
@@ -595,11 +696,13 @@ void EffectOfLandDrop(const GameState& s, const Step& st, int pos, bool enters_t
     }
     else
     {
-        if (q.storage_land || q.domain_mana || q.reflecting || q.energy_per_colored_tap > 0 || q.mana_per_creature_feeder_generic > 0)
+        if (q.storage_land || q.domain_mana || q.reflecting || q.mana_per_creature_feeder_generic > 0)
         { m.soft_unmodeled.push_back("in-line land shape not built: " + src.name); return; }
         std::string why;
         if (!PlainLanes(*d, MaskOf(q.produces), ManaProducedPerTap(*d), src.lanes, why)) { m.soft_unmodeled.push_back(why); return; }
         PainFaces(q, src.lanes);
+        CavernFaces(s, *d, nullptr, src.lanes);
+        EnergyFaces(q, /*on_board=*/false, src.lanes);
         for (Lane& l : src.lanes) { l.snow = snow; }
     }
     m.srcs.push_back(src);
@@ -836,17 +939,28 @@ void CastUnmodeled(const GameState& s, const Step& st, int pos, LineModel& m)
 // before or after each growth -- the same aura-window choice, no second mechanism.
 void EffectOfScalerGrowth(const GameState& s, const Step& st, int pos, LineModel& m)
 {
+    // Life gained by this cast (ApplyCastLifegain's base amount: the ferocious / landfall upgrades are not credited,
+    // an under-count, so Payable stays sound; an opponent-targeted gain is no gain).
+    const CardParams& cp = st.def->params;
+    const int gain = (cp.cast_lifegain > 0 && !cp.solo_target_trick && (st.def->card.IsInstant() || st.def->card.IsSorcery())
+                      && !(cp.cast_lifegain_target_player && st.action.player_target == 1)) ? cp.cast_lifegain : 0;
+    const int life0 = s.players[static_cast<std::size_t>(s.active_player_index)].life_gained_this_turn + m.life_line;
+    m.life_line += gain;
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != s.active_player_index || p.tapped) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d == nullptr || !IsScaledManaDork(*d) || !CastGrowsScaledDork(*d, p, *st.def)) { continue; }
+        if (d == nullptr || !IsScaledManaDork(*d)) { continue; }
+        const bool life = d->params.mana_per_life_gained;
+        if (life ? gain == 0 : !CastGrowsScaledDork(*d, p, *st.def)) { continue; }
         const int h = FindSrc(m, p.card.m_number);
         if (h < 0 || m.srcs[static_cast<std::size_t>(h)].lanes.empty()) { continue; }   // sick or not a source now
         const CardParams& q = d->params;
         int grow = 1;                                            // a subtype-counting dork: one more creature
-        if (q.mana_per_own_power)
+        if (life) { grow = std::max(1, life0 + gain) - std::max(1, life0); }   // X = life gained, floored at 1
+        else if (q.mana_per_own_power)
         { grow = st.def->card.IsCreature() && q.own_creature_enters_self_counters > 0 ? q.own_creature_enters_self_counters : std::max(1, st.def->params.power_bonus); }
+        if (grow <= 0) { continue; }
         AuraArrival arr;
         arr.time = TAfter(pos);
         Lane l = m.srcs[static_cast<std::size_t>(h)].lanes[0];
@@ -887,7 +1001,7 @@ void KeyStr(std::string& k, const std::string& s) { KeyInt(k, static_cast<long l
 void KeyLanes(std::string& k, const std::vector<Lane>& ls)
 {
     KeyInt(k, static_cast<long long>(ls.size()));
-    for (const Lane& l : ls) { KeyInt(k, l.mask | (l.cap << 8) | (l.creature_only << 16) | (l.snow << 17) | (l.haste << 18) | ((l.role & 63) << 20) | (l.alt << 26) | (static_cast<int>(l.wild) << 30)); KeyInt(k, l.cost); }
+    for (const Lane& l : ls) { KeyInt(k, l.mask | (l.cap << 8) | (l.creature_only << 16) | (l.snow << 17) | (l.haste << 18) | ((l.role & 63) << 20) | (l.alt << 26) | (static_cast<int>(l.wild) << 30)); KeyInt(k, l.cost); KeyInt(k, l.subtype); }
 }
 
 BoardModel BuildBoardPart(const LineQuery& q)
@@ -984,12 +1098,14 @@ std::string BoardFingerprint(const LineQuery& q)
         KeyInt(k, p.temp_haste | (p.is_animated << 1) | (p.pay_sac_eaten << 2) | (p.is_token << 3) | (p.def_absent << 4)
                   | (p.gained_control_this_turn << 5) | (p.mana_tap_mark << 8) | (p.mana_flex << 16));
         KeyInt(k, p.controller_index | (p.tapped << 4) | (p.entered_this_turn << 5) | ((p.chosen_color + 1) << 8) | (static_cast<long long>(p.aura_attached_to) << 16));
-        KeyInt(k, static_cast<long long>(p.counters.size()));
+        KeyInt(k, static_cast<long long>(p.counters.size()) | (static_cast<long long>(p.chosen_subtype_id) << 32));
         for (const auto& c : p.counters) { KeyInt(k, static_cast<int>(c.type) | (c.count << 8)); }
     }
     const ManaPool& f = s.floating_mana;
     KeyInt(k, f.white | (f.blue << 8) | (f.black << 16) | (static_cast<long long>(f.red) << 24) | (static_cast<long long>(f.green) << 32) | (static_cast<long long>(f.colorless) << 40) | (static_cast<long long>(f.wild) << 48));
     KeyInt(k, s.floating_haste_c | (s.floating_creature_mana.Total() << 8) | (s.floating_bigspell_mana.Total() << 16));
+    KeyInt(k, s.players[static_cast<std::size_t>(s.active_player_index)].life_gained_this_turn);   // life-scaled dorks
+    KeyInt(k, s.players[static_cast<std::size_t>(s.active_player_index)].energy_counters);         // energy faces
     return k;
 }
 thread_local std::string t_board_fp;
@@ -1062,6 +1178,7 @@ BoardModel BuildBoard(const LineQuery& q)
         KeyInt(k, p.aura_host); KeyInt(k, p.chosen_colour); KeyInt(k, p.source_id); KeyInt(k, static_cast<int>(p.alt));
         KeyStr(k, p.fetch_target); KeyStr(k, p.land_face); KeyInt(k, bm.land_enters_tapped[i]);
         KeyInt(k, HandNumber(s, st));   // the certificate names in-line cards by number: part of the answer
+        KeyInt(k, st.action.player_target);   // an opponent-targeted lifegain grows no life-scaled dork
     }
     for (const ReserveDemand& r : q.reserve.demands)
     { KeyInt(k, r.cost.generic | (r.cost.white << 8) | (r.cost.blue << 16) | (r.cost.black << 24)); KeyInt(k, r.cost.red | (r.cost.green << 8) | (r.cost.colorless << 16) | (r.for_creature << 24)); }
@@ -1072,6 +1189,36 @@ BoardModel BuildBoard(const LineQuery& q)
 // `order_free` builds the ORDER-FREE RELAXATION instead (the prefilter in front of the order search): every in-line
 // source, Aura and untap exists from time 0 and every reducer applies to every bill, so supply only grows. If even that
 // model is infeasible (its choices left RELAXED), no order of the line pays.
+// THE ONE-COLOUR mechanic ("X mana of any ONE colour": Accomplished Alchemist, Somberwald Sage). A tap of more than
+// one unit is all one colour. The colours worth trying are the ones some coloured bill asks for (most units first);
+// with none, or one, the colour is fixed here (no search). Otherwise the colour-pick choice (GroupsFor restricts the
+// source's lanes to the picked colour; undecided = every colour, the relaxed bound).
+void RestrictColour(std::vector<Lane>& ls, int c) { for (Lane& l : ls) { if (l.mask & Bit(c)) { l.mask = Bit(c); } } }
+void ColourPickFor(LineModel& m, int i)
+{
+    Source& src = m.srcs[static_cast<std::size_t>(i)];
+    if (!src.one_colour || src.lanes.empty()) { return; }
+    int total = CapOf(src.lanes);
+    for (const AuraArrival& a : src.auras) { total += CapOf(a.bonus); }
+    if (total < 2) { return; }   // one unit: any colour, as the flow already treats it
+    const Mask mask = src.lanes[0].mask;
+    int want[6] = {};
+    for (const Demand& d : m.demands) { if (Popcount(d.mask & kAnyColour) < 5) { for (int c = 0; c < 5; ++c) { if (d.mask & mask & Bit(c)) { want[c] += d.amount; } } } }
+    std::vector<int> dom;
+    for (int c = 0; c < 5; ++c) { if (want[c] > 0) { dom.push_back(c); } }
+    std::stable_sort(dom.begin(), dom.end(), [&](int a, int b) { return want[a] > want[b]; });
+    if (dom.size() <= 1)
+    {
+        const int c = dom.empty() ? LowestColour(mask & kAnyColour) : dom[0];
+        if (c < 0) { return; }
+        RestrictColour(src.lanes, c);
+        for (AuraArrival& a : src.auras) { RestrictColour(a.bonus, c); }
+        return;
+    }
+    Choice ch; ch.kind = ChoiceKind::ColourPick; ch.src = i; ch.domain = dom;
+    m.choices.push_back(ch);
+}
+
 LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<int>& ord, bool order_free = false)
 {
     LineModel m;
@@ -1079,6 +1226,7 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
     if (!bm.hard.empty()) { m.hard_unmodeled = bm.hard; return m; }
     m.soft_unmodeled = bm.soft;
     const GameState& s = *q.board;
+    m.energy = s.players[static_cast<std::size_t>(s.active_player_index)].energy_counters;
     std::vector<Reducer> reds;
     if (order_free)
     {
@@ -1119,7 +1267,7 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
             for (const Reducer& r : reds)
             { if (r.from_time <= TPay(ip) && MatchesReducer(r, *st.def)) { bill.generic = std::max(0, bill.generic - r.amount); } }
             const bool creature = st.def->card.IsCreature() && st.pins.alt != AltCost::Adventure;
-            AddBill(bill, TPay(ip), ip, creature, !creature, m.demands);
+            AddBill(bill, TPay(ip), ip, creature, !creature, m.demands, &st.def->card);
             if (cp.is_land_aura && cp.land_aura_extra_mana > 0) { EffectOfLandAura(s, st, ip, m); }
             if ((cp.mana_rock || st.def->tmpl == CardTemplate::ManaDork) && !cp.is_land_aura) { EffectOfManaPermanent(s, st, ip, m); }
             if (cp.ritual_floating_mana > 0) { EffectOfRitual(st, ip, m); }
@@ -1198,6 +1346,7 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
             for (int w = static_cast<int>(src.auras.size()); w >= 0; --w) { c.domain.push_back(w); }
             m.choices.push_back(c);
         }
+        ColourPickFor(m, static_cast<int>(i));
     }
     // UNTAP-SELECT: per untap event, which lands tap again. Candidates: plain lands (tapped before the line, or
     // available by the event) with no Aura arriving in the line; identical lands fold into one class, and the domain
@@ -1247,13 +1396,14 @@ constexpr int kUndecided = std::numeric_limits<int>::min();
 void GroupsFor(const LineModel& m, const std::vector<int>& val, std::vector<Group>& groups, std::vector<Demand>& extra)
 {
     groups.clear(); extra.clear();
-    std::vector<int> choice_of(m.srcs.size(), -1), window_of(m.srcs.size(), -1);
+    std::vector<int> choice_of(m.srcs.size(), -1), window_of(m.srcs.size(), -1), colour_of(m.srcs.size(), -1);
     for (std::size_t c = 0; c < m.choices.size(); ++c)
     {
         const Choice& ch = m.choices[c];
         if (ch.src >= 0)
         {
-            (ch.kind == ChoiceKind::AuraWindow ? window_of : choice_of)[static_cast<std::size_t>(ch.src)] = static_cast<int>(c);
+            (ch.kind == ChoiceKind::AuraWindow ? window_of : ch.kind == ChoiceKind::ColourPick ? colour_of
+                                                                                                : choice_of)[static_cast<std::size_t>(ch.src)] = static_cast<int>(c);
             continue;
         }
         // UNTAP-SELECT: the chosen lands' second tap, from the event on (undecided: every candidate, RELAXED).
@@ -1355,7 +1505,12 @@ void GroupsFor(const LineModel& m, const std::vector<int>& val, std::vector<Grou
             groups.push_back(g);
         }
     }
-    for (Group& g : groups) { g.until = m.srcs[static_cast<std::size_t>(g.src)].until; }
+    for (Group& g : groups)
+    {
+        g.until = m.srcs[static_cast<std::size_t>(g.src)].until;
+        const int ci = colour_of[static_cast<std::size_t>(g.src)];
+        if (ci >= 0 && val[static_cast<std::size_t>(ci)] != kUndecided) { RestrictColour(g.lanes, val[static_cast<std::size_t>(ci)]); }
+    }
 }
 
 struct SearchStats
@@ -1364,6 +1519,7 @@ struct SearchStats
     long long aura_fires = 0, aura_leaves = 0, filter_fires = 0, filter_leaves = 0;
     long long aura_ns = 0, filter_ns = 0;
     long long untap_fires = 0, untap_leaves = 0, untap_ns = 0;
+    long long colour_fires = 0, colour_leaves = 0, colour_ns = 0;
     bool capped = false;
 };
 
@@ -1372,7 +1528,7 @@ bool Feasible(const LineModel& m, const std::vector<int>& val)
     std::vector<Group> gs; std::vector<Demand> extra;
     GroupsFor(m, val, gs, extra);
     std::vector<Demand> d = m.demands; d.insert(d.end(), extra.begin(), extra.end());
-    return RunFlow(gs, d, false, false).ok;
+    return RunFlow(gs, d, false, false, m.energy).ok;
 }
 
 // Depth-first over the choice points with relaxed pruning. Fills `val` with the first feasible full assignment.
@@ -1386,7 +1542,8 @@ bool Search(const LineModel& m, std::vector<int>& val, std::size_t c, SearchBudg
     const Choice& ch = m.choices[c];
     const auto t0 = std::chrono::steady_clock::now();
     const long long leaves0 = ss.leaves;
-    (ch.kind == ChoiceKind::AuraWindow ? ss.aura_fires : ch.kind == ChoiceKind::FilterMode ? ss.filter_fires : ss.untap_fires) += 1;
+    (ch.kind == ChoiceKind::AuraWindow ? ss.aura_fires : ch.kind == ChoiceKind::FilterMode ? ss.filter_fires
+     : ch.kind == ChoiceKind::ColourPick ? ss.colour_fires : ss.untap_fires) += 1;
     bool found = false;
     // A filter host in its FED mode taps at its activation: its aura window is moot, so only one value is tried.
     bool moot = false;
@@ -1403,6 +1560,7 @@ bool Search(const LineModel& m, std::vector<int>& val, std::size_t c, SearchBudg
     const long long ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count();
     if (ch.kind == ChoiceKind::AuraWindow) { ss.aura_leaves += ss.leaves - leaves0; ss.aura_ns += ns; }
     else if (ch.kind == ChoiceKind::FilterMode) { ss.filter_leaves += ss.leaves - leaves0; ss.filter_ns += ns; }
+    else if (ch.kind == ChoiceKind::ColourPick) { ss.colour_leaves += ss.leaves - leaves0; ss.colour_ns += ns; }
     else { ss.untap_leaves += ss.leaves - leaves0; ss.untap_ns += ns; }
     return found;
 }
@@ -1523,6 +1681,8 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
         // then battlefield order), and the untap-select choice is folded over identical-land classes anyway.
         if (g.untap && !g.pinned) { t.num = 0; }
         Tap tp; tp.tap = t; tp.units = g.cap;
+        for (std::size_t l = 0; l < g.lanes.size(); ++l)   // a unit through a creature-only face: the restricted route
+        { if (g.lanes[l].creature_only && !sol.use[gi][l].empty()) { tp.creature_route = true; } }
         cert.per_step[static_cast<std::size_t>(pos)].taps.push_back(tp);
         tap_key[static_cast<std::size_t>(pos)].push_back(g.fed_k);
         if (src.one_shot) { ++v.obj.one_shots; }
@@ -1750,7 +1910,7 @@ private:
             std::vector<Group> gs; std::vector<Demand> extra;
             GroupsFor(m, val, gs, extra);
             std::vector<Demand> dem = m.demands; dem.insert(dem.end(), extra.begin(), extra.end());
-            const Solved sol = RunFlow(gs, dem, /*use_cost=*/true, /*want_use=*/true);
+            const Solved sol = RunFlow(gs, dem, /*use_cost=*/true, /*want_use=*/true, m.energy);
             if (!sol.ok) { v.kind = Verdict::Unmodeled; v.unmodeled_reason = "internal: feasible leaf failed its costed flow"; return v; }
             BuildCertificate(q, m, ord, gs, dem, sol, v);
         }
@@ -1843,6 +2003,7 @@ private:
         if (ss.aura_fires > 0) { v.stats.uses.push_back(ChoiceUse{ "aura-window", static_cast<int>(ss.aura_fires), ss.aura_leaves, ss.aura_ns }); }
         if (ss.untap_fires > 0) { v.stats.uses.push_back(ChoiceUse{ "untap-select", static_cast<int>(ss.untap_fires), ss.untap_leaves, ss.untap_ns }); }
         if (ss.filter_fires > 0) { v.stats.uses.push_back(ChoiceUse{ "filter-mode", static_cast<int>(ss.filter_fires), ss.filter_leaves, ss.filter_ns }); }
+        if (ss.colour_fires > 0) { v.stats.uses.push_back(ChoiceUse{ "colour-pick", static_cast<int>(ss.colour_fires), ss.colour_leaves, ss.colour_ns }); }
         v.stats.leaves = ss.leaves;
         v.stats.units = ss.nodes;
         return v;

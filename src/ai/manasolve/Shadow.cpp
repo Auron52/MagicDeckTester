@@ -71,6 +71,12 @@ struct Frame
 
 bool CertOn()        { static const bool v = EnvOn("MTG_MANA_SHADOW_CERT", true); return v; }
 bool OracleCertOn()  { static const bool v = EnvOn("MTG_MANA_SHADOW_ORACLE_CERT", true); return v; }
+// COST MODE (MTG_MANA_SHADOW_COST=1, with MTG_MANA_SHADOW_SAMPLE=1 and MTG_PAY_SITE_STATS=1): every site call is
+// answered by the solver exactly as a migrated caller would ask it -- the query built on the board the engine pays on,
+// then Solve -- and NOTHING else: no admit-check apply, no deferred check, no certificate check, no record. The
+// [pay-site] line gains `solver_<site>=calls/frame_ns/solve_ns/outer_calls/outer_frame_ns` (thread CPU of the
+// whole shadow frame / of Solve alone; outer = not nested in another timed site), so whole-game cost is MEASURED, not extrapolated from a sample. Site arm only (the oracle shadow ignores it).
+bool CostOn()        { static const bool v = EnvOn("MTG_MANA_SHADOW_COST"); return v; }
 int  SampleEvery()
 {
     static const int v = std::max(1, EnvInt("MTG_MANA_SHADOW_SAMPLE", 64));
@@ -185,6 +191,29 @@ thread_local SiteAcc   t_acc[kSites];
 thread_local int       t_site_depth[kSites] = {};
 thread_local int       t_any_depth = 0;
 thread_local long long t_game_t0 = 0, t_game_ex0 = 0;
+// The sampling counters restart with every game (GameBegin), so a sample-N run shadows the SAME calls whichever
+// worker thread plays the game: two runs of the same games line up record for record (scripts/mana_regress.py).
+thread_local long long t_sample_n[kSites] = {};
+struct SolverAcc { long long calls = 0, frame_ns = 0, solve_ns = 0, outer = 0, outer_frame_ns = 0; };
+thread_local SolverAcc t_solver[kSites];
+// Cost mode: one call's frame CPU. OUTER = not nested in another timed site (t_any_depth counts the open SiteTimers,
+// this call's own included; Gate / Consider have none): a migrated outer query replaces its nested calls.
+void CostFrame(Site s, long long frame_ns)
+{
+    SolverAcc& a = t_solver[static_cast<int>(s)];
+    a.frame_ns += frame_ns;
+    if (t_any_depth <= 1) { ++a.outer; a.outer_frame_ns += frame_ns; }
+}
+// Cost mode: Solve under thread-CPU timing, accumulated per site.
+Verdict CostSolve(IPaySolver& solver, const LineQuery& q, Site s)
+{
+    const long long c0 = ThreadCpuNs();
+    Verdict v = SolveChecked(solver, q);
+    SolverAcc& a = t_solver[static_cast<int>(s)];
+    ++a.calls;
+    a.solve_ns += ThreadCpuNs() - c0;
+    return v;
+}
 }  // namespace
 
 bool InShadow() { return t_in_shadow > 0; }
@@ -252,9 +281,8 @@ void OraclePlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, b
 bool SiteSample(Site s)
 {
     if (!ShadowOn() || t_in_shadow > 0 || manaoracle::On()) { return false; }
-    thread_local long long t_n[kSites] = {};
     const int i = static_cast<int>(s);
-    if (++t_n[i] % SampleEvery() != 0) { return false; }
+    if (++t_sample_n[i] % SampleEvery() != 0) { return false; }
     return ShadowSolver() != nullptr;
 }
 
@@ -293,6 +321,12 @@ void SiteRun(Site s, const GameState& st, const std::vector<Action>& acts, const
     LineQuery q = LineQueryFromPlan(*board, p, pre);
     q.order = policy;
     q.site  = SiteName(s);
+    if (CostOn())
+    {
+        (void)CostSolve(*solver, q, s);
+        CostFrame(s, ThreadCpuNs() - f.t0);
+        return;
+    }
     // step index <-> acts index (Step::action_index indexes p.actions, which is acts[sel[...]])
     std::vector<int> step_of_act(acts.size(), -1);
     for (std::size_t k = 0; k < q.steps.size(); ++k)
@@ -393,6 +427,12 @@ void SitePayment(const GameState& st, const ManaCost& cost, bool for_creature, b
     step.pins.cost   = cost;
     q.steps.push_back(step);
     q.engine_site = [&](std::vector<int>*) -> bool { return recompute ? recompute() : engine_ok; };
+    if (CostOn())
+    {
+        (void)CostSolve(*solver, q, Site::Tfcs);
+        CostFrame(Site::Tfcs, ThreadCpuNs() - f.t0);
+        return;
+    }
     const Verdict v = SolveChecked(*solver, q);
     int agree = -1;
     if (v.kind == Verdict::Payable || v.kind == Verdict::Unpayable) { agree = (v.kind == Verdict::Payable) == engine_ok ? 1 : 0; }
@@ -437,8 +477,10 @@ SiteTimer::~SiteTimer()
 
 void GameBegin()
 {
+    for (long long& n : t_sample_n) { n = 0; }
     if (!SiteStatsOn()) { return; }
     for (SiteAcc& a : t_acc) { a = SiteAcc{}; }
+    for (SolverAcc& a : t_solver) { a = SolverAcc{}; }
     t_game_t0  = ThreadCpuNs();
     t_game_ex0 = t_excluded;
 }
@@ -455,6 +497,16 @@ void GameEnd(const char* job, int gi, unsigned long long seed)
         const SiteAcc& a = t_acc[i];
         line += " " + std::string(SiteName(static_cast<Site>(i))) + "=" + std::to_string(a.calls) + "/"
               + std::to_string(a.outer_calls) + "/" + std::to_string(a.ns);
+    }
+    if (CostOn())
+    {
+        for (int i = 0; i < kSites; ++i)
+        {
+            const SolverAcc& a = t_solver[i];
+            line += " solver_" + std::string(SiteName(static_cast<Site>(i))) + "=" + std::to_string(a.calls) + "/"
+                  + std::to_string(a.frame_ns) + "/" + std::to_string(a.solve_ns) + "/" + std::to_string(a.outer)
+                  + "/" + std::to_string(a.outer_frame_ns);
+        }
     }
     std::lock_guard<std::mutex> lk(g_print_mu);
     std::fprintf(stderr, "%s\n", line.c_str());

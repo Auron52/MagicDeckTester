@@ -281,3 +281,41 @@ TEST_CASE("resource solver: an untapper (Peregrine Drake) gives lands a second t
     // Seahunter first cannot use the untap.
     CHECK(Run(s, { Cast(s, "Seahunter"), Cast(s, "Peregrine Drake") }).kind == manasolve::Verdict::Unpayable);
 }
+
+TEST_CASE("resource solver: a life-scaled dork grows with life gained in the line, all of one colour (R6)")
+{
+    EnsureCards();
+    // Accomplished Alchemist: X of any ONE colour, X = life gained this turn (floored at 1). Nourish gains 6.
+    GameState s = Board({ "Forest", "Forest", "Accomplished Alchemist" }, { "Nourish", "Stroke of Genius" });
+    const std::vector<Action> line{ Cast(s, "Nourish"), Cast(s, "Stroke of Genius") };
+    CHECK(Run(s, line).kind == manasolve::Verdict::Payable);
+    // Without the lifegain the Alchemist makes one unit: {2}{U} after Nourish is out of reach.
+    const std::vector<Action> alone{ Cast(s, "Stroke of Genius"), Cast(s, "Nourish") };
+    CHECK(Run(s, alone).kind == manasolve::Verdict::Unpayable);
+    // Two units of ONE colour cannot pay {U} and {G} pips at once.
+    GameState t = Board({ "Accomplished Alchemist" }, { "Preordain", "Llanowar Elves" });
+    t.players[0].life_gained_this_turn = 2;
+    CHECK(Run(t, { Cast(t, "Preordain"), Cast(t, "Llanowar Elves") }).kind == manasolve::Verdict::Unpayable);
+    CHECK(Run(t, { Cast(t, "Preordain") }).kind == manasolve::Verdict::Payable);
+}
+
+TEST_CASE("resource solver: Cavern of Souls' colours pay creature spells only (R8)")
+{
+    EnsureCards();
+    GameState s = Board({ "Cavern of Souls" }, { "Llanowar Elves", "Preordain" });
+    CHECK(Run(s, { Cast(s, "Llanowar Elves") }).kind == manasolve::Verdict::Payable);
+    CHECK(Run(s, { Cast(s, "Preordain") }).kind == manasolve::Verdict::Unpayable);
+}
+
+TEST_CASE("resource solver: Aether Hub's colour costs energy from one shared pool (R4)")
+{
+    EnsureCards();
+    GameState s = Board({ "Aether Hub", "Aether Hub" }, { "Preordain", "Counterspell" });
+    s.players[0].energy_counters = 1;
+    CHECK(Run(s, { Cast(s, "Preordain") }).kind == manasolve::Verdict::Payable);
+    CHECK(Run(s, { Cast(s, "Counterspell") }).kind == manasolve::Verdict::Unpayable);   // two colours, one energy
+    s.players[0].energy_counters = 2;
+    CHECK(Run(s, { Cast(s, "Counterspell") }).kind == manasolve::Verdict::Payable);
+    s.players[0].energy_counters = 0;
+    CHECK(Run(s, { Cast(s, "Preordain") }).kind == manasolve::Verdict::Unpayable);
+}
