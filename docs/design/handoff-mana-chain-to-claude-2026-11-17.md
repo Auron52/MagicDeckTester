@@ -53,6 +53,14 @@ Opus agent in `.claude/worktrees/sea-oracle-leak` (branch
 at gi 132019 (rollout game cache). The fix lands only after the cost is cut, or with
 the USER's call on the trade-off.
 
+**Update (2026-12-10): USER DECISION, the redesign takes priority.** *"I think we absolutely need to
+prioritize any redesign options that seem promising and don't have to make significant negative
+concessions even expecting some performance losses."* The incremental Sea route is stopped: the
+cost-cut agent has been told to commit and stop, and the overnight timer is deleted. The design doc
+`docs/design/unified-mana-payment-solver.md` is being written on `wip/mana-solver-design-20261210`
+(it compares the redesign options and gives a spike plan). A spike that runs alongside play without
+changing it follows as soon as the doc lands.
+
 **Update (2026-12-10 ~01:30 UTC): ON HOLD pending a USER design decision.** The USER asked whether
 mana needs a different design (one exact payment solver used by every caller, mana not searched in
 the game tree) rather than more incremental fixes. My recommendation: a time-boxed spike that runs
