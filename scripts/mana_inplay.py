@@ -30,7 +30,11 @@ ARM_FLAGS = {
     "augd": {"MTG_MANA_SOLVER_PLAY": False, "MTG_MANA_SOLVER_AUGMENT": True, "MTG_MANA_SOLVER_AUGMENT_EXT": False},
     "augpc": {"MTG_MANA_SOLVER_PLAY": False, "MTG_MANA_SOLVER_AUGMENT": True, "MTG_MANA_SOLVER_AUGMENT_EXT": False,
               "MTG_MANA_PLAN_CERT": True},
+    "augideal": {"MTG_MANA_SOLVER_PLAY": False, "MTG_MANA_SOLVER_AUGMENT": True, "MTG_MANA_SOLVER_AUGMENT_EXT": False,
+                 "MTG_MANA_PLAN_CERT": True, "MTG_MANA_IDEAL_ORDER": True},
 }
+for arm in ARM_FLAGS.values():
+    arm.setdefault("MTG_MANA_IDEAL_ORDER", False)
 LINE = re.compile(r"^\[mana-play\] (.*)$")
 JOBLINE = re.compile(r"^(?P<job>\S+): played=(?P<played>\d+) avg=(?P<avg>\S+) digest=(?P<digest>\S+) ms=(?P<ms>\d+)"
                      r" units=(?P<units>\d+) cpu=(?P<cpu>\d+)")
@@ -129,8 +133,13 @@ def main():
     if args.resume and args.report_only:
         ap.error("--resume and --report-only are mutually exclusive")
     if args.resume or args.report_only:
-        if json.load(open(mpath))["jobs"] != jobs:
+        saved_jobs = json.load(open(mpath))["jobs"]
+        # Historical snapshots predate the default-off ideal lever. Compare its missing value as
+        # false, but preserve their exact original flags if a job is resumed on that older binary.
+        saved_with_ideal = [dict(j, flags=dict({"MTG_MANA_IDEAL_ORDER": False}, **j["flags"])) for j in saved_jobs]
+        if saved_with_ideal != jobs:
             ap.error("arguments do not match the saved manifest; use the original games, decks, arms and seeds")
+        jobs = saved_jobs
     if not args.report_only:
         run_jobs, run_manifest = jobs, mpath
         if args.resume:
@@ -186,7 +195,8 @@ def main():
     if any(re.fullmatch(r"batch\.\d+\.out", name) for name in os.listdir(scratch)):
         rep.append("Resumed measurement: only finished jobs contribute; every arm of an incomplete deck was rerun "
                    "together, preserving per-deck CPU comparisons.\n\n")
-    rep.append("| deck | arm | games | CPU s | CPU vs off | search units (M) | budget binds / game | won | avg turns +- se | "
+    baseline_arm = "off" if "off" in arms else arms[0]
+    rep.append(f"| deck | arm | games | CPU s | CPU vs {baseline_arm} | search units (M) | budget binds / game | won | avg turns +- se | "
                "play changed | slower / faster (win turn) | paired d(turn) +- se |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n")
     counters, funnels = [], []
     for k in keys:
@@ -195,7 +205,7 @@ def main():
         for arm in arms:
             jn = "%s-%s" % (slug(d), arm)
             per_arm[arm] = {gi: kv for (j, gi), kv in games.items() if j == jn}
-        off = per_arm.get("off", {})
+        off = per_arm[baseline_arm]
         base = sum(int(kv["game_ns"]) for kv in off.values()) / 1e9 if off else None
         for arm in arms:
             jn = "%s-%s" % (slug(d), arm)
@@ -209,9 +219,9 @@ def main():
             jl = jobline.get(jn, {})
             units = int(jl.get("units", 0)) / 1e6
             binds = sum(int(kv.get("binds", 0)) for kv in g.values()) / max(1, len(g))
-            if arm == "off":
-                rep.append("| %s | off | %d | %.1f | -- | %.2f | %.0f | %d | %.3f +- %.3f | -- | -- | -- |\n"
-                           % (d, len(g), cpu, units, binds, len(won), m, se))
+            if arm == baseline_arm:
+                rep.append("| %s | %s | %d | %.1f | -- | %.2f | %.0f | %d | %.3f +- %.3f | -- | -- | -- |\n"
+                           % (d, arm, len(g), cpu, units, binds, len(won), m, se))
                 continue
             changed = slower = faster = 0
             diffs = []
@@ -246,9 +256,9 @@ def main():
                     funnels.append((d, arm, s_, rt, tot))
     rep.append("\nCPU = the sum of per-game thread CPU (the `[mana-play]` game_ns). search units = the job's deterministic "
                "budget units (SearchBudget). budget binds = budget tests that came back binding (budgetbind::t_binds), "
-               "per game. play changed = final-state fingerprint or win turn differs from the off arm on the same game. "
+               f"per game. play changed = final-state fingerprint or win turn differs from `{baseline_arm}` on the same game. "
                "slower = a later win or a lost win. Average turns and paired d(turn) include every game, with an "
-               "unwon game scored as the job's max_turns+1 (default 9); paired change is arm minus off.\n\n")
+               "unwon game scored as the job's max_turns+1 (default 9); paired change is arm minus that baseline.\n\n")
     retire_rows = []
     for k in keys:
         for arm in arms:
