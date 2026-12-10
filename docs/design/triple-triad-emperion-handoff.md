@@ -1,10 +1,8 @@
 # Platinum Emperion implementation handoff
 
-Root Codex owns active integration in `.claude/worktrees/triple-triad-codex`, branch `wip/triple-triad-codex`. Active objective: finish Coin landing (no mulligan/value artifacts), then full Triple convergence. Owner30min timer3, separate2h timer4 and verified same-type standby continuity_backup_v2/timer5 cover the active turn; no guarantee survives extension-host/session death. Root alone writes live source. Scratch reviewer triple_gain_menu owns a narrow affected-player replacement transport goal/timer with root backup.
+Root Codex owns active integration in `.claude/worktrees/triple-triad-codex`, branch `wip/triple-triad-codex`. Active objective: finish Coin landing (no mulligan/value artifacts), then full Triple convergence. Owner25min timer234, separate2h timer4 and verified same-type standby continuity_backup_v2/timer5 cover the active turn; no guarantee survives extension-host/session death. Root alone writes live source. Scratch reviewer triple_gain_menu owns a narrow affected-player replacement transport goal/timer with root backup.
 
-Current source6136ae25d is pushed: source-aware per-instance delayed-death arena, inert exact DelayedGainResults primitive and bounded paid-observer fixes. Source-matched small target passes352/352cases and2,713,590assertions under MTG_RFX_VERIFY=1 and MTG_FAST_SIG_VERIFY=1. The helper remains UNWIRED; it is not production Remedy support. Windows48667417004 pending, watcher69379/completion192; earlier pending run was automatically superseded, running8d5209620 CI48656904983 remains watched and not cancelled.
-
-Next full source-matched unit target validates broad damage/life/death changes before more integration. Build only via ./build.sh release -- --target mtg-test, memory-derived worker count under PRIMARYbuild/heavy.lock; followed by verified full mtg-test. PRIMARYbuild/scratch/triple-full-6136.{pid,build.log,test.log,exit}; root will arm/verify completion waiter. Coin independent2-slot build runs alongside; this Triple source is FROZEN until full check completes. Scratch proposals remain unapplied.
+Current foundation source6136ae25d full Release target PASSED4829/4829cases,3,853,490assertions with RFX/fast-signature verification. Current drain-unwind prerequisite then PASSED357/357cases,2,713,653assertions after correcting the Keranos fixture's required damage-event stamp. PRIMARY build/scratch/triple-drain-safety-retry-{build,test}.log/.exit/.pid; session21631/completion244, exit0. Nine callback-owning destructors now restore context/counters and skip effect drains during active unwinding, while normal exit may propagate the first owned test request. No production suspension throw or replacement-menu choice is enabled. Source is unfrozen after verification.
 
 Implemented foundation covers life locks, controller/source/event attribution, per-instance delayed-death content keys/memory/imports and bounded observer presence. Still OPEN: three card entries (Emperion/Triad/OneWithMultiverse), full CR616 affected-player menus with true suspended resolution, correct APNAP/trigger lifetimes, combined positive-life-cost atomicity and all remaining deck gaps. No Triple simulation/profile/value/admission signed off. New review found callback destructors are implicit noexcept: an unanswered choice thrown during ordinary scope-exit drain would terminate. Need an explicit safe drain/pump boundary; an empty strict local pin script must shadow outer answers.
 
@@ -165,3 +163,19 @@ triple-full-6136.{build.log,test.log,exit,pid}; session6704/completion201.
 This covers broader life/damage/death foundation compatibility; does not close
 production Remedy, trigger scheduling, costs or absent cards. Source now unfrozen.
 Next root reviews scratch gain-menu drain prerequisite patch before integrating.
+
+### Trial drain prerequisite — 2026-12-10 23:12UTC
+Root reviewed and applied scratch4c794674259edcedad358c78db673e44d24037a9c2cbb3690e0195c631586e96
+after full6136units passed. Nine callback-owning destructors explicitly permit
+normal propagation and skip effects during active unwinding, restoring bindings/
+counters first. Five real callback-path tests use owned test-local suspension.
+No production unresolved-menu throw, choice policy or Remedy wiring is enabled.
+Source-matched regression build/test23639 now running2-slot3GiB per-slot beside
+Coin full build; PRIMARYbuild/scratch/triple-drain-safety-{build,test}.log/.exit/.pid.
+UNBUILT until completion. Keep all further source proposals scratch until done.
+Root solely integrates; goal/timers3/4 and standby5 active.
+
+### Drain prerequisite first check — 2026-12-10 23:25 UTC
+Source-matched small target built successfully;356/357cases and2,713,652/2,713,653assertions passed. The normal-drain fixture expected Keranos face damage but omitted dmg_events_armed, so the real damage sink correctly declined. Root added that required deck stamp to ExitTrialBoard (no engine behavior changed) and is rebuilding/rerunning all357cases. Prior failure remains preserved in PRIMARY build/scratch/triple-drain-safety-{build,test}.log, exit1. Owner timer234 replaces3; separate2h4 and standby continuity_backup_v2/timer5 verified. Root sole writer; no production suspension/gain chooser enabled.
+
+Drain retry completed23:27UTC:357/357cases,2,713,653assertions PASS under MTG_RFX_VERIFY=1 and MTG_FAST_SIG_VERIFY=1. The initial failed fixture evidence remains preserved; engine source unchanged by retry. Root next integrates the reviewed untapper intrinsic-mode prerequisite or continues production gain-menu/cost work. Source unfrozen; no deck analysis result claimed.

@@ -80570,9 +80570,10 @@ struct DepletionSbaAtResolution
     GameState& st;
     bool committed = false;
     explicit DepletionSbaAtResolution(GameState& s) : st(s) { t_resolving.push_back(&s); }
-    ~DepletionSbaAtResolution()
+    ~DepletionSbaAtResolution() noexcept(false)
     {
         t_resolving.pop_back();
+        if (!ResolutionExitMayDrain()) { return; }
         if (committed && DepletionSbaOn() && !ResolvingOn(st)) { SacrificeDepletedLands(st); }
         // The legend rule (CR 704.5j) at the same post-resolution SBA point as the executor's GameEngine::ResolveStack
         // (LegendRuleSbaCheckpoint). Not behind MTG_DEPLETION_SBA: it is its own rule. A NESTED free cast (cascade,
@@ -82740,7 +82741,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
     struct MiracleResolutionScope
     {
         GameState& state;
-        ~MiracleResolutionScope() { ResolvePendingMiracle(state); }
+        ~MiracleResolutionScope() noexcept(false)
+        { if (ResolutionExitMayDrain()) { ResolvePendingMiracle(state); } }
     };
     apply_one = [&](const std::string& name, bool is_sacrifice, bool from_graveyard, int discard_lands,
                     bool alt_cost, int alt_lifegain, std::string tutor_target, int chosen_x,

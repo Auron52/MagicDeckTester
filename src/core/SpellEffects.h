@@ -34,6 +34,7 @@
 #include <bit>     // std::popcount -- MSVC has no __builtin_popcount (Windows CI, 2026-11-12)
 #include <cstdint>
 #include <functional>   // EmergeResolveVictim's payable probe (human play)
+#include <exception>    // effectful scope exits must not drain while a trial is unwinding
 #include <cstring>   // LandAuraMemo: UntapLandHosts stored by memcpy
 #include <type_traits>
 #include <atomic>
@@ -1180,12 +1181,22 @@ inline void CounterPingKillAt(GameState& state, std::size_t i, const char* why);
 inline void FlushIncineratorDamageTriggers(GameState& state);
 inline void RecordNoncombatDamageToPlayer(GameState& state, int source_controller,
                                           int damaged_player, int amount);
+// A speculative apply may stop at its first unanswered choice and discard its
+// owned state. Scope exits still restore bindings/counters, but must not resolve
+// another event while any exception is already unwinding. Effectful destructors
+// are noexcept(false): their NORMAL drain may itself reach that first choice.
+inline bool ResolutionExitMayDrain() noexcept
+{ return std::uncaught_exceptions() == 0; }
+
 struct NoncombatTriggerScope
 {
     explicit NoncombatTriggerScope(GameState& s) : state(s), tracked(s.deck_tracks_noncombat_damage)
     { if (tracked) { ++state.noncombat_trigger_depth; } }
-    ~NoncombatTriggerScope()
-    { if (tracked && --state.noncombat_trigger_depth == 0) { FlushIncineratorDamageTriggers(state); } }
+    ~NoncombatTriggerScope() noexcept(false)
+    {
+        if (tracked && --state.noncombat_trigger_depth == 0 && ResolutionExitMayDrain())
+        { FlushIncineratorDamageTriggers(state); }
+    }
     GameState& state;
     bool tracked;
 };
@@ -3266,10 +3277,11 @@ public:
             g_triggered_draw_deferral = &d_;
         }
     }
-    ~SearchPutTriggerScope()
+    ~SearchPutTriggerScope() noexcept(false)
     {
         if (!owner_) { return; }
         g_triggered_draw_deferral = prev_;
+        if (!ResolutionExitMayDrain()) { return; }
         for (const PendingTriggeredDraw& p : d_.pending)
         { DrawTriggeredNow(state_, p.player, p.n, p.sink_skips_speculation); }
     }
@@ -4261,10 +4273,10 @@ struct GyShuffleBatch
     const bool on;
     explicit GyShuffleBatch(GameState& st) : s(st), on(st.deck_has_gy_shuffle)
     { if (on) { ++s.gy_shuffle_batch; } }
-    ~GyShuffleBatch()
+    ~GyShuffleBatch() noexcept(false)
     {
         if (!on) { return; }
-        if (--s.gy_shuffle_batch != 0) { return; }
+        if (--s.gy_shuffle_batch != 0 || !ResolutionExitMayDrain()) { return; }
         for (int o = 0; o < 2; ++o)
         {
             while (s.pending_gy_shuffles[o] > 0) { --s.pending_gy_shuffles[o]; PerformGraveyardShuffle(s, o); }
@@ -4963,8 +4975,9 @@ struct DrawTriggerFlushScope
 {
     GameState& s;
     explicit DrawTriggerFlushScope(GameState& st) : s(st) {}
-    ~DrawTriggerFlushScope()
+    ~DrawTriggerFlushScope() noexcept(false)
     {
+        if (!ResolutionExitMayDrain()) { return; }
         if (s.deck_has_draw_ping) { ResolveDrawTriggers(s); }
         if (s.deck_has_turn_gods) { FlushKeranosTriggers(s); }
     }
@@ -50997,10 +51010,10 @@ struct ConcreteDeferScope
     GameState* st; int ctrl;
     ConcreteDeferScope(GameState& s, int controller) : st(&s), ctrl(controller)
     { ++g_concrete_defer; }
-    ~ConcreteDeferScope()
+    ~ConcreteDeferScope() noexcept(false)
     {
         --g_concrete_defer;
-        if (g_concrete_defer == 0) { ConcretiseHumanFloat(*st, ctrl, ConcreteSite::Leftover); }
+        if (g_concrete_defer == 0 && ResolutionExitMayDrain()) { ConcretiseHumanFloat(*st, ctrl, ConcreteSite::Leftover); }
     }
     ConcreteDeferScope(const ConcreteDeferScope&)            = delete;
     ConcreteDeferScope& operator=(const ConcreteDeferScope&) = delete;

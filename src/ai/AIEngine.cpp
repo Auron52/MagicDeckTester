@@ -3602,12 +3602,15 @@ struct LinePayAuditGuard
         prev_acts = t_lpa_acts; t_lpa_acts = &a;
         prev_rec_s0 = std::move(t_lpa_rec_s0); t_lpa_rec_s0.reset();
     }
-    ~LinePayAuditGuard()
+    ~LinePayAuditGuard() noexcept(false)
     {
         if (!armed) { return; }
         g_line_pay_frame = prev; t_lpa_acts = prev_acts;
         std::optional<GameState> rec_s0 = std::move(t_lpa_rec_s0);
         t_lpa_rec_s0 = std::move(prev_rec_s0);
+        // The diagnostic below replays payment/engine callbacks on its own copy.
+        // Restore the outer audit context even when abandoning an interrupted apply.
+        if (!ResolutionExitMayDrain()) { return; }
         const int w = frame.rollout ? 1 : 0;
         g_lpa[w][LPA_PLANS].fetch_add(1, std::memory_order_relaxed);
         // Only steps the TOP-LEVEL plan names (a breakpoint continuation's own drops are its own plan's).
@@ -5589,7 +5592,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     struct KeranosPassFlush
     {
         GameState& s;
-        ~KeranosPassFlush() { if (s.deck_has_turn_gods) { FlushKeranosTriggers(s); } }
+        ~KeranosPassFlush() noexcept(false)
+        { if (ResolutionExitMayDrain() && s.deck_has_turn_gods) { FlushKeranosTriggers(s); } }
     } _keranos_pass_flush{state};
                                                      // Reef land / trigger-order entries; empty inert
     ScriptedLandSearch _sls_exec(plan.land_search_pins);   // executor/rollout lockstep for the

@@ -853,3 +853,199 @@ TEST_CASE("Searing death: Crackle legacy erase delivers only real pending death 
     CHECK(s.battlefield.empty());
     CHECK(s.players[1].life == 17);
 }
+
+
+namespace
+{
+// Only thrown by the test callbacks below while applying to an owned trial copy.
+// Its payload models an owned first offer; there is no live-choice fallback.
+struct ExitTrialSuspension { std::vector<int> offered; };
+struct ExitTrialContext
+{
+    TargetChooser* target = g_play_target_chooser;
+    DredgeChooser* dredge = g_dredge_chooser;
+    TriggeredDrawDeferral* draws = g_triggered_draw_deferral;
+    IncineratorTargetProbe* probe = g_incinerator_target_probe;
+    const std::vector<int>* probe_owner = g_incinerator_probe_owner;
+    int probe_depth = g_incinerator_probe_fan_depth;
+    const std::vector<int>* pins = g_incinerator_pins;
+    std::size_t cursor = g_incinerator_pin_cursor;
+    ~ExitTrialContext()
+    {
+        g_play_target_chooser = target; g_dredge_chooser = dredge;
+        g_triggered_draw_deferral = draws; g_incinerator_target_probe = probe;
+        g_incinerator_probe_owner = probe_owner; g_incinerator_probe_fan_depth = probe_depth;
+        g_incinerator_pins = pins; g_incinerator_pin_cursor = cursor;
+    }
+};
+GameState ExitTrialBoard()
+{
+    (void)LockCard(710); // loads the real card database through the existing fixture
+    GameState s;
+    s.active_player_index = 0;
+    s.players[0].life = s.players[1].life = 20;
+    AddPermanent(s, "Arbor Elf", 711, 1);
+    s.deck_tracks_noncombat_damage = true;
+    const auto* source = CardDatabase::Instance().Lookup("Chandra's Incinerator");
+    REQUIRE(source != nullptr);
+    s.pending_incinerator_damage.push_back({source->card, 0, 1, 1});
+    s.deck_has_turn_gods = true;
+    s.dmg_events_armed = true; // Keranos' real player-damage sink requires the deck stamp.
+    s.keranos_pending_nonland_hits = 2;
+    const auto* land = CardDatabase::Instance().Lookup("Forest");
+    REQUIRE(land != nullptr);
+    for (int i = 0; i < 6; ++i) { Card c = land->card; c.m_number = 720+i; s.players[0].library.push_back(c); }
+    return s;
+}
+}
+
+TEST_CASE("Resolution exit: first ordinary Incinerator drain can suspend without later drains")
+{
+    ExitTrialContext restore;
+    const GameState root = ExitTrialBoard();
+    GameState trial = root;
+    const auto* old_draws = g_triggered_draw_deferral;
+    const auto* old_pins = g_incinerator_pins;
+    const auto old_cursor = g_incinerator_pin_cursor;
+    int offers = 0;
+    IncineratorTargetProbe probe = [&](const std::vector<int>& legal)
+    { ++offers; throw ExitTrialSuspension{legal}; };
+    const std::vector<int> pins;
+    g_play_target_chooser = nullptr;
+    bool suspended = false;
+    try
+    {
+        // The normal exit of the INNER Noncombat scope makes the first request.
+        // Both outer drains must restore context and skip effects during unwind.
+        SearchPutTriggerScope put(trial);
+        TriggeredDraw(trial, 0, 1, false);
+        DrawTriggerFlushScope draw(trial);
+        IncineratorPinScope script(pins);
+        IncineratorTargetProbeScope observe(probe, pins, 0);
+        NoncombatTriggerScope damage(trial);
+    }
+    catch (const ExitTrialSuspension& e)
+    { suspended = true; CHECK_FALSE(e.offered.empty()); }
+    CHECK(suspended);
+    CHECK(offers == 1);
+    CHECK(trial.noncombat_trigger_depth == 0);
+    CHECK(trial.keranos_pending_nonland_hits == 2);
+    CHECK(trial.players[0].hand.empty());
+    CHECK(trial.players[0].library.size() == root.players[0].library.size());
+    CHECK(trial.battlefield.front().damage == 0);
+    CHECK(g_triggered_draw_deferral == old_draws);
+    CHECK(g_incinerator_pins == old_pins);
+    CHECK(g_incinerator_pin_cursor == old_cursor);
+    CHECK(root.pending_incinerator_damage.size() == 1);
+    CHECK(root.battlefield.front().damage == 0);
+}
+
+TEST_CASE("Resolution exit: first ordinary draw scope drain propagates its owned request")
+{
+    ExitTrialContext restore;
+    const GameState root = ExitTrialBoard();
+    GameState trial = root;
+    int offers = 0;
+    TargetChooser choose = [&](const GameState&, const CardDefinition&, int, int, int,
+                               const std::vector<ChosenTarget>&) -> std::vector<ChosenTarget>
+    { ++offers; throw ExitTrialSuspension{{0, 1}}; };
+    g_play_target_chooser = &choose;
+    bool suspended = false;
+    try
+    {
+        NoncombatTriggerScope outer(trial);
+        DrawTriggerFlushScope draw(trial);
+    }
+    catch (const ExitTrialSuspension& e)
+    { suspended = true; CHECK(e.offered.size() == 2); }
+    CHECK(suspended);
+    CHECK(offers == 1);
+    CHECK(trial.noncombat_trigger_depth == 0);
+    CHECK(trial.pending_incinerator_damage.size() == 1);
+    CHECK(trial.battlefield.front().damage == 0);
+    CHECK(trial.players[1].life == root.players[1].life);
+    CHECK(root.keranos_pending_nonland_hits == 2);
+}
+
+TEST_CASE("Resolution exit: SearchPut draw drains propagate and restore the outer deferral")
+{
+    ExitTrialContext restore;
+    const GameState root = ExitTrialBoard();
+    GameState trial = root;
+    trial.deck_has_dredge = true;
+    const auto* imp = CardDatabase::Instance().Lookup("Stinkweed Imp");
+    REQUIRE(imp != nullptr);
+    Card card = imp->card; card.m_number = 740;
+    trial.players[0].graveyard.push_back(card);
+    struct Chooser final : DredgeChooser
+    {
+        int calls = 0;
+        int Choose(const GameState&, int, const std::vector<int>& numbers) override
+        { ++calls; throw ExitTrialSuspension{numbers}; }
+    } chooser;
+    g_dredge_chooser = &chooser;
+    TriggeredDrawDeferral outer;
+    outer.state = &root;
+    outer.pending.push_back({1, 2, false});
+    g_triggered_draw_deferral = &outer;
+    bool suspended = false;
+    try
+    {
+        SearchPutTriggerScope put(trial);
+        TriggeredDraw(trial, 0, 1, false);
+    }
+    catch (const ExitTrialSuspension& e)
+    { suspended = true; REQUIRE(e.offered.size() == 1); CHECK(e.offered.front() == 740); }
+    CHECK(suspended);
+    CHECK(chooser.calls == 1);
+    CHECK(g_triggered_draw_deferral == &outer);
+    CHECK(outer.pending.size() == 1);
+    CHECK(trial.players[0].hand.empty());
+    CHECK(trial.players[0].library.size() == root.players[0].library.size());
+}
+
+TEST_CASE("Resolution exit: normal completed scope exits retain all existing drains")
+{
+    ExitTrialContext restore;
+    GameState s = ExitTrialBoard();
+    g_play_target_chooser = nullptr;
+    g_incinerator_target_probe = nullptr;
+    g_incinerator_pins = nullptr;
+    g_dredge_chooser = nullptr;
+    { NoncombatTriggerScope damage(s); }
+    CHECK(s.pending_incinerator_damage.empty());
+    CHECK(s.noncombat_trigger_depth == 0);
+    CHECK(s.battlefield.empty()); // the real trigger killed the 1/1
+    s.deck_has_draw_ping = false;
+    { DrawTriggerFlushScope draw(s); }
+    CHECK(s.keranos_pending_nonland_hits == 0);
+    CHECK(s.players[1].life == 14);
+    { SearchPutTriggerScope put(s); TriggeredDraw(s, 0, 1, false); }
+    CHECK(s.players[0].hand.size() == 1);
+    CHECK(s.players[0].library.size() == 5);
+}
+
+TEST_CASE("Resolution exit: unwind restores batch counters without shuffling")
+{
+    ExitTrialContext restore;
+    GameState s = ExitTrialBoard();
+    s.deck_has_gy_shuffle = true;
+    s.players[0].graveyard.push_back(s.players[0].library[s.players[0].library.size() - 1]);
+    const auto n = s.players[0].library.size();
+    const int concrete = g_concrete_defer;
+    bool suspended = false;
+    try
+    {
+        GyShuffleBatch batch(s);
+        s.pending_gy_shuffles[0] = 1;
+        ConcreteDeferScope float_scope(s, 0);
+        throw ExitTrialSuspension{{1, 2}};
+    }
+    catch (const ExitTrialSuspension&) { suspended = true; }
+    CHECK(suspended);
+    CHECK(s.gy_shuffle_batch == 0);
+    CHECK(s.pending_gy_shuffles[0] == 1);
+    CHECK(s.players[0].library.size() == n);
+    CHECK(s.players[0].graveyard.size() == 1);
+    CHECK(g_concrete_defer == concrete);
+}
