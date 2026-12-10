@@ -78,8 +78,13 @@ All of these are pushed to origin.
    - These same cases PASS with the old coin-rebase binary (0fced4070, on the older origin 7d1e9377e). Two explanations are open:
      - The Coin Flip payer commits (`ManaPayment.cpp` in 7fee7a674, 9b6bb01d4 and 401d5b398, the Treasure-skip) interact with origin's newer payer work (line-keep, land-Aura walk, observer isolation).
      - One of the later Coin Flip commits broke them.
-   - Diagnosis in progress: a coin-admit `mtg-test` build was started at ~11:45 UTC (log `build/scratch/claude-coin/coin_admit_unit_build.log`).
-   - **This must be fixed before landing.** Run the full unit target on the final branch (`./build.sh release -- --target mtg-test`, then `mtg-test`), not only the six-source regression target.
+   - **FIXED on wip/coin-admit 47eca971f.**
+     - Cause: Coin Flip's `MTG_BT_GENERIC_SURPLUS` prune (9b6bb01d4/0e52b6dd5, `TapForCostBacktrackWorker` in `src/core/SpellEffects.cpp`) was unsound when a source that SPENDS floating mana is still untapped. Examples: a fed Nykthos or Three Tree City, filters, untap bursts. The cases reproduced on Linux, and all passed with `MTG_BT_GENERIC_SURPLUS=0`.
+     - Fix: a fed scaled land turns the prune off at that node. Any other consumer keeps colour c open while the pool's surplus of c is below the number of untapped consumers that accept c.
+     - Checks: full `mtg-test` 4750/4750 on Linux. The 300-Treasure game (seed 920184 gi 184, d3 b10) finishes in 28 s with no stack overflow.
+     - This moves play for decks with float consumers relative to final_both; the step-4 full `--both` covers it.
+     - Windows CI on wip/coin-admit is being watched; confirm it went green.
+   - **Before landing, run the full unit target on the final branch** (`./build.sh release -- --target mtg-test`, then `mtg-test`), not only the six-source regression target. The Orchard pre-tap fix must also pass it.
 
 ## Remaining steps, in order
 
