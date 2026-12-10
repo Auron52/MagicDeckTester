@@ -160,6 +160,9 @@ state (bisect). "fcd25" (1+8+16) isolates everything BUT the hidden order, which
 * **Part 2c (38ddafd2e):** the export carries `extra_turns` (pending_extra_turns / extra_turns_taken / in_extra_turn,
   public, read by TurnSeq; cyclone e000_g09R) and `islandize_seen` (deck_has_islandize, a sticky stamp; merfolk
   e024_g15nR). Neither moved play in gate2_c; carried because they are public and the forecast reads them.
+  Check (`p2/check2c`, 38ddafd2e, those two bases + creature_giving e007_g18 x inproc / peer / fcd25 / fcd57): all
+  identical to inproc except fcd25 on the pin game (as expected); in_extra_turn / extra_turns_taken /
+  deck_has_islandize diffs 0. Units 4650/4650.
 * **Final gate** waits for NC on feature/control-mode: rebase, rebuild, split == inproc on the g5 60 off + 60 on and
   a cand11-era identity set, peer_b (ScratchX) included.
 
