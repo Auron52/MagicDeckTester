@@ -242,6 +242,12 @@ void ApplyGraveyardCastDependencyOrder(const GameState& state, const std::vector
 void ApplyDeckCastArrangement(const GameState& state, const std::vector<Action>& actions,
                               std::vector<int>& order);
 
+// Mana-redesign A-E ideal constraints, in contiguous ordinary hand-cast sections. Stable topological
+// ordering, never searched. A conflicting section stays unchanged and increments *conflicts if supplied.
+// Pure helper; ApplyDeckCastArrangement calls it only under default-off MTG_MANA_IDEAL_ORDER.
+bool ApplyManaIdealCastArrangement(const GameState& state, const std::vector<Action>& actions,
+                                   std::vector<int>& order, int* conflicts = nullptr);
+
 // Does this deck sequence its SACRIFICE-A-LAND casts (Shard Volley) inside the ordered cast sequence
 // (DecisionProvider::SacLandCastsInOrder)? The one shared read for every site that builds a cast order
 // -- both apply worlds and the projections -- so they cannot disagree. False for every deck but burn

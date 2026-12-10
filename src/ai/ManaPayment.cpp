@@ -5526,10 +5526,156 @@ bool ScaledLandGrowerOrder(const GameState& state, const std::vector<Action>& ac
     return moved;
 }
 
+bool ApplyManaIdealCastArrangement(const GameState& state, const std::vector<Action>& acts,
+                                   std::vector<int>& order, int* conflicts)
+{
+    if (order.size() < 2) { return false; }
+    auto ordinary = [&](int i)
+    {
+        const Action& a = acts[static_cast<std::size_t>(i)];
+        return a.kind == Action::Kind::CastFromHand && !a.sacrifice_land && !a.alt_cost;
+    };
+    struct CastInfo
+    {
+        const CardDefinition* def = nullptr;
+        bool aura = false, rock = false, untapper = false, gain = false, plain = false;
+        int host_tapped = -1; // unknown hosts stay out of case C
+    };
+    auto info = [&](int i)
+    {
+        CastInfo c;
+        const Action& a = acts[static_cast<std::size_t>(i)];
+        c.def = a.def ? a.def : CardDatabase::Instance().Lookup(a.card_name);
+        if (c.def == nullptr) { return c; }
+        const CardParams& p = c.def->params;
+        c.aura = p.is_land_aura && p.land_aura_extra_mana > 0;
+        // A fed converter has another payment dependency; do not call its colours free output.
+        c.rock = p.mana_rock && !p.enters_tapped && !p.produces.empty()
+            && !p.is_filter && !p.ramp_filter && !p.any_color_filter && !p.creature_mana_only;
+        c.untapper = p.etb_untap_lands > 0;
+        c.gain = p.cast_lifegain > 0 && (c.def->card.IsInstant() || c.def->card.IsSorcery());
+        c.plain = !c.aura && !p.mana_rock && c.def->tmpl != CardTemplate::ManaDork && !c.untapper
+            && !c.gain && !IsManaRitual(*c.def) && p.etb_creates_treasures == 0 && p.creates_treasures == 0
+            && p.reduces_spell_color.empty() && p.reduces_spell_subtype.empty() && !p.grants_haste;
+        if (c.aura)
+        {
+            for (const Permanent& land : state.battlefield)
+            {
+                if (land.controller_index == state.active_player_index && land.card.m_number == a.enchant_target)
+                { c.host_tapped = land.tapped ? 1 : 0; break; }
+            }
+        }
+        return c;
+    };
+    auto helps = [&](const std::vector<Color>& produces, bool snow, const ManaCost& bill)
+    {
+        if (bill.generic > static_cast<int>(bill.snow_pips)) { return true; }
+        if (bill.snow_pips > 0 && snow) { return true; }
+        for (Color colour : produces)
+        {
+            const int ci = static_cast<int>(colour);
+            const int pips[6] = { bill.white, bill.blue, bill.black, bill.red, bill.green, bill.colorless };
+            if (ci >= 0 && ci < 6 && pips[ci] > 0) { return true; }
+            for (int h = 0; h < bill.hybrid_count; ++h)
+            { if ((bill.hybrid_pair[h] >> 4) == ci || (bill.hybrid_pair[h] & 15) == ci) { return true; } }
+        }
+        return false;
+    };
+    bool moved = false;
+    // A Vial put, positioned land, activation or alternative cast is a barrier. Its lifetime and
+    // dependency rules are not part of these five rulings, so never move a cast across it.
+    for (std::size_t start = 0; start < order.size();)
+    {
+        if (!ordinary(order[start])) { ++start; continue; }
+        std::size_t end = start + 1;
+        while (end < order.size() && ordinary(order[end])) { ++end; }
+        const std::size_t n = end - start;
+        std::vector<CastInfo> cs; cs.reserve(n);
+        for (std::size_t i = start; i < end; ++i) { cs.push_back(info(order[i])); }
+        bool life_source = false;
+        if (std::any_of(cs.begin(), cs.end(), [](const CastInfo& c) { return c.gain; }))
+        {
+            for (const Permanent& p : state.battlefield)
+            {
+                if (p.controller_index != state.active_player_index || p.def_absent) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+                if (d != nullptr && d->params.mana_per_life_gained) { life_source = true; break; }
+            }
+        }
+        std::vector<std::vector<char>> edges(n, std::vector<char>(n, 0));
+        std::vector<int> incoming(n, 0);
+        auto before = [&](std::size_t a, std::size_t b)
+        { if (a != b && edges[a][b] == 0) { edges[a][b] = 1; ++incoming[b]; } };
+        for (std::size_t a = 0; a < n; ++a)
+        {
+            if (cs[a].def == nullptr) { continue; }
+            for (std::size_t b = 0; b < n; ++b)
+            {
+                if (a == b || cs[b].def == nullptr) { continue; }
+                // C is also A's stated usable-host exception: do not add the opposite A edge.
+                if (cs[a].aura && cs[b].aura)
+                {
+                    if (cs[a].host_tapped == 0 && cs[b].host_tapped == 1) { before(a, b); }
+                    if (cs[a].def->card.m_name.str() == "Wild Growth"
+                        && cs[b].def->card.m_name.str() == "Utopia Sprawl"
+                        && !(cs[a].host_tapped == 1 && cs[b].host_tapped == 0)) { before(a, b); }
+                }
+                // B's ideal only. No early-untapper fallback is encoded before its examples are reviewed.
+                if (cs[a].aura && cs[b].untapper) { before(a, b); }
+                if (cs[a].untapper && cs[b].plain) { before(a, b); }
+                // D: improve the lands before the life gain which improves the Alchemist's later tap.
+                if (cs[a].aura && cs[b].gain) { before(a, b); }
+                if (life_source && cs[a].gain && (cs[b].plain || cs[b].untapper)) { before(a, b); }
+                if (cs[a].aura && cs[b].plain)
+                {
+                    const Action& aura = acts[static_cast<std::size_t>(order[start + a])];
+                    std::vector<Color> produces = cs[a].def->params.land_aura_produces;
+                    if (cs[a].def->params.etb_choose_color && aura.chosen_x > 0)
+                    { produces = { static_cast<Color>(aura.chosen_x - 1) }; }
+                    if (helps(produces, false, acts[static_cast<std::size_t>(order[start + b])].cost))
+                    { before(a, b); }
+                }
+                // E: put a rock before an Aura only when its output can contribute to that Aura's bill.
+                if (cs[a].rock && cs[b].aura)
+                {
+                    if (helps(cs[a].def->params.produces, cs[a].def->card.HasSupertype(Supertype::Snow),
+                              acts[static_cast<std::size_t>(order[start + b])].cost)) { before(a, b); }
+                    else { before(b, a); }
+                }
+            }
+        }
+        std::vector<int> sorted; sorted.reserve(n);
+        std::vector<char> used(n, 0);
+        for (std::size_t k = 0; k < n; ++k)
+        {
+            std::size_t next = 0;
+            while (next < n && (used[next] != 0 || incoming[next] != 0)) { ++next; }
+            if (next == n) { break; }
+            used[next] = 1;
+            sorted.push_back(order[start + next]);
+            for (std::size_t b = 0; b < n; ++b) { if (edges[next][b] != 0) { --incoming[b]; } }
+        }
+        if (sorted.size() != n)
+        {
+            // Compound rulings can disagree. Preserve the section, report it to the model, and ask
+            // for a ruling; choosing an edge to discard would invent an unapproved fallback.
+            if (conflicts != nullptr) { ++*conflicts; }
+        }
+        else
+        {
+            for (std::size_t k = 0; k < n; ++k)
+            { if (order[start + k] != sorted[k]) { order[start + k] = sorted[k]; moved = true; } }
+        }
+        start = end;
+    }
+    return moved;
+}
+
 void ApplyDeckCastArrangement(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order)
 {
     // The one shared entry, so the executor and the rollout apply cannot drift (see the header).
     ResolveProvider(state).ArrangeCastOrder(state, acts, order);
+    if (ManaIdealOrderEnabled()) { ApplyManaIdealCastArrangement(state, acts, order); }
 }
 
 bool SacLandCastsInOrder(const GameState& state)

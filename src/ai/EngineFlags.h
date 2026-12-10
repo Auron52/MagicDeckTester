@@ -16,6 +16,13 @@
 #include <utility>
 #include <vector>
 
+// Mana redesign ordering experiment: the user's A-E ideals, no permutation search. DEFAULT OFF.
+inline bool ManaIdealOrderEnabled()
+{
+    static const bool on = EnvOn("MTG_MANA_IDEAL_ORDER");
+    return heurarm::Flag(heurarm::MANA_IDEAL_ORDER, on);
+}
+
 // Worldfire's three red suspend costs plus a blue cantrip on Bloom and two
 // Steam Vents have one payable colour allocation: Bloom red, Vents blue.
 // DEFAULT ON after the 5,000-game A/B removed five misses without moving play; =0 restores the old payment.

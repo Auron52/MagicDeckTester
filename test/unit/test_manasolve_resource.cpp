@@ -210,6 +210,117 @@ TEST_CASE("resource solver: a draw plan needs a certificate for its complete app
     CHECK_FALSE(manasolve::play::PlanCertificateScript(s, p, true, script));
 }
 
+TEST_CASE("mana ideal order: approved Aura rock untapper and life-gain constraints")
+{
+    EnsureCards();
+    GameState s = Board({ "Forest", "Forest", "Island" },
+                        { "Utopia Sprawl", "Wild Growth", "Sol Ring", "Overgrowth", "Ancient Cornucopia",
+                          "Cloud of Faeries", "Eldrazi Displacer", "Nourish" });
+    auto aura = [&](const char* name, int host) { Action a = Cast(s, name); a.enchant_target = host; return a; };
+    auto ordered = [&](std::vector<Action> acts)
+    {
+        std::vector<int> order;
+        for (int i = 0; i < static_cast<int>(acts.size()); ++i) { order.push_back(i); }
+        int conflicts = 0;
+        ApplyManaIdealCastArrangement(s, acts, order, &conflicts);
+        CHECK(conflicts == 0);
+        std::vector<std::string> names;
+        for (int i : order) { names.push_back(acts[static_cast<std::size_t>(i)].card_name.str()); }
+        return names;
+    };
+    CHECK(ordered({ aura("Utopia Sprawl", 1), aura("Wild Growth", 2) })
+          == std::vector<std::string>{ "Wild Growth", "Utopia Sprawl" });
+    CHECK(ordered({ Cast(s, "Sol Ring"), aura("Overgrowth", 1), aura("Wild Growth", 1) })
+          == std::vector<std::string>{ "Wild Growth", "Sol Ring", "Overgrowth" });
+    CHECK(ordered({ aura("Wild Growth", 1), Cast(s, "Ancient Cornucopia") })
+          == std::vector<std::string>{ "Ancient Cornucopia", "Wild Growth" });
+    CHECK(ordered({ Cast(s, "Eldrazi Displacer"), Cast(s, "Cloud of Faeries"), aura("Wild Growth", 1) })
+          == std::vector<std::string>{ "Wild Growth", "Cloud of Faeries", "Eldrazi Displacer" });
+    CHECK(ordered({ Cast(s, "Nourish"), aura("Wild Growth", 1) })
+          == std::vector<std::string>{ "Wild Growth", "Nourish" });
+    s.battlefield[1].tapped = true;
+    CHECK(ordered({ aura("Wild Growth", 2), aura("Utopia Sprawl", 1) })
+          == std::vector<std::string>{ "Utopia Sprawl", "Wild Growth" });
+
+    // The compound C/E cycle is awaiting a user ruling. Do not silently choose an edge to discard.
+    const std::vector<Action> conflict{ aura("Wild Growth", 2), aura("Overgrowth", 1), Cast(s, "Sol Ring") };
+    std::vector<int> order{ 0, 1, 2 };
+    int conflicts = 0;
+    CHECK_FALSE(ApplyManaIdealCastArrangement(s, conflict, order, &conflicts));
+    CHECK(conflicts == 1);
+    CHECK(order == std::vector<int>{ 0, 1, 2 });
+    Action barrier;
+    barrier.kind = Action::Kind::ActivateVial;
+    CHECK(ordered({ aura("Utopia Sprawl", 1), barrier, aura("Wild Growth", 1) })
+          == std::vector<std::string>{ "Utopia Sprawl", "", "Wild Growth" });
+}
+
+TEST_CASE("mana ideal order: shared apply order and per-arm solver memo")
+{
+    EnsureCards();
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    GameState s = Board({ "Forest", "Forest", "Accomplished Alchemist" },
+                        { "Nourish", "Wild Growth", "Muscle Sliver" });
+    Action wg = Cast(s, "Wild Growth"); wg.enchant_target = 2;
+    TurnSolver::Plan plan;
+    plan.land_decided = true; plan.actions = { Cast(s, "Nourish"), Cast(s, "Muscle Sliver"), wg };
+    heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = 1;
+    const auto q = manasolve::LineQueryFromPlan(s, plan, true);
+    auto solver = manasolve::MakeSolver("resource");
+    manasolve::ResourceMemoClear();
+    heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = 0;
+    const auto off = manasolve::SolveChecked(*solver, q);
+    const std::string off_key = manasolve::ResourceLastModelKey();
+    heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = 1;
+    const auto ideal = manasolve::SolveChecked(*solver, q);
+    CHECK_FALSE(ideal.stats.memo_hit);
+    CHECK(manasolve::ResourceLastModelKey() != off_key);
+    REQUIRE(ideal.kind == manasolve::Verdict::Payable);
+    CHECK(manasolve::CheckCertificate(q, ideal.cert).ok());
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+    heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 1;
+    plan.mana_solver_added = true;
+    std::vector<manaoracle::PayOption> script;
+    REQUIRE(manasolve::play::PlanCertificateScript(s, plan, true, script));
+    GameState paid = s;
+    {
+        manaoracle::RealPayScope pay(paid, script);
+        TurnSolver::ApplyPlan(paid, plan, true);
+        CHECK_FALSE(pay.h.abandoned);
+        CHECK(pay.h.next == pay.h.script.size());
+    }
+    CHECK(paid.players[0].hand.empty());
+    heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = 0;
+    const auto restored = manasolve::SolveChecked(*solver, q);
+    CHECK(restored.stats.memo_hit);
+    CHECK(restored.kind == off.kind);
+}
+
+TEST_CASE("mana ideal order: a concrete early-untapper fallback remains unencoded")
+{
+    EnsureCards();
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = 0;
+    GameState s = Board({ "Forest", "Mountain", "Yavimaya Coast" }, { "Trace of Abundance", "Cloud of Faeries" });
+    s.battlefield[0].tapped = true;
+    Action trace = Cast(s, "Trace of Abundance"); trace.enchant_target = 3;
+    // Cloud uses Coast U + Mountain, then untaps Forest and Mountain to pay Trace. Trace first
+    // uses both initially live lands and strands Cloud. This needs one untapper, not a chain of two.
+    CHECK(Run(s, { Cast(s, "Cloud of Faeries"), trace }).kind == manasolve::Verdict::Payable);
+    CHECK(Run(s, { trace, Cast(s, "Cloud of Faeries") }).kind == manasolve::Verdict::Unpayable);
+    TurnSolver::Plan plan;
+    plan.land_decided = true; plan.searched_order = true;
+    plan.actions = { Cast(s, "Cloud of Faeries"), trace };
+    auto q = manasolve::LineQueryFromPlan(s, plan, true);
+    q.order = manasolve::OrderPolicy::NearestPayable;
+    auto ideal = manasolve::MakeSolver("resource-ideal");
+    REQUIRE(ideal != nullptr);
+    manasolve::ResourceMemoClear();
+    const auto refused = manasolve::SolveChecked(*ideal, q);
+    CHECK(heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] == 0);
+    CHECK(refused.kind == manasolve::Verdict::Unpayable); // approved ideal fails; no fallback yet
+}
+
 TEST_CASE("resource solver: a live outlet consumes old and newly cast sacrifice fodder")
 {
     EnsureCards();

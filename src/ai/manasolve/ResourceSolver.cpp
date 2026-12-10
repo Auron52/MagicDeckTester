@@ -1533,6 +1533,7 @@ void LineKeyHead(const LineQuery& q, std::string& k)
 {
     KeyInt(k, -1);
     KeyInt(k, static_cast<int>(q.order)); KeyInt(k, q.has_continuation);
+    KeyInt(k, ManaIdealOrderEnabled()); // pooled arms may share this thread's memo
 }
 void StepKey(const GameState& s, const Step& st, char let, std::string& k)
 {
@@ -2802,7 +2803,7 @@ private:
         std::vector<std::vector<int>> out;
         const int n = static_cast<int>(anchor.size());
         for (int i = 0; i < n; ++i) { (IsEnabler(q, bm, i) ? ena : plain).push_back(i); }
-        if (!OrderRuleOn()) { return out; }
+        if (!OrderRuleOn() || ManaIdealOrderEnabled()) { return out; }
         std::vector<int> hoist = ena; hoist.insert(hoist.end(), plain.begin(), plain.end());
         std::vector<int> cheap = ena;
         auto mv = [&](int i) { return q.steps[static_cast<std::size_t>(i)].pins.cost.ManaValue(); };
@@ -2936,13 +2937,28 @@ private:
 
     // MODE 1 (the gate / consider answer, and every shadow): the plan's order with the choice DFS, then -- for a site
     // that lets the engine reorder -- the order-free bound and the engine rule's reorders. No order search.
+    static std::vector<int> AnchorOrder(const LineQuery& q, int& conflicts)
+    {
+        std::vector<int> anchor(q.steps.size());
+        std::iota(anchor.begin(), anchor.end(), 0);
+        if (ManaIdealOrderEnabled() && q.order == OrderPolicy::NearestPayable)
+        {
+            std::vector<Action> acts; acts.reserve(q.steps.size());
+            for (const Step& st : q.steps) { acts.push_back(st.action); }
+            ApplyManaIdealCastArrangement(*q.board, acts, anchor, &conflicts);
+        }
+        return anchor;
+    }
+
     Verdict SolveUncached(const LineQuery& q, const BoardModel& bm)
     {
         SearchStats ss;
         const int n = static_cast<int>(q.steps.size());
         if (n > 250) { Verdict v; v.kind = Verdict::Unmodeled; v.unmodeled_reason = "line too long"; return v; }
-        std::vector<int> anchor(static_cast<std::size_t>(n));
-        std::iota(anchor.begin(), anchor.end(), 0);
+        int conflicts = 0;
+        const std::vector<int> anchor = AnchorOrder(q, conflicts);
+        if (conflicts > 0)
+        { Verdict v; v.kind = Verdict::Unmodeled; v.unmodeled_reason = "conflicting ideal ordering constraints"; return v; }
         Verdict v = TryOrder(q, bm, anchor, ss, true);
         v.stats.route = v.kind == Verdict::Payable ? 2 : 5;
         int census = v.kind == Verdict::Payable ? 0 : 3;   // 0 plan order, 1 rule reorder, 2 only another order, 3 none
@@ -2992,8 +3008,10 @@ private:
         Verdict v; v.kind = Verdict::Unpayable; v.stats.route = 5;
         const int n = static_cast<int>(q.steps.size());
         if (n > 250) { v.kind = Verdict::Unmodeled; v.unmodeled_reason = "line too long"; return v; }
-        std::vector<int> anchor(static_cast<std::size_t>(n));
-        std::iota(anchor.begin(), anchor.end(), 0);
+        int conflicts = 0;
+        const std::vector<int> anchor = AnchorOrder(q, conflicts);
+        if (conflicts > 0)
+        { v.kind = Verdict::Unmodeled; v.unmodeled_reason = "conflicting ideal ordering constraints"; return v; }
         const bool reorder = q.order == OrderPolicy::NearestPayable;
         if (reorder ? !OrderFreeFeasible(q, bm, anchor) : false) { v.stats.route = 1; return v; }
         std::vector<std::vector<int>> orders{ anchor };
@@ -3032,6 +3050,24 @@ private:
         FinishStats(v, ss);
         return v;
     }
+};
+
+// Diagnostic alias: test the ideal on the SAME queries and boards as ordinary play. The global
+// play lever stays off; only this solver call sets the arm. Its explicit certificate order replays
+// without that arm. This avoids mistaking a different game's query population for an ordering fix.
+class IdealResourceSolver final : public IPaySolver
+{
+    struct Scope
+    {
+        std::int8_t old = heurarm::t_arm[heurarm::MANA_IDEAL_ORDER];
+        Scope() { heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = 1; }
+        ~Scope() { heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = old; }
+    };
+    ResourceSolver solver;
+public:
+    const char* Name() const override { return "resource-ideal"; }
+    bool Relaxed(const LineQuery& q) override { Scope arm; return solver.Relaxed(q); }
+    Verdict Solve(const LineQuery& q) override { Scope arm; return solver.Solve(q); }
 };
 // ---- AUGMENT'S SCALAR PREFILTER (see ResourceSolver.h) ------------------------------------------------------------
 // Per (board, cands): B = the board's supply units (every untapped board source's largest tap, floats included; a
@@ -3511,6 +3547,7 @@ void ResourceOutletRetireStats(long long& fires, long long& tries, long long& ns
 { fires = t_retire_fires; tries = t_retire_tries; ns = t_retire_ns; }
 
 std::unique_ptr<IPaySolver> MakeResourceSolver() { return std::make_unique<ResourceSolver>(); }
+std::unique_ptr<IPaySolver> MakeIdealResourceSolver() { return std::make_unique<IdealResourceSolver>(); }
 const std::string& ResourceLastModelKey() { return t_last_key; }
 std::size_t ResourceMemoSize() { return t_memo.size(); }
 void ResourceMemoClear() { t_memo.clear(); }
