@@ -1,0 +1,51 @@
+== sea oracle
+records: base 26575, new 26575, matched 26575
+| job | kind | records | gained (bad -> OK/GAIN) | broke (OK/GAIN -> bad) | other changes |
+|---|---|---|---|---|---|
+| SeaCreatures | oracle | 26575 | 0 | 0 | 0 |
+Transitions (base -> new), changed only:
+Breaks by new reason:
+== sea site
+records: base 447478, new 447478, matched 447478
+| job | kind | records | gained (bad -> OK/GAIN) | broke (OK/GAIN -> bad) | other changes |
+|---|---|---|---|---|---|
+| SeaCreatures | site | 447478 | 0 | 0 | 0 |
+Transitions (base -> new), changed only:
+Breaks by new reason:
+== jen oracle
+records: base 11600, new 11600, matched 11600
+| job | kind | records | gained (bad -> OK/GAIN) | broke (OK/GAIN -> bad) | other changes |
+|---|---|---|---|---|---|
+| Elves | oracle | 2073 | 0 | 0 | 0 |
+| JumboCactuar | oracle | 6796 | 0 | 0 | 0 |
+| NivMizzetCombo | oracle | 2731 | 0 | 0 | 0 |
+Transitions (base -> new), changed only:
+Breaks by new reason:
+== jen site
+records: base 44626, new 44626, matched 44626
+| job | kind | records | gained (bad -> OK/GAIN) | broke (OK/GAIN -> bad) | other changes |
+|---|---|---|---|---|---|
+| Elves | site | 412 | 0 | 0 | 0 |
+| JumboCactuar | site | 10555 | 0 | 0 | 0 |
+| NivMizzetCombo | site | 33659 | 0 | 0 | 0 |
+Transitions (base -> new), changed only:
+Breaks by new reason:
+== ea site
+records: base 2655943, new 2655943, matched 2655943
+| job | kind | records | gained (bad -> OK/GAIN) | broke (OK/GAIN -> bad) | other changes |
+|---|---|---|---|---|---|
+| AccomplishedAlchemist | site | 1865691 | 0 | 9 | 0 |
+| EldraziDisplacerFlicker | site | 790252 | 42 | 17 | 0 |
+Transitions (base -> new), changed only:
+      26  EldraziDisplacerFlicker  site   FALSE-PAY  -> GAIN       e.g. seed 30900008 T6 Overgrowth|Wild Growth|Eldrazi Displacer | 
+      16  EldraziDisplacerFlicker  site   FALSE-PAY  -> OK         e.g. seed 30900015 T4 Trace of Abundance|Peregrine Drake|Eldrazi Displacer|Cloud of Faeries|Cloud of Faeries | 
+      10  EldraziDisplacerFlicker  site   OK         -> FALSE-PAY  e.g. seed 30900015 T3 Peregrine Drake|Cloud of Faeries|Cloud of Faeries | 'Yavimaya Coast' is already tapped
+       9  AccomplishedAlchemist    site   GAIN       -> CERT-SHAPE e.g. seed 30900013 T4 Feed the Clan|Nourish|Nourish|Stroke of Genius(x5)|Utopia Sprawl|Accomplished Alchemist | a payment of {2}{G} past the script's end
+       7  EldraziDisplacerFlicker  site   GAIN       -> FALSE-PAY  e.g. seed 30900008 T7 Overgrowth|Training Grounds|Cloud of Faeries|Wild Growth|Emiel the Blessed | 'Yavimaya Coast' is already tapped
+Breaks by new reason:
+       7  EldraziDisplacerFlicker site GAIN -> FALSE-PAY | 'Yavimaya Coast' is already tapped | e.g. seed 30900008 T7 Overgrowth|Training Grounds|Cloud of Faeries|Wild Growth|Emiel the Blessed
+       6  AccomplishedAlchemist site GAIN -> CERT-SHAPE | a payment of {2}{G} past the script's end | e.g. seed 30900013 T4 Feed the Clan|Nourish|Nourish|Stroke of Genius(x5)|Utopia Sprawl|Accomplished Al
+       5  EldraziDisplacerFlicker site OK -> FALSE-PAY | 'Yavimaya Coast' is already tapped | e.g. seed 30900015 T3 Peregrine Drake|Cloud of Faeries|Cloud of Faeries
+       3  AccomplishedAlchemist site GAIN -> CERT-SHAPE | a payment of {X}{5}{U} past the script's end | e.g. seed 30900013 T3 Stroke of Genius(x2)|Feed the Clan|Nourish|Nourish|Utopia Sprawl
+       3  EldraziDisplacerFlicker site OK -> FALSE-PAY | 'Brushland' is already tapped | e.g. seed 30900015 T3 Peregrine Drake|Cloud of Faeries|Cloud of Faeries
+       2  EldraziDisplacerFlicker site OK -> FALSE-PAY | 'Aether Hub' is already tapped | e.g. seed 30900015 T3 Peregrine Drake|Cloud of Faeries|Cloud of Faeries

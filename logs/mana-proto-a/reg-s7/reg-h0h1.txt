@@ -1,0 +1,44 @@
+== sea oracle
+records: base 26575, new 26575, matched 26575
+| job | kind | records | gained (bad -> OK/GAIN) | broke (OK/GAIN -> bad) | other changes |
+|---|---|---|---|---|---|
+| SeaCreatures | oracle | 26575 | 0 | 0 | 0 |
+Transitions (base -> new), changed only:
+Breaks by new reason:
+== sea site
+records: base 447478, new 447478, matched 447478
+| job | kind | records | gained (bad -> OK/GAIN) | broke (OK/GAIN -> bad) | other changes |
+|---|---|---|---|---|---|
+| SeaCreatures | site | 447478 | 0 | 0 | 0 |
+Transitions (base -> new), changed only:
+Breaks by new reason:
+== jen oracle
+records: base 11600, new 11600, matched 11600
+| job | kind | records | gained (bad -> OK/GAIN) | broke (OK/GAIN -> bad) | other changes |
+|---|---|---|---|---|---|
+| Elves | oracle | 2073 | 0 | 0 | 0 |
+| JumboCactuar | oracle | 6796 | 0 | 0 | 0 |
+| NivMizzetCombo | oracle | 2731 | 0 | 0 | 0 |
+Transitions (base -> new), changed only:
+Breaks by new reason:
+== jen site
+records: base 44626, new 44626, matched 44626
+| job | kind | records | gained (bad -> OK/GAIN) | broke (OK/GAIN -> bad) | other changes |
+|---|---|---|---|---|---|
+| Elves | site | 412 | 10 | 1 | 1 |
+| JumboCactuar | site | 10555 | 0 | 0 | 0 |
+| NivMizzetCombo | site | 33659 | 0 | 0 | 0 |
+Transitions (base -> new), changed only:
+      10  Elves                    site   MISS       -> OK         e.g. seed 30900000 T3 Llanowar Elves|Joraga Warcaller|Elvish Mystic | 
+       1  Elves                    site   OK         -> UNMODELED  e.g. seed 30900007 T3 Llanowar Elves|Marwyn, the Nurturer | needs unmodelled supply: hasted life/power-scaled dork in line: Marwyn, the Nurturer
+       1  Elves                    site   OK         -> GAIN       e.g. seed 30900007 T3 Elvish Archdruid|Llanowar Elves|Priest of Titania | 
+Breaks by new reason:
+       1  Elves site OK -> UNMODELED | needs unmodelled supply: hasted life/power-scaled dork in li | e.g. seed 30900007 T3 Llanowar Elves|Marwyn, the Nurturer
+== ea site
+records: base 2655968, new 2655968, matched 2655968
+| job | kind | records | gained (bad -> OK/GAIN) | broke (OK/GAIN -> bad) | other changes |
+|---|---|---|---|---|---|
+| AccomplishedAlchemist | site | 1865716 | 0 | 0 | 0 |
+| EldraziDisplacerFlicker | site | 790252 | 0 | 0 | 0 |
+Transitions (base -> new), changed only:
+Breaks by new reason:

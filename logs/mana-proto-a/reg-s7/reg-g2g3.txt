@@ -1,0 +1,70 @@
+== sea oracle
+records: base 26575, new 26575, matched 26575
+| job | kind | records | gained (bad -> OK/GAIN) | broke (OK/GAIN -> bad) | other changes |
+|---|---|---|---|---|---|
+| SeaCreatures | oracle | 26575 | 0 | 0 | 0 |
+Transitions (base -> new), changed only:
+Breaks by new reason:
+== sea site
+records: base 447478, new 447478, matched 447478
+| job | kind | records | gained (bad -> OK/GAIN) | broke (OK/GAIN -> bad) | other changes |
+|---|---|---|---|---|---|
+| SeaCreatures | site | 447478 | 0 | 0 | 0 |
+Transitions (base -> new), changed only:
+Breaks by new reason:
+== jen oracle
+records: base 11600, new 11600, matched 11600
+| job | kind | records | gained (bad -> OK/GAIN) | broke (OK/GAIN -> bad) | other changes |
+|---|---|---|---|---|---|
+| Elves | oracle | 2073 | 0 | 0 | 0 |
+| JumboCactuar | oracle | 6796 | 12 | 0 | 0 |
+| NivMizzetCombo | oracle | 2731 | 0 | 0 | 0 |
+Transitions (base -> new), changed only:
+      12  JumboCactuar             oracle MISS       -> OK         e.g. seed 30900006 T3 land:Forest|Overgrowth|Green Sun's Zenith(x6) | 
+Breaks by new reason:
+== jen site
+records: base 44626, new 44626, matched 44626
+| job | kind | records | gained (bad -> OK/GAIN) | broke (OK/GAIN -> bad) | other changes |
+|---|---|---|---|---|---|
+| Elves | site | 412 | 0 | 0 | 0 |
+| JumboCactuar | site | 10555 | 57 | 0 | 10 |
+| NivMizzetCombo | site | 33659 | 0 | 0 | 0 |
+Transitions (base -> new), changed only:
+      57  JumboCactuar             site   MISS       -> OK         e.g. seed 30900000 T4 Utopia Sprawl|Green Sun's Zenith(x1)|Jumbo Cactuar | 
+       6  JumboCactuar             site   OK         -> GAIN       e.g. seed 30900006 T3 Utopia Sprawl|Green Sun's Zenith(x1)|Green Sun's Zenith(x1) | 
+       4  JumboCactuar             site   MISS       -> CERT-SHAPE e.g. seed 30900007 T4 Overgrowth|Lightning Greaves|Arbor Elf|Green Sun's Zenith(x1) | a payment of  past the script's end
+Breaks by new reason:
+== ea site
+records: base 2655943, new 2655968, matched 2655839  (UNALIGNED: play or sampling differs)
+| job | kind | records | gained (bad -> OK/GAIN) | broke (OK/GAIN -> bad) | other changes |
+|---|---|---|---|---|---|
+| AccomplishedAlchemist | site | 1865587 | 8776 | 757 | 3199 |
+| EldraziDisplacerFlicker | site | 790252 | 0 | 0 | 0 |
+Transitions (base -> new), changed only:
+    8246  AccomplishedAlchemist    site   MISS       -> OK         e.g. seed 30900017 T4 Stroke of Genius(x1)|Living Wish|Utopia Sprawl | 
+    2969  AccomplishedAlchemist    site   OK         -> GAIN       e.g. seed 30900006 T3 Utopia Sprawl|Wild Growth|Utopia Sprawl|Ezuri, Renegade Leader | 
+     467  AccomplishedAlchemist    site   OK         -> UNMODELED  e.g. seed 30900006 T3  | needs unmodelled supply: untapper with several multi-unit host classes: Arbor Elf
+     467  AccomplishedAlchemist    site   UNMODELED  -> OK         e.g. seed 30900006 T3  | 
+     180  AccomplishedAlchemist    site   OK         -> FALSE-PAY  e.g. seed 30900016 T4 Nourish|Utopia Sprawl|Crab Umbra | 'Arbor Elf' is already tapped
+     121  AccomplishedAlchemist    site   MISS       -> CERT-SHAPE e.g. seed 30900012 T6 Accomplished Alchemist|Utopia Sprawl|Brindle Boar | a payment of  past the script's end
+      96  AccomplishedAlchemist    site   MISS       -> FALSE-PAY  e.g. seed 30900016 T4 Nourish|Utopia Sprawl|Crab Umbra | scripted payment did not pay {G}{G}
+      71  AccomplishedAlchemist    site   OK         -> CERT-SHAPE e.g. seed 30900013 T3 Stroke of Genius(x2)|Nourish|Nourish|Utopia Sprawl | a payment of {1}{G} past the script's end
+      43  AccomplishedAlchemist    site   CERT-SHAPE -> OK         e.g. seed 30900013 T4 Utopia Sprawl|Accomplished Alchemist|Stroke of Genius(x1) | 
+      35  AccomplishedAlchemist    site   GAIN       -> FALSE-PAY  e.g. seed 30900013 T5 Nourish|Nourish|Utopia Sprawl|Accomplished Alchemist|Nourish | scripted payment did not pay {G}{G}
+      16  AccomplishedAlchemist    site   FALSE-PAY  -> OK         e.g. seed 30900019 T5 Nourish|Utopia Sprawl|Elvish Harbinger|Crab Umbra | 
+      13  AccomplishedAlchemist    site   FALSE-PAY  -> CERT-SHAPE e.g. seed 30900019 T5 Stroke of Genius(x1)|Utopia Sprawl|Elvish Harbinger|Crab Umbra | a payment of {U} past the script's end
+       4  AccomplishedAlchemist    site   GAIN       -> CERT-SHAPE e.g. seed 30900013 T3 Stroke of Genius(x2)|Feed the Clan|Nourish|Nourish|Utopia Sprawl | a payment of {X}{5}{U} past the script's end
+       4  AccomplishedAlchemist    site   CERT-SHAPE -> GAIN       e.g. seed 30900019 T5 Nourish|Stroke of Genius(x4)|Utopia Sprawl|Elvish Harbinger | 
+Breaks by new reason:
+     467  AccomplishedAlchemist site OK -> UNMODELED | needs unmodelled supply: untapper with several multi-unit ho | e.g. seed 30900006 T3 
+      88  AccomplishedAlchemist site OK -> FALSE-PAY | 'Arbor Elf' is already tapped | e.g. seed 30900016 T4 Nourish|Utopia Sprawl|Crab Umbra
+      62  AccomplishedAlchemist site OK -> FALSE-PAY | set-aside exceeds the floating pool | e.g. seed 30900013 T5 Nourish|Utopia Sprawl|Accomplished Alchemist|Elvish Harbinger
+      35  AccomplishedAlchemist site GAIN -> FALSE-PAY | scripted payment did not pay {G}{G} | e.g. seed 30900013 T5 Nourish|Nourish|Utopia Sprawl|Accomplished Alchemist|Nourish
+      19  AccomplishedAlchemist site OK -> FALSE-PAY | scripted payment did not pay {G}{G} | e.g. seed 30900013 T5 Nourish|Utopia Sprawl|Elvish Harbinger|Nourish
+      18  AccomplishedAlchemist site OK -> CERT-SHAPE | a payment of {G}{G} past the script's end | e.g. seed 30900015 T4 Stroke of Genius(x3)|Utopia Sprawl
+      16  AccomplishedAlchemist site OK -> CERT-SHAPE | a payment of {G} past the script's end | e.g. seed 30900017 T4 Stroke of Genius(x1)|Crab Umbra|Utopia Sprawl
+      11  AccomplishedAlchemist site OK -> CERT-SHAPE | a payment of {2}{G} past the script's end | e.g. seed 30900013 T4 Utopia Sprawl|Feed the Clan|Stroke of Genius(x1)
+       9  AccomplishedAlchemist site OK -> CERT-SHAPE | a payment of {U} past the script's end | e.g. seed 30900019 T4 Wild Growth|Stroke of Genius(x2)|Utopia Sprawl
+       9  AccomplishedAlchemist site OK -> FALSE-PAY | scripted payment did not pay {1}{G} | e.g. seed 30900015 T3 Utopia Sprawl|Utopia Sprawl|Nourish|Feed the Clan
+       7  AccomplishedAlchemist site OK -> CERT-SHAPE | a payment of {1}{G} past the script's end | e.g. seed 30900013 T3 Stroke of Genius(x2)|Nourish|Nourish|Utopia Sprawl
+       4  AccomplishedAlchemist site GAIN -> CERT-SHAPE | a payment of {X}{5}{U} past the script's end | e.g. seed 30900013 T3 Stroke of Genius(x2)|Feed the Clan|Nourish|Nourish|Utopia Sprawl

@@ -1,0 +1,47 @@
+== sea oracle
+records: base 26575, new 26575, matched 26575
+| job | kind | records | gained (bad -> OK/GAIN) | broke (OK/GAIN -> bad) | other changes |
+|---|---|---|---|---|---|
+| SeaCreatures | oracle | 26575 | 0 | 0 | 0 |
+Transitions (base -> new), changed only:
+Breaks by new reason:
+== sea site
+records: base 447478, new 447478, matched 447478
+| job | kind | records | gained (bad -> OK/GAIN) | broke (OK/GAIN -> bad) | other changes |
+|---|---|---|---|---|---|
+| SeaCreatures | site | 447478 | 0 | 0 | 0 |
+Transitions (base -> new), changed only:
+Breaks by new reason:
+== jen oracle
+records: base 11600, new 11600, matched 11600
+| job | kind | records | gained (bad -> OK/GAIN) | broke (OK/GAIN -> bad) | other changes |
+|---|---|---|---|---|---|
+| Elves | oracle | 2073 | 0 | 0 | 0 |
+| JumboCactuar | oracle | 6796 | 0 | 0 | 0 |
+| NivMizzetCombo | oracle | 2731 | 0 | 0 | 0 |
+Transitions (base -> new), changed only:
+Breaks by new reason:
+== jen site
+records: base 44626, new 44626, matched 44626
+| job | kind | records | gained (bad -> OK/GAIN) | broke (OK/GAIN -> bad) | other changes |
+|---|---|---|---|---|---|
+| Elves | site | 412 | 0 | 0 | 0 |
+| JumboCactuar | site | 10555 | 0 | 0 | 0 |
+| NivMizzetCombo | site | 33659 | 0 | 0 | 0 |
+Transitions (base -> new), changed only:
+Breaks by new reason:
+== ea site
+records: base 2655943, new 2655943, matched 2655943
+| job | kind | records | gained (bad -> OK/GAIN) | broke (OK/GAIN -> bad) | other changes |
+|---|---|---|---|---|---|
+| AccomplishedAlchemist | site | 1865691 | 11 | 2 | 178 |
+| EldraziDisplacerFlicker | site | 790252 | 0 | 0 | 0 |
+Transitions (base -> new), changed only:
+      76  AccomplishedAlchemist    site   FALSE-PAY  -> UNMODELED  e.g. seed 30900018 T5 Crab Umbra|Staff of Domination | untap loop before a later step (the loop's later activations spend board supply)
+      68  AccomplishedAlchemist    site   MISS       -> CERT-SHAPE e.g. seed 30900013 T6 Crab Umbra | a payment of {2}{U} past the script's end
+      30  AccomplishedAlchemist    site   CERT-SHAPE -> UNMODELED  e.g. seed 30900007 T7 Weather the Storm|Seedcradle Witch|Ezuri, Renegade Leader | untap loop before a later step (the loop's later activations spend board supply)
+      11  AccomplishedAlchemist    site   MISS       -> OK         e.g. seed 30900013 T5 Seedcradle Witch | 
+       4  AccomplishedAlchemist    site   MISS       -> FALSE-PAY  e.g. seed 30900007 T7 Seedcradle Witch | scripted payment did not pay {2}{W}{G}
+       2  AccomplishedAlchemist    site   OK         -> UNMODELED  e.g. seed 30900007 T7 Weather the Storm|Scholar of Athreos|Seedcradle Witch | untap loop before a later step (the loop's later activations spend board supply)
+Breaks by new reason:
+       2  AccomplishedAlchemist site OK -> UNMODELED | untap loop before a later step (the loop's later activations | e.g. seed 30900007 T7 Weather the Storm|Scholar of Athreos|Seedcradle Witch

@@ -58,7 +58,7 @@ growth; g4 = the order search removed (session 6's default).
 | AA untap loop (g1 -> g2) | 11 (AA MISS -> OK, Seedcradle Witch loops) | 2 (AA OK -> UNMODELED "untap loop before a later step": an honest no-answer, not a wrong verdict) | 76 FALSE-PAY -> UNMODELED and 30 CERT-SHAPE -> UNMODELED (wrong before, now honest); 68 MISS -> CERT-SHAPE (R1b: the loop's certificate names its first activation only); 4 MISS -> FALSE-PAY "did not pay {2}{W}{G}" (the Witch's loop pays later activations from what it banked; the certificate does not) | its own new logic only |
 | Jumbo untapper growth (g2 -> g3) | Jumbo 12 oracle + 57 site MISS -> OK, 6 OK -> GAIN; AA 8,246 MISS -> OK + 2,969 OK -> GAIN | Jumbo 0; AA 757 -- but AA is **UNALIGNED** (records 2,655,943 vs 2,655,968, matched 2,655,839), so AA's counts are not 1:1 | AA: 467 OK -> UNMODELED with exactly 467 UNMODELED -> OK (the alignment shift itself); 180 OK -> FALSE-PAY "'Arbor Elf' is already tapped" (R11, exposed: lines that grow the Arbor Elf are newly payable); 62 "set-aside exceeds the floating pool" (R14); 71 OK -> CERT-SHAPE (R1b) | none of the shared logic; breaks are exposures of R11 / R14 / R1b |
 | order search removed (g3 -> g4) | 19 (AA CERT-SHAPE -> OK) + 813 EDF FALSE-PAY -> OK | **2,026 OK -> MISS** (Sea 1 oracle + 663 site, EDF 1,175, AA 187) and **4,182 GAIN -> OK** (lost gains: Sea 699, EDF 900, AA 2,583); EDF 286 FALSE-PAY -> MISS | exactly the ORDERING CASES: lines only an order other than the plan's and the engine rule's pays (section 9.4 lists them by group with proposed encodings). Jumbo / Elves / Niv: 0 changes | by design (USER: "I don't want to search every order") |
-| session 7: R15 haste grants | see 9.6 | | | its own new logic |
+| session 7: R15 haste grants (`c-h0` -> `c-h1`, `s7/mtg-g11`, `MTG_RESOURCE_HASTE_GRANTS=0/1`, both with the order-search census) | 10 (Elves site MISS -> OK, e.g. seed 30900000 T3 [Llanowar Elves, Joraga Warcaller, Elvish Mystic]) + 1 OK -> GAIN | 1 (Elves OK -> UNMODELED: a hasted Marwyn, the Nurturer in the line is soft-unmodelled -- "needs unmodelled supply": an honest no-answer where the refusal was right) | all aligned; Sea, Jumbo, Niv, EDF, AA: 0 changes (the corpus's 10 Jumbo games hold no Surrak line; the probe gi 950027 does, 4 -> 0) | its own new logic only |
 
 **Running rework share** (fixes whose repair needed rework of logic other decks depend on / fixes so far): R6 0/1,
 R8 0/2, R4 0/3, R13 0/4, R4b 0/5, R9 0/6, R12 0/7 (three passes). **Flat at 0%.** Two qualifications: (1) R4 needed one more pass
@@ -468,3 +468,135 @@ alternative), `MTG_MANA_SOLVER_AUGMENT_EXT` now defaults OFF; `=1` restores it. 
 lines (an Aura window or filter mode other than the first): if a narrow version is ever wanted, the condition to gate
 it on is "the direct route's flow fails at a step whose bill an Aura-window or filter-mode choice serves" -- not
 proposed, since quality does not ask for it.
+
+### 9.6 R15: haste grants for in-line dorks (session 7; `MTG_RESOURCE_HASTE_GRANTS`, default ON)
+
+`EffectOfManaPermanent` treated every creature cast in the line as summoning sick. A creature dork that has haste when
+it arrives taps that turn (CR 302.6), so it is now a source from its arrival when: it has the keyword; a board haste lord
+covers it (`HasHasteFromLords`, the engine's own `CanTapNow` / hasted-cast credit); a board entrant-haste trigger applies
+(Surrak and Goreclaw: `other_nontoken_enters_counter_haste`); or an EARLIER step of the line made such a grant
+(Concordant Crossroads, a typed haste lord, Surrak and Goreclaw cast before it; the order-free bound counts a grant
+anywhere in the line). A hasted scaled dork (Archdruid, Priest) taps for `ScaledDorkEntryYield` (board count + itself)
+plus the counted creatures cast before it -- later growth is not credited (an under-count, Payable stays sound); a
+life- or power-scaled one is left out (soft). A hasted in-line untapper (Arbor Elf, Voyaging Satyr) gets the board
+untapper's lanes (`UntapperLanes`). What it reads off the board outside the sources is keyed (`StepKey`: the board
+haste bit and the board count), and the prefilter stands aside for a subset holding an in-line grant plus an in-line
+dork, or a board-hasted scaled dork (their supply depends on the other steps).
+
+Probes (mode 1, the trace's "A refuses, the engine's apply pays"): Elves gi 950093 T4 50 -> 0 (and the game wins T4,
+as the off arm does, instead of T5); Jumbo gi 950027 4 -> 0 (the game wins T3 instead of T4). Certificates of the new
+pays replay (`cert=pass`); the remaining Jumbo CERT-SHAPE lines are the pre-existing R1b group.
+
+### 9.5 Augment's CPU (task 3): diagnosis, cuts, funnel (session 7)
+
+**Diagnosis.** A per-path clock (`t<site>=` in the `[mana-play]` line: ns per route, steady clock -- the thread-CPU
+syscall itself was two syscalls an ask) and perf (`perf record --call-graph dwarf`, Sea and EDF augd games) showed the
+cost spread over four places, not one: (1) the scalar prefilter's per-(board, cands) rebuild -- one ONE-STEP MODEL PER
+CANDIDATE built up front for every new enumeration (~5% of a Sea game alone, ~37% of A's time); (2) solver-memo hits,
+each building the whole LineQuery, the board fingerprint, a COPY of the board model and the key (~2.3 us); (3) the
+order-free bound's flow (SPFA per augmenting path: RunFlow ~5% of an EDF game); (4) the bound refusals and direct-route
+refusals themselves (unique lines, 16-60 us each on EDF / AA). Session 6's verdict cache never hit once keyed per scope.
+
+**Two defects found on the way (both made augment refuse lines it pays, i.e. lose augment's own gains; neither could
+admit a wrong line):** the prefilter priced the consider board's land drop off `c.IsLand()` on HAND cards, which carry
+no types (always false: the drop was never priced -- Sea's consider pays rose 176 -> 240 on one game once fixed), and
+the (board, cands) hash tag omitted the hand's contents, so two lookahead boards with the same battlefield and hand size
+shared cached data. `MTG_AUGMENT_PREFILTER_CHECK=1` (a prefilter refusal still runs the full route and counts a pay as
+`pfu=`) found both, and then two SOLVER MEMO-KEY gaps (affecting mode 1 too): the life gained this turn (a life-scaled
+dork's growth reads it; its lanes do not show 0 vs 1) and the step fields the model reads but the key did not carry
+(`victim_id`, activations, `chosen_x`, `gy_exile_mode`, the Remand riders: AA's Seedcradle Witch untapping an Arbor
+Elf or a non-source creature shared one entry).
+
+**The cuts** (all exact: same verdicts; checked with `MTG_AUGMENT_PREFILTER_CHECK` = 0 unsound refusals and
+`MTG_AUGMENT_KEY_CHECK` = 0 key / verdict mismatches on 24 games x six decks, and `MTG_RESOURCE_DINIC=0/1` identical
+play and verdict counts on 288 games):
+1. **AugScope**: one per enumeration of a fixed (state, cands), opened beside `paymemo::Scope` in EnumeratePlansCore and
+   Solve; caches key on its id (exact by construction). Replaces the hash tag and the verdict cache.
+2. **Lazy, cross-scope prefilter data**: a candidate's one-step data are built the first time a subset holding it is
+   asked, and cached across scopes keyed by the board part's model key + the step's key fragment (what the solver
+   memo keys on); the board's numbers likewise.
+3. **Tighter prefilter, still sound**: K and A (the re-tap multipliers) are the SUBSET's, not every candidate's; Hall's
+   condition per colour set over the unions of the line's bill masks (a missing colour; a hybrid and a coloured pip
+   competing for one dual); the cycle rule per step (a step's bills fit the supply without its own); a board source a
+   {T} ability in the line spends supplies nothing.
+4. **Fast memo probe** (gate site): the solver memo key assembled from the scope's per-candidate step fragments
+   (`LineKeyHead` / `StepKey` / `LineKeyTail`, the same bytes Solve builds) without building the query.
+5. **BuildBoard split** (`BoardPart` / `LineFacts` / `AppendLineKey`): a solver-memo hit copies no board model.
+6. **DinicFlow** for feasibility-only flows (Feasible, the bound, a direct leaf without a certificate): the max flow's
+   value is unique, so verdicts are identical (`MTG_RESOURCE_DINIC=0` restores the SPFA flow).
+7. The extension default OFF (9.3).
+
+**Before / after** (augment direct-only, arm CPU vs off; 500 games per deck, the same held-out games):
+
+| deck | ip500s6 (session 6, `mtg-f7`) | ip500s7 (session 7, `mtg-g11`) | A's own CPU, ip500s7 (share of the arm) | quality ip500s7: d / slower-faster |
+|---|---|---|---|---|
+| Sea Creatures | +26.7% | **+19.7%** | 73.9 s (13.4%) | -0.002 +- 0.002 / 0-1 |
+| Jumbo Cactuar | +24.9% | **+9.4%** | 11.0 s (5.8%) | 0.000 / 0-0 |
+| Elves | +5.0% | +5.6% | 1.3 s (2.6%) | 0.000 / 0-0 |
+| NivMizzetCombo | +6.7% | **+2.5%** | 31.1 s (3.2%) | -0.004 +- 0.005 / 2-4 |
+| Eldrazi Displacer Flicker | +18.1% | **+8.2%** | 113.9 s (11.6%) | -0.004 +- 0.003 / 0-3 (+1 win) |
+| Accomplished Alchemist | +31.0% | **+17.5%** | 80.9 s (10.6%) | +0.002 +- 0.002 / 1-0 |
+
+(The 50-game samples, same games: s50c -> s7e = Sea +21.5 -> +8.1%, Jumbo +32.2 -> +14.6%, Elves +5.1 -> +2.8%, Niv
+-1.1 -> +0.5%, EDF +19.6 -> +11.1%, AA +34.7 -> +19.2%; a 50-game sample moves +-3% between identical runs.)
+**Not at the USER's few-percent target on Sea, AA, Jumbo or EDF.** What is left and the next levers:
+* **Sea's consider site** (38.7 s, more than its gate): every consider ask with a land drop builds the landed board
+  (a GameState copy + the greedy land play) and has no fast probe (the drop depends on the subset). Lever: expose the
+  greedy drop's choice (which land) from TurnSolver, cache the landed board and its part key per (scope, land), and let
+  the probe serve consider too.
+* **The full route's refusals** (EDF 2.7 M bound refusals, AA 1.8 M; AA 1.0 M direct-route refusals at ~37 us): the
+  per-step K / A exclusion (a tighter cycle rule, if GroupsFor's no_pos attribution of re-tap groups allows it -- not
+  yet checked), caching `IsEnabler` by part key + step fragment (RuleOrders builds one model per step), and dropping the
+  double copy of the board sources (BoardModel, then LineModel).
+* **The per-ask floor** (~0.8 us on Jumbo's 5.9 M asks): the hook chain, two clock reads, the subset loops.
+
+In play (ip500s7, mode 1 `on`, which asks A first): Elves d(turn) **+0.034 +- 0.008 (17 slower) -> +0.004 +- 0.003 (2
+slower)**: the haste group was Elves' whole mode-1 loss. Jumbo is unchanged (+0.016 -> +0.014 +- 0.006, 8 slower):
+its remaining mode-1 loss is not haste. Augment is unaffected either way (A only adds lines).
+
+### 9.4 The ordering cases (task 5) -- PROPOSALS ONLY, nothing implemented (the USER agrees each first)
+
+Method: the corpus re-run with the diagnostic order search (`c-h1-*`, binary `s7/mtg-g11`, `MTG_RESOURCE_ORDER_SEARCH=1`,
+mode-1 shadow on Sea 200 / Jumbo, Elves, Niv 10 / EDF, AA 20 games). Each line only another order pays prints
+`[resource-ordering-case]` (now with every Aura's host and its tapped state, and the job / gi); every solved line
+holding two or more enablers is counted per ENABLER SIGNATURE (`[resource-order-stats]`: answered by the plan's order,
+by the engine rule's reorders, only by another order, or by none). `scripts/mana_order_cases.py` groups them; output
+`build/scratch/mana-proto-a/s7/order-cases.md`. The fallback-firing rate below = lines only another order pays / lines
+holding the signature (the ideal = today's plan order + rule reorders fails while the condition holds and a fallback
+order would pay).
+
+**Overall: 2,792 of 450,491 solved lines with 2+ enablers (0.62%) pay only in another order.** Sea and the two
+Aura-heavy decks (EDF, AA) hold all of them; Jumbo, Elves and Niv have none. For augment they matter only where
+today's chain refuses the line too (augment asks A only at a refusal).
+
+| group | cases | decks | the order that pays | proposed IDEAL order (tried first) | proposed FALLBACK (condition -> order) | firing rate (top signatures) | repro |
+|---|---|---|---|---|---|---|---|
+| **A. Two or more land Auras on untapped hosts** (Utopia Sprawl, Wild Growth, Overgrowth, Trace of Abundance) | ~1,100 named (Sprawl/WG 546, Overgrowth pairs on two hosts 175, Sprawl/Overgrowth 92, WG/Overgrowth 43, ...) + 232 identical-looking pairs | Sea, AA | WG before Sprawl (330 of 364); for an Overgrowth pair, either order (36 vs 33 on Forest/Breeding Pool) -- the Aura whose host is NOT needed to pay it goes first, so the host it grows pays the next Aura | today's (plan order; enablers first; enablers cheapest first) | condition: the line holds 2+ land Auras on different untapped hosts and the ideal fails -> (1) the land Auras in REVERSE plan order; (2) for 3+, each Aura moved to the front once (n orders, not n!) | Sprawl+Sprawl+WG@Forest 7.7%; Sprawl+WG+WG@Breeding Pool 9.0%; Overgrowth pair@BP 1.4%, @BP/Forest 2.3%; Sprawl+Sprawl@Forest 0.6% | Sea gi 71 seed 30900071 T2 apco [Sprawl, WG, WG @Forest]; Sea gi 13 T3 gate [Overgrowth@BP, Overgrowth@Forest] |
+| **B. An ETB land-untapper (Cloud of Faeries, Peregrine Drake) with a land Aura** | ~430 | EDF | the untapper FIRST, then the Aura (Cloud > Trace 81 of 106; Drake > Trace all 29 / 24): the untapper re-opens the lands that paid it, and they pay the Aura | the untapper before the land Auras when the Aura's host is among the lands it can untap | condition: the ideal fails and the line holds an untapper + a land Aura -> the Aura first, then the untapper (it untaps the now-bigger host) | Cloud+Trace@Yavimaya 5.9%, @Brushland 4.9%, @Brushland(T) 7.5%, @Yavimaya(T) 12.0%; Cloud+Trace+Trace@Aether Hub 15.0%; Drake+Trace 2.9-3.2% | EDF gi 15 seed 30900015 T3 gate [Trace@Yavimaya, Eldrazi Displacer, Cloud] pays Cloud > Displacer > Trace |
+| **C. A land Aura on a TAPPED host with one on an untapped host** | 50 (+ the T-host rows of B) | AA | the untapped host's Aura first (50 of 50) | Auras on untapped hosts before Auras on tapped hosts (a tapped host's bonus is reachable only through an untap) | none needed (no counter-example seen) | Sprawl@Forest(T)+Sprawl@Forest(U) 0.24% | AA gi 13 seed 30900013 T3 gate [Sprawl@Forest(T), Stroke of Genius, Sprawl@Forest(U)] |
+| **D. A life-gain spell with land Auras feeding the Accomplished Alchemist** | 63 (Feed the Clan / Nourish + Sprawl, + Stroke of Genius) | AA | the Auras first, then the life gain, then the X spell | today's rule already hoists the Auras when they are enablers; the case is the plan putting the life gain first | condition: the ideal fails and the line holds a life gain + a life-scaled dork -> the life gain moved after the land Auras and before the first spell it funds | (in the Sprawl signatures above) | AA gi 13 seed 30900013 T3 sps [Feed the Clan, Sprawl@Forest(T), Sprawl@Forest(U)] |
+| **E. A rock (Sol Ring) with land Auras** | 27 (+ 26 on Overgrowth/Sol Ring/Sprawl) | Sea | the Aura first, then Sol Ring (its {1} from the grown host's extra unit) | today's | condition: the ideal fails and the line holds a rock + a land Aura -> the Aura before the rock | Overgrowth+Sol Ring+Sprawl@BP 19.9% | Sea gi 26 seed 30900026 T3 gate [Sol Ring, Sprawl@BP, WG@BP] |
+
+Not grouped: 232 cases whose two Auras print identically (two Overgrowths on two Breeding Pools, say) -- the host's
+identity matters (one already carries an Aura); the next print should add the host's existing Auras. Group A's
+fallback covers them (a 2-Aura reverse). All five proposals add at most n orders (n = the line's land Auras), each
+tried only after the ideal fails, so the expected cost is the firing rate times n flows on those signatures alone.
+
+**The funnel** (augment direct-only, `s7e` = 50 games per deck, `mtg-g11`; both sites summed; "today's refusals" = asks,
+since A is asked only at a mana refusal of today's chain):
+
+| deck | asks (today's refusals) | refused by the scalar prefilter | answered by the memo (fast probe + solver memo) | reach the full route | refused by the order-free bound | survive the bound | A pays, direct (plan order / rule reorder) | refused after the direct route | A pays incl. memo | A's CPU s |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Sea Creatures | 1,748,351 | 1,082,943 (62%) | 434,399 | 231,009 | 165,476 | 65,533 | 5,560 / 5,838 | 54,135 | 32,722 | 6.23 |
+| Jumbo Cactuar | 454,340 | 311,416 (69%) | 129,424 | 13,500 | 9,981 | 3,519 | 60 / 63 | 3,396 | 361 | 0.53 |
+| Elves | 18,295 | 10,593 (58%) | 2,833 | 4,869 | 3,399 | 1,470 | 39 / 5 | 1,426 | 88 | 0.10 |
+| NivMizzetCombo | 108,678 | 58,440 (54%) | 37,882 | 12,356 | 3,665 | 8,691 | 1,899 / 39 | 6,753 | 5,385 | 1.48 |
+| Eldrazi Displacer Flicker | 1,135,382 | 478,514 (42%) | 419,359 | 237,509 | 189,626 | 47,883 | 1,019 / 2,025 | 44,839 | 6,096 | 7.15 |
+| Accomplished Alchemist | 1,400,922 | 837,936 (60%) | 282,111 | 280,875 | 163,004 | 117,871 | 1,666 / 10,603 | 105,602 | 17,125 | 7.12 |
+
+**How many A's pays the engine's payer realises** (`t1s7`, `--audit`, 20 games, augd: every admitted line re-applied by
+the engine's own payer on an isolated copy; gate / consider): Sea 2,464 of 2,854 / 9,057 of 9,374 (86% / 97%); Jumbo
+23 of 47 / 120 of 120; Elves 0 of 1 / 83 of 83; Niv 271 of 335 / 2,225 of 2,351; EDF 909 of 1,408 / 1,119 of 1,149;
+AA 2,761 of 2,984 / 2,379 of 2,510. Of the dropped ones A's certificate replays for Sea all, Niv 175 of 190, EDF 468 of
+529, AA 316 of 354 (the engine's payer is what fails: Stage 2 would realise them), Jumbo 6 of 24. The waste is 0.05-0.2%
+of asks. On these 20 games augd played differently from off in 1 game (EDF), with no win turn changed.

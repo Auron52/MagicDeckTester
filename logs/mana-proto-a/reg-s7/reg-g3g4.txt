@@ -1,0 +1,54 @@
+== sea oracle
+records: base 26575, new 26575, matched 26575
+| job | kind | records | gained (bad -> OK/GAIN) | broke (OK/GAIN -> bad) | other changes |
+|---|---|---|---|---|---|
+| SeaCreatures | oracle | 26575 | 0 | 1 | 0 |
+Transitions (base -> new), changed only:
+       1  SeaCreatures             oracle OK         -> MISS       e.g. seed 30900171 T2 land:Island|Utopia Sprawl|Wild Growth | 
+Breaks by new reason:
+       1  SeaCreatures oracle OK -> MISS |  | e.g. seed 30900171 T2 land:Island|Utopia Sprawl|Wild Growth
+== sea site
+records: base 447478, new 447478, matched 447478
+| job | kind | records | gained (bad -> OK/GAIN) | broke (OK/GAIN -> bad) | other changes |
+|---|---|---|---|---|---|
+| SeaCreatures | site | 447478 | 0 | 663 | 699 |
+Transitions (base -> new), changed only:
+     699  SeaCreatures             site   GAIN       -> OK         e.g. seed 30900033 T7 Utopia Sprawl|Utopia Sprawl|Wild Growth|Wild Growth | 
+     663  SeaCreatures             site   OK         -> MISS       e.g. seed 30900111 T5 Utopia Sprawl|Overgrowth|Wild Growth|Utopia Sprawl | 
+Breaks by new reason:
+     663  SeaCreatures site OK -> MISS |  | e.g. seed 30900111 T5 Utopia Sprawl|Overgrowth|Wild Growth|Utopia Sprawl
+== jen oracle
+records: base 11600, new 11600, matched 11600
+| job | kind | records | gained (bad -> OK/GAIN) | broke (OK/GAIN -> bad) | other changes |
+|---|---|---|---|---|---|
+| Elves | oracle | 2073 | 0 | 0 | 0 |
+| JumboCactuar | oracle | 6796 | 0 | 0 | 0 |
+| NivMizzetCombo | oracle | 2731 | 0 | 0 | 0 |
+Transitions (base -> new), changed only:
+Breaks by new reason:
+== jen site
+records: base 44626, new 44626, matched 44626
+| job | kind | records | gained (bad -> OK/GAIN) | broke (OK/GAIN -> bad) | other changes |
+|---|---|---|---|---|---|
+| Elves | site | 412 | 0 | 0 | 0 |
+| JumboCactuar | site | 10555 | 0 | 0 | 0 |
+| NivMizzetCombo | site | 33659 | 0 | 0 | 0 |
+Transitions (base -> new), changed only:
+Breaks by new reason:
+== ea site
+records: base 2655968, new 2655968, matched 2655968
+| job | kind | records | gained (bad -> OK/GAIN) | broke (OK/GAIN -> bad) | other changes |
+|---|---|---|---|---|---|
+| AccomplishedAlchemist | site | 1865716 | 19 | 187 | 2583 |
+| EldraziDisplacerFlicker | site | 790252 | 813 | 1175 | 1186 |
+Transitions (base -> new), changed only:
+    2583  AccomplishedAlchemist    site   GAIN       -> OK         e.g. seed 30900006 T2 Utopia Sprawl|Wild Growth|Utopia Sprawl | 
+    1175  EldraziDisplacerFlicker  site   OK         -> MISS       e.g. seed 30900015 T3 Trace of Abundance|Trace of Abundance | 
+     900  EldraziDisplacerFlicker  site   GAIN       -> OK         e.g. seed 30900015 T3 Trace of Abundance|Cloud of Faeries | 
+     813  EldraziDisplacerFlicker  site   FALSE-PAY  -> OK         e.g. seed 30900008 T6 Overgrowth|Eldrazi Displacer | 
+     286  EldraziDisplacerFlicker  site   FALSE-PAY  -> MISS       e.g. seed 30900011 T3 Overgrowth|Overgrowth|Cloud of Faeries|Emiel the Blessed | 
+     187  AccomplishedAlchemist    site   OK         -> MISS       e.g. seed 30900006 T2 Utopia Sprawl|Wild Growth|Utopia Sprawl|Ezuri, Renegade Leader | 
+      19  AccomplishedAlchemist    site   CERT-SHAPE -> OK         e.g. seed 30900013 T3 Stroke of Genius(x3)|Feed the Clan|Nourish|Nourish|Utopia Sprawl | 
+Breaks by new reason:
+    1175  EldraziDisplacerFlicker site OK -> MISS |  | e.g. seed 30900015 T3 Trace of Abundance|Trace of Abundance
+     187  AccomplishedAlchemist site OK -> MISS |  | e.g. seed 30900006 T2 Utopia Sprawl|Wild Growth|Utopia Sprawl|Ezuri, Renegade Leader
