@@ -217,5 +217,11 @@ at a 20 ms budget) is an existing EE-forecast performance item, not part of this
 ### 6.5 Paired A/B vs cand11 (screen set, 1200 duels)
 (pending)
 
-### 6.6 K=1 vs K=4
-(pending; the default stays K=1 until the USER decides)
+### 6.6 K=1 vs K=4 (bin3, the 21 smoke duels, `MTG_BLIND_K=4` vs the K=1 smoke)
+* 244 main-search decisions: 11.5% (28) played a different plan than sample 0; all four samples agreed on 67% (agree0
+  distribution 1:27 2:16 3:38 4:163).
+* Total CPU 1.21x the K=1 smoke (EE's own turns 25.6 s vs 9.1 s per turn, 2.8x; the opponent's forecasts of EE fell
+  1562 vs 2482 s, game-state noise). Against cand11: 1.73x.
+* EE win delta vs K=1 -0.048 (se 0.084): 1 flip to EE, 2 to the opponent. Vs cand11 -0.095 (se 0.118).
+* 21 duels cannot resolve a quality difference; K=4 shows no sign of a gain at 2.8x EE turn cost. The default stays
+  K=1 until the USER decides.
