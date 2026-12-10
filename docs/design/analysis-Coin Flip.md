@@ -815,3 +815,15 @@ Net turns +1 for each arm over 165 games (noise). Held-out run (seeds 6006/7007 
 games) running: `victim_ab/ho.out`. Note: coin flips hash `game_seed`, and blind mode (`blind_salt`) re-randomises only
 the library, so every arm here is flip-clairvoyant; that bias favours the UNPRUNED arm (it can exploit the tape when
 choosing a victim), so a neutral result is conservative for the prunes.
+
+#### Tavern victim prunes, HELD-OUT (seeds 6006/7007, 1320 games, `victim_ab/ho.out`, flip-clairvoyant = conservative)
+| row (games) | base | KEEP_ENGINE | KEEP_ENGINE + LAND_REP |
+|---|---|---|---|
+| d5 s6006 (150) | 4.393 | 4.380 (-2 turns) | 4.367 (-4) |
+| d5 s7007 (150) | 4.480 | 4.460 (-3) | 4.433 (-7) |
+| 2HG d5 (80) | 4.425 | 4.463 (+3) | 4.463 (+3) |
+| d3 (60) | 4.400 | 4.383 (-1) | 4.433 (+2) |
+| net turns / units | -- / 147.6M | **-3 / 0.78x** | **-6 / 0.61x** |
+| d5 / 2HG ms per game | 35.1 / 39.6 s | 26.3 / 34.8 s | 19.6 / 26.2 s |
+Both arms are net better and much cheaper. 2HG is the heavy-tailed shape on these seeds (26 s/game even with both).
+Defaults are the USER's call (lossy heuristics); recommended ON (both). Gate with both ON via env running (`gate5.log`).
