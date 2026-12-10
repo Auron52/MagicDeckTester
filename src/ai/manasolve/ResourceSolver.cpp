@@ -3076,12 +3076,17 @@ const std::string& ResourceAugmentLastRefusal() { return t_aug_last; }
 // 1 / 0 / -1 = the memo's verdict (Payable / Unpayable / other); -2 = not answered here (a miss, a candidate the probe
 // cannot place, or the consider board's land drop, which depends on the subset). Call after ResourceAugmentMayPay.
 // MTG_AUGMENT_KEY_CHECK=1 (diagnostic) compares the key with the one Solve builds (ResourceLastModelKey).
+static int AugProbeWith(AugPre& P, const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel, bool ext);
 int ResourceAugmentMemoProbe(const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel, bool plan_land,
                              std::uint64_t tag, bool ext)
 {
     t_aug_fast_key.clear();
     AugPre& P = t_augpre;
     if (plan_land || tag != P.tag || P.c.size() != acts.size()) { return -2; }
+    return AugProbeWith(P, st, acts, sel, ext);
+}
+static int AugProbeWith(AugPre& P, const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel, bool ext)
+{
     std::string& k = t_aug_fast_key;
     k = P.part;
     LineQuery head;
@@ -3107,6 +3112,27 @@ int ResourceAugmentMemoProbe(const GameState& st, const std::vector<Action>& act
     return v.kind == Verdict::Payable ? 1 : v.kind == Verdict::Unpayable ? 0 : -1;
 }
 const std::string& ResourceAugmentFastKey() { return t_aug_fast_key; }
+
+// AUGMENT'S CONSIDER BOARD (session 8; ResourceSolver.h): one AugPre per landed board, keyed by the caller's tag.
+thread_local std::unordered_map<std::uint64_t, AugPre> t_augpre_landed;
+int ResourceAugmentMemoProbeOn(const GameState& board, const std::vector<Action>& acts, const std::vector<int>& sel,
+                               std::uint64_t tag, bool pre_combat, bool ext)
+{
+    t_aug_fast_key.clear();
+    auto it = t_augpre_landed.find(tag);
+    if (it == t_augpre_landed.end()) { it = t_augpre_landed.emplace(tag, AugPre{}).first; it->second.tag = ~tag; }
+    AugPre& P = it->second;
+    if (P.tag != tag || P.c.size() != acts.size() || P.pre != pre_combat)
+    { AugBuild(board, acts, /*plan_land=*/false, pre_combat, P); P.tag = tag; }
+    return AugProbeWith(P, board, acts, sel, ext);
+}
+void ResourceAugmentLandedClear() { t_augpre_landed.clear(); }
+bool ResourceAugmentCandPure(std::size_t j)
+{
+    if (j >= t_augpre.c.size()) { return false; }
+    const AugCand& o = t_augpre.c[j];
+    return o.state == 1 && o.news == 0 && o.bonus == 0 && o.untap_n == 0 && o.retap_n == 0 && !o.grant && !o.hasteable_dork;
+}
 
 void ResourceOrderStatsDump(const char* job, int gi)
 {

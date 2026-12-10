@@ -7,6 +7,7 @@
 #include "../HeuristicArm.h"
 #include "../EscStats.h"
 #include "../../core/GameLogger.h"   // RevealLogPause
+#include "../ManaOracle.h"             // RealPayScope (the fallback payer's SAFE hook)
 #include "../SearchBudget.h"           // budgetbind::t_binds / t_reads (per-game budget pressure)
 
 #include <algorithm>
@@ -56,6 +57,7 @@ struct Acc
     // audit
     long long pay_drop = 0;        // A pays, the engine's own apply drops an action (downstream waste)
     long long pay_drop_cert = 0;   // ...and A's certificate replays (Stage 2 would realise it)
+    long long pay_drop_fb = 0;     // ...and the engine's apply with the FALLBACK PAYER forced on realises it (session 8)
     long long ref_eng_pays = 0;    // A refuses, the engine's own apply realises every action
     long long audit_ns = 0;
     // augment's funnel: by route (Stats::route; 0 = memo hit / unknown; 7 = the scalar prefilter refused before any
@@ -68,6 +70,8 @@ struct Acc
     long long pf_unsound = 0;   // MTG_AUGMENT_PREFILTER_CHECK: prefilter refusals the full route pays
     long long unscoped = 0;     // augment asks outside any AugScope (no fast path)
     long long key_mismatch = 0; // MTG_AUGMENT_KEY_CHECK: fast-probe key or verdict != the full route's
+    long long dom = 0;          // refused by the subset dominance (session 8)
+    long long dom_unsound = 0;  // MTG_AUGMENT_DOMINANCE_CHECK: ...that the full route pays
 };
 constexpr int kSites = static_cast<int>(shadow::Site::kCount);
 thread_local Acc t_acc[kSites];
@@ -86,13 +90,91 @@ long long NowNs()
 }
 thread_local long long t_pf_asks0 = 0, t_pf_ref0 = 0, t_pf_rb0 = 0, t_pf_cb0 = 0;
 thread_local unsigned long long t_scope = 0, t_scope_next = 0;   // AugScope: the open scope's id (0 = none)
+thread_local std::uint64_t t_dom_tag = 0;          // the subset dominance's refused subsets (masks over the scope's cands)
+thread_local std::vector<std::uint64_t> t_dom;
 
 IPaySolver* Solver()
 {
     if (!t_solver) { t_solver = MakeSolver("resource"); }
     return t_solver.get();
 }
+// AUGMENT'S CONSIDER BOARD (session 8; Play.h): the landed board per (scope, phase, hold) tag. Tags carry the scope id
+// (never reused), so a stale entry is only garbage; the map is cleared at 16 entries, together with
+// ResourceSolver's per-tag probe data (which point at these boards).
+thread_local std::unordered_map<std::uint64_t, std::unique_ptr<GameState>> t_landed;
+const GameState* LandedBoard(std::uint64_t tag, const GameState& st, int hold)
+{
+    auto it = t_landed.find(tag);
+    if (it != t_landed.end()) { return it->second.get(); }
+    if (t_landed.size() >= 16) { t_landed.clear(); ResourceAugmentLandedClear(); }
+    auto b = std::make_unique<GameState>(TurnSolver::BoardWithLandHold(st, hold));
+    const GameState* r = b.get();
+    t_landed.emplace(tag, std::move(b));
+    return r;
+}
+// The fallback payer's counters (session 8): asks / A pays / paid (the cast was realised) / A refuses / no certificate /
+// A's payment did not fit the site's bill (the SAFE hook gave it up) / steady-clock ns. t_fb = the lever in play; t_fba =
+// the audit's forced replays (MTG_MANA_SOLVER_PLAY_AUDIT), kept apart so the audit never shows in the play counters.
+struct FbAcc { long long asks = 0, apay = 0, paid = 0, refused = 0, nocert = 0, nofit = 0, ns = 0; };
+thread_local FbAcc t_fb, t_fba;
+thread_local int t_fb_depth = 0, t_fb_force = 0;
+std::string FbText(const FbAcc& f)
+{
+    return std::to_string(f.asks) + "/" + std::to_string(f.apay) + "/" + std::to_string(f.paid) + "/" + std::to_string(f.refused)
+         + "/" + std::to_string(f.nocert) + "/" + std::to_string(f.nofit) + "/" + std::to_string(f.ns);
+}
 }  // namespace
+
+bool FallbackOn()
+{
+    static const bool v = EnvOn("MTG_MANA_FALLBACK_PAY");
+    return heurarm::Flag(heurarm::MANA_FALLBACK_PAY, v);
+}
+bool FallbackActive() { return t_fb_force > 0 || FallbackOn(); }
+
+bool FallbackPay(GameState& st, const Action& a, const std::function<bool()>& pay)
+{
+    if (t_fb_depth > 0 || shadow::InShadow()) { return false; }
+    IPaySolver* solver = Solver();
+    if (solver == nullptr) { return false; }
+    FbAcc& f = t_fb_force > 0 ? t_fba : t_fb;
+    const long long c0 = NowNs();
+    ++t_fb_depth;
+    ++f.asks;
+    std::vector<manaoracle::PayOption> script;
+    {
+        RevealLogPause pause;
+        const bool pre = st.phase != Phase::PostCombatMain;
+        TurnSolver::Plan p;
+        p.land_decided   = true;
+        p.searched_order = true;
+        p.actions.push_back(a);
+        LineQuery q = LineQueryFromPlan(st, p, pre);
+        q.order = OrderPolicy::NearestPayable;
+        q.site  = "fallback";
+        q.want_fail_step = false;
+        q.want_cert = true;   // mode 1's memo key (not augment's): every entry under it was built with its certificate
+        const Verdict v = SolveChecked(*solver, q);
+        if (v.kind != Verdict::Payable) { ++f.refused; }
+        else
+        {
+            ++f.apay;
+            if (!v.cert.Empty())
+            { script = (v.cert.script.empty() && !v.cert.per_step.empty()) ? ScriptFromSteps(q, v.cert) : v.cert.script; }
+            if (script.empty()) { ++f.nocert; }
+        }
+    }
+    bool ok = false;
+    if (!script.empty())
+    {
+        manaoracle::RealPayScope scope(st, std::move(script));
+        ok = pay();
+        if (ok) { ++f.paid; } else { ++f.nofit; }
+    }
+    --t_fb_depth;
+    f.ns += NowNs() - c0;
+    return ok;
+}
 
 namespace
 {
@@ -111,6 +193,9 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
     // line A pays there is counted (pfu=) and printed -- the prefilter's soundness check. The answer stays the
     // prefilter's refusal, so play is the lever's.
     bool pf_refused = false;
+    // MTG_AUGMENT_CONSIDER_CACHE (session 8; exact, default ON within augment; =0 = session 7's per-ask landed board).
+    static const bool s_consider_cache = EnvOn("MTG_AUGMENT_CONSIDER_CACHE", true);
+    const GameState* landed_c = nullptr;   // the cached consider board (plan_land asks inside a scope)
     // MTG_AUGMENT_KEY_CHECK=1 (diagnostic): every fast-probe answer is also computed by the full route, and a key or
     // verdict that differs is counted (kcx=) and printed. The answer is the full route's.
     static const bool s_key_check = EnvOn("MTG_AUGMENT_KEY_CHECK");
@@ -134,7 +219,21 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
         }
         if (!pf_refused)
         {
-            fast = ResourceAugmentMemoProbe(st, acts, sel, plan_land, tag, AugmentExtOn());
+            if (plan_land && s_consider_cache)
+            {
+                // AUGMENT'S CONSIDER BOARD (session 8, Play.h): the landed board for this subset's hold count, cached
+                // per (scope, phase, hold), and the probe on it.
+                TurnSolver::Plan pu;
+                pu.land_decided = false;
+                pu.actions.reserve(sel.size());
+                for (int i : sel) { pu.actions.push_back(acts[static_cast<std::size_t>(i)]); }
+                const int hold = TurnSolver::UndecidedLandHold(st, pu);
+                const std::uint64_t ltag = ((t_scope * 2 + (pre_c ? 1 : 0)) * 0x9E3779B97F4A7C15ULL)
+                                         ^ (static_cast<std::uint64_t>(static_cast<std::int64_t>(hold)) * 0xC2B2AE3D27D4EB4FULL + 1);
+                landed_c = LandedBoard(ltag, st, hold);
+                fast = ResourceAugmentMemoProbeOn(*landed_c, acts, sel, ltag, pre_c, AugmentExtOn());
+            }
+            else { fast = ResourceAugmentMemoProbe(st, acts, sel, plan_land, tag, AugmentExtOn()); }
             if (fast != -2 && !AuditOn() && !s_key_check)
             {
                 ++a.asks; ++a.memo; (fast == 1 ? a.pay : fast == 0 ? a.refuse : a.nover) += 1;
@@ -142,6 +241,42 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
                 a.ns += dt; a.route_ns[8] += dt;
                 return fast;
             }
+        }
+    }
+    // AUGMENT'S SUBSET DOMINANCE (session 8; MTG_AUGMENT_DOMINANCE, exact, default ON within augment; =0 off). A gate
+    // subset S' that is a subset A already refused in this scope (R) plus only PURE CONSUMERS (ResourceSolver.h: steps
+    // that add no supply, no untap / re-tap, no growth, no haste grant -- demand only) is refused too: if S' paid in any
+    // order A tries, S would pay in that order restricted to S (removing demand keeps a flow feasible; the plan order and
+    // the rule's reorders of S' restrict to S's), so A's own answer for S' is a refusal (or no verdict, which augment also
+    // reads as a refusal). Only before the full route (after the prefilter and the probe), extension off.
+    // MTG_AUGMENT_DOMINANCE_CHECK=1 (diagnostic): a dominated subset still runs the full route; one A pays is counted
+    // (domx=) and printed. The answer stays the dominance's refusal (play as the lever's).
+    static const bool s_dom = EnvOn("MTG_AUGMENT_DOMINANCE", true);
+    static const bool s_dom_check = EnvOn("MTG_AUGMENT_DOMINANCE_CHECK");
+    bool dom_ok = false, dom_refused = false;
+    std::uint64_t dmask = 0;
+    if (augment && s_dom && t_scope != 0 && !plan_land && !pf_refused && !AugmentExtOn() && acts.size() <= 64)
+    {
+        const bool pre_c = st.phase != Phase::PostCombatMain;
+        const std::uint64_t tag = (t_scope * 4 + (pre_c ? 1 : 0)) * 0x9E3779B97F4A7C15ULL;   // the prefilter's tag
+        dom_ok = true;
+        std::uint64_t pure = 0;
+        for (int i : sel)
+        {
+            dmask |= 1ULL << i;
+            if (ResourceAugmentCandPure(static_cast<std::size_t>(i))) { pure |= 1ULL << i; }
+        }
+        if (t_dom_tag != tag) { t_dom_tag = tag; t_dom.clear(); }
+        for (std::uint64_t R : t_dom)
+        {
+            if ((R & ~dmask) == 0 && ((dmask & ~R) & ~pure) == 0) { dom_refused = true; break; }
+        }
+        if (dom_refused && !s_dom_check && !AuditOn())
+        {
+            Acc& a = t_acc[static_cast<int>(s)];
+            ++a.asks; ++a.refuse; ++a.dom;
+            a.ns += now() - c0;
+            return 0;
         }
     }
     ++t_depth;
@@ -155,7 +290,8 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
     // Solve::consider's line is "greedy pre-combat drop + subset" (the R4 board); the gate's subset carries no land.
     GameState landed;
     const GameState* board = &st;
-    if (plan_land)
+    if (plan_land && landed_c != nullptr) { board = landed_c; }
+    else if (plan_land)
     {
         TurnSolver::Plan undecided = p;
         undecided.land_decided = false;
@@ -221,6 +357,17 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
                      escstats::t_gi, st.turn_number, fast, r, ResourceAugmentFastKey() == ResourceLastModelKey() ? 1 : 0);
     }
     Acc& a = t_acc[static_cast<int>(s)];
+    if (dom_refused)
+    {
+        ++a.dom;
+        if (r == 1)
+        {
+            ++a.dom_unsound;
+            std::fprintf(stderr, "[augment-dominance-unsound] site=%s gi=%d T%d\n", shadow::SiteName(s), escstats::t_gi, st.turn_number);
+        }
+        r = 0;   // the dominance's answer (the check only counts)
+    }
+    else if (dom_ok && r == 0 && t_dom.size() < 512) { t_dom.push_back(dmask); }
     ++a.asks;
     if (r == 1) { ++a.pay; } else if (r == 0) { ++a.refuse; } else { ++a.nover; }
     static const bool s_bt = EnvOn("MTG_AUGMENT_BOUND_TRACE");
@@ -244,6 +391,11 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
         {
             ++a.pay_drop;
             if (!v.cert.Empty() && CheckCertificate(q, v.cert).ok()) { ++a.pay_drop_cert; }
+            // The FALLBACK PAYER on the same line (session 8): the engine's own apply again, A asked at each failed cast.
+            ++t_fb_force;
+            const CertCheck ef = CheckScript(*board, fp, pre, {}, /*engine_payments=*/true);
+            --t_fb_force;
+            if (ef.result == CertCheck::Pass) { ++a.pay_drop_fb; }
         }
         if (r == 0 && e.result == CertCheck::Pass) { ++a.ref_eng_pays; }
         // MTG_MANA_SOLVER_PLAY_AUDIT_TRACE=<n> (diagnostic): the first n audited disagreements per thread, with the line.
@@ -291,8 +443,9 @@ AugScope::~AugScope() { if (active) { t_scope = saved; } }
 
 void GameBegin()
 {
-    if (!On() && !AugmentOn() && !StatsOn()) { return; }
+    if (!On() && !AugmentOn() && !StatsOn() && !FallbackOn()) { return; }
     for (Acc& a : t_acc) { a = Acc{}; }
+    t_fb = FbAcc{}; t_fba = FbAcc{};
     t_game0 = shadow::ThreadCpuNs();
     t_binds0 = budgetbind::t_binds; t_reads0 = budgetbind::t_reads;
     ResourceAugmentPrefilterStats(t_pf_asks0, t_pf_ref0, t_pf_rb0, t_pf_cb0);
@@ -322,7 +475,7 @@ void NoteResult(const GameState& end, int win_turn, int global_gi)
 
 void GameEnd(const char* job, int gi, unsigned long long seed)
 {
-    if (!On() && !AugmentOn() && !StatsOn()) { return; }
+    if (!On() && !AugmentOn() && !StatsOn() && !FallbackOn()) { return; }
     std::string line = "[mana-play] job=" + std::string(job != nullptr ? job : "-") + " gi=" + std::to_string(gi)
                      + " seed=" + std::to_string(seed) + " lever=" + (AugmentOn() ? "2" : On() ? "1" : "0")
                      + " binds=" + std::to_string(budgetbind::t_binds - t_binds0)
@@ -357,9 +510,21 @@ void GameEnd(const char* job, int gi, unsigned long long seed)
         ResourceAugmentPrefilterStats(pa, pr, pb, pc);
         long long pfu = 0, uns = 0, kcx = 0;
         for (const Acc& x : t_acc) { pfu += x.pf_unsound; uns += x.unscoped; kcx += x.key_mismatch; }
-        line += " pfu=" + std::to_string(pfu) + " unscoped=" + std::to_string(uns) + " kcx=" + std::to_string(kcx);
+        long long dom = 0, domx = 0;
+        for (const Acc& x : t_acc) { dom += x.dom; domx += x.dom_unsound; }
+        line += " pfu=" + std::to_string(pfu) + " unscoped=" + std::to_string(uns) + " kcx=" + std::to_string(kcx)
+              + " dom=" + std::to_string(dom) + " domx=" + std::to_string(domx);
         line += " pf=" + std::to_string(pa - t_pf_asks0) + "/" + std::to_string(pr - t_pf_ref0) + "/" + std::to_string(pb - t_pf_rb0)
               + "/" + std::to_string(pc - t_pf_cb0);
+    }
+    // fb= the fallback payer in play (MTG_MANA_FALLBACK_PAY): asks/apay/paid/refused/nocert/nofit/ns; afb= the audit's
+    // forced replays (same fields) and afb<site>= its lines realised (A pays, the engine's apply drops, the fallback realises).
+    if (FallbackOn()) { line += " fb=" + FbText(t_fb); }
+    if (AuditOn())
+    {
+        line += " afb=" + FbText(t_fba);
+        for (shadow::Site s : { shadow::Site::Gate, shadow::Site::Consider })
+        { line += " afb" + std::string(shadow::SiteName(s)) + "=" + std::to_string(t_acc[static_cast<int>(s)].pay_drop_fb); }
     }
     std::lock_guard<std::mutex> lk(g_print_mu);
     std::fprintf(stderr, "%s\n", line.c_str());

@@ -67731,6 +67731,24 @@ static GameState WithPlanLandDrop(const GameState& state, const TurnSolver::Plan
 GameState TurnSolver::BoardWithPlanLandDrop(const GameState& state, const Plan& plan)
 { return WithPlanLandDrop(state, plan, nullptr); }
 
+int TurnSolver::UndecidedLandHold(const GameState& state, const Plan& plan)
+{
+    // WithPlanLandDrop's undecided branch, up to the hold count (its board copy has the same contents as `state`).
+    const Player& ap = state.ActivePlayer();
+    if (ap.lands_played_this_turn >= ap.LandDropsAvailable() || HumanPlayActive()) { return kNoPlanLandDrop; }
+    RevealLogPause quiet;
+    return GreedyPlanDropsHeld(state, plan);
+}
+
+GameState TurnSolver::BoardWithLandHold(const GameState& state, int hold)
+{
+    GameState base = state;
+    if (hold == kNoPlanLandDrop) { return base; }
+    RevealLogPause quiet;
+    SimulateLandPlayHeld(base, hold);
+    return base;
+}
+
 static bool CombatSwapStaysPayable(const GameState& state, const TurnSolver::Plan& plan, std::size_t q,
                                    int host = 0)
 {
@@ -83258,6 +83276,11 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 SetPermTapped(state, state.active_player_index, reserved_host, false);
                 if (!paid_ok) { paid_ok = TapForCostDirect(state, pay_bill, is_creature); }
             }
+            // MTG_MANA_FALLBACK_PAY (manasolve/Play.h; DEFAULT OFF): only now that the engine's payment has failed, ask
+            // prototype A for this one cast on the board as it stands and pay by its certificate (a SAFE hook).
+            if (!paid_ok && riders.src_action != nullptr && manasolve::play::FallbackActive() && !oracle_owns
+                && riders.src_action->card_name == def.card.m_name)
+            { paid_ok = manasolve::play::FallbackPay(state, *riders.src_action, [&] { return TapForCostDirect(state, pay_bill, is_creature); }); }
             _esp.End(paid_ok);
             if (!paid_ok && cast_haste_from_mana) { UndoHasteFloatTake(state); cast_haste_from_mana = false; }
             if (paid_ok)

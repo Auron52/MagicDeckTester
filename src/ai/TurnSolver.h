@@ -1299,10 +1299,14 @@ struct CastRiders
     // Action::scry_pin (a spell's own searched scry, Loran's Escape): installed as a ScriptedTopChoice over the
     // trick's resolution by both worlds (rollout apply_one; executor StackEntry -> EffectHandler). -1 = unpinned.
     std::int8_t scry_pin       = -1;
+    // The plan Action this cast realises (MTG_MANA_FALLBACK_PAY, manasolve/Play.h: the fallback payer asks prototype A
+    // about it when the engine's payment fails). Read only by that lever; never dereferenced unless it is on.
+    const Action* src_action   = nullptr;
 
     static CastRiders Of(const Action& a)
     {
         CastRiders r;
+        r.src_action = &a;
         r.cast_from_top = a.cast_from_top;
         r.emerge            = a.emerge;
         r.dies_tuck         = a.dies_tuck;
@@ -3797,6 +3801,13 @@ public:
     // nothing. The pre-cast board the line is paid on (the H3 site shadow asks Solve::consider's subsets on it).
     // Pre-combat semantics: the caller decides whether the apply plays a drop at all in this main.
     static GameState BoardWithPlanLandDrop(const GameState& state, const Plan& plan);
+    // The same board for an UNDECIDED plan, split in two so a caller can cache it (manasolve/Play.h, augment's consider
+    // board): the drop depends on the plan only through the provider's hold count. kNoPlanLandDrop = no drop is made
+    // (the drops are spent, or human play). BoardWithLandHold(state, UndecidedLandHold(state, p)) ==
+    // BoardWithPlanLandDrop(state, p) for every p with land_decided false.
+    static constexpr int kNoPlanLandDrop = -1000000;
+    static int UndecidedLandHold(const GameState& state, const Plan& plan);
+    static GameState BoardWithLandHold(const GameState& state, int hold);
     // A CAST ORDER'S PAYABILITY, AS THE APPLY WORLDS REALISE IT -- the projection a provider's
     // ArrangeCastOrder uses when an order may only move "when the line is otherwise unpayable" (the
     // EDF land-Aura range, MTG_EDF_AURA_RANGE). Both work on a scratch copy; `state` is untouched.

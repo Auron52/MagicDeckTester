@@ -51,6 +51,17 @@ const std::string& ResourceAugmentLastRefusal();   // MTG_AUGMENT_PREFILTER_CHEC
 int ResourceAugmentMemoProbe(const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel, bool plan_land,
                              std::uint64_t tag, bool ext);
 const std::string& ResourceAugmentFastKey();
+// The same probe for Solve::consider's LANDED board (session 8): `board` is the board after the undecided plan's greedy
+// drop (TurnSolver::BoardWithLandHold), asked as a gate-style line (no plan land). Its per-candidate data live in their
+// own slot keyed by `tag` (the caller's (scope, hold) id), so they never evict the prefilter's. `board` must stay alive
+// and unchanged while the tag is in use. ResourceAugmentLandedClear drops every slot (the caller's board cache evicted).
+int ResourceAugmentMemoProbeOn(const GameState& board, const std::vector<Action>& acts, const std::vector<int>& sel,
+                               std::uint64_t tag, bool pre_combat, bool ext);
+void ResourceAugmentLandedClear();
+// PURE CONSUMER (augment's subset dominance, Play.cpp; session 8): candidate j of the prefilter's current (board, cands)
+// slot -- built, and its one-step model adds no supply (no new source, no growth), untaps / re-taps nothing, grants no
+// haste and is no hasteable dork. Call after ResourceAugmentMayPay for the subset holding j.
+bool ResourceAugmentCandPure(std::size_t j);
 // MTG_RESOURCE_ORDER_SEARCH (diagnostic): print this thread's per-game ordering census ([resource-order-stats]) and clear it.
 void ResourceOrderStatsDump(const char* job, int gi);
 void ResourceAugmentPrefilterStats(long long& asks, long long& refused, long long& rebuilds, long long& cand_builds);

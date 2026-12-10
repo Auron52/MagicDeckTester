@@ -57,6 +57,21 @@ struct AugScope
     bool active = false;
 };
 
+// THE FALLBACK PAYER (session 8; MTG_MANA_FALLBACK_PAY, EXPERIMENTAL, DEFAULT OFF; per-job heurarm). A cast's payment
+// site calls this ONLY after the engine's own payment failed (the cast would be dropped): A is asked for the one-step
+// line [a] on `st` as it stands, and on Payable its certificate is served through a SAFE hook (manaoracle::RealPayScope:
+// an entry is used only while it fits, else the board is put back) while `pay` (the site's own payment call) runs once
+// more. Returns pay's result; false (nothing changed) when A refuses, has no certificate, or its payment does not fit.
+// Two sites: the search's apply (ApplyPlanDirect's apply_one) and the executor (AIEngine::CastSpellFromHand). Never on a
+// board an oracle / certificate hook is scripting (manaoracle::t_hook set), never inside A's own work.
+bool FallbackOn();       // MTG_MANA_FALLBACK_PAY (per-job heurarm)
+bool FallbackActive();   // the lever, or the audit's forced replay (MTG_MANA_SOLVER_PLAY_AUDIT)
+bool FallbackPay(GameState& st, const Action& a, const std::function<bool()>& pay);
+
+// AUGMENT'S CONSIDER BOARD (session 8). Solve::consider's line is "the undecided plan's greedy pre-combat drop +
+// subset"; the drop depends on the subset only through the provider's hold count (GreedyLandDropsHeld), so within
+// one AugScope the landed board is a function of that count: cached per (scope, hold), with its own fast-probe data.
+
 // Per-game counters (called from shadow::GameBegin / GameEnd).
 void GameBegin();
 // The game's result, before GameEnd (BatchRunner): its win turn, global game index, and a fingerprint of the final

@@ -9,6 +9,7 @@
 #include "Dominance.h"   // ModelFeatureMask (stamped onto GameState::m_model_feat_mask)
 #include "ManaPayment.h"
 #include "ManaOracle.h"   // MTG_MANA_ORACLE: the real-decision audit hook
+#include "manasolve/Play.h"   // MTG_MANA_FALLBACK_PAY: the fallback payer (default OFF)
 #include "PayRollback.h"   // MTG_PAY_ROLLBACK: the dig-gate rescue (lockstep with TurnSolver's twin)
 #include "LandPlay.h"
 #include "Combat.h"
@@ -11867,6 +11868,15 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
             SetPermTapped(state, state.active_player_index, reserved_host, false);
             available = AvailableManaPool(state);
             if (!paid_ok) { paid_ok = TapForCost(state, pay_bill, available, def->card.IsCreature()); }
+        }
+        // MTG_MANA_FALLBACK_PAY (manasolve/Play.h; DEFAULT OFF): the executor twin of apply_one's fallback payer.
+        if (!paid_ok && riders.src_action != nullptr && manasolve::play::FallbackActive()
+            && manaoracle::t_hook == nullptr && riders.src_action->card_name == def->card.m_name)
+        {
+            paid_ok = manasolve::play::FallbackPay(state, *riders.src_action, [&] {
+                available = AvailableManaPool(state);
+                return TapForCost(state, pay_bill, available, def->card.IsCreature()); });
+            available = AvailableManaPool(state);
         }
         if (!paid_ok && haste_from_mana) { UndoHasteFloatTake(state); haste_from_mana = false; }
         if (!paid_ok)

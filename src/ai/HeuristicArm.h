@@ -1217,6 +1217,7 @@ enum Slot : int
     MANA_SOLVER_PLAY,         // MTG_MANA_SOLVER_PLAY  mana-redesign spike: prototype A answers the gate / consider mana chains in play (manasolve/Play.h; EXPERIMENTAL, default OFF)
     MANA_SOLVER_AUGMENT,      // MTG_MANA_SOLVER_AUGMENT  mana-redesign spike: prototype A is asked only where today's gate / consider chains refuse, and can only ADD payable lines (manasolve/Play.h; EXPERIMENTAL, default OFF; wins over MTG_MANA_SOLVER_PLAY)
     MANA_SOLVER_AUGMENT_EXT,  // MTG_MANA_SOLVER_AUGMENT_EXT  augment's extension: the choice DFS after the direct one-flow route (manasolve/Play.h; default ON within augment; =0 -> the direct route only)
+    MANA_FALLBACK_PAY,        // MTG_MANA_FALLBACK_PAY  mana-redesign spike: when the engine's payment of a cast fails, prototype A is asked for that one cast and pays it by its certificate (manasolve/Play.h; EXPERIMENTAL, default OFF)
     COUNT
 };
 
@@ -2378,6 +2379,7 @@ inline const char* Name(int slot)
         "MTG_MANA_SOLVER_PLAY",
         "MTG_MANA_SOLVER_AUGMENT",
         "MTG_MANA_SOLVER_AUGMENT_EXT",
+        "MTG_MANA_FALLBACK_PAY",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
