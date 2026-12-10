@@ -18,7 +18,8 @@ import collections
 import re
 
 CASE = re.compile(r"\[resource-ordering-case\] T(?P<t>\d+) site=(?P<site>\S+) seed=(?P<seed>\d+) gi=(?P<gi>-?\d+) "
-                  r"job=(?P<job>\S+) (?:input=(?P<input>.*?) )?plan=(?P<plan>.*?) pays-in=(?P<pays>.*)$")
+                  r"job=(?P<job>\S+) (?:proof=(?P<proof>\S+) sig=(?P<sig>.*?) )?"
+                  r"(?:input=(?P<input>.*?) )?plan=(?P<plan>.*?) pays-in=(?P<pays>.*)$")
 STATS = re.compile(r"\[resource-order-stats\] job=(?P<job>\S+) gi=(?P<gi>-?\d+) n=(?P<n>\d+) plan=(?P<plan>\d+) "
                    r"rule=(?P<rule>\d+) other=(?P<other>\d+) none=(?P<none>\d+) sig=(?P<sig>.*)$")
 
@@ -33,6 +34,7 @@ def main():
     ap.add_argument("--top", type=int, default=30)
     args = ap.parse_args()
     census = collections.defaultdict(lambda: [0, 0, 0, 0, 0])   # sig -> n, plan, rule, other, none
+    proofs, verified = collections.Counter(), collections.Counter()
     groups = collections.defaultdict(lambda: {"n": 0, "orders": collections.Counter(), "repro": None, "decks": collections.Counter()})
     for f in args.files:
         for ln in open(f, errors="replace"):
@@ -46,6 +48,12 @@ def main():
             m = CASE.search(ln)
             if not m:
                 continue
+            proof = m.group("proof")
+            proofs[proof or "legacy-unverified"] += 1
+            if proof is not None and proof != "pass":
+                continue
+            if proof == "pass":
+                verified[m.group("sig")] += 1
             plan, pays = steps(m.group("plan")), steps(m.group("pays"))
             # the group: the line's enablers are what the order search permutes; the census signature is the sorted
             # multiset of every step that names an Aura host or a land, plus untappers / rituals by card name -- here
@@ -61,6 +69,12 @@ def main():
                     m.group("job"), m.group("gi"), m.group("seed"), m.group("t"), m.group("site"), "|".join(plan), "|".join(pays))
                 if m.group("input") is not None:
                     g["repro"] += " input=" + m.group("input")
+                if proof is not None:
+                    g["repro"] += " proof=" + proof
+    has_proof = any(k != "legacy-unverified" for k in proofs)
+    print("Replay proof outcomes: %s. Failed embedded proofs are excluded from the case groups.\n" % dict(proofs))
+    if proofs["legacy-unverified"]:
+        print("Legacy cases have no embedded replay proof; their model-only counts do not establish recovery.\n")
     print("## Ordering cases grouped by the steps the paying order moves (%d cases, %d groups)\n" % (
         sum(g["n"] for g in groups.values()), len(groups)))
     for key, g in sorted(groups.items(), key=lambda kv: -kv[1]["n"])[:args.top]:
@@ -69,16 +83,27 @@ def main():
             print("    order %d: %s" % (n, o))
         print("    repro: %s" % g["repro"])
     print("\n## Census by enabler signature (solved lines holding it; top by 'other')\n")
-    print("| signature | n | plan order | rule reorder | only another order | none | fallback-firing rate |")
-    print("|---|---|---|---|---|---|---|")
-    rows = sorted(census.items(), key=lambda kv: -kv[1][3])
+    if has_proof:
+        print("| signature | n | ideal | rule | other flow | verified fallback | none | verified / n |")
+        print("|---|---|---|---|---|---|---|---|")
+    else:
+        print("| signature | n | plan order | rule reorder | only another order | none | model-only fallback rate |")
+        print("|---|---|---|---|---|---|---|")
+    rows = sorted(census.items(), key=lambda kv: (-verified[kv[0]], -kv[1][3]) if has_proof else (-kv[1][3],))
     for sig, c in rows[:args.top]:
         if c[3] == 0:
             break
-        print("| %s | %d | %d | %d | %d | %d | %.2f%% |" % (sig, c[0], c[1], c[2], c[3], c[4], 100.0 * c[3] / max(1, c[0])))
+        if has_proof:
+            rate = "mixed legacy" if proofs["legacy-unverified"] else "%.2f%%" % (100.0 * verified[sig] / max(1, c[0]))
+            print("| %s | %d | %d | %d | %d | %d | %d | %s |" % (sig, c[0], c[1], c[2], c[3], verified[sig], c[4], rate))
+        else:
+            print("| %s | %d | %d | %d | %d | %d | %.2f%% |" % (sig, c[0], c[1], c[2], c[3], c[4], 100.0 * c[3] / max(1, c[0])))
     tot = [sum(c[i] for c in census.values()) for i in range(5)]
     print("\nAll signatures: n=%d plan=%d rule=%d other=%d none=%d (other / n = %.3f%%)" % (
         tot[0], tot[1], tot[2], tot[3], tot[4], 100.0 * tot[3] / max(1, tot[0])))
+    if has_proof:
+        print("Verified fallback witnesses in census signatures: %d (uncached queries, not unique game improvements)." %
+              sum(verified[sig] for sig in census))
 
 
 if __name__ == "__main__":

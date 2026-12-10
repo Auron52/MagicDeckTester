@@ -2911,11 +2911,28 @@ private:
         }
         return o;
     }
-    static void PrintOrderingCase(const LineQuery& q, const Verdict& v, const std::vector<int>& tried)
+    static std::string OrderSignature(const LineQuery& q, const BoardModel& bm)
     {
+        std::vector<std::string> e;
+        for (int i = 0; i < static_cast<int>(q.steps.size()); ++i)
+        { if (IsEnabler(q, bm, i)) { e.push_back(StepDesc(q, q.steps[static_cast<std::size_t>(i)])); } }
+        if (e.size() < 2) { return {}; }
+        std::sort(e.begin(), e.end());
+        std::string sig;
+        for (const std::string& x : e) { sig += x + "|"; }
+        return sig;
+    }
+
+    static void PrintOrderingCase(const LineQuery& q, const BoardModel& bm, const Verdict& v, const std::vector<int>& tried)
+    {
+        // Diagnostic only, after the ideal failed and the order search found a proposed witness.
+        // Verify that witness HERE so the low-volume cost-mode census retains replay proof without
+        // millions of ordinary shadow records. Failed proofs are reported, never counted as recovery.
+        const CertCheck proof = CheckCertificate(q, v.cert);
         std::string o = "[resource-ordering-case] T" + std::to_string(q.board->turn_number) + " site=" + q.site
                       + " seed=" + std::to_string(static_cast<unsigned long long>(q.board->game_seed))
                       + " gi=" + std::to_string(escstats::t_gi) + " job=" + (escstats::t_job != nullptr ? escstats::t_job : "-");
+        o += " proof=" + std::string(CertResultName(proof.result)) + " sig=" + OrderSignature(q, bm);
         if (ManaIdealOrderEnabled())
         {
             o += " input=";
@@ -2935,13 +2952,8 @@ private:
     // ([resource-order-stats], ResourceOrderStatsDump), so a proposed fallback's firing rate can be read per group.
     static void OrderCensus(const LineQuery& q, const BoardModel& bm, int outcome)
     {
-        std::vector<std::string> e;
-        for (int i = 0; i < static_cast<int>(q.steps.size()); ++i)
-        { if (IsEnabler(q, bm, i)) { e.push_back(StepDesc(q, q.steps[static_cast<std::size_t>(i)])); } }
-        if (e.size() < 2) { return; }
-        std::sort(e.begin(), e.end());
-        std::string sig;
-        for (const std::string& x : e) { sig += x + "|"; }
+        const std::string sig = OrderSignature(q, bm);
+        if (sig.empty()) { return; }
         std::array<long long, 5>& c = t_order_census[sig];
         ++c[0]; ++c[static_cast<std::size_t>(1 + outcome)];
     }
@@ -3022,7 +3034,7 @@ private:
                     const auto t2 = std::chrono::steady_clock::now();
                     const Verdict t = OrderSearch(q, bm, anchor, ena, plain, ss, search_leaves);
                     search_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t2).count();
-                    if (t.kind == Verdict::Payable) { PrintOrderingCase(q, t, anchor); census = 2; }
+                    if (t.kind == Verdict::Payable) { PrintOrderingCase(q, bm, t, anchor); census = 2; }
                     if (t.kind != Verdict::Unpayable) { v = t; v.stats.route = 6; }
                 }
             }
