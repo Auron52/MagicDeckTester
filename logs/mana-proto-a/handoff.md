@@ -46,8 +46,17 @@ Session 6 section and at the bottom), PLUS the USER's rulings on ordering cases 
   3. `$S8/chk2.sh` (pid `$S8/chk2.pid`, waits for CHK1-DONE; progress `$S8/chk2.progress`, CHK2-DONE): identity of
      mtg-h2 (`$S8/ident2/run.log`), `s8d` (DOMINANCE/KEY/PREFILTER checks: domx, kcx, pfu all 0), `s8d0` / `s8d1`
      (both cuts off vs on: per-game fp and win turn must match).
+- chk1 RESULTS (finished after the handoff was first written): lever-off identity of mtg-h1 == HEAD (96 games, sorted:
+  IDENTICAL); KEY_CHECK kcx = 0 on all six decks (8 games each, consider probe included); consider cache off vs on:
+  48 / 48 games identical fp and win turn. FALLBACK PAYER (s8k, 8 games/deck, augfb): ~576K asks in play, A pays 4 (all
+  4 failed to fit the site's bill), paid 0; the audit's forced replays of the A-admitted dropped lines (AA 55, EDF 448,
+  Niv 69, Sea 55 dropped; 26 / 416 / 65 / 55 of them replay by A's whole-line certificate) realise 0 (afb = 0 everywhere,
+  every forced ask refused by A). Play augfb == augd on 48 / 48 games. VERDICT: contained, but useless -- on the board
+  the engine's earlier payments leave, the failing cast is NOT payable (A agrees with the engine); every drop is a
+  cross-step mis-payment, so recovery needs the earlier payments re-made (the plan-wide certificate / a rollback), not a
+  per-cast fallback. It also costs CPU (fb ns up to ~0.7 s/game). Keep it default OFF; propose deleting it in §10.
 - Remaining, in order:
-  1. Read chk1 / chk2. Any non-IDENTICAL, kcx, pfu or domx > 0: fix or drop that lever before anything else.
+  1. Read chk2. Any non-IDENTICAL, kcx, pfu or domx > 0: fix or drop that lever before anything else.
   2. Convergence (task 1): when c8 is DONE, tally + sigs; report per deck MISS off/on by class, decks clean off -> on
      (on the sample), and group the remaining MISS: (a) A does not model it (augd ENUM-GAP left), (b) the payer drops a
      line (APPLY-DROP; new-in-augd = lines A admitted), (c) ordering (APPLY-DROP-ORDER, and ENUM-GAPs whose payment needs
