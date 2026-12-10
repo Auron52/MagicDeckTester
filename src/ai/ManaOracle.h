@@ -185,6 +185,8 @@ namespace manaoracle
         const std::vector<std::string>* drops_act  = nullptr;
         bool                   f_dropped = false;
         bool                   f_batch = false; // joint pre-cast float, before any cast resolves
+        // Every outermost payment's bill, in order (ScriptedPay; null = not recorded). manaoracle::ReplayLine only.
+        std::vector<ManaCost>* bills = nullptr;
         bool DroppedSoFar() const
         { return (drops_cast != nullptr && !drops_cast->empty()) || (drops_act != nullptr && !drops_act->empty()); }
     };
@@ -520,4 +522,53 @@ namespace manaoracle
     std::string EnumGapVerdict(const GameState& state, bool pre, const TurnSolver::Plan& plan,
                                const std::vector<TurnSolver::Plan>& menu,
                                const std::vector<TurnSolver::Plan>* observed = nullptr, std::string* detail = nullptr);
+
+    // ---- THE ENGINE-REPLAY LINE SEARCH'S BUILDING BLOCKS (mana-solver spike, prototype D) ----------------------
+    // docs/design/unified-mana-payment-solver.md §5.5; the search itself is src/ai/manasolve/ReplaySolver.cpp.
+    // Realize's ONE apply and its ONE frontier table, exposed a step at a time so a caller can search depth-first
+    // for the first payment script that realises a plan, instead of Realize's breadth-first all-outcomes layers.
+    // Same hook, same scopes, same option table (MinimalPayments / TapAheadOptions / TapChoiceOptions, the joint
+    // prepay's skip), so whatever the oracle can pay this can pay. Copies only: the root is never mutated, and
+    // nothing here is reachable unless a caller builds a ReplayLine (the prototype's solver, never play).
+    struct ReplayFrontier;   // opaque: one captured frontier (board, bill, payment context)
+    class ReplayLine
+    {
+    public:
+        struct Result
+        {
+            bool        clean     = false;   // every action realised, the player alive, no failed payment (Outcome::Clean)
+            bool        frontier  = false;   // the script ended at a payment past its end (engine_tail = false)
+            bool        dead      = false;   // a frontier reached after an action was already dropped: nothing below it is clean
+            bool        tap_error = false;   // a scripted tap was refused (an oracle defect; the branch is dead)
+            std::size_t payments  = 0;       // outermost mana decisions served (script entries + engine steps)
+            int         first_fail = -1;     // the first ENGINE step whose payment failed (-1 = none)
+            std::vector<std::string> drops;  // the apply's cast + activation drops
+            std::string why;                 // tap_error text
+            std::vector<ManaCost> bills;     // every outermost payment's bill, in order (scripted, engine, frontier)
+            std::shared_ptr<ReplayFrontier> front;   // frontier only
+        };
+        ReplayLine(const GameState& root, const TurnSolver::Plan& plan, bool pre);
+        ~ReplayLine();
+        ReplayLine(const ReplayLine&)            = delete;
+        ReplayLine& operator=(const ReplayLine&) = delete;
+        // Apply the plan on a fresh copy of the root with `script` served by the oracle's hook. Past the script's end:
+        // the engine's own payments (engine_tail), or the frontier (captured, the apply stops paying).
+        Result Apply(const std::vector<PayOption>& script, bool engine_tail);
+        // The frontier's option table, exactly as Realize builds it (each option's `what` filled), minus the
+        // Worldfire storage-settlement variants (audit-only special cases). `unmodeled` collects the table's notes.
+        std::vector<PayOption> Options(const ReplayFrontier& f, std::vector<std::string>* unmodeled);
+        // THE DEAD-FRONTIER MEMO (sound under the oracle's own goldfish-monotonicity premise, the Pareto prune's): a
+        // frontier whose whole subtree was searched without a clean outcome is recorded; a later frontier with the
+        // same key (FrontKey: core board, bill, payment and line context) that it COVERS (every resource >=) is dead too.
+        bool Dominated(const ReplayFrontier& f) const;
+        void MarkDead(const ReplayFrontier& f);
+        static std::size_t Index(const ReplayFrontier& f);         // the payment index the frontier is at
+        static const char* FrontKind(const ReplayFrontier& f);     // "pay" / "tap-ahead" / "tap-choice" / "batch"
+        static std::string FrontText(const ReplayFrontier& f);     // the bill, for traces
+        static const GameState& Board(const ReplayFrontier& f);    // the frontier board (before this payment's taps)
+        long long Applies() const;
+    private:
+        struct Impl;
+        std::unique_ptr<Impl> m;
+    };
 }

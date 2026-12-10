@@ -10,11 +10,13 @@ namespace manasolve
 
 std::unique_ptr<IPaySolver> MakeUnmodeledSolver();   // LineQuery.cpp: the registry's smoke solver
 std::unique_ptr<IPaySolver> MakeEngineSolver();      // EngineSolver.cpp: H6, the null prototype (today's engine)
+std::unique_ptr<IPaySolver> MakeReplaySolver();      // ReplaySolver.cpp: prototype D, the engine-replay line search
 
 void RegisterBuiltinSolvers()
 {
     RegisterSolver("unmodeled", &MakeUnmodeledSolver);
     RegisterSolver("engine", &MakeEngineSolver);           // H6, the null prototype
+    RegisterSolver("replay", &MakeReplaySolver);        // prototype D (ReplaySolver.cpp)
     // Prototypes register below, one line each, e.g.
     //   RegisterSolver("resource", &MakeResourceSolver);  // prototype A (ResourceSolver.cpp)
     //   RegisterSolver("replay", &MakeReplaySolver);      // prototype D (ReplaySolver.cpp)

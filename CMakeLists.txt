@@ -156,6 +156,7 @@ add_library(mtg-core STATIC
     src/ai/manasolve/LineQuery.cpp
     src/ai/manasolve/Shadow.cpp
     src/ai/manasolve/SolverList.cpp
+    src/ai/manasolve/ReplaySolver.cpp
     src/ai/PlanContext.cpp
     src/ai/LandPlay.cpp
     src/ai/Combat.cpp
@@ -324,6 +325,7 @@ add_executable(mtg-test
     test/unit/test_mana_payment.cpp
     test/unit/test_manasolve_certificate.cpp
     test/unit/test_manasolve_linequery.cpp
+    test/unit/test_manasolve_replay.cpp
     test/unit/test_deeproot_pilgrimage.cpp
     test/unit/test_hand_demand_pay.cpp
     test/unit/test_odo_flat_gate_cut.cpp

@@ -8776,4 +8776,240 @@ std::string EnumGapVerdict(const GameState& state, bool pre, const TurnSolver::P
     if (detail != nullptr) { *detail = v.detail; }
     return v.cls == C_N ? std::string() : std::string(kClsName[v.cls]);
 }
+
+// ---- THE ENGINE-REPLAY LINE SEARCH'S BUILDING BLOCKS (ManaOracle.h; mana-solver spike, prototype D) ----------------
+// Realize's apply (its per-apply sinks and hook) and its frontier table (its scopes and option sources), one step at a
+// time. Kept beside Realize so the two read the same helpers; the code is a copy of Realize's, not a refactor of it,
+// so the oracle's own behaviour cannot move (the spike changes nothing it measures).
+struct ReplayFrontier
+{
+    FrontierRec f;
+};
+
+struct ReplayLine::Impl
+{
+    const GameState*       root = nullptr;
+    TurnSolver::Plan       plan;
+    bool                   pre = true;
+    std::set<int>          plan_srcs;
+    bool                   karoo = false;
+    long long              applies = 0;
+    // The dead-frontier memo: per FrontKey, the resources of every frontier whose subtree was exhausted.
+    std::unordered_map<std::uint64_t, std::vector<Res>> dead;
+};
+
+namespace
+{
+// Realize's plan-level scopes (the plan's keyed-apart sources, twin / Karoo keying, the goal fold hidden).
+struct ReplayPlanScope
+{
+    const std::set<int>* saved;
+    bool                 saved_twin, saved_karoo;
+    const KeyedMap*      saved_goal;
+    ReplayPlanScope(const std::set<int>* s, bool karoo)
+        : saved(t_plan_srcs), saved_twin(t_key_twin_taps), saved_karoo(t_key_karoo_lands), saved_goal(t_goal_k)
+    { t_plan_srcs = s; t_key_twin_taps = true; t_key_karoo_lands = karoo; t_goal_k = nullptr; }
+    ~ReplayPlanScope() { t_plan_srcs = saved; t_key_twin_taps = saved_twin; t_key_karoo_lands = saved_karoo; t_goal_k = saved_goal; }
+    ReplayPlanScope(const ReplayPlanScope&)            = delete;
+    ReplayPlanScope& operator=(const ReplayPlanScope&) = delete;
+};
+}  // namespace
+
+ReplayLine::ReplayLine(const GameState& root, const TurnSolver::Plan& plan, bool pre) : m(std::make_unique<Impl>())
+{
+    m->root = &root;
+    m->plan = plan;
+    m->pre  = pre;
+    for (const Card& c : root.players[root.active_player_index].hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d != nullptr && EffectiveLandDef(root, *d).params.etb_bounce_land) { m->karoo = true; break; }
+    }
+    for (const Action& a : plan.actions)
+    {
+        if (a.sac_source_id != 0) { m->plan_srcs.insert(a.sac_source_id); }
+        if (a.sac_victim_id != 0) { m->plan_srcs.insert(a.sac_victim_id); }
+        if (a.enchant_target > 0 && OracleAuraHostApartOn()) { m->plan_srcs.insert(a.enchant_target); }
+        InsertCostPinSources(a, m->plan_srcs);
+    }
+}
+ReplayLine::~ReplayLine() = default;
+
+long long ReplayLine::Applies() const { return m->applies; }
+
+ReplayLine::Result ReplayLine::Apply(const std::vector<PayOption>& script, bool engine_tail)
+{
+    Result res;
+    const ReplayPlanScope _ps(&m->plan_srcs, m->karoo);
+    ++m->applies;
+    GameState copy = *m->root;
+    auto fr = std::make_shared<ReplayFrontier>();
+    Hook h;
+    h.target     = &copy;
+    h.script     = script;
+    h.f_state    = &fr->f.st;
+    h.all_engine = engine_tail;
+    h.bills      = &res.bills;
+    std::vector<std::string> cast_drops, act_drops;
+    h.drops_cast = &cast_drops;
+    h.drops_act  = &act_drops;
+    std::vector<std::string>* const saved_cast = g_play_dropped_cast_sink;
+    std::vector<std::string>* const saved_act  = g_act_drop_sink;
+    g_play_dropped_cast_sink = &cast_drops;
+    g_act_drop_sink          = &act_drops;
+    std::vector<int> act_tap_srcs, sweep_taps;
+    const GameState*  const saved_tap_target   = g_perm_ability_tap_target;
+    std::vector<int>* const saved_tap_sink     = g_perm_ability_tap_sink;
+    std::vector<int>* const saved_sweep_sink   = g_endm1_sweep_tap_sink;
+    const GameState*  const saved_sweep_target = g_endm1_sweep_tap_target;
+    g_perm_ability_tap_target = &copy;
+    g_perm_ability_tap_sink   = &act_tap_srcs;
+    g_endm1_sweep_tap_sink    = &sweep_taps;
+    g_endm1_sweep_tap_target  = &copy;
+    Hook* const saved_hook = t_hook;
+    t_hook = &h;
+    TurnSolver::ApplyPlan(copy, m->plan, m->pre);
+    t_hook = saved_hook;
+    g_endm1_sweep_tap_sink    = saved_sweep_sink;
+    g_endm1_sweep_tap_target  = saved_sweep_target;
+    g_perm_ability_tap_target = saved_tap_target;
+    g_perm_ability_tap_sink   = saved_tap_sink;
+    g_play_dropped_cast_sink  = saved_cast;
+    g_act_drop_sink           = saved_act;
+    res.payments   = h.next;
+    res.first_fail = h.first_fail;
+    res.drops      = cast_drops;
+    res.drops.insert(res.drops.end(), act_drops.begin(), act_drops.end());
+    if (!h.tap_error.empty()) { res.tap_error = true; res.why = h.tap_error; return res; }
+    if (h.frontier)
+    {
+        res.frontier = true;
+        // Realize's hit-only cut: an action dropped before the frontier is dropped by every extension of this script.
+        if (h.f_dropped) { res.dead = true; return res; }
+        FrontierRec& f      = fr->f;
+        f.script            = script;
+        f.cost              = h.f_cost;
+        f.for_creature      = h.f_for_creature;
+        f.index             = h.next;
+        f.tapahead          = h.f_tapahead;
+        f.lands_only        = h.f_lands_only;
+        f.tapchoice         = h.f_tapchoice;
+        f.tc_kind           = h.f_tc_kind;
+        f.tc_elig           = h.f_tc_elig;
+        f.creature_ability  = h.f_creature_ability;
+        f.has_spell         = h.f_has_spell;
+        if (h.f_has_spell) { f.spell = h.f_spell; }
+        f.has_ability_src   = h.f_has_ability_src;
+        if (h.f_has_ability_src) { f.ability_src = h.f_ability_src; }
+        f.sac_victim        = h.f_sac_victim;
+        f.sac_spare_source  = h.f_sac_spare_source;
+        f.sac_spare_victim  = h.f_sac_spare_victim;
+        f.self_tap_src      = h.f_self_tap_src;
+        f.cont_sig          = h.cont_sig;
+        f.dbl_combat_hold   = h.f_dbl_combat_hold;
+        f.line_unpaid       = h.f_line_unpaid;
+        f.line_opens_unseen = h.f_line_opens_unseen;
+        f.line_has_acts     = h.f_line_has_acts;
+        f.batch             = h.f_batch;
+        static const bool s_line_context = EnvOn("MTG_ORACLE_LINE_CONTEXT", true);
+        f.pkey = FrontKey(f, s_line_context);
+        f.pres = Resources(f.st, /*with_float=*/true);
+        res.front = std::move(fr);
+        return res;
+    }
+    // Outcome::Clean: nothing dropped, alive, no failed payment in the script.
+    bool fail_in_script = false;
+    for (const PayOption& p : script) { if (p.fail) { fail_in_script = true; break; } }
+    res.clean = cast_drops.empty() && act_drops.empty() && h.first_fail < 0 && !fail_in_script
+             && copy.players[static_cast<std::size_t>(copy.active_player_index)].life > 0;
+    return res;
+}
+
+std::vector<PayOption> ReplayLine::Options(const ReplayFrontier& rf, std::vector<std::string>* unmodeled)
+{
+    const ReplayPlanScope _ps(&m->plan_srcs, m->karoo);
+    const FrontierRec& f = rf.f;
+    const TurnSolver::Plan& plan = m->plan;
+    static const bool s_line_context = EnvOn("MTG_ORACLE_LINE_CONTEXT", true);
+    std::optional<LineUnpaidCostScope> _line_cost;
+    std::optional<LineOpensUnseenScope> _line_unseen;
+    const bool saved_has_acts = g_line_hold_has_acts;
+    if (s_line_context)
+    {
+        _line_cost.emplace(f.line_unpaid);
+        g_line_hold_has_acts = f.line_has_acts;
+        _line_unseen.emplace(f.line_opens_unseen);
+    }
+    // Realize's line surplus (MTG_ORACLE_LINE_SURPLUS / _SURPLUS2), the generic rules only.
+    static const bool s_line_surplus = EnvOn("MTG_ORACLE_LINE_SURPLUS", true);
+    static const bool s_two_mana_line_surplus = EnvOn("MTG_ORACLE_LINE_SURPLUS2", true);
+    int line_surplus = 0;
+    if (s_line_surplus && f.index == 0 && f.cost.ManaValue() == 1)
+    {
+        for (const Action& a : plan.actions) { line_surplus += a.cost.ManaValue(); }
+        line_surplus = std::min(2, std::max(0, line_surplus - f.cost.ManaValue()));
+    }
+    if (s_line_surplus && s_two_mana_line_surplus && f.index == 0 && f.cost.ManaValue() == 2
+        && f.line_unpaid.ManaValue() > f.cost.ManaValue())
+    {
+        ManaCost later = f.line_unpaid;
+        SubManaCost(later, f.cost);
+        const int cur[5] = { f.cost.white, f.cost.blue, f.cost.black, f.cost.red, f.cost.green };
+        const int nxt[5] = { later.white, later.blue, later.black, later.red, later.green };
+        for (int c = 0; c < 5; ++c) { if (nxt[c] > 0 && cur[c] == 0) { line_surplus = 1; break; } }
+    }
+    std::optional<PaySacSpareScope> _spare;
+    if (f.sac_spare_source != 0 || f.sac_spare_victim != 0) { _spare.emplace(f.sac_spare_source, f.sac_spare_victim); }
+    const SelfTapSrcTableScope _self_src(f.self_tap_src);
+    std::vector<PayOption> opts;
+    if (f.tapchoice > 0)     { opts = TapChoiceOptions(f.st, f.tc_elig, f.tapchoice, unmodeled); }
+    else if (f.tapahead > 0) { opts = TapAheadOptions(f.st, f.tapahead, f.lands_only, unmodeled); }
+    else
+    {
+        const LeftoverFoldScope _lf;
+        opts = MinimalPayments(f.st, f.cost, f.for_creature, unmodeled, f.creature_ability, /*whole_float=*/f.batch,
+                               f.has_spell ? &f.spell : nullptr, f.has_ability_src ? &f.ability_src : nullptr,
+                               f.sac_victim, static_cast<std::size_t>(-1), f.batch ? 0 : line_surplus,
+                               /*sac_fodder=*/!t_no_fodder);
+    }
+    if (f.batch)
+    {
+        PayOption skip;
+        skip.batch_skip = true;
+        opts.insert(opts.begin(), std::move(skip));
+    }
+    for (PayOption& o : opts)
+    {
+        o.what = f.batch ? std::string("batch ") + f.cost.ToString()
+               : f.tapchoice > 0 ? std::string(kTapChoiceWhat)
+               : (f.tapahead > 0 ? std::string("tap-ahead") : f.cost.ToString());
+    }
+    g_line_hold_has_acts = saved_has_acts;
+    return opts;
+}
+
+bool ReplayLine::Dominated(const ReplayFrontier& rf) const
+{
+    const auto it = m->dead.find(rf.f.pkey);
+    if (it == m->dead.end()) { return false; }
+    for (const Res& y : it->second)
+    {
+        bool strict = false;
+        if (ParetoCovers(y, rf.f.pres, strict)) { return true; }
+    }
+    return false;
+}
+void ReplayLine::MarkDead(const ReplayFrontier& rf) { m->dead[rf.f.pkey].push_back(rf.f.pres); }
+std::size_t ReplayLine::Index(const ReplayFrontier& rf) { return rf.f.index; }
+const char* ReplayLine::FrontKind(const ReplayFrontier& rf)
+{
+    return rf.f.batch ? "batch" : rf.f.tapchoice > 0 ? "tap-choice" : rf.f.tapahead > 0 ? "tap-ahead" : "pay";
+}
+std::string ReplayLine::FrontText(const ReplayFrontier& rf)
+{
+    return std::string(FrontKind(rf)) + " " + rf.f.cost.ToString() + (rf.f.for_creature ? " (creature)" : "")
+         + " #" + std::to_string(rf.f.index + 1);
+}
+
+const GameState& ReplayLine::Board(const ReplayFrontier& rf) { return rf.f.st; }
 } // namespace manaoracle
