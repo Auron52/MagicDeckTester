@@ -2036,12 +2036,7 @@ inline bool NoReplay();
 inline void BlindInPlace(GameState& s, std::uint64_t h)
 {
     if (NoopOn()) { return; }
-    NoteVisibleLibraryTop(s);   // a continuously revealed top (Courser) is known, though never placed
-    for (std::size_t pi = 0; pi < s.players.size(); ++pi)
-    { s.players[pi].library.BlindUnknownOrder(Mix(h, 0x51ull + pi)); }
-    const std::uint64_t salt = Mix(h, 0x5A17ull) | (1ull << 62);   // never the real (small) salts
-    s.shuffle_salt        = salt;
-    s.shuffle_salt_search = salt;
+    nclib::BlindCopy(s, h);   // the shared non-clairvoyant copy (SpellEffects.h; duel NC uses it too)
 }
 // The state a real decision's search reads: the real one (mode off) or a blinded copy held in `scratch`.
 inline const GameState& View(const GameState& real, std::optional<GameState>& scratch, std::uint64_t tag)
@@ -2060,6 +2055,36 @@ struct DrawChooser final : BlindDrawSpellChooser
     int Choose(const GameState& state, const StackEntry& entry, const CardDefinition& def) override
     { return eng.BlindChooseDrawSpell(state, entry, def, is_pre); }
 };
+// The outcome chooser (BlindOutcomeChooser: a scry / surveil disposition, a look-take dig's pick, a looked-at land):
+// `pre` = the phase being played (TakeTurn's), or -1 = read it off the state (a duel's real turn, any step).
+struct OutcomeChooser final : BlindOutcomeChooser
+{
+    AIEngine& eng;
+    int       pre;
+    OutcomeChooser(AIEngine& e, int p) : eng(e), pre(p) {}
+    int Choose(const GameState& state, int n, const std::function<void(int, GameState&)>& apply,
+               const std::function<void(GameState&)>& after, const char* site) override
+    { return eng.BlindChooseOutcome(state, n, apply, after, site, pre); }
+};
+struct OutcomeScope
+{
+    BlindOutcomeChooser* saved;
+    explicit OutcomeScope(BlindOutcomeChooser* c) : saved(g_blind_outcome_chooser) { g_blind_outcome_chooser = c; }
+    ~OutcomeScope() { g_blind_outcome_chooser = saved; }
+    OutcomeScope(const OutcomeScope&) = delete;
+    OutcomeScope& operator=(const OutcomeScope&) = delete;
+};
+// The draw-spell chooser outside TakeTurn (a duel's real turn): the phase read off the state.
+struct PhaseDrawChooser final : BlindDrawSpellChooser
+{
+    AIEngine& eng;
+    explicit PhaseDrawChooser(AIEngine& e) : eng(e) {}
+    int Choose(const GameState& state, const StackEntry& entry, const CardDefinition& def) override
+    {
+        if (state.phase == Phase::Ending) { return -1; }
+        return eng.BlindChooseDrawSpell(state, entry, def, state.phase == Phase::Beginning);
+    }
+};
 struct ChooserScope
 {
     BlindDrawSpellChooser* saved;
@@ -2072,6 +2097,103 @@ struct ChooserScope
 inline bool TraceOn() { static const bool v = EnvOn("MTG_BLIND_TRACE"); return v; }
 inline bool NoReplay() { return On() && !ReplayOn(); }
 }   // namespace blindsearch
+
+// THE BLIND OUTCOME CHOOSER's evaluation (BlindOutcomeChooser in SpellEffects.h): option i is put on a copy of the
+// state the reveal stands at, the copy is blinded (one sample for every option: common random numbers), `after` runs
+// what the resolution does next, and the executor's own search values what is left. Best = lowest (win turn, graded
+// tie-break); ties to the lower option (the provider's order). -1 = leave the resolution's own rule.
+int AIEngine::BlindChooseOutcome(const GameState& state, int n, const std::function<void(int, GameState&)>& apply,
+                                 const std::function<void(GameState&)>& after, const char* site, int pre)
+{
+    if (m_lookahead_depth <= 0 || m_in_rollout || n < 2) { return -1; }
+    if (pre < 0)
+    {
+        if (state.phase == Phase::Ending) { return -1; }   // the next decision is next turn's: the resolution's rule
+        pre = state.phase == Phase::Beginning ? 1 : 0;
+    }
+    const std::uint64_t key = blindsearch::Key(state, 0xB0C0ull, true);
+    int best_i = -1, best_v = 0;
+    long long best_tb = 0;
+    std::string trace;
+    for (int i = 0; i < n; ++i)
+    {
+        GameState c = state;
+        {
+            RevealLogPause _rlp;
+            apply(i, c);
+        }
+        long long tb = std::numeric_limits<long long>::min();
+        int v;
+        if (c.ActivePlayer().life <= 0)  { v = m_max_turns + 1; tb = std::numeric_limits<long long>::max(); }
+        else if (OpponentHasLost(c))     { v = c.turn_number; }
+        else
+        {
+            blindsearch::BlindInPlace(c, key);
+            if (after)
+            {
+                RevealLogPause _rlp;
+                after(c);
+            }
+            v = OpponentHasLost(c) ? c.turn_number : BlindValueFrom(c, pre != 0, tb);
+        }
+        if (blindsearch::TraceOn()) { trace += (i ? "," : "") + std::to_string(v); }
+        if (best_i < 0 || v < best_v || (v == best_v && tb < best_tb)) { best_i = i; best_v = v; best_tb = tb; }
+    }
+    if (blindsearch::TraceOn())
+    {
+        std::fprintf(stderr, "[blind-outcome] seed=%llu T%d %s n=%d pick=%d win=%d values=%s\n",
+                     static_cast<unsigned long long>(state.game_seed), state.turn_number, site, n, best_i, best_v,
+                     trace.c_str());
+    }
+    return best_i;
+}
+
+// The real turn's choosers (a duel's own turn: AIEngine::BlindRealTurnScope, GameEngine::RunDuelTurn). TakeTurn installs
+// its own, with the phase it plays, inside this one.
+struct AIEngine::BlindRealTurnScope::Impl
+{
+    blindsearch::PhaseDrawChooser draw;
+    blindsearch::OutcomeChooser   outcome;
+    blindsearch::ChooserScope     draw_scope;
+    blindsearch::OutcomeScope     outcome_scope;
+    explicit Impl(AIEngine& e)
+        : draw(e), outcome(e, -1), draw_scope(&draw), outcome_scope(&outcome) {}
+};
+AIEngine::BlindRealTurnScope::BlindRealTurnScope(AIEngine& e)
+{
+    if (blindsearch::On() && blindsearch::ChooserOn() && !e.m_in_rollout && e.m_lookahead_depth > 0)
+    { m = std::make_unique<Impl>(e); }
+}
+AIEngine::BlindRealTurnScope::~BlindRealTurnScope() = default;
+
+// One candidate's value for the blind resolution choosers: the executor's own search from `c` (already blinded),
+// as (win turn, the graded no-win tie-break `tb`; lower is better for both).
+int AIEngine::BlindValueFrom(GameState& c, bool is_pre_combat, long long& tb)
+{
+    SearchBudget b = DecisionBudget();
+    int win = m_max_turns + 1, sub = 0;
+    if (blindsearch::EvalLaOn() || !is_pre_combat)
+    {
+        (void)TurnSolver::SolveWithLookahead(c, is_pre_combat, m_lookahead_depth, m_max_turns, &b, true,
+                                             m_search_post_combat, nullptr, &win, &sub);
+        tb = TurnSolver::LastCommittedTieBreak();
+        return win;
+    }
+    // The executor's own engine (TakeTurn's FullSearchLineHybrid call, value-play levers off: the deck plays no
+    // value block), so a candidate is valued the way the real decision values a line.
+    static const int s_vmd_env = []{ const char* e = std::getenv("MTG_VALUE_MIN_DEPTH");
+                                     return (e && *e) ? std::atoi(e) : -1; }();
+    const int vmd = (valuearm::t_arm.value_min_depth >= -1) ? valuearm::t_arm.value_min_depth : s_vmd_env;
+    const int escalate_below = (vmd >= 0) ? vmd
+                             : (m_profile.value_trust_depth > 0) ? m_profile.value_trust_depth : m_lookahead_depth + 1;
+    TurnSolver::SearchLeafDepthScope _sld(m_profile.search_leaf_depth, m_profile.search_leaf_first_turn_depth);
+    int searched_depth = m_lookahead_depth;
+    const TurnSolver::SearchLine line = TurnSolver::FullSearchLineHybrid(
+        c, m_lookahead_depth, m_max_turns, m_search_post_combat, nullptr, &b, &searched_depth, escalate_below,
+        m_budget_ms, m_profile.value_no_fallback, m_profile.value_fallback_take_at, -1, 2, 0, -1.0);
+    tb = 0;
+    return line.win_turn > 0 ? line.win_turn : m_max_turns + 1;
+}
 
 int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& entry, const CardDefinition& def,
                                    bool is_pre_combat)
@@ -2103,9 +2225,20 @@ int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& ent
     // every candidate on this deck (its greedy leaf rarely wins by the horizon), the comparison the search itself
     // refines with the graded leaf.
     long long cur_tb = 0;
+    // What the player sees when he chooses: the put-back's draws (the top `n`) or Ponder's look (the top `look`).
+    // Everything below them is unseen, so the copy is blinded BEFORE the trial resolution (with the seen positions
+    // marked known): resolving on the real order would let the "shuffle" candidate draw the real post-shuffle card
+    // (ShuffleAfterSearch is keyed by the real salt) and a put-back's later draws read the real future.
+    const int seen_n = pb ? SpellDrawCount(state, def.params)
+                          : std::min(def.params.cast_reorder, static_cast<int>(state.ActivePlayer().library.size()));
     auto eval = [&](int r, int* width_out) -> int
     {
         GameState c = state;
+        {
+            Library& cl = c.ActivePlayer().library;
+            for (int i = 0; i < seen_n && i < static_cast<int>(cl.size()); ++i) { cl.NoteKnownAt(static_cast<std::size_t>(i)); }
+            blindsearch::BlindInPlace(c, key);
+        }
         {
             RevealLogPause _rlp;
             ScriptedPutBack _spb(pb ? r : g_scripted_putback_choice);
@@ -2117,29 +2250,7 @@ int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& ent
         cur_tb = std::numeric_limits<long long>::min();
         if (OpponentHasLost(c)) { return c.turn_number; }
         blindsearch::BlindInPlace(c, key);
-        SearchBudget b = DecisionBudget();
-        int win = m_max_turns + 1, sub = 0;
-        if (blindsearch::EvalLaOn() || !is_pre_combat)
-        {
-            (void)TurnSolver::SolveWithLookahead(c, is_pre_combat, m_lookahead_depth, m_max_turns, &b, true,
-                                                 m_search_post_combat, nullptr, &win, &sub);
-            cur_tb = TurnSolver::LastCommittedTieBreak();
-            return win;
-        }
-        // The executor's own engine (TakeTurn's FullSearchLineHybrid call, value-play levers off: the deck plays no
-        // value block), so a candidate is valued the way the real decision values a line.
-        static const int s_vmd_env = []{ const char* e = std::getenv("MTG_VALUE_MIN_DEPTH");
-                                         return (e && *e) ? std::atoi(e) : -1; }();
-        const int vmd = (valuearm::t_arm.value_min_depth >= -1) ? valuearm::t_arm.value_min_depth : s_vmd_env;
-        const int escalate_below = (vmd >= 0) ? vmd
-                                 : (m_profile.value_trust_depth > 0) ? m_profile.value_trust_depth : m_lookahead_depth + 1;
-        TurnSolver::SearchLeafDepthScope _sld(m_profile.search_leaf_depth, m_profile.search_leaf_first_turn_depth);
-        int searched_depth = m_lookahead_depth;
-        const TurnSolver::SearchLine line = TurnSolver::FullSearchLineHybrid(
-            c, m_lookahead_depth, m_max_turns, m_search_post_combat, nullptr, &b, &searched_depth, escalate_below,
-            m_budget_ms, m_profile.value_no_fallback, m_profile.value_fallback_take_at, -1, 2, 0, -1.0);
-        cur_tb = 0;
-        return line.win_turn > 0 ? line.win_turn : m_max_turns + 1;
+        return BlindValueFrom(c, is_pre_combat, cur_tb);
     };
     int best_r = 0;
     int best_v = 0;
@@ -3172,6 +3283,8 @@ bool AIEngine::TrySecondMainStrandedKill(GameState& state)
         {
             RevealLogPause _rlp;
             GameState probe = state;
+            // Blind search: the probe must not read the real future (a cantrip into burn); one sample for the scan.
+            if (blindsearch::On()) { blindsearch::BlindInPlace(probe, blindsearch::Key(state, 0x4B494C4Cull, true)); }
             TurnSolver::ApplyPlan(probe, p, /*is_pre_combat=*/false);
             lethal = probe.ActivePlayer().life > 0 && OpponentHasLost(probe);
         }
@@ -5393,8 +5506,12 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             // (rollouts beyond the horizon / beyond what budget allows); a greedy DECISION here
             // would be a defect. Counted so the question is settled by measurement.
             execgreedy::Record(m_lookahead_depth, m_in_rollout);
-            plan = TurnSolver::Solve(state, is_pre_combat_main,
-                                     TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, m_lookahead_depth));
+            {
+                std::optional<GameState> _bsv;   // the blind search's view (blindsearch; off => `state`)
+                plan = TurnSolver::Solve(blindsearch::View(state, _bsv, is_pre_combat_main ? 0xD051ull : 0xD052ull),
+                                         is_pre_combat_main,
+                                         TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, m_lookahead_depth));
+            }
             // GREEDY AURA-SWAP TIMING (MTG_SOLVE_COMBAT_SWAP, USER 2026-10-06): a pre-combat swap that
             // would tap a would-be attacker is dropped (DeferAuraSwapToCombat) and the d0 runner pins
             // the damage-max Arcanum Wings combat swap exactly as the rollout's horizon leaf does
@@ -5514,6 +5631,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // at the resolution, after the reveal, by the blind chooser (never inside a trial game).
     blindsearch::DrawChooser _bdc_obj(*this, is_pre_combat_main);
     blindsearch::ChooserScope _bdc((blindsearch::On() && blindsearch::ChooserOn() && !m_in_rollout && m_lookahead_depth > 0) ? &_bdc_obj : nullptr);
+    blindsearch::OutcomeChooser _boc_obj(*this, is_pre_combat_main ? 1 : 0);
+    blindsearch::OutcomeScope _boc((blindsearch::On() && blindsearch::ChooserOn() && !m_in_rollout && m_lookahead_depth > 0) ? &_boc_obj : nullptr);
     ScriptedEtbCounter _sec_exec(plan.etbcounter_choice);   // lockstep: optional ETB counter payment
     ScriptedTutor _stut_exec(plan.tutor_choice);    // executor/rollout lockstep for the searched tutor
                                                     // pick (index resolved at the true state); -1 inert
@@ -6963,8 +7082,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         TryPlaySpecificLand(state, land, std::string{}, std::string{});
                     }
                 }
-                extra = TurnSolver::Solve(state, is_pre_combat_main,
-                                     TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, m_lookahead_depth));
+                {
+                    std::optional<GameState> _bsv;   // the blind search's view (blindsearch; off => `state`)
+                    extra = TurnSolver::Solve(blindsearch::View(state, _bsv, 0xD053ull), is_pre_combat_main,
+                                         TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, m_lookahead_depth));
+                }
             }
             // The re-solve's own LAND DROP (MTG_BP_RESOLVE_LAND) -- same rule, same karoo guard as
             // the plan-carried branch above, and played BEFORE the continuation's casts so its mana
@@ -7303,9 +7425,22 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             const std::size_t s9_dj = s9_dem ? static_cast<std::size_t>(s9_ch - TurnSolver::kBpDemotedChoice) : 0;
             const int s9_ci = (s9_ch >= TurnSolver::kBpChainChoice)
                 ? TurnSolver::BpChainCandIndex(state, s9_cands, s9_ch - TurnSolver::kBpChainChoice) : s9_ch;
+            // BLIND SEARCH (blindsearch::NoReplay): re-solve on the real state instead of replaying a sampled index.
+            if (blindsearch::NoReplay() && m_lookahead_depth > 0)
+            {
+                SearchBudget s9_budget = DecisionBudget();
+                turncensus::SiteTag _tcs(turncensus::kSiteBpResolve);
+                std::optional<GameState> _bsv;
+                extra = TurnSolver::SolveWithLookahead(blindsearch::View(state, _bsv, 0x5339ull + static_cast<std::uint64_t>(s9_idx)),
+                                                       is_pre_combat_main, m_lookahead_depth, m_max_turns,
+                                                       &s9_budget, true, m_search_post_combat, m_shared_tt);
+            }
+            else
+            {
             if (!(s9_dem ? (s9_dj < s9_demoted.size()) : (s9_ci >= 0 && s9_ci < static_cast<int>(s9_cands.size()))))
             { break; }
             extra = s9_dem ? s9_demoted[s9_dj] : s9_cands[static_cast<std::size_t>(s9_ci)];
+            }
             // Its land (bp_play_searched_land's twin, as the main site-9 twin plays it).
             if (extra.land_decided && !extra.land_to_play.empty() && exec_cont_lands_held == 0
                 && !exec_cont_land_defer(rdb_land, extra))
@@ -7713,7 +7848,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         else
                         {
                             execgreedy::Record(-1, m_in_rollout);
-                            extra = TurnSolver::Solve(state, is_pre_combat_main,
+                            std::optional<GameState> _bsv;   // the blind search's view (blindsearch; off => `state`)
+                            extra = TurnSolver::Solve(blindsearch::View(state, _bsv, 0xD054ull), is_pre_combat_main,
                                      TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, m_lookahead_depth));
                         }
                         // The re-solve's LAND DROP -- twin of the main site (MTG_BP_RESOLVE_LAND).
@@ -9783,10 +9919,22 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 const int pe_ci = (pe_ch >= TurnSolver::kBpChainChoice)
                     ? TurnSolver::BpChainCandIndex(state, cands, pe_ch - TurnSolver::kBpChainChoice)
                     : pe_ch;
-                if (pe_dem ? (pe_dj < pe_demoted.size())
-                           : (pe_ci >= 0 && pe_ci < static_cast<int>(cands.size())))
+                // BLIND SEARCH (blindsearch::NoReplay): the plan's index was chosen on a sampled library, so the
+                // continuation is re-solved (blind) on the real post-entry state, as the guarded sites do.
+                const bool pe_blind = blindsearch::NoReplay() && m_lookahead_depth > 0;
+                if (pe_blind)
                 {
-                    extra       = pe_dem ? pe_demoted[pe_dj] : cands[pe_ci];
+                    SearchBudget pe_budget = DecisionBudget();
+                    turncensus::SiteTag _tcs(turncensus::kSiteBpResolve);
+                    std::optional<GameState> _bsv;
+                    extra = TurnSolver::SolveWithLookahead(blindsearch::View(state, _bsv, 0x5045ull + static_cast<std::uint64_t>(pe_idx)),
+                                                           is_pre_combat_main, m_lookahead_depth, m_max_turns,
+                                                           &pe_budget, true, m_search_post_combat, m_shared_tt);
+                }
+                if (pe_blind || (pe_dem ? (pe_dj < pe_demoted.size())
+                                        : (pe_ci >= 0 && pe_ci < static_cast<int>(cands.size()))))
+                {
+                    if (!pe_blind) { extra = pe_dem ? pe_demoted[pe_dj] : cands[pe_ci]; }
                     pe_searched = true;
                     if (extra.land_decided && !extra.land_to_play.empty() && exec_cont_lands_held == 0
                         && !exec_cont_land_defer(pe_land, extra))   // a positioned land waits for its slot

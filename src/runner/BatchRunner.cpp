@@ -245,7 +245,8 @@ struct Job
         bool             a_gifts = true, b_gifts = true;           // "gifts" / "a_" / "b_": "searched" | "model" (WP20)
         bool             a_vexing = true, b_vexing = true;         // "vexing" / "a_" / "b_": "defender" | "rule"
         bool             a_block_prune = false, b_block_prune = false;   // "block_prune" / "a_" / "b_": "on" | "off"
-        bool             a_respond = true, b_respond = true;     // "respond" / "a_" / "b_": "on" | "off" (default on)
+        bool             a_respond = true, b_respond = true;
+        bool             a_nc = true, b_nc = true;               // "nc" / "a_" / "b_": "on" | "off" (default MTG_DUEL_NC, on)     // "respond" / "a_" / "b_": "on" | "off" (default on)
         bool             a_develop = true, b_develop = true;   // "develop" / "a_" / "b_": "on" | "off" (default on)
         int              develop_turns = 3;                      // "develop_turns"
         int              fov_window_turns = duel::kFovTurnsDefault;   // "fov_window_turns" (the FoV window forecast)
@@ -1247,6 +1248,9 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         two("gifts", "searched", "model", "searched", ds.a_gifts, ds.b_gifts);
         two("block_prune", "on", "off", "off", ds.a_block_prune, ds.b_block_prune);
         two("respond", "on", "off", "on", ds.a_respond, ds.b_respond);
+        // NON-CLAIRVOYANT DUELS (USER 2026-12-10, docs/design/duel-nc.md): each side's decisions never read its own
+        // library order. Default ON; MTG_DUEL_NC=0 flips the default (the clairvoyant A/B arm is "nc": "off").
+        two("nc", "on", "off", EnvOn("MTG_DUEL_NC", true) ? "on" : "off", ds.a_nc, ds.b_nc);
         two("develop", "on", "off", "on", ds.a_develop, ds.b_develop);
         two("develop_alt", "on", "off", "on", ds.a_develop_alt, ds.b_develop_alt);
         two("pitch_res", "on", "off", "off", ds.a_pitch_res, ds.b_pitch_res);
@@ -2904,6 +2908,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.a.vexing_defender = ds.a_vexing;
                     dc.a.block_prune = ds.a_block_prune;
                     dc.a.respond = ds.a_respond;
+                    dc.a.nc = ds.a_nc;
                     dc.a.develop = ds.a_develop;
                     dc.a.develop_turns = ds.develop_turns;
                     dc.a.fov_turns = ds.fov_window_turns;
@@ -2921,7 +2926,8 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     {
                         dc.a.share_key = job.duel_mull_key_a + "|seed=" + std::to_string(dc.a.seed) + "|gi="
                                        + std::to_string(global_gi) + "|mt=" + std::to_string(job.max_turns)
-                                       + "|ab=" + std::to_string(job.abandon_units);
+                                       + "|ab=" + std::to_string(job.abandon_units)
+                                       + (ds.a_nc ? "|nc=1" : "");   // NC: the mulligan's trial games are blind
                     }
                     dc.b.name = "B";
                     dc.b.deck = &ds.deck;
@@ -2943,6 +2949,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.b.vexing_defender = ds.b_vexing;
                     dc.b.block_prune = ds.b_block_prune;
                     dc.b.respond = ds.b_respond;
+                    dc.b.nc = ds.b_nc;
                     dc.b.develop = ds.b_develop;
                     dc.b.develop_turns = ds.develop_turns;
                     dc.b.fov_turns = ds.fov_window_turns;
@@ -2963,7 +2970,8 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                                        + "|sl=" + std::to_string(job.starting_life) + "|seed=" + std::to_string(dc.b.seed)
                                        + "|gi=" + std::to_string(dc.b.game_index >= 0 ? dc.b.game_index : global_gi)
                                        + "|mt=" + std::to_string(job.max_turns) + "|ab=" + std::to_string(job.abandon_units)
-                                       + "|prov=" + (ds.b_prov != nullptr ? ds.b_prov->DuelMulliganKey() : std::string("goldfish"));
+                                       + "|prov=" + (ds.b_prov != nullptr ? ds.b_prov->DuelMulliganKey() : std::string("goldfish"))
+                                       + (ds.b_nc ? "|nc=1" : "");
                     }
                     dc.game_index = global_gi;
                     dc.max_turns = job.max_turns;
