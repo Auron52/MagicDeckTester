@@ -55,6 +55,11 @@ struct BurnFreeCastHook
     FreeCastChooser* saved = g_play_free_cast_chooser;
     ~BurnFreeCastHook() { g_play_free_cast_chooser = saved; }
 };
+struct BurnTargetHook
+{
+    TargetChooser* saved = g_play_target_chooser;
+    ~BurnTargetHook() { g_play_target_chooser = saved; }
+};
 GameState BurnState()
 {
     GameState s;
@@ -117,6 +122,46 @@ TEST_CASE("Rift Bolt cast off suspend uses Ascension counters from before its ma
         CHECK(s.spells_cast_this_turn == 1); // Ascension's copy is not cast
         CHECK(CountGraveyard(s, "Rift Bolt") == 2); // only the original changes zones
     }
+}
+
+TEST_CASE("Ascension copy can choose a new target without changing the original")
+{
+    BurnHeads heads;
+    BurnTargetHook restore;
+    GameState s = BurnState();
+    const CardDefinition& def = BurnDef("Lightning Bolt");
+    StackEntry original;
+    original.type = StackEntry::EntryType::Spell;
+    original.source = BurnCard("Lightning Bolt", 115);
+    original.controller_index = 0;
+    original.tutor_target = EncodeFixedBurnPin({0, -2, -1}); // opponent
+
+    int prompts = 0;
+    std::vector<ChosenTarget> offered;
+    TargetChooser retarget = [&](const GameState&, const CardDefinition&, int, int, int,
+                                 const std::vector<ChosenTarget>& defaults)
+    {
+        ++prompts;
+        offered = defaults;
+        return std::vector<ChosenTarget>{ChosenTarget{0, 0, 0}}; // ourselves
+    };
+    g_play_target_chooser = &retarget;
+    const auto copy = EffectHandler::MakeAscensionCopy(s, original, def);
+    REQUIRE(copy.has_value());
+    CHECK(prompts == 1);
+    REQUIRE(offered.size() == 1);
+    CHECK(offered[0].kind == 0);
+    CHECK(offered[0].index == 1);
+    CHECK(copy->is_copy);
+    CHECK(copy->tutor_target != original.tutor_target);
+
+    EffectHandler::Resolve(s, *copy, def);
+    CHECK(s.players[0].life == 17);
+    CHECK(s.players[1].life == 20);
+    EffectHandler::Resolve(s, original, def);
+    CHECK(s.players[0].life == 17);
+    CHECK(s.players[1].life == 17);
+    CHECK(CountGraveyard(s, "Lightning Bolt") == 1);
 }
 
 TEST_CASE("Ascension's Wheel copy discards the first seven before the original draws the next seven")
