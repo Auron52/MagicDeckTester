@@ -136,7 +136,7 @@ axis; never in human play or under `MTG_UNPRUNED`; flag, measured like the rest)
 
 Arms (per-job flags): A base; P prune; B buckets (restrict on); PB prune+buckets; PBO prune+buckets ordering-only
 (`MTG_DONATE_BUCKET_RESTRICT=false`); PBT prune+buckets+put-back ordering. Shapes d3 b10 / d5 b20; train s2002 x10,
-held-out s7007 x25. Partial (404/420 games; PBT held-out d3 still running), all games won:
+held-out s7007 x25. Complete (420/420 games), all games won:
 
 | arm | ho d3 avg wt | ho d3 units (x A) | ho d5 avg wt | ho d5 units (x A) | tr d3 / d5 avg wt |
 |---|---|---|---|---|---|
@@ -145,6 +145,6 @@ held-out s7007 x25. Partial (404/420 games; PBT held-out d3 still running), all 
 | B | 5.320 | 0.68 | 5.360 | 0.74 | 5.400 / 5.400 |
 | PB | 5.400 | 0.52 | 5.320 | 0.51 | 5.500 / 5.500 |
 | PBO | 5.400 | 0.75 | 5.240 | 0.75 | 5.500 / 5.500 |
-| PBT | (running) | | 5.240 | 0.46 | 5.500 / 5.500 |
+| PBT | 5.280 | 0.49 | 5.240 | 0.46 | 5.500 / 5.500 |
 
 Owed: the final table, the per-game faster/slower lists (`cmp.py <m.err> x`), and the recovery check on the slower games.
