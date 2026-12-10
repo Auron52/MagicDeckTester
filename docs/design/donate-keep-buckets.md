@@ -60,6 +60,22 @@ Priority from highest; a card fills the first open slot it qualifies for.
 4. Thoughtseize is pruned even as a self-discard for delve fuel.
 5. Lands are not split by colour or by Dimir Aqueduct vs basics.
 
+**USER 2026-12-10 on points 1-5:** *"Seems reasonable"*. On point 2, the delve threshold (when a delve spell fills
+bucket 5 instead of being fodder):
+
+> Is that when we consider keeping th delve spells? They are better than the other cantrips if we can max delve and
+> potentially a bit worse with only 4 or 5 cards to delve. That said, you can cast other cantrips and then the delve
+> spell in the same turn. Your choice of 4 might be okay, given that.
+
+- **Decision:** the threshold stays at 4, counting graveyard + cantrips in hand (+ fetches, section 9). Cantrips cast
+  earlier in the same turn add to the graveyard before the delve spell.
+- **Variant to measure; the default is unchanged:** *"better than the other cantrips if we can max delve."* When the
+  delve count reaches the spell's maximum, rank the delve spell AHEAD of the cantrip bucket instead of after it. Dig
+  Through Time is {6}{U}{U} and Treasure Cruise is {7}{U}, so "max delve" means generic fully paid, with only the
+  coloured part left to pay.
+- Measure it as one extra arm in the joint A/B, under the known-top blind. Report it to the USER before adopting:
+  it reorders the USER's own buckets.
+
 ## USER ruling: put-back / take buckets (verbatim, 2026-12-10)
 
 > "Yes, Brainstorm put-back and Dig Through Time would be best taking advantage of the discard buckets. We should test it
