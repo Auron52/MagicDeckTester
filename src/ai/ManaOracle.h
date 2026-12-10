@@ -551,6 +551,10 @@ namespace manaoracle
         // Apply the plan on a fresh copy of the root with `script` served by the oracle's hook. Past the script's end:
         // the engine's own payments (engine_tail), or the frontier (captured, the apply stops paying).
         Result Apply(const std::vector<PayOption>& script, bool engine_tail);
+        // The ENGINE'S OWN apply, with NO hook at all (EngineApply's shape): exactly what the search scores. `clean` and
+        // `drops` only. The hooked all-engine apply above is not always the same apply (a route, a continuation, an
+        // equip trial can stand down or branch on the hook), so the base solve asks this one first.
+        Result ApplyUnhooked();
         // The frontier's option table, exactly as Realize builds it (each option's `what` filled), minus the
         // Worldfire storage-settlement variants (audit-only special cases). `unmodeled` collects the table's notes.
         std::vector<PayOption> Options(const ReplayFrontier& f, std::vector<std::string>* unmodeled);

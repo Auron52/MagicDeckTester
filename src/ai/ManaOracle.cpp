@@ -8931,6 +8931,17 @@ ReplayLine::Result ReplayLine::Apply(const std::vector<PayOption>& script, bool 
     return res;
 }
 
+ReplayLine::Result ReplayLine::ApplyUnhooked()
+{
+    Result res;
+    ++m->applies;
+    const EngineReal e = EngineApply(*m->root, m->pre, m->plan);
+    res.drops = e.cast;
+    res.drops.insert(res.drops.end(), e.act.begin(), e.act.end());
+    res.clean = e.Full() && e.st.players[static_cast<std::size_t>(e.st.active_player_index)].life > 0;
+    return res;
+}
+
 std::vector<PayOption> ReplayLine::Options(const ReplayFrontier& rf, std::vector<std::string>* unmodeled)
 {
     const ReplayPlanScope _ps(&m->plan_srcs, m->karoo);

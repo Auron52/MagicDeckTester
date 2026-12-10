@@ -281,8 +281,11 @@ bool BoardHasScaledSource(const GameState& s, int pl)
         if (p.controller_index != pl) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d == nullptr) { continue; }   // a token: no definition, no mana ability of its own
+        // ...and an UNTAPPER on the board (Arbor Elf, Voyaging Satyr): it re-taps a land's whole bundle, so a land Aura
+        // the line casts is worth more than its own extra (Jumbo seed 30900035 T6: Utopia Sprawl + Jumbo Cactuar).
         if (IsScaledManaDork(*d) || IsScaledManaLand(*d) || IsDevotionManaLand(*d) || d->params.domain_mana
-            || d->params.mana_per_creature_feeder_generic > 0 || d->params.reflecting)
+            || d->params.mana_per_creature_feeder_generic > 0 || d->params.reflecting || d->params.untap_target_land
+            || d->params.etb_untap_lands > 0)
         { return true; }
     }
     return false;
@@ -447,6 +450,16 @@ public:
     // The engine's own payment of `plan` (one apply). True = clean; `r` is the result for the backtrack.
     bool EngineFirst(ReplayLine& L, ReplayLine::Result& r)
     {
+        // The engine's own apply, unhooked: the search's own verdict. Clean = Payable with the EMPTY certificate
+        // ("the engine's own payments", Certificate.h). MTG_REPLAY_UNHOOKED_FIRST=0: the hooked all-engine apply only.
+        static const bool s_unhooked = EnvOn("MTG_REPLAY_UNHOOKED_FIRST", true);
+        if (s_unhooked)
+        {
+            const ReplayLine::Result u = L.ApplyUnhooked();
+            ++m_applies;
+            Charge();
+            if (u.clean) { m_cert.clear(); return true; }
+        }
         r = L.Apply({}, /*engine_tail=*/true);
         ++m_applies;
         Charge();
