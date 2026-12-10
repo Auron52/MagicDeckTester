@@ -31,3 +31,11 @@ Parked (incremental route, do not resume without the USER): `wip/sea-enumgap-202
 
 When the harness and both prototypes report: compare them on the §9.3 reports (residual groups and fix sizes,
 the flexibility record, extra-search sites, cost), and present the results to the USER for the call.
+
+## 2026-12-10 update: prototype A round 4 done, in-play measurement started
+
+- Round 4 (wip/mana-proto-a-20261210 36b3587ac): per-fix regression table over 9 fixes; rework share of shared logic 0/9. Fixed R13 (Remand rider), R4b (energy in memo key), R9 (wild stash), R12 (Servant pre-pass + creature haste {C}). Root-caused, open and contained: R3, R7, R11 (EDF's largest residual). Open: R14 (550 AA set-aside failures, not root-caused), R2 (churn risk), R1/R1b (harness/caller).
+- Extra search: order-search (Sea 21.8% of solver time) and aura-window (21.4%) are the costly choices; each has a candidate non-search alternative. filter-mode, colour-pick and untap-select are small.
+- Harness caveat: the site arm is not byte-stable between binaries; check `records:` for UNALIGNED before trusting break counts.
+- Running: in-play measurement round (lever default off; A decides gate+consider; stage 2 = applier executes A's certificate; held-out A/B at play settings on Sea, Jumbo, Elves, Niv, EDF, AA; tries the two cost alternatives).
+- Next: recommendation to the USER (correctness, per-fix trend, measured in-play cost, migration plan, D's role, extra-search sites of A only).
