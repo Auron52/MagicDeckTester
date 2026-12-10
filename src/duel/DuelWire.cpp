@@ -472,6 +472,10 @@ PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, co
     e.opponent_library_dealt = s.opponent_library_dealt;
     e.duel_opp_searched = s.duel_opp_searched;
     for (const Card& c : s.players[0].sideboard) { e.sideboard.push_back(c.m_number); }
+    e.pending_extra_turns = s.pending_extra_turns;
+    e.extra_turns_taken = s.extra_turns_taken;
+    e.in_extra_turn = s.in_extra_turn;
+    e.islandize_seen = s.deck_has_islandize;
     e.exile = s.exile;
     e.perms = s.battlefield;
     // The unseen pool: the open list minus the exporter's own public cards (by name: a projection or a token never
@@ -548,6 +552,9 @@ json ExportToJson(const PublicExport& e)
     if (e.opponent_library_dealt) { j["opponent_library_dealt"] = true; }
     if (e.duel_opp_searched) { j["opp_searched"] = true; }
     j["sideboard"] = e.sideboard;
+    if (e.pending_extra_turns != 0 || e.extra_turns_taken != 0 || e.in_extra_turn)
+    { j["extra_turns"] = { e.pending_extra_turns, e.extra_turns_taken, e.in_extra_turn ? 1 : 0 }; }
+    if (e.islandize_seen) { j["islandize_seen"] = true; }
     return j;
 }
 
@@ -597,6 +604,14 @@ PublicExport ExportFromJson(const json& j)
     e.opponent_library_dealt = j.value("opponent_library_dealt", false);
     e.duel_opp_searched = j.value("opp_searched", false);
     if (j.contains("sideboard")) { e.sideboard = j["sideboard"].get<std::vector<int>>(); }
+    if (j.contains("extra_turns"))
+    {
+        const json& x = j["extra_turns"];
+        e.pending_extra_turns = x.at(0).get<int>();
+        e.extra_turns_taken = x.at(1).get<int>();
+        e.in_extra_turn = x.at(2).get<int>() != 0;
+    }
+    e.islandize_seen = j.value("islandize_seen", false);
     return e;
 }
 

@@ -86,11 +86,24 @@ TEST_CASE("Duel proc: a scratch state rebuilt from an export keeps the public zo
     s.players[0].staged_cards.push_back(StagedCard{ s.players[0].library.DrawTop(), 5 });
     s.next_token_number = GameState::kFirstTokenNumber + 7;
     s.boundary_dredge_active = true;
+    s.pending_extra_turns = 1;
+    s.extra_turns_taken = 2;
+    s.in_extra_turn = true;
+    s.deck_has_islandize = true;
     s.players[0].life = 9;
     s.turn_number = 4;
     // The engine refreshes the type statics after a permanent enters; ImportScratch does the same on its import.
     if (s.deck_has_type_statics) { RefreshTypeStatics(s); }
     const duel::wire::PublicExport e = duel::wire::ExportOf(s, ee.mainboard, "ee");
+    {
+        // The between-turns fields survive the wire.
+        const duel::wire::PublicExport w = duel::wire::ExportFromJson(duel::wire::ExportToJson(e));
+        CHECK(w.pending_extra_turns == 1);
+        CHECK(w.extra_turns_taken == 2);
+        CHECK(w.in_extra_turn);
+        CHECK(w.islandize_seen);
+        CHECK(w.sideboard == e.sideboard);
+    }
     std::vector<std::string> fid;
     const GameState r = duel::proc::ImportScratch(e, ee, 21, 4, 99, std::vector<Card>{}, &fid);
     CHECK(fid.empty());
@@ -114,6 +127,10 @@ TEST_CASE("Duel proc: a scratch state rebuilt from an export keeps the public zo
     CHECK(r.players[0].staged_cards == s.players[0].staged_cards);
     CHECK(r.next_token_number == s.next_token_number);
     CHECK(r.boundary_dredge_active);
+    CHECK(r.pending_extra_turns == 1);
+    CHECK(r.extra_turns_taken == 2);
+    CHECK(r.in_extra_turn);
+    CHECK(r.deck_has_islandize);
     // No hidden card duplicates a public one.
     for (const Card& h : r.players[0].hand)
     {
