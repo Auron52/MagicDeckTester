@@ -28,6 +28,7 @@
 #include "../../core/SpellEffects.h"
 
 #include <algorithm>
+#include <bit>
 #include <array>
 #include <chrono>
 #include <cstdint>
@@ -376,8 +377,8 @@ Mask MaskOfLetters(const std::string& s)
     }
     return m;
 }
-int Popcount(Mask m) { return __builtin_popcount(m); }
-int LowestColour(Mask m) { return m == 0 ? -1 : __builtin_ctz(m); }
+int Popcount(Mask m) { return std::popcount(static_cast<unsigned>(m)); }   // <bit>: portable (MSVC has no __builtin_*)
+int LowestColour(Mask m) { return m == 0 ? -1 : std::countr_zero(static_cast<unsigned>(m)); }
 
 // The bonus lanes of the land Auras already attached to `land` (in battlefield order: the order
 // LandAuraAddToPoolOfLand credits them in, and the order a PreTap's aura_colors are matched).
