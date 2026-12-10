@@ -733,3 +733,14 @@ The discard analysis (bjm703lb7) died the same way (SIGSEGV, same ip) in its con
 seed 920184 game_index 184, d3 b10, menu off, discard off (`build/scratch/claude-coin/tapdepth/m1.json`). The trace
 shows depth 300 while paying cost MV 5-10 on ~320-permanent boards, inside searches (real=0) -- the DFS descends through
 sources that do not advance the payment. Root-causing.
+
+#### Stack overflow ROOT CAUSE + fix (MTG_BT_GENERIC_SURPLUS, sound fold, default ON)
+Trace at depth 300 (seed 920184 gi 184, search copy): `cost={3}{U}{R}{R} floating W294 U4 B0 R0 G0 C1 tot299 ::
+Treasure Token=294t/6u`. A Treasure's first colour branch is White (the generic-only representative); the DFS
+took it at every level -- 294 Treasures tapped for W -- before trying red, and the ~15 KB frames overflowed the 8 MB
+stack. Even where it does not crash, such a payment sacrifices hundreds of Treasures for one spell. Fix
+(TapForCostBacktrackWorker): once floating.Total() >= cost.ManaValue() (every generic pip covered), skip any colour
+branch the cost does not name (no coloured / hybrid / {C} pip) -- it can only pay generic, so it cannot turn a colour
+failure into a success. Not applied with a twobrid or snow pip (extra generic can help those). =0 restores the old DFS.
+A play change wherever the old DFS tapped a surplus generic source first (it now taps a subset): validate as a
+play change (smoke/regression GT at landing).
