@@ -43,6 +43,16 @@ IDENTICAL). The §9.3 report is `docs/design/mana-proto-a-report.md`; its five-d
   (g0..g4 = per-fix rows, see chain2.sh: g0 == d6 refactor check; g1 cycle bound; g2 AA loop; g3 untapper growth, all
   with ORDER_SEARCH=1; g4 default = the order-search removal row; logs `build/scratch/mana-shadow/c-g*-{sea,jen,ea}/`)
   -> ip500s6 (off,on,aug,augd, 500/deck, gi 950000) -> t1s6 (audit, 20/deck, off,on,aug).
+- s50c (mtg-f7 = with the Play verdict cache; ident run7 IDENTICAL): quality still identical everywhere; CPU aug / augd
+  Sea +37 / +22%, Jumbo +30 / +32%, Elves +5 / +5%, Niv +6 / -1%, EDF +30 / +20%, AA +54 / +35%. The verdict cache did
+  NOT move CPU, so the cost is not the memo-hit path. NEXT LEAD (do this before trusting augment's cost): perf a Sea
+  augd game (`perf record -g` on `MTG_MANA_SOLVER_AUGMENT=1 MTG_MANA_SOLVER_AUGMENT_EXT=0 s6/mtg-f7 ... --games 4 --seed
+  950000 --game-index 950000`) and look at (a) `AugBuild` (the scalar prefilter rebuilds ONE one-step model per
+  candidate for every new (board, cands) tag -- likely ~30 BuildLine/BuildBoard per enumeration; count via
+  `ResourceAugmentPrefilterStats`, not yet printed), (b) `AugTag` (hashes the battlefield and every action per ask), and
+  (c) the ThreadCpuNs syscalls (two per ask). Cheapest likely fixes: build the per-cand data lazily (only cands that
+  appear in an asked subset) and from the Actions' costs without models where the step adds no supply; hash the tag
+  once per enumeration (cache by &st + acts.data() + a generation counter).
 - Remaining, in order: (1) per-fix rows: `bash build/scratch/mana-proto-a/var/regb.sh d6 g0` (must be ~0 apart from
   UNALIGNED games), then g0->g1, g1->g2, g2->g3, g3->g4 (adapt regb.sh paths: s6 runs are named c-g<k>-*); add the rows
   to report §1.1. (2) ordering cases: `grep '\[resource-ordering-case\]' build/scratch/mana-shadow/c-g3-*/*.err`, group
