@@ -16,6 +16,7 @@
 #include "core/SpellEffects.h"
 
 #include <algorithm>
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
@@ -152,6 +153,18 @@ TEST_CASE("resource solver: a spell-created Treasure pays a later cast")
     GameState s = Board({ "Forest", "Ignoble Hierarch" }, { "Gold Rush", "Elvish Mystic" });
     const manasolve::Verdict v = Run(s, { Cast(s, "Gold Rush"), Cast(s, "Elvish Mystic") });
     CHECK(v.kind == manasolve::Verdict::Payable);
+}
+
+TEST_CASE("resource solver: ignored extra copies do not unbound the walk")
+{
+    EnsureCards();
+    GameState s = Board({ "Forest", "Ignoble Hierarch" }, { "Gold Rush", "Elvish Mystic" });
+    const std::vector<Action> acts{ Cast(s, "Gold Rush"), Cast(s, "Elvish Mystic") };
+    // A models the guaranteed Treasure; possible copies remain ignored supply. They cannot make
+    // A's own modeled capacity infinite, even though they keep the old prefilter conservative.
+    const int extra = manasolve::ResourceAugmentWalkExtra(s, acts, true, 0);
+    CHECK(extra >= 1);
+    CHECK(extra < std::numeric_limits<int>::max());
 }
 
 TEST_CASE("resource solver: a verified Treasure certificate is served by the live safe payer")
@@ -688,14 +701,22 @@ TEST_CASE("resource solver: the recorded late Alchemist subset reaches the menu"
     std::vector<manaoracle::PayOption> script;
     REQUIRE(manasolve::play::PlanCertificateScript(s, p, true, script));
     const auto plans = TurnSolver::EnumerateMainPlans(s, true);
-    const bool present = std::any_of(plans.begin(), plans.end(), [](const auto& plan)
+    const auto found = std::find_if(plans.begin(), plans.end(), [](const auto& plan)
     {
         std::vector<std::string> names;
         for (const auto& a : plan.actions) { names.push_back(a.card_name.str()); }
         std::sort(names.begin(), names.end());
         return names == std::vector<std::string>{ "Arbor Elf", "Arbor Elf", "Nourish", "Staff of Domination" };
     });
-    CHECK(present);
+    REQUIRE(found != plans.end());
+    // Recoverability includes the generated plan's actual payment path, with its real provenance flag.
+    GameState realised = s;
+    TurnSolver::ApplyPlan(realised, *found, true);
+    std::vector<std::string> remaining;
+    for (const Card& c : realised.players[0].hand) { remaining.push_back(c.m_name.str()); }
+    std::sort(remaining.begin(), remaining.end());
+    CHECK(remaining == std::vector<std::string>{ "Feed the Clan", "Stroke of Genius" });
+    CHECK(realised.players[0].life == 26);
 }
 
 TEST_CASE("resource solver: a live outlet consumes old and newly cast sacrifice fodder")

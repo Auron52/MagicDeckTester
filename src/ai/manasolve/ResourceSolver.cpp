@@ -232,6 +232,7 @@ struct LineModel
     std::vector<std::pair<int, const Card*>> line_creatures;   // (pos, card) of the creatures the line casts so far
     std::string hard_unmodeled;  // non-empty: the line holds something the model cannot answer
     std::vector<std::string> soft_unmodeled;   // supply the model could not value (ignored: Payable stays sound)
+    std::size_t omitted_supply_notes = 0; // extras never supplied by this model, as opposed to unresolved dependencies
 };
 
 // ---- FLOW: a small min-cost max-flow (successive shortest paths, SPFA) --------------------------------
@@ -1264,11 +1265,15 @@ void CastUnmodeled(const GameState& s, const Step& st, int pos, LineModel& m)
 {
     const CardParams& q = st.def->params;
     const std::string nm = st.def->card.m_name.str();
+    auto omitted = [&](const std::string& why)
+    {
+        m.soft_unmodeled.push_back(why); ++m.omitted_supply_notes; m.enabler_effect[pos] = true;
+    };
     // The base spell's Treasure is modelled above. A copy effect may create more; that extra supply remains soft.
     if (q.creates_treasures > 0 && q.solo_target_trick)
-    { m.soft_unmodeled.push_back("possible copied treasure trigger: " + nm); m.enabler_effect[pos] = true; }
-    if (q.land_tap_bonus > 0) { m.soft_unmodeled.push_back("land-tap amplifier: " + nm); m.enabler_effect[pos] = true; }
-    if (q.untap_x_mana_sources) { m.soft_unmodeled.push_back("untap ritual: " + nm); m.enabler_effect[pos] = true; }
+    { omitted("possible copied treasure trigger: " + nm); }
+    if (q.land_tap_bonus > 0) { omitted("land-tap amplifier: " + nm); }
+    if (q.untap_x_mana_sources) { omitted("untap ritual: " + nm); }
     if (q.cost_less_per_basic_land_type > 0 || q.cost_less_controlled_dragon_mv || q.cost_less_per_life_below_start)
     { if (pos > 0) { m.hard_unmodeled = "dynamic cost after earlier steps: " + nm; } }
     (void)s; (void)pos;
@@ -3325,6 +3330,7 @@ public:
 struct AugCand
 {
     char state = 0;   // 0 = not built yet, 1 = built, 2 = unsafe (disables the prefilter for a subset holding it)
+    bool walk_finite = false; // known modeled gain, even if ignored extras keep the subset prefilter conservative
     bool grant = false, hasteable_dork = false;
     long long bill = 0, news = 0, bonus = 0, untap_n = 0, retap_n = 0, retap_cap = 0;
     // Its bills' units by colour mask, for every mask narrower than "any mana" (a coloured pip, a hybrid, {C}): Hall's
@@ -3496,7 +3502,7 @@ void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::siz
     const std::vector<int> ord{ 0 };
     const LineModel m = BuildLine(q1, b1, ord, /*order_free=*/true);
     const Step& st1 = q1.steps[0];
-    if (!m.hard_unmodeled.empty() || !m.soft_unmodeled.empty()
+    if (!m.hard_unmodeled.empty() || m.soft_unmodeled.size() != m.omitted_supply_notes
         || (st1.def != nullptr && (!st1.def->params.reduces_spell_color.empty() || !st1.def->params.reduces_spell_subtype.empty())))
     { finish(); return; }
     for (const Demand& d : m.demands)
@@ -3545,7 +3551,11 @@ void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::siz
     }
     // R15: a board-hasted SCALED dork's in-line yield also counts the creatures cast before it, which a one-step model
     // cannot see: unsafe. (A dork hasted by an in-line grant is handled per subset, ResourceAugmentMayPay.)
-    if (!(HasteGrantsOn() && o.hasteable_dork && st1.def != nullptr && IsScaledManaDork(*st1.def) && o.news > 0)) { o.state = 1; }
+    if (!(HasteGrantsOn() && o.hasteable_dork && st1.def != nullptr && IsScaledManaDork(*st1.def) && o.news > 0))
+    {
+        o.walk_finite = true;
+        if (m.soft_unmodeled.empty()) { o.state = 1; }
+    }
     finish();
 }
 
@@ -3568,7 +3578,7 @@ int ResourceAugmentWalkExtra(const GameState& st, const std::vector<Action>& act
     {
         if (P.c[j].state == 0) { AugBuildCand(st, acts, j, P); }
         const AugCand& o = P.c[j];
-        if (o.state != 1) { return std::numeric_limits<int>::max(); }
+        if (!o.walk_finite) { return std::numeric_limits<int>::max(); }
         K += o.untap_n + o.retap_n; A += o.bonus;
         grant = grant || o.grant; dork = dork || o.hasteable_dork;
     }
