@@ -757,3 +757,26 @@ default changes, and the integrated scenario run is green. No provisional
 suite rows, ground truth, value leaf, mulligan profile, dynamic viewer sweep,
 or push-queue landing were made: `CLAUDE.md` says to report and stop when the
 deck exceeds 3x rather than admit it or bypass the suite.
+
+### Ponder nested-axis continuation (2026-12-10)
+
+The existing `MTG_NESTED_EXH_AXIS` lever was retested on the integrated binary
+with seed 87008, 25 paired Donate hands at each searched shape, plus the pinned
+Hinata in the same six-worker, 250-game batch. Manifest and output:
+`build/scratch/codex-donate/axis-gate.{json,out,err}`. `A` is the current
+default; `N` enables the axis lever. Per-game slow logs include all 50 Donate
+pairs: **zero win-turn changes** at either depth, though the play digests move.
+
+| Arm | d3 CPU ms/game | d5 CPU ms/game | d3/d5 units per game |
+|---|---:|---:|---:|
+| Donate A | 23,763 | 31,816 | 367,643 / 548,004 |
+| Donate N | 21,463 | 30,057 | 329,943 / 486,359 |
+| Hinata | 3,678 | 6,696 | 37,394 / 63,251 |
+
+The axis saves Donate 10.3%/11.2% units and 9.7%/5.5% CPU at d3/d5, but its
+worst searched shape is still **4.49x** Hinata's (the default is 4.75x on this
+seed). The minimum further reduction required at the d5 shape is about 33%.
+Keep `MTG_NESTED_EXH_AXIS` DEFAULT OFF: this batch is evidence for Donate only,
+and even its ON arm cannot pass the cost gate. The main-2 nested candidate
+lists remain the largest measured cost source (PERF part 4); work there must
+preserve or improve the slower-game quality seen in the main-2-only trial.
