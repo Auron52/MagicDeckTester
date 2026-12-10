@@ -191,6 +191,8 @@ Card CardFromJson(const json& j)
 }
 
 // Every Permanent data member except `card`, `counters` and the two interned names: (wire name, member, json type).
+// (chosen_color / chosen_player sat in pad bytes, so the size guard missed them until 2026-12-10: a public "as this
+// enters, choose" choice the scratch lost -- fc_diag 16's "battlefield ... codec-equal" diffs.)
 // Adding a member to Permanent or Card fails these guards: list it here (Permanent) or in CardToJson / CardFromJson
 // (Card), then update the size. (Dominance.h guards Permanent's size for its own reasons as well.)
 static_assert(sizeof(Permanent) == 336, "Permanent changed: put the new member on the duel wire (MTG_PERM_FIELDS)");
@@ -230,7 +232,8 @@ static_assert(sizeof(Card) == 136, "Card changed: put the new member on the duel
     X("ice_counters", ice_counters, int) X("age_counters", age_counters, int) X("spore_counters", spore_counters, int) \
     X("fade_counters", fade_counters, int) X("created_by_number", created_by_number, int)                             \
     X("quest_counters", quest_counters, int) X("hone_counters", hone_counters, int)                                   \
-    X("linked_exile_number", linked_exile_number, int) X("time_counters", time_counters, int)
+    X("linked_exile_number", linked_exile_number, int) X("time_counters", time_counters, int)                     \
+    X("chosen_color", chosen_color, int) X("chosen_player", chosen_player, int)
 
 json PermToJson(const Permanent& p)
 {
@@ -468,6 +471,7 @@ PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, co
     e.boundary_dredge_active = s.boundary_dredge_active;
     e.opponent_library_dealt = s.opponent_library_dealt;
     e.duel_opp_searched = s.duel_opp_searched;
+    for (const Card& c : s.players[0].sideboard) { e.sideboard.push_back(c.m_number); }
     e.exile = s.exile;
     e.perms = s.battlefield;
     // The unseen pool: the open list minus the exporter's own public cards (by name: a projection or a token never
@@ -543,6 +547,7 @@ json ExportToJson(const PublicExport& e)
     if (e.boundary_dredge_active) { j["boundary_dredge_active"] = true; }
     if (e.opponent_library_dealt) { j["opponent_library_dealt"] = true; }
     if (e.duel_opp_searched) { j["opp_searched"] = true; }
+    j["sideboard"] = e.sideboard;
     return j;
 }
 
@@ -591,6 +596,7 @@ PublicExport ExportFromJson(const json& j)
     e.boundary_dredge_active = j.value("boundary_dredge_active", false);
     e.opponent_library_dealt = j.value("opponent_library_dealt", false);
     e.duel_opp_searched = j.value("opp_searched", false);
+    if (j.contains("sideboard")) { e.sideboard = j["sideboard"].get<std::vector<int>>(); }
     return e;
 }
 

@@ -124,3 +124,30 @@ TEST_CASE("Duel proc: a scratch state rebuilt from an export keeps the public zo
     for (std::size_t i = 0; i < r.players[0].library.size(); ++i)
     { CHECK(r.players[0].library.RawAt(i).m_number != r.players[0].staged_cards.front().card.m_number); }
 }
+
+TEST_CASE("Duel proc: a card a wish took from the sideboard is in the rebuilt hidden pool, not the sideboard")
+{
+    CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+    const Decklist pd = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Prevent Damage/Prevent Damage.cod"));
+    GameState s = GoldFishRunner::SetupGame(pd, 21, 4);
+    duel::PrepareDuelState(s);
+    REQUIRE(s.players[0].library.DrawN(7, s.players[0].hand) == 7);
+    // Prevent Damage holds Living Wish, so its sideboard is dealt; a wish reveals one card and puts it into the hand.
+    REQUIRE(!s.players[0].sideboard.empty());
+    const int wished = s.players[0].sideboard.front().m_number;
+    s.players[0].hand.push_back(s.players[0].sideboard.front());
+    s.players[0].sideboard.erase(s.players[0].sideboard.begin());
+    const duel::wire::PublicExport e =
+        duel::wire::ExportFromJson(duel::wire::ExportToJson(duel::wire::ExportOf(s, pd.mainboard, "pd")));
+    std::vector<std::string> fid;
+    const GameState r = duel::proc::ImportScratch(e, pd, 21, 4, 99, std::vector<Card>{}, &fid);
+    CHECK(fid.empty());
+    CHECK(r.players[0].sideboard == s.players[0].sideboard);
+    CHECK(r.players[0].hand.size() == s.players[0].hand.size());
+    CHECK(r.players[0].library.size() == s.players[0].library.size());
+    int found = 0;
+    for (const Card& c : r.players[0].hand) { found += c.m_number == wished ? 1 : 0; }
+    for (std::size_t i = 0; i < r.players[0].library.size(); ++i)
+    { found += r.players[0].library.RawAt(i).m_number == wished ? 1 : 0; }
+    CHECK(found == 1);
+}

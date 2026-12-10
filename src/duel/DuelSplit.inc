@@ -466,6 +466,26 @@ void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideCon
             tmp.st.top_stacked_turn = real_y->st.top_stacked_turn;
             tmp.st.top_stacked_card_number = real_y->st.top_stacked_card_number;
         }
+        if ((diag & 32) && !(diag & 4))
+        {
+            // DIAGNOSTIC bisect: copy the GameState / Player members named in MTG_FCD_COPY (comma-separated, the
+            // FcStateDiff names: "x" for GameState::x, "p0.x" / "p1.x" for Player::x) from Y's real state.
+            static const std::string want = [] { const char* v = std::getenv("MTG_FCD_COPY"); return "," + std::string(v != nullptr ? v : "") + ","; }();
+            GameState& a = tmp.st;
+            const GameState& b = real_y->st;
+#define MTG_X(m) if (want.find("," #m ",") != std::string::npos) { a.m = b.m; }
+            MTG_FCD_GS(MTG_X)
+#undef MTG_X
+            for (int i = 0; i < 2; ++i)
+            {
+                Player& x = a.players[static_cast<std::size_t>(i)];
+                const Player& y = b.players[static_cast<std::size_t>(i)];
+                const std::string pre = ",p" + std::to_string(i) + ".";
+#define MTG_X(m) if (want.find(pre + #m ",") != std::string::npos) { x.m = y.m; }
+                MTG_FCD_PL(MTG_X)
+#undef MTG_X
+            }
+        }
         AttachProfile(tmp.st, *model.profile);
         if (model.provider != nullptr) { tmp.st.m_provider = model.provider; }
         if (diag & 2) { tmp.ai.emplace(*real_y->ai); }
