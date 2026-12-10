@@ -245,8 +245,8 @@ struct Job
         bool             a_gifts = true, b_gifts = true;           // "gifts" / "a_" / "b_": "searched" | "model" (WP20)
         bool             a_vexing = true, b_vexing = true;         // "vexing" / "a_" / "b_": "defender" | "rule"
         bool             a_block_prune = false, b_block_prune = false;   // "block_prune" / "a_" / "b_": "on" | "off"
-        bool             a_respond = true, b_respond = true;
-        bool             a_nc = true, b_nc = true;               // "nc" / "a_" / "b_": "on" | "off" (default MTG_DUEL_NC, on)     // "respond" / "a_" / "b_": "on" | "off" (default on)
+        bool             a_respond = true, b_respond = true;     // "respond" / "a_" / "b_": "on" | "off" (default on)
+        bool             a_nc = true, b_nc = true;               // "nc" / "a_" / "b_": "on" | "off" (default MTG_DUEL_NC, on)
         bool             a_develop = true, b_develop = true;   // "develop" / "a_" / "b_": "on" | "off" (default on)
         int              develop_turns = 3;                      // "develop_turns"
         int              fov_window_turns = duel::kFovTurnsDefault;   // "fov_window_turns" (the FoV window forecast)
