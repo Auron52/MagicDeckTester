@@ -154,7 +154,8 @@ Card CardFromJson(const json& j)
 {
     Card c;
     c.m_name = j.at("name").get<std::string>();
-    c.RehashName();
+    // A default Card (empty name) keeps m_name_hash 0, so a default round-trips (RehashName("") is not 0).
+    if (!c.m_name.str().empty()) { c.RehashName(); }
     c.m_number = j.at("n").get<int>();
     if (j.contains("types")) { c.m_type_mask = static_cast<std::uint32_t>(NamesToMask(j["types"], kTypeNames, "type")); }
     if (j.contains("super"))
@@ -460,7 +461,13 @@ PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, co
         st.cards_drawn = pl.cards_drawn_this_turn;
         st.life_gained = pl.life_gained_this_turn;
         st.energy = pl.energy_counters;
+        st.staged = pl.staged_cards;
+        st.suspended = pl.suspended_cards;
     }
+    e.next_token_number = s.next_token_number;
+    e.boundary_dredge_active = s.boundary_dredge_active;
+    e.opponent_library_dealt = s.opponent_library_dealt;
+    e.duel_opp_searched = s.duel_opp_searched;
     e.exile = s.exile;
     e.perms = s.battlefield;
     // The unseen pool: the open list minus the exporter's own public cards (by name: a projection or a token never
@@ -476,6 +483,8 @@ PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, co
     for (const Permanent& p : s.battlefield) { if (p.owner_index == 0 && !p.is_token) { take(p.card); } }
     for (const Card& c : s.players[0].graveyard) { take(c); }
     for (const Card& c : s.exile) { take(c); }
+    for (const StagedCard& c : s.players[0].staged_cards) { take(c.card); }
+    for (const SuspendedCard& c : s.players[0].suspended_cards) { take(c.card); }
     for (const auto& [n, k] : pool) { for (int i = 0; i < k; ++i) { e.unseen.push_back(n); } }
     return e;
 }
@@ -507,6 +516,19 @@ json ExportToJson(const PublicExport& e)
         p["cards_drawn"] = st.cards_drawn;
         p["life_gained"] = st.life_gained;
         p["energy"] = st.energy;
+        if (!st.staged.empty())
+        {
+            json a = json::array();
+            for (const StagedCard& c : st.staged) { a.push_back({ { "card", CardToJson(c.card) }, { "expiry", c.expiry_turn } }); }
+            p["staged"] = std::move(a);
+        }
+        if (!st.suspended.empty())
+        {
+            json a = json::array();
+            for (const SuspendedCard& c : st.suspended)
+            { a.push_back({ { "card", CardToJson(c.card) }, { "arrive", c.arrive_turn } }); }
+            p["suspended"] = std::move(a);
+        }
         players.push_back(std::move(p));
     }
     j["players"] = std::move(players);
@@ -517,6 +539,10 @@ json ExportToJson(const PublicExport& e)
     for (const Permanent& p : e.perms) { perms.push_back(PermToJson(p)); }
     j["perms"] = std::move(perms);
     j["unseen"] = e.unseen;
+    j["next_token"] = e.next_token_number;
+    if (e.boundary_dredge_active) { j["boundary_dredge_active"] = true; }
+    if (e.opponent_library_dealt) { j["opponent_library_dealt"] = true; }
+    if (e.duel_opp_searched) { j["opp_searched"] = true; }
     return j;
 }
 
@@ -547,10 +573,24 @@ PublicExport ExportFromJson(const json& j)
         st.cards_drawn = p.value("cards_drawn", 0);
         st.life_gained = p.value("life_gained", 0);
         st.energy = p.value("energy", 0);
+        if (p.contains("staged"))
+        {
+            for (const json& c : p["staged"])
+            { st.staged.push_back(StagedCard{ CardFromJson(c.at("card")), c.at("expiry").get<int>() }); }
+        }
+        if (p.contains("suspended"))
+        {
+            for (const json& c : p["suspended"])
+            { st.suspended.push_back(SuspendedCard{ CardFromJson(c.at("card")), c.at("arrive").get<int>() }); }
+        }
     }
     for (const json& c : j.at("exile")) { e.exile.push_back(CardFromJson(c)); }
     for (const json& p : j.at("perms")) { e.perms.push_back(PermFromJson(p)); }
     e.unseen = j.at("unseen").get<std::vector<std::string>>();
+    e.next_token_number = j.value("next_token", GameState::kFirstTokenNumber);
+    e.boundary_dredge_active = j.value("boundary_dredge_active", false);
+    e.opponent_library_dealt = j.value("opponent_library_dealt", false);
+    e.duel_opp_searched = j.value("opp_searched", false);
     return e;
 }
 

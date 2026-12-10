@@ -361,18 +361,90 @@ void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideCon
         InstallThreadSettings(model);
         const int sgi = model.game_index >= 0 ? model.game_index : cfg.game_index;
         std::vector<std::string> fid;
-        tmp.st = proc::ImportScratch(e, *model.deck, model.seed, sgi, fseed ^ 0x464353ull, (diag & 8) ? &fid : nullptr);
+        tmp.st = proc::ImportScratch(e, *model.deck, model.seed, sgi, fseed ^ 0x464353ull, X.cfg->deck->mainboard,
+                                     (diag & 8) ? &fid : nullptr);
         for (const std::string& f : fid)
         { std::fprintf(stderr, "[fc-diag] job=%s gi=%d fidelity %s\n", cfg.job, cfg.game_index, f.c_str()); }
+        if ((diag & 8) && !fid.empty())
+        {
+            // Which card numbers the import's hidden pool and Y's real hidden zones disagree on, and where Y holds them.
+            std::multiset<int> imp, real;
+            for (const Card& c : tmp.st.players[0].hand) { imp.insert(c.m_number); }
+            for (std::size_t i = 0; i < tmp.st.players[0].library.size(); ++i)
+            { imp.insert(tmp.st.players[0].library.RawAt(i).m_number); }
+            for (const Card& c : real_y->st.players[0].hand) { real.insert(c.m_number); }
+            for (std::size_t i = 0; i < real_y->st.players[0].library.size(); ++i)
+            { real.insert(real_y->st.players[0].library.RawAt(i).m_number); }
+            std::string only_imp, only_real;
+            for (int n : imp) { if (imp.count(n) > real.count(n)) { only_imp += std::to_string(n) + ","; } }
+            for (int n : real)
+            {
+                if (real.count(n) <= imp.count(n)) { continue; }
+                std::string nm = "?";
+                for (const Card& c : real_y->st.players[0].hand) { if (c.m_number == n) { nm = c.m_name.str(); } }
+                for (std::size_t i = 0; i < real_y->st.players[0].library.size(); ++i)
+                { if (real_y->st.players[0].library.RawAt(i).m_number == n) { nm = real_y->st.players[0].library.RawAt(i).m_name.str(); } }
+                only_real += std::to_string(n) + ":" + nm + ",";
+            }
+            std::string where;
+            const GameState& r = real_y->st;
+            for (int n : std::set<int>(imp.begin(), imp.end()))
+            {
+                if (imp.count(n) <= real.count(n)) { continue; }
+                for (const Permanent& q : r.battlefield)
+                {
+                    if (q.card.m_number == n)
+                    { where += std::to_string(n) + "@bf(own" + std::to_string(q.owner_index) + ",tok" + std::to_string(q.is_token) + ")"; }
+                }
+                for (const Card& c : r.exile) { if (c.m_number == n) { where += std::to_string(n) + "@exile"; } }
+                for (const Card& c : r.players[0].graveyard) { if (c.m_number == n) { where += std::to_string(n) + "@gy"; } }
+                for (const StagedCard& c : r.players[0].staged_cards) { if (c.card.m_number == n) { where += std::to_string(n) + "@staged"; } }
+                for (const SuspendedCard& c : r.players[0].suspended_cards) { if (c.card.m_number == n) { where += std::to_string(n) + "@susp"; } }
+                for (const StackEntry& se : r.stack) { if (se.source.m_number == n) { where += std::to_string(n) + "@stack"; } }
+                where += ";";
+            }
+            std::fprintf(stderr, "[fc-diag] job=%s gi=%d pool only_import=%s only_real=%s where=%s\n", cfg.job,
+                         cfg.game_index, only_imp.c_str(), only_real.c_str(), where.c_str());
+        }
         if (diag & 16)
         {
             GameState a = tmp.st, b = real_y->st;
             a.players[0].hand = b.players[0].hand;
             a.players[0].library = b.players[0].library;
+            a.top_stacked_turn = b.top_stacked_turn;
+            a.top_stacked_card_number = b.top_stacked_card_number;
             AttachProfile(a, *model.profile);
             if (model.provider != nullptr) { a.m_provider = model.provider; }
             (void)Project(a, xv);
             (void)Project(b, xv);
+            // Card::m_def is a lazily resolved memo inside the defaulted operator==: resolve it everywhere on both sides.
+            for (GameState* g : { &a, &b })
+            {
+                for (Permanent& q : g->battlefield) { (void)CardDatabase::Instance().LookupCached(q.card); }
+                for (Card& c : g->exile) { (void)CardDatabase::Instance().LookupCached(c); }
+                for (Player& pl : g->players)
+                {
+                    for (Card& c : pl.graveyard) { (void)CardDatabase::Instance().LookupCached(c); }
+                    for (Card& c : pl.hand) { (void)CardDatabase::Instance().LookupCached(c); }
+                    for (StagedCard& c : pl.staged_cards) { (void)CardDatabase::Instance().LookupCached(c.card); }
+                }
+            }
+            if (!(a.battlefield == b.battlefield))
+            {
+                std::string bd;
+                if (a.battlefield.size() != b.battlefield.size())
+                { bd = "size " + std::to_string(a.battlefield.size()) + "/" + std::to_string(b.battlefield.size()); }
+                else
+                {
+                    for (std::size_t i = 0; i < a.battlefield.size(); ++i)
+                    {
+                        if (a.battlefield[i] == b.battlefield[i]) { continue; }
+                        const json ja = wire::PermToJson(a.battlefield[i]), jb = wire::PermToJson(b.battlefield[i]);
+                        bd += "[" + std::to_string(i) + "] " + (ja == jb ? std::string("codec-equal") : ja.dump() + " vs " + jb.dump()) + " ";
+                    }
+                }
+                std::fprintf(stderr, "[fc-diag] job=%s gi=%d battlefield %s\n", cfg.job, cfg.game_index, bd.substr(0, 1500).c_str());
+            }
             auto names = [](const GameState& g)
             {
                 std::vector<int> v;
@@ -388,8 +460,11 @@ void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideCon
         if (diag & 4) { tmp.st = real_y->st; }
         else if (diag & 1)
         {
+            // Y's hidden zones AND Y's private knowledge of them (the deliberate top stack).
             tmp.st.players[0].hand = real_y->st.players[0].hand;
             tmp.st.players[0].library = real_y->st.players[0].library;
+            tmp.st.top_stacked_turn = real_y->st.top_stacked_turn;
+            tmp.st.top_stacked_card_number = real_y->st.top_stacked_card_number;
         }
         AttachProfile(tmp.st, *model.profile);
         if (model.provider != nullptr) { tmp.st.m_provider = model.provider; }
@@ -1163,7 +1238,8 @@ private:
         const int sgi = xmodel_->game_index >= 0 ? xmodel_->game_index : cfg_.game_index;
         std::vector<std::string> fid;
         GameState xs = proc::ImportScratch(e, *xmodel_->deck, xmodel_->seed, sgi,
-                                           Y.resp.seed ^ salt ^ (static_cast<std::uint64_t>(e.turn) << 16), &fid);
+                                           Y.resp.seed ^ salt ^ (static_cast<std::uint64_t>(e.turn) << 16),
+                                           Y.cfg->deck->mainboard, &fid);
         AttachProfile(xs, *xmodel_->profile);
         if (xmodel_->provider != nullptr) { xs.m_provider = xmodel_->provider; }
         return xs;

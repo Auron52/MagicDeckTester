@@ -82,13 +82,17 @@ TEST_CASE("Duel proc: a scratch state rebuilt from an export keeps the public zo
         s.battlefield.push_back(p);
     }
     s.players[0].graveyard.push_back(s.players[0].library.DrawTop());
+    // One library card staged (Light Up the Stage): a public out-of-play zone, NOT part of the hidden pool.
+    s.players[0].staged_cards.push_back(StagedCard{ s.players[0].library.DrawTop(), 5 });
+    s.next_token_number = GameState::kFirstTokenNumber + 7;
+    s.boundary_dredge_active = true;
     s.players[0].life = 9;
     s.turn_number = 4;
     // The engine refreshes the type statics after a permanent enters; ImportScratch does the same on its import.
     if (s.deck_has_type_statics) { RefreshTypeStatics(s); }
     const duel::wire::PublicExport e = duel::wire::ExportOf(s, ee.mainboard, "ee");
     std::vector<std::string> fid;
-    const GameState r = duel::proc::ImportScratch(e, ee, 21, 4, 99, &fid);
+    const GameState r = duel::proc::ImportScratch(e, ee, 21, 4, 99, std::vector<Card>{}, &fid);
     CHECK(fid.empty());
     // Card::m_def is a lazily resolved memo (CardDatabase::LookupCached) inside the defaulted operator==: a card fresh
     // off the wire has not resolved it yet. Resolve both sides, then every member must match.
@@ -107,10 +111,16 @@ TEST_CASE("Duel proc: a scratch state rebuilt from an export keeps the public zo
     CHECK(r.players[0].library.size() == s.players[0].library.size());
     CHECK(r.players[0].life == 9);
     CHECK(r.turn_number == 4);
+    CHECK(r.players[0].staged_cards == s.players[0].staged_cards);
+    CHECK(r.next_token_number == s.next_token_number);
+    CHECK(r.boundary_dredge_active);
     // No hidden card duplicates a public one.
     for (const Card& h : r.players[0].hand)
     {
         for (const Permanent& p : r.battlefield) { CHECK(h.m_number != p.card.m_number); }
         CHECK(h.m_number != r.players[0].graveyard.front().m_number);
+        CHECK(h.m_number != r.players[0].staged_cards.front().card.m_number);
     }
+    for (std::size_t i = 0; i < r.players[0].library.size(); ++i)
+    { CHECK(r.players[0].library.RawAt(i).m_number != r.players[0].staged_cards.front().card.m_number); }
 }

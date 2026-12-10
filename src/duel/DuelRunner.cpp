@@ -35,6 +35,7 @@
 #include <thread>
 #include <algorithm>
 #include <memory>
+#include <set>
 #include <unordered_map>
 #if !defined(_WIN32)
 #include <time.h>

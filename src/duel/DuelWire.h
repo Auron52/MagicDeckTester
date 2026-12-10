@@ -73,6 +73,10 @@ struct ExportSeat
     int cards_drawn = 0;
     int life_gained = 0;
     int energy = 0;
+    // The out-of-play zones a card can sit in face up (Player::staged_cards, Player::suspended_cards): public, and NOT
+    // in the hidden pool (without them the scratch's hidden zones gained the staged cards).
+    std::vector<StagedCard> staged;
+    std::vector<SuspendedCard> suspended;
 };
 struct PublicExport
 {
@@ -87,6 +91,11 @@ struct PublicExport
     std::vector<Card> exile;          // GameState::exile (the exporter's exile zone; linked projections included)
     std::vector<Permanent> perms;     // the whole battlefield as it stands in the exporter's state
     std::vector<std::string> unseen;  // open list minus every public zone, sorted (Determinise's pool)
+    // Public between-turns state the scratch's next turn reads (each one moved a forecast when it was missing):
+    int next_token_number = 0;        // GameState::next_token_number (a token's number = an identity the play keys on)
+    bool boundary_dredge_active = false;   // set at the exporter's cleanup, cleared at its next main 1
+    bool opponent_library_dealt = false;   // sticky once a view carried the other side's library (E8)
+    bool duel_opp_searched = false;        // the other side searched the exporter's library this turn (untap reads it)
 };
 // `mainboard` = the exporter's open list (the unseen pool's source); may be empty (unseen left empty).
 PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, const std::string& deck_path);
