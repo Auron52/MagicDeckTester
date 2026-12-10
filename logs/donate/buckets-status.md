@@ -185,3 +185,8 @@ over the 3x admission rule. A paired `MTG_SOLVE_CHARGE=1`, W=16 test made
 Donate 10-12% more CPU expensive and 8-9% higher in search units, with
 identical play digests. Keep charge OFF and the suite gate closed. Full
 measurements are in `docs/design/analysis-Donate.md`.
+
+The standard PGO+LTO build (360 jobs / 9,526 training games) subsequently
+measured 9,036 CPU ms/game for Donate's largest cell and 2,494 for Hinata's:
+**3.62x**. Digests and search units matched the 1% training probe. This
+supersedes its exploratory 3.12x ratio; the suite gate remains closed.
