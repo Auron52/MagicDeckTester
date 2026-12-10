@@ -390,6 +390,16 @@ struct ReplayRec
         nlohmann::json ex = Cards(own.exile, false);
         if (viewed)   // exiled during this turn (once: a card already in x's own exile is not listed again)
         {
+            // A card the active side's view has returned to the battlefield (a Parallax Wave exile that came back)
+            // is still in x's own exile until the SYNC: the battlefield wins.
+            nlohmann::json kept = nlohmann::json::array();
+            for (auto& e : ex)
+            {
+                bool back = false;
+                for (const auto& q : bf) { if (q["card"] == e["card"] && !q.contains("token")) { back = true; break; } }
+                if (!back) { kept.push_back(e); }
+            }
+            ex = std::move(kept);
             for (auto& e : Cards(live.exile, true))
             {
                 bool dup = false;
