@@ -46,6 +46,15 @@
 - B early-cheapest-untapper and C/E cycle rulings still pending USER. No B encoded. Goal ACTIVE. Source/helper
   work remains on this WIPbranch; no primarypush, default-on switch, GT/ledger/reference edit or adoption.
 
+### Session 21 pushed checkpoint
+
+Source and measurements are PUSHED throughb40210510; working tree is clean after this status note.
+Reference94 passed all145 worktrees, own90432rc0. New source CI run48655841521 is PENDING behind
+5607fb296/run48649616064 IN_PROGRESS. Watchers11266 and12155 write s8/windows_b40210510.watch.log and
+s8/windows_5607fb296.watch.log; capture their own terminal exits later. No local engine/build/test jobs
+remain running. Goal stays ACTIVE; next work follows the coverage map and concrete Cyclone/other
+residual cases above. Do not adopt, change shipped budgets, resume oldc8, or rebaseline GT/ledger.
+
 ## Sessions 18–20 (Codex, 2026-12-10) -- resource events and whole-colour taps
 
 - Local source commits c66076b30 (finite self-untap events), cd9458339 (independent pinned-retap colours),
