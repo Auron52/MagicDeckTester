@@ -28,3 +28,6 @@ Broad MTG_LAZY_LEAF_BUDGETED=1 wins4 cheaply (173590units) but changes T2 tutor,
 If the p1 search cannot retain/reproduce the witness within the original budget, investigate retaining the earlier actual fallback continuation instead; do not spend an uncharged allowance or waive the detector.
 
 Read-only review also requires explicitly stashing/restoring this normal target alongside m_committed_line around shared-engine rollout entry, even when the rollout guards should keep it inert. No production code applied yet.
+
+## Exact-state result (~16:08UTC)
+Corrected-source default OFF completed0: exact3015win5, original digest2bc5be8ccead75da,1613843units (four more than observer source); both matching-draw Stuffy d0 repros now win4. ON/TURN4 completed0: actualwin4,1extra,546010units, aggregate digest77ea23e135679f44, CPU74082ms versus OFF293312ms. BUT T4traj committed_win9/subdepth0, so this is a probe miss/budget-reallocation effect, NOT a complete recovered p1certificate. T1-T3 plans/prefix remain identical. Do not adopt the target-hint candidate merely from actual faster outcome or detector silence. Investigate retaining the earlier actual simulated fallback suffix through existing phase recorder/replay. Logs orchard-p1-off.log and nonconv-3015-p1-turn4.log/wins preserve evidence.
