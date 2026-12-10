@@ -1130,6 +1130,12 @@ three blind salts, and two depths:
 | d3 b10 | 6.633 / 20 | **5.400 / 27** | 10 / 0 | 13,001,571 / 11,818,938 |
 | d5 b20 | 6.633 / 20 | **5.400 / 27** | 10 / 0 | 19,134,195 / 18,514,813 |
 
+The ordinary default arm's earlier same-state `main2-bucket-fresh-blind.*`
+results remain valid: it does not request a single Ponder disposition, so the
+chooser fix does not change its resolution. Against that arm, corrected T1
+buckets win 27/30 versus 18/30 at d3 and 16/30 at d5, with 15 faster and
+zero slower cases at each depth. The earlier two g0/g1 salt-0 losses are gone.
+
 The chooser fix is committed separately as `959fcdc35`; the default-off T1
 diagnostic as `414f0de95` on `donate-analysis` (measured in
 `donate-fetch-timing`). The old normal-play cost comparison is unaffected
