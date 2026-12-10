@@ -96,6 +96,10 @@ struct PublicExport
     bool boundary_dredge_active = false;   // set at the exporter's cleanup, cleared at its next main 1
     bool opponent_library_dealt = false;   // sticky once a view carried the other side's library (E8)
     bool duel_opp_searched = false;        // the other side searched the exporter's library this turn (untap reads it)
+    // The exporter's sideboard as it stands (Player::sideboard, card numbers): the open list's sideboard minus every
+    // card a wish (Living Wish) REVEALED and took into the game. Without it the scratch's hidden pool lacked a wished
+    // card still in hand or library (the Prevent Damage "pool short by one" notes: Vito / Tamanoa).
+    std::vector<int> sideboard;
 };
 // `mainboard` = the exporter's open list (the unseen pool's source); may be empty (unseen left empty).
 PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, const std::string& deck_path);
