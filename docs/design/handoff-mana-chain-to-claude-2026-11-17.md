@@ -53,6 +53,24 @@ Opus agent in `.claude/worktrees/sea-oracle-leak` (branch
 at gi 132019 (rollout game cache). The fix lands only after the cost is cut, or with
 the USER's call on the trade-off.
 
+**Update (2026-12-10 ~01:30 UTC): ON HOLD pending a USER design decision.** The USER asked whether
+mana needs a different design (one exact payment solver used by every caller, mana not searched in
+the game tree) rather than more incremental fixes. My recommendation: a time-boxed spike that runs
+the solver alongside play without changing it, against the current payer on about 6 decks, with a
+go/no-go decision before any migration. Until the USER answers, no new incremental mana agents start
+and the next official Sea block is paused.
+State at hold:
+* `wip/sea-enumgap-20261209` @ f07b7e785: ENUM-GAP fix + exact CPU cuts (identity-verified vs
+  e78b98beb on 26 held-out jobs) + unit precondition fix. Overhead vs both levers off: Jumbo +57%,
+  EDF +47%, Sea +23%. A 4th cost-cut agent is running there (its result is still to come).
+* `wip/sea-oracle-leak-20261209` @ d8be90985: oracle isolation fix (668aada50, 2241f04fa); gi 132019
+  and 800 more games identical with the oracle on and off; the three failing unit preconditions now pass.
+* `wip/sea-walk-sound-20261209` @ b5b10a3d9 (handoff `logs/sea-walk-sound/handoff.md` in that
+  worktree): SPSX memo key gap was INTRODUCED by the ENUM-GAP levers (key lacks InRolloutPlayout;
+  fix MTG_SPSX_KEY_PLAYOUT, unverified). The walk bound refuses walks that pay: the hybrid-pip
+  fix brings EDF from 836 to 527; the other 527 are unexplained (the walk may credit phantom mana);
+  whether this predates the ENUM-GAP fix is not yet checked.
+
 **Open (unfixed) ENUM-GAPs** from block 128000–132999:
 * 30130115 T3 (Forest + Koma + Overgrowth@2, no Grove): refused by the
   enumerator's land-Aura supply check (`ef-aura-scalar`, TurnSolver.cpp).
