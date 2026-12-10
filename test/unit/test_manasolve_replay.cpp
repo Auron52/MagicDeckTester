@@ -108,13 +108,14 @@ TEST_CASE("replay solver: the engine's own payment pays a plain line -- one appl
     CHECK(v.stats.uses.empty());
     REQUIRE(v.cert.order.size() == q.steps.size());
     // The certificate: one ENGINE entry per payment the apply made, and it replays with no engine tail.
-    REQUIRE(v.cert.script.size() == 2);
+    REQUIRE(v.cert.script.size() >= 2);   // (every outermost mana decision the apply made, not only the two casts)
     for (const manaoracle::PayOption& o : v.cert.script) { CHECK(o.engine); }
     manaoracle::ReplayLine L(s, p, true);
     const manaoracle::ReplayLine::Result rr = L.Apply(v.cert.script, /*engine_tail=*/false);
     CHECK(rr.clean);
     CHECK_FALSE(rr.frontier);
-    CHECK(rr.bills.size() == 2);
+    INFO("payments=", rr.payments, " bills=", rr.bills.size());
+    CHECK(rr.bill_at.size() == rr.bills.size());
 }
 
 TEST_CASE("replay solver: a line the board cannot pay is Unpayable, never Capped without a budget")
@@ -131,12 +132,11 @@ TEST_CASE("replay solver: a line the board cannot pay is Unpayable, never Capped
     CHECK(v.kind == manasolve::Verdict::Unpayable);
     CHECK(v.stats.leaves == 0);
 
-    // Not a plain line (a land Aura): no relaxation, so the search itself proves it. With no budget it never caps.
-    const GameState s2 = Board({ "Island" }, { "Wild Growth", "Shacklegeist" });
+    // A line the relaxation does not bound (Training Grounds: a cost reducer, no credit table entry): the search
+    // itself proves it. With no budget it never caps.
+    const GameState s2 = Board({ "Island" }, { "Training Grounds", "Shacklegeist" });
     TurnSolver::Plan p2;
-    Action wg = Cast(s2, "Wild Growth");
-    wg.enchant_target = 1;
-    p2.actions = { wg, Cast(s2, "Shacklegeist") };
+    p2.actions = { Cast(s2, "Training Grounds"), Cast(s2, "Shacklegeist") };
     const manasolve::LineQuery q2 = manasolve::LineQueryFromPlan(s2, p2, true);
     CHECK(r->Relaxed(q2));
     const manasolve::Verdict v2 = manasolve::SolveChecked(*r, q2);
@@ -149,4 +149,36 @@ TEST_CASE("replay solver: a line the board cannot pay is Unpayable, never Capped
     q3.budget = &tiny;
     const manasolve::Verdict v3 = manasolve::SolveChecked(*r, q3);
     CHECK(v3.kind == manasolve::Verdict::Capped);
+}
+
+TEST_CASE("replay solver: the relaxation credits a land Aura and still refuses an over-cost line")
+{
+    EnsureCards();
+    // Island + Wild Growth's extra 1 = 2 units at most; Wild Growth {G} + Shacklegeist {1}{U} = 3.
+    const GameState s = Board({ "Island" }, { "Wild Growth", "Shacklegeist" });
+    TurnSolver::Plan p;
+    Action wg = Cast(s, "Wild Growth");
+    wg.enchant_target = 1;
+    p.actions = { wg, Cast(s, "Shacklegeist") };
+    std::unique_ptr<manasolve::IPaySolver> r = Replay();
+    const manasolve::LineQuery q = manasolve::LineQueryFromPlan(s, p, true);
+    CHECK_FALSE(r->Relaxed(q));
+    CHECK(manasolve::SolveChecked(*r, q).kind == manasolve::Verdict::Unpayable);
+}
+
+TEST_CASE("replay solver: one payment with no plan (the tfcs site) is answered from the payment table")
+{
+    EnsureCards();
+    const GameState s = Board({ "Island", "Forest" }, { "Shacklegeist" });
+    std::unique_ptr<manasolve::IPaySolver> r = Replay();
+    manasolve::LineQuery q;
+    q.board = &s;
+    manasolve::Step st;
+    st.kind = manasolve::StepKind::Cast;
+    st.action = Cast(s, "Shacklegeist");
+    st.pins.cost = st.action.cost;
+    q.steps.push_back(st);
+    CHECK(manasolve::SolveChecked(*r, q).kind == manasolve::Verdict::Payable);
+    q.steps[0].pins.cost.blue = 2;   // {1}{U}{U}: three mana from two lands
+    CHECK(manasolve::SolveChecked(*r, q).kind == manasolve::Verdict::Unpayable);
 }

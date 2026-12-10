@@ -187,6 +187,7 @@ namespace manaoracle
         bool                   f_batch = false; // joint pre-cast float, before any cast resolves
         // Every outermost payment's bill, in order (ScriptedPay; null = not recorded). manaoracle::ReplayLine only.
         std::vector<ManaCost>* bills = nullptr;
+        std::vector<std::size_t>* bill_at = nullptr;   // ...and the step index (Hook::next) each was asked at
         bool DroppedSoFar() const
         { return (drops_cast != nullptr && !drops_cast->empty()) || (drops_act != nullptr && !drops_act->empty()); }
     };
@@ -545,6 +546,8 @@ namespace manaoracle
             std::vector<std::string> drops;  // the apply's cast + activation drops
             std::string why;                 // tap_error text
             std::vector<ManaCost> bills;     // every outermost payment's bill, in order (scripted, engine, frontier)
+            std::vector<std::size_t> bill_at;// the mana-decision index each bill was asked at (a joint prepay or a
+                                             // tap-ahead is a decision with no bill of its own)
             std::shared_ptr<ReplayFrontier> front;   // frontier only
         };
         ReplayLine(const GameState& root, const TurnSolver::Plan& plan, bool pre);

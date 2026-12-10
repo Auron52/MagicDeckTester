@@ -105,10 +105,11 @@ enum Bucket : int
     B_UNPAYABLE,      // the whole search ran out without a payment
     B_CAPPED,         // the budget ran out
     B_UNMODELED,
+    B_SINGLE,         // a one-payment query with no plan (tfcs): the payment table
     B_N
 };
 const char* const kBucketName[B_N] = { "empty", "prefilter", "prefilter-post", "engine", "backtrack", "order-engine", "order-back",
-                                       "unpayable", "capped", "unmodeled" };
+                                       "unpayable", "capped", "unmodeled", "single" };
 
 struct Hist
 {
@@ -135,6 +136,7 @@ struct Summary
     std::atomic<long long> verify_fail{0}, verify_ok{0}, pre_refused{0}, pre_wrong{0}, pre_skipped{0};
     std::atomic<long long> post_refused{0}, post_wrong{0}, orders_tried{0}, bound_cuts{0}, dominated{0};
     std::map<std::string, long long> unmodeled;
+    std::map<std::string, long long> unbounded;   // why the relaxation did not apply (the first unbounded step)
     ~Summary()
     {
         if (!StatsOn()) { return; }
@@ -170,6 +172,11 @@ struct Summary
                      orders_tried.load(), verify_ok.load(), verify_fail.load());
         std::fprintf(stderr, "[replay] frontier bound cuts=%lld dead-memo dominated=%lld\n", bound_cuts.load(), dominated.load());
         for (const auto& kv : unmodeled) { std::fprintf(stderr, "[replay] unmodeled %lld x %s\n", kv.second, kv.first.c_str()); }
+        std::vector<std::pair<long long, std::string>> ub;
+        for (const auto& kv : unbounded) { ub.emplace_back(kv.second, kv.first); }
+        std::sort(ub.rbegin(), ub.rend());
+        for (std::size_t i = 0; i < ub.size() && i < 15; ++i)
+        { std::fprintf(stderr, "[replay] unbounded %lld x %s\n", ub[i].first, ub[i].second.c_str()); }
     }
 };
 Summary g_summary;
@@ -192,6 +199,7 @@ const std::map<std::string, bool>& PlainTable()
             "affinity", "convoke", "improvise", "delve", "battlefield", "haste", "blink", "flicker", "devotion",
             "domain", "sac", "storage", "energy", "tap_", "copy", "free", "cascade", "storm", "land", "token",
             "clue", "food", "blood", "gold", "powerstone", "alt_cost", "evoke", "emerge", "x_", "kicker", "spell_cost",
+            "tutor", "finale", "tooth_and_nail", "wish", "reanimat", "return_to", "cheat", "put_onto", "attach", "equip",
         };
         try
         {
@@ -203,12 +211,12 @@ const std::map<std::string, bool>& PlainTable()
                 const std::string name = c.value("name", "");
                 bool plain = true;
                 bool cre = false, sp = false;
+                // Any non-land type: an artifact / enchantment that makes mana, reduces a cost or untaps says so in its keys.
                 for (const auto& t : c.value("types", nlohmann::json::array()))
                 {
                     const std::string ty = t.get<std::string>();
-                    if (ty == "Creature") { cre = true; }
-                    else if (ty == "Instant" || ty == "Sorcery") { sp = true; }
-                    else { plain = false; }   // Land, Artifact, Enchantment, Planeswalker, Battle, Kindred...
+                    if (ty == "Land") { plain = false; }
+                    else { cre = cre || ty == "Creature"; sp = true; }
                 }
                 if (!(cre || sp)) { plain = false; }
                 const std::string tmpl = c.value("template", "");
@@ -261,7 +269,7 @@ bool BoardHasScaledSource(const GameState& s, int pl)
 
 // THE SUPPLY CREDIT of one step: an UPPER bound on the mana units its apply can add to the phase (counted as `wild`,
 // any colour), or -1 when the step is not one this table bounds (then no relaxation applies to the line). Plain: 0.
-// The land drop: 2 for a Karoo, else 1. A land Aura: its extra mana (land_aura_extra_mana; Utopia Sprawl's 1,
+// The land drop: 2 for a Karoo or a fetch, else its produces_amount (1). A land Aura: its extra mana (land_aura_extra_mana; Utopia Sprawl's 1,
 // Overgrowth's 2). A rock / dork: produces_amount (a dork that untaps a land, +1 more). A ritual: its gross float.
 // A Treasure maker: its Treasures. An "untap N lands" creature (Peregrine Drake, Cloud of Faeries): N times the
 // largest yield a land on this board can reach (1 + every land Aura's extra on the board or in the line).
@@ -272,7 +280,8 @@ int StepCredit(const Step& st, int max_land_yield)
     const CardParams& p = d->params;
     if (st.kind == StepKind::Land)
     {
-        if (!st.pins.fetch_target.empty() || st.pins.land_from_top) { return -1; }
+        // A fetch (or a land off the top): the land it puts is not known here; any single land is bounded by 2.
+        if (!st.pins.fetch_target.empty() || st.pins.land_from_top) { return 2; }
         if (IsScaledManaLand(*d) || IsDevotionManaLand(*d) || p.domain_mana || p.reflecting || p.mana_per_creature_feeder_generic > 0)
         { return -1; }
         return (st.pins.karoo || p.etb_bounce_land) ? 2 : std::max(1, p.produces_amount);
@@ -299,11 +308,12 @@ int StepCredit(const Step& st, int max_land_yield)
 }
 
 // Is the line BOUNDED -- every step's credit known -- and what is its total credit? False = no relaxation applies.
-bool LineCredit(const LineQuery& q, int& credit)
+bool LineCredit(const LineQuery& q, int& credit, std::string* why = nullptr)
 {
     credit = 0;
-    if (q.board == nullptr || q.steps.empty() || q.has_continuation) { return false; }
-    if (BoardHasScaledSource(*q.board, q.controller)) { return false; }
+    if (q.board == nullptr || q.steps.empty()) { return false; }
+    if (q.has_continuation) { if (why) { *why = "(a breakpoint continuation)"; } return false; }
+    if (BoardHasScaledSource(*q.board, q.controller)) { if (why) { *why = "(a scaled source on the board)"; } return false; }
     // The largest yield one land can reach: 1 + every land Aura's extra on the board and in the line.
     int aura_extra = 0;
     for (const Permanent& pm : q.board->battlefield)
@@ -320,7 +330,11 @@ bool LineCredit(const LineQuery& q, int& credit)
     for (const Step& st : q.steps)
     {
         const int c = StepCredit(st, max_land_yield);
-        if (c < 0) { return false; }
+        if (c < 0)
+        {
+            if (why) { *why = std::string(st.kind == StepKind::Land ? "land " : "") + (st.def != nullptr ? st.def->card.m_name.str() : "?"); }
+            return false;
+        }
         credit += c;
     }
     return true;
@@ -328,12 +342,15 @@ bool LineCredit(const LineQuery& q, int& credit)
 
 // Flat + Hall over a demand (`bills`, each a bill the line must pay) against `s`'s board and float plus `credit` wild
 // units. true = refuses (no payment can pay it all).
-bool SupplyRefuses(const GameState& s, int controller, const std::vector<ManaCost>& bills, std::size_t from, int credit)
+// `at` (optional, parallel to `bills`): the mana-decision index of each bill; only bills at index >= `from` count.
+bool SupplyRefuses(const GameState& s, int controller, const std::vector<ManaCost>& bills, std::size_t from, int credit,
+                   const std::vector<std::size_t>* at = nullptr)
 {
     int mv = 0;
     int pips[5] = { 0, 0, 0, 0, 0 };
-    for (std::size_t i = from; i < bills.size(); ++i)
+    for (std::size_t i = 0; i < bills.size(); ++i)
     {
+        if (at != nullptr ? (i >= at->size() || (*at)[i] < from) : i < from) { continue; }
         const ManaCost& c = bills[i];
         if (c.hybrid_count > 0) { return false; }   // (hybrid pips: not modelled here -- no refusal)
         pips[0] += c.white; pips[1] += c.blue; pips[2] += c.black; pips[3] += c.red; pips[4] += c.green;
@@ -341,7 +358,8 @@ bool SupplyRefuses(const GameState& s, int controller, const std::vector<ManaCos
     }
     if (mv == 0) { return false; }
     (void)controller;
-    const ColorFeasibility cf = BuildColorFeasibility(s);
+    // Board-only (no in-hand land-Aura credit: the line's own Auras are credited by LineCredit, and one it does not cast adds nothing).
+    const ColorFeasibility cf = BuildColorFeasibility(s, /*noncreature=*/false, nullptr, /*pending_auras=*/false);
     ManaPool cr = s.floating_mana;
     cr.wild += credit;
     if (mv > cf.total + cr.Total()) { return true; }
@@ -350,11 +368,11 @@ bool SupplyRefuses(const GameState& s, int controller, const std::vector<ManaCos
 }
 
 // The PRE-APPLY form (Relaxed, and step 0 of Solve): the steps' enumerated costs. 1 = refuses, 0 = passes, -1 = n/a.
-int PrefilterPre(const LineQuery& q)
+int PrefilterPre(const LineQuery& q, std::string* why = nullptr)
 {
     if (!PrefilterOn()) { return -1; }
     int credit = 0;
-    if (!LineCredit(q, credit)) { return -1; }
+    if (!LineCredit(q, credit, why)) { return -1; }
     std::vector<ManaCost> bills;
     for (const Step& st : q.steps) { if (st.kind == StepKind::Cast) { bills.push_back(st.pins.cost); } }
     return SupplyRefuses(*q.board, q.controller, bills, 0, credit) ? 1 : 0;
@@ -441,7 +459,7 @@ private:
             // THE FRONTIER BOUND (the relaxation, again, at payment j): the bills the engine's continuation asked from j
             // on against this frontier board's supply plus the whole line's credit. Refuses only what no payment pays.
             if (m_credit >= 0 && std::string(ReplayLine::FrontKind(front)) == "pay"
-                && SupplyRefuses(ReplayLine::Board(front), m_q.controller, r.bills, static_cast<std::size_t>(j), m_credit))
+                && SupplyRefuses(ReplayLine::Board(front), m_q.controller, r.bills, static_cast<std::size_t>(j), m_credit, &r.bill_at))
             { ++m_bound_cuts; continue; }
             std::vector<std::string> unm;
             std::vector<PayOption> opts = L.Options(front, &unm);
@@ -553,6 +571,31 @@ public:
             return v;
         };
         if (q.steps.empty()) { v.kind = Verdict::Payable; return finish(B_EMPTY); }
+        // ONE PAYMENT WITH NO LINE (the H3 `tfcs` site: an outermost TapForCostShared, one Cast step, no plan): there is
+        // nothing to replay, so the base solve is the oracle's payment table itself -- payable iff it holds an option
+        // (MinimalPayments, stopped at the first). Not extra search. The payer's ambient context (a line hold, a
+        // subtype-restricted spell, an ability's source) is not in the query, so the table is the bare bill's.
+        if (q.board != nullptr && q.plan == nullptr && q.steps.size() == 1 && q.steps[0].kind == StepKind::Cast)
+        {
+            TurnSolver::ObserverIsolationScope isolate;
+            RevealLogPause quiet;
+            std::vector<std::string> unm;
+            const Step& st = q.steps[0];
+            std::vector<PayOption> opts = manaoracle::MinimalPayments(*q.board, st.pins.cost, !st.action.is_noncreature, &unm,
+                                                                      false, false, nullptr, nullptr, 0, /*max_opts=*/1);
+            if (!opts.empty())
+            {
+                v.kind = Verdict::Payable;
+                opts[0].what = st.pins.cost.ToString();
+                v.cert.script = { opts[0] };
+                v.cert.order  = { 0 };
+                return finish(B_SINGLE);
+            }
+            if (!unm.empty()) { v.kind = Verdict::Unmodeled; v.unmodeled_reason = "single payment: " + unm.front(); return finish(B_UNMODELED); }
+            v.kind = Verdict::Unpayable;
+            v.fail_step = 0;
+            return finish(B_SINGLE);
+        }
         if (q.board == nullptr || q.plan == nullptr)
         { v.kind = Verdict::Unmodeled; v.unmodeled_reason = "no source plan (a hand-built query)"; return finish(B_UNMODELED); }
         for (const Action& a : q.plan->actions)
@@ -569,8 +612,14 @@ public:
         RevealLogPause quiet;
 
         // 0. The relaxation, before any apply.
-        const int pre = PrefilterPre(q);
-        if (pre < 0 && StatsOn()) { g_summary.pre_skipped.fetch_add(1, std::memory_order_relaxed); }
+        std::string unbounded;
+        const int pre = PrefilterPre(q, StatsOn() ? &unbounded : nullptr);
+        if (pre < 0 && StatsOn())
+        {
+            g_summary.pre_skipped.fetch_add(1, std::memory_order_relaxed);
+            std::lock_guard<std::mutex> lk(g_summary.mu);
+            ++g_summary.unbounded[unbounded];
+        }
         if (pre == 1)
         {
             if (StatsOn()) { g_summary.pre_refused.fetch_add(1, std::memory_order_relaxed); }

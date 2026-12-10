@@ -8850,6 +8850,7 @@ ReplayLine::Result ReplayLine::Apply(const std::vector<PayOption>& script, bool 
     h.f_state    = &fr->f.st;
     h.all_engine = engine_tail;
     h.bills      = &res.bills;
+    h.bill_at    = &res.bill_at;
     std::vector<std::string> cast_drops, act_drops;
     h.drops_cast = &cast_drops;
     h.drops_act  = &act_drops;
