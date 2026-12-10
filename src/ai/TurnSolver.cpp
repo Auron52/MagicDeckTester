@@ -98621,7 +98621,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     // and a reducer is among the cands -> every other configuration byte-identical.
     // This candidate-set predicate was computed before the evaluator so both the odometer bound and its mana
     // gate use the same narrow haste-chain condition.
-    const int mana_bound = (any_hinata_credit || manaoracle::t_gate_observe || augment_haste_chain)
+    const int base_mana_bound = (any_hinata_credit || manaoracle::t_gate_observe || augment_haste_chain)
         ? std::numeric_limits<int>::max()
         : ManaPruneBound(pool, cands,
                          // + the spectacle plan credit's most-forgiven mana (0 unless it is live).
@@ -98635,6 +98635,13 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                          // deliberately does not have; loosening the rollout leaf's bound would buy
                          // it nothing but positions its own flat gate then rejects.
                          &state);
+    // A cannot recover a subset the odometer never emits. Reuse its resource summaries for additional
+    // optimistic capacity; the normal gate still decides every subset and A still only augments refusals.
+    const int augment_extra = base_mana_bound == std::numeric_limits<int>::max()
+        ? 0 : manasolve::play::AugmentWalkExtra(state, cands);
+    const int mana_bound = static_cast<int>(std::min<long long>(std::numeric_limits<int>::max(),
+        static_cast<long long>(base_mana_bound) + augment_extra));
+    const bool augment_walk_widened = mana_bound > base_mana_bound;
     if (SeqChainTraceLevel() >= 2)
     {
         std::fprintf(stderr, "[chain-bound] t%d any_hinata_credit=%d mana_bound=%d\n",
@@ -98721,7 +98728,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     // ...and the FIRST-EQUIP WAIVER (Forge Anew / Kili): the gate's terms bake each equip's printed
     // generic, so the waived equip would be charged in full -- the same bail, to the waiver-aware
     // scalar bound (waiver_bound above). The haste-dork precedent; the gate is default OFF.
-    if (SelectionExactManaGateEnabled() && gate_relevant && !any_haste_dork && !augment_haste_chain
+    if (SelectionExactManaGateEnabled() && gate_relevant && !any_haste_dork && !augment_haste_chain && !augment_walk_widened
         && enter_haste_unlock.empty() && growth_bound == 0 && land_growth_bound == 0
         && !any_hinata_credit && !spec_ctx.live && !any_storied && !manaoracle::t_gate_observe
         && !sacfod.live)   // MTG_SAC_FODDER_MENU: its terms cannot see plan-made fodder -- the same bail

@@ -40,6 +40,9 @@ int Ask(shadow::Site s, const GameState& st, const std::vector<Action>& acts, co
 // order search. Per game the [mana-play] line carries the funnel (asks, memo, bound, direct, rule, ext, refused).
 bool AugmentAdmits(shadow::Site s, const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel,
                    bool plan_land);
+// Additional scalar walk capacity from A's resource summaries, before subsets reach AugmentAdmits.
+// Experimental augment only. Zero when augment is off; INT_MAX when no finite bound is available.
+int AugmentWalkExtra(const GameState& st, const std::vector<Action>& acts);
 
 // MTG_MANA_PLAN_CERT=1 (default OFF): re-price a final A-admitted plan, verify its whole-line certificate on a copy,
 // and return the engine-native payment script. The first prototype serves only the plan's existing action order.

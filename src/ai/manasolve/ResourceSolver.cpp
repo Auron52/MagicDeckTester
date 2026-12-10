@@ -3549,7 +3549,41 @@ void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::siz
     finish();
 }
 
+long long AugYieldBound(const AugCand& o, long long K, long long A, long long lmax)
+{
+    return o.news + o.bonus * K + o.untap_n * (lmax + A) + o.retap_n * (o.retap_cap + A);
+}
+
 }  // namespace
+
+int ResourceAugmentWalkExtra(const GameState& st, const std::vector<Action>& acts, bool pre_combat, std::uint64_t tag)
+{
+    if (tag == 0 || tag != t_augpre.tag || t_augpre.c.size() != acts.size())
+    { AugBuild(st, acts, false, pre_combat, t_augpre); t_augpre.tag = tag; }
+    AugPre& P = t_augpre;
+    if (P.b.unsafe) { return std::numeric_limits<int>::max(); }
+    long long K = 1 + P.b.untappers, A = 0;
+    bool grant = false, dork = false;
+    for (std::size_t j = 0; j < acts.size(); ++j)
+    {
+        if (P.c[j].state == 0) { AugBuildCand(st, acts, j, P); }
+        const AugCand& o = P.c[j];
+        if (o.state != 1) { return std::numeric_limits<int>::max(); }
+        K += o.untap_n + o.retap_n; A += o.bonus;
+        grant = grant || o.grant; dork = dork || o.hasteable_dork;
+    }
+    if (grant && dork && HasteGrantsOn()) { return std::numeric_limits<int>::max(); }
+    long long extra = 0;
+    for (std::size_t j = 0; j < acts.size(); ++j)
+    {
+        const AugCand& o = P.c[j];
+        extra += AugYieldBound(o, K, A, P.lmax);
+        // The odometer charges its candidate cost, while the model may already price a cheaper face.
+        extra += std::max(0LL, static_cast<long long>(acts[j].cost.ManaValue()) - o.bill);
+        if (extra >= std::numeric_limits<int>::max()) { return std::numeric_limits<int>::max(); }
+    }
+    return static_cast<int>(extra);
+}
 
 // The bound, per subset: B + land bonus + sum over the subset's steps of
 //   news_j + bonus_j x K + untap_n_j x (Lmax + A) + retap_n_j x (retap_cap_j + A),
@@ -3587,7 +3621,7 @@ bool ResourceAugmentMayPay(const GameState& st, const std::vector<Action>& acts,
     for (std::size_t i = 0; i < ns; ++i)
     {
         const AugCand& o = P.c[static_cast<std::size_t>(sel[i])];
-        const long long y = o.news + o.bonus * K + o.untap_n * (P.lmax + A) + o.retap_n * (o.retap_cap + A);
+        const long long y = AugYieldBound(o, K, A, P.lmax);
         if (i < 64) { yj[i] = y; }
         ys += y;
         if (o.tap_num != 0)

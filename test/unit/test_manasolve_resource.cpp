@@ -665,6 +665,39 @@ TEST_CASE("resource solver: creature-only mana preserves one-colour bundles")
     CHECK(Run(mono, { Cast(mono, "Galvanic Alchemist") }).kind == manasolve::Verdict::Payable);
 }
 
+TEST_CASE("resource solver: the recorded late Alchemist subset reaches the menu")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = 1;
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+    heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 1;
+    // c8/run.1.err, seed 30005001 T4: the old gate omitted Staff + Nourish + two Arbors.
+    GameState s = Board({ "Forest", "Arbor Elf", "Forest", "Elvish Harbinger", "Accomplished Alchemist" },
+                        { "Staff of Domination", "Nourish", "Feed the Clan", "Arbor Elf", "Arbor Elf", "Stroke of Genius" });
+    const int ids[] = { 20, 4, 21, 11, 1 };
+    for (std::size_t i = 0; i < s.battlefield.size(); ++i) { s.battlefield[i].card.m_number = ids[i]; }
+    s.turn_number = 4; s.players[0].life = 20; s.players[1].life = 20;
+    s.players[0].lands_played_this_turn = 1;
+    for (int i = 0; i < 30; ++i) { s.players[0].library.push_back(CardDatabase::Instance().Lookup("Forest")->card); }
+    TurnSolver::Plan p;
+    p.land_decided = true; p.mana_solver_added = true;
+    Action first = Cast(s, "Arbor Elf"), second = first; second.hand_index = 4;
+    p.actions = { Cast(s, "Staff of Domination"), Cast(s, "Nourish"), first, second };
+    std::vector<manaoracle::PayOption> script;
+    REQUIRE(manasolve::play::PlanCertificateScript(s, p, true, script));
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    const bool present = std::any_of(plans.begin(), plans.end(), [](const auto& plan)
+    {
+        std::vector<std::string> names;
+        for (const auto& a : plan.actions) { names.push_back(a.card_name.str()); }
+        std::sort(names.begin(), names.end());
+        return names == std::vector<std::string>{ "Arbor Elf", "Arbor Elf", "Nourish", "Staff of Domination" };
+    });
+    CHECK(present);
+}
+
 TEST_CASE("resource solver: a live outlet consumes old and newly cast sacrifice fodder")
 {
     EnsureCards();
