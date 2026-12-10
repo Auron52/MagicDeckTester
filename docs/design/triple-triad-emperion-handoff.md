@@ -1,14 +1,14 @@
 # Platinum Emperion implementation handoff
 
-Root Codex owns active integration in `.claude/worktrees/triple-triad-codex`, branch `wip/triple-triad-codex`. The active goal is Coin Flip landing followed by full Triple Triad convergence. Owner timer5, separate two-hour timer12 and verified Codex standby7 remain active. Root is the sole source integrator. The isolated `.claude/worktrees/triple-emperion-codex` is an earlier frozen baseline, not the current owner tree.
+Root Codex owns active integration in `.claude/worktrees/triple-triad-codex`, branch `wip/triple-triad-codex`. Active objective: finish Coin landing (no mulligan/value artifacts), then full Triple convergence. Owner30min timer3, separate2h timer4 and verified same-type standby continuity_backup_v2/timer5 cover the active turn; no guarantee survives extension-host/session death. Root alone writes live source. Scratch reviewer triple_gain_menu owns a narrow affected-player replacement transport goal/timer with root backup.
 
-Current source checkpoint: a6abd7223, following af0cbc77b / 7c8531c88 / ea8fb980c. Build succeeded. Focused verification552 passed48/48 cases and836 assertions; full regression unit target556 passed176/176 cases and2,704,340 assertions, with5,035 fast signatures checked and zero mismatches. Logs: primary `build/scratch/triple-main-life-{build,retry,fixture}.log` and `triple-main-regression-units.log`. The first build failed on a missing include; the first test pass had an owner-field fixture error. Both were corrected before this successful evidence. These checks cover the current implementation slice, not complete deck admission.
+Current source6136ae25d is pushed: source-aware per-instance delayed-death arena, inert exact DelayedGainResults primitive and bounded paid-observer fixes. Source-matched small target passes352/352cases and2,713,590assertions under MTG_RFX_VERIFY=1 and MTG_FAST_SIG_VERIFY=1. The helper remains UNWIRED; it is not production Remedy support. Windows48667417004 pending, watcher69379/completion192; earlier pending run was automatically superseded, running8d5209620 CI48656904983 remains watched and not cancelled.
 
-Implemented slice: declarative life-lock primitives; gain/loss/damage/set/exchange routing; event-start sweeper lock snapshots; fetch/shock admission; actual-vs-nominal mana pain, undo/cache/internal memo identity; delayed Searing scalar delivery at genuine death for31 existing hooks plus five damage/debuff bypasses; direct-burn SBA after all spell riders; live own-death trait and tests. No actual Platinum Emperion card entry yet.
+Next full source-matched unit target validates broad damage/life/death changes before more integration. Build only via ./build.sh release -- --target mtg-test, memory-derived worker count under PRIMARYbuild/heavy.lock; followed by verified full mtg-test. PRIMARYbuild/scratch/triple-full-6136.{pid,build.log,test.log,exit}; root will arm/verify completion waiter. Coin independent2-slot build runs alongside; this Triple source is FROZEN until full check completes. Scratch proposals remain unapplied.
 
-Next: review the scratch remaining-death-bypass proposal and life-gain watcher callback snapshot correction; finish source/controller/per-instance delayed payload representation; implement combined additional-life-cost completion at the payer boundary (including prepay/oracle/trigger timing). Current incomplete Cycling/Deluge atomicity must not be signed off. Chain Lightning's compressed copy host also needs a correct resolution boundary. Finish the160-site audit before card entry and interaction verification. No deck simulation, profile or value artifact is authorized as evidence of completed coverage yet.
+Implemented foundation covers life locks, controller/source/event attribution, per-instance delayed-death content keys/memory/imports and bounded observer presence. Still OPEN: three card entries (Emperion/Triad/OneWithMultiverse), full CR616 affected-player menus with true suspended resolution, correct APNAP/trigger lifetimes, combined positive-life-cost atomicity and all remaining deck gaps. No Triple simulation/profile/value/admission signed off. New review found callback destructors are implicit noexcept: an unanswered choice thrown during ordinary scope-exit drain would terminate. Need an explicit safe drain/pump boundary; an empty strict local pin script must shadow outer answers.
 
-Main source is unfrozen after successful checks; no main process remains running. Coin source is separately frozen for full-unit build watcher545/session42276, wrapper2047771, `build/scratch/codex-coin/orchard-full-units-six.{pid,log,exit}` in the Coin tree. Read-only agents keep all proposals in scratch; no conflicting source writer. Shared-branch landing and reference updates remain parent work.
+Primary modified test/ref_bench.json and untracked Triple deck/PID/build files belong to the user/other work and remain untouched. All references stay in their original tree; viewer PRIMARY only.
 
 Earlier checkpoints below are historical and do not override this current stage.
 
@@ -152,3 +152,16 @@ Paid-observer source-matched build and verification completed exit0:352/352cases
 PRIMARY build/scratch/triple-paid-observers-{build,test}.log/.exit. Ready to commit
 this bounded correction; Def remains unchanged. Production Remedy/owned suspended
 menus/APNAP watcher lifetime and atomic batch/cost work remain OPEN.
+
+Windows Triple8d5209620 run48656904983 completed SUCCESS (queried23:07UTC):
+build, all unit tests, viewer line-build and reference-safety steps green. Newer
+source6136ae25d run48667417004 remains separately watched. This does not substitute
+for final-source gates. Root remains owner with active goal/timers/standby.
+
+### Full foundation unit verification — 2026-12-10 23:11UTC
+Source6136ae25d full mtg-test source-matched Release build and verified test run
+completed exit0:4829/4829cases,3,853,490assertions. PRIMARYbuild/scratch/
+triple-full-6136.{build.log,test.log,exit,pid}; session6704/completion201.
+This covers broader life/damage/death foundation compatibility; does not close
+production Remedy, trigger scheduling, costs or absent cards. Source now unfrozen.
+Next root reviews scratch gain-menu drain prerequisite patch before integrating.

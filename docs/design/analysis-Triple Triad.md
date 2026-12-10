@@ -1,5 +1,13 @@
 # Triple Triad analysis — Codex
 
+## Current owner checkpoint — 2026-12-10 23:08 UTC
+Root Codex is the sole live-source integrator on wip/triple-triad-codex at6136ae25d. Coin Flip still lands first; Triple implementation proceeds in isolation while its final correctness work continues. Root active goal spans both decks. Owner30min timer3, separate2h timer4 and verified standby continuity_backup_v2/timer5 cover the active session; no host-failure survival guarantee. Older checkpoints below retain historical evidence and timer IDs, not current ownership.
+
+Current Triple352/352targeted cases and2,713,590assertions pass, with RFX/fastsig verification. Source-aware per-instance death arena and life-lock foundation are implemented; exact delayed-gain replacement helper is inert/unwired. Paid observers exclude logically sacrificed sources without erasing source definitions. Production CR616 menu/trigger-lifetime/cost atomicity remain open, and three card entries remain absent. Current full mtg-test build runs under PRIMARYbuild/heavy.lock on10memory-derived workers (affinity32), source frozen; wrapper PID is recorded exactly in PRIMARYbuild/scratch/triple-full-6136.pid, session6704/completion201. Build/test logs and exit share that stem. Root checks completion before next integration.
+
+Windows8d5209620 run48656904983 SUCCESS including unit/viewer/reference-safety; newer6136ae25d run48667417004 separately watched by69379/completion192. Scratch-only triple_gain_menu reviews true owned suspended choice transport, callback-destructor drain safety and affected-player ownership; root is its backup. Its live source stays untouched. See [current integration handoff](triple-triad-emperion-handoff.md) for exact evidence and blockers. No Triple simulation/profile/value/admission signed off. User primary deck/reference/benchmark files remain preserved.
+
+
 ## Objective and ownership
 Finish full analyze-deck convergence and suite admission after Coin Flip lands. No mulligan/value-leaf generation is part of analyze-deck. Root Codex owns integration; `/root/continuity_backup` is verified standby. Root goal spans Coin Flip and this deck; 30-minute timer cell 5 and separate 2-hour timer cell 12 are active. Continuation requires the active host session.
 
@@ -78,3 +86,7 @@ Root's main source at a6abd7223 builds. Focused life/mana/death/ordered-tutor ca
 
 ### Additional held-fetch completeness finding (2026-12-10)
 CrackFirstSources and AppendHeldFetchCrackFirstPlans explicitly decline all breakpoint enumeration because apply_continuation_plan has no pre-cast fetch pass; this is the already known continuation hole, not a life-payment fix. The composition encoding additionally refuses more than6land-search activations (int8 mask) and AppendHeld uses an int shift for its prefix subset. The deck can legally accumulate more held fetches, so a future complete implementation must replace representational limits with an uncapped owned position/identity sequence across Plan, signatures, pins, replay and both apply worlds. Do not merely remove the enumeration guard: that would price post-crack casts but execute the crack later. Preserve explicit pass and interleaving order/physical sources; distinct crack orders need an actual commutativity proof because shuffle, life, landfall, available targets and live locks can distinguish them. Root is mapping the shared continuation/replay pre-cast host while source remains frozen for legacy retry601.
+
+Full source6136ae25d foundation units PASS4829cases/3,853,490assertions, exit0
+(23:11UTC). Details and remaining unclosed production gaps are in current
+Emperion handoff. The full build is finished and source is unfrozen.
