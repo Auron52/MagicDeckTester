@@ -599,15 +599,6 @@ struct GameState
     // executor see the lock alike; reset at the untap step with the two flags above (GameEngine::UntapStep and the
     // search's turn advance, lockstep). False in every goldfish, control and mulligan game.
     bool                     noncreature_cast_lock = false;
-    // DUEL TAX-COUNTER PREPAY (MTG_DUEL_TAX_PREPAY, default OFF; an A/B lever, docs/design/duel-handoff.md cand11-fix):
-    // stamped on a duel side's state by PrepareDuelState. While the OTHER side shows a Vodalian Hexcatcher (a
-    // controller-1 projection: "Sacrifice a Merfolk: Counter target noncreature spell unless its controller pays {1}" --
-    // no mana and no tap, so it is live whenever it is on the battlefield), our noncreature spells are priced {1} more
-    // at every pricing site (ManaPayment.cpp CtrlInjectSpellTax), search and executor alike: the {1} the counter asks
-    // for, paid with the spell; the other side's response menu then does not offer that Hexcatcher's counter against
-    // the spell (OpponentResponses.cpp). A projection of the other side's play (it counters whenever we cannot pay), so
-    // it is a lever. Visible board only: a Hexcatcher in the other side's hand is not seen. False outside duels.
-    bool                     duel_tax_prepay = false;
     // DUEL HEXCATCHER IN THE OWN-TURN SEARCH (MTG_DUEL_HEX_SEARCH; docs/design/duel-handoff.md cand11-fix): stamped on a
     // duel side's state by PrepareDuelState. The search's cast (TurnSolver apply_one) models the other side's PUBLIC
     // Vodalian Hexcatcher ("Sacrifice a Merfolk: Counter target noncreature spell unless its controller pays {1}"): a
@@ -617,6 +608,11 @@ struct GameState
     // to spend later in the turn. The executor never applies it (the real counter is the other side's after-cast
     // window). A model of the other side's play, so it is measured before it is a default. False outside duels.
     bool                     duel_hex_search = false;
+    // The Vodalian Hexcatchers the opponent's FORECAST added to this lookahead line (duel::DevelopTo, saturating): the
+    // counter model above reads only a Hexcatcher that is really on the other side's battlefield, never one the
+    // forecast predicts from its determinised hidden hand (cand11-fix HEX trace e143_g02: EE re-planned its T2 land
+    // around a Hexcatcher that did not exist yet). 0 in every real state; never folded into a key.
+    std::uint8_t             duel_fc_hex = 0;
     // SCREAMING NEMESIS (2026-11-17): "If a player is dealt damage this way, they can't gain life for
     // the rest of the game." A per-PLAYER, rest-of-game designation: bit p = players[p] can't gain
     // life. Set only by the damage-reflection pipeline (core/DamageReflection.h) when a
