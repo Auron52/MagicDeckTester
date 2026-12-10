@@ -1714,17 +1714,19 @@ OVERNIGHT_CASES=(
   "wwelves      5  5005  425 20"
   "wwelves      5  6006  425 20"
   "wwelves      5  7007  425 20"
-  # storagelands: overnight ENTRY set (2026-11-28; Hinata's pre-keep-table shape, P5: one d3 sanity row). No
-  # storagelands2hg overnight rows (the smoke/regression canary covers the second-head X burn).
+  # storagelands: overnight FULL set (2026-12-10; USER 2026-12-09: "yes, I suppose we should do
+  # that when we are done with the value-leaf"): four d5 blocks at 425 games and one d3 block
+  # at 125 games. The d0 controls stay fixed.
+  # No storagelands2hg overnight rows (the smoke/regression canary covers the second-head X burn).
   "storagelands    0  4004 2000 0"
   "storagelands    0  6006 2000 0"
   "storagelands    0  8008 2000 0"
   "storagelands    0 10010 2000 0"
-  "storagelands    3  4004   25 10"
-  "storagelands    5  4004  300 20"
-  "storagelands    5  5005  300 20"
-  "storagelands    5  6006  300 20"
-  "storagelands    5  7007  300 20"
+  "storagelands    3  4004  125 10"
+  "storagelands    5  4004  425 20"
+  "storagelands    5  5005  425 20"
+  "storagelands    5  6006  425 20"
+  "storagelands    5  7007  425 20"
   # Elves unlimited backstop: see the REGRESSION block (screen 2026-11-26).
   "elves        3 30381   20 0"
   "elves        5 30381   20 0"
