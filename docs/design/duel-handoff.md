@@ -776,3 +776,23 @@ Ponder/scry/dig tops, Brainstorm put-backs and other reveals. Only the unseen re
 * **Own-end sweep (ties ON):** 1,680 sweeps against 20 holds.
 * **Primary ./build.sh done 08:39** (HEAD 1236ccbee), so live play in the viewer is unblocked.
 * **Replay set1 identity proof** is running in the lane; the marker is replays/set1/ident.DONE.
+
+### 12-10 ~11:00 UTC: viewer-proc root cause. In-process duel play reads the OPPONENT's hidden card order.
+
+The test: the scratch forecast was given real inputs one at a time, over 120 duels. These are the counts of duels identical to in-process play:
+
+| what the scratch forecast was given | respond-off | respond-on |
+|---|---|---|
+| nothing extra | 22/60 | 10/60 |
+| the opponent's real hand + library | 52/60 | 52/60 |
+| a copy of the opponent's live engine | 22/60 | 10/60 |
+| the opponent's whole real state | 60/60 | 60/60 |
+
+Two causes:
+1. **The in-process forecast reads hidden order.** It determinises the opponent by applying a seeded shuffle to the opponent's REAL hand + library in their real order. Its predictions are therefore a fixed function of private card order: unbiased on average, but they depend on hidden information.
+   * Parent decision: this falls under the USER rulings, "hide your library" and "duel-viewer must act the same as normal play", so it is not a separate question.
+   * Fix: sort the hidden multiset canonically before every duel shuffle and determinisation, and clear the opponent's private top-card knowledge from the forecaster's view. Both are folded into wip/duel-nc and change play together with NC.
+2. **The split's scratch copy is missing state.** Missing: battlefield, exile, graveyard, the token counter, deck-setup flags, per-turn counters, plus a hidden-count miscount in 22 forecasts. The split agent fixes this on wip/duel-viewer-proc-c11.
+   Final gate after NC lands: split == in-process on 60+60 duels.
+
+Viewer-proc handoff: "HANDOFF STATE (sixth agent)" in .claude/worktrees/duel-viewer-proc/logs/duel/duel-viewer-proc-handoff.md.
