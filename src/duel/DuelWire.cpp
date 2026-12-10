@@ -602,6 +602,143 @@ std::vector<int> IndicesOf(const GameState& s, const std::vector<int>& nums)
     return out;
 }
 
+// ---- StackEntry ------------------------------------------------------------------------------------------------------
+#if !defined(_MSC_VER)   // measured on GCC (as Card's guard above)
+static_assert(sizeof(StackEntry) == 384, "StackEntry changed: put the new member on the duel wire (StackEntryToJson)");
+static_assert(sizeof(ManaPool) == 44, "ManaPool changed: put the new member on the duel wire (StackEntryToJson)");
+#endif
+namespace
+{
+const char* const kEntryTypeNames[] = { "Spell", "Triggered", "Activated" };
+const char* const kTriggerKindNames[] = { "None", "Cascade", "EtbExileFreeCast", "Demonstrate", "ExtraTurn",
+                                          "CastExileTargets", "CastDestroyTarget", "Ripple", "CastTeamPump" };
+static_assert(sizeof(kTriggerKindNames) / sizeof(kTriggerKindNames[0])
+                  == static_cast<std::size_t>(StackEntry::TriggerKind::CastTeamPump) + 1,
+              "a StackEntry::TriggerKind was added: name it on the duel wire");
+const char* const kTargetTypeNames[] = { "Player", "Permanent", "Spell" };
+bool RawPermTargets(const StackEntry& e)
+{
+    return e.trigger_kind == StackEntry::TriggerKind::CastExileTargets
+        || e.trigger_kind == StackEntry::TriggerKind::CastDestroyTarget;
+}
+#define MTG_POOL_FIELDS(X) X(white) X(blue) X(black) X(red) X(green) X(colorless) X(wild) X(wild_c) X(wild_phantom) \
+    X(wild_conv) X(snow_units)
+json PoolToJson(const ManaPool& p)
+{
+    json j = json::object();
+#define MTG_X(f) if (p.f != 0) { j[#f] = p.f; }
+    MTG_POOL_FIELDS(MTG_X)
+#undef MTG_X
+    return j;
+}
+ManaPool PoolFromJson(const json& j)
+{
+    ManaPool p;
+#define MTG_X(f) p.f = j.value(#f, 0);
+    MTG_POOL_FIELDS(MTG_X)
+#undef MTG_X
+    return p;
+}
+#undef MTG_POOL_FIELDS
+}  // namespace
+
+// Optional / defaulted members: (wire name, member). Each sent only when set / non-default.
+#define MTG_SE_OPTS(X) X("x", chosen_x) X("devour", devour_count) X("soulfire", soulfire_own_targets)               \
+    X("crackle", crackle_targets) X("ponder_keep", ponder_keep) X("splice", splice_count)
+#define MTG_SE_INTS(X) X("enchant_target", enchant_target, 0) X("attach_equip_id", attach_equip_id, 0)               \
+    X("trick_redirect", trick_redirect, 0) X("dies_tuck", dies_tuck, 0) X("legend_keep", legend_keep, 0)                \
+    X("scry_pin", scry_pin, -1) X("browbeat_flip", browbeat_flip, 0) X("modal_opp_draw_picks", modal_opp_draw_picks, 0) \
+    X("player_target", player_target, 0)
+#define MTG_SE_BOOLS(X) X("flashback", cast_with_flashback, false) X("from_hand", cast_from_hand, true)                \
+    X("awaken", awaken, false) X("bestow", bestow, false) X("evoke", evoke, false)                                   \
+    X("face_up", face_up_on_resolve, false) X("haste_from_mana", haste_from_mana, false) X("copy", is_copy, false)
+
+json StackEntryToJson(const GameState& s, const StackEntry& e)
+{
+    json j;
+    j["type"] = kEntryTypeNames[static_cast<int>(e.type)];
+    j["source"] = CardToJson(e.source);
+    j["controller"] = e.controller_index;
+    if (e.trigger_kind != StackEntry::TriggerKind::None) { j["trigger"] = kTriggerKindNames[static_cast<int>(e.trigger_kind)]; }
+    json tg = json::array();
+    const bool raw = RawPermTargets(e);
+    for (const Target& t : e.targets)
+    {
+        json x;
+        x["type"] = kTargetTypeNames[static_cast<int>(t.type)];
+        if (t.player_index != -1) { x["player"] = t.player_index; }
+        if (t.stack_index != -1) { x["stack"] = t.stack_index; }
+        if (t.type == Target::Type::Permanent && !raw && t.permanent_index >= 0
+            && t.permanent_index < static_cast<int>(s.battlefield.size()))
+        { x["perm"] = s.battlefield[static_cast<std::size_t>(t.permanent_index)].card.m_number; }
+        else if (t.permanent_index != -1) { x["pi"] = t.permanent_index; }
+        tg.push_back(std::move(x));
+    }
+    if (!tg.empty()) { j["targets"] = std::move(tg); }
+#define MTG_X(name, m) if (e.m) { j[name] = *e.m; }
+    MTG_SE_OPTS(MTG_X)
+#undef MTG_X
+#define MTG_X(name, m, d) if (e.m != d) { j[name] = static_cast<int>(e.m); }
+    MTG_SE_INTS(MTG_X)
+#undef MTG_X
+#define MTG_X(name, m, d) if (e.m != d) { j[name] = e.m; }
+    MTG_SE_BOOLS(MTG_X)
+#undef MTG_X
+    if (!e.tutor_target.empty()) { j["tutor_target"] = e.tutor_target; }
+    if (!e.chosen_float_color.empty()) { j["float_color"] = e.chosen_float_color; }
+    if (!(e.land_put_credit == ManaPool{})) { j["land_put_credit"] = PoolToJson(e.land_put_credit); }
+    return j;
+}
+
+StackEntry StackEntryFromJson(const GameState& s, const json& j)
+{
+    StackEntry e{};
+    e.type = static_cast<StackEntry::EntryType>(IndexOfName(j.at("type").get<std::string>(), kEntryTypeNames, "stack entry type"));
+    e.source = CardFromJson(j.at("source"));
+    e.controller_index = j.at("controller").get<int>();
+    if (j.contains("trigger"))
+    {
+        e.trigger_kind = static_cast<StackEntry::TriggerKind>(
+            IndexOfName(j["trigger"].get<std::string>(), kTriggerKindNames, "trigger kind"));
+    }
+    if (j.contains("targets"))
+    {
+        for (const json& x : j["targets"])
+        {
+            Target t{};
+            t.type = static_cast<Target::Type>(IndexOfName(x.at("type").get<std::string>(), kTargetTypeNames, "target type"));
+            t.player_index = x.value("player", -1);
+            t.stack_index = x.value("stack", -1);
+            t.permanent_index = x.value("pi", -1);
+            if (x.contains("perm"))
+            {
+                const int n = x["perm"].get<int>();
+                const std::vector<int> at = IndicesOf(s, { n });
+                if (at.empty())
+                { throw ProtocolGap("stack entry: target card #" + std::to_string(n) + " is not on the receiver's battlefield"); }
+                t.permanent_index = at[0];
+            }
+            e.targets.push_back(t);
+        }
+    }
+#define MTG_X(name, m) if (j.contains(name)) { e.m = j[name].get<int>(); }
+    MTG_SE_OPTS(MTG_X)
+#undef MTG_X
+#define MTG_X(name, m, d) e.m = static_cast<decltype(e.m)>(j.value(name, static_cast<int>(d)));
+    MTG_SE_INTS(MTG_X)
+#undef MTG_X
+#define MTG_X(name, m, d) e.m = j.value(name, d);
+    MTG_SE_BOOLS(MTG_X)
+#undef MTG_X
+    e.tutor_target = j.value("tutor_target", std::string());
+    e.chosen_float_color = j.value("float_color", std::string());
+    if (j.contains("land_put_credit")) { e.land_put_credit = PoolFromJson(j["land_put_credit"]); }
+    return e;
+}
+#undef MTG_SE_OPTS
+#undef MTG_SE_INTS
+#undef MTG_SE_BOOLS
+
 json EditToJson(const Edit& e)
 {
     json j;

@@ -109,6 +109,14 @@ CombatView CombatFromJson(const json& j);
 // The battlefield indices of `nums` in `s` (an attacker no longer there is skipped).
 std::vector<int> IndicesOf(const GameState& s, const std::vector<int>& nums);
 
+// ---- a spell / ability on the stack (spec 3.5: the AfterCast / EtbTrigger window's `spell`) -------------------------
+// Every StackEntry member travels (sent only when it differs from its default; the size guard in DuelWire.cpp trips on
+// a new member). A Permanent target travels as the CARD NUMBER at its index in `s` (the asking side's state) and is
+// re-found by number in the receiver's state; a target whose number is not there throws ProtocolGap. Ulamog's cast
+// triggers (CastExileTargets / CastDestroyTarget) already store card numbers in permanent_index and travel raw.
+json StackEntryToJson(const GameState& s, const StackEntry& e);
+StackEntry StackEntryFromJson(const GameState& s, const json& j);
+
 // ---- patch edits (spec 3.6) ---------------------------------------------------------------------------------------
 struct Edit
 {
