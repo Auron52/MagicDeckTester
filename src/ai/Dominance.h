@@ -728,7 +728,9 @@ static_assert(sizeof(Player) == 224,
 // future-determining while set (between a main-1 apply and the combat that consumes it): FOLDED in Build() value-gated
 // through M2TailKeyOf.
 // Coin Flip: the physical-card event tape and phased-out objects are folded in Build() below.
-static_assert(sizeof(GameState) == 1872,   // + Keep Mana tail (16) + Coin Flip tape/phased-out (56)
+// +8 bytes (2026-12-10, Coin Flip flip-blind): GameState::coin_flip_salt -- future-determining (it selects the
+// flip tape) on a blinded search copy, FOLDED in Build() value-gated (0 in real play and every unblinded search).
+static_assert(sizeof(GameState) == 1880,   // + Keep Mana tail (16) + Coin Flip tape/phased-out (56) + flip salt (8)
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1483,6 +1485,8 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
             for (const auto& [card_number, count] : s.coin_flip_events_by_card)
             { fold(static_cast<std::uint64_t>(card_number)); fold(static_cast<std::uint64_t>(count)); }
         }
+        // The flip-blind salt (blind search copies only; 0 = real play) selects the tape: value-gated.
+        if (s.coin_flip_salt != 0) { fold(0xC01F5ull); fold(s.coin_flip_salt); }
         if (!s.phased_out_permanents.empty())
         {
             fold(0xC01F0ull);

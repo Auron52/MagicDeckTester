@@ -1521,6 +1521,11 @@ struct GameState
     // flip hashes (game_seed, card number, n), not the turn or the number of OTHER cards' flips.
     // Empty for every deck without a coin flip; copied with search states for lockstep replay.
     std::vector<std::pair<int, int>> coin_flip_events_by_card;
+    // FLIP-BLIND salt (2026-12-10, USER: "non-clairvoyant should also not be able to predict the coin flip").
+    // 0 in every real game (the flip hash is then exactly the old one: byte-identical). The blind search
+    // (BlindInPlace, MTG_SEARCH_BLIND_FLIPS default ON inside blind mode) sets it on the SEARCH copy only, so
+    // the search plans against flips drawn independently of the real ones. Copied with state.
+    uint64_t                 coin_flip_salt        = 0;
     uint64_t                 search_count          = 0;   // # library SEARCHES (fetch/tutor) this game; seeds the
                                                           // deterministic mid-game shuffle (ShuffleAfterSearch).
                                                           // Copied with state so the search rollout reproduces the

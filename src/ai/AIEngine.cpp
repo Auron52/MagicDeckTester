@@ -2044,6 +2044,7 @@ inline void BlindInPlace(GameState& s, std::uint64_t h)
     const std::uint64_t salt = Mix(h, 0x5A17ull) | (1ull << 62);   // never the real (small) salts
     s.shuffle_salt        = salt;
     s.shuffle_salt_search = salt;
+    if (gamesetup::BlindFlipsOn()) { s.coin_flip_salt = Mix(h, 0xF11Bull) | 1ull; }   // flips too (never 0)
 }
 // The state a real decision's search reads: the real one (mode off) or a blinded copy held in `scratch`.
 inline const GameState& View(const GameState& real, std::optional<GameState>& scratch, std::uint64_t tag)

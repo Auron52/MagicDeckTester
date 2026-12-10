@@ -1217,8 +1217,8 @@ enum Slot : int
     COIN_GEYSER_MENU,         // MTG_COIN_GEYSER_MENU  Coin Flip: the USER's Braingeyser X menu (lethal / max draw / min-draw keep-backs; CoinFlipProvider::DrawXCandidates). DEFAULT ON since 2026-12-10 (USER)
     COIN_GEYSER_FORCE_CAP,    // MTG_COIN_GEYSER_FORCE_CAP  MEASUREMENT ARM under the menu: the maximum draw only (non-clairvoyant policy arm). Default OFF
     COIN_GEYSER_FORCE_KEEP,   // MTG_COIN_GEYSER_FORCE_KEEP  MEASUREMENT ARM under the menu: only the keep-backs whenever one qualifies. Default OFF
-    COIN_TAVERN_KEEP_ENGINE,  // MTG_COIN_TAVERN_KEEP_ENGINE  Coin Flip: no coin-engine Tavern victim while a land/Treasure can pay (CoinFlipProvider::TavernVictimCandidates). Default OFF pending its A/B
-    COIN_TAVERN_LAND_REP,     // MTG_COIN_TAVERN_LAND_REP  Coin Flip: land victims = the cheapest tapped + cheapest untapped land only. Default OFF pending its A/B
+    COIN_TAVERN_KEEP_ENGINE,  // MTG_COIN_TAVERN_KEEP_ENGINE  Coin Flip: no coin-engine Tavern victim while a land/Treasure can pay (CoinFlipProvider::TavernVictimCandidates). DEFAULT ON since 2026-12-10 (USER)
+    COIN_TAVERN_LAND_REP,     // MTG_COIN_TAVERN_LAND_REP  Coin Flip: land victims = the cheapest tapped + cheapest untapped land only. DEFAULT ON since 2026-12-10 (USER)
     COUNT
 };
 

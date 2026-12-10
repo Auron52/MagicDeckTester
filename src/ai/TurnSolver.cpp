@@ -51361,7 +51361,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 if (stop < 1 || stop > 128 || stop <= last_stop) { continue; }
                 for (int k = last_stop; k < stop; ++k)
                 { still_winning = still_winning
-                    && CoinFlipResultAt(state, source_id, start + k, thumbs, true); }
+                    && CoinFlipPredictAt(state, source_id, start + k, thumbs, true); }
                 last_stop = stop;
                 Action variant = a;
                 variant.chosen_x = stop;
@@ -121143,6 +121143,7 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
             for (const auto& [card_number, count] : state.coin_flip_events_by_card)
             { Fold(k, static_cast<uint64_t>(card_number)); Fold(k, static_cast<uint64_t>(count)); }
         }
+        if (state.coin_flip_salt != 0) { Fold(k, 0xC01F5); Fold(k, state.coin_flip_salt); }   // flip-blind tape (0 = real)
         if (!state.phased_out_permanents.empty())
         {
             Fold(k, 0xC01F0);

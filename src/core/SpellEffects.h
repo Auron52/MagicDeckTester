@@ -37028,22 +37028,41 @@ inline int CoinFlipThumbCount(const GameState& state, int controller)
     return std::min(n, 8); // physical deck copies bound this to four; guard malformed states
 }
 
-inline bool CoinFlipResultAt(const GameState& state, int source_id, int event_index,
-                             int thumbs, bool prefer_win)
+inline bool CoinFlipResultSalted(std::uint64_t game_seed, std::uint64_t salt, int source_id, int event_index,
+                                 int thumbs, bool prefer_win)
 {
     const int raw_count = 1 << thumbs;
     bool any_win = false, any_loss = false;
     for (int raw = 0; raw < raw_count; ++raw)
     {
-        const std::uint64_t x = static_cast<std::uint64_t>(state.game_seed) * 0x9E3779B97F4A7C15ull
+        const std::uint64_t x = game_seed * 0x9E3779B97F4A7C15ull
             ^ static_cast<std::uint64_t>(static_cast<std::uint32_t>(source_id)) * 0xD1B54A32D192ED03ull
             ^ static_cast<std::uint64_t>(event_index + 1) * 0xCA5A826395121157ull
             ^ static_cast<std::uint64_t>(raw + 1) * 0xA24BAED4963EE407ull
+            ^ salt * 0x94D049BB133111EBull   // 0 in real play: the unsalted hash, byte-identical
             ^ 0xC01F11F5ull;
         if ((CoinFlipMix(x) & 1ull) != 0) { any_win = true; }
         else { any_loss = true; }
     }
     return prefer_win ? any_win : !any_loss;
+}
+// The flip that WILL happen in this state (the resolution's own read; a blinded search copy flips its own salt).
+inline bool CoinFlipResultAt(const GameState& state, int source_id, int event_index,
+                             int thumbs, bool prefer_win)
+{
+    return CoinFlipResultSalted(state.game_seed, state.coin_flip_salt, source_id, event_index, thumbs, prefer_win);
+}
+// What the AI may PREDICT about a flip (providers, the solver's enumeration). Identical to CoinFlipResultAt except
+// in flip-blind mode on the REAL state (salt 0): a decision made there (Yusri's count, an attack) must not read the
+// real tape either, so it reads an independent blind tape instead.
+inline bool CoinFlipPredictAt(const GameState& state, int source_id, int event_index,
+                              int thumbs, bool prefer_win)
+{
+    std::uint64_t salt = state.coin_flip_salt;
+    if (salt == 0 && gamesetup::BlindFlipsOn())
+    { salt = CoinFlipMix(static_cast<std::uint64_t>(gamesetup::BlindSearchSalt()) * 0xB11DF11Bull
+                         ^ state.game_seed) | 1ull; }
+    return CoinFlipResultSalted(state.game_seed, salt, source_id, event_index, thumbs, prefer_win);
 }
 
 inline bool FlipCoin(GameState& state, int controller, const Card& source, bool prefer_win)

@@ -29980,7 +29980,7 @@ std::vector<int> CoinFlipProvider::FreneticStackCounts(
     int wins = 0;
     for (int k = 1; k <= max_count; ++k)
     {
-        wins += CoinFlipResultAt(s, source_id, start + k - 1, thumbs, true);
+        wins += CoinFlipPredictAt(s, source_id, start + k - 1, thumbs, true);
         if (wins >= goal) { return {k}; }
     }
     return {max_count};
@@ -29996,7 +29996,7 @@ std::vector<int> CoinFlipProvider::FieryStopCounts(
     bool winning = true;
     for (int n = 1; n <= max_count; ++n)
     {
-        winning = winning && CoinFlipResultAt(s, source_id, start + n - 1, thumbs, true);
+        winning = winning && CoinFlipPredictAt(s, source_id, start + n - 1, thumbs, true);
         if (n <= 3 || (winning && (n == 4 || n == 6 || n == 8 || n == 10 || n == 16 || n == 32)))
         { out.push_back(n); }
         // Every larger stop reaches the same first loss and consumes the same
@@ -30160,11 +30160,12 @@ void CoinFlipProvider::TavernVictimCandidates(
         }), indices.end());
     }
 
-    // KEEP THE ENGINE (MTG_COIN_TAVERN_KEEP_ENGINE, default OFF pending its A/B; a HEURISTIC prune, lossy). While a
+    // KEEP THE ENGINE (MTG_COIN_TAVERN_KEEP_ENGINE, DEFAULT ON since 2026-12-10 (USER, after the held-out A/B: -3 turns /
+    // 0.78x units over 1320 games, flip-clairvoyant); =0 restores the full menu; a HEURISTIC prune, lossy). While a
     // land or a Treasure can pay the sacrifice, do not offer the deck's coin engine as the victim: Krark's Thumb,
     // Krark, Chance Encounter, a Frenetic Efreet, Yusri or another Tavern. Lossy because the flip tape is known: a
     // Krark about to lose flips can be worth less than a land. Branch census: Tavern victims lead 2003/1's odometer.
-    static const bool s_keep_engine = EnvOn("MTG_COIN_TAVERN_KEEP_ENGINE");
+    static const bool s_keep_engine = EnvOn("MTG_COIN_TAVERN_KEEP_ENGINE", true);
     if (heurarm::Flag(heurarm::COIN_TAVERN_KEEP_ENGINE, s_keep_engine) && !HumanPlayActive())
     {
         auto engine = [&](const Permanent& p)
@@ -30190,7 +30191,8 @@ void CoinFlipProvider::TavernVictimCandidates(
         }
     }
 
-    // LAND REPRESENTATIVES (MTG_COIN_TAVERN_LAND_REP, default OFF pending its A/B; a HEURISTIC prune, lossy). Branch
+    // LAND REPRESENTATIVES (MTG_COIN_TAVERN_LAND_REP, DEFAULT ON since 2026-12-10 (USER; with KEEP_ENGINE: -6 turns /
+    // 0.61x units held-out, gate 2.51x); =0 restores every land victim; a HEURISTIC prune, lossy). Branch
     // census 2026-12-10 (seed 2020 d5 b20, 55M greedy-walk visits): the heaviest walk shapes are two Taverns' victim
     // groups of 7-8 options each (Orchard, Cascade Bluffs, Mountain, Island, a second Mountain, Thumb, the other Tavern,
     // a Treasure), multiplied per rollout turn. Among LAND victims keep only the cheapest TAPPED land and the cheapest
@@ -30198,7 +30200,7 @@ void CoinFlipProvider::TavernVictimCandidates(
     // the sum, over the colours it makes, of 1 / (1 + other lands of ours making that colour): a fourth red source is
     // cheap, the only blue source and the five-colour Orchard are dear. Ties keep the earlier index. Lossy because the
     // value ignores what the rest of the game needs (e.g. a land drop still to come).
-    static const bool s_land_rep = EnvOn("MTG_COIN_TAVERN_LAND_REP");
+    static const bool s_land_rep = EnvOn("MTG_COIN_TAVERN_LAND_REP", true);
     if (heurarm::Flag(heurarm::COIN_TAVERN_LAND_REP, s_land_rep) && !HumanPlayActive())
     {
         const int me = s.active_player_index;
@@ -30632,7 +30634,7 @@ int CoinFlipProvider::YusriFlipCount(const GameState& s, const Permanent& source
     int wins = 0, losses = 0;
     for (int n = 1; n <= max_count; ++n)
     {
-        if (CoinFlipResultAt(s, id, start + n - 1, thumbs, true)) { ++wins; }
+        if (CoinFlipPredictAt(s, id, start + n - 1, thumbs, true)) { ++wins; }
         else { ++losses; }
         int score = wins * 100 - losses * 45;
         if (losses * 2 >= s.players[me].life
@@ -30650,7 +30652,7 @@ bool CoinFlipProvider::ShouldAttackWith(const GameState& s, const Permanent& att
         && s.players[attacker.controller_index].life <= 2)
     {
         const int id = CoinFlipSourceId(attacker.card);
-        if (!CoinFlipResultAt(s, id, CoinFlipEventIndex(s, id),
+        if (!CoinFlipPredictAt(s, id, CoinFlipEventIndex(s, id),
                               CoinFlipThumbCount(s, attacker.controller_index), true))
         { return false; }
     }
