@@ -629,3 +629,8 @@ analysis):
 - USER on Keep Mana: *"That Keep Mana value-leaf option seems to make sense. Though I would like to know how it does
   vs Hinata."* Chained after the A/B: `build/scratch/claude-coin/km_vs_hinata.sh` (suite_gate --cost in km-gen2 with
   the staged leaf installed, then without).
+- USER on N: *"there will always be clairvoyant costs no matter which x we choose. I'm thinking of 5 because you want
+  to at least give a decent chance of drawing it and preferring that option rather than just getting benefits when it
+  is clarivoyantly near the top."* So in the menu3/5/7 A/B a lower N winning on turns is NOT evidence for it (the
+  search sees the library order, so a small keep-back draw pays mostly when the piece is clairvoyantly on top). Read
+  the arms for COST; N = 5 is the USER's pick unless cost says otherwise.
