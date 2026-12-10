@@ -895,7 +895,7 @@ Worktree `.claude/worktrees/mana-spike-harness`, branch `wip/mana-spike-harness-
 | H4 | Certificate checker | `src/ai/manasolve/Certificate.cpp` | Replays a prototype's "payable" certificate with the engine: `TurnSolver::ApplyPlan` on a copy, payments served from the certificate through the oracle's scripted route (`manaoracle::ScriptedPay` at ManaPayment.cpp:17441, `PerformPayTaps`, `t_float_only`). Confirms every action resolved. **A false "payable" is caught without the oracle**, so cross-prototype disagreements are resolved even where the oracle is CAPPED. |
 | H5 | Site CPU timers | `MTG_PAY_SITE_STATS=1` (thread-CPU per site, plus call counts), same wrapper points as H3 | Gives today's per-site cost per game. Estimated whole-game CPU for a prototype = game CPU − Σ(replaced sites' time) + Σ(calls × prototype per-call cost from H3). |
 | H6 | Null prototype | `src/ai/manasolve/EngineSolver.cpp` | Wraps today's engine as an `IPaySolver` (`SubsetPayableAsExecuted` / a scratch `ApplyPlan`). **Harness self-test: it must agree 100% with the site it shadows.** Its oracle-shadow numbers are today's baseline. |
-| H7 | Driver and report | `scripts/mana_shadow.py` (one pooled `mtg --batch`, following `scripts/mana_oracle.py`'s pattern; scratch on `build/scratch/mana-shadow/`, summaries to `logs/mana_shadow/<name>/`) | Per deck and prototype: a confusion matrix against oracle and engine, certificate pass rate, UNMODELED reasons, a cost histogram, the estimated CPU change, and a **residual table grouped by signature** (mechanic set + kind + fail step), each row with a repro line in `mana_oracle.py`'s format. |
+| H7 | Driver and report | `scripts/mana_shadow.py` (one pooled `mtg --batch`, following `scripts/mana_oracle.py`'s pattern; scratch on `build/scratch/mana-shadow/`, summaries to `logs/mana_shadow/<name>/`) | Per deck and prototype: a confusion matrix against oracle and engine, certificate pass rate, UNMODELED reasons, a cost histogram, the estimated CPU change, and a **residual table grouped by signature** (mechanic set + kind + fail step), each row with a repro line in `mana_oracle.py`'s format; and **extra-search uses per site** (choice-point kind, fires per decision, leaves per query), for the USER review in §9.3 item 7. |
 | H8 | Corpus | `test/mana_spike_corpus.json` | Decks, seed blocks and a known-miss list (below) |
 
 **Corpus.** The oracle's CPU cost per game is from §2.1. Block sizes target about 10 to 20 minutes of the
@@ -963,6 +963,20 @@ in §9.3. Subagents do not push the shared branch.
    functions and lines touched. Compare §5.1's counts of today's sites.
 6. **Cost**: per-call ns (median, p99, max) by site and deck; choice leaves per query; memo hit rate; the
    estimated whole-game CPU change per deck from H5.
+7. **Every use of extra search, for the USER to review** (USER 2026-12-10, §11 Q2: *"we want to keep
+   this to a minimum. Most cases we want to be solved without any extra search."*). Extra search is
+   anything beyond the base solve: a choice-point enumeration around the flow (A), a backtrack over
+   payment options or orders (D), a searched tap mode, a new plan option. For each place: the mechanic
+   or choice point; how often it fires per decision; the leaves per query (median, p99, max); and why it
+   cannot be solved directly. Prototypes need not wait for approval before using extra search (USER:
+   *"The review can be done post-implementation and usage so that you don't get stuck waiting on me, but
+   it should be surfaced for my review at some point."*), but every site must be on this list. Each
+   entry also gives the site's **measured cost share** (its share of the prototype's solve time, and its
+   estimated share of whole-game CPU from H5). A costly site names the alternative tried, or the one
+   planned (USER: *"Naturally, you may also find a specific addition adds a lot of cost. In that case,
+   you would want to look for an alternative anyway."*). The harness's report (H7) counts these uses per
+   site from `Verdict::stats`: the per-kind `ChoiceUse` tally (`kind`, `fires`, `leaves`, `ns`), which
+   every prototype fills for each extra-search site it has.
 
 ### 9.4 How to judge the prototypes (no performance threshold)
 
@@ -1045,6 +1059,21 @@ APPLY-DROPs.
 2. **Strategic mana choices.** Should tapping a potential attacker, sacrificing a Treasure or Lotus, and
    paying life stay **objective-driven** (no new game-tree branch, as today and as `TapReserve`'s 3.08x
    measurement argues)? Or should any of them become plan options? Default: objective-driven.
+
+   USER 2026-12-10, on extra search (searched tap modes or plan options for attacker taps, Treasure and
+   life, and more generally any search beyond the base solve): *"With the extra search I think it could
+   be okay under some circumstances, but I would want to review them because we want to keep this to a
+   minimum. Most cases we want to be solved without any extra search."* So every use of extra search is
+   listed by the prototype for the USER to review (§9.3 item 7), and the harness counts them (H7).
+
+   USER 2026-12-10, clarifying when that review happens: *"The review can be done post-implementation and
+   usage so that you don't get stuck waiting on me, but it should be surfaced for my review at some
+   point."* So a prototype may implement and use extra search where it needs it without waiting for
+   approval, but every such site must appear in its report's review list.
+
+   USER 2026-12-10, on cost: *"Naturally, you may also find a specific addition adds a lot of cost. In
+   that case, you would want to look for an alternative anyway."* So the review list also shows each
+   site's measured cost share, and a costly site names the alternative tried or planned.
 3. **Scope of version 1.** One phase plus a main-2 reserve demand (as `MTG_M2_PAYLOAD_RESERVE` does
    today), or a joint main-1 + main-2 solve? Default: one phase plus reserve. Keep Mana and Gods
    retention is out of scope at first.
