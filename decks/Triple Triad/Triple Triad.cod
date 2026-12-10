@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_deck version="1">
+    <deckname></deckname>
+    <comments></comments>
+    <zone name="main">
+        <card number="4" name="Enlightened Tutor"/>
+        <card number="4" name="Congregation at Dawn"/>
+        <card number="4" name="Windswept Heath"/>
+        <card number="1" name="Temple Garden"/>
+        <card number="1" name="Forest"/>
+        <card number="4" name="Arbor Elf"/>
+        <card number="4" name="Wild Growth"/>
+        <card number="4" name="Utopia Sprawl"/>
+        <card number="3" name="Overgrowth"/>
+        <card number="4" name="Voyaging Satyr"/>
+        <card number="2" name="Breeding Pool"/>
+        <card number="1" name="Platinum Emperion"/>
+        <card number="3" name="Emrakul, the Aeons Torn"/>
+        <card number="1" name="Kozilek, Butcher of Truth"/>
+        <card number="1" name="Ulamog, the Ceaseless Hunger"/>
+        <card number="4" name="Triple Triad"/>
+        <card number="3" name="Stomping Ground"/>
+        <card number="1" name="Sacred Foundry"/>
+        <card number="2" name="One with the Multiverse"/>
+        <card number="1" name="Jetmir's Garden"/>
+        <card number="1" name="Terastodon"/>
+        <card number="4" name="Wooded Foothills"/>
+        <card number="2" name="Misty Rainforest"/>
+        <card number="1" name="Worldly Tutor"/>
+    </zone>
+</cockatrice_deck>
