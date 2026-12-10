@@ -35,10 +35,27 @@ int Ask(shadow::Site s, const GameState& st, const std::vector<Action>& acts, co
 // answers first; it calls this ONLY where it refuses the subset. true = A pays the line (the caller admits it and
 // skips its remaining mana checks); false = the refusal stands (A's Unpayable or no answer never overrides the
 // chain). Inside A: the order-free bound (one flow), the direct route (one flow per order: the plan's, then the
-// engine rule's reorders), then the extension (the choice DFS; MTG_MANA_SOLVER_AUGMENT_EXT, default ON). Never an
+// engine rule's reorders), then the extension (the choice DFS; MTG_MANA_SOLVER_AUGMENT_EXT, default OFF since session 7). Never an
 // order search. Per game the [mana-play] line carries the funnel (asks, memo, bound, direct, rule, ext, refused).
 bool AugmentAdmits(shadow::Site s, const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel,
                    bool plan_land);
+
+// AUGMENT'S CACHE SCOPE (session 7). One per enumeration of a fixed (state, cands) -- EnumeratePlansCore's gate and
+// Solve's consider open one beside their paymemo::Scope. Augment's prefilter data (and the fast probe's pieces) are keyed by the
+// scope's id (a per-thread counter, never reused), so they are exact by construction: within a scope the board and the
+// candidate list cannot change. (Session 6 keyed them by a hash of the board and the candidates, which missed the hand's
+// contents: two lookahead boards with the same battlefield and hand SIZE shared one prefilter entry, and the plan land
+// drop was priced off the wrong hand -- the "unsound" prefilter refusals MTG_AUGMENT_PREFILTER_CHECK found.) An ask
+// outside any scope skips the fast paths. Costs one thread-local increment when augment is off; play is unchanged.
+struct AugScope
+{
+    AugScope();
+    ~AugScope();
+    AugScope(const AugScope&) = delete;
+    AugScope& operator=(const AugScope&) = delete;
+    unsigned long long saved = 0;
+    bool active = false;
+};
 
 // Per-game counters (called from shadow::GameBegin / GameEnd).
 void GameBegin();

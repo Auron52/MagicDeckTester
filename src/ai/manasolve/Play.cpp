@@ -10,6 +10,7 @@
 #include "../SearchBudget.h"           // budgetbind::t_binds / t_reads (per-game budget pressure)
 
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <memory>
 #include <mutex>
@@ -27,9 +28,12 @@ bool AugmentOn()
     static const bool v = EnvOn("MTG_MANA_SOLVER_AUGMENT");
     return heurarm::Flag(heurarm::MANA_SOLVER_AUGMENT, v);
 }
+// The extension (the choice DFS after the direct route): DEFAULT OFF since session 7. On ip500s6 (500 games x six decks)
+// direct-only matched it on quality on every deck while the extension cost 0.8-48 s of CPU per deck (USER: extra search
+// kept to a minimum; report section 9.3).
 bool AugmentExtOn()
 {
-    static const bool v = EnvOn("MTG_MANA_SOLVER_AUGMENT_EXT", true);
+    static const bool v = EnvOn("MTG_MANA_SOLVER_AUGMENT_EXT");
     return heurarm::Flag(heurarm::MANA_SOLVER_AUGMENT_EXT, v);
 }
 bool On()
@@ -58,6 +62,12 @@ struct Acc
     // query was built), and the extension's CPU
     long long route[8] = {};
     long long ext_ns = 0;
+    // augment's per-path time (steady clock, ns): 0..7 = the memo-miss routes above (0 = a solver-memo hit), 8 = a
+    // fast-probe memo hit (ResourceAugmentMemoProbe). Where the per-ask cost goes (session 7's CPU funnel).
+    long long route_ns[9] = {};
+    long long pf_unsound = 0;   // MTG_AUGMENT_PREFILTER_CHECK: prefilter refusals the full route pays
+    long long unscoped = 0;     // augment asks outside any AugScope (no fast path)
+    long long key_mismatch = 0; // MTG_AUGMENT_KEY_CHECK: fast-probe key or verdict != the full route's
 };
 constexpr int kSites = static_cast<int>(shadow::Site::kCount);
 thread_local Acc t_acc[kSites];
@@ -66,7 +76,16 @@ thread_local long long t_game0 = 0;
 thread_local int t_wt = -2, t_ggi = -1;
 thread_local unsigned long long t_fp = 0;
 thread_local unsigned long long t_binds0 = 0, t_reads0 = 0;
-thread_local std::unordered_map<std::uint64_t, int> t_vcache;   // augment: (tag, site, subset) -> 1 admit / 0 refuse
+
+// Per-ask timing: the steady clock (a vDSO read), not ThreadCpuNs (a clock_gettime(CLOCK_THREAD_CPUTIME_ID) syscall):
+// augment asks ~10^4-10^5 times a game, and two syscalls an ask were themselves a visible share of its cost. On an
+// uncontended worker the two agree; the per-game game_ns stays thread CPU.
+long long NowNs()
+{
+    return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+thread_local long long t_pf_asks0 = 0, t_pf_ref0 = 0, t_pf_rb0 = 0, t_pf_cb0 = 0;
+thread_local unsigned long long t_scope = 0, t_scope_next = 0;   // AugScope: the open scope's id (0 = none)
 
 IPaySolver* Solver()
 {
@@ -83,31 +102,46 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
     if (t_depth > 0 || shadow::InShadow()) { return -1; }
     IPaySolver* solver = Solver();
     if (solver == nullptr) { return -1; }
-    const long long c0 = shadow::ThreadCpuNs();
-    // AUGMENT'S FAST PATHS (before any query is built): a per-thread verdict cache keyed by the (board, cands) tag and
-    // the subset, then the scalar prefilter (ResourceSolver.h). Both answer exactly what the full route would.
-    std::uint64_t vkey = 0;
-    if (augment)
+    const long long c0 = augment ? NowNs() : shadow::ThreadCpuNs();
+    auto now = [augment]() { return augment ? NowNs() : shadow::ThreadCpuNs(); };
+    // AUGMENT'S FAST PATHS (before any query is built), both exact: the scalar prefilter (ResourceSolver.h; it refuses
+    // only what the order-free bound would), then the fast memo probe (the solver memo's verdict, its key assembled from
+    // cached per-candidate pieces). Session 6's verdict cache is gone: keyed per scope it never hit.
+    // MTG_AUGMENT_PREFILTER_CHECK=1 (diagnostic, default off): a prefilter refusal still runs the full route, and a
+    // line A pays there is counted (pfu=) and printed -- the prefilter's soundness check. The answer stays the
+    // prefilter's refusal, so play is the lever's.
+    bool pf_refused = false;
+    // MTG_AUGMENT_KEY_CHECK=1 (diagnostic): every fast-probe answer is also computed by the full route, and a key or
+    // verdict that differs is counted (kcx=) and printed. The answer is the full route's.
+    static const bool s_key_check = EnvOn("MTG_AUGMENT_KEY_CHECK");
+    int fast = -2;
+    if (augment && t_scope == 0) { ++t_acc[static_cast<int>(s)].unscoped; }   // no scope: no fast path
+    if (augment && t_scope != 0)
     {
         const bool pre_c = st.phase != Phase::PostCombatMain;
-        const std::uint64_t tag = ResourceAugmentTag(st, acts, plan_land, pre_c);
-        vkey = tag ^ (static_cast<std::uint64_t>(s) * 0x9E3779B97F4A7C15ULL);
-        for (int j : sel) { vkey = (vkey ^ static_cast<std::uint64_t>(j + 1)) * 1099511628211ULL; }
+        // The scope's id (and the board / phase bits) is the prefilter's tag: exact within the scope (Play.h).
+        const std::uint64_t tag = (t_scope * 4 + (plan_land ? 2 : 0) + (pre_c ? 1 : 0)) * 0x9E3779B97F4A7C15ULL;
         Acc& a = t_acc[static_cast<int>(s)];
-        auto it = t_vcache.find(vkey);
-        if (it != t_vcache.end() && !AuditOn())
-        {
-            ++a.asks; ++a.memo; (it->second == 1 ? a.pay : a.refuse) += 1;
-            a.ns += shadow::ThreadCpuNs() - c0;
-            return it->second;
-        }
-        if (!ResourceAugmentMayPay(st, acts, sel, plan_land, pre_c, tag))
+        static const bool s_pf_check = EnvOn("MTG_AUGMENT_PREFILTER_CHECK");
+        const bool may = ResourceAugmentMayPay(st, acts, sel, plan_land, pre_c, tag);
+        if (!may && s_pf_check) { pf_refused = true; }
+        else if (!may)
         {
             ++a.asks; ++a.refuse; ++a.route[7];
-            if (t_vcache.size() > 2000000) { t_vcache.clear(); }
-            t_vcache.emplace(vkey, 0);
-            a.ns += shadow::ThreadCpuNs() - c0;
+            const long long dt = now() - c0;
+            a.ns += dt; a.route_ns[7] += dt;
             return 0;
+        }
+        if (!pf_refused)
+        {
+            fast = ResourceAugmentMemoProbe(st, acts, sel, plan_land, tag, AugmentExtOn());
+            if (fast != -2 && !AuditOn() && !s_key_check)
+            {
+                ++a.asks; ++a.memo; (fast == 1 ? a.pay : fast == 0 ? a.refuse : a.nover) += 1;
+                const long long dt = now() - c0;
+                a.ns += dt; a.route_ns[8] += dt;
+                return fast;
+            }
         }
     }
     ++t_depth;
@@ -154,13 +188,51 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
     int r = -1;
     if (v.kind == Verdict::Payable) { r = 1; }
     else if (v.kind == Verdict::Unpayable) { r = 0; }
-    if (augment) { if (t_vcache.size() > 2000000) { t_vcache.clear(); } t_vcache.emplace(vkey, r == 1 ? 1 : 0); }
+    if (pf_refused)
+    {
+        Acc& a = t_acc[static_cast<int>(s)];
+        if (r == 1)
+        {
+            ++a.pf_unsound;
+            std::string acts_s;
+            for (const Action& x : p.actions) { acts_s += (acts_s.empty() ? "" : ", ") + x.card_name.str(); }
+            acts_s += " hand:";
+            for (const Card& c : st.players[static_cast<std::size_t>(st.active_player_index)].hand) { acts_s += " " + c.m_name.str() + (c.m_is_staged ? "(S)" : ""); }
+            acts_s += " bf " + std::to_string(st.battlefield.size()) + "->" + std::to_string(board->battlefield.size());
+            for (const Permanent& pm : board->battlefield)
+            {
+                bool old_one = false;
+                for (const Permanent& q0 : st.battlefield) { if (q0.card.m_number == pm.card.m_number) { old_one = true; } }
+                if (!old_one) { acts_s += " +" + pm.card.m_name.str(); }
+            }
+            std::fprintf(stderr, "[augment-prefilter-unsound] site=%s gi=%d T%d [%s] %s\n", shadow::SiteName(s), escstats::t_gi,
+                         st.turn_number, acts_s.c_str(), ResourceAugmentLastRefusal().c_str());
+        }
+        ++a.asks; ++a.refuse; ++a.route[7];
+        const long long dt = now() - c0;
+        a.ns += dt; a.route_ns[7] += dt;
+        --t_depth;
+        return 0;
+    }
+    if (augment && s_key_check && fast != -2 && (ResourceAugmentFastKey() != ResourceLastModelKey() || fast != r))
+    {
+        ++t_acc[static_cast<int>(s)].key_mismatch;
+        std::fprintf(stderr, "[augment-key-mismatch] site=%s gi=%d T%d fast=%d full=%d keys_equal=%d\n", shadow::SiteName(s),
+                     escstats::t_gi, st.turn_number, fast, r, ResourceAugmentFastKey() == ResourceLastModelKey() ? 1 : 0);
+    }
     Acc& a = t_acc[static_cast<int>(s)];
     ++a.asks;
     if (r == 1) { ++a.pay; } else if (r == 0) { ++a.refuse; } else { ++a.nover; }
-    if (v.stats.memo_hit) { ++a.memo; }
-    else { ++a.route[std::clamp(v.stats.route, 0, 6)]; a.ext_ns += v.stats.ext_ns; }
-    a.ns += shadow::ThreadCpuNs() - c0;
+    static const bool s_bt = EnvOn("MTG_AUGMENT_BOUND_TRACE");
+    if (s_bt && augment && !v.stats.memo_hit && v.stats.route == 1)
+    {
+        std::fprintf(stderr, "[augment-bound-refusal] site=%s gi=%d T%d %s\n", shadow::SiteName(s), escstats::t_gi, st.turn_number,
+                     ResourceAugmentLastRefusal().c_str());
+    }
+    const long long dt = now() - c0;
+    if (v.stats.memo_hit) { ++a.memo; a.route_ns[0] += dt; }
+    else { ++a.route[std::clamp(v.stats.route, 0, 6)]; a.ext_ns += v.stats.ext_ns; a.route_ns[std::clamp(v.stats.route, 0, 6)] += dt; }
+    a.ns += dt;
     if (AuditOn() && r >= 0 && q.plan != nullptr && !q.steps.empty())
     {
         const long long a0 = shadow::ThreadCpuNs();
@@ -208,12 +280,22 @@ bool AugmentAdmits(shadow::Site s, const GameState& st, const std::vector<Action
     return AskImpl(s, st, acts, sel, plan_land, /*augment=*/true) == 1;
 }
 
+AugScope::AugScope()
+{
+    if (!AugmentOn()) { return; }
+    active = true;
+    saved = t_scope;
+    t_scope = ++t_scope_next;
+}
+AugScope::~AugScope() { if (active) { t_scope = saved; } }
+
 void GameBegin()
 {
     if (!On() && !AugmentOn() && !StatsOn()) { return; }
     for (Acc& a : t_acc) { a = Acc{}; }
     t_game0 = shadow::ThreadCpuNs();
     t_binds0 = budgetbind::t_binds; t_reads0 = budgetbind::t_reads;
+    ResourceAugmentPrefilterStats(t_pf_asks0, t_pf_ref0, t_pf_rb0, t_pf_cb0);
 }
 
 void NoteResult(const GameState& end, int win_turn, int global_gi)
@@ -264,6 +346,20 @@ void GameEnd(const char* job, int gi, unsigned long long seed)
         line += " r" + std::string(shadow::SiteName(s)) + "=";
         for (int k = 0; k < 8; ++k) { line += std::to_string(a.route[k]) + "/"; }
         line += std::to_string(a.ext_ns);
+        // t<site>= per-path ns: solver-memo hit, routes 1..7 (7 = the scalar prefilter), fast-probe memo hit
+        line += " t" + std::string(shadow::SiteName(s)) + "=";
+        for (int k = 0; k < 9; ++k) { line += (k ? "/" : "") + std::to_string(a.route_ns[k]); }
+    }
+    if (AugmentOn())
+    {
+        // pf= the scalar prefilter's asks / refusals / per-(board, cands) rebuilds this game
+        long long pa = 0, pr = 0, pb = 0, pc = 0;
+        ResourceAugmentPrefilterStats(pa, pr, pb, pc);
+        long long pfu = 0, uns = 0, kcx = 0;
+        for (const Acc& x : t_acc) { pfu += x.pf_unsound; uns += x.unscoped; kcx += x.key_mismatch; }
+        line += " pfu=" + std::to_string(pfu) + " unscoped=" + std::to_string(uns) + " kcx=" + std::to_string(kcx);
+        line += " pf=" + std::to_string(pa - t_pf_asks0) + "/" + std::to_string(pr - t_pf_ref0) + "/" + std::to_string(pb - t_pf_rb0)
+              + "/" + std::to_string(pc - t_pf_cb0);
     }
     std::lock_guard<std::mutex> lk(g_print_mu);
     std::fprintf(stderr, "%s\n", line.c_str());

@@ -45,6 +45,21 @@ break mean reworking logic other decks already depend on, or only logic for the 
 | R12 second pass (d5): retag / swap / re-feed with the colour the take freed | 75 (Niv: 73 FALSE-PAY->OK, 2 -> GAIN) | 14 (Niv sites) | 14 "'Izzet Signet' needs {1} from your floating mana" on a Remand-ridden Lookout: the take was skipped when the flow had spent the tagged {C} as the Signet's FEED (its tag already counted) | its own logic again (d6) |
 | R12 third pass (d6): the take happens whatever the flow tagged | 109 (Niv: 108 site + 1 oracle FALSE-PAY->OK) | 0 (1 CERT-SHAPE -> FALSE-PAY: wrong before and after) | -- | none. Net R12 (d3 -> d6): Niv FALSE-PAY 1,386 -> 347 (its "set-aside exceeds" 1,112 -> 48); what is left is 82 "did not pay {1}{R}" (a Servant CAST, not yet looked at) and 95 "dropped" at apco (a harness-unconfirmed site) |
 
+
+**Session 6's fixes (rows filled in session 7; corpus runs `c-g0..g4`, binary `s6/mtg-f7`, each fix isolated by its env
+toggle; comparisons `build/scratch/mana-proto-a/s7/reg/reg-*.txt`).** g0 = every session-6 fix off + the diagnostic
+order search on (the d6 refactor check); g1 = + cycle-breaking bound; g2 = + AA untap loop; g3 = + Jumbo untapper
+growth; g4 = the order search removed (session 6's default).
+
+| fix (corpus run) | cases gained | previously-correct cases broken | what the breaks are | repair: local, or rework of shared logic? |
+|---|---|---|---|---|
+| refactor check d6 -> g0 (should be 0) | 42 (EDF: 26 FALSE-PAY -> GAIN, 16 FALSE-PAY -> OK) | 26 (EDF 17 OK/GAIN -> FALSE-PAY "already tapped"; AA 9 GAIN -> CERT-SHAPE) | all aligned (records match 1:1). Sea / Jumbo / Elves / Niv: 0 changes. The EA moves are certificate changes, not verdict changes: the engine-rule reorders (`MTG_RESOURCE_ORDER_RULE`, default ON since session 6) are tried before the order search, so a payable line can be certified in a different order -- landing on R11 ("Yavimaya Coast / Brushland / Aether Hub is already tapped") or R1b (payment past the script's end) | none |
+| cycle-breaking order-free bound (g0 -> g1) | 0 | 0 | -- (zero changes in 3.19 M records: the bound only filters what the order search would refuse) | none |
+| AA untap loop (g1 -> g2) | 11 (AA MISS -> OK, Seedcradle Witch loops) | 2 (AA OK -> UNMODELED "untap loop before a later step": an honest no-answer, not a wrong verdict) | 76 FALSE-PAY -> UNMODELED and 30 CERT-SHAPE -> UNMODELED (wrong before, now honest); 68 MISS -> CERT-SHAPE (R1b: the loop's certificate names its first activation only); 4 MISS -> FALSE-PAY "did not pay {2}{W}{G}" (the Witch's loop pays later activations from what it banked; the certificate does not) | its own new logic only |
+| Jumbo untapper growth (g2 -> g3) | Jumbo 12 oracle + 57 site MISS -> OK, 6 OK -> GAIN; AA 8,246 MISS -> OK + 2,969 OK -> GAIN | Jumbo 0; AA 757 -- but AA is **UNALIGNED** (records 2,655,943 vs 2,655,968, matched 2,655,839), so AA's counts are not 1:1 | AA: 467 OK -> UNMODELED with exactly 467 UNMODELED -> OK (the alignment shift itself); 180 OK -> FALSE-PAY "'Arbor Elf' is already tapped" (R11, exposed: lines that grow the Arbor Elf are newly payable); 62 "set-aside exceeds the floating pool" (R14); 71 OK -> CERT-SHAPE (R1b) | none of the shared logic; breaks are exposures of R11 / R14 / R1b |
+| order search removed (g3 -> g4) | 19 (AA CERT-SHAPE -> OK) + 813 EDF FALSE-PAY -> OK | **2,026 OK -> MISS** (Sea 1 oracle + 663 site, EDF 1,175, AA 187) and **4,182 GAIN -> OK** (lost gains: Sea 699, EDF 900, AA 2,583); EDF 286 FALSE-PAY -> MISS | exactly the ORDERING CASES: lines only an order other than the plan's and the engine rule's pays (section 9.4 lists them by group with proposed encodings). Jumbo / Elves / Niv: 0 changes | by design (USER: "I don't want to search every order") |
+| session 7: R15 haste grants | see 9.6 | | | its own new logic |
+
 **Running rework share** (fixes whose repair needed rework of logic other decks depend on / fixes so far): R6 0/1,
 R8 0/2, R4 0/3, R13 0/4, R4b 0/5, R9 0/6, R12 0/7 (three passes). **Flat at 0%.** Two qualifications: (1) R4 needed one more pass
 and R12 two more passes on their OWN new logic (R4b; R12 d5, d6) -- iteration inside a new case, not churn on shared code; (2) the breaks
@@ -400,13 +415,56 @@ small (<= 1% of asks) and mostly realisable by A's own certificate (Stage 2).
   (Jumbo gi 950027): 303 -> 4 "A refuses, engine pays"; the 4 left are a HASTE GRANT (Surrak and Goreclaw gives the
   in-line Arbor Elf / Satyr haste, so they tap the turn they are cast; `EffectOfManaPermanent` treats every in-line
   creature as summoning sick) -- a new, contained group (R15: haste grants for in-line dorks).
-* **Elves (task 2): NOT a missing mechanic in A -- the engine's payer taps a summoning-sick Archdruid.** Archdruid-style
-  growth is already modelled (`EffectOfScalerGrowth` via the engine's `CastGrowsScaledDork`: every in-line Elf grows a
-  board Archdruid / Priest by one; the same function covers Priest of Titania's count-all and the life-scaled
-  Alchemist; no other count-scaled source in the six decks). The end-board probe of the session-5 repro
-  (Elves gi 950093 T4 gate [Elvish Archdruid, Joraga Warcaller kicked x3]) shows the engine's apply tapping the
-  Archdruid CAST IN THAT LINE (`+Elvish Archdruid[T]`), with no haste source on the battlefield (Concordant Crossroads is
-  in hand), and finishing with 3 mana floating: 13 units against the 9 a legal payment has. A refuses correctly; the
-  "loss" there is A not following a payment the rules do not allow. **For the USER / coordinator: this looks like an
-  engine rules defect (a summoning-sick dork tapped for mana in the apply), not an A defect.** Not modelled in A.
+* **Elves (task 2) -- CORRECTED in session 7: the engine's tap is LEGAL; A was missing haste grants (R15).** Session 6
+  read the repro (Elves gi/seed 950093 T4 gate [Elvish Archdruid, Joraga Warcaller kicked x3]: the engine's apply taps
+  the Archdruid cast in the line, `+Elvish Archdruid[T]`) as a summoning-sick tap and an engine rules defect, on the
+  belief that Concordant Crossroads was still in hand. It was not. The off-arm game log
+  (`build/scratch/mana-proto-a/s7/el/`, `--log-dir`) shows Crossroads #4 CAST ON T3 and on the battlefield at T4; the
+  T4 hand is exactly {Archdruid #8, Warcaller #45, Priest #57}, the 3-card hand of the trace's `end:hand=1/3` lines
+  (the `hand=1/4` lines are a lookahead board where the line casts the second Crossroads #5 first -- also a haste
+  grant). "All creatures have haste" (cards.json `grants_haste` + `affects_all_creatures`; `HasHasteFromLords`, the
+  engine's own `CanTapNow`) lets the fresh Archdruid tap for its Elf count (CR 302.6). No convoke, untap or other route
+  is involved (checked: the list's only other tap-related card, Wirewood Lodge, untaps an Elf but cannot lift sickness).
+  **Not an engine bug; nothing to report to the USER as a rules defect.** It is the same group as Jumbo's last four
+  (Surrak and Goreclaw hastes an in-line Arbor Elf / Satyr), so both are fixed by one contained change, **R15**
+  (`MTG_RESOURCE_HASTE_GRANTS`, default ON; section 9.6).
 * **R11** not reached this session.
+
+### 9.3 In-play measurement of augment (run `ip500s6`; session 7 reads it)
+
+Run `ip500s6` (`scripts/mana_inplay.py --name ip500s6 --games 500 --arms off,on,aug,augd`, binary `s6/mtg-f7` =
+session 6's augment with the Play verdict cache): ONE pooled `mtg --batch` of 12,000 games, 500 per deck per arm,
+held-out seeds / game indices 950000-950499, each deck's play settings, 32 workers. Report:
+`logs/mana-proto-a/inplay/ip500s6/report.md`. Arms: `on` = mode 1 (A asked first) with the order search removed and the
+session-6 fixes; `aug` = augment with the extension (the choice DFS after the direct route); `augd` = augment,
+direct route only. Beside it, session 5's mode 1 (`ip500`, order search on).
+
+| deck | s5 mode 1: CPU / d(turn) | s6 mode 1 (`on`): CPU / d / changed / slower-faster | `aug`: CPU / d / changed / slower-faster | `augd`: CPU / d / changed / slower-faster |
+|---|---|---|---|---|
+| Sea Creatures | +136% / -0.002 | +79.3% / -0.002 +- 0.002 / 9 / 0-1 | +30.9% / 0.000 / 2 / 0-0 | +26.7% / 0.000 / 1 / 0-0 |
+| Jumbo Cactuar | +62% / **+0.056** | +42.5% / **+0.016 +- 0.006** / 82 / 9-1 | +32.4% / 0.000 / 1 / 0-0 | +24.9% / 0.000 / 1 / 0-0 |
+| Elves | +24% / **+0.034** | +14.0% / **+0.034 +- 0.008** / 148 / 17-0 | +8.0% / 0.000 / 5 / 0-0 | +5.0% / 0.000 / 0 / 0-0 |
+| NivMizzetCombo | +48% / +0.006 | +44.4% / +0.006 +- 0.007 / 131 / 7-4 | +6.1% / -0.002 +- 0.005 / 41 / 3-4 | +6.7% / -0.002 +- 0.005 / 40 / 3-4 |
+| Eldrazi Displacer Flicker | +464% / +0.004 | +1.4% / +0.004 +- 0.008 / 225 / 8-7 | +20.8% / **-0.006 +- 0.003** / 47 / 0-4 (+1 win) | +18.1% / -0.004 +- 0.003 / 42 / 0-3 (+1 win) |
+| Accomplished Alchemist | +310% / **+0.045** | +46.0% / +0.002 +- 0.002 / 21 / 1-0 | +35.6% / 0.000 / 7 / 0-0 | +31.0% / +0.002 +- 0.002 / 6 / 1-0 |
+
+CPU = summed per-game thread CPU vs the off arm on the same games; d = paired d(turn) (arm - off) over games both arms
+won, negative = faster; changed = games whose final state or win turn differs from off; slower-faster = games won
+later / earlier. Search units and budget binds: unchanged on Sea, Jumbo, Elves, Niv, AA in both augment arms (units
+within 1%); EDF's augment arms search 6% more units (5.83 M vs 5.49 M) with binds 17 vs 18 -- the added lines are
+searched, not the budget squeezed.
+
+**Reading.** (1) Augment keeps quality: no deck is slower; EDF is faster (4 faster games, one extra win), Niv is mixed
+3-4 inside noise. Mode 1 without the order search still loses on Jumbo and Elves -- Elves' 17 slower games are the
+haste-grant group (R15, 9.6), fixed this session. (2) Augment's CPU, +5% to +36%, is far above the USER's "few
+percent": section 9.5 takes it apart. (3) The `aug` vs `augd` columns are the extension decision below.
+
+**The extension (task 2): DEFAULT OFF from session 7.** Direct-only matches the extension on quality on every deck:
+the same d within 0.002, the same slower/faster counts except EDF (aug 4 faster games vs augd 3; +1 win in both) and
+AA (augd 1 slower game, inside its se). The extension's pays (route 4) are 0.1-0.3% of asks, and it cost 11.3 s (Sea),
+13.6 s (Jumbo), 0.2 s (Elves), 1.4 s (Niv), 19.7 s (EDF), 47.7 s (AA) of CPU on 500 games -- AA's whole aug-augd gap
+(31 s of 895 s). Under the USER's direction (extra search kept to a minimum, a costly addition replaced by an
+alternative), `MTG_MANA_SOLVER_AUGMENT_EXT` now defaults OFF; `=1` restores it. Its unique finds are choice-dependent
+lines (an Aura window or filter mode other than the first): if a narrow version is ever wanted, the condition to gate
+it on is "the direct route's flow fails at a step whose bill an Aura-window or filter-mode choice serves" -- not
+proposed, since quality does not ask for it.

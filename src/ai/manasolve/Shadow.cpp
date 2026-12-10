@@ -1,6 +1,7 @@
 // THE MANA-SOLVER SPIKE'S SHADOWS AND SITE TIMERS (H2, H3, H5). See Shadow.h and
 // docs/design/unified-mana-payment-solver.md §9.1. Recording only: no play reads anything here.
 #include "Shadow.h"
+#include "ResourceSolver.h"
 
 #include "Certificate.h"
 #include "Play.h"
@@ -490,6 +491,7 @@ void GameBegin()
 void GameEnd(const char* job, int gi, unsigned long long seed)
 {
     play::GameEnd(job, gi, seed);
+    ResourceOrderStatsDump(job, gi);
     if (!SiteStatsOn()) { return; }
     const long long game = ThreadCpuNs() - t_game_t0 - (t_excluded - t_game_ex0);
     std::string line = "[pay-site] job=" + std::string(job != nullptr ? job : "-") + " gi=" + std::to_string(gi)

@@ -22,6 +22,7 @@
 #include "Certificate.h"
 
 #include "../DecisionProviders.h"
+#include "../EscStats.h"
 #include "../ManaPayment.h"
 #include "../../cards/CardDatabase.h"
 #include "../../core/EnvFlags.h"
@@ -36,6 +37,7 @@
 #include <deque>
 #include <functional>
 #include <limits>
+#include <map>
 #include <numeric>
 #include <unordered_map>
 
@@ -207,6 +209,11 @@ struct LineModel
     bool enabler_effect[256] = {};
     std::vector<char> pays;      // per position: the step makes an outermost payment (a cast with a non-empty cost)
     bool cycle_break = false;    // the order-free bound's cycle-breaking form (Group::no_pos)
+    // R15 HASTE GRANTS made by the line's earlier steps (order-free: anywhere in the line): an all-creatures haste
+    // lord (Concordant Crossroads), the subtypes of a typed haste lord, an entrant-haste trigger (Surrak and Goreclaw).
+    bool haste_all = false, haste_entrants = false;
+    std::vector<std::string> haste_subtypes;
+    std::vector<std::pair<int, const Card*>> line_creatures;   // (pos, card) of the creatures the line casts so far
     std::string hard_unmodeled;  // non-empty: the line holds something the model cannot answer
     std::vector<std::string> soft_unmodeled;   // supply the model could not value (ignored: Payable stays sound)
 };
@@ -260,6 +267,74 @@ struct Flow
     }
 };
 
+// FEASIBILITY-ONLY max flow (session 7): Dinic's blocking flows on a flat edge list, for the calls that read nothing
+// but the flow's value (no costs, no per-edge use: Feasible, the order-free bound, a direct leaf without a certificate).
+// The max flow's VALUE is unique, so every verdict is the same as Flow::Run's; the bound's flow was the largest single
+// cost of augment on Eldrazi Displacer Flicker (RunFlow ~5% of a game: one SPFA pass per augmenting path).
+// MTG_RESOURCE_DINIC=0 restores Flow::Run everywhere.
+struct DinicFlow
+{
+    struct E { int to, cap; };
+    int n;
+    std::vector<int> from;
+    std::vector<E> e;
+    explicit DinicFlow(int n_) : n(n_) { from.reserve(256); e.reserve(256); }
+    int Add(int a, int b, int cap, long long /*cost*/)
+    {
+        from.push_back(a); e.push_back({ b, cap });
+        from.push_back(b); e.push_back({ a, 0 });
+        return static_cast<int>(e.size()) - 2;
+    }
+    int Run(int s, int t, bool /*use_cost*/, long long* total_cost)
+    {
+        if (total_cost != nullptr) { *total_cost = 0; }
+        thread_local std::vector<int> start, adj, level, it, q;
+        start.assign(static_cast<std::size_t>(n) + 1, 0);
+        for (int f : from) { ++start[static_cast<std::size_t>(f) + 1]; }
+        for (int i = 0; i < n; ++i) { start[static_cast<std::size_t>(i) + 1] += start[static_cast<std::size_t>(i)]; }
+        adj.resize(e.size());
+        it.assign(start.begin(), start.end() - 1);
+        for (std::size_t id = 0; id < e.size(); ++id) { adj[static_cast<std::size_t>(it[static_cast<std::size_t>(from[id])]++)] = static_cast<int>(id); }
+        level.resize(static_cast<std::size_t>(n));
+        q.resize(static_cast<std::size_t>(n));
+        int flow = 0;
+        auto dfs = [&](auto&& self, int u, int pushed) -> int
+        {
+            if (u == t) { return pushed; }
+            for (int& k = it[static_cast<std::size_t>(u)]; k < start[static_cast<std::size_t>(u) + 1]; ++k)
+            {
+                const int id = adj[static_cast<std::size_t>(k)];
+                E& ed = e[static_cast<std::size_t>(id)];
+                if (ed.cap <= 0 || level[static_cast<std::size_t>(ed.to)] != level[static_cast<std::size_t>(u)] + 1) { continue; }
+                const int got = self(self, ed.to, std::min(pushed, ed.cap));
+                if (got > 0) { ed.cap -= got; e[static_cast<std::size_t>(id ^ 1)].cap += got; return got; }
+            }
+            return 0;
+        };
+        for (;;)
+        {
+            std::fill(level.begin(), level.end(), -1);
+            int qh = 0, qt = 0;
+            q[static_cast<std::size_t>(qt++)] = s; level[static_cast<std::size_t>(s)] = 0;
+            while (qh < qt)
+            {
+                const int u = q[static_cast<std::size_t>(qh++)];
+                for (int k = start[static_cast<std::size_t>(u)]; k < start[static_cast<std::size_t>(u) + 1]; ++k)
+                {
+                    const E& ed = e[static_cast<std::size_t>(adj[static_cast<std::size_t>(k)])];
+                    if (ed.cap > 0 && level[static_cast<std::size_t>(ed.to)] < 0)
+                    { level[static_cast<std::size_t>(ed.to)] = level[static_cast<std::size_t>(u)] + 1; q[static_cast<std::size_t>(qt++)] = ed.to; }
+                }
+            }
+            if (level[static_cast<std::size_t>(t)] < 0) { break; }
+            for (int i = 0; i < n; ++i) { it[static_cast<std::size_t>(i)] = start[static_cast<std::size_t>(i)]; }
+            while (const int f = dfs(dfs, s, std::numeric_limits<int>::max())) { flow += f; }
+        }
+        return flow;
+    }
+};
+bool DinicOn() { static const bool v = EnvOn("MTG_RESOURCE_DINIC", true); return v; }
+
 bool LaneServes(const Lane& l, int lane_avail, const Demand& d, int until = std::numeric_limits<int>::max())
 {
     if (lane_avail > d.time || d.time > until) { return false; }
@@ -301,7 +376,10 @@ Solved RunFlow(const std::vector<Group>& groups, const std::vector<Demand>& dem,
     for (const Group& gr : groups) { for (const Lane& ln : gr.lanes) { if (ln.energy_pool && en_mask == 0) { en_mask = ln.mask; } } }
     std::vector<std::pair<int, int>> en_src;   // (group, lane) -> edge id into the merge node
     std::vector<std::pair<int, int>> en_dem;   // (demand, edge id) out of the shared cap
-    Flow f(n);
+    std::vector<std::vector<std::vector<std::pair<int, int>>>> edge_ids(groups.size());   // [g][lane] -> (demand, edge)
+    // The network, built into either flow type (the same edges in the same order).
+    auto build = [&](auto& f)
+    {
     if (en_mask != 0)
     {
         f.Add(en_in, en_out, std::max(0, energy), 0);
@@ -310,7 +388,6 @@ Solved RunFlow(const std::vector<Group>& groups, const std::vector<Demand>& dem,
         { if (LaneServes(rep, 0, dem[j])) { en_dem.push_back({ static_cast<int>(j), f.Add(en_out, dbase + static_cast<int>(j), std::max(0, energy), 0) }); } }
     }
     for (std::size_t j = 0; j < dem.size(); ++j) { f.Add(dbase + static_cast<int>(j), 1, dem[j].amount, 0); }
-    std::vector<std::vector<std::vector<std::pair<int, int>>>> edge_ids(groups.size());   // [g][lane] -> (demand, edge)
     for (std::size_t i = 0; i < groups.size(); ++i)
     {
         const Group& gr = groups[i];
@@ -341,6 +418,16 @@ Solved RunFlow(const std::vector<Group>& groups, const std::vector<Demand>& dem,
             }
         }
     }
+    };
+    if (!use_cost && !want_use && DinicOn())
+    {
+        DinicFlow df(n);
+        build(df);
+        out.ok = df.Run(0, 1, false, nullptr) == need;
+        return out;
+    }
+    Flow f(n);
+    build(f);
     long long cost = 0;
     const int got = f.Run(0, 1, use_cost, &cost);
     out.ok = got == need;
@@ -827,12 +914,68 @@ void EffectOfLandAura(const GameState& s, const Step& st, int pos, LineModel& m)
     UntapperGrowth(m, h, arr.time);
 }
 
+// R15 (MTG_RESOURCE_HASTE_GRANTS, default ON): a creature dork cast in the line taps the turn it arrives when it has
+// haste then (CR 302.6) -- its own keyword, a haste lord of the board that covers it (HasHasteFromLords: the engine's
+// own hasted-cast credit, TurnSolver's rock_mana), an entrant-haste trigger of the board (Surrak and Goreclaw:
+// "whenever another nontoken creature you control enters ... it gains haste"), or such a grant made by an EARLIER step
+// of the line (BuildLine records it; the order-free bound counts a grant anywhere in the line). Elves gi 950093 T4
+// (the board's Concordant Crossroads: the engine's apply taps the Archdruid cast in the line, legally); Jumbo gi
+// 950027 (Surrak and Goreclaw hastes the in-line Arbor Elf / Voyaging Satyr).
+bool HasteGrantsOn() { static const bool v = EnvOn("MTG_RESOURCE_HASTE_GRANTS", true); return v; }
+void NoteHasteGrant(const CardDefinition& d, LineModel& m)
+{
+    const CardParams& q = d.params;
+    if (q.grants_haste)
+    {
+        if (q.affects_all_creatures) { m.haste_all = true; }
+        for (const std::string& sub : q.subtypes_affected) { m.haste_subtypes.push_back(sub); }
+    }
+    if (q.other_nontoken_enters_counter_haste > 0) { m.haste_entrants = true; }
+}
+// The board's part of it (the dork's keyword, a haste lord, an entrant-haste trigger): read off the board, so the step's
+// key carries it (StepKey), as it carries the board-count yield of a scaled one.
+bool BoardHastesDork(const GameState& s, const CardDefinition& d)
+{
+    const int a = s.active_player_index;
+    if (d.card.HasKeyword(Keyword::Haste)) { return true; }
+    if (HasHasteFromLords(d.card, s.battlefield, a)) { return true; }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != a || p.def_absent) { continue; }
+        const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
+        if (pd != nullptr && pd->params.other_nontoken_enters_counter_haste > 0) { return true; }
+    }
+    return false;
+}
+bool InlineDorkHasted(const GameState& s, const CardDefinition& d, const LineModel& m)
+{
+    if (!HasteGrantsOn()) { return false; }
+    if (m.haste_all || m.haste_entrants) { return true; }
+    for (const std::string& sub : m.haste_subtypes)
+    { for (const std::string& cs : d.card.m_subtypes) { if (cs == sub) { return true; } } }
+    return BoardHastesDork(s, d);
+}
+
 // A rock or dork cast at `pos`.
 void EffectOfManaPermanent(const GameState& s, const Step& st, int pos, LineModel& m)
 {
     const CardDefinition& d = *st.def;
     const CardParams& q = d.params;
-    if (d.card.IsCreature()) { return; }   // a dork is summoning sick (haste grants not modelled: soft below)
+    int own = ManaProducedPerTap(d);
+    if (d.card.IsCreature())
+    {
+        // A dork is summoning sick unless the line or the board hastes it (R15). A hasted SCALED dork taps for the
+        // board's count plus itself plus the counted creatures cast before it in this order (ScaledDorkEntryYield's
+        // lower bound, extended by the line); later growth is not credited (an under-count: Payable stays sound). A
+        // life- or power-scaled one is left out (no supply).
+        if (q.gy_land_exile_mana || !InlineDorkHasted(s, d, m)) { return; }
+        if (IsScaledManaDork(d))
+        {
+            if (q.mana_per_life_gained || q.mana_per_own_power) { m.soft_unmodeled.push_back("hasted life/power-scaled dork in line: " + d.card.m_name.str()); return; }
+            own = ScaledDorkEntryYield(s, s.active_player_index, d);
+            for (const auto& lc : m.line_creatures) { if (lc.first != pos && ScaledDorkCountsCard(*lc.second, q)) { ++own; } }
+        }
+    }
     if (q.enters_tapped || q.etb_choose_color) { return; }
     Source src;
     src.num = -2000 - pos;
@@ -848,7 +991,16 @@ void EffectOfManaPermanent(const GameState& s, const Step& st, int pos, LineMode
         return;
     }
     if (q.sac_for_mana_amount > 0) { m.soft_unmodeled.push_back("in-line sacrifice rock not built: " + src.name); return; }
-    if (!PlainLanes(d, MaskOf(q.produces), ManaProducedPerTap(d), src.lanes, why)) { m.soft_unmodeled.push_back(why); return; }
+    if (d.card.IsCreature() && !q.mana_requires_land_subtype.empty())   // a hasted in-line untapper (Arbor Elf): R15
+    {
+        Permanent u; u.card = d.card; u.controller_index = s.active_player_index;
+        if (!UntapperLanes(s, u, d, d.card.HasSupertype(Supertype::Snow), src.lanes, why)) { m.soft_unmodeled.push_back(why); return; }
+        if (src.lanes.empty()) { return; }
+        m.srcs.push_back(src);
+        m.enabler_effect[pos] = true;
+        return;
+    }
+    if (!PlainLanes(d, MaskOf(q.produces), own, src.lanes, why)) { m.soft_unmodeled.push_back(why); return; }
     m.srcs.push_back(src);
     m.enabler_effect[pos] = true;
 }
@@ -1157,6 +1309,16 @@ BoardModel BuildBoardPart(const LineQuery& q)
     // The energy on hand is the shared cap of every `energy_pool` face (RunFlow); the lanes do not show it, so the memo
     // key must (two boards that differ only in energy answer differently).
     KeyInt(k, s.players[static_cast<std::size_t>(s.active_player_index)].energy_counters);
+    // Likewise the life gained this turn when a life-scaled dork is ours: its in-line growth reads it (EffectOfScalerGrowth:
+    // max(1, life0 + gain) - max(1, life0)), and its lanes do not show 0 vs 1 (both cap 1). Session 7 found the gap with
+    // MTG_AUGMENT_PREFILTER_CHECK (AA gi 9 T6: a line priced off another board's life total).
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.mana_per_life_gained)
+        { KeyInt(k, -3); KeyInt(k, s.players[static_cast<std::size_t>(s.active_player_index)].life_gained_this_turn); break; }
+    }
     for (const Source& src : bm.srcs)
     {
         KeyInt(k, src.num); KeyStr(k, src.name);
@@ -1203,15 +1365,15 @@ thread_local std::string t_board_fp;
 thread_local BoardModel t_board_part;
 thread_local long long t_board_hits = 0, t_board_misses = 0;
 
-BoardModel BuildBoard(const LineQuery& q)
+// The board part (cached, see above): every source, the soft / hard notes and the board half of the key.
+const BoardModel& BoardPart(const LineQuery& q)
 {
     static const bool check = EnvOn("MTG_RESOURCE_BOARD_CHECK");
     const std::string fp = BoardFingerprint(q);
-    BoardModel bm;
     if (fp == t_board_fp)
     {
         ++t_board_hits;
-        bm = t_board_part;
+        const BoardModel& bm = t_board_part;
         if (check)
         {
             const BoardModel fresh = BuildBoardPart(q);
@@ -1238,41 +1400,78 @@ BoardModel BuildBoard(const LineQuery& q)
     else
     {
         ++t_board_misses;
-        bm = BuildBoardPart(q);
+        t_board_part = BuildBoardPart(q);
         t_board_fp = fp;
-        t_board_part = bm;
     }
+    return t_board_part;
+}
+
+// The line facts read off the board (a land step's enters-tapped bit) and the line half of the key.
+void LineFacts(const LineQuery& q, std::vector<char>& let)
+{
     const GameState& s = *q.board;
-    // Line facts read off the board.
-    bm.land_enters_tapped.assign(q.steps.size(), 0);
+    let.assign(q.steps.size(), 0);
     for (std::size_t i = 0; i < q.steps.size(); ++i)
     {
         const Step& st = q.steps[i];
         if (st.kind != StepKind::Land || st.def == nullptr) { continue; }
         const CardDefinition* ld = st.pins.fetch_target.empty() ? st.def : CardDatabase::Instance().Lookup(st.pins.fetch_target);
-        if (ld != nullptr) { bm.land_enters_tapped[i] = LandWouldEnterTapped(s, *ld) ? 1 : 0; }
+        if (ld != nullptr) { let[i] = LandWouldEnterTapped(s, *ld) ? 1 : 0; }
     }
-    // THE KEY: the board part's key (above) + the line.
-    std::string& k = bm.key;
+}
+// The line half of the key, in three parts so augment's fast probe (ResourceAugmentMemoProbe) can assemble the same
+// bytes from per-candidate step fragments: the head, one fragment per step (a function of the board and that step
+// alone), the tail (the reserve).
+void LineKeyHead(const LineQuery& q, std::string& k)
+{
     KeyInt(k, -1);
     KeyInt(k, static_cast<int>(q.order)); KeyInt(k, q.has_continuation);
-    for (std::size_t i = 0; i < q.steps.size(); ++i)
+}
+void StepKey(const GameState& s, const Step& st, char let, std::string& k)
+{
+    const Pins& p = st.pins;
+    KeyInt(k, static_cast<int>(st.kind)); KeyInt(k, static_cast<int>(st.action.kind) | (st.action.is_noncreature << 16));
+    KeyStr(k, st.def != nullptr ? st.def->card.m_name.str() : st.action.card_name.str());
+    const ManaCost& c = p.cost;
+    KeyInt(k, c.generic | (c.white << 8) | (c.blue << 16) | (c.black << 24));
+    KeyInt(k, c.red | (c.green << 8) | (c.colorless << 16) | (c.snow_pips << 24));
+    KeyInt(k, c.hybrid_count); for (int h = 0; h < c.hybrid_count; ++h) { KeyInt(k, c.hybrid_pair[h]); }
+    KeyInt(k, p.aura_host); KeyInt(k, p.chosen_colour); KeyInt(k, p.source_id); KeyInt(k, static_cast<int>(p.alt));
+    KeyStr(k, p.fetch_target); KeyStr(k, p.land_face); KeyInt(k, let);
+    KeyInt(k, HandNumber(s, st));   // the certificate names in-line cards by number: part of the answer
+    KeyInt(k, st.action.player_target);   // an opponent-targeted lifegain grows no life-scaled dork
+    // Every other step field the model reads (session 7: the key missed them, so e.g. an untap activation's two targets
+    // -- a mana dork and a non-source creature -- shared one memo entry; MTG_AUGMENT_PREFILTER_CHECK found it on AA).
+    KeyInt(k, p.victim_id); KeyInt(k, p.activations | (static_cast<long long>(p.land_from_top) << 32));
+    KeyInt(k, st.action.chosen_x); KeyInt(k, st.action.gy_exile_mode);
+    KeyStr(k, st.action.remand_by.str()); KeyStr(k, st.action.remand_chain_by.str());
+    // R15: an in-line creature dork's supply reads the board outside the sources (a haste lord or trigger; a scaled
+    // dork's board count), so its step carries what it reads.
+    if (HasteGrantsOn() && st.def != nullptr && st.def->card.IsCreature()
+        && (st.def->tmpl == CardTemplate::ManaDork || st.def->params.mana_rock))
     {
-        const Step& st = q.steps[i];
-        const Pins& p = st.pins;
-        KeyInt(k, static_cast<int>(st.kind)); KeyInt(k, static_cast<int>(st.action.kind) | (st.action.is_noncreature << 16));
-        KeyStr(k, st.def != nullptr ? st.def->card.m_name.str() : st.action.card_name.str());
-        const ManaCost& c = p.cost;
-        KeyInt(k, c.generic | (c.white << 8) | (c.blue << 16) | (c.black << 24));
-        KeyInt(k, c.red | (c.green << 8) | (c.colorless << 16) | (c.snow_pips << 24));
-        KeyInt(k, c.hybrid_count); for (int h = 0; h < c.hybrid_count; ++h) { KeyInt(k, c.hybrid_pair[h]); }
-        KeyInt(k, p.aura_host); KeyInt(k, p.chosen_colour); KeyInt(k, p.source_id); KeyInt(k, static_cast<int>(p.alt));
-        KeyStr(k, p.fetch_target); KeyStr(k, p.land_face); KeyInt(k, bm.land_enters_tapped[i]);
-        KeyInt(k, HandNumber(s, st));   // the certificate names in-line cards by number: part of the answer
-        KeyInt(k, st.action.player_target);   // an opponent-targeted lifegain grows no life-scaled dork
+        const bool h = BoardHastesDork(s, *st.def);
+        KeyInt(k, (h ? 1 : 0) | (IsScaledManaDork(*st.def) ? (static_cast<long long>(ScaledDorkEntryYield(s, s.active_player_index, *st.def)) << 1) : 0));
     }
+}
+void LineKeyTail(const LineQuery& q, std::string& k)
+{
     for (const ReserveDemand& r : q.reserve.demands)
     { KeyInt(k, r.cost.generic | (r.cost.white << 8) | (r.cost.blue << 16) | (r.cost.black << 24)); KeyInt(k, r.cost.red | (r.cost.green << 8) | (r.cost.colorless << 16) | (r.for_creature << 24)); }
+}
+void AppendLineKey(const LineQuery& q, const std::vector<char>& let, std::string& k)
+{
+    LineKeyHead(q, k);
+    for (std::size_t i = 0; i < q.steps.size(); ++i) { StepKey(*q.board, q.steps[i], let[i], k); }
+    LineKeyTail(q, k);
+}
+
+// THE MODEL OF THE BOARD FOR ONE QUERY: the board part + the line facts, and THE KEY (the board part's + the line's).
+BoardModel BuildBoard(const LineQuery& q)
+{
+    BoardModel bm = BoardPart(q);
+    LineFacts(q, bm.land_enters_tapped);
+    AppendLineKey(q, bm.land_enters_tapped, bm.key);
     return bm;
 }
 
@@ -1336,6 +1535,14 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
             { EffectOfReducer(st, 0, reds, scratch); }
         }
         for (Reducer& r : reds) { r.from_time = -1; }
+        // R15: the order-free bound credits a haste grant (and a counted creature) made ANYWHERE in the line.
+        for (std::size_t i = 0; i < ord.size(); ++i)
+        {
+            const Step& st = q.steps[static_cast<std::size_t>(ord[i])];
+            if (st.kind != StepKind::Cast || st.def == nullptr || st.action.kind != Action::Kind::CastFromHand) { continue; }
+            NoteHasteGrant(*st.def, m);
+            if (st.def->card.IsCreature()) { m.line_creatures.emplace_back(static_cast<int>(i), &st.def->card); }
+        }
     }
     m.pays.assign(ord.size(), 0);
     for (std::size_t pos = 0; pos < ord.size() && m.hard_unmodeled.empty(); ++pos)
@@ -1380,6 +1587,11 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
             if (cp.etb_untap_lands > 0) { EffectOfUntapLands(st, ip, m); }
             EffectOfScalerGrowth(s, st, ip, m);
             CastUnmodeled(s, st, ip, m);
+            if (!order_free)   // R15: later steps see this cast's haste grant and count its body
+            {
+                NoteHasteGrant(*st.def, m);
+                if (st.def->card.IsCreature() && st.pins.alt != AltCost::Adventure) { m.line_creatures.emplace_back(ip, &st.def->card); }
+            }
             break;
         }
         case StepKind::ManaAction:
@@ -2099,6 +2311,7 @@ bool OrderSearchDiagOn() { static const bool v = EnvOn("MTG_RESOURCE_ORDER_SEARC
 
 // ---- the memo ----------------------------------------------------------------------------------------
 struct MemoEntry { Verdict v; long long units = 0; };
+thread_local std::map<std::string, std::array<long long, 5>> t_order_census;   // MTG_RESOURCE_ORDER_SEARCH (OrderCensus)
 thread_local std::unordered_map<std::string, MemoEntry> t_memo;
 thread_local std::string t_last_key;
 constexpr std::size_t kMemoMax = 200000;
@@ -2127,10 +2340,14 @@ public:
         Verdict v;
         t_last_key.clear();
         if (q.steps.empty()) { v.kind = Verdict::Payable; return v; }   // DO NOTHING: the idle pass is always payable
-        BoardModel bm = BuildBoard(q);
-        if (q.augment) { KeyInt(bm.key, -2); KeyInt(bm.key, q.augment_ext ? 1 : 0); }
-        t_last_key = bm.key;
-        auto it = t_memo.find(bm.key);
+        // The key first, without copying the board part (a memo hit -- most asks -- needs nothing else).
+        std::vector<char> let;
+        LineFacts(q, let);
+        std::string key = BoardPart(q).key;
+        AppendLineKey(q, let, key);
+        if (q.augment) { KeyInt(key, -2); KeyInt(key, q.augment_ext ? 1 : 0); }
+        t_last_key = key;
+        auto it = t_memo.find(key);
         if (it != t_memo.end())
         {
             Verdict hit = it->second.v;
@@ -2139,6 +2356,9 @@ public:
             if (q.budget != nullptr && it->second.units > 0) { q.budget->Consume(it->second.units); }   // replay the charge
             return hit;
         }
+        BoardModel bm = BoardPart(q);
+        bm.land_enters_tapped = std::move(let);
+        bm.key = std::move(key);
         v = q.augment ? SolveAugmentUncached(q, bm) : SolveUncached(q, bm);
         // A BREAKPOINT CONTINUATION (casts drawn mid-line that the steps do not list): the listed steps are a part of
         // the line, so their refusal is the line's; their payment is not (the continuation's bills are unseen).
@@ -2281,15 +2501,45 @@ private:
         return best;
     }
 
+    // A step as the ordering-case report names it: land:, the card, and for an Aura its host's name and state on the
+    // board (T tapped / U untapped) or L (a land the line plays).
+    static std::string StepDesc(const LineQuery& q, const Step& st)
+    {
+        std::string o = (st.kind == StepKind::Land ? "land:" : "") + (st.def != nullptr ? st.def->card.m_name.str() : st.action.card_name.str());
+        if (st.pins.aura_host != 0)
+        {
+            std::string h = "@L";
+            for (const Permanent& p : q.board->battlefield)
+            { if (p.card.m_number == st.pins.aura_host) { h = "@" + p.card.m_name.str() + (p.tapped ? "(T)" : "(U)"); } }
+            o += h;
+        }
+        return o;
+    }
     static void PrintOrderingCase(const LineQuery& q, const Verdict& v)
     {
         std::string o = "[resource-ordering-case] T" + std::to_string(q.board->turn_number) + " site=" + q.site
-                      + " seed=" + std::to_string(static_cast<unsigned long long>(q.board->game_seed)) + " plan=";
-        for (const Step& st : q.steps) { o += (st.kind == StepKind::Land ? "land:" : "") + (st.def != nullptr ? st.def->card.m_name.str() : st.action.card_name.str()) + "|"; }
+                      + " seed=" + std::to_string(static_cast<unsigned long long>(q.board->game_seed))
+                      + " gi=" + std::to_string(escstats::t_gi) + " job=" + (escstats::t_job != nullptr ? escstats::t_job : "-") + " plan=";
+        for (const Step& st : q.steps) { o += StepDesc(q, st) + "|"; }
         o += " pays-in=";
-        for (int i : v.cert.order)
-        { const Step& st = q.steps[static_cast<std::size_t>(i)]; o += (st.kind == StepKind::Land ? "land:" : "") + (st.def != nullptr ? st.def->card.m_name.str() : st.action.card_name.str()) + "|"; }
+        for (int i : v.cert.order) { o += StepDesc(q, q.steps[static_cast<std::size_t>(i)]) + "|"; }
         std::fprintf(stderr, "%s\n", o.c_str());
+    }
+    // MTG_RESOURCE_ORDER_SEARCH's census: per ENABLER SIGNATURE (the sorted step descriptions of the line's enablers, 2
+    // or more), how many solved lines hold it, and how each was answered -- the plan's order, the engine rule's
+    // reorders, only another order (the order search: a fallback would fire), or no order. Printed per game
+    // ([resource-order-stats], ResourceOrderStatsDump), so a proposed fallback's firing rate can be read per group.
+    static void OrderCensus(const LineQuery& q, const BoardModel& bm, int outcome)
+    {
+        std::vector<std::string> e;
+        for (int i = 0; i < static_cast<int>(q.steps.size()); ++i)
+        { if (IsEnabler(q, bm, i)) { e.push_back(StepDesc(q, q.steps[static_cast<std::size_t>(i)])); } }
+        if (e.size() < 2) { return; }
+        std::sort(e.begin(), e.end());
+        std::string sig;
+        for (const std::string& x : e) { sig += x + "|"; }
+        std::array<long long, 5>& c = t_order_census[sig];
+        ++c[0]; ++c[static_cast<std::size_t>(1 + outcome)];
     }
 
     void FinishStats(Verdict& v, const SearchStats& ss)
@@ -2328,6 +2578,7 @@ private:
         std::iota(anchor.begin(), anchor.end(), 0);
         Verdict v = TryOrder(q, bm, anchor, ss, true);
         v.stats.route = v.kind == Verdict::Payable ? 2 : 5;
+        int census = v.kind == Verdict::Payable ? 0 : 3;   // 0 plan order, 1 rule reorder, 2 only another order, 3 none
         if (v.kind == Verdict::Unpayable && q.order == OrderPolicy::NearestPayable)
         {
             const auto t0 = std::chrono::steady_clock::now();
@@ -2343,7 +2594,7 @@ private:
                 {
                     ++rule_leaves;
                     const Verdict t = TryOrder(q, bm, o, ss, true);
-                    if (t.kind != Verdict::Unpayable) { v = t; v.stats.route = t.kind == Verdict::Payable ? 3 : 5; break; }
+                    if (t.kind != Verdict::Unpayable) { v = t; v.stats.route = t.kind == Verdict::Payable ? 3 : 5; if (t.kind == Verdict::Payable) { census = 1; } break; }
                 }
                 rule_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t1).count();
                 if (v.kind == Verdict::Unpayable && OrderSearchDiagOn())
@@ -2351,7 +2602,7 @@ private:
                     const auto t2 = std::chrono::steady_clock::now();
                     const Verdict t = OrderSearch(q, bm, anchor, ena, plain, ss, search_leaves);
                     search_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t2).count();
-                    if (t.kind == Verdict::Payable) { PrintOrderingCase(q, t); }
+                    if (t.kind == Verdict::Payable) { PrintOrderingCase(q, t); census = 2; }
                     if (t.kind != Verdict::Unpayable) { v = t; v.stats.route = 6; }
                 }
             }
@@ -2359,6 +2610,7 @@ private:
             if (rule_leaves > 0) { v.stats.uses.push_back(ChoiceUse{ "order-rule", 1, rule_leaves, rule_ns }); }
             if (search_leaves > 0) { v.stats.uses.push_back(ChoiceUse{ "order-search", 1, search_leaves, search_ns }); }
         }
+        if (OrderSearchDiagOn()) { OrderCensus(q, bm, census); }
         if (v.kind == Verdict::Unpayable && q.want_fail_step) { LocateFailStep(q, bm, anchor, v); }
         FinishStats(v, ss);
         return v;
@@ -2418,149 +2670,456 @@ private:
 // tapped land counts nothing -- only an untap re-taps it, priced per step below); per candidate j, from its ONE-STEP
 // order-free model: bill_j (its bills' units) and y_j, an upper bound on the units it can add in ANY line:
 //   new sources' taps + (Aura / growth bonuses) x K + untap events n x Lmax + pinned re-taps n x (target tap + A),
-// where A = every candidate's bonus units together, Lmax = the largest land tap (+ A: every Aura on the re-tapped land),
-// and K = 1 + the board's untap-target-land sources + every candidate's untap / re-tap count (each may re-tap a host).
+// where A = the line's bonus units together, Lmax = the largest land tap (+ A: every Aura on the re-tapped land), and
+// K = 1 + the board's untap-target-land sources + the line's untap / re-tap count (each may re-tap a host). (Session 6
+// took A and K over every CANDIDATE; session 7 takes the subset's own, the same argument and a tighter bound.)
 // A line's demand only grows with its steps' bills and its reserve; a step whose one-step model holds a reducer or is
 // unanswerable (hard) disables the prefilter for every subset holding it. Sound: the order-free flow's total cap is at
 // most B + sum y_j, and Feasible refuses when the bills exceed the cap.
+struct AugCand
+{
+    char state = 0;   // 0 = not built yet, 1 = built, 2 = unsafe (disables the prefilter for a subset holding it)
+    bool grant = false, hasteable_dork = false;
+    long long bill = 0, news = 0, bonus = 0, untap_n = 0, retap_n = 0, retap_cap = 0;
+    // Its bills' units by colour mask, for every mask narrower than "any mana" (a coloured pip, a hybrid, {C}): Hall's
+    // condition per colour set (ResourceAugmentMayPay). nm = -1: more masks than the array holds (no colour check).
+    unsigned char mk[8] = {};
+    int mamt[8] = {};
+    signed char nm = 0;
+    // A {T} ability of a board source spends that source's tap (EffectOfActivation: until = -1): the board numbers of
+    // the source it takes out (its number; 0 = none), its tap and its per-colour-set reach.
+    int tap_num = 0;
+    long long tap_cap = 0, tap_sup[64] = {};
+    // The fast probe's per-step data: the step's key fragment (StepKey) and its section in LineQueryFromPlan's
+    // searched-order walk (cat; -1 = not eligible: the probe stands aside for a subset holding it).
+    std::string frag;
+    signed char cat = -1;
+};
+// The board's numbers, a function of the board part alone (cached across scopes by the part's key).
+struct AugBoard
+{
+    bool unsafe = false;
+    long long B = 0, lmax = 0, untappers = 0;
+    // Per colour set S (6-bit mask over W U B R G C): an upper bound on the board's units that can serve demands
+    // inside S -- per source, its lanes that meet S, capped at the source's whole tap.
+    long long Sup[64] = {};
+};
 struct AugPre
 {
     std::uint64_t tag = 0;
-    long long B = 0, land_bonus = 0;
-    std::vector<long long> bill, yield;
-    std::vector<char> unsafe;
+    AugBoard b;
+    long long land_bonus = 0, lmax = 0;
+    bool pre = true;
+    LineQuery q0;          // the empty line on this board (its keeps / controller: the board part's identity)
+    std::string part;      // the board part's key
+    std::vector<AugCand> c;
 };
 thread_local AugPre t_augpre;
-thread_local long long t_aug_asks = 0, t_aug_refused = 0, t_aug_rebuilds = 0;
+thread_local long long t_aug_asks = 0, t_aug_refused = 0, t_aug_rebuilds = 0, t_aug_cand_builds = 0;
+thread_local std::string t_aug_last;   // MTG_AUGMENT_PREFILTER_CHECK: the last refusal's numbers
+thread_local std::string t_aug_fast_key;   // the last fast probe's key (MTG_AUGMENT_KEY_CHECK)
+// Cross-scope caches, keyed by exact model keys (the board part's key; + a step's fragment): the same board and step
+// recur across many enumerations, and these are what the solver's own memo keys on, so a hit is exact.
+thread_local std::unordered_map<std::string, AugBoard> t_aug_boards;
+thread_local std::unordered_map<std::string, AugCand> t_aug_cands;
+constexpr std::size_t kAugCacheMax = 400000;
 
-std::uint64_t AugTag(const GameState& st, const std::vector<Action>& acts, bool plan_land, bool pre)
+// LineQueryFromPlan's section for an action under a searched order (the plan's vector order within a section):
+// 0 land plays, 1 sac-for-mana / suspend, 2 the cast section (hand casts but sac-land ones, Vial puts), 3 sac-land
+// casts, 4 graveyard casts, 5 Land's Edge discards, 6 trailing activations, 7 the rest.
+signed char SearchedSection(const Action& a)
 {
-    std::uint64_t h = 1469598103934665603ULL;
-    auto mix = [&](std::uint64_t x) { h ^= x; h *= 1099511628211ULL; };
-    mix(reinterpret_cast<std::uintptr_t>(&st)); mix(reinterpret_cast<std::uintptr_t>(acts.data())); mix(acts.size());
-    mix(static_cast<std::uint64_t>(st.turn_number) | (static_cast<std::uint64_t>(st.phase) << 16) | (static_cast<std::uint64_t>(plan_land) << 24)
-        | (static_cast<std::uint64_t>(pre) << 25) | (static_cast<std::uint64_t>(st.active_player_index) << 26));
-    for (const Permanent& p : st.battlefield)
-    { mix(static_cast<std::uint64_t>(p.card.m_number) | (static_cast<std::uint64_t>(p.tapped) << 32) | (static_cast<std::uint64_t>(p.aura_attached_to) << 33)); }
-    const ManaPool& f = st.floating_mana;
-    mix(f.white | (f.blue << 8) | (f.black << 16) | (static_cast<std::uint64_t>(f.red) << 24) | (static_cast<std::uint64_t>(f.green) << 32)
-        | (static_cast<std::uint64_t>(f.colorless) << 40) | (static_cast<std::uint64_t>(f.wild) << 48));
-    mix(static_cast<std::uint64_t>(st.floating_haste_c) | (static_cast<std::uint64_t>(st.floating_creature_mana.Total()) << 16)
-        | (static_cast<std::uint64_t>(st.floating_bigspell_mana.Total()) << 32));
-    mix(static_cast<std::uint64_t>(st.players[static_cast<std::size_t>(st.active_player_index)].life_gained_this_turn)
-        | (static_cast<std::uint64_t>(st.players[static_cast<std::size_t>(st.active_player_index)].energy_counters) << 32));
-    mix(st.players[static_cast<std::size_t>(st.active_player_index)].hand.size());
-    for (const Action& a : acts)
-    {
-        mix(static_cast<std::uint64_t>(a.kind) | (static_cast<std::uint64_t>(a.cost.ManaValue()) << 8)
-            | (static_cast<std::uint64_t>(static_cast<std::uint8_t>(a.kick_count)) << 16) | (static_cast<std::uint64_t>(a.kicked) << 24)
-            | (static_cast<std::uint64_t>(static_cast<std::uint32_t>(a.chosen_x)) << 32));
-        mix(reinterpret_cast<std::uintptr_t>(&a.card_name.str()) ^ (static_cast<std::uint64_t>(static_cast<std::uint32_t>(a.enchant_target)) << 1)
-            ^ (static_cast<std::uint64_t>(static_cast<std::uint32_t>(a.sac_victim_id)) << 17) ^ (static_cast<std::uint64_t>(static_cast<std::uint32_t>(a.hand_index)) << 40));
-    }
-    return h;
+    using K = Action::Kind;
+    if (a.kind == K::PlayLand) { return 0; }
+    if (a.kind == K::SacForMana || a.kind == K::Suspend) { return 1; }
+    if ((a.kind == K::CastFromHand && !a.sacrifice_land) || a.kind == K::ActivateVial) { return 2; }
+    if (a.kind == K::CastFromHand) { return 3; }
+    if (a.kind == K::CastFromGraveyard) { return 4; }
+    if (a.kind == K::DiscardToLandsEdge) { return 5; }
+    if (TurnSolver::IsTrailingActivation(a.kind)) { return 6; }
+    return 7;
 }
 
+// Per (board, cands): the board's numbers (one board model, or the cross-scope cache). The candidates' data are built
+// LAZILY, the first time a subset holding the candidate is asked (session 7: building every candidate's model up
+// front was ~5% of a Sea game's CPU, most of it for candidates no refused subset ever held).
 void AugBuild(const GameState& st, const std::vector<Action>& acts, bool plan_land, bool pre, AugPre& P)
 {
     ++t_aug_rebuilds;
-    P.bill.assign(acts.size(), 0); P.yield.assign(acts.size(), 0); P.unsafe.assign(acts.size(), 0);
-    P.B = 0; P.land_bonus = 0;
+    P.c.assign(acts.size(), AugCand{});
+    P.land_bonus = 0; P.pre = pre;
     TurnSolver::Plan empty; empty.land_decided = true; empty.searched_order = true;
-    LineQuery q0 = LineQueryFromPlan(st, empty, pre);
-    const BoardModel bm = BuildBoard(q0);
-    if (!bm.hard.empty()) { P.unsafe.assign(acts.size(), 1); return; }
-    long long lmax = 0;
-    int untappers = 0;
-    for (const Source& src : bm.srcs)
+    P.q0 = LineQueryFromPlan(st, empty, pre);
+    const BoardModel& bm = BoardPart(P.q0);
+    P.part = bm.key;
+    auto it = t_aug_boards.find(P.part);
+    if (it != t_aug_boards.end()) { P.b = it->second; }
+    else
     {
-        const long long c = std::max(CapOf(src.lanes), CapOf(src.fed_out));
-        if (src.land) { lmax = std::max(lmax, c); }
-        if (!src.untap_sub.empty()) { ++untappers; }
-        if (!src.tapped_now) { P.B += c; }
+        AugBoard& b = P.b;
+        b = AugBoard{};
+        b.unsafe = !bm.hard.empty();
+        for (const Source& src : bm.srcs)
+        {
+            const long long c = std::max(CapOf(src.lanes), CapOf(src.fed_out));
+            if (src.land) { b.lmax = std::max(b.lmax, c); }
+            if (!src.untap_sub.empty()) { ++b.untappers; }
+            if (!src.tapped_now)
+            {
+                b.B += c;
+                for (unsigned S = 1; S < 64; ++S)
+                {
+                    long long u = 0;
+                    for (const Lane& l : src.lanes) { if (l.mask & S) { u += l.cap; } }
+                    for (const Lane& l : src.fed_out) { if (l.mask & S) { u += l.cap; } }
+                    b.Sup[S] += std::min(u, c);
+                }
+            }
+        }
+        if (t_aug_boards.size() >= kAugCacheMax) { t_aug_boards.clear(); }
+        t_aug_boards.emplace(P.part, b);
     }
+    P.lmax = P.b.lmax;
     if (plan_land)
     {
         long long best = 0;
+        // The DEFINITION's types: a hand Card does not carry its own (session 6 read c.IsLand() on the hand card,
+        // which is always false, so the land drop was never priced -- MTG_AUGMENT_PREFILTER_CHECK found the refusals).
         for (const Card& c : st.players[static_cast<std::size_t>(st.active_player_index)].hand)
         {
-            if (!c.IsLand()) { continue; }
             const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
-            if (d != nullptr) { best = std::max<long long>(best, std::max(2, ManaProducedPerTap(*d) + 1)); }
+            if (d == nullptr || !d->card.IsLand()) { continue; }
+            best = std::max<long long>(best, std::max(2, ManaProducedPerTap(*d) + 1));
         }
         P.land_bonus = best;
-        lmax = std::max(lmax, best);
+        P.lmax = std::max(P.lmax, best);
     }
-    struct One { long long news = 0, bonus = 0, untap_n = 0, retap_n = 0, retap_cap = 0; };
-    std::vector<One> one(acts.size());
-    long long A = 0, K = 1 + untappers;
-    for (std::size_t j = 0; j < acts.size(); ++j)
+}
+
+// One candidate's data: its step's key fragment and section, then (cross-scope cache, else its one-step order-free
+// model) its bill units and the supply terms of its yield bound (ResourceSolver.h).
+void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::size_t j, AugPre& P)
+{
+    AugCand& o = P.c[j];
+    o.state = 2;
+    TurnSolver::Plan p1; p1.land_decided = true; p1.searched_order = true; p1.actions.push_back(acts[j]);
+    const LineQuery q1 = LineQueryFromPlan(st, p1, P.pre);
+    if (q1.steps.size() != 1 || q1.has_continuation) { return; }
+    std::vector<char> let;
+    LineFacts(q1, let);
+    std::string frag;
+    StepKey(st, q1.steps[0], let[0], frag);
+    const bool same_part = q1.keep_untapped == P.q0.keep_untapped && q1.controller == P.q0.controller;
+    std::string ck;
+    if (same_part)
     {
-        TurnSolver::Plan p1; p1.land_decided = true; p1.searched_order = true; p1.actions.push_back(acts[j]);
-        LineQuery q1 = LineQueryFromPlan(st, p1, pre);
-        if (q1.steps.size() != 1) { P.unsafe[j] = 1; continue; }
-        const BoardModel b1 = BuildBoard(q1);
-        const std::vector<int> ord{ 0 };
-        const LineModel m = BuildLine(q1, b1, ord, /*order_free=*/true);
-        const Step& st1 = q1.steps[0];
-        if (!m.hard_unmodeled.empty()
-            || (st1.def != nullptr && (!st1.def->params.reduces_spell_color.empty() || !st1.def->params.reduces_spell_subtype.empty())))
-        { P.unsafe[j] = 1; continue; }
-        for (const Demand& d : m.demands) { if (d.pos == 0) { P.bill[j] += d.amount; } }
-        One& o = one[j];
-        for (const Source& src : m.srcs)
+        ck = P.part; ck += frag;
+        auto it = t_aug_cands.find(ck);
+        if (it != t_aug_cands.end())
         {
-            if (src.made_pos == 0) { o.news += std::max(CapOf(src.lanes), CapOf(src.fed_out)); }
-            // +1 per arrival: a life-scaled growth is floored at 1 (max(1, life)), so after an earlier gain in a longer
-            // line the same gain can grow the dork by one unit more than it does alone.
-            for (const AuraArrival& a : src.auras) { if (a.made_pos == 0) { o.bonus += CapOf(a.bonus) + 1; } }
+            o = it->second;
+            o.frag = std::move(frag);
+            o.cat = SearchedSection(acts[j]);
+            return;
         }
-        for (const UntapEvent& e : m.untaps) { if (e.made_pos == 0) { o.untap_n += e.n; } }
-        for (const Retap& r : m.retaps)
-        {
-            if (r.made_pos != 0) { continue; }
-            o.retap_n += r.n;
-            const Source& t = m.srcs[static_cast<std::size_t>(r.src)];
-            long long c = std::max(CapOf(t.lanes), CapOf(t.fed_out));
-            for (const AuraArrival& a : t.auras) { c += CapOf(a.bonus); }
-            o.retap_cap = std::max(o.retap_cap, c);
-        }
-        A += o.bonus;
-        K += o.untap_n + o.retap_n;
     }
-    for (std::size_t j = 0; j < acts.size(); ++j)
+    ++t_aug_cand_builds;
     {
-        if (P.unsafe[j]) { continue; }
-        const One& o = one[j];
-        P.yield[j] = o.news + o.bonus * K + o.untap_n * (lmax + A) + o.retap_n * (o.retap_cap + A);
+        const CardDefinition* d = acts[j].def ? acts[j].def : CardDatabase::Instance().LookupInterned(acts[j].card_name);
+        if (d != nullptr)
+        {
+            o.grant = d->params.grants_haste || d->params.other_nontoken_enters_counter_haste > 0;
+            o.hasteable_dork = d->card.IsCreature() && (d->tmpl == CardTemplate::ManaDork || d->params.mana_rock);
+        }
     }
+    auto finish = [&]()
+    {
+        if (same_part)
+        {
+            if (t_aug_cands.size() >= kAugCacheMax) { t_aug_cands.clear(); }
+            AugCand stored = o; stored.frag.clear(); stored.cat = -1;
+            t_aug_cands.emplace(std::move(ck), stored);
+            o.frag = std::move(frag);
+            o.cat = SearchedSection(acts[j]);
+        }
+    };
+    // The board part: the empty line's unless the one-step query keeps other sources up.
+    BoardModel b1 = same_part ? BoardPart(P.q0) : BuildBoard(q1);
+    if (!b1.hard.empty()) { finish(); return; }
+    b1.land_enters_tapped = let;
+    const std::vector<int> ord{ 0 };
+    const LineModel m = BuildLine(q1, b1, ord, /*order_free=*/true);
+    const Step& st1 = q1.steps[0];
+    if (!m.hard_unmodeled.empty()
+        || (st1.def != nullptr && (!st1.def->params.reduces_spell_color.empty() || !st1.def->params.reduces_spell_subtype.empty())))
+    { finish(); return; }
+    for (const Demand& d : m.demands)
+    {
+        if (d.pos != 0) { continue; }
+        o.bill += d.amount;
+        const unsigned dm = d.mask & kAllMana;
+        if (dm == kAllMana || dm == 0 || o.nm < 0) { continue; }
+        int f = -1;
+        for (int i = 0; i < o.nm; ++i) { if (o.mk[i] == dm) { f = i; } }
+        if (f >= 0) { o.mamt[f] += d.amount; }
+        else if (o.nm < 8) { o.mk[o.nm] = static_cast<unsigned char>(dm); o.mamt[o.nm] = d.amount; ++o.nm; }
+        else { o.nm = -1; }
+    }
+    for (const Source& src : m.srcs)
+    {
+        if (src.made_pos == 0) { o.news += std::max(CapOf(src.lanes), CapOf(src.fed_out)); }
+        // +1 per arrival: a life-scaled growth is floored at 1 (max(1, life)), so after an earlier gain in a longer
+        // line the same gain can grow the dork by one unit more than it does alone.
+        for (const AuraArrival& a : src.auras) { if (a.made_pos == 0) { o.bonus += CapOf(a.bonus) + 1; } }
+    }
+    for (std::size_t i = 0; i < b1.srcs.size() && i < m.srcs.size(); ++i)
+    {
+        const Source& src = m.srcs[i];
+        if (src.until != -1 || src.tapped_now || src.num <= 0) { continue; }
+        const long long c = std::max(CapOf(src.lanes), CapOf(src.fed_out));
+        o.tap_num = src.num; o.tap_cap = c;
+        for (unsigned S = 1; S < 64; ++S)
+        {
+            long long u = 0;
+            for (const Lane& l : src.lanes) { if (l.mask & S) { u += l.cap; } }
+            for (const Lane& l : src.fed_out) { if (l.mask & S) { u += l.cap; } }
+            o.tap_sup[S] = std::min(u, c);
+        }
+        break;
+    }
+    for (const UntapEvent& e : m.untaps) { if (e.made_pos == 0) { o.untap_n += e.n; } }
+    for (const Retap& r : m.retaps)
+    {
+        if (r.made_pos != 0) { continue; }
+        o.retap_n += r.n;
+        const Source& t = m.srcs[static_cast<std::size_t>(r.src)];
+        long long c = std::max(CapOf(t.lanes), CapOf(t.fed_out));
+        for (const AuraArrival& a : t.auras) { c += CapOf(a.bonus); }
+        o.retap_cap = std::max(o.retap_cap, c);
+    }
+    // R15: a board-hasted SCALED dork's in-line yield also counts the creatures cast before it, which a one-step model
+    // cannot see: unsafe. (A dork hasted by an in-line grant is handled per subset, ResourceAugmentMayPay.)
+    if (!(HasteGrantsOn() && o.hasteable_dork && st1.def != nullptr && IsScaledManaDork(*st1.def) && o.news > 0)) { o.state = 1; }
+    finish();
 }
 
 }  // namespace
 
-std::uint64_t ResourceAugmentTag(const GameState& st, const std::vector<Action>& acts, bool plan_land, bool pre_combat)
-{
-    return AugTag(st, acts, plan_land, pre_combat);
-}
-
+// The bound, per subset: B + land bonus + sum over the subset's steps of
+//   news_j + bonus_j x K + untap_n_j x (Lmax + A) + retap_n_j x (retap_cap_j + A),
+// with K = 1 + the board's untap-target-land sources + the SUBSET's untap / re-tap count and A = the SUBSET's bonus
+// units (each is the line's own count; session 6 used every candidate's, a looser bound for the same argument).
 bool ResourceAugmentMayPay(const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel, bool plan_land,
                            bool pre_combat, std::uint64_t tag)
 {
     ++t_aug_asks;
-    if (tag != t_augpre.tag || t_augpre.bill.size() != acts.size()) { AugBuild(st, acts, plan_land, pre_combat, t_augpre); t_augpre.tag = tag; }
-    const AugPre& P = t_augpre;
-    long long need = 0, have = P.B + P.land_bonus;
+    if (tag != t_augpre.tag || t_augpre.c.size() != acts.size()) { AugBuild(st, acts, plan_land, pre_combat, t_augpre); t_augpre.tag = tag; }
+    AugPre& P = t_augpre;
     for (int j : sel)
     {
         const std::size_t u = static_cast<std::size_t>(j);
-        if (u >= P.bill.size() || P.unsafe[u]) { return true; }
-        need += P.bill[u]; have += P.yield[u];
+        if (u >= P.c.size()) { return true; }
+        if (P.c[u].state == 0) { AugBuildCand(st, acts, u, P); }
     }
-    if (need > have) { ++t_aug_refused; return false; }
+    if (P.b.unsafe) { return true; }
+    long long need = 0, K = 1 + P.b.untappers, A = 0;
+    bool grant = false, dork = false;
+    for (int j : sel)
+    {
+        const AugCand& o = P.c[static_cast<std::size_t>(j)];
+        if (o.state != 1) { return true; }
+        need += o.bill; K += o.untap_n + o.retap_n; A += o.bonus;
+        grant = grant || o.grant; dork = dork || o.hasteable_dork;
+    }
+    if (grant && dork && HasteGrantsOn()) { return true; }   // R15: an in-line grant hastes an in-line dork
+    // A board source a {T} ability in the line spends supplies nothing (each such source once).
+    long long gone = 0;
+    int gone_num[8]; int ngone = 0;
+    long long ys = 0;
+    long long yj[64];
+    const std::size_t ns = sel.size();
+    for (std::size_t i = 0; i < ns; ++i)
+    {
+        const AugCand& o = P.c[static_cast<std::size_t>(sel[i])];
+        const long long y = o.news + o.bonus * K + o.untap_n * (P.lmax + A) + o.retap_n * (o.retap_cap + A);
+        if (i < 64) { yj[i] = y; }
+        ys += y;
+        if (o.tap_num != 0)
+        {
+            bool seen = false;
+            for (int g = 0; g < ngone; ++g) { if (gone_num[g] == o.tap_num) { seen = true; } }
+            if (!seen && ngone < 8) { gone_num[ngone++] = o.tap_num; gone += o.tap_cap; }
+        }
+    }
+    long long have = P.b.B - gone + P.land_bonus + ys;
+    // THE CYCLE RULE, per step (session 7): the order-free bound never lets a step's own supply pay its own bills
+    // (Group::no_pos), so step j's bills alone must fit the supply WITHOUT j's: B + land + ys - y_j.
+    bool self_short = false;
+    for (std::size_t i = 0; i < ns && i < 64 && !self_short; ++i)
+    {
+        const AugCand& o = P.c[static_cast<std::size_t>(sel[i])];
+        if (o.bill > have - yj[i]) { self_short = true; }
+    }
+    // HALL PER COLOUR SET (session 7): the order-free flow saturates every demand only if, for each colour set S, the
+    // units of the demands whose mask lies inside S do not exceed what can reach them -- the board's lanes that meet S
+    // (Sup[S], each source capped at its tap) plus everything the line and the land drop add (any colour: ys, land).
+    // S = every colour is the total check above; singletons catch a missing colour, pairs a hybrid pip and a coloured
+    // pip competing for one dual land.
+    bool colour_short = false;
+    static const bool s_colour = EnvOn("MTG_AUGMENT_PREFILTER_COLOUR", true);
+    if (s_colour && !self_short)
+    {
+        // The distinct narrow masks of the line's bills, then every union of them: Hall's condition need only be checked
+        // on those sets (a set S's demand is the bills inside S; the binding S are unions of bill masks).
+        unsigned char lm[16]; int la[16]; int nl = 0;
+        bool ok = true;
+        for (int j : sel)
+        {
+            const AugCand& o = P.c[static_cast<std::size_t>(j)];
+            if (o.nm < 0) { ok = false; break; }
+            for (int i = 0; i < o.nm; ++i)
+            {
+                int f = -1;
+                for (int t = 0; t < nl; ++t) { if (lm[t] == o.mk[i]) { f = t; } }
+                if (f >= 0) { la[f] += o.mamt[i]; }
+                else if (nl < 16) { lm[nl] = o.mk[i]; la[nl] = o.mamt[i]; ++nl; }
+                else { ok = false; }
+            }
+        }
+        if (ok && nl > 0)
+        {
+            auto sup_of = [&](unsigned S) -> long long
+            {
+                long long v = P.b.Sup[S];
+                for (int g = 0; g < ngone; ++g)
+                {
+                    for (int j : sel)
+                    {
+                        const AugCand& o = P.c[static_cast<std::size_t>(j)];
+                        if (o.tap_num == gone_num[g]) { v -= o.tap_sup[S]; break; }
+                    }
+                }
+                return v;
+            };
+            const long long extra = P.land_bonus + ys;
+            std::uint64_t seen = 0;
+            const int nu = nl > 6 ? 6 : nl;   // unions over the first six masks (sound: fewer sets checked)
+            for (unsigned sub = 1; sub < (1u << nu) && !colour_short; ++sub)
+            {
+                unsigned S = 0;
+                for (int t = 0; t < nu; ++t) { if (sub & (1u << t)) { S |= lm[t]; } }
+                if (S == 0 || S >= kAllMana || (seen >> S & 1u)) { continue; }
+                seen |= 1ULL << S;
+                long long dem = 0;
+                for (int t = 0; t < nl; ++t) { if ((lm[t] & ~S) == 0) { dem += la[t]; } }
+                if (dem > sup_of(S) + extra) { colour_short = true; }
+            }
+            // ...and per step that brings supply, its own bills without it (the cycle rule).
+            for (std::size_t i = 0; i < ns && i < 64 && !colour_short; ++i)
+            {
+                if (yj[i] <= 0) { continue; }
+                const AugCand& o = P.c[static_cast<std::size_t>(sel[i])];
+                const int n2 = o.nm > 6 ? 6 : o.nm;
+                for (unsigned sub = 1; sub < (1u << n2) && !colour_short; ++sub)
+                {
+                    unsigned S = 0;
+                    for (int t = 0; t < n2; ++t) { if (sub & (1u << t)) { S |= o.mk[t]; } }
+                    if (S == 0 || S >= kAllMana) { continue; }
+                    long long dem = 0;
+                    for (int t = 0; t < o.nm; ++t) { if ((o.mk[t] & ~S) == 0) { dem += o.mamt[t]; } }
+                    if (dem > sup_of(S) + extra - yj[i]) { colour_short = true; }
+                }
+            }
+        }
+    }
+    colour_short = colour_short || self_short;
+    if (need > have || colour_short)
+    {
+        ++t_aug_refused;
+        static const bool s_dbg = EnvOn("MTG_AUGMENT_PREFILTER_CHECK");
+        if (s_dbg)
+        {
+            t_aug_last = std::string("pl=") + (plan_land ? "1" : "0") + " need=" + std::to_string(need) + " have=" + std::to_string(have)
+                       + " B=" + std::to_string(P.b.B) + " land=" + std::to_string(P.land_bonus) + " colour_short=" + (colour_short ? "1" : "0");
+            for (int j : sel)
+            {
+                const AugCand& o = P.c[static_cast<std::size_t>(j)];
+                t_aug_last += " | " + acts[static_cast<std::size_t>(j)].card_name.str() + " bill=" + std::to_string(o.bill) + " news=" + std::to_string(o.news)
+                            + " bonus=" + std::to_string(o.bonus) + " untap=" + std::to_string(o.untap_n) + " retap=" + std::to_string(o.retap_n)
+                            + "x" + std::to_string(o.retap_cap) + " st=" + std::to_string(o.state) + " kind=" + std::to_string(static_cast<int>(acts[static_cast<std::size_t>(j)].kind))
+                            + " vic=" + std::to_string(acts[static_cast<std::size_t>(j)].sac_victim_id);
+            }
+        }
+        return false;
+    }
+    // MTG_AUGMENT_BOUND_TRACE (diagnostic): the prefilter's numbers for a subset it passed (Play.cpp prints them when
+    // the order-free bound then refuses it -- what the scalar bound misses).
+    static const bool s_bt = EnvOn("MTG_AUGMENT_BOUND_TRACE");
+    if (s_bt)
+    {
+        t_aug_last = "need=" + std::to_string(need) + " have=" + std::to_string(have) + " B=" + std::to_string(P.b.B)
+                   + " land=" + std::to_string(P.land_bonus) + " ys=" + std::to_string(ys);
+        for (int j : sel)
+        {
+            const AugCand& o = P.c[static_cast<std::size_t>(j)];
+            t_aug_last += " | " + acts[static_cast<std::size_t>(j)].card_name.str() + " bill=" + std::to_string(o.bill) + " news=" + std::to_string(o.news)
+                        + " bonus=" + std::to_string(o.bonus) + " untap=" + std::to_string(o.untap_n) + " retap=" + std::to_string(o.retap_n);
+        }
+    }
     return true;
 }
-void ResourceAugmentPrefilterStats(long long& asks, long long& refused, long long& rebuilds)
-{ asks = t_aug_asks; refused = t_aug_refused; rebuilds = t_aug_rebuilds; }
+const std::string& ResourceAugmentLastRefusal() { return t_aug_last; }
+
+// AUGMENT'S FAST MEMO PROBE (session 7): the solver memo's key for "this subset, in the plan's order, on `st`"
+// assembled from the scope's cached pieces -- the board part's key, LineKeyHead, each step's fragment in
+// LineQueryFromPlan's section order, LineKeyTail (no reserve), the augment suffix -- without building the query.
+// 1 / 0 / -1 = the memo's verdict (Payable / Unpayable / other); -2 = not answered here (a miss, a candidate the probe
+// cannot place, or the consider board's land drop, which depends on the subset). Call after ResourceAugmentMayPay.
+// MTG_AUGMENT_KEY_CHECK=1 (diagnostic) compares the key with the one Solve builds (ResourceLastModelKey).
+int ResourceAugmentMemoProbe(const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel, bool plan_land,
+                             std::uint64_t tag, bool ext)
+{
+    t_aug_fast_key.clear();
+    AugPre& P = t_augpre;
+    if (plan_land || tag != P.tag || P.c.size() != acts.size()) { return -2; }
+    std::string& k = t_aug_fast_key;
+    k = P.part;
+    LineQuery head;
+    head.order = OrderPolicy::NearestPayable;
+    head.has_continuation = false;
+    LineKeyHead(head, k);
+    for (signed char cat = 0; cat <= 7; ++cat)
+    {
+        for (int j : sel)
+        {
+            const std::size_t u = static_cast<std::size_t>(j);
+            if (u >= P.c.size()) { k.clear(); return -2; }
+            if (P.c[u].state == 0) { AugBuildCand(st, acts, u, P); }
+            const AugCand& o = P.c[u];
+            if (o.cat < 0) { k.clear(); return -2; }
+            if (o.cat == cat) { k += o.frag; }
+        }
+    }
+    KeyInt(k, -2); KeyInt(k, ext ? 1 : 0);
+    auto it = t_memo.find(k);
+    if (it == t_memo.end()) { return -2; }
+    const Verdict& v = it->second.v;
+    return v.kind == Verdict::Payable ? 1 : v.kind == Verdict::Unpayable ? 0 : -1;
+}
+const std::string& ResourceAugmentFastKey() { return t_aug_fast_key; }
+
+void ResourceOrderStatsDump(const char* job, int gi)
+{
+    if (!OrderSearchDiagOn()) { return; }
+    for (const auto& kv : t_order_census)
+    {
+        std::fprintf(stderr, "[resource-order-stats] job=%s gi=%d n=%lld plan=%lld rule=%lld other=%lld none=%lld sig=%s\n",
+                     job != nullptr ? job : "-", gi, kv.second[0], kv.second[1], kv.second[2], kv.second[3], kv.second[4], kv.first.c_str());
+    }
+    t_order_census.clear();
+}
+void ResourceAugmentPrefilterStats(long long& asks, long long& refused, long long& rebuilds, long long& cand_builds)
+{ asks = t_aug_asks; refused = t_aug_refused; rebuilds = t_aug_rebuilds; cand_builds = t_aug_cand_builds; }
 
 std::unique_ptr<IPaySolver> MakeResourceSolver() { return std::make_unique<ResourceSolver>(); }
 const std::string& ResourceLastModelKey() { return t_last_key; }

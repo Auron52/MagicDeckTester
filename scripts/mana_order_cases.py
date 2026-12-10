@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Prototype A's ORDERING-CASE census (mana-redesign spike, report section 9.4).
+
+Reads the stderr of a run made with MTG_RESOURCE_ORDER_SEARCH=1 (the diagnostic order search):
+  [resource-ordering-case] ... plan=<steps>| pays-in=<steps>|   one line per line only ANOTHER order pays
+  [resource-order-stats] ... n= plan= rule= other= none= sig=<enablers>|   per game and enabler signature
+
+and groups the ordering cases by signature (the line's enablers, sorted, each "card@host(T/U)" for an Aura) and by
+the paying order of those enablers. Per signature it prints how many solved lines hold it (n), how they were answered
+(the plan's order, an engine-rule reorder, only another order, none) and the FALLBACK-FIRING RATE = other / n: how
+often the ideal order (today's plan order + rule reorders) fails while the condition (these enablers in the line)
+holds and another order pays. One repro per group (job, gi, seed, turn, site).
+
+usage: mana_order_cases.py <err files...> [--top N]
+"""
+import argparse
+import collections
+import re
+
+CASE = re.compile(r"\[resource-ordering-case\] T(?P<t>\d+) site=(?P<site>\S+) seed=(?P<seed>\d+) gi=(?P<gi>-?\d+) "
+                  r"job=(?P<job>\S+) plan=(?P<plan>.*?) pays-in=(?P<pays>.*)$")
+STATS = re.compile(r"\[resource-order-stats\] job=(?P<job>\S+) gi=(?P<gi>-?\d+) n=(?P<n>\d+) plan=(?P<plan>\d+) "
+                   r"rule=(?P<rule>\d+) other=(?P<other>\d+) none=(?P<none>\d+) sig=(?P<sig>.*)$")
+
+
+def steps(s):
+    return [x for x in s.split("|") if x]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("files", nargs="+")
+    ap.add_argument("--top", type=int, default=30)
+    args = ap.parse_args()
+    census = collections.defaultdict(lambda: [0, 0, 0, 0, 0])   # sig -> n, plan, rule, other, none
+    groups = collections.defaultdict(lambda: {"n": 0, "orders": collections.Counter(), "repro": None, "decks": collections.Counter()})
+    for f in args.files:
+        for ln in open(f, errors="replace"):
+            ln = ln.rstrip("\n")
+            m = STATS.search(ln)
+            if m:
+                c = census[m.group("sig")]
+                for i, k in enumerate(("n", "plan", "rule", "other", "none")):
+                    c[i] += int(m.group(k))
+                continue
+            m = CASE.search(ln)
+            if not m:
+                continue
+            plan, pays = steps(m.group("plan")), steps(m.group("pays"))
+            # the group: the line's enablers are what the order search permutes; the census signature is the sorted
+            # multiset of every step that names an Aura host or a land, plus untappers / rituals by card name -- here
+            # approximated by the steps whose position differs between the plan and the paying order.
+            moved = [p for i, p in enumerate(pays) if i >= len(plan) or plan[i] != p]
+            key = "|".join(sorted(moved)) + "|"
+            g = groups[key]
+            g["n"] += 1
+            g["orders"][" > ".join(x for x in pays if x in moved)] += 1
+            g["decks"][m.group("job")] += 1
+            if g["repro"] is None:
+                g["repro"] = "job=%s gi=%s seed=%s T%s site=%s plan=%s pays-in=%s" % (
+                    m.group("job"), m.group("gi"), m.group("seed"), m.group("t"), m.group("site"), "|".join(plan), "|".join(pays))
+    print("## Ordering cases grouped by the steps the paying order moves (%d cases, %d groups)\n" % (
+        sum(g["n"] for g in groups.values()), len(groups)))
+    for key, g in sorted(groups.items(), key=lambda kv: -kv[1]["n"])[:args.top]:
+        print("* %d  [%s]  decks: %s" % (g["n"], key, dict(g["decks"])))
+        for o, n in g["orders"].most_common(3):
+            print("    order %d: %s" % (n, o))
+        print("    repro: %s" % g["repro"])
+    print("\n## Census by enabler signature (solved lines holding it; top by 'other')\n")
+    print("| signature | n | plan order | rule reorder | only another order | none | fallback-firing rate |")
+    print("|---|---|---|---|---|---|---|")
+    rows = sorted(census.items(), key=lambda kv: -kv[1][3])
+    for sig, c in rows[:args.top]:
+        if c[3] == 0:
+            break
+        print("| %s | %d | %d | %d | %d | %d | %.2f%% |" % (sig, c[0], c[1], c[2], c[3], c[4], 100.0 * c[3] / max(1, c[0])))
+    tot = [sum(c[i] for c in census.values()) for i in range(5)]
+    print("\nAll signatures: n=%d plan=%d rule=%d other=%d none=%d (other / n = %.3f%%)" % (
+        tot[0], tot[1], tot[2], tot[3], tot[4], 100.0 * tot[3] / max(1, tot[0])))
+
+
+if __name__ == "__main__":
+    main()

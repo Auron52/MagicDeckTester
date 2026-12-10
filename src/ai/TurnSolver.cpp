@@ -69405,6 +69405,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     const bool any_haste_rider = AppendGreedySelfHasteRiders(state, is_pre_combat, cands);
     // MTG_PAY_PROBE_MEMO: this enumeration's payability questions about (state, cands) -- see paymemo.
     paymemo::Scope _pay_memo(state, cands);
+    manasolve::play::AugScope _aug_scope;   // MTG_MANA_SOLVER_AUGMENT's per-(state, cands) caches (Play.h); inert when off
     paycensus::EnumKindScope _pc_kind(1);   // MTG_PAY_CENSUS attribution only
     t_greedy_last_ncands = static_cast<int>(cands.size());
     // Does any candidate need the deck's order check (a restrictor or a spliced cast)? One pass, so a
@@ -94342,6 +94343,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     // MTG_PAY_PROBE_MEMO: this enumeration's payability questions about (state, cands) -- see paymemo.
     // Opened only once `cands` is final in size (the two appends above may reallocate it).
     paymemo::Scope _pay_memo(state, cands);
+    manasolve::play::AugScope _aug_scope;   // MTG_MANA_SOLVER_AUGMENT's per-(state, cands) caches (Play.h); inert when off
     paycensus::EnumKindScope _pc_kind(2);   // MTG_PAY_CENSUS attribution only
     // Does any candidate need the deck's order check (a restrictor or a spliced cast)? Twin of Solve's.
     bool order_check_cands = false;
