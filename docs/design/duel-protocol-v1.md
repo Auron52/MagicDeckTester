@@ -134,7 +134,10 @@ notes). The top level carries the between-turns state the scratch's next turn re
 (GameState::duel_opp_searched), and `"sideboard"`: the exporter's sideboard as it stands (Player::sideboard, card
 numbers), i.e. the open list's sideboard minus each card a wish REVEALED and took into the game; the rebuilding side
 keeps those numbers in its scratch sideboard and puts every other dealt sideboard card into the hidden pool (a wished
-Vito / Tamanoa in Prevent Damage's hand left the pool one card short). The rebuilding side also arms the scratch for its OWN open list exactly as the
+Vito / Tamanoa in Prevent Damage's hand left the pool one card short), `"extra_turns": [pending, taken, in_extra]`
+(GameState::pending_extra_turns / extra_turns_taken / in_extra_turn; omitted when all zero) and `"islandize_seen"`
+(GameState::deck_has_islandize, a sticky stamp set when an islandized land was seen; ORed into the scratch's own).
+The rebuilding side also arms the scratch for its OWN open list exactly as the
 exporter's real state was armed at the duel's start (ArmCrossSide), so the deck-stamped cross-side flags
 (`deck_has_type_statics`, `deck_has_draw_cap`, `deck_has_creature_enter_watcher`, `dmg_events_armed`) match.
 
