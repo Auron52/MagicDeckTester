@@ -186,4 +186,36 @@ other sites (fallback / breakpoint re-solves, reveal choosers) stay at one sampl
 decision how many samples agreed with sample 0. Numbers in section 6.
 
 ## 6. Status / measurements
-(filled in as the gates run)
+Binary under test: `build/scratch/duel/nc/bin3/mtg` (src = a698202c3 before the rebase; the rebased tree adds only the
+log-only duel replay writer, checked play-identical in 6.4).
+
+### 6.1 Gates
+Units 4648/4648 (bin3). Goldfish/control identity vs cand11 23/23 byte-identical (NC is duel-only).
+
+### 6.2 Smoke (21 duels, cand11's smoke manifest, K=1)
+EE win delta vs cand11 -0.048 (se 0.146), flips 4 to EE / 5 to the opponent; total CPU 1.42x.
+
+### 6.3 Where the extra CPU goes (the "~670 s unexplained" Elementals cost, 2026-12-10)
+Not unexplained: the `[duel-cost]` field is `dev=<forecasts>/<cpu_ms>/<cards added>` (BatchRunner.cpp), so Elementals'
+`dev=8/700483/26632` is **700 s in its 8 development forecasts of Enchanted Evening**, not 26.6 s. The perf profile of
+the single duel (bin3) agrees (B 549 s, of which forecasts 543 s; flat profile = ordinary TurnSolver search). A forecast
+plays 3 EE turns with a copy of EE's engine at EE's settings (depth 5, 20 ms) plus the lazy counterfactuals, on a
+scratch thread that is NOT blind (InstallThreadSettings own_side=false), so NC changes only its inputs (the canonical
+determinisation, re-keyed salts, no private pins), not its mechanism. It is the opponent's dominant cost in cand11 too.
+Smoke totals (NC vs cand11): B's forecasts of EE 2482 s / 110 (22.6 s each) vs 1492 s / 114 (13.1 s each); EE's own
+turns 978 s / 108 (9.1 s) vs 721 s / 114 (6.3 s); EE's forecasts of B 251 s vs 152 s; B's own turns 192 s vs 255 s.
+Per duel the per-forecast ratio is heavy-tailed, not systematic: median ~0.95x, with four duels at 3-10x (Dragons
+81 vs 10 s/forecast, Elementals 81 vs 14, Galadriel 15 vs 2, Hydras 108 vs 34) where the NC game reached a big EE
+board (Elementals: 8 rounds with EE at 2 life and 11-20 permanents, against 4 rounds in cand11). So no NC defect; the
+cost is the price of forecasting EE in long games. EE's own turns are 1.44x per turn (expected: under NC every phase
+re-searches instead of replaying a committed line, section 2.2). An EE forecast at 60-100 s (20-30 s per notional EE turn
+at a 20 ms budget) is an existing EE-forecast performance item, not part of this change.
+
+### 6.4 Rebased binary (bin4) and replays
+(pending)
+
+### 6.5 Paired A/B vs cand11 (screen set, 1200 duels)
+(pending)
+
+### 6.6 K=1 vs K=4
+(pending; the default stays K=1 until the USER decides)
