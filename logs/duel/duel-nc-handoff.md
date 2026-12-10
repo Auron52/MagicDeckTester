@@ -23,6 +23,13 @@ Elementals' dev=8/700483/26632 = 700 s in B's 8 development forecasts of EE (per
 543 s). Forecast scratch threads are not blind; per-forecast ratio NC/cand11 median ~0.95x, heavy tail where the NC game
 reached a big EE board. Doc section 6.3 has the numbers. => bin3 stays the A/B binary; ab3 not touched.
 
+## Measurements (bin3 = S/bin3/mtg, src a698202c3 pre-rebase)
+* Units 4648/4648 (S/units3.log). Identity goldfish/control vs cand11 23/23 (S/identity3/identity_result.txt).
+* Smoke 21 K=1 vs cand11 (pair_nc.py S/smoke3/batch.err build/scratch/duel/cand11/smoke/log/batch.err): EE delta -0.048
+  (se 0.146), 4 flips to EE / 5 to opp, CPU 1.42x. Breakdown (S/costsum.py): B's forecasts of EE 2482 vs 1492 s, EE turns
+  978 vs 721 s, EE's forecasts of B 251 vs 152 s, B turns 192 vs 255 s. Per duel: S/costcmp.py.
+* K=4 vs K=1 on the PRE-FIX binary (indicative only): 13.0% of 261 main decisions changed plan; CPU 1.26x; delta 0.
+
 ## Running jobs (all mine)
 * ab3 chain PID 2998115 (S/ab3_run.sh, bin3, 1200 screen duels, nc on, full cores) queued on BOX.lock behind another
   agent's c11fix measurement (PID 3032254). Markers S/ab3/DONE | STOPPED. Pair: `python3 S/pair_nc.py S/ab3/batch.err
