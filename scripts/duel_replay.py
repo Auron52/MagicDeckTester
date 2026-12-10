@@ -137,7 +137,10 @@ def cmd_index(a):
     man = {j['name']: j for j in json.load(open(d / 'manifest.json'))['jobs']}
     reps = []
     for f in sorted((d / 'trace').glob('*_duel.json')):
-        r = json.load(open(f))
+        try:   # a set still being generated: a replay being written is picked up by the next index
+            r = json.load(open(f))
+        except (OSError, ValueError):
+            continue
         j = man.get(r['job'], {})
         du = j.get('duel', {})
         reps.append({
