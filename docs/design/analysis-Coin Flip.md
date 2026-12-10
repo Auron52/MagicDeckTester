@@ -545,3 +545,15 @@ The route builds. Replays use 1 thread per game, run concurrently on one box, so
 - `MTG_DISCARD_TRACE` also prints the Gamble random-discard line for every in-search discard: on Coin Flip ~50K lines/game, so ~3.4 GB per 400 games.
 - Fix: output now streams to files, and the evidence run drops the unread `[discard] real=0` lines. Parse checked identical.
 - The full discard analysis is re-running in the small lane on the `coin-rebase` binary: `build/scratch/claude-coin/discard.{json,log}`.
+
+### 2026-12-10 ~00:40 UTC — baseline gate running; Braingeyser copy split built (Claude)
+
+- **Baseline cost gate, default bottoming** (the USER's definition): `MTG_PGO=0 MTG_RSS_CAP_GB=18 suite_gate.py --cost "decks/Coin Flip"` from `coin-rebase`, log `build/scratch/claude-coin/costgate3.log`. Running beside the Keep Mana value leaf's one-game phase-A tail (~5 cores) and the discard analysis (2 lane cores). Hinata is timed in the same pool, so the contention lands on both sides.
+- **Where enumeration goes** (`MTG_BRANCH_STATS`, d5/b20; `bs_3024_21.err`, `bs_2003_1.err`):
+  - 3024/21 (T4 win, 2.73M units): Braingeyser drives ~85M of 95M odometer. Each copy offers self X ∈ {cap, half, 1, 2, 3} plus the lethal X at the opponent, and copies with several variants cannot join the hand-cast fold. The census prices the interchangeable-copy fold at 5.16x.
+  - 2003/1 (T4 win, 0.71M units): only 0.70M odometer, led by Tavern Scoundrel. That game's cost is not enumeration breadth.
+- **Coin tape vs copy folds, checked and left alone.** Flip results hash the physical card number, so copies of a flip source have different tapes. The hand-cast, activation and Tavern-victim folds all pick the earliest copy. That is the realistic behaviour: real copies are identical, and letting the search choose a copy for its pre-known flips would add clairvoyance. Patching the folds was tried and reverted. Open option for the USER: key flips by name plus a per-name count, so copies are interchangeable by construction.
+- **Braingeyser copy split** (`CoinFlipProvider::DrawXCopyOffered`, a new default-true hook consulted per copy and target in the DrawX loop; `MTG_COIN_GEYSER_SPLIT`, default OFF until A/B):
+  - With 2+ identical copies, the first offers self, the second offers the opponent, and later copies offer nothing.
+  - Off when a Krark trigger is possible this turn: Krark in play, Krark in hand, or a tutor in hand with Krark in the library.
+  - Lossy only because X+Y may fall outside the self X menu.
