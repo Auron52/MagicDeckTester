@@ -18,6 +18,17 @@ IDENTICAL). The §9.3 report is `docs/design/mana-proto-a-report.md`; its five-d
   3,672 / v2 663 new Sea refusals of engine-paid lines -> not kept). Corpus runs `c-e1-*`, `c-e2-*`, `c-e3-sea`.
 - Binaries: `build/scratch/mana-proto-a/mtg-e1` (lever + aura-dom), `mtg-e2` (+ slow / audit traces), `mtg-e3`
   (+ order rule v2) = the in-play binary.
+- RESULTS: report §8 (`docs/design/mana-proto-a-report.md`). In-play run `ip500` (6,000 games, one batch, d5 b20,
+  gi 950000-950499): CPU Sea +136%, Jumbo +62%, Elves +24%, Niv +48%, EDF +464%, AA +310%; paired d(turn) Jumbo
+  +0.056 +- 0.011, Elves +0.034 +- 0.008, AA +0.045 +- 0.010, others neutral. Audit run `t1` (20 games/deck) gives the
+  downstream waste. Logs: `logs/mana-proto-a/inplay/{ip500,t1}/report.md`; scratch `build/scratch/mana-proto-a/inplay/`.
+- Nothing is running.
+- Remaining, in order: (1) EDF/AA cost: a cycle-breaking order-free bound (no Aura funds itself or an Aura that funds
+  it) so unpayable Aura stacks skip the order search -- sound, would remove most of EDF's +464%; (2) Elves: the
+  Archdruid-style Elf-count scaler growth (tap window); (3) AA: the activation-count sentinel billed literally (R2);
+  (4) Jumbo: check whether the engine apply really resolves [Wild Growth, Jumbo Cactuar, Arbor Elf] on T3 of gi 950027
+  (`build/scratch/mana-proto-a/rc/j.err`), then root-cause; (5) re-run `mana_inplay.py` after each; (6) Stage 2 per §8.3
+  only if the USER wants option A pursued.
 
 ## Session 4 (2026-12-10)
 - Commit: see `git log` (one commit on top of a43bd2bb8): R13 (Remand rider), R4b (energy in the memo key), R9 (wild

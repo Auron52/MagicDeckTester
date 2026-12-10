@@ -1,6 +1,6 @@
 # Prototype A (resource-time solver): spike report
 
-Status 2026-12-10 (session 4: per-fix table, extra-search table, R13 / R4b / R9 / R12 fixed). Branch `wip/mana-proto-a-20261210`, rebased on the harness `de86c2059` (site samples
+Status 2026-12-10 (session 5: IN-PLAY measurement, §8; session 4: per-fix table, extra-search table, R13 / R4b / R9 / R12 fixed). Branch `wip/mana-proto-a-20261210`, rebased on the harness `de86c2059` (site samples
 now compared with the engine's FINAL verdict). Code: `src/ai/manasolve/ResourceSolver.{h,cpp}`,
 `test/unit/test_manasolve_resource.cpp` (13 cases). Nothing changes play: every run below reports play identity
 IDENTICAL across its arms.
@@ -216,3 +216,131 @@ front), not only how it is answered. That is a design question for the USER (§9
   non-search candidate. For the USER's review.
 - Cost: measured +128% to +210% game CPU for answering every current query; dominated by query VOLUME at gate /
   consider / spwf, not by the per-call price or the extra search.
+- IN PLAY (§8, session 5): A answering gate + consider at play settings costs +24% to +136% CPU on Elves / Jumbo /
+  Niv / Sea and +310% / +464% on AA / EDF (one pathology: the order search on unpayable Aura stacks); quality neutral on
+  Sea / Niv / EDF, worse on Jumbo / Elves / AA (+0.03 to +0.06 turns: lines A refuses that the engine pays -- one missing
+  mechanic, R2, one open). Stage 2 (paying by A's certificate) is not contained (§8.3).
+
+## 8. In-play measurement (session 5)
+
+**What runs.** `MTG_MANA_SOLVER_PLAY=1` (EXPERIMENTAL, default OFF; heurarm slot, so one pooled batch carries both
+arms): prototype A answers the enumerator's per-subset mana gate (EnumeratePlansCore) and Solve::consider's twin chain
+IN PLAY, asked FIRST. Payable admits the subset and skips every mana check of the chain (flat pool, colour models,
+filter / sequential rescues, the deferred Aura-payer check); Unpayable refuses it; no verdict (Unmodeled / Capped)
+leaves today's chain to answer. The engine's own applier still pays every line (Stage 1). Code:
+`src/ai/manasolve/Play.{h,cpp}` and two hooks in `TurnSolver.cpp` (`sv`). Lever OFF is byte-identical to HEAD
+(96 games, six decks: digests and units identical, `build/scratch/mana-proto-a/ident/`).
+
+**Run `ip500`** (`scripts/mana_inplay.py --name ip500 --games 500`, binary `mtg-e3` = this commit's solver with the
+order rule OFF): ONE `mtg --batch` of 6,000 games, 500 per deck per arm, held-out seeds / game indices 950000-950499,
+each deck's play settings (d5 b20), 32 workers (load 32 until the tail). Report: `logs/mana-proto-a/inplay/ip500/report.md`.
+
+| deck | CPU off (s) | CPU on (s) | CPU change | wall off / on (job s, pooled) | won off / on | avg win turn off | avg win turn on | play changed | slower / faster | paired d(turn) on - off |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Sea Creatures | 463 | 1,095 | **+136%** | 498 / 1,174 | 491 / 491 | 5.642 +- 0.034 | 5.640 +- 0.034 | 5 | 0 / 1 | -0.002 +- 0.002 |
+| Jumbo Cactuar | 176 | 285 | **+62%** | 190 / 313 | 500 / 500 | 4.054 +- 0.034 | 4.110 +- 0.033 | 184 | 29 / 1 | **+0.056 +- 0.011** |
+| Elves | 48 | 60 | **+24%** | 59 / 64 | 499 / 499 | 4.166 +- 0.024 | 4.200 +- 0.023 | 148 | 17 / 0 | **+0.034 +- 0.008** |
+| NivMizzetCombo | 955 | 1,413 | **+48%** | 1,027 / 1,520 | 499 / 499 | 4.429 +- 0.033 | 4.435 +- 0.032 | 131 | 7 / 4 | +0.006 +- 0.007 |
+| Eldrazi Displacer Flicker | 870 | 4,909 | **+464%** | 936 / 5,266 | 498 / 499 | 3.986 +- 0.035 | 3.998 +- 0.035 | 217 | 8 / 7 | +0.004 +- 0.008 |
+| Accomplished Alchemist | 675 | 2,766 | **+310%** | 737 / 2,993 | 492 / 492 | 4.841 +- 0.044 | 4.886 +- 0.043 | 125 | 23 / 1 | **+0.045 +- 0.010** |
+
+CPU = summed per-game thread CPU. "Play changed" = the final-state fingerprint (turn, lives, every zone's names) or the
+win turn differs on the same game. Quality: Sea, Niv and EDF are neutral; **Jumbo, Elves and AA lose** (5, 4 and 4.5
+se). Search units barely move (Sea 5.43 M both arms; EDF 5.49 M -> 5.34 M), so the CPU is the solver, not a bigger
+search.
+
+Where the on-arm CPU goes (solver thread CPU inside the asks; memo hits are answered from the solver's memo):
+
+| deck | gate asks | gate memo hits | gate solver s (share of on CPU) | consider asks | consider memo hits | consider solver s (share) |
+|---|---|---|---|---|---|---|
+| Sea Creatures | 16.1 M | 70% | 304 (28%) | 14.7 M | 70% | 332 (30%) |
+| Jumbo Cactuar | 8.6 M | 91% | 79 (28%) | 2.9 M | 93% | 51 (18%) |
+| Elves | 0.83 M | 64% | 15 (26%) | 0.07 M | 80% | 1 (1%) |
+| NivMizzetCombo | 10.8 M | 75% | 155 (11%) | 12.3 M | 70% | 276 (20%) |
+| Eldrazi Displacer Flicker | 20.9 M | 64% | **4,343 (88%)** | 3.7 M | 77% | 89 (2%) |
+| Accomplished Alchemist | 27.6 M | 74% | **1,999 (72%)** | 8.5 M | 89% | 88 (3%) |
+
+**Stage 1 downstream waste** (run `t1`, `--audit`, 20 games per deck per arm: every verdict re-checked by the
+engine's own apply of the line on an isolated copy):
+
+| deck | A pays, the applier drops an action (gate / consider) | ...of which A's certificate replays (Stage 2 would realise it) | A refuses, the applier resolves every action (gate / consider) |
+|---|---|---|---|
+| Sea Creatures | 1,098 / 2,651 | 1,098 / 2,651 (all) | 0 / 0 |
+| Jumbo Cactuar | 197 / 6 | 1 / 3 | 4,633 / 144 |
+| Elves | 333 / 0 | 294 / 0 | 2,319 / 0 |
+| NivMizzetCombo | 3,603 / 2,128 | 2,562 / 1,850 | 900 / 79 |
+| Eldrazi Displacer Flicker | 2,104 / 314 | 1,276 / 162 | 14,077 / 256 |
+| Accomplished Alchemist | 2,610 / 2,706 | 1,366 / 212 | 53,372 / 26,655 |
+
+Against 0.65 M (Sea) to 1.5 M (AA) asks in those games, the downstream waste (A admits, the applier drops) is 0.2-1.0%
+of asks; on Sea every such line is one A's certificate realises (the engine's payer is what fails), so Stage 2 would
+turn all of it into a played line. The right-hand column is the quality signal: it is 0 on Sea (no quality change) and
+large exactly on the three decks that lose.
+
+### 8.1 Root causes
+
+**EDF / AA cost: one pathology, the order search on unpayable Aura stacks.** EDF's gate solver time is concentrated:
+the top 10 games hold 3,136 s of 4,343 s, the median game 0.18 s (`[mana-play-slow]` probe, `MTG_MANA_SOLVER_PLAY_SLOW_US`):
+a T4 gate subset such as [Trace of Abundance, Fertile Ground, Wild Growth, Emiel, Overgrowth, Fertile Ground,
+Overgrowth] is UNPAYABLE, yet the order-free bound passes it (with every Aura's arrival at time 0, the Auras pay for
+one another), so the solver tries 1,439 enabler orders, each with its own aura-window search (16,128 leaves, ~85 ms per
+query); one game asked ~1,900 such queries (271 s). A sound tighter order-free bound must break that cycle (no Aura
+pays for itself, nor for an Aura that funds it) -- not built; see 8.2 for the order rule.
+
+**Quality losses: A refuses lines the engine's applier pays** (`MTG_MANA_SOLVER_PLAY_AUDIT_TRACE`, three slower games
+per deck, `build/scratch/mana-proto-a/rc/`; `MTG_RESOURCE_TRACE` on the top lines):
+* **Elves** (T4 [Elvish Archdruid, Joraga Warcaller kicked, Priest of Titania]): board 8 G against 10. The engine
+  taps the board Archdruid AFTER the Elves the line casts, so it yields one more G per Elf; the model gives it a fixed
+  Gx4. **A missing mechanic** (an Elf-count scaler growing with in-line Elf casts: a tap-window choice like the Aura
+  window). Contained: one `EffectOf*` plus a window choice.
+* **AA** (T4 [Accomplished Alchemist], 99 of 177 traces, a one-step line paid from a floating {U}{U}{U}): the bill is
+  {U}x1,048,576 + generic x2,097,152 (2^20 / 2^21 times the {2}{U}), i.e. the step's repeat count is a sentinel the
+  line builder bills literally. Most likely a repeatable {2}{U} activation named for the Alchemist (a Crab Umbra-style
+  untap), i.e. **group R2** (K activations, the churn-risk group); not confirmed beyond the trace.
+* **Jumbo** (T3 [Wild Growth, Jumbo Cactuar, Arbor Elf / Overgrowth]): the modelled supply is 7 G (Forest + Wild
+  Growth re-tapped by Arbor Elf and Voyaging Satyr) against 9. Not yet explained; whether the engine's apply really
+  resolves every cast here (the audit's "pass" is the drop sinks' silence) is the first thing to check. **Open.**
+
+### 8.2 Cost alternatives (task 2; Sea corpus = the 200-game per-fix corpus, against `c-d6-sea`)
+
+| alternative | verdict changes on Sea (oracle 26,575 + site 447,478 records) | EDF + AA site (2.66 M) | order-search share of solver time (Sea) | aura-window share (Sea) | aura-window leaves median / p99 / max | kept? |
+|---|---|---|---|---|---|---|
+| none (d6) | -- | -- | 21.6% | 21.3% | 2 / 48 / 1,512 | -- |
+| aura-window dominance (`MTG_RESOURCE_AURA_DOM`, sound) | 0 | 0 | 20.9% | 20.0% | 2 / 48 / 1,512 (unchanged) | ON, but it removes NOTHING: every inter-arrival window holds the next Aura's own bill, so no earlier window is ever provably unneeded by timing alone |
+| order rule v1: anchor, then enablers first in anchor order (`MTG_RESOURCE_ORDER_RULE`) | **3,672 site + 37 oracle OK -> MISS** (e.g. T4 Overgrowth, Wild Growth: the engine pays the cheaper Aura first) | 2,463 OK -> MISS | -- | -- | -- | no |
+| order rule v2: + enablers cheapest first | **663 site + 1 oracle OK -> MISS** (e.g. T4 Overgrowth, Overgrowth on two hosts) | not run | 8.5% (p99 2 orders) | 10.1% | 1 / 16 / 90 | no (default OFF) |
+
+The order rule does what it is for on cost (Sea order-search 21.6% -> 8.5%, aura-window p99 48 -> 16, and it would
+remove the EDF pathology outright), but it refuses lines the engine pays, so by the brief's bar it is not kept. The
+remaining misses are same-cost enablers whose order matters (which of two Overgrowth hosts first); a v3 would need the
+engine's own reorder (ApplyPayableCastOrder) or the cycle-breaking bound above.
+
+### 8.3 Stage 2 (pay by A's certificate): not contained -- what it would take
+
+Stage 2 was not built. The certificate replay exists (`CheckScript`: `manaoracle::Hook` + ScriptedPay inside
+`TurnSolver::ApplyPlan`), but a play route needs four things the spike does not have: (1) the payer lives in TWO
+apply worlds -- the search's `ApplyPlanDirect` and the committed executor `AIEngine::TakeTurn` (68 `TapForCost` call
+sites) -- and both must take the script; (2) the gate's verdict is for the SUBSET, while the plan that is scored and
+played gains its land variant, X / kicker fill and tutor variants after the gate, so the certificate must be re-derived
+for the final plan at apply time (one more solve per scored plan); (3) a breakpoint continuation re-solves mid-line,
+so a script must stop and hand over at the breakpoint; (4) a certificate that fails mid-apply (R1b shape failures)
+needs a fallback to the engine's payment on a copy, i.e. apply on a copy first. The audit sizes the prize: on Sea
+every line A admits and the applier drops is one A's certificate realises (3,749 in 20 games); on Niv 4,412 of 5,731;
+on EDF 1,438 of 2,418.
+
+### 8.4 Asking once per decision instead of once per subset
+
+Not built: no contained change found. The volume is real (EDF 42 K and AA 55 K gate asks per game) but the solver's
+memo already answers 64-91% of asks (a repeated subset or board); the misses are distinct subsets, and a
+once-per-decision answer would need either a monotone structure the enumerator could exploit (a superset of an
+unpayable subset is unpayable only when the added casts produce no mana) or one solve over the whole candidate set
+returning the payable family -- an enumerator change, not a payer change. A cheaper contained step for consider: build
+the "greedy land drop + subset" board once per chosen land rather than per subset (a GameState copy per ask today).
+
+### 8.5 Reading for the USER (cost is a discussion item, not a gate)
+
+At play settings, A-in-play costs **+24% to +136% CPU** on four decks and **+310% / +464%** on AA / EDF, where one
+mechanism (the order search on unpayable Aura stacks) dominates and is concentrated in a few games. Quality is neutral
+on Sea, Niv and EDF and **worse on Jumbo, Elves and AA** (+0.03 to +0.06 turns), each traced to lines A refuses that
+the engine pays: one missing mechanic (Elves), the open R2 group (AA), one unexplained (Jumbo). Downstream waste is
+small (<= 1% of asks) and mostly realisable by A's own certificate (Stage 2).
