@@ -5979,9 +5979,17 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                     continue;   // no single-colour branch exists for this source
                 }
                 bool generic_rep_done = false;   // collapse: explore one generic-only colour, skip the rest
+                // GENERIC-SURPLUS applies only when this tap's WHOLE yield is `amt` units of the branch colour:
+                // activate() adds a land-aura bonus, lens mana or an untap-land host's mana on top, and that
+                // extra unit may be the colour the cost still lacks (Mariposa Military Base under Fertile
+                // Ground: its {C} branch carries the aura's {U}; test_mana_oracle "Fertile Ground host").
+                const bool plain_yield = generic_covered
+                    && LandAuraBonus(state, state.battlefield[i]) == 0
+                    && LensBonusCount(state, state.battlefield[i]) == 0
+                    && (state.battlefield[i].card.IsLand() || UntapLandHostCount(state, state.battlefield[i]) == 0);
                 for (Color c : *order_ptr)
                 {
-                    if (generic_covered && !BtColourStillHelps(cost, floating, c, cost_hybrid_mask)) { continue; }   // see GENERIC-SURPLUS
+                    if (plain_yield && !BtColourStillHelps(cost, floating, c, cost_hybrid_mask)) { continue; }   // see GENERIC-SURPLUS
                     if (collapse_colors && !(special_mask & (1u << static_cast<int>(c))))
                     {
                         if (generic_rep_done) { continue; }   // interchangeable generic mana already tried
