@@ -102,3 +102,49 @@ How this changes the draft (defaults in force until the USER corrects them):
   of the report.
 - **Brainstorm put-back with a fetch available:** the put-back ranking should prefer putting back the cards the
   shuffle will remove (the lowest buckets), which is the existing ranking; the hold is what makes them disappear.
+
+## 6. USER ruling: our own Illusions' cumulative upkeep (verbatim, 2026-12-10 ~06:30 UTC)
+
+> As a side note, we can heurisitically prune our payment. We need to pay it unless we can change control of it using
+> something like Puca's Mischief.
+
+USER clarification (verbatim): *"(change control of it before the sacrifice would happen that is)"* -- the test is
+a control change that resolves BEFORE the cumulative-upkeep sacrifice would (in this deck: the Puca's Mischief upkeep
+exchange ordered first); Donate, a sorcery, cannot do that.
+
+USER rationale (verbatim): *"I mean realistically its true that you could just lose the 20 life, but that is always
+going to be dominated by not playing it when we did in a goldfish scenario."* -> the USER classes the decline branch
+as dominated; the prune ships default ON unless the measurement shows it worse. Edge cases the measurement covers:
+the sacrificed Illusions is one more delve card, and declining frees {2}xN mana that turn.
+
+USER follow-up (verbatim): *"Yeah, I don't expect it to matter much, but if the delve does matter at all I would at
+least prune doing this with our only copy of Illusions and only consider it for the first turn."* -> if the
+measurement shows the decline (delve-fuel) branch matters at all, keep it only when ANOTHER Illusions is still
+available to us (hand) and only at its first upkeep (one age counter). Otherwise PAY-only as below.
+
+Plan (DonateProvider restriction on the searched pay-or-sacrifice choice that cumulative upkeep rides, the echo
+axis; never in human play or under `MTG_UNPRUNED`; flag, measured like the rest):
+
+- Offer only PAY when we control the Illusions and can pay.
+- Offer DECLINE too only when an upkeep control change can take the Illusions this upkeep (a Puca's Mischief exchange
+  trigger whose options include it). Order the Puca's exchange first: once it has moved, declining sacrifices nothing
+  (we cannot sacrifice a permanent we no longer control), and the opponent loses 20 at its own upkeep.
+- When we cannot pay, it is sacrificed as before (no choice exists).
+- Context: the echo axis measured as no cost driver (1.00x units, PERF part 2), so this is a quality/fidelity prune.
+
+## 6. Measurement (IN PROGRESS, 2026-12-10; pooled batch `ab2`, 2 threads, no profile)
+
+Arms (per-job flags): A base; P prune; B buckets (restrict on); PB prune+buckets; PBO prune+buckets ordering-only
+(`MTG_DONATE_BUCKET_RESTRICT=false`); PBT prune+buckets+put-back ordering. Shapes d3 b10 / d5 b20; train s2002 x10,
+held-out s7007 x25. Partial (404/420 games; PBT held-out d3 still running), all games won:
+
+| arm | ho d3 avg wt | ho d3 units (x A) | ho d5 avg wt | ho d5 units (x A) | tr d3 / d5 avg wt |
+|---|---|---|---|---|---|
+| A | 5.520 | 1.00 | 5.400 | 1.00 | 5.500 / 5.500 |
+| P | 5.400 | 0.70 | 5.320 | 0.68 | 5.400 / 5.400 |
+| B | 5.320 | 0.68 | 5.360 | 0.74 | 5.400 / 5.400 |
+| PB | 5.400 | 0.52 | 5.320 | 0.51 | 5.500 / 5.500 |
+| PBO | 5.400 | 0.75 | 5.240 | 0.75 | 5.500 / 5.500 |
+| PBT | (running) | | 5.240 | 0.46 | 5.500 / 5.500 |
+
+Owed: the final table, the per-game faster/slower lists (`cmp.py <m.err> x`), and the recovery check on the slower games.
