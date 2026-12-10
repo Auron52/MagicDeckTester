@@ -9281,6 +9281,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     });
     for (const Action& a : plan.actions)
     { if (TurnSolver::IsPreTrickPut(plan.actions, a)) { exec_trailing_activations({a}); } }
+    // Forbidden Orchard's tap BEFORE the casts (TurnSolver::IsOrchardPreCastTap; rollout twin at the same point in
+    // ApplyPlanDirect, which skips it under the human's own order -- the same condition here).
+    const bool exec_orchard_pre = !(plan.human_action_order && plan.searched_order && HumanPlayActive());
+    if (exec_orchard_pre)
+    { for (const Action& a : plan.actions) { if (TurnSolver::IsOrchardPreCastTap(a)) { exec_trailing_activations({a}); } } }
     if (!loam_target_plan)
     {
         // MTG_OWED_ACTS_JOINT_PAY (Maze's End F5; lockstep twin of ApplyPlanDirect's): when the usual payment
@@ -9896,7 +9901,18 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         pre_trick_filtered.erase(std::remove_if(pre_trick_filtered.begin(), pre_trick_filtered.end(),
             [&](const Action& a) { return TurnSolver::IsPreTrickPut(plan.actions, a); }), pre_trick_filtered.end());
     }
-    const std::vector<Action>& own_final = has_pre_trick_put ? pre_trick_filtered : after_mihail;
+    const std::vector<Action>& own_trick = has_pre_trick_put ? pre_trick_filtered : after_mihail;
+    // ...and the Forbidden Orchard taps the pre-cast pass already applied (rollout twin).
+    std::vector<Action> orchard_filtered;
+    const bool has_orchard_pre = exec_orchard_pre && std::any_of(own_trick.begin(), own_trick.end(),
+        [](const Action& a) { return TurnSolver::IsOrchardPreCastTap(a); });
+    if (has_orchard_pre)
+    {
+        orchard_filtered = own_trick;
+        orchard_filtered.erase(std::remove_if(orchard_filtered.begin(), orchard_filtered.end(),
+            [](const Action& a) { return TurnSolver::IsOrchardPreCastTap(a); }), orchard_filtered.end());
+    }
+    const std::vector<Action>& own_final = has_orchard_pre ? orchard_filtered : own_trick;
     // The section window forgets every card that has left the hand by now (TurnSolver::SectionForgetHandExits;
     // rollout twin before ApplyPlanDirect's trailing pass), so a cast card the trailing pass returns is new.
     if (BpHandEntryEnabled()) { TurnSolver::SectionForgetHandExits(exec_hand_at_section, state); }

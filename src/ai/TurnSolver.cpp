@@ -9607,6 +9607,16 @@ static int SameTurnAffinityDiscountFor(const GameState& state, const std::vector
     {
         if (k == j) { continue; }
         const Action& ak = cands[k];
+        // A Forbidden Orchard tap in the same plan runs BEFORE every cast (TurnSolver::IsOrchardPreCastTap), so
+        // its Spirit -- a creature on the battlefield, if the opponent's -- is out when Blasphemous Act's cost is
+        // locked (CR 601.2f). Not for subtype affinity: the Spirit is not ours. Blood Sun removes the trigger.
+        if (ak.kind == Action::Kind::BankManaTap)
+        {
+            if (dj->params.cost_less_per_creature_on_battlefield && TurnSolver::IsOrchardPreCastTap(ak)
+                && !LandNonManaAbilitiesSuppressed(state))
+            { ++same_turn; }
+            continue;
+        }
         const CardDefinition* dk = ak.def;
         if (dk == nullptr && (ak.kind == Action::Kind::ActivateVial || ak.kind == Action::Kind::CastFromGraveyard))
         { dk = CardDatabase::Instance().LookupInterned(ak.card_name); }
@@ -74938,6 +74948,14 @@ bool TurnSolver::IsPreTrickPut(const std::vector<Action>& acts, const Action& pu
     return false;
 }
 
+bool TurnSolver::IsOrchardPreCastTap(const Action& a)
+{
+    static const bool s_on = EnvOn("MTG_ORCHARD_PRECAST_TAP", true);   // DEFAULT ON; =0 restores the trailing tap
+    if (!s_on || a.kind != Action::Kind::BankManaTap) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupInterned(a.card_name);
+    return d != nullptr && d->params.taps_spawn_opp_token;
+}
+
 bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action>& acts,
                                       bool mint_prefix, bool hand_demand, bool allow_partial)
 {
@@ -89303,6 +89321,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
     // battlefield at cast time. Run the selected put before cast prepayment in both worlds.
     for (const Action& a : plan.actions)
     { if (TurnSolver::IsPreTrickPut(plan.actions, a)) { apply_trailing_activations({a}); } }
+    // Forbidden Orchard's tap BEFORE the casts (TurnSolver::IsOrchardPreCastTap; executor twin at the same point
+    // in AIEngine::TakeTurn). Not under the human's own order (human_seq): the walk applies the tap at its step.
+    if (!human_seq)
+    { for (const Action& a : plan.actions) { if (TurnSolver::IsOrchardPreCastTap(a)) { apply_trailing_activations({a}); } } }
     // Loam declares physical graveyard targets before paying its own cost. Whole-plan
     // prepayment can spend a Mine earmarked for a later Loam before an earlier
     // spell's SBA, making that Mine appear to be a legal target. Pay this plan
@@ -89428,7 +89450,18 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             pre_trick_filtered.erase(std::remove_if(pre_trick_filtered.begin(), pre_trick_filtered.end(),
                 [&](const Action& a) { return TurnSolver::IsPreTrickPut(plan.actions, a); }), pre_trick_filtered.end());
         }
-        const std::vector<Action>& own_final = has_pre_trick_put ? pre_trick_filtered : after_mihail;
+        const std::vector<Action>& own_trick = has_pre_trick_put ? pre_trick_filtered : after_mihail;
+        // ...and the Forbidden Orchard taps the pre-cast pass already applied (IsOrchardPreCastTap).
+        std::vector<Action> orchard_filtered;
+        const bool has_orchard_pre = std::any_of(own_trick.begin(), own_trick.end(),
+            [](const Action& a) { return TurnSolver::IsOrchardPreCastTap(a); });
+        if (has_orchard_pre)
+        {
+            orchard_filtered = own_trick;
+            orchard_filtered.erase(std::remove_if(orchard_filtered.begin(), orchard_filtered.end(),
+                [](const Action& a) { return TurnSolver::IsOrchardPreCastTap(a); }), orchard_filtered.end());
+        }
+        const std::vector<Action>& own_final = has_orchard_pre ? orchard_filtered : own_trick;
         if (pending_cont_acts.empty()) { apply_trailing_activations(own_final); }
         else
         {
