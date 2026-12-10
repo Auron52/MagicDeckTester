@@ -1211,6 +1211,8 @@ enum Slot : int
     DUP_LEGEND_INERT,         // MTG_DUP_LEGEND_INERT  the REDUNDANT-LEGEND FOLD (2026-12-05; DuplicateLegendCastDominated): no cast of a second copy of a legend whose card data proves the tie (static abilities / a removal-only cast trigger) in a pool with no watcher -- Kruphix, Omnath, Ulamog in Keep Mana. Sound dominance fold, default ON; =0 -> the template-whitelist prune alone
     DONATE_M2_ON_DAMAGE,      // MTG_DONATE_M2_ON_DAMAGE  Donate (2026-12-09, perf): the deck plays NO full searched post-combat main; DonateProvider::RestrictedSecondMainLive opens one (full menu) only on a turn whose combat dealt the opponent damage -- the Abyssal Persecutor line (attack to <= 0, then a lock breaker). On every other turn combat changed nothing, so every main-2 play has its main-1 twin off the same state and mana (the SkipsUnproductiveSecondMain dominance). The full every-turn main 2 nests a main-2 solve under every main-1 candidate of every searched rollout turn (3.3x units on one profiled game; 0.67x d5 b20 / 0.74x d3 b10 units over 30 paired games). NOT AN IDENTITY in practice: the rollouts lose their searched second main, so leaf scores move -- paired d3+d5 s2002 8 games worse / 3 better (+0.07 / +0.10 avg turns). Main-1-vs-main-2 placement is USER-owned, so DEFAULT OFF (the every-turn main 2 stays) pending the USER; =1 arms it
     NESTED_EXH_PUTBACK,       // MTG_NESTED_EXH_PUTBACK  Donate cost (2026-12-09; cantrip-search-optimization.md section 3.4 B2, Brainstorm form -- the put-back twin of MTG_NESTED_EXH_AXIS): a NESTED (non-enforcing) per-turn solve under a finite decision budget that is already EXHAUSTED admits a Brainstorm / Brainsurge put-back variant only below rank MTG_NESTED_EXH_PUTBACK_W (default 2: the provider's default pair + the next). Budget-staged admission: inert at an unlimited budget and before exhaustion; a larger budget reaches every rank. RE-PRICE (a play change under a budget), DEFAULT OFF
+    ID_PROJ_ABORT,            // MTG_ID_PROJ_ABORT  engine-wide ID-pass waste (2026-12-09, Donate perf part 3): FullSearchLine's ladder pass ROOT, once the decision budget is exhausted, projects the pass's total from its root candidates done (mean cost x candidate count) and, when the projection clears the armed overrun ceiling (kOverrunBudgetMult x the budget), cuts the pass NOW by tightening the ceiling to the units used -- the same unwind, anytime rescue and rollback the 25x ceiling takes. RE-PRICE: inert at an unlimited budget. Changes play at a finite budget (the rescue keeps fewer candidates' best). DEFAULT OFF while measured
+    ID_PROJ_ABORT_P2,         // MTG_ID_PROJ_ABORT_P2  the same projected cut (MTG_ID_PROJ_ABORT), armed only on a pass with a COMPLETED pass below it (pass >= 2): the turn-complete form -- pass 1 (the whole current turn at depth 1) keeps the 25x ceiling, only a deeper pass that rolls back to a completed one is cut early. DEFAULT OFF while measured
     COUNT
 };
 
@@ -2366,6 +2368,8 @@ inline const char* Name(int slot)
         "MTG_DUP_LEGEND_INERT",
         "MTG_DONATE_M2_ON_DAMAGE",
         "MTG_NESTED_EXH_PUTBACK",
+        "MTG_ID_PROJ_ABORT",
+        "MTG_ID_PROJ_ABORT_P2",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
