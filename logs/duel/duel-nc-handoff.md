@@ -1,9 +1,7 @@
-# duel-nc handoff (compact, current state only; parent session 9343bb0f; 2026-12-10 ~18:45 UTC)
+# duel-nc handoff (compact, current state only; parent session 9343bb0f; 2026-12-10 ~20:15 UTC)
 
-Worktree `.claude/worktrees/duel-nc`, branch `wip/duel-nc`, rebased onto origin/feature/control-mode 946237abf and
-pushed with --force-with-lease (pre-rebase tip e17c65aac kept as branch backup/2026-12-10/duel-nc-prerebase).
-Design + results: `docs/design/duel-nc.md` (section 6 filled). Scratch: `build/scratch/duel/nc/` (S below).
-READY state: `S/READY.txt`.
+Worktree `.claude/worktrees/duel-nc`, branch `wip/duel-nc`. Design + results: `docs/design/duel-nc.md` (6.7 = this work).
+Scratch: `build/scratch/duel/nc/` (S below). READY state: `S/READY.txt`.
 
 ## USER rulings (verbatim, 2026-12-10)
 "I didn't use the replay viewer as much for goldfishing, but that was because it was clairvoyant and would take weird
@@ -16,39 +14,39 @@ USER's: report numbers, don't settle them.
 
 ## Commits (wip/duel-nc)
 fb5358155 NC; a1a10d968 MTG_BLIND_K; f1574f171 canonical determinisation + resolution isolation; 014cc050a
-ClearPrivatePins; c9e1554d5 / 2590105cd / 104544230 doc section 6 (cost root cause, K=4, replays, A/B).
+ClearPrivatePins; doc commits through f8b3851a6; **989df2116 the sampled copy's shuffle** (T1 land-skip fix, doc 6.7) +
+doc follow-ups.
 
-## Results (details in doc section 6)
-* Binary S/bin4/mtg (src 14208d175a40): units 4648/4648, identity 23/23 vs cand11, play == bin3 on 8 replayed duels.
-* "~670 s" Elementals cost = misread field: `[duel-cost] dev=<n>/<cpu_ms>/<added>`; it is the opponent's development
-  forecasts of EE (perf profile agrees). Not an NC defect; no code change.
-* K=4 vs K=1 (smoke, bin3): 11.5% of 244 decisions changed, CPU 1.21x, delta -0.048 (se 0.084). Default K=1 (USER).
-* A/B 1199/1200 vs cand11 (S/ab3_report_1199.txt): EE 45.1% -> 41.3%, -3.8 pp (se 1.4); non-burn -5.4 (1.6);
-  creature(11) -2.6 (2.0); burn +5.0; CPU 1.16x. Snow -22.0, Boars -18.3, Dragons -16.7, Landfall -16.7.
+## T1 land skip: ROOT CAUSE + FIX (doc 6.7)
+* Not a tie / accounting bug / early stop: on the one sampled library the idle pass rolled out 8 < 9 (TG + Exploration).
+  MTG_BLIND_K=8: 7 of 8 samples play a land. Snow e065: holding the only Forest 4 turns scored 10 vs 12 at depth 5.
+* Mechanism: inside the re-keyed copy every shuffle (fetch) re-rolled the imagined future (key = shuffle ordinal), so
+  lines that shuffle at different moments drew different futures and the search's min picked the luckiest.
+* Fix: `Library::ShuffleKnownIntoUnseen` + `ShuffleAfterSearch` sampled-copy branch (blind mode && g_shuffle_eval &&
+  nclib::IsRekeyed): unseen cards keep sampled order, known cards dispersed uniformly. Unit test added.
+* bin5 (S/bin5/mtg sha 5d83853e...): e006 T1 = TG + Exploration (depth 2, win 7); snow T1 plays Windswept Heath.
 
 ## Running jobs (mine)
-* ab3: FINAL at 1199/1200; the parent stopped its tail and retry loop at 18:47 UTC (S/ab3/STOPPED_BY_PARENT.txt).
-  Do not relaunch.
-* CI run 48619306710 (wip/duel-nc 538462395, Windows build): watched into S/ci_48619306710.log (last line rc=N when
-  done). Was in progress at handoff; check `gh run view 48619306710`.
+* build5 chain (S/build5.sh): units5 -> identity5. Markers S/build5.DONE, S/units5.DONE, S/identity5/DONE.
+* smoke5 (S/smoke5.sh, lane 2): S/smoke5/DONE. Pair: `python3 S/pair_nc.py S/smoke5/batch.err S/smoke3/batch.err`.
+* probes S/t1p5all.sh (K8 e006/snow, b200 e006): S/t1p5all.DONE; own experiments, tails may be killed.
+* **ab4** (S/ab4_run.sh, chain pid in S/ab4/chain.pid): bin5 on the ab3 screen manifest minus snow e043_g12 (unpaired),
+  1199 duels, under BOX.lock (queued behind another agent's job). Markers S/ab4/DONE | S/ab4/STOPPED.
+  Report: `python3 S/ab_report.py S/ab4/batch.err S/ab3/batch.err` (vs NC bin3/bin4) and vs cand11
+  (`.. S/ab4/batch.err /workspaces/MagicDeckTester/build/scratch/duel/cand11/ab/batch.err`); landdrops: S/landdrops.py.
+* CI 48619306710 (wip/duel-nc 538462395): completed SUCCESS (Windows).
 
 ## Remaining, in order
-1. OPEN DEFECT (likely part of the EE drop): under NC, EE's budget-bound T1 root search can return the idle pass over
-   an equal-win-turn line that plays a land; the land is deferred and never played. Repro (digest-identical to the A/B
-   game): `bash S/t1probe2.sh` (dragons e006_g19, MTG_FD_TRACE=1) -> S/t1probe2/batch.err; EE's real T1 is the block
-   after the first `[duel-dev] ... round=1 by=A` line: searched_depth=1, used=14346, line `<pass>{land=<none>}` win=8,
-   `land=(defer)`. Old arm: S/t1probe_old.sh (cand11 replay binary): depth 1, used=59768, line Foothills + Exploration.
-   Also snow e065_g15n (no T1 land with Forest in hand). Find why the NC root spent fewer units and kept the pass on the
-   tie (pass evaluated first and the budget cut before land lines? the graded tie-break missing on the blinded root?).
-   A fix must be sound (no greedy pick in the search window; the idle pass must remain an option) and then needs the
-   usual: units, identity, smoke, A/B on the decks that move.
-2. Report the CI result (run 48619306710); a red run takes priority.
+1. Gates: units5 pass, identity5 23/23, smoke5 pair vs smoke3/cand11.
+2. ab4 -> per-deck EE win % table vs ab3 (NC) and cand11; anchor >50% overall, ~60% vs creature decks.
+3. Doc 6.7 results + READY.txt; push wip/duel-nc (`git push origin wip/duel-nc`); `gh run watch <id> --interval 60`.
 
 ## Open questions for the USER (defaults taken)
-* K (samples per decision): default 1; K=4 numbers above.
+* K (samples per decision): default 1 (K=4 / K=8 numbers in doc 6.6-6.7).
 * FoV window probes keep the active side's own in-turn plan pins. Default: unchanged.
 * Asymmetric a_nc/b_nc: the canonical-determinisation flag follows the thread's side. Default: accepted.
-* Not covered (no gauntlet card): miracle choice, Dimir Machinations, Expressive Iteration, stages_cards draws.
+* Not covered (no gauntlet card): miracle choice, Dimir Machinations, Expressive Iteration, stages_cards draws;
+  MazesEndProvider's library-order bound predicts keyed shuffles (not blind-aware; Maze's End is not in the gauntlet).
 
 ## Hard rules for the next agent
 Push wip/duel-nc only; never feature/control-mode or phase-1-2-deck-analyzer. Builds only via ./build.sh through

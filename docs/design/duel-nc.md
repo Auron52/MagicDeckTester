@@ -287,8 +287,9 @@ A/B game). EE's real T1 root, hand Enchanted Evening, Wooded Foothills, Explorat
 * **Not a tie, not an accounting bug, not an early stop.** The depth-1 pass scored every T1 plan on the one sampled
   library: Foothills + Exploration 10, Temple Garden + Exploration (+ the Exploration land) 9, the land-only and Wild
   Growth plans were cut at the incumbent, and the idle pass (`land=`) rolled out **8**: it won outright, 8 < 9. The
-  depth-2 pass was not admitted by the sampled-gate pricing (the same at `budget_ms` 200: same line, same 14346 units,
-  pass 2 priced above what was left). The unit count is just this sample's tree: the incumbent order 10 -> 9 -> 8 sets
+  depth-2 pass was not started (at `budget_ms` 200 the same root returns the same line at depth 1 with the same 14346
+  units: the sampled-gate pricing still declines pass 2 there, not traced further; at an unlimited budget every pass
+  fits, but an EE game at `budget_ms` 0 did not reach T1 within 14 min of its unbudgeted London bottoming). The unit count is just this sample's tree: the incumbent order 10 -> 9 -> 8 sets
   the cutoffs; the old arm's T1 is a different hand (its London bottom differed, 6.4), and the NOOP arm (blind machinery,
   nothing blinded, same hand as cand11) used 44833 at the same depth with Foothills + Exploration = 7.
 * **It is the one sample.** `MTG_BLIND_K=8` at the same root: 7 of the 8 sampled libraries choose a land line (TG +
@@ -301,6 +302,10 @@ A/B game). EE's real T1 root, hand Enchanted Evening, Wooded Foothills, Explorat
   other lines draw from. Each candidate line therefore drew its own lottery ticket, and the search's min over the
   candidates picked the luckiest ticket, whichever line that was (here holding everything). Under clairvoyant play the
   same keyed order IS the real post-shuffle future, so it was information; under NC it is noise the search optimised.
+* **Snow e065_g15n, same shape at depth 5** (bin4, `t1p4snow`): hand Enchanted Evening, 2 Opalescence, Forest (mull to
+  4). Forest on T1 rolls out 12 at every depth 1-5; the idle pass reaches 10 at depth 5 with a line that holds the Forest
+  for FOUR turns and then plays a drawn Wooded Foothills + Utopia Sprawl on T5. Holding the only land cannot be faster in
+  a goldfish except through which future the line's fetch shuffle hands it.
 * **Fix (`Library::ShuffleKnownIntoUnseen`, `ShuffleAfterSearch`'s sampled-copy branch).** In a re-keyed copy under the
   blind search (never the real game: the real salts are small, and the branch also needs the search's shuffle scope) a
   shuffle keeps the unseen cards in their sampled relative order and sends only the cards the owner KNOWS (known top
@@ -311,3 +316,8 @@ A/B game). EE's real T1 root, hand Enchanted Evening, Wooded Foothills, Explorat
   removed, the pass stays on every menu, the evaluation is unchanged at every budget except that its noise is paired;
   the real game, goldfish/control and the clairvoyant arm (`"nc": "off"`) are untouched. Test: "a shuffle inside the
   sampled copy keeps the unseen order and disperses only known cards" (with the real-state and blind-off controls).
+* **The two repros on bin5** (`t1p5`, `t1p5snow`; `build/scratch/duel/nc/t1p5all.sh`). Dragons e006_g19: same hand, T1
+  plays Temple Garden + Exploration (+ Temple Garden off Exploration, Wild Growth); depth-1 values: TG + Exploration 6,
+  the Foothills lines 10, the land-only plans and the idle pass cut at the incumbent; the search reached depth 2 (win 7).
+  Snow e065_g15n: the London bottom now keeps Windswept Heath (the bottomer's trial games shuffle in sampled copies too),
+  and T1 plays the Heath; the pass ties it at 7 at depths 2-4 and the Heath, scanned first, keeps the line.
