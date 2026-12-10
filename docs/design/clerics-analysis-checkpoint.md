@@ -573,3 +573,16 @@ NEXT, after the value leaf finishes:
 1. Read DECISIONS.txt (adopt or staged). If it adopted, run scoped GT, commit and land.
 2. Then do the USER-approved storagelands overnight FULL-set resize (plan above), and land it with 6f493b95e.
 Status cron 61caed15 is session-only, every 2 h.
+
+### 2026-12-10 06:50 UTC -- OWED after Storage Lands phase A: machine-scaled phase-A wall cap + slow bar
+USER 2026-12-10: "Realistically this machine should possibly use a different wall-clock limit for games, since it is
+so much slower." / "I think we could potentially scale it less than the full difference, but it should be scaled
+somewhat either way, especially if this is causing us to fail anything."
+* Why: ROWS_WALL_SEC=14400 and the ROWS_SLOW_FAIL_PCT bar (games >= half the cap) were set on the 32-core box (kitty
+  v3). The 12-thread laptop is ~3.3x slower per worker (overnight tier, regression-testing.md), so here the cap is
+  ~1.2 reference-hours and the bar ~36 reference-min. Storage Lands' 28 capped games all ran at a healthy
+  7.5-12.3K units/s when cut (big games, not the stalled-walk pathology).
+* Plan (default, surfaced to USER): measure a per-box speed factor F with a short fixed all-cores benchmark vs a stored
+  reference-box figure, cached per machine under build/; scale BOTH the cap and the bar by a PARTIAL factor
+  (default sqrt(F): ~1.8x here -> cap ~7.3 h, bar ~3.6 h). Do NOT edit scripts/valueleaf.sh while phase A runs
+  (bash reads scripts incrementally); the benchmark needs the box alone.
