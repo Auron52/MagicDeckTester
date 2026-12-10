@@ -32539,14 +32539,13 @@ inline void CastOffSuspend(GameState& state, int controller, const Card& card,
     // "PushCastTriggers is not run" was provably inert; with a ripple granter in the pool it is not, so the
     // upkeep twin runs here. deck_has_ripple false -> one bool test, byte-identical for every other deck.
     if (state.deck_has_ripple) { ResolveSuspendRipple(state, controller, *def); }
-    // A suspended INSTANT or SORCERY (Search for Tomorrow, 2026-10-15) is cast, RESOLVES, and goes to
-    // its owner's graveyard -- it never becomes a permanent (CR 702.62e / 608.2n). Only the land
-    // search is modelled for a suspended spell today (no other suspend sorcery is in the pool); its
-    // pick is the packed UPKEEP pin (Plan::upkeep_land_search_choice -> GameState::
+    // A suspended INSTANT or SORCERY is cast, RESOLVES, and goes to its owner's graveyard -- it
+    // never becomes a permanent (CR 702.62e / 608.2n). Search for Tomorrow's land pick uses the
+    // packed UPKEEP pin (Plan::upkeep_land_search_choice -> GameState::
     // scripted_upkeep_land_search, one ordinal per arrival), the Aether Vial next-upkeep route.
-    // "You MAY cast it" is collapsed to CAST: declining leaves the card in exile with no time
-    // counters, gaining nothing; the only thing that differs is the search's shuffle, which is
-    // neutral in real-information terms (PROVISIONAL -- disclosed in the card's bracket note).
+    // Direct damage offers the optional cast to the viewer; Search for Tomorrow collapses it
+    // to CAST. Declining that search leaves the card in exile with no time counters; the only
+    // difference is the shuffle, neutral in real-information terms (PROVISIONAL in its bracket note).
     // FireEtbWatchers does NOT run (nothing entered). Every permanent suspend card (Lotus Bloom)
     // takes the branch below unchanged -> byte-identical.
     if (!def->card.IsPermanentCard())

@@ -99,6 +99,26 @@ TEST_CASE("Pyromancer Ascension checks two counters before its matching-name tri
     CHECK(s.battlefield[0].quest_counters == 3);
 }
 
+TEST_CASE("Rift Bolt cast off suspend uses Ascension counters from before its matching trigger")
+{
+    BurnHeads heads;
+    for (int initial_counters : {1, 2})
+    {
+        GameState s = BurnState();
+        BurnPut(s, "Pyromancer Ascension", 110).quest_counters = initial_counters;
+        s.players[0].graveyard.push_back(BurnCard("Rift Bolt", 111));
+        s.players[0].suspended_cards.push_back({BurnCard("Rift Bolt", 112), s.TurnSeq()});
+
+        ProcessSuspendArrivals(s, 0);
+
+        CHECK(s.players[0].suspended_cards.empty());
+        CHECK(s.battlefield[0].quest_counters == initial_counters + 1);
+        CHECK(s.players[1].life == (initial_counters == 1 ? 17 : 14));
+        CHECK(s.spells_cast_this_turn == 1); // Ascension's copy is not cast
+        CHECK(CountGraveyard(s, "Rift Bolt") == 2); // only the original changes zones
+    }
+}
+
 TEST_CASE("Ascension's Wheel copy discards the first seven before the original draws the next seven")
 {
     BurnHeads heads;
