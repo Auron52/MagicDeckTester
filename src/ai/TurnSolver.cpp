@@ -70284,6 +70284,17 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                         : manasolve::play::Ask(manasolve::shadow::Site::Consider, state, cands, sel, is_pre_combat);
             if (sv == 0) { mc_store_reject(); return; }
         }
+        else if (mc_hit && manasolve::play::AugmentOn()) { sv = mc_sv; }   // a cached accept keeps its verdict
+        // MTG_MANA_SOLVER_AUGMENT (manasolve/Play.h; DEFAULT OFF): today's chain answers; at each of its MANA refusals
+        // below, prototype A is asked whether the subset is payable after all. Yes admits it (sv = 1: the rest of the
+        // chain's mana checks stand aside, exactly as for a mode-1 admit); no leaves the refusal as it was.
+        auto aug_admit = [&]() -> bool
+        {
+            if (sv >= 0 || !manasolve::play::AugmentOn()) { return false; }
+            if (!manasolve::play::AugmentAdmits(manasolve::shadow::Site::Consider, state, cands, sel, is_pre_combat)) { return false; }
+            sv = 1;
+            return true;
+        };
         ManaPool eff = pool, eff_nc = pool_noncreature;
         bool credited = false;
         int  simul_ritual_credit = 0;
@@ -70575,7 +70586,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         if (sv < 0 && mana_ok && any_colour_ritual
             && ColourExactRitualCredit(pool, pool_noncreature, cands, sel, eff_cg, eff_nc_cg)
             && !(eff_cg.CanPay(combined) && eff_nc_cg.CanPay(noncreature_combined)))
-        { mc_store_reject(); return; }
+        { if (!aug_admit()) { mc_store_reject(); return; } }
         // An on-demand crack this subset needs, with no payoff for it (see od_payoff_live). Not cached: the
         // verdict reads the subset's payoffs, not only its mana.
         if (mana_ok && od_payoff_live
@@ -70617,7 +70628,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         const bool pending_noncombat_discount = !mana_ok
             && SubsetHasPendingNoncombatDiscount(state, cands, sel);
         if (sv < 0 && resc_tot_short && rescue_total_gate && !pending_noncombat_discount)
-        { mc_store_reject(); return; }
+        { if (!aug_admit()) { mc_store_reject(); return; } }
         // THE EDF LAND-AURA RANGE (MTG_EDF_AURA_RANGE; see EngineFlags.h). The filter payer pays every
         // land Aura FIRST (its producer pass), so a subset that pays only with an Aura moved behind an
         // untapper -- {Fertile Ground, Peregrine Drake} on five lands -- reads unpayable here although
@@ -70680,7 +70691,8 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         else if (!mana_ok && any_filter && aura_payer_defer && s_rescue_defer) { rescue_pending = true; }
         else if (!mana_ok && !(any_filter && SubsetPayableWithFilters(state, cands, sel))
                  && !range_rescue()
-                 && !(pending_noncombat_discount && SubsetPayableSequential(state, cands, sel)))
+                 && !(pending_noncombat_discount && SubsetPayableSequential(state, cands, sel))
+                 && !aug_admit())
         { mc_store_reject(); return; }
         // Reached here on a !mana_ok subset => the real payment RESCUED it. If that subset was also
         // total-short the shortcut's argument is false; say so loudly rather than silently shipping.
@@ -70728,7 +70740,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
             const bool* have_eff_c = WidenHaveWithSubsetRocks(have_colors, have_rock_c, cands, sel,
                                                               /*credited_mint=*/simul_mint_credit > 0 && MintCreditExactOn(),
                                                               /*any_rock_cand=*/any_rock, /*any_sac_cand=*/any_sac_float);
-            if (!SubsetPayable(have_eff_c, cands, sel, &colour_demand)) { mc_store_reject(); return; }
+            if (!SubsetPayable(have_eff_c, cands, sel, &colour_demand) && !aug_admit()) { mc_store_reject(); return; }
         }
         if (es_on_c) { enumstats::g_c_color.fetch_add(1, std::memory_order_relaxed); }   // passed SubsetPayable
         // ... and the COUNT the gate above deliberately does not model: two white pips off one white
@@ -70740,7 +70752,8 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                                          /*noncreature_only=*/false, &colour_demand))
              || (colour_feas_nc.usable
                  && !colour_feas_nc.Payable(cands, sel, PoolCredit(pool_noncreature, eff_nc_cg),
-                                            /*noncreature_only=*/true, &colour_demand))))
+                                            /*noncreature_only=*/true, &colour_demand)))
+            && !aug_admit())
         {
             if (ColorExactProbeOn()) { ProbeColorExactReject(state, cands, sel); }
             mc_store_reject();
@@ -70772,7 +70785,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                     const std::size_t uj = static_cast<std::size_t>(j);
                     if (cand_land_aura[uj] || (untap_credit && cand_untapper[uj])) { to_payer = true; break; }
                 }
-                if (!to_payer || !SubsetPayableWithFilters(state, cands, sel)) { mc_store_reject(); return; }
+                if ((!to_payer || !SubsetPayableWithFilters(state, cands, sel)) && !aug_admit()) { mc_store_reject(); return; }
             }
             // A LAND-AURA SUBSET THE BOARD GATES PASS STILL MEETS THE REAL PAYER
             // (MTG_SOLVE_AURA_PAYER_CHECK, DEFAULT ON; =0 restores the gate-only verdict byte-identically).
@@ -70807,7 +70820,8 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                 if (casts_aura && aura_payer_defer) { aura_payer_pending = true; }
                 else if (casts_aura
                     && !(SolveAuraPayerAsExecutedOn() ? SubsetPayableAsExecuted(state, cands, sel)
-                                                      : SubsetPayableWithFilters(state, cands, sel)))
+                                                      : SubsetPayableWithFilters(state, cands, sel))
+                    && !aug_admit())
                 { mc_store_reject(); return; }
             }
         }
@@ -71271,7 +71285,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         // The deferred land-Aura payer (MTG_SOLVE_AURA_PAYER_DEFER): asked only now, of a subset that
         // would REPLACE the best. Same verdict, same subset, same order as the eager form -- see
         // aura_payer_defer for why the result is byte-identical.
-        if (!deferred_checks_pass()) { return; }
+        if (!deferred_checks_pass() && !aug_admit()) { return; }
 
         best_sel    = sel;                      // indices only -- Actions materialize at return
         best_fill_j = fill_j;
@@ -97038,8 +97052,19 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         // MTG_MANA_SOLVER_PLAY (mana-redesign spike, prototype A in play; manasolve/Play.h; DEFAULT OFF): the
         // resource-time solver answers this subset's mana gate FIRST. A verdict (sv >= 0) replaces the whole chain
         // below (flat pool, rescues, colour models); no verdict (-1) leaves the chain exactly as it was.
-        const int sv = (manasolve::play::On() && !manaoracle::t_gate_observe)
-                     ? manasolve::play::Ask(manasolve::shadow::Site::Gate, state, cands, sel, /*plan_land=*/false) : -1;
+        int sv = (manasolve::play::On() && !manaoracle::t_gate_observe)
+               ? manasolve::play::Ask(manasolve::shadow::Site::Gate, state, cands, sel, /*plan_land=*/false) : -1;
+        // MTG_MANA_SOLVER_AUGMENT (manasolve/Play.h; DEFAULT OFF): today's chain answers; at each of its MANA refusals
+        // below, prototype A is asked whether the subset is payable after all. Yes admits it (sv = 1: the remaining
+        // mana checks stand aside, as for a mode-1 admit); no leaves the refusal exactly as it was.
+        auto aug_admit = [&]() -> bool
+        {
+            if (sv >= 0 || manaoracle::t_gate_observe || !manasolve::play::AugmentOn()) { return false; }
+            if (!manasolve::play::AugmentAdmits(manasolve::shadow::Site::Gate, state, cands, sel, /*plan_land=*/false)) { return false; }
+            sv = 1;
+            _ct.label = "solver-add";
+            return true;
+        };
         bool mana_reject = sv >= 0 ? sv == 0
                         : (resc_tot_short
                            || (!mana_ok && !(any_filter && SubsetPayableWithFilters(state, cands, sel))));
@@ -97167,6 +97192,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 gefcensus::g_mana_rej[k].fetch_add(1, std::memory_order_relaxed);
             }
         }
+        if (mana_reject && aug_admit()) { mana_reject = false; }
         if (mana_reject) { manasolve::shadow::SiteVerdict(manasolve::shadow::Site::Gate, state, cands, sel, false); }   // H3 (spike)
         if (mana_reject && !manaoracle::t_gate_observe) { return; }   // trace label set above (flat-pool or an ef-* reason)
         if (sacrifice_count > total_lands)                   { _ct.label = "sac-lands"; return; }
@@ -97209,9 +97235,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             && !SubsetPayable(have_eff, cands, sel, &colour_demand))
         {
             _ct.label = "colour-exists";                    // ef-* labels overwrite on a failed rescue
-            if (!exec_feas_rescues() && !manaoracle::t_gate_observe)
+            if (!exec_feas_rescues() && !manaoracle::t_gate_observe && !aug_admit())
             { manasolve::shadow::SiteVerdict(manasolve::shadow::Site::Gate, state, cands, sel, false); return; }   // H3 (spike)
-            _ct.label = "early-gate";
+            if (sv < 0) { _ct.label = "early-gate"; }
         }
         // MTG_RITUAL_FLOAT_COLOR_EXACT -- twin of Solve::consider's (see there): the fixed-colour
         // ritual float re-asked in its own colour, and the pool handed to the colour-count gate.
@@ -97219,7 +97245,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         if (sv < 0 && !manaoracle::t_gate_observe && mana_ok && any_colour_ritual && exec_feas != 1
             && ColourExactRitualCredit(pool, pool_noncreature, cands, sel, eff_cg, eff_nc_cg)
             && !(eff_cg.CanPay(combined) && eff_nc_cg.CanPay(noncreature_combined))
-            && !exec_feas_rescues())
+            && !exec_feas_rescues() && !aug_admit())
         {
             _ct.label = "ritual-colour";
             manasolve::shadow::SiteVerdict(manasolve::shadow::Site::Gate, state, cands, sel, false);   // H3 (spike)
@@ -97234,7 +97260,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
              || (colour_feas_nc.usable
                  && !colour_feas_nc.Payable(cands, sel, PoolCredit(pool_noncreature, eff_nc_cg),
                                             /*noncreature_only=*/true, &colour_demand)))
-            && !exec_feas_rescues())
+            && !exec_feas_rescues() && !aug_admit())
         {
             if (ColorExactProbeOn()) { ProbeColorExactReject(state, cands, sel); }
             _ct.label = "colour-exact";

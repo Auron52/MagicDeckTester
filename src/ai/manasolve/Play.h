@@ -22,14 +22,23 @@ namespace manasolve
 namespace play
 {
 
-bool On();          // MTG_MANA_SOLVER_PLAY (default OFF)
-bool AuditOn();     // MTG_MANA_SOLVER_PLAY_AUDIT (default OFF; meaningful only with On())
+bool On();          // MODE 1: MTG_MANA_SOLVER_PLAY on and MTG_MANA_SOLVER_AUGMENT off (default OFF)
+bool AugmentOn();   // AUGMENT: MTG_MANA_SOLVER_AUGMENT (default OFF)
+bool AuditOn();     // MTG_MANA_SOLVER_PLAY_AUDIT (default OFF; meaningful only with On() or AugmentOn())
 
 // Ask A about the subset `sel` of `acts` on `st` (in the order the site treats as given). `plan_land`: the line is
 // "the undecided plan's greedy pre-combat land drop + subset" (Solve::consider's R4 board). Returns 1 = Payable,
 // 0 = Unpayable, -1 = no verdict (the caller's own chain answers). Never re-entered from inside a shadow.
 int Ask(shadow::Site s, const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel,
         bool plan_land);
+// AUGMENT (MTG_MANA_SOLVER_AUGMENT=1, USER 2026-12-10: "it is more 'find additional payable lines'"): today's chain
+// answers first; it calls this ONLY where it refuses the subset. true = A pays the line (the caller admits it and
+// skips its remaining mana checks); false = the refusal stands (A's Unpayable or no answer never overrides the
+// chain). Inside A: the order-free bound (one flow), the direct route (one flow per order: the plan's, then the
+// engine rule's reorders), then the extension (the choice DFS; MTG_MANA_SOLVER_AUGMENT_EXT, default ON). Never an
+// order search. Per game the [mana-play] line carries the funnel (asks, memo, bound, direct, rule, ext, refused).
+bool AugmentAdmits(shadow::Site s, const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel,
+                   bool plan_land);
 
 // Per-game counters (called from shadow::GameBegin / GameEnd).
 void GameBegin();

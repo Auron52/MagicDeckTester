@@ -17,6 +17,14 @@ DECKS = {
     "sea": "Sea Creatures", "jumbo": "Jumbo Cactuar", "elves": "Elves", "niv": "NivMizzetCombo",
     "edf": "Eldrazi Displacer Flicker", "aa": "Accomplished Alchemist",
 }
+# Arms: off = today's chains; on = mode 1 (A answers first); aug = AUGMENT (A asked only where today's chains refuse;
+# A can only add lines); augd = AUGMENT with the direct route only (no extension DFS).
+ARM_FLAGS = {
+    "off": {"MTG_MANA_SOLVER_PLAY": False, "MTG_MANA_SOLVER_AUGMENT": False},
+    "on": {"MTG_MANA_SOLVER_PLAY": True, "MTG_MANA_SOLVER_AUGMENT": False},
+    "aug": {"MTG_MANA_SOLVER_PLAY": False, "MTG_MANA_SOLVER_AUGMENT": True, "MTG_MANA_SOLVER_AUGMENT_EXT": True},
+    "augd": {"MTG_MANA_SOLVER_PLAY": False, "MTG_MANA_SOLVER_AUGMENT": True, "MTG_MANA_SOLVER_AUGMENT_EXT": False},
+}
 LINE = re.compile(r"^\[mana-play\] (.*)$")
 JOBLINE = re.compile(r"^(?P<job>\S+): played=(?P<played>\d+) avg=(?P<avg>\S+) digest=(?P<digest>\S+) ms=(?P<ms>\d+)"
                      r" units=(?P<units>\d+) cpu=(?P<cpu>\d+)")
@@ -72,7 +80,7 @@ def main():
             jobs.append({"name": "%s-%s" % (slug(d), arm), "deck": "decks/%s/%s.cod" % (d, d),
                          "profile": "decks/%s/%s.profile.json" % (d, d), "games": args.games,
                          "seed": args.gi0, "game_index": args.gi0,
-                         "flags": {"MTG_MANA_SOLVER_PLAY": arm == "on"}})
+                         "flags": ARM_FLAGS[arm]})
     mpath = os.path.join(scratch, "manifest.json")
     outp, errp = os.path.join(scratch, "batch.out"), os.path.join(scratch, "batch.err")
     if not args.report_only:
@@ -105,18 +113,17 @@ def main():
     rep = ["# Prototype A in play: `%s`\n\n" % args.name,
            "%d games per deck per arm, seeds/game indices from %d, play settings, binary `%s`%s.\n\n"
            % (args.games, args.gi0, args.bin, ", AUDIT on" if args.audit else "")]
-    rep.append("| deck | arm | games | CPU s | CPU vs off | wall s (job ms) | won | avg win turn +- se | play changed | "
-               "slower / faster (win turn) | paired d(turn) +- se |\n|---|---|---|---|---|---|---|---|---|---|---|\n")
-    counters = []
+    rep.append("| deck | arm | games | CPU s | CPU vs off | search units (M) | budget binds / game | won | avg win turn +- se | "
+               "play changed | slower / faster (win turn) | paired d(turn) +- se |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n")
+    counters, funnels = [], []
     for k in keys:
         d = DECKS[k]
-        base = None
         per_arm = {}
         for arm in arms:
             jn = "%s-%s" % (slug(d), arm)
-            g = {gi: kv for (j, gi), kv in games.items() if j == jn}
-            per_arm[arm] = g
+            per_arm[arm] = {gi: kv for (j, gi), kv in games.items() if j == jn}
         off = per_arm.get("off", {})
+        base = sum(int(kv["game_ns"]) for kv in off.values()) / 1e9 if off else None
         for arm in arms:
             jn = "%s-%s" % (slug(d), arm)
             g = per_arm[arm]
@@ -125,11 +132,11 @@ def main():
             won = [w for w in wts if w > 0]
             m, se = mean_se(won)
             jl = jobline.get(jn, {})
-            wall = int(jl.get("ms", 0)) / 1000.0
+            units = int(jl.get("units", 0)) / 1e6
+            binds = sum(int(kv.get("binds", 0)) for kv in g.values()) / max(1, len(g))
             if arm == "off":
-                base = cpu
-                rep.append("| %s | off | %d | %.1f | -- | %.1f | %d | %.3f +- %.3f | -- | -- | -- |\n"
-                           % (d, len(g), cpu, wall, len(won), m, se))
+                rep.append("| %s | off | %d | %.1f | -- | %.2f | %.0f | %d | %.3f +- %.3f | -- | -- | -- |\n"
+                           % (d, len(g), cpu, units, binds, len(won), m, se))
                 continue
             changed = slower = faster = 0
             diffs = []
@@ -147,34 +154,48 @@ def main():
                 elif (a <= 0 < b) or (b > 0 and a > b):
                     faster += 1
             dm, dse = mean_se(diffs)
-            rep.append("| %s | on | %d | %.1f | %+.1f%% | %.1f | %d | %.3f +- %.3f | %d | %d / %d | %+.3f +- %.3f |\n"
-                       % (d, len(g), cpu, 100.0 * (cpu / base - 1.0) if base else float("nan"), wall, len(won), m, se,
-                          changed, slower, faster, dm, dse))
-            for s in ("gate", "consider"):
-                tot = None
+            rep.append("| %s | %s | %d | %.1f | %+.1f%% | %.2f | %.0f | %d | %.3f +- %.3f | %d | %d / %d | %+.3f +- %.3f |\n"
+                       % (d, arm, len(g), cpu, 100.0 * (cpu / base - 1.0) if base else float("nan"), units, binds,
+                          len(won), m, se, changed, slower, faster, dm, dse))
+            for s_ in ("gate", "consider"):
+                tot, rt = None, None
                 for kv in g.values():
-                    c = site(kv, s)
-                    if not c:
-                        continue
-                    tot = c if tot is None else [x + y for x, y in zip(tot, c)]
+                    c = site(kv, s_)
+                    if c:
+                        tot = c if tot is None else [x + y for x, y in zip(tot, c)]
+                    r = site(kv, "r" + s_)
+                    if r:
+                        rt = r if rt is None else [x + y for x, y in zip(rt, r)]
                 if tot:
-                    counters.append((d, s, tot))
-    rep.append("\nCPU = the sum of per-game thread CPU (the `[mana-play]` game_ns); wall = the batch's per-job ms "
-               "(pooled, so only indicative). play changed = final-state fingerprint or win turn differs from the "
-               "off arm on the same game. slower = a later win or a lost win; paired d(turn) over games both arms "
-               "won (on - off).\n\n")
+                    counters.append((d, arm, s_, tot, cpu))
+                if rt:
+                    funnels.append((d, arm, s_, rt, tot))
+    rep.append("\nCPU = the sum of per-game thread CPU (the `[mana-play]` game_ns). search units = the job's deterministic "
+               "budget units (SearchBudget). budget binds = budget tests that came back binding (budgetbind::t_binds), "
+               "per game. play changed = final-state fingerprint or win turn differs from the off arm on the same game. "
+               "slower = a later win or a lost win; paired d(turn) over games both arms won (arm - off).\n\n")
     if counters:
-        audit = any(len(t) > 6 for _, _, t in counters)
-        rep.append("| deck | site | asks | pays | refuses | no verdict | memo hits | solver CPU s | share of on-arm CPU"
+        audit = any(len(t) > 6 for _, _, _, t, _ in counters)
+        rep.append("| deck | arm | site | asks | pays | refuses | no verdict | memo hits | solver CPU s | share of arm CPU"
                    + (" | A pays, engine apply drops | ...and A's certificate replays | A refuses, engine apply pays"
-                      if audit else "") + " |\n|---|---|---|---|---|---|---|---|---" + ("|---|---|---" if audit else "") + "|\n")
-        for d, s, t in counters:
-            cpu_on = sum(int(kv["game_ns"]) for (j, gi), kv in games.items() if j == "%s-on" % slug(d)) / 1e9
-            row = "| %s | %s | %d | %d | %d | %d | %d | %.1f | %.1f%%" % (d, s, t[0], t[1], t[2], t[3], t[4], t[5] / 1e9,
-                                                                        100.0 * t[5] / 1e9 / cpu_on if cpu_on else 0)
+                      if audit else "") + " |\n|---|---|---|---|---|---|---|---|---|---" + ("|---|---|---" if audit else "") + "|\n")
+        for d, arm, s_, t, cpu in counters:
+            row = "| %s | %s | %s | %d | %d | %d | %d | %d | %.1f | %.1f%%" % (d, arm, s_, t[0], t[1], t[2], t[3], t[4], t[5] / 1e9,
+                                                                         100.0 * t[5] / 1e9 / cpu if cpu else 0)
             if audit and len(t) > 6:
                 row += " | %d | %d | %d" % (t[6], t[7], t[8])
             rep.append(row + " |\n")
+    if funnels:
+        rep.append("\nRoutes of the memo misses (1 = the order-free bound refused, 2 = paid in the plan's order by the "
+                   "direct one-flow route, 3 = paid in an engine-rule reorder, direct, 4 = paid by the choice DFS "
+                   "(augment's extension; mode 1's search), 5 = refused after every route, 6 = diagnostic order search):\n\n"
+                   "| deck | arm | site | asks | scalar prefilter | memo hits | bound | direct (plan order) | direct (rule order) | DFS / extension | refused | ext CPU s |\n"
+                   "|---|---|---|---|---|---|---|---|---|---|---|---|\n")
+        for d, arm, s_, r, t in funnels:
+            pre = r[7] if len(r) > 8 else 0
+            ext = r[8] if len(r) > 8 else r[7]
+            rep.append("| %s | %s | %s | %d | %d | %d | %d | %d | %d | %d | %d | %.2f |\n"
+                       % (d, arm, s_, t[0] if t else 0, pre, t[4] if t else 0, r[1], r[2], r[3], r[4], r[5], ext / 1e9))
     open(os.path.join(out_dir, "report.md"), "w").write("".join(rep))
     print("".join(rep))
 

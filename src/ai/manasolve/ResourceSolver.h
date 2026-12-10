@@ -33,6 +33,15 @@ std::unique_ptr<IPaySolver> MakeResourceSolver();
 
 // Diagnostics for tests and the report: the serialized model key of the last Solve on this thread (empty when the
 // query was answered before the model was built), and the memo's size.
+// AUGMENT'S SCALAR PREFILTER (session 6; in play, before any query is built). A SOUND upper bound on prototype A's
+// order-free bound in units: false only when A's augment route could never pay `sel` (the total of the subset's bills
+// exceeds the board's supply units plus a generous per-step bound on the supply each step adds). Per (board, cands)
+// data are built once and cached (thread-local, keyed by a hash of the board and the candidate list), so an ask costs
+// O(|sel|). `plan_land`: the board gains the plan's greedy land drop (consider's R4 board): one land's units are added.
+bool ResourceAugmentMayPay(const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel, bool plan_land,
+                           bool pre_combat);
+void ResourceAugmentPrefilterStats(long long& asks, long long& refused, long long& rebuilds);
+
 const std::string& ResourceLastModelKey();
 std::size_t ResourceMemoSize();
 void ResourceMemoClear();

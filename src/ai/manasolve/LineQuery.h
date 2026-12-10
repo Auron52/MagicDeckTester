@@ -138,6 +138,13 @@ struct LineQuery
     // (cards drawn mid-line). A model may answer Unmodeled; a replay simply replays the plan.
     bool  has_continuation = false;
     std::string site;                  // the harness site that asked (attribution only)
+    // AUGMENT (MTG_MANA_SOLVER_AUGMENT, in play): today's checks refused this line; is it payable after all? The
+    // direct route first (one flow per order, every choice at its first value, the plan's order then the engine
+    // rule's reorders), the choice DFS only as the extension (`augment_ext`). Never an order search.
+    bool  augment = false;
+    bool  augment_ext = true;
+    bool  want_fail_step = true;       // Unpayable: locate the first unreachable step (reporting; play skips it)
+    bool  want_cert = true;            // Payable: build the certificate (augment in play skips it outside the audit)
     // (H3 addition) At a SITE shadow: the engine's answer, recomputed on copies -- true = payable, and for an order
     // site the order it chose (indices into `steps`) in *order. This is what the H6 null prototype ("engine")
     // returns, so its 100% agreement checks the harness's plumbing. Empty outside a site shadow; a prototype ignores it.
@@ -214,6 +221,11 @@ struct Stats
     int       choice_points = 0;// choice points branched on
     long long units       = 0;  // budget units charged
     bool      memo_hit    = false;
+    // Which route answered (ResourceSolver): 0 none; 1 the order-free bound refused; 2 the plan's order, direct;
+    // 3 an engine-rule reorder, direct; 4 the choice DFS (augment's extension / mode 1's search); 5 refused after
+    // every route; 6 the diagnostic order search (MTG_RESOURCE_ORDER_SEARCH) paid.
+    int       route       = 0;
+    long long ext_ns      = 0;  // time spent in augment's extension
     std::vector<ChoiceUse> uses;
 };
 

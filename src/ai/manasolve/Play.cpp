@@ -2,11 +2,14 @@
 #include "Play.h"
 
 #include "Certificate.h"
+#include "ResourceSolver.h"
 #include "../../core/EnvFlags.h"
 #include "../HeuristicArm.h"
 #include "../EscStats.h"
 #include "../../core/GameLogger.h"   // RevealLogPause
+#include "../SearchBudget.h"           // budgetbind::t_binds / t_reads (per-game budget pressure)
 
+#include <algorithm>
 #include <cstdio>
 #include <memory>
 #include <mutex>
@@ -18,10 +21,20 @@ namespace play
 {
 
 // Per-job overridable (heurarm, the manifest's "flags" block) so ONE pooled batch runs both arms.
+bool AugmentOn()
+{
+    static const bool v = EnvOn("MTG_MANA_SOLVER_AUGMENT");
+    return heurarm::Flag(heurarm::MANA_SOLVER_AUGMENT, v);
+}
+bool AugmentExtOn()
+{
+    static const bool v = EnvOn("MTG_MANA_SOLVER_AUGMENT_EXT", true);
+    return heurarm::Flag(heurarm::MANA_SOLVER_AUGMENT_EXT, v);
+}
 bool On()
 {
     static const bool v = EnvOn("MTG_MANA_SOLVER_PLAY");
-    return heurarm::Flag(heurarm::MANA_SOLVER_PLAY, v);
+    return heurarm::Flag(heurarm::MANA_SOLVER_PLAY, v) && !AugmentOn();
 }
 bool AuditOn() { static const bool v = EnvOn("MTG_MANA_SOLVER_PLAY_AUDIT"); return v; }
 // MTG_MANA_SOLVER_PLAY_STATS=1: print the per-game line for EVERY game, lever on or off (the off arm's game CPU).
@@ -40,6 +53,10 @@ struct Acc
     long long pay_drop_cert = 0;   // ...and A's certificate replays (Stage 2 would realise it)
     long long ref_eng_pays = 0;    // A refuses, the engine's own apply realises every action
     long long audit_ns = 0;
+    // augment's funnel: by route (Stats::route; 0 = memo hit / unknown; 7 = the scalar prefilter refused before any
+    // query was built), and the extension's CPU
+    long long route[8] = {};
+    long long ext_ns = 0;
 };
 constexpr int kSites = static_cast<int>(shadow::Site::kCount);
 thread_local Acc t_acc[kSites];
@@ -47,6 +64,7 @@ std::mutex g_print_mu;
 thread_local long long t_game0 = 0;
 thread_local int t_wt = -2, t_ggi = -1;
 thread_local unsigned long long t_fp = 0;
+thread_local unsigned long long t_binds0 = 0, t_reads0 = 0;
 
 IPaySolver* Solver()
 {
@@ -55,14 +73,23 @@ IPaySolver* Solver()
 }
 }  // namespace
 
-int Ask(shadow::Site s, const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel,
-        bool plan_land)
+namespace
+{
+int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel,
+            bool plan_land, bool augment)
 {
     if (t_depth > 0 || shadow::InShadow()) { return -1; }
     IPaySolver* solver = Solver();
     if (solver == nullptr) { return -1; }
-    ++t_depth;
     const long long c0 = shadow::ThreadCpuNs();
+    if (augment && !ResourceAugmentMayPay(st, acts, sel, plan_land, st.phase != Phase::PostCombatMain))
+    {
+        Acc& a = t_acc[static_cast<int>(s)];
+        ++a.asks; ++a.refuse; ++a.route[7];
+        a.ns += shadow::ThreadCpuNs() - c0;
+        return 0;
+    }
+    ++t_depth;
     RevealLogPause pause;
     const bool pre = st.phase != Phase::PostCombatMain;
     TurnSolver::Plan p;
@@ -83,7 +110,12 @@ int Ask(shadow::Site s, const GameState& st, const std::vector<Action>& acts, co
     LineQuery q = LineQueryFromPlan(*board, p, pre);
     q.order = OrderPolicy::NearestPayable;
     q.site  = shadow::SiteName(s);
-    const long long s0 = shadow::ThreadCpuNs();
+    q.want_fail_step = false;   // reporting only; play never reads it
+    q.augment = augment;
+    q.augment_ext = augment && AugmentExtOn();
+    q.want_cert = !augment || AuditOn();   // augment never reads the certificate outside the audit
+    static const long long s_slow_us0 = EnvInt("MTG_MANA_SOLVER_PLAY_SLOW_US", 0);
+    const long long s0 = s_slow_us0 > 0 ? shadow::ThreadCpuNs() : 0;
     const Verdict v = SolveChecked(*solver, q);
     // MTG_MANA_SOLVER_PLAY_SLOW_US=<us> (diagnostic): one stderr line per Solve slower than that (thread CPU), with
     // the line, the verdict and each extra-search kind's fires / leaves / time -- where the in-play cost goes.
@@ -105,6 +137,7 @@ int Ask(shadow::Site s, const GameState& st, const std::vector<Action>& acts, co
     ++a.asks;
     if (r == 1) { ++a.pay; } else if (r == 0) { ++a.refuse; } else { ++a.nover; }
     if (v.stats.memo_hit) { ++a.memo; }
+    else { ++a.route[std::clamp(v.stats.route, 0, 6)]; a.ext_ns += v.stats.ext_ns; }
     a.ns += shadow::ThreadCpuNs() - c0;
     if (AuditOn() && r >= 0 && q.plan != nullptr && !q.steps.empty())
     {
@@ -139,17 +172,31 @@ int Ask(shadow::Site s, const GameState& st, const std::vector<Action>& acts, co
     --t_depth;
     return r;
 }
+}  // namespace
+
+int Ask(shadow::Site s, const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel,
+        bool plan_land)
+{
+    return AskImpl(s, st, acts, sel, plan_land, /*augment=*/false);
+}
+
+bool AugmentAdmits(shadow::Site s, const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel,
+                   bool plan_land)
+{
+    return AskImpl(s, st, acts, sel, plan_land, /*augment=*/true) == 1;
+}
 
 void GameBegin()
 {
-    if (!On() && !StatsOn()) { return; }
+    if (!On() && !AugmentOn() && !StatsOn()) { return; }
     for (Acc& a : t_acc) { a = Acc{}; }
     t_game0 = shadow::ThreadCpuNs();
+    t_binds0 = budgetbind::t_binds; t_reads0 = budgetbind::t_reads;
 }
 
 void NoteResult(const GameState& end, int win_turn, int global_gi)
 {
-    if (!On() && !StatsOn()) { return; }
+    if (!On() && !AugmentOn() && !StatsOn()) { return; }
     t_wt = win_turn;
     t_ggi = global_gi;
     unsigned long long h = 1469598103934665603ULL;
@@ -171,9 +218,11 @@ void NoteResult(const GameState& end, int win_turn, int global_gi)
 
 void GameEnd(const char* job, int gi, unsigned long long seed)
 {
-    if (!On() && !StatsOn()) { return; }
+    if (!On() && !AugmentOn() && !StatsOn()) { return; }
     std::string line = "[mana-play] job=" + std::string(job != nullptr ? job : "-") + " gi=" + std::to_string(gi)
-                     + " seed=" + std::to_string(seed) + " lever=" + (On() ? "1" : "0")
+                     + " seed=" + std::to_string(seed) + " lever=" + (AugmentOn() ? "2" : On() ? "1" : "0")
+                     + " binds=" + std::to_string(budgetbind::t_binds - t_binds0)
+                     + " reads=" + std::to_string(budgetbind::t_reads - t_reads0)
                      + " game_ns=" + std::to_string(shadow::ThreadCpuNs() - t_game0)
                      + " ggi=" + std::to_string(t_ggi) + " wt=" + std::to_string(t_wt) + " fp=" + std::to_string(t_fp);
     for (shadow::Site s : { shadow::Site::Gate, shadow::Site::Consider })
@@ -188,6 +237,11 @@ void GameEnd(const char* job, int gi, unsigned long long seed)
             line += "/" + std::to_string(a.pay_drop) + "/" + std::to_string(a.pay_drop_cert) + "/"
                   + std::to_string(a.ref_eng_pays) + "/" + std::to_string(a.audit_ns);
         }
+        // routes: r<site>=memo-miss route counts 0..6 (1 bound, 2 direct plan order, 3 direct rule order, 4 DFS /
+        // extension, 5 refused, 6 diagnostic order search) / extension ns
+        line += " r" + std::string(shadow::SiteName(s)) + "=";
+        for (int k = 0; k < 8; ++k) { line += std::to_string(a.route[k]) + "/"; }
+        line += std::to_string(a.ext_ns);
     }
     std::lock_guard<std::mutex> lk(g_print_mu);
     std::fprintf(stderr, "%s\n", line.c_str());

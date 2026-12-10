@@ -3,6 +3,7 @@
 #include "Certificate.h"
 
 #include "../../core/GameLogger.h"   // g_play_dropped_cast_sink, g_act_drop_sink, RevealLogPause
+#include "../../core/SpellEffects.h"  // kUntapLoopToNeed
 
 #include <algorithm>
 #include <chrono>
@@ -57,7 +58,11 @@ int DefaultPayments(const Step& st)
     switch (st.kind)
     {
         case StepKind::Cast:       return CostEmpty(st.pins.cost) ? 0 : 1;
-        case StepKind::Activation: return CostEmpty(st.pins.cost) ? 0 : std::max(1, st.pins.activations);
+        case StepKind::Activation:
+            if (CostEmpty(st.pins.cost)) { return 0; }
+            // The untap loop's count is decided at apply time: the certificate names its first activation only.
+            if (st.action.kind == Action::Kind::ActivateUntap && st.action.chosen_x >= kUntapLoopToNeed) { return 1; }
+            return std::max(1, st.pins.activations);
         default:                   return 0;
     }
 }

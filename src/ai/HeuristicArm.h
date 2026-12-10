@@ -1215,6 +1215,8 @@ enum Slot : int
     LKR_FLOAT_EXIT_EXACT,     // MTG_LKR_FLOAT_EXIT_EXACT  the line-keep rung's float-pays exit stands only when the fixed-colour float pays the bill alone and none of it can feed an untapped filter land making a colour the rest owes (Sea s30131771 / s30126861). Correctness fix, DEFAULT ON; =0 -> exit on the float's total
     LINE_KEEP_CRIT_HOST_FLOAT, // MTG_LINE_KEEP_CRIT_HOST_FLOAT  the crit gate passes while a later land Aura's declared host is untapped, and its filter test lets the bill take floating units (Sea s30130895 / s30130784 / s30126861). Correctness fix, DEFAULT ON; =0 -> the colour tests alone
     MANA_SOLVER_PLAY,         // MTG_MANA_SOLVER_PLAY  mana-redesign spike: prototype A answers the gate / consider mana chains in play (manasolve/Play.h; EXPERIMENTAL, default OFF)
+    MANA_SOLVER_AUGMENT,      // MTG_MANA_SOLVER_AUGMENT  mana-redesign spike: prototype A is asked only where today's gate / consider chains refuse, and can only ADD payable lines (manasolve/Play.h; EXPERIMENTAL, default OFF; wins over MTG_MANA_SOLVER_PLAY)
+    MANA_SOLVER_AUGMENT_EXT,  // MTG_MANA_SOLVER_AUGMENT_EXT  augment's extension: the choice DFS after the direct one-flow route (manasolve/Play.h; default ON within augment; =0 -> the direct route only)
     COUNT
 };
 
@@ -2374,6 +2376,8 @@ inline const char* Name(int slot)
         "MTG_LKR_FLOAT_EXIT_EXACT",
         "MTG_LINE_KEEP_CRIT_HOST_FLOAT",
         "MTG_MANA_SOLVER_PLAY",
+        "MTG_MANA_SOLVER_AUGMENT",
+        "MTG_MANA_SOLVER_AUGMENT_EXT",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
