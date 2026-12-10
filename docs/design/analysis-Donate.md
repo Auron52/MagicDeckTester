@@ -780,3 +780,70 @@ Keep `MTG_NESTED_EXH_AXIS` DEFAULT OFF: this batch is evidence for Donate only,
 and even its ON arm cannot pass the cost gate. The main-2 nested candidate
 lists remain the largest measured cost source (PERF part 4); work there must
 preserve or improve the slower-game quality seen in the main-2-only trial.
+
+### Main-2 placement x keep-bucket ordering continuation (2026-12-10)
+
+`A` is the current default, `M` sets `MTG_DONATE_M2_ONLY=1`, `B` sets
+`MTG_DONATE_KEEP_BUCKETS=1` with `MTG_DONATE_BUCKET_RESTRICT=0` (ordering only),
+and `MB` combines them. Fetch-first and the control prune retain their adopted
+defaults. An unwon blind game counts as turn 9. All runs used the integrated
+optimized binary and at most six workers.
+
+First, the seven hands that M had slowed in the seed-81010 phase A/B were
+replayed with three known-top blind salts, both depths, all A/M pairs
+(`main2-blind.*`, 84/84 jobs). M remained worse on average: d3 A 8.190 vs M
+8.619 (4 faster, 6 slower); d5 A 8.286 vs M 8.381 (5 faster, 5 slower).
+M used 0.577x/0.481x A's units at d3/d5. Thus the main-2-only losses are not
+all explained by the search knowing the hidden library. The seed-81010,
+game-index-14, salt-0 trace is a real d5 example: A wins T6, M has no win by
+T8; at T2 Ponder, A orders Bloodstained Mire ahead of Dimir Aqueduct, while M
+reverses them, loses the T3 land-development turn, and delays Illusions.
+
+On those *selected* blind hands MB repaired many losses (`main2-bucket-blind.*`,
+42/42): d3 A 8.190 vs MB 6.857, 14 faster and zero slower; d5 A 8.286 vs MB
+6.429, 17 faster and zero slower. That sample was selected on M's failures.
+The independent seed-89008 x10 hands x3 salts (`main2-bucket-fresh-blind.*`,
+120/120) gives a less one-sided answer:
+
+| Depth | A average / wins | MB average / wins | MB faster / slower | MB units / CPU versus A |
+|---|---:|---:|---:|---:|
+| d3 b10 | 7.000 / 18 | 6.400 / 24 | 11 / 12 | 1.134x / 0.988x |
+| d5 b20 | 7.133 / 16 | 5.767 / 29 | 16 / 10 | 1.003x / 1.030x |
+
+The bucket order improves blind mean and wins, but the combined arm still has
+real slower salts and does not reduce blind CPU on the fresh sample. It is an
+ordering-only bucket trial; the stricter Ponder/Preordain/cleanup restriction
+remains OFF. The normal-play pooled cost probes included Hinata in each run:
+
+| Seed | Depth | A avg / CPU ms per game | M avg / CPU ms per game | B avg / CPU ms per game | MB avg / CPU ms per game | Hinata CPU ms per game |
+|---|---|---:|---:|---:|---:|---:|
+| 90008 | d3 | 5.60 / 24,135 | — | — | 5.60 / 15,789 | 5,640 |
+| 90008 | d5 | 5.56 / 33,960 | — | — | 5.60 / 22,889 | 9,849 |
+| 91008 | d3 | 5.36 / 35,025 | 5.68 / 16,047 | 5.28 / 34,593 | 5.56 / 15,928 | 3,151 |
+| 91008 | d5 | 5.36 / 46,541 | 5.72 / 22,867 | 5.20 / 45,521 | 5.56 / 23,629 | 5,377 |
+
+Manifests/results: `main2-bucket-cost.*` (250 games) and
+`main2-bucket-factorial.*` (350 games) under `build/scratch/codex-donate/`.
+MB is 2.32x Hinata on seed 90008 but **4.39x on seed 91008** at the worst
+searched shape; each ratio uses the same-run d5 Hinata. The latter fails the
+3x gate. On seed 91008, B alone improves average turn at both depths but
+saves only about 2% CPU; M supplies the cost cut and the quality loss. MB is
+still 0.20 turns slower than A at both depths (two faster and five slower
+individual games at each depth). Seed 90008 is also not a quality win: MB is
+0.04 turns slower at d5 and tied at d3.
+
+The exact seed-91029/game-index-21 normal trace reproduces A T5 vs MB T7.
+A plays fetches on T1/T2, finds Illusions T4 and Donates T5; MB leads with
+Watery Grave plus Preordain on T1, delays Illusions to T6, and Donates T7.
+Under a three-salt blind check of that hand (`main2-bucket-g21-blind.*`), d5
+A is 8/5/5 and MB is 5/6/6: the normal edge partly depends on hidden draws,
+but MB still loses a salt. A prior standalone trace made with seed 91008
+instead of the batch's per-game seed 91029 is not a replay of this game and
+was discarded. The one-game blind manifest uses its listed seed unchanged;
+its seed-81010 hand-14 trace above is the correct replay.
+
+Keep M and B DEFAULT OFF. Neither their combination's cost gate nor its
+normal-play quality is stable enough for adoption. The outstanding cost task
+is to remove work from the nested main-2 candidate lists while preserving
+the fetch/selection lines that M loses; bucket ordering can be revisited as
+a separate quality heuristic after its slower blind cases are understood.

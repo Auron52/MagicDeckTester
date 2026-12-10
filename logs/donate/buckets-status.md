@@ -98,3 +98,23 @@ and wins T5. In that pair the bucket rule changes the searched opening plan
 before the first put-back resolution. These two mechanisms explain why a
 fixed put-back rank can both help and hurt under a budget; no bucket-rule
 amendment has been adopted from them.
+
+## Main-2 x bucket ordering check (Codex, 2026-12-10)
+
+`docs/design/analysis-Donate.md` has the complete paired tables and manifests.
+With bucket restriction OFF, the keep-bucket order combined with main-2-only
+improved 31 of the 42 selected blind pairs versus base across d3/d5, with
+zero slower pairs. A fresh 30-salt-per-depth blind sample had 12 d3 and 10 d5
+slower pairs. The fresh blind mean improved 7.000 -> 6.400 at d3 and
+7.133 -> 5.767 at d5; CPU was 0.988x/1.030x base. This is a quality lead,
+not a cost solution under the blind.
+
+Two independent same-run Hinata cost probes disagree on gate admission:
+the combined arm is 2.32x Hinata at its worst searched shape on seed 90008,
+but 4.39x on seed 91008. The latter fails the 3x rule. On seed 91008 the
+four-arm normal factorial attributes the cost reduction to main-2-only and
+the quality benefit to bucket ordering: bucket-only avg turns 5.36 -> 5.28
+(d3), 5.36 -> 5.20 (d5), but nearly the same CPU; the combined arm averages
+5.56 at both depths, 0.20 later than base. The main-2 restriction still has
+real slower cases even with the bucket order. Keep both levers DEFAULT OFF;
+continue performance work before suite admission.
