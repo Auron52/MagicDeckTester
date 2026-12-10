@@ -162,9 +162,9 @@ TEST_CASE("resource solver: a rock cast in the line pays a later step; order mat
     CheckCertificateTaps(s, good, v);
     const std::vector<Action> bad{ Cast(s, "Lightning Greaves"), Cast(s, "Sol Ring") };
     CHECK(Run(s, bad).kind == manasolve::Verdict::Unpayable);
-    const manasolve::Verdict near = Run(s, bad, manasolve::OrderPolicy::NearestPayable);
-    REQUIRE(near.kind == manasolve::Verdict::Payable);
-    CHECK(near.cert.order == std::vector<int>{ 1, 0 });
+    const manasolve::Verdict reordered = Run(s, bad, manasolve::OrderPolicy::NearestPayable);
+    REQUIRE(reordered.kind == manasolve::Verdict::Payable);
+    CHECK(reordered.cert.order == std::vector<int>{ 1, 0 });
 }
 
 TEST_CASE("resource solver: land Aura window (Wild Growth): the host taps after its Aura")
@@ -318,4 +318,32 @@ TEST_CASE("resource solver: Aether Hub's colour costs energy from one shared poo
     CHECK(Run(s, { Cast(s, "Counterspell") }).kind == manasolve::Verdict::Payable);
     s.players[0].energy_counters = 0;
     CHECK(Run(s, { Cast(s, "Preordain") }).kind == manasolve::Verdict::Unpayable);
+}
+
+TEST_CASE("resource solver: R15 a dork the board hastes taps the turn it is cast (Concordant Crossroads)")
+{
+    EnsureCards();
+    // Three Forests pay Llanowar Elves {G} and two of Elvish Archdruid's {1}{G}{G}; the third unit is the fresh Elves'
+    // tap, legal only because Crossroads gives every creature haste (CR 302.6).
+    GameState s = Board({ "Concordant Crossroads", "Forest", "Forest", "Forest" }, { "Llanowar Elves", "Elvish Archdruid" });
+    const std::vector<Action> line{ Cast(s, "Llanowar Elves"), Cast(s, "Elvish Archdruid") };
+    CHECK(Run(s, line).kind == manasolve::Verdict::Payable);
+    GameState t = Board({ "Forest", "Forest", "Forest" }, { "Llanowar Elves", "Elvish Archdruid" });
+    const std::vector<Action> line2{ Cast(t, "Llanowar Elves"), Cast(t, "Elvish Archdruid") };
+    CHECK(Run(t, line2).kind == manasolve::Verdict::Unpayable);   // no haste: the Elves are summoning sick
+}
+
+TEST_CASE("resource solver: R15 a haste grant cast EARLIER in the line hastes the dorks after it")
+{
+    EnsureCards();
+    // Crossroads, Llanowar Elves and Elvish Mystic take the three Forests; the two hasted dorks pay Elvish Clancaller.
+    GameState s = Board({ "Forest", "Forest", "Forest" }, { "Concordant Crossroads", "Llanowar Elves", "Elvish Mystic", "Elvish Clancaller" });
+    const std::vector<Action> line{ Cast(s, "Concordant Crossroads"), Cast(s, "Llanowar Elves"), Cast(s, "Elvish Mystic"),
+                                    Cast(s, "Elvish Clancaller") };
+    CHECK(Run(s, line).kind == manasolve::Verdict::Payable);
+    // A grant AFTER the dorks would haste them from its resolution on (they could then pay Clancaller). R15 does not
+    // model that (nor a board dork cast earlier this turn): an under-count, so A refuses -- sound, and the report says so.
+    const std::vector<Action> late{ Cast(s, "Llanowar Elves"), Cast(s, "Elvish Mystic"), Cast(s, "Concordant Crossroads"),
+                                    Cast(s, "Elvish Clancaller") };
+    CHECK(Run(s, late).kind == manasolve::Verdict::Unpayable);
 }
