@@ -686,3 +686,25 @@ leaf makes the worst gate row (keepmana2hg d5 b20) 2.27x slower. Adoption is the
   `build/scratch/claude-coin/km_sparse/` (km-gen2 binary, freeze src 0c53e29f), E.5's seeds 600000..607000 x 1000, d5,
   arms innermost: live b20, staged leaf b20, live b40, sparse b20/b30/b40/b60. Compare each to live b20 on paired
   delta and units; sparse wins if some budget matches staged's -0.0229 at < staged's 1.21x units.
+
+#### Keep Mana sparse ladder at higher budgets (USER ask 2026-12-10) -- does NOT beat the staged leaf
+`build/scratch/claude-coin/km_sparse/`, 8 x 1000 paired games (E.5 seeds), d5, units vs live b20:
+
+| arm | delta | t | better/worse | units |
+|---|---|---|---|---|
+| staged leaf b20 | -0.0291 | -8.7 | 260/64 | 1.21x |
+| live b40 | -0.0146 | -5.5 | 138/7 | 1.45x |
+| sparse b20 | +0.0006 | +2.2 | 0/5 | 0.98x |
+| sparse b30 | -0.0094 | -4.2 | 90/8 | 1.22x |
+| sparse b40 | -0.0151 | -5.6 | 143/8 | 1.41x |
+| sparse b60 | -0.0239 | -7.6 | 226/12 | 1.71x |
+
+The sparse ladder's gain is the budget (sparse b40 = live b40); even b60 stays short of the leaf at 1.4x its cost.
+Per the USER's conditional, the staged leaf is ADOPTED: `km_adopt.sh` (cp staged -> decks/Keep Mana/Keep Mana.value.json in
+km-gen2, clear E6/E7/E7b markers, `valueleaf.sh run`) queued on heavy.lock behind the blind resume.
+
+#### Blind batch crash: STACK OVERFLOW in TapForCostBacktrackWorker (engine defect, open)
+The first blind run died at 49 min (SIGSEGV, 14/48 jobs banked): dmesg shows the fault on a stack probe in
+`TapForCostBacktrackWorker` (one recursion level per tapped source, ~15 KB frames; 8 MB thread stack = ~550 levels).
+Resume (`blind_ab/run2.sh`): 1 GB RLIMIT_STACK (glibc sizes thread stacks from it), `--resume`, and
+`MTG_TAP_DEPTH_TRACE` (new, diagnostic) to name the game that descends past 300 levels. Fix owed after the shape is known.
