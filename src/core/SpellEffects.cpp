@@ -27,6 +27,7 @@
 #include "Tier2Overflow.h"
 #include "WorkCounters.h"
 #include "SpellEffects.h"
+#include "../ai/TurnSolver.h"   // MidTurnStateKeyOfPayment for life-sensitive payer memo
 #include "MemBudget.h"
 #include "RouteTape.h"
 #include <bit>            // std::popcount -- portable replacement for __builtin_popcount (MSVC has no such builtin)
