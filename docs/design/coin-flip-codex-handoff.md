@@ -219,3 +219,10 @@ USER overnight clarification: "I doubt we will run out of work, but this is the 
 
 ### Shared Codex compaction setting
 USER requested lowering automatic compaction from the observed ~475K threshold to ~350K, committed so it applies across machines. Added `.codex/config.toml` with `model_auto_compact_token_limit = 350000` (trusted project configuration); local `/home/vscode/.codex/config.toml` carries the same override and has a pre-change backup. This does not change the repo subagent handoff trigger (~250K). Ride the shared config with the Coin Flip landing.
+
+### Running process/diagnostic checkpoint (~13:00 UTC)
+- Full combined harness session 74014: wrapper PID 1955583, engine batch PID 1956054, log build/scratch/codex-coin/final-both.log and test/logs/combined/{batch.log,batch.err}. Root completion waiter cell 31 remains verified live.
+- Full reference replay PASS: 457 ok + 612 repaired + 1 beaten = 1070, zero failing categories. All 711 scenarios pass; both must-beat refs strictly beaten. First 10-minute heartbeat: 32/32 workers busy, RSS 4.4G.
+- First fd-diverge: Niv smoke seed1082 gi81, predicted5 realized6. Origin-base replay at identical game/setup wins6; inspect build/scratch/codex-coin/niv-1082-origin.log for whether the oracle also reproduces. No nonconv so far.
+- Windows run 48539943392 still building; integrated wip candidate fd9221397 is queued as run48549971153 with own watcher PID1974559, session89848 / cell72. Its log is build/scratch/codex-coin/ci-48549971153.log.
+- Shared 350K Codex setting commit a2f4255e8. Changing disk files is verified; current loaded thread's threshold cannot be verified with exposed tools. User was told reload/resume is reliable fallback, but can interrupt active tools/watchers; keep this turn active.
