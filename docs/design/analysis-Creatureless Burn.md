@@ -43,7 +43,7 @@ Interaction cases for tests: Scepter may imprint Searing Blaze even when no oppo
 ## Pending stages
 
 1. Build the isolated branch and run the focused unit cases, including suspended Rift Bolt with Ascension at one versus two quest counters. Re-run the dynamic viewer sweep. Stage 1 static coverage, the viewer parameter audit, and both cost audits already pass.
-2. Run analyzer to generate the deck's initial play profile; measure the inherited Burn provider rules against generic-order and unpruned controls.
-3. Run all analyze-deck Stage 5 convergence checks, including Codex-play sweep. Fix and repeat until clean.
-4. Add deck to regression suite under the 3× Hinata cost rule before any expensive artifact generation.
+2. Run `scripts/provider_audit.py --check` before measurement, then run the analyzer with `--no-rebuild` to generate the baseline play profile. Measure the inherited Burn provider rules against generic-order and unpruned controls.
+3. Run `scripts/verify_deck.py`, nonconv and fidelity harnesses, the depth 0/3/5 per-game sweep, `scripts/leaf_tiebreak_check.py`, and the dynamic viewer decision audit. Inspect every mismatch or slower outlier and loop through fixes and profile regeneration. Complete a small Codex-play sweep with the same agent type as the parent session.
+4. Measure `scripts/suite_gate.py --cost` against Hinata. Once the deck meets the 3× cost rule, add both solo and 2HG keys to smoke, regression, and overnight tiers; run, inspect, and accept all three tiers and check GT logs before any expensive artifact generation.
 5. Exhaustive mulligan and value-leaf generation are later, user-initiated stages. This analysis stops after play verification and admission to all three regression tiers with accepted ground truth.
