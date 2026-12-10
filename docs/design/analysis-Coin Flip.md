@@ -657,3 +657,23 @@ the non-clairvoyant threshold. Scratch: `build/scratch/claude-coin/blind_ab/`.
 
 Interim (clairvoyant, menu5 = N 5/10, discard off) vs `split_ab/off`: units 79.5M vs 84.6M (0.94x), wall 601 s vs
 694 s; avg win turn d3 4.067 = 4.067, d5 s3003 4.383 vs 4.500, d5 s2002 4.117 vs 4.100, 2HG 4.133 = 4.133.
+
+#### Clairvoyant 6-arm A/B (165 gate games; units vs `split_ab/off` 84.61M, wall 694 s)
+
+| arm | units | x | wall | d3 | d5 s3003 | d5 s2002 | 2HG |
+|---|---|---|---|---|---|---|---|
+| off (base) | 84.61M | 1.00 | 694 | 4.067 | 4.500 | 4.100 | 4.133 |
+| menu5 (N 5/10) | 79.51M | 0.94 | 601 | 4.067 | 4.383 | 4.117 | 4.133 |
+| menu3 (3/10) | 78.54M | 0.93 | 647 | 4.067 | 4.383 | 4.117 | 4.133 |
+| menu7 (7/10) | 79.38M | 0.94 | 616 | 4.067 | 4.383 | 4.117 | 4.133 |
+| menu5b5 (5/5) | 79.52M | 0.94 | 598 | 4.067 | 4.383 | 4.117 | 4.133 |
+| disc (discard only) | 68.65M | 0.81 | 577 | 4.067 | 4.417 | 4.067 | 4.100 |
+| both5 (menu5 + discard) | 53.75M | 0.64 | 456 | 4.000 | 4.333 | 4.067 | 4.067 |
+
+N barely matters clairvoyantly (menu5 / menu7 / menu5b5 share 3 of 4 digests: the keep-backs rarely qualify at
+those draw counts); the cost comes from the menu cut + the discard together. Projected gate (d5 pooled ms/game scales
+~ units): 7.61x * (44.53/64.54) ~ 5.2x Hinata -- still over 3x.
+
+#### Keep Mana staged leaf vs Hinata (suite_gate --cost, same run)
+Leaf ON 1257.8 ms/game = 0.31x Hinata (134.9 core-s); leaf OFF 553.4 ms/game = 0.14x (76.9 core-s). Both PASS; the
+leaf makes the worst gate row (keepmana2hg d5 b20) 2.27x slower. Adoption is the USER's call.
