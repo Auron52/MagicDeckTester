@@ -177,6 +177,37 @@ TEST_CASE("resource solver: a verified Treasure certificate is served by the liv
     CHECK(out.players[0].hand.empty());
 }
 
+TEST_CASE("resource solver: the safe certificate bill reflects the haste mana already consumed")
+{
+    EnsureCards();
+    GameState s = Board({ "Mountain" }, { "Generator Servant" });
+    s.floating_mana.colorless = 1;
+    s.floating_haste_c = 1;
+    TurnSolver::Plan p;
+    p.land_decided = true;
+    p.mana_solver_added = true;
+    p.actions = { Cast(s, "Generator Servant") };
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+    heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 1;
+    std::vector<manaoracle::PayOption> script;
+    REQUIRE(manasolve::play::PlanCertificateScript(s, p, true, script));
+    REQUIRE(script.size() == 1);
+    CHECK(script.front().what == "{R}");
+    {
+        manaoracle::RealPayScope pay(s, script);
+        TurnSolver::ApplyPlan(s, p, true);
+        CHECK_FALSE(pay.h.abandoned);
+        CHECK(pay.h.next == script.size());
+    }
+    CHECK(s.players[0].hand.empty());
+    CHECK(s.floating_haste_c == 0);
+    const auto servant = std::find_if(s.battlefield.begin(), s.battlefield.end(),
+        [](const Permanent& permanent) { return permanent.card.m_name.str() == "Generator Servant"; });
+    REQUIRE(servant != s.battlefield.end());
+    CHECK(servant->temp_haste);
+}
+
 TEST_CASE("resource solver: an in-line haste grant brings mana dorks before their payoff")
 {
     EnsureCards();

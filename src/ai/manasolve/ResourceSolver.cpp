@@ -2104,6 +2104,7 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
     const ManaPool& f0 = q.board->floating_mana;
     // WILD floating units (ManaPool::wild, any one colour or generic) are held back by the stash's own `wild` field.
     int flt[8] = { f0.white, f0.blue, f0.black, f0.red, f0.green, f0.colorless, q.board->floating_haste_c, f0.wild };
+    std::vector<char> haste_taken(n, 0);
     for (int c = 0; c < 8; ++c) { flt[c] += pre[c]; }
     for (std::size_t p = 0; p < n; ++p)
     {
@@ -2124,6 +2125,7 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
         const bool take = m.pays[p] != 0 && creature_bill && generic_pip && std::min(flt[6], flt[5]) > 0;
         if (take)   // (u[6] may already count a tagged unit the flow spent as a FEED: the take still happens)
         {
+            haste_taken[p] = 1;
             if (gen_use[p][5] > 0) { u[6] = std::max(u[6], 1); }   // one {C} it spends on a generic / {C} pip is the tagged one
             else
             {
@@ -2164,6 +2166,18 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
         if (st.kind == StepKind::Cast && st.def != nullptr && (st.def->params.etb_untap_lands > 0 || st.def->params.untap_x_mana_sources))
         { tap_ahead = true; }
     }
+    auto payment_label = [&](std::size_t p)
+    {
+        ManaCost bill = q.steps[static_cast<std::size_t>(ord[p])].pins.cost;
+        // Both cast worlds take one tagged {C} BEFORE calling the payer. The safe hook sees the remainder,
+        // not the full cost whose units the flow already attributed (Niv gi950004: Servant {1}{R} -> {R}).
+        if (haste_taken[p] != 0)
+        {
+            if (bill.colorless > 0) { --bill.colorless; }
+            else if (bill.generic > static_cast<int>(bill.snow_pips)) { --bill.generic; }
+        }
+        return bill.ToString();
+    };
     if (tap_ahead)
     {
         for (std::size_t p = 0; p < n; ++p)
@@ -2179,7 +2193,7 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
                 o.what = "tap-ahead";
                 cert.script.push_back(o);
                 manaoracle::PayOption pay;
-                pay.stash = sp.stash; pay.stash_haste = sp.stash_haste; pay.what = st.pins.cost.ToString();
+                pay.stash = sp.stash; pay.stash_haste = sp.stash_haste; pay.what = payment_label(p);
                 if (m.pays[p] != 0) { cert.script.push_back(pay); }
                 if (st.def->params.etb_untap_lands > 0)
                 {
@@ -2199,8 +2213,20 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
                 continue;
             }
             if (m.pays[p] == 0) { continue; }
-            o.stash = sp.stash; o.stash_haste = sp.stash_haste; o.what = st.pins.cost.ToString();
+            o.stash = sp.stash; o.stash_haste = sp.stash_haste; o.what = payment_label(p);
             cert.script.push_back(o);
+        }
+    }
+    else if (std::find(haste_taken.begin(), haste_taken.end(), 1) != haste_taken.end())
+    {
+        // Preserve the checker's payment multiplicities, but carry the actual bill in native form so the final
+        // plan helper cannot replace it with the original pins.cost label. Tap and stash attribution is unchanged.
+        std::vector<int> entry_step;
+        cert.script = ScriptFromSteps(q, cert, &entry_step);
+        for (std::size_t i = 0; i < cert.script.size(); ++i)
+        {
+            const auto at = std::find(ord.begin(), ord.end(), entry_step[i]);
+            cert.script[i].what = payment_label(static_cast<std::size_t>(at - ord.begin()));
         }
     }
     cert.floats_after.white = flt[0]; cert.floats_after.blue = flt[1]; cert.floats_after.black = flt[2];
