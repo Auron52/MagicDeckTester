@@ -761,3 +761,18 @@ Ponder/scry/dig tops, Brainstorm put-backs and other reveals. Only the unseen re
 * Still pending: the replay identity arms (log-only proof), and the primary ./build.sh, which is queued on BOX.lock behind
   the cand11 A/B. Until that build finishes, build/Release/mtg is a Nov 26 binary, so live play in the viewer must wait;
   replays do not use the binary.
+
+### 12-10 ~08:45 UTC: cand11 full A/B vs base9 DONE (3,100 duels; report build/scratch/duel/cand11/ab/REPORT.md, copy logs/duel/cand11-ab-report.md)
+
+* **EE win %:**
+  * ALL: 46.6%, against base9 47.0% (-0.4, se 0.6) and cand10 46.5% (+0.1, se 0.4).
+  * Non-burn: 52.9%.
+  * Burn: 9.3%.
+* **Gains against base9:** Cyclone +6.7 (se 2.9), Boars +4.7, Galadriel +3.3, Hydras +3.3.
+* **Drops against cand10:** Merfolk -7.3 (se 3.2), Merfolk Turns -4.7 (se 2.2), Mill -5.0 (se 2.6), Stompy -3.3 (se 1.5).
+  Root-cause work package: wip/duel-cand11-fix, handoff logs/duel/duel-cand11-fix-handoff.md.
+* **Loop-live windows:** 1,155 on the opponent's turn. EE held in 188 of them, across 149 duels: 147 EE wins and 2 losses.
+  So holding almost never costs a game. This is evidence for the always-sweep question; the 2 losses are being traced.
+* **Own-end sweep (ties ON):** 1,680 sweeps against 20 holds.
+* **Primary ./build.sh done 08:39** (HEAD 1236ccbee), so live play in the viewer is unblocked.
+* **Replay set1 identity proof** is running in the lane; the marker is replays/set1/ident.DONE.
