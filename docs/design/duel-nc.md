@@ -212,10 +212,65 @@ re-searches instead of replaying a committed line, section 2.2). An EE forecast 
 at a 20 ms budget) is an existing EE-forecast performance item, not part of this change.
 
 ### 6.4 Rebased binary (bin4) and replays
-(pending)
+bin4 = wip/duel-nc rebased onto feature/control-mode 946237abf (adds only the log-only duel replay writer); src tree
+14208d175a40. Units 4648/4648; goldfish/control identity vs cand11 23/23; the 8 replayed duels below reproduce bin3's
+winner, round and both digests (play == bin3). Old-arm traces come from the cand11-play replay binary
+(`build/scratch/duel/replays/bin`), which reproduced all 8 cand11 results.
 
-### 6.5 Paired A/B vs cand11 (screen set, 1200 duels)
-(pending)
+Moved games (EE won under cand11, lost under NC), first divergence of EE's action log:
+* Snow e009_g06 (smoke): the London bottom at 5 (cand11 bottomed Sterling Grove + Idyllic Tutor, NC Idyllic Tutor +
+  Opalescence). The trial games that pick the bottom run on a blinded library under NC (2.4); the different library
+  then changes every later draw after the first fetch shuffle. Not knowing the library, not a bug.
+* Boars e008_g04n: T1 cand11 played Forest and kept its fetch (the known Plains stayed on top); NC cracked Windswept
+  Heath and shuffled. Clairvoyant shuffle avoidance, gone under NC as intended.
+* Snow e065_g15n: mull to 4; NC bottomed Windswept Heath, keeping one land, and then made NO land drop on T1 with
+  Forest in hand. **Dragons e006_g19: the same T1 pattern** (hand Wooded Foothills, 2 Temple Garden, Exploration, Wild
+  Growth, Enchanted Evening; NC passed T1 with no land). Executor trace (`MTG_FD_TRACE=1`, repro
+  `build/scratch/duel/nc/t1probe2.sh`, digest-identical to the A/B game): the T1 root search stopped at
+  searched_depth=1 after 14346 units with the line `<pass>{land=<none>}` (win=8), the executor deferred the land and
+  main 2 played nothing. cand11 on its own hand also stopped at depth 1 (59768 units) but its line was Foothills +
+  Exploration. So under NC the budget-bound T1 root can return the idle pass over an equal-win-turn line that makes a
+  land drop. EE's T1-T3 no-land turns across the A/B rose (T1 203 vs 150 of 1199, T2 238 vs 208, T3 476 vs 412; a
+  held uncracked fetch also counts as no land, so this is an upper bound). OPEN: root-cause why the NC root spent fewer
+  units and preferred the pass on the tie (budget order: pass evaluated first and the budget cut before the land
+  lines? or the graded tie-break `tb` missing on the blinded root). Likely a real part of the EE drop below.
+
+### 6.5 Paired A/B vs cand11 (screen set, 20 decks x 60, Breaching excluded; bin3, NC on both sides)
+1199 of 1200 duels (snow e043_g12 still running when this was written; pair with `build/scratch/duel/nc/ab_report.py
+ab3/batch.err build/scratch/duel/cand11/ab/batch.err`). EE win %, paired delta in percentage points with se, flips,
+CPU ratio. Anchor: EE should win >50% overall and ~60% vs creature decks; the opponents have keep tables and EE has none.
+"creature (11)" is the grouping of build/scratch/duel/s13/summary7.py.
+```
+deck                 n  cand11      NC   d pp    se ->EE ->op   cpu
+antilife            60   21.7%   15.0%   -6.7   6.2    5    9  1.23
+boars               60   68.3%   50.0%  -18.3   7.3    5   16  0.79
+burn                60   10.0%   23.3%  +13.3   5.6   10    2  1.06
+creature_giving     60   73.3%   80.0%   +6.7   7.1   11    7  1.05
+critter             60   25.0%   23.3%   -1.7   6.1    6    7  0.66
+cyclone             60   56.7%   60.0%   +3.3   8.2   13   11  1.54
+dragons             60   70.0%   53.3%  -16.7   6.8    4   14  1.36
+elementals          60   45.0%   53.3%   +8.3   6.8   11    6  1.94
+galadriel           60   16.7%   20.0%   +3.3   4.7    5    3  0.92
+giants              60   68.3%   63.3%   -5.0   6.5    6    9  2.00
+hydras              60   71.7%   61.7%  -10.0   7.8    8   14  1.01
+landfall            60   76.7%   60.0%  -16.7   6.4    3   13  1.64
+merfolk             60   38.3%   28.3%  -10.0   5.7    3    9  1.07
+merfolkturns        60   55.0%   55.0%   +0.0   7.5   10   10  1.26
+modernrwburn        60    1.7%    1.7%   +0.0   0.0    0    0  0.99
+onedropburn         60    3.3%    5.0%   +1.7   1.7    1    0  1.29
+pd                  60   56.7%   58.3%   +1.7   6.9    9    8  1.05
+snow                59   76.3%   54.2%  -22.0   7.3    4   17  1.20
+spirits             60   43.3%   35.0%   -8.3   6.0    4    9  0.85
+stompy              60   25.0%   25.0%   +0.0   6.3    7    7  1.19
+----------------------------------------------------------------------
+ALL               1199   45.1%   41.3%   -3.8   1.4  125  171  1.16
+non-burn          1019   52.2%   46.8%   -5.4   1.6  114  169  1.16
+creature (11)      660   47.6%   45.0%   -2.6   2.0   79   96  1.15
+burn (3)           180    5.0%   10.0%   +5.0   2.0   11    2  1.08
+```
+NC costs EE 3.8 pp overall (se 1.4) and 5.4 pp outside burn; the largest drops are Snow -22.0, Boars -18.3, Dragons
+-16.7, Landfall -16.7. EE gains against burn (+5.0 over the three burn decks): those opponents lose their own
+clairvoyance too. CPU 1.16x cand11. EE stays below the anchor (41.3% overall, 45.0% vs the creature group).
 
 ### 6.6 K=1 vs K=4 (bin3, the 21 smoke duels, `MTG_BLIND_K=4` vs the K=1 smoke)
 * 244 main-search decisions: 11.5% (28) played a different plan than sample 0; all four samples agreed on 67% (agree0
