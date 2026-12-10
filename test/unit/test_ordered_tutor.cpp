@@ -228,6 +228,9 @@ TEST_CASE("ordered tutor pins: literal package and source must match the live re
     CHECK(gone.next == 0);
     orderedtutor::Cursor other(pins);
     CHECK(other.Read({0, 21, source.name}, {pins[0].package}).status == orderedtutor::PinStatus::Stale);
+    orderedtutor::Cursor bad_resume(pins);
+    bad_resume.next = pins.size() + 1;
+    CHECK(bad_resume.Read(source, {pins[0].package}).status == orderedtutor::PinStatus::Stale);
 }
 
 TEST_CASE("ordered tutor pins: nested scopes and muted recomputes preserve the caller cursor")

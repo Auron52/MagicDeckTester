@@ -48,6 +48,7 @@ struct Cursor
     PinRead Read(const Source& source, const std::vector<std::string>& legal)
     {
         if (stale) { return {PinStatus::Stale, nullptr}; }
+        if (next > pins.size()) { stale = true; return {PinStatus::Stale, nullptr}; }
         if (next >= pins.size())
         {
             if (first_unbound != nullptr && !first_unbound->pending)
