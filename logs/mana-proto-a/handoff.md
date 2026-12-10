@@ -51,6 +51,18 @@
   land contract are concrete useful cases. Remaining sourcebirth, conditionalpayments, compoundloops,
   colour/yield windows, sharedlife/fixedfees, unmarkedoldpayer recovery, Mirror/EDFquality andCPU stayopen.
 
+### Session 22 pushed checkpoint
+
+PUSHED source039585b0c and report480711a8b. Working tree clean before this status note.
+Reference101 own80747rc0: all145trees safe. No local engine/build/test jobs remain.
+New exact-head Windows run48663870274 (480711a8b) is PENDING behind b402/run48655841521;
+newwatch17345 writes s8/windows_480711a8b.watch.log, oldwatch11266 remains active. Capture their
+own exits when they finish. Prior5607/run48649616064 is PASSED (own12155rc0). Do not idle onCI.
+The13500-game and full-unit validation is complete, with current Mirror/EDF issues unchanged.
+Goal stays ACTIVE; continue useful Aura priority and undecided-land work, then remaining coverage.
+Latest USER correction about Training Grounds is verbatim in ordering-rulings.md and included in
+mana-strategic-exclusions.md. No new B branch, broad Cloud prune, ledger waiver or adoption.
+
 ## Session 21 checkpoint -- admission bridge measured; adoption still blocked
 
 - Remote checkpoint5607fb296 includes c660/cd9/a7b and report22–24. LOCAL source commits13cb80019
