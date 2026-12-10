@@ -268,12 +268,24 @@ def site_section(recs, pays, top):
             rows.append([deck, site, len(rs), "%d/%d (%.2f%%)" % (agree, len(comp), 100.0 * agree / max(1, len(comp))),
                          sum(1 for r in comp if r["agree"] == 0 and r["v"] == "payable"),
                          sum(1 for r in comp if r["agree"] == 0 and r["v"] == "unpayable"),
-                         len(rs) - len(comp), ("%d/%d" % (sum(r["order_agree"] for r in oc), len(oc))) if oc else "-",
+                         len(rs) - len(comp),
+                         sum(1 for r in rs if r.get("site_says", r["engine"]) == 1 and r["engine"] == 0),
+                         sum(1 for r in rs if r.get("prov", 0) == 1),
+                         sum(1 for r in rs if r.get("land", 0) > 0),
+                         ("%d/%d" % (sum(r["order_agree"] for r in oc), len(oc))) if oc else "-",
                          "%s / %s / %s" % (fmt_ns(statistics.median(pns)), fmt_ns(pct(pns, 0.99)), fmt_ns(max(pns))),
                          ("%s / %s" % (fmt_ns(statistics.median(ens)), fmt_ns(pct(ens, 0.99)))) if ens else "-"])
             selftest[(deck, site)] = (agree, len(comp), sum(r["order_agree"] for r in oc), len(oc))
-        out.append(table(["deck", "site", "samples", "agree", "solver pays, site refuses", "solver refuses, site pays",
-                          "unmodeled/capped", "order agree", "solver ns median/p99/max", "site ns median/p99"], rows))
+        out.append(table(["deck", "site", "samples", "agree", "solver pays, engine refuses", "solver refuses, engine pays",
+                          "unmodeled/capped", "site admits, engine drops", "provisional admits", "plan land played",
+                          "order agree", "solver ns median/p99/max", "site ns median/p99"], rows))
+        out.append("\n`engine` = the engine's FINAL verdict on the sampled line: a reject is final; an admit at `gate` / "
+                   "`consider` / `apco` (a bound, a deferred check, an order decider) counts as engine-paid only when "
+                   "the deferred check passes (`consider`, MTG_SOLVE_AURA_PAYER_DEFER / _RESCUE_DEFER: the "
+                   "`provisional admits`) and the engine's own apply realises every action (Apco: in the order it "
+                   "chose). `site admits, engine drops` counts the admits that failed either. `plan land played`: "
+                   "`consider` lines asked on the board with the undecided plan's greedy pre-combat drop, the board the "
+                   "apply pays them on.\n")
         dis = [r for r in s if r["agree"] == 0 or r["order_agree"] == 0]
         if dis:
             sig = collections.Counter((r["deck"], r["site"], r["v"], r.get("fail_card") or r.get("why", ""),

@@ -3791,6 +3791,12 @@ public:
     // test), when the human manually taps this land, or when HumanLandManaMayBeUsed says it may be used.
     static bool HumanLandShockPay(const GameState& state, const Plan& plan, bool spends_after,
                                   bool tapped_by_human);
+    // (Mana-solver spike addition, read-only.) `state` with `plan`'s own land drop played on a copy, the way the
+    // apply plays it before the plan's casts: a searched land as chosen, an undecided autonomous plan's greedy
+    // pre-combat drop (SimulateLandPlay); a deferred drop (Karoo / Plan::land_slot != 0) or a spent drop plays
+    // nothing. The pre-cast board the line is paid on (the H3 site shadow asks Solve::consider's subsets on it).
+    // Pre-combat semantics: the caller decides whether the apply plays a drop at all in this main.
+    static GameState BoardWithPlanLandDrop(const GameState& state, const Plan& plan);
     // A CAST ORDER'S PAYABILITY, AS THE APPLY WORLDS REALISE IT -- the projection a provider's
     // ArrangeCastOrder uses when an order may only move "when the line is otherwise unpayable" (the
     // EDF land-Aura range, MTG_EDF_AURA_RANGE). Both work on a scratch copy; `state` is untouched.

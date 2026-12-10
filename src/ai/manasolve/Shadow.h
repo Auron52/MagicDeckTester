@@ -66,6 +66,30 @@ using Recompute = std::function<bool(std::vector<int>* order_in_acts)>;
 void SiteRun(Site s, const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel,
              OrderPolicy policy, bool engine_payable, const std::vector<int>* engine_order, long long engine_ns,
              const Recompute& recompute);
+// (R4/R5 addition) WHAT A SITE'S ANSWER MEANS, so the engine verdict a solver is compared with is the one the engine
+// actually reaches for the line. Three sites answer "payable" with something that is not a payment:
+//   * the gate chains (Gate, Consider) ADMIT on bounds (a flat pool with a same-subset rock's float credited, the
+//     colour models): an admitted subset is realised by the APPLY that scores it, which may drop a cast;
+//   * Consider DEFERS its land-Aura payer and filter-board rescue (MTG_SOLVE_AURA_PAYER_DEFER / _RESCUE_DEFER) to the
+//     subsets that would become the new best, so its admit there is PROVISIONAL;
+//   * Apco is an order decider: it always returns an order, payable or not.
+// And Solve::consider judges an UNDECIDED plan, whose apply plays the greedy pre-combat land drop first, on the board
+// BEFORE that drop (R4): the line it admits is "drop + subset".
+struct AdmitCheck
+{
+    // The engine's verdict on an admit is the engine's own apply of the line (TurnSolver::ApplyPlan on a copy, the
+    // engine's payments; Apco: in the order it chose): payable iff no action is dropped. A reject stays final.
+    bool apply = false;
+    // The line is applied with its plan land drop first: the query is built on TurnSolver::BoardWithPlanLandDrop
+    // (an undecided plan's greedy drop) -- what the prototype is asked to pay is the line the engine plays.
+    bool plan_land = false;
+    // The site's admit is provisional: the deferred check the engine asks before it keeps the subset (true = passes).
+    // Asked here, on the shadow's isolated caches; an admit it refuses is an engine refusal.
+    std::function<bool()> deferred;
+};
+void SiteRun(Site s, const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel,
+             OrderPolicy policy, bool engine_payable, const std::vector<int>* engine_order, long long engine_ns,
+             const Recompute& recompute, const AdmitCheck& admit);
 // A sampled outermost payment (Tfcs): the bill, and the payer's own answer. The query has one step and no plan.
 void SitePayment(const GameState& st, const ManaCost& cost, bool for_creature, bool engine_ok, long long engine_ns,
                  const std::function<bool()>& recompute);
@@ -113,11 +137,23 @@ bool SubsetSite(Site s, const GameState& st, const std::vector<Action>& acts, co
     SiteRun(s, st, acts, sel, policy, r, nullptr, ns, [&](std::vector<int>*) { return recompute(); });
     return r;
 }
-// An inline gate chain's verdict (Gate / Consider): recorded, never re-asked (the null prototype returns it).
+// An inline gate chain's verdict (Gate / Consider): recorded, never re-asked. An admit is checked by the engine's own
+// apply (AdmitCheck::apply), so the verdict the null prototype returns is the engine's final one.
 inline void SiteVerdict(Site s, const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel,
                         bool payable)
 {
-    if (SiteSample(s)) { SiteRun(s, st, acts, sel, OrderPolicy::NearestPayable, payable, nullptr, 0, Recompute()); }
+    if (SiteSample(s))
+    {
+        AdmitCheck a;
+        a.apply = true;
+        SiteRun(s, st, acts, sel, OrderPolicy::NearestPayable, payable, nullptr, 0, Recompute(), a);
+    }
+}
+// (R4/R5 addition) ...with the site's AdmitCheck (Consider: the plan land drop and the deferred payer check).
+inline void SiteVerdict(Site s, const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel,
+                        bool payable, const AdmitCheck& admit)
+{
+    if (SiteSample(s)) { SiteRun(s, st, acts, sel, OrderPolicy::NearestPayable, payable, nullptr, 0, Recompute(), admit); }
 }
 }  // namespace shadow
 }  // namespace manasolve

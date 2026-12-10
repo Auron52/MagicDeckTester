@@ -952,8 +952,23 @@ with `LineQueryFromPlan` (`q.plan` set, `q.site` = `oracle-menu` / `oracle-gate`
 `gate`, `consider`, `spwf`, `sps` (subset sites: a synthetic plan of the subset in the site's order,
 `searched_order = true`, NearestPayable), `ops` (Fixed), `apco` (the decider: the engine's chosen order is compared
 with `cert.order`), and `tfcs` (ONE outermost payment: one Cast step with `pins.cost` = the bill, NO plan -- a replay
-solver may answer Unmodeled, or solve the single payment with `MinimalPayments`). `q.engine_site` is the site's own
+solver may answer Unmodeled, or solve the single payment with `MinimalPayments`). `q.engine_site` is the engine's
 answer, for the null prototype only; a prototype must ignore it.
+
+**What "the engine pays" means at a site (R4/R5 of prototype D's report, fixed 2026-12-10).** Three sites answer
+"payable" with something that is not a payment, so each sampled line is compared with the engine's FINAL verdict
+(`Shadow.h`, `AdmitCheck`; the JSON's `engine`, with the site's raw answer in `site_says`): a reject is final; an
+admit at `gate` / `consider` / `apco` counts as engine-paid only when the engine's own apply of the line realises
+every action (Apco: in the order it chose; `apply_drop` = 1 otherwise). The gate chains admit on bounds (a same-subset
+rock's float credited before the rock is cast: `Utopia Sprawl + Sol Ring` off one Breeding Pool); Apco always returns
+an order. `consider` also DEFERS its land-Aura payer and filter-board rescue (`MTG_SOLVE_AURA_PAYER_DEFER` /
+`_RESCUE_DEFER`) to would-be bests, so its admit there is provisional (`prov` = 1): the shadow asks those deferred
+checks itself, on its isolated caches, with the same expression the engine uses. And `consider` (Solve, the d0 / horizon
+playout) judges an UNDECIDED plan, whose apply plays the greedy pre-combat land drop before the casts, on the board
+BEFORE the drop: its queries are built on `TurnSolver::BoardWithPlanLandDrop` (`land` = 1 when a drop was played), so a
+prototype is asked to pay the line on the board the engine pays it on. The gate needs no land: EnumeratePlansWithLand
+enumerates on the board with the land already down (or deliberately deferred), and Apco runs inside the apply after
+the drop.
 
 **Flags** (all default off): `MTG_MANA_SHADOW=<name>`; `MTG_MANA_SHADOW_SAMPLE=<n>` (H3, every n-th call per site
 and thread, default 64); `MTG_MANA_SHADOW_CERT=0` (skip the H4 check of each Payable certificate);

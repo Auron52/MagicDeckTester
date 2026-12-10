@@ -8678,6 +8678,10 @@ void ApplyPayableCastOrder(const GameState& state, const std::vector<Action>& ac
     const auto t0 = std::chrono::steady_clock::now();
     ApplyPayableCastOrderBody(state, acts, order);
     const long long ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count();
+    // The decider always returns an order, payable or not: the engine's verdict on the line is its own apply in
+    // that order (AdmitCheck::apply, R4 of the spike's prototype-D report).
+    manasolve::shadow::AdmitCheck admit;
+    admit.apply = true;
     manasolve::shadow::SiteRun(manasolve::shadow::Site::Apco, state, acts, given, manasolve::OrderPolicy::NearestPayable,
                                /*engine_payable=*/true, &order, ns, [&](std::vector<int>* out)
     {
@@ -8685,7 +8689,7 @@ void ApplyPayableCastOrder(const GameState& state, const std::vector<Action>& ac
         ApplyPayableCastOrderBody(state, acts, o);
         if (out != nullptr) { *out = o; }
         return true;
-    });
+    }, admit);
 }
 static void ApplyPayableCastOrderBody(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order)
 {

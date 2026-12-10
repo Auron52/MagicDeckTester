@@ -138,9 +138,11 @@ struct LineQuery
     // (cards drawn mid-line). A model may answer Unmodeled; a replay simply replays the plan.
     bool  has_continuation = false;
     std::string site;                  // the harness site that asked (attribution only)
-    // (H3 addition) At a SITE shadow: the site's own answer, recomputed on copies -- true = payable, and for an order
+    // (H3 addition) At a SITE shadow: the engine's answer, recomputed on copies -- true = payable, and for an order
     // site the order it chose (indices into `steps`) in *order. This is what the H6 null prototype ("engine")
     // returns, so its 100% agreement checks the harness's plumbing. Empty outside a site shadow; a prototype ignores it.
+    // It is the engine's FINAL verdict on the line (Shadow.h, AdmitCheck): an admit at the gate / consider / apco sites
+    // counts only when the deferred checks pass and the engine's own apply realises every action.
     std::function<bool(std::vector<int>* order)> engine_site;
 };
 

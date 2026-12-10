@@ -262,6 +262,13 @@ void SiteRun(Site s, const GameState& st, const std::vector<Action>& acts, const
              OrderPolicy policy, bool engine_payable, const std::vector<int>* engine_order, long long engine_ns,
              const Recompute& recompute)
 {
+    SiteRun(s, st, acts, sel, policy, engine_payable, engine_order, engine_ns, recompute, AdmitCheck());
+}
+
+void SiteRun(Site s, const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel,
+             OrderPolicy policy, bool engine_payable, const std::vector<int>* engine_order, long long engine_ns,
+             const Recompute& recompute, const AdmitCheck& admit)
+{
     IPaySolver* solver = ShadowSolver();
     if (solver == nullptr) { return; }
     Frame f;
@@ -270,7 +277,20 @@ void SiteRun(Site s, const GameState& st, const std::vector<Action>& acts, const
     p.land_decided   = true;
     p.searched_order = true;   // the site's given order IS the anchor
     for (int i : sel) { p.actions.push_back(acts[static_cast<std::size_t>(i)]); }
-    LineQuery q = LineQueryFromPlan(st, p, pre);
+    // R4: the board the engine pays the line on. An undecided plan's apply plays the greedy pre-combat drop before
+    // the casts, so the query is asked on that board (the land is down; the plan plays no further land).
+    GameState landed;
+    const GameState* board = &st;
+    int land_played = 0;
+    if (admit.plan_land)
+    {
+        TurnSolver::Plan undecided = p;
+        undecided.land_decided = false;
+        landed = TurnSolver::BoardWithPlanLandDrop(st, undecided);
+        land_played = landed.ActivePlayer().lands_played_this_turn - st.ActivePlayer().lands_played_this_turn;
+        board = &landed;
+    }
+    LineQuery q = LineQueryFromPlan(*board, p, pre);
     q.order = policy;
     q.site  = SiteName(s);
     // step index <-> acts index (Step::action_index indexes p.actions, which is acts[sel[...]])
@@ -286,17 +306,40 @@ void SiteRun(Site s, const GameState& st, const std::vector<Action>& acts, const
         for (int a : in_acts)
         { if (a >= 0 && a < static_cast<int>(acts.size()) && step_of_act[static_cast<std::size_t>(a)] >= 0) { out->push_back(step_of_act[static_cast<std::size_t>(a)]); } }
     };
+    // R5 + the admit check: the engine's FINAL verdict on an admit. A deferred check the engine asks before keeping
+    // the subset, then the engine's own apply of the line (its own order; Apco: the order it chose). Rejects are final.
+    bool admit_ok = true;
+    int  provisional = 0, apply_drop = 0;
+    if (engine_payable && admit.deferred)
+    {
+        provisional = 1;
+        admit_ok = admit.deferred();
+    }
+    if (engine_payable && admit_ok && admit.apply && q.plan != nullptr && !q.steps.empty())
+    {
+        TurnSolver::Plan fp = *q.plan;
+        if (engine_order != nullptr)
+        {
+            std::vector<int> so;
+            to_steps(*engine_order, &so);
+            fp = PlanInOrder(q, so);
+        }
+        else { fp.searched_order = false; }   // a gate's subset is applied the way its plan is: the apply orders it
+        const CertCheck e = CheckScript(*board, fp, pre, {}, /*engine_payments=*/true);
+        if (e.result == CertCheck::Dropped) { admit_ok = false; apply_drop = 1; }
+    }
+    const bool final_payable = engine_payable && admit_ok;
     q.engine_site = [&](std::vector<int>* order) -> bool
     {
         if (!recompute)
         {
             if (order != nullptr && engine_order != nullptr) { to_steps(*engine_order, order); }
-            return engine_payable;
+            return final_payable;
         }
         std::vector<int> o;
         const bool r = recompute(&o);
         if (order != nullptr) { to_steps(o, order); }
-        return r;
+        return r && admit_ok;
     };
     const Verdict v = SolveChecked(*solver, q);
     CertCheck cc;
@@ -304,9 +347,9 @@ void SiteRun(Site s, const GameState& st, const std::vector<Action>& acts, const
                       && (!v.cert.script.empty() || !v.cert.per_step.empty());
     if (checked) { cc = CheckCertificate(q, v.cert); }
     int agree = -1;   // -1 = no comparable answer (Unmodeled / Capped)
-    if (v.kind == Verdict::Payable || v.kind == Verdict::Unpayable) { agree = (v.kind == Verdict::Payable) == engine_payable ? 1 : 0; }
+    if (v.kind == Verdict::Payable || v.kind == Verdict::Unpayable) { agree = (v.kind == Verdict::Payable) == final_payable ? 1 : 0; }
     int order_agree = -1;
-    if (engine_order != nullptr && v.kind == Verdict::Payable)
+    if (engine_order != nullptr && v.kind == Verdict::Payable && final_payable)
     {
         std::vector<int> eo;
         to_steps(*engine_order, &eo);
@@ -316,7 +359,11 @@ void SiteRun(Site s, const GameState& st, const std::vector<Action>& acts, const
     }
     Json j;
     Ctx(j, st, "site", SiteName(s));
-    j.Int("engine", engine_payable ? 1 : 0);
+    j.Int("engine", final_payable ? 1 : 0);   // the engine's final verdict (what `agree` compares with)
+    j.Int("site_says", engine_payable ? 1 : 0);   // the site's own answer (an admit may be a bound / provisional)
+    j.Int("prov", provisional);
+    j.Int("apply_drop", apply_drop);
+    j.Int("land", land_played);
     j.Int("eng_ns", engine_ns);
     j.Int("agree", agree);
     j.Int("order_agree", order_agree);

@@ -67727,6 +67727,9 @@ static GameState WithPlanLandDrop(const GameState& state, const TurnSolver::Plan
     return base;
 }
 
+GameState TurnSolver::BoardWithPlanLandDrop(const GameState& state, const Plan& plan)
+{ return WithPlanLandDrop(state, plan, nullptr); }
+
 static bool CombatSwapStaysPayable(const GameState& state, const TurnSolver::Plan& plan, std::size_t q,
                                    int host = 0)
 {
@@ -70257,7 +70260,16 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         auto mc_store_reject = [&]()
         {
             if (mana_cache_on) { mc_last_gmask = gmask; mc_reject = true; }
-            manasolve::shadow::SiteVerdict(manasolve::shadow::Site::Consider, state, cands, sel, false);   // H3 (spike)
+            // H3 (spike). R4: an undecided plan's apply plays the greedy pre-combat drop first, so the
+            // shadow asks the subset on that board (TurnSolver::BoardWithPlanLandDrop).
+            if (manasolve::shadow::SiteSample(manasolve::shadow::Site::Consider))
+            {
+                manasolve::shadow::AdmitCheck sa;
+                sa.plan_land = is_pre_combat;
+                manasolve::shadow::SiteRun(manasolve::shadow::Site::Consider, state, cands, sel,
+                                           manasolve::OrderPolicy::NearestPayable, false, nullptr, 0,
+                                           manasolve::shadow::Recompute(), sa);
+            }
         };
         ManaPool eff = pool, eff_nc = pool_noncreature;
         bool credited = false;
@@ -70786,7 +70798,30 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
             }
         }
         if (mana_cache_on && !mc_hit) { mc_last_gmask = gmask; mc_reject = false; mc_mana_ok = mana_ok; }
-        if (!mc_hit) { manasolve::shadow::SiteVerdict(manasolve::shadow::Site::Consider, state, cands, sel, true); }   // H3 (spike)
+        // The DEFERRED checks (MTG_SOLVE_RESCUE_DEFER / MTG_SOLVE_AURA_PAYER_DEFER): asked only of a subset that would
+        // replace the best (below). One expression for both askers, so the spike's shadow asks exactly the engine's.
+        auto deferred_checks_pass = [&]() -> bool
+        {
+            if (rescue_pending && !SubsetPayableWithFilters(state, cands, sel) && !range_rescue()) { return false; }
+            if (aura_payer_pending
+                && !(SolveAuraPayerAsExecutedOn() ? SubsetPayableAsExecuted(state, cands, sel)
+                                                  : SubsetPayableWithFilters(state, cands, sel)))
+            { return false; }
+            return true;
+        };
+        // H3 (spike). R5: an admit with a check still pending is PROVISIONAL -- the shadow asks the deferred
+        // checks (on its isolated caches) and then the engine's own apply, so the verdict it compares with is final.
+        // R4: on the board with the undecided plan's greedy pre-combat drop (see mc_store_reject).
+        if (!mc_hit && manasolve::shadow::SiteSample(manasolve::shadow::Site::Consider))
+        {
+            manasolve::shadow::AdmitCheck sa;
+            sa.apply     = true;
+            sa.plan_land = is_pre_combat;
+            if (rescue_pending || aura_payer_pending) { sa.deferred = deferred_checks_pass; }
+            manasolve::shadow::SiteRun(manasolve::shadow::Site::Consider, state, cands, sel,
+                                       manasolve::OrderPolicy::NearestPayable, true, nullptr, 0,
+                                       manasolve::shadow::Recompute(), sa);
+        }
         if (es_on_c) { enumstats::g_c_feas.fetch_add(1, std::memory_order_relaxed); }   // passed colour feasibility
 
         // Irencrag Feat "you can cast only one more spell this turn": reject any subset that casts
@@ -71222,11 +71257,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         // The deferred land-Aura payer (MTG_SOLVE_AURA_PAYER_DEFER): asked only now, of a subset that
         // would REPLACE the best. Same verdict, same subset, same order as the eager form -- see
         // aura_payer_defer for why the result is byte-identical.
-        if (rescue_pending && !SubsetPayableWithFilters(state, cands, sel) && !range_rescue()) { return; }
-        if (aura_payer_pending
-            && !(SolveAuraPayerAsExecutedOn() ? SubsetPayableAsExecuted(state, cands, sel)
-                                              : SubsetPayableWithFilters(state, cands, sel)))
-        { return; }
+        if (!deferred_checks_pass()) { return; }
 
         best_sel    = sel;                      // indices only -- Actions materialize at return
         best_fill_j = fill_j;
