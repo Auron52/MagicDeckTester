@@ -9,6 +9,10 @@ a set lives on the build volume: <root>/build/scratch/duel/replays/<set>/ with t
          Breadth first over the opponent decks of a duel manifest: per deck one EE win and one EE loss (from earlier
          results, which the replaying engine need not reproduce), the round nearest the category's median, cheapest
          first among ties. Writes DIR/manifest.json (each job with "log": true) and DIR/picks.json.
+  sample --out DIR [--manifest M] [--per-deck 5] [--rng-seed 20261210]
+         A REPRESENTATIVE set (USER 2026-12-10: "a representative sample (maybe 5 games each) of Enchanted Evening vs
+         each matchup"): per opponent deck (Breaching excluded), a uniform random sample of the manifest's seed pairs
+         with a fixed, recorded RNG seed. No result filter: the outcome is whatever the replaying binary plays.
   index  DIR [--commit C] [--binary B]
          Writes DIR/index.json from DIR/trace/*_duel.json (the list the viewer's picker reads).
 
@@ -98,6 +102,36 @@ def cmd_pick(a):
           f'(est. {sum(p["cpu_s"] for p in picks) / 60:.0f} CPU-min at the old engine)')
 
 
+def cmd_sample(a):
+    import random
+    man = json.load(open(a.manifest))
+    by_deck = {}
+    for j in man['jobs']:
+        if 'duel' not in j:
+            continue
+        opp = deck_name(j['duel']['deck'])
+        if opp.lower().startswith('breaching'):
+            continue
+        by_deck.setdefault(opp, []).append(j)
+    rng = random.Random(a.rng_seed)
+    jobs, picks = [], []
+    for opp in sorted(by_deck):
+        pool = sorted(by_deck[opp], key=lambda j: j['name'])
+        for j in rng.sample(pool, min(a.per_deck, len(pool))):
+            j = json.loads(json.dumps(j))
+            j['duel']['log'] = True
+            jobs.append(j)
+            picks.append({'job': j['name'], 'opp': opp, 'seed': j['seed'], 'oppSeed': j['duel']['seed'],
+                          'pool': len(pool)})
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    (out / 'manifest.json').write_text(json.dumps({'jobs': jobs}, indent=1))
+    (out / 'picks.json').write_text(json.dumps({'method': 'uniform random per opponent deck', 'rng_seed': a.rng_seed,
+                                                'per_deck': a.per_deck, 'manifest': str(a.manifest), 'picks': picks},
+                                               indent=1))
+    print(f'{len(jobs)} duels over {len(by_deck)} opponent decks (rng seed {a.rng_seed}) -> {out}/manifest.json')
+
+
 def cmd_index(a):
     d = Path(a.dir)
     man = {j['name']: j for j in json.load(open(d / 'manifest.json'))['jobs']}
@@ -127,12 +161,17 @@ def main():
     pk.add_argument('--results', nargs='+', default=[str(x) for x in DEFAULT_RESULTS])
     pk.add_argument('--per-deck', type=int, default=2)
     pk.add_argument('--max-cpu-s', type=float, default=150.0)
+    sm = sub.add_parser('sample')
+    sm.add_argument('--out', required=True)
+    sm.add_argument('--manifest', default=str(DEFAULT_MANIFEST))
+    sm.add_argument('--per-deck', type=int, default=5)
+    sm.add_argument('--rng-seed', type=int, default=20261210)
     ix = sub.add_parser('index')
     ix.add_argument('dir')
     ix.add_argument('--commit', default=None)
     ix.add_argument('--binary', default=None)
     a = p.parse_args()
-    {'pick': cmd_pick, 'index': cmd_index}[a.cmd](a)
+    {'pick': cmd_pick, 'sample': cmd_sample, 'index': cmd_index}[a.cmd](a)
 
 
 if __name__ == '__main__':
