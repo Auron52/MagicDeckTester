@@ -112,7 +112,7 @@ inline int CountTamanoa(const GameState& s, int ctrl)
     int n = 0;
     for (const Permanent& p : s.battlefield)
     {
-        if (p.controller_index != ctrl) { continue; }
+        if (p.controller_index != ctrl || p.pay_sac_eaten) { continue; }
         const CardDefinition* d = Def(p);
         if (d && d->params.noncreature_damage_lifegain) { ++n; }
     }
@@ -125,7 +125,7 @@ inline bool PurityProtects(const GameState& s, int player)
     if (DamageCantBePreventedNow(s)) { return false; }
     for (const Permanent& p : s.battlefield)
     {
-        if (p.controller_index != player) { continue; }
+        if (p.controller_index != player || p.pay_sac_eaten) { continue; }
         const CardDefinition* d = Def(p);
         if (d && d->params.prevent_noncombat_to_self_gain) { return true; }
     }
@@ -244,7 +244,7 @@ inline int ApplyLifegainReplacements(const GameState& s, int player, int amt)
     long long plus = 0, mult = 1;
     for (const Permanent& p : s.battlefield)
     {
-        if (p.controller_index != player) { continue; }
+        if (p.controller_index != player || p.pay_sac_eaten) { continue; }
         const CardDefinition* d = Def(p);
         if (!d) { continue; }
         plus += d->params.lifegain_plus;

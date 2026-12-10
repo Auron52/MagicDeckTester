@@ -122,3 +122,33 @@ assertions under MTG_RFX_VERIFY=1 and MTG_FAST_SIG_VERIFY=1. This validates the
 inert enumeration/explicit-commit slice only; all three production gain callers
 remain unchanged and Remedy/search/viewer/trigger-scheduler integration remains
 open. Root remains active; scratch transport reviewer continues independently.
+
+### Paid-source observer boundaries — 2026-12-10 22:41 UTC
+Primitivebc87e6bfc is pushed and348casespassed. New Windows48662958757 is
+pending; GitHub automatically superseded pendingae1684 run48660897541 (cancelled),
+while8d5209620 run48656904983 remainsactive. No running CI manually cancelled.
+New watcher20931/cell128, PRIMARYbuild/scratch/triple-ci-48662958757-watch.
+
+Root reviewed scratch gain-transport design. It requires owned affected-player
+menus and true suspended resolution, source LKI for each Purity/Tamanoa trigger,
+and APNAP trigger scheduling; a flat own-plan maximization cannot choose for
+the opponent. Scope-exit trigger drains must not execute suspended work.
+The production Remedy and watcher lifetime gaps remain OPEN.
+
+Applied revised observer patch5c168a5ed28fea6429b269d8781fc235f15d977f676ddb49d5010a6b985c4299
+to exclude pay_sac_eaten only in CountTamanoa, PurityProtects, numerical gain
+replacements and StaticLifeLockOnBattlefield. Root rejected the earlier generic
+dmgev::Def change because definition/LKI readers classify retained mana sources;
+Def stays unchanged. Fourfocusedcases cover observers, restrictions, actual delayed
+delivery and Sunbaked Canyon payment classification. UNBUILT until current
+source-matched2-slotbuild passes; PRIMARYbuild/scratch/triple-paid-observers-
+{build,test}.log/.exit/.pid. CommitPaySacSacrifices clears all markers before
+serial departure; its full owned-batch/incarnation problem remains OPEN, as does
+historical Manabarbs source-snapshot delivery. No live source delegation.
+Root goal/owner3/two-hour4/standby5 remain active; root sole integrator.
+
+Paid-observer source-matched build and verification completed exit0:352/352cases,
+2,713,590assertions under MTG_RFX_VERIFY=1 and MTG_FAST_SIG_VERIFY=1. Logs
+PRIMARY build/scratch/triple-paid-observers-{build,test}.log/.exit. Ready to commit
+this bounded correction; Def remains unchanged. Production Remedy/owned suspended
+menus/APNAP watcher lifetime and atomic batch/cost work remain OPEN.

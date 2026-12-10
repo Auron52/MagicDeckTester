@@ -2391,7 +2391,7 @@ inline bool StaticLifeLockOnBattlefield(const GameState& state, bool want_no_gai
     if (!state.deck_has_static_life_locks) { return false; }
     for (const Permanent& p : state.battlefield)
     {
-        if (p.def_absent) { continue; }
+        if (p.def_absent || p.pay_sac_eaten) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d == nullptr) { continue; }
         if (want_no_gain ? d->params.static_players_cant_gain_life : d->params.static_damage_cant_be_prevented)

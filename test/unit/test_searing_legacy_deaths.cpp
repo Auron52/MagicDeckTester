@@ -640,3 +640,93 @@ TEST_CASE("Delayed gain results: logically paid sources do not replace or prohib
     const std::vector<delayedgain::Result> expected{{3, 0}};
     REQUIRE(prepared.choices == expected);
 }
+
+
+TEST_CASE("Paid damage observers: paid sources provide no Purity Tamanoa or gain replacement")
+{
+    GameState s = LegacyBoard();
+    const int purity = LegacyPut(s, "Purity", 61, 0);
+    const int tamanoa = LegacyPut(s, "Tamanoa", 62, 0);
+    const int rhox = LegacyPut(s, "Rhox Faithmender", 63, 0);
+    s.dmg_events_armed = true;
+    CHECK(dmgev::PurityProtects(s, 0));
+    CHECK(dmgev::CountTamanoa(s, 0) == 1);
+    CHECK(dmgev::ApplyLifegainReplacements(s, 0, 3) == 6);
+    // Reservations have not paid the sacrifice: the marker remains false, as above.
+    // A logically completed mana sacrifice must disappear from all three observers.
+    for (int i : {purity, tamanoa, rhox}) { s.battlefield[i].pay_sac_eaten = true; }
+    CHECK_FALSE(dmgev::PurityProtects(s, 0));
+    CHECK(dmgev::CountTamanoa(s, 0) == 0);
+    CHECK(dmgev::ApplyLifegainReplacements(s, 0, 3) == 3);
+    // Definition/LKI access stays available: it is not itself a live-presence predicate.
+    for (int i : {purity, tamanoa, rhox}) { CHECK(dmgev::Def(s.battlefield[i]) != nullptr); }
+}
+
+TEST_CASE("Paid damage observers: logically paid global restrictions are absent")
+{
+    GameState s = LegacyBoard();
+    const int lynx = LegacyPut(s, "Sunspine Lynx", 61, 1);
+    LegacyPut(s, "Purity", 62, 0);
+    s.deck_has_static_life_locks = true;
+    CHECK(PlayersCantGainLifeNow(s));
+    CHECK(DamageCantBePreventedNow(s));
+    CHECK_FALSE(dmgev::PurityProtects(s, 0));
+    s.battlefield[lynx].pay_sac_eaten = true;
+    CHECK_FALSE(PlayersCantGainLifeNow(s));
+    CHECK_FALSE(DamageCantBePreventedNow(s));
+    CHECK(dmgev::PurityProtects(s, 0));
+    // Turn-scoped prohibitions retain their independent lifetime.
+    s.players_cant_gain_life_this_turn = true;
+    s.damage_cant_be_prevented_this_turn = true;
+    CHECK(PlayersCantGainLifeNow(s));
+    CHECK(DamageCantBePreventedNow(s));
+    CHECK_FALSE(dmgev::PurityProtects(s, 0));
+}
+
+TEST_CASE("Paid damage observers: the real delayed route ignores paid Purity and Tamanoa")
+{
+    GameState s = LegacyBoard();
+    s.dmg_events_armed = true;
+    s.own_death_live = true;
+    SUBCASE("a paid Purity does not replace the later damage")
+    {
+        const int p = LegacyPut(s, "Purity", 61, 0);
+        s.battlefield[p].pay_sac_eaten = true;
+    }
+    SUBCASE("a paid Tamanoa does not observe the later damage")
+    {
+        const int p = LegacyPut(s, "Tamanoa", 61, 0);
+        s.battlefield[p].pay_sac_eaten = true;
+    }
+    DelayedDeathNode node;
+    node.source_lki = CardDatabase::Instance().Lookup("Searing Blood")->card;
+    node.source_controller = 0;
+    node.amount = 3;
+    ResolveDelayedDeathDamageEvent(s, 0, node);
+    CHECK(s.players[0].life == 17);
+    CHECK(s.players[0].life_gained_this_turn == 0);
+}
+
+
+TEST_CASE("Paid damage observers: retained source definition still classifies life payment")
+{
+    GameState s = LegacyBoard();
+    s.dmg_events_armed = true;
+    LegacyPut(s, "Purity", 61, 0);
+    const int canyon = LegacyPut(s, "Sunbaked Canyon", 62, 0);
+    Permanent& source = s.battlefield[canyon];
+    // This is a retained source of an already executing operation, not permission
+    // to activate a logically absent permanent again. Def supplies source facts;
+    // the individual live-observer loops enforce presence instead.
+    SUBCASE("ordinary source") { }
+    SUBCASE("source retained after logical departure") { source.pay_sac_eaten = true; }
+    const auto* d = dmgev::Def(source);
+    REQUIRE(d != nullptr);
+    REQUIRE(d->params.tap_is_life_payment);
+    CHECK(dmgev::CanPayManaTapLife(s, 0, *d));
+    dmgev::ArmedManaTap(s, 0, source, 1);
+    CHECK(s.players[0].life == 19); // paying life is not prevented by Purity
+    CHECK(source.mana_tap_life_loss == 0); // no damage history was invented
+    CHECK(source.mana_tap_mark == dmgev::kMarkLand);
+    CHECK(s.players[0].life_gained_this_turn == 0);
+}
