@@ -30160,6 +30160,36 @@ void CoinFlipProvider::TavernVictimCandidates(
         }), indices.end());
     }
 
+    // KEEP THE ENGINE (MTG_COIN_TAVERN_KEEP_ENGINE, default OFF pending its A/B; a HEURISTIC prune, lossy). While a
+    // land or a Treasure can pay the sacrifice, do not offer the deck's coin engine as the victim: Krark's Thumb,
+    // Krark, Chance Encounter, a Frenetic Efreet, Yusri or another Tavern. Lossy because the flip tape is known: a
+    // Krark about to lose flips can be worth less than a land. Branch census: Tavern victims lead 2003/1's odometer.
+    static const bool s_keep_engine = EnvOn("MTG_COIN_TAVERN_KEEP_ENGINE");
+    if (s_keep_engine && !HumanPlayActive())
+    {
+        auto engine = [&](const Permanent& p)
+        {
+            if (p.is_token || p.card.HasType(CardType::Land)) { return false; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d == nullptr) { return false; }
+            const CardParams& q = d->params;
+            return q.coin_flip_double || q.krark_cast_flip || q.coin_win_luck || q.frenetic_coin_ability
+                || q.tavern_flip_cost.has_value() || q.attack_coin_flips_max > 0;
+        };
+        bool cheap_victim = false;
+        for (int i : indices)
+        {
+            const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+            if (!engine(p) && (p.card.HasType(CardType::Land) || p.card.m_name == "Treasure Token"))
+            { cheap_victim = true; break; }
+        }
+        if (cheap_victim)
+        {
+            indices.erase(std::remove_if(indices.begin(), indices.end(), [&](int i)
+            { return engine(s.battlefield[static_cast<std::size_t>(i)]); }), indices.end());
+        }
+    }
+
     // Coin-only dominance: both choices pay the same Tavern cost
     // and use the same flip tape. A plain untapped U/R dual can supply every
     // colour this deck can spend, now and again after untapping; a Treasure
@@ -30203,6 +30233,344 @@ void CoinFlipProvider::TavernVictimCandidates(
         return (p.card.m_name == "Steam Vents" || p.card.m_name == "Sulfur Falls")
             && !p.is_token && plain(p);
     }), indices.end());
+}
+
+// BRAINGEYSER X MENU (MTG_COIN_GEYSER_MENU, DEFAULT ON since 2026-12-10 at MIN_DRAW 5 / MIN_DRAW_BOTH 10, USER:
+// "sounds good on the X=5 or more call. Let's go with it." -- clairvoyant A/B 0.94x units alone, 0.64x with smart
+// discard, no row slower; blind study: keep-backs drawing < 5 cards lost 7-29, 5+ neutral-to-better; =0 -> the base.
+// A provider prune, USER design
+// 2026-12-10: "When we have enough mana to finish the opponent just do so. When we are low on mana just
+// draw the maximum and only when we have like maybe 12+ mana should we consider keeping enough mana to go
+// off with the combo.", later refined to a minimum draw, below). The census put ~98% of the candidate plans on Braingeyser's self-draw menu
+// {cap, half, 1, 2, 3}, and at d5/b20 the heavy decisions overran every pass. So:
+//   * the minimal lethal X at the opponent is affordable -> that cast is the only Braingeyser offered
+//     (no self target at all);
+//   * otherwise no opponent cast (the base's non-lethal "mill max now, finish next turn" option goes),
+//     and the self target offers the maximum draw only;
+//   * the self target also offers keep-back X values for the combo creatures we must still DRAW (not on the
+//     battlefield, not in hand), each only when it still draws MTG_COIN_GEYSER_MIN_DRAW (default 5) cards -- 9 mana
+//     for a missing Tavern, 10 for a missing Efreet -- and the keep-back for BOTH only when it draws
+//     MTG_COIN_GEYSER_MIN_DRAW_BOTH (default 10) cards, i.e. 17 mana (Tavern Scoundrel {1}{R} = 2, Frenetic
+//     Efreet {1}{U}{R} = 3, both = 5), so a drawn piece can be cast the same turn. With both on the
+//     battlefield the go-off itself is free ({0} activations), so the maximum is the only X.
+// LOSSY, by design: the half/1/2/3 draws and the two-turn mill are no longer findable. MTG_UNPRUNED=xspell
+// (DecisionUnpruned) restores the base menu; human play keeps the base's one representative per target.
+// MEASUREMENT ARMS (per job via heurarm, so one pooled blind batch holds every arm). USER 2026-12-10: "we should
+// judge the quality keeping in mind that clairvoyance can cause issues in this situation ... At which point does it
+// make sense to hold back mana non-clairvoyantly?" The searched menu lets the search pick cap vs keep-back after
+// reading the library, so two FORCED POLICIES answer the question instead: MTG_COIN_GEYSER_FORCE_CAP offers the
+// maximum draw only; MTG_COIN_GEYSER_FORCE_KEEP offers only the keep-backs whenever one qualifies (the maximum
+// otherwise). Neither is a play candidate; both default OFF.
+std::vector<int> CoinFlipProvider::DrawXCandidates(const GameState& s, const CardDefinition& def,
+                                                   bool target_opponent, int max_affordable) const
+{
+    std::vector<int> base = DeckProvider::DrawXCandidates(s, def, target_opponent, max_affordable);
+    static const bool s_menu = EnvOn("MTG_COIN_GEYSER_MENU", true);
+    if (!heurarm::Flag(heurarm::COIN_GEYSER_MENU, s_menu) || DecisionUnpruned(UnprunedGate::XSpell) || HumanPlayActive()) { return base; }
+    const int lethal = opponentdeck::ForcedDrawLethalX(s);
+    const bool lethal_now = lethal > 0 && lethal <= max_affordable;
+    if (target_opponent)
+    {
+        if (lethal_now) { return { lethal }; }
+        return {};
+    }
+    if (lethal_now) { return {}; }
+    const int lib = static_cast<int>(s.ActivePlayer().library.size());
+    const int cap = std::min(max_affordable, lib);
+    if (cap <= 0) { return {}; }
+    std::vector<int> out{cap};
+    static const bool s_force_cap = EnvOn("MTG_COIN_GEYSER_FORCE_CAP");
+    if (heurarm::Flag(heurarm::COIN_GEYSER_FORCE_CAP, s_force_cap)) { return out; }
+    // USER 2026-12-10: "It might actually be best to do it based on drawing at least x (let's say 5) cards instead.
+    // So, for example, if you have an Efreet out, you could draw 5 and play the Scoundrel for 9 mana. With a scoundrel
+    // out, you could draw 5 and play the efreet for 10 mana. With neither out, you could draw 5 and play both for 12
+    // mana." So a keep-back X is offered only when it still draws MTG_COIN_GEYSER_MIN_DRAW (default 5) cards.
+    static const int s_min_draw = EnvInt("MTG_COIN_GEYSER_MIN_DRAW", 5);
+    int pips = def.card.m_mana_cost.x_pips; if (pips < 1) { pips = 1; }
+    {
+        // A piece on the battlefield OR in hand needs no keep-back. USER 2026-12-10, on keeping back for both: "the
+        // odds of drawing them both is pretty low even with X=5. Unless we happen to have one in hand, but then we
+        // should play that one." Casting the held piece and then drawing reaches the same position as keeping its
+        // mana back, so only pieces we must DRAW count.
+        bool tavern = false, efreet = false;
+        auto mark = [&](const Card& c)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (!d) { return; }
+            if (d->params.tavern_flip_cost.has_value()) { tavern = true; }
+            if (d->params.frenetic_coin_ability) { efreet = true; }
+        };
+        for (const Permanent& p : s.battlefield) { if (p.controller_index == s.active_player_index) { mark(p.card); } }
+        for (const Card& c : s.ActivePlayer().hand) { mark(c); }
+        // USER 2026-12-10: keep back for "whichever or both of Tavern Scoundrel or Frenetic Efreet"; "it might
+        // actually be a good idea to go even higher for both pieces" -> MTG_COIN_GEYSER_MIN_DRAW_BOTH (default 10).
+        static const int s_min_draw_both = EnvInt("MTG_COIN_GEYSER_MIN_DRAW_BOTH", 10);
+        std::vector<std::pair<int, int>> needs;   // (mana kept back, minimum draw)
+        if (!tavern) { needs.push_back({2, s_min_draw}); }
+        if (!efreet) { needs.push_back({3, s_min_draw}); }
+        if (!tavern && !efreet) { needs.push_back({5, s_min_draw_both}); }
+        for (const auto& [need, min_draw] : needs)
+        {
+            const int keep = cap - (need + pips - 1) / pips;
+            if (keep >= std::max(1, min_draw) && keep < cap && std::find(out.begin(), out.end(), keep) == out.end())
+            { out.push_back(keep); }
+        }
+    }
+    static const bool s_force_keep = EnvOn("MTG_COIN_GEYSER_FORCE_KEEP");
+    if (out.size() > 1 && heurarm::Flag(heurarm::COIN_GEYSER_FORCE_KEEP, s_force_keep)) { out.erase(out.begin()); }
+    return out;
+}
+
+// SMART CLEANUP DISCARD (MTG_COIN_SMART_DISCARD, DEFAULT ON since 2026-12-10, USER: "It is fine to just turn on
+// without blind search." A/B: 0.81x units alone, 0.64x with the Braingeyser menu, no row slower; =0 -> the base). USER
+// 2026-12-10: "We also need a smart discard heuristic, though, as drawing the maximum can put important cards at
+// risk." and "For the discard heuristic we should use bucketing. Tutors should fill in for missing pieces that they
+// can get when the piece itself is missing. Note that for Frenetic Efreet the sacrifice doesn't reallly matter as we
+// only activate it a whole lot when we go off ... and otherwise leave the ability alone."
+// The base sheds the highest mana value first: Chance Encounter, then Efreet / Recruiter / Stitch.
+// ROLES the go-off needs: the KILL (Braingeyser), TAVERN (unless one is on the battlefield) and EFREET (likewise).
+// A role is filled by the piece in hand; when the piece is missing, by ONE tutor that can fetch it:
+//   Muddle the Mixture (transmute, mana value 2): Braingeyser, Tavern;  Imperial Recruiter (creature, power <= 2):
+//   Tavern, Efreet;  Gamble: anything, but only for a role no specific tutor covers (its discard is random).
+// BUCKETS, last to go first:
+//   CORE 900+     the role fillers (pieces 960/940, specific tutors 920, a Gamble filling a gap 900);
+//   LANDS 860     the land drops that reach 3 mana;
+//   BACKUP 840    Chance Encounter while Tavern (not in play) or Braingeyser is missing, and its 4th land (830);
+//   STITCH 800    first Stitch in Time (810 with a Krark's Thumb in play or hand); a first Thumb 790 beside it or
+//                 beside a live Fiery Gambit; Fiery Gambit 780 while the opponent controls a creature to target;
+//   SUPPORT       one more land drop below seven 600, 2nd Braingeyser 600, first Thumb (no Stitch) 550, 2nd Tavern
+//                 (doubles the Treasures) 500, spare tutor 450, spare Gamble 420, Krark 400, Yusri 350, Fiery Gambit
+//                 (no target) 300, Chance Encounter (pieces present) 250;
+//   SURPLUS <200  further Stitch / Braingeyser, extra Efreet (no backup needed), extra lands, extra Thumb / Chance.
+// Slots go to the LOWEST hand index of each name and the tutor assignment takes the lowest-index tutor of each kind,
+// so shedding an unkept card never changes what is kept: the ranking is prefix-stable (CleanupDiscardShedStable).
+// Candidates (the searched cleanup fan) are the two most expendable distinct names; the shed order is the whole hand.
+std::vector<int> CoinFlipProvider::CoinCleanupRanking(const GameState& s) const
+{
+    const Player& ap = s.ActivePlayer();
+    const int me = s.active_player_index;
+    int lands_bf = 0;
+    bool tavern_bf = false, efreet_bf = false, thumb_bf = false, luck_bf = false;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        if (p.card.IsLand()) { ++lands_bf; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (!d) { continue; }
+        if (d->params.tavern_flip_cost.has_value()) { tavern_bf = true; }
+        if (d->params.frenetic_coin_ability) { efreet_bf = true; }
+        if (d->params.coin_flip_double) { thumb_bf = true; }
+        if (d->params.coin_win_luck) { luck_bf = true; }
+    }
+    const int n = static_cast<int>(ap.hand.size());
+    auto is = [&](int i, const char* nm) { return ap.hand[static_cast<std::size_t>(i)].m_name.str() == nm; };
+    auto first_of = [&](const char* nm, const std::vector<signed char>& used)
+    {
+        for (int i = 0; i < n; ++i) { if (!used[static_cast<std::size_t>(i)] && is(i, nm)) { return i; } }
+        return -1;
+    };
+    std::vector<signed char> core(static_cast<std::size_t>(n), 0);   // 0 = not core, else the CORE rank (-1 = Gamble filler)
+    // Pieces first.
+    const int geyser = first_of("Braingeyser", core);
+    if (geyser >= 0) { core[static_cast<std::size_t>(geyser)] = 3; }
+    const int tavern = tavern_bf ? -1 : first_of("Tavern Scoundrel", core);
+    if (tavern >= 0) { core[static_cast<std::size_t>(tavern)] = 2; }
+    const int efreet = efreet_bf ? -1 : first_of("Frenetic Efreet", core);
+    if (efreet >= 0) { core[static_cast<std::size_t>(efreet)] = 2; }
+    // Then one tutor per missing role. USER 2026-12-10: "Gamble should be prioritized below other tutors because
+    // of the random effect, but should fill in any remaining gaps." So the specific tutors go first, the most
+    // constrained role first (Efreet: Recruiter only; the kill: Muddle only; Tavern: either), and Gamble then fills
+    // whichever roles are still open, at a lower CORE rank.
+    bool need_efreet = !efreet_bf && efreet < 0, need_kill = geyser < 0, need_tavern = !tavern_bf && tavern < 0;
+    auto fill = [&](bool& need, std::initializer_list<const char*> tutors, signed char rank_code)
+    {
+        if (!need) { return; }
+        for (const char* t : tutors)
+        {
+            const int i = first_of(t, core);
+            if (i >= 0) { core[static_cast<std::size_t>(i)] = rank_code; need = false; return; }
+        }
+    };
+    fill(need_efreet, {"Imperial Recruiter"}, 1);
+    fill(need_kill, {"Muddle the Mixture"}, 1);
+    fill(need_tavern, {"Muddle the Mixture", "Imperial Recruiter"}, 1);
+    fill(need_efreet, {"Gamble"}, -1);
+    fill(need_kill, {"Gamble"}, -1);
+    fill(need_tavern, {"Gamble"}, -1);
+    // USER 2026-12-10: "Another good card is Stitch in Time, particularly if we are using it with Krark's thumb, but
+    // these go below hitting 3 mana and the combo. Chance Encounter can be kept if we are missing key pieces like
+    // Scoundrel or Braingeyser. In that case we would need 4 mana."
+    bool thumb_any = thumb_bf, stitch_hand = false;
+    for (int i = 0; i < n; ++i)
+    {
+        if (is(i, "Krark's Thumb")) { thumb_any = true; }
+        if (is(i, "Stitch in Time")) { stitch_hand = true; }
+    }
+    const bool keep_luck = !luck_bf && (geyser < 0 || (!tavern_bf && tavern < 0));
+    // USER 2026-12-10: "Similarily Fiery Gambit can be good as a backup if the opponent has a creature target. It
+    // should go below 1 thumb, since you almost require thumb to succeed on all 3 flips."
+    bool opp_creature = false;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me && (p.card.IsCreature() || p.is_animated)) { opp_creature = true; break; }
+    }
+    const int lands_to3 = std::max(0, 3 - lands_bf);
+    const int lands_to4 = keep_luck ? std::max(0, 4 - lands_bf) : lands_to3;
+    const int lands_more = (lands_bf + lands_to4 < 7) ? 1 : 0;   // one more drop toward a bigger Braingeyser
+    std::vector<int> rank(static_cast<std::size_t>(n), 300);
+    int seen_geyser = 0, seen_tavern = 0, seen_land = 0, seen_thumb = 0, seen_stitch = 0, seen_luck = 0;
+    for (int i = 0; i < n; ++i)
+    {
+        const Card& c = ap.hand[static_cast<std::size_t>(i)];
+        int& r = rank[static_cast<std::size_t>(i)];
+        const int cr = core[static_cast<std::size_t>(i)];
+        if (c.m_is_staged) { r = 10000; continue; }
+        if (cr > 0) { r = 900 + 20 * cr; continue; }
+        if (cr < 0) { r = 900; continue; }                     // Gamble filling a role: below the specific tutors
+        if (c.IsLand())
+        {
+            const int k = seen_land++;
+            r = k < lands_to3 ? 860 : (k < lands_to4 ? 830 : (k < lands_to4 + lands_more ? 600 : 100));
+            continue;
+        }
+        if (is(i, "Braingeyser")) { r = seen_geyser++ == 0 ? 600 : 120; continue; }
+        if (is(i, "Tavern Scoundrel")) { r = seen_tavern++ == 0 ? 500 : 150; continue; }
+        if (is(i, "Frenetic Efreet")) { r = 140; continue; }
+        if (is(i, "Muddle the Mixture") || is(i, "Imperial Recruiter")) { r = 450; continue; }
+        if (is(i, "Gamble")) { r = 420; continue; }
+        if (is(i, "Krark's Thumb"))
+        { r = (seen_thumb++ + (thumb_bf ? 1 : 0)) == 0 ? ((stitch_hand || opp_creature) ? 790 : 550) : 80; continue; }
+        if (is(i, "Stitch in Time")) { r = seen_stitch++ == 0 ? (thumb_any ? 810 : 800) : 180; continue; }
+        if (is(i, "Krark, the Thumbless")) { r = 400; continue; }
+        if (is(i, "Yusri, Fortune's Flame")) { r = 350; continue; }
+        if (is(i, "Fiery Gambit")) { r = opp_creature ? 780 : 300; continue; }
+        if (is(i, "Chance Encounter"))
+        { r = (seen_luck++ + (luck_bf ? 1 : 0)) == 0 ? (keep_luck ? 840 : 250) : 60; continue; }
+    }
+    std::vector<int> order(static_cast<std::size_t>(n));
+    std::iota(order.begin(), order.end(), 0);
+    std::stable_sort(order.begin(), order.end(), [&](int x, int y)
+    { return rank[static_cast<std::size_t>(x)] < rank[static_cast<std::size_t>(y)]; });
+    return order;
+}
+
+std::vector<int> CoinFlipProvider::CleanupDiscardShedOrder(
+    const GameState& s, const std::vector<std::string>* required_pieces) const
+{
+    static const bool s_on = EnvOn("MTG_COIN_SMART_DISCARD", true);
+    if (!s_on) { return DeckProvider::CleanupDiscardShedOrder(s, required_pieces); }
+    return CoinCleanupRanking(s);
+}
+
+std::vector<int> CoinFlipProvider::CleanupDiscardCandidates(
+    const GameState& s, const std::vector<std::string>* required_pieces) const
+{
+    static const bool s_on = EnvOn("MTG_COIN_SMART_DISCARD", true);
+    if (!s_on) { return DeckProvider::CleanupDiscardCandidates(s, required_pieces); }
+    const std::vector<int> order = CoinCleanupRanking(s);
+    const Player& ap = s.ActivePlayer();
+    std::vector<int> out;
+    for (int i : order)
+    {
+        const Card& c = ap.hand[static_cast<std::size_t>(i)];
+        bool dup = false;
+        for (int j : out) { if (ap.hand[static_cast<std::size_t>(j)].m_name == c.m_name) { dup = true; break; } }
+        if (dup) { continue; }
+        out.push_back(i);
+        if (out.size() >= 2) { break; }
+    }
+    return out;
+}
+
+// BRAINGEYSER COPY SPLIT (MTG_COIN_GEYSER_SPLIT, default OFF pending its A/B; a provider prune).
+// The branch census (seed 3024/21, d5/b20) put ~85M of 95M odometer on Braingeyser: every copy in
+// hand offers ~5 self-draw X values plus the lethal X at the opponent, so three copies are ~(1+7)^3.
+// The copies are identical (Braingeyser flips no coin of its own), and with no Krark trigger
+// possible this turn a second cast of the SAME target adds nothing:
+//   * two self casts X then Y draw the same X+Y cards as one cast for UU less, and the first draw
+//     is a breakpoint whose re-solve offers the next cast against the cards it actually drew;
+//   * a second cast at the opponent after a lethal one never resolves into anything.
+// So the first copy (in hand order, per side of the m1-hand snapshot, as HandCastEquivTag splits
+// them) offers the self target, the second offers the opponent target, and later copies offer
+// nothing. A single copy keeps both. LOSSY CASE, why it is not a fold: X+Y may fall outside the
+// self X menu {cap, half, 1, 2, 3}. Off under Krark (each cast is a flip that can copy the spell
+// and feed Tavern / Chance Encounter), while Krark is in hand, or while a tutor in hand can fetch
+// him from the library.
+bool CoinFlipProvider::DrawXCopyOffered(const GameState& s, const CardDefinition& def, int hand_index,
+                                        bool target_opponent) const
+{
+    static const bool s_on = EnvOn("MTG_COIN_GEYSER_SPLIT");
+    if (!s_on || DecisionUnpruned() || HumanPlayActive()) { return true; }
+    const Player& ap = s.ActivePlayer();
+    if (hand_index < 0 || hand_index >= static_cast<int>(ap.hand.size())) { return true; }
+    const int me = s.active_player_index;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d && d->params.krark_cast_flip) { return true; }
+    }
+    bool tutor_in_hand = false;
+    for (const Card& c : ap.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d && d->params.krark_cast_flip) { return true; }
+        const std::string& n = c.m_name.str();
+        if (n == "Gamble" || n == "Muddle the Mixture" || n == "Imperial Recruiter") { tutor_in_hand = true; }
+    }
+    if (tutor_in_hand)
+    {
+        for (const Card& c : ap.library)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d && d->params.krark_cast_flip) { return true; }
+        }
+    }
+    const bool m1_live = s.m1_hand_n > 0 && s.m1_hand_turn == s.TurnSeq();
+    auto m1_side = [&](const Card& c)
+    {
+        if (!m1_live) { return false; }
+        for (int k = 0; k < s.m1_hand_n; ++k) { if (s.m1_hand[k] == c.m_number) { return true; } }
+        return false;
+    };
+    const Card& self = ap.hand[static_cast<std::size_t>(hand_index)];
+    const bool side = m1_side(self);
+    int rank = 0, copies = 0;
+    for (int k = 0; k < static_cast<int>(ap.hand.size()); ++k)
+    {
+        const Card& c = ap.hand[static_cast<std::size_t>(k)];
+        if (c.m_name != self.m_name || m1_side(c) != side) { continue; }
+        if (k < hand_index) { ++rank; }
+        ++copies;
+    }
+    (void)def;
+    if (copies < 2) { return true; }
+    if (rank == 0) { return !target_opponent; }
+    if (rank == 1) { return target_opponent; }
+    return false;
+}
+
+// SECOND KRARK'S THUMB (MTG_COIN_DUP_THUMB, DEFAULT ON: a sound dominance fold for THIS pool). Krark's Thumb is
+// legendary, so a second copy cast while we control one dies to the legend rule (CR 704.5j) and the board after is
+// the board before, minus {2} and the card. The generic REDUNDANT-LEGEND FOLD (DuplicateLegendCastDominated) declines
+// here because the Coin Flip pool is not watch_free, so this checks the deck's watchers one by one instead:
+//   * Krark, the Thumbless watches INSTANT/SORCERY casts (an artifact cast is not seen);
+//   * Chance Encounter, Tavern Scoundrel and Yusri watch coin flips (the cast flips nothing);
+//   * Tavern's "sacrifice another permanent" cannot use the copy (the legend rule is an SBA before priority);
+//   * Gamble discards at RANDOM: an extra dead card held only lowers the odds of losing the tutored card;
+//   * nothing in the list reads the graveyard, the mana spent or the hand size.
+// So holding the copy weakly dominates casting it. Autonomous play only (the base already excludes human play).
+bool CoinFlipProvider::OfferDuplicateLegendCast(const GameState& s, int controller,
+                                                const CardDefinition& def) const
+{
+    if (!DeckProvider::OfferDuplicateLegendCast(s, controller, def)) { return false; }
+    static const bool s_on = EnvOn("MTG_COIN_DUP_THUMB");   // TEMPORARILY default OFF: keeps build/Release play-identical while the discard analysis runs
+    if (!s_on || HumanPlayActive() || !def.params.coin_flip_double) { return true; }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index == controller && p.card.m_name == def.card.m_name) { return false; }
+    }
+    return true;
 }
 
 int CoinFlipProvider::YusriFlipCount(const GameState& s, const Permanent& source,

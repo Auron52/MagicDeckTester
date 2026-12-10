@@ -31,6 +31,7 @@
 #include "RouteTape.h"
 #include <bit>            // std::popcount -- portable replacement for __builtin_popcount (MSVC has no such builtin)
 #include <memory>         // std::unique_ptr (MTG_MANA_CACHE_VERIFY_TAPS)
+#include <map>           // MTG_TAP_DEPTH_TRACE board census
 
 // core/WorkCounters.h: MTG_MUTE_NO_STORE (default ON; see the declaration).
 bool workctr::MuteNoStoreOn()
@@ -4314,6 +4315,24 @@ static void ScaledFedColourOrder(const GameState& state, const ManaCost& cost, C
     });
 }
 
+// GENERIC-SURPLUS helper: can one more unit of colour `c` still help pay `cost` from `floating`, given every generic pip
+// is already covered? Only if the cost has a pip of `c` the pool does not yet hold, or `c` is in a hybrid pip (kept
+// conservatively). Wild mana is not counted against the deficit, which only keeps more branches (never fewer).
+static bool BtColourStillHelps(const ManaCost& cost, const ManaPool& floating, Color c, unsigned hybrid_mask)
+{
+    if (hybrid_mask & (1u << static_cast<int>(c))) { return true; }
+    switch (c)
+    {
+        case Color::White:     return cost.white     > floating.white;
+        case Color::Blue:      return cost.blue      > floating.blue;
+        case Color::Black:     return cost.black     > floating.black;
+        case Color::Red:       return cost.red       > floating.red;
+        case Color::Green:     return cost.green     > floating.green;
+        case Color::Colorless: return cost.colorless > floating.colorless;
+        default:               return true;
+    }
+}
+
 static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                                 bool for_creature, ManaPool floating,
                                 const std::vector<Color>* rp_colors,
@@ -4331,6 +4350,37 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                                 const int* colcap = nullptr)
 {
     TapSpeculationScope _spec;   // suppress phantom drip-land life events from speculative taps
+    // MTG_TAP_DEPTH_TRACE (DIAGNOSTIC, default OFF; no play change): this worker recurses one level per tapped
+    // source with ~15 KB frames, and a Coin Flip blind batch (2026-12-10) overflowed the 8 MB thread stack here.
+    // Report the first descent past 300 levels per game (job, seed, turn, battlefield size, cost) to find the shape.
+    static thread_local int t_depth = 0;
+    static thread_local std::uint64_t t_reported_seed = ~0ull;
+    struct DepthGuard { DepthGuard() { ++t_depth; } ~DepthGuard() { --t_depth; } } _depth_guard;
+    if (t_depth == 300 && t_reported_seed != state.game_seed)
+    {
+        static const bool s_trace = EnvOn("MTG_TAP_DEPTH_TRACE");
+        if (s_trace)
+        {
+            t_reported_seed = state.game_seed;
+            std::map<std::string, std::pair<int, int>> census;   // name -> (tapped, untapped), active player's
+            for (const Permanent& p : state.battlefield)
+            {
+                if (p.controller_index != state.active_player_index) { continue; }
+                auto& c = census[p.card.m_name.str() + (p.pay_sac_eaten ? "(eaten)" : "") + (p.fresh_hold_exempt ? "(fresh)" : "")];
+                (p.tapped ? c.first : c.second)++;
+            }
+            std::string cs;
+            for (const auto& [nm, c] : census) { cs += " " + nm + "=" + std::to_string(c.first) + "t/" + std::to_string(c.second) + "u"; }
+            std::fprintf(stderr, "[tap-depth] job=%s seed=%llu T%d depth=300 battlefield=%d cost=%s for_creature=%d "
+                         "floating W%d U%d B%d R%d G%d C%d wild%d tot%d reserved=%llx real=%d ::%s\n",
+                         heurarm::t_job_name ? heurarm::t_job_name : "-",
+                         static_cast<unsigned long long>(state.game_seed), state.turn_number,
+                         static_cast<int>(state.battlefield.size()), cost.ToString().c_str(), for_creature ? 1 : 0,
+                         floating.white, floating.blue, floating.black, floating.red, floating.green, floating.colorless,
+                         floating.wild, floating.Total(), static_cast<unsigned long long>(reserved_mask),
+                         g_real_resolution ? 1 : 0, cs.c_str());
+        }
+    }
     if (floating.CanPay(cost))
     {
         // Surface the over-produced remainder (forced filter/depletion over-tap) so the
@@ -4467,7 +4517,17 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
         static const bool s_coin_treasure_cap = EnvOn("MTG_COIN_TREASURE_SRC_CAP", true);
         const bool coin_treasure_cap = s_coin_treasure_cap
             && std::strcmp(ResolveProvider(state).Name(), "CoinFlip") == 0;
+        // ...AND THE OLD ONES (MTG_COIN_TREASURE_CAP_OLD, DEFAULT ON, sound; =0 -> the fresh-only cap). The cap
+        // used to admit only fresh_hold_exempt Treasures, and the untap step clears that bit, so every Tavern
+        // Treasure kept past its turn escaped it. 2026-12-10, seed 920184 gi 184: 300 carried-over Treasures
+        // put ~310 sources in this list, the memo switched off, the DFS recursed one 15 KB frame per Treasure
+        // and overflowed the 8 MB worker stack (and the same game, once that was fixed, took 1043 s on payment).
+        // A plain Treasure from an earlier turn is interchangeable with every other one (no entered_this_turn,
+        // spendable, same mana), so it is capped as its OWN class at the same C. The two classes stay separate
+        // because a this-turn Treasure carries entered_this_turn and the board after the payment can tell them apart.
+        static const bool s_coin_treasure_cap_old = EnvOn("MTG_COIN_TREASURE_CAP_OLD", true);
         int coin_treasures_taken = 0;
+        int coin_old_treasures_taken = 0;
         const int coin_treasure_cap_n = std::max(1, cost.ManaValue());
         for (int i = 0; i < n; ++i)
         {
@@ -4489,15 +4549,17 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                 || d->params.mana_rock || IsPaySacSource(*d))   // §2a
             {
                 if (coin_treasure_cap && IsPaySacSource(*d) && p.is_token
-                    && p.card.m_name == "Treasure Token" && p.fresh_hold_exempt
+                    && p.card.m_name == "Treasure Token"
+                    && (p.fresh_hold_exempt || (s_coin_treasure_cap_old && !p.entered_this_turn))
                     && !p.tapped && !p.pay_sac_eaten && p.counters.empty()
                     && p.aura_attached_to == 0 && p.equipped_to == 0
                     && p.card.m_number != g_pay_sac_victim
                     && !(reserved_mask & (1ull << (i & 63)))
                     && PaySacSpendableNow(state, p, *d))
                 {
-                    if (coin_treasures_taken >= coin_treasure_cap_n) { continue; }
-                    ++coin_treasures_taken;
+                    int& taken = p.entered_this_turn ? coin_treasures_taken : coin_old_treasures_taken;
+                    if (taken >= coin_treasure_cap_n) { continue; }
+                    ++taken;
                 }
                 s_src_cands_buf.push_back({ i, d });
             }
@@ -5158,6 +5220,25 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
             special_mask |= 1u << (cost.hybrid_pair[h] & 0xF);
         }
     }
+
+    // GENERIC-SURPLUS PRUNE (MTG_BT_GENERIC_SURPLUS, sound fold, DEFAULT ON; =0 restores the old DFS). Once the floating
+    // pool's TOTAL already reaches the cost's mana value, every generic pip is covered (each coloured / hybrid / {C} pip
+    // takes exactly one unit), so CanPay can only still fail on a COLOUR the pool is short of. A branch that adds a colour
+    // the pool is NOT short of (the cost does not name it, or the pool already holds every pip of it) cannot turn that
+    // failure into a success: it is a dead branch, and on a Treasure board it is a DEEP one. Coin Flip seed 920184 gi 184 (d3 b10, 2026-12-10): paying {3}{U}{R}{R} with 300
+    // Treasures, the DFS took each Treasure's first (white) branch 294 levels deep -- floating W294 U4 R0 -- before any
+    // red, and overflowed the 8 MB worker stack (SIGSEGV in this function); skipping only UNNAMED colours moved it to
+    // blue (floating U297 for a {U}{R}{R} cost), hence the per-colour deficit test (BtColourStillHelps). Excluded, because extra generic CAN help them:
+    // a TWOBRID pip ({2/B} paid as two generic) and a SNOW pip (a snow source's unit counts toward {S}).
+    unsigned cost_hybrid_mask = 0;   // colours in a hybrid pip: a unit of one may free the other half, so never skipped
+    for (int h = 0; h < cost.hybrid_count; ++h)
+    {
+        cost_hybrid_mask |= 1u << (cost.hybrid_pair[h] >> 4);
+        cost_hybrid_mask |= 1u << (cost.hybrid_pair[h] & 0xF);
+    }
+    static const bool s_generic_surplus = EnvOn("MTG_BT_GENERIC_SURPLUS", true);
+    const bool generic_covered = s_generic_surplus && cost.twobrid_count == 0 && cost.snow_pips == 0
+                              && floating.Total() >= cost.ManaValue();
 
     for (std::size_t ci = 0; ci < cands.size(); ++ci)
     {
@@ -5900,6 +5981,7 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                 bool generic_rep_done = false;   // collapse: explore one generic-only colour, skip the rest
                 for (Color c : *order_ptr)
                 {
+                    if (generic_covered && !BtColourStillHelps(cost, floating, c, cost_hybrid_mask)) { continue; }   // see GENERIC-SURPLUS
                     if (collapse_colors && !(special_mask & (1u << static_cast<int>(c))))
                     {
                         if (generic_rep_done) { continue; }   // interchangeable generic mana already tried

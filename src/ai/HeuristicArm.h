@@ -1214,6 +1214,9 @@ enum Slot : int
     PO_LAND_AURA_UNHELD,      // MTG_PO_LAND_AURA_UNHELD  the payable-order decider's land-Aura domain also accepts an order its UNHELD walk pays (a host tapped before its Aura resolves; Sea s30124560). Correctness fix, DEFAULT ON; =0 -> held walks only
     LKR_FLOAT_EXIT_EXACT,     // MTG_LKR_FLOAT_EXIT_EXACT  the line-keep rung's float-pays exit stands only when the fixed-colour float pays the bill alone and none of it can feed an untapped filter land making a colour the rest owes (Sea s30131771 / s30126861). Correctness fix, DEFAULT ON; =0 -> exit on the float's total
     LINE_KEEP_CRIT_HOST_FLOAT, // MTG_LINE_KEEP_CRIT_HOST_FLOAT  the crit gate passes while a later land Aura's declared host is untapped, and its filter test lets the bill take floating units (Sea s30130895 / s30130784 / s30126861). Correctness fix, DEFAULT ON; =0 -> the colour tests alone
+    COIN_GEYSER_MENU,         // MTG_COIN_GEYSER_MENU  Coin Flip: the USER's Braingeyser X menu (lethal / max draw / min-draw keep-backs; CoinFlipProvider::DrawXCandidates). DEFAULT ON since 2026-12-10 (USER)
+    COIN_GEYSER_FORCE_CAP,    // MTG_COIN_GEYSER_FORCE_CAP  MEASUREMENT ARM under the menu: the maximum draw only (non-clairvoyant policy arm). Default OFF
+    COIN_GEYSER_FORCE_KEEP,   // MTG_COIN_GEYSER_FORCE_KEEP  MEASUREMENT ARM under the menu: only the keep-backs whenever one qualifies. Default OFF
     COUNT
 };
 
@@ -2372,6 +2375,9 @@ inline const char* Name(int slot)
         "MTG_PO_LAND_AURA_UNHELD",
         "MTG_LKR_FLOAT_EXIT_EXACT",
         "MTG_LINE_KEEP_CRIT_HOST_FLOAT",
+        "MTG_COIN_GEYSER_MENU",
+        "MTG_COIN_GEYSER_FORCE_CAP",
+        "MTG_COIN_GEYSER_FORCE_KEEP",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).

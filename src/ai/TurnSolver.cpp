@@ -48786,6 +48786,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 for (int tgt = 0; tgt < ntargets; ++tgt)
                 {
                     const bool at_opp = (tgt == 1);
+                    if (!ResolveProvider(state).DrawXCopyOffered(state, def, i, at_opp)) { continue; }
                     const int  lethal = at_opp ? opponentdeck::ForcedDrawLethalX(state) : 0;
                     for (int xv : ResolveProvider(state).DrawXCandidates(state, def, at_opp, dmax))
                     {

@@ -2,6 +2,7 @@
 #include "SpellEffects.h"
 #include "RolloutTouch.h"
 #include "IndexCarry.h"
+#include "GameLogger.h"   // g_real_resolution + heurarm::t_job_name (MTG_DRAWX_TRACE)
 #include <algorithm>
 #include "EnvFlags.h"
 #include <mutex>
@@ -1385,6 +1386,21 @@ void EffectHandler::ResolveDrawX(GameState& state, const StackEntry& entry,
         for (const Target& t : entry.targets)
         {
             if (t.type == Target::Type::Player) { at_opponent = (t.player_index != entry.controller_index); break; }
+        }
+    }
+    // MTG_DRAWX_TRACE (DIAGNOSTIC, default OFF; no play change): one stderr line per REAL draw-X resolution, so a
+    // pooled A/B can pair the arms' Braingeyser sizes game by game (the Coin Flip non-clairvoyant keep-back study).
+    if (g_real_resolution)
+    {
+        static const bool s_trace = EnvOn("MTG_DRAWX_TRACE");
+        if (s_trace)
+        {
+            std::fprintf(stderr, "[drawx] job=%s seed=%llu T%d opp=%d X=%d lib=%d hand=%d\n",
+                         heurarm::t_job_name ? heurarm::t_job_name : "-",
+                         static_cast<unsigned long long>(state.game_seed), state.turn_number, at_opponent ? 1 : 0,
+                         entry.chosen_x.value_or(0),
+                         static_cast<int>(state.players[static_cast<std::size_t>(entry.controller_index)].library.size()),
+                         static_cast<int>(state.players[static_cast<std::size_t>(entry.controller_index)].hand.size()));
         }
     }
     PerformDrawX(state, entry.controller_index, at_opponent, entry.chosen_x.value_or(0));

@@ -2318,6 +2318,13 @@ public:
     virtual std::vector<int> DrawXCandidates(const GameState& s, const CardDefinition& def,
                                              bool target_opponent, int max_affordable) const;
 
+    // DrawXCopyOffered -- whether the hand copy at `hand_index` offers its `target_opponent` variants
+    // at all (asked per copy and target, before DrawXCandidates). Default true: every copy offers both.
+    // A provider may split identical copies' targets across copies when a second cast of the same
+    // target is dominated (CoinFlipProvider, MTG_COIN_GEYSER_SPLIT).
+    virtual bool DrawXCopyOffered(const GameState&, const CardDefinition&, int /*hand_index*/,
+                                  bool /*target_opponent*/) const { return true; }
+
     // OpponentDrawCandidates -- the OPPONENT target of a "target player draws" effect that is not a
     // hand-cast draw_x spell: Garth One-Eye's conjured Braingeyser ("Target player draws X cards"; `def`
     // = Braingeyser, one pick of X cards, so max_picks = the X the pool pays and draws_per_pick = 1) and

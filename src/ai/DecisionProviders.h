@@ -6488,6 +6488,18 @@ public:
     int EnumGroupCap() const override;
     void TavernVictimCandidates(const GameState& s, const Permanent& source,
                                 std::vector<int>& indices) const override;
+    bool DrawXCopyOffered(const GameState& s, const CardDefinition& def, int hand_index,
+                          bool target_opponent) const override;
+    std::vector<int> DrawXCandidates(const GameState& s, const CardDefinition& def,
+                                     bool target_opponent, int max_affordable) const override;
+    // Cleanup discard (MTG_COIN_SMART_DISCARD, default ON since 2026-12-10): combo-aware keep buckets, see the .cpp.
+    std::vector<int> CleanupDiscardCandidates(
+        const GameState& s, const std::vector<std::string>* required_pieces) const override;
+    std::vector<int> CleanupDiscardShedOrder(
+        const GameState& s, const std::vector<std::string>* required_pieces) const override;
+    std::vector<int> CoinCleanupRanking(const GameState& s) const;
+    bool OfferDuplicateLegendCast(const GameState& s, int controller,
+                                  const CardDefinition& def) const override;
     int YusriFlipCount(const GameState& s, const Permanent& source, int max_count) const override;
     std::vector<int> FieryStopCounts(const GameState& s, const Card& source,
                                     int max_count) const override;

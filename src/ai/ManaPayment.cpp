@@ -2892,10 +2892,36 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                 fodder_capped = eaten >= g_pay_fodder_cap;
             }
             int dh_ncand = 0;   // MTG_PAY_DEPLETION_HOLD: candidates this pip compared (>1 -> an alternative exists)
+            // IDENTICAL-TREASURE SKIP (MTG_PAY_TREASURE_SKIP, DEFAULT ON, byte-identical; =0 scans every copy).
+            // This loop ranks every source on the board for EVERY pip. Coin Flip's Tavern Scoundrels leave hundreds
+            // of Treasures (seed 920184 gi 184: 300), and the scan took ~35% of a 1043 s d3 game. An untapped Treasure
+            // token that is field-for-field equal to one already ranked in this scan (Permanent::operator==, only
+            // the object id neutralised; not the pay-sac victim, not a reserved index) computes the same key, and
+            // `better` needs a strict improvement, so the earlier copy already holds any tie: skipping it cannot
+            // change the pick. dh_ncand only asks ">1", and the representative is still counted.
+            static const bool s_tr_skip = EnvOn("MTG_PAY_TREASURE_SKIP", true);
+            int tr_rep[8];
+            int tr_nrep = 0;
             for (int i = 0; i < bn; ++i)
             {
                 Permanent& p = state.battlefield[i];
                 if (p.controller_index != active) { continue; }
+                if (s_tr_skip && p.is_token && !p.tapped && p.card.m_name == "Treasure Token"
+                    && p.card.m_number != g_pay_sac_victim
+                    && !(i < 64 && (reserved_mask & (1ull << i))))
+                {
+                    bool dup = false;
+                    for (int r = 0; r < tr_nrep && !dup; ++r)
+                    {
+                        const Permanent& rep = state.battlefield[tr_rep[r]];
+                        const auto own_id = p.card.m_number;
+                        p.card.m_number = rep.card.m_number;
+                        dup = (p == rep);
+                        p.card.m_number = own_id;
+                    }
+                    if (dup) { continue; }
+                    if (tr_nrep < 8) { tr_rep[tr_nrep++] = i; }
+                }
                 // A TAPPED permanent is never a TAP source -- but §2b can still EAT it: sacrificing
                 // is not tapping, and "attack, then sac the attackers for mana" is the Skirk line
                 // this deck is built on. With the lever off (or no outlet on the board) sac_outlet
