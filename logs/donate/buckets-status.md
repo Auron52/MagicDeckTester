@@ -175,6 +175,8 @@ improves mean and wins but has seven slower states at each depth and uses
 1.46x/1.22x baseline units. A T5 -> no-win-by-T8 loss persists at 10x
 budget; fetch-first OFF alone does not repair it. Keep strict buckets
 DEFAULT OFF; see the full table and trace in `docs/design/analysis-Donate.md`.
+These blind outcomes preceded the single-disposition chooser fix below and
+cannot establish the corrected strict-bucket quality.
 
 ## PGO gate and greedy-walk charge
 
@@ -194,10 +196,12 @@ supersedes its exploratory 3.12x ratio; the suite gate remains closed.
 ## T1 Island before Ponder diagnostic
 
 The isolated `MTG_DONATE_T1_ISLAND_PONDER` lever rescues the traced g3 blind
-loss at both depths. Across 60 paired hidden-library states it is faster on
-seven and slower on none per depth versus strict buckets, raising wins from
-22/30 to 26/30. Two repeated losses versus the ordinary default arm remain:
-g0/g1 salt 0. Their trace shows Ponder shuffling an Aqueduct despite a
-provider forced-keep order; pin-path diagnosis is pending. The normal
-Release same-run cost ratio is 5.54x Hinata, so the lever and buckets stay
-DEFAULT OFF. Full details are in `docs/design/analysis-Donate.md`.
+loss at both depths. The first blind run was invalid for strict-bucket quality:
+the real-reveal chooser ignored the provider's single Ponder disposition and
+could pin a shuffle the provider had removed. The chooser now respects that
+restriction (`959fcdc35`). A corrected 120-game paired blind run gives the
+T1 arm 27/30 wins against strict buckets' 20/30 at each depth, with ten
+faster and zero slower hidden states; the g0/g1 salt-0 losses become T5 wins.
+The T1 diagnostic (`414f0de95`) stays DEFAULT OFF pending a standard PGO
+same-run cost check. Its earlier normal Release ratio was 5.54x Hinata.
+Full details are in `docs/design/analysis-Donate.md`.

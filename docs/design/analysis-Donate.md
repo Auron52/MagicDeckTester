@@ -1096,6 +1096,11 @@ Illusions on T4, Donate on T5.
 The paired 120-game blind batch (`blind-ab.*`, ten games x three salts x two
 depths, strict buckets with/without the T1 lever) gave:
 
+**Superseded for bucket quality:** the blind resolution chooser reopened all
+Ponder dispositions even when the Donate provider restricted the search to its
+bucket choice. The numbers below describe the old binary, not a valid
+strict-bucket blind run. The corrected results follow this section.
+
 | Depth | Strict buckets avg / wins | T1 lever avg / wins | T1 faster / slower | Strict / T1 search units |
 |---|---:|---:|---:|---:|
 | d3 b10 | 6.400 / 22 | **5.600 / 26** | 7 / 0 | 14,591,493 / 13,301,225 |
@@ -1109,7 +1114,27 @@ Gitaxian Probe. It shuffles those cards, misses the Aqueduct tempo, and has
 no win by T8; the default arm wins on T8. The existing `MTG_PONDER_TRACE`
 records `keep_decision=-1`, `chose=SHUFFLE`, and a provider forced-keep order
 of Probe, Aqueduct, Lapse. Turning off `MTG_PONDER_SEARCH` and separately
-`MTG_PONDER_AXIS` did not change the outcome. Pin-path diagnosis is pending.
+`MTG_PONDER_AXIS` did not change the outcome. Pin-path diagnosis found that
+`AIEngine::BlindChooseDrawSpell` ignored `ReorderSingleCandidate` at real
+resolution. It set a scripted Ponder shuffle pin even though the Donate
+provider's default was to keep Probe, Aqueduct, Lapse. A diagnostic fix makes
+the blind chooser defer to the provider's single disposition. The targeted
+game then keeps those cards and wins on T5 (`g0-chooser.*`), instead of
+missing the T8 horizon. The corrected pooled blind batch
+(`blind-chooser-ab.*`, 120 jobs/games, six threads) compared strict buckets
+with and without the T1 Island/Ponder land restriction on the same ten games,
+three blind salts, and two depths:
+
+| Depth | Strict buckets avg / wins | T1 lever avg / wins | T1 faster / slower | Strict / T1 search units |
+|---|---:|---:|---:|---:|
+| d3 b10 | 6.633 / 20 | **5.400 / 27** | 10 / 0 | 13,001,571 / 11,818,938 |
+| d5 b20 | 6.633 / 20 | **5.400 / 27** | 10 / 0 | 19,134,195 / 18,514,813 |
+
+The chooser fix is committed separately as `959fcdc35`; the default-off T1
+diagnostic as `414f0de95` on `donate-analysis` (measured in
+`donate-fetch-timing`). The old normal-play cost comparison is unaffected
+because the chooser only runs in blind mode. The standard PGO same-run cost
+gate is still needed before adoption.
 
 The 300-game seed-91008 normal Release batch (`normal-cost-ab.*`, 25 Donate
 games per arm/depth and 75 Hinata per depth, six threads) found T1's avg win
