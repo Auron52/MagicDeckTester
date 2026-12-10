@@ -36,6 +36,8 @@ Isochron Scepter's legal imprint pool in this list includes Lightning Bolt, Inci
 
 Implementation note: `FireOnCastTriggers` counts Ascension copy triggers before its quest-counter update, and `EffectHandler::PushFreeCast` carries Scepter's cast copy through normal cast triggers. Both paths require executor/rollout verification once the Storage run releases the build lock.
 
+Cast-route scope: this list casts instants and sorceries from hand, from Scepter, or off Rift Bolt's suspend. Each route passes an Ascension copy count to its resolver. Other shared free-cast routes (for example rebound and ripple) call the cast hook without a copy count; they are outside this deck's interactions and need separate coverage before Ascension is claimed as a general engine implementation.
+
 Interaction cases for tests: Scepter may imprint Searing Blaze even when no opposing creature exists, but the activation cannot cast its copy without a legal creature target. A two-counter Ascension copying Wheel must resolve the copy first (discard/draw seven) and then the original (discard/draw seven again). Each trigger is per Ascension permanent; copied spells do not add quest counters or trigger another copy. A Scepter activation's copy *is cast* and can add quest counters or receive Ascension's copy trigger.
 
 ## Pending stages
