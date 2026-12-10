@@ -5787,6 +5787,12 @@ public:
     std::vector<int> CleanupDiscardShedOrder(
         const GameState& s, const std::vector<std::string>* required_pieces) const override;
     bool CleanupDiscardShedStable() const override;
+    // OUR OWN ILLUSIONS OF GRANDEUR'S CUMULATIVE UPKEEP (USER 2026-12-10; donate-keep-buckets.md section 6): the echo
+    // axis offers PAY only (MTG_DONATE_ILLUSIONS_PAY, DEFAULT ON). Under MTG_DONATE_ILLUSIONS_DECLINE_FIRST (DEFAULT
+    // OFF) decline stays offered at the first upkeep (one age counter) while another Illusions is still in hand.
+    bool EchoInvertRestrictLive(const GameState& s) const override;
+    bool EchoInvertOffered(const GameState& s, const CardDefinition& d, int age_at_upkeep,
+                           int hand_copies_after) const override;
 };
 
 // Donate's keep buckets (DonateProvider above; docs/design/donate-keep-buckets.md section 2), exposed for the unit tests.
@@ -5823,6 +5829,11 @@ bool ControlPruneOn();    // MTG_DONATE_CONTROL_PRUNE, DEFAULT OFF
 bool KeepBucketsOn();     // MTG_DONATE_KEEP_BUCKETS, DEFAULT OFF
 bool RestrictOn();        // MTG_DONATE_BUCKET_RESTRICT, ON under KeepBucketsOn
 bool PutBackOn();         // MTG_DONATE_PUTBACK_BUCKETS, DEFAULT OFF
+bool FetchFirstOn();      // MTG_DONATE_FETCH_FIRST, DEFAULT OFF
+bool IllusionsPayOn();    // MTG_DONATE_ILLUSIONS_PAY, DEFAULT ON
+bool IllusionsDeclineFirstOn();   // MTG_DONATE_ILLUSIONS_DECLINE_FIRST, DEFAULT OFF
+// The Illusions pay prune's verdict for one obligation (EchoInvertOffered's body; pure for the unit tests).
+bool IllusionsDeclineOffered(const CardDefinition& d, int age_at_upkeep, int hand_copies_after, bool decline_first);
 }
 
 // Keep Mana's search prunes (KeepManaProvider above), exposed for the unit tests.
