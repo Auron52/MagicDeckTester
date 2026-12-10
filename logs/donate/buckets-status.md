@@ -118,3 +118,20 @@ the quality benefit to bucket ordering: bucket-only avg turns 5.36 -> 5.28
 5.56 at both depths, 0.20 later than base. The main-2 restriction still has
 real slower cases even with the bucket order. Keep both levers DEFAULT OFF;
 continue performance work before suite admission.
+
+## Bucket isolation and restriction verdict
+
+The 60-game seed-89008 blind extension in `bucket-only-fresh-blind.*` rejects
+the ordering-only bucket as a standalone adoption: versus A, mean turns are
+7.000 -> 7.367 at d3 and 7.133 -> 7.567 at d5, with 12 slower and 9 faster
+salts at each depth. Units rise 1.671x/1.252x. The normal seed-91008 quality
+gain for bucket-only does not generalize to this blind sample.
+
+`main2-bucket-restrict-blind.*` compares the stricter bucket against the
+ordering-only combined arm on the same 60 states. The restriction cuts units
+to 0.776x/0.805x at d3/d5 and improves d3 blind mean 6.400 -> 5.800, but
+d5 has a new no-win-by-T8 salt where the ordering-only arm wins T6 (game 2,
+salt 1); d5 mean is 5.767 -> 5.800. Its seed-91008 normal cost probe gives
+5.60 average turns at both depths versus A's 5.36, and 3.45x Hinata at the
+worst searched shape. The 3x gate and quality bar both fail. Keep buckets
+OFF; the restriction remains inactive while they are OFF.
