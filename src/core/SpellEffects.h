@@ -24602,6 +24602,10 @@ inline int PerformWaveOpalSweep(GameState& state, const char* when)
 inline bool WaveLoopSweepOffered(const GameState& state, int controller, const Permanent& src)
 {
     if (!state.deck_has_wave_opal_sweep || controller != state.active_player_index) { return false; }
+    // MTG_DUEL_LOOP_MACRO=0: DIAGNOSTIC kill switch (cand11-fix bisect of WP10e's own-turn macro; default ON = the macro
+    // is offered). Off removes a searched action, so never a play setting.
+    static const bool s_macro = EnvOn("MTG_DUEL_LOOP_MACRO", true);
+    if (!s_macro) { return false; }
     bool target = false;
     for (const Permanent& q : state.battlefield)
     {

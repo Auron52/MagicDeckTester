@@ -1968,6 +1968,21 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
         },
         r.win_seed, RaceTies(r), FovK(r),
         [&menu](int y) { return y > 0 && menu[static_cast<std::size_t>(y - 1)].wins_ties; });
+    // ALWAYS-SWEEP ARM (MTG_DUEL_LOOP_ALWAYS_SWEEP, default OFF; an A/B lever for the USER's decision, never a default
+    // without the USER). USER 2026-12-09: "always sweeping creatures immediately upon combo availability and when new
+    // creatures enter is possibly the best option." With the lever on, a window whose menu holds a wins_ties option
+    // (EE's WP10e Parallax Wave + Opalescence loop sweep) takes that option instead of a searched pass. This REMOVES the
+    // hold, which the pass-always-offered rule otherwise forbids; that is why it is off and goes to the USER. The other
+    // side's answer to it is not searched here (no deck answers the loop's ability today; x = 0 = no answer).
+    static const bool s_always_sweep = EnvOn("MTG_DUEL_LOOP_ALWAYS_SWEEP");
+    bool forced_sweep = false;
+    if (s_always_sweep && res.y == 0 && HumanResponder(&r) == nullptr)
+    {
+        for (std::size_t y = 0; y < menu.size(); ++y)
+        {
+            if (menu[y].wins_ties) { res.y = static_cast<int>(y) + 1; res.x = 0; forced_sweep = true; break; }
+        }
+    }
     r.resolve_stack_first = false;
     r.probe_added_perms.clear();
     ++r.gw_windows;
@@ -1981,6 +1996,7 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
         r.lines.push_back(std::string("window ") + duelhook::WindowName(site.window) + ": " + what + " [options="
                           + std::to_string(menu.size()) + " leaves=" + std::to_string(res.scored)
                           + (res.demoted != 0 ? " race-tie kept pass" : "")
+                          + (forced_sweep ? " always-sweep forced" : "")
                           // cand11 (log only): a wins_ties option (EE's WP10e loop sweep) was on the menu, so a pass
                           // here is a window where the loop was live and the responder held.
                           + (std::any_of(menu.begin(), menu.end(), [](const Option& o) { return o.wins_ties; })
@@ -3185,6 +3201,14 @@ bool SweepWindow(Side& X, bool own_end, int round, const DuelConfig& cfg, int gi
     {
         pick = SearchBoundary(X, X.st, cands.size(), apply, seed, cfg.abandon_units, gi, c, between,
                               cfg.log ? &keys : nullptr);
+        // ALWAYS-SWEEP ARM (MTG_DUEL_LOOP_ALWAYS_SWEEP, default OFF, the USER's A/B lever; GenericWindow's comment):
+        // the end-step windows sweep too, replacing a searched hold.
+        static const bool s_always_sweep_end = EnvOn("MTG_DUEL_LOOP_ALWAYS_SWEEP");
+        if (s_always_sweep_end && !cands[static_cast<std::size_t>(pick)])
+        {
+            pick = static_cast<int>(std::find(cands.begin(), cands.end(), true) - cands.begin());
+            keys += " always-sweep forced";
+        }
     }
     X.sw_cpu_us += c;
     const bool sweep = cands[static_cast<std::size_t>(pick)];
