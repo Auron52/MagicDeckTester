@@ -5,6 +5,22 @@ harness `0ab75bbd7` (origin/wip/mana-spike-harness-20261210). Pushed. Nothing to
 IDENTICAL). The §9.3 report is `docs/design/mana-proto-a-report.md`; its five-deck numbers come from run `a5-five20`
 (see "Running"), still partial at handoff.
 
+## Session 3 (2026-12-10) -- READ THIS FIRST
+- Commit `1fca65a1c` (on harness `de86c2059`): R6, R8, R4 fixed; shadow COST mode; per-game site sampling;
+  `scripts/mana_cost.py`, `scripts/mana_regress.py`. Unit tests 22/22.
+- Report `docs/design/mana-proto-a-report.md` rewritten. If it still holds the placeholders PERFIX_TABLE / XSEARCH:
+  fill PERFIX_TABLE from `build/scratch/mana-proto-a/var/reg.sh b0 b1`, `reg.sh b1 b2`, `reg.sh b2 b3` (corpus runs
+  `c-b<k>-{sea,jen,ea}`, progress in `build/scratch/mana-proto-a/var/progress.txt`, runner PID in var/run2.pid) and
+  XSEARCH from `python3 build/scratch/mana-proto-a/var/xsearch.py <worktree>/build/scratch/mana-shadow/c-b3-sea/site.err`.
+- Key findings: Sea new harness: 0 solver refusals of engine-paid lines at every site; all 11,765 disagreements are
+  solver-pays with certificate pass. MEASURED cost (run k1): solver on every call = +210% Sea, +171% Jumbo, +128% EDF
+  game CPU; volume at gate/consider/spwf dominates; the session-2 "-31%" estimate was wrong (left out gate/consider).
+  Optional: re-run `mana_cost.py --name k2` with the new mtg-b3 for the outer-only tfcs split.
+- USER/coordinator rulings this session (verbatim in the brief): per-fix table (gained / broke / rework), contained vs
+  churn-risk classification, running share of fixes needing rework.
+- Open groups, cheapest first: R12 (Generator Servant haste {C} stash, Niv), R13 (in-line Izzet Signet fed from the
+  float), R9 (wild float), R7 (Lodge), R11, R3, R2 (churn risk: time grid). R1/R1b are harness/caller.
+
 ## Done (commits, oldest first)
 - `bb18e4a64` the three handoff-1 certificate failures (painland faces = `Lane::alt` shared-cap alternatives; Karoo names
   one letter; fed filters tapped after feeders + `feed_color`), tap-ahead script form (ETB untappers), bare `tfcs` bill.
