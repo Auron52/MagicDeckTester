@@ -936,3 +936,31 @@ but search work was identical and the two batches ran under different host
 loads. This small timing difference is not evidence that the deck meets the
 3x rule. The cap does not address the dominant pass-0 nested main-2 lists;
 keep it OFF and require a full pooled tier measurement before any admission.
+
+### Solve-memo capacity and deck-specific probe (2026-12-10)
+
+The searched-main-2 solve memo clears under Donate's large decisions. On
+seed-91011/game-index-3 d3, the 16,384-entry default had 8 main-2 memo clears,
+35,167 hits and 138,662 misses. `MTG_SOLVE_MEMO_CAP=65536` reduced clears to
+2, increased hits to 38,570, and cut CPU from 59,356 to 24,136 ms, with the
+same win turn and digest; search units moved 1,085,429 -> 1,079,057. A
+262,144-entry cap removed the last clears but saved only another 436 ms on
+that hand, so 65,536 is the useful sampled knee.
+
+The fresh seed-92008 60-game Donate/Hinata sample at a GLOBAL 65,536 cap
+preserved all four digests. Donate d5 CPU fell to 13,408 ms/game, but Hinata
+also fell to 4,443; the largest-cost ratio was 3.02x. Combining this with a
+32,768-entry breakpoint continuation cache gave negligible extra Donate
+savings and a 3.14x ratio. A full 200-game seed-86008 global-cap probe gave
+Donate d5 12,686 versus Hinata d5 3,480 CPU ms/game: **3.65x**.
+
+The branch now has a WIP `DecisionProvider::SolveMemoEntryCapOptIn()` override
+for Donate at 65,536; the fleet remains at 16,384 and the existing explicit
+`MTG_SOLVE_MEMO_CAP` controls either arm. In the same 200-game seed-86008
+manifest (`donate-memcap-gate.*`), Donate d5 used 12,208 CPU ms/game and
+Hinata's unchanged d5 digest used 3,247: **3.76x**, still above the 3x gate.
+Donate's d5 average win turn improved 5.36 -> 5.32 relative to the earlier
+default-cap run on the same hands; its digest changed, so this is a budgeted
+play change, not a pure runtime identity. The deck-specific cap is retained
+only in this unlanded analysis branch while nested search cost is addressed.
+Scenarios on this build: 724/724.

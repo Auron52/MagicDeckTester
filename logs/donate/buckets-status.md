@@ -155,3 +155,11 @@ The `MTG_M2_CAP1` Donate-only sample kept the d5 digest and units identical
 and saved just 0.15% d3 units. Its 2.99x CPU observation is too close to the
 gate and unsupported by a work reduction. Keep all three default settings
 unchanged; no suite entry follows.
+
+## Solve-memo capacity lead
+
+Donate's searched-main-2 memo clears on costly hands. A 65,536-entry cap
+substantially lowers CPU, with 262,144 yielding little more on the sampled
+hand. The WIP provider override keeps Hinata's cap at 16,384, but the full
+seed-86008 pooled ratio is still 3.76x (Donate 12,208 versus Hinata 3,247
+CPU ms/game at the largest searched shape). The 3x gate stays closed.
