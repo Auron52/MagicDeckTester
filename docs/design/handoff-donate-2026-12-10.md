@@ -145,7 +145,9 @@ push-queue landing (validation under the lease, which holds other sessions up) m
      gets its own cast order (USER-owned). Draft it, show it to the USER before measuring, then A/B it. If it measures
      worse, root-cause it and propose an amendment; never fall back to the generic order on your own.
    - Dig Through Time: bottom order is the look order, and instant timing is collapsed to main.
-   - The agent-added delve cast-order rule.
+   - The agent-added delve cast-order rule (generic tier 25: delve after the instants and sorceries cast the same turn,
+     so they feed it). USER 2026-12-10: *"Those are potentially okay, though I'll have to look at the delve cast-order
+     rule."* The Donate cast order replaces it, so let the USER confirm the delve placement there.
 
 ## Information worth knowing
 
