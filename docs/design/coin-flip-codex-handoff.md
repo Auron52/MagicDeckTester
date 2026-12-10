@@ -210,3 +210,7 @@ The USER added `decks/Triple Triad/Triple Triad.cod` on 2026-12-10: *"I added Tr
 - Static verify_deck passes coverage (19/19), card fields (1029 snapshot entries), viewer surface, 5 emitter/GUI types, recorded Codex-play sweep (0 unresolved flags), suite membership and provider policy.
 - It FAILS regression_tiers because Coin Flip has NO accepted GT yet in any tier. The inherited instruction to leave its new overnight rows without GT would leave a hard PARTIAL admission failure, conflicting with the standing USER all-tiers-or-none rule (.claude/skills/analyze-deck.md 4-bis). Resolution: after current changed-game and blind-prune audit passes, run ONLY Coin Flip/2HG overnight ENTRY rows and accept their new GT. Do not launch the full periodic overnight suite. This correction has been surfaced to the user.
 - Root source remains unchanged during final combined tier; 32 workers, 20 GiB RSS cap, diagnostics enabled.
+
+### Additional USER authorization — 2026-12-10
+USER: "If we somehow run out of work to do for either deck feel free to run a mulligan profile or value-leaf for CMC burn, after all of its 10 references are pushed by another agent on a different machine."
+This is conditional fallback work, not a replacement for Coin Flip/Triple Triad. Before any CMC Burn artifact generation, verify all 10 references are pushed on origin by the other agent. Follow mulligan-profile/value-leaf workflows and stage ordering; no artifact run alongside other heavy work. Coin Flip artifact generation remains excluded.
