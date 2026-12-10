@@ -724,8 +724,13 @@ this same run:
 | Jumbo Cactuar | 0.000 / 0-0 / +10.9% | 0.000 / 0-0 / +14.0% |
 | Elves | 0.000 / 0-0 / +9.7% | 0.000 / 0-0 / +7.3% |
 | NivMizzetCombo | -0.004 / 2-4 / +4.6% | -0.004 / 2-4 / +4.7% |
-| Eldrazi Displacer Flicker | -0.004 / 0-3, one extra win / +8.9% | -0.004 / 0-3, one extra win / +10.9% |
+| Eldrazi Displacer Flicker | -0.006 / 0-3, one extra win / +8.9% | -0.006 / 0-3, one extra win / +10.9% |
 | Accomplished Alchemist | +0.002 / 1-0 / +14.0% | +0.002 / 1-0 / +15.3% |
+
+The in-play report previously excluded unwon games from its averages and paired deltas. It now scores them as
+`max_turns+1`, matching BatchRunner, and the report was regenerated from the existing run without rerunning games.
+This corrects EDF's paired change from -0.004 to -0.006; the other five deltas are unchanged. The 18 recomputed
+arm averages match the batch's loss-penalized aggregates.
 
 The certificate arm has the same win turn as direct augment in all 3,000 paired games; only one Niv and one EDF
 game differ in final-state fingerprint. It is therefore a demonstrated payment capability on sampled candidate

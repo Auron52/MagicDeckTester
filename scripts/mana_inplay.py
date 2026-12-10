@@ -97,6 +97,8 @@ def main():
             rc = subprocess.run([args.bin, "--batch", mpath, "--threads", str(args.threads)], cwd=ROOT, env=env,
                                 stdout=so, stderr=se).returncode
         print("batch rc=%d" % rc)
+    horizons = {j["name"]: int(j.get("max_turns", 8))
+                for j in json.load(open(mpath))["jobs"]}  # BatchRunner's default is eight turns.
     games, jobline = {}, {}
     for ln in open(errp, errors="replace"):
         m = LINE.match(ln.strip())
@@ -115,7 +117,7 @@ def main():
     rep = ["# Prototype A in play: `%s`\n\n" % args.name,
            "%d games per deck per arm, seeds/game indices from %d, play settings, binary `%s`%s.\n\n"
            % (args.games, args.gi0, args.bin, ", AUDIT on" if args.audit else "")]
-    rep.append("| deck | arm | games | CPU s | CPU vs off | search units (M) | budget binds / game | won | avg win turn +- se | "
+    rep.append("| deck | arm | games | CPU s | CPU vs off | search units (M) | budget binds / game | won | avg turns +- se | "
                "play changed | slower / faster (win turn) | paired d(turn) +- se |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n")
     counters, funnels = [], []
     for k in keys:
@@ -132,7 +134,9 @@ def main():
             cpu = sum(int(kv["game_ns"]) for kv in g.values()) / 1e9
             wts = [int(kv["wt"]) for kv in g.values()]
             won = [w for w in wts if w > 0]
-            m, se = mean_se(won)
+            def score(w):
+                return w if w > 0 else horizons[jn] + 1
+            m, se = mean_se([score(w) for w in wts])
             jl = jobline.get(jn, {})
             units = int(jl.get("units", 0)) / 1e6
             binds = sum(int(kv.get("binds", 0)) for kv in g.values()) / max(1, len(g))
@@ -149,8 +153,7 @@ def main():
                 if kv["fp"] != o["fp"] or kv["wt"] != o["wt"]:
                     changed += 1
                 a, b = int(o["wt"]), int(kv["wt"])
-                if a > 0 and b > 0:
-                    diffs.append(b - a)
+                diffs.append(score(b) - score(a))
                 if (b <= 0 < a) or (a > 0 and b > a):
                     slower += 1
                 elif (a <= 0 < b) or (b > 0 and a > b):
@@ -175,7 +178,8 @@ def main():
     rep.append("\nCPU = the sum of per-game thread CPU (the `[mana-play]` game_ns). search units = the job's deterministic "
                "budget units (SearchBudget). budget binds = budget tests that came back binding (budgetbind::t_binds), "
                "per game. play changed = final-state fingerprint or win turn differs from the off arm on the same game. "
-               "slower = a later win or a lost win; paired d(turn) over games both arms won (arm - off).\n\n")
+               "slower = a later win or a lost win. Average turns and paired d(turn) include every game, with an "
+               "unwon game scored as the job's max_turns+1 (default 9); paired change is arm minus off.\n\n")
     if counters:
         audit = any(len(t) > 6 for _, _, _, t, _ in counters)
         rep.append("| deck | arm | site | asks | pays | refuses | no verdict | memo hits | solver CPU s | share of arm CPU"
