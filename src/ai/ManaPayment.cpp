@@ -2900,13 +2900,16 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
             // `better` needs a strict improvement, so the earlier copy already holds any tie: skipping it cannot
             // change the pick. dh_ncand only asks ">1", and the representative is still counted.
             static const bool s_tr_skip = EnvOn("MTG_PAY_TREASURE_SKIP", true);
+            static const InternedName s_treasure_name("Treasure Token");   // pointer compare, not strcmp, per token per pip
             int tr_rep[8];
             int tr_nrep = 0;
             for (int i = 0; i < bn; ++i)
             {
                 Permanent& p = state.battlefield[i];
                 if (p.controller_index != active) { continue; }
-                if (s_tr_skip && p.is_token && !p.tapped && p.card.m_name == "Treasure Token"
+                // Large boards only: below ~32 permanents there are too few copies to repay the comparisons
+                // (measured 2026-12-10, ABBA x120 games: +2.6-5.7% wall on Maze's End / Pirates / Mirrorwing ungated).
+                if (s_tr_skip && bn >= 32 && p.is_token && !p.tapped && p.card.m_name == s_treasure_name
                     && p.card.m_number != g_pay_sac_victim
                     && !(i < 64 && (reserved_mask & (1ull << i))))
                 {
@@ -2914,6 +2917,9 @@ static bool TapForCostSharedOnceImpl(GameState& state, const ManaCost& cost_in, 
                     for (int r = 0; r < tr_nrep && !dup; ++r)
                     {
                         const Permanent& rep = state.battlefield[tr_rep[r]];
+                        if (rep.entered_this_turn != p.entered_this_turn || rep.fresh_hold_exempt != p.fresh_hold_exempt
+                            || rep.pay_sac_eaten != p.pay_sac_eaten || rep.created_by_number != p.created_by_number)
+                        { continue; }   // cheap mismatch first; operator== below is the authority
                         const auto own_id = p.card.m_number;
                         p.card.m_number = rep.card.m_number;
                         dup = (p == rep);
