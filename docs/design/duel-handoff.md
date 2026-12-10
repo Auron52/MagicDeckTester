@@ -796,3 +796,12 @@ Two causes:
    Final gate after NC lands: split == in-process on 60+60 duels.
 
 Viewer-proc handoff: "HANDOFF STATE (sixth agent)" in .claude/worktrees/duel-viewer-proc/logs/duel/duel-viewer-proc-handoff.md.
+
+### 12-10: replay set1 identity proof PASSED
+
+* Arms, on the same 105 duels:
+  * R: the replay binary with trace and log on.
+  * N: the replay binary with trace and log off.
+  * O: the cand11 binary.
+* Result (replays/set1/ident.txt): duels=105, decks=21, differences=0, comparing winners and both sides' digests.
+* So the replay logging does not change play, and the replays show exactly what the cand11 engine plays.
