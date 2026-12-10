@@ -876,3 +876,19 @@ gate from source defaults, then admission (regression rows + GT accept) -> mulli
   +10/+10, smoke +11; Hinata searched ~neutral; Orchard-deck d0 much slower. gi51 (CG d5 s2002): old line won T5 on
   three free Spirits feeding Defense of the Heart -- the legal equivalent (tap the Orchards for DotH) exists, so
   whether the search finds Orchard-tap lines is an open question. Classifier (4x/16x) running.
+
+#### 2026-12-10 11:10 UTC: Orchard last-priority tap; attribution of the Orchard-deck slowdown
+- **New sound fold, wip/coin-admit 186d9c613** (`MTG_ORCHARD_LAST_PRIORITY_TAP`, default ON): an Orchard still
+  untapped at the end of the turn cycle is tapped just before our untap step (executor + rollout, after
+  PerformPreUntapBank), giving the opponent its Spirit. The engine had no decision point there, so that legal
+  per-cycle Spirit was unfindable; the goldfish opponent's creatures never act, so the tap weakly dominates.
+- Scoped tiers (Orchard decks + Coin Flip) vs origin GT: Hinata improves (d0 +46 -> +23 regression, +38 -> +5 smoke;
+  searched now net -2 to -4 per row), Creature Giving / Stuffy barely move (their Orchards are already tapped every
+  turn; Stuffy d0 identical).
+- **What remains is the old model's front-loading, which no legal line can reproduce:** the old engine made each
+  turn's Spirit at turn START, before upkeep. Defense of the Heart's intervening-if checks at the beginning of upkeep,
+  before any priority, so only Spirits from earlier turn cycles can count. Like-for-like slower games (CG d5 s2002
+  gi108, gi147: same line, 2-4 less drain) match. Classifier: smoke 18 churn / 43 persist, regression 111 / 87,
+  essentially all Orchard decks; the one non-Orchard persist (Maze d5 s2002 gi127) diverges in draws (variance; the
+  row is net -2). So Creature Giving ~+0.55 turn/game at d5 and Stuffy ~+0.07 are the cost of the rules correction.
+- Reference repair: legacy Orchard-tap fallback continuing on wip/coin-refs (re-measured on top of 186d9c613).
