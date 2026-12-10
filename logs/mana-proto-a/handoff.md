@@ -1,7 +1,7 @@
 # Prototype A (resource-time solver) -- handoff, 2026-12-10
 
 Worktree `/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a`, branch `wip/mana-proto-a-20261210`, based on
-`e0de1571d` (H1). The commit hash for this handoff is in `git log -1` on that branch ("Prototype A WIP"). Nothing here touches play.
+`e0de1571d` (H1). Handoff commit: `793f56fa1` ("Prototype A WIP"). Nothing here touches play.
 
 ## State
 
