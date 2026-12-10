@@ -237,7 +237,13 @@ TEST_CASE("Duel wire: a StackEntry round-trips, permanent targets re-found by ca
     e.is_copy = true;
     const json j = duel::wire::StackEntryToJson(s, e);
     CHECK(j.at("targets")[0].at("perm").get<int>() == s.battlefield[2].card.m_number);
-    CHECK(duel::wire::StackEntryFromJson(s, json::parse(j.dump())) == e);
+    {
+        // Card::m_def is a lazily resolved memo inside the defaulted operator==: resolve it on both sides first.
+        StackEntry got = duel::wire::StackEntryFromJson(s, json::parse(j.dump()));
+        (void)CardDatabase::Instance().LookupCached(got.source);
+        (void)CardDatabase::Instance().LookupCached(e.source);
+        CHECK(got == e);
+    }
     // On a receiver whose battlefield is in another order, the target is re-found by number.
     GameState r = s;
     std::swap(r.battlefield[0], r.battlefield[2]);

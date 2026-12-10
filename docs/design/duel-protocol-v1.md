@@ -125,6 +125,16 @@ Export {
 }
 ```
 
+As implemented (2026-12-10, `DuelWire.cpp` ExportOf): each seat also carries its face-up out-of-play zones,
+`"staged": [{"card":Card,"expiry":N}]` (Player::staged_cards, Light Up the Stage) and
+`"suspended": [{"card":Card,"arrive":N}]` (Player::suspended_cards); they are public and are NOT in the hidden pool
+(without them the scratch's hidden zones gained the staged cards, the "pool size != hand_n + library_n" fidelity
+notes). The top level carries the between-turns state the scratch's next turn reads: `"next_token"`
+(GameState::next_token_number), `"boundary_dredge_active"`, `"opponent_library_dealt"`, `"opp_searched"`
+(GameState::duel_opp_searched). The rebuilding side also arms the scratch for its OWN open list exactly as the
+exporter's real state was armed at the duel's start (ArmCrossSide), so the deck-stamped cross-side flags
+(`deck_has_type_statics`, `deck_has_draw_cap`, `deck_has_creature_enter_watcher`, `dmg_events_armed`) match.
+
 The rebuilding side starts from `GoldFishRunner::SetupGame` of the exporter's deck (same seed and game index, both
 sent in `open`), replaces battlefield, graveyards, exiles, life and poison with the export, fills the hand and library
 with `hand_n` / `library_n` cards drawn from `unseen` by the window's determinisation seed, and copies `turn_flags`.

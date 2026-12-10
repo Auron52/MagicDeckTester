@@ -22,11 +22,13 @@
 namespace duel::proc
 {
 GameState ImportScratch(const wire::PublicExport& e, const Decklist& deck, std::uint64_t seed, int game_index,
-                        std::uint64_t det_seed, std::vector<std::string>* fidelity)
+                        std::uint64_t det_seed, const std::vector<Card>& other_mainboard,
+                        std::vector<std::string>* fidelity)
 {
     GameState s = GoldFishRunner::SetupGame(deck, seed, game_index);
     GoldFishRunner::PopulateOpponentSpawns(s, game_index);
     PrepareDuelState(s);
+    ArmCrossSide(s, other_mainboard);   // as the exporter's real state was armed (RunDuel's side setup)
     // The hidden pool: every card of the list (as SetupGame numbered it) in no public zone of the export.
     std::vector<Card> all;
     for (Card& c : s.players[0].hand) { all.push_back(std::move(c)); }
@@ -35,6 +37,8 @@ GameState ImportScratch(const wire::PublicExport& e, const Decklist& deck, std::
     for (const Permanent& p : e.perms) { if (p.owner_index == 0 && !p.is_token) { pub.insert(p.card.m_number); } }
     for (const Card& c : e.seat[0].graveyard) { pub.insert(c.m_number); }
     for (const Card& c : e.exile) { pub.insert(c.m_number); }
+    for (const StagedCard& c : e.seat[0].staged) { pub.insert(c.card.m_number); }
+    for (const SuspendedCard& c : e.seat[0].suspended) { pub.insert(c.card.m_number); }
     std::vector<Card> hidden;
     for (Card& c : all) { if (pub.count(c.m_number) == 0) { hidden.push_back(std::move(c)); } }
     Player& me = s.players[0];
@@ -64,7 +68,13 @@ GameState ImportScratch(const wire::PublicExport& e, const Decklist& deck, std::
         pl.cards_drawn_this_turn = st.cards_drawn;
         pl.life_gained_this_turn = st.life_gained;
         pl.energy_counters = st.energy;
+        pl.staged_cards = st.staged;
+        pl.suspended_cards = st.suspended;
     }
+    s.next_token_number = e.next_token_number;
+    s.boundary_dredge_active = e.boundary_dredge_active;
+    s.opponent_library_dealt = e.opponent_library_dealt;
+    s.duel_opp_searched = e.duel_opp_searched;
     s.turn_number = e.turn;
     s.active_player_index = e.active;
     s.on_the_play = e.on_the_play;
