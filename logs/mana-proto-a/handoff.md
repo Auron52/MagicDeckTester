@@ -1,5 +1,56 @@
 # Prototype A (resource-time solver) -- handoff 3, 2026-12-10
 
+## Session 22 checkpoint -- cycling proofs and strategic exclusions
+
+- Source039585b0c is committed locally; not yet pushed at this checkpoint. Frozen i27 SHA256
+  4ac368eeaab152216f9db63be3b617aba29b03b4cfb8016bfdbb300f767ee9a1. Production code was built
+  successfully before tests and snapshot. Do not adopt, change budgets, GT or mana-clean ledger.
+- One declared unstaged hand cycle is an Activation with EffectiveCyclingCostFor, exact declared-copy
+  consumption, prefix Fluctuator discount, and explicit zero-bill payer entry. Life cycling, split
+  guard, sac-draw, multiple seeds and unknown continuations remain Unmodeled. Native labels also
+  preserve actual prefix-discounted cast costs. Prefix Cid/Hammer zero cast STILL calls payer;
+  intentional new test98 caught and removed the incorrect zero-payment assumption.
+- Cycle early failures now use existing action-drop observations: StreetWraith at life2 is Dropped,
+  not a silent false Pass. No normal transition changes. Cyclone oracle now sees DROP-COVERED4.
+- USER approved compound C/E: tapped-host WG, untapped-host OG and Ring -> Ring,OG,WG. Encoded by
+  productive rock before tapped-host Aura. Other unknown constraint cycles still explicit Unmodeled.
+- NEW USER RULINGS all verbatim in ordering-rulings.md. B's one early untapper experiment allowed
+  briefly, then USER clarified useful legal lines only: Cloud/Drake held for go-off; body insignificant.
+  A combo-starting cast remains eligible with no initial mana gain (Drake, and Cloud with Training
+  Grounds or enough enchanted yield). Mana-only casts provisionally retained, usefulness unproved.
+- Drafted B helper REMOVED from live source; scratch b98-experiment-rule.txt retains its draft.
+  New engine-proved semantic fixture: Trace alone holds Cloud; next main after same untap can pay
+  Cloud+Drake, whereas earlyCloud+Trace's resulting board cannot pay Drake. The reviewed witness is
+  intentionally excluded without adding B. Do NOT globally waive B or claim all old-path plans pruned.
+  mana-strategic-exclusions.md records scope and existing per-deck allowance mechanism (no waiver added).
+- Original outside-host case now exact characterization: Growth-enchanted Forest1, bareForest2,
+  Ring/OG/WG/MuscleSliver hand; Ring->OG@2->WG@1->Sliver pays, currentWG-first ideal fails. This is
+  useful OPEN work. Use existing resource model for stronger-Aura funding/priority, no permutations.
+- Target investigation: diagnostic pinned tapped host does not prove AI chose it. EDF provider retains
+  best2 by4*yield +2ifuntapped -100ifbounce, so an enchanted tapped land can remain ahead of bareuntapped.
+  Targets stay pinned; do not silently move Auras inside a certificate. Sea has no provider override.
+- Build95/96/97 succeeded; red cycle95 exposed missing model and false checker Pass. Test96 only
+  fixture error: Wastes absent fromDB; correctedtoForest, build97/test97 42cases946pass. Builds98/99/100
+  own26279/36166/55384rc0. Final focus45/1016 ownsync0; full100 own55041rc0 4792/3852816pass.
+- pc8policy100 own37252rc0:144games/18jobs across9decks, everywt/finalfp/jobwork matchesi25; kcx/pfu/
+  unscoped0. ident_policy101 own83703rc0:96games/6jobs IDENTICAL normalized jobdigest/work vs oldbaseline.
+- Cyclone30010004/gi10004 T2 (same canonical manifest cycling97) BEFORE i25 and AFTER i26 andi27:
+  allT6/digest0ca3d829da5fc1cc/work157776. Latest own20676rc0, ENUM-GAP1 remains, DROP-COVERED4,
+  kcx/pfu0. Existing DBG_MULTI2 shows cost2 Ponder+cycle rejectedef-no-interact onpool1; oracle witness
+  usesundecidedland. A gateonlyprojectslandforhastefamily; generalboardcontractOPEN. Never assumePonder
+  revealedland46; the later tracedtwo-Vents board is not the original root board.
+- ip500policy101 own77980rc0:27jobs13500games9decks/32threads. EVERYwt/finalfp and27jobdigest matchesi25;
+  threeworkcounts differ (Goblinsaugpc+18/ideal-8, Seaideal+12). All4500off outcomes/fps and9off
+  digest/work match. Wholeideal CPU+13.8..45.6%vsoff, runtime noise included. ExistingMirror+.002 and
+  EDF950110lostwin unchanged. policy100.json andpolicy101-quality.json retain metadata. Heavylockfree.
+- RUNNING: references_safe101 own80747; capture own exit beforeending. This scanner has many trees and
+  is making progress through git ls-tree/status calls. No other local engine/build/testjobs remain.
+- Windows5607fb296/run48649616064 PASSED, ownwatch12155rc0. b40210510/run48655841521 stillIN_PROGRESS,
+  ownwatch11266 writes s8/windows_b40210510.watch.log. After newpush inspect/watch exactnewhead.
+- Goal ACTIVE. After current validation/push: stronger-Aura outside-host priority and general undecided-
+  land contract are concrete useful cases. Remaining sourcebirth, conditionalpayments, compoundloops,
+  colour/yield windows, sharedlife/fixedfees, unmarkedoldpayer recovery, Mirror/EDFquality andCPU stayopen.
+
 ## Session 21 checkpoint -- admission bridge measured; adoption still blocked
 
 - Remote checkpoint5607fb296 includes c660/cd9/a7b and report22–24. LOCAL source commits13cb80019

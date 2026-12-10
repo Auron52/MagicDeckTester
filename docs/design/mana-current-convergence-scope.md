@@ -90,3 +90,39 @@ drop. Isolate canonical action cost/events and the board contract first; do not 
 land projection or assume Ponder revealed the land. Jumbo Finale/draw visibility and the other recorded
 residual signatures are separate later cases. Before a broader later-turn census, classify these cases
 and estimate cost; keep heavy AA/EDF audits separate and leave the stopped c8 tail stopped.
+
+
+## Current strategic boundary and cycling checkpoint
+
+Source039585b0c models one declared hand cycle, canonical cycling bills and prefix
+Fluctuator reduction, and applies the user's compound C/E ruling. Strict+SAFE
+fixtures pass, including zero/nonzero prefix-reduced payment labels. Refused cycle
+seeds now report existing action drops truthfully; the life2 Street Wraith proof
+can no longer silently pass. Full units4792/3852816 pass;45focused/1016 pass;
+144 checked games preserve all win turns/final states/work versus i25;96off games
+are identical. The13500-game pool preserves all win turns/final states and27jobdigests versus i25,
+with three small work-total differences. Mirror/EDF quality problems remain.
+
+Cyclone30010004 T2 remains ENUM-GAP1: the cycle mechanic is modeled, but the gate
+uses the one-source current board while execution can play an undecided land.
+Do not count the new ability support as a full-game recovery.
+
+USER explicitly permits resolving an unhelpful legal alternative as an intentional
+strategic exclusion, with evidence. The Cloud-before-Trace sample is such a case:
+Trace alone preserves Cloud for next-turn ramp; engine proofs show that held Cloud
+then enables Drake while the already-deployed Cloud's board cannot pay Drake.
+No B fallback is enabled. `mana-strategic-exclusions.md` records the scope.
+
+Keep zero-initial-gain casts when they start a working combo. This applies to Drake
+and to Cloud with Training Grounds or sufficient enchanted yield. Use the actual
+blink cost/refund, not card names or a blanket initial-net-positive gate. Mana-only
+casts outside a combo turn remain provisionally eligible for measurement.
+
+The useful stronger-Aura example remains OPEN: Ring funds Overgrowth entirely
+outside its bare host, whose new GGG then pays Growth and Sliver. The current
+Growth-first ideal fails. Its new characterization preserves the engine witness.
+Integrate this dependency using the existing resource model; do not restore the old
+order permutations. Existing provider host ranking may retain a tapped enchanted
+land: EDF scores4*yield+2whenuntapped, minus100 for a bounce land, and keeps two.
+That explains candidate availability, not a selected AI mistake. A diagnostic's
+pinned target is never silently reassigned by A.

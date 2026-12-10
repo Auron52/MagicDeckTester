@@ -1,0 +1,125 @@
+{
+  "source": "039585b0c",
+  "snapshot": "s8/mtg-i27",
+  "run": "ip500policy101",
+  "rc": 0,
+  "jobs": 27,
+  "games": 13500,
+  "baseline": "ip500finite93/i25",
+  "win_turn_or_final_fp_changes": [],
+  "job_digest_or_work_changes": [
+    {
+      "job": "Goblins-augpc",
+      "before": {
+        "digest": "43d64704670c6329",
+        "units": "8606561"
+      },
+      "after": {
+        "digest": "43d64704670c6329",
+        "units": "8606579"
+      }
+    },
+    {
+      "job": "Goblins-augideal",
+      "before": {
+        "digest": "43d64704670c6329",
+        "units": "8607012"
+      },
+      "after": {
+        "digest": "43d64704670c6329",
+        "units": "8607004"
+      }
+    },
+    {
+      "job": "SeaCreatures-augideal",
+      "before": {
+        "digest": "7820b4c384e5f6c9",
+        "units": "5431531"
+      },
+      "after": {
+        "digest": "7820b4c384e5f6c9",
+        "units": "5431543"
+      }
+    }
+  ],
+  "rows": {
+    "AccomplishedAlchemist": {
+      "averages": {
+        "off": 4.908,
+        "augpc": 4.906,
+        "augideal": 4.908
+      },
+      "ideal_cpu_over_off_pct": 33.1
+    },
+    "EldraziDisplacerFlicker": {
+      "averages": {
+        "off": 4.006,
+        "augpc": 4.002,
+        "augideal": 4.002
+      },
+      "ideal_cpu_over_off_pct": 41.4
+    },
+    "Elves": {
+      "averages": {
+        "off": 4.176,
+        "augpc": 4.17,
+        "augideal": 4.16
+      },
+      "ideal_cpu_over_off_pct": 20.3
+    },
+    "Fungus": {
+      "averages": {
+        "off": 4.554,
+        "augpc": 4.554,
+        "augideal": 4.554
+      },
+      "ideal_cpu_over_off_pct": 13.8
+    },
+    "Goblins": {
+      "averages": {
+        "off": 3.74,
+        "augpc": 3.74,
+        "augideal": 3.74
+      },
+      "ideal_cpu_over_off_pct": 23.7
+    },
+    "JumboCactuar": {
+      "averages": {
+        "off": 4.054,
+        "augpc": 4.054,
+        "augideal": 4.054
+      },
+      "ideal_cpu_over_off_pct": 25.8
+    },
+    "MirrorwingDragon": {
+      "averages": {
+        "off": 4.174,
+        "augpc": 4.176,
+        "augideal": 4.176
+      },
+      "ideal_cpu_over_off_pct": 36.9
+    },
+    "NivMizzetCombo": {
+      "averages": {
+        "off": 4.438,
+        "augpc": 4.434,
+        "augideal": 4.434
+      },
+      "ideal_cpu_over_off_pct": 40.8
+    },
+    "SeaCreatures": {
+      "averages": {
+        "off": 5.702,
+        "augpc": 5.7,
+        "augideal": 5.7
+      },
+      "ideal_cpu_over_off_pct": 45.6
+    }
+  },
+  "adoption": false,
+  "notes": [
+    "B is not enabled; this is the whole cycling/C-E prototype check",
+    "Current Mirror deficit and EDF lost win are unchanged",
+    "Whole-prototype CPU percentages contain runtime noise and are not isolated marginal attribution"
+  ]
+}

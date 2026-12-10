@@ -1,6 +1,6 @@
 # USER rulings on the ordering cases (report §9.4), 2026-12-10
 
-These rulings replace the §9.4 proposals. The USER's words are quoted verbatim. Nothing is encoded yet.
+These rulings replace the §9.4 proposals. The USER's words are quoted verbatim. A–E's ideal is encoded; the follow-up below authorizes a small B experiment and resolves the compound C/E case.
 
 ## The general rule
 The ideal order is ENFORCED, not searched. Fallbacks are tried only when the ideal order fails to pay, and only under their stated condition.
@@ -28,7 +28,7 @@ USER: "I would also generally put Wild Growth before Utopia Sprawl most of the t
 - IDEAL: land Auras, then the untapper, then the spells its untap funds.
 - The census's "untapper first" ideal was an artefact. The census prints the first paying order it finds; the real defect in EDF gi15 [Trace@Yavimaya, Displacer, Cloud] was the untapper being cast LAST. Its 3-15% firing rates are VOID.
 - FALLBACK, only when the ideal order fails to pay: move an untapper ahead of some Auras, so its untap pays for the rest. Expected rarely, mainly with 2+ untappers (a chain).
-- Re-check all ~430 B lines in the ideal order. Show the USER the leftover examples BEFORE encoding the fallback.
+- The leftover example and a fresh census were shown to the USER; the follow-up below authorizes one bounded prototype.
 
 USER: "I don't follow B. I would generally prefer to play the aura before the untapper." / "it is likely there is some tricky case where we need to untap before casting some of our land auras in order to cast them all. Particularly if we have a second untapper allowing us to go off I could see that being necessary in rare cases. Certainly, though, that would just be a fallback in an unpayable case rather than the ideal."
 
@@ -41,6 +41,86 @@ USER: "Yes, the untapped host first always makes sense as the other cannot pay f
 - Order: land Auras, then the life-gain spell, then the Alchemist's X tap, then the spells it funds.
 
 USER: "Yes, I would essentially always cast the Auras first before the lifegain and Alchemist tap. ... I can't see a use-case for changing that order because, if we had the mana to play alchemist previously that should give us the mana for a lifegain spell without tapping alchemist first."
+
+## Follow-up rulings: compound C/E and bounded B prototype
+
+For Wild Growth on a tapped host, Overgrowth on an untapped host, and Sol Ring,
+the approved order is **Sol Ring → Overgrowth → Wild Growth**. A tapped host's
+Aura cannot improve this turn's supply before an untap. Target identity remains
+a pinned plan choice; ordering must not silently change the target.
+
+USER, verbatim:
+> I guess that is preferable under the circumstances. The bigger question is why our situation is targeting a tapped land in the first place with Wild Growth. With 3 lands you would probably want to cast wild growth from one to another untapped, play sol ring and then cast overgrowth on the last. Maybe your situation can come up if you start with two lands and one has a wild growth. In that case you might Sol Ring-> Overgrowth on the other land and then cast Wild Growth and something else. Though, that said, you may as well stack the enchantments in that case, particularly in Goldfishing where we aren't worried about land destruction. The case I mentioned (land enchantment on one land and one bare land) does still prefer the overgrowth early, though, because the mana we can produce outside the target is exactly 3 which means that playing overgrowth early is more efficient. I think the original work was dealing with this case, so we may need to integrate some of those ideas.
+
+The tapped host was a pinned diagnostic candidate, not evidence of a selected AI
+placement. Investigate target enumeration/ranking and the older outside-target
+payment reasoning separately. With one Growth-enchanted land and one bare land,
+the enchanted land can fund Ring and leave G; Ring + G then pays Overgrowth on
+the bare land without tapping that host.
+
+For B, one extra order is authorized for a brief prototype: after the ideal is
+unpayable, move the cheapest ETB land untapper immediately before the first land
+Aura in its contiguous cast section, preserving every other step's order. Do not
+permute casts or force a held untapper into a plan. Holding it until it generates
+mana remains a separate plan choice. The reviewed census had 782 matching
+replay-verified witnesses / 62,137 eligible queries (1.26%); this is not a live
+fallback success rate.
+
+USER, verbatim:
+> You are right that it strands it. The problem is that keeping it in your hand until it generates mana is actually better. You can play with it as needed, though. I won't prevent the expermentation as long as we don't spend a lot of time on it.
+
+## Follow-up: useful choices and intentional exclusions
+
+USER, verbatim:
+> It seems to me like there may be potential orderings that provide other options such that we will need to decide on whether they are actually good enough to consider. We may need to cut off some options in the same manner as a heuristic prune if they aren't useful to us. In this case I, as the user, believe a Cloud in hand is better than one on the field, so we just need to show that is the case. So, essentially, having more lines is not always worthwhile if those lines are bad ones. This might be an issue with our current design and explain why addressing mana issues can often make things slower for no appreciable benefit.
+
+USER, verbatim:
+> So the alternative may be to simply mark certain violations as resolved or prune those options in some way.
+
+Apply this to the completion criteria: a replay-verified legal ordering is evidence
+of payability, not evidence that admitting it helps play. A report may be resolved
+as an intentional strategic exclusion with a named alternative and evidence. A
+provider may prune such choices; A must still report their resource feasibility
+truthfully when queried. Human/unpruned inspection retains the legal choice.
+Record the exclusion separately from a payment repair. Do not hide an unresolved
+payment defect by changing its label.
+
+The one-move B rule was drafted, then removed from live admission after this
+steering. Its comparison is a bounded fixed-order experiment; no production
+fallback or new permutation search is enabled. The reviewed Cloud/Trace witness
+is compared against Trace alone with Cloud held, including next-turn mana.
+
+## Clarification: untappers are held for the go-off turn
+
+USER, verbatim:
+> To make it clear how I play with the untappers like Cloud of Faeries, I always keep them for the go-off turn to either accumulate mana and start the combo. There is essentially no advantage to having them out early because they can produce more mana than they cost and the body is insignificant.
+
+This is the combo-deck doctrine for the strategic comparison. Creature combat value
+alone does not justify spending the hand untapper. Retain casts that accumulate
+mana or initiate the combo, including a profitable chain; exclude early deployment
+whose only justification is that a different order can pay for it. The reviewed
+Cloud-before-Trace witness needs no B fallback under this policy. Existing old-path
+admissions have not been globally pruned by the payment prototype.
+
+## Clarification: combo initiation can justify a zero-gain cast
+
+USER, verbatim:
+> Drake is potentially worth playing on a turn with no untap benefit in order to start the combo when you can. That is because it can actually go off without generating more mana than it costs. Cloud of Faeries cannot. Either way, they are still best played on a go-off turn. I'm not sure if the "add mana, but not a combo turn" line is worthwhile, but we can consider it for now.
+
+Do not implement a blanket "initial refund must exceed cast cost" prune. A cast
+that starts a working combo is eligible even without an initial net mana gain.
+Use the actual outlet cost and returned land yields to distinguish initial-cast
+net from repeat-loop net; existing FlickerEconomics is the provider's canonical
+loop calculation. Mana gain without a combo is provisionally retained for
+measurement, not declared a proven useful policy. The reviewed B witness has
+neither a mana gain nor a combo start this turn, so its exclusion still applies.
+
+USER's correction, verbatim:
+> Actually I suppose it isn't accurate that cloud cannot go off without generating extra mana iff we have training grounds out.
+
+Training Grounds can make Cloud's repeated blink profitable even when its initial
+cast has no net mana gain. The eligibility test is successful combo initiation with
+actual activation costs and land yields, not a Cloud-vs-Drake name distinction.
 
 ## How to implement and check
 - Encode the general rule above as the ideal order, in place of today's plan order plus the rule reorders. Each fallback is a separate, condition-gated step.

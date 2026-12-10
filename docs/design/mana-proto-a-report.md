@@ -1749,3 +1749,89 @@ marking the game fixed. Metadata: `edf110-budget94.json` (engine/wrapper0).
 measurement should return to bounded current analyzer cases across decks, rather than infer full-gamut
 coverage from more repetitions of this quality pool. No adoption, default-on change, B fallback, ground
 truth or ledger update.
+
+
+## 26. Hand cycling, compound C/E, and useful-line completion
+
+USER clarified that legal order coverage is not itself the objective: a line may be
+resolved as an intentional strategic exclusion, with a useful alternative retained.
+For the combo decks, Cloud/Drake are held for the go-off turn to accumulate mana or
+start the combo; their bodies are insignificant. Verbatim rulings are in
+`logs/mana-proto-a/ordering-rulings.md`; scoped dispositions and engine proofs are
+in `mana-strategic-exclusions.md`. No B fallback or cast permutation search is enabled.
+
+### 26.1 Declared hand cycling uses canonical ability bills
+
+The recorded Cyclone case led to an explicit missing model boundary: DigDraw was a
+Special step. A now models one declared hand cycling seed as an ability, consumes
+an unstaged declared hand copy, and uses EffectiveCyclingCostFor rather than the
+Action's stale cost. Earlier declared Fluctuator casts reduce the generic bill.
+An empty cycling bill still has one payment. Native certificate labels also carry
+prefix-reduced ordinary cast bills; Ruby Medallion/Song and Cid/Hammer fixtures
+verify nonzero and zero labels against the engine. The zero ordinary cast still
+enters the payer: test98 caught and removed an incorrect assumption that it skipped
+payment. The final code preserves that multiplicity.
+
+Life cycling, pre-payment reserve splits, sacrifice-draw and multiple seeds remain
+explicitly unsupported. No revealed card or future continuation is guessed. The
+memo key includes hand-copy staging data and cycling dispatch pins.
+
+An independent proof defect was also exposed: a refused Street Wraith seed at life2
+could silently return and CheckScript reported Pass. The existing action-drop sink
+now observes cycling's early refusals. The engine transition is unchanged; the
+checker correctly reports Dropped. This changes diagnostic drop accounting, not
+whether that illegal payment executes.
+
+| contained change | engine proof | remaining limit |
+|---|---|---|
+| Declared hand cycle | Ponder + Curator pays two separate U bills, draws twice, strict+SAFE | unknown continuation and root query board |
+| Earlier cycling reducer | Fluctuator + Meadow pays2 then0, draws once, strict+SAFE | ordered life and split guards |
+| Truthful refused-cycle observation | Street Wraith at life2 is Dropped, hand/life unchanged | does not repair an unpaid cycle |
+| Compound C/E precedence | approved Ring → Overgrowth → Growth for Growth on tapped host; zero graph conflicts | untouched hosts still expose stronger-Aura priority gap |
+
+### 26.2 Resolve the reviewed B example without admitting it
+
+The fixed early-Cloud order is payable, but Trace alone achieves the same Aura while
+holding Cloud. On the next main phase after the same untap, with no new draw or land,
+the held Cloud enables Cloud + Peregrine Drake; the deployed Cloud's board cannot
+pay Drake. The test checks actual resulting boards and payment certificates.
+Under the user's combo doctrine this witness is resolved without adding the B order.
+The drafted one-move fallback was removed from live admission. Existing old-path
+admissions have not been globally pruned. A profitable untapper chain or combo-start
+remains a useful candidate; this exclusion does not close every B witness.
+
+### 26.3 Preserve useful unresolved examples
+
+The user's stronger-Aura example is now an engine-checked characterization: one
+Growth-enchanted Forest plus one bare Forest; Ring, Overgrowth, Growth and Muscle
+Sliver in hand. Ring uses G and leaves G; Ring's CC + G pays Overgrowth on the bare
+host. Its GGG pays Growth and Sliver. The current Growth-first ideal cannot pay all
+four. This is a useful order dependency to integrate with A's resource data, rather
+than another reason to permute casts or exclude the line.
+
+The latest bounded Cyclone30010004 T2 run still reports ENUM-GAP1. Canonical cycling
+alone did not recover the full-game line. Existing MTG_DBG_MULTI shows the two-mana
+Ponder + cycle subset rejected on the one-source current board (ef-no-interact);
+the oracle witness uses the undecided land. A's gate currently projects that land
+only for the narrow haste family. The contract remains open; broad projection had
+previously cost AA quality and is not reinstated here. The same run now reports
+DROP-COVERED4 because silent seed failures are observable. T6/digest/work stay the
+same as before the cycling change; kcx/pfu0. Do not call this deck clean.
+
+### 26.4 Validation checkpoint
+
+Optimized builds98/99/100 exit0. Focused45cases/1016assertions pass. The144-game
+checked nine-deck sample (pc8policy100) has identical win turns, final fingerprints
+and job work to i25; key/prefilter/unscoped error counts are0. Full units4792cases/3852816assertions pass (own55041rc0). The96-game off identity
+check is identical (own83703rc0). The13500-game quality comparison (ip500policy101, own77980rc0) is complete:
+all win turns and final fingerprints match i25, and all27 job digests match. Three
+job work totals change slightly: Goblins augpc +18, ideal -8; Sea ideal +12. All4500
+off outcomes and nine off job digests/work totals are unchanged. Whole ideal CPU
+versus off is +13.8% to +45.6% in this pool; this includes runtime noise and is not
+isolated attribution of the current change. The previous Mirror +0.002 average
+and EDF950110 lost win remain. Metadata: policy100.json and policy101-quality.json. i27 SHA256:
+`4ac368eeaab152216f9db63be3b617aba29b03b4cfb8016bfdbb300f767ee9a1`.
+
+No adoption, default-on change, GT or mana-clean ledger edit. The goal remains active:
+useful missing lines, remaining model/execution boundaries, per-deck quality and CPU
+still require work. Existing Mirror and EDF quality problems remain visible.

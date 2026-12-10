@@ -1,0 +1,236 @@
+{
+  "source": "039585b0c",
+  "src_tree": "bf90dca8c938bd9ab90124f22a8d3cefcd66e8b8",
+  "snapshot": "s8/mtg-i27",
+  "sha256": "4ac368eeaab152216f9db63be3b617aba29b03b4cfb8016bfdbb300f767ee9a1",
+  "focused": {
+    "cases": 45,
+    "assertions": 1016,
+    "rc": 0
+  },
+  "full": {
+    "cases": 4792,
+    "assertions": 3852816,
+    "rc": 0
+  },
+  "audit": {
+    "run": "pc8policy100",
+    "jobs": 18,
+    "games": 144,
+    "rc": 0,
+    "baseline": "pc8walk92/i25",
+    "rows": {
+      "AccomplishedAlchemist-augideal": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        }
+      },
+      "AccomplishedAlchemist-augpc": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        }
+      },
+      "EldraziDisplacerFlicker-augideal": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        }
+      },
+      "EldraziDisplacerFlicker-augpc": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        }
+      },
+      "Elves-augideal": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        }
+      },
+      "Elves-augpc": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        }
+      },
+      "Fungus-augideal": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        }
+      },
+      "Fungus-augpc": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        }
+      },
+      "Goblins-augideal": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        }
+      },
+      "Goblins-augpc": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        }
+      },
+      "JumboCactuar-augideal": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        }
+      },
+      "JumboCactuar-augpc": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        }
+      },
+      "MirrorwingDragon-augideal": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        }
+      },
+      "MirrorwingDragon-augpc": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        }
+      },
+      "NivMizzetCombo-augideal": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        }
+      },
+      "NivMizzetCombo-augpc": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        }
+      },
+      "SeaCreatures-augideal": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        }
+      },
+      "SeaCreatures-augpc": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        }
+      }
+    }
+  },
+  "off_identity": {
+    "games": 96,
+    "jobs": 6,
+    "rc": 0,
+    "identical_normalized_job_digest_and_work": true,
+    "artifact": "s8/ident_policy101.out"
+  },
+  "cyclone": {
+    "seed": 30010004,
+    "gi": 10004,
+    "turn": 2,
+    "rc": 0,
+    "classes": {
+      "ENUM-GAP": 1,
+      "DROP-COVERED": 4
+    },
+    "wt": 6,
+    "digest": "0ca3d829da5fc1cc",
+    "work": 157776,
+    "unchanged_selected_outcome": true,
+    "recovered": false
+  },
+  "strategic_exclusion": {
+    "case": "reviewed Cloud-before-Trace witness",
+    "scope": "no additional early-untapper fallback for this witness",
+    "retained_alternative": "Trace alone, hold Cloud; next turn Cloud+Drake is engine-payable",
+    "blanket_provider_prune": false,
+    "new_B_order_admitted": false,
+    "details": "docs/design/mana-strategic-exclusions.md"
+  },
+  "open_characterization": "Ring funds Overgrowth outside its host, then Growth+Sliver; current ideal still unpayable"
+}

@@ -12,13 +12,21 @@ choices. A chooses a payment witness; the engine validates that witness before i
 ordinary engine answers first; A's refusal never removes an old accepted line. An unsupported dependency
 stays explicit. Do not replace it with another card-specific payability estimate.
 
-There are three distinct completeness boundaries:
+There are three distinct payment completeness boundaries:
 
 1. **Candidate generation:** does the line reach A? A perfect payment model cannot repair an earlier prune.
 2. **Resource proof:** can A describe and choose every required event and physical payment?
 3. **Execution:** does the chosen complete witness resolve the actual plan in search and live execution?
 
 Each new case must identify its failing boundary. Preserve an engine witness before changing a verdict.
+
+**Strategic selection is a separate boundary.** USER: "having more lines is not always worthwhile if
+those lines are bad ones" and "simply mark certain violations as resolved or prune those options in
+some way." A legal alternative order need not become an additional search branch. Compare it with the
+best retained alternative (including holding a resource enabler), then record either a useful recovery
+or an intentional strategic exclusion with its conditions and evidence. Heuristic restrictions belong
+in the provider; the payment model retains a truthful answer and human/unpruned inspection retains the
+legal choice. A sampled exclusion is not a general dominance theorem.
 
 ## Coverage map
 
@@ -35,10 +43,11 @@ Each new case must identify its failing boundary. Preserve an engine witness bef
 | New sources and consumption | declared hand-copy binding; guaranteed Treasure; live outlet and cast-fodder fixtures | source birth references for repeated tokens/blinks; new outlet lifetimes; no prediction of future physical card numbers |
 | Conditional internal payments | conservative fused-Clue handling, exact bill labels | a banked Clue or other optional branch needs an event guard reproduced by the witness |
 | Unknown/revealed cards | a whole draw plan may prove only when its complete apply is covered | new decisions need new segments on their actual resulting boards; no prefix presented as a whole-plan certificate |
+| Declared hand cycling | canonical ability bill, unstaged hand-copy binding, prefix Fluctuator reduction; zero/nonzero strict+SAFE proofs | life cycling, seed reserve splits, sacrifice-draw and multiple/unknown continuation seeds remain unsupported |
 | Other resources and fixed costs per tap | energy is shared; pain is currently represented mainly as an objective | establish low-life multi-source fixtures; per-unit objective costs alone do not establish a legal shared budget for fixed activation fees |
 | Reaching the gate | narrow haste admission; experimental resource-summary walk widening recovers the recorded AA subset | separate Solve rollout ceiling and other early filters; expensive unbounded summaries; measure quality and CPU |
 | Paying an old accepted plan | marked A-added plans requery and preflight their complete script | an unmarked old-admitted plan can still drop; recovery must restart from its original board |
-| Selecting order | one general ideal plus user-approved A–E constraints, only on A-added plans | B's one early untapper attempt and the C/E cycle ruling remain pending; no cast permutations in play |
+| Selecting order | one general ideal plus user-approved A–E constraints, only on A-added plans | C/E ruling approved; B limited experiment authorized, then kept out of live admission for a hold-vs-cast quality comparison; no cast permutations in play |
 
 The life/activation-fee row is a code/design audit lead, not a demonstrated failing case. A candidate
 fixture is two two-mana damaging sources at low life and a bill requiring both; compare the model's
@@ -66,7 +75,7 @@ verdict with the engine's complete result before implementing a constraint or re
 ## When this can be called complete
 
 - The missing-line cases in the mana completeness workflow are recovered or resolved with specific
-  evidence. Caps/unmodelled reports remain open work, not clean results. Opening-only samples do not
+  evidence, including deliberate strategic exclusions whose retained alternative and conditions are recorded. Caps/unmodelled reports remain open work, not clean results. Opening-only samples do not
   establish full-game convergence.
 - The admitted line executes every declared action through a complete strict and SAFE witness, or its
   existing engine path is independently proved. Additional tokens/steps cannot consume an unlisted script.

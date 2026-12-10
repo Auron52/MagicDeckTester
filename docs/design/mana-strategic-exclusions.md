@@ -1,0 +1,80 @@
+# Mana completeness and useful choices
+
+USER clarified that additional legal lines can waste search budget without helping
+play. Missing-line reports may be resolved by an evidenced strategic exclusion, or
+a provider may prune the option. Untappers in the combo decks are held for the
+go-off turn: accumulate mana or start the combo; the body is insignificant.
+Verbatim rulings: `logs/mana-proto-a/ordering-rulings.md`.
+
+## Reviewed Cloud/Trace case: resolved without adding B
+
+Start: tapped Forest, untapped Mountain and Yavimaya Coast, Trace of Abundance and
+Cloud of Faeries in hand. Trace targets Coast. Two engine-checked payment witnesses:
+
+| selected actions this turn | result this turn | next-turn option after the same untap |
+|---|---|---|
+| Cloud → Trace | Trace resolves; Cloud is spent from hand | four land mana; Peregrine Drake's five-mana cast is unpayable |
+| Trace; hold Cloud | Trace resolves; Cloud remains in hand | Cloud can refund the enchanted Coast and another land; Cloud → Peregrine Drake is payable |
+
+`mana strategy: holding the early Cloud preserves next-turn ramp` checks both
+resulting boards and all positive payment certificates with the engine. No draw,
+land drop or combat is added to the next-turn comparison. This is a resource
+opportunity proof for this case. It is not a measured full-game average advantage
+or a theorem about every untapper-containing line.
+
+**Disposition:** intentional exclusion of the extra early-Cloud ordering for this
+reviewed witness. The ideal order still refuses that joint cast plan. Holding Cloud
+is retained. The drafted one-move B fallback was removed from live admission; the
+fixed-order experiment remains in the test. No additional search branch is needed.
+
+A profitable untapper cast or combo-starting cast remains eligible. Do not prune an
+entire card from candidate generation just because its isolated cast is unprofitable:
+preceding Auras, other untappers or the same line's combo can change that judgment.
+The provider owns such a strategic restriction and must respect human/unpruned
+inspection. A returns truthful payment feasibility if the legal line is queried.
+
+## Untapper admission doctrine
+
+| what the cast achieves this turn | disposition |
+|---|---|
+| Starts a working combo, including Drake without an initial net mana gain | retain |
+| Gains mana but does not start the combo | retain provisionally; usefulness remains to measure |
+| Neither gains mana nor starts the combo; only deploys the body | exclude under the user's combo doctrine |
+
+Initial-cast net mana and repeat-loop net mana are different quantities. The
+provider already has FlickerEconomics for the outlet's actual cost and the lands'
+refund; use it instead of a card-name rule or a blanket positive-cast-net gate.
+For example, five one-mana lands can repay Drake's five-mana cast, then refund five
+against a three-mana blink; Cloud returning two against that blink does not work.
+Training Grounds can make Cloud profitable with no initial cast gain too. Cost reductions and enchanted yields must be included in the same calculation.
+The user's clarification does not authorize pruning a combo-starting zero-gain cast.
+
+## Other cases remain open
+
+- **Stronger Aura funded outside its host:** Forest with Wild Growth plus a bare
+  Forest, with Ring, Overgrowth, another Growth and Muscle Sliver in hand. Ring
+  leaves G; Ring's CC + G pays Overgrowth on the bare Forest. Its GGG then pays
+  Growth and Sliver. Engine-checked fixed order pays; the current Growth-first
+  ideal fails. This is a useful resource-order gap, not excluded by the Cloud rule.
+  The characterization test preserves both outcomes. Generalize the ordering
+  dependency using A's existing resource data; do not reintroduce the old permutation
+  search or another independent payability estimate.
+- **Cyclone 30010004 T2:** declaring a hand cycle is now modeled, but the root gate
+  still queries the current board without its undecided land. The recorded Ponder
+  + Curator cycle line remains an ENUM-GAP. This is a board-contract issue, not an
+  intentional strategic exclusion or a completed recovery.
+
+## Reporting rule
+
+Keep payment repair, intentional exclusion, unsupported model and capped diagnostic
+separate. An exclusion names the rejected choice, retained alternative, scope and
+proof. It does not make all reports with the same card resolved. Preserve raw
+witnesses and the ability to inspect legal choices. The mana-clean ledger and
+shipped provider policies are unchanged by this document and these fixtures.
+
+
+The gate already supports per-deck `.mana_clean.json` allowances carrying a class,
+whole-line matcher, reason and user approval. Reuse that mechanism for an actual
+scoped oracle flag when appropriate; do not create a second exemption framework.
+The reviewed B evidence is an ordering-census witness, so no broad Cloud/Trace
+regex or ledger waiver is added here. A profitable same-card line must remain visible.
