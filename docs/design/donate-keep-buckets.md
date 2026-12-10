@@ -182,6 +182,16 @@ base T7 at 10x budget at both depths; no held-out game remains slower after reco
 adoption bar while cutting units about 30%. Bucket and put-back arms retain unresolved ho gi18 and tr gi0 losses;
 the recovery/blind evidence and first divergent actions are in `logs/donate/buckets-status.md`.
 
+The fresh known-top blind put-back test (`blind_putback.*`, seed 85008 x8, three
+salts per hand, d3 b10 and d5 b20) compares bucket ordering to generic
+ordering on top of prune, keep buckets, fetch-first, and ordering-only cantrip
+choices. Bucket put-backs improve average win turn 7.292→6.792 at d3 and
+7.000→6.625 at d5; units are 1.035x/0.940x. Six d3 and five d5 paired salts
+are slower, including a traced T4 Brainstorm pair that changes Treasure Cruise
+versus Thoughtseize on top. The lever remains DEFAULT OFF while those blind
+losses and the d3 cost are addressed. The USER's put-back heuristic itself
+has not been amended.
+
 ## 9. Sections 5 and 6: what was built (2026-12-10)
 
 ### Section 5 (fetch lands): the land-after-cantrip position ALREADY EXISTS; only the ranking was added

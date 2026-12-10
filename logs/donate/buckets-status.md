@@ -66,3 +66,35 @@ ON (`=0` restores hand order). Illusions-pay alone left both digests identical
 and used 0.994x/0.995x units; it remains DEFAULT ON by the USER's upkeep
 ruling. The combined arm also preserved every win turn and used 0.943x/0.954x
 units. Batch: `build/scratch/claude-donate-buckets/fetch_pay_fresh.{json,out,err}`.
+
+## Fresh known-top blind put-back comparison
+
+`build/scratch/claude-donate-buckets/blind_putback.{json,out,err}` completed
+96/96 paired jobs: seed 85008 x8, three blind salts per hand, d3 b10 and d5
+b20, control prune/keep buckets/fetch-first ON, bucket restriction OFF. `B0`
+used generic Brainstorm put-back and Dig take ordering; `B1` used the bucket
+order. An unwon game counts as turn 9 in these averages.
+
+| depth | B0 avg | B1 avg | B1 faster / slower | B1 units / B0 |
+|---|---:|---:|---:|---:|
+| d3 | 7.292 | 6.792 | 7 / 6 | 1.035x |
+| d5 | 7.000 | 6.625 | 6 / 5 | 0.940x |
+
+The bucket order improves mean win turn under the blind at both depths and
+uses 0.980x units pooled, but d3 alone costs 3.5% more and six d3/five d5
+salts are slower. Keep `MTG_DONATE_PUTBACK_BUCKETS` DEFAULT OFF while those
+losses and the d3 cost are unresolved; the USER's adoption condition requires
+cheaper blind play with no unexplained slower game.
+
+Traced slower pair d5 gi0 salt 0: B0 wins T6, B1 T7. Both reach T4 Brainstorm;
+B0 puts back Memory Lapse and Treasure Cruise, B1 puts back Memory Lapse and
+Thoughtseize. B1 then casts Preordain and Probe on T4 and delays Illusions to
+T6. The bucket's dead-control-before-fuelled-delve ordering made a real
+put-back difference, but this one outcome does not establish which choice is
+better over hidden future draws. Traced faster pair d5 gi5 salt 1: B0's T1
+Brainstorm puts back Ponder and Illusions and it has no win by T8; B1 leads
+with Ponder, finds Illusions, uses T2 Brainstorm to return dead Thoughtseizes,
+and wins T5. In that pair the bucket rule changes the searched opening plan
+before the first put-back resolution. These two mechanisms explain why a
+fixed put-back rank can both help and hurt under a budget; no bucket-rule
+amendment has been adopted from them.
