@@ -6986,6 +6986,11 @@ bool HinataProvider::CollectedActionAllowed(const GameState&, const Action& a, b
     // pre-tap for a Spirit crowds out the searched cantrip/payoff plans at its
     // shipped budget. The viewer and unpruned search retain every legal face.
     if (DecisionUnpruned()) { return true; }
+    // MTG_HINATA_ORCHARD_TAP_PRUNE (DEFAULT ON; =0 lifts the prune, measurement arm). A provider prune, the USER's
+    // call: since MTG_ORCHARD_PRECAST_TAP the offered tap runs BEFORE the plan's casts, so its Spirit is a target
+    // when they are cast (one more {1} of Hinata's discount), which the pre-cast-tap-less prune was measured without.
+    static const bool s_prune = EnvOn("MTG_HINATA_ORCHARD_TAP_PRUNE", true);
+    if (!s_prune) { return true; }
     return a.kind != Action::Kind::BankManaTap || a.card_name != "Forbidden Orchard";
 }
 
