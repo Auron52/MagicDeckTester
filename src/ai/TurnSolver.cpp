@@ -15311,7 +15311,8 @@ inline std::atomic<long long> g_hits{}, g_misses{}, g_mismatch{}, g_bypass_ctx{}
 struct K { std::uint64_t a, b; bool operator==(const K& o) const { return a == o.a && b == o.b; } };
 struct KH { std::size_t operator()(const K& k) const { return static_cast<std::size_t>(k.a ^ (k.b * 0x9E3779B97F4A7C15ull)); } };
 // `work` / `cp_reads`: the walk's own work-counter and combat-pin-witness increments, replayed on a hit (see below).
-struct Entry { bool verdict = false; std::vector<Action> acts; long long work[workctr::kKinds] = {}; unsigned long long cp_reads = 0; };
+struct Entry { bool verdict = false; std::vector<Action> acts; long long work[workctr::kKinds] = {}; unsigned long long cp_reads = 0;
+               std::vector<long long> ctx; };   // ctx: VERIFY's context census only (CtxSnap)
 constexpr std::size_t kMaxBytes = std::size_t{32} << 20;   // per thread: stored Actions, approximated by sizeof
 // VERIFY diagnostic: per-field census of EVERY Action member on an action difference (declaration order).
 #define SPSX_FIELDS(X) X(kind) X(steal_spec) X(card_name) X(hand_index) X(equiv_tag) X(equiv_ord) X(cost) X(sacrifice_land) X(discard_lands) X(vial_bf_index) X(dig_sacrifice) X(land_face) X(land_fetch_target) X(land_rad_mode) X(land_from_top) X(cast_from_top) X(alt_cost) X(awaken) X(alt_lifegain) X(tutor_target) X(ability_mode) X(ritual_float) X(rock_mana) X(chosen_x) X(splice_count) X(chosen_float_color) X(sac_source_id) X(sac_victim_id) X(needs_cast_mask) X(victim_name) X(discard_name) X(sac_count) X(pooled_sac) X(vamp_casts_needed) X(madness_choice) X(madness_arm) X(madness_mv) X(convoke_plan_pip) X(convoke_plan_other) X(player_target) X(dies_tuck) X(legend_keep) X(scry_pin) X(gy_cast_source_id) X(gy_exile_mode) X(loyalty_ability) X(free_cast) X(phyrexian_life) X(twobrid_colored) X(convoke_green) X(convoke_other) X(soulfire_own_targets) X(mint_gain) X(mint_hand_magnet) X(mint_magnet) X(crackle_targets) X(max_casts_after) X(enchant_target) X(trick_hand_target) X(trick_put_target) X(attach_equip_id) X(draw_target) X(attach_equip_hand) X(attach_equip_hand_ord) X(evoke) X(emerge) X(adventure) X(bestow) X(kicked) X(face_down) X(trick_redirect) X(cont_pins) X(ponder_keep) X(devour_count) X(seed_pay_split) X(replicate_count) X(remand_by) X(remand_slot) X(remand_chain_by) X(pitch_name) X(pitch_slot) X(eval) X(direct_damage) X(is_noncreature) X(card_mv) X(vial_attack_power) X(haste_attack_power) X(haste_rider_hand) X(cond_artifact_haste_power) X(adds_durable_artifact) X(haste_prowess) X(is_draw) X(has_spectacle) X(surge_pending) X(is_draw_until_nonland) X(discard_land_damage) X(ripple_pinned) X(ripple_reveals) X(ripple_take_cap) X(ripple_mask) X(ripple_decline) X(ripple_free_tutor) X(ripple_free_victim) X(ripple_granter_req) X(ripple_chain_float) X(def) X(breakpoint_casts) X(rec_mana_casts) X(rec_pump_target) X(rec_payment_traits) X(rec_line_hold) X(rec_bp_ord)
@@ -15378,6 +15379,21 @@ struct Printer
 };
 inline Printer g_printer;
 }   // namespace spsx
+void PayCtxDiagSnapshot(std::vector<long long>& v);   // ManaPayment.cpp (VERIFY's context census)
+namespace spsx
+{
+// VERIFY only: the walk's context outside the key, one slot per input, so a mismatch names the slot that differs.
+inline std::vector<long long> CtxSnap()
+{
+    std::vector<long long> v;
+    PayCtxDiagSnapshot(v);
+    SearchBudget* const db = TurnSolver::DecisionBudget();
+    v.push_back(db == nullptr ? -1 : (db->Unlimited() ? 1 : 0));
+    v.push_back(static_cast<long long>(TurnSolver::DecisionEpoch() >> 63));
+    v.push_back(HumanPlayActive() ? 1 : 0);
+    return v;
+}
+}   // namespace spsx
 template <class F>
 static bool SpsCrossEnumMemo(const GameState& state, const std::vector<Action>& cands, const std::vector<int>& sel,
                              F&& run)
@@ -15439,6 +15455,19 @@ static bool SpsCrossEnumMemo(const GameState& state, const std::vector<Action>& 
     for (int j : sel) { paycensus::MixA(h, paycensus::ActSig(cands[static_cast<std::size_t>(j)])); }
     paycensus::MixA(h, sel.size());
     if (game) { paycensus::MixA(h, spsx::LibSig(state)); }   // MTG_SPSX_GAME: the libraries, in full
+    // MTG_SPSX_KEY_PLAYOUT (DEFAULT ON; =0 -> unkeyed, as before): WHERE the walk runs. The line-keep rung skips a
+    // no-credit line inside a horizon playout (MTG_LKR_PLAYOUT_OFF, LineReducerKeepHold), the sac-fodder stage reads the
+    // playout and the d0 runner, and the walks' line-bound retry reads the playout (MTG_WALK_RETRY_PLAYOUT_OFF). So one
+    // subset can be refused inside a playout and paid in the search window: with the retries' line sequence bound
+    // (MTG_WALK_LINE_SEQ / MTG_SPWF_LINE_HOLD) the rung fires in those walks, and the game-scoped memo served a playout's
+    // refusal to the window (MTG_SPS_XMEMO_VERIFY, Sea 64 games: 62 mismatches, memo refused / walk paid; 0 with
+    // MTG_LKR_PLAYOUT_OFF=0, 0 with both ENUM-GAP levers off). Both bits are keyed.
+    static const bool s_key_po_env = EnvOn("MTG_SPSX_KEY_PLAYOUT", true);
+    if (heurarm::Flag(heurarm::SPSX_KEY_PLAYOUT, s_key_po_env))
+    {
+        paycensus::MixA(h, (TurnSolver::InRolloutPlayout() ? 0x51ull : 0x17ull)
+                           + (TurnSolver::InD0Runner() ? 0x300ull : 0x900ull));
+    }
     --workctr::t_mute;
     combatpin::t_reads = cp_reads0;
     const spsx::K key{ bk.h1 ^ (h * 0x2545F4914F6CDD1Dull), bk.h2 + h };
@@ -15463,6 +15492,7 @@ static bool SpsCrossEnumMemo(const GameState& state, const std::vector<Action>& 
         for (int j : sel) { slot.acts.push_back(cands[static_cast<std::size_t>(j)]); }
         for (int k = 0; k < workctr::kKinds; ++k) { slot.work[k] = workctr::t_n[k] - n0[k]; }
         slot.cp_reads = combatpin::t_reads - r0;
+        if (spsx::Verify()) { slot.ctx = spsx::CtxSnap(); }
         return r;
     };
     auto it = table.find(key);
@@ -15486,8 +15516,25 @@ static bool SpsCrossEnumMemo(const GameState& state, const std::vector<Action>& 
             if (r != memo)
             {
                 const long long n = spsx::g_mismatch.fetch_add(1, std::memory_order_relaxed);
-                if (n < 10) { std::fprintf(stderr, "[sps-xmemo] MISMATCH t=%d memo=%d walk=%d\n", state.turn_number,
-                                           memo ? 1 : 0, r ? 1 : 0); }
+                if (n < 40)
+                {
+                    std::string d;
+                    const std::vector<long long> now = spsx::CtxSnap();
+                    auto f = table.find(key);
+                    if (f != table.end())
+                    {
+                        const std::vector<long long>& was = f->second.ctx;
+                        for (std::size_t i = 0; i < now.size(); ++i)
+                        {
+                            const long long w = i < was.size() ? was[i] : -999;
+                            if (w != now[i]) { d += " c" + std::to_string(i) + ":" + std::to_string(w) + "->" + std::to_string(now[i]); }
+                        }
+                    }
+                    std::string cs;
+                    for (int j : sel) { cs += ' '; cs += cands[static_cast<std::size_t>(j)].card_name.str(); }
+                    std::fprintf(stderr, "[sps-xmemo] MISMATCH t=%d memo=%d walk=%d ctxdiff:%s |%s\n", state.turn_number,
+                                 memo ? 1 : 0, r ? 1 : 0, d.empty() ? " none" : d.c_str(), cs.c_str());
+                }
             }
             return r;
         }

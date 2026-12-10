@@ -13078,26 +13078,52 @@ static LineKeepPlan LineReducerKeepHold(const GameState& state, const ManaCost& 
     // DIAGNOSTIC (stats only, with the bound off): a walk that FIRED where the bound would have refused (expected none).
     // Its one finding so far was not the bound's: Extra Turns' 45 (seeds 34000050) were phantom mana from a payable-mana
     // cache key blind to Extraplanar Lens (MTG_MANA_CACHE_LENS_KEY, SpellEffects.cpp); with the key fixed they are 0.
-    auto bound_fire_check = [&]()
+    const bool bound_diag = s_stats && !LineKeepSeqWalkBoundOn();
+    auto dump_board = [](const char* tag, const GameState& g)
     {
-        if (!s_stats || LineKeepSeqWalkBoundOn()) { return; }
+        const ManaPool& f = g.floating_mana;
+        std::fprintf(stderr, "[walk-bound-bad]   %s float=W%dU%dB%dR%dG%dC%dw%d energy=%d:", tag, f.white, f.blue, f.black,
+                     f.red, f.green, f.colorless, f.wild, g.players[static_cast<std::size_t>(g.active_player_index)].energy_counters);
+        for (const Permanent& p : g.battlefield)
+        {
+            if (p.controller_index != g.active_player_index) { continue; }
+            std::fprintf(stderr, " %s#%d%s%s", p.card.m_name.str().c_str(), p.card.m_number, p.tapped ? "(T)" : "",
+                         p.aura_attached_to > 0 ? ("@" + std::to_string(p.aura_attached_to)).c_str() : "");
+        }
+        std::fprintf(stderr, "\n");
+    };
+    auto bound_fire_check = [&](const GameState* pre)
+    {
+        if (!bound_diag) { return; }
         int why = 0;
         if (LineSeqRestAmountBound(state, cost_in, seq_at, &why)) { return; }
-        static std::atomic<int> s_bad{0};
-        const int k = s_bad.fetch_add(1);
+        struct BadTotal { std::atomic<int> n{0}; ~BadTotal() { std::fprintf(stderr, "[walk-bound-bad] total=%d\n", n.load()); } };
+        static BadTotal s_bad;
+        const int k = s_bad.n.fetch_add(1);
         if (k >= 25) { return; }
         const LineSeqView av = LineSeqActs(*g_line_seq);
         std::fprintf(stderr, "[walk-bound-bad] why=%d T%d at=%d cost g%d W%d U%d B%d R%d G%d C%d float=%d line:", why,
                      state.turn_number, seq_at, cost_in.generic, cost_in.white, cost_in.blue, cost_in.black, cost_in.red,
                      cost_in.green, cost_in.colorless, floating);
-        for (std::size_t i = 0; i < av.size(); ++i) { std::fprintf(stderr, " %s", av[i].card_name.str().c_str()); }
-        std::fprintf(stderr, " board:");
+        for (std::size_t i = 0; i < av.size(); ++i)
+        { std::fprintf(stderr, " %s->%d{%s}", av[i].card_name.str().c_str(), av[i].enchant_target, av[i].cost.ToString().c_str()); }
+        std::fprintf(stderr, " resv=%d float=W%dU%dB%dR%dG%dC%dw%d board:", t_pay_reserved_host, state.floating_mana.white,
+                     state.floating_mana.blue, state.floating_mana.black, state.floating_mana.red, state.floating_mana.green,
+                     state.floating_mana.colorless, state.floating_mana.wild);
         for (const Permanent& p : state.battlefield)
         {
             if (p.controller_index != state.active_player_index) { continue; }
-            std::fprintf(stderr, " %s%s", p.card.m_name.str().c_str(), p.tapped ? "(T)" : "");
+            std::fprintf(stderr, " %s#%d%s%s", p.card.m_name.str().c_str(), p.card.m_number, p.tapped ? "(T)" : "",
+                         p.aura_attached_to > 0 ? ("@" + std::to_string(p.aura_attached_to)).c_str() : "");
         }
         std::fprintf(stderr, "\n");
+        if (pre != nullptr && k < 8)
+        {
+            dump_board("walk-start", *pre);
+            RampScratch w(*pre);
+            const bool ok = LineSeqRestPaysOn(w.Board(), seq_at);
+            dump_board(ok ? "walk-end(paid)" : "walk-end(REFUSED)", w.Board());
+        }
     };
     bool walk = false;
     if ((rock.def == nullptr || tight)
@@ -13253,12 +13279,14 @@ static LineKeepPlan LineReducerKeepHold(const GameState& state, const ManaCost& 
             if (!PayHoldingSet(b.Board(), held, cost_in, for_creature, available ? &av_b : nullptr, honor_legacy_cco))
             { continue; }
             if (s_stats) { g_lk_held_paid.fetch_add(1, std::memory_order_relaxed); }
+            std::optional<GameState> pre;
+            if (walk && bound_diag) { pre.emplace(b.Board()); }
             if (walk ? !LineSeqRestPaysOn(b.Board(), seq_at) : !LineBillPayableOn(b.Board(), rest, rest_creature, rock))
             { continue; }
             (keep_all ? g_lka_fired : g_lrk_fired).fetch_add(1, std::memory_order_relaxed);
             if (keep_all && g_line_keep_bound == kLineKeepCrit) { g_lkc_fired.fetch_add(1, std::memory_order_relaxed); }
             if (rock.def != nullptr) { g_lkr_fired.fetch_add(1, std::memory_order_relaxed); }
-            if (walk) { bound_fire_check(); }
+            if (walk) { bound_fire_check(pre ? &*pre : nullptr); }
             _ph.phase = 4;
             tight_dump("held");
             none.held = held;
@@ -13307,13 +13335,15 @@ static LineKeepPlan LineReducerKeepHold(const GameState& state, const ManaCost& 
             if (!MakeLineKeepOption(b.Board(), opt, cost_in, for_creature, available ? &av_b : nullptr,
                                     honor_legacy_cco))
             { continue; }
+            std::optional<GameState> pre;
+            if (walk && bound_diag) { pre.emplace(b.Board()); }
             if (walk ? !LineSeqRestPaysOn(b.Board(), seq_at) : !LineBillPayableOn(b.Board(), rest, rest_creature, rock))
             { continue; }
             (keep_all ? g_lka_fired : g_lrk_fired).fetch_add(1, std::memory_order_relaxed);
             if (keep_all && g_line_keep_bound == kLineKeepCrit) { g_lkc_fired.fetch_add(1, std::memory_order_relaxed); }
             if (rock.def != nullptr) { g_lkr_fired.fetch_add(1, std::memory_order_relaxed); }
             if (s_stats) { g_lk_fire_idx[std::min<std::size_t>(i, 3)].fetch_add(1, std::memory_order_relaxed); }
-            if (walk) { bound_fire_check(); }
+            if (walk) { bound_fire_check(pre ? &*pre : nullptr); }
             _ph.phase = 5;
             tight_dump("table");
             none.opt = opt;
@@ -15245,6 +15275,45 @@ bool LineSeqRestAmountBound(const GameState& state, const ManaCost& cost_in, int
         avail[0] += mk.white; avail[1] += mk.blue; avail[2] += mk.black; avail[3] += mk.red; avail[4] += mk.green;
         avail[5] += mk.colorless;
     };
+    // MTG_LINE_KEEP_SEQ_WALK_BOUND_HYBRID (DEFAULT ON; =0 -> each hybrid pip summed as its FIRST colour, as before): A
+    // HYBRID PIP KEEPS BOTH COLOURS IN THE SUMMED BILLS. A hybrid pip ({R/W}) is baked into the flat ints as its first
+    // colour, and AddManaCost sums the flat ints only, so the residual and joint bills below read Trace of Abundance's
+    // {R/W}{G} as {R}{G}: on a board with no red source the bound refused walks that pay the pip with {W} (EDF T2
+    // {Wild Growth, Trace of Abundance} on Brushland: 25 refused walks that fire, 64 games). Each summed bill now keeps
+    // its hybrid entries (the backtracker pays either colour, as the walk's payer does); past the six slots a ManaCost
+    // holds, a hybrid pip is summed as GENERIC, and so is every hybrid pip of a cast paid after a float exists (the
+    // float-on-pip credit below reads the flat ints, and a float may pay a hybrid pip in its second colour -- as generic
+    // the leftover-float credit can meet it). Both are relaxations, so the bound stays a necessary condition.
+    static const bool s_hyb_env = EnvOn("MTG_LINE_KEEP_SEQ_WALK_BOUND_HYBRID", true);
+    const bool s_hyb = heurarm::Flag(heurarm::LINE_KEEP_SEQ_WALK_BOUND_HYBRID, s_hyb_env);
+    auto hyb_to_generic = [](ManaCost& c, std::uint8_t pair)   // one hybrid pip (its first colour, flat) -> generic
+    {
+        switch (static_cast<Color>(pair >> 4))
+        {
+            case Color::White: --c.white; break;
+            case Color::Blue:  --c.blue;  break;
+            case Color::Black: --c.black; break;
+            case Color::Red:   --c.red;   break;
+            case Color::Green: --c.green; break;
+            case Color::Colorless: --c.colorless; break;
+        }
+        ++c.generic;
+    };
+    auto all_hyb_to_generic = [&](ManaCost& c)
+    {
+        for (int h = 0; h < c.hybrid_count; ++h) { hyb_to_generic(c, c.hybrid_pair[h]); c.hybrid_pair[h] = 0; }
+        c.hybrid_count = 0;
+    };
+    auto add_bill = [&](ManaCost& dst, const ManaCost& add)
+    {
+        AddManaCost(dst, add);
+        if (!s_hyb) { return; }
+        for (int h = 0; h < add.hybrid_count; ++h)
+        {
+            if (dst.hybrid_count < 6) { dst.hybrid_pair[dst.hybrid_count++] = add.hybrid_pair[h]; }
+            else { hyb_to_generic(dst, add.hybrid_pair[h]); }
+        }
+    };
     long long spent = cost_in.ManaValue();
     const Action& a0 = acts[static_cast<std::size_t>(at)];
     long long floats = made(a0, *def_of(a0));
@@ -15263,7 +15332,8 @@ bool LineSeqRestAmountBound(const GameState& state, const ManaCost& cost_in, int
             ManaCost ec = EffectiveSpellCost(d, z, a.splice_count + 1);
             spent += ec.ManaValue();
             need = std::max(need, spent - floats);
-            AddManaCost(joint, ec);
+            add_bill(joint, ec);
+            if (s_hyb && extra.Total() > 0) { all_hyb_to_generic(ec); }   // a float may pay it (see above)
             int* pip[6] = { &ec.white, &ec.blue, &ec.black, &ec.red, &ec.green, &ec.colorless };
             for (int x = 0; x < 6; ++x)
             {
@@ -15272,7 +15342,7 @@ bool LineSeqRestAmountBound(const GameState& state, const ManaCost& cost_in, int
                 avail[x] -= c;
             }
             if (extra.Total() > 0) { gen_after += ec.generic; }
-            AddManaCost(residual, ec);
+            add_bill(residual, ec);
         }
         floats += made(a, d);
         add_avail(made_pool(a, d));
@@ -20298,4 +20368,47 @@ long long PayRefineDiagCount(int k)
         case 2:  return g_refine_found.load(std::memory_order_relaxed);
         default: return g_refine_us.load(std::memory_order_relaxed);
     }
+}
+
+// MTG_SPS_XMEMO_VERIFY's context census (TurnSolver.cpp SpsCrossEnumMemo): the payer's thread-local scope state, one
+// value per slot, so a verdict mismatch names the input the memo key missed. Diagnostic only: nothing in play reads it.
+void PayCtxDiagSnapshot(std::vector<long long>& v)
+{
+    v.push_back(g_line_reducer_credit);
+    v.push_back(g_line_noncreature_mv);
+    v.push_back(g_line_keep_bound);
+    v.push_back(g_line_hold_has_acts ? 1 : 0);
+    v.push_back(t_scarce_held_only ? 1 : 0);
+    v.push_back(t_pay_reserved_host);
+    v.push_back(g_line_opens_unseen ? 1 : 0);
+    v.push_back(g_dig_cont_demand != nullptr ? 1000 + *g_dig_cont_demand : 0);
+    v.push_back(g_line_unseen_carried ? 1 : 0);
+    v.push_back(g_line_haste_takers);
+    v.push_back(g_line_noncreature_left);
+    v.push_back(g_line_seq == nullptr ? -1 : (g_line_seq->valid ? 1000000 : 0) + g_line_seq->next * 1000
+                    + (g_line_seq->acts != nullptr ? static_cast<long long>(g_line_seq->acts->size()) : 999));
+    v.push_back(g_cycle_seed_paying ? 1 : 0);
+    v.push_back(g_seed_pay_split);
+    v.push_back(static_cast<long long>(g_seed_pay_hold));
+    v.push_back(t_pay_self_tap_src);
+    v.push_back(t_float_generic_hold);
+    v.push_back(t_ramp_route ? 1 : 0);
+    v.push_back(t_refine_probe);
+    v.push_back(t_lrk_depth);
+    v.push_back(t_pay_nest);
+    v.push_back(t_pay_refining ? 1 : 0);
+    v.push_back(t_storage_fitting ? 1 : 0);
+    v.push_back(t_pilgrimage_pay_depth);
+    v.push_back(t_keep_owed_float_busy ? 1 : 0);
+    v.push_back(t_visible_closer_busy ? 1 : 0);
+    v.push_back(t_po_sacfod != nullptr ? 1 : 0);
+    v.push_back(t_po_force ? 1 : 0);
+    v.push_back((t_wf_bazaar_suspend_bank ? 1 : 0) | (t_wf_double_song_island_bank ? 2 : 0)
+                | (t_wf_ponder_double_blue_bank ? 4 : 0) | (t_wf_ponder_fetched_vents_blue ? 8 : 0));
+    v.push_back(g_act_line_paid.ManaValue());
+    v.push_back(g_act_line_current.ManaValue());
+    v.push_back(g_human_untap_need);
+    v.push_back(TurnSolver::InRolloutPlayout() ? 1 : 0);
+    v.push_back(TurnSolver::InD0Runner() ? 1 : 0);
+    v.push_back(g_unbudgeted_play);
 }

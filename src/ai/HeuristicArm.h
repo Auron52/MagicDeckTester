@@ -1220,6 +1220,8 @@ enum Slot : int
     LKR_TABLE_MEMO,           // MTG_LKR_TABLE_MEMO  EXACT CPU cut, DEFAULT ON: the line-keep rung's MinimalPayments table memoised per game on RefinePayment's key plus the ask (manaoracle::LineKeepTable); a hit replays the recorded work counters. =0 -> every ask makes its table
     LINE_KEEP_SEQ_WALK_HOST_GATE, // MTG_LINE_KEEP_SEQ_WALK_HOST_GATE  EXACT CPU cut, DEFAULT ON: the rung's in-order amount bound (LineSeqRestAmountBound) credits no land Aura on a host every payment of this bill taps, where nothing in the board or line can re-tap a land. =0 -> every hosted Aura credited, as before
     SPSX_ISO_TABLE,           // MTG_SPSX_ISO_TABLE  EXACT CPU cut, DEFAULT ON: the SubsetPayableSequential cross-enumeration memo keeps a separate table for isolated (bit-63) epochs, so play's lookahead isolation no longer clears the game-scoped table on entry and exit. =0 -> one table, as before
+    LINE_KEEP_SEQ_WALK_BOUND_HYBRID, // MTG_LINE_KEEP_SEQ_WALK_BOUND_HYBRID  the line-keep rung's in-order amount bound (LineSeqRestAmountBound) keeps each later cast's hybrid pips as hybrid in its summed bills (generic past six, or after a float exists), instead of summing {R/W} as {R} (EDF T2 {Wild Growth, Trace of Abundance} on Brushland). Correctness fix, DEFAULT ON; =0 -> first colour, as before
+    SPSX_KEY_PLAYOUT,         // MTG_SPSX_KEY_PLAYOUT  the SubsetPayableSequential cross-enumeration memo (MTG_SPS_XMEMO / MTG_SPSX_GAME) keys whether the walk runs inside a horizon playout and inside the d0 runner: the line-keep rung (MTG_LKR_PLAYOUT_OFF) and the walk retry read the playout, the sac-fodder stage both, so a playout's refusal was served to the search window (VERIFY: Sea 62 mismatches). Correctness fix (memo exactness), DEFAULT ON; =0 -> unkeyed, as before
     COUNT
 };
 
@@ -2384,6 +2386,8 @@ inline const char* Name(int slot)
         "MTG_LKR_TABLE_MEMO",
         "MTG_LINE_KEEP_SEQ_WALK_HOST_GATE",
         "MTG_SPSX_ISO_TABLE",
+        "MTG_LINE_KEEP_SEQ_WALK_BOUND_HYBRID",
+        "MTG_SPSX_KEY_PLAYOUT",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
