@@ -585,5 +585,7 @@ somewhat either way, especially if this is causing us to fail anything."
 * Plan (default, surfaced to USER): measure a per-box speed factor F with a short fixed all-cores benchmark vs a stored
   reference-box figure, cached per machine under build/; scale BOTH the cap and the bar by min(F, 2).
   USER 2026-12-10: "It doesn't have to be the square root. Maybe just something like double it on this machine to
-  minimize the differences, but we don't need to eliminate them entirely." -> here 2x: cap 8 h, bar 4 h. Do NOT edit scripts/valueleaf.sh while phase A runs
+  minimize the differences, but we don't need to eliminate them entirely." -> here 2x: cap 8 h, bar 4 h.
+  USER: "The other machines in the fleet should be about even per core I believe, but I haven't measured it." -> treat
+  F < 1.25 as 1 (benchmark noise must not move caps on even boxes); log the measured F so the fleet gets measured. Do NOT edit scripts/valueleaf.sh while phase A runs
   (bash reads scripts incrementally); the benchmark needs the box alone.
