@@ -163,3 +163,15 @@ single-hand check refuted the apparent large CPU win from separate runs. The
 pooled 250-game 16k/64k A/B saved only 1.2%/1.8% Donate CPU at d3/d5 and
 left the 64k arm 3.61x Hinata at the largest searched shape. The
 `MTG_DONATE_SOLVE_MEMO_64K` arm is DEFAULT OFF; the 3x gate stays closed.
+
+## Strict buckets without main-2-only
+
+The isolated `BR` arm keeps the main-2-only restriction OFF and turns on
+keep buckets plus their strict Ponder/Preordain/cleanup restriction. In the
+seed-91008 normal same-run probe it improves average win turn at d3/d5
+(5.36 -> 5.24 / 5.28) and uses 0.65x/0.68x units, but its largest CPU
+cell is 4.85x the pinned Hinata cell. On the 60-state fresh blind sample it
+improves mean and wins but has seven slower states at each depth and uses
+1.46x/1.22x baseline units. A T5 -> no-win-by-T8 loss persists at 10x
+budget; fetch-first OFF alone does not repair it. Keep strict buckets
+DEFAULT OFF; see the full table and trace in `docs/design/analysis-Donate.md`.

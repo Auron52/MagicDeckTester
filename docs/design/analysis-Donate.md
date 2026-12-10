@@ -974,3 +974,47 @@ identity. A 4x entry cap for roughly 1-2% CPU gain does not solve the gate.
 Keep the Donate arm OFF. The rebuilt default-OFF binary reproduces the
 16k hand's digest, 1,085,429 units, and memo counts (8 main-2 clears);
 its scenarios pass 724/724.
+
+### Strict keep buckets without main-2-only (2026-12-10)
+
+The remaining bucket factor was isolated with `MTG_DONATE_KEEP_BUCKETS=1`,
+`MTG_DONATE_BUCKET_RESTRICT=1`, and `MTG_DONATE_M2_ONLY=0`. `BR` is this
+arm; `A` is the current default. The same-run seed-91008 normal probe
+(`bucket-restrict-only-cost.*`, 25 Donate hands per arm and depth, 75 Hinata
+hands per depth, 250/250 games) gave:
+
+| Depth | A / BR average win turn | A / BR search units (25 games) | A / BR CPU ms/game |
+|---|---:|---:|---:|
+| d3 b10 | 5.36 / 5.24 | 14,674,681 / 9,547,686 | 32,554 / 30,608 |
+| d5 b20 | 5.36 / 5.28 | 20,324,116 / 13,774,677 | 18,172 / 14,964 |
+
+The normal result is faster on average and uses 0.65x/0.68x units, but the
+largest Donate cost is the d3 cell at 30,608 CPU ms/game. Hinata's largest
+searched cell is d5 at 6,311 CPU ms/game in the same batch: **4.85x**,
+failing the 3x gate.
+
+The independent seed-89008, ten hands x three known-top-blind salts at each
+depth (`bucket-restrict-only-blind.*`, 60/60) compares directly with the A
+and ordering-only B cells already measured on the same hidden-library
+states. An unwon game counts as turn 9:
+
+| Depth | A avg / wins | B avg / wins | BR avg / wins | BR faster / slower than A | BR units / A units |
+|---|---:|---:|---:|---:|---:|
+| d3 b10 | 7.000 / 18 | 7.367 / 19 | 6.400 / 22 | 11 / 7 | 1.459x |
+| d5 b20 | 7.133 / 16 | 7.567 / 16 | 6.400 / 22 | 11 / 7 | 1.224x |
+
+BR beats B on ten blind states per depth and is never slower than B, but
+seven states per depth are slower than the baseline. One repeated loss is
+game 3, salt 1: A wins T5 at both depths, BR has no win by T8. The d5
+trace (`bucket-restrict-g3-trace/`) has A cast Illusions T4 and Donate T5;
+BR draws Illusions on T1 and holds Donate, yet casts Dig Through Time T4
+instead and never deploys Illusions. The same BR line persists at b200
+(`bucket-restrict-g3-recovery.*`), so a 10x budget did not rescue it. B also
+fails this state, making it a keep-bucket interaction rather than a loss
+introduced by the stricter Ponder/Preordain restriction. Turning
+`MTG_DONATE_FETCH_FIRST` OFF in a targeted BR replay did not change the
+opening, digest, or outcome, so that flag alone does not explain it.
+
+The blind mean and win count improve, but real slower states remain and
+blind search units rise 46%/22%. Keep the strict buckets DEFAULT OFF. Their
+normal cost gate also fails; no suite entry or artifact generation follows.
