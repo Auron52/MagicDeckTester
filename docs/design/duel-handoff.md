@@ -714,3 +714,14 @@ logs/duel/duel-replay-handoff.md. Scope:
 * per-step verdicts stored under references/ (commit-only USER work);
 * a pre-generated breadth-first set of about 2 duels per opponent deck;
 * auto-play with a configurable speed.
+
+### USER rulings 2026-12-10 ~00:30 UTC
+
+* Verbatim: "We do need the duel-viewer to act the same as normal play." The viewer's out-of-process opponent must play
+  identically to in-process play (split == inproc). The g5 gate (viewer_proc/READY.txt) passed split == peer_fb, but split
+  differs from in-process on 38/60 duels with respond off and 50/60 with respond on. The winner changes in 7 and 13 of those.
+  The cause is the opponent's forecast running on a scratch copy of the state. This is a defect to fix before the split lands.
+  If the root cause shows in-process play reads hidden information, that goes to the USER as a question.
+* Verbatim: "I would like to view a representative sample (maybe 5 games each) of Enchanted Evening vs each matchup we can
+  run to start." The replay set is 5 random seed pairs from gauntlet_v2/full_manifest.json for each of the 21 decks, Breaching
+  excluded, so 105 duels, played on feature/control-mode at cand11 (fb4e7cf17) plus the logging-only commits.
