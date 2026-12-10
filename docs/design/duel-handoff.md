@@ -749,3 +749,15 @@ point is the MTG_NC_SEARCH machinery (ReshuffleAvgChoosePlan, EnumUnseenBlindSco
 USER clarification (verbatim): "Beyond any cards you actually know like those that were revealed by Ponder or other effects
 and those that we put back with Brainstorm etc." Known library positions stay known until a shuffle erases them:
 Ponder/scry/dig tops, Brainstorm put-backs and other reveals. Only the unseen remainder is hidden.
+
+### 12-10 ~03:55 UTC: replay viewer landed, viewer running from the primary checkout
+
+* wip/duel-replay has been cherry-picked onto feature/control-mode. The tip is 9cac82694 and it is pushed.
+* The viewer was started from the primary checkout with
+  `MDT_REFERENCE_BACKUP_DIR=/home/vscode/.claude/mdt-reference-backups setsid ./play.sh --no-open`.
+  The server PID is in build/scratch/duel/primary/viewer.pid and its log is build/scratch/duel/primary/viewer.log.
+  The page is at http://localhost:8080/duel-replay.
+* set1 (105 duels) is still generating in the lane and indexes every 60 s.
+* Still pending: the replay identity arms (log-only proof), and the primary ./build.sh, which is queued on BOX.lock behind
+  the cand11 A/B. Until that build finishes, build/Release/mtg is a Nov 26 binary, so live play in the viewer must wait;
+  replays do not use the binary.
