@@ -726,3 +726,34 @@ also exited 0 for 22 definitions. It expects ten interactive decision types.
 Its two advisory target-text notes are Donate and Puca's Mischief; both have
 modelled target choices in the engine and need confirmation in the live viewer
 sweep. The dynamic viewer audit has not run yet.
+
+### Integrated result and cost gate (2026-12-10)
+
+`donate-buckets` was rebased onto the no-fold analysis branch and the
+`+`/`-` patch lines were identical before and after the rebase (1,729 lines).
+The analysis branch was fast-forwarded to the rebased tip. The integrated
+optimized `mtg` built and its scenario suite passed **724/724**.
+
+The same-run direct cost probe (`build/scratch/codex-donate/cost-gate-direct.*`)
+pooled Donate and the pinned Hinata yardstick in one 200-game batch on the
+same binary and machine load. It used seed 86008, 25 Donate games per depth
+and 75 Hinata games per depth. The searched tier shapes were Donate d3 b10 /
+d5 b20 and Hinata d3 b10 / profiled d5 b30; the metric is each job's reported
+CPU milliseconds divided by games:
+
+| Deck | d3 CPU ms/game | d5 CPU ms/game | Worst searched shape |
+|---|---:|---:|---:|
+| Donate | 24,063 | 33,783 | 33,783 |
+| Hinata | 3,543 | 7,695 | 7,695 |
+
+**Donate / Hinata = 4.39x**, over the repository's **3x** rule (limit 23,086
+CPU ms/game). The available default-on control prune, fetch preference and
+Illusions upkeep rule are included. Main-2-only and the strict cast order were
+measured worse and remain OFF; keep buckets and bucket put-backs remain OFF
+pending the slower-game and blind-cost work in `logs/donate/buckets-status.md`.
+The full integrated unit target was started but stopped when this gate failed;
+the prior bucket binary passed 4,778/4,778 unit cases before its two simple
+default changes, and the integrated scenario run is green. No provisional
+suite rows, ground truth, value leaf, mulligan profile, dynamic viewer sweep,
+or push-queue landing were made: `CLAUDE.md` says to report and stop when the
+deck exceeds 3x rather than admit it or bypass the suite.
