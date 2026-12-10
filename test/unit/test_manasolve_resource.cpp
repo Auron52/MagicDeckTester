@@ -612,6 +612,59 @@ TEST_CASE("resource solver: repeated taps may choose different whole-bundle colo
     CHECK(Run(indivisible, { one }).kind == manasolve::Verdict::Unpayable);
 }
 
+TEST_CASE("resource solver: default colour follows the selected yield window")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    GameState s = Board({ "Forest", "Forest", "Accomplished Alchemist" },
+                        { "Wild Growth", "Nourish", "Galvanic Alchemist" });
+    Action growth = Cast(s, "Wild Growth"); growth.enchant_target = 2;
+    TurnSolver::Plan plan;
+    plan.land_decided = true; plan.searched_order = true;
+    plan.actions = { growth, Cast(s, "Nourish"), Cast(s, "Galvanic Alchemist") };
+    auto tap = [](const char* name, int id, Color colour)
+    {
+        TurnSolver::PreTap t; t.name = name; t.num = id; t.color = static_cast<int>(colour); return t;
+    };
+    std::vector<manaoracle::PayOption> script(3);
+    script[0].what = "{G}"; script[0].taps = { tap("Forest", 1, Color::Green) };
+    script[1].what = "{G}{G}"; script[1].taps = { tap("Forest", 2, Color::Green) };
+    script[2].what = "{2}{U}"; script[2].taps = { tap("Accomplished Alchemist", 3, Color::Blue) };
+    script[2].stash.blue = 3;
+    const auto proof = manasolve::CheckScript(s, plan, true, script);
+    REQUIRE_MESSAGE(proof.ok(), proof.why);
+    auto q = manasolve::LineQueryFromPlan(s, plan, true);
+    q.order = manasolve::OrderPolicy::Fixed;
+    q.augment = true; q.augment_ext = false; q.want_cert = true;
+    auto solver = manasolve::MakeSolver("resource");
+    manasolve::ResourceMemoClear();
+    const auto v = manasolve::SolveChecked(*solver, q);
+    REQUIRE(v.kind == manasolve::Verdict::Payable);
+    CHECK(manasolve::CheckCertificate(q, v.cert).ok());
+    std::vector<int> entry_step;
+    auto generated = v.cert.script.empty() ? manasolve::ScriptFromSteps(q, v.cert, &entry_step) : v.cert.script;
+    // Use the same bill labels as the production SAFE installation.
+    for (std::size_t i = 0; i < entry_step.size(); ++i)
+    { generated[i].what = q.steps[static_cast<std::size_t>(entry_step[i])].pins.cost.ToString(); }
+    REQUIRE(generated.size() == 3);
+    GameState realised = s;
+    {
+        manaoracle::RealPayScope hook(realised, generated);
+        TurnSolver::ApplyPlan(realised, plan, true);
+        CHECK_FALSE(hook.h.abandoned); CHECK(hook.h.next == generated.size());
+    }
+    CHECK(realised.floating_mana.blue == 3);
+}
+
+TEST_CASE("resource solver: creature-only mana preserves one-colour bundles")
+{
+    EnsureCards();
+    GameState mixed = Board({ "Somberwald Sage" }, { "Crystalline Sliver" });
+    CHECK(Run(mixed, { Cast(mixed, "Crystalline Sliver") }).kind == manasolve::Verdict::Unpayable);
+    GameState mono = Board({ "Somberwald Sage" }, { "Galvanic Alchemist" });
+    CHECK(Run(mono, { Cast(mono, "Galvanic Alchemist") }).kind == manasolve::Verdict::Payable);
+}
+
 TEST_CASE("resource solver: a live outlet consumes old and newly cast sacrifice fodder")
 {
     EnsureCards();

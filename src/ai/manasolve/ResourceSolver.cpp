@@ -671,6 +671,7 @@ bool BoardSourceOf(const GameState& s, const Permanent& p, Source& src, std::str
         if (!q.mana_only_subtype.empty()) { why = "subtype-restricted mana: " + src.name; return false; }
         Lane l; l.mask = MaskOf(EffectiveProducesFor(s, a, *d, &p)); l.cap = std::max(1, q.produces_amount);
         l.creature_only = true; l.snow = snow;
+        src.one_colour = IsSingleColorBurstSource(*d);
         src.lanes.push_back(l);
         return true;
     }
@@ -1629,7 +1630,11 @@ void ColourPickFor(LineModel& m, int i, int event = -1)
     int window_want[6] = {};
     const bool per_tap = event >= 0 || std::any_of(m.retaps.begin(), m.retaps.end(),
         [&](const Retap& r) { return r.src == i; });
-    const int from = event >= 0 ? m.retaps[static_cast<std::size_t>(event)].time : src.avail;
+    int from = event >= 0 ? m.retaps[static_cast<std::size_t>(event)].time : src.avail;
+    // The default initial tap uses the latest yield window. Earlier bills cannot use that tap,
+    // so their coloured pips must not outrank the costs it can actually pay.
+    if (event < 0 && !src.auras.empty()) { from = std::max(from, src.auras.back().time); }
+    const bool time_priority = per_tap || !src.auras.empty();
     // A last, unused return does not make a tap or a colour choice.
     if (event >= 0 && std::none_of(m.demands.begin(), m.demands.end(),
         [&](const Demand& d) { return d.time >= from; })) { return; }
@@ -1643,7 +1648,7 @@ void ColourPickFor(LineModel& m, int i, int event = -1)
         {
             if ((d.mask & mask & Bit(c)) == 0) { continue; }
             want[c] += d.amount;
-            if (per_tap && d.time >= from && d.time < next) { window_want[c] += d.amount; }
+            if (time_priority && d.time >= from && d.time < next) { window_want[c] += d.amount; }
         }
     }
     std::vector<int> dom;
