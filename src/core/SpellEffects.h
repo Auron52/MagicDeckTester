@@ -3003,6 +3003,13 @@ inline void RekeySalts(GameState& s, std::uint64_t key)
     s.shuffle_salt        = salt;
     s.shuffle_salt_search = salt;
 }
+// A copy whose salts RekeySalts re-keyed (bit 62: the real game's salts are small, and the two are equal only when
+// re-keyed together). Read by ShuffleAfterSearch's sampled-copy shuffle, together with the blind mode and the search's
+// shuffle scope, so the real game can never take that branch.
+inline bool IsRekeyed(const GameState& s)
+{
+    return (s.shuffle_salt_search & (1ull << 62)) != 0 && s.shuffle_salt == s.shuffle_salt_search;
+}
 inline void BlindCopy(GameState& s, std::uint64_t key)
 {
     NoteVisibleLibraryTop(s);   // a continuously revealed top (Courser) is known, though never placed
@@ -3277,6 +3284,12 @@ inline void ShuffleAfterSearch(GameState& state, int controller_index)
     // Decoupling instrument: the SEARCH evaluation shuffles with shuffle_salt_search, the real
     // executor with shuffle_salt. Equal by default -> byte-identical / lockstep. See g_shuffle_eval.
     const uint64_t salt = g_shuffle_eval ? state.shuffle_salt_search : state.shuffle_salt;
+    // THE SAMPLED COPY (the blind search / duel NC; a search inside a re-keyed copy, never the real game): the unknown
+    // order is already a sample, so the shuffle re-randomises only the cards the owner knows and keeps the imagined
+    // future common to every line (Library::ShuffleKnownIntoUnseen; docs/design/duel-nc.md 6.7). Same seed and ordinal
+    // bookkeeping as below. A continuously revealed top is noted known first (it was seen), so it is shuffled away.
+    const bool sampled = g_shuffle_eval && gamesetup::BlindSearchSalt() >= 0 && nclib::IsRekeyed(state);
+    if (sampled && controller_index == state.active_player_index) { NoteVisibleLibraryTop(state); }
     // The opponent's library shuffles on its OWN ordinal and salt (GameState::opponent_search_count),
     // so its fetch cannot move OUR reshuffles. A legacy replay (opponent_plays_lands false, or a
     // reference recorded before this change: legacy_shared_shuffle_ordinal) keeps the one shared
@@ -3285,12 +3298,18 @@ inline void ShuffleAfterSearch(GameState& state, int controller_index)
     {
         const uint64_t seed = SaltSeed(SaltSeed(
             SearchShuffleSeed(state.game_seed, state.opponent_search_count), 0x0990ull), salt);
-        if (StableShuffleEnabled()) { state.players[controller_index].library.ShuffleByKey(seed); }
+        if (sampled)                     { state.players[controller_index].library.ShuffleKnownIntoUnseen(seed); }
+        else if (StableShuffleEnabled()) { state.players[controller_index].library.ShuffleByKey(seed); }
         else                        { state.players[controller_index].library.Shuffle(seed); }
         ++state.opponent_search_count;
         return;
     }
-    if (StableShuffleEnabled())
+    if (sampled)
+    {
+        state.players[controller_index].library.ShuffleKnownIntoUnseen(
+            SaltSeed(SearchShuffleSeed(state.game_seed, state.search_count), salt));
+    }
+    else if (StableShuffleEnabled())
     {
         // Key each reshuffle on search_count (the per-game shuffle ORDINAL, bumped below): the Nth
         // reshuffle re-randomizes vs the (N-1)th, so a Ponder/repeated fetch that shuffles actually
