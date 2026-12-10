@@ -321,6 +321,54 @@ TEST_CASE("mana ideal order: a concrete early-untapper fallback remains unencode
     CHECK(refused.kind == manasolve::Verdict::Unpayable); // approved ideal fails; no fallback yet
 }
 
+TEST_CASE("resource solver: an Aura enlarged land is eligible for a later ETB untap")
+{
+    EnsureCards();
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = 1;
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+    heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 1;
+    GameState s = Board({ "Yavimaya Coast", "Mountain", "Forest" },
+                        { "Trace of Abundance", "Cloud of Faeries", "Eldrazi Displacer" });
+    Action trace = Cast(s, "Trace of Abundance"); trace.enchant_target = 1;
+    TurnSolver::Plan plan;
+    plan.land_decided = true; plan.mana_solver_added = true;
+    plan.actions = { trace, Cast(s, "Eldrazi Displacer"), Cast(s, "Cloud of Faeries") };
+    const auto q = manasolve::LineQueryFromPlan(s, plan, true);
+    auto solver = manasolve::MakeSolver("resource");
+    manasolve::ResourceMemoClear();
+    const auto v = manasolve::SolveChecked(*solver, q);
+    REQUIRE(v.kind == manasolve::Verdict::Payable);
+    CHECK(manasolve::CheckCertificate(q, v.cert).ok());
+    const auto untap = std::find_if(v.cert.script.begin(), v.cert.script.end(),
+        [](const auto& event) { return event.what == "untap-lands"; });
+    REQUIRE(untap != v.cert.script.end());
+    CHECK(std::any_of(untap->taps.begin(), untap->taps.end(), [](const auto& tap) { return tap.num == 1; }));
+    std::vector<manaoracle::PayOption> script;
+    REQUIRE(manasolve::play::PlanCertificateScript(s, plan, true, script));
+    {
+        manaoracle::RealPayScope pay(s, script);
+        TurnSolver::ApplyPlan(s, plan, true);
+        CHECK_FALSE(pay.h.abandoned);
+        CHECK(pay.h.next == script.size());
+    }
+    CHECK(s.players[0].hand.empty());
+
+    // An Aura arriving AFTER an untap must not enlarge that untap's supply early enough to
+    // pay its own bill. Two lands return only two mana; Overgrowth still costs three.
+    GameState future = Board({ "Island", "Forest" }, { "Cloud of Faeries", "Overgrowth" });
+    Action overgrowth = Cast(future, "Overgrowth"); overgrowth.enchant_target = 2;
+    CHECK(Run(future, { Cast(future, "Cloud of Faeries"), overgrowth }).kind == manasolve::Verdict::Unpayable);
+
+    // Both receipts can select the enlarged host. Every intervening tap must happen before the
+    // next Cloud, including taps whose mana the flow can bank or leave unused.
+    GameState chain = Board({ "Yavimaya Coast", "Brushland", "Forest" },
+                            { "Fertile Ground", "Cloud of Faeries", "Cloud of Faeries" });
+    Action fertile = Cast(chain, "Fertile Ground"); fertile.enchant_target = 1;
+    CHECK(Run(chain, { fertile, Cast(chain, "Cloud of Faeries"), Cast(chain, "Cloud of Faeries") }).kind
+          == manasolve::Verdict::Payable);
+}
+
 TEST_CASE("resource solver: a live outlet consumes old and newly cast sacrifice fodder")
 {
     EnsureCards();

@@ -1878,7 +1878,7 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
         ColourPickFor(m, static_cast<int>(i));
     }
     // UNTAP-SELECT: per untap event, which lands tap again. Candidates: plain lands (tapped before the line, or
-    // available by the event) with no Aura arriving in the line; identical lands fold into one class, and the domain
+    // available by the event) whose Auras have all arrived by the untap; identical yields fold into one class, and the domain
     // is every count vector over the classes that untaps min(N, candidates) lands (untapping more never hurts).
     for (std::size_t e = 0; e < m.untaps.size(); ++e)
     {
@@ -1888,12 +1888,37 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
         for (std::size_t i = 0; i < m.srcs.size(); ++i)
         {
             const Source& src = m.srcs[i];
-            if (!src.land || src.kind != SrcKind::Plain || !src.auras.empty() || src.avail > ev.time) { continue; }
-            std::string k; KeyLanes(k, src.lanes);
+            if (!src.land || src.kind != SrcKind::Plain || src.avail > ev.time) { continue; }
+            // A future Aura would need a separate window for this second tap. The approved Aura-first
+            // ideal needs only the already-arrived case; preserve the future-window limitation explicitly.
+            if (std::any_of(src.auras.begin(), src.auras.end(), [&](const AuraArrival& a) { return a.time > ev.time; })) { continue; }
+            std::vector<Lane> lanes = src.lanes;
+            for (const AuraArrival& a : src.auras) { lanes.insert(lanes.end(), a.bonus.begin(), a.bonus.end()); }
+            std::string k; KeyLanes(k, lanes);
             auto it = std::find(keys.begin(), keys.end(), k);
             if (it == keys.end()) { keys.push_back(k); cls.push_back({ static_cast<int>(i) }); }
             else { cls[static_cast<std::size_t>(it - keys.begin())].push_back(static_cast<int>(i)); }
         }
+        // Preserve the original direct choice outside the ideal-order experiment: appending newly
+        // eligible classes must not replace a previously working proof. Under the ideal, start
+        // with the enlarged host. The full choice search retains the same complete domain.
+        auto capacity = [&](const std::vector<int>& c)
+        {
+            const Source& src = m.srcs[static_cast<std::size_t>(c.front())];
+            int cap = CapOf(src.lanes);
+            for (const AuraArrival& a : src.auras) { cap += CapOf(a.bonus); }
+            return cap;
+        };
+        std::stable_sort(cls.begin(), cls.end(), [&](const auto& a, const auto& b)
+        {
+            if (!ManaIdealOrderEnabled())
+            {
+                const bool new_a = !m.srcs[static_cast<std::size_t>(a.front())].auras.empty();
+                const bool new_b = !m.srcs[static_cast<std::size_t>(b.front())].auras.empty();
+                return !new_a && new_b;
+            }
+            return capacity(a) > capacity(b);
+        });
         int total = 0; for (const auto& c : cls) { total += static_cast<int>(c.size()); }
         const int want = std::min(ev.n, total);
         Choice ch; ch.kind = ChoiceKind::UntapSelect; ch.event = static_cast<int>(e); ch.src = -1;
@@ -1984,6 +2009,8 @@ void GroupsFor(const LineModel& m, const std::vector<int>& val, std::vector<Grou
         {
             const Source& src = m.srcs[static_cast<std::size_t>(i)];
             Group g; g.src = i; g.avail = std::max(ev.time, src.avail); g.lanes = src.lanes;
+            for (const AuraArrival& a : src.auras)
+            { if (a.time <= ev.time) { g.lanes.insert(g.lanes.end(), a.bonus.begin(), a.bonus.end()); } }
             g.cost = (src.one_shot ? kWOneShot : 0) + (src.attacker ? kWAttacker : 0);
             g.cap = CapOf(g.lanes);
             g.untap = true;
@@ -2211,10 +2238,12 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
         if (pos != kNever && g.tap_deadline != kNever) { pos = std::min(pos, PosOfTime(g.tap_deadline)); }
         // A source that is untapped later in the line must be TAPPED by then (its units float), or the untap returns
         // nothing: its first tap goes no later than the untap's step.
-        if (!g.untap)
+        for (const Group& u : gs)
         {
-            for (const Group& u : gs)
-            { if (u.untap && u.src == g.src && u.untap_pos >= 0) { pos = std::min(pos, u.untap_pos); } }
+            // Every intermediate tap must precede the NEXT untap, even if its units are banked
+            // until later or unused. Otherwise a second Cloud's witness names an untapped land.
+            if (u.untap && u.src == g.src && u.untap_pos >= 0 && (!g.untap || u.avail > g.avail))
+            { pos = std::min(pos, u.untap_pos); }
         }
         // A float (the starting pool, a ritual, a SacForMana) exists from its own time whether or not it is used.
         const bool is_float = src.kind == SrcKind::Float;
@@ -2882,12 +2911,20 @@ private:
         }
         return o;
     }
-    static void PrintOrderingCase(const LineQuery& q, const Verdict& v)
+    static void PrintOrderingCase(const LineQuery& q, const Verdict& v, const std::vector<int>& tried)
     {
         std::string o = "[resource-ordering-case] T" + std::to_string(q.board->turn_number) + " site=" + q.site
                       + " seed=" + std::to_string(static_cast<unsigned long long>(q.board->game_seed))
-                      + " gi=" + std::to_string(escstats::t_gi) + " job=" + (escstats::t_job != nullptr ? escstats::t_job : "-") + " plan=";
-        for (const Step& st : q.steps) { o += StepDesc(q, st) + "|"; }
+                      + " gi=" + std::to_string(escstats::t_gi) + " job=" + (escstats::t_job != nullptr ? escstats::t_job : "-");
+        if (ManaIdealOrderEnabled())
+        {
+            o += " input=";
+            for (const Step& st : q.steps) { o += StepDesc(q, st) + "|"; }
+        }
+        o += " plan=";
+        // The fallback is relative to the order we actually tried, not the raw site's incoming vector.
+        // Otherwise an ideal-refused line paid in raw order misleadingly prints an empty moved group.
+        for (int i : tried) { o += StepDesc(q, q.steps[static_cast<std::size_t>(i)]) + "|"; }
         o += " pays-in=";
         for (int i : v.cert.order) { o += StepDesc(q, q.steps[static_cast<std::size_t>(i)]) + "|"; }
         std::fprintf(stderr, "%s\n", o.c_str());
@@ -2985,7 +3022,7 @@ private:
                     const auto t2 = std::chrono::steady_clock::now();
                     const Verdict t = OrderSearch(q, bm, anchor, ena, plain, ss, search_leaves);
                     search_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t2).count();
-                    if (t.kind == Verdict::Payable) { PrintOrderingCase(q, t); census = 2; }
+                    if (t.kind == Verdict::Payable) { PrintOrderingCase(q, t, anchor); census = 2; }
                     if (t.kind != Verdict::Unpayable) { v = t; v.stats.route = 6; }
                 }
             }

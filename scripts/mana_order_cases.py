@@ -18,7 +18,7 @@ import collections
 import re
 
 CASE = re.compile(r"\[resource-ordering-case\] T(?P<t>\d+) site=(?P<site>\S+) seed=(?P<seed>\d+) gi=(?P<gi>-?\d+) "
-                  r"job=(?P<job>\S+) plan=(?P<plan>.*?) pays-in=(?P<pays>.*)$")
+                  r"job=(?P<job>\S+) (?:input=(?P<input>.*?) )?plan=(?P<plan>.*?) pays-in=(?P<pays>.*)$")
 STATS = re.compile(r"\[resource-order-stats\] job=(?P<job>\S+) gi=(?P<gi>-?\d+) n=(?P<n>\d+) plan=(?P<plan>\d+) "
                    r"rule=(?P<rule>\d+) other=(?P<other>\d+) none=(?P<none>\d+) sig=(?P<sig>.*)$")
 
@@ -59,6 +59,8 @@ def main():
             if g["repro"] is None:
                 g["repro"] = "job=%s gi=%s seed=%s T%s site=%s plan=%s pays-in=%s" % (
                     m.group("job"), m.group("gi"), m.group("seed"), m.group("t"), m.group("site"), "|".join(plan), "|".join(pays))
+                if m.group("input") is not None:
+                    g["repro"] += " input=" + m.group("input")
     print("## Ordering cases grouped by the steps the paying order moves (%d cases, %d groups)\n" % (
         sum(g["n"] for g in groups.values()), len(groups)))
     for key, g in sorted(groups.items(), key=lambda kv: -kv[1]["n"])[:args.top]:
