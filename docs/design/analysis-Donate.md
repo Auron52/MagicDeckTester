@@ -489,3 +489,61 @@ library positions the player does not know are re-randomised; Brainstorm put-bac
 * **What does not move this:** the 25x ceiling and the ID ladder (part 3). The la_cand mass is the NUMBER of nested
   candidates, ~90% of it the every-turn searched main 2 -- the USER-owned main-2 placement (`MTG_DONATE_M2_ON_DAMAGE`,
   OFF, measured 0.67-0.74x units but slightly worse in part 1) is the only lever that removes it wholesale.
+
+## PERF, part 5 (perf agent #5, 2026-12-10 ~04:50- UTC)
+
+Scratch: `build/scratch/claude-donate/{v1,v2,x1}` (manifests, `.out`/`.err`; `x1/pair.py` pairs A_/F_ jobs per game from
+`MTG_SLOW_GAME_MS=1` lines). 4 threads throughout; box shared, so wall is noisy and UNITS are the measure.
+
+### Task 1 -- HEAD 48cafe6bb diagnostics validated
+Unit tests 4764/4764, scenarios 722/722 on 48cafe6bb as committed. Nothing to fix.
+
+### Task 2 -- `MTG_NESTED_EXH_PUTBACK` adopted, DEFAULT ON (715becc01)
+`EnvOn("MTG_NESTED_EXH_PUTBACK", true)`, `=0` off; heurarm comment and code comment cite the part 2-4 evidence. The new
+binary with the fold off reproduces the old lever-on units exactly (s2014 gi12 d3 b10 344,162; s2031 gi29 d5 b20
+1,002,758). Unit tests 4764/4764, scenarios 722/722.
+
+### Task 3 -- the main-2 cross-list transposition fold (`MTG_XTURN_M2_FOLD`, heurarm XTURN_M2_FOLD)
+* **Agent #4's probe over-counted and was unsound as a lever.** It keyed the seen-set on the main-2 LIST depth and
+  checked "earlier" against `reframe_seen`, which is per PASS: a depth >= 2 main-2 list's second pass found its own
+  first pass's states in the set and skipped them. Priced anyway (p10, s2014 gi12 / s2031 gi29 / s5020 gi15 /
+  s5054 gi49, old binary): 1.45M skips, units only -0.5..-2.2%, digests identical.
+* **Depth matters for the soundness argument.** Main-1 pass k re-rolls each candidate at sub_depth k, while its main-2
+  lists (depth k) score their candidates at sub_depths 0..k-1, so "the earlier list's pick <= S" bounds the main-1
+  incumbent only where the two depths match: main-1 pass 0 (its main-2 lists run at eff depth 1, pass 0).
+* **First form (commit 3f381cb9b): SKIP + TAINT, pass-0 only.** Skip the duplicate in the later list; the list result
+  then changes, so a list that skipped is never stored in the searched-m2 memo. Records only from passes that ran to
+  the end. Verify (`MTG_XTURN_M2_FOLD_VERIFY=1`, 6 games): 322,597 duplicates compared, 0 score mismatches; 338,769
+  main-1 incumbent checks (incumbent <= earlier score), 0 violations. So it is SOUND on the main-1 win turn. But it
+  COSTS units: pooled batch `x1/all.*` (one batch, 1,196 games, A = `MTG_XTURN_M2_FOLD=0` vs F):
+
+  | Donate shape | units/g A -> F | ms/g A -> F | avg wt A -> F | per game |
+  |---|---|---|---|---|
+  | s2002 d3 b10 (30) | 1,192,050 -> 1,203,980 (1.010x) | 81,386 -> 83,540 | 5.333 -> 5.333 | digest differs, no win turn moved |
+  | s2002 d5 b20 (30) | 1,651,200 -> 1,662,214 (1.007x) | 100,735 -> 110,874 | 5.300 -> 5.300 | digest identical |
+  | s5005 d3 b10 (50) | 860,717 -> 889,089 (1.033x) | 56,351 -> 41,051 | 5.520 -> **5.460** | gi10 7->6, gi15 8->7, gi25 6->5 |
+  | s5005 d5 b20 (50) | 1,188,987 -> 1,306,852 (1.099x) | 70,425 -> 83,598 | 5.360 -> 5.380 | gi0 5->6 |
+  | s2002 d3 **b0** (8) | all 8 games ABANDONED at 5M units in both arms -- d3 unbudgeted is intractable for Donate | | | |
+
+  Cross-deck (146 searched regression shapes, standard format, 3 games each, seed 9301, each deck's profile; one d3
+  and one d5 shape per deck at the lowest regression budget): **144/146 digests identical**; niv d5 and shadowborn d5
+  digests moved with no win turn changed; units 1.0065x overall, shadowborn d3 **1.44x at an identical digest**, niv d5
+  1.10x, most others within +-2%.
+  **Root cause of the extra units:** the duplicate's rollout is cheap (Donate's sub_depth-0 rollouts are greedy
+  playouts, and wins are already `SimulateToEnd` TT hits), while the TAINT forfeits m2-memo stores, so later arrivals
+  at the same post-combat position re-solve whole main-2 lists (`la_cand` units, charged per candidate before apply):
+  F solved 7% more armed main-2 lists than the unfolded verify run (398,905 vs 371,796) on the 6 games. Same play,
+  more units = the fold was removing less than it added.
+* **Second form (WIP, built, measured on 6 games only -- see the handoff): SERVE instead of skip.** The later list
+  serves the recorded rollout tuple (win, graded leaf, life, inf) where the record IS this rollout's answer (exact under
+  its own cutoff and within this candidate's cutoff); every other step of the candidate runs. The list returns the
+  plan it would have returned, so no taint, no pass-0 restriction (the key carries the rollout sub_depth), and it is an
+  identity at any depth. Verify now checks the whole served tuple.
+  Measured (`v2/*`, binary `mtg.xf2`, the 6 games s2014 gi12 d3 b10, s2031 gi29 / s5020 gi15 / s5054 gi49 / s5038 gi33
+  d5 b20, s5038 gi33 d3 b10): **units and digests identical to the fold-off arm in all 6** (so play is unchanged:
+  the served rollouts cost no budget units -- they were unit-free playouts or TT hits); 269,786 rollouts served of
+  339,957 duplicates; verify: 323,562 full served-tuple comparisons (win, graded leaf, inf), **0 mismatches**. Wall
+  per game F vs A: 13.1 / 13.8 s, 28.0 / 27.5, 67.1 / 66.4, 3.6 / 4.0, 2.9 / 3.0, 30.2 / 30.2 (4 concurrent, noise
+  level). A sound identity that removes CPU work and changes nothing else: DEFAULT ON per the collapse rule.
+  OWED (successor): unit tests + scenarios on the serving form, the pooled cross-deck digest/units sample (expected
+  identical everywhere since units are unchanged), then commit; second identity (task 4) unmeasured.

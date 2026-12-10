@@ -2093,87 +2093,64 @@ namespace idproj
         t_hist.clear();
     }
 }
-// THE MAIN-2 CROSS-LIST TRANSPOSITION FOLD (MTG_XTURN_M2_FOLD, heurarm XTURN_M2_FOLD; a SOUND collapse, DEFAULT ON;
-// Donate perf part 5, docs/design/analysis-Donate.md). Inside a ROLLOUT turn's main-1 candidate list (g_rollout_nest >= 1),
-// every main-1 candidate X runs its own searched main-2 list L(X) (ApplySecondMainInSearch), and the main-1 candidate is
-// then scored by re-rolling the state L(X) picked. "P, then Q in main 2" and "P+Q in main 1, then nothing in main 2"
-// reach ONE post-main-2 state S from two different main-2 lists: Donate's census (part 4) counted 1.40M of 3.29M main-2
-// candidates landing on a state an earlier list of the same main-1 list already reached, which the main-2 memo
-// (SearchedSecondMainMemoized, keyed on the post-COMBAT position) cannot see.
-// THE FOLD: a later list L(X_j) does not score a candidate whose post-apply state S an EARLIER list L(X_i) of the same
-// main-1 PASS already scored (or pruned by one of its own sound list-local rules).
-// WHY IT CANNOT CHANGE THE MAIN-1 LIST'S BEST WIN TURN: L(X_i) picked a state no worse than S, and X_i's main-1 score is
-// the re-roll of that pick at the SAME rollout depth, so the main-1 incumbent after X_i is <= R(S) (a B&B cut on either
-// level only proves the same inequality). Without the fold, X_j through S reaches at most R(S) -- a tie with the
-// incumbent at best; with it X_j takes its next-best pick, also >= R(S). So the main-1 best win turn is unchanged, and
-// the most the fold can move is WHICH of two equal-win main-1 plans takes a tie-break (the combat-pin fold's contract).
-// WHY ONLY MAIN-1 PASS 0 (the depth guard): main-1 pass k re-rolls its candidates at sub_depth k, while L(X) at depth k
-// scores its candidates at sub_depths 0..k-1 -- a different function -- so "L(X_i)'s pick <= S" says nothing about the
-// depth-k re-roll for k >= 1. The fold acts only where L's scoring pass and the main-1 pass use the SAME sub_depth
-// (in practice main-1 pass 0 with its depth-1 main-2 lists; every depth-1 rollout list is all pass 0).
+// THE MAIN-2 CROSS-LIST TRANSPOSITION FOLD (MTG_XTURN_M2_FOLD, heurarm XTURN_M2_FOLD; a SOUND identity, DEFAULT ON;
+// Donate perf part 5, docs/design/analysis-Donate.md). Inside a ROLLOUT turn's main-1 candidate list (g_rollout_nest >= 1)
+// every main-1 candidate X runs its own searched main-2 list L(X) (ApplySecondMainInSearch). "P, then Q in main 2" and
+// "P+Q in main 1, then nothing in main 2" reach ONE post-main-2 state S from two different lists: Donate's census (part 4)
+// counted 1.40M of 3.29M main-2 candidates on a state an earlier list of the same main-1 list already reached, which the
+// main-2 memo (SearchedSecondMainMemoized, keyed on the post-COMBAT position) cannot see.
+// THE FOLD: a later list SERVES S's rollout result (win turn, graded leaf, life, inf stamp) recorded by the earlier list
+// instead of rolling S out again -- only where the recorded result is the answer this rollout would return: both exact
+// (win <= cutoff) and the recorded win also within THIS candidate's cutoff. Every other step of the candidate (apply,
+// dedup, prunes, tie-break) runs unchanged, so the list returns the plan it would have returned (an identity, not a
+// skip). A first form that SKIPPED the duplicate instead was sound on the main-1 win turn but changed the list's own
+// result, so its lists could not be stored in the main-2 memo -- and the lost memo hits cost more units than the
+// skipped rollouts saved (part 5).
 // WHAT "THE SAME STATE" MEANS: BuildDedupKey (the within-list dedup's key, every field a rollout reads), the rollout
-// sub_depth, max_turns, kill-only mode, second_main and the same context tags the main-2 memo folds (dev-seq suppression,
-// condemnation suppression, the rollout narrowing). A list records its states only when its pass ran to the end (or
-// returned on a win): an aborted or budget-cut list proves nothing about S, so nothing it saw is ever skipped.
-// THE TAINT: a list that skipped a candidate returns a plan that is right only beside the earlier list that scored S, so
-// SearchedSecondMainMemoized never stores it (t_last_tainted); the main-1 list's own result (and its rollout memo entry)
-// is a deterministic function of its own key, since every skip is decided inside it.
-// MTG_XTURN_M2_FOLD_VERIFY=1 (diagnostic): scores every duplicate anyway and checks (a) its score against the earlier
-// list's (cutoff-aware) and (b) that the main-1 incumbent was already <= the earlier score -- the two facts the fold
-// rests on. Printed under MTG_ROLLOUT_STATS.
+// sub_depth, max_turns, kill-only mode, second_main and the context tags the main-2 memo folds (dev-seq suppression,
+// condemnation suppression, the rollout narrowing). The records live for ONE main-1 pass, and a list records only when
+// its pass ran to the end (an aborted pass may hold a ceiling-cut rollout).
+// MTG_XTURN_M2_FOLD_VERIFY=1 (diagnostic): never serves; rolls every duplicate out and checks the cutoff-aware equality
+// against the record. Printed under MTG_ROLLOUT_STATS.
 namespace xtfold
 {
     bool On();
     inline bool Verify() { static const bool v = EnvOn("MTG_XTURN_M2_FOLD_VERIFY"); return v; }
-    // One scored main-2 candidate: its rollout result under its cutoff (win <= cutoff = exact; else "no win by cutoff"),
-    // win = INT_MIN when it was pruned by a list-local rule before any rollout (verify skips the comparison).
-    struct Rec { int win = INT_MIN; int cutoff = 0; long long tb = 0; };
+    // One scored main-2 candidate's rollout result under its cutoff; win = INT_MIN = not rolled out (pruned earlier).
+    struct Rec { int win = INT_MIN; int cutoff = 0; long long tb = 0; long long life = 0; int inf = -1; };
     struct Frame
     {
-        int pass = -1;
-        bool ko = false;
-        const int* incumbent = nullptr;   // the host main-1 pass's pass_best_win (verify)
         std::unordered_map<TranspositionTable::Key, Rec, TranspositionTable::KeyHash> scored;
     };
-    struct Arm { Frame* f = nullptr; int pass = -1; int nest = -1; int turn = -1; };
+    struct Arm { Frame* f = nullptr; int nest = -1; int turn = -1; };
     inline thread_local Arm t_arm;
-    inline thread_local bool t_last_tainted = false;
-    inline std::atomic<long long> g_lists{0}, g_cands{0}, g_skips{0}, g_tainted{0},
-                                  g_ver_dups{0}, g_ver_cmp{0}, g_ver_bad{0}, g_ver_inc{0}, g_ver_inc_bad{0};
+    inline std::atomic<long long> g_lists{0}, g_cands{0}, g_dups{0}, g_served{0}, g_ver_cmp{0}, g_ver_bad{0};
     // The main-1 call site arms the main-2 list it is about to run (restored on exit).
     struct ArmScope
     {
         Arm old;
-        ArmScope(Frame* f, int pass, int nest, int turn) : old(t_arm)
-        { t_arm = (f != nullptr) ? Arm{f, pass, nest, turn} : Arm{}; }
+        ArmScope(Frame* f, int nest, int turn) : old(t_arm)
+        { t_arm = (f != nullptr) ? Arm{f, nest, turn} : Arm{}; }
         ~ArmScope() { t_arm = old; }
     };
     // One SolveWithLookahead invocation's side: a main-2 list consumes the arm (so nothing nested sees it) and restores
-    // it on exit (an m2-fixpoint re-solve under the same main-1 candidate is armed too); it publishes its taint.
+    // it on exit (an m2-fixpoint re-solve under the same main-1 candidate is armed too).
     struct List
     {
         Arm saved;
         Frame* f = nullptr;
-        int pass = -1;
-        bool tainted = false;
         struct Pend { TranspositionTable::Key k; Rec r; };
         std::vector<Pend> pend;
         List(bool is_pre_combat, int nest, int turn) : saved(t_arm)
         {
             if (!is_pre_combat && t_arm.f != nullptr && t_arm.nest == nest && t_arm.turn == turn)
-            { f = t_arm.f; pass = t_arm.pass; g_lists.fetch_add(1, std::memory_order_relaxed); }
+            { f = t_arm.f; g_lists.fetch_add(1, std::memory_order_relaxed); }
             t_arm = Arm{};
         }
-        ~List()
-        {
-            Commit();
-            t_arm = saved;
-            t_last_tainted = tainted;
-            if (tainted) { g_tainted.fetch_add(1, std::memory_order_relaxed); }
-        }
+        ~List() { Commit(); t_arm = saved; }
         void Commit()
         {
-            if (f != nullptr) { for (const Pend& p : pend) { f->scored.emplace(p.k, p.r); } }
+            if (f != nullptr) { for (const Pend& p : pend) { if (p.r.win != INT_MIN) { f->scored.emplace(p.k, p.r); } } }
             pend.clear();
         }
     };
@@ -2183,10 +2160,10 @@ namespace xtfold
         {
             if (g_lists.load() == 0) { return; }
             if (!EnvOn("MTG_ROLLOUT_STATS")) { return; }
-            std::fprintf(stderr, "[xtfold] armed_m2_lists=%lld cands=%lld skipped=%lld tainted_lists=%lld"
-                                 " | verify dups=%lld compared=%lld MISMATCH=%lld incumbent_checked=%lld INCUMBENT_BAD=%lld\n",
-                         g_lists.load(), g_cands.load(), g_skips.load(), g_tainted.load(),
-                         g_ver_dups.load(), g_ver_cmp.load(), g_ver_bad.load(), g_ver_inc.load(), g_ver_inc_bad.load());
+            std::fprintf(stderr, "[xtfold] armed_m2_lists=%lld cands=%lld dups=%lld served=%lld"
+                                 " | verify compared=%lld MISMATCH=%lld\n",
+                         g_lists.load(), g_cands.load(), g_dups.load(), g_served.load(),
+                         g_ver_cmp.load(), g_ver_bad.load());
         }
     };
     inline Dumper g_dumper;
@@ -141867,7 +141844,7 @@ static int NestedExhPutBackW()
     static const int w = std::max(2, EnvInt("MTG_NESTED_EXH_PUTBACK_W", 2));
     return w;
 }
-// MTG_XTURN_M2_FOLD (see namespace xtfold): the main-2 cross-list transposition fold. Sound collapse, DEFAULT ON; =0 off.
+// MTG_XTURN_M2_FOLD (see namespace xtfold): the main-2 cross-list transposition fold. Sound identity, DEFAULT ON; =0 off.
 bool xtfold::On()
 {
     static const bool env = EnvOn("MTG_XTURN_M2_FOLD", true);
@@ -142158,7 +142135,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                                                   int* out_committed_win,
                                                   int* out_committed_sub_depth)
 {
-    // MTG_XTURN_M2_FOLD (see namespace xtfold): a rollout main-1 list hosts the frame; a main-2 list takes the arm.
+    // MTG_XTURN_M2_FOLD (see namespace xtfold): a rollout main-1 list hosts the records; a main-2 list takes the arm.
     xtfold::List xt_list(is_pre_combat, g_rollout_nest, state.turn_number);
     const bool xt_host = is_pre_combat && g_rollout_nest >= 1 && xtfold::On();
     xtfold::Frame xt_frame;
@@ -142678,8 +142655,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         long long used_before     = budget ? budget->Used() : 0;
         Plan      pass_best        = candidates.front();
         int       pass_best_win    = max_turns + 1;
-        if (xt_host)   // MTG_XTURN_M2_FOLD: the fold's facts hold within ONE main-1 pass (see namespace xtfold)
-        { xt_frame.scored.clear(); xt_frame.pass = sub_depth; xt_frame.ko = ko; xt_frame.incumbent = &pass_best_win; }
+        if (xt_host) { xt_frame.scored.clear(); }   // MTG_XTURN_M2_FOLD: records live for ONE main-1 pass
         long long pass_best_tb     = leafeval::kInvalid;   // graded leaf quantity of pass_best
         long long pass_best_life   = leafeval::kInvalid;   // ...and its life term (exposure telemetry)
         int       pass_best_inf    = -1;                   // ...and its winning rollout's inf stamp
@@ -143472,7 +143448,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         for (std::size_t ci = 0; ci < n_cands; ++ci)
         {
             long long xt_pend_i = -1;      // MTG_XTURN_M2_FOLD: this candidate's slot in xt_list.pend
-            xtfold::Rec xt_dup;            // ...and, under MTG_XTURN_M2_FOLD_VERIFY, the earlier list's score
+            xtfold::Rec xt_dup;            // ...and the earlier list's record of the same state, if any
             bool xt_dup_live = false;
             if (EtChainTrialBudgetExceeded())
             {
@@ -144233,7 +144209,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 if (second_main || UntapSecondMainLive(copy)   // per-turn: Jorn
                     || ProviderSecondMainLive(copy))           // per-turn: a provider's restricted m2
                 {
-                    const xtfold::ArmScope _xta(xt_host ? &xt_frame : nullptr, sub_depth, g_rollout_nest,
+                    const xtfold::ArmScope _xta(xt_host ? &xt_frame : nullptr, g_rollout_nest,
                                                 state.turn_number);   // MTG_XTURN_M2_FOLD
                     if (ApplySecondMainInSearch(copy, sub_depth, max_turns, budget,
                                                 second_main, tt, /*in_rollout=*/false))
@@ -144424,7 +144400,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     }
                 }
                 // MTG_XTURN_M2_FOLD (see namespace xtfold): a state an earlier main-2 list of this main-1 pass scored.
-                if (xt_list.f != nullptr && sub_depth == xt_list.pass)
+                if (xt_list.f != nullptr)
                 {
                     TranspositionTable::Key xk = BuildDedupKey(copy);
                     Fold(xk, 0x58F0D);
@@ -144436,32 +144412,9 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     const auto xit = xt_list.f->scored.find(xk);
                     if (xit != xt_list.f->scored.end())
                     {
-                        if (!xtfold::Verify())
-                        {
-                            xt_list.tainted = true;
-                            xtfold::g_skips.fetch_add(1, std::memory_order_relaxed);
-                            ++candidates_done;
-                            continue;
-                        }
                         xt_dup = xit->second;
                         xt_dup_live = true;
-                        xtfold::g_ver_dups.fetch_add(1, std::memory_order_relaxed);
-                        // (b) the main-1 incumbent is already <= the earlier score (its lower bound when cut).
-                        const xtfold::Rec& r0 = xit->second;
-                        if (r0.win != INT_MIN && xt_list.f->incumbent != nullptr && !xt_list.f->ko)
-                        {
-                            const int lb = r0.win <= r0.cutoff ? r0.win : r0.cutoff + 1;
-                            xtfold::g_ver_inc.fetch_add(1, std::memory_order_relaxed);
-                            if (*xt_list.f->incumbent > lb)
-                            {
-                                const long long n = xtfold::g_ver_inc_bad.fetch_add(1, std::memory_order_relaxed);
-                                if (n < 8)
-                                {
-                                    std::fprintf(stderr, "[xtfold] INCUMBENT t%d sd%d: main-1 best=%d > earlier score bound %d\n",
-                                                 state.turn_number, sub_depth, *xt_list.f->incumbent, lb);
-                                }
-                            }
-                        }
+                        xtfold::g_dups.fetch_add(1, std::memory_order_relaxed);
                     }
                     xt_pend_i = static_cast<long long>(xt_list.pend.size());
                     xt_list.pend.push_back(xtfold::List::Pend{xk, xtfold::Rec{}});
@@ -144546,22 +144499,39 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             leafeval::t_tb = leafeval::kInvalid;   // this candidate's leaf publishes into it, or not
             leafeval::t_life = leafeval::kInvalid;
             leafeval::t_inf = -1;                  // ...and its winning rollout's inf-life stamp
-            int win_turn = SimulateToEnd(std::move(copy), sub_depth, max_turns, budget,
+            // MTG_XTURN_M2_FOLD: serve an earlier list's record of this very rollout when it IS this rollout's answer.
+            const bool xt_served = xt_dup_live && !xtfold::Verify() && xt_dup.win != INT_MIN
+                                && xt_dup.win <= xt_dup.cutoff && xt_dup.win <= cand_cutoff;
+            int win_turn;
+            if (xt_served)
+            {
+                win_turn         = xt_dup.win;
+                leafeval::t_tb   = xt_dup.tb;
+                leafeval::t_life = xt_dup.life;
+                leafeval::t_inf  = xt_dup.inf;
+                xtfold::g_served.fetch_add(1, std::memory_order_relaxed);
+            }
+            else
+            {
+                win_turn = SimulateToEnd(std::move(copy), sub_depth, max_turns, budget,
                                          cand_cutoff, second_main, tt);
+            }
             bp_twins.Close(true, win_turn);   // P5b-3: this candidate's evaluation ends here
             const long long leaf_tb   = leafeval::t_tb;
             const long long leaf_life = leafeval::t_life;
             if (xt_pend_i >= 0)   // MTG_XTURN_M2_FOLD: this candidate's score, for a later list's duplicate
             {
-                xt_list.pend[static_cast<std::size_t>(xt_pend_i)].r = xtfold::Rec{win_turn, cand_cutoff, leaf_tb};
-                if (xt_dup_live && xt_dup.win != INT_MIN)
+                xt_list.pend[static_cast<std::size_t>(xt_pend_i)].r
+                    = xtfold::Rec{win_turn, cand_cutoff, leaf_tb, leaf_life, leafeval::t_inf};
+                if (xt_dup_live && !xt_served && xtfold::Verify() && xt_dup.win != INT_MIN)
                 {
                     // (a) cutoff-aware equality: both exact -> equal; one exact -> it lies past the other's cutoff.
                     const bool e0 = xt_dup.win <= xt_dup.cutoff, e1 = win_turn <= cand_cutoff;
                     bool ok = true;
-                    if (e0 && e1)       { ok = xt_dup.win == win_turn
-                                               && (win_turn <= max_turns || xt_dup.cutoff < max_turns || cand_cutoff < max_turns
-                                                   || xt_dup.tb == leaf_tb); }
+                    // Exactly what serving would return: the whole published tuple must match.
+                    if (e0 && xt_dup.win <= cand_cutoff)
+                    { ok = xt_dup.win == win_turn && xt_dup.tb == leaf_tb && xt_dup.inf == leafeval::t_inf; }
+                    else if (e0 && e1)  { ok = xt_dup.win == win_turn; }
                     else if (e0)        { ok = xt_dup.win > cand_cutoff; }
                     else if (e1)        { ok = win_turn > xt_dup.cutoff; }
                     xtfold::g_ver_cmp.fetch_add(1, std::memory_order_relaxed);
@@ -144697,7 +144667,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         if (void_cut && !pass_aborted) { ++g_fs_trunc_events; pass_aborted = true; }   // a VOID game (see above)
         // MTG_XTURN_M2_FOLD: a list records the states it scored only when its pass ran to the end -- an aborted pass
         // proves nothing about them (see namespace xtfold).
-        if (xt_list.f != nullptr && sub_depth == xt_list.pass)
+        if (xt_list.f != nullptr)
         {
             if (pass_aborted || pass_ceiling_tripped) { xt_list.pend.clear(); }
             else                                      { xt_list.Commit(); }
@@ -146521,7 +146491,6 @@ static TurnSolver::Plan SearchedSecondMainMemoized(const GameState& state, int d
         // coarse-dropped fold was a REAL dependency -- wrong plan reuse, not noise.
         if (solvememo::VerifyOn() && !ko_hit)
         {
-            const xtfold::ArmScope _xt_unarmed(nullptr, -1, -1, -1);   // the cached plan was computed unfolded
             const TurnSolver::Plan fresh = TurnSolver::SolveWithLookahead(
                 state, /*is_pre_combat=*/false, depth, max_turns, budget,
                 /*enforce_budget=*/false, second_main, tt);
@@ -146561,9 +146530,6 @@ static TurnSolver::Plan SearchedSecondMainMemoized(const GameState& state, int d
     TurnSolver::Plan p = TurnSolver::SolveWithLookahead(state, /*is_pre_combat=*/false, depth,
                                                         max_turns, budget,
                                                         /*enforce_budget=*/false, second_main, tt);
-    // MTG_XTURN_M2_FOLD's TAINT: a list that skipped a cross-list duplicate returned a plan that is right only beside the
-    // earlier list that scored the duplicate's state -- never serve it to another arrival.
-    if (xtfold::t_last_tainted) { return p; }
     if (devseqstats::On() && g_devseq_suppress == 0 && !ko_hit)
     {
         const long long du = gamework::t_used - dsu0;
