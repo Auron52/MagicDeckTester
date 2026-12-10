@@ -129,7 +129,7 @@ static bool BpPutLandReaderFromJson(const json& entry, bool& mana_reader)
         // spells that search / tutor: they read the LIBRARY, and each lands its card through a route that arms
         // (to hand, onto the battlefield) or onto the library top (read only by a top-play permission -- a reader)
         "tutor_to_hand", "tutor_types", "tutor_shuffle_after", "tutor_max_mv", "tutor_max_toughness", "tutor_max_power",
-        "etb_tutor_hand_count", "tutor_to_top", "land_search_count", "land_search_basic_only", "land_search_subtype",
+        "etb_tutor_hand_count", "tutor_to_top", "tutor_top_count", "land_search_count", "land_search_basic_only", "land_search_subtype",
         "land_search_on_resolve", "land_search_tapped", "land_search_to_hand", "suspend_time_counters",
         "convoke", "tutor_mv_max_is_x", "tutor_to_battlefield_single", "reveal_x_put_permanents",
         // equipment bodies (the equip cost is checked by value below)
@@ -2144,6 +2144,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.each_player_life_becomes  = params.value("each_player_life_becomes", -1);
     p.tutor_to_hand             = params.value("tutor_to_hand", false);
     p.tutor_to_top              = params.value("tutor_to_top", false);
+    p.tutor_top_count           = params.value("tutor_top_count", 1);
+    if (p.tutor_top_count < 1 || (p.tutor_top_count > 1 && (!p.tutor_to_top || p.tutor_to_hand)))
+        throw std::runtime_error("tutor_top_count must be positive; multiple cards require only tutor_to_top");
     p.tutor_library_position    = params.value("tutor_library_position", 0);
     if (p.tutor_library_position != 0
         && (p.tutor_library_position < 2 || p.tutor_to_hand || p.tutor_to_top))

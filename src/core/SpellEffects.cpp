@@ -8030,6 +8030,112 @@ std::string DescribeLifeWatchers(const GameState& state, int subject_controller,
          + head + " \xE2\x80\x94 " + body;                          // em dash
 }
 
+static bool OrderedTutorMatches(const Card& card, const CardParams& pp)
+{
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(card);
+    const Card& printed = d ? d->card : card;
+    if (!TutorNumericFilterOk(printed, pp)) { return false; }
+    if (pp.tutor_types.empty()) { return true; }
+    for (const std::string& type : pp.tutor_types)
+    { if (CardMatchesTypeName(printed, type)) { return true; } }
+    return false;
+}
+
+std::vector<std::string> OrderedTutorTopPackages(const GameState& state, int controller,
+                                                const CardParams& pp)
+{
+    std::map<std::string, int> copies;
+    for (const Card& c : state.players[static_cast<std::size_t>(controller)].library)
+    { if (OrderedTutorMatches(c, pp)) { ++copies[c.m_name.str()]; } }
+    return orderedtutor::Enumerate({copies.begin(), copies.end()}, pp.tutor_top_count);
+}
+
+void PerformOrderedTutorToTop(GameState& state, int controller, const CardDefinition& def,
+                               const std::string& encoded)
+{
+    Player& ap = state.players[static_cast<std::size_t>(controller)];
+    const int maximum = def.params.tutor_top_count;
+    std::vector<std::string> names = orderedtutor::Decode(encoded);
+    if (static_cast<int>(names.size()) > maximum) { names.resize(static_cast<std::size_t>(maximum)); }
+    if (g_play_sac_tutor_chooser)
+    {
+        std::vector<Card> candidates;
+        for (const Card& c : ap.library)
+        { if (OrderedTutorMatches(c, def.params)) { candidates.push_back(c); } }
+        std::stable_sort(candidates.begin(), candidates.end(), [](const Card& a, const Card& b)
+        { return a.m_name.str() < b.m_name.str(); });
+        std::vector<int> suggested;
+        std::vector<bool> used(candidates.size(), false);
+        for (const std::string& name : names)
+        {
+            for (std::size_t i = 0; i < candidates.size(); ++i)
+            {
+                if (!used[i] && candidates[i].m_name.str() == name)
+                { used[i] = true; suggested.push_back(static_cast<int>(i)); break; }
+            }
+        }
+        const std::vector<int> picked = (*g_play_sac_tutor_chooser)(
+            state, controller, def.card.m_name.str() + " (put on TOP)", candidates, maximum, suggested);
+        names.clear();
+        std::fill(used.begin(), used.end(), false);
+        for (int i : picked)
+        {
+            if (i < 0 || i >= static_cast<int>(candidates.size()) || used[i]
+                || static_cast<int>(names.size()) >= maximum) { continue; }
+            used[i] = true;
+            names.push_back(candidates[i].m_name.str());
+        }
+    }
+    std::vector<Card> selected;
+    for (const std::string& name : names)
+    {
+        for (std::size_t i = 0; i < ap.library.size(); ++i)
+        {
+            if (ap.library[i].m_name.str() != name || !OrderedTutorMatches(ap.library[i], def.params)) { continue; }
+            selected.push_back(ap.library[i]);
+            ap.library.erase(ap.library.begin() + static_cast<std::ptrdiff_t>(i));
+            break;
+        }
+    }
+    if (RevealVisible() && !selected.empty())
+    {
+        // The revealed SET is public; the final top-first order is private.
+        std::vector<Card> revealed = selected;
+        std::stable_sort(revealed.begin(), revealed.end(), [](const Card& a, const Card& b)
+        { return a.m_name.str() < b.m_name.str(); });
+        std::vector<int> nums;
+        std::vector<std::string> seen_names;
+        for (const Card& c : revealed) { nums.push_back(c.m_number); seen_names.push_back(c.m_name.str()); }
+        EmitReveal(state.turn_number, def.card.m_name.str() + " (searched)", nums, seen_names, nums, {},
+                   std::vector<std::string>(nums.size(), "to top"));
+    }
+    // The shuffle is unconditional, including a fail-to-find, and precedes placement.
+    ShuffleAfterSearch(state, controller);
+    if (g_play_top_chooser && selected.size() > 1)
+    {
+        const TopDisposition disp = (*g_play_top_chooser)(
+            state, def.card.m_name.str(), selected, LookKind::ReorderNoShuffle);
+        std::vector<Card> ordered;
+        std::vector<bool> used(selected.size(), false);
+        for (int i : disp.top_order)
+        {
+            if (i < 0 || i >= static_cast<int>(selected.size()) || used[i]) { continue; }
+            used[i] = true;
+            ordered.push_back(selected[i]);
+        }
+        for (std::size_t i = 0; i < selected.size(); ++i)
+        { if (!used[i]) { ordered.push_back(selected[i]); } }
+        selected = std::move(ordered);
+    }
+    for (auto it = selected.rbegin(); it != selected.rend(); ++it)
+    { ap.library.insert(ap.library.begin(), *it); }
+    if (!selected.empty())
+    {
+        state.top_stacked_turn = state.TurnSeq();
+        state.top_stacked_card_number = selected.front().m_number;
+    }
+}
+
 // Ranger of Eos: "search your library for up to two creature cards with mana value 1 or less,
 // reveal them, put them into your hand, then shuffle." The etb_tutor_hand_count > 1 multi-tutor:
 // resolved once, at the ETB, identically on the cast path and the Birthing Pod / Chord put path

@@ -670,7 +670,9 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                     // per cast instance, in cast order). Inert without a chooser installed.
                     // Diabolic Revelation (tutor_up_to_x): the cast's whole package, ONE shuffle (lockstep with
                     // apply_one; Blood Sun step 6). Param-gated: every other tutor is PerformTutor, unchanged.
-                    if (def.params.tutor_up_to_x)
+                    if (def.params.tutor_top_count > 1)
+                    { PerformOrderedTutorToTop(state, entry.controller_index, def, entry.tutor_target); }
+                    else if (def.params.tutor_up_to_x)
                     {
                         PerformTutorPackageToHand(state, entry.controller_index, def, entry.chosen_x.value_or(0),
                                                   entry.tutor_target);

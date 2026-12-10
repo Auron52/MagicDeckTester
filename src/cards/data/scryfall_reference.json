@@ -1620,6 +1620,15 @@
     "toughness": null,
     "type_line": "World Enchantment"
   },
+  "Congregation at Dawn": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{G}{G}{W}",
+    "oracle_text": "Search your library for up to three creature cards, reveal them, then shuffle and put those cards on top in any order.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
   "Conservatory": {
     "cmc": 0.0,
     "keywords": [

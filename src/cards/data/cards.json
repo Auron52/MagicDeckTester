@@ -6714,6 +6714,24 @@
    }
   },
   {
+   "name": "Congregation at Dawn",
+   "mana_cost": "{G}{G}{W}",
+   "types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "keywords": [],
+   "oracle_text": "Search your library for up to three creature cards, reveal them, then shuffle and put those cards on top in any order.",
+   "template": "custom",
+   "parameters": {
+    "tutor_to_top": true,
+    "tutor_top_count": 3,
+    "tutor_types": [
+     "Creature"
+    ]
+   }
+  },
+  {
    "name": "Worldly Tutor",
    "mana_cost": "{G}",
    "types": [

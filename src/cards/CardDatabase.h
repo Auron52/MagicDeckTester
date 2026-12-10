@@ -1821,6 +1821,9 @@ struct CardParams
     // Tutor (enchantment -> hand), Enlightened Tutor (artifact/enchantment -> top).
     bool                     tutor_to_hand = false;
     bool                     tutor_to_top  = false;
+    // Congregation at Dawn: an ordered selection of UP TO this many matching
+    // cards, revealed together, one shuffle, then placed on top in chosen order.
+    int                      tutor_top_count = 1;
     // "Search your library for a card, then shuffle and put that card N-th from the top" (Long-Term
     // Plans: 3). 0 = off; N >= 2 (1 IS tutor_to_top, and the loader refuses it and any combination
     // with tutor_to_hand / tutor_to_top). Deliberately NOT tutor_to_top: about 30 provider sites read

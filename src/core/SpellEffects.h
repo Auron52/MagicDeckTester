@@ -19,6 +19,7 @@
 #include "OpponentDeck.h"               // TakeFromTop: THE mill primitive (sets opponent_decked)
 #include "LandAbilityLoss.h"            // Blood Sun: LandNonManaAbilitiesSuppressed / EffectiveLandDef
 #include "RevelationPackages.h"         // Blood Sun step 6: Diabolic Revelation's package encoding
+#include "OrderedTutorPackages.h"
 #include "../cards/CardDatabase.h"
 #include "../ai/DecisionProviders.h"   // ResolveProvider: route deck decisions through the provider
 #include "../ai/EngineFlags.h"         // FrontlineTriggerFirst: shared executor/rollout flag reader
@@ -4668,6 +4669,11 @@ void PerformTutor(GameState& state, int controller_index, const CardParams& pp,
                          const std::string& target_name = "",
                          const std::string& source_name = "Tutor",
                          bool human_repick = false);
+
+std::vector<std::string> OrderedTutorTopPackages(const GameState& state, int controller,
+                                                const CardParams& pp);
+void PerformOrderedTutorToTop(GameState& state, int controller, const CardDefinition& def,
+                               const std::string& encoded);
 
 inline bool ResolveTypecycling(GameState& state, int controller, const CardDefinition& def,
                               const std::string& target_name = "", bool human_repick = false)

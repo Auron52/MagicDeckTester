@@ -49230,6 +49230,30 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             { emit(target); }
             continue;
         }
+        if (def.params.tutor_top_count > 1)
+        {
+            auto emit = [&](const std::string& package)
+            {
+                Action a;
+                a.kind = Action::Kind::CastFromHand;
+                a.card_name = ap.hand[i].m_name;
+                a.hand_index = i;
+                a.cost = EffectiveCost(def, state);
+                a.eval = EvalCard(def, state);
+                a.tutor_target = package;
+                a.is_noncreature = !def.card.IsCreature();
+                a.card_mv = def.card.m_mana_cost.ManaValue();
+                a.def = &def;
+                actions.push_back(std::move(a));
+            };
+            if (HumanPlayActive()) { emit({}); }
+            else
+            {
+                for (const std::string& package : OrderedTutorTopPackages(state, state.active_player_index, def.params))
+                { emit(package); }
+            }
+            continue;
+        }
         if ((IsLibraryTutor(def.params)
             || def.params.tutor_land_to_battlefield || def.params.tutor_to_battlefield_single
             || def.params.look_top_put_creature_count > 0)
@@ -85601,7 +85625,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             // (RevealLogPause), so autonomous play is byte-identical.
             // Diabolic Revelation (tutor_up_to_x): the cast's whole package, ONE shuffle (lockstep with
             // EffectHandler; Blood Sun step 6). Param-gated: every other tutor is PerformTutor, unchanged.
-            if (def.params.tutor_up_to_x)
+            if (def.params.tutor_top_count > 1)
+            { PerformOrderedTutorToTop(state, state.active_player_index, def, tutor_target); }
+            else if (def.params.tutor_up_to_x)
             { PerformTutorPackageToHand(state, state.active_player_index, def, chosen_x, tutor_target); }
             else
             PerformTutor(state, state.active_player_index, def.params, tutor_target, def.card.m_name,
@@ -93151,6 +93177,8 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && d->params.tooth_and_nail)
                 { w.Put("#TN"); w.Int(act.chosen_x); w.Put(act.tutor_target); }
                 // Diabolic Revelation's package (X + the names): distinct packages are distinct plays (gated).
+                if (d && d->params.tutor_top_count > 1)
+                { w.Put("#OT"); w.Put(act.tutor_target.str()); }
                 if (d && d->params.tutor_up_to_x)
                 { w.Put("#DR"); w.Int(act.chosen_x); w.Put(act.tutor_target); }
                 if (d && d->params.finale_of_devastation)
@@ -100207,6 +100235,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         { k += "#BC"; k += std::to_string(act.chosen_x); k += '/'; k += std::to_string(act.enchant_target); }
                         if (cd && cd->params.tooth_and_nail)
                         { k += "#TN"; k += std::to_string(act.chosen_x); k += act.tutor_target.str(); }
+                        if (cd && cd->params.tutor_top_count > 1)
+                        { k += "#OT"; k += act.tutor_target.str(); }
                         if (cd && cd->params.tutor_up_to_x)
                         { k += "#DR"; k += std::to_string(act.chosen_x); k += act.tutor_target.str(); }
                         if (cd && cd->params.finale_of_devastation)
@@ -107969,7 +107999,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 // never by this index pin (it would only duplicate one of its names).
                 if (!put_tutor && ResolveProvider(state).TutorCastTimeAxis(d->params)) { continue; }
                 // Diabolic Revelation's package is its own cast-time axis (tutor_up_to_x): never index-pinned.
-                if (d->params.tutor_up_to_x) { continue; }
+                if (d->params.tutor_up_to_x || d->params.tutor_top_count > 1) { continue; }
                 // Archdruid's Charm mode 3 (an AX<n> exile pin) searches nothing: no tutor variants.
                 if (d->params.modal_exile_target_artifact_enchantment
                     && ModalExileArtEnchPinTarget(act.tutor_target.str()) > 0) { continue; }
@@ -108126,7 +108156,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                                       || d->params.tutor_land_to_battlefield
                                       || d->params.tutor_to_battlefield_single)) { continue; }
                 if (ResolveProvider(state).TutorCastTimeAxis(d->params)) { continue; }   // the named axis below
-                if (d->params.tutor_up_to_x) { continue; }   // the package axis (CollectActions)
+                if (d->params.tutor_up_to_x || d->params.tutor_top_count > 1) { continue; }   // the package axis (CollectActions)
                 // Archdruid's Charm mode 3 (an AX<n> exile pin) searches nothing: no tutor variants.
                 if (d->params.modal_exile_target_artifact_enchantment
                     && ModalExileArtEnchPinTarget(act.tutor_target.str()) > 0) { continue; }
@@ -108233,7 +108263,7 @@ static void AppendSubdecisionAxes(const GameState& state, bool is_pre_combat,
                 if (act.kind != Action::Kind::CastFromHand) { continue; }
                 const CardDefinition* d = CardDatabase::Instance().LookupInterned(act.card_name);
                 if (d == nullptr || !IsLibraryTutor(d->params) || !tprov.TutorCastTimeAxis(d->params)
-                    || d->params.tutor_up_to_x) { continue; }   // a Revelation's package is its own axis
+                    || d->params.tutor_up_to_x || d->params.tutor_top_count > 1) { continue; }   // package axis
                 auto it = nm_cache.find(act.card_name);
                 if (it == nm_cache.end())
                 {

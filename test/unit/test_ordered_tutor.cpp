@@ -1,0 +1,148 @@
+#include <doctest/doctest.h>
+#include "ai/TurnSolver.h"
+#include "cards/CardDatabase.h"
+#include "core/EffectHandler.h"
+#include "core/HeuristicDefaults.h"
+#include "core/OrderedTutorPackages.h"
+#include "core/SpellEffects.h"
+#include <set>
+
+namespace
+{
+const CardDefinition& OrderedDef(const std::string& name)
+{
+    static const bool loaded = []
+    {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE(d != nullptr);
+    return *d;
+}
+Card OrderedCard(const std::string& name, int number)
+{
+    Card c = OrderedDef(name).card;
+    c.m_number = number;
+    return c;
+}
+GameState OrderedState()
+{
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number = 3;
+    s.phase = Phase::PreCombatMain;
+    s.players[0].library.push_back(OrderedCard("Arbor Elf", 10));
+    s.players[0].library.push_back(OrderedCard("Arbor Elf", 11));
+    s.players[0].library.push_back(OrderedCard("Voyaging Satyr", 12));
+    s.players[0].library.push_back(OrderedCard("Forest", 13));
+    s.players[0].library.push_back(OrderedCard("Worldly Tutor", 14));
+    return s;
+}
+struct OrderedChoosers
+{
+    SacTutorChooser* saved_set = g_play_sac_tutor_chooser;
+    TopChooser* saved_order = g_play_top_chooser;
+    ~OrderedChoosers()
+    { g_play_sac_tutor_chooser = saved_set; g_play_top_chooser = saved_order; }
+};
+}
+
+TEST_CASE("ordered tutor: every shorter selection and permutation respects physical multiplicity")
+{
+    const auto packages = orderedtutor::Enumerate({{"A", 2}, {"B", 1}}, 3);
+    std::set<std::string> actual(packages.begin(), packages.end());
+    CHECK(actual.size() == packages.size());
+    // Empty; A,B; AA,AB,BA; AAB,ABA,BAA.
+    CHECK(actual.size() == 9);
+    for (const std::vector<std::string>& names : std::vector<std::vector<std::string>>{
+             {}, {"A"}, {"B"}, {"A","A"}, {"A","B"}, {"B","A"},
+             {"A","A","B"}, {"A","B","A"}, {"B","A","A"}})
+    { CHECK(actual.count(orderedtutor::Encode(names)) == 1); }
+    CHECK_FALSE(revpkg::IsPackage(orderedtutor::Encode({"A"})));
+}
+
+TEST_CASE("Congregation: reveal and remove copies, shuffle once, then place known top-first order")
+{
+    GameState s = OrderedState();
+    const auto before = s.search_count;
+    StackEntry e;
+    e.type = StackEntry::EntryType::Spell;
+    e.source = OrderedCard("Congregation at Dawn", 20);
+    e.controller_index = 0;
+    e.tutor_target = orderedtutor::Encode({"Arbor Elf", "Voyaging Satyr", "Arbor Elf"});
+    EffectHandler::Resolve(s, e, OrderedDef("Congregation at Dawn"));
+    REQUIRE(s.players[0].library.size() == 5);
+    CHECK(s.search_count == before + 1);
+    CHECK(s.players[0].library[0].m_number == 10);
+    CHECK(s.players[0].library[1].m_number == 12);
+    CHECK(s.players[0].library[2].m_number == 11);
+    CHECK(s.players[0].library.KnownTopRun() == 3);
+    CHECK(s.top_stacked_turn == s.TurnSeq());
+    CHECK(s.top_stacked_card_number == 10);
+    CHECK(s.players[0].hand.empty());
+}
+
+TEST_CASE("Congregation: fail-to-find still shuffles; stale or illegal names cannot fetch noncreatures")
+{
+    GameState s = OrderedState();
+    const auto before = s.search_count;
+    PerformOrderedTutorToTop(s, 0, OrderedDef("Congregation at Dawn"), orderedtutor::Encode({}));
+    CHECK(s.search_count == before + 1);
+    CHECK(s.players[0].library.KnownTopRun() == 0);
+    PerformOrderedTutorToTop(s, 0, OrderedDef("Congregation at Dawn"),
+                            orderedtutor::Encode({"Forest", "Worldly Tutor", "Emrakul, the Aeons Torn"}));
+    CHECK(s.search_count == before + 2);
+    CHECK(s.players[0].library.size() == 5);
+    CHECK(s.players[0].library.KnownTopRun() == 0);
+}
+
+TEST_CASE("Congregation: viewer chooses copies then their order, with shuffle disabled")
+{
+    const OrderedChoosers restore;
+    GameState s = OrderedState();
+    int sets = 0, orders = 0;
+    SacTutorChooser set = [&](const GameState&, int, const std::string&, const std::vector<Card>& cards,
+                             int maximum, const std::vector<int>&) -> std::vector<int>
+    {
+        ++sets;
+        REQUIRE(cards.size() == 3);
+        CHECK(maximum == 3);
+        return {0, 2, 0};   // duplicate index cannot select the same physical card twice
+    };
+    TopChooser order = [&](const GameState& now, const std::string&, const std::vector<Card>& cards, LookKind kind)
+    {
+        ++orders;
+        CHECK(now.search_count == s.search_count);
+        CHECK(kind == LookKind::ReorderNoShuffle);
+        CHECK(cards.size() == 2);
+        TopDisposition d;
+        d.top_order = {1, 0};
+        d.shuffle = true;   // invalid reply cannot add a second shuffle
+        return d;
+    };
+    g_play_sac_tutor_chooser = &set;
+    g_play_top_chooser = &order;
+    const auto before = s.search_count;
+    PerformOrderedTutorToTop(s, 0, OrderedDef("Congregation at Dawn"), {});
+    CHECK(sets == 1);
+    CHECK(orders == 1);
+    CHECK(s.search_count == before + 1);
+    CHECK(s.players[0].library[0].m_number == 12);
+    CHECK(s.players[0].library[1].m_number == 10);
+}
+
+TEST_CASE("Congregation: cast emitter preserves all ordered packages instead of a single tutor axis")
+{
+    GameState s = OrderedState();
+    s.players[0].hand.push_back(OrderedCard("Congregation at Dawn", 20));
+    std::set<std::string> emitted;
+    for (const Action& a : TurnSolver::CollectActionsForTest(s, true))
+    {
+        if (a.card_name.str() != "Congregation at Dawn") { continue; }
+        REQUIRE(orderedtutor::IsPackage(a.tutor_target.str()));
+        emitted.insert(a.tutor_target.str());
+    }
+    CHECK(emitted.size() == 9);
+}

@@ -962,6 +962,14 @@ static std::string SummarizePlan(const TurnSolver::Plan& plan, const GameState& 
                         tag += ")";
                     }
                 }
+                else if (orderedtutor::IsPackage(a.tutor_target.str()))
+                {
+                    const auto names = orderedtutor::Decode(a.tutor_target.str());
+                    tag += names.empty() ? " (find nothing)" : " (top first: ";
+                    for (std::size_t k = 0; k < names.size(); ++k)
+                    { if (k) { tag += ", "; } tag += names[k]; }
+                    if (!names.empty()) { tag += ")"; }
+                }
                 else if (!a.tutor_target.empty())
                 {
                     tag += " \xE2\x86\x92 " + a.tutor_target.str();
@@ -5946,6 +5954,8 @@ static void WriteSacTutorDecisionJson(std::ostream& os, const GameState& s, cons
     { d.Note("reply one int per candidate (1 = put this library or graveyard creature onto the battlefield), at most one. Choosing none may offer a library-search choice. Default = the AI's pick."); }
     else if (source.size() >= 13 && source.compare(source.size() - 13, 13, "(put in HAND)") == 0)
     { d.Note("reply one int per candidate (1 = put this card into your hand), up to max_puts total. Default = the AI's pick."); }
+    else if (source.ends_with("(put on TOP)"))
+    { d.Note("Choose up to max_puts library creatures to reveal. Shuffle once, then choose their top-first order in the next prompt."); }
     else
     { d.Note("reply one int per candidate (1 = put this creature onto the battlefield), up to max_puts total. They enter in ascending candidate order. Default = the AI's pick."); }
 }
