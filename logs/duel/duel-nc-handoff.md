@@ -43,7 +43,7 @@ put-back, shuffle-erases-knowledge -- WRITTEN, not yet compiled/run.)
 * Build (queued in the small-job lane, NOT started compiling at handoff time; it was waiting for lane slots):
   PID 2840012 (`box_lane.sh --slots 2 -- env -C <wt> ./build.sh release -- --target mtg mtg-test`), parent shell 2840011.
   Log `build/scratch/duel/nc/build1.log`, marker `build/scratch/duel/nc/build1.DONE` (contains rc=N).
-  It builds HEAD 45ae6ea67 content (tree unchanged since). Expect compile errors to fix (never compiled).
+  UPDATE: build1 FINISHED rc=0 with no compile errors (it built 45ae6ea67 content; mtg + mtg-test under the worktree build/Release/). Step 1 is now just the copy into bin/.
 
 ## Remaining, in order
 1. Wait for build1.DONE; fix compile errors (rebuild via the lane). Copy `build/wt/duel-nc/Release/mtg` and `mtg-test`
