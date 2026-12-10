@@ -4156,6 +4156,13 @@ long long ScriptBytes(const std::vector<PayOption>& sc)
     for (const PayOption& o : sc) { b += static_cast<long long>(o.taps.size() * sizeof(TurnSolver::PreTap)); }
     return b;
 }
+long long LandPlayBytes(const std::vector<LandPlayReceipt>& plays)
+{
+    long long b = static_cast<long long>(plays.capacity() * sizeof(LandPlayReceipt));
+    for (const LandPlayReceipt& p : plays)
+    { b += static_cast<long long>(p.name.capacity() + p.sources.capacity() * sizeof(int)); }
+    return b;
+}
 // One holder's share of t_board_live: added when set, carried by a move, added again by a copy, given back at death.
 struct BoardAcct
 {
@@ -4196,6 +4203,7 @@ struct Outcome
     std::vector<int>           pay_steps;   // Hook::pay_steps: the human-sequence step of each payment
     std::vector<int>           scaled_counted;   // Hook::scaled_counted
     std::vector<int>           top_free_casts; // Hook::top_free_casts, survives a later shuffle
+    std::vector<LandPlayReceipt> land_plays; // actual played card -> resulting mana-source identities
     std::string                unscripted;  // a mana source the ENGINE tapped outside any payment
     std::vector<int>           sweep_taps;  // lands the end-of-main-1 sweep tapped (g_endm1_sweep_tap_sink)
     int                        presweep_life[2] = { 0, 0 };   // both life totals at its first tap
@@ -5225,6 +5233,7 @@ Realization Realize(const GameState& root, const TurnSolver::Plan& plan, bool pr
                 o.pay_steps  = h.pay_steps;
                 o.scaled_counted = h.scaled_counted;
                 o.top_free_casts = h.top_free_casts;
+                o.land_plays = std::move(h.land_plays);
                 o.first_fail = h.first_fail;
                 o.left       = LeftHand(root, copy);
                 o.line       = LineKey(root, copy);
@@ -5314,7 +5323,7 @@ Realization Realize(const GameState& root, const TurnSolver::Plan& plan, bool pr
                 }
                 else { o.board = board_pool.Intern(std::move(fresh)); }
                 fresh.reset();
-                o.acct.Set(ScriptBytes(o.script));
+                o.acct.Set(ScriptBytes(o.script) + LandPlayBytes(o.land_plays));
                 peak_live = std::max(peak_live, t_board_live);
                 r.outcomes.push_back(std::move(o));
                 if (full) { r.hit = static_cast<int>(r.outcomes.size()) - 1; return r; }
@@ -6495,18 +6504,28 @@ bool TapsHiddenCard(const GameState& root, const Outcome& o, std::string* what)
 // the plan's: the plan with that land drop is its own entry of the observe-mode enumeration, checked on its own.
 // NivMizzetCombo seed 1100005 gi4 T3, "no land + Izzet Signet + crack Generator Servant + Servant + Curiosity +
 // Brainstorm": after Brainstorm the continuation played Island #19, and the Island paid for the plan's own Curiosity.
-// True (and `what` = the land, `land` = its name) when the script taps a land card from the root hand other than the
-// plan's own drop. A plan whose land is left to the heuristic (`land_decided` false) is not asked.
+// True (and `what` = the tapped land, `land` = the played card's name) when the script taps a root-hand land or
+// a source its play created (a fetched land), other than the plan's own drop. Receipts observe the actual entry,
+// not a guess from the final zones after a shuffle. An undecided (`land_decided` false) plan is not asked.
 bool TapsContinuationLand(const GameState& root, const TurnSolver::Plan& plan, const Outcome& o, std::string* what,
                           std::string* land, int* num = nullptr)
 {
     if (!plan.land_decided) { return false; }
-    std::map<int, std::string> hand_lands;
+    std::map<int, std::pair<std::string, int>> hand_lands;   // tapped id -> root hand land and its id
     for (const Card& c : root.players[root.active_player_index].hand)
     {
-        if (PlayableAsLand(CardDatabase::Instance().LookupCached(c))) { hand_lands[c.m_number] = c.m_name.str(); }
+        if (PlayableAsLand(CardDatabase::Instance().LookupCached(c)))
+        { hand_lands[c.m_number] = { c.m_name.str(), c.m_number }; }
     }
     if (hand_lands.empty()) { return false; }
+    for (const LandPlayReceipt& played : o.land_plays)
+    {
+        const auto original = hand_lands.find(played.played_number);
+        if (original == hand_lands.end() || original->second.second != played.played_number
+            || original->second.first != played.name) { continue; }
+        const auto origin = original->second;
+        for (int source : played.sources) { hand_lands[source] = origin; }
+    }
     int own = plan.land_to_play.empty() ? 0 : 1;   // copies of the plan's own land the script may tap
     std::set<int> seen;
     for (const PayOption& p : o.script)
@@ -6514,10 +6533,15 @@ bool TapsContinuationLand(const GameState& root, const TurnSolver::Plan& plan, c
         for (const TurnSolver::PreTap& t : p.taps)
         {
             const auto it = hand_lands.find(t.num);
-            if (it == hand_lands.end() || !seen.insert(t.num).second) { continue; }
-            if (own > 0 && it->second == plan.land_to_play) { --own; continue; }
-            if (what != nullptr) { *what = t.name + "#" + std::to_string(t.num); }
-            if (land != nullptr) { *land = it->second; }
+            if (it == hand_lands.end() || !seen.insert(it->second.second).second) { continue; }
+            if (own > 0 && it->second.first == plan.land_to_play) { --own; continue; }
+            if (what != nullptr)
+            {
+                *what = t.name + "#" + std::to_string(t.num);
+                if (t.num != it->second.second)
+                { *what += " (from " + it->second.first + "#" + std::to_string(it->second.second) + ")"; }
+            }
+            if (land != nullptr) { *land = it->second.first; }
             if (num != nullptr) { *num = t.num; }
             return true;
         }
@@ -8054,7 +8078,7 @@ GapVerdict EnumGapPlan(const GameState& state, bool pre, const TurnSolver::Plan&
                 {
                     g_eg_cont_land.fetch_add(1, std::memory_order_relaxed);
                     EgTrace(state, pre, t, "cont-land: paying it with " + ScriptText(o.script) + " taps " + card
-                                           + ", a land from hand the plan did not play; the plan playing it is "
+                                           + ", a source of a land drop the plan did not make; the plan playing it is "
                                            + (mv.on_menu.count(lk) != 0 ? "on the menu" : "enumerated"));
                     return false;
                 }
@@ -8065,7 +8089,7 @@ GapVerdict EnumGapPlan(const GameState& state, bool pre, const TurnSolver::Plan&
                 {
                     g_eg_provider.fetch_add(1, std::memory_order_relaxed);
                     EgTrace(state, pre, t, "provider: paying it with " + ScriptText(o.script) + " taps " + card
-                                           + ", a land from hand the plan did not play, for " + pruned
+                                           + ", a source of a land drop the plan did not make, for " + pruned
                                            + ", which the deck's provider refuses once that land is played");
                     return false;
                 }
@@ -8102,6 +8126,36 @@ void NoteContinuation(const GameState& s, const TurnSolver::Plan& cp)
     for (const Action& a : cp.actions) { x = (x ^ std::hash<std::string>{}(ActionKey(a))) * 0x100000001b3ULL; }
     // Order-sensitive and never 0 once a continuation was noted (a FrontierRec's 0 means "none").
     h->cont_sig = ((h->cont_sig ^ x) * 0x9E3779B97F4A7C15ULL) | 1ULL;
+}
+
+LandPlayScope::LandPlayScope(const GameState& state, const Card& played)
+{
+    Hook* const h = t_hook;
+    // Only Realize consumes these per-outcome notes. Standalone certificate replays
+    // have no outcome/drop tracking and need no provenance allocation or key change.
+    if (h == nullptr || h->drops_cast == nullptr || h->target != &state || h->ended || h->safe) { return; }
+    hook_ = h; state_ = &state;
+    drops_ = state.ActivePlayer().lands_played_this_turn;
+    receipt_.played_number = played.m_number; receipt_.name = played.m_name.str();
+    for (const Permanent& p : state.battlefield)
+    { if (p.controller_index == state.active_player_index && p.card.IsLand()) { before_.push_back(p.card.m_number); } }
+    // Provenance can affect the accepted outcome even on identical frontier boards.
+    // Include the play's identity in the existing continuation context before any ETB bill.
+    const std::uint64_t x = std::hash<std::string>{}("land-play#" + std::to_string(played.m_number));
+    h->cont_sig = ((h->cont_sig ^ x) * 0x9E3779B97F4A7C15ULL) | 1ULL;
+}
+
+LandPlayScope::~LandPlayScope()
+{
+    if (hook_ == nullptr || t_hook != hook_ || hook_->ended
+        || state_->ActivePlayer().lands_played_this_turn <= drops_) { return; }
+    for (const Permanent& p : state_->battlefield)
+    {
+        if (p.controller_index == state_->active_player_index && p.card.IsLand()
+            && std::find(before_.begin(), before_.end(), p.card.m_number) == before_.end())
+        { receipt_.sources.push_back(p.card.m_number); }
+    }
+    if (!receipt_.sources.empty()) { hook_->land_plays.push_back(std::move(receipt_)); }
 }
 
 bool DecisionBudgetActive() { return t_dec_limit > 0; }

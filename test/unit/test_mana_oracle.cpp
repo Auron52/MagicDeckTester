@@ -1935,6 +1935,40 @@ TurnSolver::Plan TwoHunts(const GameState& s)
 }
 } // namespace
 
+TEST_CASE("ENUM-GAP: a continuation fetch land belongs to its own land-drop plan")
+{
+    EnsureOracleCards();
+    HumanPlaySuppress autonomous;
+    static const CycloneProvider prov;
+    GameState s = Board({ "Steam Vents" });
+    s.m_provider = &prov;
+    s.deck_has_cycle_draw_replacement = true;
+    s.phase = Phase::PreCombatMain; s.turn_number = 2; s.players[0].life = s.players[1].life = 20;
+    Hand(s, { "Scalding Tarn", "Ponder", "Curator of Mysteries" });
+    // Ponder draws a Forest. The Vents is searched from deeper in the library,
+    // never credited as a known top card or a land already on the starting board.
+    SetLibrary(s, { "Forest", "Forest", "Forest", "Steam Vents", "Forest", "Forest", "Forest" });
+    Action cycle;
+    cycle.kind = Action::Kind::DigDraw; cycle.card_name = "Curator of Mysteries";
+    cycle.def = CardDatabase::Instance().Lookup("Curator of Mysteries");
+    cycle.cost = EffectiveCyclingCostFor(s, *cycle.def);
+    cycle.hand_index = -1; cycle.devour_count = -1; cycle.ponder_keep = -1;
+    TurnSolver::Plan no_land = PlanOf({ CastAction(s, "Ponder"), cycle });
+    no_land.dig_choice = 0;
+    TurnSolver::Plan with_land = no_land;
+    with_land.land_to_play = "Scalding Tarn"; with_land.fetch_target = "Steam Vents";
+    std::string why;
+    // A paying continuation is still a missing option if its land-drop twin is absent.
+    REQUIRE(manaoracle::EnumGapVerdict(s, true, no_land, {}, nullptr, &why) == "ENUM-GAP");
+    INFO(why);
+    CHECK(why.find("Steam Vents#") != std::string::npos);
+    // With that twin offered, the same resources belong to that entry. Checking only
+    // the root hand's card numbers misses the fetched land's different physical id.
+    CHECK(manaoracle::EnumGapVerdict(s, true, no_land, { with_land }).empty());
+    const std::vector<TurnSolver::Plan> observed{ with_land };
+    CHECK(manaoracle::EnumGapVerdict(s, true, no_land, {}, &observed).empty());
+}
+
 TEST_CASE("ENUM-GAP: a second Treasure Hunt paid by a land played after the first is the provider's prune, not a gap")
 {
     EnsureOracleCards();

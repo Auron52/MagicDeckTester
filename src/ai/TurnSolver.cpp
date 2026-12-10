@@ -91474,6 +91474,8 @@ static bool PlayLandByName(GameState& state, const std::string& name,
         o.honor_entry_chooser = true;
         static const bool s_orchard_onplay_top = !EnvOn("MTG_LEGACY_SEARCH");
         o.spawn_orchard_spirit = s_orchard_onplay_top;
+        std::optional<manaoracle::LandPlayScope> oracle_land;
+        if (manaoracle::t_hook != nullptr) { oracle_land.emplace(state, ap.library.front()); }
         const bool ok = PlayLandFromLibraryTop(state, *tdef, o);
         if (ok) { landdrop::RecordAnyLandPlay(); }
         return ok;
@@ -91517,6 +91519,8 @@ static bool PlayLandByName(GameState& state, const std::string& name,
     // keeps the old model.
     static const bool s_orchard_onplay = !EnvOn("MTG_LEGACY_SEARCH");
     o.spawn_orchard_spirit = s_orchard_onplay;
+    std::optional<manaoracle::LandPlayScope> oracle_land;
+    if (manaoracle::t_hook != nullptr) { oracle_land.emplace(state, *pick); }
     const bool ok = PlayLandFromHand(state, static_cast<std::size_t>(pick - ap.hand.begin()), *def, o);
     if (ok) { landdrop::RecordAnyLandPlay(); }   // instrument's positive control (see the namespace)
     return ok;

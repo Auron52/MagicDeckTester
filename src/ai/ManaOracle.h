@@ -105,6 +105,13 @@ namespace manaoracle
     // The payment script for ONE oracle apply. Consulted by TapForCostShared for the OUTERMOST payment
     // made on `target` (the oracle's own copy); payments on any other state object -- a scratch probe,
     // a payability check -- run through the normal pipeline untouched.
+    struct LandPlayReceipt
+    {
+        int played_number = 0;
+        std::string name;
+        std::vector<int> sources;   // observed new land identities, including a fetch's result
+    };
+
     struct Hook
     {
         const GameState*       target = nullptr;
@@ -148,6 +155,7 @@ namespace manaoracle
         // Reflecting Pool for a continuation of {Pyrohemia x2 + Dina sac}, paid with the Pool it left City
         // for {Pyrohemia x2} alone. Frozen at the frontier (no update once `ended`); part of its identity.
         std::uint64_t          cont_sig = 0;
+        std::vector<LandPlayReceipt> land_plays;
         int                    f_tapahead = 0;          // > 0: the frontier is a TAP-AHEAD (up to N sources)
         bool                   f_lands_only = true;     // ...of lands only (an ETB "untap N lands")
         // > 0: the frontier is a NON-MANA TAP CHOICE (OracleTapChoice): tap exactly this many of `f_tc_elig` (card
@@ -194,6 +202,21 @@ namespace manaoracle
     // A breakpoint continuation plan is being applied on `s`: fold it into the hook's cont_sig when `s` is the
     // oracle's copy and the frontier has not been reached. No-op on every other state (every normal apply).
     void NoteContinuation(const GameState& s, const TurnSolver::Plan& cp);
+    // Observe an actual land play on the oracle's copy. A fetched land has a different
+    // physical id from the root hand's fetch; retain that relationship across shuffles.
+    class LandPlayScope
+    {
+        Hook* hook_ = nullptr;
+        const GameState* state_ = nullptr;
+        int drops_ = 0;
+        LandPlayReceipt receipt_;
+        std::vector<int> before_;
+    public:
+        LandPlayScope(const GameState& state, const Card& played);
+        ~LandPlayScope();
+        LandPlayScope(const LandPlayScope&) = delete;
+        LandPlayScope& operator=(const LandPlayScope&) = delete;
+    };
     // The human "**" sequence step being applied (TurnSolver's v2 walk: the index of the queued step,
     // the land included, that is being dispatched); -1 outside one. Written by the walk, read only by the
     // oracle's hook, so a payment can be placed where the viewer's pre-tap would have to sit.
