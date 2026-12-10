@@ -97,11 +97,14 @@ def check_replay(path):
             b = st['boards'][s]
             # Replays recorded before the fix list a card exiled during the other side's turn twice once it is in the
             # side's own exile too (own + projected exile overlap). The viewer dedupes it; count it once, as a note.
+            # Likewise a card the active side's view has returned to the battlefield (a Parallax Wave exile that came
+            # back) can linger in the defender's own exile until the SYNC; the battlefield wins (viewer: uniqCards).
             ex = [c['card'] for c in b.get('exile', [])]
-            if len(ex) != len(set(ex)):
-                seen = set()
+            bf = {p['card'] for p in b.get('battlefield', []) if not p.get('token')}
+            if len(ex) != len(set(ex)) or bf & set(ex):
+                seen = set(bf)
                 b = dict(b, exile=[c for c in b['exile'] if not (c['card'] in seen or seen.add(c['card']))])
-                notes.append(f'step {i} {s}: exile lists a card twice (pre-fix recorder overlap)')
+                notes.append(f'step {i} {s}: exile overlap (pre-fix recorder: listed twice or back on the battlefield)')
             cards = own_cards(b)
             nums = [c for _, c in cards]
             dup = {c for c in nums if nums.count(c) > 1}
