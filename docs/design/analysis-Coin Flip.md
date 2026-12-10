@@ -583,3 +583,20 @@ The route builds. Replays use 1 thread per game, run concurrently on one box, so
 - **Built but not compiled yet** (they will go into `build/Profile` so the running discard analysis keeps one consistent `build/Release`):
   - `MTG_COIN_DUP_THUMB`: no second Krark's Thumb while one is in play. A sound fold for this pool, default ON.
   - `MTG_COIN_TAVERN_KEEP_ENGINE`: heuristic, default OFF.
+
+### 2026-12-10 ~01:50 UTC — USER Braingeyser menu design + smart discard proposal built (Claude)
+USER 2026-12-10: *"When we have enough mana to finish the opponent just do so. When we are low on mana just draw the
+maximum and only when we have like maybe 12+ mana should we consider keeping enough mana to go off with the combo
+... We also need a smart discard heuristic, though, as drawing the maximum can put important cards at risk."*
+Built in `wip/coin-rebase` (uncommitted, default OFF so `build/Release` stays play-identical for the running discard
+analysis):
+- `MTG_COIN_GEYSER_MENU` (`CoinFlipProvider::DrawXCandidates`): lethal at the opponent affordable -> only that cast
+  (no self target); else no opponent cast and self X = {cap}; with `MTG_COIN_GEYSER_KEEP_MANA` (12) or more mana also
+  one keep-back X = cap minus the cost of the combo creatures missing from the battlefield (Tavern 2, Efreet 3).
+  Replaces the agent's `MTG_COIN_GEYSER_SELF_X` modes (deleted).
+- `MTG_COIN_SMART_DISCARD` (`CoinCleanupRanking`): combo-aware keep buckets (one Braingeyser 950; first Tavern /
+  Efreet not on battlefield 900; tutor while the go-off is incomplete 850; land quota 800; Gamble 700; backup Efreet
+  650; 2nd Braingeyser 600; first Thumb 550; 2nd Tavern 500; Stitch 500; Krark 400; Yusri 350; Fiery Gambit 300;
+  Chance Encounter 250; surplus copies / lands last). Candidates = the two most expendable distinct names.
+- A/B: `build/scratch/claude-coin/menu_ab/run.sh` (arms menu, both, disc on the gate's 165 games, lane 2 threads)
+  vs `split_ab` off arm (84.61M units). Then the cost gate. Both defaults are the USER's call.
