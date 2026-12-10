@@ -1,0 +1,72 @@
+# Donate cast and ability order — draft for measurement (2026-12-10)
+
+This is the complete nonland order for `decks/Donate/Donate.cod`. It is a
+USER-owned order: the A/B result informs the decision and a regression calls
+for root cause analysis, not a silent return to the generic order. All casts
+remain optional; a rank orders casts that a plan already chose.
+
+| Rank | Card | Reason |
+|---:|---|---|
+| 1 | Gitaxian Probe | Information before spending mana; the spell also feeds delve. |
+| 2 | Brainstorm | See cards and put back unwanted cards before a fetch shuffle. |
+| 3 | Ponder | Library choice before the remaining cantrips and commitments. |
+| 4 | Preordain | Use the remaining cheap selection before committing. |
+| 5 | Thoughtseize | Information and a delve card before the larger dig spells. |
+| 6 | Memory Lapse | Interaction before delve; in goldfish play it rarely has a target. |
+| 7 | Innocent Blood | Usually remove Persecutor after combat at opponent life <= 0; a prior-turn cast can feed later delve. |
+| 8 | Toxic Deluge | Same lock breaker with a life and X cost; a prior-turn cast can feed later delve. |
+| 9 | Dig Through Time | Delve after cheap interaction and lock breakers, then find a combo component. |
+| 10 | Treasure Cruise | Same delve placement; Dig has the stronger selection. |
+| 11 | Puca's Mischief | Deploy before the next upkeep where it can exchange. |
+| 12 | Abyssal Persecutor | Deploy before the turn it can attack. |
+| 13 | Illusions of Grandeur | Must be controlled before Donate can transfer it. |
+| 14 | Donate | Transfer Illusions after its enter trigger, or transfer Persecutor after combat. |
+
+The land drop is a searched choice with **no fixed cast-order slot**. Brainstorm
+or Ponder may make a later fetch shuffle valuable, while an early land may fund
+the cantrip. Fixing a single land slot would delete one of those lines.
+
+The USER noted that Blood/Deluge-before-delve will rarely affect one turn's
+sequence: they most often break the Persecutor lock at life <= 0, or were cast
+on an earlier turn and now sit in the graveyard. The placement is still useful
+when both are chosen in one plan; it does not make either spell mandatory.
+
+## Ability and choice order
+
+These are the decisions created by the 14 spells and the deck's lands. A choice
+marked *searched* remains a real option in the simulator; the stated preference
+is its candidate order. The keep-bucket rules cited here live on the separate
+`donate-buckets` branch until their held-out and blind checks finish.
+
+| When | Choice and order |
+|---|---|
+| During the main phase | A land drop may precede a cast when its mana is needed, or follow Brainstorm/Ponder through the draw breakpoint. With `MTG_DONATE_M2_ONLY`, it is searched in main 2. A fetch cracks when played; prefer the shuffle after a Brainstorm put-back or unwanted Ponder top, subject to mana needs. Fetch target remains searched. |
+| Gitaxian Probe | The mana or 2-life payment is searched. Revealing the passive opponent's hand and drawing are automatic. |
+| Brainstorm | Draw three, then put two cards back. The proposed bucket ranking sheds expendable cards first, including Persecutor when Illusions fills the win slot; the two-card choice remains searched under the current put-back lever. |
+| Ponder | Order the three looked cards, then keep or shuffle. Proposed bucket order puts needed cards first and shuffles when no looked card fills an open slot. The single-disposition restriction is still under root-cause review. |
+| Preordain | Proposed bucket order keeps needed cards on top and bottoms the rest; the firm per-card verdict is under the same review. |
+| Thoughtseize / Memory Lapse | Targeting is searched when a legal target exists; the passive opponent usually supplies none. The proposed control prune removes both autonomous casts. |
+| Innocent Blood | Creature sacrifice is automatic in the usual one-Persecutor board. The proposed control prune offers it when our Persecutor is out. |
+| Toxic Deluge | Search X and the life payment; only offer it autonomously while we control Persecutor. X must reach its toughness to remove the lock. |
+| Dig Through Time | Search the delve count and the two cards taken, then bottom the others. The proposed bucket ranking prefers needed cards for the take. |
+| Treasure Cruise | Search the delve count, then draw three automatically. |
+| Puca's Mischief upkeep | Search decline and legal exchange pairs. Prefer sending Persecutor when the opponent is already at nonpositive life, otherwise the oldest Illusions. Its exchange resolves before our Illusions cumulative upkeep obligation. |
+| Illusions upkeep | Pay to keep our Illusions unless Puca transferred it before the obligation. An unaffordable payment sacrifices it. The proposed provider restriction removes voluntary decline, with the USER's first-upkeep, spare-copy exception under a separate arm. |
+| Illusions enter / leave | Gain 20 on entry; its current controller loses 20 when it leaves. These triggers have no choice. |
+| Donate | Search a legal nonland permanent to transfer, including an Illusions cast earlier in the same plan or Persecutor after it attacks. The target, not the cast rank, selects the win line. |
+
+Ordinary mana abilities are chosen by the payment solver. No other nonmana
+activated ability is present in the list.
+
+The keep/discard policy can shed Abyssal Persecutor when Illusions of Grandeur
+and Donate make the win line. Illusions' leave trigger kills on the opponent's
+upkeep; a Persecutor still under our control at that time would prevent that
+loss. This is a hand-ranking decision, separate from the cast order above.
+
+## Checks before adoption
+
+Compare against the generic order on paired held-out d3 and d5 games: win
+turn, search units, wall time, and every slower game. Check the order report,
+the real applied sequence, and the interaction of Brainstorm, fetches and
+the delve spells. A separate A/B measures main-2-only timing, so its effect
+is not attributed to this order.

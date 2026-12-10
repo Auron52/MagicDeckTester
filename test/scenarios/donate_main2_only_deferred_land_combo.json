@@ -1,0 +1,27 @@
+{
+  "_comment": "With MTG_DONATE_M2_ONLY, main 1 must pass without playing the Island. Main 2 must search the still-open land drop, then use all seven Islands to cast Illusions and Donate for a T5 opponent-upkeep win. Six battlefield lands alone cannot pay both spells.",
+  "deck": "decks/Donate/Donate.cod",
+  "on_the_play": true,
+  "active_life": 20,
+  "opponent_life": 20,
+  "library_filler": "Island",
+  "library_size": 40,
+  "depth": 3,
+  "budget_ms": 200,
+  "turn": 5,
+  "max_turns": 5,
+  "env": {
+    "MTG_DONATE_M2_ONLY": "1",
+    "MTG_DONATE_CAST_ORDER": "1"
+  },
+  "battlefield": [
+    { "name": "Island", "controller": 0, "tapped": false },
+    { "name": "Island", "controller": 0, "tapped": false },
+    { "name": "Island", "controller": 0, "tapped": false },
+    { "name": "Island", "controller": 0, "tapped": false },
+    { "name": "Island", "controller": 0, "tapped": false },
+    { "name": "Island", "controller": 0, "tapped": false }
+  ],
+  "hand": [ "Island", "Illusions of Grandeur", "Donate" ],
+  "expect_win_turn": 5
+}
