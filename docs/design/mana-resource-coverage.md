@@ -1,0 +1,78 @@
+# Mana redesign: coverage and completion criteria
+
+Prototype A remains an additive payment model on `wip/mana-proto-a-20261210`. This is the short coverage
+map; measurements and rejected variants are in `mana-proto-a-report.md`, and live jobs in
+`logs/mana-proto-a/handoff.md`. A passing small fixture is a mechanic recovery, not a clean-deck claim.
+
+## Representation to keep
+
+One declared line is compiled into ordered resource events. Sources have identity, availability, expiry,
+restricted output lanes and whole-bundle properties. Bills use canonical engine costs and pinned plan
+choices. A chooses a payment witness; the engine validates that witness before it is installed. The
+ordinary engine answers first; A's refusal never removes an old accepted line. An unsupported dependency
+stays explicit. Do not replace it with another card-specific payability estimate.
+
+There are three distinct completeness boundaries:
+
+1. **Candidate generation:** does the line reach A? A perfect payment model cannot repair an earlier prune.
+2. **Resource proof:** can A describe and choose every required event and physical payment?
+3. **Execution:** does the chosen complete witness resolve the actual plan in search and live execution?
+
+Each new case must identify its failing boundary. Preserve an engine witness before changing a verdict.
+
+## Coverage map
+
+| payment feature | current mechanism and evidence | boundary still open / next proof |
+|---|---|---|
+| Generic, coloured, true colourless, snow and hybrid bills | demand masks/tags; canonical plan cost pins | exercise mixed restrictions and every cost variant against engine witnesses; do not infer support from parsing alone |
+| X, alternate costs, Phyrexian life choices and other pinned modes | chosen plan face/cost becomes the bill | dynamic costs after earlier events remain conservatively unsupported in some combinations |
+| Restricted mana and shared energy | tagged lanes and a shared energy capacity; Hub fixtures; Sage one-colour repair | subtype/ability restrictions and reserve tags need explicit coverage for unsupported source classes |
+| One tap, one colour bundle | existing colour choice; Sage indivisibility; independent U then G on pinned Alchemist returns | nonpinned ETB returns still share source-level choices; default physical choices are incomplete with extension off |
+| Filters with an upfront payment | time slots for feeding and output, existing filter choice | new/scaled filters and all interacting activation fees need engine-proved fixtures |
+| Yield changes during a line | Aura/growth windows; canonical scaler growth; late-window colour priority | growth on later pinned retaps is incomplete; early windows can be necessary even when a later window yields more |
+| Finite repeated pure self-untaps | private invocation events; K1/2/3 strict+SAFE and exact remainders | compound Staff/pump invocations and loop-to-need are not equivalent to this finite expansion |
+| ETB land untaps | physical target receipts, Aura-grown hosts and consecutive deadlines | independent bundle choices, new host identities and interactions with later changes |
+| New sources and consumption | declared hand-copy binding; guaranteed Treasure; live outlet and cast-fodder fixtures | source birth references for repeated tokens/blinks; new outlet lifetimes; no prediction of future physical card numbers |
+| Conditional internal payments | conservative fused-Clue handling, exact bill labels | a banked Clue or other optional branch needs an event guard reproduced by the witness |
+| Unknown/revealed cards | a whole draw plan may prove only when its complete apply is covered | new decisions need new segments on their actual resulting boards; no prefix presented as a whole-plan certificate |
+| Other resources and fixed costs per tap | energy is shared; pain is currently represented mainly as an objective | establish low-life multi-source fixtures; per-unit objective costs alone do not establish a legal shared budget for fixed activation fees |
+| Reaching the gate | narrow haste admission; experimental resource-summary walk widening recovers the recorded AA subset | separate Solve rollout ceiling and other early filters; expensive unbounded summaries; measure quality and CPU |
+| Paying an old accepted plan | marked A-added plans requery and preflight their complete script | an unmarked old-admitted plan can still drop; recovery must restart from its original board |
+| Selecting order | one general ideal plus user-approved A–E constraints, only on A-added plans | B's one early untapper attempt and the C/E cycle ruling remain pending; no cast permutations in play |
+
+The life/activation-fee row is a code/design audit lead, not a demonstrated failing case. A candidate
+fixture is two two-mana damaging sources at low life and a bill requiring both; compare the model's
+verdict with the engine's complete result before implementing a constraint or reporting a defect.
+
+## Implementation sequence
+
+- Finish measuring the admission bridge. Retain the exact AA menu/execution fixture, current quality
+  control and explicit CPU accounting. Distinguish permanently omitted extra supply from a dependency
+  that may become modelled in a longer line.
+- Take the next uncapped analyzer case and compile its missing mechanic into the existing event/source
+  representation. Likely interfaces are source-birth receipts, guarded internal events, then compound
+  repeat/closed-form loop descriptors. Do not unroll a sentinel or truncate a declared count.
+- Measure unmarked old-payer drops separately. A retry must use the original board and isolate failed
+  trial observations. Search callers often already retain an immutable parent board; evaluate borrowing
+  that parent before introducing an unconditional second board copy on every apply. Committed execution
+  has different observer/rollback requirements. This is an engineering option, not an implemented path.
+- Add the global-resource and interacting-restriction fixtures. A hard feasibility limit must be part of
+  the model or explicitly unsupported; an objective preference and a failing final certificate are not
+  equivalent to exact feasibility.
+- Tighten CPU only against measured waste. Reuse the canonical resource summaries/keys; do not add a
+  second independent mana approximation, omit legal lines, or change shipped search budgets to hide a
+  quality failure.
+
+## When this can be called complete
+
+- The missing-line cases in the mana completeness workflow are recovered or resolved with specific
+  evidence. Caps/unmodelled reports remain open work, not clean results. Opening-only samples do not
+  establish full-game convergence.
+- The admitted line executes every declared action through a complete strict and SAFE witness, or its
+  existing engine path is independently proved. Additional tokens/steps cannot consume an unlisted script.
+- Held-out **per-deck** quality averages are at least even with the current engine. Keep individual lost
+  wins visible even when the average improves. A larger diagnostic budget is evidence, not an adoption fix.
+- Whole-prototype CPU and each new choice/search site's frequency and cost are reported. CPU ranks below
+  quality, but major overhead remains an engineering issue to mitigate and discuss.
+- Adoption is the user's decision. No default-on switch, ledger rebaseline or ground-truth change is part
+  of these experiments.

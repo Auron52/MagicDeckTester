@@ -70,6 +70,52 @@ and the existing AA search-budget regression. No ground truth or ledger edits.
 
 The second recovery path is a plan today's checks admitted but whose old payer drops an action. Detecting that only after an apply is too late to change the earlier taps. A rollback would trial the plan on a copy, identify a drop, then re-ask A and replay from the original board. Do this only after the marked-plan path is measured; it adds an apply copy to far more plans and needs a separate cost measurement.
 
+## Session 21 checkpoint -- admission bridge measured; adoption still blocked
+
+- Remote checkpoint5607fb296 includes c660/cd9/a7b and report22–24. LOCAL source commits13cb80019
+  (resource-summary walk ceiling) and9938e166b (finite summaries for explicitly ignored extras) are measured
+  and ready to push with report25 and metadata. A and ideal remain defaultoff. Do not adopt or change GT/ledger.
+- Exact oldc8 seed30005001T4 board: Forest20, Arbor4, Forest21, Harbinger11, Alchemist1; Staff/Nourish/Feed/
+  twoArbors/Stroke hand. A strict+SAFE proof already pays Staff/Nourish/twoArbors; test84 proves old menu omits
+  it (16/17pass), trace scalarceiling5 vs cost7. New test89 applies the ACTUAL generated menuplan: all four
+  cast, remaininghand Feed+Stroke, life26 (19/19pass). This is a targeted recovery, not fullgameclean.
+- 13cb reuses AugBuild/AugBuildCand plus one AugYieldBound before EnumerateMainPlans' odometer. Optimistic
+  candidate gains/cost relief add to the old ceiling; unsupported summaries returnINTMAX; old exact mana
+  gate stands aside only when widened. No new flow, payer, permutation, choice site or envflag. Solve rollout
+  ceiling and other early candidate filters remain UNCHANGED. New coverage map: mana-resource-coverage.md.
+- i24 SHA0fff58452ffbd4e4a161befe4a96e8a57bf33de9d3880ddbede64f1c1c9dccf4, src5525b70a797a486e4e6c84be5d099c6f3cd97de6.
+  Build85/86 own25420/90519rc0. Focus38/898; full87 own68601rc0 4785/3852698;96off own73392rc0 exact.
+  pc8walk87 own36044rc0:144games allwt unchanged, two Elves950001fp changes, checks0. walk87.json.
+- ip500walk88 own71545rc0:27jobs13500games. Three augpc Elves T4->T3 (950321/477/494); ideal alreadyT3.
+  Both arms EDF950110 T8->noWin, mean4.000->4.002 stillbetteroff4.006. AAaugpc213slower435/455faster, mean4.906;
+  ideal also251slower, mean4.908 leveloff. Mirror remains4.176 vs4.174. All otherdeckwt unchanged. Wholeideal
+  CPU roughly -8%..51.4% vs off (timing noise included); small Mirror audit3.6–3.8x previous. Not adoption.
+- GoldRush's guaranteedTreasure is modeled but possible copies are ignored soft supply. New characterization90
+  proves walk extra wronglyINTMAX:8/9pass, expectedfiniteassertion fails. 9938 marks these explicitly omitted
+  extras in the model, allowing finite WALK summaries while keeping old subset prefilter state2 conservative.
+  Unresolved contextual dependencies still∞. No copiedTreasure/amplifier/untap output becomes spendable.
+- i25 SHA7531aeeae5bbc7c6acb8d3f5c8c433df9594c206c10cf626a2ec99c4f99a9c58, srcf853c4b0d5a214c59d77ced023276a540055da84.
+  Build91 own13381rc0. Focus39/909pass; full92 own30269rc0 4786/3852709pass. pc2walk91 own80299rc0 36games,
+  pc8walk92 own14583rc0 144games: allwt/fp matchi24, checks0. Mirror gateasks53004->40987 eacharm; CPU about17%
+  belowwidevariant in144audit. finite92.json retains data. No new96off run needed:4500 heldoutoff records exactbelow.
+- ip500finite93 own80888rc0:27jobs13500games. EVERYwt/finalfp AND jobdigest/work matchesi24. All4500 off
+  outcomes/fps and9off digest/work matchremotei23. Wholeideal CPU+9.6%..46.3% vs off; stillsubstantial, not
+  isolatedmarginal attribution. finite93-quality.json. Previous quality gains preserved, but EDF lostwin,
+  Mirror+.002 andCPU remain explicitissues. Never describe A as ready to adopt.
+- EDF110 bounded replay94 own25572rc0,2jobs2games2threads smalllane: i25 shippedstillnoWin/samefp aspool;
+  budget40 winsT7. Supports budgetpressure, does NOT fixshippedsettings or justifyraisingbudget.
+  edf110-budget94.json. Source model proofs do not establish everysearch quality decision.
+- Reference83 passed145trees own10160rc0. New reference94 tool90432 is RUNNING (s8/references_safe94.log),
+  follow ownexit beforeending. Windows5607fb296 run48649616064 IN_PROGRESS watch12155; old124779331 PASSED.
+  After newpush inspect/watchCI. No other big engine jobs running; heavy lock free.
+- Next: existing Cyclone seed30010004T2 Ponder+dig:Curator remains a concrete unsupported-action / undecided-
+  land board-contract case (see c30 trace), plus JumboFinale/draw visibility and remaining sourcebirth,
+  conditionalClue, compoundloop, nonpinned/yield-window andunmarked-oldpayer boundaries. Before any broader
+  later-turn census classify/sizethecases; isolate heavyAA/EDF, do notresume oldc8 orlaunchanotherhourslongtail.
+  Coverage map distinguishes code audit leads (e.g.sharedlife/fixedfees) from demonstrated failures.
+- B early-cheapest-untapper and C/E cycle rulings still pending USER. No B encoded. Goal ACTIVE. Source/helper
+  work remains on this WIPbranch; no primarypush, default-on switch, GT/ledger/reference edit or adoption.
+
 ## Sessions 18–20 (Codex, 2026-12-10) -- resource events and whole-colour taps
 
 - Local source commits c66076b30 (finite self-untap events), cd9458339 (independent pinned-retap colours),

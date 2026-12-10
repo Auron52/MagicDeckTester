@@ -1,0 +1,396 @@
+{
+  "source": "9938e166b",
+  "src_tree": "f853c4b0d5a214c59d77ced023276a540055da84",
+  "snapshot": "s8/mtg-i25",
+  "sha256": "7531aeeae5bbc7c6acb8d3f5c8c433df9594c206c10cf626a2ec99c4f99a9c58",
+  "focused": {
+    "cases": 39,
+    "assertions": 909,
+    "rc": 0
+  },
+  "full": {
+    "cases": 4786,
+    "assertions": 3852709,
+    "rc": 0
+  },
+  "audit": {
+    "run": "pc8walk92",
+    "jobs": 18,
+    "games": 144,
+    "rc": 0,
+    "rows": {
+      "Elves-augideal": {
+        "games": 8,
+        "pc": [
+          26,
+          26,
+          21,
+          0,
+          5,
+          3432623,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i24": [],
+        "cpu_s": 1.654547166,
+        "cpu_ratio_vs_previous_audit": 1.0034933917668092,
+        "gate_asks": 37935
+      },
+      "Elves-augpc": {
+        "games": 8,
+        "pc": [
+          25,
+          24,
+          19,
+          0,
+          5,
+          2492441,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i24": [],
+        "cpu_s": 1.815945672,
+        "cpu_ratio_vs_previous_audit": 0.9994740457222167,
+        "gate_asks": 42360
+      },
+      "MirrorwingDragon-augpc": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i24": [],
+        "cpu_s": 2.510981058,
+        "cpu_ratio_vs_previous_audit": 0.8258148666090369,
+        "gate_asks": 40987
+      },
+      "MirrorwingDragon-augideal": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i24": [],
+        "cpu_s": 2.636187188,
+        "cpu_ratio_vs_previous_audit": 0.8314221738765705,
+        "gate_asks": 40987
+      },
+      "Goblins-augideal": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i24": [],
+        "cpu_s": 2.070457125,
+        "cpu_ratio_vs_previous_audit": 1.063256562637565,
+        "gate_asks": 81512
+      },
+      "Fungus-augpc": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i24": [],
+        "cpu_s": 0.87320303,
+        "cpu_ratio_vs_previous_audit": 1.133380342322119,
+        "gate_asks": 13470
+      },
+      "Goblins-augpc": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i24": [],
+        "cpu_s": 2.101137589,
+        "cpu_ratio_vs_previous_audit": 1.0335557246622709,
+        "gate_asks": 81512
+      },
+      "Fungus-augideal": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i24": [],
+        "cpu_s": 0.871439619,
+        "cpu_ratio_vs_previous_audit": 1.0683233513001402,
+        "gate_asks": 13470
+      },
+      "JumboCactuar-augideal": {
+        "games": 8,
+        "pc": [
+          27,
+          27,
+          27,
+          0,
+          0,
+          7083898,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i24": [],
+        "cpu_s": 7.261469278,
+        "cpu_ratio_vs_previous_audit": 1.0475640831898083,
+        "gate_asks": 188373
+      },
+      "JumboCactuar-augpc": {
+        "games": 8,
+        "pc": [
+          27,
+          27,
+          27,
+          0,
+          0,
+          5662703,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i24": [],
+        "cpu_s": 7.475031504,
+        "cpu_ratio_vs_previous_audit": 1.0301164713691642,
+        "gate_asks": 188373
+      },
+      "NivMizzetCombo-augpc": {
+        "games": 8,
+        "pc": [
+          279,
+          279,
+          276,
+          0,
+          3,
+          57271744,
+          12,
+          10
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i24": [],
+        "cpu_s": 14.995617902,
+        "cpu_ratio_vs_previous_audit": 1.0471347282711996,
+        "gate_asks": 187863
+      },
+      "NivMizzetCombo-augideal": {
+        "games": 8,
+        "pc": [
+          279,
+          279,
+          276,
+          0,
+          3,
+          62755591,
+          12,
+          10
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i24": [],
+        "cpu_s": 14.950984806,
+        "cpu_ratio_vs_previous_audit": 1.0688986057980416,
+        "gate_asks": 187863
+      },
+      "SeaCreatures-augideal": {
+        "games": 8,
+        "pc": [
+          1314,
+          1314,
+          1314,
+          0,
+          0,
+          326890340,
+          25,
+          25
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i24": [],
+        "cpu_s": 11.60389804,
+        "cpu_ratio_vs_previous_audit": 1.026370050703563,
+        "gate_asks": 276963
+      },
+      "SeaCreatures-augpc": {
+        "games": 8,
+        "pc": [
+          1275,
+          1275,
+          1255,
+          196,
+          20,
+          339979764,
+          25,
+          25
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i24": [],
+        "cpu_s": 13.173768291,
+        "cpu_ratio_vs_previous_audit": 1.1268863351125713,
+        "gate_asks": 276963
+      },
+      "EldraziDisplacerFlicker-augideal": {
+        "games": 8,
+        "pc": [
+          500,
+          500,
+          500,
+          0,
+          0,
+          132922879,
+          18,
+          18
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i24": [],
+        "cpu_s": 28.765337195,
+        "cpu_ratio_vs_previous_audit": 1.076650738342134,
+        "gate_asks": 533530
+      },
+      "EldraziDisplacerFlicker-augpc": {
+        "games": 8,
+        "pc": [
+          500,
+          488,
+          488,
+          0,
+          0,
+          117036167,
+          22,
+          18
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i24": [],
+        "cpu_s": 28.610016057,
+        "cpu_ratio_vs_previous_audit": 1.0899515055379596,
+        "gate_asks": 534603
+      },
+      "AccomplishedAlchemist-augideal": {
+        "games": 8,
+        "pc": [
+          55,
+          25,
+          25,
+          0,
+          0,
+          6453222,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i24": [],
+        "cpu_s": 16.211539355,
+        "cpu_ratio_vs_previous_audit": 1.0210610456238385,
+        "gate_asks": 137348
+      },
+      "AccomplishedAlchemist-augpc": {
+        "games": 8,
+        "pc": [
+          55,
+          25,
+          25,
+          0,
+          0,
+          6929098,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i24": [],
+        "cpu_s": 16.994472763,
+        "cpu_ratio_vs_previous_audit": 1.0717648613727087,
+        "gate_asks": 146910
+      }
+    }
+  },
+  "heldout_off_identity": {
+    "games": 4500,
+    "exact_wt_fp_digest_units_vs_i23": true,
+    "rc": 0
+  },
+  "characterization90": {
+    "test_rc": 1,
+    "assertions": 9,
+    "passed": 8,
+    "failure": "walk extra was INT_MAX for a modeled base Treasure plus ignored extra copies"
+  },
+  "prefilter_policy": "Soft omitted extras remain state2 in ResourceAugmentMayPay; only walk summaries become finite."
+}

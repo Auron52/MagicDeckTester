@@ -1,0 +1,406 @@
+{
+  "source": "13cb80019",
+  "src_tree": "5525b70a797a486e4e6c84be5d099c6f3cd97de6",
+  "snapshot": "s8/mtg-i24",
+  "sha256": "0fff58452ffbd4e4a161befe4a96e8a57bf33de9d3880ddbede64f1c1c9dccf4",
+  "focused": {
+    "cases": 38,
+    "assertions": 898,
+    "rc": 0
+  },
+  "full": {
+    "cases": 4785,
+    "assertions": 3852698,
+    "rc": 0
+  },
+  "off_identity": {
+    "games": 96,
+    "exact": true,
+    "rc": 0
+  },
+  "audit": {
+    "run": "pc8walk87",
+    "jobs": 18,
+    "games": 144,
+    "rc": 0,
+    "rows": {
+      "Elves-augideal": {
+        "games": 8,
+        "pc": [
+          26,
+          26,
+          21,
+          0,
+          5,
+          3141792,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i23": [
+          {
+            "game_index": 950001,
+            "old": {
+              "wt": "4",
+              "fp": "1119060903106372257"
+            },
+            "new": {
+              "wt": "4",
+              "fp": "908590382345971159"
+            }
+          }
+        ],
+        "cpu_s": 1.648787306,
+        "cpu_ratio_vs_previous_audit": 1.5790775611604801
+      },
+      "Elves-augpc": {
+        "games": 8,
+        "pc": [
+          25,
+          24,
+          19,
+          0,
+          5,
+          2330102,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i23": [
+          {
+            "game_index": 950001,
+            "old": {
+              "wt": "4",
+              "fp": "17880112046393848361"
+            },
+            "new": {
+              "wt": "4",
+              "fp": "3462297651512309182"
+            }
+          }
+        ],
+        "cpu_s": 1.816901279,
+        "cpu_ratio_vs_previous_audit": 1.8303993023996439
+      },
+      "Goblins-augideal": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i23": [],
+        "cpu_s": 1.947278952,
+        "cpu_ratio_vs_previous_audit": 0.908091568198069
+      },
+      "Fungus-augpc": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i23": [],
+        "cpu_s": 0.770441305,
+        "cpu_ratio_vs_previous_audit": 1.1215638465027618
+      },
+      "Goblins-augpc": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i23": [],
+        "cpu_s": 2.032921437,
+        "cpu_ratio_vs_previous_audit": 1.0278748394543955
+      },
+      "Fungus-augideal": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i23": [],
+        "cpu_s": 0.815707733,
+        "cpu_ratio_vs_previous_audit": 1.1066996114237717
+      },
+      "MirrorwingDragon-augpc": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i23": [],
+        "cpu_s": 3.040610141,
+        "cpu_ratio_vs_previous_audit": 3.6423357933803975
+      },
+      "MirrorwingDragon-augideal": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i23": [],
+        "cpu_s": 3.170696273,
+        "cpu_ratio_vs_previous_audit": 3.775536813717606
+      },
+      "JumboCactuar-augideal": {
+        "games": 8,
+        "pc": [
+          27,
+          27,
+          27,
+          0,
+          0,
+          7045216,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i23": [],
+        "cpu_s": 6.931766175,
+        "cpu_ratio_vs_previous_audit": 1.4070337335188632
+      },
+      "JumboCactuar-augpc": {
+        "games": 8,
+        "pc": [
+          27,
+          27,
+          27,
+          0,
+          0,
+          5324134,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i23": [],
+        "cpu_s": 7.256491583,
+        "cpu_ratio_vs_previous_audit": 1.448155260985362
+      },
+      "NivMizzetCombo-augpc": {
+        "games": 8,
+        "pc": [
+          279,
+          279,
+          276,
+          0,
+          3,
+          46674807,
+          12,
+          10
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i23": [],
+        "cpu_s": 14.320619398,
+        "cpu_ratio_vs_previous_audit": 1.6896105530749483
+      },
+      "NivMizzetCombo-augideal": {
+        "games": 8,
+        "pc": [
+          279,
+          279,
+          276,
+          0,
+          3,
+          64937566,
+          12,
+          10
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i23": [],
+        "cpu_s": 13.987280669,
+        "cpu_ratio_vs_previous_audit": 1.6764087615080965
+      },
+      "SeaCreatures-augpc": {
+        "games": 8,
+        "pc": [
+          1275,
+          1275,
+          1255,
+          196,
+          20,
+          259531155,
+          25,
+          25
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i23": [],
+        "cpu_s": 11.690414446,
+        "cpu_ratio_vs_previous_audit": 1.234485573729168
+      },
+      "SeaCreatures-augideal": {
+        "games": 8,
+        "pc": [
+          1314,
+          1314,
+          1314,
+          0,
+          0,
+          287043315,
+          25,
+          25
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i23": [],
+        "cpu_s": 11.305764458,
+        "cpu_ratio_vs_previous_audit": 1.2560632787200119
+      },
+      "EldraziDisplacerFlicker-augpc": {
+        "games": 8,
+        "pc": [
+          500,
+          488,
+          488,
+          0,
+          0,
+          115427283,
+          22,
+          18
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i23": [],
+        "cpu_s": 26.248888975,
+        "cpu_ratio_vs_previous_audit": 1.3955206360134322
+      },
+      "EldraziDisplacerFlicker-augideal": {
+        "games": 8,
+        "pc": [
+          500,
+          500,
+          500,
+          0,
+          0,
+          130916342,
+          18,
+          18
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i23": [],
+        "cpu_s": 26.717426711,
+        "cpu_ratio_vs_previous_audit": 1.4233548229415556
+      },
+      "AccomplishedAlchemist-augpc": {
+        "games": 8,
+        "pc": [
+          55,
+          25,
+          25,
+          0,
+          0,
+          5388915,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i23": [],
+        "cpu_s": 15.856531013,
+        "cpu_ratio_vs_previous_audit": 1.1564489886337652
+      },
+      "AccomplishedAlchemist-augideal": {
+        "games": 8,
+        "pc": [
+          55,
+          25,
+          25,
+          0,
+          0,
+          5985843,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i23": [],
+        "cpu_s": 15.877149975,
+        "cpu_ratio_vs_previous_audit": 1.105741065963925
+      }
+    }
+  },
+  "extra_fixture": {
+    "build89_rc": 0,
+    "test89_rc": 0,
+    "assertions": 19,
+    "actual_generated_plan_completes": true
+  },
+  "scope_limits": [
+    "Solve rollout ceiling unchanged",
+    "all other candidate-generation filters unchanged",
+    "new gains optimistically added even when old scalar already credits them"
+  ]
+}

@@ -72,3 +72,21 @@ probe finds gi950363 T6 -> T7 (+0.002 average) with augpc. It recovers at 40 ms 
 remains. Quality and full-game completeness remain unresolved; this followup does not make the prototype ready
 for adoption. Next model work can target composite/repeated payment events and the remaining admission groups,
 with a separate investigation of baseline search quality under the enlarged budgeted menu.
+
+
+## Current checkpoint after the admission bridge
+
+Source `9938e166b` / frozen i25 includes finite pure self-untap events, independent pinned-tap colours,
+initial yield-window colour priority and resource-summary walk widening. The recorded AA T4
+Staff/Nourish/two-Arbor subset now reaches the menu and actually casts all four cards. AA's held-out
+mean is level with off (ordinary augpc slightly better); Mirrorwing's +0.002 deficit remains. The bridge
+also loses EDF950110's T8 win at shipped settings, although EDF's average stays better than off. A bounded
+budget40 diagnostic wins T7; no budget change or fixed-game claim follows. Whole ideal CPU remains
+9.6%–46.3% above off in the latest pool. Report25 and `mana-resource-coverage.md` retain scope and evidence.
+
+The next concrete admission case is the existing Cyclone seed30010004 T2 Ponder + dig:Curator trace:
+DigDraw is unsupported, and the gate's initial board differs from the oracle's credited undecided land
+drop. Isolate canonical action cost/events and the board contract first; do not add a Cyclone-specific
+land projection or assume Ponder revealed the land. Jumbo Finale/draw visibility and the other recorded
+residual signatures are separate later cases. Before a broader later-turn census, classify these cases
+and estimate cost; keep heavy AA/EDF audits separate and leave the stopped c8 tail stopped.

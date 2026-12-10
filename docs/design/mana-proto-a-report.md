@@ -1628,3 +1628,124 @@ certificate already pays Staff + Nourish + two Arbor Elves, but the current menu
 (test_aa84: engine/model proof passes, desired menu assertion fails). This is an admission gap before
 A's gate, not another reason to change the old payer. The broad aa_late35 audit was capped; no clean
 result is claimed. No B fallback, adoption, ledger or ground-truth change.
+
+
+## 25. A resource proof is useless if the subset never reaches A
+
+The recorded c8 seed30005001 T4 board has two Forests, Arbor Elf, Harbinger and Alchemist; its hand has
+Staff, Nourish, Feed, two Arbors and Stroke. A's final-plan certificate already proves Staff + Nourish +
+two Arbors through strict and SAFE execution. The main-plan menu nevertheless omits it. The isolated
+characterization test_aa84 passes the proof then fails the desired menu assertion; the existing trace
+shows the odometer's initial scalar ceiling of 5 pruning this seven-mana subset before A's gate.
+
+Source `13cb80019` exposes optimistic additional capacity from A's existing one-step resource summaries
+before the EnumerateMainPlans odometer. It shares `AugYieldBound` with the existing subset prefilter,
+combining candidate supply, growth and untap terms and any priced cost relief. These gains are added
+to the old ceiling, so old scalar/refinement inequalities become at least as permissive. Unsupported
+summaries initially give an unbounded ceiling. The older selection-exact mana gate stands aside when
+widened. Each emitted subset still reaches the ordinary gate; A only augments its mana refusals.
+There is no new flow, choice kind, order attempt, payer or env flag.
+
+The exact subset now appears. test_aa89 also applies the ACTUAL generated plan, using its real provenance
+flag/payment path: all four cards cast, hand retains only Feed and Stroke, life ends at 26. The manually
+marked proof is not the only evidence. This is a targeted analyzer-case recovery on the recorded mana
+board, not a full-game oracle-clean claim. Solve's separate rollout ceiling and other candidate-generation
+filters remain unextended boundaries.
+
+Build85/86 pass; focused38/898 and full4785/3852698 pass; 96-game off identity is exact. The 144-game
+pc8walk87 audit has no win-turn changes versus i23, two Elves950001 final fingerprints change, and
+kcx/pfu/unscoped are zero. Certificate populations change: augpc asks2161/pay2118/pass2090/fail28;
+ideal2201/2171/2163/fail8. Old drops/rescues remain59/53 and55/53. Extra passing certificates are NOT
+paired-query recovery counts. Metadata: `walk87.json`. i24 SHA256
+`0fff58452ffbd4e4a161befe4a96e8a57bf33de9d3880ddbede64f1c1c9dccf4`.
+
+### 25.1 Broad-ceiling quality and cost
+
+`ip500walk88` completes27jobs/13500games, engine/wrapper0, against the pushed i23 production source:
+
+- Ordinary augpc recovers three Elves T4 -> T3 games (950321,950477,950494); ideal already won those T3.
+- EDF950110 loses its T8 win in both augmented modes. EDF mean4.002 is still better than off4.006 but
+  regresses from i23's4.000. The lost win remains an explicit investigation item.
+- AAaugpc has950213 T4 -> T5,950435 T5 -> T4,950455 T7 -> T6, mean4.906. Ideal also has950251 T5 -> T6,
+  mean4.908, level with off. No other deck's win turns change. Mirror remains the prior+.002 blocker.
+
+| deck | off average | augpc average | ideal average | whole ideal CPU vs off |
+|---|---:|---:|---:|---:|
+| Sea Creatures | 5.702 | 5.700 | 5.700 | +51.4% |
+| Jumbo Cactuar | 4.054 | 4.054 | 4.054 | +26.7% |
+| Elves | 4.176 | 4.170 | 4.160 | +29.2% |
+| NivMizzetCombo | 4.438 | 4.434 | 4.434 | +46.2% |
+| Eldrazi Displacer Flicker | 4.006 | 4.002 | 4.002 | +45.4% |
+| Accomplished Alchemist | 4.908 | 4.906 | 4.908 | +37.6% |
+| Mirrorwing Dragon | 4.174 | 4.176 | 4.176 | +42.1% |
+| Goblins | 3.740 | 3.740 | 3.740 | +15.8% |
+| Fungus | 4.554 | 4.554 | 4.554 | -8.0% |
+
+Full rows and final-fingerprint changes: `walk88-quality.json`. These are whole-prototype paired CPU
+costs, not marginal attribution. The small audited sample was much worse on Mirror (~3.6–3.8x the
+previous audit); the larger pool's whole-prototype overhead is lower but still substantial. This broad
+variant is not an adoption result. The new admission path is experimental and default off with A.
+
+### 25.2 Ignored extra supply is different from an unresolved dependency
+
+The next characterization (test_walk90) proves Gold Rush makes the walk ceiling INT_MAX: its guaranteed
+base Treasure is modeled, but the note about possible copies disables the one-step summary. A's flow
+never credits those copies. Treating this note as infinite modeled capacity makes unrelated subsets
+reach the expensive old checks and A. This is a concrete over-widening mechanism, not a special rule
+about one card's payability.
+
+Source `9938e166b` marks the explicitly omitted positive effects at their existing model handler, retains
+all soft diagnostics, and allows a finite walk summary when every soft note is such an omitted extra.
+Unresolved contextual dependencies still return an unbounded ceiling. The old per-subset prefilter
+remains conservative: its state stays unsafe for those soft notes. No copied Treasure, amplifier yield
+or untap-ritual output becomes usable merely because the ceiling is finite.
+
+Build91 and focused39/909 pass. Both the36-game small checked sample and144-game pc8walk92 preserve
+all i24 win turns/final fingerprints, kcx/pfu/unscoped0. In the144-game audit Mirror's gate asks fall
+53004 ->40987 in each arm; CPU falls3.171 ->2.636s ideal and3.041 ->2.511s augpc (about17%). This is
+versus the broad variant, not a return to the pushed milestone's cost. i25 SHA256
+`7531aeeae5bbc7c6acb8d3f5c8c433df9594c206c10cf626a2ec99c4f99a9c58`.
+The full finite-ceiling quality/CPU comparison and bounded EDF replay are in progress.
+
+
+### 25.3 Finite-ceiling full comparison
+
+Final full units pass4786cases/3852709assertions (test_all92, engine/wrapper0). The39 focused cases pass909
+assertions. `ip500finite93` completes27jobs/13500games, engine/wrapper0: **every win turn, final fingerprint,
+job digest and deterministic work total matches the broad i24 variant**. The finite summary removes
+measured wasted gate queries without losing a selected-game outcome in this pool. All4500 off games'
+win turns/fingerprints and all nine off job digests/work totals also match the pushed i23 source.
+`finite92.json` and `finite93-quality.json` retain the evidence.
+
+| deck | off average | augpc average | ideal average | whole ideal CPU vs off |
+|---|---:|---:|---:|---:|
+| Sea Creatures | 5.702 | 5.700 | 5.700 | +44.5% |
+| Jumbo Cactuar | 4.054 | 4.054 | 4.054 | +17.8% |
+| Elves | 4.176 | 4.170 | 4.160 | +19.6% |
+| NivMizzetCombo | 4.438 | 4.434 | 4.434 | +46.3% |
+| Eldrazi Displacer Flicker | 4.006 | 4.002 | 4.002 | +40.7% |
+| Accomplished Alchemist | 4.908 | 4.906 | 4.908 | +40.8% |
+| Mirrorwing Dragon | 4.174 | 4.176 | 4.176 | +36.2% |
+| Goblins | 3.740 | 3.740 | 3.740 | +18.9% |
+| Fungus | 4.554 | 4.554 | 4.554 | +9.6% |
+
+Whole ideal overhead remains9.6%–46.3% in this paired pool. Cross-run percentages contain runtime noise;
+the controlled audit's reduced query count and17% Mirror CPU reduction are the narrower cost evidence.
+This is still a substantial overhead to mitigate, and Mirror's prior+.002 average deficit still blocks
+adoption. The admission bridge also retains the EDF950110 lost win even though EDF's average stays
+better than off.
+
+The bounded EDF follow-up uses i25, two games at2threads in the small-job lane. Shipped play still fails
+to win950110 (same final fingerprint as the held-out loss); budget40 winsT7. This supports search-budget
+pressure rather than proving a payment disappeared. It does not justify changing shipped budgets or
+marking the game fixed. Metadata: `edf110-budget94.json` (engine/wrapper0).
+
+| contained change | recovery evidence | existing-case rework | remaining limit |
+|---|---|---|---|
+| Resource summaries before the odometer | recorded AA Staff/Nourish/twoArbors subset now appears and actually casts all four | parent scalar ceiling consumes the existing resource model | separate rollout/early filters, EDF lost win, CPU |
+| Finite summaries for omitted extras | GoldRush ceiling no longer INT_MAX;144audit and13500-game outcomes preserved | distinguishes ignored supply from unresolved dependencies, leaves old subset prefilter conservative | genuinely unresolved interactions still widen without a finite bound |
+
+`docs/design/mana-resource-coverage.md` is the compact remaining-work and completion map. The next
+measurement should return to bounded current analyzer cases across decks, rather than infer full-gamut
+coverage from more repetitions of this quality pool. No adoption, default-on change, B fallback, ground
+truth or ledger update.
