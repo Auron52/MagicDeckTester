@@ -18,6 +18,13 @@ IDENTICAL). The §9.3 report is `docs/design/mana-proto-a-report.md`; its five-d
   Optional: re-run `mana_cost.py --name k2` with the new mtg-b3 for the outer-only tfcs split.
 - USER/coordinator rulings this session (verbatim in the brief): per-fix table (gained / broke / rework), contained vs
   churn-risk classification, running share of fixes needing rework.
+- **b0->b1 (R6) per-fix result, round 2 (records now ALIGNED 1:1):** 0 changes on Sea (oracle 26,575 + site 447,478),
+  Jumbo / Elves / Niv (oracle 11,600 + site 44,626) and EDF (site 790,270). AA site 1,865,708: gained 40,077
+  (34,869 UNMODELED->OK, 23,517 OK->GAIN, 3,373 MISS->OK), broke 3,339: 1,730 OK->FALSE-PAY "'Accomplished
+  Alchemist' is already tapped" (Crab Umbra on the Alchemist: the newly modelled source exposes R2's re-tap
+  certificate, NOT an R6 logic error), 1,441 OK->CERT-SHAPE (payments past the script's end = R1b), 162
+  GAIN->FALSE-PAY "set-aside exceeds the floating pool" (stash accounting, R12-like). No rework of earlier fixes.
+  Full output: build/scratch/mana-proto-a/var/reg01.txt. Still to run: reg.sh b1 b2, reg.sh b2 b3.
 - Open groups, cheapest first: R12 (Generator Servant haste {C} stash, Niv), R13 (in-line Izzet Signet fed from the
   float), R9 (wild float), R7 (Lodge), R11, R3, R2 (churn risk: time grid). R1/R1b are harness/caller.
 
