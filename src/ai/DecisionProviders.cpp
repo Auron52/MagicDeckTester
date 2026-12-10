@@ -81706,6 +81706,21 @@ bool PutBackOn()
     static const bool e = EnvOn("MTG_DONATE_PUTBACK_BUCKETS");  // DEFAULT OFF (proposed, pending the USER)
     return heurarm::Flag(heurarm::DONATE_PUTBACK_BUCKETS, e);
 }
+bool FetchFirstOn()
+{
+    static const bool e = EnvOn("MTG_DONATE_FETCH_FIRST");     // DEFAULT OFF pending the joint A/B; =1 fetches first
+    return heurarm::Flag(heurarm::DONATE_FETCH_FIRST, e);
+}
+bool IllusionsPayOn()
+{
+    static const bool e = EnvOn("MTG_DONATE_ILLUSIONS_PAY", true);   // DEFAULT ON (USER 2026-12-10); =0 -> pay/decline
+    return heurarm::Flag(heurarm::DONATE_ILLUSIONS_PAY, e);
+}
+bool IllusionsDeclineFirstOn()
+{
+    static const bool e = EnvOn("MTG_DONATE_ILLUSIONS_DECLINE_FIRST");   // DEFAULT OFF (the USER's fallback)
+    return heurarm::Flag(heurarm::DONATE_ILLUSIONS_DECLINE_FIRST, e);
+}
 
 namespace
 {
@@ -81881,21 +81896,48 @@ Rank DonateBucketRank(const GameState& s, int me, const std::vector<Card>* looke
     // Buckets 3 and 7 -- lands: the next two drops (up to 5 in all), then the rest up to 5; beyond 5 is fodder.
     int room_first = std::max(0, std::min(5, lands_bf + 2) - lands_bf);
     int room_rest  = std::max(0, 5 - lands_bf - room_first);
-    // Bucket 5's fuel (interpretation 2): graveyard + cantrips in the pool >= 4.
-    int cantrips = 0;
+    // MTG_DONATE_FETCH_FIRST (USER 2026-12-09, section 5): a fetch land takes a land slot before a non-fetch land of
+    // the same group (the hand still before the looked cards, so a looked fetch never displaces a held land), keys one
+    // above it, and counts toward bucket 5's fuel (it ends in the graveyard).
+    const bool fetch_first = FetchFirstOn();
+    std::vector<char> fetch(static_cast<std::size_t>(n), 0);
+    for (int i = 0; i < n; ++i)
+    {
+        const P& p = pool[static_cast<std::size_t>(i)];
+        fetch[static_cast<std::size_t>(i)] = fetch_first && p.role == kRoleLand && p.d != nullptr
+                                             && p.d->params.land_search_activation_sacrifice_self;
+    }
+    std::vector<int> land_order;   // pool indices of the lands, in slot-taking order
+    for (int grp = 0; grp < 2; ++grp)   // 0 = hand, 1 = looked
+    {
+        for (int pass = fetch_first ? 0 : 1; pass < 2; ++pass)   // 0 = fetches, 1 = the rest (all lands when off)
+        {
+            for (int i = 0; i < n; ++i)
+            {
+                const bool in_grp = (r.entries[static_cast<std::size_t>(i)].hand_index >= 0) == (grp == 0);
+                if (!in_grp || pool[static_cast<std::size_t>(i)].role != kRoleLand) { continue; }
+                if (fetch_first && (fetch[static_cast<std::size_t>(i)] != 0) != (pass == 0)) { continue; }
+                land_order.push_back(i);
+            }
+        }
+    }
+    for (int i : land_order)
+    {
+        Entry& e = r.entries[static_cast<std::size_t>(i)];
+        if (room_first > 0)     { e.bucket = kLandsFirst; --room_first; }
+        else if (room_rest > 0) { e.bucket = kLandsRest; --room_rest; }
+        else                    { sub[static_cast<std::size_t>(i)] = kFLand; }
+    }
+    // Bucket 5's fuel (interpretation 2): graveyard + cantrips in the pool >= 4 (+ fetches, section 5).
+    int cantrips = 0, fetches = 0;
     for (int i = 0; i < n; ++i)
     {
         const P& p = pool[static_cast<std::size_t>(i)];
         Entry& e = r.entries[static_cast<std::size_t>(i)];
-        if (p.role == kRoleLand)
-        {
-            if (room_first > 0)     { e.bucket = kLandsFirst; --room_first; }
-            else if (room_rest > 0) { e.bucket = kLandsRest; --room_rest; }
-            else                    { sub[static_cast<std::size_t>(i)] = kFLand; }
-        }
-        else if (p.role == kRoleCantrip) { e.bucket = kCantrip; ++cantrips; }
+        if (p.role == kRoleCantrip) { e.bucket = kCantrip; ++cantrips; }
+        if (fetch[static_cast<std::size_t>(i)]) { ++fetches; }
     }
-    const bool fuelled = static_cast<int>(pl.graveyard.size()) + cantrips >= 4;
+    const bool fuelled = static_cast<int>(pl.graveyard.size()) + cantrips + fetches >= 4;
     if (fuelled) { fill_one(kRoleDelve, kDelve); }
     all_fodder(kRoleDelve, kFDelve);   // only the non-bucket ones read this
     // Bucket 6 -- one kill spell, only while we control a Persecutor or a Persecutor holds bucket 1.
@@ -81907,7 +81949,8 @@ Rank DonateBucketRank(const GameState& s, int me, const std::vector<Card>* looke
         const P& p = pool[static_cast<std::size_t>(i)];
         if (e.bucket != kFodder)
         {
-            e.key = Tier(e.bucket, r.pieces) * 10 + (e.bucket == kCantrip ? CantripSub(p.d) : 0);
+            e.key = Tier(e.bucket, r.pieces) * 10 + (e.bucket == kCantrip ? CantripSub(p.d) : 0)
+                  + ((e.bucket == kLandsFirst || e.bucket == kLandsRest) && fetch[static_cast<std::size_t>(i)] ? 1 : 0);
         }
         else
         {
@@ -82065,3 +82108,37 @@ std::vector<int> DonateProvider::CleanupDiscardCandidates(
 
 // A shed can move the buckets (shedding the held Illusions lets a Persecutor substitute in), so re-ask per shed.
 bool DonateProvider::CleanupDiscardShedStable() const { return !donatebuckets::KeepBucketsOn(); }
+
+// OUR OWN ILLUSIONS OF GRANDEUR'S CUMULATIVE UPKEEP (MTG_DONATE_ILLUSIONS_PAY, DEFAULT ON). The USER, VERBATIM
+// (2026-12-10 ~06:30 UTC): "As a side note, we can heurisitically prune our payment. We need to pay it unless we can
+// change control of it using something like Puca's Mischief." / "(change control of it before the sacrifice would
+// happen that is)" / "I mean realistically its true that you could just lose the 20 life, but that is always going to
+// be dominated by not playing it when we did in a goldfish scenario." / "Yeah, I don't expect it to matter much, but if
+// the delve does matter at all I would at least prune doing this with our only copy of Illusions and only consider it
+// for the first turn."
+// The control-change exception needs no branch here: both worlds resolve the Puca's Mischief upkeep exchange BEFORE
+// the echo obligations (TurnSolver's upkeep block, GameEngine::UpkeepTail), so an Illusions it moves is no longer
+// ours and owes nothing (CR 702.24a / 701.17a). What is left is the decline of an Illusions we keep -- losing 20 life
+// for {2}xN mana and one delve card -- which the USER classes as dominated. So the searched echo axis offers PAY only
+// (its "follow" answer: PayEchoToKeep's default pays a non-self-token permanent; an unaffordable cost still
+// sacrifices). Under MTG_DONATE_ILLUSIONS_DECLINE_FIRST the USER's fallback keeps decline at the FIRST upkeep while
+// another Illusions is still in hand. A provider RESTRICTION; the axis is not live in human play, and MTG_UNPRUNED
+// sees both answers.
+bool donatebuckets::IllusionsDeclineOffered(const CardDefinition& d, int age_at_upkeep, int hand_copies_after,
+                                            bool decline_first)
+{
+    if (!IsIllusions(d)) { return true; }
+    return decline_first && age_at_upkeep == 1 && hand_copies_after >= 1;
+}
+bool DonateProvider::EchoInvertRestrictLive(const GameState& s) const
+{
+    (void)s;
+    return donatebuckets::IllusionsPayOn() && !HumanPlayActive() && !DecisionUnpruned();
+}
+bool DonateProvider::EchoInvertOffered(const GameState& s, const CardDefinition& d, int age_at_upkeep,
+                                       int hand_copies_after) const
+{
+    (void)s;
+    return donatebuckets::IllusionsDeclineOffered(d, age_at_upkeep, hand_copies_after,
+                                                  donatebuckets::IllusionsDeclineFirstOn());
+}

@@ -3291,6 +3291,19 @@ public:
         return !self_token;
     }
 
+    // EchoInvertRestrictLive / EchoInvertOffered (Donate, USER 2026-12-10; docs/design/donate-keep-buckets.md section 6)
+    // -- a provider RESTRICTION of the searched echo axis (TurnSolver AppendEchoAxisRange / EchoBoundaryPins). The axis
+    // offers, per new obligation ordinal, the provider's answer (PayEchoToKeep, "follow") and its inverse; when
+    // EchoInvertRestrictLive is true, the inverse is offered only for an ordinal whose obligation EchoInvertOffered
+    // admits. `d` = the obligation's card, `age_at_upkeep` = its age counters once that upkeep has added one (CR
+    // 702.24a; 1 for a permanent cast this turn), `hand_copies_after` = copies of the card still in hand after the
+    // plan. "Follow" is never removed, so the list never empties. The axis is not live in human play; a provider
+    // must return false under MTG_UNPRUNED. DEFAULT: no restriction (byte-identical for every other deck).
+    virtual bool EchoInvertRestrictLive(const GameState& s) const { (void)s; return false; }
+    virtual bool EchoInvertOffered(const GameState& s, const CardDefinition& d, int age_at_upkeep,
+                                   int hand_copies_after) const
+    { (void)s; (void)d; (void)age_at_upkeep; (void)hand_copies_after; return true; }
+
     // ActivateRevealTopAtUpkeep -- the upkeep Call of the Wild window is OPEN (the engine has
     // already checked legality, the intentionality gate and affordability via
     // UpkeepRevealTopCandidate + the mana API); should we spend the mana NOW, before the draw?

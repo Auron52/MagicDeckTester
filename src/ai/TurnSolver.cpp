@@ -106731,6 +106731,53 @@ static int EchoEntriesOfPlan(const TurnSolver::Plan& p)
     }
     return n;
 }
+// THE PROVIDER'S INVERT RESTRICTION (DecisionProvider::EchoInvertRestrictLive / EchoInvertOffered; Donate's own
+// Illusions of Grandeur, USER 2026-12-10). Bit j of the result: ordinal cov + j may be inverted. Ordinals follow the
+// upkeep's walk: the obligations already pending on the battlefield (battlefield order), then the echo cards `acts`
+// casts / Vial-puts (action order; null = none), which enter after them. An ordinal mapped to nothing stays
+// admitted (never a lost line). Only called when the provider's restriction is live.
+static int EchoInvertAllowedMask(const GameState& state, const DecisionProvider& prov, const std::vector<Action>* acts,
+                                 int cov, int fresh)
+{
+    std::vector<std::pair<const CardDefinition*, int>> ords;   // (card, age at the upkeep)
+    for (const Permanent& p : state.battlefield)
+    {
+        if (!IsPendingEchoObligation(state, p)) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        ords.emplace_back(d, std::max(0, p.age_counters) + (d != nullptr && d->params.cumulative_upkeep_cost ? 1 : 0));
+    }
+    std::vector<const CardDefinition*> cast;
+    if (acts != nullptr)
+    {
+        for (const Action& a : *acts)
+        {
+            if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::ActivateVial) { continue; }
+            const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+            if (d == nullptr) { continue; }
+            cast.push_back(d);
+            if (HasUpkeepSacUnlessPay(d->params)) { ords.emplace_back(d, d->params.cumulative_upkeep_cost ? 1 : 0); }
+        }
+    }
+    auto hand_after = [&](const CardDefinition* d)
+    {
+        int n = 0;
+        for (const Card& c : state.ActivePlayer().hand)
+        { if (CardDatabase::Instance().LookupCached(c) == d) { ++n; } }
+        for (const CardDefinition* c : cast) { if (c == d) { --n; } }
+        return std::max(0, n);
+    };
+    int mask = 0;
+    for (int j = 0; j < fresh; ++j)
+    {
+        const int k = cov + j;
+        const bool known = k >= 0 && k < static_cast<int>(ords.size()) && ords[static_cast<std::size_t>(k)].first != nullptr;
+        if (!known
+            || prov.EchoInvertOffered(state, *ords[static_cast<std::size_t>(k)].first, ords[static_cast<std::size_t>(k)].second,
+                                      hand_after(ords[static_cast<std::size_t>(k)].first)))
+        { mask |= 1 << j; }
+    }
+    return mask;
+}
 // The fan over list[from, end) (see above). Returns the clones appended.
 static std::size_t AppendEchoAxisRange(const GameState& state, std::vector<TurnSolver::Plan>& list,
                                        std::size_t from)
@@ -106751,6 +106798,8 @@ static std::size_t AppendEchoAxisRange(const GameState& state, std::vector<TurnS
     if (!echo_in_hand && pending <= cov) { return 0; }
     std::vector<TurnSolver::Plan> extra;
     const std::size_t end = list.size();
+    const DecisionProvider& prov = ResolveProvider(state);
+    const bool restrict_inv = !DecisionUnpruned() && prov.EchoInvertRestrictLive(state);
     for (std::size_t i = from; i < end; ++i)
     {
         TurnSolver::Plan& p = list[i];
@@ -106761,8 +106810,12 @@ static std::size_t AppendEchoAxisRange(const GameState& state, std::vector<TurnS
         const int total = cov + fresh;
         p.echo_choice = static_cast<std::int16_t>(EchoPinPack(total, mask_inh));   // "follow" = the provider
         if (p.bp_choice >= 0) { continue; }
+        // The provider's invert restriction (EchoInvertAllowedMask): an inverted subset holding a refused ordinal
+        // is not offered; "follow" above always is.
+        const int allowed = restrict_inv ? EchoInvertAllowedMask(state, prov, &p.actions, cov, fresh) : (1 << fresh) - 1;
         for (int sub = 1; sub < (1 << fresh); ++sub)
         {
+            if ((sub & ~allowed) != 0) { continue; }
             TurnSolver::Plan v = list[i];
             v.echo_choice = static_cast<std::int16_t>(EchoPinPack(total, mask_inh | (sub << cov)));
             extra.push_back(std::move(v));
@@ -128000,7 +128053,15 @@ static std::vector<int> EchoBoundaryPins(const GameState& s)
     if (fresh <= 0) { return pins; }
     const int total    = cov + fresh;
     const int mask_inh = EchoPinMask(s.scripted_echo);
-    for (int sub = 0; sub < (1 << fresh); ++sub) { pins.push_back(EchoPinPack(total, mask_inh | (sub << cov))); }
+    // The provider's invert restriction (EchoInvertAllowedMask): the obligations here are all on the battlefield.
+    const DecisionProvider& prov = ResolveProvider(s);
+    const int allowed = (!DecisionUnpruned() && prov.EchoInvertRestrictLive(s))
+                      ? EchoInvertAllowedMask(s, prov, nullptr, cov, fresh) : (1 << fresh) - 1;
+    for (int sub = 0; sub < (1 << fresh); ++sub)
+    {
+        if ((sub & ~allowed) != 0) { continue; }   // sub 0 ("follow") always passes
+        pins.push_back(EchoPinPack(total, mask_inh | (sub << cov)));
+    }
     return pins;
 }
 std::vector<int> TurnSolver::EchoBoundaryPinsForTest(const GameState& state) { return EchoBoundaryPins(state); }
