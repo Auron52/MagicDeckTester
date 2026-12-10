@@ -100,6 +100,12 @@ struct PublicExport
     // card a wish (Living Wish) REVEALED and took into the game. Without it the scratch's hidden pool lacked a wished
     // card still in hand or library (the Prevent Damage "pool short by one" notes: Vito / Tamanoa).
     std::vector<int> sideboard;
+    // Extra turns (public: a resolved extra-turn trigger, the turns taken): GameState::pending_extra_turns /
+    // extra_turns_taken / in_extra_turn (TurnSeq() reads them). And deck_has_islandize, a STICKY stamp the real state
+    // sets when it sees an islandized land (DuelChannel), which a scratch rebuilt from the current board alone loses.
+    int pending_extra_turns = 0, extra_turns_taken = 0;
+    bool in_extra_turn = false;
+    bool islandize_seen = false;
 };
 // `mainboard` = the exporter's open list (the unseen pool's source); may be empty (unseen left empty).
 PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, const std::string& deck_path);
