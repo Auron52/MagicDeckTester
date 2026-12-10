@@ -5,6 +5,7 @@
 #include "core/EffectHandler.h"
 #include "core/HeuristicDefaults.h"
 #include "core/OrderedTutorPackages.h"
+#include "core/OrderedTutorChoices.h"
 #include "core/SpellEffects.h"
 #include <set>
 
@@ -197,4 +198,81 @@ TEST_CASE("ordered tutor: provider priority reorders the full legal menu without
     CHECK(ranked.front() == orderedtutor::Encode({"Voyaging Satyr", "Arbor Elf"}));
     CHECK(std::set<std::string>(ranked.begin(), ranked.end())
           == std::set<std::string>(canonical.begin(), canonical.end()));
+}
+
+TEST_CASE("ordered tutor pins: absent is distinct from explicit fail-to-find")
+{
+    const orderedtutor::Source source{0, 20, "Congregation at Dawn"};
+    const std::vector<std::string> legal{orderedtutor::Encode({}), orderedtutor::Encode({"A"})};
+    const std::vector<orderedtutor::Pin> missing;
+    orderedtutor::Offer offer;
+    orderedtutor::Cursor unbound(missing, &offer);
+    CHECK(unbound.Read(source, legal).status == orderedtutor::PinStatus::Unbound);
+    REQUIRE(offer.pending);
+    CHECK(offer.packages == legal);
+    const std::vector<orderedtutor::Pin> pins{{source, orderedtutor::Encode({})}};
+    orderedtutor::Cursor bound(pins);
+    const auto read = bound.Read(source, legal);
+    REQUIRE(read.status == orderedtutor::PinStatus::Bound);
+    REQUIRE(read.package != nullptr);
+    CHECK(*read.package == orderedtutor::Encode({}));
+    CHECK(bound.next == 1);
+}
+
+TEST_CASE("ordered tutor pins: literal package and source must match the live resolution")
+{
+    const orderedtutor::Source source{0, 20, "Congregation at Dawn"};
+    const std::vector<orderedtutor::Pin> pins{{source, orderedtutor::Encode({"A", "B"})}};
+    orderedtutor::Cursor gone(pins);
+    CHECK(gone.Read(source, {orderedtutor::Encode({"A"})}).status == orderedtutor::PinStatus::Stale);
+    CHECK(gone.next == 0);
+    orderedtutor::Cursor other(pins);
+    CHECK(other.Read({0, 21, source.name}, {pins[0].package}).status == orderedtutor::PinStatus::Stale);
+}
+
+TEST_CASE("ordered tutor pins: nested scopes and muted recomputes preserve the caller cursor")
+{
+    const orderedtutor::Source source{0, 20, "Congregation at Dawn"};
+    const std::vector<orderedtutor::Pin> pins{{source, orderedtutor::Encode({"A"})}};
+    const std::vector<orderedtutor::Pin> missing;
+    orderedtutor::Offer offer;
+    orderedtutor::Cursor outer(pins, &offer), inner(missing);
+    const auto mark = outer.Save();
+    {
+        orderedtutor::Scope outer_scope(outer);
+        REQUIRE(orderedtutor::CurrentCursor() == &outer);
+        CHECK(outer.Read(source, {pins[0].package}).status == orderedtutor::PinStatus::Bound);
+        {
+            orderedtutor::Scope inner_scope(inner);
+            CHECK(orderedtutor::CurrentCursor() == &inner);
+            CHECK(inner.Read(source, {pins[0].package}).status == orderedtutor::PinStatus::Unbound);
+        }
+        CHECK(orderedtutor::CurrentCursor() == &outer);
+        CHECK(outer.Read(source, {pins[0].package}).status == orderedtutor::PinStatus::Unbound);
+        CHECK(offer.pending);
+        outer.Restore(mark);
+        CHECK(outer.next == 0);
+        CHECK_FALSE(offer.pending);
+    }
+    CHECK(orderedtutor::CurrentCursor() == nullptr);
+}
+
+TEST_CASE("ordered tutor pins: full strings and arbitrary resolution counts retain exact identity")
+{
+    std::vector<std::string> legal;
+    for (int i = 0; i < 33; ++i) { legal.push_back(orderedtutor::Encode({"Creature " + std::to_string(i)})); }
+    std::vector<orderedtutor::Pin> pins;
+    for (int i = 0; i < 20; ++i) { pins.push_back({{0, 20 + i, "Congregation at Dawn"}, legal[32]}); }
+    orderedtutor::Cursor cursor(pins);
+    for (const auto& pin : pins)
+    {
+        const auto read = cursor.Read(pin.source, legal);
+        REQUIRE(read.status == orderedtutor::PinStatus::Bound);
+        CHECK(*read.package == legal[32]);
+    }
+    CHECK(cursor.next == pins.size());
+    auto other = pins;
+    other.back().package = legal[31];
+    CHECK(orderedtutor::PinIdentity(pins) != orderedtutor::PinIdentity(other));
+    CHECK(orderedtutor::PinIdentity(pins, 0) != orderedtutor::PinIdentity(pins, 1));
 }
