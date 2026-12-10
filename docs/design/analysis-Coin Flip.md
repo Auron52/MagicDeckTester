@@ -708,3 +708,28 @@ The first blind run died at 49 min (SIGSEGV, 14/48 jobs banked): dmesg shows the
 `TapForCostBacktrackWorker` (one recursion level per tapped source, ~15 KB frames; 8 MB thread stack = ~550 levels).
 Resume (`blind_ab/run2.sh`): 1 GB RLIMIT_STACK (glibc sizes thread stacks from it), `--resume`, and
 `MTG_TAP_DEPTH_TRACE` (new, diagnostic) to name the game that descends past 300 levels. Fix owed after the shape is known.
+
+#### BLIND keep-back study RESULT (1980 games, salts 1-3; blind1 + blind2 resume)
+Forced keep vs forced cap, paired at the first differing Braingeyser self-cast, by the keep-back's draw count
+(win-turn delta keep - cap; + = keep slower; unwon = 9):
+
+| keep draws | std d5 n / mean / better-worse | 2HG | std d3 |
+|---|---|---|---|
+| 1-2 | 30 / +0.80 / 5-18 | 8 / -0.13 / 3-2 | 5 / +1.00 / 1-4 |
+| 3-4 | 18 / +0.78 / 2-11 | 1 / +1.00 | 2 / -0.50 / 1-0 |
+| 5-6 | 7 / -0.14 / 1-1 | 1 / 0 | |
+| 7-9 | 7 / -0.29 / 2-0 | 1 / 0 | |
+| 10+ | 3 / -0.67 / 2-0 | | |
+| keep arm skipped the cast | 18 / -0.22 / 5-1 | 4 / -1.00 / 3-0 | |
+
+390 of 495 pairs never differed. Non-clairvoyantly a keep-back that draws fewer than 5 cards LOSES (7-29 over 48 std
+d5 games); at 5+ it is neutral-to-better (5-1 over 17, too few to separate 5 from 7 or 10). Row averages (pooled):
+d5 s2002 cap 5.122 / keep 5.183 / free 5.156 / base 5.178; s3003 5.478 / 5.539 / 5.467 / 5.483; d3 4.911 / 5.000 /
+4.911 / 5.000; 2HG 5.389 / 5.311 / 5.356 / 5.356. Blind play is ~1 turn slower than clairvoyant overall (the size of
+the clairvoyance the user flagged). Supports the USER's minimum draw of 5.
+
+#### Stack overflow reproduces CLAIRVOYANTLY
+The discard analysis (bjm703lb7) died the same way (SIGSEGV, same ip) in its control d3 arm. Single-game repro:
+seed 920184 game_index 184, d3 b10, menu off, discard off (`build/scratch/claude-coin/tapdepth/m1.json`). The trace
+shows depth 300 while paying cost MV 5-10 on ~320-permanent boards, inside searches (real=0) -- the DFS descends through
+sources that do not advance the payment. Root-causing.
