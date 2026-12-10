@@ -252,6 +252,63 @@ TEST_CASE("resource solver: a rock cast in the line pays a later step; order mat
     CHECK(reordered.cert.order == std::vector<int>{ 1, 0 });
 }
 
+TEST_CASE("resource solver: repeated source casts bind physical copies in engine order")
+{
+    EnsureCards();
+    GameState s = Board({ "Island", "Island", "Mountain", "Mountain" },
+                        { "Izzet Signet", "Izzet Signet", "Izzet Signet" });
+    int first = 100;
+    SUBCASE("ordinary copies") {}
+    SUBCASE("earliest-expiring staged copy first")
+    {
+        s.players[0].hand[1].m_is_staged = true;
+        s.players[0].hand[1].m_staged_expiry = s.turn_number + 1;
+        s.players[0].hand[2].m_is_staged = true;
+        s.players[0].hand[2].m_staged_expiry = s.turn_number;
+        first = 102;
+    }
+    TurnSolver::Plan p;
+    p.land_decided = true;
+    p.searched_order = true;
+    p.mana_solver_added = true;
+    p.actions = { Cast(s, "Izzet Signet"), Cast(s, "Izzet Signet"), Cast(s, "Izzet Signet") };
+    // All three enumeration indices point at the same initial copy. The executor selects by name at each cast.
+    for (Action& action : p.actions) { action.hand_index = 0; }
+    auto solver = manasolve::MakeSolver("resource");
+    manasolve::ResourceMemoClear();
+    auto q = manasolve::LineQueryFromPlan(s, p, true);
+    q.order = manasolve::OrderPolicy::Fixed;
+    const auto v = manasolve::SolveChecked(*solver, q);
+    REQUIRE(v.kind == manasolve::Verdict::Payable);
+    CHECK(manasolve::CheckCertificate(q, v.cert).ok());
+    bool tapped_first = false;
+    for (const auto& step : v.cert.per_step)
+    { for (const auto& tap : step.taps) { tapped_first |= tap.tap.name == "Izzet Signet" && tap.tap.num == first; } }
+    CHECK(tapped_first);
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+    heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 1;
+    std::vector<manaoracle::PayOption> script;
+    REQUIRE(manasolve::play::PlanCertificateScript(s, p, true, script));
+    GameState out = s;
+    {
+        manaoracle::RealPayScope pay(out, script);
+        TurnSolver::ApplyPlan(out, p, true);
+        CHECK_FALSE(pay.h.abandoned);
+        CHECK(pay.h.next == script.size());
+    }
+    CHECK(out.players[0].hand.empty());
+
+    // The later copy's physical id is part of the certificate answer even though every hand_index is still zero.
+    s.players[0].hand[1].m_number = 777;
+    q = manasolve::LineQueryFromPlan(s, p, true);
+    q.order = manasolve::OrderPolicy::Fixed;
+    const auto changed = manasolve::SolveChecked(*solver, q);
+    REQUIRE(changed.kind == manasolve::Verdict::Payable);
+    CHECK_FALSE(changed.stats.memo_hit);
+    CHECK(manasolve::CheckCertificate(q, changed.cert).ok());
+}
+
 TEST_CASE("resource solver: land Aura window (Wild Growth): the host taps after its Aura")
 {
     EnsureCards();

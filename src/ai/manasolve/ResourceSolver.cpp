@@ -784,6 +784,25 @@ int HandNumber(const GameState& s, const Step& st)
     return 0;
 }
 
+// apply_one / cast_by_name choose by name, preferring the earliest-expiring staged copy. Action::hand_index
+// belongs to enumeration and is not the cast's physical binding. Advance the declared hand in realised order,
+// so two new copies do not both get the first copy's id (Niv gi950004).
+const Card* TakeDeclaredHandCard(std::vector<const Card*>& hand, const InternedName& name)
+{
+    auto best = hand.end();
+    for (auto at = hand.begin(); at != hand.end(); ++at)
+    {
+        const Card& card = **at;
+        if (card.m_name != name) { continue; }
+        if (best == hand.end() || (card.m_is_staged
+            && (!(*best)->m_is_staged || card.m_staged_expiry < (*best)->m_staged_expiry))) { best = at; }
+    }
+    if (best == hand.end()) { return nullptr; }
+    const Card* result = *best;
+    hand.erase(best);
+    return result;
+}
+
 // A land played at `pos`.
 void EffectOfLandDrop(const GameState& s, const Step& st, int pos, bool enters_tapped, LineModel& m)
 {
@@ -957,7 +976,7 @@ bool InlineDorkHasted(const GameState& s, const CardDefinition& d, const LineMod
 }
 
 // A rock or dork cast at `pos`.
-void EffectOfManaPermanent(const GameState& s, const Step& st, int pos, LineModel& m)
+void EffectOfManaPermanent(const GameState& s, const Step& st, int pos, LineModel& m, int cast_number)
 {
     const CardDefinition& d = *st.def;
     const CardParams& q = d.params;
@@ -979,7 +998,7 @@ void EffectOfManaPermanent(const GameState& s, const Step& st, int pos, LineMode
     if (q.enters_tapped || q.etb_choose_color) { return; }
     Source src;
     src.num = -2000 - pos;
-    src.cert_num = HandNumber(s, st);
+    src.cert_num = cast_number;
     src.name = d.card.m_name.str();
     src.avail = TAfter(pos);
     std::string why;
@@ -1442,6 +1461,18 @@ void StepKey(const GameState& s, const Step& st, char let, std::string& k)
     KeyInt(k, p.aura_host); KeyInt(k, p.chosen_colour); KeyInt(k, p.source_id); KeyInt(k, static_cast<int>(p.alt));
     KeyStr(k, p.fetch_target); KeyStr(k, p.land_face); KeyInt(k, let);
     KeyInt(k, HandNumber(s, st));   // the certificate names in-line cards by number: part of the answer
+    // Binding a later copy reads every same-named copy and its expiry, not just hand_index. Keep that data in the
+    // per-candidate fragment too, so augment's fast memo and the full query agree without a full-hand key.
+    if (st.kind == StepKind::Cast && st.def != nullptr
+        && (st.def->params.mana_rock || st.def->tmpl == CardTemplate::ManaDork))
+    {
+        for (const Card& card : s.players[static_cast<std::size_t>(s.active_player_index)].hand)
+        {
+            if (card.m_name != st.action.card_name) { continue; }
+            KeyInt(k, card.m_number); KeyInt(k, card.m_is_staged); KeyInt(k, card.m_staged_expiry);
+        }
+        KeyInt(k, -5);
+    }
     KeyInt(k, st.action.player_target);   // an opponent-targeted lifegain grows no life-scaled dork
     // Every other step field the model reads (session 7: the key missed them, so e.g. an untap activation's two targets
     // -- a mana dork and a non-source creature -- shared one memo entry; MTG_AUGMENT_PREFILTER_CHECK found it on AA).
@@ -1526,6 +1557,9 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
     m.soft_unmodeled = bm.soft;
     const GameState& s = *q.board;
     m.energy = s.players[static_cast<std::size_t>(s.active_player_index)].energy_counters;
+    std::vector<const Card*> declared_hand;
+    for (const Card& card : s.players[static_cast<std::size_t>(s.active_player_index)].hand)
+    { declared_hand.push_back(&card); }
     std::vector<Reducer> reds;
     if (order_free)
     {
@@ -1557,6 +1591,7 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
         {
         case StepKind::Land:
             EffectOfLandDrop(s, st, ip, bm.land_enters_tapped[static_cast<std::size_t>(ord[pos])] != 0, m);
+            if (!st.pins.land_from_top) { (void)TakeDeclaredHandCard(declared_hand, st.action.card_name); }
             break;
         case StepKind::Cast:
         {
@@ -1579,11 +1614,17 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
             // part Remand (an instant), so it is priced as a noncreature bill (sound: creature-only units refused).
             const bool remanded = !st.action.remand_by.empty();
             const bool countered = remanded && st.action.remand_chain_by.empty() && !cp.cant_be_countered;
+            const Card* cast_card = TakeDeclaredHandCard(declared_hand, st.action.card_name);
             const bool creature = st.def->card.IsCreature() && st.pins.alt != AltCost::Adventure && !remanded;
             AddBill(bill, TPay(ip), ip, creature, !creature, m.demands, &st.def->card);
-            if (countered) { CastUnmodeled(s, st, ip, m); break; }
+            if (countered)
+            {
+                if (cast_card != nullptr) { declared_hand.push_back(cast_card); }
+                CastUnmodeled(s, st, ip, m); break;
+            }
             if (cp.is_land_aura && cp.land_aura_extra_mana > 0) { EffectOfLandAura(s, st, ip, m); }
-            if ((cp.mana_rock || st.def->tmpl == CardTemplate::ManaDork) && !cp.is_land_aura) { EffectOfManaPermanent(s, st, ip, m); }
+            if ((cp.mana_rock || st.def->tmpl == CardTemplate::ManaDork) && !cp.is_land_aura)
+            { EffectOfManaPermanent(s, st, ip, m, cast_card != nullptr ? cast_card->m_number : 0); }
             if (cp.ritual_floating_mana > 0) { EffectOfRitual(st, ip, m); }
             if ((!cp.reduces_spell_color.empty() || !cp.reduces_spell_subtype.empty()) && !order_free) { EffectOfReducer(st, ip, reds, m); }
             if (cp.etb_creates_treasures > 0 || cp.creates_treasures > 0) { EffectOfTreasureMaker(st, ip, m); }
