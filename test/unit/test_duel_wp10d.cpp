@@ -448,3 +448,24 @@ TEST_CASE("Duel WP10d: a deck with none of these cards names no counter window a
     const StackEntry opal = SpellOf("Opalescence", 50);
     CHECK(MenuAt(X, own, Window::AfterCast, &opal).empty());
 }
+
+TEST_CASE("Duel cand11-fix: the own-turn Hexcatcher model reads only a Hexcatcher on the other side's REAL board, never "
+          "one the opponent forecast added to the lookahead (GameState::duel_fc_hex)")
+{
+    Load();
+    GameState own = Fresh(), X = Fresh();
+    CHECK_FALSE(DuelOtherSideShowsHexcatcher(X));
+    CHECK(DuelHexcatcherFodderIndex(X) < 0);
+    Ours(own, X, "Vodalian Hexcatcher", 20);
+    Ours(own, X, "Lord of Atlantis", 21, /*tapped=*/true);
+    CHECK(DuelIsHexcatcher(X.battlefield[static_cast<std::size_t>(Find(X, kProjBase + 20))].card));   // "<name> (opp)"
+    CHECK(DuelOtherSideShowsHexcatcher(X));
+    CHECK(DuelHexcatcherFodderIndex(X) == Find(X, kProjBase + 21));   // a non-Hexcatcher Merfolk, tapped first
+    // The forecast added this one: not real.
+    X.duel_fc_hex = 1;
+    CHECK_FALSE(DuelOtherSideShowsHexcatcher(X));
+    CHECK(DuelHexcatcherFodderIndex(X) < 0);
+    // A real one beside a forecast one: live.
+    Ours(own, X, "Vodalian Hexcatcher", 23);
+    CHECK(DuelOtherSideShowsHexcatcher(X));
+}

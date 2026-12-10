@@ -4922,18 +4922,24 @@ static int NoncreatureSpellTax(const CardDefinition& def, const GameState& state
     return tax;
 }
 
-// A duel side's state shows the other side's Vodalian Hexcatcher (ManaPayment.h).
+// A Vodalian Hexcatcher card (ManaPayment.h). A projection carries "<name> (opp)" (DuelChannel.cpp Snapshot); a
+// cross-side card keeps its own name. A bare-name compare never matches a projection (cand11-fix: it made an early A/B
+// arm a silent no-op).
+bool DuelIsHexcatcher(const Card& c)
+{
+    return c.m_name == "Vodalian Hexcatcher (opp)" || c.m_name == "Vodalian Hexcatcher";
+}
+
+// A duel side's state shows the other side's Vodalian Hexcatcher on its real board (ManaPayment.h): more controller-1
+// Hexcatchers than the forecast added to this line (GameState::duel_fc_hex).
 bool DuelOtherSideShowsHexcatcher(const GameState& state)
 {
+    int n = 0;
     for (const Permanent& p : state.battlefield)
     {
-        // A projection carries "<name> (opp)" (DuelChannel.cpp Snapshot); a cross-side card keeps its own name. The
-        // first version compared the bare name only, so it never matched a projection and MTG_DUEL_TAX_PREPAY was a
-        // silent no-op (cand11-fix TP arm: 150/150 duels byte-identical).
-        if (p.controller_index == 1
-            && (p.card.m_name == "Vodalian Hexcatcher (opp)" || p.card.m_name == "Vodalian Hexcatcher")) { return true; }
+        if (p.controller_index == 1 && DuelIsHexcatcher(p.card)) { ++n; }
     }
-    return false;
+    return n > static_cast<int>(state.duel_fc_hex);
 }
 
 int DuelHexcatcherFodderIndex(const GameState& state)
@@ -4946,7 +4952,7 @@ int DuelHexcatcherFodderIndex(const GameState& state)
     {
         const Permanent& p = state.battlefield[i];
         if (p.controller_index != 1 || !p.card.IsCreature() || !CardMatchesTypeName(p.card, "Merfolk")) { continue; }
-        const bool hex = p.card.m_name == "Vodalian Hexcatcher (opp)" || p.card.m_name == "Vodalian Hexcatcher";
+        const bool hex = DuelIsHexcatcher(p.card);
         const int pow = p.card.m_power.value_or(0) + p.temp_power_bonus;
         const bool better = best < 0
                          || (hex != best_hex ? !hex
@@ -4959,9 +4965,7 @@ int DuelHexcatcherFodderIndex(const GameState& state)
     for (std::size_t i = 0; i < state.battlefield.size(); ++i)
     {
         const Permanent& p = state.battlefield[i];
-        if (p.controller_index == 1
-            && (p.card.m_name == "Vodalian Hexcatcher (opp)" || p.card.m_name == "Vodalian Hexcatcher"))
-        { return static_cast<int>(i); }
+        if (p.controller_index == 1 && DuelIsHexcatcher(p.card)) { return static_cast<int>(i); }
     }
     return -1;
 }
@@ -4977,12 +4981,8 @@ static int CtrlInjectSpellTax(const CardDefinition& def, const GameState& state)
     // executor alike. The cast-time permission is modelled as a cost no board can pay; no deck facing the Captain
     // casts a noncreature spell any other way than by paying its cost on its own turn (Enchanted Evening).
     if (state.noncreature_cast_lock && !def.card.IsCreature()) { return 99; }
-    // DUEL TAX-COUNTER PREPAY (GameState::duel_tax_prepay; MTG_DUEL_TAX_PREPAY, default OFF): {1} more for a noncreature
-    // spell while the other side shows a Vodalian Hexcatcher (a controller-1 projection in a duel side's state).
-    const int prepay = (state.duel_tax_prepay && !def.card.IsCreature() && DuelOtherSideShowsHexcatcher(state)) ? 1 : 0;
-    if (state.ctrl_tax_all == 0 && state.ctrl_tax_split == 0) { return prepay; }
-    return prepay + state.ctrl_tax_all
-         + (def.card.IsCreature() ? (state.ctrl_tax_split >> 4) : (state.ctrl_tax_split & 0x0F));
+    if (state.ctrl_tax_all == 0 && state.ctrl_tax_split == 0) { return 0; }
+    return state.ctrl_tax_all + (def.card.IsCreature() ? (state.ctrl_tax_split >> 4) : (state.ctrl_tax_split & 0x0F));
 }
 
 // `x_excess` (nullptr at every ordinary caller): for an {X} spell, the generic reduction that the

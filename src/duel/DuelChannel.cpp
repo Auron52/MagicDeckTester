@@ -2085,6 +2085,8 @@ int DevelopTo(GameState& s, const PublicView& v, const std::vector<int>& prev, c
         if (std::find(prev.begin(), prev.end(), num) != prev.end() || FindBf(s, num) >= 0 || !add(num)) { continue; }
         Permanent q = pp.perm;
         q.damage = 0;
+        // A forecast Hexcatcher is not one the own-turn counter model may read (GameState::duel_fc_hex).
+        if (DuelIsHexcatcher(q.card) && s.duel_fc_hex < 255) { ++s.duel_fc_hex; }
         s.battlefield.push_back(std::move(q));
         ++added;
     }
@@ -2328,9 +2330,6 @@ void PrepareDuelState(GameState& s)
                         s.battlefield.end());
     s.own_death_live = true;
     s.ctrl_block = static_cast<std::uint8_t>(1 + static_cast<int>(ctrlblock::Policy::Rule));
-    // MTG_DUEL_TAX_PREPAY (default OFF): GameState::duel_tax_prepay's comment.
-    static const bool s_tax_prepay = EnvOn("MTG_DUEL_TAX_PREPAY");
-    s.duel_tax_prepay = s_tax_prepay;
     // MTG_DUEL_HEX_SEARCH: GameState::duel_hex_search's comment.
     static const bool s_hex_search = EnvOn("MTG_DUEL_HEX_SEARCH");
     s.duel_hex_search = s_hex_search;
