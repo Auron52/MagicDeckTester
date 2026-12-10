@@ -4927,9 +4927,43 @@ bool DuelOtherSideShowsHexcatcher(const GameState& state)
 {
     for (const Permanent& p : state.battlefield)
     {
-        if (p.controller_index == 1 && p.card.m_name == "Vodalian Hexcatcher") { return true; }
+        // A projection carries "<name> (opp)" (DuelChannel.cpp Snapshot); a cross-side card keeps its own name. The
+        // first version compared the bare name only, so it never matched a projection and MTG_DUEL_TAX_PREPAY was a
+        // silent no-op (cand11-fix TP arm: 150/150 duels byte-identical).
+        if (p.controller_index == 1
+            && (p.card.m_name == "Vodalian Hexcatcher (opp)" || p.card.m_name == "Vodalian Hexcatcher")) { return true; }
     }
     return false;
+}
+
+int DuelHexcatcherFodderIndex(const GameState& state)
+{
+    if (!DuelOtherSideShowsHexcatcher(state)) { return -1; }
+    int best = -1;
+    bool best_hex = true, best_untapped = true;
+    int best_pow = 0;
+    for (std::size_t i = 0; i < state.battlefield.size(); ++i)
+    {
+        const Permanent& p = state.battlefield[i];
+        if (p.controller_index != 1 || !p.card.IsCreature() || !CardMatchesTypeName(p.card, "Merfolk")) { continue; }
+        const bool hex = p.card.m_name == "Vodalian Hexcatcher (opp)" || p.card.m_name == "Vodalian Hexcatcher";
+        const int pow = p.card.m_power.value_or(0) + p.temp_power_bonus;
+        const bool better = best < 0
+                         || (hex != best_hex ? !hex
+                            : (!p.tapped) != best_untapped ? p.tapped
+                            : pow < best_pow);
+        if (better) { best = static_cast<int>(i); best_hex = hex; best_untapped = !p.tapped; best_pow = pow; }
+    }
+    if (best >= 0) { return best; }
+    // No creature-typed Merfolk read (an animated / type-changed board): the Hexcatcher itself.
+    for (std::size_t i = 0; i < state.battlefield.size(); ++i)
+    {
+        const Permanent& p = state.battlefield[i];
+        if (p.controller_index == 1
+            && (p.card.m_name == "Vodalian Hexcatcher (opp)" || p.card.m_name == "Vodalian Hexcatcher"))
+        { return static_cast<int>(i); }
+    }
+    return -1;
 }
 
 // CONTROL-EFFECT INJECTION's `tax` (core/ControlInject.h; docs/design/control-inject-harness.md): an opponent's
