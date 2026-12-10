@@ -2110,21 +2110,35 @@ namespace idproj
 // sub_depth, max_turns, kill-only mode, second_main and the context tags the main-2 memo folds (dev-seq suppression,
 // condemnation suppression, the rollout narrowing). The records live for ONE main-1 pass, and a list records only when
 // its pass ran to the end (an aborted pass may hold a ceiling-cut rollout).
+// WHAT A SERVE STANDS IN FOR (2026-12-10, perf part 6): with the fold off, such a duplicate's rollout is a LEAF-TABLE
+// HIT -- the earlier rollout stored its result -- so the fold saves exactly that hit's key build (BuildSimKey, ~5.4K
+// instructions) and lookup. It is an identity only if the served call leaves the same trace as the hit, so: a record is
+// served only when its rollout was CLEAN by the table's own store watermark (no truncation, bind, condemnation drop,
+// cut-win read, refused store, or exceeded ceiling -- Rec::clean), i.e. exactly when the table holds the entry; and the
+// serve replays the hit's side effects (one kSimKey of priced work, one combat-pin read). The fold's own key is the
+// within-list dedup's key (built once, muted where the dedup is off), so the fold adds no priced work of its own.
 // MTG_XTURN_M2_FOLD_VERIFY=1 (diagnostic): never serves; rolls every duplicate out and checks the cutoff-aware equality
-// against the record. Printed under MTG_ROLLOUT_STATS.
+// against the record, and that every servable duplicate's re-roll cost 0 units and moved no watermark. Printed under
+// MTG_ROLLOUT_STATS.
 namespace xtfold
 {
     bool On();
     inline bool Verify() { static const bool v = EnvOn("MTG_XTURN_M2_FOLD_VERIFY"); return v; }
     // One scored main-2 candidate's rollout result under its cutoff; win = INT_MIN = not rolled out (pruned earlier).
-    struct Rec { int win = INT_MIN; int cutoff = 0; long long tb = 0; long long life = 0; int inf = -1; };
+    // clean = the rollout booked no truncation, no budget bind, no condemnation drop and no cut-win read, and the
+    // decision ceiling was not exceeded -- the watermark SimulateToEnd's own leaf-table stores require. Only a clean
+    // record is served: a duplicate of a clean rollout re-rolled with the fold off is a leaf-table HIT (no units, no
+    // watermark moves), which is exactly what serving reproduces; an unclean one would re-roll and charge units.
+    struct Rec { int win = INT_MIN; int cutoff = 0; long long tb = 0; long long life = 0; int inf = -1; bool clean = false; };
     struct Frame
     {
         std::unordered_map<TranspositionTable::Key, Rec, TranspositionTable::KeyHash> scored;
     };
     struct Arm { Frame* f = nullptr; int nest = -1; int turn = -1; };
     inline thread_local Arm t_arm;
-    inline std::atomic<long long> g_lists{0}, g_cands{0}, g_dups{0}, g_served{0}, g_ver_cmp{0}, g_ver_bad{0};
+    inline std::atomic<long long> g_lists{0}, g_cands{0}, g_dups{0}, g_served{0}, g_ver_cmp{0}, g_ver_bad{0},
+                                  g_ver_servable{0}, g_ver_srv_units{0}, g_ver_srv_charged{0}, g_ver_srv_moved{0},
+                                  g_ver_unsrv_units{0};
     // The main-1 call site arms the main-2 list it is about to run (restored on exit).
     struct ArmScope
     {
@@ -2161,9 +2175,11 @@ namespace xtfold
             if (g_lists.load() == 0) { return; }
             if (!EnvOn("MTG_ROLLOUT_STATS")) { return; }
             std::fprintf(stderr, "[xtfold] armed_m2_lists=%lld cands=%lld dups=%lld served=%lld"
-                                 " | verify compared=%lld MISMATCH=%lld\n",
+                                 " | verify compared=%lld MISMATCH=%lld servable=%lld servable_rerolls_units=%lld"
+                                 " servable_charged=%lld servable_moved_marks=%lld unservable_rerolls_units=%lld\n",
                          g_lists.load(), g_cands.load(), g_dups.load(), g_served.load(),
-                         g_ver_cmp.load(), g_ver_bad.load());
+                         g_ver_cmp.load(), g_ver_bad.load(), g_ver_servable.load(), g_ver_srv_units.load(),
+                         g_ver_srv_charged.load(), g_ver_srv_moved.load(), g_ver_unsrv_units.load());
         }
     };
     inline Dumper g_dumper;
@@ -144400,9 +144416,24 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     }
                 }
                 // MTG_XTURN_M2_FOLD (see namespace xtfold): a state an earlier main-2 list of this main-1 pass scored.
+                // The fold READS the within-list dedup's key rather than building its own: BuildDedupKey bills one
+                // kSimKey of priced work (the decision ceiling reads it) and bumps the combat-pin read witness, so a
+                // second build per candidate moved both and was ~2% more instructions on Donate. Where the dedup is
+                // off, the fold's key is built MUTED and leaves no trace.
+                const bool xt_dedup = CandDedupActive();
+                TranspositionTable::Key xt_dk{};
+                if (xt_dedup) { xt_dk = BuildDedupKey(copy); }
+                else if (xt_list.f != nullptr)
+                {
+                    const unsigned long long cp_reads0 = combatpin::t_reads;
+                    ++workctr::t_mute;
+                    xt_dk = BuildDedupKey(copy);
+                    --workctr::t_mute;
+                    combatpin::t_reads = cp_reads0;
+                }
                 if (xt_list.f != nullptr)
                 {
-                    TranspositionTable::Key xk = BuildDedupKey(copy);
+                    TranspositionTable::Key xk = xt_dk;
                     Fold(xk, 0x58F0D);
                     Fold(xk, static_cast<uint64_t>(sub_depth));
                     Fold(xk, static_cast<uint64_t>(max_turns));
@@ -144419,7 +144450,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     xt_pend_i = static_cast<long long>(xt_list.pend.size());
                     xt_list.pend.push_back(xtfold::List::Pend{xk, xtfold::Rec{}});
                 }
-                if (CandDedupActive() && !reframe_seen.insert(BuildDedupKey(copy)).second)
+                if (xt_dedup && !reframe_seen.insert(xt_dk).second)
                 { ++candidates_done; continue; }
                 if (bp_variants_here
                     && LandTwinDup(bp_seen_states, bp_twins, copy)   // P5b-3 (see the pre-combat branch)
@@ -144500,11 +144531,26 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             leafeval::t_life = leafeval::kInvalid;
             leafeval::t_inf = -1;                  // ...and its winning rollout's inf-life stamp
             // MTG_XTURN_M2_FOLD: serve an earlier list's record of this very rollout when it IS this rollout's answer.
-            const bool xt_served = xt_dup_live && !xtfold::Verify() && xt_dup.win != INT_MIN
-                                && xt_dup.win <= xt_dup.cutoff && xt_dup.win <= cand_cutoff;
+            const bool xt_servable = xt_dup_live && tt != nullptr && xt_dup.win != INT_MIN && xt_dup.clean
+                                  && xt_dup.win <= xt_dup.cutoff && xt_dup.win <= cand_cutoff;
+            const bool xt_served = xt_servable && !xtfold::Verify();
+            // The watermark (see xtfold::Rec::clean), snapshotted only where a record is being taken.
+            const unsigned long long xt_tr0 = g_fs_trunc_events, xt_bi0 = budgetbind::t_binds,
+                                     xt_dr0 = g_condemn_drops, xt_cr0 = g_lt_cut_reads,
+                                     xt_sr0 = TranspositionTable::t_store_refusals;
+            const long long xt_u0 = gamework::t_used;
             int win_turn;
             if (xt_served)
             {
+                // Replay what the fold-off call would have done: a leaf-table HIT (verify: every servable duplicate
+                // re-rolled for 0 units and moved no watermark), whose only side effects are its key build -- one
+                // kSimKey of priced work and one combat-pin read (BuildSimKeyBase) -- and the lookup telemetry.
+                if (tt != nullptr)
+                {
+                    workctr::Inc(workctr::kSimKey);
+                    ++combatpin::t_reads;
+                    ++g_tt_look_n; ++g_tt_hit_n;
+                }
                 win_turn         = xt_dup.win;
                 leafeval::t_tb   = xt_dup.tb;
                 leafeval::t_life = xt_dup.life;
@@ -144521,8 +144567,31 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             const long long leaf_life = leafeval::t_life;
             if (xt_pend_i >= 0)   // MTG_XTURN_M2_FOLD: this candidate's score, for a later list's duplicate
             {
+                const bool xt_moved = g_fs_trunc_events != xt_tr0 || budgetbind::t_binds != xt_bi0
+                                   || g_condemn_drops != xt_dr0 || g_lt_cut_reads != xt_cr0
+                                   || TranspositionTable::t_store_refusals != xt_sr0;
+                // A served record stays clean (it IS the clean rollout's answer); a fresh one is clean when nothing
+                // moved under it -- and, for a no-win, when the no-win leaf table could have stored it.
+                const bool xt_clean = xt_served
+                                   || (!xt_moved && !decisionwork::Exceeded()
+                                       && (win_turn <= max_turns
+                                           || (NoWinLeafMemoArmed() && NoWinStoreUngradedOn())));
                 xt_list.pend[static_cast<std::size_t>(xt_pend_i)].r
-                    = xtfold::Rec{win_turn, cand_cutoff, leaf_tb, leaf_life, leafeval::t_inf};
+                    = xtfold::Rec{win_turn, cand_cutoff, leaf_tb, leaf_life, leafeval::t_inf, xt_clean};
+                if (xt_dup_live && !xt_served && xtfold::Verify())
+                {
+                    // What the fold-off re-roll of a duplicate cost: a servable one must cost NO units and move no
+                    // watermark (a leaf-table hit), else serving it would change units and play.
+                    const long long du = gamework::t_used - xt_u0;
+                    if (xt_servable)
+                    {
+                        xtfold::g_ver_servable.fetch_add(1, std::memory_order_relaxed);
+                        xtfold::g_ver_srv_units.fetch_add(du, std::memory_order_relaxed);
+                        if (du != 0) { xtfold::g_ver_srv_charged.fetch_add(1, std::memory_order_relaxed); }
+                        if (xt_moved) { xtfold::g_ver_srv_moved.fetch_add(1, std::memory_order_relaxed); }
+                    }
+                    else { xtfold::g_ver_unsrv_units.fetch_add(du, std::memory_order_relaxed); }
+                }
                 if (xt_dup_live && !xt_served && xtfold::Verify() && xt_dup.win != INT_MIN)
                 {
                     // (a) cutoff-aware equality: both exact -> equal; one exact -> it lies past the other's cutoff.
