@@ -1397,6 +1397,43 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
         if (ch.picks.empty()) { continue; }
         m.choices.push_back(ch);
     }
+    // AURA-WINDOW DOMINANCE (cost alternative, session 5; MTG_RESOURCE_AURA_DOM, default ON, =0 restores the full
+    // domain). Window w taps the host from t_w with its base lanes plus the first w Auras' bonuses; any later window
+    // has a superset of those lanes and the same `until`. A lane serves a demand iff avail <= time <= until
+    // (LaneServes), so window w can serve something a later window w' cannot only through a demand timed in
+    // [t_w, t_w'). With no such demand (a bill, a reserve bill, or ANY feed a fed filter could take, whatever its
+    // mode), every flow through w is a flow through w', so w is dropped: SOUND, no verdict changes. Not applied to a
+    // host that is re-tapped in the line (Retap: its first tap must come before the untap).
+    static const bool s_aura_dom = EnvOn("MTG_RESOURCE_AURA_DOM", true);
+    if (s_aura_dom)
+    {
+        std::vector<int> feed_pos;   // every position a fed filter could take its feed at (any mode)
+        for (const Choice& c : m.choices)
+        { if (c.kind == ChoiceKind::FilterMode) { for (int v : c.domain) { if (v >= 0) { feed_pos.push_back(v); } } } }
+        for (Choice& c : m.choices)
+        {
+            if (c.kind != ChoiceKind::AuraWindow || c.domain.size() < 2) { continue; }
+            const Source& src = m.srcs[static_cast<std::size_t>(c.src)];
+            bool retapped = false;
+            for (const Retap& r : m.retaps) { if (r.src == c.src) { retapped = true; break; } }
+            if (retapped) { continue; }
+            auto t_of = [&](int w) { return w == 0 ? src.avail : std::max(src.avail, src.auras[static_cast<std::size_t>(w - 1)].time); };
+            auto needed = [&](int lo, int hi)   // a demand in [lo, hi)
+            {
+                if (lo >= hi) { return false; }
+                for (const Demand& d : m.demands) { if (d.time >= lo && d.time < hi) { return true; } }
+                for (int v : feed_pos) { if (v * kSub < hi && (v + 1) * kSub > lo) { return true; } }
+                return false;
+            };
+            std::vector<int> keep;
+            int w_hi = -1;
+            for (int w : c.domain)   // latest first (m..0)
+            {
+                if (w_hi < 0 || needed(t_of(w), t_of(w_hi))) { keep.push_back(w); w_hi = w; }
+            }
+            c.domain = std::move(keep);
+        }
+    }
     return m;
 }
 
@@ -1905,6 +1942,8 @@ void TraceQuery(const LineQuery& q, const BoardModel& bm, const Verdict& v)
     std::fputs(o.c_str(), stderr);
 }
 
+bool OrderRuleOn() { static const bool v = EnvOn("MTG_RESOURCE_ORDER_RULE"); return v; }
+
 // ---- the memo ----------------------------------------------------------------------------------------
 struct MemoEntry { Verdict v; long long units = 0; };
 thread_local std::unordered_map<std::string, MemoEntry> t_memo;
@@ -2026,6 +2065,28 @@ private:
             if (may_pay) { for (int i = 0; i < n; ++i) { (IsEnabler(q, bm, i) ? ena : plain).push_back(i); } }
             order_searched = may_pay;
             if (!may_pay) {}
+            else if (OrderRuleOn())
+            {
+                // ORDER RULE (cost alternative, session 5; MTG_RESOURCE_ORDER_RULE, default OFF): instead of searching
+                // enabler permutations, try the ONE reorder the engine's own rule makes (ApplyPayableCastOrder's
+                // maker hoist, generalised to every enabler): the enablers first, in anchor order, then the plain
+                // steps in anchor order. LOSSY against the permutation search (an order only the search finds is
+                // refused); kept only if the Sea shadow shows no new refusal of an engine-paid line.
+                // Second pass (session 5, after the first measured 3,672 new Sea refusals -- Overgrowth then Wild
+                // Growth, which the engine pays cheaper-first): the enablers by ascending mana value (stable), first.
+                std::vector<int> hoist = ena; hoist.insert(hoist.end(), plain.begin(), plain.end());
+                std::vector<int> cheap = ena;
+                auto mv = [&](int i) { return q.steps[static_cast<std::size_t>(i)].pins.cost.ManaValue(); };
+                std::stable_sort(cheap.begin(), cheap.end(), [&](int a, int b) { return mv(a) < mv(b); });
+                cheap.insert(cheap.end(), plain.begin(), plain.end());
+                for (const std::vector<int>* o : { &hoist, &cheap })
+                {
+                    if (*o == anchor || (o == &cheap && cheap == hoist)) { continue; }
+                    ++order_leaves;
+                    const Verdict t = TryOrder(q, bm, *o, ss, true);
+                    if (t.kind != Verdict::Unpayable) { v = t; break; }
+                }
+            }
             else if (ena.size() > 7) { v.kind = Verdict::Unmodeled; v.unmodeled_reason = "order search over more than 7 enablers not built"; }
             else
             {

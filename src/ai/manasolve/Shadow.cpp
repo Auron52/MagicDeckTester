@@ -3,6 +3,7 @@
 #include "Shadow.h"
 
 #include "Certificate.h"
+#include "Play.h"
 #include "../EscStats.h"
 #include "../ManaOracle.h"
 #include "../../core/EnvFlags.h"
@@ -477,6 +478,7 @@ SiteTimer::~SiteTimer()
 
 void GameBegin()
 {
+    play::GameBegin();
     for (long long& n : t_sample_n) { n = 0; }
     if (!SiteStatsOn()) { return; }
     for (SiteAcc& a : t_acc) { a = SiteAcc{}; }
@@ -487,6 +489,7 @@ void GameBegin()
 
 void GameEnd(const char* job, int gi, unsigned long long seed)
 {
+    play::GameEnd(job, gi, seed);
     if (!SiteStatsOn()) { return; }
     const long long game = ThreadCpuNs() - t_game_t0 - (t_excluded - t_game_ex0);
     std::string line = "[pay-site] job=" + std::string(job != nullptr ? job : "-") + " gi=" + std::to_string(gi)

@@ -7,6 +7,7 @@
 #include "../core/GameEngine.h"
 #include "../ai/GameWorkMeter.h"
 #include "../ai/EscStats.h"
+#include "../ai/manasolve/Play.h"     // the mana-solver spike: prototype A in play (per-game line)
 #include "../ai/manasolve/Shadow.h"   // H5: the mana-solver spike's per-game site timers
 #include "../core/GameLogger.h"
 #include "../core/SpellEffects.h"   // MTG_PREPAY_WILD_AUDIT per-game counts (t_pwt_game_*)
@@ -2671,6 +2672,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                 const long long pbp0 = TurnSolver::PutBackPriceCharged();
                 manasolve::shadow::GameBegin();   // H5 site timers (MTG_PAY_SITE_STATS; inert when off)
                 int wt = engine->RunGame(state, job.max_turns);
+                manasolve::play::NoteResult(state, wt, global_gi);   // MTG_MANA_SOLVER_PLAY(_STATS) only
                 manasolve::shadow::GameEnd(job.name.c_str(), wi.game, static_cast<unsigned long long>(state.game_seed));
                 escstats::t_job = nullptr; escstats::t_gi = -1;
                 // FREE TURNS (MTG_FREE_TURNS): one line per game that took any, so a measurement can report the

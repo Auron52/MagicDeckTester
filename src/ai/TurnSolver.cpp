@@ -35,6 +35,7 @@
 #include "../core/RevelationPackages.h"   // Blood Sun step 6: the Diabolic Revelation package axis
 #include "../core/Trace.h"
 #include "manasolve/Shadow.h"   // the mana-solver spike: H3 site shadow + H5 site timers (inert unless flagged)
+#include "manasolve/Play.h"     // the mana-solver spike: prototype A in play (MTG_MANA_SOLVER_PLAY, default OFF)
 #include <algorithm>
 #if defined(__linux__)
 #include <execinfo.h>   // MTG_CROSSING_LAND_STATS=3 caller chain (print-only)
@@ -69706,6 +69707,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     int      mc_last_gmask       = -1;   // group-part mask of the cached verdict (-1 = empty)
     bool     mc_reject           = false;
     bool     mc_mana_ok          = false;
+    int      mc_sv               = -1;   // MTG_MANA_SOLVER_PLAY: the solver verdict of the cached accept (-1 = none)
     // DEFERRED best materialization (perf, 2026-09-06): the walk records the winning SELECTION
     // (indices + the rare surplus-fill substitution), never the Action vector -- profiling a Melira
     // combo game (g88) showed 12-17% of the WHOLE game inside Action copy-ctors from rebuilding
@@ -70271,6 +70273,17 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                                            manasolve::shadow::Recompute(), sa);
             }
         };
+        // MTG_MANA_SOLVER_PLAY (prototype A in play; manasolve/Play.h; DEFAULT OFF): the solver answers this subset
+        // FIRST, on the R4 board (the undecided plan's greedy pre-combat drop). Unpayable refuses here; Payable skips
+        // every mana check below (and the deferred rescue / Aura-payer checks); no verdict (-1) leaves the chain as is.
+        // A cached accept keeps the verdict it was admitted with.
+        int sv = -1;
+        if (manasolve::play::On())
+        {
+            sv = mc_hit ? mc_sv
+                        : manasolve::play::Ask(manasolve::shadow::Site::Consider, state, cands, sel, is_pre_combat);
+            if (sv == 0) { mc_store_reject(); return; }
+        }
         ManaPool eff = pool, eff_nc = pool_noncreature;
         bool credited = false;
         int  simul_ritual_credit = 0;
@@ -70559,7 +70572,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         // below. Equal to eff when no such ritual is selected (or the lever is off). Lockstep twin in
         // EnumeratePlans.
         ManaPool eff_cg = eff, eff_nc_cg = eff_nc;
-        if (mana_ok && any_colour_ritual
+        if (sv < 0 && mana_ok && any_colour_ritual
             && ColourExactRitualCredit(pool, pool_noncreature, cands, sel, eff_cg, eff_nc_cg)
             && !(eff_cg.CanPay(combined) && eff_nc_cg.CanPay(noncreature_combined)))
         { mc_store_reject(); return; }
@@ -70603,7 +70616,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         }
         const bool pending_noncombat_discount = !mana_ok
             && SubsetHasPendingNoncombatDiscount(state, cands, sel);
-        if (resc_tot_short && rescue_total_gate && !pending_noncombat_discount)
+        if (sv < 0 && resc_tot_short && rescue_total_gate && !pending_noncombat_discount)
         { mc_store_reject(); return; }
         // THE EDF LAND-AURA RANGE (MTG_EDF_AURA_RANGE; see EngineFlags.h). The filter payer pays every
         // land Aura FIRST (its producer pass), so a subset that pays only with an Aura moved behind an
@@ -70663,7 +70676,8 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         // payer (see aura_payer_defer) when it is the expensive kind (a filter board -> a board copy and
         // a full payment walk). Only then: without a filter the rescue is free to refuse, and scoring
         // every refused subset would cost more than asking.
-        if (!mana_ok && any_filter && aura_payer_defer && s_rescue_defer) { rescue_pending = true; }
+        if (sv >= 0) {}   // MTG_MANA_SOLVER_PLAY: the solver's verdict stands (see above)
+        else if (!mana_ok && any_filter && aura_payer_defer && s_rescue_defer) { rescue_pending = true; }
         else if (!mana_ok && !(any_filter && SubsetPayableWithFilters(state, cands, sel))
                  && !range_rescue()
                  && !(pending_noncombat_discount && SubsetPayableSequential(state, cands, sel)))
@@ -70708,7 +70722,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         // Computed INSIDE the guard, not before it: `have_eff_c` is read by nothing but the
         // SubsetPayable call, and on a mana-cache hit (or a filter-rescued !mana_ok subset) that
         // call does not happen -- so the widen used to run for a value that was then dropped.
-        if (!mc_hit && (mana_ok || s_rescued_color_gate))
+        if (sv < 0 && !mc_hit && (mana_ok || s_rescued_color_gate))
         {
             bool have_rock_c[5];
             const bool* have_eff_c = WidenHaveWithSubsetRocks(have_colors, have_rock_c, cands, sel,
@@ -70720,7 +70734,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         // ... and the COUNT the gate above deliberately does not model: two white pips off one white
         // source. Only on the flat-pool path -- a subset rescued by SubsetPayableWithFilters was
         // judged by a real payment, and colour_feas is unusable on a filter board anyway.
-        if (!mc_hit && mana_ok
+        if (sv < 0 && !mc_hit && mana_ok
             && ((colour_feas.usable
                  && !colour_feas.Payable(cands, sel, PoolCredit(pool, eff_cg),
                                          /*noncreature_only=*/false, &colour_demand))
@@ -70736,7 +70750,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         // credit. Flat path only, like the gates themselves -- a rescued subset was already judged by
         // the real payer. The cache key (the group-part mask) covers every hand cast, so a cached
         // verdict already carries this answer.
-        if (aura_exact && !mc_hit && mana_ok)
+        if (sv < 0 && aura_exact && !mc_hit && mana_ok)
         {
             bool have_rock_b[5];
             const bool* have_b = WidenHaveWithSubsetRocks(have_colors_board, have_rock_b, cands, sel,
@@ -70797,7 +70811,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                 { mc_store_reject(); return; }
             }
         }
-        if (mana_cache_on && !mc_hit) { mc_last_gmask = gmask; mc_reject = false; mc_mana_ok = mana_ok; }
+        if (mana_cache_on && !mc_hit) { mc_last_gmask = gmask; mc_reject = false; mc_mana_ok = mana_ok; mc_sv = sv; }
         // The DEFERRED checks (MTG_SOLVE_RESCUE_DEFER / MTG_SOLVE_AURA_PAYER_DEFER): asked only of a subset that would
         // replace the best (below). One expression for both askers, so the spike's shadow asks exactly the engine's.
         auto deferred_checks_pass = [&]() -> bool
@@ -97021,10 +97035,16 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         const bool resc_tot_short =
             !mana_ok && any_filter && conv_total_preserving && rescue_total_gate
             && combined.ManaValue() > static_cast<int>((credited ? eff : pool).Total());
-        bool mana_reject = resc_tot_short
-                        || (!mana_ok && !(any_filter && SubsetPayableWithFilters(state, cands, sel)));
-        if (mana_reject) { _ct.label = "flat-pool"; }
-        if (mana_reject && exec_feas_rescues()) { mana_reject = false; _ct.label = "early-gate"; }
+        // MTG_MANA_SOLVER_PLAY (mana-redesign spike, prototype A in play; manasolve/Play.h; DEFAULT OFF): the
+        // resource-time solver answers this subset's mana gate FIRST. A verdict (sv >= 0) replaces the whole chain
+        // below (flat pool, rescues, colour models); no verdict (-1) leaves the chain exactly as it was.
+        const int sv = (manasolve::play::On() && !manaoracle::t_gate_observe)
+                     ? manasolve::play::Ask(manasolve::shadow::Site::Gate, state, cands, sel, /*plan_land=*/false) : -1;
+        bool mana_reject = sv >= 0 ? sv == 0
+                        : (resc_tot_short
+                           || (!mana_ok && !(any_filter && SubsetPayableWithFilters(state, cands, sel))));
+        if (mana_reject) { _ct.label = sv == 0 ? "solver" : "flat-pool"; }
+        if (mana_reject && sv < 0 && exec_feas_rescues()) { mana_reject = false; _ct.label = "early-gate"; }
         // The Hunt/Edge pair can spend a filter's second mana across its two
         // casts even when the single-route filter retry misses that order.
         // Keep this rescue on that observed shape: widening every filtered
@@ -97042,7 +97062,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             }
             hunt_edge_pair = has_hunt && has_edge;
         }
-        const bool existing_filter_uncertain = mana_reject && n_live_filter_gains > 0
+        const bool existing_filter_uncertain = mana_reject && sv < 0 && n_live_filter_gains > 0
             && (hunt_edge_pair || (cascade_edge_rescue && has_cascade && has_edge))
             && combined.ManaValue() <= static_cast<int>(pool.Total()) + n_live_filter_gains
             && noncreature_combined.ManaValue()
@@ -97054,14 +97074,14 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         // order pays both (Breaching Dragonstorm gi101733 T8). Admit only a
         // multi-cast subset whose total and noncreature totals fit the optimistic
         // pool; the real apply still judges the exact sequence.
-        const bool fresh_filter_uncertain = mana_reject && fresh_ramp_filter && sel.size() >= 2
+        const bool fresh_filter_uncertain = mana_reject && sv < 0 && fresh_ramp_filter && sel.size() >= 2
             && combined.ManaValue() <= static_cast<int>(pool.Total())
             && noncreature_combined.ManaValue() <= static_cast<int>(pool_noncreature.Total());
         if (fresh_filter_uncertain) { mana_reject = false; _ct.label = "fresh-ramp-filter"; }
         // The flat pool excludes a human Satyr's literal target choice. A
         // selected untap action may supply the later cast, and the exact
         // ApplyPlan trial (then the committed apply) judges the real order.
-        if (mana_reject && HumanPlayActive())
+        if (mana_reject && sv < 0 && HumanPlayActive())
         {
             for (int j : sel)
             {
@@ -97088,7 +97108,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             }
         }
         if (seq_on && seq_spend && !mana_reject) { apply_seq(); }   // survivor: keep its pool honest
-        if (mana_reject && CostReframeEnabled() && reducer_attach_safe)
+        if (mana_reject && sv < 0 && CostReframeEnabled() && reducer_attach_safe)
         {
             // Cost reframe (MTG_COST_REFRAME): an INTERACTING subset (reducer/ritual/affinity/rock) the
             // flat-pool aggregate rejects may still be payable once its same-turn discount/float RESOLVES in
@@ -97185,7 +97205,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             for (int ci = 0; ci < 5; ++ci) { have_haste[ci] = have_eff[ci] || ((haste_cols >> ci) & 1); }
             have_eff = have_haste;
         }
-        if (!sel_col_reducer && !fresh_filter_uncertain
+        if (sv < 0 && !sel_col_reducer && !fresh_filter_uncertain
             && !SubsetPayable(have_eff, cands, sel, &colour_demand))
         {
             _ct.label = "colour-exists";                    // ef-* labels overwrite on a failed rescue
@@ -97196,7 +97216,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         // MTG_RITUAL_FLOAT_COLOR_EXACT -- twin of Solve::consider's (see there): the fixed-colour
         // ritual float re-asked in its own colour, and the pool handed to the colour-count gate.
         ManaPool eff_cg = eff, eff_nc_cg = eff_nc;
-        if (!manaoracle::t_gate_observe && mana_ok && any_colour_ritual && exec_feas != 1
+        if (sv < 0 && !manaoracle::t_gate_observe && mana_ok && any_colour_ritual && exec_feas != 1
             && ColourExactRitualCredit(pool, pool_noncreature, cands, sel, eff_cg, eff_nc_cg)
             && !(eff_cg.CanPay(combined) && eff_nc_cg.CanPay(noncreature_combined))
             && !exec_feas_rescues())
@@ -97207,7 +97227,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         }
         // ... and the COUNT it does not model (see the twin in Solve::consider). Flat-pool path
         // only: the filter fallback and the cost reframe both judge by other means.
-        if (!manaoracle::t_gate_observe && mana_ok && !sel_col_reducer && exec_feas != 1
+        if (sv < 0 && !manaoracle::t_gate_observe && mana_ok && !sel_col_reducer && exec_feas != 1
             && ((colour_feas.usable
                  && !colour_feas.Payable(cands, sel, PoolCredit(pool, eff_cg),
                                          /*noncreature_only=*/false, &colour_demand))

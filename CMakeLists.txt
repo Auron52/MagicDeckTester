@@ -155,6 +155,7 @@ add_library(mtg-core STATIC
     src/ai/manasolve/EngineSolver.cpp
     src/ai/manasolve/LineQuery.cpp
     src/ai/manasolve/Shadow.cpp
+    src/ai/manasolve/Play.cpp
     src/ai/manasolve/ResourceSolver.cpp
     src/ai/manasolve/SolverList.cpp
     src/ai/PlanContext.cpp

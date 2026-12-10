@@ -5,7 +5,21 @@ harness `0ab75bbd7` (origin/wip/mana-spike-harness-20261210). Pushed. Nothing to
 IDENTICAL). The §9.3 report is `docs/design/mana-proto-a-report.md`; its five-deck numbers come from run `a5-five20`
 (see "Running"), still partial at handoff.
 
-## Session 4 (2026-12-10) -- READ THIS FIRST
+## Session 5 (2026-12-10) -- IN-PLAY measurement -- READ THIS FIRST
+- Lever `MTG_MANA_SOLVER_PLAY` (default OFF; heurarm slot `MANA_SOLVER_PLAY`, so a manifest's `flags` block runs both
+  arms in ONE batch): `src/ai/manasolve/Play.{h,cpp}`; hooks in `TurnSolver.cpp` (gate chain in EnumeratePlansCore:
+  `const int sv = ...`; Solve::consider: `int sv = -1; ... mc_sv`). Diagnostics: `MTG_MANA_SOLVER_PLAY_STATS=1`
+  (per-game `[mana-play]` line: CPU, win turn, final-state fingerprint, gate/consider counters),
+  `_AUDIT=1` (engine-apply check of every verdict: downstream waste), `_AUDIT_TRACE=<n>`, `_SLOW_US=<us>`.
+- Driver: `scripts/mana_inplay.py --name <run> --games N [--audit]` (one pooled batch, both arms, seeds/gi 950000+).
+- Identity: lever OFF == HEAD (mtg-d6) on 96 games, six decks (digests + units identical): `build/scratch/mana-proto-a/ident/`.
+- Cost alternatives: `MTG_RESOURCE_AURA_DOM` (default ON, sound: 0 verdict changes Sea / EDF / AA, but it removes
+  nothing: every inter-arrival window holds the next Aura's own bill) and `MTG_RESOURCE_ORDER_RULE` (default OFF: v1
+  3,672 / v2 663 new Sea refusals of engine-paid lines -> not kept). Corpus runs `c-e1-*`, `c-e2-*`, `c-e3-sea`.
+- Binaries: `build/scratch/mana-proto-a/mtg-e1` (lever + aura-dom), `mtg-e2` (+ slow / audit traces), `mtg-e3`
+  (+ order rule v2) = the in-play binary.
+
+## Session 4 (2026-12-10)
 - Commit: see `git log` (one commit on top of a43bd2bb8): R13 (Remand rider), R4b (energy in the memo key), R9 (wild
   stash), R12 (Generator Servant pre-pass + the creature-spell haste take, two passes), trace extras
   (`MTG_RESOURCE_TRACE` now prints the solver's own certificate result, the starting float and the haste stash),
