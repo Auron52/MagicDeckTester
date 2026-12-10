@@ -5237,8 +5237,67 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
         cost_hybrid_mask |= 1u << (cost.hybrid_pair[h] & 0xF);
     }
     static const bool s_generic_surplus = EnvOn("MTG_BT_GENERIC_SURPLUS", true);
-    const bool generic_covered = s_generic_surplus && cost.twobrid_count == 0 && cost.snow_pips == 0
-                              && floating.Total() >= cost.ManaValue();
+    bool generic_covered = s_generic_surplus && cost.twobrid_count == 0 && cost.snow_pips == 0
+                        && floating.Total() >= cost.ManaValue();
+    // FLOAT CONSUMERS. A source still untapped at this node that SPENDS floating mana (the ConsumeFloating sites in
+    // this worker: filter, ramp filter, any-colour filter, untap burst, fed scaled land) can turn a unit of a colour
+    // the cost does not name into the colour it lacks, so that unit is not surplus. 2026-12-10, Windows CI red:
+    // Nykthos fed for {R} off two Forests -- once the first Forest floats {G} the total covers {R}'s MV 1, and the
+    // second Forest's {G} (the other half of the {2} feed) was pruned (test_beasts_cards "Nykthos: the payer branches
+    // every colour"; test_merfolk_turns "A replaced Three Tree City").
+    //  * A fed SCALED land can net NEGATIVE ({2} in, devotion out), so "total >= MV" no longer proves the generic
+    //    covered: the prune is off at any node where one is untapped.
+    //  * Every other consumer nets >= 0 and eats ONE unit per activation, so one more unit of colour c can only
+    //    matter while the pool's surplus of c (beyond the cost's c pips) is below the number of untapped consumers
+    //    that accept c; at or above it, the floating surplus already feeds every one of them. The colour-specific
+    //    feeds (a strict filter's own colours, an untap burst's feed colour) count only toward their colours, so
+    //    Coin Flip's Cascade Bluffs keeps U/R one unit deeper and leaves the 300-Treasure W/B/G/C branches pruned.
+    int bt_feed_any = 0;
+    int bt_feed_col[6] = { 0, 0, 0, 0, 0, 0 };   // indexed by Color
+    if (generic_covered)
+    {
+        for (const auto& cand : cands)
+        {
+            const int i = cand.first;
+            if (state.battlefield[i].tapped || (reserved_mask & (1ull << i))) { continue; }
+            const CardParams& cp = cand.second->params;
+            if (IsScaledManaLand(*cand.second) && cp.mana_per_creature_feeder_generic > 0)
+            { generic_covered = false; break; }
+            if (cp.is_filter)
+            {
+                if (FilterFeedStrictOn())
+                {
+                    for (Color c : cp.produces) { ++bt_feed_col[static_cast<int>(c)]; }
+                    if (floating.wild > 0) { ++bt_feed_any; }   // conservative: a wild unit may feed it
+                }
+                else { ++bt_feed_any; }
+            }
+            else if (cp.ramp_filter || cp.any_color_filter) { ++bt_feed_any; }
+            if (cp.untap_creature_cost.has_value())
+            {
+                const std::optional<Color> feed = UntapBurstFeedColor(*cand.second);
+                if (feed.has_value()) { ++bt_feed_col[static_cast<int>(*feed)]; } else { ++bt_feed_any; }
+            }
+        }
+    }
+    auto bt_colour_still_helps = [&](Color c) -> bool
+    {
+        if (BtColourStillHelps(cost, floating, c, cost_hybrid_mask)) { return true; }
+        const int cap = bt_feed_any + bt_feed_col[static_cast<int>(c)];
+        if (cap == 0) { return false; }
+        int have = 0, need = 0;
+        switch (c)
+        {
+            case Color::White:     have = floating.white;     need = cost.white;     break;
+            case Color::Blue:      have = floating.blue;      need = cost.blue;      break;
+            case Color::Black:     have = floating.black;     need = cost.black;     break;
+            case Color::Red:       have = floating.red;       need = cost.red;       break;
+            case Color::Green:     have = floating.green;     need = cost.green;     break;
+            case Color::Colorless: have = floating.colorless; need = cost.colorless; break;
+            default:               return true;
+        }
+        return have - need < cap;
+    };
 
     for (std::size_t ci = 0; ci < cands.size(); ++ci)
     {
@@ -5989,7 +6048,7 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
                     && (state.battlefield[i].card.IsLand() || UntapLandHostCount(state, state.battlefield[i]) == 0);
                 for (Color c : *order_ptr)
                 {
-                    if (plain_yield && !BtColourStillHelps(cost, floating, c, cost_hybrid_mask)) { continue; }   // see GENERIC-SURPLUS
+                    if (plain_yield && !bt_colour_still_helps(c)) { continue; }   // see GENERIC-SURPLUS / FLOAT CONSUMERS
                     if (collapse_colors && !(special_mask & (1u << static_cast<int>(c))))
                     {
                         if (generic_rep_done) { continue; }   // interchangeable generic mana already tried
