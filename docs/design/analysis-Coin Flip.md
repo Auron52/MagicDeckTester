@@ -832,3 +832,20 @@ Defaults are the USER's call (lossy heuristics); recommended ON (both). Gate wit
 `gate5.log`: coinflip 16,909 ms/game (worst coinflip_regression_d5_b20) vs hinata 6,741, same run. The source defaults
 are still OFF: whether they ship is the USER's call (question asked 08:10). If ON: flip both defaults, re-run the
 gate from source defaults, then admission (regression rows + GT accept) -> mulligan profile -> value leaf.
+
+#### 2026-12-10 08:45 UTC: defaults ON (USER), Treasure-skip gated, flip-blind instrument
+- **USER: both Tavern victim prunes default ON** (*"the changes make sense logically to me ... your suggestion seems
+  reasonable"*). Source defaults flipped in coin-rebase; `=0` restores the full menus.
+- **Treasure skip gated on board size** (`bn >= 32`, cheap field prefilter, coin-rebase ef9811657). ABBA x120
+  (Maze's End / Mirrorwing / Pirates d3b10): +1.2% total wall (ungated +3.0%), per-deck deltas inside same-arm
+  spread, digests identical. Coin Flip seed 920184: 167 s skip ON vs 232 s OFF, same digest.
+- **Blind mode now hides coin flips** (USER: *"non-clairvoyant should also not be able to predict the coin flip"*).
+  `GameState::coin_flip_salt` (0 in real play = the old hash, byte-identical) is set on the blinded SEARCH copy
+  (`MTG_SEARCH_BLIND_FLIPS`, default ON inside blind mode); AI predictions from the real state
+  (`CoinFlipPredictAt`: Yusri's count, the attack check, Fiery stop counts, the solver's Fiery enumeration) read
+  an independent blind tape. Every earlier "blind" Coin Flip number (incl. the Braingeyser menu check) was
+  flip-clairvoyant. Known gap: the executor does not re-solve after a real flip lands differently from the
+  plan's (draws have breakpoint machinery; flips do not), so blind Coin Flip play is pessimistic in absolute
+  terms; arms of an A/B share it.
+- USER goal restated: Coin Flip in the regression suite and playable in the viewer for references. Next:
+  backstop screen -> smoke/regression/overnight scoped runs + accept -> batched landing.
