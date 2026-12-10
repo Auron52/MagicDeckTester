@@ -5635,10 +5635,12 @@ bool ApplyManaIdealCastArrangement(const GameState& state, const std::vector<Act
                     if (helps(produces, false, acts[static_cast<std::size_t>(order[start + b])].cost))
                     { before(a, b); }
                 }
-                // E: put a rock before an Aura only when its output can contribute to that Aura's bill.
+                // E, with the USER's compound C/E ruling: a tapped host's Aura cannot improve the
+                // supply before the untapper, so keep the productive rock ahead of that Aura too.
                 if (cs[a].rock && cs[b].aura)
                 {
-                    if (helps(cs[a].def->params.produces, cs[a].def->card.HasSupertype(Supertype::Snow),
+                    if (cs[b].host_tapped == 1
+                        || helps(cs[a].def->params.produces, cs[a].def->card.HasSupertype(Supertype::Snow),
                               acts[static_cast<std::size_t>(order[start + b])].cost)) { before(a, b); }
                     else { before(b, a); }
                 }

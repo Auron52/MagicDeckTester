@@ -10,6 +10,7 @@
 #include "../ManaPayment.h"         // CastOrderLess, ApplyDeckCastArrangement, ... (the shared cast-order helpers)
 #include "../../cards/CardDatabase.h"
 #include "../../core/EnvFlags.h"
+#include "../../core/SpellEffects.h" // EffectiveCyclingCostFor
 
 #include <algorithm>
 #include <atomic>
@@ -194,15 +195,15 @@ StepKind KindOf(const Action& a)
         case K::PlayLand:          return StepKind::Land;
         case K::SacForMana:
         case K::BankManaTap:       return StepKind::ManaAction;
+        case K::DigDraw:           return StepKind::Activation;
         case K::Suspend:
         case K::DiscardToLandsEdge:
-        case K::DigDraw:
         case K::ComboRoute:        return StepKind::Special;
         default:                   return StepKind::Activation;
     }
 }
 
-Step MakeStep(const Action& a, int index)
+Step MakeStep(const GameState& state, const Action& a, int index)
 {
     Step st;
     st.kind         = KindOf(a);
@@ -211,6 +212,9 @@ Step MakeStep(const Action& a, int index)
     st.def          = DefOf(a);
     Pins& p         = st.pins;
     p.cost            = a.cost;
+    if (a.kind == Action::Kind::DigDraw && !a.dig_sacrifice && st.def != nullptr
+        && st.def->params.cycling_cost.has_value())
+    { p.cost = EffectiveCyclingCostFor(state, *st.def); }
     p.aura_host       = a.enchant_target;
     p.kicked          = a.kicked;
     p.kick_count      = a.kick_count;
@@ -292,7 +296,7 @@ static LineQuery BuildLineQuery(const GameState& state, const TurnSolver::Plan& 
     {
         if (i < 0 || i >= n || placed[static_cast<std::size_t>(i)] != 0) { return; }
         placed[static_cast<std::size_t>(i)] = 1;
-        q.steps.push_back(MakeStep(acts[static_cast<std::size_t>(i)], i));
+        q.steps.push_back(MakeStep(state, acts[static_cast<std::size_t>(i)], i));
         q.steps.back().anchor_approx = approx || human;
     };
 

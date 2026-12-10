@@ -256,13 +256,13 @@ TEST_CASE("mana ideal order: approved Aura rock untapper and life-gain constrain
     CHECK(ordered({ aura("Wild Growth", 2), aura("Utopia Sprawl", 1) })
           == std::vector<std::string>{ "Utopia Sprawl", "Wild Growth" });
 
-    // The compound C/E cycle is awaiting a user ruling. Do not silently choose an edge to discard.
+    // USER's compound C/E ruling: the tapped Aura cannot help fund the productive enablers.
     const std::vector<Action> conflict{ aura("Wild Growth", 2), aura("Overgrowth", 1), Cast(s, "Sol Ring") };
     std::vector<int> order{ 0, 1, 2 };
     int conflicts = 0;
-    CHECK_FALSE(ApplyManaIdealCastArrangement(s, conflict, order, &conflicts));
-    CHECK(conflicts == 1);
-    CHECK(order == std::vector<int>{ 0, 1, 2 });
+    CHECK(ApplyManaIdealCastArrangement(s, conflict, order, &conflicts));
+    CHECK(conflicts == 0);
+    CHECK(order == std::vector<int>{ 2, 1, 0 });
     Action barrier;
     barrier.kind = Action::Kind::ActivateVial;
     CHECK(ordered({ aura("Utopia Sprawl", 1), barrier, aura("Wild Growth", 1) })
@@ -333,6 +333,66 @@ TEST_CASE("mana ideal order: a concrete early-untapper fallback remains unencode
     const auto refused = manasolve::SolveChecked(*ideal, q);
     CHECK(heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] == 0);
     CHECK(refused.kind == manasolve::Verdict::Unpayable); // approved ideal fails; no fallback yet
+}
+
+TEST_CASE("mana ideal order: outside-host funds expose a stronger-Aura priority gap")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    GameState s = Board({ "Forest", "Forest", "Wild Growth" },
+                        { "Sol Ring", "Overgrowth", "Wild Growth", "Muscle Sliver" });
+    s.players[0].life = 20; s.players[1].life = 20; s.players[0].lands_played_this_turn = 1;
+    s.battlefield[2].aura_attached_to = 1;
+    Action over = Cast(s, "Overgrowth"); over.enchant_target = 2;
+    Action growth = Cast(s, "Wild Growth"); growth.enchant_target = 1;
+    const std::vector<Action> efficient{ Cast(s, "Sol Ring"), over, growth, Cast(s, "Muscle Sliver") };
+    // Enchanted Forest gives GG: Ring costs G, leaving G. Ring's CC plus that G pays
+    // Overgrowth without tapping its bare host. That host's GGG then pays Growth and Sliver.
+    CHECK(Run(s, efficient).kind == manasolve::Verdict::Payable);
+    CHECK(Run(s, { growth, Cast(s, "Sol Ring"), over, Cast(s, "Muscle Sliver") }).kind
+          == manasolve::Verdict::Unpayable);
+    heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = 1;
+    // Characterize the remaining ideal-rule gap; no blanket permutation rescue is installed.
+    CHECK(Run(s, efficient, manasolve::OrderPolicy::NearestPayable).kind == manasolve::Verdict::Unpayable);
+}
+
+TEST_CASE("mana strategy: holding the early Cloud preserves next-turn ramp")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    GameState s = Board({ "Forest", "Mountain", "Yavimaya Coast" },
+                        { "Trace of Abundance", "Cloud of Faeries", "Peregrine Drake" });
+    s.players[0].life = 20; s.players[1].life = 20; s.players[0].lands_played_this_turn = 1;
+    s.battlefield[0].tapped = true;
+    Action trace = Cast(s, "Trace of Abundance"); trace.enchant_target = 3;
+    auto apply = [&](const std::vector<Action>& actions)
+    {
+        TurnSolver::Plan p; p.land_decided = true; p.searched_order = true; p.actions = actions;
+        auto q = manasolve::LineQueryFromPlan(s, p, true); q.order = manasolve::OrderPolicy::Fixed;
+        auto solver = manasolve::MakeSolver("resource"); manasolve::ResourceMemoClear();
+        const auto v = manasolve::SolveChecked(*solver, q);
+        REQUIRE(v.kind == manasolve::Verdict::Payable);
+        GameState out;
+        REQUIRE(manasolve::CheckCertificate(q, v.cert, &out).ok());
+        return out;
+    };
+    GameState early = apply({ Cast(s, "Cloud of Faeries"), trace });
+    GameState held = apply({ trace });
+    auto holds_cloud = [](const GameState& b)
+    { return std::any_of(b.players[0].hand.begin(), b.players[0].hand.end(), [](const Card& c)
+      { return c.m_name.str() == "Cloud of Faeries"; }); };
+    CHECK_FALSE(holds_cloud(early)); CHECK(holds_cloud(held));
+    // Compare the next main phase after the same untap, with no draw, land drop or combat.
+    // Early Cloud supplied no net ramp this turn. Held Cloud can now retap the enchanted land.
+    for (GameState* b : { &early, &held })
+    {
+        ++b->turn_number; b->floating_mana = ManaPool{};
+        for (Permanent& p : b->battlefield) { p.tapped = false; p.entered_this_turn = false; }
+    }
+    CHECK(Run(early, { Cast(early, "Peregrine Drake") }).kind == manasolve::Verdict::Unpayable);
+    const auto ramp = Run(held, { Cast(held, "Cloud of Faeries"), Cast(held, "Peregrine Drake") });
+    CHECK(ramp.kind == manasolve::Verdict::Payable);
 }
 
 TEST_CASE("mana ideal order: inexpensive resource enablers precede the bills they fund")
@@ -676,6 +736,142 @@ TEST_CASE("resource solver: creature-only mana preserves one-colour bundles")
     CHECK(Run(mixed, { Cast(mixed, "Crystalline Sliver") }).kind == manasolve::Verdict::Unpayable);
     GameState mono = Board({ "Somberwald Sage" }, { "Galvanic Alchemist" });
     CHECK(Run(mono, { Cast(mono, "Galvanic Alchemist") }).kind == manasolve::Verdict::Payable);
+}
+
+TEST_CASE("resource solver: a declared hand cycle has its own canonical payment")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    GameState s = Board({ "Island", "Island" }, { "Ponder", "Curator of Mysteries" });
+    s.players[0].life = 20; s.players[1].life = 20;
+    s.players[0].lands_played_this_turn = 1;
+    for (int i = 0; i < 30; ++i) { s.players[0].library.push_back(CardDatabase::Instance().Lookup("Forest")->card); }
+    Action cycle;
+    cycle.kind = Action::Kind::DigDraw; cycle.card_name = "Curator of Mysteries";
+    cycle.def = CardDatabase::Instance().Lookup("Curator of Mysteries");
+    cycle.cost = EffectiveCyclingCostFor(s, *cycle.def);
+    cycle.hand_index = -1; cycle.devour_count = -1; cycle.ponder_keep = -1;
+    TurnSolver::Plan p;
+    p.land_decided = true; p.searched_order = true; p.dig_choice = 0;
+    p.actions = { Cast(s, "Ponder"), cycle };
+    std::vector<manaoracle::PayOption> script(2);
+    for (int i = 0; i < 2; ++i)
+    {
+        script[static_cast<std::size_t>(i)].what = "{U}";
+        TurnSolver::PreTap tap; tap.name = "Island"; tap.num = i + 1; tap.color = static_cast<int>(Color::Blue);
+        script[static_cast<std::size_t>(i)].taps.push_back(tap);
+    }
+    GameState paid;
+    const auto proof = manasolve::CheckScript(s, p, true, script, false, &paid);
+    REQUIRE_MESSAGE(proof.ok(), proof.why);
+    CHECK(std::none_of(paid.players[0].hand.begin(), paid.players[0].hand.end(), [](const Card& c)
+        { return c.m_name.str() == "Curator of Mysteries"; }));
+    CHECK(paid.players[0].cards_drawn_this_turn == 2);
+    auto q = manasolve::LineQueryFromPlan(s, p, true);
+    q.order = manasolve::OrderPolicy::Fixed;
+    q.augment = true; q.augment_ext = false; q.want_cert = true;
+    manasolve::ResourceMemoClear();
+    auto solver = manasolve::MakeSolver("resource");
+    const auto v = manasolve::SolveChecked(*solver, q);
+    REQUIRE(v.kind == manasolve::Verdict::Payable);
+    CHECK(manasolve::CheckCertificate(q, v.cert).ok());
+    REQUIRE(v.cert.script.size() == 2);
+    GameState live = s;
+    {
+        manaoracle::RealPayScope pay(live, v.cert.script);
+        TurnSolver::ApplyPlan(live, p, true);
+        CHECK_FALSE(pay.h.abandoned); CHECK(pay.h.next == 2);
+    }
+    CHECK(live.players[0].cards_drawn_this_turn == 2);
+}
+
+TEST_CASE("resource solver: an earlier cycling reducer changes the paid bill to zero")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    GameState s = Board({ "Forest", "Forest" }, { "Fluctuator", "Drifting Meadow" });
+    s.players[0].life = 20; s.players[1].life = 20; s.players[0].lands_played_this_turn = 1;
+    for (int i = 0; i < 30; ++i) { s.players[0].library.push_back(CardDatabase::Instance().Lookup("Forest")->card); }
+    Action cycle;
+    cycle.kind = Action::Kind::DigDraw; cycle.card_name = "Drifting Meadow";
+    cycle.def = CardDatabase::Instance().Lookup("Drifting Meadow"); cycle.hand_index = -1;
+    cycle.cost.generic = 9; // canonical cost must not trust a stale enumeration hint
+    cycle.devour_count = -1; cycle.ponder_keep = -1;
+    TurnSolver::Plan p;
+    p.land_decided = true; p.searched_order = true; p.dig_choice = 0;
+    p.actions = { Cast(s, "Fluctuator"), cycle };
+    std::vector<manaoracle::PayOption> script(2);
+    script[0].what = "{2}"; script[1].what = ManaCost{}.ToString();
+    for (int id : { 1, 2 })
+    { TurnSolver::PreTap t; t.name = "Forest"; t.num = id; t.color = static_cast<int>(Color::Green); script[0].taps.push_back(t); }
+    GameState paid;
+    const auto proof = manasolve::CheckScript(s, p, true, script, false, &paid);
+    REQUIRE_MESSAGE(proof.ok(), proof.why);
+    CHECK(paid.players[0].cards_drawn_this_turn == 1);
+    auto q = manasolve::LineQueryFromPlan(s, p, true);
+    REQUIRE(q.steps.size() == 2);
+    CHECK(q.steps[1].pins.cost.generic == 2);
+    q.order = manasolve::OrderPolicy::Fixed; q.augment = true; q.augment_ext = false; q.want_cert = true;
+    manasolve::ResourceMemoClear(); auto solver = manasolve::MakeSolver("resource");
+    const auto v = manasolve::SolveChecked(*solver, q);
+    REQUIRE(v.kind == manasolve::Verdict::Payable);
+    CHECK(manasolve::CheckCertificate(q, v.cert).ok());
+    REQUIRE(v.cert.script.size() == 2);
+    CHECK(v.cert.script[1].what == ManaCost{}.ToString());
+    GameState live = s;
+    {
+        manaoracle::RealPayScope pay(live, v.cert.script);
+        TurnSolver::ApplyPlan(live, p, true);
+        CHECK_FALSE(pay.h.abandoned); CHECK(pay.h.next == 2);
+    }
+    CHECK(live.players[0].cards_drawn_this_turn == 1);
+}
+
+TEST_CASE("resource solver: a cycle refused before payment is a dropped action")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    GameState s = Board({}, { "Street Wraith" });
+    s.players[0].life = 2; s.players[1].life = 20;
+    s.players[0].lands_played_this_turn = 1;
+    s.players[0].library.push_back(CardDatabase::Instance().Lookup("Forest")->card);
+    Action cycle;
+    cycle.kind = Action::Kind::DigDraw; cycle.card_name = "Street Wraith";
+    cycle.def = CardDatabase::Instance().Lookup("Street Wraith");
+    cycle.cost = EffectiveCyclingCostFor(s, *cycle.def); cycle.hand_index = -1;
+    TurnSolver::Plan p;
+    p.land_decided = true; p.searched_order = true; p.dig_choice = 0; p.actions = { cycle };
+    GameState out;
+    const auto proof = manasolve::CheckScript(s, p, true, {}, true, &out);
+    CHECK(out.players[0].life == 2);
+    CHECK(out.players[0].hand.size() == 1);
+    CHECK(proof.result == manasolve::CertCheck::Dropped);
+}
+
+TEST_CASE("resource solver: prefix spell reducers preserve actual payment counts and labels")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    SUBCASE("a generic equipment spell becomes free")
+    {
+        GameState s = Board({ "Plains", "Forest" }, { "Cid, Freeflier Pilot", "Colossus Hammer" });
+        s.players[0].lands_played_this_turn = 1;
+        const auto v = Run(s, { Cast(s, "Cid, Freeflier Pilot"), Cast(s, "Colossus Hammer") });
+        REQUIRE(v.kind == manasolve::Verdict::Payable);
+        // The engine still enters the payer for this cast after its bill becomes zero.
+        REQUIRE(v.cert.script.size() == 2);
+        CHECK(v.cert.script[1].what == ManaCost{}.ToString());
+    }
+    SUBCASE("a red spell retains its coloured pip")
+    {
+        GameState s = Board({ "Forest", "Forest", "Mountain", "Mountain" },
+                            { "Ruby Medallion", "Seething Song" });
+        s.players[0].lands_played_this_turn = 1;
+        const auto v = Run(s, { Cast(s, "Ruby Medallion"), Cast(s, "Seething Song") });
+        REQUIRE(v.kind == manasolve::Verdict::Payable);
+        REQUIRE(v.cert.script.size() == 2);
+        CHECK(v.cert.script[1].what == "{1}{R}");
+    }
 }
 
 TEST_CASE("resource solver: the recorded late Alchemist subset reaches the menu")

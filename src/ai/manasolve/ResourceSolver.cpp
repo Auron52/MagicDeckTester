@@ -219,9 +219,13 @@ struct LineModel
     std::vector<int> fed_k_of;   // per source: its fed-filter ordinal (kFedOut slot), -1 none
     std::vector<int> change_pos; // positions where new supply appears (filter activation candidates)
     int life_line = 0;           // life gained by the line's steps so far (a life-scaled dork's growth)
+    int cycling_discount = 0;    // generic cycling reduction made by declared casts, beyond the initial board
+    bool hand_cycle_seen = false; // ApplyPlan dispatches only the first seed in a section
     int energy = 0;              // the player's energy on hand (the cap shared by every `energy_pool` face)
     bool enabler_effect[256] = {};
     std::vector<char> pays;      // per position: the step makes an outermost payment (a cast with a non-empty cost)
+    std::vector<ManaCost> pay_bills; // actual base bills after prefix effects; native SAFE labels use these
+    bool native_bills = false;   // a bill changed, or a hand ability requires an explicit zero-cost payment
     std::vector<std::vector<ManaCost>> extra_bills; // ordered outermost bills inside the same declared action
     std::string refusal_unknown; // a conservative extra cost may not be incurred: failure is not Unpayable
     bool cycle_break = false;    // the order-free bound's cycle-breaking form (Group::no_pos)
@@ -1259,6 +1263,32 @@ void EffectOfActivation(const GameState& s, const Step& st, int pos, LineModel& 
     }
 }
 
+void EffectOfHandCycle(const GameState& s, const Step& st, int pos, LineModel& m,
+                       std::vector<const Card*>& declared_hand)
+{
+    if (!IsCycleSeed(st.action) || st.action.dig_sacrifice || st.def == nullptr
+        || !st.def->params.cycling_cost.has_value())
+    { m.hard_unmodeled = "cycling source/dispatch is not a declared hand seed"; return; }
+    if (m.hand_cycle_seen)
+    { m.hard_unmodeled = "multiple hand cycling seeds need separate apply sections"; return; }
+    m.hand_cycle_seen = true;
+    if (st.def->params.cycling_life_cost > 0)
+    { m.hard_unmodeled = "cycling needs an ordered life-cost budget"; return; }
+    if (st.action.seed_pay_split != 0)
+    { m.hard_unmodeled = "cycling payment split has a pre-payment reserve guard"; return; }
+    const auto card = std::find_if(declared_hand.begin(), declared_hand.end(), [&](const Card* c)
+    { return c->m_name == st.action.card_name && !c->m_is_staged; });
+    if (card == declared_hand.end())
+    { m.hard_unmodeled = "cycling card is not in the declared unstaged hand"; return; }
+    declared_hand.erase(card);
+    ManaCost bill = EffectiveCyclingCostFor(s, *st.def);
+    bill.generic = std::max(0, bill.generic - m.cycling_discount);
+    m.pay_bills[static_cast<std::size_t>(pos)] = bill;
+    m.native_bills = true;
+    m.pays[static_cast<std::size_t>(pos)] = 1; // even a discounted {0} cycle calls the payer
+    AddBill(bill, TPay(pos), pos, false, true, m.demands);
+}
+
 // The in-line effects NOT modelled yet. "hard": the line cannot be answered. "soft": an effect that can only ADD
 // supply, so a line payable without it is still payable (the certificate does not use it).
 void CastUnmodeled(const GameState& s, const Step& st, int pos, LineModel& m)
@@ -1561,9 +1591,10 @@ void StepKey(const GameState& s, const Step& st, char let, std::string& k)
     KeyInt(k, HandNumber(s, st));   // the certificate names in-line cards by number: part of the answer
     // Binding a later copy reads every same-named copy and its expiry, not just hand_index. Keep that data in the
     // per-candidate fragment too, so augment's fast memo and the full query agree without a full-hand key.
-    if (st.kind == StepKind::Cast && st.def != nullptr
-        && (st.def->params.mana_rock || st.def->tmpl == CardTemplate::ManaDork
-            || (s.deck_has_sac_mana_outlet && st.def->card.IsCreature())))
+    if ((st.kind == StepKind::Cast && st.def != nullptr
+         && (st.def->params.mana_rock || st.def->tmpl == CardTemplate::ManaDork
+             || (s.deck_has_sac_mana_outlet && st.def->card.IsCreature())))
+        || st.action.kind == Action::Kind::DigDraw)
     {
         for (const Card& card : s.players[static_cast<std::size_t>(s.active_player_index)].hand)
         {
@@ -1577,6 +1608,11 @@ void StepKey(const GameState& s, const Step& st, char let, std::string& k)
     // -- a mana dork and a non-source creature -- shared one memo entry; MTG_AUGMENT_PREFILTER_CHECK found it on AA).
     KeyInt(k, p.victim_id); KeyInt(k, p.activations | (static_cast<long long>(p.land_from_top) << 32));
     KeyInt(k, st.action.chosen_x); KeyInt(k, st.action.gy_exile_mode);
+    if (st.action.kind == Action::Kind::DigDraw)
+    {
+        KeyInt(k, st.action.dig_sacrifice); KeyInt(k, IsCycleSeed(st.action));
+        KeyInt(k, st.action.ponder_keep); KeyInt(k, st.action.devour_count); KeyInt(k, st.action.seed_pay_split);
+    }
     KeyStr(k, st.action.remand_by.str()); KeyStr(k, st.action.remand_chain_by.str());
     if (st.action.kind == Action::Kind::ActivatePermAbility
         && st.action.ability_mode == Action::AbilityMode::TapInvestigate)
@@ -1712,6 +1748,8 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
             if (st.kind == StepKind::Cast && st.def != nullptr
                 && (!st.def->params.reduces_spell_color.empty() || !st.def->params.reduces_spell_subtype.empty()))
             { EffectOfReducer(st, 0, reds, scratch); }
+            if (st.kind == StepKind::Cast && st.def != nullptr)
+            { m.cycling_discount += std::max(0, st.def->params.reduces_cycling_activation); }
         }
         for (Reducer& r : reds) { r.from_time = -1; }
         // R15: the order-free bound credits a haste grant (and a counted creature) made ANYWHERE in the line.
@@ -1724,12 +1762,14 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
         }
     }
     m.pays.assign(ord.size(), 0);
+    m.pay_bills.resize(ord.size());
     m.extra_bills.resize(ord.size());
     for (std::size_t pos = 0; pos < ord.size() && m.hard_unmodeled.empty(); ++pos)
     {
         const int ip = static_cast<int>(pos);
         const Step& st = q.steps[static_cast<std::size_t>(ord[pos])];
         m.pays[pos] = (st.kind == StepKind::Cast || st.kind == StepKind::Activation) && (st.pins.cost.ManaValue() > 0 || st.pins.cost.hybrid_count > 0) ? 1 : 0;
+        m.pay_bills[pos] = st.pins.cost;
         switch (st.kind)
         {
         case StepKind::Land:
@@ -1759,6 +1799,8 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
             const bool countered = remanded && st.action.remand_chain_by.empty() && !cp.cant_be_countered;
             const Card* cast_card = TakeDeclaredHandCard(declared_hand, st.action.card_name);
             const bool creature = st.def->card.IsCreature() && st.pins.alt != AltCost::Adventure && !remanded;
+            m.pay_bills[pos] = bill;
+            if (bill.generic != st.pins.cost.generic || st.pins.alt == AltCost::FreeCast) { m.native_bills = true; }
             AddBill(bill, TPay(ip), ip, creature, !creature, m.demands, &st.def->card);
             if (countered)
             {
@@ -1793,6 +1835,11 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
             if ((!cp.reduces_spell_color.empty() || !cp.reduces_spell_subtype.empty()) && !order_free) { EffectOfReducer(st, ip, reds, m); }
             if (cp.etb_creates_treasures > 0 || cp.creates_treasures > 0) { EffectOfTreasureMaker(st, ip, m); }
             if (cp.etb_untap_lands > 0) { EffectOfUntapLands(st, ip, m); }
+            if (cp.reduces_cycling_activation > 0)
+            {
+                if (!order_free) { m.cycling_discount += cp.reduces_cycling_activation; }
+                m.enabler_effect[pos] = true;
+            }
             EffectOfScalerGrowth(s, st, ip, m);
             CastUnmodeled(s, st, ip, m);
             if (!order_free)   // R15: later steps see this cast's haste grant and count its body
@@ -1807,7 +1854,8 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
             else { m.hard_unmodeled = "mana action not built: bank tap"; }
             break;
         case StepKind::Activation:
-            EffectOfActivation(s, st, ip, m, order_free);
+            if (st.action.kind == Action::Kind::DigDraw) { EffectOfHandCycle(s, st, ip, m, declared_hand); }
+            else { EffectOfActivation(s, st, ip, m, order_free); }
             if (st.action.kind == Action::Kind::ActivateUntap && st.action.chosen_x >= kUntapLoopToNeed && pos + 1 != ord.size()
                 && EnvOn("MTG_RESOURCE_UNTAP_LOOP", true)
                 && m.hard_unmodeled.empty())
@@ -2445,6 +2493,7 @@ void BuildCertificateCore(const LineQuery& q, const LineModel& m, const std::vec
     {
         const Step& st = q.steps[static_cast<std::size_t>(ord[p])];
         if (st.kind == StepKind::Activation && st.action.kind == Action::Kind::Equip && m.pays[p] == 0) { cert.per_step[p].payments = 1; }
+        if (st.action.kind == Action::Kind::DigDraw) { cert.per_step[p].payments = 1; }
     }
     // The stash, position by position, from the starting float on.
     const ManaPool& f0 = q.board->floating_mana;
@@ -2516,7 +2565,7 @@ void BuildCertificateCore(const LineQuery& q, const LineModel& m, const std::vec
     }
     auto payment_label = [&](std::size_t p)
     {
-        ManaCost bill = q.steps[static_cast<std::size_t>(ord[p])].pins.cost;
+        ManaCost bill = m.pay_bills[p];
         // Both cast worlds take one tagged {C} BEFORE calling the payer. The safe hook sees the remainder,
         // not the full cost whose units the flow already attributed (Niv gi950004: Servant {1}{R} -> {R}).
         if (haste_taken[p] != 0)
@@ -2600,7 +2649,7 @@ void BuildCertificateCore(const LineQuery& q, const LineModel& m, const std::vec
             }
         }
     }
-    else if (std::find(haste_taken.begin(), haste_taken.end(), 1) != haste_taken.end())
+    else if (m.native_bills || std::find(haste_taken.begin(), haste_taken.end(), 1) != haste_taken.end())
     {
         // Preserve the checker's payment multiplicities, but carry the actual bill in native form so the final
         // plan helper cannot replace it with the original pins.cost label. Tap and stash attribution is unchanged.

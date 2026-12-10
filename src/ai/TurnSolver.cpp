@@ -86378,27 +86378,32 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
     int cycle_chain_depth = 0;
     cycle_chain_step = [&](const Action& seed_in)
     {
-        if (cycle_chain_depth >= 32) { return; }
         const Action seed = seed_in;   // the continuation that owns seed_in is re-entered below
+        auto dropped = [&](int reason)
+        {
+            if (g_act_drop_sink != nullptr || ActDropAuditOn())
+            { NoteActDrop(reason, seed.card_name.str().c_str(), state.turn_number, seed.cost.ManaValue()); }
+        };
+        if (cycle_chain_depth >= 32) { dropped(3); return; }
         const int me = state.active_player_index;
         const CardDefinition* sd = CardDatabase::Instance().LookupInterned(seed.card_name);
-        if (sd == nullptr || !sd->params.cycling_cost.has_value()) { return; }
+        if (sd == nullptr || !sd->params.cycling_cost.has_value()) { dropped(0); return; }
         auto find_copy = [&]() {
             return std::find_if(ap.hand.begin(), ap.hand.end(),
                                 [&](const Card& c) { return !c.m_is_staged && c.m_name == seed.card_name; });
         };
-        if (find_copy() == ap.hand.end()) { return; }
-        if (!CyclingLifePayable(state, me, *sd)) { return; }
+        if (find_copy() == ap.hand.end()) { dropped(0); return; }
+        if (!CyclingLifePayable(state, me, *sd)) { dropped(3); return; }
         const PlanTraits* const cycle_traits = CurrentPlanTraits();
         {
             const CycleSeedPayScope _csp;   // the hold must not hold back this payment's own pips
             // THE PAYMENT SPLIT (seed.seed_pay_split; 0 -> no hold): lockstep with the executor's PerformDigFull.
             const SeedPaySplitScope _sps(state, me, seed.seed_pay_split);
-            if (!_sps.Valid()) { return; }
-            if (!TapForCostDirect(state, EffectiveCyclingCostFor(state, *sd), false)) { return; }
+            if (!_sps.Valid()) { dropped(3); return; }
+            if (!TapForCostDirect(state, EffectiveCyclingCostFor(state, *sd), false)) { dropped(3); return; }
         }
         std::vector<Card>::iterator it = find_copy();   // the payment may have moved the hand
-        if (it == ap.hand.end()) { return; }
+        if (it == ap.hand.end()) { dropped(0); return; }
         const CycleSeedResolvedScope _cycle_resolved(*sd);   // lockstep with PerformDigFull
         ++cycle_chain_depth;
         apd_dug = true;

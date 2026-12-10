@@ -46,9 +46,9 @@ enum class StepKind : std::uint8_t
 {
     Land,        // the plan's land drop (Plan::land_to_play) or an explicit Action::Kind::PlayLand
     Cast,        // a spell cast: CastFromHand (incl. sacrifice-land casts), CastFromGraveyard, an Aether Vial put
-    Activation,  // a board / graveyard activation (TurnSolver::IsTrailingActivation kinds, Eternalize, Unearth, ...)
+    Activation,  // a hand / board / graveyard ability (cycling, trailing activations, Eternalize, Unearth, ...)
     ManaAction,  // a declared mana action: SacForMana (Lotus Bloom, Generator Servant), BankManaTap
-    Special,     // anything else the plan declares (Suspend, Land's Edge discard, DigDraw, ComboRoute, ...)
+    Special,     // anything else the plan declares (Suspend, Land's Edge discard, ComboRoute, ...)
 };
 
 enum class AltCost : std::uint8_t
