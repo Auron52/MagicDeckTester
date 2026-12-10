@@ -88,6 +88,9 @@ struct CardParams
     // Skullcrack's this-turn flags above): "Players can't gain life." (GainLife / OpponentGainsLife via
     // PlayersCantGainLifeNow) and "Damage can't be prevented." (every modelled prevention site via
     // DamageCantBePreventedNow). Deck-gated by GameState::deck_has_static_life_locks.
+    // Platinum Emperion: the live controller's life total cannot change. This is
+    // not damage prevention and does not make a positive life cost payable.
+    bool controller_life_cant_change = false;
     bool static_players_cant_gain_life  = false;
     bool static_damage_cant_be_prevented = false;
     bool chain_lightning_copy = false; // damaged player/controller may pay RR and copy

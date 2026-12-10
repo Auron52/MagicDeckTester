@@ -1620,6 +1620,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.incinerator_damage_trigger = params.value("incinerator_damage_trigger", false);
     p.damage_per_nonbasic_land = params.value("damage_per_nonbasic_land", 0);
     p.etb_damage_each_player_per_nonbasic_land = params.value("etb_damage_each_player_per_nonbasic_land", 0);
+    p.controller_life_cant_change = params.value("controller_life_cant_change", false);
     p.static_players_cant_gain_life   = params.value("static_players_cant_gain_life", false);
     p.static_damage_cant_be_prevented = params.value("static_damage_cant_be_prevented", false);
     p.chain_lightning_copy = params.value("chain_lightning_copy", false);

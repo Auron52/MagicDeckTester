@@ -330,6 +330,7 @@ add_executable(mtg-test
     test/unit/test_bloodsun_step5.cpp
     test/unit/test_bloodsun_revelation.cpp
     test/unit/test_ordered_tutor.cpp
+    test/unit/test_life_changes.cpp
     test/unit/test_bloodsun_lotus.cpp
     test/unit/test_bloodsun_suppression.cpp
     test/unit/test_bloodsun_userprune.cpp
@@ -745,6 +746,7 @@ add_executable(mtg-regression-test EXCLUDE_FROM_ALL
     test/unit/test_provider_heuristic_required.cpp
     test/unit/test_rollout_cut_store.cpp
     test/unit/test_ordered_tutor.cpp
+    test/unit/test_life_changes.cpp
 )
 target_link_libraries(mtg-regression-test PRIVATE mtg-core doctest::doctest)
 # Unit-test TUs are compile-heavy and are never used by the simulator. On the
