@@ -909,5 +909,12 @@ So the user's per-step feedback on engine-vs-engine duels comes BEFORE recording
   batch on the small lane (BOX.lock held by the cand11 A/B), indexed while it ran. (`pick`, the first draft's one EE
   win + one EE loss per deck from older results, is kept for targeted sets.) Replays live on the build volume
   (`build/scratch/duel/replays/<set>/`); an on-demand seed pair can be generated from the page.
+* **set1 as generated (2026-12-10, binary = src of `e1f82df96`, i.e. feature/control-mode fb4e7cf17 + the replay
+  commits; lane, 2 threads, 03:38-08:00 UTC).** 105/105 replays written and indexed; `duel_replay_check.py` 105/105
+  consistent (after the viewer's live-zone precedence rule); server check passes. EE won 56, lost 49. Per opponent (EE
+  W-L of 5): Anti-Lifegain 3-2, Boars 3-2, Burn 3-2, Creature Giving 4-1, Critter Lifegain 4-1, Unpredictable Cyclone
+  4-1, Dragons 5-0, Landfall Elementals 1-4, Galadriel 1-4, Giants 4-1, Hydras 4-1, Landfall 3-2, Merfolk 4-1, Merfolk
+  Turns 2-3, Mill 1-4, Modern RW Burn 0-5, 1 Drop Burn 0-5, Prevent Damage 3-2, Snow 4-1, Spirits 2-3, Stompy Surprise
+  1-4. (5 per deck: a viewing sample, not a measurement.)
 * **Checks.** `test/duel_replay_check.py <trace dir>` (per-side action streams reproduced exactly, mulligans, card
   conservation, card moves, life deltas, turn order) and `--syntax` (page + server module).
