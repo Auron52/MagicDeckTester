@@ -639,3 +639,21 @@ analysis):
   count only pieces neither on the battlefield nor in hand; the BOTH keep-back needs `MTG_COIN_GEYSER_MIN_DRAW_BOTH`
   (default 10; P(both in 10 of ~45) ~ 0.4 vs ~0.13 at 5). Arms: menu5 (5/10), both5 (+discard), disc, menu3, menu7,
   menu5b5 (5/5).
+
+### Braingeyser keep-back: judged NON-clairvoyantly (USER 2026-12-10)
+
+USER: *"I don't think speed is the only sensible thing to consider for the Braingeyser prune, but we should judge the
+quality keeping in mind that clairvoyance can cause issues in this situation. Potentially we want to focus more on the
+non-clairvoyant cost or benefit. i.e. At which point does it make sense to hold back mana non-clairvoyantly?"*
+
+Method (queued behind the clairvoyant 6-arm A/B on heavy.lock): one pooled BLIND batch (`blind_salt` 1-3; the search
+sees a re-randomised library, the real game is unchanged) over the gate's 165 games, four per-job arms
+(`heurarm` slots added): base (menu off), free (menu, search picks), cap (`MTG_COIN_GEYSER_FORCE_CAP`: max draw
+only), keep (`MTG_COIN_GEYSER_FORCE_KEEP`: only the keep-backs whenever one qualifies). Min draw 1 / both 1 so every
+keep-back is offered; smart discard ON in every arm. `MTG_DRAWX_TRACE` logs each REAL draw-X resolution (job, seed,
+turn, X, library, hand), so cap vs keep pairs per game at the first diverging Braingeyser and the paired win-turn
+difference is stratified by the keep-back's draw count: the draw count where forced keep starts beating forced cap is
+the non-clairvoyant threshold. Scratch: `build/scratch/claude-coin/blind_ab/`.
+
+Interim (clairvoyant, menu5 = N 5/10, discard off) vs `split_ab/off`: units 79.5M vs 84.6M (0.94x), wall 601 s vs
+694 s; avg win turn d3 4.067 = 4.067, d5 s3003 4.383 vs 4.500, d5 s2002 4.117 vs 4.100, 2HG 4.133 = 4.133.
