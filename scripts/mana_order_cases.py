@@ -19,6 +19,7 @@ import re
 
 CASE = re.compile(r"\[resource-ordering-case\] T(?P<t>\d+) site=(?P<site>\S+) seed=(?P<seed>\d+) gi=(?P<gi>-?\d+) "
                   r"job=(?P<job>\S+) (?:proof=(?P<proof>\S+) sig=(?P<sig>.*?) )?"
+                  r"(?:ideal-ids=(?P<ideal_ids>\S*) paid-ids=(?P<paid_ids>\S*) )?"
                   r"(?:input=(?P<input>.*?) )?plan=(?P<plan>.*?) pays-in=(?P<pays>.*)$")
 STATS = re.compile(r"\[resource-order-stats\] job=(?P<job>\S+) gi=(?P<gi>-?\d+) n=(?P<n>\d+) plan=(?P<plan>\d+) "
                    r"rule=(?P<rule>\d+) other=(?P<other>\d+) none=(?P<none>\d+) sig=(?P<sig>.*)$")
@@ -34,7 +35,7 @@ def main():
     ap.add_argument("--top", type=int, default=30)
     args = ap.parse_args()
     census = collections.defaultdict(lambda: [0, 0, 0, 0, 0])   # sig -> n, plan, rule, other, none
-    proofs, verified = collections.Counter(), collections.Counter()
+    proofs, verified, identities = collections.Counter(), collections.Counter(), collections.Counter()
     groups = collections.defaultdict(lambda: {"n": 0, "orders": collections.Counter(), "repro": None, "decks": collections.Counter()})
     for f in args.files:
         for ln in open(f, errors="replace"):
@@ -55,10 +56,19 @@ def main():
             if proof == "pass":
                 verified[m.group("sig")] += 1
             plan, pays = steps(m.group("plan")), steps(m.group("pays"))
+            ideal_ids, paid_ids = m.group("ideal_ids"), m.group("paid_ids")
+            if ideal_ids is not None:
+                before = [x for x in ideal_ids.split(",") if x]
+                after = [x for x in paid_ids.split(",") if x]
+                identities["same-step-order" if before == after else "changed-step-order"] += 1
+                if plan == pays and before != after:
+                    identities["changed-identities-with-same-labels"] += 1
             # the group: the line's enablers are what the order search permutes; the census signature is the sorted
             # multiset of every step that names an Aura host or a land, plus untappers / rituals by card name -- here
             # approximated by the steps whose position differs between the plan and the paying order.
             moved = [p for i, p in enumerate(pays) if i >= len(plan) or plan[i] != p]
+            if ideal_ids is not None and len(before) == len(plan) and len(after) == len(pays):
+                moved = [p for i, p in enumerate(pays) if i >= len(before) or before[i] != after[i]]
             key = "|".join(sorted(moved)) + "|"
             g = groups[key]
             g["n"] += 1
@@ -71,8 +81,12 @@ def main():
                     g["repro"] += " input=" + m.group("input")
                 if proof is not None:
                     g["repro"] += " proof=" + proof
+                if ideal_ids is not None:
+                    g["repro"] += " ideal-ids=" + ideal_ids + " paid-ids=" + paid_ids
     has_proof = any(k != "legacy-unverified" for k in proofs)
     print("Replay proof outcomes: %s. Failed embedded proofs are excluded from the case groups.\n" % dict(proofs))
+    if identities:
+        print("Verified witness step identities: %s.\n" % dict(identities))
     if proofs["legacy-unverified"]:
         print("Legacy cases have no embedded replay proof; their model-only counts do not establish recovery.\n")
     print("## Ordering cases grouped by the steps the paying order moves (%d cases, %d groups)\n" % (

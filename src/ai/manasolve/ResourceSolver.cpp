@@ -2935,6 +2935,13 @@ private:
                       + " seed=" + std::to_string(static_cast<unsigned long long>(q.board->game_seed))
                       + " gi=" + std::to_string(escstats::t_gi) + " job=" + (escstats::t_job != nullptr ? escstats::t_job : "-");
         o += " proof=" + std::string(CertResultName(proof.result)) + " sig=" + OrderSignature(q, bm);
+        // Equal names/hosts can conceal a different hand copy or a pinned colour choice.
+        // Keep the actual step identities so the report can distinguish those permutations
+        // from a second solve of exactly the same order.
+        o += " ideal-ids=";
+        for (int i : tried) { o += std::to_string(i) + ","; }
+        o += " paid-ids=";
+        for (int i : v.cert.order) { o += std::to_string(i) + ","; }
         if (ManaIdealOrderEnabled())
         {
             o += " input=";
