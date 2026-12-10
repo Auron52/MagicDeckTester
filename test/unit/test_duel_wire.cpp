@@ -214,3 +214,39 @@ TEST_CASE("Duel wire: an unknown name is a protocol gap, never a silent default"
     json m = { { "kind", "Annex" }, { "number", 1 }, { "amount", 0 }, { "name", "" } };
     CHECK_THROWS_AS(duel::wire::MsgFromJson(m), duel::wire::ProtocolGap);
 }
+
+TEST_CASE("Duel wire: a StackEntry round-trips, permanent targets re-found by card number")
+{
+    const GameState s = RichState();
+    REQUIRE(s.battlefield.size() >= 3);
+    StackEntry e{};
+    e.type = StackEntry::EntryType::Spell;
+    e.source = s.players[0].hand.empty() ? s.battlefield[0].card : s.players[0].hand[0];
+    e.controller_index = 0;
+    e.cast_with_flashback = true;
+    e.targets.push_back(Target{ Target::Type::Permanent, -1, 2, -1 });
+    e.targets.push_back(Target{ Target::Type::Player, 1, -1, -1 });
+    e.chosen_x = 3;
+    e.splice_count = 1;
+    e.tutor_target = "Island";
+    e.cast_from_hand = false;
+    e.enchant_target = s.battlefield[1].card.m_number;
+    e.scry_pin = 2;
+    e.land_put_credit.green = 1;
+    e.land_put_credit.wild_c = 2;
+    e.is_copy = true;
+    const json j = duel::wire::StackEntryToJson(s, e);
+    CHECK(j.at("targets")[0].at("perm").get<int>() == s.battlefield[2].card.m_number);
+    CHECK(duel::wire::StackEntryFromJson(s, json::parse(j.dump())) == e);
+    // On a receiver whose battlefield is in another order, the target is re-found by number.
+    GameState r = s;
+    std::swap(r.battlefield[0], r.battlefield[2]);
+    CHECK(duel::wire::StackEntryFromJson(r, j).targets[0].permanent_index == 0);
+    // A target the receiver does not hold is a protocol gap.
+    GameState gone = s;
+    gone.battlefield.erase(gone.battlefield.begin() + 2);
+    CHECK_THROWS_AS(duel::wire::StackEntryFromJson(gone, j), duel::wire::ProtocolGap);
+    // A default entry round-trips too (every member at its default).
+    const StackEntry d{};
+    CHECK(duel::wire::StackEntryFromJson(s, duel::wire::StackEntryToJson(s, d)) == d);
+}
