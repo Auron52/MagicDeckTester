@@ -19012,12 +19012,15 @@ bool ParseHumanPreTapToken(const std::string& tok, TurnSolver::PreTap& out)
 // pre-tap fills carries no spending restriction, so a restricted unit put into it would become a
 // general one. Plus the obvious: a tapped or foreign permanent, a non-source, a creature whose {T}
 // is still summoning sick (CR 302.6), and a source whose gate is dead right now.
-HumanPreTapOffer HumanPreTapOfferFor(const GameState& state, const Permanent& p)
+// Shared intrinsic mode visitor. Manual readiness and unrestricted-float rules
+// are a policy of the manual offer, not absence of an intrinsic host mana mode.
+static HumanPreTapOffer ManaTapOfferFor(const GameState& state, const Permanent& p, bool intrinsic,
+                                       const CardDefinition** resolved_definition = nullptr)
 {
     HumanPreTapOffer o;
-    const int active = state.active_player_index;
-    if (p.controller_index != active) { o.why_not = "you do not control it"; return o; }
-    if (p.tapped)                     { o.why_not = "it is already tapped";  return o; }
+    const int active = intrinsic ? p.controller_index : state.active_player_index;
+    if (!intrinsic && p.controller_index != active) { o.why_not = "you do not control it"; return o; }
+    if (!intrinsic && p.tapped)                     { o.why_not = "it is already tapped";  return o; }
     // Brightcap Badger's grant. This MUST match the payer, not merely approximate it: the viewer's
     // tap legality and the engine's are the same question asked twice, and a human offered fewer
     // faces than the search can use would be shown a board they cannot play.
@@ -19027,6 +19030,7 @@ HumanPreTapOffer HumanPreTapOfferFor(const GameState& state, const Permanent& p)
     // non-viewer caller is ever added, hoist the grant into it -- see the note in
     // BuildNonCreaturePool for what the per-permanent form costs on a 364-permanent board.
     const CardDefinition* def = ManaDefOf(state, p, LiveManaGrant(state, active));
+    if (resolved_definition != nullptr) { *resolved_definition = def; }
     if (def == nullptr) { o.why_not = "it is not a mana source"; return o; }
     if (LandTypeChangedToIsland(state, p))
     {
@@ -19036,7 +19040,7 @@ HumanPreTapOffer HumanPreTapOfferFor(const GameState& state, const Permanent& p)
         return o;
     }
     const CardParams& q = def->params;
-    if (!dmgev::CanPayManaTapLife(state, active, *def))
+    if (!intrinsic && !dmgev::CanPayManaTapLife(state, active, *def))
     { o.why_not = "you cannot pay its life cost"; return o; }
     // The payer's own source test (`usable()`'s template half): a land, a dork, a rock -- a filter
     // among them is a CONVERSION source -- or, outside those templates, a sacrifice-for-mana source.
@@ -19046,13 +19050,13 @@ HumanPreTapOffer HumanPreTapOfferFor(const GameState& state, const Permanent& p)
     const bool sac_src    = !tmpl_src && q.sac_for_mana_amount > 0;
     if (!tmpl_src && !sac_src) { o.why_not = "it is not a mana source"; return o; }
     // RESTRICTED mana: the one class that stays excluded, and why (see the header).
-    if (q.creature_mana_only)
+    if (!intrinsic && q.creature_mana_only)
     {
         o.why_not = "its mana may be spent only on creature spells, and the floating pool a hand tap "
                     "fills carries no such restriction";
         return o;
     }
-    if (BigSpellOnlySource(q))
+    if (!intrinsic && BigSpellOnlySource(q))
     {
         o.why_not = "its mana may be spent only on a big spell, and the floating pool a hand tap fills "
                     "carries no such restriction";
@@ -19064,15 +19068,15 @@ HumanPreTapOffer HumanPreTapOfferFor(const GameState& state, const Permanent& p)
     // PLAIN route asks exactly what it always asked (a ManaDork only), so its faces cannot move.
     const bool taps_itself = def->tmpl == CardTemplate::ManaDork || conversion
                           || (sac_src && q.sac_for_mana_requires_tap);
-    if (taps_itself && !CanTapNow(p, state.battlefield))
+    if (!intrinsic && taps_itself && !CanTapNow(p, state.battlefield))
     {
         o.why_not = "it is summoning sick -- a creature's {T} ability cannot be activated the turn it "
                     "arrives unless it has haste";
         return o;
     }
-    if (!StorageSourceLive(p, *def))               { o.why_not = "it has no storage counters";   return o; }
-    if (!GraveyardFuelLive(state, active, *def))   { o.why_not = "it has no graveyard land to exile"; return o; }
-    if (!ManaSubtypeGateLive(state, active, *def)) { o.why_not = "its mana ability has nothing to untap"; return o; }
+    if (!intrinsic && !StorageSourceLive(p, *def))               { o.why_not = "it has no storage counters";   return o; }
+    if (!intrinsic && !GraveyardFuelLive(state, active, *def))   { o.why_not = "it has no graveyard land to exile"; return o; }
+    if (!intrinsic && !ManaSubtypeGateLive(state, active, *def)) { o.why_not = "its mana ability has nothing to untap"; return o; }
     auto letters_of = [](const std::vector<Color>& cs) -> std::string
     {
         std::vector<int> v;
@@ -19084,13 +19088,13 @@ HumanPreTapOffer HumanPreTapOfferFor(const GameState& state, const Permanent& p)
     };
     auto add_free = [&](Color c)
     {
-        if (q.colored_creature_only && c != Color::Colorless) { return; }
+        if (!intrinsic && q.colored_creature_only && c != Color::Colorless) { return; }
         const char letter = kPreTapColorLetters[static_cast<int>(c)];
         if (o.free_faces.find(letter) == std::string::npos) { o.free_faces.push_back(letter); }
     };
     auto add_fed = [&](const std::string& face)
     {
-        if (q.colored_creature_only && face.find_first_not_of('C') != std::string::npos) { return; }
+        if (!intrinsic && q.colored_creature_only && face.find_first_not_of('C') != std::string::npos) { return; }
         if (std::find(o.fed_faces.begin(), o.fed_faces.end(), face) == o.fed_faces.end())
         { o.fed_faces.push_back(face); }
     };
@@ -19218,6 +19222,281 @@ HumanPreTapOffer HumanPreTapOfferFor(const GameState& state, const Permanent& p)
     }
     if (o.free_faces.empty() && o.fed_faces.empty()) { o.why_not = "it makes no mana"; }
     return o;
+}
+
+HumanPreTapOffer HumanPreTapOfferFor(const GameState& state, const Permanent& p)
+{
+    HumanPreTapOffer offer = ManaTapOfferFor(state, p, /*intrinsic=*/false);
+    if (!p.card.IsLand() || (offer.free_faces.empty() && offer.fed_faces.empty())) { return offer; }
+    const LandManaModeCatalog catalog = LandManaModeRecipesFor(state, p);
+    // The existing ordinary activation still owns the explicitly unrepresented
+    // mechanics. A partial catalog is never a reason to hide a manual face.
+    if (!catalog.Complete()) { return offer; }
+    // The existing manual policy is the sole owner of readiness/restriction
+    // admission and published order. Derive the admitted spellings from the
+    // intrinsic recipes without adding another restriction test or reordering
+    // Nykthos's devotion-ranked faces. A catalog may contain additional restricted
+    // faces; their existence is not permission to publish them to an unrestricted
+    // floating pool.
+    std::string free_faces;
+    std::vector<std::string> fed_faces;
+    const auto face_of = [](const LandManaModeRecipe& mode)
+    {
+        std::string face;
+        if (!mode.tap.combo.empty())
+        { for (int color : mode.tap.combo) { face.push_back(kPreTapColorLetters[color]); } }
+        else { face.push_back(kPreTapColorLetters[mode.tap.color]); }
+        return face;
+    };
+    for (const char face : offer.free_faces)
+    {
+        const auto found = std::find_if(catalog.modes.begin(), catalog.modes.end(), [&](const auto& mode)
+        { return !mode.fed && face_of(mode) == std::string(1, face); });
+        if (found == catalog.modes.end()) { return offer; }
+        free_faces += face_of(*found);
+    }
+    for (const std::string& face : offer.fed_faces)
+    {
+        const auto found = std::find_if(catalog.modes.begin(), catalog.modes.end(), [&](const auto& mode)
+        { return mode.fed && face_of(mode) == face; });
+        if (found == catalog.modes.end()) { return offer; }
+        fed_faces.push_back(face_of(*found));
+    }
+    offer.free_faces = std::move(free_faces);
+    offer.fed_faces = std::move(fed_faces);
+    return offer;
+}
+
+LandManaModeCatalog LandManaModeRecipesFor(const GameState& state,
+                                           const Permanent& land)
+{
+    LandManaModeCatalog catalog;
+    if (!land.card.IsLand() || land.pay_sac_eaten) { return catalog; }
+    if (land.def_absent)
+    {
+        catalog.missing.push_back(LandManaModeCatalog::Missing::UnknownLandDefinition);
+        return catalog;
+    }
+    const int controller = land.controller_index;
+    const CardDefinition* printed_def = CardDatabase::Instance().LookupCached(land.card);
+    const CardDefinition* def = nullptr;
+    const HumanPreTapOffer offer = ManaTapOfferFor(state, land, /*intrinsic=*/true, &def);
+    if (def == nullptr || printed_def == nullptr)
+    {
+        catalog.missing.push_back(LandManaModeCatalog::Missing::UnknownLandDefinition);
+        return catalog;
+    }
+    // Use the exact definition chosen by the ordinary visitor. Synthetic/granted
+    // faces need their own owned activation recipe; combining their modes with
+    // printed cost/output metadata would falsely certify a complete catalog.
+    if (def != printed_def)
+    {
+        catalog.missing.push_back(LandManaModeCatalog::Missing::EffectiveDefinitionMismatch);
+        return catalog;
+    }
+    using Missing = LandManaModeCatalog::Missing;
+    // Existing grant lookup folds printed and granted abilities and uses
+    // bounded host arrays. Detect grants directly, without inheriting a cap
+    // or certifying that folding as an exhaustive land-mode catalog.
+    if (land.card.IsCreature())
+    {
+        for (const Permanent& granter : state.battlefield)
+        {
+            if (granter.pay_sac_eaten) { continue; }
+            const CardDefinition* gd = CardDatabase::Instance().LookupCached(granter.card);
+            if (gd == nullptr) { continue; }
+            if (gd->params.equip_grants_tap_mana_any && granter.equipped_to == land.card.m_number)
+            { catalog.missing.push_back(Missing::GrantedLandManaAbility); break; }
+            if (granter.controller_index != controller) { continue; }
+            bool matches = false;
+            for (const std::string& subtype : gd->params.granted_tap_mana_subtypes)
+            { if (CardHasSubtype(land.card, subtype)) { matches = true; break; } }
+            if (matches) { catalog.missing.push_back(Missing::GrantedLandManaAbility); break; }
+        }
+    }
+    const bool island = LandTypeChangedToIsland(state, land);
+    // The battlefield face has no mana ability even if its hand estimate lists colors.
+    if (!island && !def->params.fetch_land_types.empty()) { return catalog; }
+    const CardParams& q = def->params;
+    if (!island)
+    {
+        // Do not turn the limitations of the old token/activation transport into
+        // an assertion that these legal abilities or amount choices do not exist.
+        if (offer.route == HumanPreTapOffer::Route::None && !q.produces.empty()
+            && !q.storage_land)
+        { catalog.missing.push_back(Missing::SourceTemplate); }
+        if (q.storage_land) { catalog.missing.push_back(Missing::StorageAmountChoice); }
+        if (IsOnDemandSacDef(*def)) { catalog.missing.push_back(Missing::OnDemandSacrificeAbility); }
+        if (state.players[controller].swamp_bbbb_emblem && LandHasSubtypeNow(state, land, "Swamp"))
+        { catalog.missing.push_back(Missing::GrantedSwampManaAbility); }
+        if (q.produces_any_combination && ManaProducedPerTap(*def) > 1)
+        { catalog.missing.push_back(Missing::AnyCombinationManaAbility); }
+    }
+    if (offer.route == HumanPreTapOffer::Route::PaySac || offer.route == HumanPreTapOffer::Route::SacAction)
+    {
+        catalog.missing.push_back(LandManaModeCatalog::Missing::SacrificeManaRoute);
+        return catalog;
+    }
+    // Own the color list: EffectiveProducesFor may return thread-local scratch.
+    const std::vector<Color> colors = EffectiveProducesFor(state, controller, *def, &land);
+    const auto color_mask = [](const ManaPool& pool)
+    {
+        unsigned mask = 0;
+        const int units[6] = { pool.white, pool.blue, pool.black, pool.red, pool.green, pool.colorless };
+        for (unsigned ci = 0; ci < 6; ++ci) { if (units[ci] > 0) { mask |= 1u << ci; } }
+        return mask;
+    };
+    auto base_output = [&](const TurnSolver::PreTap& tap, bool fed)
+    {
+        ManaPool output;
+        if (island) { output.Add(Color::Blue); return output; }
+        if (fed)
+        {
+            if (IsScaledManaLand(*def))
+            { output.Add(static_cast<Color>(tap.color), ScaledManaYieldFor(state, &land, static_cast<Color>(tap.color))); }
+            else if (!tap.combo.empty())
+            { for (const int c : tap.combo) { output.Add(static_cast<Color>(c)); } }
+            else { output.Add(static_cast<Color>(tap.color)); }
+            return output;
+        }
+        if (offer.route == HumanPreTapOffer::Route::Conversion)
+        { output.Add(Color::Colorless); return output; }
+        const int amount = q.storage_land ? land.storage_counters
+                         : q.domain_mana ? static_cast<int>(colors.size())
+                         : IsScaledManaDork(*def) ? ScaledDorkCount(state, controller, *def)
+                         : ManaProducedPerTap(*def);
+        if (amount > 1 && colors.size() > 1 && !IsSingleColorBurstSource(*def)
+            && !q.produces_any_combination)
+        { for (const Color color : colors) { output.Add(color); } }
+        else { output.Add(static_cast<Color>(tap.color), amount); }
+        return output;
+    };
+    auto append = [&](TurnSolver::PreTap tap, bool fed)
+    {
+        LandManaModeRecipe mode;
+        mode.host_number = land.card.m_number;
+        mode.route = offer.route;
+        mode.tap = std::move(tap);
+        mode.fed = fed;
+        // Free/fed conversion routes call TapConversionSource, not the plain
+        // TapSourceIntoFloat cost/effect path. Keep these annotations aligned
+        // with the actual route instead of copying printed costs indiscriminately.
+        if (!island && !fed && offer.route == HumanPreTapOffer::Route::Plain)
+        {
+            const bool has_c = std::find(colors.begin(), colors.end(), Color::Colorless) != colors.end();
+            const int pain = EffectiveTapSelfDamage(state, *def) > 0
+                ? dmgev::PainForTap(*def, static_cast<Color>(mode.tap.color), has_c) : 0;
+            if (q.tap_is_life_payment) { mode.pay_life = pain; }
+            else { mode.self_damage = pain; }
+            mode.energy = mode.tap.color != static_cast<int>(Color::Colorless) ? q.energy_per_colored_tap : 0;
+            mode.remove_storage = q.storage_land ? land.storage_counters : 0;
+            mode.remove_depletion = DepletionCountersOn(land) > 0;
+            mode.exile_graveyard_land = q.gy_land_exile_mana;
+            mode.sacrifices_host = offer.sacrifice;
+            if (q.enters_with_mana_counters > 0 && land.charge_counters > 0
+                && (q.mana_counters_are_mining || static_cast<Color>(mode.tap.color) != q.produces.front()))
+            { mode.remove_charge = 1; }
+        }
+        if (fed)
+        {
+            if (q.is_filter)
+            { for (Color c : q.produces) { mode.hybrid_feed_mask |= 1u << static_cast<unsigned>(c); } }
+            else { mode.generic_feed.generic = IsScaledManaLand(*def) ? q.mana_per_creature_feeder_generic : 1; }
+        }
+        LandManaOutput base;
+        base.producer_number = land.card.m_number;
+        base.fixed = base_output(mode.tap, fed);
+        base.snow = land.card.HasSupertype(Supertype::Snow);
+        if (!island)
+        {
+            const bool colored = (color_mask(base.fixed) & 0x1fu) != 0;
+            base.creature_only = q.creature_mana_only || (colored && q.colored_creature_only);
+            base.required_subtype = q.mana_only_subtype;
+            base.subtype_abilities = q.mana_only_subtype_abilities;
+            base.spell_min_mv = q.mana_only_spell_min_mv;
+            base.spell_or_x = q.mana_only_spell_or_x;
+            base.chosen_type_only = colored && q.colored_creature_only && q.colored_creature_chosen_type;
+            base.chosen_type = land.chosen_subtype_id;
+            base.chosen_type_abilities = colored && q.colored_creature_ability_ok;
+        }
+        mode.outputs.push_back(std::move(base));
+        const unsigned made_mask = color_mask(mode.outputs.front().fixed);
+        // Auras are separate triggered mana abilities. Their controller need not
+        // control the land; their mana is still added by the land's controller.
+        // Neither the host's spending restriction nor its snow supertype transfers.
+        for (const Permanent& aura : state.battlefield)
+        {
+            if (aura.aura_attached_to != land.card.m_number || aura.pay_sac_eaten) { continue; }
+            const CardDefinition* ad = CardDatabase::Instance().LookupCached(aura.card);
+            if (ad == nullptr || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
+            LandManaOutput out;
+            out.producer_number = aura.card.m_number;
+            out.snow = aura.card.HasSupertype(Supertype::Snow);
+            const std::vector<Color>& produces = LandAuraProducesFor(*ad, aura);
+            if (produces.size() == 1) { out.fixed.Add(produces.front(), ad->params.land_aura_extra_mana); }
+            else
+            {
+                out.choose_one_color_units = ad->params.land_aura_extra_mana;
+                if (produces.empty()) { out.choose_color_mask = 0x1fu; }
+                else { for (Color c : produces) { out.choose_color_mask |= 1u << static_cast<unsigned>(c); } }
+            }
+            mode.outputs.push_back(std::move(out));
+        }
+        for (const Permanent& bonus : state.battlefield)
+        {
+            if (bonus.pay_sac_eaten) { continue; }
+            const CardDefinition* bd = CardDatabase::Instance().LookupCached(bonus.card);
+            if (bd == nullptr) { continue; }
+            if (bd->params.land_tap_bonus > 0)
+            {
+                const auto& bonus_colors = LandTapBonusColorsFor(*bd, bonus);
+                if (bonus_colors.size() > 1)
+                {
+                    catalog.missing.push_back(LandManaModeCatalog::Missing::LandTapBonusChoice);
+                    continue;
+                }
+                for (Color c : bonus_colors)
+                {
+                    if (!LandTapBonusQualifies(state, bd->params, c, bonus.controller_index,
+                                               controller, *def, &land)) { continue; }
+                    // "Tapped for mana of the chosen color" tests THIS activation,
+                    // not a different color the host could have made instead.
+                    if (bd->params.land_tap_bonus_same_color
+                        && (made_mask & (1u << static_cast<unsigned>(c))) == 0) { continue; }
+                    LandManaOutput out;
+                    out.producer_number = bonus.card.m_number;
+                    out.snow = bonus.card.HasSupertype(Supertype::Snow);
+                    out.fixed.Add(c, bd->params.land_tap_bonus);
+                    mode.outputs.push_back(std::move(out));
+                }
+            }
+            if (made_mask != 0 && bd->params.lens_imprint_land && bonus.lens_imprinted_land == land.card.m_name)
+            {
+                LandManaOutput out;
+                out.producer_number = bonus.card.m_number;
+                out.snow = bonus.card.HasSupertype(Supertype::Snow);
+                out.choose_one_color_units = 1;
+                out.choose_color_mask = made_mask;
+                mode.outputs.push_back(std::move(out));
+            }
+        }
+        catalog.modes.push_back(std::move(mode));
+    };
+    const auto tap_of = [&](const std::string& face)
+    {
+        TurnSolver::PreTap tap;
+        tap.name = land.card.m_name.str();
+        tap.num = land.card.m_number;
+        tap.color = static_cast<int>(std::strchr(kPreTapColorLetters, face.front()) - kPreTapColorLetters);
+        if (face.size() > 1)
+        { for (const char c : face) { tap.combo.push_back(static_cast<int>(std::strchr(kPreTapColorLetters, c) - kPreTapColorLetters)); } }
+        return tap;
+    };
+    // Keep distinct free/fed activations even when their output spelling matches:
+    // their feed/cost transition differs. Do not fold different physical hosts.
+    for (const char face : offer.free_faces) { append(tap_of(std::string(1, face)), false); }
+    for (const std::string& face : offer.fed_faces) { append(tap_of(face), true); }
+    return catalog;
 }
 
 std::string HumanPreTapFaces(const GameState& state, const Permanent& p)

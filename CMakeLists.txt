@@ -741,6 +741,7 @@ endif()
 # remains available for the occasional complete run and Windows CI.
 add_executable(mtg-regression-test EXCLUDE_FROM_ALL
     test/unit/test_mana_payment.cpp
+    test/unit/test_manual_tap_sources.cpp
     test/unit/test_mana_oracle.cpp
     test/unit/test_tutor_fail_to_find.cpp
     test/unit/test_keep_table.cpp

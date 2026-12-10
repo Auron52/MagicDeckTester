@@ -1537,6 +1537,90 @@ struct HumanPreTapOffer
 };
 HumanPreTapOffer HumanPreTapOfferFor(const GameState& state, const Permanent& p);
 
+// An owned description of ONE ordinary land mana activation. This is a recipe,
+// not a floating pool or permission to replace its costs/effects with arithmetic.
+// Re-resolve host_number before commitment; no battlefield pointer survives here.
+// Base alternatives stay separate; each additional output has independent
+// provenance and choice, so snow/restrictions cannot leak between abilities.
+struct LandManaOutput
+{
+    int producer_number = 0;
+    ManaPool fixed;
+    int choose_one_color_units = 0;
+    unsigned choose_color_mask = 0;  // WUBRGC bits, for THIS independent output
+    bool snow = false;
+    bool creature_only = false;
+    std::string required_subtype;
+    bool subtype_abilities = false;
+    int spell_min_mv = 0;
+    bool spell_or_x = false;
+    bool chosen_type_only = false;
+    std::uint16_t chosen_type = SubtypeRegistry::kNone;
+    bool chosen_type_abilities = false;
+
+    int Total() const { return fixed.Total() + choose_one_color_units; }
+};
+
+struct LandManaModeRecipe
+{
+    int host_number = 0;
+    HumanPreTapOffer::Route route = HumanPreTapOffer::Route::None;
+    TurnSolver::PreTap tap;
+    bool fed = false;
+    ManaCost generic_feed;
+    unsigned hybrid_feed_mask = 0;
+    std::vector<LandManaOutput> outputs;
+    // Costs are read before activation and cannot be replaced by a numerical pool.
+    int pay_life = 0;
+    int self_damage = 0;
+    int energy = 0;
+    int remove_charge = 0;
+    int remove_storage = 0;
+    bool remove_depletion = false;
+    bool exile_graveyard_land = false;
+    bool sacrifices_host = false;
+    // A descriptor always commits through the ordinary activation machinery.
+    // Counter/life/energy/tap-trigger/sacrifice effects are deliberately NOT
+    // inferred absent by looking only at its numerical output.
+    int Total() const
+    {
+        int n = 0;
+        for (const auto& out : outputs) { n += out.Total(); }
+        return n;
+    }
+};
+
+// Intrinsic modes on the CURRENT board, independently of whether the host is
+// tapped or a mana feed is floating already. Restrictions remain attached to the
+// base output. Non-mana fetch proxies yield no recipe; island replacement is
+// resolved first. No host or mode cap and no output-only dominance folding.
+// These are ordinary land MANA abilities, not additional priority actions such as
+// Wirewood Lodge's targeted creature untap or a fetch activation.
+struct LandManaModeCatalog
+{
+    enum class Missing
+    {
+        UnknownLandDefinition,
+        EffectiveDefinitionMismatch,
+        SourceTemplate,
+        SacrificeManaRoute,
+        StorageAmountChoice,
+        OnDemandSacrificeAbility,
+        GrantedSwampManaAbility,
+        GrantedLandManaAbility,
+        AnyCombinationManaAbility,
+        LandTapBonusChoice,
+    };
+    std::vector<LandManaModeRecipe> modes;
+    std::vector<Missing> missing;
+    bool Complete() const { return missing.empty(); }
+};
+// Missing is explicit. A pruning oracle must decline an incomplete catalog;
+// treating it as zero or exhausting only its listed recipes is unsound.
+LandManaModeCatalog LandManaModeRecipesFor(const GameState& state,
+                                           const Permanent& land);
+
+
 // The faces `p` may be pre-tapped for WITHOUT a feed, as the letters the token format uses ("GU"),
 // or "" when there are none -- HumanPreTapOfferFor's `free_faces`, published as `taps`. Unchanged
 // for every source the first version of the feature offered.

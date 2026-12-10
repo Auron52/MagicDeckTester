@@ -636,3 +636,453 @@ TEST_CASE("Manual tap: a hand-tapped Generator Servant replaces the plan's impli
         CHECK(SacCount(q, 12) == 1);
     }
 }
+
+namespace
+{
+ManaPool FixedLandOutputMt(const LandManaModeRecipe& mode)
+{
+    ManaPool out;
+    for (const LandManaOutput& part : mode.outputs)
+    {
+        REQUIRE(part.choose_one_color_units == 0);
+        out.AddPool(part.fixed);
+    }
+    return out;
+}
+
+const LandManaModeRecipe& LandModeMt(const LandManaModeCatalog& catalog, Color color, bool fed = false)
+{
+    for (const LandManaModeRecipe& mode : catalog.modes)
+    { if (mode.tap.color == static_cast<int>(color) && mode.fed == fed) { return mode; } }
+    FAIL("expected a land mode of requested color");
+    return catalog.modes.front();
+}
+}
+
+TEST_CASE("land mana mode recipes: bare dual and triome retain every complete base alternative")
+{
+    GameState s = FreshMt();
+    const int dual = PutMt(s, "Breeding Pool", 1901);
+    const int garden = PutMt(s, "Jetmir's Garden", 1902);
+    s.battlefield[dual].tapped = true;
+    s.battlefield[garden].tapped = true;
+    const auto d = LandManaModeRecipesFor(s, s.battlefield[dual]);
+    REQUIRE(d.Complete());
+    REQUIRE(d.modes.size() == 2);
+    CHECK(FixedLandOutputMt(LandModeMt(d, Color::Blue)).blue == 1);
+    CHECK(FixedLandOutputMt(LandModeMt(d, Color::Green)).green == 1);
+    const auto g = LandManaModeRecipesFor(s, s.battlefield[garden]);
+    REQUIRE(g.Complete());
+    REQUIRE(g.modes.size() == 3);
+    CHECK(FixedLandOutputMt(LandModeMt(g, Color::White)).white == 1);
+    CHECK(FixedLandOutputMt(LandModeMt(g, Color::Red)).red == 1);
+    CHECK(FixedLandOutputMt(LandModeMt(g, Color::Green)).green == 1);
+    // Intrinsic modes ignore tap readiness; the real manual offer still checks it.
+    CHECK(HumanPreTapFaces(s, s.battlefield[dual]).empty());
+    s.battlefield[dual].tapped = false;
+    CHECK(HumanPreTapFaces(s, s.battlefield[dual]) == "GU");
+    REQUIRE(Tap(s, "tap=Breeding Pool#1901:U").empty());
+    CHECK(s.floating_mana.blue == 1);
+    CHECK(s.floating_mana.green == 0);
+}
+
+TEST_CASE("land mana mode recipes: attached outputs augment the chosen base and remain independent")
+{
+    GameState s = FreshMt();
+    s.deck_has_land_aura = true;
+    const int foundry = PutMt(s, "Sacred Foundry", 1911);
+    const int overgrowth = PutMt(s, "Overgrowth", 1912);
+    s.battlefield[overgrowth].aura_attached_to = 1911;
+    const auto catalog = LandManaModeRecipesFor(s, s.battlefield[foundry]);
+    REQUIRE(catalog.Complete());
+    REQUIRE(catalog.modes.size() == 2);
+    const ManaPool red = FixedLandOutputMt(LandModeMt(catalog, Color::Red));
+    const ManaPool white = FixedLandOutputMt(LandModeMt(catalog, Color::White));
+    CHECK(red.red == 1);
+    CHECK(red.green == 2);
+    CHECK(red.Total() == 3);
+    CHECK(white.white == 1);
+    CHECK(white.green == 2);
+    CHECK(white.Total() == 3);
+    REQUIRE(Tap(s, "tap=Sacred Foundry#1911:R").empty());
+    CHECK(s.floating_mana == red);
+    // A foreign Aura's controller does not change who gets its additional mana.
+    s.battlefield[overgrowth].controller_index = 1;
+    const auto foreign = LandManaModeRecipesFor(s, s.battlefield[foundry]);
+    CHECK(FixedLandOutputMt(LandModeMt(foreign, Color::Red)) == red);
+}
+
+TEST_CASE("land mana mode recipes: a fetch proxy gains no mana ability from an Aura")
+{
+    GameState s = FreshMt();
+    s.deck_has_land_aura = true;
+    const int fetch = PutMt(s, "Polluted Delta", 1921);
+    const int aura = PutMt(s, "Overgrowth", 1922);
+    s.battlefield[aura].aura_attached_to = 1921;
+    const auto bare = LandManaModeRecipesFor(s, s.battlefield[fetch]);
+    CHECK(bare.Complete());
+    CHECK(bare.modes.empty());
+    // Type replacement is resolved before the printed fetch exclusion.
+    s.deck_has_islandize = true;
+    const int shaper = PutMt(s, "Tide Shaper", 1923);
+    s.battlefield[shaper].islandize_target = 1921;
+    const auto island = LandManaModeRecipesFor(s, s.battlefield[fetch]);
+    REQUIRE(island.Complete());
+    REQUIRE(island.modes.size() == 1);
+    const ManaPool output = FixedLandOutputMt(island.modes.front());
+    CHECK(output.blue == 1);
+    CHECK(output.green == 2);
+    CHECK(output.Total() == 3);
+}
+
+TEST_CASE("land mana mode recipes: bundles and fed modes carry whole output and feed")
+{
+    GameState s = FreshMt();
+    const int karoo = PutMt(s, "Izzet Boilerworks", 1931);
+    const int filter = PutMt(s, "Cascade Bluffs", 1932);
+    s.battlefield[filter].tapped = true;
+    const auto bundle = LandManaModeRecipesFor(s, s.battlefield[karoo]);
+    REQUIRE(bundle.Complete());
+    REQUIRE_FALSE(bundle.modes.empty());
+    // The ordinary tap token has aliases for which pip it services. Every alias
+    // describes the SAME complete UR bundle, never UU or RR.
+    for (const auto& mode : bundle.modes)
+    {
+        const ManaPool output = FixedLandOutputMt(mode);
+        CHECK(output.blue == 1);
+        CHECK(output.red == 1);
+        CHECK(output.Total() == 2);
+    }
+    const auto f = LandManaModeRecipesFor(s, s.battlefield[filter]);
+    REQUIRE(f.Complete());
+    CHECK(f.modes.size() == 4); // free C, fed UU, UR and RR; no feed currently floating
+    int free = 0, fed = 0;
+    for (const auto& mode : f.modes)
+    {
+        if (mode.fed)
+        {
+            ++fed;
+            CHECK(mode.hybrid_feed_mask == ((1u << static_cast<unsigned>(Color::Blue))
+                                         | (1u << static_cast<unsigned>(Color::Red))));
+            CHECK(mode.Total() == 2);
+        }
+        else { ++free; CHECK(FixedLandOutputMt(mode).colorless == 1); }
+    }
+    CHECK(free == 1);
+    CHECK(fed == 3);
+    s.battlefield[filter].tapped = false;
+    CHECK_FALSE(Tap(s, "tap=Cascade Bluffs#1932:UR").empty());
+    CHECK_FALSE(s.battlefield[filter].tapped);
+    s.floating_mana.blue = 1;
+    REQUIRE(Tap(s, "tap=Cascade Bluffs#1932:UR").empty());
+    CHECK(s.floating_mana.blue == 1);
+    CHECK(s.floating_mana.red == 1);
+}
+
+TEST_CASE("land mana mode recipes: snow restrictions and independent Aura choices keep provenance")
+{
+    GameState s = FreshMt();
+    const int land = PutMt(s, "Cavern of Souls", 1941);
+    s.battlefield[land].card.AddSupertype(Supertype::Snow);
+    for (int i = 0; i < 2; ++i)
+    {
+        const int aura = PutMt(s, "Fertile Ground", 1942 + i);
+        s.battlefield[aura].aura_attached_to = 1941;
+    }
+    const auto catalog = LandManaModeRecipesFor(s, s.battlefield[land]);
+    REQUIRE(catalog.Complete());
+    REQUIRE(catalog.modes.size() == 6);
+    const auto& blue = LandModeMt(catalog, Color::Blue);
+    REQUIRE(blue.outputs.size() == 3);
+    CHECK(blue.outputs[0].snow);
+    CHECK(blue.outputs[0].creature_only);
+    CHECK(blue.outputs[0].chosen_type_only);
+    for (std::size_t i = 1; i < blue.outputs.size(); ++i)
+    {
+        CHECK_FALSE(blue.outputs[i].snow);
+        CHECK_FALSE(blue.outputs[i].creature_only);
+        CHECK(blue.outputs[i].choose_one_color_units == 1);
+        CHECK(blue.outputs[i].choose_color_mask == 0x1fu);
+        CHECK(blue.outputs[i].producer_number == 1941 + static_cast<int>(i));
+    }
+    const auto& colorless = LandModeMt(catalog, Color::Colorless);
+    CHECK_FALSE(colorless.outputs.front().creature_only);
+    CHECK(colorless.outputs.front().fixed.colorless == 1);
+    CHECK(HumanPreTapFaces(s, s.battlefield[land]) == "C");
+}
+
+TEST_CASE("land mana mode recipes: current counters and activation costs remain attached to each face")
+{
+    GameState s = FreshMt();
+    const int tomb = PutMt(s, "Ancient Tomb", 1951);
+    const int hub = PutMt(s, "Aether Hub", 1952);
+    const int bridge = PutMt(s, "Tendo Ice Bridge", 1953);
+    const auto t = LandManaModeRecipesFor(s, s.battlefield[tomb]);
+    REQUIRE(t.Complete());
+    REQUIRE(t.modes.size() == 1);
+    CHECK(t.modes.front().self_damage == 2);
+    CHECK(t.modes.front().pay_life == 0);
+    CHECK(t.modes.front().Total() == 2);
+    s.players[0].energy_counters = 1;
+    const auto h = LandManaModeRecipesFor(s, s.battlefield[hub]);
+    REQUIRE(h.Complete());
+    CHECK(LandModeMt(h, Color::Blue).energy == 1);
+    CHECK(LandModeMt(h, Color::Colorless).energy == 0);
+    s.players[0].energy_counters = 0;
+    const auto spent_hub = LandManaModeRecipesFor(s, s.battlefield[hub]);
+    REQUIRE(spent_hub.modes.size() == 1);
+    CHECK(spent_hub.modes.front().outputs.front().fixed.colorless == 1);
+    s.battlefield[bridge].charge_counters = 1;
+    const auto b = LandManaModeRecipesFor(s, s.battlefield[bridge]);
+    REQUIRE(b.Complete());
+    CHECK(LandModeMt(b, Color::Blue).remove_charge == 1);
+    CHECK(LandModeMt(b, Color::Colorless).remove_charge == 0);
+    s.battlefield[bridge].charge_counters = 0;
+    const auto spent_bridge = LandManaModeRecipesFor(s, s.battlefield[bridge]);
+    REQUIRE(spent_bridge.modes.size() == 1);
+    CHECK(spent_bridge.modes.front().outputs.front().fixed.colorless == 1);
+}
+
+TEST_CASE("land mana mode recipes: own output choice drives same-color bonuses and Lens choices")
+{
+    GameState s = FreshMt();
+    const int forest = PutMt(s, "Snow-Covered Forest", 1961);
+    const int gauntlet = PutMt(s, "Gauntlet of Power", 1962);
+    s.battlefield[gauntlet].chosen_color = static_cast<int>(Color::Green);
+    const int lens = PutMt(s, "Extraplanar Lens", 1963);
+    s.battlefield[lens].lens_imprinted_land = s.battlefield[forest].card.m_name;
+    const auto catalog = LandManaModeRecipesFor(s, s.battlefield[forest]);
+    REQUIRE(catalog.Complete());
+    REQUIRE(catalog.modes.size() == 1);
+    REQUIRE(catalog.modes.front().outputs.size() == 3);
+    const auto& output = catalog.modes.front().outputs;
+    CHECK(output[0].snow);
+    CHECK(output[0].fixed.green == 1);
+    CHECK_FALSE(output[1].snow);
+    CHECK(output[1].producer_number == 1962);
+    CHECK(output[1].fixed.green == 1);
+    CHECK(output[2].producer_number == 1963);
+    CHECK(output[2].choose_one_color_units == 1);
+    CHECK(output[2].choose_color_mask == (1u << static_cast<unsigned>(Color::Green)));
+    CHECK_FALSE(output[2].snow);
+    CHECK(catalog.modes.front().Total() == 3);
+}
+
+TEST_CASE("land mana mode recipes: unrepresented amount and granted abilities explicitly decline completeness")
+{
+    GameState s = FreshMt();
+    const int storage = PutMt(s, "Mercadian Bazaar", 1971);
+    s.battlefield[storage].storage_counters = 4;
+    const auto st = LandManaModeRecipesFor(s, s.battlefield[storage]);
+    CHECK_FALSE(st.Complete());
+    REQUIRE_FALSE(st.modes.empty());
+    CHECK(st.modes.front().remove_storage == 4);
+    const int swamp = PutMt(s, "Swamp", 1972);
+    s.players[0].swamp_bbbb_emblem = true;
+    const auto emblem = LandManaModeRecipesFor(s, s.battlefield[swamp]);
+    CHECK_FALSE(emblem.Complete());
+}
+
+TEST_CASE("land mana mode recipes: more than sixteen physical hosts remain separately owned")
+{
+    GameState s = FreshMt();
+    std::vector<LandManaModeRecipe> owned;
+    for (int i = 0; i < 24; ++i) { PutMt(s, "Breeding Pool", 1980 + i); }
+    for (const Permanent& host : s.battlefield)
+    {
+        const auto catalog = LandManaModeRecipesFor(s, host);
+        REQUIRE(catalog.Complete());
+        owned.insert(owned.end(), catalog.modes.begin(), catalog.modes.end());
+    }
+    CHECK(owned.size() == 48);
+    // Force reallocation after gathering: recipes own identity, output and token.
+    for (int i = 0; i < 100; ++i) { PutMt(s, "Forest", 2100 + i); }
+    for (int i = 0; i < 24; ++i)
+    {
+        CHECK(owned[2 * i].host_number == 1980 + i);
+        CHECK(owned[2 * i + 1].host_number == 1980 + i);
+        CHECK(owned[2 * i].tap.num == 1980 + i);
+    }
+}
+
+TEST_CASE("land mana mode recipes: a synthetic effective land face declines instead of hiding real manual modes")
+{
+    GameState s = FreshMt();
+    s.deck_has_mana_grant = true;
+    s.deck_has_equip_mana_grant = true;
+    const int fetch = PutMt(s, "Polluted Delta", 2301);
+    s.battlefield[fetch].card.AddType(CardType::Creature);
+    s.battlefield[fetch].is_animated = true;
+    const int mantle = PutMt(s, "Paradise Mantle", 2302);
+    s.battlefield[mantle].equipped_to = 2301;
+    const CardDefinition* printed = CardDatabase::Instance().LookupCached(s.battlefield[fetch].card);
+    const CardDefinition* effective = ManaDefOf(s, s.battlefield[fetch], LiveManaGrant(s, 0));
+    REQUIRE(effective != nullptr);
+    REQUIRE(effective != printed);
+    const auto catalog = LandManaModeRecipesFor(s, s.battlefield[fetch]);
+    CHECK_FALSE(catalog.Complete());
+    CHECK(std::find(catalog.missing.begin(), catalog.missing.end(),
+                    LandManaModeCatalog::Missing::EffectiveDefinitionMismatch) != catalog.missing.end());
+    const auto offer = HumanPreTapOfferFor(s, s.battlefield[fetch]);
+    CHECK(offer.free_faces == "WUBRG");
+    CHECK(offer.fed_faces.empty());
+    REQUIRE(Tap(s, "tap=Polluted Delta#2301:U").empty());
+    CHECK(s.floating_mana.blue == 1);
+    CHECK(s.battlefield[fetch].tapped);
+    CHECK_FALSE(InGyMt(s, 2301));
+    // ManaDefOf no longer returns a ready grant on a tapped host. The uncapped
+    // grant-presence scan must still prevent the printed-fetch early-out from
+    // certifying an intrinsically complete empty catalog.
+    const auto tapped = LandManaModeRecipesFor(s, s.battlefield[fetch]);
+    CHECK_FALSE(tapped.Complete());
+    CHECK(std::find(tapped.missing.begin(), tapped.missing.end(),
+                    LandManaModeCatalog::Missing::GrantedLandManaAbility) != tapped.missing.end());
+    CHECK(HumanPreTapFaces(s, s.battlefield[fetch]).empty());
+}
+
+TEST_CASE("land mana mode recipes: Blood Sun removes tap triggers while mana-ability damage remains")
+{
+    GameState s = FreshMt();
+    s.deck_has_land_ability_loss = true;
+    const int city = PutMt(s, "City of Brass", 2311);
+    const int tomb = PutMt(s, "Ancient Tomb", 2312);
+    const int orchard = PutMt(s, "Forbidden Orchard", 2313);
+    const auto before = LandManaModeRecipesFor(s, s.battlefield[city]);
+    REQUIRE(before.Complete());
+    CHECK(LandModeMt(before, Color::White).self_damage == 1);
+    PutMt(s, "Blood Sun", 2314);
+    REQUIRE(LandNonManaAbilitiesSuppressed(s));
+    // The ordinary activation reads its actual mana definition and applies the
+    // explicit suppression predicate. The description must match that path.
+    const auto c = LandManaModeRecipesFor(s, s.battlefield[city]);
+    REQUIRE(c.Complete());
+    REQUIRE(c.modes.size() == 5);
+    CHECK(LandModeMt(c, Color::White).self_damage == 0);
+    CHECK(LandModeMt(c, Color::White).pay_life == 0);
+    CHECK(HumanPreTapFaces(s, s.battlefield[city]) == "WUBRG");
+    REQUIRE(Tap(s, "tap=City of Brass#2311:W").empty());
+    CHECK(s.players[0].life == 20);
+    CHECK(s.floating_mana.white == 1);
+    const auto t = LandManaModeRecipesFor(s, s.battlefield[tomb]);
+    REQUIRE(t.Complete());
+    CHECK(t.modes.front().self_damage == 2);
+    REQUIRE(Tap(s, "tap=Ancient Tomb#2312:C").empty());
+    CHECK(s.players[0].life == 18);
+    CHECK(s.floating_mana.colorless == 2);
+    const auto o = LandManaModeRecipesFor(s, s.battlefield[orchard]);
+    REQUIRE(o.Complete());
+    CHECK(HumanPreTapFaces(s, s.battlefield[orchard]) == "WUBRG");
+    const std::size_t board_before = s.battlefield.size();
+    REQUIRE(Tap(s, "tap=Forbidden Orchard#2313:U").empty());
+    CHECK(s.battlefield.size() == board_before); // its non-mana Spirit trigger is gone
+    CHECK(s.floating_mana.blue == 1);
+}
+
+TEST_CASE("land mana mode recipes: Island replacement clears printed costs colors and restrictions")
+{
+    GameState s = FreshMt();
+    s.deck_has_islandize = true;
+    s.players[0].energy_counters = 1;
+    const int portal = PutMt(s, "Thran Portal", 2321);
+    s.battlefield[portal].chosen_color = static_cast<int>(Color::Green);
+    const auto locked = LandManaModeRecipesFor(s, s.battlefield[portal]);
+    REQUIRE(locked.Complete());
+    REQUIRE(locked.modes.size() == 1);
+    CHECK(locked.modes.front().outputs.front().fixed.green == 1);
+    CHECK(locked.modes.front().pay_life == 1);
+    CHECK(HumanPreTapFaces(s, s.battlefield[portal]) == "G");
+    const int cavern = PutMt(s, "Cavern of Souls", 2322);
+    const int hub = PutMt(s, "Aether Hub", 2323);
+    for (int number : { 2321, 2322, 2323 })
+    {
+        const int shaper = PutMt(s, "Tide Shaper", number + 10);
+        s.battlefield[shaper].islandize_target = number;
+    }
+    for (int index : { portal, cavern, hub })
+    {
+        const auto catalog = LandManaModeRecipesFor(s, s.battlefield[index]);
+        REQUIRE(catalog.Complete());
+        REQUIRE(catalog.modes.size() == 1);
+        const auto& mode = catalog.modes.front();
+        CHECK(mode.outputs.front().fixed.blue == 1);
+        CHECK(mode.outputs.front().Total() == 1);
+        CHECK_FALSE(mode.outputs.front().creature_only);
+        CHECK_FALSE(mode.outputs.front().chosen_type_only);
+        CHECK(mode.pay_life == 0);
+        CHECK(mode.self_damage == 0);
+        CHECK(mode.energy == 0);
+        CHECK(mode.remove_charge == 0);
+        CHECK_FALSE(mode.remove_depletion);
+        CHECK(HumanPreTapFaces(s, s.battlefield[index]) == "U");
+    }
+    REQUIRE(Tap(s, "tap=Thran Portal#2321:U").empty());
+    REQUIRE(Tap(s, "tap=Cavern of Souls#2322:U").empty());
+    REQUIRE(Tap(s, "tap=Aether Hub#2323:U").empty());
+    CHECK(s.players[0].life == 20);
+    CHECK(s.players[0].energy_counters == 1);
+    CHECK(s.floating_mana.blue == 3);
+}
+
+TEST_CASE("land mana mode recipes: Nykthos preserves devotion order tie order and actual fed yield")
+{
+    GameState s = FreshMt();
+    const int nyk = PutMt(s, "Nykthos, Shrine to Nyx", 2331);
+    PutMt(s, "Questing Beast", 2332);
+    PutMt(s, "Herald of Ilharg", 2333);
+    const auto catalog = LandManaModeRecipesFor(s, s.battlefield[nyk]);
+    REQUIRE(catalog.Complete());
+    REQUIRE(catalog.modes.size() == 3);
+    CHECK(LandModeMt(catalog, Color::Green, true).outputs.front().fixed.green == 3);
+    CHECK(LandModeMt(catalog, Color::Red, true).outputs.front().fixed.red == 1);
+    const auto offer = HumanPreTapOfferFor(s, s.battlefield[nyk]);
+    CHECK(offer.free_faces == "C");
+    CHECK(offer.fed_faces == std::vector<std::string>{ "G", "R" });
+    CHECK(offer.feed == "{2}");
+    CHECK(offer.note == "its fed mode pays {2} from your floating mana and adds your devotion to the colour you pick: 3 {G}, 1 {R}");
+    CHECK(offer.why_not.empty());
+    s.floating_mana.colorless = 2;
+    REQUIRE(Tap(s, "tap=Nykthos, Shrine to Nyx#2331:R").empty());
+    CHECK(s.floating_mana.colorless == 0);
+    CHECK(s.floating_mana.red == 1);
+    GameState tie = FreshMt();
+    const int tie_nyk = PutMt(tie, "Nykthos, Shrine to Nyx", 2341);
+    PutMt(tie, "Kaheera, the Orphanguard", 2342);
+    const auto tied = HumanPreTapOfferFor(tie, tie.battlefield[tie_nyk]);
+    CHECK(tied.free_faces == "C");
+    CHECK(tied.fed_faces == std::vector<std::string>{ "W", "G" });
+    CHECK(tied.note == "its fed mode pays {2} from your floating mana and adds your devotion to the colour you pick: 2 {W}, 2 {G}");
+}
+
+TEST_CASE("land mana mode recipes: manual policy keeps original face order dedup and restriction admission")
+{
+    GameState s = FreshMt();
+    const int sea = PutMt(s, "Sea Gate", 2351);
+    s.battlefield[sea].chosen_color = static_cast<int>(Color::Green);
+    const auto sea_offer = HumanPreTapOfferFor(s, s.battlefield[sea]);
+    CHECK(sea_offer.free_faces == "UG"); // fixed blue remains first, not a color sort
+    CHECK(sea_offer.fed_faces.empty());
+    const int filter = PutMt(s, "Cascade Bluffs", 2352);
+    const auto filter_offer = HumanPreTapOfferFor(s, s.battlefield[filter]);
+    CHECK(filter_offer.free_faces == "C");
+    CHECK(filter_offer.fed_faces == std::vector<std::string>{ "UU", "UR", "RR" });
+    CHECK(filter_offer.feed == "{U/R}");
+    std::vector<std::string> unique = filter_offer.fed_faces;
+    std::sort(unique.begin(), unique.end());
+    unique.erase(std::unique(unique.begin(), unique.end()), unique.end());
+    CHECK(unique.size() == filter_offer.fed_faces.size());
+    const int cavern = PutMt(s, "Cavern of Souls", 2353);
+    const auto cavern_catalog = LandManaModeRecipesFor(s, s.battlefield[cavern]);
+    REQUIRE(cavern_catalog.Complete());
+    CHECK(cavern_catalog.modes.size() == 6);
+    const auto cavern_offer = HumanPreTapOfferFor(s, s.battlefield[cavern]);
+    CHECK(cavern_offer.free_faces == "C");
+    CHECK(cavern_offer.fed_faces.empty());
+    const int ziggurat = PutMt(s, "Ancient Ziggurat", 2354);
+    const auto ziggurat_catalog = LandManaModeRecipesFor(s, s.battlefield[ziggurat]);
+    REQUIRE(ziggurat_catalog.Complete());
+    CHECK(ziggurat_catalog.modes.size() == 5);
+    const auto ziggurat_offer = HumanPreTapOfferFor(s, s.battlefield[ziggurat]);
+    CHECK(ziggurat_offer.free_faces.empty());
+    CHECK(ziggurat_offer.fed_faces.empty());
+    CHECK(ziggurat_offer.why_not.find("only on creature spells") != std::string::npos);
+}
