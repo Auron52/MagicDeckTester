@@ -1061,3 +1061,23 @@ Both arms have identical digests at each depth. Charging raises CPU by
 between the direct and paired baseline CPU times illustrates scheduling
 noise; the unit and digest comparisons are stable. No suite entry or
 artifact generation follows while the cost rule fails.
+
+### Standard PGO training confirms the gate failure (2026-12-10)
+
+The standard PGO+LTO build trained on the full pooled regression manifest:
+360 jobs / 9,526 games with six threads. Its optimized binary repeated the
+same seed-86008 direct gate manifest (`pgo-standard-cost-gate-direct.*`, 200
+games, six threads). All four outcome digests and search-unit totals matched
+the exploratory 1% PGO probe. CPU cost changed as follows:
+
+| Shape | CPU ms/game |
+|---|---:|
+| Donate d3 b10 | 6,517 |
+| Donate d5 b20 | **9,036** |
+| Hinata d3 b10 | 1,210 |
+| Hinata d5 b30 | **2,494** |
+
+The largest Donate/Hinata ratio is **3.62x** (9,036 / 2,494), above the
+repository's 3x rule. Full training made both decks faster, but improved the
+Hinata yardstick more than Donate. This standard-build result supersedes the
+exploratory 3.12x observation; Donate remains out of the suite.
