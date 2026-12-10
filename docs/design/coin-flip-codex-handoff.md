@@ -192,3 +192,10 @@ The USER added `decks/Triple Triad/Triple Triad.cod` on 2026-12-10: *"I added Tr
 - Next: verify CI run 48539943392; cherry-pick ea0060cbd and 9432537cd; build full units, integrate Keep Mana commits, final pooled smoke/regression and audit, flip-blind A/B, cost gate, queued landing and CI, primary update, Triple Triad.
 - Other-owned files: primary `test/ref_bench.json`, `build.lock`, `run4.pid`; untracked `decks/Triple Triad/Triple Triad.cod` belongs to user and remains in place until deck lands. Never stage/revert these incidental files.
 - Completed evidence: inherited handoff records 4750/4750 payer-fix units and Orchard branch 4752/4752; final candidate must be rebuilt and verified.
+
+### Codex integration checkpoint
+- Integrated Orchard pre-cast tap `5f8c3b18e` and Hinata prune lever `b300520ef`; existing user-approved Hinata setting remains ON.
+- Integrated handoff's Keep Mana dependency `d270b4b34` + `bc0a8d97e` (already generated artifacts; no Coin Flip artifact work). No conflicts. GT consistency: 1678 consistent, 0 stale/missing.
+- Continuity: first standby lacked tools; replacement `/root/continuity_backup` verified shell/repository/collaboration access and acknowledged standby duty. Root session timer: yielded cell 5. No durable guarantee after host conversation closure.
+- Next run: `flock /workspaces/MagicDeckTester/build/heavy.lock bash -c './build.sh && ./build.sh release -- --target mtg-test && MTG_RSS_CAP_GB=20 build/Release/mtg-test'` from coin-admit. Log `build/scratch/codex-coin/build-units.log`. PID will be in sibling `build-units.pid`. Completion waiter and separate 2-hour status timer live in owner tools.
+- Existing CI 48539943392 still building; watcher inherited PID 1939073.
