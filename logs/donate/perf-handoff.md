@@ -1,60 +1,74 @@
-# Donate perf -- handoff (perf agent #4, 2026-12-10 ~04:00 UTC)
+# Donate perf -- handoff (perf agent #5, 2026-12-10 ~08:50 UTC)
 
 Worktree `/workspaces/MagicDeckTester2/.claude/worktrees/donate`, branch `donate-analysis` (local only).
-Ledger: `docs/design/analysis-Donate.md` sections "PERF + DTT axis", "PERF, part 2", "PERF, part 3", **"PERF, part 4"**.
+Ledger: `docs/design/analysis-Donate.md`, sections "PERF + DTT axis", "PERF, part 2" .. **"PERF, part 5"** (read part 5).
 
-## Commits
-- Earlier: `1d27c3bfe` DTT take axis; `222c11a94` MTG_DONATE_M2_ON_DAMAGE (OFF); `bd608949e` MTG_NESTED_EXH_PUTBACK (OFF);
-  `de9d48a0f` ledger; `4550a5452` (agent #3) MTG_ID_PROJ_ABORT + trace + part 3.
-- Agent #4: `c9e99143f` deletes MTG_ID_PROJ_ABORT / _P2 (refuted); MTG_IDPROJ_TRACE kept print-only (every root
-  candidate, plan + axis pins + per-site units under MTG_P17_LEDGER). Unit tests 4764/4764, scenarios 722/722.
-- Agent #4, second commit (see `git log -1`): ledger part 4 + this file + print/probe-only diagnostics:
-  `[idproj-hist]` (nested lists under each costly root candidate, MTG_IDPROJ_TRACE), `MTG_XTURN_DUP_CENSUS` (print-only),
-  `MTG_XTURN_M2_FOLD_PROBE` (a PRICING probe that skips without memo taint -- never a lever; delete it or replace it with
-  the real fold). These diagnostics compiled and ran (census units identical to the recorded games) but unit tests and
-  scenarios were NOT re-run after them -- run both before building on this tree.
-
-## Results (part 4; details in the ledger)
-- Task 3: the 4 slower MTG_NESTED_EXH_PUTBACK held-out games. gi15 d5 and gi49 d5: recovered with the lever ON at
-  b200 (6 and 6; A gets worse with budget). gi33 d3+d5: not recovered by budget (N = 6 at b20/100/200) but recognisable
-  as clairvoyance: T1 tie (both 6), A's T5 rests on unknown cards; under the known-top blind (20 salts) N is BETTER
-  (d5 7.85 vs 8.15, d3 8.20 vs 8.35). So: no lost line that is not clairvoyance. Adoption is the USER's call.
-- Side finding: under the known-top blind these hands average 7.9-8.7 vs 5-7 clairvoyant -- Donate's numbers lean
-  heavily on clairvoyance (fetch reshuffles, dig spells).
-- Task 2: the costliest pass-1 root candidate is usually the FIRST scanned (no incumbent to cut it), any plan. Its cost
-  is nested SolveWithLookahead candidates (la_cand 66%, rollouts 30%), ~90% of them in the every-turn searched MAIN-2
-  lists under every main-1 candidate of every rollout turn; 36% are Brainstorm put-back clones. 42.6% of main-2
-  candidates (1.40M of 3.29M) transpose onto a state an earlier main-1 candidate of the same list already reached.
+## Commits (agent #5)
+- `715becc01` Adopt `MTG_NESTED_EXH_PUTBACK` DEFAULT ON (`EnvOn(..., true)`, `=0` off; heurarm + code comments cite
+  the evidence). Unit tests 4764/4764, scenarios 722/722. THIS IS THE ADOPTION COMMIT.
+- `3f381cb9b` `MTG_XTURN_M2_FOLD` first form (SKIP + m2-memo TAINT, main-1 pass 0 only). Tests passed (4764/4764,
+  722/722 with the fold on and off). Sound (verify 0 mismatches / 0 incumbent violations) but COSTS units -- superseded.
+- `733ed98b6` WIP: the fold's SERVING form (serves the earlier list's recorded rollout tuple; no taint, any depth) +
+  ledger PERF part 5. Built (`build/Release/mtg` == `build/scratch/claude-donate/mtg.xf2`), measured on 6 games only.
+  **Unit tests and scenarios NOT yet run on this form.**
+- (`6d01f8aeb` on this branch is not mine: a ledger commit, USER resolves Q1.)
+- HEAD `48cafe6bb` (agent #4's diagnostics) was validated first: 4764/4764, 722/722, nothing to fix.
 
 ## Remaining, in order
-1. Price the cross-list main-2 transposition fold: binary already built at `build/Release/mtg` (copy as
-   `build/scratch/claude-donate/mtg.p10`; manifests `build/scratch/claude-donate/p10/m.json` = probe arm,
-   `p11/m.json` = census arm, the 4 games g12/g29/A_d5_gi15/A_d5_gi49). Run `MTG_XTURN_M2_FOLD_PROBE=1` on p10 and
-   compare units to p9 (`p9.out`: 620,548 / 1,482,002 / 2,140,935 / 1,781,503). If it buys real units, build the real
-   fold (ledger part 4 "Candidate SOUND collapse": key by state+depth+max_turns+ko, scope one main-1 list, TAINT the
-   m2 search memo store in SearchedSecondMainMemoized, heurarm slot, default ON), verify win-turn identity (d3 b0 on a
-   few games, and a held-out A/B with per-game diff), unit tests + scenarios. Then delete the probe.
-2. Second identity candidate (unmeasured): the main-1 candidate re-rolls the post-(X, main-2 pick) state its main-2
-   list already scored (ApplySecondMainInSearch). Reuse when depth and cutoff match.
-3. USER/parent: adopt MTG_NESTED_EXH_PUTBACK (evidence now complete per the bar: better overall, the one unrecovered
-   game is clairvoyance, 0.57-0.62x units).
+1. Validate the serving form: `MTG_BUILD_JOBS=4 ./build.sh release -- --target mtg mtg-test`, then
+   `./build/Release/mtg-test` with `MTG_XTURN_M2_FOLD=0` and default, and `test/scenarios.sh` both ways (run from the
+   worktree root; `SCEN_JOBS` so the total stays <= 4 threads). Fix anything, then amend/replace the WIP commit message.
+2. ONE pooled A/F batch on the serving form: `build/scratch/claude-donate/x1/all.json` is ready (Donate s2002 30 + s5005
+   50 games at d3 b10 / d5 b20, arms A = `MTG_XTURN_M2_FOLD: false` vs F = default, + 146 cross-deck regression shapes x 3
+   games, seed 9301, each deck's profile). DROP its two `*_donate_b0_d3` jobs first (all 8 games abandon at 5M units in
+   both arms -- d3 b0 is intractable for Donate). Run from the worktree root:
+   `MTG_SLOW_GAME_MS=1 build/scratch/claude-donate/mtg.xf2 --batch <manifest> --threads 4 > out 2> err` (~2 h at 4
+   threads), then `python3 build/scratch/claude-donate/x1/pair.py err out` (per shape: units, ms, avg wt, digest, moved
+   games). Expected: every digest and unit count identical (the served rollouts cost no units on the 6 games); report
+   wall. Any moved game = root-cause (the state key missing something the rollout reads).
+3. Update the ledger part 5 with the batch, commit the fold as final (remove "WIP").
+4. Optional: second identity (main-1 candidate re-rolls the post-(X, main-2 pick) state its main-2 list just scored).
+   By analogy with the fold it will remove CPU only (those rollouts are unit-light / TT hits); the serving form's
+   records already hold the pick's tuple for same-sub_depth reuse (only main-1 pass 0 matches depths).
+5. Delete nothing else; `MTG_XTURN_DUP_CENSUS` / `MTG_XTURN_M2_FOLD_PROBE` are already gone (replaced by the fold and
+   `MTG_XTURN_M2_FOLD_VERIFY`).
 
-## Rules (verbatim from the briefs)
-- Work ONLY in the worktree; never touch the primary checkout, never start/stop the play viewer, never push, never
-  commit to `phase-1-2-deck-analyzer`.
-- Sound collapses default ON. Lossy narrowing only as a DonateProvider restriction, default OFF until a held-out A/B,
-  never in human play / MTG_UNPRUNED. Never a generic cap. Never delete the idle pass. No unbudgeted-only gates.
-- Report every lever with wall + units + avg win turn on a fixed seed set, per-game diff for any play change.
-- USER-owned decisions (cast order, main-1 vs main-2, keep/mulligan policy) stay at their defaults. Never change
-  mulligans/keep policy to pass the cost gate (USER 2026-12-05). `MTG_DONATE_M2_ON_DAMAGE` stays OFF.
-- **THREADS: at most 4 in total (parent, 2026-12-09 ~22:50 UTC): builds `MTG_BUILD_JOBS=4 ./build.sh` (NOTE:
-  `./build.sh release -- -j4` does NOT cap it -- build.sh passes -j$(nproc) first), batches --threads 4.** A second
-  agent (`.claude/worktrees/donate-buckets`) holds the other 2 of the 6 allotted cores and owns DonateProvider and
-  the provider ranking hooks -- leave those alone.
-- Pooled `mtg --batch` only; no timeouts; PID / DONE-marker waiters, NEVER `pgrep -f`. Scratch under
-  build/scratch/claude-donate/. Use `./build.sh` only; unit tests + scenarios before any src commit.
-- Context: hand off past ~250K, stop by 350K, never exceed 400K.
+## Measurements so far (details + tables in ledger part 5)
+- Probe (agent #4's, unsound: per-pass `reframe_seen` let a depth>=2 list skip its own earlier pass): units -0.5..-2.2%.
+- Skip+taint form, pooled `x1/all.*`: Donate units 1.010x / 1.007x (s2002 d3/d5, no win turn moved), 1.033x / 1.099x
+  (s5005 d3/d5: avg wt 5.520 -> 5.460 with 3 faster; 5.360 -> 5.380 with gi0 5->6). Cross-deck: 144/146 digests
+  identical, niv d5 + shadowborn d5 moved with no win-turn change; units 1.0065x, shadowborn d3 1.44x at the same
+  digest. Root cause: taint forfeits m2-memo stores (F solved 7% more main-2 lists); the skipped rollouts were cheap.
+- Serving form, `v2/*`, 6 games: units + digests identical to fold-off in all 6; 269,786 rollouts served of 339,957
+  duplicates; verify 323,562 full-tuple compares, 0 mismatches; wall per game at noise level (F 13.1/28.0/67.1/3.6/2.9/30.2
+  s vs A 13.8/27.5/66.4/4.0/3.0/30.2).
+- USER context (no action): under the known-top blind these hands average ~7.9-8.7 turns vs 5-7 clairvoyant.
 
 ## Running jobs
-- None (the last build finished before this handoff). Batch manifests use ABSOLUTE deck paths (the batch runs from
-  scratch dirs). Game traces: `--game-trace-dir`; per-game logs `glog.py a.json [b.json N]` diffs two arms.
+None. All batches finished (DONE markers: `build/scratch/claude-donate/{v1/DONE,v1/DONE2,v2/DONE,x1/DONE}`).
+
+## Rules (verbatim from the brief)
+- **CPU:** at most 4 threads in total. BUILD WITH `MTG_BUILD_JOBS=4 ./build.sh release` (plus `-- --target mtg mtg-test`
+  as needed). `./build.sh release -- -j4` does NOT cap the job count. Batches `--threads 4`. Another Donate agent has the
+  other 2 of this analysis's 6 USER-allotted threads.
+- **Running engine work:** pooled `mtg --batch`. Put scratch under `build/scratch/claude-donate/`. Never wrap commands in
+  `timeout`. Wait with `kill -0 <pid>` or a DONE marker, NEVER `pgrep -f`.
+- **Allowed and banned changes:** sound collapses default ON; no lossy engine change, no generic caps, no deleting the
+  idle pass, no unbudgeted-only gates. Leave USER-owned defaults alone: cast order, main-2 placement
+  (`MTG_DONATE_M2_ON_DAMAGE` stays OFF), keep/mulligan policy.
+- **Boundaries:** do not touch DonateProvider or the provider ranking hooks; another agent is working there, in
+  `.claude/worktrees/donate-buckets`.
+- **Commits:** commit on `donate-analysis`. Never push, never touch the primary checkout, never start or stop the play
+  viewer, never commit to `phase-1-2-deck-analyzer`.
+- **Ledger:** record your results in a "PERF, part 5" section.
+- **Context limit:** past about 250K tokens, finish the current step, commit, and rewrite `logs/donate/perf-handoff.md`
+  with: commits; remaining work in order; these rules verbatim; running jobs with PIDs and output paths; and
+  measurements. Then stop. Stop by 350K; 400K is the never-exceed limit.
+- Earlier rules carried from agent #4's handoff: never change mulligans/keep policy to pass the cost gate (USER
+  2026-12-05); report every lever with wall + units + avg win turn on a fixed seed set, per-game diff for any play
+  change; batch manifests use ABSOLUTE deck paths and must run from the worktree root (cards.json is resolved against
+  the cwd); a per-job `"flags"` entry must be a heurarm slot (`MTG_XTURN_M2_FOLD` is; `MTG_XTURN_M2_FOLD_VERIFY` is
+  env-only).
+
+## USER questions
+None open from this work. (`MTG_NESTED_EXH_PUTBACK` was adopted per the parent's brief under the USER's adoption bar.)
