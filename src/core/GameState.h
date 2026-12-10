@@ -1489,7 +1489,8 @@ struct GameState
     int                      casts_remaining_this_turn = -1;
     // POST-COMBAT PRODUCTIVITY markers (USER 2026-08-19: "limit the search to productive options
     // and skip it for unproductive ones"). Stamped by SimulateCombat / the executor's combat phase
-    // with the active player's hand and battlefield sizes as combat BEGINS, so the post-combat main
+    // with the active player's available hand (including parked staged cards) and battlefield sizes
+    // as the FIRST combat BEGINS, so the post-combat main
     // can ask the one question that decides whether it has anything to do that main 1 could not:
     // did combat CREATE a resource? A card drawn mid-combat (Armored Skyhunter's put firing
     // Puresteel Paladin) grows the hand; an Equipment put onto the battlefield mid-combat grows the
@@ -2388,6 +2389,23 @@ struct GameState
     const Player& ActivePlayer() const { return players[active_player_index]; }
     Player&       Opponent()           { return players[1 - active_player_index]; }
     const Player& Opponent()     const { return players[1 - active_player_index]; }
+
+    // Snapshot the first combat entry of this turn, before its boundary / triggers can move cards.
+    // Staged cards are already in the rollout hand but parked separately by the executor between
+    // decisions. Count the unexpired parked cards too: main 2 merging them creates no new resource.
+    // Additional combats preserve the first snapshot; both turn-start paths reset the sentinels.
+    void StampCombatEntryMarkers()
+    {
+        if (hand_size_at_combat < 0)
+        {
+            const Player& ap = ActivePlayer();
+            hand_size_at_combat = static_cast<int>(ap.hand.size());
+            for (const StagedCard& sc : ap.staged_cards)
+            { if (sc.expiry_turn >= TurnSeq()) { ++hand_size_at_combat; } }
+        }
+        if (battlefield_at_combat < 0)
+        { battlefield_at_combat = static_cast<int>(battlefield.size()); }
+    }
 
     // See m1start_hand_mask. StampMain1Hand records the active hand as main 1 begins; HeldSinceMain1 is
     // true only for a deck card that was in that hand (tokens / unnumbered cards read as NEW).

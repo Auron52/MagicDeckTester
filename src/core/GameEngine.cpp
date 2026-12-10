@@ -1225,6 +1225,7 @@ bool GameEngine::RunQueuedExtraCombats(GameState& state)
 
 void GameEngine::CombatPhase(GameState& state, bool additional)
 {
+    state.StampCombatEntryMarkers();   // before the first combat can change either resource count
     // Mana empties when leaving the pre-combat main phase (CR 500.4): drop any reserve
     // floated this main phase. Mirrors TurnSolver::SimulateCombat (lockstep). Off
     // (MTG_NO_FLOAT_LEFTOVER) -> no-op; byte-identical for non-floating decks regardless.

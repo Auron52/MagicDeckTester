@@ -90895,6 +90895,7 @@ static void CombatPreDeclare(GameState& state, bool additional)
 
 std::vector<int> RolloutCombatDeclaration(GameState& state)
 {
+    state.StampCombatEntryMarkers();   // independent declaration preview starts at the combat boundary too
     CombatPreDeclare(state, /*additional=*/false);
     return DeclareAttackerIndices(state);
 }
@@ -90940,6 +90941,7 @@ static void SimulateOneCombatAfterTitan(GameState& state, int active, std::vecto
 
 static void SimulateOneCombat(GameState& state, bool additional)
 {
+    state.StampCombatEntryMarkers();   // before staging is held out; lockstep with GameEngine::CombatPhase
     CombatStagedOutScope staged_out(state);   // the executor's combat-time hand (see the scope)
     CombatPreDeclare(state, additional);
     const int active = state.active_player_index;
@@ -91155,11 +91157,6 @@ static void SimulateOneCombatAfterTitan(GameState& state, int active, std::vecto
 // GameEngine::RunTurnFrom. A queue of 0 (every deck without the card) runs exactly the one combat it always did.
 static void SimulateCombat(GameState& state)
 {
-    // Stamp the post-combat productivity markers BEFORE anything in combat can move a card
-    // (GameState.h). Two size reads, no allocation. Once per turn's combat, so what an additional
-    // combat produced counts for main 2 too.
-    state.hand_size_at_combat   = static_cast<int>(state.ActivePlayer().hand.size());
-    state.battlefield_at_combat = static_cast<int>(state.battlefield.size());
     while (state.pending_extra_combats > 0)
     {
         --state.pending_extra_combats;

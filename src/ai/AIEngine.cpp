@@ -5181,6 +5181,27 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                          phase.index, phase.entry->turn_number, phase.entry->TurnSeq(),
                                          phase.phase.is_pre_combat ? 1 : 0, phase.phase.verified ? 1 : 0,
                                          FdPlanText(phase.phase.plan).c_str());
+                            std::fprintf(stderr, "[observed-suffix]   events=%zu limits=%u closed=%d\n",
+                                         phase.breakpoint_events.size(), phase.breakpoint_closure_limits,
+                                         phase.all_bp_events_closed ? 1 : 0);
+                            for (const auto& event : phase.breakpoint_events)
+                            {
+                                auto indices = [](const std::vector<std::size_t>& path)
+                                {
+                                    std::string out;
+                                    for (std::size_t i : path) { out += (out.empty() ? "" : "/") + std::to_string(i); }
+                                    return out.empty() ? std::string("root") : out;
+                                };
+                                std::fprintf(stderr, "[observed-suffix]     origin=%d site=%d occurrence=%zu site_occ=%zu "
+                                             "seen=%d ordinal=%d class=%d eligible=%d by_plan=%d path=%s sink=%d:%s "
+                                             "range=%zu:%zu returned=%d closed=%d\n",
+                                             static_cast<int>(event.origin), event.site, event.occurrence, event.site_occurrence,
+                                             event.seen_before, event.main_ordinal, event.class_on ? 1 : 0,
+                                             event.eligible ? 1 : 0, event.resolved_by_plan ? 1 : 0,
+                                             indices(event.path).c_str(), event.has_record_sink ? 1 : 0,
+                                             indices(event.record_path).c_str(), event.action_begin, event.action_end,
+                                             event.decision_returned ? 1 : 0, event.closed ? 1 : 0);
+                            }
                         }
                     }
                     }

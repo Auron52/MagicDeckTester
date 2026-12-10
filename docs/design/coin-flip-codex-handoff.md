@@ -1,14 +1,14 @@
 # Coin Flip: handoff to Codex (2026-12-10)
 
-## Active Codex owner checkpoint — 2026-12-10 22:54 UTC
-Root Codex owns the active goal: finish Coin landing without mulligan/value artifacts, then full Triple analysis. The16:46UTC remote extension host exhausted its own~4.1GBJavaScript heap and restarted; container OOM counters remain0. Root resumed21:48UTC. Active-turn timers and standby cannot guarantee continuation across host failure.
-- Root sole live-source integrator; owner30min timer3 and separate2h timer4 verified after compaction. Same-type standby continuity_backup_v2 owns its timer5 (last22:49check, root active); new scratch-only coin_combat_markers review has root as backup. Completed reviewers are not to be resumed beyond their250K handoff trigger.
-- Coin source checkpoint builds and passes152/152targeted cases,2,704,803assertions. Captures now reach the real Coin fallback, own paired result payloads across solver/caller lifecycles and record explicit BP event boundaries, including empty events. All phases remain unverified and global BP closure remains false: NO replay consumer/proof is enabled. Full final-source unit/GT/reference/viewer/landing gates remain owed.
-- Actual3015 capture diagnostic frozenbinary1909f9511bc5926b70a9359b213fbc138fe37edc910431a85f838cef8ceeef28 completed exit0: win5,digest2bc5be8ccead75da,1,613,843units. PRIMARY build/scratch/coin-events-3015.{log,exit,pid}. Real fallback captures a conditional win4suffix, but exact guard rejects combat markers: T3m2 battlefield16/-1,hand5/-1; T4m2 battlefield19/-1,hand5/-1. All compared board collections and external context agree. Search stamps these functional markers; real CombatPhase does not. Correct shared timing, staged-hand representation and additional-combat tests are being reviewed; do not ignore these fields or claim3015 fixed.
-- Triplebc87e6bfc pushed: source-aware death arena and inert exact gain-result primitive,348casespassed. Current paid-observer correction source-matched352/352cases,2,713,590assertions with RFX/fastsig verification, ready commit. Production Remedy, trigger lifetime/APNAP, atomic costs and three missing cards remain OPEN; no deck simulation/admission signed off.
-- Blind larger-budget diagnostic finished all24jobs at80/320ms for4selected regression seeds. Tracked rootcause MD/JSON contain full metadata. gi32 gap disappears through restricted recovery; gi14 gap disappears because base becomes a loss; gi123 and125 retain restricted losses at both budgets. Same opening/mulligan per arm. Diagnostic only: no policy reversal or quality/adoption claim.
-- Primary unique-work reconciliation complete:4934removed-context lines audited with no missing Coin implementation. See coin-flip-primary-reconciliation-audit.md. Primary user test/ref_bench.json, deck and PID files remain untouched. Reference scanner passed188worktrees. Shared350000auto-compaction setting independently landed9aba5f1f4; primary remains backed up at origin/backup/primary-2026-12-10.
-- Windows watches: Coin48659351269, Triple48656904983 and pending48662958757. New source pushes require fresh asynchronous watch; no running CI manually cancelled. No heavy job currently active; targeted tests and one-game diagnostic completed. Next: commit these verified slices, fix combat-entry parity, establish safe full observed-suffix/executor transport and actual3015win4, then final-source both/slower/cost<=3xHinata/ENTRYovernight/GT/runtimeviewer/push-queue landing/CI/primary safe update. No GT accepted.
+## Active Codex owner checkpoint — 2026-12-10 23:29 UTC
+Root Codex owns the active goal: finish Coin landing without mulligan/value artifacts, then full Triple analysis. Root alone integrates live source. Owner status timer234 checks every25minutes; separate2h timer4 verified live. Same-type standby continuity_backup_v2 has timer5 (last23:19check, root active). These active-turn mechanisms do not survive extension-host/session failure.
+- Coin full source-matched Release target PASSED4780/4780cases,3,853,729assertions with MTG_RFX_VERIFY=1 and MTG_FAST_SIG_VERIFY=1. PRIMARY build/scratch/coin-full-combat.{pid,build.log,test.log,exit}, session67837/completion222, exit0. Targeted159/159cases,2,705,145assertions also passed. Source is unfrozen after this completed check.
+- Shared first-combat entry stamping now agrees between actual CombatPhase, single-combat rollout and independent declaration preview. It includes unexpired parked staged cards and preserves the first snapshot through additional combats; seven paired no-solve tests cover actual resource creation, turn reset and resumed combat. These fields remain functional and are not ignored by exact guards.
+- Actual3015 diagnostic frozen Release SHA8cbbdbc922305e2526bcd6c309d9040a0951916578373fde1dc5631eba5b6011 completed exit0, win5,digest2bc5be8ccead75da,1,613,843units. PRIMARY build/scratch/coin-combat-3015-retry.{log,exit,pid}, retry-traces/. Both T3m2 and T4m2 saved-continuation guards now match exactly. The real fallback still replaces its matching conditional win4suffix with an empty new search result. The one populated saved event is Deferred origin11 SITE3, occurrence0, path0, one root record, Recruiter→Tavern. Remaining saved phases have zero events. All phases remain unverified; global BP closure remains false. Actual win4 is NOT fixed yet.
+- Scratch-only coin_executor_events drafted owned original-plan/event-state/frame transport and a narrow native Deferred3 Recruiter adapter plus seven real MainPhase tests. PRIMARY build/scratch/codex-coin/executor-events-{transport,native,tests}.patch: UNBUILT/UNRUN and unapplied. Root next implements ordered phase ownership, exact guards, lifecycle reset, completion/terminal checks and actual3015 proof without promoting verified/global-closure bits.
+- Triple source6136ae25d full target PASSED4829/4829cases,3,853,490assertions, checkpoint fc09f50e1 pushed. Current drain-unwind prerequisite had356/357targeted cases pass: normal Keranos fixture lacked dmg_events_armed; corrected fixture is being rebuilt. Production gain menus/cost atomicity/card coverage remain OPEN. Untapper researcher writes scratch only.
+- Blind larger-budget24-job study is complete and tracked; no policy reversal or quality claim. Primary reconciliation audited4934removed-context lines with no missing Coin implementation. Shared350000auto-compaction config landed9aba5f1f4 independently. Primary remains backed up at origin/backup/primary-2026-12-10; user ref_bench/deck/PID files untouched.
+- Windows pending/running watches: Coin48659351269 and48667446925, Triple48667417004; prior Triple48656904983 SUCCESS. No running CI manually cancelled. Next source push gets a new watch. No heavy process currently active; next native build may use heavy lane after source integration. Final full both/slower/cost/ENTRYovernight/GT/viewer/push-queue landing/CI/primary update remain owed. No GT accepted.
 
 The checkpoints below are historical evidence; this section states current ownership and stage.
 
@@ -417,3 +417,49 @@ Non-play path skips push queue per its explicit rule. Shared now includes
 71d5a305c's last3CMC Burn references; fallback artifacts remain unnecessary while
 Coin/Triple work remains. Do not mistake a committed threshold for proof that
 an already-running session reloaded it.
+
+### Shared first-combat marker correction — 2026-12-10 22:58 UTC
+Verified capture/event-provenance/blind-study checkpoint f905323db pushed. Current
+reviewed draft uses shared GameState::StampCombatEntryMarkers at real CombatPhase
+and search SimulateOneCombat entry, before staging is held out. Negative sentinels
+preserve the first snapshot across all extra combats; parked unexpired staged cards
+count like the rollout hand. Six paired executor/search cases cover attack draw and
+token timing, pre/post-main extra combats, ResumeAtCombat, staging and next-turn
+reset. Applied but UNBUILT until current source-matched build/test finishes.
+Wrapper PID in PRIMARY build/scratch/coin-combat-markers.pid; exact command
+bash scripts/box_lane.sh --slots2 --cap-gb5 -- ./build.sh release -- --target mtg
+mtg-regression-test, followed by RFX/fastsig-verified targeted unit run. Session53298,
+completion cell192; build/test logs and exit in PRIMARY build/scratch/coin-combat-
+markers*. No large run started on an unverified candidate.
+Fresh Windows Coin48667446925 watch96127 and Triple6136ae25d run48667417004
+watch69379 share completion cell192. GitHub superseded pending Triplebc87 run;
+no active running CI manually cancelled. Root3/4 and standby5 verified.
+
+First combat-marker source-matched build/test completed exit0:158/158cases.
+Root then applied the reviewed independent RolloutCombatDeclaration stamp plus
+seventh paired no-solve case; added existing-selector per-event diagnostics from
+scratch executor-events-diagnostics.patch. These follow-ups are UNBUILT until
+current source-matched preview build/test43529 completes; PRIMARYbuild/scratch/
+coin-combat-preview-{build,test}.log/.exit/.pid. The source is frozen for that build.
+Triple full-unit build6136 is running under heavy.lock with memory-derived10
+workers (affinity32), session6704/completion201. No additional heavy run started.
+
+Windows Triple8d5209620 run48656904983 completed SUCCESS (queried23:07UTC):
+build, all unit tests, viewer line-build and reference-safety steps green. Newer
+source6136ae25d run48667417004 remains separately watched. This does not substitute
+for final-source gates. Root remains owner with active goal/timers/standby.
+
+### Combat follow-up validation and new jobs — 2026-12-10 23:12UTC
+Seven combat cases plus target now PASS159/159cases,2,705,145assertions,exit0.
+Frozen diagnostic executable PRIMARYbuild/scratch/codex-coin/mtg-combat-markers-v1
+SHA8cbbdbc922305e2526bcd6c309d9040a0951916578373fde1dc5631eba5b6011;
+source patch/test/manifest preserved beside it. First3015launch failed before any
+game because manifest path was wrong; no result counted. Copied exact prior
+manifest from Coin build/scratch to PRIMARY and launched retry44200/completion220,
+PID/log/exit PRIMARYbuild/scratch/coin-combat-3015-retry*. One slot4GiB Release,
+MTG_PGO=0 MTG_FLAG_NONCONV=1 MTG_FD_ORACLE=1 MTG_NONCONV_TRACE_SEED=3015.
+Full combat-source mtg-test build now runs under PRIMARYheavy.lock, memory-derived
+11workers (affinity32), session67837; exact ./build.sh release -- --target mtg-test
+then RFX/fastsig verified full test. PRIMARYbuild/scratch/coin-full-combat* PID/log/exit.
+Coin SOURCE FROZEN for this validation; executor-events drafts stay scratch-only.
+Triple prior full4829/3,853,490PASS. Root timers3/4, standby5 stay active.
