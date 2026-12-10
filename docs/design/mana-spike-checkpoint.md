@@ -39,3 +39,6 @@ the flexibility record, extra-search sites, cost), and present the results to th
 - Harness caveat: the site arm is not byte-stable between binaries; check `records:` for UNALIGNED before trusting break counts.
 - Running: in-play measurement round (lever default off; A decides gate+consider; stage 2 = applier executes A's certificate; held-out A/B at play settings on Sea, Jumbo, Elves, Niv, EDF, AA; tries the two cost alternatives).
 - Next: recommendation to the USER (correctness, per-fix trend, measured in-play cost, migration plan, D's role, extra-search sites of A only).
+
+## 2026-12-10 ~10:30 UTC: handed off to Codex
+Direction confirmed by the USER: A is a completeness layer over today's code (augment gate + narrow fallback payer), no order search (enforced ideal orders A-E per USER rulings), quality before CPU, the parked incremental branches closed (not merged, not deleted). The handoff is `docs/design/handoff-mana-redesign-to-codex-2026-12-10.md` on wip/mana-proto-a-20261210.
