@@ -5603,10 +5603,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // replay pays in the world the line was scored in. A searched breakpoint re-solve replaces the
     // pair for the rest of the phase (rs_pay, below).
     // Re-ask A for the chosen final plan before the executor changes the board. The rollout's ApplyPlanDirect
-    // uses the same helper and guard. A breakpoint or post-combat tail starts another payment segment.
+    // uses the same helper and guard. Draw plans must pass the complete strict replay too; continuations
+    // with unlisted bills cannot supply a certificate. Post-combat tails remain outside this slice.
     std::vector<manaoracle::PayOption> a_plan_script;
     const bool a_plan_cert = plan.mana_solver_added && manasolve::play::PlanCertificateOn()
-        && !TurnSolver::PlanOpensBreakpointForPayment(state, plan)
         && (!is_pre_combat_main || !ResolveProvider(state).MayDeferToPostCombat())
         && manasolve::play::PlanCertificateScript(state, plan, is_pre_combat_main, a_plan_script);
     PlanPaymentPinScope _pay_exec(plan);

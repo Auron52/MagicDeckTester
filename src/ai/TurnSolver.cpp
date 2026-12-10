@@ -80461,12 +80461,12 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
                             BpPrefixSnap* bp_capture, const BpPrefixSnap* bp_resume,
                             int caller_line)
 {
-    // First slice of plan-level certificate payment: only a final plan A added, with a replay-verified
-    // action order and no breakpoint or deferred main-2 tail. The executor calls the same helper.
+    // Only a final plan A added, with a replay-verified action order and no deferred main-2 tail. A draw
+    // is eligible only when the complete apply consumes exactly this script; unseen continuation bills
+    // fail the strict replay. The executor calls the same helper.
     std::optional<manaoracle::RealPayScope> plan_cert_pay;
     if (plan_in.mana_solver_added && manasolve::play::PlanCertificateOn()
         && out_breakpoint == nullptr && bp_capture == nullptr && bp_resume == nullptr
-        && !TurnSolver::PlanOpensBreakpointForPayment(state, plan_in)
         && (!is_pre_combat || !ResolveProvider(state).MayDeferToPostCombat()))
     {
         std::vector<manaoracle::PayOption> script;

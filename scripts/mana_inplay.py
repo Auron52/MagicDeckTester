@@ -16,7 +16,10 @@ PRIMARY_BUILD = "/workspaces/MagicDeckTester/build"
 DECKS = {
     "sea": "Sea Creatures", "jumbo": "Jumbo Cactuar", "elves": "Elves", "niv": "NivMizzetCombo",
     "edf": "Eldrazi Displacer Flicker", "aa": "Accomplished Alchemist",
+    "mirror": "Mirrorwing Dragon",
 }
+# Keep the established six-deck comparison as the default; additional mechanism probes are opt-in.
+DEFAULT_DECKS = "sea,jumbo,elves,niv,edf,aa"
 # Arms: off = today's chains; on = mode 1 (A answers first); aug = AUGMENT (A asked only where today's chains refuse;
 # A can only add lines); augd = AUGMENT with the direct route only (no extension DFS).
 ARM_FLAGS = {
@@ -95,7 +98,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--name", required=True)
     ap.add_argument("--games", type=int, default=300)
-    ap.add_argument("--decks", default=",".join(DECKS))
+    ap.add_argument("--decks", default=DEFAULT_DECKS)
     ap.add_argument("--gi0", type=int, default=950000)
     ap.add_argument("--threads", type=int, default=os.cpu_count())
     ap.add_argument("--bin", default=os.path.join(ROOT, "build", "Release", "mtg"))

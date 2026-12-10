@@ -177,6 +177,39 @@ TEST_CASE("resource solver: a verified Treasure certificate is served by the liv
     CHECK(out.players[0].hand.empty());
 }
 
+TEST_CASE("resource solver: a draw plan needs a certificate for its complete apply")
+{
+    EnsureCards();
+    GameState s = Board({ "Forest", "Elvish Mystic" }, { "Ancestral Anger", "Gold Rush" });
+    s.players[0].library.push_back(CardDatabase::Instance().Lookup("Forest")->card);
+    TurnSolver::Plan p;
+    p.land_decided = true;
+    p.mana_solver_added = true;
+    p.actions = { Cast(s, "Ancestral Anger"), Cast(s, "Gold Rush") };
+    REQUIRE(TurnSolver::PlanOpensBreakpointForPayment(s, p));
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+    heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 1;
+    std::vector<manaoracle::PayOption> script;
+    // A payable reordered certificate cannot silently reorder this generic plan's actual cast walk.
+    CHECK_FALSE(manasolve::play::PlanCertificateScript(s, p, true, script));
+    p.searched_order = true;
+    p.actions = { Cast(s, "Gold Rush"), Cast(s, "Ancestral Anger") };
+    REQUIRE(manasolve::play::PlanCertificateScript(s, p, true, script));
+    REQUIRE(script.size() == 2);
+    // Exercise the shared ApplyPlan wrapper, which used to reject every draw plan before asking A.
+    GameState out = s;
+    TurnSolver::ApplyPlan(out, p, true);
+    CHECK(std::none_of(out.players[0].hand.begin(), out.players[0].hand.end(), [](const Card& c)
+        { return c.m_name.str() == "Ancestral Anger" || c.m_name.str() == "Gold Rush"; }));
+    CHECK(out.players[0].library.empty());
+    // An explicit drawn-card continuation is still outside the resource model, even if its listed
+    // prefix is payable. No short script may be installed on its behalf.
+    p.bp_choice = 0;
+    script.clear();
+    CHECK_FALSE(manasolve::play::PlanCertificateScript(s, p, true, script));
+}
+
 TEST_CASE("resource solver: the safe certificate bill reflects the haste mana already consumed")
 {
     EnsureCards();
