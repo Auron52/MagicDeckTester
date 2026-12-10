@@ -1,0 +1,27 @@
+{
+"elves@augpc": {
+"APPLY-DROP-ORDER": {
+"land=Forest + cast:Priest of Titania + cast:Galadhrim Brigade + cast:Concordant Crossroads + cast:Llanowar Elves": 1,
+"land=Forest + cast:Priest of Titania + cast:Concordant Crossroads + cast:Llanowar Elves": 1
+}
+},
+"unpredictable_cyclone@augpc": {
+"ENUM-GAP": {
+"no land + cast:Ponder + dig:Curator of Mysteries": 1
+}
+},
+"anti_lifegain@augpc": {
+"ORACLE-GAP": {
+"land=Grove of the Burnwillows + cast:Invigorate": 1,
+"land=Grove of the Burnwillows + cast:Tainted Remedy": 1
+}
+},
+"eldrazi_displacer_flicker@augpc": {
+"UNMODELED": {
+"land=Aether Hub + cast:Living Wish + cast:Cloud of Faeries": 8,
+"land=Aether Hub + cast:Fertile Ground@5 + cast:Cloud of Faeries": 2,
+"land=Aether Hub + cast:Fertile Ground@13 + cast:Cloud of Faeries": 2,
+"land=Aether Hub + cast:Living Wish": 8
+}
+}
+}

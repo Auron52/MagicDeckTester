@@ -63,12 +63,48 @@ CI; then source-identity binding / haste bill labels (report §11), fused-Clue c
 and the existing AA search-budget regression. No ground truth or ledger edits.
 
 1. Carry an `A admitted` bit from both mana sites into plans. Re-ask A on each final plan **only when that bit is set**. This caps the new work to candidate lines A added. Do not solve every scored plan.
-2. Require `CheckCertificate` to pass on a copy. The query's step array is not always the engine's cast order: Mirrorwing's query lists Mystic before Gold Rush, while the engine's mint hoist casts Gold Rush first. A different `cert.order` is therefore usable when the full replay passes; count it separately. Exclude breakpoints and model refusals initially. This is a measurable first slice, not a claim of full recovery.
+2. Require `CheckCertificate` to pass on a copy. The query's step array is not always the engine's cast order: Mirrorwing's query lists Mystic before Gold Rush, while the engine's mint hoist casts Gold Rush first. A different `cert.order` is therefore usable when the full replay passes; count it separately. Model refusals remain excluded. Session 12 extends the initial breakpoint exclusion only where the complete apply is verified.
 3. Install the script in both apply worlds behind one default-off payment lever. Keep the gate's augment flag separate for the A/B. A final plan's `Payable` certificate is recalculated at apply, so variants added after enumeration are priced correctly. An undecided pre-combat land drop is simulated for the certificate query exactly as for the gate and consider sites. Without that projection, EDF's 950006 final-plan asks all looked unpayable despite the old engine paying many of them; after it, 164 of 214 asks have replay-verified certificates.
-4. A breakpoint ends the current payment segment. A continuation is a new plan on the new board and needs a new certificate; a script for the original full line cannot be carried through a draw/reveal and re-solve. First exclude plans with a breakpoint from the prototype and measure that exclusion before implementing segment support.
+4. A newly selected continuation needs a new certificate on the new board. Never serve a prefix script as if it covered unlisted continuation bills. A draw alone does not require rejecting the whole plan: Session 12 permits the existing script when the complete strict replay consumes exactly its entries and the original-order SAFE replay also passes. Explicit continuations and extra payments still fail that proof; general segment support remains open.
 5. Validate with A-admitted APPLY-DROP recovery, search/executor final-state identity, certificate failures, and paired held-out quality. A line counted as recovered only when every planned action resolves in both worlds. CPU is measured on the same pooled batch as quality; the extra solve and replay per marked final plan are counted separately.
 
 The second recovery path is a plan today's checks admitted but whose old payer drops an action. Detecting that only after an apply is too late to change the earlier taps. A rollback would trial the plan on a copy, identify a drop, then re-ask A and replay from the original board. Do this only after the marked-plan path is measured; it adds an apply copy to far more plans and needs a separate cost measurement.
+
+## Session 12 checkpoint: whole-apply draw certificates
+
+The opening census is committed and pushed as `dfba1ed72`. Source commit `0a039ac95` removes the blanket
+`PlanOpensBreakpointForPayment` exclusion from both apply worlds. It still requires the existing strict
+whole-apply replay and the SAFE replay on the original board; an explicit continuation remains Unmodeled and
+an extra payment fails as ScriptShort. This is not general segment support: it admits a draw plan only when
+the complete apply is already covered by the listed certificate.
+
+Focused Mirrorwing seed 30024008 / gi24008 T2: APPLY-DROP 28 -> 0, with 24 now DROP-COVERED by another menu entry
+with the same actions/resources. Plan audit passes/rescues 8 -> 12; do not call all 28 individually certified.
+The game remains T3 with the same final state. Unit coverage also rejects a generic plan whose actual order
+tries Anger before Gold Rush, accepts the explicitly funded order, and rejects an explicit continuation.
+The isolated solver tests pass (`s8/test_draw29_fixed.log`); an initial version of that test used the generic
+wrong order and correctly failed its SAFE preflight.
+
+Frozen experimental engine `s8/mtg-i4`, src tree `effe053414cc5b9c58a71496d72f97824f5d4251`, SHA256
+`d8ef0a3adb2a2580ff324f4766a004c198436b9947c02ea987958f4df7718a20`. Full units pass 4,769 cases / 3,852,245
+assertions (`s8/test_all29.log`, rc=0). The six-deck 9,000-game comparison (`s8/ip500draw29.log`, rc=0) has no
+win-turn changes against i3 in any arm; only Niv augpc gi950351 changes its final-state fingerprint, still T4.
+The 96-game default-off identity is exact (`s8/ident_draw29.out`). Mirrorwing's 500-per-arm comparison finished:
+`ip500mirror-pre29` versus `ip500mirror-draw29`, all off/augd games identical; augpc changes two fingerprints
+and delays seed/gi950363 from T6 to T7 (+0.002 deck average). Therefore quality is unresolved. Budget diagnostic
+`s8/mirror_budget29.json` completed on old i3 and experimental i4 (both rc=0): i4 returns to T6 at profile d6/b40
+and explicit d8/b0. Initial commands with both value_play and an explicit depth were rejected before any game;
+corrected manifests preserve the profile at d6 and use ignore_play_profile only for d8. A temporary bounded
+trace found no change to the live root budget during certificate verification on the slower replay; it was
+removed, and the normal targets rebuilt. No global budget change is proposed.
+
+Fresh same-input opening followup `c12-t2-pc` completed 97 jobs / 621 games with driver and engine rc=0.
+APPLY-DROP 28 -> 0; the other issue counts are unchanged: ordering 2, ENUM-GAP 1, ORACLE-GAP 2, UNMODELED 20.
+65/69 decks have no observed turn-2 issue in this small sample, not a full-game clean result. Inputs/summaries
+are preserved under `logs/mana-proto-a/conv12/`; report §14 records quality, CPU and the scope limits.
+Next: remaining late-game mechanics and segment support, agreed ordering ideals, Cyclone's dig/drop admission,
+and preserving search quality when the additional lines enlarge a budgeted menu. AA's prior gi950077 regression
+and Mirrorwing's new gi950363 regression both remain adoption blockers. The full-gamut goal stays active.
 
 ## Session 11 checkpoint: bill labels and cast-source binding
 

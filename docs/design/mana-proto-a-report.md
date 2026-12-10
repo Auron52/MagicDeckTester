@@ -974,3 +974,77 @@ The residual signatures make the next work concrete:
 
 The census is a bounded first stage. Composite effects, payment segments, repeated activations, the remaining
 later-turn admission groups, and AA's quality regression remain necessary parts of the original full-gamut goal.
+
+## 14. Whole-apply certificates for draw plans (Session 12)
+
+Source `0a039ac95` removes the blanket draw-breakpoint exclusion in both search apply and the committed executor.
+No resource-model, cost, order-search, or global-budget change is needed for this slice. A plan still needs
+the full strict certificate replay and the SAFE preflight of its actual order from the original board.
+An explicit continuation remains Unmodeled; any extra payment exhausts the strict script and rejects it.
+This is a verified whole apply, not a prefix script allowed to run through arbitrary new continuations.
+
+The measured Mirrorwing example is Gold Rush creating the Treasure that pays Ancestral Anger. In seed 30024008
+/ gi24008, the old guard skips those draw plans. Removing it changes turn-2 APPLY-DROP reports from 28 to 0:
+four additional marked applies pass the certificate (passes and rescues 8 -> 12), while 24 other reports become
+DROP-COVERED by a menu entry with the same actions and at least the resources. **This does not mean all 28 plans
+were individually certified.** The game still wins T3 with the same final state.
+
+The same-input followup `c12-t2-pc` completed 97 jobs / 621 games, driver rc=0 and engine rc=0. Every deck's
+played count matches the manifest. Inputs, binary/source identity, class totals and signatures are in
+`logs/mana-proto-a/conv12/`, compared with the previous `conv11` certificate arm:
+
+| issue class | previous augpc | draw certificates |
+|---|---:|---:|
+| ENUM-GAP | 1 | 1 |
+| APPLY-DROP | 28 | 0 |
+| APPLY-DROP-ORDER | 2 | 2 |
+| ORACLE-GAP | 2 | 2 |
+| UNMODELED | 20 | 20 |
+| CAPPED / CAPPED-DECISION | 0 / 0 | 0 / 0 |
+
+65/69 decks have no observed issue in this **turn-2-only, small sample**, up from 64. It is not a full-game
+clean result, a ledger update, or completion of the redesign. The four surviving opening groups remain Elves
+ordering, Cyclone dig/land admission, Anti-Lifegain oracle coverage and EDF oracle tap-ahead coverage.
+
+### Quality and cost
+
+The full suite passes **4,769 cases / 3,852,245 assertions** (`s8/test_all29.log`). New tests accept the explicitly
+funded Gold Rush -> Anger order, reject the reverse generic plan through SAFE replay, and reject an explicit
+continuation. Default-off play is identical on 96 games (`s8/ident_draw29.out`). Frozen engine `s8/mtg-i4`:
+src tree `effe053414cc5b9c58a71496d72f97824f5d4251`, SHA256
+`d8ef0a3adb2a2580ff324f4766a004c198436b9947c02ea987958f4df7718a20`.
+
+The current six-deck held-out comparison `ip500draw29` completed all 9,000 games (500 x six x off/augd/augpc),
+32 workers, 40 GB RSS cap. Against i3 / `ip500bind`, every individual game's win turn is unchanged. Only Niv
+augpc gi950351 changes its final-state fingerprint, still T4. AA's existing gi950077 slowdown is unchanged.
+Total arm CPU overhead in this pool, not isolated attribution to this guard change:
+
+| deck | augd vs off | augpc vs off | paired average delta, both arms |
+|---|---:|---:|---:|
+| Sea Creatures | +22.0% | +28.7% | -0.002 |
+| Jumbo Cactuar | +17.0% | +20.1% | 0.000 |
+| Elves | +8.3% | +11.4% | 0.000 |
+| NivMizzetCombo | +2.8% | +4.8% | -0.004 |
+| EDF | +7.5% | +8.7% | -0.006 |
+| Accomplished Alchemist | +10.9% | +18.2% | +0.002 |
+
+Mirrorwing was added as an opt-in deck in the existing in-play harness; the default six-deck corpus is unchanged.
+Its separate 1,500-game old/new pools are `ip500mirror-pre29` and `ip500mirror-draw29`. All 500 off and all 500
+augd results are identical between binaries. Augpc changes two fingerprints and delays **gi950363 T6 -> T7**;
+its average becomes 4.176 versus off/augd 4.174, with 499/500 wins in every arm. The new pool's CPU versus off is
+augd +5.4%, augpc -7.4%; that does not establish a causal CPU saving (the old pool's ratios were -3.1%/-11.3%).
+
+The slower game recovers to T6 at profile depth 6 / 40 ms and explicit depth 8 / unlimited budget, on both
+binaries (`s8/mirror_budget29-{old,new}.{out,err}`, each six-game batch rc=0). At depth 8 both arms/binaries have
+the same digest. This demonstrates a budget-sensitive regression, not acceptable per-deck neutrality. A bounded
+temporary trace found no live root-budget charge during certificate verification on this replay; the trace was
+removed. It does not justify changing general observer accounting or raising the shipped budget.
+
+| fix | development / rework | recovery evidence | quality limit |
+|---|---|---|---|
+| Whole-apply draw certificate | remove two execution guards, test strict/SAFE eligibility; no earlier mechanic reworked | 28 opening payer-drop reports -> 0, with coverage accounting above | new Mirrorwing +0.002, existing AA +0.002 |
+
+The lever remains default off, and **adoption is blocked on quality**. Remaining work includes composite
+activation payments (EDF investigate plus fused Clue), repeated activation events, unknown-card continuations,
+the agreed ordering ideals, the remaining admission cases and a budget policy that preserves the original
+search's quality while exposing the additional lines. The original full-gamut goal remains active.

@@ -1,0 +1,1265 @@
+{
+ "jobs": [
+  {
+   "name": "blood_sun@augpc__g0",
+   "deck": "decks/Blood Sun/Blood Sun.cod",
+   "profile": "decks/Blood Sun/Blood Sun.profile.json",
+   "games": 1,
+   "seed": 30000000,
+   "game_index": 0,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "blood_sun@augpc__g1",
+   "deck": "decks/Blood Sun/Blood Sun.cod",
+   "profile": "decks/Blood Sun/Blood Sun.profile.json",
+   "games": 1,
+   "seed": 30000001,
+   "game_index": 1,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "maze_s_end@augpc__g5000",
+   "deck": "decks/Maze's End/Maze's End.cod",
+   "profile": "decks/Maze's End/Maze's End.profile.json",
+   "games": 1,
+   "seed": 30005000,
+   "game_index": 5000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "maze_s_end@augpc__g5001",
+   "deck": "decks/Maze's End/Maze's End.cod",
+   "profile": "decks/Maze's End/Maze's End.profile.json",
+   "games": 1,
+   "seed": 30005001,
+   "game_index": 5001,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "accomplished_alchemist@augpc__g5000",
+   "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+   "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+   "games": 1,
+   "seed": 30005000,
+   "game_index": 5000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "accomplished_alchemist@augpc__g5001",
+   "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+   "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+   "games": 1,
+   "seed": 30005001,
+   "game_index": 5001,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker@augpc__g5000",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "games": 1,
+   "seed": 30005000,
+   "game_index": 5000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "eldrazi_displacer_flicker@augpc__g5001",
+   "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+   "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+   "games": 1,
+   "seed": 30005001,
+   "game_index": 5001,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "hinata@augpc__g10000",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1,
+   "seed": 30010000,
+   "game_index": 10000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "hinata@augpc__g10001",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1,
+   "seed": 30010001,
+   "game_index": 10001,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "hinata@augpc__g10002",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1,
+   "seed": 30010002,
+   "game_index": 10002,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "hinata@augpc__g10003",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1,
+   "seed": 30010003,
+   "game_index": 10003,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "hinata@augpc__g10004",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1,
+   "seed": 30010004,
+   "game_index": 10004,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "hinata@augpc__g10005",
+   "deck": "decks/Hinata/Hinata.cod",
+   "profile": "decks/Hinata/Hinata.profile.json",
+   "games": 1,
+   "seed": 30010005,
+   "game_index": 10005,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "landfall_elementals@augpc__g17000",
+   "deck": "decks/Landfall Elementals/Landfall Elementals.cod",
+   "profile": "decks/Landfall Elementals/Landfall Elementals.profile.json",
+   "games": 2,
+   "seed": 30017000,
+   "game_index": 17000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "nivmizzetcombo@augpc__g5000",
+   "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+   "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+   "games": 2,
+   "seed": 30005000,
+   "game_index": 5000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "storage_lands@augpc__g0",
+   "deck": "decks/Storage Lands/Storage Lands.cod",
+   "profile": "decks/Storage Lands/Storage Lands.profile.json",
+   "games": 2,
+   "seed": 30000000,
+   "game_index": 0,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "landfall@augpc__g21000",
+   "deck": "decks/Landfall/Landfall.cod",
+   "profile": "decks/Landfall/Landfall.profile.json",
+   "games": 9,
+   "seed": 30021000,
+   "game_index": 21000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "gods@augpc__g45000",
+   "deck": "decks/Gods/Gods.cod",
+   "profile": "decks/Gods/Gods.profile.json",
+   "games": 4,
+   "seed": 30045000,
+   "game_index": 45000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "gods@augpc__g45004",
+   "deck": "decks/Gods/Gods.cod",
+   "profile": "decks/Gods/Gods.profile.json",
+   "games": 4,
+   "seed": 30045004,
+   "game_index": 45004,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "melira_pod@augpc__g5000",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "games": 9,
+   "seed": 30005000,
+   "game_index": 5000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "selesnya_lifegain@augpc__g102000",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "games": 6,
+   "seed": 30102000,
+   "game_index": 102000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "unpredictable_cyclone@augpc__g10000",
+   "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+   "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+   "games": 4,
+   "seed": 30010000,
+   "game_index": 10000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "unpredictable_cyclone@augpc__g10004",
+   "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+   "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+   "games": 4,
+   "seed": 30010004,
+   "game_index": 10004,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "snow@augpc__g7000",
+   "deck": "decks/Snow/Snow.cod",
+   "profile": "decks/Snow/Snow.profile.json",
+   "games": 2,
+   "seed": 30007000,
+   "game_index": 7000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "five_colour@augpc__g22000",
+   "deck": "decks/Five Colour/Five Colour.cod",
+   "profile": "decks/Five Colour/Five Colour.profile.json",
+   "games": 2,
+   "seed": 30022000,
+   "game_index": 22000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "five_colour@augpc__g22002",
+   "deck": "decks/Five Colour/Five Colour.cod",
+   "profile": "decks/Five Colour/Five Colour.profile.json",
+   "games": 2,
+   "seed": 30022002,
+   "game_index": 22002,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "five_colour@augpc__g22004",
+   "deck": "decks/Five Colour/Five Colour.cod",
+   "profile": "decks/Five Colour/Five Colour.profile.json",
+   "games": 2,
+   "seed": 30022004,
+   "game_index": 22004,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "five_colour@augpc__g22006",
+   "deck": "decks/Five Colour/Five Colour.cod",
+   "profile": "decks/Five Colour/Five Colour.profile.json",
+   "games": 2,
+   "seed": 30022006,
+   "game_index": 22006,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "five_colour@augpc__g22008",
+   "deck": "decks/Five Colour/Five Colour.cod",
+   "profile": "decks/Five Colour/Five Colour.profile.json",
+   "games": 2,
+   "seed": 30022008,
+   "game_index": 22008,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "elves@augpc__g0",
+   "deck": "decks/Elves/Elves.cod",
+   "profile": "decks/Elves/Elves.profile.json",
+   "games": 1,
+   "seed": 30000000,
+   "game_index": 0,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "elves@augpc__g1",
+   "deck": "decks/Elves/Elves.cod",
+   "profile": "decks/Elves/Elves.profile.json",
+   "games": 1,
+   "seed": 30000001,
+   "game_index": 1,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "elves@augpc__g2",
+   "deck": "decks/Elves/Elves.cod",
+   "profile": "decks/Elves/Elves.profile.json",
+   "games": 1,
+   "seed": 30000002,
+   "game_index": 2,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "elves@augpc__g3",
+   "deck": "decks/Elves/Elves.cod",
+   "profile": "decks/Elves/Elves.profile.json",
+   "games": 1,
+   "seed": 30000003,
+   "game_index": 3,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "elves@augpc__g4",
+   "deck": "decks/Elves/Elves.cod",
+   "profile": "decks/Elves/Elves.profile.json",
+   "games": 1,
+   "seed": 30000004,
+   "game_index": 4,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "elves@augpc__g5",
+   "deck": "decks/Elves/Elves.cod",
+   "profile": "decks/Elves/Elves.profile.json",
+   "games": 1,
+   "seed": 30000005,
+   "game_index": 5,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "elves@augpc__g6",
+   "deck": "decks/Elves/Elves.cod",
+   "profile": "decks/Elves/Elves.profile.json",
+   "games": 1,
+   "seed": 30000006,
+   "game_index": 6,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "elves@augpc__g7",
+   "deck": "decks/Elves/Elves.cod",
+   "profile": "decks/Elves/Elves.profile.json",
+   "games": 1,
+   "seed": 30000007,
+   "game_index": 7,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "elves@augpc__g8",
+   "deck": "decks/Elves/Elves.cod",
+   "profile": "decks/Elves/Elves.profile.json",
+   "games": 1,
+   "seed": 30000008,
+   "game_index": 8,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "mirrorwing_dragon@augpc__g24000",
+   "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+   "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+   "games": 10,
+   "seed": 30024000,
+   "game_index": 24000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "beasts@augpc__g12000",
+   "deck": "decks/Beasts/Beasts.cod",
+   "profile": "decks/Beasts/Beasts.profile.json",
+   "games": 10,
+   "seed": 30012000,
+   "game_index": 12000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "selesnya_lifegain@augpc__g102006",
+   "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+   "profile": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+   "games": 4,
+   "seed": 30102006,
+   "game_index": 102006,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "goblins@augpc__g145000",
+   "deck": "decks/Goblins/Goblins.cod",
+   "profile": "decks/Goblins/Goblins.profile.json",
+   "games": 10,
+   "seed": 30145000,
+   "game_index": 145000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "prevent_damage@augpc__g139000",
+   "deck": "decks/Prevent Damage/Prevent Damage.cod",
+   "profile": "decks/Prevent Damage/Prevent Damage.profile.json",
+   "games": 10,
+   "seed": 30139000,
+   "game_index": 139000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "gods@augpc__g45008",
+   "deck": "decks/Gods/Gods.cod",
+   "profile": "decks/Gods/Gods.profile.json",
+   "games": 2,
+   "seed": 30045008,
+   "game_index": 45008,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "unpredictable_cyclone@augpc__g10008",
+   "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+   "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+   "games": 2,
+   "seed": 30010008,
+   "game_index": 10008,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "dragonstorm@augpc__g209000",
+   "deck": "decks/Dragonstorm/Dragonstorm.cod",
+   "profile": "decks/Dragonstorm/Dragonstorm.profile.json",
+   "games": 10,
+   "seed": 30209000,
+   "game_index": 209000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "galadriel@augpc__g71000",
+   "deck": "decks/Galadriel/Galadriel.cod",
+   "profile": "decks/Galadriel/Galadriel.profile.json",
+   "games": 10,
+   "seed": 30071000,
+   "game_index": 71000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "hydras@augpc__g44000",
+   "deck": "decks/Hydras/Hydras.cod",
+   "profile": "decks/Hydras/Hydras.profile.json",
+   "games": 10,
+   "seed": 30044000,
+   "game_index": 44000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "fungus@augpc__g100000",
+   "deck": "decks/Fungus/Fungus.cod",
+   "profile": "decks/Fungus/Fungus.profile.json",
+   "games": 10,
+   "seed": 30100000,
+   "game_index": 100000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "merfolk_turns@augpc__g5000",
+   "deck": "decks/Merfolk Turns/Merfolk Turns.cod",
+   "profile": "decks/Merfolk Turns/Merfolk Turns.profile.json",
+   "games": 10,
+   "seed": 30005000,
+   "game_index": 5000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "bruna@augpc__g61000",
+   "deck": "decks/Bruna/Bruna.cod",
+   "profile": "decks/Bruna/Bruna.profile.json",
+   "games": 10,
+   "seed": 30061000,
+   "game_index": 61000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "jumbo_cactuar@augpc__g130000",
+   "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+   "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+   "games": 10,
+   "seed": 30130000,
+   "game_index": 130000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "mill@augpc__g67000",
+   "deck": "decks/Mill/Mill.cod",
+   "profile": "decks/Mill/Mill.profile.json",
+   "games": 10,
+   "seed": 30067000,
+   "game_index": 67000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "shadowborn_apostle@augpc__g193000",
+   "deck": "decks/Shadowborn Apostle/Shadowborn Apostle.cod",
+   "profile": "decks/Shadowborn Apostle/Shadowborn Apostle.profile.json",
+   "games": 10,
+   "seed": 30193000,
+   "game_index": 193000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "worldfire@augpc__g416000",
+   "deck": "decks/Worldfire/Worldfire.cod",
+   "profile": "decks/Worldfire/Worldfire.profile.json",
+   "games": 10,
+   "seed": 30416000,
+   "game_index": 416000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "treefolk@augpc__g0",
+   "deck": "decks/Treefolk/Treefolk.cod",
+   "profile": "decks/Treefolk/Treefolk.profile.json",
+   "games": 10,
+   "seed": 30000000,
+   "game_index": 0,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "boars@augpc__g25000",
+   "deck": "decks/Boars/Boars.cod",
+   "profile": "decks/Boars/Boars.profile.json",
+   "games": 10,
+   "seed": 30025000,
+   "game_index": 25000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "zombies@augpc__g5000",
+   "deck": "decks/Zombies/Zombies.cod",
+   "profile": "decks/Zombies/Zombies.profile.json",
+   "games": 10,
+   "seed": 30005000,
+   "game_index": 5000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "creature_giving@augpc__g138000",
+   "deck": "decks/Creature Giving/Creature Giving.cod",
+   "profile": "decks/Creature Giving/Creature Giving.profile.json",
+   "games": 10,
+   "seed": 30138000,
+   "game_index": 138000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "stompy_surprise@augpc__g36000",
+   "deck": "decks/Stompy Surprise/Stompy Surprise.cod",
+   "profile": "decks/Stompy Surprise/Stompy Surprise.profile.json",
+   "games": 10,
+   "seed": 30036000,
+   "game_index": 36000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "kitty_equipment@augpc__g157000",
+   "deck": "decks/Kitty Equipment/Kitty Equipment.cod",
+   "profile": "decks/Kitty Equipment/Kitty Equipment.profile.json",
+   "games": 10,
+   "seed": 30157000,
+   "game_index": 157000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "morph@augpc__g15000",
+   "deck": "decks/Morph/Morph.cod",
+   "profile": "decks/Morph/Morph.profile.json",
+   "games": 10,
+   "seed": 30015000,
+   "game_index": 15000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "landfall@augpc__g21009",
+   "deck": "decks/Landfall/Landfall.cod",
+   "profile": "decks/Landfall/Landfall.profile.json",
+   "games": 1,
+   "seed": 30021009,
+   "game_index": 21009,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "martyr_lifegain@augpc__g20000",
+   "deck": "decks/Martyr Lifegain/Martyr Lifegain.cod",
+   "profile": "decks/Martyr Lifegain/Martyr Lifegain.profile.json",
+   "games": 10,
+   "seed": 30020000,
+   "game_index": 20000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "sea_creatures@augpc__g128000",
+   "deck": "decks/Sea Creatures/Sea Creatures.cod",
+   "profile": "decks/Sea Creatures/Sea Creatures.profile.json",
+   "games": 10,
+   "seed": 30128000,
+   "game_index": 128000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "melira_pod@augpc__g5009",
+   "deck": "decks/Melira Pod/Melira Pod.cod",
+   "profile": "decks/Melira Pod/Melira Pod.profile.json",
+   "games": 1,
+   "seed": 30005009,
+   "game_index": 5009,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "stuffy_doll@augpc__g46000",
+   "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+   "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+   "games": 10,
+   "seed": 30046000,
+   "game_index": 46000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "midrange_burn@augpc__g105000",
+   "deck": "decks/Midrange Burn/Midrange Burn.cod",
+   "profile": "decks/Midrange Burn/Midrange Burn.profile.json",
+   "games": 10,
+   "seed": 30105000,
+   "game_index": 105000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "spirits@augpc__g55000",
+   "deck": "decks/Spirits/Spirits.cod",
+   "profile": "decks/Spirits/Spirits.profile.json",
+   "games": 10,
+   "seed": 30055000,
+   "game_index": 55000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "creature_burn@augpc__g100000",
+   "deck": "decks/Creature Burn/Creature Burn.cod",
+   "profile": "decks/Creature Burn/Creature Burn.profile.json",
+   "games": 10,
+   "seed": 30100000,
+   "game_index": 100000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "vampires@augpc__g240000",
+   "deck": "decks/Vampires/Vampires.cod",
+   "profile": "decks/Vampires/Vampires.profile.json",
+   "games": 10,
+   "seed": 30240000,
+   "game_index": 240000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "pirates@augpc__g114000",
+   "deck": "decks/Pirates/Pirates.cod",
+   "profile": "decks/Pirates/Pirates.profile.json",
+   "games": 10,
+   "seed": 30114000,
+   "game_index": 114000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "treasure_hunt@augpc__g397000",
+   "deck": "decks/Treasure Hunt/Treasure Hunt.txt",
+   "profile": "decks/Treasure Hunt/Treasure Hunt.profile.json",
+   "games": 10,
+   "seed": 30397000,
+   "game_index": 397000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "modern_rw_burn@augpc__g235000",
+   "deck": "decks/Modern RW Burn/Modern RW Burn.cod",
+   "profile": "decks/Modern RW Burn/Modern RW Burn.profile.json",
+   "games": 10,
+   "seed": 30235000,
+   "game_index": 235000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "auras@augpc__g318000",
+   "deck": "decks/Auras/Auras.cod",
+   "profile": "decks/Auras/Auras.profile.json",
+   "games": 10,
+   "seed": 30318000,
+   "game_index": 318000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "fluctuator@augpc__g235000",
+   "deck": "decks/Fluctuator/Fluctuator.cod",
+   "profile": "decks/Fluctuator/Fluctuator.profile.json",
+   "games": 10,
+   "seed": 30235000,
+   "game_index": 235000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "merfolk@augpc__g130000",
+   "deck": "decks/Merfolk/Merfolk.cod",
+   "profile": "decks/Merfolk/Merfolk.profile.json",
+   "games": 10,
+   "seed": 30130000,
+   "game_index": 130000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "slivers@augpc__g230000",
+   "deck": "decks/Slivers/Slivers.txt",
+   "profile": "decks/Slivers/Slivers.profile.json",
+   "games": 10,
+   "seed": 30230000,
+   "game_index": 230000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "colossus_hammer@augpc__g295000",
+   "deck": "decks/Colossus Hammer/Colossus Hammer.cod",
+   "profile": "decks/Colossus Hammer/Colossus Hammer.profile.json",
+   "games": 10,
+   "seed": 30295000,
+   "game_index": 295000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "anti_lifegain@augpc__g95000",
+   "deck": "decks/Anti-Lifegain/Anti-Lifegain.cod",
+   "profile": "decks/Anti-Lifegain/Anti-Lifegain.profile.json",
+   "games": 10,
+   "seed": 30095000,
+   "game_index": 95000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "dragons@augpc__g296000",
+   "deck": "decks/Dragons/Dragons.cod",
+   "profile": "decks/Dragons/Dragons.profile.json",
+   "games": 10,
+   "seed": 30296000,
+   "game_index": 296000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "minotaur@augpc__g297000",
+   "deck": "decks/Minotaur/Minotaur.cod",
+   "profile": "decks/Minotaur/Minotaur.profile.json",
+   "games": 10,
+   "seed": 30297000,
+   "game_index": 297000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "soldiers@augpc__g206000",
+   "deck": "decks/Soldiers/Soldiers.cod",
+   "profile": "decks/Soldiers/Soldiers.profile.json",
+   "games": 10,
+   "seed": 30206000,
+   "game_index": 206000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "giants@augpc__g289000",
+   "deck": "decks/Giants/Giants.cod",
+   "profile": "decks/Giants/Giants.profile.json",
+   "games": 10,
+   "seed": 30289000,
+   "game_index": 289000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "red_elementals@augpc__g20000",
+   "deck": "decks/Red Elementals/Red Elementals.cod",
+   "profile": "decks/Red Elementals/Red Elementals.profile.json",
+   "games": 10,
+   "seed": 30020000,
+   "game_index": 20000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "1_drop_burn@augpc__g205000",
+   "deck": "decks/1 Drop Burn/1 Drop Burn.cod",
+   "profile": "decks/1 Drop Burn/1 Drop Burn.profile.json",
+   "games": 10,
+   "seed": 30205000,
+   "game_index": 205000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "clerics@augpc__g5000",
+   "deck": "decks/Clerics/Clerics.cod",
+   "profile": "decks/Clerics/Clerics.profile.json",
+   "games": 10,
+   "seed": 30005000,
+   "game_index": 5000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "black_drain@augpc__g0",
+   "deck": "decks/Black Drain/Black Drain.cod",
+   "profile": "decks/Black Drain/Black Drain.profile.json",
+   "games": 10,
+   "seed": 30000000,
+   "game_index": 0,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "lifegain_heliod_combo@augpc__g420000",
+   "deck": "decks/Lifegain Heliod Combo/Lifegain Heliod Combo.cod",
+   "profile": "decks/Lifegain Heliod Combo/Lifegain Heliod Combo.profile.json",
+   "games": 10,
+   "seed": 30420000,
+   "game_index": 420000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "knights@augpc__g330000",
+   "deck": "decks/Knights/Knights.cod",
+   "profile": "decks/Knights/Knights.profile.json",
+   "games": 10,
+   "seed": 30330000,
+   "game_index": 330000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "kithkin@augpc__g245000",
+   "deck": "decks/Kithkin/Kithkin.cod",
+   "profile": "decks/Kithkin/Kithkin.profile.json",
+   "games": 10,
+   "seed": 30245000,
+   "game_index": 245000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "angels@augpc__g340000",
+   "deck": "decks/Angels/Angels.cod",
+   "profile": "decks/Angels/Angels.profile.json",
+   "games": 10,
+   "seed": 30340000,
+   "game_index": 340000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "critter_lifegain@augpc__g420000",
+   "deck": "decks/Critter Lifegain/Critter Lifegain.cod",
+   "profile": "decks/Critter Lifegain/Critter Lifegain.profile.json",
+   "games": 10,
+   "seed": 30420000,
+   "game_index": 420000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "burn@augpc__g225000",
+   "deck": "decks/Burn/Burn.txt",
+   "profile": "decks/Burn/Burn.profile.json",
+   "games": 10,
+   "seed": 30225000,
+   "game_index": 225000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "white_knights@augpc__g320000",
+   "deck": "decks/White Knights/White Knights.cod",
+   "profile": "decks/White Knights/White Knights.profile.json",
+   "games": 10,
+   "seed": 30320000,
+   "game_index": 320000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  },
+  {
+   "name": "breaching_dragonstorm@augpc__g235000",
+   "deck": "decks/Breaching Dragonstorm/Breaching Dragonstorm.cod",
+   "profile": "decks/Breaching Dragonstorm/Breaching Dragonstorm.profile.json",
+   "games": 10,
+   "seed": 30235000,
+   "game_index": 235000,
+   "flags": {
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true
+   }
+  }
+ ]
+}

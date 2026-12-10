@@ -58,3 +58,17 @@ old-payer drops. Budget/CPU and the AA quality regression also remain unresolved
 Before widening the census, classify its residual examples and estimate the next stage from observed cost.
 Retain heavy EDF/AA oracle games as their own cost investigation instead of silently including an hours-long
 tail in a small measurement. The held-out play A/B and certificate audits remain distinct evidence.
+
+### Completed draw-certificate followup
+
+Source `0a039ac95` / frozen `s8/mtg-i4` permits draw plans only when both complete certificate replays pass.
+`c12-t2-pc` repeats the previous augpc manifest exactly: 97 jobs / 621 games, both exit codes zero, every per-deck
+count verified. APPLY-DROP 28 -> 0; 24 become DROP-COVERED by equivalent fully paying siblings, so this is not
+28 individual certificate rescues. All other issue counts are unchanged. No issue is observed on 65/69 decks
+in the opening sample. Inputs/summaries are in `logs/mana-proto-a/conv12/`; report §14 records the evidence.
+
+The nine-thousand-game six-deck comparison has no new win-turn change, but the additional 500-game Mirrorwing
+probe finds gi950363 T6 -> T7 (+0.002 average) with augpc. It recovers at 40 ms and d8/b0. AA's prior +0.002 also
+remains. Quality and full-game completeness remain unresolved; this followup does not make the prototype ready
+for adoption. Next model work can target composite/repeated payment events and the remaining admission groups,
+with a separate investigation of baseline search quality under the enlarged budgeted menu.

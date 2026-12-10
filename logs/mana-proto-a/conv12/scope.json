@@ -1,0 +1,27 @@
+{
+  "source_commit": "0a039ac95",
+  "src_tree": "effe053414cc5b9c58a71496d72f97824f5d4251",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i4",
+  "binary_sha256": "d8ef0a3adb2a2580ff324f4766a004c198436b9947c02ea987958f4df7718a20",
+  "oracle_turn": 2,
+  "arms": [
+    "augpc"
+  ],
+  "heavy_decks": [
+    "accomplished_alchemist",
+    "eldrazi_displacer_flicker",
+    "landfall_elementals",
+    "nivmizzetcombo",
+    "snow",
+    "storage_lands"
+  ],
+  "heavy_game_cap": 2,
+  "other_game_cap": 10,
+  "decks": 69,
+  "games_per_arm": 621,
+  "jobs": 97,
+  "coverage": "Turn-2 decisions only; no full-game clean-deck claim.",
+  "baseline": "c11-t2-pc",
+  "source_note": "Whole-apply draw guard removal; no resource-solver change.",
+  "comparison": "same 621 seed/profile/game-index pairings as c11-t2-pc"
+}

@@ -1,0 +1,26 @@
+{
+  "completed_jobs": 97,
+  "games": 621,
+  "counts": {
+    "APPLY-DROP-ORDER": 2,
+    "ENUM-GAP": 1,
+    "ORACLE-GAP": 2,
+    "UNMODELED": 20
+  },
+  "by_deck": {
+    "anti_lifegain": {
+      "ORACLE-GAP": 2
+    },
+    "eldrazi_displacer_flicker": {
+      "UNMODELED": 20
+    },
+    "elves": {
+      "APPLY-DROP-ORDER": 2
+    },
+    "unpredictable_cyclone": {
+      "ENUM-GAP": 1
+    }
+  },
+  "no_observed_issue_decks": 65,
+  "coverage": "turn 2 only"
+}
