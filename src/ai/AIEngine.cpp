@@ -2096,6 +2096,64 @@ struct ChooserScope
 // MTG_BLIND_TRACE=1 (diagnostic, print-only): every blind chooser decision (the candidate values).
 inline bool TraceOn() { static const bool v = EnvOn("MTG_BLIND_TRACE"); return v; }
 inline bool NoReplay() { return On() && !ReplayOn(); }
+// A blind chooser runs a SEARCH from inside a real resolution (a Risen Reef look-top inside DrainPendingLookTop, a scry
+// inside an ETB, a put-back inside a spell). The resolution's thread-local in-flight queues and nesting flags are live
+// there: with g_look_top_draining set, every drain inside the search is a no-op, so the search's own Elemental ETBs
+// queued look-top triggers that LEAKED into the real drain's next round and resolved against the real game (2026-12-10,
+// Landfall Elementals e004_g15: 24 lands entered in one real turn, the B side ~31x its cand11 CPU). Each candidate's
+// trial resolution and search therefore run with the queues empty and the flags reset; whatever the trial leaves is
+// dropped, and the real resolution's queues come back untouched.
+struct ResolutionIsolation
+{
+    std::vector<PendingLookTop>     look;
+    int                             etb_depth;
+    bool                            draining;
+    std::vector<PendingSelfBounce>  self_bounces;
+    std::vector<PendingEtbBounce>   etb_bounces;
+    std::vector<PendingEtbFreeCast> etb_free_casts;
+    std::vector<PendingSagaEnter>   saga_enters;
+    std::vector<int>                zero_toughness;
+    std::vector<int>                late_entrants;
+    std::vector<DiesCounterLki>     dies_lki;
+    std::vector<DrawPingItem>       draw_pings;
+    int                             draw_ping_depth;
+    std::vector<int>                prophets;
+    ResolutionIsolation()
+        : etb_depth(g_own_etb_depth), draining(g_look_top_draining), draw_ping_depth(g_draw_ping_depth)
+    {
+        look.swap(g_pending_look_top);
+        self_bounces.swap(g_pending_self_bounces);
+        etb_bounces.swap(g_pending_etb_bounces);
+        etb_free_casts.swap(g_pending_etb_free_casts);
+        saga_enters.swap(g_pending_saga_enters);
+        zero_toughness.swap(g_pending_zero_toughness);
+        late_entrants.swap(g_end_step_late_entrants);
+        dies_lki.swap(g_dies_counter_lki);
+        draw_pings.swap(g_draw_ping_stack);
+        prophets.swap(g_prophets_active_champion_entries);
+        g_own_etb_depth = 0;
+        g_look_top_draining = false;
+        g_draw_ping_depth = 0;
+    }
+    ~ResolutionIsolation()
+    {
+        look.swap(g_pending_look_top);
+        self_bounces.swap(g_pending_self_bounces);
+        etb_bounces.swap(g_pending_etb_bounces);
+        etb_free_casts.swap(g_pending_etb_free_casts);
+        saga_enters.swap(g_pending_saga_enters);
+        zero_toughness.swap(g_pending_zero_toughness);
+        late_entrants.swap(g_end_step_late_entrants);
+        dies_lki.swap(g_dies_counter_lki);
+        draw_pings.swap(g_draw_ping_stack);
+        prophets.swap(g_prophets_active_champion_entries);
+        g_own_etb_depth = etb_depth;
+        g_look_top_draining = draining;
+        g_draw_ping_depth = draw_ping_depth;
+    }
+    ResolutionIsolation(const ResolutionIsolation&) = delete;
+    ResolutionIsolation& operator=(const ResolutionIsolation&) = delete;
+};
 }   // namespace blindsearch
 
 // THE BLIND OUTCOME CHOOSER's evaluation (BlindOutcomeChooser in SpellEffects.h): option i is put on a copy of the
@@ -2117,6 +2175,7 @@ int AIEngine::BlindChooseOutcome(const GameState& state, int n, const std::funct
     std::string trace;
     for (int i = 0; i < n; ++i)
     {
+        blindsearch::ResolutionIsolation _iso;   // the real resolution's in-flight queues stay out of the trial
         GameState c = state;
         {
             RevealLogPause _rlp;
@@ -2233,6 +2292,7 @@ int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& ent
                           : std::min(def.params.cast_reorder, static_cast<int>(state.ActivePlayer().library.size()));
     auto eval = [&](int r, int* width_out) -> int
     {
+        blindsearch::ResolutionIsolation _iso;   // the real resolution's in-flight queues stay out of the trial
         GameState c = state;
         {
             Library& cl = c.ActivePlayer().library;

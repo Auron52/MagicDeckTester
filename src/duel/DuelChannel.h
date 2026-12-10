@@ -650,7 +650,14 @@ struct Forecast
     std::vector<ForecastAlt> alt;   // counterfactuals (above); empty unless "develop_alt" is on
 };
 // Replace player `player`'s hand + library by one seeded shuffle of the same cards (hand size kept).
+// NON-CLAIRVOYANT DUELS (t_nc_canon, docs/design/duel-nc.md section 2.8): the pooled hidden cards are first put in a
+// CANONICAL order (card number), so the sample depends only on WHICH cards are hidden and the seed, never on their real
+// order, and the deliberate-stack knowledge (top_stacked_turn / _card_number, private to the library's owner) is
+// cleared. Off = the pool in its real order (cand11's determinisation, byte-identical).
 void Determinise(GameState& s, int player, std::uint64_t seed);
+// Per thread: set by the duel's InstallThreadSettings from SideConfig::nc on every thread a duel side runs on (its own
+// thread, its mulligan helper, its scratch scorers). False elsewhere (goldfish, control, unit tests by default).
+inline thread_local bool t_nc_canon = false;
 
 // RACE-AWARE LOOKAHEAD (plan 6.1; the duel's "race" option, default off). A side's own search keeps its objective (the
 // earliest win, own death = no win), but inside its LOOKAHEAD the projected opponent now attacks at each of its

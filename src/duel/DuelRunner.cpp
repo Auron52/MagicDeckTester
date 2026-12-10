@@ -1815,6 +1815,9 @@ void InstallThreadSettings(const SideConfig& c, bool own_side = false)
     gamesetup::t_setup = gamesetup::Setup{};
     gamesetup::t_setup.starting_life = c.starting_life;
     if (own_side && c.nc) { gamesetup::t_setup.blind_salt = 1; }
+    // NC about the OTHER side's hidden zones too (every duel thread, scratch included): a determinisation of hidden cards
+    // reads only which cards are hidden, never their real order (Determinise; docs/design/duel-nc.md section 2.8).
+    t_nc_canon = c.nc;
     decknumbering::Clear();
 }
 
