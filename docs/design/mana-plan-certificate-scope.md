@@ -70,6 +70,40 @@ and the existing AA search-budget regression. No ground truth or ledger edits.
 
 The second recovery path is a plan today's checks admitted but whose old payer drops an action. Detecting that only after an apply is too late to change the earlier taps. A rollback would trial the plan on a copy, identify a drop, then re-ask A and replay from the original board. Do this only after the marked-plan path is measured; it adds an apply copy to far more plans and needs a separate cost measurement.
 
+## Session 13 checkpoint: composite activation bills
+
+Source `2e2efff2e` adds ordered extra bills within a declared action. Investigate uses the
+shared FusedClueCrackCost policy and EffectiveActivationCost, so a funded operation prices its own activation,
+then the fused crack, then later declared actions. Native scripts carry the distinct labels. The relaxed and
+order-free bounds omit the conditional crack; a full solve that cannot fund it returns Unmodeled rather than
+falsely declaring the legal banked-token case Unpayable. Banked-token certificates and library changes earlier
+in the line remain unresolved. This adds no cast or payment search.
+
+Initial source build/test `build_composite31.log` / `test_composite31.log` passes 23 cases / 485 assertions,
+including strict+SAFE `{4},{2},{2}` execution and the four-mana banked case. Initial frozen engine i5 removes
+the six EDF false-payable certificates: gi950003 final-plan payable117 ->111, passes stay111, old drops8 ->2,
+rescues stay2, same T5/final fingerprint, kcx0/pfu0. Old-source matched focus is edf_three_composite32-old;
+new traced focus edf_three_composite31. This is correction of underpriced candidates, not six new rescues.
+
+Additional tests cover the relaxed bound, augment's optional refusal, scalar prefilter and the library guard
+changing the memo answer. Builds32/33 failed on test-only misuse of Library's API (resize/clear do not exist).
+test_composite33-stale.log ran the prior binary and is NOT current evidence. Corrected build34 and isolated
+tests passed (23 cases /493 assertions). Full units passed 4,770 cases /3,852,287 assertions, own rc0
+(`test_all34.log`). Seven-deck eight-game audits pc8composite-old32 / pc8composite-new34 both completed rc0:
+all112 game win turns/fingerprints identical, kcx0/pfu0. EDF payable494 ->488 and passing488 ->488, six failing
+certificates ->0; old drops28 ->22, rescues18 ->18. Other decks' certificate counts unchanged. This corrects
+false-payable accounting, not six newly recovered plays. Frozen i6 SHA256
+138ecb8dba6f5c98cc85a986310cf0e24b03da7f32b88b89807eedcc45b2262a; src tree
+2727e89307d76e7e054e8000a621c70e91bae839. `ip500composite34` completed all21 jobs /10,500 games with engine/wrapper
+rc0. Every win turn matches i4; only EDF gi950321 and950451 change final fingerprints in each augmented arm,
+all stillT6. Existing AA/Mirrorwing quality blockers remain. 96-game off identity is exact (ident_composite34).
+The bounded later AA probe (aa_late35, T4 only, 20-priced-second oracle budget) completes both games T4 but both
+audits cap: one unmodeled macro and79 CAPPED-DECISION reports each. It is cost evidence, not a clean result.
+The Goblins seed30145054 /gi145054 turn-2 probe completes both audits without a cap and confirms the old
+Bolt/Stingscourger/Sniper fodder-sacrifice ENUM-GAP in current off and augpc; both T3 games have the same digest.
+Report§15 records these results. Reference scan references_safe34.log passed, own rc0 (23975).
+All scratch is under s8; no adoption, GT or ledger edits. Existing AA/Mirrorwing quality blockers remain.
+
 ## Session 12 checkpoint: whole-apply draw certificates
 
 The opening census is committed and pushed as `dfba1ed72`. Source commit `0a039ac95` removes the blanket

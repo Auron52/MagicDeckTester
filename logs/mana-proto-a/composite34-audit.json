@@ -1,0 +1,571 @@
+{
+  "old": {
+    "manifest": {
+      "jobs": [
+        {
+          "name": "SeaCreatures-augd",
+          "deck": "decks/Sea Creatures/Sea Creatures.cod",
+          "profile": "decks/Sea Creatures/Sea Creatures.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false
+          }
+        },
+        {
+          "name": "SeaCreatures-augpc",
+          "deck": "decks/Sea Creatures/Sea Creatures.cod",
+          "profile": "decks/Sea Creatures/Sea Creatures.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true
+          }
+        },
+        {
+          "name": "JumboCactuar-augd",
+          "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+          "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false
+          }
+        },
+        {
+          "name": "JumboCactuar-augpc",
+          "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+          "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true
+          }
+        },
+        {
+          "name": "Elves-augd",
+          "deck": "decks/Elves/Elves.cod",
+          "profile": "decks/Elves/Elves.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false
+          }
+        },
+        {
+          "name": "Elves-augpc",
+          "deck": "decks/Elves/Elves.cod",
+          "profile": "decks/Elves/Elves.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true
+          }
+        },
+        {
+          "name": "NivMizzetCombo-augd",
+          "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+          "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false
+          }
+        },
+        {
+          "name": "NivMizzetCombo-augpc",
+          "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+          "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true
+          }
+        },
+        {
+          "name": "EldraziDisplacerFlicker-augd",
+          "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+          "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false
+          }
+        },
+        {
+          "name": "EldraziDisplacerFlicker-augpc",
+          "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+          "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true
+          }
+        },
+        {
+          "name": "AccomplishedAlchemist-augd",
+          "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+          "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false
+          }
+        },
+        {
+          "name": "AccomplishedAlchemist-augpc",
+          "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+          "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true
+          }
+        },
+        {
+          "name": "MirrorwingDragon-augd",
+          "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+          "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false
+          }
+        },
+        {
+          "name": "MirrorwingDragon-augpc",
+          "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+          "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true
+          }
+        }
+      ]
+    },
+    "games": 112,
+    "pc_columns": [
+      "asks",
+      "payable",
+      "passed",
+      "reordered",
+      "failed",
+      "ns",
+      "old_drop",
+      "rescued"
+    ],
+    "pc_totals": {
+      "Elves-augpc": [
+        24,
+        24,
+        19,
+        0,
+        5,
+        2474900,
+        0,
+        0
+      ],
+      "JumboCactuar-augpc": [
+        16,
+        16,
+        16,
+        0,
+        0,
+        4441538,
+        0,
+        0
+      ],
+      "MirrorwingDragon-augpc": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "AccomplishedAlchemist-augpc": [
+        15,
+        15,
+        15,
+        0,
+        0,
+        1027525,
+        0,
+        0
+      ],
+      "EldraziDisplacerFlicker-augpc": [
+        506,
+        494,
+        488,
+        0,
+        6,
+        104101221,
+        28,
+        18
+      ],
+      "NivMizzetCombo-augpc": [
+        279,
+        279,
+        276,
+        0,
+        3,
+        47430114,
+        12,
+        10
+      ],
+      "SeaCreatures-augpc": [
+        1275,
+        1275,
+        1255,
+        196,
+        20,
+        298909234,
+        25,
+        25
+      ]
+    },
+    "kcx": 0,
+    "pfu": 0,
+    "engine_rc": 0,
+    "wrapper_rc": 0
+  },
+  "new": {
+    "manifest": {
+      "jobs": [
+        {
+          "name": "SeaCreatures-augd",
+          "deck": "decks/Sea Creatures/Sea Creatures.cod",
+          "profile": "decks/Sea Creatures/Sea Creatures.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false
+          }
+        },
+        {
+          "name": "SeaCreatures-augpc",
+          "deck": "decks/Sea Creatures/Sea Creatures.cod",
+          "profile": "decks/Sea Creatures/Sea Creatures.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true
+          }
+        },
+        {
+          "name": "JumboCactuar-augd",
+          "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+          "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false
+          }
+        },
+        {
+          "name": "JumboCactuar-augpc",
+          "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+          "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true
+          }
+        },
+        {
+          "name": "Elves-augd",
+          "deck": "decks/Elves/Elves.cod",
+          "profile": "decks/Elves/Elves.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false
+          }
+        },
+        {
+          "name": "Elves-augpc",
+          "deck": "decks/Elves/Elves.cod",
+          "profile": "decks/Elves/Elves.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true
+          }
+        },
+        {
+          "name": "NivMizzetCombo-augd",
+          "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+          "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false
+          }
+        },
+        {
+          "name": "NivMizzetCombo-augpc",
+          "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+          "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true
+          }
+        },
+        {
+          "name": "EldraziDisplacerFlicker-augd",
+          "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+          "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false
+          }
+        },
+        {
+          "name": "EldraziDisplacerFlicker-augpc",
+          "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+          "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true
+          }
+        },
+        {
+          "name": "AccomplishedAlchemist-augd",
+          "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+          "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false
+          }
+        },
+        {
+          "name": "AccomplishedAlchemist-augpc",
+          "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+          "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true
+          }
+        },
+        {
+          "name": "MirrorwingDragon-augd",
+          "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+          "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false
+          }
+        },
+        {
+          "name": "MirrorwingDragon-augpc",
+          "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+          "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+          "games": 8,
+          "seed": 950000,
+          "game_index": 950000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true
+          }
+        }
+      ]
+    },
+    "games": 112,
+    "pc_columns": [
+      "asks",
+      "payable",
+      "passed",
+      "reordered",
+      "failed",
+      "ns",
+      "old_drop",
+      "rescued"
+    ],
+    "pc_totals": {
+      "Elves-augpc": [
+        24,
+        24,
+        19,
+        0,
+        5,
+        3888968,
+        0,
+        0
+      ],
+      "JumboCactuar-augpc": [
+        16,
+        16,
+        16,
+        0,
+        0,
+        2898820,
+        0,
+        0
+      ],
+      "MirrorwingDragon-augpc": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "AccomplishedAlchemist-augpc": [
+        15,
+        15,
+        15,
+        0,
+        0,
+        1337375,
+        0,
+        0
+      ],
+      "EldraziDisplacerFlicker-augpc": [
+        500,
+        488,
+        488,
+        0,
+        0,
+        107473068,
+        22,
+        18
+      ],
+      "NivMizzetCombo-augpc": [
+        279,
+        279,
+        276,
+        0,
+        3,
+        53208108,
+        12,
+        10
+      ],
+      "SeaCreatures-augpc": [
+        1275,
+        1275,
+        1255,
+        196,
+        20,
+        251406670,
+        25,
+        25
+      ]
+    },
+    "kcx": 0,
+    "pfu": 0,
+    "engine_rc": 0,
+    "wrapper_rc": 0
+  },
+  "comparison": {
+    "individual_game_changes": 0,
+    "games": 112,
+    "scope": "Eight held-out games per deck, seven decks, augd/augpc. Not a complete recovery census."
+  }
+}

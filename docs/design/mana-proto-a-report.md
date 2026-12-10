@@ -1048,3 +1048,79 @@ The lever remains default off, and **adoption is blocked on quality**. Remaining
 activation payments (EDF investigate plus fused Clue), repeated activation events, unknown-card continuations,
 the agreed ordering ideals, the remaining admission cases and a budget policy that preserves the original
 search's quality while exposing the additional lines. The original full-gamut goal remains active.
+
+## 15. Composite activation payments (Session 13)
+
+Source `2e2efff2e` gives a declared action an ordered list of extra bills. Investigate prices its activation,
+then the fused Clue crack, then later declared actions. It reads the shared fusion policy and the token's
+effective activation cost; the memo key includes that resulting bill. Native certificates carry the distinct
+cost labels and preserve the checker's existing per-action payment counts. The existing flow assigns the mana;
+no new cast-order, payment or target search is added.
+
+The crack is conditional: the engine banks the token if it cannot pay both. Therefore the order-free and scalar
+bounds omit that extra bill, and a failed full solve returns Unmodeled rather than falsely refusing a legal
+banked-token line. A certificate for that banked branch, and changing library guards during the line, remain
+work. This implements the funded composite operation without treating its conservative price as an exact
+negative verdict.
+
+The six failing EDF certificates were **underpriced candidates**, not six missing executable payments. In the
+matched gi950003 replay, asking for investigate plus a named Clue had priced `{4}+{2}` while execution also
+attempted the fused `{2}`. The new model leaves those candidates unresolved, rather than proposing a short
+script. The same game remains T5 with the same final state. A funded unit fixture separately verifies strict
+and SAFE `{4} -> {2} -> {2}` execution, using eight other mana units while Conservatory taps for its ability.
+
+### Validation
+
+- Build34 succeeds. Full suite: **4,770 cases / 3,852,287 assertions**, own rc=0 (`s8/test_all34.log`). The 23
+  focused solver cases pass 493 assertions, including the funded composite, actual four-mana banking, the
+  relaxed/scalar bounds, augment's Unmodeled answer and a library-guard memo miss. Two intermediate test builds
+  failed on Library API misuse; `test_composite33-stale.log` is excluded because it ran the prior binary.
+- `pc8composite-old32` versus `pc8composite-new34`: eight games x seven decks x augd/augpc, both batches rc=0.
+  All 112 final states and win turns are identical. Key and prefilter checks are zero. EDF asks506 ->500,
+  payable494 ->488, passing488 ->488, failures6 ->0, old drops28 ->22, rescued18 ->18. Other deck certificate
+  counts are unchanged. Across the sample, rescues stay53 while old-drop candidates fall65 ->59.
+- `ip500composite34`: all **10,500 games /21 jobs** completed, engine and wrapper rc=0, 500 games x seven decks
+  x off/augd/augpc, 32 workers, 40 GB RSS cap. Compared with i4's `ip500draw29` and `ip500mirror-draw29`, every
+  individual win turn is unchanged. Only EDF gi950321 and gi950451 change fingerprints in each augmented arm,
+  all still T6. The existing AA and Mirrorwing +0.002 average regressions remain.
+- The 96-game default-off identity is exact (`s8/ident_composite34.out`). Frozen engine i6: src tree
+  `2727e89307d76e7e054e8000a621c70e91bae839`, SHA256
+  `138ecb8dba6f5c98cc85a986310cf0e24b03da7f32b88b89807eedcc45b2262a`.
+
+Current pool CPU versus off (total arm overhead, not isolated attribution to this change):
+
+| deck | augd | augpc | paired average delta, augd / augpc |
+|---|---:|---:|---:|
+| Sea | +22.9% | +27.2% | -0.002 / -0.002 |
+| Jumbo | +13.9% | +16.4% | 0.000 / 0.000 |
+| Elves | +9.2% | +11.2% | 0.000 / 0.000 |
+| Niv | +1.9% | +2.1% | -0.004 / -0.004 |
+| EDF | +8.7% | +9.4% | -0.006 / -0.006 |
+| AA | +15.2% | +23.0% | +0.002 / +0.002 |
+| Mirrorwing | +5.8% | +6.2% | 0.000 / +0.002 |
+
+| fix | development / rework | evidence | remaining limit |
+|---|---|---|---|
+| Composite bills | ordered bill list and native emission; extends the existing certificate emitter, no source mechanic rewritten | funded strict/SAFE replay; six underpriced EDF proposals removed; no new slower held-out game | banked-branch certificates and intervening state changes |
+
+### Later-turn coverage probe
+
+The known AA seed30005001 / gi5001 was replayed with off and augpc, auditing **turn 4 only**, at a deliberately
+small 20-priced-second decision budget through the existing oracle (`s8/aa_late35`). Both games win T4 with the
+same digest. Both audits report one unsupported Combo Off macro and 79 CAPPED-DECISION reports; neither proves
+clean or establishes the status of the old missing lines. Inputs, settings and counts are in
+`logs/mana-proto-a/late35.json`. This cost result argues for targeted line fixtures from the existing captured
+board, not a blind replay of the obsolete multi-hour sweep.
+
+A second targeted check, Goblins seed30145054 / gi145054, completes both turn-2 audits without a cap. Off and
+augpc each still report the same ENUM-GAP: Lightning Bolt + Stingscourger + Twinshot Sniper channel, funded by
+sacrificing existing Goblins and the newly cast Stingscourger. Both games win T3 with the same digest. Inputs
+and counts are preserved in `logs/mana-proto-a/goblins36.json`. This confirms a current missing line beyond the
+first ten opening seeds; it is a concrete next source/fodder modelling target.
+
+Next structural work remains repeated payments with mana effects between them: the current model places K
+untaps at one action position. The shared untap resolver also pre-taps its target before each payment, outside
+the payment hook, so merely multiplying bills cannot supply a faithful witness. Ordered internal events must
+cover that pre-tap as well as the payment and untap. The agreed ordering ideals, remaining admission groups,
+unknown-card continuations and budget-sensitive quality losses also remain. No adoption, ground-truth or mana
+ledger change is made here.

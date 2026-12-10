@@ -1,0 +1,65 @@
+{
+  "source_commit": "2e2efff2e",
+  "src_tree": "2727e89307d76e7e054e8000a621c70e91bae839",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i6",
+  "manifest": {
+    "jobs": [
+      {
+        "name": "AA_late-off",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 30005001,
+        "game_index": 5001,
+        "flags": {
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": false
+        }
+      },
+      {
+        "name": "AA_late-augpc",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 30005001,
+        "game_index": 5001,
+        "flags": {
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true
+        }
+      }
+    ]
+  },
+  "settings": {
+    "oracle": 2,
+    "only_turn": 4,
+    "decision_cap_priced_seconds": 20,
+    "threads": 2,
+    "lane_slots": 2,
+    "rss_cap_gb": 8
+  },
+  "counts": {
+    "AA_late-augpc": {
+      "DECISION": 1,
+      "UNMODELED": 1,
+      "DOMINATED-LAND": 13,
+      "CAPPED-DECISION": 79,
+      "DECISION-COST": 1
+    },
+    "AA_late-off": {
+      "DECISION": 1,
+      "UNMODELED": 1,
+      "DOMINATED-LAND": 13,
+      "CAPPED-DECISION": 79,
+      "DECISION-COST": 1
+    }
+  },
+  "completed_jobs": 2,
+  "completed_games": 2,
+  "engine_rc": 0,
+  "tool_rc": 0,
+  "outcome": "Both T4 wins with the same digest; both audits capped. This is cost evidence, not a clean result.",
+  "raw_output": "s8/aa_late35.{out,err}"
+}

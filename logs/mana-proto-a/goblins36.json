@@ -1,0 +1,49 @@
+{
+  "source_commit": "2e2efff2e",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i6",
+  "manifest": {
+    "jobs": [
+      {
+        "name": "GoblinsFodder-off",
+        "deck": "decks/Goblins/Goblins.cod",
+        "profile": "decks/Goblins/Goblins.profile.json",
+        "games": 1,
+        "seed": 30145054,
+        "game_index": 145054,
+        "flags": {
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": false
+        }
+      },
+      {
+        "name": "GoblinsFodder-augpc",
+        "deck": "decks/Goblins/Goblins.cod",
+        "profile": "decks/Goblins/Goblins.profile.json",
+        "games": 1,
+        "seed": 30145054,
+        "game_index": 145054,
+        "flags": {
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true
+        }
+      }
+    ]
+  },
+  "oracle_turn": 2,
+  "decision_cap_priced_seconds": 20,
+  "counts": {
+    "GoblinsFodder-augpc": {
+      "DECISION": 2,
+      "ENUM-GAP": 1
+    },
+    "GoblinsFodder-off": {
+      "DECISION": 2,
+      "ENUM-GAP": 1
+    }
+  },
+  "engine_rc": 0,
+  "tool_rc": 0,
+  "raw_output": "s8/goblins_late36.{out,err}"
+}
