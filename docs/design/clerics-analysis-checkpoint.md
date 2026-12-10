@@ -555,3 +555,21 @@ Plan:
 2. Run `regression.sh --overnight --deck=storagelands,storagelands2hg` with the keep table AND any value sidecar moved aside, so play is as before adoption, and accept the re-defined keys.
 3. Restore the artifacts, re-run the same command, run keep_adoption_attribution overnight, and accept.
 Cost, measured: d5 b20 is about 3.4 core-s/game with the table, so about 10 min of games per run. The overnight tier also builds the full mtg-test, last built 12-04 and 400+ commits stale, so about 1 h at -j4 for the first build, plus the unit suite. Total about 2-3 h.
+
+### Storage Lands value leaf, status 2026-12-09 22:30 UTC
+The keep table LANDED as 60faad9b2. The value-leaf chain was launched 11:54 UTC:
+- driver: logs/storage-lands/valueleaf_chain.sh, pid 724011
+- status: logs/storage-lands/valueleaf.status
+- queue: logs/vlq_storage_lands; frozen at 6f493b95e, src b4e115767
+PGO finished at 13:01. Phase A started 13:52 and is at 1,118/2,500 games, about 155 games/h, ETA about 07:00-09:00 UTC 12-10.
+Phase A labels use unbounded K=3 search, and this deck is degenerate at budget 0.
+- 12 games were abandoned at the 14,400 s wall cap: jobs 00000 (seeds 900003/006/008/061/077/086/104/113 and one more) and 00250.
+- 14 games ran >= 2 h. That projects to about 31/2500, under the ROWS_SLOW_FAIL_PCT 2% bar (50).
+The abandoned games are a lead for later speed work.
+Local commits not yet landed:
+- 6f493b95e: regression.sh --deck overnight builds only mtg-regression-test (USER)
+- the checkpoint commits
+NEXT, after the value leaf finishes:
+1. Read DECISIONS.txt (adopt or staged). If it adopted, run scoped GT, commit and land.
+2. Then do the USER-approved storagelands overnight FULL-set resize (plan above), and land it with 6f493b95e.
+Status cron 61caed15 is session-only, every 2 h.
