@@ -583,6 +583,7 @@ somewhat either way, especially if this is causing us to fail anything."
   ~1.2 reference-hours and the bar ~36 reference-min. Storage Lands' 28 capped games all ran at a healthy
   7.5-12.3K units/s when cut (big games, not the stalled-walk pathology).
 * Plan (default, surfaced to USER): measure a per-box speed factor F with a short fixed all-cores benchmark vs a stored
-  reference-box figure, cached per machine under build/; scale BOTH the cap and the bar by a PARTIAL factor
-  (default sqrt(F): ~1.8x here -> cap ~7.3 h, bar ~3.6 h). Do NOT edit scripts/valueleaf.sh while phase A runs
+  reference-box figure, cached per machine under build/; scale BOTH the cap and the bar by min(F, 2).
+  USER 2026-12-10: "It doesn't have to be the square root. Maybe just something like double it on this machine to
+  minimize the differences, but we don't need to eliminate them entirely." -> here 2x: cap 8 h, bar 4 h. Do NOT edit scripts/valueleaf.sh while phase A runs
   (bash reads scripts incrementally); the benchmark needs the box alone.
