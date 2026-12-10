@@ -33,6 +33,19 @@ GameState ImportScratch(const wire::PublicExport& e, const Decklist& deck, std::
     std::vector<Card> all;
     for (Card& c : s.players[0].hand) { all.push_back(std::move(c)); }
     for (const Card& c : s.players[0].library) { all.push_back(c); }
+    {
+        // The sideboard as the export holds it; a card a wish took into the game joins the pool (it is in no public
+        // zone only while it sits in the hand or the library).
+        const std::multiset<int> keep(e.sideboard.begin(), e.sideboard.end());
+        std::multiset<int> seen;
+        std::vector<Card> sb;
+        for (Card& c : s.players[0].sideboard)
+        {
+            if (seen.count(c.m_number) < keep.count(c.m_number)) { seen.insert(c.m_number); sb.push_back(std::move(c)); }
+            else { all.push_back(std::move(c)); }
+        }
+        s.players[0].sideboard = std::move(sb);
+    }
     std::set<int> pub;
     for (const Permanent& p : e.perms) { if (p.owner_index == 0 && !p.is_token) { pub.insert(p.card.m_number); } }
     for (const Card& c : e.seat[0].graveyard) { pub.insert(c.m_number); }
