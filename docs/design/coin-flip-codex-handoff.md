@@ -1,5 +1,16 @@
 # Coin Flip: handoff to Codex (2026-12-10)
 
+## Active Codex owner checkpoint — 2026-12-10 16:46 UTC
+Root Codex owns the active goal: finish Coin landing without mulligan/value-leaf artifacts, then full Triple Triad analysis. Standby continuity_backup remains read-only with timer7; root30min timer5 and separate2h timer12 are live. Host-session continuation is required; detached processes do not guarantee resumption after session closure.
+- Coin source b7c005077 / latest docs29bf0fedc pushed to origin/wip/coin-admit. Corrected Orchard full units545 passed4754cases/3,852,212assertions. Subsequent passive-recorder source-matched retry609 passed136cases/2,703,753assertions, including three full-state/per-work-kind identity checks and existing nested acquisitions. No production caller yet; source unfrozen.
+- The exact3015 actual winning continuation is still lost between fallback and later real search. OFFwin5 retains original digest; P1-turn4win4 was only work allocation, without a complete certificate. No policy adopted or detector waived. multiverse_research drafts guarded actual suffix capture + ownership in scratch; root integrates.
+- Triple main source89e05584c is FROZEN for corrected legacy-death build601/session86323/wrapper2055882; primary build/scratch/triple-legacy-retry.{pid,log,exit}. Earlier288directcases passed before this slice. triple_card_research drafts source-aware per-instance death payloads in scratch. Root alone writes repository source.
+- Windows: oldCoin48583162778 watch460 remains active; newestCoin48596020205 queued; Triple48593048394 building, both covered by watcher617/session98037/wrapper2057068, primary build/scratch/wip-ci.{log,pid,exit}. EarlierTriple48589919557 failed missing TurnSolver declaration; ea8fb980c already fixes it and is included in newer run. Linux verification of that fix passed.
+- Next Coin stage: complete guarded fallback payload, test actual capture/entry/consumption on3015; then fresh combined tiers/slower recovery/cost<=3xHinata, Coin overnight ENTRY, justified GT, runtime viewer, queue landing/CI and primary safety update. No GT accepted. Primary user test/ref_bench.json and untracked deck/PIDs remain untouched; backup origin/backup/primary-2026-12-10 exists. Primary contextual unique-work audit is still open; corrected removed-context artifact is primary build/scratch/codex-coin/primary-removed-context-v2.patch.
+
+The checkpoints below are historical evidence; this section states current ownership and stage.
+
+
 **Your job:**
 1. Finish everything left for Coin Flip except artifact generation. That means: get it into the regression suite, land it on `phase-1-2-deck-analyzer`, and move the primary checkout up so the USER can record Coin Flip references in the play viewer.
 2. Then start on a new deck: **Triple Triad** (see the last section).
