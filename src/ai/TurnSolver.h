@@ -3189,6 +3189,17 @@ public:
     // flips run at their queued steps). Read by both plan summaries (LineSummaryOfPlan, main.cpp SummarizePlan).
     static std::vector<std::size_t> FaceUpDisplayOrder(const GameState* state, const Plan& plan);
     static void              ApplyPlan(GameState& state, const Plan& plan, bool is_pre_combat);
+    // Observe an ordinary scoring apply without changing its choices, timing or work.
+    // complete covers this apply's BREAKPOINT records only, not implicit root land,
+    // combat, turn boundaries or a complete future winning certificate. Unsupported
+    // scoring/recorded ordering is explicitly incomplete; callers must reject it.
+    struct PassiveBreakpointRecords
+    {
+        std::vector<Action> actions;
+        bool complete = true;
+    };
+    static PassiveBreakpointRecords ApplyPlanWithPassiveRecords(
+        GameState& state, const Plan& plan, bool is_pre_combat);
     // Build the real dynamic replay script while applying a fixed plan, for executor parity tests.
     static void ApplyPlanWithRecordsForTest(GameState& state, Plan& plan, bool is_pre_combat);
     // How many candidates the SUMMIT-TWIN FOLD has declined in this process (TurnSolver.cpp SummitTwinFold).

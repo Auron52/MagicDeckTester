@@ -32673,7 +32673,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                             // site, so every one of the 53 callers is named with no edit at any of
                             // them. The canon audit needs this because a [NOHOST] default "needs a
                             // caller, not a predicate" (canonaudit::RecordWho's host_tag note).
-                            int caller_line = __builtin_LINE());
+                            int caller_line = __builtin_LINE(),
+                            bool* passive_complete = nullptr);
 
 // ORDER-CONDEMNATION root-turn authority. A condemnation is the record of a FULL-BUDGET searched
 // decline, and only ONE decision per search has that authority: the root turn the outermost solve
@@ -80738,12 +80739,13 @@ static thread_local int t_m2_tail_seen0_in = 0;
 
 static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, const TurnSolver::Plan& plan_in,
                                 bool is_pre_combat, std::vector<Action>* out_breakpoint, BpPrefixSnap* bp_capture,
-                                const BpPrefixSnap* bp_resume, int caller_line, int m2_seen0, int* m2_seen_out);
+                                const BpPrefixSnap* bp_resume, int caller_line, int m2_seen0, int* m2_seen_out,
+                                bool* passive_complete);
 
 static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, bool is_pre_combat,
                             std::vector<Action>* out_breakpoint,   // default args on the fwd decl
                             BpPrefixSnap* bp_capture, const BpPrefixSnap* bp_resume,
-                            int caller_line)
+                            int caller_line, bool* passive_complete)
 {
     const int m2_seen0 = std::exchange(t_m2_tail_seen0_in, 0);
     // THE POST-COMBAT TAIL (TurnSolver::SplitPostCombatTail): a main-1 plan whose deferred actions execute after
@@ -80754,21 +80756,22 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
     if (!is_pre_combat || !ResolveProvider(state).MayDeferToPostCombat())
     {
         ApplyPlanDirectBody(state, plan_in, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume,
-                            caller_line, m2_seen0, nullptr);
+                            caller_line, m2_seen0, nullptr, passive_complete);
         return;
     }
     TurnSolver::Plan head, m2_tail_plan;
     if (!TurnSolver::SplitPostCombatTail(state, plan_in, head, m2_tail_plan))
     {
         ApplyPlanDirectBody(state, plan_in, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume,
-                            caller_line, m2_seen0, nullptr);
+                            caller_line, m2_seen0, nullptr, passive_complete);
         return;
     }
+    if (passive_complete != nullptr) { *passive_complete = false; }   // deferred tail records are not transported yet
     const bool tail_opens_bp = PlanOpensBreakpoint(state, m2_tail_plan) != 0;
     TurnSolver::AttachPostCombatTail(state, std::move(m2_tail_plan), /*replace_last=*/bp_resume != nullptr);
     int head_seen = 0;
     ApplyPlanDirectBody(state, head, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume, caller_line,
-                        m2_seen0, &head_seen);
+                        m2_seen0, &head_seen, passive_complete);
     // A breakpoint NODE's partition apply stopped mid-head (BpPrefixSnap::pending): its children resume and finish it.
     if (bp_capture != nullptr && bp_capture->pending) { return; }
     // (1) The tail's numbering continues from the head's count (executor twin: AIEngine::TakeTurn).
@@ -80789,8 +80792,14 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
 
 static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, const TurnSolver::Plan& plan_in,
                                 bool is_pre_combat, std::vector<Action>* out_breakpoint, BpPrefixSnap* bp_capture,
-                                const BpPrefixSnap* bp_resume, int caller_line, int m2_seen0, int* m2_seen_out)
+                                const BpPrefixSnap* bp_resume, int caller_line, int m2_seen0, int* m2_seen_out,
+                                bool* passive_complete)
 {
+    // A passive recorder observes the ordinary scoring world. Its metadata stack
+    // must never make a scoring branch think it is in the legacy recorded world.
+    const bool passive_record = passive_complete != nullptr;
+    if (passive_record && (bp_capture != nullptr || bp_resume != nullptr))
+    { *passive_complete = false; }   // prefix payload transport is a separate integration slice
     PrePlanShare* const pps = PrePlanShareTake(state);   // armed by a sibling loop for exactly this board
     const std::vector<int> pb_keep = bp_resume == nullptr ? TurnSolver::PutBackKeepNumbers(state, plan) : std::vector<int>{};
     PlanPutBackKeepScope _pb_keep_scope(pb_keep, bp_resume == nullptr && !pb_keep.empty());
@@ -80843,7 +80852,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
     {
         static const bool s_shadow = EnvOn("MTG_PREPAY_STAGE_SHADOW");
         static thread_local bool t_shadow_busy = false;
-        if (s_shadow && !t_shadow_busy && out_breakpoint == nullptr && bp_capture == nullptr && bp_resume == nullptr)
+        if (s_shadow && !t_shadow_busy && (out_breakpoint == nullptr || passive_record)
+            && bp_capture == nullptr && bp_resume == nullptr)
         {
             t_shadow_busy = true;
             const unsigned before = t_prepay_staged_n;
@@ -81138,6 +81148,15 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
     // already holds them -- but a main draw engine's OWN re-solve records into the
     // top-level out_breakpoint). See Action::breakpoint_casts.
     std::vector<std::vector<Action>*> sink_stack;
+    // Keep ALL execution/probe/label decisions in the caller's original world;
+    // sink_stack below is only the serialization stack in passive mode.
+    auto semantic_sink_empty = [&]() { return passive_record || sink_stack.empty(); };
+    auto note_passive_deferred = [&]()
+    {
+        // The existing replay format resolves nested recorded cantrips inline,
+        // while scoring defers them. Preserve scoring and decline this payload.
+        if (passive_record && !sink_stack.empty()) { *passive_complete = false; }
+    };
     // Main-level breakpoint ordinal for the top-level records (Action::rec_bp_ord). A push of the
     // top-level sink onto an EMPTY stack opens the next main-level breakpoint; the matching pop
     // stamps every record appended while it was open. Nested sinks are not counted.
@@ -81216,7 +81235,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
     auto deferred_cont_top = [&]() -> bool { return in_deferred_cont && cont_apply_depth == deferred_cont_base + 1; };
     // May an acquisition-class cast arm the deferred re-solve here? The main level (no sink: the historical rule),
     // or the top of the deferred loop's continuation, where the recorded world has pushed exactly out_breakpoint.
-    auto acq_arm_ok = [&]() -> bool { return sink_stack.empty() || (BpNestRearmOn() && deferred_cont_top()); };
+    auto acq_arm_ok = [&]() -> bool { return semantic_sink_empty() || (BpNestRearmOn() && deferred_cont_top()); };
     // The cast that armed the deferred re-solve (registry-stable pointer; nullptr when unarmed).
     // Carried so the continuation can bind the MTG_CANTRIP_ORDER watermark to its site; with
     // several arming casts in one plan the LAST one wins, which matches whose continuation the
@@ -81327,7 +81346,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             std::fprintf(stderr, "[bp-nest] T%d %s armer=%s recorded=%d nest=%d\n", state.turn_number,
                          is_pre_combat ? "m1" : "m2",
                          deferred_cantrip_site != nullptr ? deferred_cantrip_site->card.m_name.c_str() : "?",
-                         out_breakpoint != nullptr ? 1 : 0, g_rollout_nest);
+                         out_breakpoint != nullptr && !passive_record ? 1 : 0, g_rollout_nest);
         }
         deferred_nest_rearm  = true;
         deferred_trick_armed = false;
@@ -81838,6 +81857,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             // it in, the executor's replay is EMPTY -> predicted T4, realised T5). replay_recorded
             // already deploys a recorded ActivateVial via deploy_via_vial. Recorded in APPLY order,
             // which is the order the replay loop walks.
+            if (passive_record && !sink_stack.empty() && !BpRecordVialEnabled())
+            { *passive_complete = false; }
             if (BpRecordVialEnabled() && out_breakpoint && !sink_stack.empty())
             {
                 Action rec;
@@ -81890,6 +81911,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         for (const Action& a : sp.actions)
         { if (TurnSolver::IsTrailingActivation(a.kind)) { any = true; break; } }
         if (!any) { return; }
+        if (passive_record && (!recorded || sink_stack.empty())) { *passive_complete = false; }
         if (recorded && !sink_stack.empty())
         {
             for (const Action& a : sp.actions)
@@ -81969,6 +81991,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
     auto apply_continuation_plan = [&](const TurnSolver::Plan& cp)
     {
         const ContApplyDepth _cad(cont_apply_depth);   // Blood Sun step 6d: deferred_cont_top
+        if (passive_record && sink_stack.empty() && !cp.actions.empty())
+        { *passive_complete = false; }   // this legacy continuation path carries no replay sink
         // MANA ORACLE (audit only): the continuation's pending actions are part of a payment frontier's
         // identity (Hook::cont_sig). No-op unless `state` is the oracle's own copy.
         manaoracle::NoteContinuation(state, cp);
@@ -82683,7 +82707,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         const bool overrun_dup = eligible && !resolved_by_plan
                               && plan.bp_choice >= 0 && plan.bp_choice < kBpEmptyChoice
                               && !plan.bp_all && plan.bp_choice > g_bp_cands_last;
-        BpHit(site, out_breakpoint != nullptr, resolved_by_plan, nested_blocked, eligible,
+        BpHit(site, out_breakpoint != nullptr && !passive_record, resolved_by_plan, nested_blocked, eligible,
               overrun_dup);
         if (routetape::Recording()) { RouteBpTapePush(site, out, resolved_by_plan); }   // the route tape (above)
         return resolved_by_plan;
@@ -82707,6 +82731,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         // MTG_KAROO_FLOAT_LINE_COLOUR); nullptr for a positioned land, which plays under the live hold.
         LandFloatDemandScope lfd(float_demand);
         if (!PlayLandByName(state, name, fetch, true, face, rad, top)) { return; }
+        if (passive_record && sink == nullptr) { *passive_complete = false; }
         if (out_breakpoint != nullptr && sink != nullptr)
         {
             Action la;
@@ -83004,7 +83029,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             // A positioned human plan can name a cast that only becomes available
             // after its declared slot. Keep the apply silent in search, but tell
             // the viewer/audit that this declared cast did not execute.
-            if (sink_stack.empty() && g_play_dropped_cast_sink)
+            if (semantic_sink_empty() && g_play_dropped_cast_sink)
             {
                 PlayReportDrop(name, PlayDropReasonWanted()
                     ? name + (from_graveyard ? " is not in the graveyard" : " is not in hand")
@@ -83086,7 +83111,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         if (gy_cast_src >= 0
             && (!from_graveyard || !GyCastPermissionLegal(state, state.active_player_index, gy_cast_src, def)))
         {
-            if (sink_stack.empty() && g_play_dropped_cast_sink)
+            if (semantic_sink_empty() && g_play_dropped_cast_sink)
             {
                 PlayReportDrop(name, PlayDropReasonWanted()
                     ? name + " cannot be cast from the graveyard now (no open Lurrus permission covers it)"
@@ -83124,7 +83149,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         {
             // Say so, as a payment failure does: the viewer learns the drop authoritatively and the cast-ordering
             // probe's would_drop label names it (labels only -- nothing autonomous reads either).
-            if (sink_stack.empty())
+            if (semantic_sink_empty())
             {
                 castcap::Note(castcap::ApplyRefuse);
                 if (g_play_dropped_cast_sink)
@@ -83166,7 +83191,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         // returns before paying on the same predicate (lockstep). Reported to the attach-order probe.
         if (def.params.attach_target_equipment && !AttachSpellCastLegal(state, state.active_player_index))
         {
-            if (g_attach_cast_probe.armed && sink_stack.empty() && g_attach_cast_probe.forced_removal)
+            if (g_attach_cast_probe.armed && semantic_sink_empty() && g_attach_cast_probe.forced_removal)
             { g_attach_cast_probe.stranded = true; }
             return;
         }
@@ -83179,7 +83204,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         // `drops` and validated as accept, then silently did nothing). Search stays silent (sink_stack / null sink).
         if (!DamagedTargetCastLegal(state, state.active_player_index, def))
         {
-            if (sink_stack.empty() && g_play_dropped_cast_sink)
+            if (semantic_sink_empty() && g_play_dropped_cast_sink)
             {
                 PlayReportDrop(name, PlayDropReasonWanted()
                     ? name + " has no legal target: nothing was dealt damage this turn yet" : std::string());
@@ -83488,14 +83513,14 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             if (phyrexian_life > 0
                 && state.players[state.active_player_index].life <= phyrexian_life)
             {
-                if (sink_stack.empty() && g_play_dropped_cast_sink)
+                if (semantic_sink_empty() && g_play_dropped_cast_sink)
                 {
                     PlayReportDrop(name, PlayDropReasonWanted()
                         ? name + " needs " + std::to_string(phyrexian_life) + " life for its Phyrexian mana; you have "
                           + std::to_string(state.players[state.active_player_index].life)
                         : std::string());
                 }
-                if (sink_stack.empty())   // see SlotPrefixProbe
+                if (semantic_sink_empty())   // see SlotPrefixProbe
                 { SlotPrefixProbeNoteDrop(land_after_deferred && deferred_land_slot > 0, deferred_watchers_seen); }
                 return;
             }
@@ -83503,14 +83528,14 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             // moved since the X was enumerated). Executor twin: CastSpellFromHand's identical gate.
             if (!AllCreaturesMinusXLifePayable(state, state.active_player_index, def, chosen_x))
             {
-                if (sink_stack.empty() && g_play_dropped_cast_sink)
+                if (semantic_sink_empty() && g_play_dropped_cast_sink)
                 {
                     PlayReportDrop(name, PlayDropReasonWanted()
                         ? name + " needs " + std::to_string(AllCreaturesMinusXLifeCost(def, chosen_x))
                           + " life for X; you have " + std::to_string(state.players[state.active_player_index].life)
                         : std::string());
                 }
-                if (sink_stack.empty())   // see SlotPrefixProbe
+                if (semantic_sink_empty())   // see SlotPrefixProbe
                 { SlotPrefixProbeNoteDrop(land_after_deferred && deferred_land_slot > 0, deferred_watchers_seen); }
                 return;
             }
@@ -83522,12 +83547,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                  && !SacReadinessVictimAvailable(state, state.active_player_index))
                 || (em_cast && em_victim <= 0))   // emerge with no creature to sacrifice (never the hard cast)
             {
-                if (sink_stack.empty() && g_play_dropped_cast_sink)
+                if (semantic_sink_empty() && g_play_dropped_cast_sink)
                 {
                     PlayReportDrop(name, PlayDropReasonWanted()
                         ? name + " needs a creature to sacrifice; you control none" : std::string());
                 }
-                if (sink_stack.empty())   // see SlotPrefixProbe
+                if (semantic_sink_empty())   // see SlotPrefixProbe
                 { SlotPrefixProbeNoteDrop(land_after_deferred && deferred_land_slot > 0, deferred_watchers_seen); }
                 return;
             }
@@ -83618,12 +83643,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 // inferring it from a board diff (the false-positiving detectDropped). Only top-level
                 // main-plan casts (sink_stack empty) -- nested breakpoint re-solve casts are engine-driven,
                 // not part of the user's committed line. Sink is nulled off real play so GT stays identical.
-                if (sink_stack.empty() && g_play_dropped_cast_sink)
+                if (semantic_sink_empty() && g_play_dropped_cast_sink)
                 { PlayReportDrop(name, PlayDropReasonWanted() ? DroppedCostReason(state, name, ec) : std::string()); }
                 // ... and the same fact WITHOUT needing a hook. The sink above is nulled for every
                 // search/enumeration scope, so the cast-ordering search could not see that an ordering
                 // it was about to offer drops one of its own casts. See g_dropped_cast_count.
-                if (sink_stack.empty())
+                if (semantic_sink_empty())
                 {
                     ++g_dropped_cast_count;
                     if (g_enum_drop_names) { g_enum_drop_names->push_back(name); }
@@ -84150,14 +84175,31 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 // them from a narrower record set -- seed 3100 T4, see the field's note.
                 const PlanTraits* pt = CurrentPlanTraits();
                 if (pt != nullptr) { rec.rec_mana_casts = pt->mana_casts; }
-                rec.rec_payment_traits = CapturePlanTraitsForRecord(pt);
+                rec.rec_payment_traits = (passive_record && pt != nullptr ? std::make_shared<const PlanTraits>(*pt)
+                                                 : CapturePlanTraitsForRecord(pt));
                 rec.rec_pump_target = g_tap_keep_last_card;
             }
             {
                 LineHoldStamp st{ cast_line_unpaid, cast_line_unseen, true, cast_keep_credit, cast_keep_nc_mv,
                                   cast_keep_bound };
                 if (cast_seq != nullptr && cast_seq == g_line_seq)   // MTG_CONT_LINE_SEQ (still the bound sequence)
-                { st.seq = LineSeqSharedActs(); st.seq_next = cast_seq_next; st.seq_valid = cast_seq_valid; st.seq_set = true; }
+                {
+                    if (passive_record)
+                    {
+                        // LineSeqSharedActs rebinds the live sequence and clears its order.
+                        // Observe the same logical view without mutating the payer's scope.
+                        if (cast_seq->acts != nullptr)
+                        {
+                            const LineSeqView v = LineSeqActs(*cast_seq);
+                            std::vector<Action> copy;
+                            copy.reserve(v.size());
+                            for (std::size_t i = 0; i < v.size(); ++i) { copy.push_back(v[i]); }
+                            st.seq = std::make_shared<const std::vector<Action>>(std::move(copy));
+                        }
+                    }
+                    else { st.seq = LineSeqSharedActs(); }
+                    st.seq_next = cast_seq_next; st.seq_valid = cast_seq_valid; st.seq_set = true;
+                }
                 rec.rec_line_hold = std::make_shared<const LineHoldStamp>(std::move(st));
             }
             sink_stack.back()->push_back(rec);
@@ -84385,15 +84427,15 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             // keeps the full-tail greedy shape, exactly as before.
             const bool partition_here =
                 (BpPartitionCantripEnabled() || node_owns_site(3))
-                && plain_cantrip && sink_stack.empty();
+                && plain_cantrip && semantic_sink_empty();
             if (s_human_play)
             {
                 // Human play: the cantrip drew; STOP here. The chooser re-fires so the human
                 // re-decides with the drawn card (no auto re-solve, no auto land play).
             }
-            else if (s_defer_cantrip && plain_cantrip && sink_stack.empty())
+            else if (s_defer_cantrip && plain_cantrip && semantic_sink_empty())
             {
-                deferred_cantrip_resolve = true;
+                note_passive_deferred(); deferred_cantrip_resolve = true;
                 deferred_cantrip_site    = &site;
                 deferred_hand_before     = deferred_snapshot(hand_at_cast);
                 // THE PARTITION IS *DEFER* + TRUNCATE, NOT INLINE + TRUNCATE. Measured on Hinata,
@@ -84557,7 +84599,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 // T4 kill plays Crackle out of this exile). Arm the deferred acquisition re-solve
                 // (AcqResolveEnabled / MTG_ACQ_RESOLVE, same family as the tutor fetch above).
                 if (AcqResolveEnabled() && !s_human_play && acq_arm_ok())
-                { deferred_cantrip_resolve = true; deferred_cantrip_site = &def;
+                { note_passive_deferred(); deferred_cantrip_resolve = true; deferred_cantrip_site = &def;
                   deferred_hand_before = deferred_snapshot(hand_at_cast); note_acq_nest_rearm(); }
             }
             if (def.params.damage_reveal_nonland_mv)
@@ -85068,7 +85110,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             // implemented correctly."
             if (AcqResolveEnabled() && def.params.tutor_to_hand && !s_human_play
                 && acq_arm_ok())
-            { deferred_cantrip_resolve = true; deferred_cantrip_site = &def;
+            { note_passive_deferred(); deferred_cantrip_resolve = true; deferred_cantrip_site = &def;
               deferred_hand_before = deferred_snapshot(hand_at_cast); note_acq_nest_rearm(); }
 
             // Breaching Dragonstorm enter trigger (recorded just above when this creature IS a
@@ -85572,7 +85614,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                    : HumanPlayActive()  ? RemovalHumanDefaultTarget(state, me)
                                         : RemovalOpponentTargetIndex(state, me);
             // The attach-order probe (see AttachCastProbe): a target-less human pick with ONE legal creature.
-            if (g_attach_cast_probe.armed && enchant_target <= 0 && HumanPlayActive() && sink_stack.empty()
+            if (g_attach_cast_probe.armed && enchant_target <= 0 && HumanPlayActive() && semantic_sink_empty()
                 && RemovalHumanLegalTargetCount(state, me) == 1)
             { g_attach_cast_probe.forced_removal = true; }
             // HUMAN PLAY (g_play_target_chooser -- null in every search / rollout scope): the board
@@ -85783,7 +85825,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             // breakpoint script. DEFAULT OFF until measured.
             if (AcqResolveEnabled() && def.params.tutor_to_hand && !s_human_play
                 && acq_arm_ok())
-            { deferred_cantrip_resolve = true; deferred_cantrip_site = &def;
+            { note_passive_deferred(); deferred_cantrip_resolve = true; deferred_cantrip_site = &def;
               deferred_hand_before = deferred_snapshot(hand_at_cast); note_acq_nest_rearm(); }
             // Tutor-to-TOP reset (TopResolveEnabled / MTG_TOP_RESOLVE, EngineFlags.h -- the
             // USER's combo, 2026-08-21): the tutor is a LIBRARY WRITE that re-arms every
@@ -85802,7 +85844,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             // as we cast Tutors") -- and it must do so in BOTH recording and scoring modes, or
             // the committed script and the scored line diverge on multi-tutor chains.
             if (TopResolveActive(state) && def.params.tutor_to_top && !s_human_play)
-            { deferred_cantrip_resolve = true; deferred_top_rearm = true;
+            { note_passive_deferred(); deferred_cantrip_resolve = true; deferred_top_rearm = true;
               deferred_cantrip_site = &def; deferred_hand_before.clear(); }
         }
         else if (def.params.return_up_to_gy_lands > 0)
@@ -85874,7 +85916,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 && ResolveProvider(state).PostCreatureTutorBreakpoint(state, def)
                 && !s_human_play && acq_arm_ok())
             {
-                deferred_cantrip_resolve = true;
+                note_passive_deferred(); deferred_cantrip_resolve = true;
                 deferred_cantrip_site = &def;
                 deferred_hand_before = deferred_snapshot(hand_at_cast);
                 note_acq_nest_rearm();
@@ -86008,9 +86050,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                  || (def.params.creates_treasures > 0 && MintPayloadOpensBreakpoint()))
                 && !s_human_play)
             {
-                if (s_defer_cantrip && sink_stack.empty())
+                if (s_defer_cantrip && semantic_sink_empty())
                 {
-                    deferred_cantrip_resolve = true;
+                    note_passive_deferred(); deferred_cantrip_resolve = true;
                     deferred_cantrip_site    = &def;
                     deferred_hand_before     = deferred_snapshot(hand_at_cast);
                     deferred_trick_armed     = true;   // site 5, not the plain-cantrip site 3
@@ -86275,9 +86317,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     // Set AFTER the continuation's own apply, so its section runs in full.
                     bp_truncate = true;
                 }
-                else if (s_defer_cantrip && sink_stack.empty())
+                else if (s_defer_cantrip && semantic_sink_empty())
                 {
-                    deferred_cantrip_resolve = true;
+                    note_passive_deferred(); deferred_cantrip_resolve = true;
                     deferred_cantrip_site    = &def;
                     deferred_hand_before     = deferred_snapshot(hand_at_cast);
                     deferred_equip_armed     = true;   // site 6, not the plain-cantrip site 3
@@ -86540,7 +86582,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         // entering) has created a new option just as a card entering hand does -- same site,
         // same window, same shared predicate (TopLandNewlyPlayable; executor twin put_in_hand_armed).
         if (state.deck_has_draw_ping) { ResolveDrawTriggers(state); }   // the Niv loop -- see _dtf_cast
-        if (BpPutInHandEnabled() && !s_human_play && sink_stack.empty()
+        if (BpPutInHandEnabled() && !s_human_play && semantic_sink_empty()
             && !deferred_cantrip_resolve
             && !TurnSolver::ParamKeyedDrawClass(state, def)
             && (TurnSolver::HandGainedACard(hand_at_cast, state)
@@ -86554,7 +86596,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     && TurnSolver::CastPutACardPermanent(bfput_at_cast, state, name,
                                                          cast_put_credit.Total() > 0))))
         {
-            deferred_cantrip_resolve = true;
+            note_passive_deferred(); deferred_cantrip_resolve = true;
             deferred_cantrip_site    = &def;
             // A PUT-ONLY arming binds the EMPTY hand snapshot (every card reads as new; the snapshot
             // consumers stand down) -- the tutor-to-top precedent above: the cards this continuation
@@ -86858,7 +86900,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             rec.ponder_keep   = seed.ponder_keep;    // overwritten with the REALISED free-cast choice
             // Capture the context from BEFORE payment/paid-seed clearing. The executor installs
             // it for this step only, then PerformDigFull releases the paid seed in the same way.
-            rec.rec_payment_traits = CapturePlanTraitsForRecord(cycle_traits);
+            rec.rec_payment_traits = (passive_record && cycle_traits != nullptr
+                ? std::make_shared<const PlanTraits>(*cycle_traits) : CapturePlanTraitsForRecord(cycle_traits));
             rec.rec_pump_target = g_tap_keep_last_card;
             if (rec_sink == out_breakpoint) { rec.rec_bp_ord = main_bp_ord + 1; }
             rec_sink->push_back(rec);
@@ -87636,7 +87679,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     if (TurnSolver::IsGarthAcquisition(a)   // Braingeyser at US, or Regrowth
                         && !s_human_play && acq_arm_ok())
                     {
-                        deferred_cantrip_resolve = true;
+                        note_passive_deferred(); deferred_cantrip_resolve = true;
                         deferred_cantrip_site    = CardDatabase::Instance().Lookup(a.tutor_target);
                         deferred_hand_before     = deferred_snapshot(hand_before);
                         note_acq_nest_rearm();
@@ -88727,7 +88770,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     // REPORT it (sweep flag R): a declared activation the payment could not fund is a
                     // dropped part of the line exactly like an unpayable cast, so it reaches the viewer's
                     // drop sink. Sink-gated (real play only) -> autonomous play and rollouts unchanged.
-                    if (sink_stack.empty() && g_play_dropped_cast_sink)
+                    if (semantic_sink_empty() && g_play_dropped_cast_sink)
                     {
                         PlayReportDrop(a.card_name.str() + " (activation)", PlayDropReasonWanted()
                             ? DroppedCostReason(state, a.card_name.str() + "'s ability", act_cost) : std::string());
@@ -88745,7 +88788,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             // REPORT a declared activation whose source a cast payment of this line tapped for MANA
             // (PermAbilityDeadReason 1 -- the plan is not being executed, sweep flag R). Gone or
             // summoning-sick sources are not drops. Sink-gated (real play only) -> autonomous unchanged.
-            else if (a.def != nullptr && sink_stack.empty() && g_play_dropped_cast_sink
+            else if (a.def != nullptr && semantic_sink_empty() && g_play_dropped_cast_sink
                      && PermAbilityDeadReason(state, state.active_player_index, a.sac_source_id,
                                               a.ability_mode) == 1)
             {
@@ -89054,7 +89097,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             // thousands per game, not the ~1.6% of REAL games that put) -- so ordering the lookup
             // ahead of the flag made the lever cost ~29% wall with the lever OFF. Statics and a
             // vector-empty test first; the map probe only once they all pass.
-            const bool put_maybe = s_defer_cantrip && sink_stack.empty()
+            const bool put_maybe = s_defer_cantrip && semantic_sink_empty()
                                 && SfPutBreakpointEnabled()
                                 && TurnSolver::EquipmentDrawBreakpointEnabled();
             const CardDefinition* put_def =
@@ -89080,7 +89123,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             put_scope.reset();
             // REPORT a declared put that did not happen (sweep flag R): the viewer's drop sink, the same
             // way an unpayable cast is reported. Sink-gated (real play only) -> autonomous unchanged.
-            if (!put_paid && sink_stack.empty() && g_play_dropped_cast_sink)
+            if (!put_paid && semantic_sink_empty() && g_play_dropped_cast_sink)
             {
                 PlayReportDrop("put " + a.card_name.str() + " (activation)", !PlayDropReasonWanted() ? std::string()
                     : !put_legal ? "putting " + a.card_name.str() + " is no longer possible (the card or its source is gone or tapped)"
@@ -89095,7 +89138,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     if (s_sfput_trial)
                     { std::fprintf(stderr, "[sfput] armed site6 off put of %s (turn %d)\n",
                                    a.card_name.str().c_str(), state.turn_number); }
-                    deferred_cantrip_resolve = true;
+                    note_passive_deferred(); deferred_cantrip_resolve = true;
                     deferred_cantrip_site    = put_def;
                     deferred_hand_before     = deferred_snapshot(hand_before_put);
                     deferred_equip_armed     = true;   // site 6, not the plain-cantrip site 3
@@ -89274,7 +89317,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         main_trailing_done = true;   // the snapshot already ran the phase's trailing pass
         bp_seen                  = bp_resume->bp_seen;
         bp_seen_shadow           = bp_resume->bp_seen;
-        deferred_cantrip_resolve = true;                  // captured AT the armed re-solve
+        note_passive_deferred(); deferred_cantrip_resolve = true;                  // captured AT the armed re-solve
         deferred_cantrip_site    = bp_resume->deferred_site;
         deferred_hand_before     = bp_resume->deferred_hand;
         deferred_trick_armed     = bp_resume->trick_armed;
@@ -89840,7 +89883,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
     // short-circuits the O(hand x snapshot) content diff on every apply that gained nothing.
     // The library-top half (Courser of Kruphix) sits OUTSIDE the sequence pre-filter: a top change
     // is not a hand entry, so g_hand_entry_seq says nothing about it (executor twin: the same OR).
-    if (BpHandEntryEnabled() && !deferred_cantrip_resolve && !s_human_play && sink_stack.empty()
+    if (BpHandEntryEnabled() && !deferred_cantrip_resolve && !s_human_play && semantic_sink_empty()
         && ((g_hand_entry_seq != seq_at_section
              && TurnSolver::SectionHandGainedACard(hand_at_section, state))
             || TurnSolver::TopLandNewlyPlayable(top_at_section, state, karoo_deferred)
@@ -89849,7 +89892,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             // the extra-drop half (Exploration): a land played, another drop open, a land in hand
             || TurnSolver::LandDropNewlyOpen(drops_at_section, state, karoo_deferred)))
     {
-        deferred_cantrip_resolve = true;
+        note_passive_deferred(); deferred_cantrip_resolve = true;
         deferred_hand_before     = hand_at_section;
         deferred_put_armed       = true;   // site 10 -- see deferred_site_index
     }
@@ -90187,7 +90230,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         if (BpHandEntryEnabled() && BpDropRearmEnabled() && !s_human_play && !deferred_cantrip_resolve
             && TurnSolver::LandDropNewlyOpen(drops_at_section, state, karoo_deferred || cont_land.pending))
         {
-            deferred_cantrip_resolve = true;
+            note_passive_deferred(); deferred_cantrip_resolve = true;
             deferred_drop_rearm      = true;
             deferred_trick_armed     = false;   // a pure site-10 occurrence (see deferred_site_index)
             deferred_equip_armed     = false;
@@ -154695,6 +154738,14 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
 void TurnSolver::ApplyPlan(GameState& state, const Plan& plan, bool is_pre_combat)
 {
     ApplyPlanDirect(state, plan, is_pre_combat);
+}
+
+TurnSolver::PassiveBreakpointRecords TurnSolver::ApplyPlanWithPassiveRecords(
+    GameState& state, const Plan& plan, bool is_pre_combat)
+{
+    PassiveBreakpointRecords out;
+    ApplyPlanDirect(state, plan, is_pre_combat, &out.actions, nullptr, nullptr, __LINE__, &out.complete);
+    return out;
 }
 
 void TurnSolver::ApplyPlanWithRecordsForTest(GameState& state, Plan& plan, bool is_pre_combat)
