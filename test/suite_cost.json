@@ -303,11 +303,11 @@
   },
   "keepmana": {
    "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 18570.5667,
-   "jobs": 4,
+   "cost_per_game_ms": 1209.3333,
+   "jobs": 7,
    "key": "keepmana",
    "tier": "regression",
-   "total_core_ms": 2364597,
+   "total_core_ms": 128715,
    "worst_case": "keepmana2hg_regression_d5_b20"
   },
   "kithkin": {
