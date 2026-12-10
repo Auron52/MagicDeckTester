@@ -781,3 +781,26 @@ gi 175 (mtg4): 980 s, T4, 7.97M units -- a search-VOLUME game, not a per-node on
   (passes the predictor admits that then overrun), not Treasures -- the USER's "engine-wide fix to how the search
   predicts its next pass's cost". Census of the gate's d5 b20 row running (`build/scratch/claude-coin/census_d5`) to
   split the deck's cost between the two shapes.
+
+#### Cost gate re-run, 2026-12-10 07:28 UTC: **4.72x FAIL** (was 7.61x)
+`MTG_BIN=build/Profile/mtg` (coin-rebase 3f5f64ed2 source: menu ON, smart discard ON, both Treasure folds, restricted
+generic-surplus fold), `gate4.log`: coinflip 33,789 ms/game (worst coinflip_regression_d5_b20), hinata 7,156, both in
+one run. 62.6 s -> 33.8 s per game (-46%). The 3x line needs ~21.5 s: another 1.57x.
+- **The earlier 12-10 "7.61x" re-read was STALE:** the regression tier's unit gate failed (test_mana_oracle: the first
+  GENERIC-SURPLUS form was unsound with land auras -- see below), regression.sh exited 1 before the batch, and
+  suite_gate.py parsed the 00:29 batch.log. Fixed: the gate now fails when no new batch.log is written (3f5f64ed2).
+- **GENERIC-SURPLUS soundness fix:** a tap's extra land-aura / lens / untap-host mana can be the missing colour
+  (Mariposa + Fertile Ground; two of them would make {U}{U} unpayable). The skip now applies only when the tap yields
+  nothing but the branch colour. 128/128 regression unit tests.
+
+#### Where the remaining cost is (census d5 b20, seeds 2002.., 20 games, `census_d5/`)
+- 58% of units are mulligan-trial (probe) games -- default bottoming, which the 3x allowance exists for (USER).
+- 6 of 119 decisions sit at the 25x overrun ceiling (450K) = 62% of units (4 probe, 2 real). They abort at **pass 1**
+  (depth 1): the first pass alone overruns, so this is not the predictor admitting a deeper pass. One such pass
+  (seed 2020 T2): 47.6K rollouts, 349K lookahead candidates in 26K lists, 11.2M greedy-walk visits.
+- Branch stats (seed 2020, `bs_2020.err`, 55M walk visits): the heavy walk shapes are two Tavern Scoundrels' victim
+  groups (7-8 options: Orchard, Cascade Bluffs, Mountain, Island, a 2nd Mountain, Krark's Thumb, the other Tavern, a
+  Treasure) x Orchard bank-mana x2 x Fiery Gambit casts, in rollout turns.
+- Next: A/B of `MTG_COIN_TAVERN_KEEP_ENGINE` (existing, never measured) and new `MTG_COIN_TAVERN_LAND_REP` (cheapest
+  tapped + cheapest untapped land victim only), both heuristic, default OFF, heurarm slots; pooled on the gate rows
+  (`build/scratch/claude-coin/victim_ab`).
