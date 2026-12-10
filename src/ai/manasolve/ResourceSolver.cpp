@@ -116,6 +116,7 @@ struct Source
     std::string name;
     SrcKind kind = SrcKind::Plain;
     int  avail = 0;
+    int  until = std::numeric_limits<int>::max();   // the source leaves (sacrificed as a cost) after this time
     bool attacker = false, one_shot = false, creature = false;
     int  any_auras_now = 0;      // any-colour land Auras already on it (cert: PreTap::aura_colors)
     bool land = false;
@@ -157,6 +158,8 @@ struct Choice
 // A single-event untap (Peregrine Drake / Cloud of Faeries "untap up to N lands" on ETB): N lands may tap again
 // from `time`. Which lands is the untap-select choice (folded by identical land class).
 struct UntapEvent { int time = 0; int n = 0; };
+// A PINNED re-tap: one named source untapped at `time` (Crab Umbra / Staff / Seedcradle's "untap target creature").
+struct Retap { int src = -1; int time = 0; int n = 1; };
 
 // One flow supply group: one tap of a source in one chosen variant (or a float bundle).
 struct Group
@@ -167,7 +170,10 @@ struct Group
     long long cost = 0;
     std::vector<Lane> lanes;
     int fed_pos = -1, fed_k = -1;   // a fed filter's activation (cert)
+    int until = std::numeric_limits<int>::max();
     bool untap = false;             // an untap event's second tap
+    bool pinned = false;            // ...of a pinned target (the certificate names it)
+    int untap_pos = -1;             // the position after which this second tap exists (cert: the first tap precedes it)
 };
 
 struct LineModel
@@ -176,6 +182,7 @@ struct LineModel
     std::vector<Demand> demands;
     std::vector<Choice> choices;
     std::vector<UntapEvent> untaps;
+    std::vector<Retap> retaps;
     std::vector<int> fed_k_of;   // per source: its fed-filter ordinal (kFedOut slot), -1 none
     std::vector<int> change_pos; // positions where new supply appears (filter activation candidates)
     bool enabler_effect[256] = {};
@@ -233,9 +240,9 @@ struct Flow
     }
 };
 
-bool LaneServes(const Lane& l, int lane_avail, const Demand& d)
+bool LaneServes(const Lane& l, int lane_avail, const Demand& d, int until = std::numeric_limits<int>::max())
 {
-    if (lane_avail > d.time) { return false; }
+    if (lane_avail > d.time || d.time > until) { return false; }
     if ((l.mask & d.mask) == 0) { return false; }
     if (d.snow && !l.snow) { return false; }
     if (l.creature_only && !d.creature) { return false; }
@@ -284,7 +291,7 @@ Solved RunFlow(const std::vector<Group>& groups, const std::vector<Demand>& dem,
             {
                 const Demand& d = dem[j];
                 if (d.feed_src >= 0 && d.feed_src == gr.src && gr.fed_k >= 0) { continue; }   // never feeds itself
-                if (!LaneServes(ln, gr.avail, d)) { continue; }
+                if (!LaneServes(ln, gr.avail, d, gr.until)) { continue; }
                 const long long c = (ln.haste && d.noncreature) ? kWHaste : 0;
                 edge_ids[i][l].push_back({ static_cast<int>(j), f.Add(lbase[i] + static_cast<int>(l), dbase + static_cast<int>(j), ln.cap, c) });
             }
@@ -407,6 +414,32 @@ void PainFaces(const CardParams& q, std::vector<Lane>& lanes)
     lanes.swap(split);
 }
 
+// THE UNTAP-TARGET-LAND mechanic (Arbor Elf, Voyaging Satyr: "{T}: Untap target Forest"), as the engine models it
+// (SpellEffects.h, UNTAP-TARGET-LAND SOURCES): live only while a Forest is controlled; one tap = ONE MORE TAP of a
+// Forest, its land-Aura bonus included. The Forest is a choice among the non-dominated bonus classes: one class is a
+// fixed bundle; several one-unit classes are alternative faces (Lane::alt); anything else is not built.
+bool UntapperLanes(const GameState& s, const Permanent& p, const CardDefinition& d, bool snow, std::vector<Lane>& lanes, std::string& why)
+{
+    if (!ManaSubtypeGateLive(s, s.active_player_index, d)) { return true; }   // no Forest: no mana
+    Lane own; own.mask = MaskOf(d.params.produces); own.cap = 1; own.snow = snow;
+    lanes.push_back(own);
+    UntapLandHosts h;
+    const int nc = UntapLandHostsOfUncached(s, p, h);
+    if (nc == 0) { return true; }
+    auto units = [](const ManaPool& b, std::vector<Lane>& out, int alt)
+    {
+        const int col[6] = { b.white, b.blue, b.black, b.red, b.green, b.colorless };
+        for (int c = 0; c < 6; ++c) { if (col[c] > 0) { Lane l; l.mask = Bit(c); l.cap = col[c]; l.role = -1; l.alt = alt; out.push_back(l); } }
+    };
+    for (int i = 0; i < nc; ++i)
+    { if (h.bonus[i].wild > 0) { why = "untapper re-tap of an any-colour land Aura host: " + d.card.m_name.str(); return false; } }
+    if (nc == 1) { units(h.bonus[0], lanes, 0); return true; }
+    for (int i = 0; i < nc; ++i)
+    { if (h.bonus[i].Total() != 1) { why = "untapper with several multi-unit host classes: " + d.card.m_name.str(); return false; } }
+    for (int i = 0; i < nc; ++i) { units(h.bonus[i], lanes, 1); }   // ONE re-tap: one class's unit
+    return true;
+}
+
 // What an untapped board permanent yields. Returns false (with a soft reason) when it is a source the model cannot
 // value; true with no lanes when it is not a source at all.
 bool BoardSourceOf(const GameState& s, const Permanent& p, Source& src, std::string& why)
@@ -441,7 +474,11 @@ bool BoardSourceOf(const GameState& s, const Permanent& p, Source& src, std::str
     src.any_auras_now = any_auras;
     for (Lane& l : bonus) { l.snow = snow; }
     src.attacker = p.card.IsCreature() && !p.entered_this_turn && s.phase == Phase::PreCombatMain;
-    if (q.untap_target_land) { why = "untap-target-land source (Arbor Elf / Satyr re-tap): " + src.name; return false; }
+    if (!q.mana_requires_land_subtype.empty())
+    {
+        if (!CanTapNow(p, s.battlefield)) { return true; }
+        return UntapperLanes(s, p, *d, snow, src.lanes, why);
+    }
     if (q.storage_land || q.domain_mana || q.energy_per_colored_tap > 0 || q.mana_per_creature_feeder_generic > 0)
     { why = "source shape not built: " + src.name; return false; }
     if (o.route == R::PaySac)   // Treasure: one-shot, any colour it offers
@@ -719,6 +756,65 @@ void EffectOfUntapLands(const Step& st, int pos, LineModel& m)
     m.enabler_effect[pos] = true;
 }
 
+// THE ACTIVATION mechanic: an activated ability in the line. Its bill is the cost once per activation (Pins::cost is ONE
+// activation for the K-count kinds), and its mana effect is one of: untap a pinned creature (Crab Umbra, Staff,
+// Seedcradle Witch -- a pinned re-tap), blink a creature (Displacer, Emiel -- an untapper's ETB untaps lands), sacrifice
+// a creature as a cost (Birthing Pod -- the victim's supply ends), or a {T} ability of a mana source (the source is
+// spent on the ability). Everything else (equip, pump, loyalty, reveal) has no mana effect.
+// K > 1 activations are one position: the untaps of activation k cannot pay activation k+1 (a self-funding loop is
+// under-approximated, never over-), so each target is re-tapped once.
+void EffectOfActivation(const GameState& s, const Step& st, int pos, LineModel& m)
+{
+    using K = Action::Kind;
+    const Action& a = st.action;
+    const int k = std::max(1, st.pins.activations);
+    ManaCost bill = st.pins.cost;
+    const bool per_activation = a.kind == K::ActivateBlink || a.kind == K::ActivateUntap;
+    if (per_activation && k > 1)
+    {
+        bill.generic *= k; bill.white *= k; bill.blue *= k; bill.black *= k; bill.red *= k; bill.green *= k; bill.colorless *= k;
+        if (bill.hybrid_count > 0 || bill.snow_pips > 0) { m.hard_unmodeled = "repeated activation with hybrid / snow pips"; return; }
+    }
+    AddBill(bill, TPay(pos), pos, false, true, m.demands);
+    const int src_i = FindSrc(m, st.pins.source_id);
+    const int vic_i = FindSrc(m, st.pins.victim_id);
+    switch (a.kind)
+    {
+    case K::ActivateUntap:
+    {
+        const Permanent* outlet = nullptr;
+        for (const Permanent& p : s.battlefield) { if (p.card.m_number == st.pins.source_id) { outlet = &p; } }
+        const CardDefinition* od = outlet != nullptr ? CardDatabase::Instance().LookupCached(outlet->card) : nullptr;
+        if (od != nullptr && od->card.m_name.str() == "Staff of Domination" && k > 1)
+        { m.hard_unmodeled = "Staff of Domination self-untap between activations not built"; return; }
+        if (vic_i >= 0) { m.retaps.push_back(Retap{ vic_i, TAfter(pos), 1 }); m.enabler_effect[pos] = true; }
+        break;
+    }
+    case K::ActivateBlink:
+    {
+        const Permanent* victim = nullptr;
+        for (const Permanent& p : s.battlefield) { if (p.card.m_number == st.pins.victim_id) { victim = &p; } }
+        const CardDefinition* vd = victim != nullptr ? CardDatabase::Instance().LookupCached(victim->card) : nullptr;
+        if (vd == nullptr) { m.hard_unmodeled = "blink target not on the board"; return; }
+        if (vd->params.etb_untap_lands > 0)
+        { m.untaps.push_back(UntapEvent{ TAfter(pos), vd->params.etb_untap_lands }); m.enabler_effect[pos] = true; }
+        // The blinked creature returns as a new, summoning-sick object: its mana is gone from here on.
+        if (vic_i >= 0) { m.srcs[static_cast<std::size_t>(vic_i)].until = std::min(m.srcs[static_cast<std::size_t>(vic_i)].until, TPay(pos)); }
+        if (vd->params.etb_creates_treasures > 0 || vd->params.ritual_floating_mana > 0) { m.soft_unmodeled.push_back("blink of a mana-making ETB: " + vd->card.m_name.str()); }
+        break;
+    }
+    case K::ActivatePod:
+        if (vic_i >= 0) { m.srcs[static_cast<std::size_t>(vic_i)].until = std::min(m.srcs[static_cast<std::size_t>(vic_i)].until, TPay(pos)); }
+        break;
+    case K::Equip: case K::ActivatePump: case K::ActivateLoyalty: case K::ActivateRevealTop: case K::AttachAllEquipment:
+        break;
+    default:
+        // A {T} ability of a mana source spends the source's tap on the ability.
+        if (src_i >= 0) { m.srcs[static_cast<std::size_t>(src_i)].until = -1; }
+        break;
+    }
+}
+
 // The in-line effects NOT modelled yet. "hard": the line cannot be answered. "soft": an effect that can only ADD
 // supply, so a line payable without it is still payable (the certificate does not use it).
 void CastUnmodeled(const GameState& s, const Step& st, int pos, LineModel& m)
@@ -727,17 +823,35 @@ void CastUnmodeled(const GameState& s, const Step& st, int pos, LineModel& m)
     const std::string nm = st.def->card.m_name.str();
     if (q.creates_treasures > 0) { m.soft_unmodeled.push_back("treasure trigger: " + nm); m.enabler_effect[pos] = true; }
     if (q.land_tap_bonus > 0) { m.soft_unmodeled.push_back("land-tap amplifier: " + nm); m.enabler_effect[pos] = true; }
-    if (q.untap_target_land) { m.soft_unmodeled.push_back("Arbor Elf shape cast: " + nm); }
     if (q.untap_x_mana_sources) { m.soft_unmodeled.push_back("untap ritual: " + nm); m.enabler_effect[pos] = true; }
     if (q.cost_less_per_basic_land_type > 0 || q.cost_less_controlled_dragon_mv || q.cost_less_per_life_below_start)
     { if (pos > 0) { m.hard_unmodeled = "dynamic cost after earlier steps: " + nm; } }
-    // A scaled dork on the board grown by this cast: its tap-time choice is not built.
+    (void)s; (void)pos;
+}
+
+// THE SCALER-GROWTH mechanic (Priest of Titania, Elvish Archdruid, Marwyn): a cast that raises what a scaled dork on the
+// board makes per tap is a YIELD ARRIVAL on that dork, exactly like a land Aura arriving on its host: the dork taps
+// before or after each growth -- the same aura-window choice, no second mechanism.
+void EffectOfScalerGrowth(const GameState& s, const Step& st, int pos, LineModel& m)
+{
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != s.active_player_index || p.tapped) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d != nullptr && IsScaledManaDork(*d) && CastGrowsScaledDork(*d, p, *st.def))
-        { m.soft_unmodeled.push_back("scaler grown in the line (tap-time choice not built): " + d->card.m_name.str()); m.enabler_effect[pos] = true; }
+        if (d == nullptr || !IsScaledManaDork(*d) || !CastGrowsScaledDork(*d, p, *st.def)) { continue; }
+        const int h = FindSrc(m, p.card.m_number);
+        if (h < 0 || m.srcs[static_cast<std::size_t>(h)].lanes.empty()) { continue; }   // sick or not a source now
+        const CardParams& q = d->params;
+        int grow = 1;                                            // a subtype-counting dork: one more creature
+        if (q.mana_per_own_power)
+        { grow = st.def->card.IsCreature() && q.own_creature_enters_self_counters > 0 ? q.own_creature_enters_self_counters : std::max(1, st.def->params.power_bonus); }
+        AuraArrival arr;
+        arr.time = TAfter(pos);
+        Lane l = m.srcs[static_cast<std::size_t>(h)].lanes[0];
+        l.cap = grow; l.role = -1; l.alt = 0;
+        arr.bonus.push_back(l);
+        m.srcs[static_cast<std::size_t>(h)].auras.push_back(arr);
+        m.enabler_effect[pos] = true;
     }
 }
 
@@ -981,7 +1095,7 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
     {
         const int ip = static_cast<int>(pos);
         const Step& st = q.steps[static_cast<std::size_t>(ord[pos])];
-        m.pays[pos] = st.kind == StepKind::Cast && st.pins.cost.ManaValue() > 0 ? 1 : 0;
+        m.pays[pos] = (st.kind == StepKind::Cast || st.kind == StepKind::Activation) && (st.pins.cost.ManaValue() > 0 || st.pins.cost.hybrid_count > 0) ? 1 : 0;
         switch (st.kind)
         {
         case StepKind::Land:
@@ -1010,6 +1124,7 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
             if ((!cp.reduces_spell_color.empty() || !cp.reduces_spell_subtype.empty()) && !order_free) { EffectOfReducer(st, ip, reds, m); }
             if (cp.etb_creates_treasures > 0) { EffectOfTreasureMaker(st, ip, m); }
             if (cp.etb_untap_lands > 0) { EffectOfUntapLands(st, ip, m); }
+            EffectOfScalerGrowth(s, st, ip, m);
             CastUnmodeled(s, st, ip, m);
             break;
         }
@@ -1018,7 +1133,7 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
             else { m.hard_unmodeled = "mana action not built: bank tap"; }
             break;
         case StepKind::Activation:
-            m.hard_unmodeled = "activation not built";
+            EffectOfActivation(s, st, ip, m);
             break;
         case StepKind::Special:
             if (st.action.kind == Action::Kind::Suspend) { AddBill(st.pins.cost, TPay(ip), ip, false, true, m.demands); }
@@ -1036,7 +1151,12 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
     }
     // Choice points and filter activation candidates.
     m.change_pos.push_back(0);
-    for (const Source& src : m.srcs) { if (src.avail > 0) { m.change_pos.push_back(PosOfTime(src.avail)); } }
+    for (const Source& src : m.srcs)
+    {
+        if (src.avail > 0) { m.change_pos.push_back(PosOfTime(src.avail)); }
+        for (const AuraArrival& a : src.auras) { m.change_pos.push_back(PosOfTime(a.time)); }   // a host's tap grows
+    }
+    for (const UntapEvent& e : m.untaps) { m.change_pos.push_back(PosOfTime(e.time)); }      // lands tap again
     std::sort(m.change_pos.begin(), m.change_pos.end());
     m.change_pos.erase(std::unique(m.change_pos.begin(), m.change_pos.end()), m.change_pos.end());
     m.fed_k_of.assign(m.srcs.size(), -1);
@@ -1049,7 +1169,13 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
             Choice c; c.kind = ChoiceKind::FilterMode; c.src = static_cast<int>(i);
             const int first = PosOfTime(src.avail);
             bool first_done = false;
-            for (int p0 : m.change_pos)
+            // Candidates: where new supply appears (a feed may become available), and where an Aura arrives on this
+            // filter (its fed tap is worth more after it).
+            std::vector<int> cand = m.change_pos;
+            for (const AuraArrival& a : src.auras) { cand.push_back(PosOfTime(a.time)); }
+            std::sort(cand.begin(), cand.end());
+            cand.erase(std::unique(cand.begin(), cand.end()), cand.end());
+            for (int p0 : cand)
             {
                 int p = std::max(p0, first);
                 while (p < static_cast<int>(ord.size()) && m.pays[static_cast<std::size_t>(p)] == 0) { ++p; }   // taps ride a payment
@@ -1140,6 +1266,7 @@ void GroupsFor(const LineModel& m, const std::vector<int>& val, std::vector<Grou
             g.cost = (src.one_shot ? kWOneShot : 0) + (src.attacker ? kWAttacker : 0);
             g.cap = CapOf(g.lanes);
             g.untap = true;
+            g.untap_pos = PosOfTime(ev.time) - 1;
             groups.push_back(g);
         }
     }
@@ -1214,6 +1341,19 @@ void GroupsFor(const LineModel& m, const std::vector<int>& val, std::vector<Grou
             groups.push_back(g);
         }
     }
+    // PINNED RE-TAPS: each is one more full tap of its target from the untap on.
+    for (const Retap& r : m.retaps)
+    {
+        const Source& src = m.srcs[static_cast<std::size_t>(r.src)];
+        for (int k = 0; k < r.n; ++k)
+        {
+            Group g; g.src = r.src; g.avail = std::max(r.time, src.avail); g.lanes = src.lanes; g.cap = CapOf(g.lanes);
+            g.cost = (src.one_shot ? kWOneShot : 0) + (src.attacker ? kWAttacker : 0);
+            g.untap = true; g.pinned = true; g.untap_pos = PosOfTime(r.time) - 1;
+            groups.push_back(g);
+        }
+    }
+    for (Group& g : groups) { g.until = m.srcs[static_cast<std::size_t>(g.src)].until; }
 }
 
 struct SearchStats
@@ -1304,6 +1444,13 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
         for (std::size_t l = 0; l < g.lanes.size(); ++l)
             for (const auto& [j, u] : sol.use[gi][l]) { (void)u; const int p = dem[static_cast<std::size_t>(j)].pos; if (p >= 0) { pos = std::min(pos, p); } }
         if (g.fed_pos >= 0) { pos = std::min(pos, g.fed_pos); }
+        // A source that is untapped later in the line must be TAPPED by then (its units float), or the untap returns
+        // nothing: its first tap goes no later than the untap's step.
+        if (!g.untap)
+        {
+            for (const Group& u : gs)
+            { if (u.untap && u.src == g.src && u.untap_pos >= 0) { pos = std::min(pos, u.untap_pos); } }
+        }
         // A float (the starting pool, a ritual, a SacForMana) exists from its own time whether or not it is used.
         const bool is_float = src.kind == SrcKind::Float;
         if (is_float) { pos = src.avail == 0 ? -1 : PosOfTime(src.avail); }
@@ -1372,7 +1519,7 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
         if (g.fed_k >= 0) { t.feed_color = feed_colour[static_cast<std::size_t>(g.src)]; }
         // An untap event's second tap names no copy: the engine's ETB untap picks WHICH lands come back (highest yield,
         // then battlefield order), and the untap-select choice is folded over identical-land classes anyway.
-        if (g.untap) { t.num = 0; }
+        if (g.untap && !g.pinned) { t.num = 0; }
         Tap tp; tp.tap = t; tp.units = g.cap;
         cert.per_step[static_cast<std::size_t>(pos)].taps.push_back(tp);
         tap_key[static_cast<std::size_t>(pos)].push_back(g.fed_k);
@@ -1549,7 +1696,6 @@ public:
         Verdict v;
         t_last_key.clear();
         if (q.steps.empty()) { v.kind = Verdict::Payable; return v; }   // DO NOTHING: the idle pass is always payable
-        if (q.has_continuation) { v.kind = Verdict::Unmodeled; v.unmodeled_reason = "breakpoint continuation"; return v; }
         const BoardModel bm = BuildBoard(q);
         t_last_key = bm.key;
         auto it = t_memo.find(bm.key);
@@ -1561,6 +1707,10 @@ public:
             return hit;
         }
         v = SolveUncached(q, bm);
+        // A BREAKPOINT CONTINUATION (casts drawn mid-line that the steps do not list): the listed steps are a part of
+        // the line, so their refusal is the line's; their payment is not (the continuation's bills are unseen).
+        if (q.has_continuation && v.kind == Verdict::Payable)
+        { v = Verdict{}; v.kind = Verdict::Unmodeled; v.unmodeled_reason = "breakpoint continuation (listed steps payable)"; }
         if (TraceOn(*q.board)) { TraceQuery(q, bm, v); }
         if (v.kind != Verdict::Capped)
         {
