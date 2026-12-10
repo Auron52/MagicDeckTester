@@ -111,6 +111,8 @@ def read_records(err_path, job_deck, job_gi0):
                  "game_ns": int(m.group("game")), "shadow_ns": int(m.group("shadow")), "sites": {}}
             for tok in m.group("rest").split():
                 k, _, v = tok.partition("=")
+                if k not in SITES:  # cost-mode solver_* fields have five values, not the site's three
+                    continue
                 calls, outer, ns = (int(x) for x in v.split("/"))
                 d["sites"][k] = (calls, outer, ns)
             pays.append(d)
