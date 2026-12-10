@@ -205,6 +205,12 @@ TEST_CASE("Donate buckets: the substitutes (Persecutor for Illusions; Puca's Mis
     CHECK_FALSE(r.persecutor_win);
     CHECK(HandBucket(r, 0) == kFodder);
     CHECK(HandBucket(r, 1) == kWin);
+    // Illusions plus Donate wins on the opponent's upkeep. Shed the spare Persecutor first:
+    // if we cast and retained it, its lock would instead prevent that opponent loss.
+    GameState td = DbBoard(3, { "Illusions of Grandeur", "Donate", "Abyssal Persecutor" });
+    r = DonateBucketRank(td, 0);
+    CHECK(HandBucket(r, 2) == kFodder);
+    CHECK(ShedOrder(r).front() == 2);
     // A Persecutor we control (no Illusions): bucket 1 is filled from the battlefield.
     GameState u = DbBoard(3, { "Abyssal Persecutor" });
     DbPut(u, "Abyssal Persecutor");
