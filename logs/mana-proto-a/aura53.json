@@ -1,0 +1,286 @@
+{
+  "commit": "b7f5d18cb",
+  "src_tree": "ec1e2263b5c63c4973c3e73f238a02db0e08c58a",
+  "snapshot": "s8/mtg-i15",
+  "sha256": "62b99459b4c3e159824282f82fca464956fbe2eaa0c313f48f87a452aae33166",
+  "final_focused_units": {
+    "log": "s8/test_aura53.log",
+    "cases": 30,
+    "assertions": 687,
+    "tool_rc": 0
+  },
+  "prior_full_units": {
+    "log": "s8/test_all52.log",
+    "cases": 4777,
+    "assertions": 3852487,
+    "tool_rc": 0,
+    "subsequent_change": "preserve legacy class ordering outside ideal lever; focused units and audit repeated"
+  },
+  "audit": {
+    "run": "pc8aura53",
+    "jobs": 18,
+    "games": 144,
+    "tool_rc": 0,
+    "changes_vs_i12": [],
+    "kcx": 0,
+    "pfu": 0,
+    "rows": {
+      "Goblins-augpc": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "Goblins-augideal": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "Elves-augpc": {
+        "games": 8,
+        "pc": [
+          24,
+          24,
+          19,
+          0,
+          5,
+          1299450,
+          0,
+          0
+        ]
+      },
+      "Elves-augideal": {
+        "games": 8,
+        "pc": [
+          24,
+          24,
+          19,
+          0,
+          5,
+          1181622,
+          0,
+          0
+        ]
+      },
+      "JumboCactuar-augpc": {
+        "games": 8,
+        "pc": [
+          16,
+          16,
+          16,
+          0,
+          0,
+          2228905,
+          0,
+          0
+        ]
+      },
+      "JumboCactuar-augideal": {
+        "games": 8,
+        "pc": [
+          16,
+          16,
+          16,
+          0,
+          0,
+          1760080,
+          0,
+          0
+        ]
+      },
+      "MirrorwingDragon-augpc": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "MirrorwingDragon-augideal": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "AccomplishedAlchemist-augpc": {
+        "games": 8,
+        "pc": [
+          15,
+          15,
+          15,
+          0,
+          0,
+          511937,
+          0,
+          0
+        ]
+      },
+      "AccomplishedAlchemist-augideal": {
+        "games": 8,
+        "pc": [
+          15,
+          15,
+          15,
+          0,
+          0,
+          559867,
+          0,
+          0
+        ]
+      },
+      "EldraziDisplacerFlicker-augpc": {
+        "games": 8,
+        "pc": [
+          500,
+          488,
+          488,
+          0,
+          0,
+          117819168,
+          22,
+          18
+        ]
+      },
+      "EldraziDisplacerFlicker-augideal": {
+        "games": 8,
+        "pc": [
+          544,
+          544,
+          538,
+          0,
+          6,
+          129659701,
+          4,
+          4
+        ]
+      },
+      "Fungus-augpc": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "Fungus-augideal": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "NivMizzetCombo-augpc": {
+        "games": 8,
+        "pc": [
+          279,
+          279,
+          276,
+          0,
+          3,
+          24279363,
+          12,
+          10
+        ]
+      },
+      "NivMizzetCombo-augideal": {
+        "games": 8,
+        "pc": [
+          272,
+          272,
+          269,
+          0,
+          3,
+          23620250,
+          5,
+          3
+        ]
+      },
+      "SeaCreatures-augpc": {
+        "games": 8,
+        "pc": [
+          1275,
+          1275,
+          1255,
+          196,
+          20,
+          142218418,
+          25,
+          25
+        ]
+      },
+      "SeaCreatures-augideal": {
+        "games": 8,
+        "pc": [
+          1200,
+          1200,
+          1198,
+          0,
+          2,
+          129742169,
+          21,
+          21
+        ]
+      }
+    }
+  },
+  "intermediate_rework": [
+    "i13 produced18 extra ideal cert failures and lost4 normal-augment rescues in EDF950006",
+    "i14 schedules each intermediate tap before its next untap; failures restored",
+    "i15 preserves old first-choice classes outside ideal; all audit certificate counts restored"
+  ],
+  "census_limits": [
+    "EDF15 full shadow comparison is UNALIGNED; raw gained/broke totals are not acceptance evidence",
+    "future comparisons should run both solvers on each identical query in a single callback",
+    "cost-mode census omits the ordinary shadow certificate replay, so its counts alone are not certificate validation"
+  ],
+  "heldout": {
+    "run": "ip500ideal54",
+    "games": 13500,
+    "status": "queued behind ideal_census48",
+    "arms": [
+      "off",
+      "augpc",
+      "augideal"
+    ],
+    "threads": 32,
+    "rss_cap_gb": 40
+  }
+}

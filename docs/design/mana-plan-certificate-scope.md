@@ -70,6 +70,85 @@ and the existing AA search-budget regression. No ground truth or ledger edits.
 
 The second recovery path is a plan today's checks admitted but whose old payer drops an action. Detecting that only after an apply is too late to change the earlier taps. A rollback would trial the plan on a copy, identify a drop, then re-ask A and replay from the original board. Do this only after the marked-plan path is measured; it adds an apply copy to far more plans and needs a separate cost measurement.
 
+## Session 15/16 checkpoint: ideal order and Aura-grown untaps (in progress)
+
+PUSHED: fodder source ea493ee74 / report d2dffe14a. LOCAL commits41976da64 (ideal-order prototype) and
+c9e3cbb78 (paired-arm report correction) await push. Current uncommitted Aura/trace work is later than those
+commits. Source i12 =41976da64, treeeb3d91cd33784a13872742e9a7a0804aeee79c3c, SHA256
+6e1240719a6d9e63a455d14a8162f500901cc82637243a6553bde7e320d1c58e. Default-off MTG_MANA_IDEAL_ORDER has one
+EngineFlags reader and a pooled-arm slot. Shared stable topological constraints serve A and both apply worlds;
+old generic A hoist/cheap reorders are disabled under this lever. Fixed queries stay fixed. Non-cast actions
+and alternative casts are barriers. Conflicting sections stay unchanged and give A Unmodeled.
+
+The compound C/E cycle (WG on tapped host, Overgrowth on untapped host, Sol Ring) is pending a USER answer
+via async question. Do not choose a priority without it. Basic independent A-E work continues. No B fallback
+encoded. Verified fixture: tapped Forest, untapped Mountain +Coast, Trace@Coast and Cloud. Cloud first uses
+Coast U +Mountain, then returns Forest +Mountain for Trace. Trace first strands Cloud. This example was shown
+to the user; the full census leftovers must still be measured before a fallback proposal.
+
+Build45/46/47 succeeded. Initial46 strict/SAFE fixture failed because the direct augment route chose green
+for Alchemist (three G pips versus one U), while full-choice solve proved blue pays. The corrected all-green
+fixture isolates ordering. Final47 focused29cases/649assertions and full4776cases/3852449assertions pass,
+tool98048 rc0. pc8ideal48 completes18jobs/144games (67602 rc0), no win-turn change, seven fps changed,
+kcx0/pfu0, no board mismatch. Final cert totals augpc asks2109/pay2097/pass2069/fail28/old59/rescue53;
+augideal2071/2071/2055/16/30/28. Different candidate populations: fewer failures do not alone prove recovery.
+The72 augpc games exactly match i11; 96-game all-off identity also exact (52731 rc0, small-lane2threads).
+Canonical summary logs/mana-proto-a/ideal48-audit.json. Inplay reports now use the first arm as baseline if
+`off` is absent; earlier no-off reports printed zeros without a comparator. Re-rendered pc8ideal48 reports
+its seven real fingerprint changes. Historical manifests remain exact, treating only missing ideal=false
+as equivalent; resume preserves their original flag dictionaries.
+
+LIVE big chain: tool28456, s8/ideal_census48.sh, under heavy lock,32workers/40GB, i12. Runs baseline resource
+and same-board diagnostic alias resource-ideal on the original corpus (Sea200, EDF/AA20 each, Jumbo/Elves/Niv10
+each), sample4, ORDER_SEARCH1; each gets a plain identity arm. Alias forces ideal only within Solve, restoring
+it afterwards, so ordinary game boards stay identical. Scratch is this worktree's build/scratch/mana-shadow/
+ideal48-*, not the primary scratch; driver logs in primary s8/ideal48-*.log. Baseline EA finished identityTrue;
+baseline Sea engine arms finished and Python is still producing its large report (~23GB RSS). Do not restart
+or use a second big engine while the chain can launch its next phase. Two-slot small checks beside it are allowed.
+
+Current uncommitted generic source extension admits a land into an ETB untap when all its in-line Auras have
+arrived. Its second tap includes those bonuses. Future-Aura windows remain excluded. Classes prefer largest
+yield first, with the same existing untap-select domain. No new choice kind or cast-order search. A strict/SAFE
+Trace ->Cloud ->Displacer fixture pays on Coast/Mountain/Forest, and a future Overgrowth cannot pay itself.
+Initial i13 build49/50 passed full4777cases/3852475assertions (74309 rc0), but audit pc8aura50 exposed18 extra
+failed EDF certs (950006) and four lost normal-augment rescues, despite unchanged game fps/wts. Exact trace
+edf6-aura51-trace confirms two Clouds naming an untapped land at the second receipt. Fixed the general chain:
+EVERY source tap precedes its next untap, including intermediate taps whose mana is banked or unused.
+Native diagnostic ordering lines also now show the ACTUAL failed ideal as `plan=`, with raw `input=` retained;
+legacy raw-vector comparison misleadingly printed empty moved groups. mana_order_cases.py accepts both formats.
+
+Final build52 succeeds (28221 rc0); focused30cases/687assertions pass. Frozen i14 SHA256
+010c37aa0166dba74e2a128cd776c6cc3fbe75dbbe073d5ddb184015cd85e627. Full52 passes4777cases/3852487assertions (68515 rc0). pc8aura52 and EDF15 after52 both finish rc0, all144
+audit games unchanged and checks0. Intermediate tap forcing removes the18 extra ideal-arm cert failures.
+The class ordering still replaced four normal-augment proofs. Final53 preserves legacy classes first outside
+the ideal experiment; focused30cases/687assertions pass, pc8aura53 completes144games (81878 rc0), all fps/wts
+and ALL final cert counts exactly match i12. No new failure or lost rescue in that audit. Source b7f5d18cb,
+src treeec1e2263b5c63c4973c3e73f238a02db0e08c58a. Frozen i15 SHA256
+62b99459b4c3e159824282f82fca464956fbe2eaa0c313f48f87a452aae33166. Full52 precedes only that legacy-first
+class-order correction; final53 source has focused tests plus complete144game audit. i13 remains a rejected
+intermediate snapshot. Do not call its extra failures validated recovery.
+
+Cost-mode focus ideal-edf15-cost53 passes identity (21485 rc0); mana_shadow.py now ignores solver_* five-value
+fields when reading three-value site metrics (commit6d1cbcf42). Cost mode avoids million-record reports but
+omits certificate replay: use it for future order counts/CPU only, never universal certificate success.
+Queued big held-out ip500ideal54 (tool70031) after census48 under same heavy lock: i15, nine decks
+x500x off/augpc/augideal=13500games, nproc32/40GB. Compare off/augpc to ip500fodder43, ideal vs same-poolaugpc.
+New reference safety scan references_safe54 (tool51234) is running. Inspect own exits.
+
+Windows9c5c7ee4f run48590533129 PASSED, watcher81787 own rc0. Fodder ea493ee74 run48601671879 is now building
+(watch44044).
+Neither validates41976da64 or the new Aura source. Reference scan references_safe43 passed all145 trees,
+own79167 rc0. Before ending, run/check the required safety scan and update handoff. EDF15 full shadow comparison is UNALIGNED (165930 vs166231 records); do NOT use its gained/broke totals.
+Need a diagnostic alias that runs normal/ideal solvers on each identical query in ONE callback, with exact
+paired proof/route counters and only changed examples. This can reuse the existing shadow harness; avoid a
+new frozen-state serialization format. Ordinary cost mode skips certificate checks, so paired proof mode
+must check the two returned witnesses itself if combined with that mode.
+Next: finish/push the
+validated ordering/Aura milestone, finish the census, surface B leftovers before encoding,
+then held-out quality/CPU and structural internal events/continuations/source bindings. Existing AA/Mirror
+regressions and few-percent CPU target remain unresolved. Goal stays active; no adoption, GT/ledger edits
+or old c8 resume.
+
 ## Session 14 checkpoint: sacrifice-fodder resources
 
 The source now models existing fodder and cast creature bodies through canonical LiveSacPayOutlet /

@@ -1220,3 +1220,105 @@ internal events, and bind new sources without card-specific exceptions. Case B's
 leftover examples shown to the user before encoding. Unknown-card continuations, Cyclone's dig/drop query,
 unmarked-plan payment rollback and budget-sensitive quality losses remain. No adoption, ground-truth or
 mana-ledger change is made.
+
+
+## 17. Shared ideal-order prototype (Session 15)
+
+Source `41976da64` adds default-off `MTG_MANA_IDEAL_ORDER`, shared by A and `ApplyDeckCastArrangement`
+in both execution worlds. The approved constraints are applied by a stable topological order, with no
+permutation search. A tries that ideal in place of its generic hoist/cheapest retries. Fixed-order queries
+remain fixed; Vial puts, land steps and alternative casts form barriers. The model memo includes the arm.
+`resource-ideal` is a diagnostic alias which forces the ideal only inside Solve and restores the arm, allowing
+the existing shadow harness to compare it on unchanged ordinary game boards.
+
+| ruling | implemented basic constraint | remaining scope |
+|---|---|---|
+| A | Wild Growth before Sprawl, with C's untapped-host priority | the non-green host-assignment fallback is not a general new host search |
+| B | land Auras before cast ETB untappers, then ordinary funded consumers | early-untapper fallback remains unencoded; multiple-untapper ordering needs explicit review |
+| C | known untapped-host Aura before known tapped-host Aura | unknown/future host state stays unclassified |
+| D | Auras before life gain; with a live life-scaled source, gain before funded consumers | direct colour selection can still miss a blue Alchemist tap |
+| E | plain rock before an Aura its output helps pay, otherwise after | fed converters are excluded from this basic classification |
+
+A compound C/E case is unresolved: WG on a tapped land, Overgrowth on an untapped land, and Sol Ring.
+C requires Overgrowth before WG, while E requires WG before Ring before Overgrowth. The user has been asked
+whether Ring ->Overgrowth ->WG should apply because the tapped host cannot fund anything now. Until answered,
+the section keeps its old order and A returns Unmodeled; the prototype chooses no priority.
+
+A verified **one-untapper** B example was shown to the user: tapped Forest, untapped Mountain +Yavimaya Coast,
+Trace@Coast and Cloud. Cloud uses Coast U +Mountain, then returns Forest +Mountain for Trace; Trace first
+spends both live lands and strands Cloud. Strict replay verifies the paying order and the ideal refuses.
+This is evidence for a future fallback proposal, not an encoded fallback. The complete fresh census is still
+running before that proposal is settled.
+
+Frozen i12: source tree `eb3d91cd33784a13872742e9a7a0804aeee79c3c`, SHA256
+`6e1240719a6d9e63a455d14a8162f500901cc82637243a6553bde7e320d1c58e`.
+Build47 focused29cases/649assertions and full4,776cases/3,852,449assertions pass. An initial blue-payoff fixture
+proved payable in the full choice solve but failed the final direct route because its first colour was green
+(three G pips versus one U); the corrected green fixture isolates ordering and strict/SAFE integration.
+That first-choice colour limitation remains a recovery obligation.
+
+Paired `pc8ideal48`: **18jobs/144games**, nine decks x8x augpc/augideal, engine/wrapper rc0. No individual
+win turn changes; seven final fingerprints change (Sea2, EDF3, AA2). Key/prefilter checks and board-cache
+mismatches are zero. Every one of the72 ideal-off augpc games matches i11. The96game all-off identity is exact
+(2workers in the small lane beside the main census). Final certificate counts:
+
+| arm | asks | payable | passes | failures | old-payer drops | rescues |
+|---|---:|---:|---:|---:|---:|---:|
+| augpc | 2109 | 2097 | 2069 | 28 | 59 | 53 |
+| augideal | 2071 | 2071 | 2055 | 16 | 30 | 28 |
+
+Candidate populations differ, so fewer failures alone do not prove additional recovery. Eight seeds per deck
+are insufficient for quality or net CPU conclusions. Canonical summary: `logs/mana-proto-a/ideal48-audit.json`.
+The report tool now compares against the first requested arm when `off` is absent; formerly it printed
+zero changed games without a comparator. The corrected report exposes these seven changes. Historical
+manifests remain usable and keep their exact original flags when resumed.
+
+The `ideal_census48` chain repeats the original six-deck order corpus (Sea200, EDF/AA20 each,
+Jumbo/Elves/Niv10 each), baseline resource versus same-board resource-ideal, sample4,32workers/40GB, with
+plain identity arms. This is model/order coverage plus certificate checking, distinct from a held-out quality
+comparison. Its raw artifacts remain available; results are pending here. Later Aura-grown untap work is a
+separate source change, not included in i12. No adoption or ground-truth/ledger change.
+
+
+## 18. Aura-grown land untaps and chained receipts (Session 16)
+
+Source `b7f5d18cb` includes a land in a cast ETB untap when all its in-line Auras have arrived. Its additional
+tap includes those bonuses. This is the same yield-arrival mechanism used for its first tap, without a
+card-specific rule. A future Aura still requires a separate second-tap window and remains excluded.
+The existing untap-select domain gains the newly eligible classes; there is no new choice kind or retry.
+The ideal experiment starts with the largest yield, while normal A retains its old classes first to preserve
+existing direct proofs.
+
+A strict/SAFE fixture now pays **Trace@Coast ->Cloud ->Displacer** on Coast/Mountain/Forest. The grown Coast's
+second tap supplies Displacer's colourless pip and another unit. A second fixture rejects borrowing a future
+Overgrowth's bonus to pay itself. A third repeats two Clouds and verifies every intermediate tap before the
+next receipt, even when its mana is banked or unused.
+
+The initial extension exposed a real witness defect: EDF950006 gained18 failed ideal-arm proposals, and
+normal augment lost four previous rescues. Game win turns/fingerprints stayed unchanged because the final
+verification rejected those proposals. The general fix schedules every source tap before its next untap;
+then legacy-first class order restores the four normal proofs. These intermediate snapshots are rejected
+experiments, not recovery gains.
+
+Final i15: src tree `ec1e2263b5c63c4973c3e73f238a02db0e08c58a`, SHA256
+`62b99459b4c3e159824282f82fca464956fbe2eaa0c313f48f87a452aae33166`. Focused53 passes30cases/687assertions.
+Full52 passes4,777cases/3,852,487assertions; it precedes only the legacy-first class correction, which was
+rechecked with focused tests and the complete144game `pc8aura53` audit. Every audit win turn, fingerprint and
+final certificate count matches i12; key/prefilter checks and board-cache mismatches are zero. No additional
+selected-game improvement is demonstrated by that sample. `logs/mana-proto-a/aura53.json` preserves totals.
+
+The native ordering diagnostic now prints the actual failed ideal as `plan=`, with the original raw vector
+retained as `input=`. This prevents an ideal-refused line that pays in raw order from appearing as an empty
+moved group. The grouping script reads both formats. The existing cost-mode reader also now ignores the
+five-value solver fields when reading three-value site fields; its EDF15 check passes identity.
+
+The full EDF15 shadow comparison is **UNALIGNED** (different sampled query sets despite identical game digests).
+Its raw gained/broke totals are not acceptance evidence. A future policy comparison needs both solvers run
+on each identical query in one shadow callback. Cost-only order counts omit the ordinary certificate replay;
+those counts alone cannot prove universal recovery. The strict fixtures and paired in-play audit above remain
+valid separate evidence.
+
+Queued `ip500ideal54` measures i15 on nine decks x500x off/augpc/augideal (13,500games),32workers/40GB,
+after census48 releases the heavy lock. Compare off/augpc with `ip500fodder43` and ideal against same-pool
+augpc; investigate every slower game. Results, whole-prototype CPU, the B fallback proposal and the pending
+C/E ruling remain open. No adoption, ground-truth or ledger change.

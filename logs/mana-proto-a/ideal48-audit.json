@@ -1,0 +1,359 @@
+{
+  "source_commit": "41976da64",
+  "src_tree": "eb3d91cd33784a13872742e9a7a0804aeee79c3c",
+  "binary": "s8/mtg-i12",
+  "sha256": "6e1240719a6d9e63a455d14a8162f500901cc82637243a6553bde7e320d1c58e",
+  "full_units": {
+    "cases": 4776,
+    "assertions": 3852449,
+    "tool_rc": 0
+  },
+  "audit": {
+    "run": "pc8ideal48",
+    "games": 144,
+    "jobs": 18,
+    "tool_rc": 0,
+    "baseline_identity_vs_i11": 72,
+    "kcx": 0,
+    "pfu": 0,
+    "changes": [
+      {
+        "job": "AccomplishedAlchemist-augideal",
+        "gi": 950004,
+        "old_wt": "5",
+        "new_wt": "5",
+        "old_fp": "9751938904426632253",
+        "new_fp": "2314492614277555112"
+      },
+      {
+        "job": "AccomplishedAlchemist-augideal",
+        "gi": 950006,
+        "old_wt": "7",
+        "new_wt": "7",
+        "old_fp": "1746417110438021074",
+        "new_fp": "10766311632147861964"
+      },
+      {
+        "job": "EldraziDisplacerFlicker-augideal",
+        "gi": 950000,
+        "old_wt": "4",
+        "new_wt": "4",
+        "old_fp": "3017866318253329482",
+        "new_fp": "12821452449015175490"
+      },
+      {
+        "job": "EldraziDisplacerFlicker-augideal",
+        "gi": 950005,
+        "old_wt": "3",
+        "new_wt": "3",
+        "old_fp": "14996441624419650724",
+        "new_fp": "6417029847457791932"
+      },
+      {
+        "job": "EldraziDisplacerFlicker-augideal",
+        "gi": 950006,
+        "old_wt": "4",
+        "new_wt": "4",
+        "old_fp": "17613532443305890412",
+        "new_fp": "13069517534237146377"
+      },
+      {
+        "job": "SeaCreatures-augideal",
+        "gi": 950000,
+        "old_wt": "5",
+        "new_wt": "5",
+        "old_fp": "9233770883642705749",
+        "new_fp": "11476656234180917843"
+      },
+      {
+        "job": "SeaCreatures-augideal",
+        "gi": 950005,
+        "old_wt": "5",
+        "new_wt": "5",
+        "old_fp": "8029549352137531050",
+        "new_fp": "5755376945851799818"
+      }
+    ],
+    "rows": {
+      "AccomplishedAlchemist-augideal": {
+        "games": 8,
+        "pc": [
+          15,
+          15,
+          15,
+          0,
+          0,
+          675420,
+          0,
+          0
+        ],
+        "cpu_ns": 9004254667
+      },
+      "AccomplishedAlchemist-augpc": {
+        "games": 8,
+        "pc": [
+          15,
+          15,
+          15,
+          0,
+          0,
+          492287,
+          0,
+          0
+        ],
+        "cpu_ns": 12478566711
+      },
+      "EldraziDisplacerFlicker-augideal": {
+        "games": 8,
+        "pc": [
+          544,
+          544,
+          538,
+          0,
+          6,
+          114064067,
+          4,
+          4
+        ],
+        "cpu_ns": 11599676448
+      },
+      "EldraziDisplacerFlicker-augpc": {
+        "games": 8,
+        "pc": [
+          500,
+          488,
+          488,
+          0,
+          0,
+          104396302,
+          22,
+          18
+        ],
+        "cpu_ns": 11543677067
+      },
+      "Elves-augideal": {
+        "games": 8,
+        "pc": [
+          24,
+          24,
+          19,
+          0,
+          5,
+          1083395,
+          0,
+          0
+        ],
+        "cpu_ns": 478703431
+      },
+      "Elves-augpc": {
+        "games": 8,
+        "pc": [
+          24,
+          24,
+          19,
+          0,
+          5,
+          1004188,
+          0,
+          0
+        ],
+        "cpu_ns": 480894144
+      },
+      "Fungus-augideal": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "cpu_ns": 330846219
+      },
+      "Fungus-augpc": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "cpu_ns": 355895994
+      },
+      "Goblins-augideal": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "cpu_ns": 1362682632
+      },
+      "Goblins-augpc": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "cpu_ns": 1171920585
+      },
+      "JumboCactuar-augideal": {
+        "games": 8,
+        "pc": [
+          16,
+          16,
+          16,
+          0,
+          0,
+          1413968,
+          0,
+          0
+        ],
+        "cpu_ns": 2412788312
+      },
+      "JumboCactuar-augpc": {
+        "games": 8,
+        "pc": [
+          16,
+          16,
+          16,
+          0,
+          0,
+          1413031,
+          0,
+          0
+        ],
+        "cpu_ns": 2384279405
+      },
+      "MirrorwingDragon-augideal": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "cpu_ns": 391897488
+      },
+      "MirrorwingDragon-augpc": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "cpu_ns": 402452947
+      },
+      "NivMizzetCombo-augideal": {
+        "games": 8,
+        "pc": [
+          272,
+          272,
+          269,
+          0,
+          3,
+          19559411,
+          5,
+          3
+        ],
+        "cpu_ns": 4090740293
+      },
+      "NivMizzetCombo-augpc": {
+        "games": 8,
+        "pc": [
+          279,
+          279,
+          276,
+          0,
+          3,
+          20869511,
+          12,
+          10
+        ],
+        "cpu_ns": 4002131779
+      },
+      "SeaCreatures-augideal": {
+        "games": 8,
+        "pc": [
+          1200,
+          1200,
+          1198,
+          0,
+          2,
+          111985806,
+          21,
+          21
+        ],
+        "cpu_ns": 5477941412
+      },
+      "SeaCreatures-augpc": {
+        "games": 8,
+        "pc": [
+          1275,
+          1275,
+          1255,
+          196,
+          20,
+          111466259,
+          25,
+          25
+        ],
+        "cpu_ns": 5959305662
+      }
+    }
+  },
+  "off_identity": {
+    "run": "ident_ideal48",
+    "games": 96,
+    "jobs": 6,
+    "exact": true,
+    "tool_rc": 0,
+    "threads": 2,
+    "reason": "small-lane check beside the main census"
+  },
+  "census": {
+    "run": "ideal_census48",
+    "status": "running",
+    "source": "i12",
+    "scope": "original six-deck order corpus,270 games per solver plus plain arms",
+    "solvers": [
+      "resource",
+      "resource-ideal"
+    ],
+    "sample": 4,
+    "threads": 32
+  },
+  "known_limits": [
+    "case B fallback unencoded; verified one-untapper fixture shown to user",
+    "combined C/E cycle pending user ruling",
+    "direct colour choice can miss blue Alchemist proof",
+    "Aura-grown land untap support is a separate uncommitted change, not part of i12"
+  ]
+}
