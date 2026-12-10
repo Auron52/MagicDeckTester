@@ -3,8 +3,8 @@
 ## Objective and ownership
 Finish full analyze-deck convergence and suite admission after Coin Flip lands. No mulligan/value-leaf generation is part of analyze-deck. Root Codex owns integration; `/root/continuity_backup` is verified standby. Root goal spans Coin Flip and this deck; 30-minute timer cell 5 and separate 2-hour timer cell 12 are active. Continuation requires the active host session.
 
-## Current stage — preparation only, 2026-12-10
-Coin Flip final validation runs first in `.claude/worktrees/coin-admit`; no Triple Triad source edits or simulation runs yet. User list remains untracked in primary and committed separately on `wip/triple-triad` (26d1333cd); preserve the primary copy. Read-only coverage JSON: coin-admit `build/scratch/codex-coin/triple-triad-coverage.json`. Missing: Congregation at Dawn, Platinum Emperion, Triple Triad, One with the Multiverse.
+## Current stage — isolated implementation, 2026-12-10
+Coin Flip final validation runs first in `.claude/worktrees/coin-admit`; Coin source remains frozen for that run. Triple Triad implementation now proceeds in `.claude/worktrees/triple-triad-codex` / `wip/triple-triad-codex`, based on Coin 47aa5bf61 plus deck ec26c3dae; no Triple simulations yet. User list remains untracked in primary and committed separately on `wip/triple-triad` (26d1333cd); preserve the primary copy. Read-only coverage JSON: coin-admit `build/scratch/codex-coin/triple-triad-coverage.json`. Missing: Congregation at Dawn, Platinum Emperion, Triple Triad, One with the Multiverse.
 
 ## Card research
 All research uses live Scryfall. Per-card research agents perform no writes.
@@ -36,4 +36,7 @@ Terastodon K uses Stompy's Hoof/Call model; which victims is not searched. Add v
 Heath/Foothills default immediate fetch; Misty fetch_hold_human_only bypasses ConsiderFetchHold via LegacyImmediateOutsideMill. New provider capability is needed to admit Misty holds without changing other decks' user policies. Review hand-fixing width=1 vs held full target fan. Concrete hold: preserve Congregation's stacked top through Triad, shuffle later if wanted. Emperion cost legality must gate before sacrificing fetch.
 Most important timing gap: current paid upkeep tutors run AFTER upkeep triggers (~GameEngine 917 / TurnSolver 91680), so cannot respond to pending Triad. Add shared searched/viewer pre-resolution priority window for top tutors and held-fetch shuffles; Congregation must carry ordered multi-target package there. This is required for the deck's actual tutor-before-exile line.
 
-Research workers changed no files and ran no builds/games. All implementation remains queued behind Coin Flip landing.
+Research workers changed no files and ran no builds/games. Root implements Congregation first in the isolated Triple tree while Coin validation runs. Coin Flip still lands first; Triple will rebase onto its landed source before admission.
+
+### Implementation ownership checkpoint
+Root remains the single writer. Standby acknowledged the new worktree. Goal, 30-minute owner timer and 2-hour status timer remain active; Coin batch PID1956054/watcher31 still runs. Next: ordered tutor package representation, shared resolution, complete searched emissions, viewer set/order choices, focused rules tests; then remaining missing cards and existing-card gaps. Build only in the small-job lane beside the Coin batch. User primary decklist remains untouched.
