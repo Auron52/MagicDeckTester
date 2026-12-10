@@ -5,6 +5,29 @@ harness `0ab75bbd7` (origin/wip/mana-spike-harness-20261210). Pushed. Nothing to
 IDENTICAL). The §9.3 report is `docs/design/mana-proto-a-report.md`; its five-deck numbers come from run `a5-five20`
 (see "Running"), still partial at handoff.
 
+## Session 7 (2026-12-10) -- augment CPU, extension OFF, R15, ordering cases -- READ THIS FIRST
+- USER rulings: unchanged from session 6 (verbatim below, in the Session 6 section). The target for augment stays "a few
+  percent CPU at most on every deck, budget essentially untouched"; ordering cases are PROPOSALS only (USER agrees each).
+- Commits: `bb2508658` (code: cuts, R15, key fixes, ext OFF, diagnostics) + the session-7 report / handoff commit.
+  Report: `docs/design/mana-proto-a-report.md` §1.1 (session-6 per-fix rows), §9.2 (Elves corrected), §9.3 (ip500s6
+  4-arm table + extension decision), §9.4 (ordering cases), §9.5 (CPU diagnosis, cuts, funnel), §9.6 (R15).
+- Binary of every session-7 measurement: `build/scratch/mana-proto-a/s7/mtg-g11` (= `bb2508658` src).
+- Results: ip500s7 (`logs/mana-proto-a/inplay/ip500s7/report.md`): augd CPU Sea +19.7%, Jumbo +9.4%, Elves +5.6%,
+  Niv +2.5%, EDF +8.2%, AA +17.5% (was +26.7 / +24.9 / +5.0 / +6.7 / +18.1 / +31.0); quality unchanged (no deck slower,
+  EDF 3 faster games + 1 win). Mode 1 with R15: Elves d +0.034 -> +0.004.
+- Elves 950093: NOT an engine bug (Concordant Crossroads was on the battlefield); fixed in A as R15.
+- Extension (`MTG_MANA_SOLVER_AUGMENT_EXT`): default OFF (direct-only matched it on quality everywhere).
+- Diagnostics added: `MTG_AUGMENT_PREFILTER_CHECK=1` (pfu=), `MTG_AUGMENT_KEY_CHECK=1` (kcx=), `MTG_AUGMENT_BOUND_TRACE=1`,
+  `MTG_RESOURCE_DINIC=0`, `[resource-order-stats]` census under `MTG_RESOURCE_ORDER_SEARCH=1` +
+  `scripts/mana_order_cases.py`. `[mana-play]` now carries `t<site>=` (ns per route), `pf=` (prefilter asks / refusals /
+  scope rebuilds / candidate builds), `pfu=`, `unscoped=`, `kcx=`.
+- Remaining, in order: (1) the consider-site lever (9.5: expose the greedy land choice, cache the landed board per
+  (scope, land), fast probe for consider) -- Sea's biggest remaining cost; (2) the full-route refusals (per-step K/A
+  exclusion after checking GroupsFor's no_pos for re-tap groups; cache IsEnabler; one source copy); (3) re-measure on
+  500 games after each, with the PREFILTER/KEY checks at 0; (4) the ordering cases wait on the USER (9.4); (5) R11, and
+  the late-grant R15 extension (a grant after an in-line dork, a board dork cast earlier this turn) if wanted.
+- Running jobs: none at handoff (session-7 chain `s7/chain7.sh` finished: CHAIN7-DONE in `s7/chain7.progress`).
+
 ## Session 6 (2026-12-10) -- AUGMENT mode, no order search -- READ THIS FIRST
 - Commits: `9748aafa3` (WIP: augment, no order search, cycle bound, AA loop, Jumbo untapper growth, budget binds) + the
   session-6 commit after it (verdict cache, report §9). Report: `docs/design/mana-proto-a-report.md` §9 (9.1-9.2 written;
@@ -53,6 +76,11 @@ IDENTICAL). The §9.3 report is `docs/design/mana-proto-a-report.md`; its five-d
   (c) the ThreadCpuNs syscalls (two per ask). Cheapest likely fixes: build the per-cand data lazily (only cands that
   appear in an asked subset) and from the Actions' costs without models where the step adds no supply; hash the tag
   once per enumeration (cache by &st + acts.data() + a generation counter).
+- CI: run 48499407265 (Windows) FAILED compiling test/unit/test_manasolve_resource.cpp:165 (MSVC C2513 on a local named
+  `nearest`; the same failure since session 4). Renamed in `a91a2fff7`; its CI run is 48510100300 -- check it
+  (`gh run view 48510100300`); if red, fix at once. The unit target was NOT built locally this session: run
+  `./build.sh release -- --target mtg-test` and the manasolve / resource / certificate / LineQuery tests (the order
+  search is gone, so any test expecting a non-rule reorder may now fail -- expected; update it to the ordering-case form).
 - Remaining, in order: (1) per-fix rows: `bash build/scratch/mana-proto-a/var/regb.sh d6 g0` (must be ~0 apart from
   UNALIGNED games), then g0->g1, g1->g2, g2->g3, g3->g4 (adapt regb.sh paths: s6 runs are named c-g<k>-*); add the rows
   to report §1.1. (2) ordering cases: `grep '\[resource-ordering-case\]' build/scratch/mana-shadow/c-g3-*/*.err`, group
