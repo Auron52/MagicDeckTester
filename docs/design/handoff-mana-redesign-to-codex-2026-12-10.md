@@ -150,3 +150,18 @@ USER rulings that shape the work (verbatim):
 These are the c8 convergence run (attempt 0 was killed at the 40 GB memory cap at 10:14 UTC; the resume, attempt 1, has driver pid 7504, runs 20 threads deck-interleaved and has DONE marker `$S8/c8/DONE`; if it dies again: `conv.py resume c8 --bin <mtg-h0> --threads 12`)
 and the chk2 check chain (progress file `$S8/chk2.progress`; chk1 is DONE, see the handoff, `3b1836ea0`). Their completion
 wakes no agent: check them first.
+
+## Late results (2026-12-10, after the handoff was first written)
+- **The subset-dominance cut (`MTG_AUGMENT_DOMINANCE`) is UNSOUND.** chk2 counted `domx=5`: 5 refusals that the full
+  route would have paid, all in AA gi 4, T5, at the gate. Run with `MTG_AUGMENT_DOMINANCE=0` until it is fixed. Its
+  "pure consumer" test needs tightening: a life-gain spell feeding a board Alchemist and a cost reducer are the
+  suspects. The consider-board cache, the key check and the prefilter check are all clean (0). Lever-off play is
+  IDENTICAL.
+- **The convergence run is not finished.** On the 43 of 69 decks finished on both arms:
+  - ENUM-GAP 1,162 off vs 1,169 augd;
+  - APPLY-DROP 1,140 off vs 1,445 augd;
+  - decks clean 23 off vs 23 augd.
+  Full table in Session 8 of `logs/mana-proto-a/handoff.md`. The coordinator relaunched the rest detached at about
+  13:05 UTC: `conv.py resume c8 --bin $S8/mtg-h0 --threads 20`, driver pid 197042, log `$S8/c8/driver2.log`.
+  Attempts 0 and 1 died (the RSS cap, then an unexplained silent death, probably a kill of the parent shell).
+  `conv.py tally c8` / `sigs c8` combine every attempt.
