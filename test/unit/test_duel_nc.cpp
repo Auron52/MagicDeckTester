@@ -19,6 +19,7 @@
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 #include "deck/DeckLoader.h"
+#include "duel/DuelChannel.h"
 #include "duel/DuelRunner.h"
 
 #include <algorithm>
@@ -51,7 +52,7 @@ Card CardNc(const std::string& name, int number)
 // (the unseen region) with a fixed generator, so two calls differ only in the unseen order.
 std::vector<Card> LibCardsNc(std::uint64_t perm_seed, int from)
 {
-    static const char* kNames[] = { "Forest", "Island", "Grizzly Bears", "Llanowar Elves", "Giant Growth", "Mountain" };
+    static const char* kNames[] = { "Forest", "Island", "Elvish Mystic", "Llanowar Elves", "Lightning Bolt", "Mountain" };
     std::vector<Card> v;
     for (int i = 0; i < 24; ++i) { v.push_back(CardNc(kNames[i % 6], 1000 + i)); }
     if (perm_seed != 0)
@@ -134,6 +135,53 @@ TEST_CASE("duel NC: a blind copy depends on the unseen multiset, never on the un
     GameState c = StateNc({}, 0);
     nclib::BlindCopy(c, 999);
     CHECK(NumbersNc(c.players[0].library) != NumbersNc(a.players[0].library));
+}
+
+// The OTHER side's hidden zones (the coordinator's 2026-12-10 addition: the forecast and the FoV probes determinise the
+// opponent's hand + library). Under NC the sample is a function of the hidden MULTISET and the seed only, and the
+// owner's private stacked-top knowledge is gone; off, it reads the real order (the control: the test has power).
+TEST_CASE("duel NC: determinising the opponent's hidden zones never reads their real order")
+{
+    const auto make = [](std::uint64_t perm)
+    {
+        GameState s = StateNc({}, 0);
+        std::vector<Card> pool = LibCardsNc(perm, 0);   // the opponent's hand (first 5) + library, in some order
+        Player& o = s.players[1];
+        for (int i = 0; i < 5; ++i) { o.hand.push_back(pool[static_cast<std::size_t>(i)]); }
+        o.library.assign(pool.begin() + 5, pool.end());
+        s.top_stacked_turn = 2;
+        s.top_stacked_card_number = o.library.RawAt(0).m_number;
+        return s;
+    };
+    const auto hidden = [](const GameState& s)
+    {
+        std::vector<int> v;
+        for (const Card& c : s.players[1].hand) { v.push_back(c.m_number); }
+        v.push_back(-1);
+        for (int x : NumbersNc(s.players[1].library)) { v.push_back(x); }
+        return v;
+    };
+    GameState a = make(0), b = make(0xABCDEFull);
+    REQUIRE(hidden(a) != hidden(b));   // the real arrangements differ
+    {
+        const bool saved = duel::t_nc_canon;
+        duel::t_nc_canon = false;
+        GameState a0 = a, b0 = b;
+        duel::Determinise(a0, 1, 4242);
+        duel::Determinise(b0, 1, 4242);
+        CHECK(hidden(a0) != hidden(b0));   // cand11's determinisation reads the real order
+        duel::t_nc_canon = true;
+        duel::Determinise(a, 1, 4242);
+        duel::Determinise(b, 1, 4242);
+        duel::t_nc_canon = saved;
+    }
+    CHECK(hidden(a) == hidden(b));
+    CHECK(a.players[1].hand.size() == 5u);
+    CHECK(a.players[1].library.size() == 19u);
+    CHECK(a.top_stacked_turn == -1);
+    CHECK(a.top_stacked_card_number == -1);
+    // The player's own zones are untouched.
+    CHECK(NumbersNc(a.players[0].library) == NumbersNc(make(0).players[0].library));
 }
 
 TEST_CASE("duel NC: Ponder's kept-on-top cards stay known, and the draw consumes the known top")
@@ -231,7 +279,7 @@ TEST_CASE("duel NC: the turn search's decision is invariant to the order of the 
     // No draw happens in the main phase (lands and creatures only), so the whole result is the decision.
     auto play = [](std::uint64_t perm)
     {
-        GameState s = StateNc({ "Forest", "Llanowar Elves", "Grizzly Bears", "Giant Growth", "Mountain" }, perm);
+        GameState s = StateNc({ "Forest", "Llanowar Elves", "Elvish Mystic", "Lightning Bolt", "Mountain" }, perm);
         AIEngine eng(MulliganProfile::DefaultProfile(), 3, 10);
         eng.TakeTurn(s, /*is_pre_combat=*/true, ResolveAllNc);
         std::vector<std::string> hand;
@@ -255,7 +303,7 @@ TEST_CASE("duel NC: a scry is decided at the reveal, invariant to the unseen ord
     BlindOnNc blind;
     auto pick = [](std::uint64_t perm)
     {
-        GameState s = StateNc({ "Forest", "Grizzly Bears" }, perm, /*from=*/1);   // the scried card is the same
+        GameState s = StateNc({ "Forest", "Elvish Mystic" }, perm, /*from=*/1);   // the scried card is the same
         AIEngine eng(MulliganProfile::DefaultProfile(), 2, 10);
         std::vector<Card> looked{ s.players[0].library.RawAt(0) };
         const std::vector<TopDisposition> cands = TopDispositionCandidates(s, looked, LookKind::Scry);
@@ -279,7 +327,7 @@ TEST_CASE("duel NC: Ponder's order is chosen against the look, invariant to the 
     REQUIRE(pd != nullptr);
     auto pick = [&](std::uint64_t perm)
     {
-        GameState s = StateNc({ "Forest", "Grizzly Bears", "Island" }, perm, /*from=*/3);   // the look is the same
+        GameState s = StateNc({ "Forest", "Elvish Mystic", "Island" }, perm, /*from=*/3);   // the look is the same
         AIEngine eng(MulliganProfile::DefaultProfile(), 2, 10);
         StackEntry e;
         e.source = CardNc("Ponder", 500);

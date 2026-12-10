@@ -1446,8 +1446,28 @@ void Determinise(GameState& s, int player, std::uint64_t seed)
 {
     Player& p = s.players[static_cast<std::size_t>(player)];
     const std::size_t h = p.hand.size();
-    for (Card& c : p.hand) { p.library.push_back(std::move(c)); }
-    p.hand.clear();
+    if (t_nc_canon)
+    {
+        // NC: the hidden MULTISET in a canonical order, then the seeded shuffle (see the header).
+        std::vector<Card> pool;
+        pool.reserve(p.library.size() + h);
+        for (std::size_t i = 0; i < p.library.size(); ++i) { pool.push_back(p.library.RawAt(i)); }
+        for (Card& c : p.hand) { pool.push_back(std::move(c)); }
+        std::stable_sort(pool.begin(), pool.end(), [](const Card& a, const Card& b)
+        {
+            if (a.m_number != b.m_number) { return a.m_number < b.m_number; }
+            return a.m_name.str() < b.m_name.str();
+        });
+        p.hand.clear();
+        p.library.assign(pool.begin(), pool.end());
+        s.top_stacked_turn        = -1;   // the owner's private knowledge of a stacked top
+        s.top_stacked_card_number = -1;
+    }
+    else
+    {
+        for (Card& c : p.hand) { p.library.push_back(std::move(c)); }
+        p.hand.clear();
+    }
     p.library.Shuffle(seed);
     for (std::size_t i = 0; i < h && !p.library.empty(); ++i) { p.hand.push_back(p.library.DrawTop()); }
 }
