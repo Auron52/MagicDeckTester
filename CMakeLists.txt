@@ -747,6 +747,9 @@ add_executable(mtg-regression-test EXCLUDE_FROM_ALL
     test/unit/test_rollout_cut_store.cpp
     test/unit/test_ordered_tutor.cpp
     test/unit/test_life_changes.cpp
+    test/unit/test_rollout_burn_kill.cpp
+    test/unit/test_burn_cast_order.cpp
+    test/unit/test_rfx_pipeline.cpp
 )
 target_link_libraries(mtg-regression-test PRIVATE mtg-core doctest::doctest)
 # Unit-test TUs are compile-heavy and are never used by the simulator. On the
