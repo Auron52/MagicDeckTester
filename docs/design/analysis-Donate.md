@@ -1081,3 +1081,42 @@ The largest Donate/Hinata ratio is **3.62x** (9,036 / 2,494), above the
 repository's 3x rule. Full training made both decks faster, but improved the
 Hinata yardstick more than Donate. This standard-build result supersedes the
 exploratory 3.12x observation; Donate remains out of the suite.
+
+### T1 Island/Ponder diagnostic for the bucket blind loss (2026-12-10)
+
+An isolated default-off lever, `MTG_DONATE_T1_ISLAND_PONDER`, restricts a T1
+fetch drop when Island and Ponder are both in hand and keep buckets are on;
+the land menu then offers Island. This tests the user's fetch-after-cantrip
+preference without changing human or unpruned play. Source and results live
+in the `donate-fetch-timing` worktree. On blind seed 89008/game 3/salt 1,
+the strict-bucket arm changes from no win by T8 to a T5 win at both d3 and
+d5 (`g3-combined.*`, traces): Island and Ponder on T1, Dimir Aqueduct on T2,
+Illusions on T4, Donate on T5.
+
+The paired 120-game blind batch (`blind-ab.*`, ten games x three salts x two
+depths, strict buckets with/without the T1 lever) gave:
+
+| Depth | Strict buckets avg / wins | T1 lever avg / wins | T1 faster / slower | Strict / T1 search units |
+|---|---:|---:|---:|---:|
+| d3 b10 | 6.400 / 22 | **5.600 / 26** | 7 / 0 | 14,591,493 / 13,301,225 |
+| d5 b20 | 6.400 / 22 | **5.633 / 26** | 7 / 0 | 21,350,618 / 22,118,768 |
+
+Against the ordinary default arm on those same hidden states, T1 is faster
+on 13 and slower on two per depth; the two losses are games 0 and 1, salt 0,
+which share the same opening. A trace of game 0 (`g0-loss.*`) shows the T1
+lever plays Island then Ponder and looks at Memory Lapse, Dimir Aqueduct,
+Gitaxian Probe. It shuffles those cards, misses the Aqueduct tempo, and has
+no win by T8; the default arm wins on T8. The existing `MTG_PONDER_TRACE`
+records `keep_decision=-1`, `chose=SHUFFLE`, and a provider forced-keep order
+of Probe, Aqueduct, Lapse. Turning off `MTG_PONDER_SEARCH` and separately
+`MTG_PONDER_AXIS` did not change the outcome. Pin-path diagnosis is pending.
+
+The 300-game seed-91008 normal Release batch (`normal-cost-ab.*`, 25 Donate
+games per arm/depth and 75 Hinata per depth, six threads) found T1's avg win
+turn equal to strict buckets (5.24 d3 / 5.28 d5), search units lower by
+3.7%/2.7%, and CPU lower by 6.8%/9.4% in the paired cells. Its largest
+cell was d5 at 33,252 CPU ms/game versus Hinata d5 at 6,003: **5.54x**,
+still over the 3x rule. Absolute Release CPU varied substantially from
+earlier runs; same-run ratios and search units are the meaningful comparison.
+The T1 lever remains DEFAULT OFF, strict buckets remain DEFAULT OFF, and no
+suite or artifact work follows while quality and cost gates fail.
