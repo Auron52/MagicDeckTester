@@ -600,3 +600,10 @@ analysis):
   Chance Encounter 250; surplus copies / lands last). Candidates = the two most expendable distinct names.
 - A/B: `build/scratch/claude-coin/menu_ab/run.sh` (arms menu, both, disc on the gate's 165 games, lane 2 threads)
   vs `split_ab` off arm (84.61M units). Then the cost gate. Both defaults are the USER's call.
+- Revised same session (USER): keep-back offers *"whichever or both of Tavern Scoundrel or Frenetic Efreet"* (cap-2,
+  cap-3, cap-5 when both are missing). Discard is now BUCKETED (*"Tutors should fill in for missing pieces that they
+  can get when the piece itself is missing"*; *"for Frenetic Efreet the sacrifice doesn't reallly matter"*): roles
+  kill / Tavern / Efreet filled by the piece or one tutor that reaches it (Muddle: Braingeyser, Tavern; Recruiter:
+  Tavern, Efreet; Gamble: any, last), then land quota, support, surplus (extra Efreets are surplus).
+- 3024/21 replay (one game, T4 win in every arm): base 2.73M units / 359 s / 65 aborted passes; split 2.73M; always
+  {cap,cap-2,cap-3} 2.72M / 303 s / 61 aborted; cap-only 0.99M / 100 s / 0 aborted -- the narrow menu lets passes finish.
