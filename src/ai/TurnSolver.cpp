@@ -2055,47 +2055,17 @@ static std::atomic<long long> g_fillin_passes{0}, g_fillin_units{0}, g_fillin_st
 // counted (not gated on MTG_ID_ANYTIME) so the control arm reports what the shipped path throws
 // away. See the anytime-commit block in FullSearchLine.
 static std::atomic<long long> g_idwaste_rescuable{0};
-// ---- PROJECTED PASS ABORT (MTG_ID_PROJ_ABORT, heurarm ID_PROJ_ABORT; DEFAULT OFF while measured) ----------------
-// FullSearchLine's ladder arms an overrun ceiling around every pass (used_before + kOverrunBudgetMult x the budget). A
-// pass whose real cost blows through it is cut there and rolled back -- keeping, by the anytime commit, a strictly
-// better win the pass had already proven. On Donate those cut passes are most of the deck's units (pass 1 at T3/T4 runs
-// to exactly 25 x 9,000 and is then rescued). This is the in-pass twin of SolveWithLookahead's root guard ("finish if
-// almost done, else abort"): at the PASS ROOT, once the decision budget is exhausted, the pass's total is projected
-// from the root candidates done so far (their mean cost x the root's candidate count), and when that projection clears
-// the armed ceiling the pass is cut NOW, by tightening the ceiling to the units already used -- so every host below
-// and the ladder take exactly the overrun path they take at 25x today (same unwind, same anytime rescue, same
-// rollback). RE-PRICE: Exhausted() is never true at an unlimited budget and the ceiling is LLONG_MAX there, so it is
-// inert at --budget-ms 0 by construction; a larger budget lifts both the exhaustion point and the ceiling.
-// WHAT IT CAN CHANGE at a finite budget: a pass projected not to finish is cut earlier, so the anytime rescue keeps the
-// best line of FEWER root candidates (a pass the projection misjudges -- one that would have finished under the
-// ceiling -- loses its commit too). MTG_ID_PROJ_ABORT_X (value, default 1.0): cut only when the projection exceeds X x
-// the ceiling's allowance. MTG_IDPROJ_TRACE (print-only): one line per top-level pass-root candidate, one per pass.
-// MEASURED 2026-12-09 (docs/design/analysis-Donate.md, "PERF, part 3") -- REFUTED on Donate, the deck it was built for:
-// 0.60-0.63x units but +0.40 / +0.50 avg turns (17 slower / 2 faster of 60 paired games). A pass's cost is concentrated
-// in one or two heavy root candidates (median: the costliest holds 50% of the pass), so the mean projection over-predicts:
-// at X=1 half the passes it cuts would have COMPLETED, and even X=16 changes 31 commits, all to a worse line. The 25x
-// exploration is load-bearing. The P2 form is digest-identical on Donate. Kept DEFAULT OFF for the record.
+// ---- PASS-ROOT TRACE (MTG_IDPROJ_TRACE, print-only) ------------------------------------------------------------------
+// One `[idproj]` line per top-level FullSearchLine ladder pass-root candidate (its index, the pass units used before it,
+// and the candidate plan), one `[idproj-pass]` line per pass. Built for the Donate perf work (docs/design/analysis-
+// Donate.md, "PERF, part 3/4"): a candidate's cost is the difference between consecutive `used` values (the last one
+// against the pass line's total). Print-only: it reads the budget, never charges or cuts. (The projected pass abort it
+// was written beside, MTG_ID_PROJ_ABORT / _P2, was refuted on Donate and deleted 2026-12-10.)
 namespace idproj
 {
-    // Set by the ladder right before its pass FSLineWin, consumed at entry: 0 = not a ladder pass root, 1 = a pass root
-    // (trace only), 2 = a pass root the projected cut may end.
+    // Set by the ladder right before its pass FSLineWin, consumed at entry: 1 = a top-level pass root being traced.
     inline thread_local int t_arm = 0;
-    inline bool On() { static const bool env = EnvOn("MTG_ID_PROJ_ABORT"); return heurarm::Flag(heurarm::ID_PROJ_ABORT, env); }
-    // MTG_ID_PROJ_ABORT_P2: only a pass with a completed pass below it (the turn-complete form; see the slot note).
-    inline bool OnP2() { static const bool env = EnvOn("MTG_ID_PROJ_ABORT_P2"); return heurarm::Flag(heurarm::ID_PROJ_ABORT_P2, env); }
-    inline double X()
-    { static const double v = []{ const char* e = std::getenv("MTG_ID_PROJ_ABORT_X"); return (e && *e) ? std::atof(e) : 1.0; }(); return v; }
     inline bool Trace() { static const bool v = EnvOn("MTG_IDPROJ_TRACE"); return v; }
-    inline std::atomic<long long> g_aborts{0}, g_room{0};   // MTG_ROLLOUT_STATS: cuts, and ceiling units left at each
-    // The pass root's test before root candidate `done` (0-based; `done` candidates have been scanned).
-    inline bool Projects(const SearchBudget* b, long long u0, std::size_t done, std::size_t n)
-    {
-        const long long lim = b->OverrunLimit();
-        if (lim <= 0 || done == 0 || done >= n || !b->ExhaustedQuiet()) { return false; }
-        const double used = static_cast<double>(b->Used() - u0);
-        const double projected = used * static_cast<double>(n) / static_cast<double>(done);
-        return projected > X() * static_cast<double>(lim - u0);
-    }
 }
 
 // Emulated-gate ladder telemetry (MTG_LADDER_EMULATED; printed under MTG_ROLLOUT_STATS).
@@ -3152,11 +3122,6 @@ namespace
             {
                 std::cerr << "[rollout-stats] orderfree fill-in: committed lines re-searched=" << g_fillin_passes.load()
                           << " units=" << g_fillin_units.load() << " still_truncated=" << g_fillin_still_truncated.load() << "\n";
-            }
-            if (idproj::g_aborts.load() > 0)
-            {
-                std::cerr << "[rollout-stats] id_proj_abort cuts=" << idproj::g_aborts.load()
-                          << " ceiling_units_left=" << idproj::g_room.load() << "\n";
             }
             if (g_idpass_starts.load() > 0)
             {
@@ -131821,7 +131786,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                                         FSLineCache* lc, SearchBudget* budget)
 {
     const heavyfangate::Frame _hfg(state);
-    // MTG_ID_PROJ_ABORT: the ladder's pass root (see idproj). Consumed before any return, so no other node sees it.
+    // MTG_IDPROJ_TRACE: the ladder's pass root (see idproj). Consumed before any return, so no other node sees it.
     const int idproj_root = idproj::t_arm;
     idproj::t_arm = 0;
     const long long idproj_u0 = (idproj_root && budget != nullptr) ? budget->Used() : 0;
@@ -133359,32 +133324,31 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     const std::size_t pre_n = pre_view.size();
     for (std::size_t pre_i = 0; pre_i < pre_n; ++pre_i)
     {
-        if (idproj_root != 0 && budget != nullptr && pre_i > 0)   // MTG_ID_PROJ_ABORT (see idproj)
-        {
-            if (idproj::Trace() && g_rollout_nest == 0 && p16::t_hyb_nest == 1)
-            {
-                char buf[256];
-                const std::size_t sig = best.phases.empty() ? 0 : std::hash<std::string>{}(PlanDesc(best.phases.front().plan));
-                std::snprintf(buf, sizeof buf, "[idproj] j=%s s=%llu T%d d=%d i=%zu n=%zu used=%lld abs=%lld lim=%lld olim=%lld best=%d sig=%zx\n",
-                              heurarm::t_job_name ? heurarm::t_job_name : "-",
-                              static_cast<unsigned long long>(state.game_seed), state.turn_number, depth, pre_i, pre_n,
-                              budget->Used() - idproj_u0, budget->Used(), budget->Limit(),
-                              budget->OverrunLimit() > 0 ? budget->OverrunLimit() - idproj_u0 : 0LL, best.win_turn, sig);
-                std::cerr << buf;
-            }
-            if (idproj_root == 2 && idproj::Projects(budget, idproj_u0, pre_i, pre_n))
-            {
-                if (s_rollout_stats)
-                {
-                    idproj::g_aborts.fetch_add(1, std::memory_order_relaxed);
-                    idproj::g_room.fetch_add(budget->OverrunLimit() - budget->Used(), std::memory_order_relaxed);
-                }
-                budget->SetOverrunLimit(std::max(1LL, budget->Used()));   // the ceiling, tightened to now: Overrun() holds
-                ++g_fs_trunc_events;
-                break;
-            }
-        }
         const TurnSolver::Plan& p = pre_view.At(pre_i, pre_syn);
+        if (idproj_root != 0 && budget != nullptr && g_rollout_nest == 0 && p16::t_hyb_nest == 1)   // MTG_IDPROJ_TRACE
+        {
+            char buf[256];
+            std::snprintf(buf, sizeof buf, "[idproj] j=%s s=%llu T%d d=%d i=%zu n=%zu used=%lld abs=%lld lim=%lld best=%d",
+                          heurarm::t_job_name ? heurarm::t_job_name : "-",
+                          static_cast<unsigned long long>(state.game_seed), state.turn_number, depth, pre_i, pre_n,
+                          budget->Used() - idproj_u0, budget->Used(), budget->Limit(), best.win_turn);
+            std::string sites;   // MTG_P17_LEDGER: this thread's cumulative per-site units (diff consecutive lines)
+            if (p17::On())
+            {
+                sites = " sites=";
+                for (int k = 0; k < unitsite::kSiteCount; ++k) { sites += (k ? "," : "") + std::to_string(p17::t_site[k]); }
+            }
+            std::string ax;   // the plan's axis pins and land drop, which PlanDesc does not name
+            for (const Action& a : p.actions)
+            {
+                if (a.kind == Action::Kind::PlayLand) { ax += " land=" + a.card_name; }
+                if (a.delve_exile >= 0) { ax += " delve=" + std::to_string(a.delve_exile); }
+            }
+            ax += " pb=" + std::to_string(p.putback_choice) + " pbg=" + std::to_string(p.putback_group)
+                + " po=" + std::to_string(p.ponder_choice) + " lt=" + std::to_string(p.looktake_choice)
+                + " bp=" + std::to_string(p.bp_choice);
+            std::cerr << (std::string(buf) + sites + ax + " plan=" + PlanDesc(p) + "\n");
+        }
         const int p_pos  = static_cast<int>(pre_i);
         if (idh_pending && p_pos > idh_rot) { break; }   // every lower-index plan was tried: the held end stands
         const int p_sidx = idh_static_idx(p_pos);
@@ -138150,7 +138114,7 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
         p18_pck = s_pck;
         const bool p18_pc_on = s_pabc && (pass_depth == 1 || s_pck) && p18_ab > 0 && pass_cut < root_cut;
         if (p18_pc_on) { rgc::t_pab_cut = pass_cut; rgc::t_pab_ucut = root_cut; }
-        idproj::t_arm = (idproj::On() || (idproj::OnP2() && have_prev)) ? 2 : 1;   // MTG_ID_PROJ_ABORT: this pass's root
+        idproj::t_arm = (idproj::Trace() && g_fsline_nest == 0 && g_rollout_nest == 0 && p16::t_hyb_nest == 1) ? 1 : 0;   // MTG_IDPROJ_TRACE: this pass's root
         SearchLine attempt = FSLineWin(state, pass_depth, max_turns, pass_cut, second_main, tt, &line_cache, budget);
         if (p18_pc_on) { rgc::t_pab_cut = rgc::t_pab_ucut = 0; }
         bool p18_asp_fail = false;
@@ -138175,7 +138139,15 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
                           heurarm::t_job_name ? heurarm::t_job_name : "-", static_cast<unsigned long long>(state.game_seed),
                           state.turn_number, pass_depth, aborted ? 1 : 0, budget ? budget->Used() - used_before : 0LL,
                           attempt.win_turn, sig, prev_line.win_turn);
-            std::cerr << buf;
+            std::string sites;   // MTG_P17_LEDGER: this thread's cumulative per-site units (see the [idproj] line)
+            if (p17::On())
+            {
+                sites = " sites=";
+                for (int k = 0; k < unitsite::kSiteCount; ++k) { sites += (k ? "," : "") + std::to_string(p17::t_site[k]); }
+            }
+            std::string out(buf);
+            out.pop_back();   // the '\n'
+            std::cerr << (out + sites + " plan=" + (attempt.phases.empty() ? std::string("-") : PlanDesc(attempt.phases.front().plan)) + "\n");
         }
         if ((p18_on || p18_ab > 0) && p18_asp_fail) { p16::Rec('A', pass_depth, 0, 0, 0, pass_cut, 0); }
 
