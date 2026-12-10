@@ -32,6 +32,7 @@
 #include <bit>            // std::popcount -- portable replacement for __builtin_popcount (MSVC has no such builtin)
 #include <memory>         // std::unique_ptr (MTG_MANA_CACHE_VERIFY_TAPS)
 #include <map>           // MTG_TAP_DEPTH_TRACE board census
+#include <unordered_map>
 
 // core/WorkCounters.h: MTG_MUTE_NO_STORE (default ON; see the declaration).
 bool workctr::MuteNoStoreOn()
@@ -8050,17 +8051,22 @@ std::vector<std::string> OrderedTutorTopPackages(const GameState& state, int con
     std::vector<std::string> legal = orderedtutor::Enumerate({copies.begin(), copies.end()}, pp.tutor_top_count);
     const auto preferred = ResolveProvider(state).OrderedTutorTopPriorityPackages(state, controller, pp);
     if (preferred.empty()) { return legal; }
+    std::unordered_map<std::string, std::size_t> legal_index;
+    legal_index.reserve(legal.size());
+    for (std::size_t i = 0; i < legal.size(); ++i) { legal_index.emplace(legal[i], i); }
+    std::vector<bool> emitted(legal.size(), false);
     std::vector<std::string> ranked;
     ranked.reserve(legal.size());
     for (const auto& names : preferred)
     {
         const std::string pin = orderedtutor::Encode(names);
-        if (std::find(legal.begin(), legal.end(), pin) == legal.end()
-            || std::find(ranked.begin(), ranked.end(), pin) != ranked.end()) { continue; }
-        ranked.push_back(pin);
+        const auto found = legal_index.find(pin);
+        if (found == legal_index.end() || emitted[found->second]) { continue; }
+        emitted[found->second] = true;
+        ranked.push_back(legal[found->second]);
     }
-    for (const std::string& pin : legal)
-    { if (std::find(ranked.begin(), ranked.end(), pin) == ranked.end()) { ranked.push_back(pin); } }
+    for (std::size_t i = 0; i < legal.size(); ++i)
+    { if (!emitted[i]) { ranked.push_back(legal[i]); } }
     return ranked;
 }
 
