@@ -10,7 +10,7 @@ Broad MTG_LAZY_LEAF_BUDGETED=1 wins4 cheaply (173590units) but changes T2 tutor,
 
 ## Narrow production candidate, only after feasibility is proved
 
-1. Maintain a normal AIEngine fallback-win target, distinct from all read-only m_nonconv/m_fd diagnostics. Reset it in HandleMulligan. Update only for real pre-combat fallback decisions with an actually simulated in-horizon committed_win (the existing verification relation committed_win-turn<=committed_sub_depth, bounded by max_turns). Full-line replay already retains its own phases; the missing scalar fallback continuation is the specific trigger.
+1. Maintain a normal AIEngine fallback-win target, distinct from all read-only m_nonconv/m_fd diagnostics. Reset it in HandleMulligan. Update only for real pre-combat fallback decisions with a STRICTLY FUTURE, actually simulated in-horizon committed_win (turn<committed_win<=max_turns and committed_win-turn<=committed_sub_depth). Current-round SolveWithLookahead can use projected wins_this_turn shortcuts, so those are not a future simulation certificate. Keep the target0/no-target by default, and do not arm from a blind-search hypothetical library. Full-line replay already retains its own phases; the missing scalar fallback continuation is the specific trigger.
 2. Pass that target to FullSearchLineHybrid as an optional final parameter (other callers default to no target). When the target is due, run the cheap depth1/current-round certificate pass BEFORE expensive rollout work. No overhead on earlier decisions and no activity inside keep/bottom trial games. The numeric TURN selector remains diagnostic-only for the first comparison; production need not depend on an arbitrary round number.
 3. Treat the target only as a reason to search for a complete current-board certificate. It is not proof that a changed board still wins, must not bypass legality/replay, and must not alter or suppress nonconv/FD reporting. A failed probe falls through with its work charged; unresolved inconsistency remains a blocker.
 4. Keep every m1/m2 phase and breakpoint record in the found line and use the existing committed queue across same-round extra turns. Do not enable the incomplete generic EtChain tape or introduce a second recording mechanism.
@@ -26,3 +26,5 @@ Broad MTG_LAZY_LEAF_BUDGETED=1 wins4 cheaply (173590units) but changes T2 tutor,
 - Measure all current-source changed games, blind policy study and cost gate; complete all3admission tiers. Existing broad lazy result is not an adoption measurement.
 
 If the p1 search cannot retain/reproduce the witness within the original budget, investigate retaining the earlier actual fallback continuation instead; do not spend an uncharged allowance or waive the detector.
+
+Read-only review also requires explicitly stashing/restoring this normal target alongside m_committed_line around shared-engine rollout entry, even when the rollout guards should keep it inert. No production code applied yet.
