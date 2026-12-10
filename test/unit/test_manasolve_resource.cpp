@@ -534,6 +534,84 @@ TEST_CASE("resource solver: an invalid untap pre-tap cannot mutate the board")
     CHECK(s.floating_mana.Total() == 0);
 }
 
+TEST_CASE("resource solver: repeated taps may choose different whole-bundle colours")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    GameState s = Board({ "Forest", "Forest", "Island", "Accomplished Alchemist", "Galvanic Alchemist",
+                          "Elvish Harbinger", "Seedcradle Witch" }, {});
+    s.players[0].life_gained_this_turn = 6;
+    s.battlefield[3].tapped = true;
+    s.battlefield[3].paired_with = 5; s.battlefield[4].paired_with = 4;
+    const auto self_cost = UntapUnitCost(s, 0, kUntapSoulbondSelf, s.battlefield[3], s.battlefield[3]);
+    const auto pump_cost = UntapUnitCost(s, 0, kUntapPumpTarget, s.battlefield[6], s.battlefield[3]);
+    REQUIRE(self_cost.has_value()); REQUIRE(pump_cost.has_value());
+    Action self;
+    self.kind = Action::Kind::ActivateUntap; self.card_name = "Accomplished Alchemist";
+    self.def = CardDatabase::Instance().Lookup(self.card_name);
+    self.sac_source_id = 4; self.sac_victim_id = 4; self.gy_exile_mode = kUntapSoulbondSelf;
+    self.chosen_x = 2; self.cost = *self_cost;
+    Action pump = self;
+    pump.card_name = "Seedcradle Witch"; pump.def = CardDatabase::Instance().Lookup(pump.card_name);
+    pump.sac_source_id = 7; pump.gy_exile_mode = kUntapPumpTarget;
+    pump.chosen_x = 1; pump.cost = *pump_cost;
+    TurnSolver::Plan plan;
+    plan.land_decided = true; plan.searched_order = true; plan.actions = { self, pump };
+    auto tap = [](const char* name, int id, Color colour)
+    {
+        TurnSolver::PreTap t; t.name = name; t.num = id; t.color = static_cast<int>(colour); return t;
+    };
+    // An explicit engine witness: three lands buy the first self-untap, the next
+    // tap makes UUUUUU, then the following tap makes GGGGGG. Harbinger supplies W.
+    std::vector<manaoracle::PayOption> script(5);
+    script[0].what = self_cost->ToString();
+    script[0].taps = { tap("Forest", 1, Color::Green), tap("Forest", 2, Color::Green), tap("Island", 3, Color::Blue) };
+    script[1].what = "tap-ahead"; script[1].taps = { tap("Accomplished Alchemist", 4, Color::Blue) };
+    script[2].what = self_cost->ToString(); script[2].stash.blue = 3;
+    script[3].what = "tap-ahead"; script[3].taps = { tap("Accomplished Alchemist", 4, Color::Green) };
+    script[4].what = pump_cost->ToString(); script[4].taps = { tap("Elvish Harbinger", 6, Color::White) };
+    script[4].stash.blue = 1; script[4].stash.green = 5;
+    GameState paid;
+    const auto proof = manasolve::CheckScript(s, plan, true, script, false, &paid);
+    REQUIRE_MESSAGE(proof.ok(), proof.why);
+    CHECK(paid.floating_mana.blue == 1); CHECK(paid.floating_mana.green == 5);
+    CHECK_FALSE(paid.battlefield[3].tapped);
+    GameState safe = s;
+    {
+        manaoracle::RealPayScope hook(safe, script);
+        TurnSolver::ApplyPlan(safe, plan, true);
+        CHECK_FALSE(hook.h.abandoned); CHECK(hook.h.next == script.size());
+    }
+    CHECK(safe.floating_mana.blue == 1); CHECK(safe.floating_mana.green == 5);
+
+    auto q = manasolve::LineQueryFromPlan(s, plan, true);
+    q.order = manasolve::OrderPolicy::Fixed;
+    auto solver = manasolve::MakeSolver("resource");
+    manasolve::ResourceMemoClear();
+    const auto v = manasolve::SolveChecked(*solver, q);
+    REQUIRE(v.kind == manasolve::Verdict::Payable);
+    CHECK(manasolve::CheckCertificate(q, v.cert).ok());
+    q.augment = true; q.augment_ext = false; q.want_cert = true;
+    const auto direct = manasolve::SolveChecked(*solver, q);
+    REQUIRE(direct.kind == manasolve::Verdict::Payable);
+    CHECK(manasolve::CheckCertificate(q, direct.cert).ok());
+    GameState realised = s;
+    {
+        manaoracle::RealPayScope hook(realised, direct.cert.script);
+        TurnSolver::ApplyPlan(realised, plan, true);
+        CHECK_FALSE(hook.h.abandoned); CHECK(hook.h.next == direct.cert.script.size());
+    }
+    CHECK(realised.floating_mana.Total() == 6);
+    CHECK_FALSE(realised.battlefield[3].tapped);
+
+    // Independence between taps must not split the six units of one tap into G+W.
+    GameState indivisible = Board({ "Accomplished Alchemist", "Seedcradle Witch" }, {});
+    indivisible.players[0].life_gained_this_turn = 6;
+    Action one = pump;
+    one.sac_source_id = 2; one.sac_victim_id = 1;
+    CHECK(Run(indivisible, { one }).kind == manasolve::Verdict::Unpayable);
+}
+
 TEST_CASE("resource solver: a live outlet consumes old and newly cast sacrifice fodder")
 {
     EnsureCards();

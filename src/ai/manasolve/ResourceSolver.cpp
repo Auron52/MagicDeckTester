@@ -176,7 +176,7 @@ struct Choice
     int src;
     std::vector<int> domain;     // AuraWindow: window index (m..0). FilterMode: -1 = free {C}, t >= 0 = fed at pos t.
                                  // UntapSelect: an index into `picks`. ColourPick: a colour ordinal
-    int event = -1;              // UntapSelect: which UntapEvent
+    int event = -1;              // UntapSelect: UntapEvent; ColourPick: pinned Retap (-1 = initial tap)
     std::vector<std::vector<int>> picks;   // UntapSelect: per domain value, the source indices given a second tap
 };
 // A single-event untap (Peregrine Drake / Cloud of Faeries "untap up to N lands" on ETB): N lands may tap again
@@ -199,6 +199,7 @@ struct Group
     bool untap = false;             // an untap event's second tap
     bool pinned = false;            // ...of a pinned target (the certificate names it)
     int untap_pos = -1;             // the position after which this second tap exists (cert: the first tap precedes it)
+    int colour_event = -1;          // pinned Retap index; its whole-bundle colour is independent of earlier taps
     std::uint64_t no_pos = 0;       // the order-free bound only: bit p = the group cannot pay position p's bills
 };
 
@@ -208,6 +209,8 @@ struct LineModel
     // certificates still execute that action once, with its original repeat count.
     std::vector<Step> event_steps;
     std::vector<int> event_outer_pos;
+    struct FixedColour { int src; int event; int colour; };
+    std::vector<FixedColour> fixed_colours;
     std::vector<Source> srcs;    // board sources, then in-line ones
     std::vector<Demand> demands;
     std::vector<Choice> choices;
@@ -1614,7 +1617,7 @@ BoardModel BuildBoard(const LineQuery& q)
 // with none, or one, the colour is fixed here (no search). Otherwise the colour-pick choice (GroupsFor restricts the
 // source's lanes to the picked colour; undecided = every colour, the relaxed bound).
 void RestrictColour(std::vector<Lane>& ls, int c) { for (Lane& l : ls) { if (l.mask & Bit(c)) { l.mask = Bit(c); } } }
-void ColourPickFor(LineModel& m, int i)
+void ColourPickFor(LineModel& m, int i, int event = -1)
 {
     Source& src = m.srcs[static_cast<std::size_t>(i)];
     if (!src.one_colour || src.lanes.empty()) { return; }
@@ -1623,19 +1626,40 @@ void ColourPickFor(LineModel& m, int i)
     if (total < 2) { return; }   // one unit: any colour, as the flow already treats it
     const Mask mask = src.lanes[0].mask;
     int want[6] = {};
-    for (const Demand& d : m.demands) { if (Popcount(d.mask & kAnyColour) < 5) { for (int c = 0; c < 5; ++c) { if (d.mask & mask & Bit(c)) { want[c] += d.amount; } } } }
+    int window_want[6] = {};
+    const bool per_tap = event >= 0 || std::any_of(m.retaps.begin(), m.retaps.end(),
+        [&](const Retap& r) { return r.src == i; });
+    const int from = event >= 0 ? m.retaps[static_cast<std::size_t>(event)].time : src.avail;
+    // A last, unused return does not make a tap or a colour choice.
+    if (event >= 0 && std::none_of(m.demands.begin(), m.demands.end(),
+        [&](const Demand& d) { return d.time >= from; })) { return; }
+    int next = kReserveTime;
+    for (const Retap& r : m.retaps)
+    { if (r.src == i && r.time > from) { next = std::min(next, r.time); } }
+    for (const Demand& d : m.demands)
+    {
+        if (Popcount(d.mask & kAnyColour) >= 5) { continue; }
+        for (int c = 0; c < 5; ++c)
+        {
+            if ((d.mask & mask & Bit(c)) == 0) { continue; }
+            want[c] += d.amount;
+            if (per_tap && d.time >= from && d.time < next) { window_want[c] += d.amount; }
+        }
+    }
     std::vector<int> dom;
     for (int c = 0; c < 5; ++c) { if (want[c] > 0) { dom.push_back(c); } }
-    std::stable_sort(dom.begin(), dom.end(), [&](int a, int b) { return want[a] > want[b]; });
+    std::stable_sort(dom.begin(), dom.end(), [&](int a, int b)
+    { return window_want[a] != window_want[b] ? window_want[a] > window_want[b] : want[a] > want[b]; });
     if (dom.size() <= 1)
     {
         const int c = dom.empty() ? LowestColour(mask & kAnyColour) : dom[0];
         if (c < 0) { return; }
+        if (per_tap) { m.fixed_colours.push_back({ i, event, c }); return; }
         RestrictColour(src.lanes, c);
         for (AuraArrival& a : src.auras) { RestrictColour(a.bonus, c); }
         return;
     }
-    Choice ch; ch.kind = ChoiceKind::ColourPick; ch.src = i; ch.domain = dom;
+    Choice ch; ch.kind = ChoiceKind::ColourPick; ch.src = i; ch.event = event; ch.domain = dom;
     m.choices.push_back(ch);
 }
 
@@ -1878,8 +1902,10 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
             for (int w = static_cast<int>(src.auras.size()); w >= 0; --w) { c.domain.push_back(w); }
             m.choices.push_back(c);
         }
-        ColourPickFor(m, static_cast<int>(i));
+        if (!src.tapped_now || src.land) { ColourPickFor(m, static_cast<int>(i)); }
     }
+    for (std::size_t r = 0; r < m.retaps.size(); ++r)
+    { ColourPickFor(m, m.retaps[r].src, static_cast<int>(r)); }
     // UNTAP-SELECT: per untap event, which lands tap again. Candidates: plain lands (tapped before the line, or
     // available by the event) whose Auras have all arrived by the untap; identical yields fold into one class, and the domain
     // is every count vector over the classes that untaps min(N, candidates) lands (untapping more never hurts).
@@ -2037,11 +2063,14 @@ void GroupsFor(const LineModel& m, const std::vector<int>& val, std::vector<Grou
     groups.clear(); extra.clear();
     int retire_time = kUndecided;
     std::vector<int> choice_of(m.srcs.size(), -1), window_of(m.srcs.size(), -1), colour_of(m.srcs.size(), -1);
+    std::vector<int> retap_colour_of(m.retaps.size(), -1);
     for (std::size_t c = 0; c < m.choices.size(); ++c)
     {
         const Choice& ch = m.choices[c];
         if (ch.kind == ChoiceKind::OutletRetire)
         { if (val[c] != kUndecided) { retire_time = val[c] * kSub; } continue; }
+        if (ch.kind == ChoiceKind::ColourPick && ch.event >= 0)
+        { retap_colour_of[static_cast<std::size_t>(ch.event)] = static_cast<int>(c); continue; }
         if (ch.src >= 0)
         {
             (ch.kind == ChoiceKind::AuraWindow ? window_of : ch.kind == ChoiceKind::ColourPick ? colour_of
@@ -2143,14 +2172,16 @@ void GroupsFor(const LineModel& m, const std::vector<int>& val, std::vector<Grou
         }
     }
     // PINNED RE-TAPS: each is one more full tap of its target from the untap on.
-    for (const Retap& r : m.retaps)
+    for (std::size_t ri = 0; ri < m.retaps.size(); ++ri)
     {
+        const Retap& r = m.retaps[ri];
         const Source& src = m.srcs[static_cast<std::size_t>(r.src)];
         for (int k = 0; k < r.n; ++k)
         {
             Group g; g.src = r.src; g.avail = std::max(r.time, src.avail); g.lanes = src.lanes; g.cap = CapOf(g.lanes);
             g.cost = (src.one_shot ? kWOneShot : 0) + (src.attacker ? kWAttacker : 0);
             g.untap = true; g.pinned = true; g.untap_pos = PosOfTime(r.time) - 1;
+            g.colour_event = static_cast<int>(ri);
             if (m.cycle_break && r.made_pos >= 0 && r.made_pos < 64) { g.no_pos = std::uint64_t{ 1 } << r.made_pos; }
             groups.push_back(g);
         }
@@ -2171,7 +2202,13 @@ void GroupsFor(const LineModel& m, const std::vector<int>& val, std::vector<Grou
         // Cycle-breaking bound: a source the line creates never pays the bill of the step that creates it.
         const int mp = m.srcs[static_cast<std::size_t>(g.src)].made_pos;
         if (m.cycle_break && mp >= 0 && mp < 64) { g.no_pos |= std::uint64_t{ 1 } << mp; }
-        const int ci = colour_of[static_cast<std::size_t>(g.src)];
+        for (const auto& fixed : m.fixed_colours)
+        {
+            if (fixed.src == g.src && fixed.event == g.colour_event)
+            { RestrictColour(g.lanes, fixed.colour); }
+        }
+        const int ci = g.colour_event >= 0 ? retap_colour_of[static_cast<std::size_t>(g.colour_event)]
+                                          : colour_of[static_cast<std::size_t>(g.src)];
         if (ci >= 0 && val[static_cast<std::size_t>(ci)] != kUndecided) { RestrictColour(g.lanes, val[static_cast<std::size_t>(ci)]); }
     }
 }
