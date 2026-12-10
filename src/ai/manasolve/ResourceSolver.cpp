@@ -1,0 +1,1298 @@
+// PROTOTYPE A: the resource-time solver. See ResourceSolver.h and docs/design/unified-mana-payment-solver.md §6.
+// Reporting only (the mana-solver spike): no play reads anything here.
+//
+// WHERE EACH MECHANIC LIVES (the flexibility record, §9.3 item 5). Every mechanic's mana knowledge is in ONE
+// function below; nothing else in the file names a card parameter:
+//   BoardSourceOf      -- what an untapped permanent on the board yields per tap (plain lands, duals, Karoos, rocks,
+//                         dorks, pain faces, energy faces, scaled dorks, Treasures, restricted mana, filters, and the
+//                         land Auras ALREADY on it)
+//   EffectOfLandDrop   -- a land played in the line (its own yield, enters-tapped, Karoo, filter)
+//   EffectOfLandAura   -- a land Aura cast in the line: one AuraArrival on its host (Wild Growth, Overgrowth,
+//                         Fertile Ground, Trace of Abundance, Utopia Sprawl with its pinned colour)
+//   EffectOfManaPermanent -- a rock / dork cast in the line
+//   EffectOfRitual     -- a ritual's float
+//   EffectOfReducer    -- a subtype / colour cost reducer, applied to later bills
+//   EffectOfTreasureMaker -- an ETB Treasure maker
+//   EffectOfSacForMana -- a declared SacForMana (Lotus Bloom, Generator Servant): the pinned float, source consumed
+//   CastUnmodeled      -- the explicit list of in-line effects NOT modelled yet, each with its reason
+// and the two CHOICE KINDS (the only extra search), in GroupsFor:
+//   aura-window        -- which of a host's land-Aura windows it taps in (before / between / after its Auras)
+//   filter-mode        -- a conversion source's mode (free {C} or fed) and, if fed, the step it is activated at
+#include "ResourceSolver.h"
+
+#include "../ManaPayment.h"
+#include "../../cards/CardDatabase.h"
+#include "../../core/SpellEffects.h"
+
+#include <algorithm>
+#include <array>
+#include <chrono>
+#include <cstdint>
+#include <cstring>
+#include <deque>
+#include <functional>
+#include <limits>
+#include <numeric>
+#include <unordered_map>
+
+namespace manasolve
+{
+namespace
+{
+using Mask = unsigned;
+constexpr Mask kAnyColour = 0x1Fu;   // W U B R G (Color ordinals 0..4)
+constexpr Mask kAllMana   = 0x3Fu;   // ...and {C} (ordinal 5)
+constexpr Mask kColourless = 1u << 5;
+inline Mask Bit(int c) { return 1u << c; }
+
+// ---- TIME --------------------------------------------------------------------------------------------
+// A resource is available from a time; a demand happens at a time; an edge exists when avail <= time.
+// Position p (in the REALISED order) owns the times [p*kSub, p*kSub + kSub): sources created by step p-1 are there
+// from p*kSub, the k-th fed filter activated during p's payment takes its feed at p*kSub+2k+1 and yields at
+// p*kSub+2k+2 (so it never feeds itself, and an earlier filter can feed a later one), and p's own bill is at the end.
+constexpr int kSub = 64;
+constexpr int kMaxFed = 28;
+constexpr int kReserveTime = 1 << 29;
+inline int TAfter(int pos) { return (pos + 1) * kSub; }
+inline int TPay(int pos) { return pos * kSub + kSub - 1; }
+inline int TFeed(int pos, int k) { return pos * kSub + 2 * k + 1; }
+inline int TFedOut(int pos, int k) { return pos * kSub + 2 * k + 2; }
+inline int PosOfTime(int t) { return t >= kReserveTime ? -1 : t / kSub; }
+
+// ---- OBJECTIVE (§6.4, §11 Q1's default order) as per-unit flow costs, tiers far apart ----------------------
+constexpr long long kWOneShot  = 1000000000000LL;
+constexpr long long kWAttacker = 1000000000LL;
+constexpr long long kWLife     = 1000000LL;
+constexpr long long kWEnergy   = 1000LL;
+constexpr long long kWHaste    = 10LL;
+
+// ---- THE MODEL --------------------------------------------------------------------------------------------
+struct Lane
+{
+    Mask mask = 0;
+    int  cap  = 0;
+    long long cost = 0;         // per unit (life / energy faces)
+    bool creature_only = false;
+    bool snow  = false;
+    bool haste = false;          // haste-tagged {C} (Generator Servant)
+    int  life  = 0, energy = 0;  // per unit, for the Objective record
+    int  role  = 0;              // 0 = the source's own unit; i >= 1 = the i-th any-colour land Aura's bonus (cert)
+};
+
+struct AuraArrival
+{
+    int time = 0;                // when the Aura is on the host (TAfter of its cast)
+    std::vector<Lane> bonus;
+    int aura_num = 0;
+};
+
+enum class SrcKind : std::uint8_t { Plain, Filter, Float };
+
+struct Source
+{
+    int num = 0;                 // Card::m_number (0 = a float / ritual)
+    std::string name;
+    SrcKind kind = SrcKind::Plain;
+    int  avail = 0;
+    bool attacker = false, one_shot = false, creature = false;
+    int  any_auras_now = 0;      // any-colour land Auras already on it (cert: PreTap::aura_colors)
+    bool land = false;
+    bool tapped_now = false;     // a land tapped before the line: it yields only if an untap event returns it
+    std::vector<Lane> lanes;     // Plain / Float: one tap's units. Filter: the free mode's lanes (+ Aura bonus)
+    std::vector<AuraArrival> auras;   // land Auras arriving in the line (aura-window choice)
+    // Filter (conversion) shape.
+    bool free_c = false;
+    Mask feed_mask = 0; int feed_amt = 0;
+    std::vector<Lane> fed_out;   // the fed mode's output lanes (+ Aura bonus)
+    bool fixed_out = false;      // ramp filter: outputs one of EACH colour
+};
+
+struct Demand
+{
+    int  time = 0;
+    Mask mask = 0;
+    int  amount = 0;
+    bool snow = false;
+    bool creature = false;       // a creature spell's bill (creature-only units may pay it)
+    bool noncreature = false;    // a noncreature spell (haste {C} spent here is wasted)
+    int  pos = -1;               // the realised position it belongs to; -1 = reserve
+    int  feed_src = -1;          // a filter's feed: the source it feeds
+};
+
+struct Reducer { int from_time; std::string subtype; Mask colour = 0; int amount = 1; bool creature_only = false; };
+
+// A choice point (extra search) around the flow.
+enum class ChoiceKind : std::uint8_t { AuraWindow, FilterMode, UntapSelect };
+struct Choice
+{
+    ChoiceKind kind;
+    int src;
+    std::vector<int> domain;     // AuraWindow: window index (m..0). FilterMode: -1 = free {C}, t >= 0 = fed at pos t.
+                                 // UntapSelect: an index into `picks`
+    int event = -1;              // UntapSelect: which UntapEvent
+    std::vector<std::vector<int>> picks;   // UntapSelect: per domain value, the source indices given a second tap
+};
+// A single-event untap (Peregrine Drake / Cloud of Faeries "untap up to N lands" on ETB): N lands may tap again
+// from `time`. Which lands is the untap-select choice (folded by identical land class).
+struct UntapEvent { int time = 0; int n = 0; };
+
+// One flow supply group: one tap of a source in one chosen variant (or a float bundle).
+struct Group
+{
+    int src = -1;
+    int avail = 0;
+    int cap = 0;
+    long long cost = 0;
+    std::vector<Lane> lanes;
+    int fed_pos = -1, fed_k = -1;   // a fed filter's activation (cert)
+    bool untap = false;             // an untap event's second tap
+};
+
+struct LineModel
+{
+    std::vector<Source> srcs;    // board sources, then in-line ones
+    std::vector<Demand> demands;
+    std::vector<Choice> choices;
+    std::vector<UntapEvent> untaps;
+    std::vector<int> fed_k_of;   // per source: its fed-filter ordinal (kFedOut slot), -1 none
+    std::vector<int> change_pos; // positions where new supply appears (filter activation candidates)
+    bool enabler_effect[256] = {};
+    std::vector<char> pays;      // per position: the step makes an outermost payment (a cast with a non-empty cost)
+    std::string hard_unmodeled;  // non-empty: the line holds something the model cannot answer
+    std::vector<std::string> soft_unmodeled;   // supply the model could not value (ignored: Payable stays sound)
+};
+
+// ---- FLOW: a small min-cost max-flow (successive shortest paths, SPFA) --------------------------------
+struct Flow
+{
+    struct E { int to, cap; long long cost; };
+    std::vector<E> e;
+    std::vector<std::vector<int>> g;
+    explicit Flow(int n) : g(static_cast<std::size_t>(n)) {}
+    int Add(int a, int b, int cap, long long cost)
+    {
+        g[a].push_back(static_cast<int>(e.size())); e.push_back({ b, cap, cost });
+        g[b].push_back(static_cast<int>(e.size())); e.push_back({ a, 0, -cost });
+        return static_cast<int>(e.size()) - 2;
+    }
+    // Returns the max flow; minimises cost among max flows when use_cost.
+    int Run(int s, int t, bool use_cost, long long* total_cost)
+    {
+        const int n = static_cast<int>(g.size());
+        int flow = 0; long long cost = 0;
+        std::vector<long long> dist(static_cast<std::size_t>(n));
+        std::vector<int> pe(static_cast<std::size_t>(n));
+        std::vector<char> inq(static_cast<std::size_t>(n));
+        for (;;)
+        {
+            std::fill(dist.begin(), dist.end(), std::numeric_limits<long long>::max());
+            std::fill(pe.begin(), pe.end(), -1);
+            dist[s] = 0;
+            std::deque<int> q; q.push_back(s); inq[s] = 1;
+            while (!q.empty())
+            {
+                const int u = q.front(); q.pop_front(); inq[u] = 0;
+                for (int id : g[u])
+                {
+                    const E& ed = e[id];
+                    if (ed.cap <= 0) { continue; }
+                    const long long nd = dist[u] + (use_cost ? ed.cost : 1);
+                    if (nd < dist[ed.to]) { dist[ed.to] = nd; pe[ed.to] = id; if (!inq[ed.to]) { inq[ed.to] = 1; q.push_back(ed.to); } }
+                }
+            }
+            if (pe[t] < 0) { break; }
+            int push = std::numeric_limits<int>::max();
+            for (int v = t; v != s; v = e[pe[v] ^ 1].to) { push = std::min(push, e[pe[v]].cap); }
+            for (int v = t; v != s; v = e[pe[v] ^ 1].to) { e[pe[v]].cap -= push; e[pe[v] ^ 1].cap += push; cost += static_cast<long long>(push) * e[pe[v]].cost; }
+            flow += push;
+        }
+        if (total_cost != nullptr) { *total_cost = cost; }
+        return flow;
+    }
+};
+
+bool LaneServes(const Lane& l, int lane_avail, const Demand& d)
+{
+    if (lane_avail > d.time) { return false; }
+    if ((l.mask & d.mask) == 0) { return false; }
+    if (d.snow && !l.snow) { return false; }
+    if (l.creature_only && !d.creature) { return false; }
+    return true;
+}
+
+struct Solved
+{
+    bool ok = false;
+    long long cost = 0;
+    // per group, per lane, per demand: units
+    std::vector<std::vector<std::vector<std::pair<int, int>>>> use;   // [group][lane] -> (demand, units)
+};
+
+Solved RunFlow(const std::vector<Group>& groups, const std::vector<Demand>& dem, bool use_cost, bool want_use)
+{
+    Solved out;
+    int need = 0;
+    for (const Demand& d : dem) { need += d.amount; }
+    if (need == 0) { out.ok = true; out.use.resize(groups.size()); for (std::size_t i = 0; i < groups.size(); ++i) { out.use[i].resize(groups[i].lanes.size()); } return out; }
+    int n = 2;
+    std::vector<int> gnode(groups.size()), lbase(groups.size());
+    for (std::size_t i = 0; i < groups.size(); ++i) { gnode[i] = n++; lbase[i] = n; n += static_cast<int>(groups[i].lanes.size()); }
+    const int dbase = n; n += static_cast<int>(dem.size());
+    Flow f(n);
+    for (std::size_t j = 0; j < dem.size(); ++j) { f.Add(dbase + static_cast<int>(j), 1, dem[j].amount, 0); }
+    std::vector<std::vector<std::vector<std::pair<int, int>>>> edge_ids(groups.size());   // [g][lane] -> (demand, edge)
+    for (std::size_t i = 0; i < groups.size(); ++i)
+    {
+        const Group& gr = groups[i];
+        f.Add(0, gnode[i], gr.cap, 0);
+        edge_ids[i].resize(gr.lanes.size());
+        for (std::size_t l = 0; l < gr.lanes.size(); ++l)
+        {
+            const Lane& ln = gr.lanes[l];
+            f.Add(gnode[i], lbase[i] + static_cast<int>(l), ln.cap, gr.cost + ln.cost);
+            for (std::size_t j = 0; j < dem.size(); ++j)
+            {
+                const Demand& d = dem[j];
+                if (d.feed_src >= 0 && d.feed_src == gr.src && gr.fed_k >= 0) { continue; }   // never feeds itself
+                if (!LaneServes(ln, gr.avail, d)) { continue; }
+                const long long c = (ln.haste && d.noncreature) ? kWHaste : 0;
+                edge_ids[i][l].push_back({ static_cast<int>(j), f.Add(lbase[i] + static_cast<int>(l), dbase + static_cast<int>(j), ln.cap, c) });
+            }
+        }
+    }
+    long long cost = 0;
+    const int got = f.Run(0, 1, use_cost, &cost);
+    out.ok = got == need;
+    out.cost = cost;
+    if (want_use && out.ok)
+    {
+        out.use.resize(groups.size());
+        for (std::size_t i = 0; i < groups.size(); ++i)
+        {
+            out.use[i].resize(groups[i].lanes.size());
+            for (std::size_t l = 0; l < groups[i].lanes.size(); ++l)
+                for (const auto& [j, id] : edge_ids[i][l])
+                {
+                    const int used = f.e[static_cast<std::size_t>(id) ^ 1].cap;
+                    if (used > 0) { out.use[i][l].push_back({ j, used }); }
+                }
+        }
+    }
+    return out;
+}
+
+// ---- BOARD SOURCES: one function per source shape ----------------------------------------------------
+Mask MaskOf(const std::vector<Color>& cs) { Mask m = 0; for (Color c : cs) { m |= Bit(static_cast<int>(c)); } return m; }
+Mask MaskOfLetters(const std::string& s)
+{
+    Mask m = 0;
+    for (char ch : s)
+    {
+        const char* hit = std::strchr("WUBRGC", ch);
+        if (hit != nullptr && ch != '\0') { m |= Bit(static_cast<int>(hit - "WUBRGC")); }
+    }
+    return m;
+}
+int Popcount(Mask m) { return __builtin_popcount(m); }
+int LowestColour(Mask m) { return m == 0 ? -1 : __builtin_ctz(m); }
+
+// The bonus lanes of the land Auras already attached to `land` (in battlefield order: the order
+// LandAuraAddToPoolOfLand credits them in, and the order a PreTap's aura_colors are matched).
+std::vector<Lane> AuraBonusNow(const GameState& s, const Permanent& land, int& any_auras)
+{
+    std::vector<Lane> out;
+    any_auras = 0;
+    if (!land.card.IsLand()) { return out; }
+    for (const Permanent& a : s.battlefield)
+    {
+        if (a.aura_attached_to != land.card.m_number || a.controller_index != land.controller_index) { continue; }
+        const CardDefinition* ad = CardDatabase::Instance().LookupCached(a.card);
+        if (ad == nullptr || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
+        const std::vector<Color>& prod = LandAuraProducesFor(*ad, a);
+        Lane l;
+        l.cap = ad->params.land_aura_extra_mana;
+        if (prod.empty()) { l.mask = kAnyColour; l.role = ++any_auras; }
+        else { l.mask = MaskOf(prod); }
+        out.push_back(l);
+    }
+    return out;
+}
+
+// One tap's lanes from a plain source's produced letters and its own yield (Karoo bundles, Sol Ring, duals).
+// Returns false when the yield shape is not one the model knows.
+bool PlainLanes(const CardDefinition& d, Mask letters, int own, std::vector<Lane>& lanes, std::string& why)
+{
+    const CardParams& q = d.params;
+    if (own <= 0) { return true; }
+    if (own == 1 || Popcount(letters) == 1 || q.produces_any_combination)
+    {
+        Lane l; l.mask = letters; l.cap = own; lanes.push_back(l); return true;
+    }
+    if (Popcount(letters) == own)   // a fixed bundle: one of each (Karoo {U}{R})
+    {
+        for (int c = 0; c < 6; ++c) { if (letters & Bit(c)) { Lane l; l.mask = Bit(c); l.cap = 1; lanes.push_back(l); } }
+        return true;
+    }
+    why = "multi-unit multi-colour source shape: " + d.card.m_name.str();
+    return false;
+}
+
+// THE FILTER (conversion) mechanic, for a board filter and a filter played in the line alike:
+//   is_filter        "{G/U},{T}: Add {G}{G}, {G}{U} or {U}{U}" -- feed one of its colours, two units of its colours;
+//   ramp_filter      "{1},{T}: Add {U}{R}" -- feed any unit, one of EACH colour (no free mode);
+//   any_color_filter "{1},{T}: Add one mana of any colour" -- feed any unit, one unit (pure fixing);
+// plus the free "{T}: Add {C}" mode unless filter_no_free_colorless. The mode and the activation step are the
+// filter-mode choice (GroupsFor); the feed is a demand, the outputs a timed supply.
+void FilterShape(const CardParams& q, bool snow, Source& src)
+{
+    src.kind = SrcKind::Filter;
+    src.free_c = (q.is_filter || q.any_color_filter) && !q.filter_no_free_colorless;
+    const Mask prod = MaskOf(q.produces);
+    auto out = [&](Mask m, int cap) { Lane l; l.mask = m; l.cap = cap; l.snow = snow; src.fed_out.push_back(l); };
+    src.feed_amt = 1;
+    if (q.is_filter) { src.feed_mask = prod; out(prod, 2); }
+    else if (q.ramp_filter) { src.feed_mask = kAllMana; src.fixed_out = true; for (int c = 0; c < 6; ++c) { if (prod & Bit(c)) { out(Bit(c), 1); } } }
+    else { src.feed_mask = kAllMana; out(prod, 1); }
+    if (src.free_c) { Lane l; l.mask = kColourless; l.cap = 1; l.snow = snow; src.lanes.push_back(l); }
+}
+
+// What an untapped board permanent yields. Returns false (with a soft reason) when it is a source the model cannot
+// value; true with no lanes when it is not a source at all.
+bool BoardSourceOf(const GameState& s, const Permanent& p, Source& src, std::string& why)
+{
+    const int a = s.active_player_index;
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+    if (d == nullptr) { return true; }
+    const CardParams& q = d->params;
+    src.num = p.card.m_number;
+    src.name = p.card.m_name.str();
+    src.creature = p.card.IsCreature();
+    src.land = p.card.IsLand();
+    src.avail = 0;
+    const bool snow = p.card.HasSupertype(Supertype::Snow);
+    // RESTRICTED mana (creature spells only) is not in the hand-tap offer; model it here as creature-only lanes.
+    if (q.creature_mana_only)
+    {
+        if (!CanTapNow(p, s.battlefield)) { return true; }
+        if (!q.mana_only_subtype.empty()) { why = "subtype-restricted mana: " + src.name; return false; }
+        Lane l; l.mask = MaskOf(EffectiveProducesFor(s, a, *d, &p)); l.cap = std::max(1, q.produces_amount);
+        l.creature_only = true; l.snow = snow;
+        src.lanes.push_back(l);
+        return true;
+    }
+    if (BigSpellOnlySource(q)) { why = "big-spell-only mana: " + src.name; return false; }
+    const HumanPreTapOffer o = HumanPreTapOfferFor(s, p);
+    using R = HumanPreTapOffer::Route;
+    if (o.route == R::None || o.route == R::SacAction) { return true; }   // not a source (SacAction: only as a step)
+    int any_auras = 0;
+    std::vector<Lane> bonus = AuraBonusNow(s, p, any_auras);
+    src.any_auras_now = any_auras;
+    for (Lane& l : bonus) { l.snow = snow; }
+    src.attacker = p.card.IsCreature() && !p.entered_this_turn && s.phase == Phase::PreCombatMain;
+    if (q.untap_target_land) { why = "untap-target-land source (Arbor Elf / Satyr re-tap): " + src.name; return false; }
+    if (q.storage_land || q.domain_mana || q.energy_per_colored_tap > 0 || q.mana_per_creature_feeder_generic > 0)
+    { why = "source shape not built: " + src.name; return false; }
+    if (o.route == R::PaySac)   // Treasure: one-shot, any colour it offers
+    {
+        Lane l; l.mask = MaskOfLetters(o.free_faces); l.cap = std::max(1, o.sac_amount); l.snow = snow;
+        src.lanes.push_back(l);
+        src.one_shot = true;
+        return true;
+    }
+    if (o.route == R::Conversion)
+    {
+        FilterShape(q, snow, src);
+        for (const Lane& b : bonus) { src.lanes.push_back(b); src.fed_out.push_back(b); }
+        return true;
+    }
+    // PLAIN: lands, dorks, rocks, scaled dorks.
+    const Mask letters = MaskOfLetters(o.free_faces);
+    int own = PermanentManaYield(s, p, *d) - LandAuraBonus(s, p);
+    if (IsScaledManaDork(*d)) { own = ScaledDorkCount(s, a, *d); }
+    std::vector<Lane> lanes;
+    if (!PlainLanes(*d, letters, own, lanes, why)) { return false; }
+    // PAIN: a coloured face that deals damage (painland: its {C} is painless unless every mode hurts).
+    if (q.tap_self_damage > 0)
+    {
+        std::vector<Lane> split;
+        for (const Lane& l : lanes)
+        {
+            Lane hurt = l; hurt.mask = q.tap_self_damage_any_mode ? l.mask : (l.mask & ~kColourless);
+            hurt.life = q.tap_self_damage; hurt.cost = kWLife * q.tap_self_damage;
+            if (!q.tap_self_damage_any_mode && (l.mask & kColourless)) { Lane free = l; free.mask = kColourless; split.push_back(free); }
+            if (hurt.mask != 0) { split.push_back(hurt); }
+        }
+        lanes.swap(split);
+    }
+    for (Lane& l : lanes) { l.snow = snow; }
+    src.lanes = lanes;
+    for (const Lane& b : bonus) { src.lanes.push_back(b); }
+    return true;
+}
+
+// ---- THE LINE: bills and in-line effects, one function per mechanic ---------------------------------------
+void AddBill(const ManaCost& c0, int time, int pos, bool creature, bool noncreature, std::vector<Demand>& out)
+{
+    ManaCost c = c0;
+    int col[6] = { c.white, c.blue, c.black, c.red, c.green, c.colorless };
+    std::vector<Mask> hyb;
+    for (int h = 0; h < c.hybrid_count; ++h)
+    {
+        const int x = c.hybrid_pair[h] >> 4, y = c.hybrid_pair[h] & 15;
+        if (x >= 0 && x < 6 && col[x] > 0) { --col[x]; }
+        hyb.push_back(Bit(x) | Bit(y));
+    }
+    auto push = [&](Mask m, int amt, bool snow)
+    {
+        if (amt <= 0) { return; }
+        Demand d; d.time = time; d.mask = m; d.amount = amt; d.snow = snow; d.creature = creature; d.noncreature = noncreature; d.pos = pos;
+        out.push_back(d);
+    };
+    for (int k = 0; k < 6; ++k) { push(Bit(k), col[k], false); }
+    for (Mask m : hyb) { push(m, 1, false); }
+    const int snow = std::min<int>(c.snow_pips, c.generic);
+    push(kAllMana, snow, true);
+    push(kAllMana, c.generic - snow, false);
+}
+
+int FindSrc(const LineModel& m, int num)
+{
+    for (std::size_t i = 0; i < m.srcs.size(); ++i) { if (m.srcs[i].num == num && num != 0) { return static_cast<int>(i); } }
+    return -1;
+}
+
+// A land played at `pos`.
+void EffectOfLandDrop(const GameState& s, const Step& st, int pos, bool enters_tapped, LineModel& m)
+{
+    const CardDefinition* d = st.def;
+    if (d == nullptr) { m.hard_unmodeled = "land with no definition"; return; }
+    // A FETCH: the land it finds is what yields (the plan pins it); it enters as that land would.
+    if (!st.pins.fetch_target.empty())
+    {
+        d = CardDatabase::Instance().Lookup(st.pins.fetch_target);
+        if (d == nullptr) { m.hard_unmodeled = "fetch target unknown: " + st.pins.fetch_target; return; }
+    }
+    if (!st.pins.land_face.empty() && st.pins.land_face != "front") { m.hard_unmodeled = "MDFC back face land"; return; }
+    if (enters_tapped || d->params.etb_bounce_land) { return; }   // no mana this phase (a Karoo's victim may tap first)
+    const CardParams& q = d->params;
+    Source src;
+    src.num = -1000 - pos;   // not on the board yet: a synthetic number (cert taps it by name)
+    src.name = d->card.m_name.str();
+    src.avail = TAfter(pos);
+    src.land = true;
+    const bool snow = d->card.HasSupertype(Supertype::Snow);
+    if (q.is_filter || q.ramp_filter || q.any_color_filter)
+    {
+        FilterShape(q, snow, src);
+    }
+    else
+    {
+        if (q.storage_land || q.domain_mana || q.reflecting || q.energy_per_colored_tap > 0 || q.mana_per_creature_feeder_generic > 0
+            || q.tap_self_damage > 0)
+        { m.soft_unmodeled.push_back("in-line land shape not built: " + src.name); return; }
+        std::string why;
+        if (!PlainLanes(*d, MaskOf(q.produces), ManaProducedPerTap(*d), src.lanes, why)) { m.soft_unmodeled.push_back(why); return; }
+        for (Lane& l : src.lanes) { l.snow = snow; }
+    }
+    (void)s;
+    m.srcs.push_back(src);
+    m.enabler_effect[pos] = true;
+}
+
+// A land Aura cast at `pos` onto its pinned host.
+void EffectOfLandAura(const Step& st, int pos, LineModel& m)
+{
+    const CardParams& q = st.def->params;
+    const int host = st.pins.aura_host;
+    int h = FindSrc(m, host);
+    if (h < 0)
+    {
+        // A land played in this line has a synthetic number; the plan pins the real one. Match an in-line land by
+        // being the only one (one land drop per turn).
+        for (std::size_t i = 0; i < m.srcs.size(); ++i) { if (m.srcs[i].num <= -1000) { h = static_cast<int>(i); } }
+        if (h < 0) { return; }   // host tapped, absent or not a source: the Aura adds nothing this phase
+    }
+    AuraArrival arr;
+    arr.time = TAfter(pos);
+    Lane l;
+    l.cap = q.land_aura_extra_mana;
+    if (q.etb_choose_color)
+    {
+        if (st.pins.chosen_colour < 0 || st.pins.chosen_colour > 4) { m.hard_unmodeled = "land Aura colour not pinned"; return; }
+        l.mask = Bit(st.pins.chosen_colour);      // Utopia Sprawl: the plan's pinned colour, nothing more
+    }
+    else if (q.land_aura_produces.empty())
+    {
+        l.mask = kAnyColour;
+        int any = m.srcs[static_cast<std::size_t>(h)].any_auras_now;
+        for (const AuraArrival& a : m.srcs[static_cast<std::size_t>(h)].auras) { for (const Lane& b : a.bonus) { if (b.role > 0) { ++any; } } }
+        l.role = any + 1;
+    }
+    else { l.mask = MaskOf(q.land_aura_produces); }
+    if (!m.srcs[static_cast<std::size_t>(h)].lanes.empty()) { l.snow = m.srcs[static_cast<std::size_t>(h)].lanes[0].snow; }
+    arr.bonus.push_back(l);
+    m.srcs[static_cast<std::size_t>(h)].auras.push_back(arr);
+    m.enabler_effect[pos] = true;
+}
+
+// A rock or dork cast at `pos`.
+void EffectOfManaPermanent(const Step& st, int pos, LineModel& m)
+{
+    const CardDefinition& d = *st.def;
+    const CardParams& q = d.params;
+    if (d.card.IsCreature()) { return; }   // a dork is summoning sick (haste grants not modelled: soft below)
+    if (q.enters_tapped || q.etb_choose_color) { return; }
+    Source src;
+    src.num = -2000 - pos;
+    src.name = d.card.m_name.str();
+    src.avail = TAfter(pos);
+    std::string why;
+    if (q.is_filter || q.ramp_filter || q.any_color_filter || q.sac_for_mana_amount > 0)
+    { m.soft_unmodeled.push_back("in-line conversion / sacrifice rock not built: " + src.name); return; }
+    if (!PlainLanes(d, MaskOf(q.produces), ManaProducedPerTap(d), src.lanes, why)) { m.soft_unmodeled.push_back(why); return; }
+    m.srcs.push_back(src);
+    m.enabler_effect[pos] = true;
+}
+
+void EffectOfRitual(const Step& st, int pos, LineModel& m)
+{
+    const CardParams& q = st.def->params;
+    if (q.ritual_float_gy_self_bonus) { m.soft_unmodeled.push_back("ritual graveyard bonus: " + st.def->card.m_name.str()); }
+    Source src;
+    src.kind = SrcKind::Float;
+    src.name = st.def->card.m_name.str();
+    src.avail = TAfter(pos);
+    Lane l;
+    l.cap = q.ritual_floating_mana;
+    l.mask = q.ritual_float_color.empty() ? kAnyColour : MaskOfLetters(q.ritual_float_color);
+    src.lanes.push_back(l);
+    m.srcs.push_back(src);
+    m.enabler_effect[pos] = true;
+}
+
+void EffectOfReducer(const Step& st, int pos, std::vector<Reducer>& reds, LineModel& m)
+{
+    const CardParams& q = st.def->params;
+    if (!q.reduces_spell_color.empty())
+    { Reducer r; r.from_time = TAfter(pos); r.colour = MaskOfLetters(q.reduces_spell_color); reds.push_back(r); }
+    if (!q.reduces_spell_subtype.empty())
+    {
+        if (!q.reduces_spell_subtype_also.empty() || q.reduces_spell_subtype_colorless_only)
+        { m.hard_unmodeled = "reducer variant not built: " + st.def->card.m_name.str(); return; }
+        Reducer r; r.from_time = TAfter(pos); r.subtype = q.reduces_spell_subtype; r.amount = q.reduces_spell_subtype_amount;
+        r.creature_only = q.reduces_spell_subtype_creature_only;
+        reds.push_back(r);
+    }
+    m.enabler_effect[pos] = true;
+}
+
+void EffectOfTreasureMaker(const Step& st, int pos, LineModel& m)
+{
+    for (int i = 0; i < st.def->params.etb_creates_treasures; ++i)
+    {
+        Source src;
+        src.name = "Treasure";
+        src.avail = TAfter(pos);
+        src.one_shot = true;
+        src.num = -3000 - pos * 8 - i;
+        Lane l; l.mask = kAnyColour; l.cap = 1;
+        src.lanes.push_back(l);
+        m.srcs.push_back(src);
+    }
+    m.enabler_effect[pos] = true;
+}
+
+void EffectOfSacForMana(const GameState& s, const Step& st, int pos, LineModel& m)
+{
+    const int h = FindSrc(m, st.pins.source_id);
+    if (h >= 0) { m.srcs.erase(m.srcs.begin() + h); }   // tapped / sacrificed by the action, never a payment source
+    const Permanent* p = nullptr;
+    for (const Permanent& x : s.battlefield) { if (x.card.m_number == st.pins.source_id) { p = &x; } }
+    const CardDefinition* d = p != nullptr ? CardDatabase::Instance().LookupCached(p->card) : st.def;
+    if (d == nullptr) { m.hard_unmodeled = "SacForMana source unknown"; return; }
+    const CardParams& q = d->params;
+    Source src;
+    src.kind = SrcKind::Float;
+    src.name = d->card.m_name.str();
+    src.avail = TAfter(pos);
+    Lane l;
+    l.cap = std::max(1, q.sac_for_mana_amount);
+    if (st.pins.chosen_colour >= 0) { l.mask = Bit(st.pins.chosen_colour); }
+    else if (!q.sac_for_mana_color.empty()) { l.mask = MaskOfLetters(q.sac_for_mana_color); }
+    else { m.hard_unmodeled = "SacForMana colour not pinned"; return; }
+    l.haste = q.sac_for_mana_grants_haste;
+    src.lanes.push_back(l);
+    m.srcs.push_back(src);
+    m.enabler_effect[pos] = true;
+}
+
+// THE SINGLE-EVENT UNTAP mechanic (Peregrine Drake, Cloud of Faeries): N lands may tap again once the creature has
+// entered. Pure supply; which lands is the untap-select choice built in BuildLine.
+void EffectOfUntapLands(const Step& st, int pos, LineModel& m)
+{
+    UntapEvent e; e.time = TAfter(pos); e.n = st.def->params.etb_untap_lands;
+    m.untaps.push_back(e);
+    m.enabler_effect[pos] = true;
+}
+
+// The in-line effects NOT modelled yet. "hard": the line cannot be answered. "soft": an effect that can only ADD
+// supply, so a line payable without it is still payable (the certificate does not use it).
+void CastUnmodeled(const GameState& s, const Step& st, int pos, LineModel& m)
+{
+    const CardParams& q = st.def->params;
+    const std::string nm = st.def->card.m_name.str();
+    if (q.creates_treasures > 0) { m.soft_unmodeled.push_back("treasure trigger: " + nm); m.enabler_effect[pos] = true; }
+    if (q.land_tap_bonus > 0) { m.soft_unmodeled.push_back("land-tap amplifier: " + nm); m.enabler_effect[pos] = true; }
+    if (q.untap_target_land) { m.soft_unmodeled.push_back("Arbor Elf shape cast: " + nm); }
+    if (q.cost_less_per_basic_land_type > 0 || q.cost_less_controlled_dragon_mv || q.cost_less_per_life_below_start)
+    { if (pos > 0) { m.hard_unmodeled = "dynamic cost after earlier steps: " + nm; } }
+    // A scaled dork on the board grown by this cast: its tap-time choice is not built.
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index || p.tapped) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && IsScaledManaDork(*d) && CastGrowsScaledDork(*d, p, *st.def))
+        { m.soft_unmodeled.push_back("scaler grown in the line (tap-time choice not built): " + d->card.m_name.str()); m.enabler_effect[pos] = true; }
+    }
+}
+
+bool MatchesReducer(const Reducer& r, const CardDefinition& d)
+{
+    if (r.colour != 0)
+    {
+        const ManaCost& c = d.card.m_mana_cost;
+        const int col[5] = { c.white, c.blue, c.black, c.red, c.green };
+        for (int k = 0; k < 5; ++k) { if ((r.colour & Bit(k)) && col[k] > 0) { return true; } }
+        return false;
+    }
+    if (r.creature_only && !d.card.IsCreature()) { return false; }
+    for (const std::string& st : d.card.m_subtypes) { if (st == r.subtype) { return true; } }
+    return false;
+}
+
+// ---- the solver ----------------------------------------------------------------------------------------
+struct BoardModel
+{
+    std::vector<Source> srcs;
+    std::vector<std::string> soft;
+    std::string hard;
+    std::vector<char> land_enters_tapped;   // per step (line facts read off the board: part of the key)
+    std::string key;
+};
+
+void KeyInt(std::string& k, long long v) { k.append(reinterpret_cast<const char*>(&v), sizeof v); }
+void KeyStr(std::string& k, const std::string& s) { KeyInt(k, static_cast<long long>(s.size())); k += s; }
+void KeyLanes(std::string& k, const std::vector<Lane>& ls)
+{
+    KeyInt(k, static_cast<long long>(ls.size()));
+    for (const Lane& l : ls) { KeyInt(k, l.mask | (l.cap << 8) | (l.creature_only << 16) | (l.snow << 17) | (l.haste << 18) | (l.role << 20)); KeyInt(k, l.cost); }
+}
+
+BoardModel BuildBoard(const LineQuery& q)
+{
+    BoardModel bm;
+    const GameState& s = *q.board;
+    const int a = s.active_player_index;
+    if (a != q.controller) { bm.hard = "query controller is not the active player"; }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != a) { continue; }
+        if (std::find(q.keep_untapped.begin(), q.keep_untapped.end(), p.card.m_number) != q.keep_untapped.end()) { continue; }
+        Source src;
+        std::string why;
+        if (p.tapped)
+        {
+            // A tapped LAND is supply only through an untap event: model it as if untapped, flagged.
+            if (!p.card.IsLand()) { continue; }
+            Permanent u = p; u.tapped = false;
+            if (!BoardSourceOf(s, u, src, why) || src.kind != SrcKind::Plain || src.lanes.empty()) { continue; }
+            src.tapped_now = true;
+            bm.srcs.push_back(src);
+            continue;
+        }
+        if (!BoardSourceOf(s, p, src, why)) { bm.soft.push_back(why); continue; }
+        if (src.lanes.empty() && src.fed_out.empty()) { continue; }
+        bm.srcs.push_back(src);
+    }
+    // The floating pool.
+    {
+        const ManaPool& f = s.floating_mana;
+        const int col[6] = { f.white, f.blue, f.black, f.red, f.green, f.colorless };
+        for (int c = 0; c < 6; ++c)
+        {
+            if (col[c] <= 0) { continue; }
+            Source src; src.kind = SrcKind::Float; src.name = "float"; Lane l; l.mask = Bit(c); l.cap = col[c];
+            if (c == 5 && s.floating_haste_c > 0) { Lane h = l; h.cap = std::min(col[c], s.floating_haste_c); h.haste = true; l.cap -= h.cap; if (h.cap > 0) { src.lanes.push_back(h); } }
+            if (l.cap > 0) { src.lanes.push_back(l); }
+            bm.srcs.push_back(src);
+        }
+        if (f.wild > 0) { bm.hard = "wild units in the floating pool"; }
+        const ManaPool& cf = s.floating_creature_mana;
+        if (cf.Total() > 0) { bm.soft.push_back("creature-only floating mana"); }
+        if (s.floating_bigspell_mana.Total() > 0) { bm.soft.push_back("big-spell floating mana"); }
+    }
+    for (const Permanent& p : s.battlefield)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.land_tap_bonus > 0) { bm.hard = "land-tap amplifier on the battlefield: " + d->card.m_name.str(); }
+    }
+    // Line facts read off the board.
+    bm.land_enters_tapped.assign(q.steps.size(), 0);
+    for (std::size_t i = 0; i < q.steps.size(); ++i)
+    {
+        const Step& st = q.steps[i];
+        if (st.kind != StepKind::Land || st.def == nullptr) { continue; }
+        const CardDefinition* ld = st.pins.fetch_target.empty() ? st.def : CardDatabase::Instance().Lookup(st.pins.fetch_target);
+        if (ld != nullptr) { bm.land_enters_tapped[i] = LandWouldEnterTapped(s, *ld) ? 1 : 0; }
+    }
+    // THE KEY: the serialized model + the line.
+    std::string& k = bm.key;
+    KeyInt(k, static_cast<long long>(s.phase == Phase::PreCombatMain));
+    KeyStr(k, bm.hard);
+    KeyInt(k, static_cast<long long>(bm.soft.size()));
+    for (const std::string& w : bm.soft) { KeyStr(k, w); }
+    for (const Source& src : bm.srcs)
+    {
+        KeyInt(k, src.num); KeyStr(k, src.name);
+        KeyInt(k, static_cast<int>(src.kind) | (src.attacker << 4) | (src.one_shot << 5) | (src.creature << 6) | (src.free_c << 7) | (src.fixed_out << 8) | (src.land << 9) | (src.tapped_now << 10));
+        KeyInt(k, src.feed_mask | (src.feed_amt << 8) | (src.any_auras_now << 16));
+        KeyLanes(k, src.lanes); KeyLanes(k, src.fed_out);
+    }
+    KeyInt(k, -1);
+    KeyInt(k, static_cast<int>(q.order)); KeyInt(k, q.has_continuation);
+    for (std::size_t i = 0; i < q.steps.size(); ++i)
+    {
+        const Step& st = q.steps[i];
+        const Pins& p = st.pins;
+        KeyInt(k, static_cast<int>(st.kind)); KeyInt(k, static_cast<int>(st.action.kind));
+        KeyStr(k, st.def != nullptr ? st.def->card.m_name.str() : st.action.card_name.str());
+        const ManaCost& c = p.cost;
+        KeyInt(k, c.generic | (c.white << 8) | (c.blue << 16) | (c.black << 24));
+        KeyInt(k, c.red | (c.green << 8) | (c.colorless << 16) | (c.snow_pips << 24));
+        KeyInt(k, c.hybrid_count); for (int h = 0; h < c.hybrid_count; ++h) { KeyInt(k, c.hybrid_pair[h]); }
+        KeyInt(k, p.aura_host); KeyInt(k, p.chosen_colour); KeyInt(k, p.source_id); KeyInt(k, static_cast<int>(p.alt));
+        KeyStr(k, p.fetch_target); KeyStr(k, p.land_face); KeyInt(k, bm.land_enters_tapped[i]);
+    }
+    for (const ReserveDemand& r : q.reserve.demands)
+    { KeyInt(k, r.cost.generic | (r.cost.white << 8) | (r.cost.blue << 16) | (r.cost.black << 24)); KeyInt(k, r.cost.red | (r.cost.green << 8) | (r.cost.colorless << 16) | (r.for_creature << 24)); }
+    return bm;
+}
+
+// Build the line model for one realised order.
+LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<int>& ord)
+{
+    LineModel m;
+    m.srcs = bm.srcs;
+    if (!bm.hard.empty()) { m.hard_unmodeled = bm.hard; return m; }
+    m.soft_unmodeled = bm.soft;
+    const GameState& s = *q.board;
+    std::vector<Reducer> reds;
+    m.pays.assign(ord.size(), 0);
+    for (std::size_t pos = 0; pos < ord.size() && m.hard_unmodeled.empty(); ++pos)
+    {
+        const int ip = static_cast<int>(pos);
+        const Step& st = q.steps[static_cast<std::size_t>(ord[pos])];
+        m.pays[pos] = st.kind == StepKind::Cast && st.pins.cost.ManaValue() > 0 ? 1 : 0;
+        switch (st.kind)
+        {
+        case StepKind::Land:
+            EffectOfLandDrop(s, st, ip, bm.land_enters_tapped[static_cast<std::size_t>(ord[pos])] != 0, m);
+            break;
+        case StepKind::Cast:
+        {
+            if (st.def == nullptr) { m.hard_unmodeled = "cast with no definition"; break; }
+            if (st.action.kind != Action::Kind::CastFromHand) { m.hard_unmodeled = "cast kind not built (graveyard / Vial)"; break; }
+            const CardParams& cp = st.def->params;
+            ManaCost bill = st.pins.cost;
+            if (st.pins.alt == AltCost::FreeCast) { bill = ManaCost{}; }
+            for (const Reducer& r : reds)
+            { if (r.from_time <= TPay(ip) && MatchesReducer(r, *st.def)) { bill.generic = std::max(0, bill.generic - r.amount); } }
+            const bool creature = st.def->card.IsCreature() && st.pins.alt != AltCost::Adventure;
+            AddBill(bill, TPay(ip), ip, creature, !creature, m.demands);
+            if (cp.is_land_aura && cp.land_aura_extra_mana > 0) { EffectOfLandAura(st, ip, m); }
+            if ((cp.mana_rock || st.def->tmpl == CardTemplate::ManaDork) && !cp.is_land_aura) { EffectOfManaPermanent(st, ip, m); }
+            if (cp.ritual_floating_mana > 0) { EffectOfRitual(st, ip, m); }
+            if (!cp.reduces_spell_color.empty() || !cp.reduces_spell_subtype.empty()) { EffectOfReducer(st, ip, reds, m); }
+            if (cp.etb_creates_treasures > 0) { EffectOfTreasureMaker(st, ip, m); }
+            if (cp.etb_untap_lands > 0) { EffectOfUntapLands(st, ip, m); }
+            CastUnmodeled(s, st, ip, m);
+            break;
+        }
+        case StepKind::ManaAction:
+            if (st.action.kind == Action::Kind::SacForMana) { EffectOfSacForMana(s, st, ip, m); }
+            else { m.hard_unmodeled = "mana action not built: bank tap"; }
+            break;
+        case StepKind::Activation:
+            m.hard_unmodeled = "activation not built";
+            break;
+        case StepKind::Special:
+            if (st.action.kind == Action::Kind::Suspend) { AddBill(st.pins.cost, TPay(ip), ip, false, true, m.demands); }
+            else { m.hard_unmodeled = "special step not built"; }
+            break;
+        }
+    }
+    for (const ReserveDemand& r : q.reserve.demands) { AddBill(r.cost, kReserveTime, -1, r.for_creature, !r.for_creature, m.demands); }
+    // Choice points and filter activation candidates.
+    m.change_pos.push_back(0);
+    for (const Source& src : m.srcs) { if (src.avail > 0) { m.change_pos.push_back(PosOfTime(src.avail)); } }
+    std::sort(m.change_pos.begin(), m.change_pos.end());
+    m.change_pos.erase(std::unique(m.change_pos.begin(), m.change_pos.end()), m.change_pos.end());
+    m.fed_k_of.assign(m.srcs.size(), -1);
+    int fed_k = 0;
+    for (std::size_t i = 0; i < m.srcs.size(); ++i)
+    {
+        const Source& src = m.srcs[i];
+        if (src.kind == SrcKind::Filter)
+        {
+            Choice c; c.kind = ChoiceKind::FilterMode; c.src = static_cast<int>(i);
+            const int first = PosOfTime(src.avail);
+            bool first_done = false;
+            for (int p0 : m.change_pos)
+            {
+                int p = std::max(p0, first);
+                while (p < static_cast<int>(ord.size()) && m.pays[static_cast<std::size_t>(p)] == 0) { ++p; }   // taps ride a payment
+                if (p >= static_cast<int>(ord.size())) { continue; }
+                if (std::find(c.domain.begin(), c.domain.end(), p) != c.domain.end()) { continue; }
+                c.domain.push_back(p);
+                if (!first_done) { first_done = true; if (src.free_c) { c.domain.push_back(-1); } }
+            }
+            if (!first_done && src.free_c) { c.domain.push_back(-1); }
+            if (c.domain.empty()) { c.domain.push_back(-2); }   // never usable
+            if (fed_k >= kMaxFed) { m.hard_unmodeled = "more fed filters than the time slots"; }
+            m.fed_k_of[i] = fed_k++;
+            m.choices.push_back(c);
+        }
+        else if (!src.auras.empty())
+        {
+            Choice c; c.kind = ChoiceKind::AuraWindow; c.src = static_cast<int>(i);
+            for (int w = static_cast<int>(src.auras.size()); w >= 0; --w) { c.domain.push_back(w); }
+            m.choices.push_back(c);
+        }
+    }
+    // UNTAP-SELECT: per untap event, which lands tap again. Candidates: plain lands (tapped before the line, or
+    // available by the event) with no Aura arriving in the line; identical lands fold into one class, and the domain
+    // is every count vector over the classes that untaps min(N, candidates) lands (untapping more never hurts).
+    for (std::size_t e = 0; e < m.untaps.size(); ++e)
+    {
+        const UntapEvent& ev = m.untaps[e];
+        std::vector<std::vector<int>> cls;   // source indices per class
+        std::vector<std::string> keys;
+        for (std::size_t i = 0; i < m.srcs.size(); ++i)
+        {
+            const Source& src = m.srcs[i];
+            if (!src.land || src.kind != SrcKind::Plain || !src.auras.empty() || src.avail > ev.time) { continue; }
+            std::string k; KeyLanes(k, src.lanes);
+            auto it = std::find(keys.begin(), keys.end(), k);
+            if (it == keys.end()) { keys.push_back(k); cls.push_back({ static_cast<int>(i) }); }
+            else { cls[static_cast<std::size_t>(it - keys.begin())].push_back(static_cast<int>(i)); }
+        }
+        int total = 0; for (const auto& c : cls) { total += static_cast<int>(c.size()); }
+        const int want = std::min(ev.n, total);
+        Choice ch; ch.kind = ChoiceKind::UntapSelect; ch.event = static_cast<int>(e); ch.src = -1;
+        std::vector<int> x(cls.size(), 0);
+        std::function<void(std::size_t, int)> rec = [&](std::size_t i, int left)
+        {
+            if (i == cls.size())
+            {
+                if (left != 0) { return; }
+                std::vector<int> pick;
+                for (std::size_t c = 0; c < cls.size(); ++c) { for (int k = 0; k < x[c]; ++k) { pick.push_back(cls[c][static_cast<std::size_t>(k)]); } }
+                ch.domain.push_back(static_cast<int>(ch.picks.size()));
+                ch.picks.push_back(pick);
+                return;
+            }
+            for (int k = std::min(left, static_cast<int>(cls[i].size())); k >= 0; --k) { x[i] = k; rec(i + 1, left - k); }
+            x[i] = 0;
+        };
+        rec(0, want);
+        if (ch.picks.empty()) { continue; }
+        m.choices.push_back(ch);
+    }
+    return m;
+}
+
+// The supply groups for an assignment of the choice points: `val[c]` is the chosen domain value, or INT_MIN for an
+// undecided choice (RELAXED: every variant at once, which only over-approximates supply and drops feeds).
+constexpr int kUndecided = std::numeric_limits<int>::min();
+void GroupsFor(const LineModel& m, const std::vector<int>& val, std::vector<Group>& groups, std::vector<Demand>& extra)
+{
+    groups.clear(); extra.clear();
+    std::vector<int> choice_of(m.srcs.size(), -1);
+    for (std::size_t c = 0; c < m.choices.size(); ++c)
+    {
+        const Choice& ch = m.choices[c];
+        if (ch.src >= 0) { choice_of[static_cast<std::size_t>(ch.src)] = static_cast<int>(c); continue; }
+        // UNTAP-SELECT: the chosen lands' second tap, from the event on (undecided: every candidate, RELAXED).
+        const UntapEvent& ev = m.untaps[static_cast<std::size_t>(ch.event)];
+        std::vector<int> who;
+        if (val[c] == kUndecided) { for (const auto& p : ch.picks) { for (int i : p) { if (std::find(who.begin(), who.end(), i) == who.end()) { who.push_back(i); } } } }
+        else { who = ch.picks[static_cast<std::size_t>(val[c])]; }
+        for (int i : who)
+        {
+            const Source& src = m.srcs[static_cast<std::size_t>(i)];
+            Group g; g.src = i; g.avail = std::max(ev.time, src.avail); g.lanes = src.lanes;
+            g.cost = (src.one_shot ? kWOneShot : 0) + (src.attacker ? kWAttacker : 0);
+            for (const Lane& l : g.lanes) { g.cap += l.cap; }
+            g.untap = true;
+            groups.push_back(g);
+        }
+    }
+    for (std::size_t i = 0; i < m.srcs.size(); ++i)
+    {
+        const Source& src = m.srcs[i];
+        const long long gcost = (src.one_shot ? kWOneShot : 0) + (src.attacker ? kWAttacker : 0);
+        auto cap_of = [](const std::vector<Lane>& ls) { int n = 0; for (const Lane& l : ls) { n += l.cap; } return n; };
+        const int ci = choice_of[i];
+        if (src.tapped_now) { continue; }   // only an untap event's second tap (below)
+        if (src.kind == SrcKind::Filter)
+        {
+            const int v = ci >= 0 ? val[static_cast<std::size_t>(ci)] : -1;
+            if (v == kUndecided)
+            {
+                Group g; g.src = static_cast<int>(i); g.avail = src.avail; g.cost = gcost;
+                g.lanes = src.lanes; g.lanes.insert(g.lanes.end(), src.fed_out.begin(), src.fed_out.end());
+                g.cap = std::max(cap_of(src.lanes), cap_of(src.fed_out));
+                groups.push_back(g);
+            }
+            else if (v == -1)
+            {
+                Group g; g.src = static_cast<int>(i); g.avail = src.avail; g.cost = gcost; g.lanes = src.lanes; g.cap = cap_of(g.lanes);
+                groups.push_back(g);
+            }
+            else if (v >= 0)
+            {
+                const int k = m.fed_k_of[i];
+                Group g; g.src = static_cast<int>(i); g.avail = TFedOut(v, k); g.cost = gcost; g.lanes = src.fed_out; g.cap = cap_of(g.lanes);
+                g.fed_pos = v; g.fed_k = k;
+                groups.push_back(g);
+                Demand d; d.time = TFeed(v, k); d.mask = src.feed_mask; d.amount = src.feed_amt; d.pos = v; d.feed_src = static_cast<int>(i);
+                extra.push_back(d);
+            }
+            continue;
+        }
+        if (src.auras.empty() || ci < 0)
+        {
+            Group g; g.src = static_cast<int>(i); g.avail = src.avail; g.cost = gcost; g.lanes = src.lanes; g.cap = cap_of(g.lanes);
+            groups.push_back(g);
+            continue;
+        }
+        const int v = val[static_cast<std::size_t>(ci)];
+        if (v == kUndecided)
+        {
+            Group g; g.src = static_cast<int>(i); g.avail = src.avail; g.cost = gcost; g.lanes = src.lanes; g.cap = cap_of(g.lanes);
+            groups.push_back(g);
+            for (const AuraArrival& a : src.auras)
+            { Group b; b.src = static_cast<int>(i); b.avail = a.time; b.lanes = a.bonus; b.cap = cap_of(b.lanes); b.cost = gcost; groups.push_back(b); }
+        }
+        else
+        {
+            Group g; g.src = static_cast<int>(i); g.cost = gcost;
+            g.avail = v == 0 ? src.avail : std::max(src.avail, src.auras[static_cast<std::size_t>(v - 1)].time);
+            g.lanes = src.lanes;
+            for (int w = 0; w < v; ++w) { const auto& b = src.auras[static_cast<std::size_t>(w)].bonus; g.lanes.insert(g.lanes.end(), b.begin(), b.end()); }
+            g.cap = cap_of(g.lanes);
+            groups.push_back(g);
+        }
+    }
+}
+
+struct SearchStats
+{
+    long long leaves = 0, nodes = 0;
+    long long aura_fires = 0, aura_leaves = 0, filter_fires = 0, filter_leaves = 0;
+    long long aura_ns = 0, filter_ns = 0;
+    long long untap_fires = 0, untap_leaves = 0, untap_ns = 0;
+    bool capped = false;
+};
+
+bool Feasible(const LineModel& m, const std::vector<int>& val)
+{
+    std::vector<Group> gs; std::vector<Demand> extra;
+    GroupsFor(m, val, gs, extra);
+    std::vector<Demand> d = m.demands; d.insert(d.end(), extra.begin(), extra.end());
+    return RunFlow(gs, d, false, false).ok;
+}
+
+// Depth-first over the choice points with relaxed pruning. Fills `val` with the first feasible full assignment.
+bool Search(const LineModel& m, std::vector<int>& val, std::size_t c, SearchBudget* budget, SearchStats& ss)
+{
+    ++ss.nodes;
+    if (budget != nullptr && !budget->Unlimited() && budget->Exhausted()) { ss.capped = true; return false; }
+    if (budget != nullptr) { budget->Consume(1); }
+    if (!Feasible(m, val)) { if (c == m.choices.size()) { ++ss.leaves; } return false; }
+    if (c == m.choices.size()) { ++ss.leaves; return true; }
+    const Choice& ch = m.choices[c];
+    const auto t0 = std::chrono::steady_clock::now();
+    const long long leaves0 = ss.leaves;
+    (ch.kind == ChoiceKind::AuraWindow ? ss.aura_fires : ch.kind == ChoiceKind::FilterMode ? ss.filter_fires : ss.untap_fires) += 1;
+    bool found = false;
+    for (int v : ch.domain)
+    {
+        val[c] = v;
+        if (Search(m, val, c + 1, budget, ss)) { found = true; break; }
+        if (ss.capped) { break; }
+    }
+    if (!found) { val[c] = kUndecided; }
+    const long long ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count();
+    if (ch.kind == ChoiceKind::AuraWindow) { ss.aura_leaves += ss.leaves - leaves0; ss.aura_ns += ns; }
+    else if (ch.kind == ChoiceKind::FilterMode) { ss.filter_leaves += ss.leaves - leaves0; ss.filter_ns += ns; }
+    else { ss.untap_leaves += ss.leaves - leaves0; ss.untap_ns += ns; }
+    return found;
+}
+
+// The certificate for a solved leaf: taps per realised step and the floats set aside.
+// A group is TAPPED at the earliest position any of its units pays (or its fed activation); a group serving only the
+// reserve is left untapped. Every unit of a tap enters the float then; the stash after a step is the float still
+// owed to later steps (or never spent), which is exactly what the step's payment must hold back.
+int UnitColour(const Lane& ln, const Demand& d)
+{
+    if ((ln.mask & d.mask & kColourless) && Popcount(d.mask) > 1) { return 5; }   // a generic pip: {C} first
+    return LowestColour(ln.mask & d.mask);
+}
+
+void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<int>& ord, const std::vector<Group>& gs,
+                      const std::vector<Demand>& dem, const Solved& sol, Verdict& v)
+{
+    constexpr int kNever = std::numeric_limits<int>::max();
+    const std::size_t n = ord.size();
+    Certificate& cert = v.cert;
+    cert.order = ord;
+    cert.per_step.assign(n, StepPayment{});
+    std::vector<std::array<int, 7>> add(n), use(n);   // per position: units entering / leaving the float (6 = haste {C})
+    for (auto& x : add) { x.fill(0); }
+    for (auto& x : use) { x.fill(0); }
+    for (std::size_t gi = 0; gi < gs.size(); ++gi)
+    {
+        const Group& g = gs[gi];
+        const Source& src = m.srcs[static_cast<std::size_t>(g.src)];
+        int pos = kNever;
+        for (std::size_t l = 0; l < g.lanes.size(); ++l)
+            for (const auto& [j, u] : sol.use[gi][l]) { (void)u; const int p = dem[static_cast<std::size_t>(j)].pos; if (p >= 0) { pos = std::min(pos, p); } }
+        if (g.fed_pos >= 0) { pos = std::min(pos, g.fed_pos); }
+        // A float (the starting pool, a ritual, a SacForMana) exists from its own time whether or not it is used.
+        const bool is_float = src.kind == SrcKind::Float;
+        if (is_float) { pos = src.avail == 0 ? -1 : PosOfTime(src.avail); }
+        if (pos == kNever || pos >= static_cast<int>(n)) { continue; }
+        TurnSolver::PreTap t; t.name = src.name; t.num = src.num > 0 ? src.num : 0; t.color = -1;
+        std::vector<int> combo;
+        for (std::size_t l = 0; l < g.lanes.size(); ++l)
+        {
+            const Lane& ln = g.lanes[l];
+            int left = ln.cap;
+            auto credit = [&](int colour, int units)
+            {
+                if (pos >= 0) { add[static_cast<std::size_t>(pos)][static_cast<std::size_t>(colour)] += units; if (ln.haste) { add[static_cast<std::size_t>(pos)][6] += units; } }
+                if (ln.role == 0 && t.color < 0) { t.color = colour; }
+                for (int k = 0; k < units; ++k)
+                {
+                    if (ln.role > 0) { t.aura_colors.push_back(colour); }
+                    if (g.fed_k >= 0 && ln.role == 0) { combo.push_back(colour); }
+                }
+            };
+            for (const auto& [j, u] : sol.use[gi][l])
+            {
+                const Demand& d = dem[static_cast<std::size_t>(j)];
+                const int colour = UnitColour(ln, d);
+                credit(colour, u);
+                left -= u;
+                if (d.pos >= 0)
+                {
+                    use[static_cast<std::size_t>(d.pos)][static_cast<std::size_t>(colour)] += u;
+                    if (ln.haste) { use[static_cast<std::size_t>(d.pos)][6] += u; }
+                }
+                v.obj.life += ln.life * u; v.obj.energy += ln.energy * u;
+                if (ln.haste && d.noncreature) { v.obj.haste_c_wasted += u; }
+            }
+            if (left > 0 && !is_float) { credit(LowestColour(ln.mask), left); }
+            else if (left > 0 && pos >= 0) { add[static_cast<std::size_t>(pos)][static_cast<std::size_t>(LowestColour(ln.mask))] += left; }
+        }
+        if (is_float) { continue; }   // floating already / made by its own step: nothing to tap
+        if (g.fed_k >= 0)
+        {
+            std::sort(combo.begin(), combo.end());
+            if (combo.size() >= 2) { t.combo = combo; t.color = -1; }
+            else if (combo.size() == 1) { t.color = combo[0]; }
+        }
+        else if (g.lanes.size() >= 2 && std::all_of(g.lanes.begin(), g.lanes.end(), [](const Lane& x) { return x.role == 0 && Popcount(x.mask) == 1 && x.cap == 1; }))
+        { t.color = -1; }   // a fixed bundle (Karoo): the tap yields all of it
+        Tap tp; tp.tap = t; tp.units = g.cap;
+        cert.per_step[static_cast<std::size_t>(pos)].taps.push_back(tp);
+        if (src.one_shot) { ++v.obj.one_shots; }
+        if (src.attacker) { ++v.obj.attackers; }
+    }
+    // The stash, position by position, from the starting float on.
+    const ManaPool& f0 = q.board->floating_mana;
+    int flt[7] = { f0.white, f0.blue, f0.black, f0.red, f0.green, f0.colorless, q.board->floating_haste_c };
+    for (std::size_t p = 0; p < n; ++p)
+    {
+        for (int c = 0; c < 7; ++c) { flt[c] += add[p][static_cast<std::size_t>(c)] - use[p][static_cast<std::size_t>(c)]; }
+        StepPayment& sp = cert.per_step[p];
+        if (m.pays[p] == 0) { continue; }   // no payment here: the float simply carries (the checker's per-step rule)
+        sp.stash.white = flt[0]; sp.stash.blue = flt[1]; sp.stash.black = flt[2];
+        sp.stash.red = flt[3]; sp.stash.green = flt[4]; sp.stash.colorless = flt[5];
+        sp.stash_haste = flt[6];
+    }
+    cert.floats_after.white = flt[0]; cert.floats_after.blue = flt[1]; cert.floats_after.black = flt[2];
+    cert.floats_after.red = flt[3]; cert.floats_after.green = flt[4]; cert.floats_after.colorless = flt[5];
+}
+
+// ---- the memo ----------------------------------------------------------------------------------------
+struct MemoEntry { Verdict v; long long units = 0; };
+thread_local std::unordered_map<std::string, MemoEntry> t_memo;
+thread_local std::string t_last_key;
+constexpr std::size_t kMemoMax = 200000;
+
+class ResourceSolver final : public IPaySolver
+{
+public:
+    const char* Name() const override { return "resource"; }
+
+    bool Relaxed(const LineQuery& q) override
+    {
+        if (q.steps.empty()) { return true; }
+        const BoardModel bm = BuildBoard(q);
+        if (!bm.hard.empty()) { return true; }
+        std::vector<int> ord(q.steps.size());
+        std::iota(ord.begin(), ord.end(), 0);
+        if (q.order == OrderPolicy::NearestPayable) { return true; }   // any order: not bounded here yet
+        LineModel m = BuildLine(q, bm, ord);
+        if (!m.hard_unmodeled.empty() || !m.soft_unmodeled.empty()) { return true; }
+        std::vector<int> val(m.choices.size(), kUndecided);
+        return Feasible(m, val);
+    }
+
+    Verdict Solve(const LineQuery& q) override
+    {
+        Verdict v;
+        t_last_key.clear();
+        if (q.steps.empty()) { v.kind = Verdict::Payable; return v; }   // DO NOTHING: the idle pass is always payable
+        if (q.has_continuation) { v.kind = Verdict::Unmodeled; v.unmodeled_reason = "breakpoint continuation"; return v; }
+        const BoardModel bm = BuildBoard(q);
+        t_last_key = bm.key;
+        auto it = t_memo.find(bm.key);
+        if (it != t_memo.end())
+        {
+            Verdict hit = it->second.v;
+            hit.stats.memo_hit = true;
+            if (q.budget != nullptr && it->second.units > 0) { q.budget->Consume(it->second.units); }   // replay the charge
+            return hit;
+        }
+        v = SolveUncached(q, bm);
+        if (v.kind != Verdict::Capped)
+        {
+            if (t_memo.size() >= kMemoMax) { t_memo.clear(); }
+            t_memo.emplace(bm.key, MemoEntry{ v, v.stats.units });
+        }
+        return v;
+    }
+
+private:
+    // Try one realised order. Returns Payable / Unpayable / Unmodeled / Capped.
+    Verdict TryOrder(const LineQuery& q, const BoardModel& bm, const std::vector<int>& ord, SearchStats& ss, bool want_cert)
+    {
+        Verdict v;
+        LineModel m = BuildLine(q, bm, ord);
+        if (!m.hard_unmodeled.empty()) { v.kind = Verdict::Unmodeled; v.unmodeled_reason = m.hard_unmodeled; return v; }
+        std::vector<int> val(m.choices.size(), kUndecided);
+        const bool ok = Search(m, val, 0, q.budget, ss);
+        if (ss.capped) { v.kind = Verdict::Capped; return v; }
+        if (!ok)
+        {
+            if (!m.soft_unmodeled.empty()) { v.kind = Verdict::Unmodeled; v.unmodeled_reason = "needs unmodelled supply: " + m.soft_unmodeled[0]; return v; }
+            v.kind = Verdict::Unpayable;
+            return v;
+        }
+        v.kind = Verdict::Payable;
+        if (want_cert)
+        {
+            std::vector<Group> gs; std::vector<Demand> extra;
+            GroupsFor(m, val, gs, extra);
+            std::vector<Demand> dem = m.demands; dem.insert(dem.end(), extra.begin(), extra.end());
+            const Solved sol = RunFlow(gs, dem, /*use_cost=*/true, /*want_use=*/true);
+            if (!sol.ok) { v.kind = Verdict::Unmodeled; v.unmodeled_reason = "internal: feasible leaf failed its costed flow"; return v; }
+            BuildCertificate(q, m, ord, gs, dem, sol, v);
+        }
+        v.stats.choice_points = static_cast<int>(m.choices.size());
+        return v;
+    }
+
+    static bool IsEnabler(const LineQuery& q, const BoardModel& bm, int step)
+    {
+        // An enabler changes supply, yields or costs for LATER steps (§6.3): asked by building a one-step line.
+        std::vector<int> one{ step };
+        LineModel m = BuildLine(q, bm, one);
+        return m.enabler_effect[0] || q.steps[static_cast<std::size_t>(step)].kind == StepKind::Land;
+    }
+
+    Verdict SolveUncached(const LineQuery& q, const BoardModel& bm)
+    {
+        SearchStats ss;
+        const int n = static_cast<int>(q.steps.size());
+        if (n > 250) { Verdict v; v.kind = Verdict::Unmodeled; v.unmodeled_reason = "line too long"; return v; }
+        std::vector<int> anchor(static_cast<std::size_t>(n));
+        std::iota(anchor.begin(), anchor.end(), 0);
+        Verdict v = TryOrder(q, bm, anchor, ss, true);
+        long long order_leaves = 1, order_ns = 0;
+        if (v.kind == Verdict::Unpayable && q.order == OrderPolicy::NearestPayable)
+        {
+            const auto t0 = std::chrono::steady_clock::now();
+            std::vector<int> ena, plain;
+            for (int i = 0; i < n; ++i) { (IsEnabler(q, bm, i) ? ena : plain).push_back(i); }
+            if (ena.size() > 7) { v.kind = Verdict::Unmodeled; v.unmodeled_reason = "order search over more than 7 enablers not built"; }
+            else
+            {
+                // Enabler permutations, nearest (fewest inversions vs the anchor) first; plain steps last.
+                std::vector<std::vector<int>> perms;
+                std::vector<int> p = ena;
+                do { perms.push_back(p); } while (std::next_permutation(p.begin(), p.end()));
+                auto inv = [](const std::vector<int>& x) { int k = 0; for (std::size_t i = 0; i < x.size(); ++i) for (std::size_t j = i + 1; j < x.size(); ++j) { if (x[i] > x[j]) { ++k; } } return k; };
+                std::stable_sort(perms.begin(), perms.end(), [&](const auto& a, const auto& b) { return inv(a) < inv(b); });
+                Verdict best; best.kind = Verdict::Unpayable;
+                for (const std::vector<int>& e : perms)
+                {
+                    // First the plain steps in their anchor slots (the enablers permuted among the enabler slots)...
+                    std::vector<int> merged; std::size_t ei = 0;
+                    for (int i = 0; i < n; ++i)
+                    { const bool is_e = std::find(ena.begin(), ena.end(), i) != ena.end(); merged.push_back(is_e ? e[ei++] : i); }
+                    ++order_leaves;
+                    Verdict t = TryOrder(q, bm, merged, ss, true);
+                    if (t.kind != Verdict::Unpayable) { best = t; break; }
+                    // ...then the plain steps last.
+                    std::vector<int> last = e; last.insert(last.end(), plain.begin(), plain.end());
+                    if (last == merged) { continue; }
+                    ++order_leaves;
+                    t = TryOrder(q, bm, last, ss, true);
+                    if (t.kind != Verdict::Unpayable) { best = t; break; }
+                }
+                if (best.kind != Verdict::Unpayable) { v = best; }
+            }
+            order_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count();
+            v.stats.uses.push_back(ChoiceUse{ "order-search", 1, order_leaves, order_ns });
+        }
+        if (v.kind == Verdict::Unpayable)
+        {
+            // The first step no payment reaches: the shortest infeasible prefix of the anchor.
+            for (int k = 1; k <= n; ++k)
+            {
+                std::vector<int> pre(anchor.begin(), anchor.begin() + k);
+                SearchStats s2;
+                Verdict t = TryOrder(q, bm, pre, s2, false);
+                if (t.kind == Verdict::Unpayable) { v.fail_step = k - 1; break; }
+            }
+        }
+        if (ss.aura_fires > 0) { v.stats.uses.push_back(ChoiceUse{ "aura-window", static_cast<int>(ss.aura_fires), ss.aura_leaves, ss.aura_ns }); }
+        if (ss.untap_fires > 0) { v.stats.uses.push_back(ChoiceUse{ "untap-select", static_cast<int>(ss.untap_fires), ss.untap_leaves, ss.untap_ns }); }
+        if (ss.filter_fires > 0) { v.stats.uses.push_back(ChoiceUse{ "filter-mode", static_cast<int>(ss.filter_fires), ss.filter_leaves, ss.filter_ns }); }
+        v.stats.leaves = ss.leaves;
+        v.stats.units = ss.nodes;
+        return v;
+    }
+};
+}  // namespace
+
+std::unique_ptr<IPaySolver> MakeResourceSolver() { return std::make_unique<ResourceSolver>(); }
+const std::string& ResourceLastModelKey() { return t_last_key; }
+std::size_t ResourceMemoSize() { return t_memo.size(); }
+void ResourceMemoClear() { t_memo.clear(); }
+
+}  // namespace manasolve

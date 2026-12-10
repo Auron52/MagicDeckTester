@@ -1,0 +1,261 @@
+// PROTOTYPE A (src/ai/manasolve/ResourceSolver.cpp): the resource-time solver on hand-built boards.
+// docs/design/unified-mana-payment-solver.md §6, §9.2. Reporting only: nothing here touches play.
+#include <doctest/doctest.h>
+
+#include "ai/ManaPayment.h"
+#include "ai/TurnSolver.h"
+#include "ai/manasolve/LineQuery.h"
+#include "ai/manasolve/ResourceSolver.h"
+#include "cards/CardDatabase.h"
+#include "core/GameState.h"
+#include "core/HeuristicDefaults.h"
+
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace
+{
+void EnsureCards()
+{
+    static const bool loaded = []
+    {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+}
+
+// Battlefield permanents get m_number 1, 2, ...; hand cards 100, 101, ...
+GameState Board(const std::vector<std::string>& field, const std::vector<std::string>& hand)
+{
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number         = 3;
+    s.phase               = Phase::PreCombatMain;
+    int num = 1;
+    for (const std::string& n : field)
+    {
+        const CardDefinition* def = CardDatabase::Instance().Lookup(n);
+        REQUIRE_MESSAGE(def != nullptr, "card not in cards.json: ", n);
+        Permanent p;
+        p.card             = def->card;
+        p.card.m_number    = num++;
+        p.controller_index = 0;
+        p.owner_index      = 0;
+        s.battlefield.push_back(p);
+    }
+    int h = 100;
+    for (const std::string& n : hand)
+    {
+        const CardDefinition* def = CardDatabase::Instance().Lookup(n);
+        REQUIRE_MESSAGE(def != nullptr, "card not in cards.json: ", n);
+        Card c = def->card;
+        c.m_number = h++;
+        s.players[0].hand.push_back(c);
+    }
+    s.deck_has_land_aura = true;   // the trait GoldFishRunner stamps for a deck holding a land Aura
+    return s;
+}
+
+Action Cast(const GameState& s, const char* nm)
+{
+    const CardDefinition* d = CardDatabase::Instance().Lookup(nm);
+    REQUIRE(d != nullptr);
+    Action a;
+    a.kind           = Action::Kind::CastFromHand;
+    a.card_name      = d->card.m_name;
+    a.def            = d;
+    a.cost           = d->card.m_mana_cost;
+    a.is_noncreature = !d->card.IsCreature();
+    a.card_mv        = d->card.m_mana_cost.ManaValue();
+    for (int i = 0; i < static_cast<int>(s.players[0].hand.size()); ++i)
+    { if (s.players[0].hand[static_cast<std::size_t>(i)].m_name.str() == nm) { a.hand_index = i; break; } }
+    return a;
+}
+
+manasolve::Verdict Run(const GameState& s, const std::vector<Action>& acts, manasolve::OrderPolicy pol = manasolve::OrderPolicy::Fixed)
+{
+    TurnSolver::Plan p;
+    p.actions = acts;
+    p.searched_order = true;
+    manasolve::LineQuery q = manasolve::LineQueryFromPlan(s, p, true);
+    q.order = pol;
+    manasolve::ResourceMemoClear();
+    std::unique_ptr<manasolve::IPaySolver> solver = manasolve::MakeSolver("resource");
+    REQUIRE(solver != nullptr);
+    return manasolve::SolveChecked(*solver, q);
+}
+
+// Replay a certificate's taps through the engine's own pre-tap route (ApplyEnginePreTap) and check, step by step,
+// that the float the taps made pays the step's bill with the stash held back. Lines whose steps add supply of their
+// own (a rock, a ritual, an Aura) are checked only up to the first such step.
+void CheckCertificateTaps(const GameState& s0, const std::vector<Action>& acts, const manasolve::Verdict& v)
+{
+    REQUIRE(v.kind == manasolve::Verdict::Payable);
+    REQUIRE(v.cert.order.size() == v.cert.per_step.size());
+    GameState s = s0;
+    for (std::size_t k = 0; k < v.cert.order.size(); ++k)
+    {
+        const manasolve::StepPayment& sp = v.cert.per_step[k];
+        for (const manasolve::Tap& t : sp.taps)
+        {
+            const std::string why = ApplyEnginePreTap(s, t.tap);
+            CHECK_MESSAGE(why.empty(), "tap refused: ", t.tap.name, " (", why, ")");
+        }
+        ManaPool spend = s.floating_mana;
+        spend.white -= sp.stash.white; spend.blue -= sp.stash.blue; spend.black -= sp.stash.black;
+        spend.red -= sp.stash.red; spend.green -= sp.stash.green; spend.colorless -= sp.stash.colorless;
+        CHECK(spend.white >= 0); CHECK(spend.blue >= 0); CHECK(spend.black >= 0);
+        CHECK(spend.red >= 0); CHECK(spend.green >= 0); CHECK(spend.colorless >= 0);
+        const Action& a = acts[static_cast<std::size_t>(v.cert.order[k])];
+        CHECK_MESSAGE(spend.CanPay(a.cost), "step ", k, " (", a.card_name.str(), ") not paid by its taps");
+        s.floating_mana = sp.stash;
+        const CardDefinition* d = a.def;
+        if (d != nullptr && (d->params.mana_rock || d->params.is_land_aura || d->params.ritual_floating_mana > 0)) { break; }
+    }
+}
+}  // namespace
+
+TEST_CASE("resource solver: plain lands, colours and a refusal")
+{
+    EnsureCards();
+    GameState s = Board({ "Forest", "Forest", "Island" }, { "Muscle Sliver", "Lord of Atlantis" });
+    const manasolve::Verdict ok = Run(s, { Cast(s, "Muscle Sliver") });
+    CHECK(ok.kind == manasolve::Verdict::Payable);
+    CheckCertificateTaps(s, { Cast(s, "Muscle Sliver") }, ok);
+
+    const manasolve::Verdict no = Run(s, { Cast(s, "Muscle Sliver"), Cast(s, "Lord of Atlantis") });
+    CHECK(no.kind == manasolve::Verdict::Unpayable);
+    CHECK(no.fail_step == 1);
+    // the empty line is payable (DO NOTHING)
+    CHECK(Run(s, {}).kind == manasolve::Verdict::Payable);
+}
+
+TEST_CASE("resource solver: a dual pays either colour, and the flow assigns it where it is needed")
+{
+    EnsureCards();
+    GameState s = Board({ "Yavimaya Coast", "Island" }, { "Lord of Atlantis" });
+    const std::vector<Action> line{ Cast(s, "Lord of Atlantis") };
+    const manasolve::Verdict v = Run(s, line);
+    REQUIRE(v.kind == manasolve::Verdict::Payable);
+    CHECK(v.obj.life == 1);   // Yavimaya Coast's {U} hurts
+    CheckCertificateTaps(s, line, v);
+}
+
+TEST_CASE("resource solver: a rock cast in the line pays a later step; order matters")
+{
+    EnsureCards();
+    GameState s = Board({ "Forest" }, { "Sol Ring", "Lightning Greaves" });
+    const std::vector<Action> good{ Cast(s, "Sol Ring"), Cast(s, "Lightning Greaves") };
+    const manasolve::Verdict v = Run(s, good);
+    CHECK(v.kind == manasolve::Verdict::Payable);
+    CheckCertificateTaps(s, good, v);
+    const std::vector<Action> bad{ Cast(s, "Lightning Greaves"), Cast(s, "Sol Ring") };
+    CHECK(Run(s, bad).kind == manasolve::Verdict::Unpayable);
+    const manasolve::Verdict near = Run(s, bad, manasolve::OrderPolicy::NearestPayable);
+    REQUIRE(near.kind == manasolve::Verdict::Payable);
+    CHECK(near.cert.order == std::vector<int>{ 1, 0 });
+}
+
+TEST_CASE("resource solver: land Aura window (Wild Growth): the host taps after its Aura")
+{
+    EnsureCards();
+    GameState s = Board({ "Forest", "Forest" }, { "Wild Growth", "Muscle Sliver" });
+    Action wg = Cast(s, "Wild Growth");
+    wg.enchant_target = 1;
+    const manasolve::Verdict v = Run(s, { wg, Cast(s, "Muscle Sliver") });
+    REQUIRE(v.kind == manasolve::Verdict::Payable);
+    bool used = false;
+    for (const manasolve::ChoiceUse& u : v.stats.uses) { if (u.kind == "aura-window") { used = true; } }
+    CHECK(used);
+    // Forest #2 pays Wild Growth; Forest #1 (the host) taps afterwards for {G}{G}.
+    REQUIRE(v.cert.per_step.size() == 2);
+    REQUIRE(v.cert.per_step[0].taps.size() == 1);
+    CHECK(v.cert.per_step[0].taps[0].tap.num == 2);
+    REQUIRE(v.cert.per_step[1].taps.size() == 1);
+    CHECK(v.cert.per_step[1].taps[0].tap.num == 1);
+    // Overgrowth ({2}{G}, +{G}{G}) cannot be paid off two Forests.
+    GameState s2 = Board({ "Forest", "Forest" }, { "Overgrowth" });
+    Action og = Cast(s2, "Overgrowth");
+    og.enchant_target = 1;
+    CHECK(Run(s2, { og }).kind == manasolve::Verdict::Unpayable);
+}
+
+TEST_CASE("resource solver: Utopia Sprawl's pinned colour is all its bonus can make")
+{
+    EnsureCards();
+    GameState s = Board({ "Forest", "Forest" }, { "Utopia Sprawl", "Lord of Atlantis" });
+    Action sp = Cast(s, "Utopia Sprawl");
+    sp.enchant_target = 1;
+    sp.chosen_x = static_cast<int>(Color::Blue) + 1;
+    // Sprawl (G from Forest #2), then Forest #1 taps for {G}+{U}: one {U} -- Lord needs two.
+    CHECK(Run(s, { sp, Cast(s, "Lord of Atlantis") }).kind == manasolve::Verdict::Unpayable);
+    GameState s3 = Board({ "Forest", "Forest", "Island" }, { "Utopia Sprawl", "Lord of Atlantis" });
+    Action sp3 = Cast(s3, "Utopia Sprawl");
+    sp3.enchant_target = 1;
+    sp3.chosen_x = static_cast<int>(Color::Blue) + 1;
+    CHECK(Run(s3, { sp3, Cast(s3, "Lord of Atlantis") }).kind == manasolve::Verdict::Payable);
+    sp3.chosen_x = static_cast<int>(Color::Red) + 1;
+    CHECK(Run(s3, { sp3, Cast(s3, "Lord of Atlantis") }).kind == manasolve::Verdict::Unpayable);
+}
+
+TEST_CASE("resource solver: a filter land converts a fed unit into two")
+{
+    EnsureCards();
+    GameState s = Board({ "Flooded Grove", "Forest" }, { "Lord of Atlantis", "Seahunter" });
+    const std::vector<Action> line{ Cast(s, "Lord of Atlantis") };
+    const manasolve::Verdict v = Run(s, line);
+    REQUIRE(v.kind == manasolve::Verdict::Payable);
+    bool used = false;
+    for (const manasolve::ChoiceUse& u : v.stats.uses) { if (u.kind == "filter-mode") { used = true; } }
+    CHECK(used);
+    CheckCertificateTaps(s, line, v);
+    CHECK(Run(s, { Cast(s, "Seahunter") }).kind == manasolve::Verdict::Unpayable);
+}
+
+TEST_CASE("resource solver: a ritual floats for later steps; the memo answers a repeat")
+{
+    EnsureCards();
+    GameState s = Board({ "Swamp" }, { "Dark Ritual", "Geralf's Messenger" });
+    const std::vector<Action> line{ Cast(s, "Dark Ritual"), Cast(s, "Geralf's Messenger") };
+    CHECK(Run(s, line).kind == manasolve::Verdict::Payable);
+    TurnSolver::Plan p; p.actions = line; p.searched_order = true;
+    manasolve::LineQuery q = manasolve::LineQueryFromPlan(s, p, true);
+    q.order = manasolve::OrderPolicy::Fixed;
+    std::unique_ptr<manasolve::IPaySolver> solver = manasolve::MakeSolver("resource");
+    const manasolve::Verdict hit = manasolve::SolveChecked(*solver, q);
+    CHECK(hit.kind == manasolve::Verdict::Payable);
+    CHECK(hit.stats.memo_hit);
+}
+
+TEST_CASE("resource solver: a Karoo yields its whole bundle")
+{
+    EnsureCards();
+    GameState s = Board({ "Izzet Boilerworks" }, { "Lightning Greaves" });
+    const std::vector<Action> line{ Cast(s, "Lightning Greaves") };
+    const manasolve::Verdict v = Run(s, line);
+    REQUIRE(v.kind == manasolve::Verdict::Payable);
+    CheckCertificateTaps(s, line, v);
+}
+
+TEST_CASE("resource solver: an untapper (Peregrine Drake) gives lands a second tap")
+{
+    EnsureCards();
+    GameState s = Board({ "Island", "Island", "Island", "Island", "Island" }, { "Peregrine Drake", "Seahunter" });
+    const manasolve::Verdict v = Run(s, { Cast(s, "Peregrine Drake"), Cast(s, "Seahunter") });
+    REQUIRE(v.kind == manasolve::Verdict::Payable);
+    bool used = false;
+    for (const manasolve::ChoiceUse& u : v.stats.uses) { if (u.kind == "untap-select") { used = true; } }
+    CHECK(used);
+    REQUIRE(v.cert.per_step.size() == 2);
+    CHECK(v.cert.per_step[0].taps.size() == 5);
+    CHECK(v.cert.per_step[1].taps.size() == 4);
+    // Two lands tapped before the line come back too.
+    GameState t = Board({ "Island", "Island", "Island", "Island", "Island", "Island", "Island" }, { "Peregrine Drake", "Seahunter" });
+    t.battlefield[5].tapped = true;
+    t.battlefield[6].tapped = true;
+    CHECK(Run(t, { Cast(t, "Peregrine Drake"), Cast(t, "Seahunter") }).kind == manasolve::Verdict::Payable);
+    // Seahunter first cannot use the untap.
+    CHECK(Run(s, { Cast(s, "Seahunter"), Cast(s, "Peregrine Drake") }).kind == manasolve::Verdict::Unpayable);
+}
