@@ -17,8 +17,10 @@
 // import: ApplyAnnihReply).
 // A Force of Vigor in hand crosses too (combat / cycle / end-step responses: the request carries X's Given, the scorer's
 // X engine is a fresh one for Y's model of X: ScratchResponse).
-// NOT YET SPLIT (a GAP: logged, counted in DuelResult::proc_gaps, never approximated): a WP10 window of a responder that
-// is not inert. A duel with a gap is reported but is not comparable.
+// A WP10 window asks Y's process for its MENU (`window`: Y's menu built on a scratch import of X, LocalPeer::WindowMenu);
+// an EMPTY menu is exact -- GenericWindow returns false at once -- and costs one round trip.
+// NOT YET SPLIT (a GAP: logged, counted in DuelResult::proc_gaps, never approximated): a WP10 window whose menu is not
+// empty. A duel with a gap is reported but is not comparable.
 
 namespace
 {
@@ -303,6 +305,7 @@ struct YBrief
     bool inert = true;       // no Force in hand, no Wave counters, no window: every response hook declines
     bool fov = false;        // a Force of Vigor in hand: the response requests carry X's Given (the scorer's input)
     bool window = false;     // a WP10 window is named (win_mask != 0): t_window is installed
+    unsigned win_mask = 0;   // ...which windows (RespCtx::win_mask): the others decline without a request
     int devil_removal = 0;
     bool devil_soon = false;
     bool human = false;      // Y is a human side (DuelHuman.h): its Vexing Devil choice is asked (human_choice)
@@ -405,6 +408,66 @@ void NoteUnsplit(const json& r)
     std::fprintf(stderr, "[duel-split] job=%s gi=%d GAP fov_counter x%d (not split yet; this duel is not comparable)\n",
                  t_gap_cfg != nullptr ? t_gap_cfg->job : "", t_gap_cfg != nullptr ? t_gap_cfg->game_index : -1, u);
 }
+// A gap the emulating LocalPeer counts (peer_b / peer_fb), as RemotePeer::Gap does for the split.
+void NoteGap(const char* what)
+{
+    if (t_gap_count == nullptr) { return; }
+    ++*t_gap_count;
+    std::fprintf(stderr, "[duel-split] job=%s gi=%d GAP %s (not split yet; this duel is not comparable)\n",
+                 t_gap_cfg != nullptr ? t_gap_cfg->job : "", t_gap_cfg != nullptr ? t_gap_cfg->game_index : -1, what);
+}
+// The window site on the wire (protocol 5, `window`): the window by name, the attackers by card number (atk_idx order),
+// declared_n / exalted_bonus, the blocks (already card numbers) and the AfterCast / EtbTrigger spell (StackEntry codec).
+json SiteToJson(const GameState& s, const duelhook::WindowSite& site)
+{
+    json j;
+    j["window"] = duelhook::WindowName(site.window);
+    if (site.atk_idx != nullptr)
+    {
+        std::vector<int> nums;
+        for (int i : *site.atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); }
+        j["atk"] = nums;
+    }
+    j["declared_n"] = site.declared_n;
+    j["exalted_bonus"] = site.exalted_bonus;
+    if (site.blocks != nullptr) { j["blocks"] = *site.blocks; }
+    if (site.spell != nullptr) { j["spell"] = wire::StackEntryToJson(s, *site.spell); }
+    return j;
+}
+// A decoded site on the receiver's state `xs` (the attackers re-found by number); `site` points into this object.
+struct SiteHold
+{
+    std::vector<int> atk;
+    std::vector<std::vector<int>> blocks;
+    std::optional<StackEntry> spell;
+    duelhook::WindowSite site;
+    SiteHold(const json& j, const GameState& xs)
+    {
+        site.window = wire::WindowFromWire(j.at("window").get<std::string>());
+        if (j.contains("atk"))
+        {
+            const std::vector<int> nums = j["atk"].get<std::vector<int>>();
+            atk = wire::IndicesOf(xs, nums);
+            if (atk.size() != nums.size())
+            { throw wire::ProtocolGap("window: an attacker of the site is not on the imported battlefield"); }
+            site.atk_idx = &atk;
+        }
+        site.declared_n = j.at("declared_n").get<int>();
+        site.exalted_bonus = j.at("exalted_bonus").get<int>();
+        if (j.contains("blocks"))
+        {
+            blocks = j["blocks"].get<std::vector<std::vector<int>>>();
+            site.blocks = &blocks;
+        }
+        if (j.contains("spell"))
+        {
+            spell = wire::StackEntryFromJson(xs, j["spell"]);
+            site.spell = &*spell;
+        }
+    }
+    SiteHold(const SiteHold&) = delete;
+    SiteHold& operator=(const SiteHold&) = delete;
+};
 // A `combat_response` reply: the Force (if cast) and the Wave exiles, then the attackers re-found (CombatResponse
 // re-finds them whenever it changed anything). Returns the hook's result.
 bool ApplyCombatReply(GameState& s, const json& r, std::vector<int>& atk_idx, int& declared_n)
@@ -583,6 +646,7 @@ public:
         b.inert = RespInert(Y.resp);
         b.fov = !Y.resp.fov.empty();
         b.window = Y.resp.win_mask != 0;
+        b.win_mask = Y.resp.win_mask;
         b.devil_removal = Y.devil_removal;
         b.devil_soon = Y.devil_soon;
         b.human = Y.cfg->human != nullptr;
@@ -651,6 +715,7 @@ public:
                 duelhook::t_end_step_response = &EmuEndStepResponse;
             }
             if (Y.cfg->blocks == Blocks::Searched) { duelhook::t_annihilator = &EmuAnnihilator; }
+            if (Y.resp.win_mask != 0) { duelhook::t_window = &EmuWindow; }
         }
     }
     long long BlockCpu() const override { return Y.block.cpu_us; }
@@ -872,6 +937,32 @@ public:
     {
         return ScratchResponse(req, 0x454E44ull, "end_step_response", [&](GameState& xs) { return EndStepResponse(xs); });
     }
+    // window (WP10, first step): Y's MENU at the site, built by GenericWindow's own builder (BuildWindowMenu) on a scratch
+    // import of X's export. The reply is the option count (and labels, for the log); X declines on an empty menu, which
+    // is exact, and counts a gap otherwise. Nothing of Y's changes (the menu reads Y's state through a copy).
+    json WindowMenu(const json& req)
+    {
+        json out;
+        Y.thread.Run([&]
+        {
+            GameState xs = ScratchX(req.at("active"), 0x57494Eull);
+            const SiteHold h(req.at("site"), xs);
+            const GameState* const saved_real = Y.resp.real;
+            RespCtx* const saved = t_resp;
+            Y.resp.real = &xs;
+            t_resp = &Y.resp;
+            GameState own;
+            std::vector<duelresp::Option> menu;
+            BuildWindowMenu(Y.resp, xs, h.site, own, menu);
+            t_resp = saved;
+            Y.resp.real = saved_real;
+            json labels = json::array();
+            for (const duelresp::Option& o : menu) { labels.push_back(o.label); }
+            out["options"] = static_cast<int>(menu.size());
+            out["labels"] = std::move(labels);
+        });
+        return out;
+    }
     // annihilator (R2-7 / R2-8): Y's UNCHANGED AnnihilatorHook on a scratch import of X's export, with Y's own blocking
     // and response contexts as in-process; the Wave exiles it spends first are recorded (RespCtx::x_ops) for X to replay,
     // what Y did with them stays in Y.resp (wave_ex, wave_spent, the sacrificed Waves' counters).
@@ -949,6 +1040,26 @@ private:
         LocalPeer& p = *t_emu;
         if (p.Y.resp.fov.empty()) { return EndStepResponse(s); }
         return ApplyWindowReply(s, p.EndStepResp(p.EmuReq(json::object())));
+    }
+    // The split's window request, emulated: the scratch menu's size is checked against the REAL menu's (a mismatch is a
+    // `window_probe` gap: the scratch would decide differently); a non-empty menu is a `window` gap as in the split. The
+    // window itself then runs in-process (GenericWindow), so peer_fb == split on every gap-free duel.
+    static bool EmuWindow(GameState& s, duelhook::WindowSite& site)
+    {
+        LocalPeer& p = *t_emu;
+        RespCtx* rp = t_resp;
+        if (rp != nullptr && &s == rp->real && rp->y_menu != nullptr && rp->owner != nullptr && !duelhook::TurnOver()
+            && (rp->win_mask & duelhook::WindowBit(site.window)) != 0)
+        {
+            const json r = p.WindowMenu(json{ { "active", ExportJsonOf(*p.emu_x_) }, { "site", SiteToJson(s, site) } });
+            GameState own;
+            std::vector<duelresp::Option> real_menu;
+            BuildWindowMenu(*rp, s, site, own, real_menu);
+            const int n = r.at("options").get<int>();
+            if ((n == 0) != real_menu.empty()) { NoteGap("window_probe"); }
+            else if (n != 0) { NoteGap("window"); }
+        }
+        return GenericWindow(s, site);
     }
     static bool EmuAnnihilator(GameState& s, int defender, int n, std::vector<int>& atk_idx, int& declared_n,
                                std::vector<int>& victims)
@@ -1048,6 +1159,7 @@ public:
         b.inert = r.at("inert").get<bool>();
         b.fov = r.at("fov").get<bool>();
         b.window = r.at("window").get<bool>();
+        b.win_mask = r.value("win_mask", b.window ? ((1u << duelhook::kWindowCount) - 1u) : 0u);
         b.devil_removal = r.at("devil_removal").get<int>();
         b.devil_soon = r.at("devil_soon").get<bool>();
         b.human = r.value("human", false);
@@ -1191,9 +1303,15 @@ private:
         if (brief_.fov) { req["given"] = wire::GivenToJson(x_->given); }
         return req;
     }
-    static bool RemoteWindow(GameState&, duelhook::WindowSite&)
+    // GenericWindow's guards, then Y's menu from Y's process: empty = decline (exact); otherwise a gap (not split yet).
+    static bool RemoteWindow(GameState& s, duelhook::WindowSite& site)
     {
-        t_remote->Gap("window");
+        RemotePeer& p = *t_remote;
+        if (duelhook::TurnOver()) { return false; }
+        if ((p.brief_.win_mask & duelhook::WindowBit(site.window)) == 0) { return false; }
+        const json r = p.s_.Call("window", json{ { "active", p.ExportX() }, { "site", SiteToJson(s, site) } });
+        if (r.at("options").get<int>() == 0) { return false; }
+        p.Gap("window");
         return false;
     }
     proc::WireSession& s_;
@@ -1232,6 +1350,7 @@ json ServeYOp(LocalPeer& p, const XInfo& x, const DuelConfig& cfg, const std::st
         out["inert"] = b.inert;
         out["fov"] = b.fov;
         out["window"] = b.window;
+        out["win_mask"] = b.win_mask;
         out["devil_removal"] = b.devil_removal;
         out["devil_soon"] = b.devil_soon;
         out["human"] = b.human;
@@ -1257,6 +1376,7 @@ json ServeYOp(LocalPeer& p, const XInfo& x, const DuelConfig& cfg, const std::st
     else if (t == "annihilator") { return p.Annih(req); }
     else if (t == "cycle_response") { return p.CycleResp(req); }
     else if (t == "end_step_response") { return p.EndStepResp(req); }
+    else if (t == "window") { return p.WindowMenu(req); }
     else if (t == "devil") { return p.Devil(req); }
     else { throw wire::ProtocolGap("unknown request '" + t + "'"); }
     Facts(p, out);

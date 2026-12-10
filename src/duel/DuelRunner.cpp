@@ -1380,6 +1380,22 @@ static void GameOverCheck(RespCtx& r, const GameState& s, const duelhook::Window
 // Approximations (scorer only; the real game is exact): a begin-combat window's continuation replays the whole combat
 // phase from its start (begin-combat triggers fire again in the probe); an after-cast window resumes the current phase
 // at its start after the stack (as the cycle window does).
+// GenericWindow's MENU: the responder's options at `site` against the active state `s`, built on the responder's own state
+// with this turn's earlier responses paid (`own` receives that state; the options' closures read it). Shared with the
+// split's `window` request (DuelSplit.inc LocalPeer::WindowMenu), which builds it on a scratch import of the active side.
+void BuildWindowMenu(RespCtx& r, const GameState& s, const duelhook::WindowSite& site, GameState& own,
+                     std::vector<duelresp::Option>& menu)
+{
+    own = *r.owner;
+    (void)ApplyResponses(own, r, [&r](const GameState& g, const std::vector<int>& c) { return FovPitch(r, g, c); });
+    duelresp::MenuCtx mc;
+    mc.window = site.window;
+    mc.active = &s;
+    mc.owner = &own;
+    mc.site = &site;
+    r.y_menu->DuelResponseMenu(mc, menu);
+}
+
 bool GenericWindow(GameState& s, duelhook::WindowSite& site)
 {
     RespCtx* rp = t_resp;
@@ -1389,16 +1405,8 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
     RespCtx& r = *rp;
     using duelresp::Option;
     std::vector<Option> menu;
-    GameState own = *r.owner;
-    {
-        (void)ApplyResponses(own, r, [&r](const GameState& g, const std::vector<int>& c) { return FovPitch(r, g, c); });
-        duelresp::MenuCtx mc;
-        mc.window = site.window;
-        mc.active = &s;
-        mc.owner = &own;
-        mc.site = &site;
-        r.y_menu->DuelResponseMenu(mc, menu);
-    }
+    GameState own;
+    BuildWindowMenu(r, s, site, own, menu);
     if (menu.empty()) { return false; }
     if (!r.wave_all.empty()) { SyncWaveProjections(s, r); }   // WP10b: exact Wave counters for the closures below
     // X's answers to each option, asked on X's state with that option cast.
