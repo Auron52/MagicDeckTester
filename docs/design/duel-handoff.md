@@ -886,3 +886,20 @@ The WP10d flips are more accurate opponent modelling. The EE gap they expose is 
 * macro-off.
 
 A parent waiter is armed on the marker.
+
+## 12-10 ~21:00 UTC: cand11-regression results (wip/duel-cand11-fix c19620edf; handoff logs/duel/duel-cand11-fix-handoff.md)
+
+- Identity: levers off == cand11 6/6 (f6023416a and 74cabbdb2).
+- 37 flips attributed (all bisect arms): WP10d opponent counters 17 (Merfolk 12 Hexcatcher/Sink, Mill 4, MT 1);
+  WP10e 13 (MT 7, Merfolk 2, Mill 1, Stompy 3); WP9b refund 4; WP10b 2; WP9 1. Own-end ties default: 0.
+- Always-sweep (USER decision, default off): all 172 duels where forcing the sweep can matter (AS 149 + AS2 23):
+  +3 wins (giants e033, creature_giving e095, merfolk e115), 0 losses; ~+0.1 pp on the gauntlet. Hydras e168 lost
+  either way. Agent recommendation: keep hold searched, fix the window's hold valuation; always-sweep is safe on this data.
+- MO (loop macro off, Merfolk Turns 30): +0.200 (se 0.074), 6 of 7 WP10e MT flips recover -> the own-turn loop macro's
+  lookahead value pulls EE off ramp. Diagnostic only; the owed fix is valuation.
+- First TP arm was a no-op (opponent card names carry " (opp)"); fixed 74cabbdb2, TPF: -0.060 (se 0.030) on Merfolk.
+  TAX_PREPAY is not rules-correct and never ships; to be deleted.
+- MTG_DUEL_HEX_SEARCH (rules-correct: own-turn search treats a noncreature spell as countered if {1} not up vs
+  Hexcatcher): Merfolk 150 flat +0.007 (se 0.031), 11/10. Reacts to a predicted-future Hexcatcher too early. Next:
+  only an on-battlefield Hexcatcher; re-A/B. Default off.
+- Mill: counters paid only with lands untapped after Mill's own turn (OK).
