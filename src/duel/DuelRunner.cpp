@@ -2315,6 +2315,58 @@ ctrlblock::Plan CaptureHook(const GameState& s, const std::vector<int>& atk_idx,
     return plan;
 }
 
+// NON-CLAIRVOYANT DUELS (docs/design/duel-nc.md section 2.8): the OWNER's private plan pins riding its state (every
+// GameState::scripted_* field: a next-upkeep tutor or land search, a Herald's Horn take/leave mask, an echo, a boundary
+// dredge / Klothys / Keranos pick, an end-step face-up, ...). The forecaster's model of the opponent must not read what
+// the opponent privately decided, so its copy starts unpinned (each field's default = the playout's default rule).
+// The list is every scripted_* member of GameState (regenerate it when one is added).
+static void ClearPrivatePins(GameState& s)
+{
+    static const GameState kFresh{};
+    s.scripted_demon_trigger = kFresh.scripted_demon_trigger;
+    s.scripted_early_ondemand_crack = kFresh.scripted_early_ondemand_crack;
+    s.scripted_miracle_choice = kFresh.scripted_miracle_choice;
+    s.scripted_doth_put = kFresh.scripted_doth_put;
+    s.scripted_attack_reanimate = kFresh.scripted_attack_reanimate;
+    s.scripted_combat_landfall_target = kFresh.scripted_combat_landfall_target;
+    s.scripted_combat_transform = kFresh.scripted_combat_transform;
+    s.scripted_legend_keep = kFresh.scripted_legend_keep;
+    s.scripted_militia_pride_pay = kFresh.scripted_militia_pride_pay;
+    s.scripted_mihail_trigger_ordinal = kFresh.scripted_mihail_trigger_ordinal;
+    s.scripted_attack_put = kFresh.scripted_attack_put;
+    s.scripted_fb_hold = kFresh.scripted_fb_hold;
+    s.scripted_echo = kFresh.scripted_echo;
+    s.scripted_upkeep_tutor = kFresh.scripted_upkeep_tutor;
+    s.scripted_upkeep_horn = kFresh.scripted_upkeep_horn;
+    s.scripted_suspend_tutor = kFresh.scripted_suspend_tutor;
+    s.scripted_draw_dredge = kFresh.scripted_draw_dredge;
+    s.scripted_boundary_dredge_cursor = kFresh.scripted_boundary_dredge_cursor;
+    s.scripted_boundary_klothys = kFresh.scripted_boundary_klothys;
+    s.scripted_boundary_keranos = kFresh.scripted_boundary_keranos;
+    s.scripted_eot_face_up = kFresh.scripted_eot_face_up;
+    s.scripted_crossing_lands = kFresh.scripted_crossing_lands;
+    s.scripted_cheat_choice = kFresh.scripted_cheat_choice;
+    s.scripted_prophets_sac_cursor = kFresh.scripted_prophets_sac_cursor;
+    s.scripted_fling_victim = kFresh.scripted_fling_victim;
+    s.scripted_tectonic_mode = kFresh.scripted_tectonic_mode;
+    s.scripted_tectonic_keep = kFresh.scripted_tectonic_keep;
+    s.scripted_bruna_gather = kFresh.scripted_bruna_gather;
+    s.scripted_combat_aura_swap = kFresh.scripted_combat_aura_swap;
+    s.scripted_combat_aura_swap_in = kFresh.scripted_combat_aura_swap_in;
+    s.scripted_discard_choice = kFresh.scripted_discard_choice;
+    s.scripted_vial_charge = kFresh.scripted_vial_charge;
+    s.scripted_saga_target = kFresh.scripted_saga_target;
+    s.scripted_attack_land_search = kFresh.scripted_attack_land_search;
+    s.scripted_upkeep_land_search = kFresh.scripted_upkeep_land_search;
+    s.scripted_combat_land_search_crack = kFresh.scripted_combat_land_search_crack;
+    s.scripted_attack_attach = kFresh.scripted_attack_attach;
+    s.scripted_grace_choice = kFresh.scripted_grace_choice;
+    s.scripted_athreos_coin = kFresh.scripted_athreos_coin;
+    s.scripted_combat_dig = kFresh.scripted_combat_dig;
+    s.scripted_upkeep_gy_reanimate = kFresh.scripted_upkeep_gy_reanimate;
+    s.scripted_attack_choose_mode = kFresh.scripted_attack_choose_mode;
+}
+
 // One forecast game: `turns` turns of Y from `st` (X's board projected in), its hidden zones determinised with `seed`,
 // played by a COPY of Y's engine `yai` at Y's settings. Runs on the CALLER's thread, which must be a scratch thread
 // prepared as MakeForecast prepares one (InstallThreadSettings + the goldfish setup's side effects); its per-game
@@ -2332,7 +2384,7 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     Determinise(st, 0, seed);
     // NC (SideConfig::nc of the forecast side; an A/B arm sets both sides alike): re-key the salts, so a fetch or tutor in the
     // forecast does not land on Y's real post-shuffle order.
-    if (ycfg.nc) { nclib::RekeySalts(st, nclib::Mix(seed, 0x46435354ull)); }
+    if (ycfg.nc) { nclib::RekeySalts(st, nclib::Mix(seed, 0x46435354ull)); ClearPrivatePins(st); }
     TurnSolver::ClearPerGameCaches();
     GameEngine eng(ai);
     GameLogger lg{ /*digest_only=*/true };
