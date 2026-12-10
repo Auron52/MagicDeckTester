@@ -17674,10 +17674,10 @@ bool manaoracle::ScriptedPay(GameState& state, const ManaCost& cost_in, bool for
     ManaPool& f = state.floating_mana;
     const ManaPool& st = opt.stash;
     if (f.white < st.white || f.blue < st.blue || f.black < st.black || f.red < st.red
-        || f.green < st.green || f.colorless < st.colorless || state.floating_haste_c < opt.stash_haste)
+        || f.green < st.green || f.colorless < st.colorless || f.wild < st.wild || state.floating_haste_c < opt.stash_haste)
     { h.ended = true; h.tap_error = "set-aside exceeds the floating pool"; return false; }
     f.white -= st.white; f.blue -= st.blue; f.black -= st.black; f.red -= st.red; f.green -= st.green;
-    f.colorless -= st.colorless;
+    f.colorless -= st.colorless; f.wild -= st.wild;   // wild: the resource solver's stash (the oracle's never holds one)
     state.floating_haste_c -= opt.stash_haste;
     f.snow_units = std::min(f.snow_units, f.Total());
     bool ok;
@@ -17690,7 +17690,7 @@ bool manaoracle::ScriptedPay(GameState& state, const ManaCost& cost_in, bool for
         t_hook       = saved;
     }
     f.white += st.white; f.blue += st.blue; f.black += st.black; f.red += st.red; f.green += st.green;
-    f.colorless += st.colorless;
+    f.colorless += st.colorless; f.wild += st.wild;
     state.floating_haste_c += opt.stash_haste;
     if (!ok) { h.ended = true; h.tap_error = "scripted payment did not pay " + cost_in.ToString(); return false; }
     if (!st_before.empty())

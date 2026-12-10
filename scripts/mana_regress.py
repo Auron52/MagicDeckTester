@@ -62,16 +62,22 @@ def main():
     ap.add_argument("new")
     ap.add_argument("--top", type=int, default=15)
     ap.add_argument("--label", default="")
+    ap.add_argument("--breaks", action="store_true", help="also break the broke records down by their new reason")
     a = ap.parse_args()
     b, n = load(a.base), load(a.new)
     keys = set(b) & set(n)
     trans = collections.Counter()
     ex = {}
+    brk = collections.Counter()
+    brk_ex = {}
     for k in keys:
         cb, cn = cls(b[k]), cls(n[k])
         trans[(k[0], k[5], cb, cn)] += 1
         if cb != cn:
             ex.setdefault((k[0], k[5], cb, cn), (k[2], k[3], k[7][:100], n[k].get("why") or n[k].get("cert_why") or ""))
+            if a.breaks and cb in ("OK", "GAIN") and cn not in ("OK", "GAIN"):
+                w = (n[k].get("why") or n[k].get("cert_why") or "")[:60]
+                bk = (k[0], k[5], cb, cn, w); brk[bk] += 1; brk_ex.setdefault(bk, (k[2], k[3], k[7][:80]))
     print("records: base %d, new %d, matched %d%s" % (len(b), len(n), len(keys),
           "" if len(b) == len(n) == len(keys) else "  (UNALIGNED: play or sampling differs)"))
     jobs = sorted({k[0] for k in keys})
@@ -91,6 +97,10 @@ def main():
     print("\nTransitions (base -> new), changed only:")
     for t, c in sorted(((t, c) for t, c in trans.items() if t[2] != t[3]), key=lambda x: -x[1])[:a.top * 3]:
         print("  %6d  %-24s %-6s %-10s -> %-10s e.g. seed %s T%s %s | %s" % ((c,) + t + ex[t]))
+    if a.breaks:
+        print("\nBreaks by new reason:")
+        for t, c in brk.most_common(a.top * 2):
+            print("  %6d  %s %s %s -> %s | %s | e.g. seed %s T%s %s" % ((c,) + t + brk_ex[t]))
     return 0
 
 

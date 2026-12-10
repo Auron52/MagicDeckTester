@@ -121,6 +121,7 @@ struct Source
     int  avail = 0;
     int  until = std::numeric_limits<int>::max();   // the source leaves (sacrificed as a cost) after this time
     bool attacker = false, one_shot = false, creature = false;
+    bool prepass = false;        // a SacForMana float: the apply cracks every one BEFORE any cast (its pre-pass)
     int  any_auras_now = 0;      // any-colour land Auras already on it (cert: PreTap::aura_colors)
     bool land = false;
     bool tapped_now = false;     // a land tapped before the line: it yields only if an untap event returns it
@@ -848,6 +849,7 @@ void EffectOfSacForMana(const GameState& s, const Step& st, int pos, LineModel& 
     else { m.hard_unmodeled = "SacForMana colour not pinned"; return; }
     l.haste = q.sac_for_mana_grants_haste;
     src.lanes.push_back(l);
+    src.prepass = true;
     m.srcs.push_back(src);
     m.enabler_effect[pos] = true;
 }
@@ -1066,6 +1068,9 @@ BoardModel BuildBoardPart(const LineQuery& q)
     KeyStr(k, bm.hard);
     KeyInt(k, static_cast<long long>(bm.soft.size()));
     for (const std::string& w : bm.soft) { KeyStr(k, w); }
+    // The energy on hand is the shared cap of every `energy_pool` face (RunFlow); the lanes do not show it, so the memo
+    // key must (two boards that differ only in energy answer differently).
+    KeyInt(k, s.players[static_cast<std::size_t>(s.active_player_index)].energy_counters);
     for (const Source& src : bm.srcs)
     {
         KeyInt(k, src.num); KeyStr(k, src.name);
@@ -1266,8 +1271,15 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
             if (st.pins.alt == AltCost::FreeCast) { bill = ManaCost{}; }
             for (const Reducer& r : reds)
             { if (r.from_time <= TPay(ip) && MatchesReducer(r, *st.def)) { bill.generic = std::max(0, bill.generic - r.amount); } }
-            const bool creature = st.def->card.IsCreature() && st.pins.alt != AltCost::Adventure;
+            // THE REMAND RIDER (Action::remand_by): X's cost and the Remand's are ONE bill paid at X's payment, and
+            // unless X can't be countered (or a Remand-on-Remand lets it resolve) X goes back to hand and NOTHING of
+            // its resolution happens -- a Signet or dork never arrives, an Aura never attaches. The bill is also
+            // part Remand (an instant), so it is priced as a noncreature bill (sound: creature-only units refused).
+            const bool remanded = !st.action.remand_by.empty();
+            const bool countered = remanded && st.action.remand_chain_by.empty() && !cp.cant_be_countered;
+            const bool creature = st.def->card.IsCreature() && st.pins.alt != AltCost::Adventure && !remanded;
             AddBill(bill, TPay(ip), ip, creature, !creature, m.demands, &st.def->card);
+            if (countered) { CastUnmodeled(s, st, ip, m); break; }
             if (cp.is_land_aura && cp.land_aura_extra_mana > 0) { EffectOfLandAura(s, st, ip, m); }
             if ((cp.mana_rock || st.def->tmpl == CardTemplate::ManaDork) && !cp.is_land_aura) { EffectOfManaPermanent(s, st, ip, m); }
             if (cp.ritual_floating_mana > 0) { EffectOfRitual(st, ip, m); }
@@ -1292,8 +1304,6 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
         }
     }
     for (const ReserveDemand& r : q.reserve.demands) { AddBill(r.cost, kReserveTime, -1, r.for_creature, !r.for_creature, m.demands); }
-    if (bm.wild_float && (std::count(m.pays.begin(), m.pays.end(), 1) > 1 || !q.reserve.Empty()))
-    { m.hard_unmodeled = "wild units in the floating pool (a line with more than one payment)"; }
     if (order_free)
     {
         for (Source& src : m.srcs) { src.avail = 0; for (AuraArrival& a : src.auras) { a.time = 0; } }
@@ -1583,9 +1593,12 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
     Certificate& cert = v.cert;
     cert.order = ord;
     cert.per_step.assign(n, StepPayment{});
-    std::vector<std::array<int, 7>> add(n), use(n);   // per position: units entering / leaving the float (6 = haste {C})
+    std::vector<std::array<int, 8>> add(n), use(n);   // per position: units entering / leaving the float (6 = haste {C}, 7 = wild)
     for (auto& x : add) { x.fill(0); }
     for (auto& x : use) { x.fill(0); }
+    std::vector<std::array<int, 6>> gen_use(n);   // per position: units spent on a GENERIC pip, by colour
+    for (auto& x : gen_use) { x.fill(0); }
+    int pre[8] = {};   // SacForMana floats: the apply's pre-pass cracks them before the first cast (they float from the start)
     std::vector<std::vector<int>> tap_key(n);   // per position, per tap: its fed-filter ordinal (-1 = a plain tap)
     // The colour of the unit that feeds each fed filter (PreTap::feed_color), from the flow into its feed demand.
     std::vector<int> feed_colour(m.srcs.size(), -1);
@@ -1613,7 +1626,7 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
         }
         // A float (the starting pool, a ritual, a SacForMana) exists from its own time whether or not it is used.
         const bool is_float = src.kind == SrcKind::Float;
-        if (is_float) { pos = src.avail == 0 ? -1 : PosOfTime(src.avail); }
+        if (is_float) { pos = src.avail == 0 || src.prepass ? -1 : PosOfTime(src.avail); }
         if (pos == kNever || pos >= static_cast<int>(n)) { continue; }
         TurnSolver::PreTap t; t.name = src.name; t.num = src.cert_num > 0 ? src.cert_num : 0; t.color = -1;
         std::vector<int> combo;
@@ -1627,6 +1640,7 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
             auto credit = [&](int colour, int units)
             {
                 if (pos >= 0) { add[static_cast<std::size_t>(pos)][static_cast<std::size_t>(colour)] += units; if (ln.haste) { add[static_cast<std::size_t>(pos)][6] += units; } }
+                else if (src.prepass) { pre[colour] += units; if (ln.haste) { pre[6] += units; } }
                 if (ln.role == 0 && t.color < 0) { t.color = colour; }
                 for (int k = 0; k < units; ++k)
                 {
@@ -1640,10 +1654,12 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
                 const int colour = UnitColour(ln, d);
                 credit(colour, u);
                 left -= u;
+                if (d.pos >= 0 && ln.wild) { use[static_cast<std::size_t>(d.pos)][7] += u; }   // a wild unit spent here
                 if (d.pos >= 0 && !ln.wild)
                 {
                     use[static_cast<std::size_t>(d.pos)][static_cast<std::size_t>(colour)] += u;
                     if (ln.haste) { use[static_cast<std::size_t>(d.pos)][6] += u; }
+                    if (((d.mask == kAllMana && !d.snow) || d.mask == Bit(5)) && d.feed_src < 0) { gen_use[static_cast<std::size_t>(d.pos)][static_cast<std::size_t>(colour)] += u; }
                 }
                 v.obj.life += ln.life * u; v.obj.energy += ln.energy * u;
                 if (ln.haste && d.noncreature) { v.obj.haste_c_wasted += u; }
@@ -1658,6 +1674,7 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
             }
             if (left > 0 && !is_float) { credit(LowestColour(ln.mask), left); }
             else if (left > 0 && pos >= 0) { add[static_cast<std::size_t>(pos)][static_cast<std::size_t>(LowestColour(ln.mask))] += left; }
+            else if (left > 0 && src.prepass) { pre[LowestColour(ln.mask)] += left; if (ln.haste) { pre[6] += left; } }
         }
         for (int a = 1; a < kMaxAlt; ++a)
         {
@@ -1708,15 +1725,56 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
     }
     // The stash, position by position, from the starting float on.
     const ManaPool& f0 = q.board->floating_mana;
-    int flt[7] = { f0.white, f0.blue, f0.black, f0.red, f0.green, f0.colorless, q.board->floating_haste_c };
+    // WILD floating units (ManaPool::wild, any one colour or generic) are held back by the stash's own `wild` field.
+    int flt[8] = { f0.white, f0.blue, f0.black, f0.red, f0.green, f0.colorless, q.board->floating_haste_c, f0.wild };
+    for (int c = 0; c < 8; ++c) { flt[c] += pre[c]; }
     for (std::size_t p = 0; p < n; ++p)
     {
-        for (int c = 0; c < 7; ++c) { flt[c] += add[p][static_cast<std::size_t>(c)] - use[p][static_cast<std::size_t>(c)]; }
+        // GENERATOR SERVANT's haste-tagged {C} (SpellEffects.h TakeHasteFloatForCreatureSpell): a CREATURE spell with a
+        // generic or {C} pip takes ONE tagged {C} before its payer runs, whichever units the flow gave it; every other
+        // spend takes untagged {C} first. The flow's attribution is only the mana; the stash follows the engine's tags.
+        // (A creature spell's bill: the CARD decides, so a Remand-ridden creature takes one too.)
+        const Step& pst = q.steps[static_cast<std::size_t>(ord[p])];
+        const bool creature_bill = pst.kind == StepKind::Cast && pst.def != nullptr && pst.def->card.IsCreature()
+                                   && pst.pins.alt != AltCost::Adventure;
+        bool generic_pip = false;
+        for (const Demand& d : dem)
+        {
+            if (d.pos != static_cast<int>(p) || d.feed_src >= 0) { continue; }
+            if ((d.mask == kAllMana && !d.snow) || d.mask == Bit(5)) { generic_pip = true; }
+        }
+        auto& u = use[p];
+        const bool take = m.pays[p] != 0 && creature_bill && generic_pip && std::min(flt[6], flt[5]) > 0;
+        if (take)   // (u[6] may already count a tagged unit the flow spent as a FEED: the take still happens)
+        {
+            if (gen_use[p][5] > 0) { u[6] = std::max(u[6], 1); }   // one {C} it spends on a generic / {C} pip is the tagged one
+            else
+            {
+                // The flow paid its generic pips in colour: the take spends a tagged {C} in place of one such unit X.
+                int x = -1;
+                for (int c = 0; c < 5 && x < 0; ++c) { if (gen_use[p][static_cast<std::size_t>(c)] > 0) { x = c; } }
+                if (x >= 0 && flt[5] + add[p][5] - u[5] >= 1) { --u[static_cast<std::size_t>(x)]; ++u[5]; ++u[6]; }   // a spare {C}: X floats on
+                else if (x >= 0)
+                {
+                    // No spare {C}: the one the take eats was a fed filter's feed (the take runs BEFORE the taps), so that
+                    // filter is fed with X instead.
+                    for (Tap& t : cert.per_step[p].taps)
+                    { if (t.tap.feed_color == 5) { t.tap.feed_color = x; u[6] = std::max(u[6], 1); break; } }
+                }
+            }
+        }
+        for (int c = 0; c < 8; ++c) { flt[c] += add[p][static_cast<std::size_t>(c)] - use[p][static_cast<std::size_t>(c)]; }
+        // A later spend of a tagged unit the take already used is an untagged one (same mana); a {C} the take used in place
+        // of a coloured unit is paid back by that unit (a generic pip either way).
+        if (flt[6] < 0) { flt[6] = 0; }
+        for (int c = 0; c < 5 && flt[5] < 0; ++c) { while (flt[5] < 0 && flt[c] > 0) { --flt[c]; ++flt[5]; } }
+        flt[6] = std::min(flt[6], std::max(0, flt[5]));
         StepPayment& sp = cert.per_step[p];
         if (m.pays[p] == 0) { continue; }   // no payment here: the float simply carries (the checker's per-step rule)
         sp.stash.white = flt[0]; sp.stash.blue = flt[1]; sp.stash.black = flt[2];
         sp.stash.red = flt[3]; sp.stash.green = flt[4]; sp.stash.colorless = flt[5];
         sp.stash_haste = flt[6];
+        sp.stash.wild = flt[7];
     }
     // A TAP-AHEAD step (a cast with an ETB "untap N lands", an untap ritual): the engine's apply asks for a tap-ahead
     // entry BEFORE the step's payment (TurnSolver apply_one -> manaoracle::ScriptedTapAhead). The per-step rule has
@@ -1755,6 +1813,7 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
     }
     cert.floats_after.white = flt[0]; cert.floats_after.blue = flt[1]; cert.floats_after.black = flt[2];
     cert.floats_after.red = flt[3]; cert.floats_after.green = flt[4]; cert.floats_after.colorless = flt[5];
+    cert.floats_after.wild = flt[7];
 }
 
 // ---- DIAGNOSTIC TRACE (MTG_RESOURCE_TRACE=1, default off; MTG_RESOURCE_TRACE_TURN=<n> limits it to one turn) -----
@@ -1803,6 +1862,17 @@ void TraceQuery(const LineQuery& q, const BoardModel& bm, const Verdict& v)
         const CertCheck cc = CheckCertificate(q, Certificate{});
         o += std::string(" engine-apply=") + CertResultName(cc.result) + " " + cc.why;
     }
+    if (v.kind == Verdict::Payable && q.plan != nullptr)
+    {
+        const CertCheck cc = CheckCertificate(q, v.cert);   // the solver's own certificate, replayed
+        o += std::string(" cert=") + CertResultName(cc.result) + " entry=" + std::to_string(cc.fail_entry) + " " + cc.why;
+    }
+    {
+        const ManaPool& f0 = q.board->floating_mana;
+        o += " float0=w" + std::to_string(f0.white) + "u" + std::to_string(f0.blue) + "b" + std::to_string(f0.black)
+           + "r" + std::to_string(f0.red) + "g" + std::to_string(f0.green) + "c" + std::to_string(f0.colorless)
+           + "h" + std::to_string(q.board->floating_haste_c);
+    }
     o += "\n";
     std::vector<int> anchor(q.steps.size());
     std::iota(anchor.begin(), anchor.end(), 0);
@@ -1829,7 +1899,8 @@ void TraceQuery(const LineQuery& q, const BoardModel& bm, const Verdict& v)
         }
         const ManaPool& sh = v.cert.per_step[p].stash;
         o += " stash=w" + std::to_string(sh.white) + "u" + std::to_string(sh.blue) + "b" + std::to_string(sh.black)
-           + "r" + std::to_string(sh.red) + "g" + std::to_string(sh.green) + "c" + std::to_string(sh.colorless) + "\n";
+           + "r" + std::to_string(sh.red) + "g" + std::to_string(sh.green) + "c" + std::to_string(sh.colorless)
+           + "h" + std::to_string(v.cert.per_step[p].stash_haste) + " pays=" + std::to_string(v.cert.per_step[p].payments) + "\n";
     }
     std::fputs(o.c_str(), stderr);
 }

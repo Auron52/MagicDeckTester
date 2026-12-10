@@ -1,9 +1,28 @@
-# Prototype A (resource-time solver) -- handoff 2, 2026-12-10
+# Prototype A (resource-time solver) -- handoff 3, 2026-12-10
 
 Worktree `/workspaces/MagicDeckTester/.claude/worktrees/mana-proto-a`, branch `wip/mana-proto-a-20261210`, rebased on the
 harness `0ab75bbd7` (origin/wip/mana-spike-harness-20261210). Pushed. Nothing touches play (every shadow run: identity
 IDENTICAL). The §9.3 report is `docs/design/mana-proto-a-report.md`; its five-deck numbers come from run `a5-five20`
 (see "Running"), still partial at handoff.
+
+## Session 4 (2026-12-10) -- READ THIS FIRST
+- Commit: see `git log` (one commit on top of a43bd2bb8): R13 (Remand rider), R4b (energy in the memo key), R9 (wild
+  stash), R12 (Generator Servant pre-pass + the creature-spell haste take, two passes), trace extras
+  (`MTG_RESOURCE_TRACE` now prints the solver's own certificate result, the starting float and the haste stash),
+  `scripts/mana_regress.py --breaks`. Unit tests (manasolve / resource / certificate / LineQuery) pass.
+- Per-fix binaries + corpus runs (same corpus as session 3): `build/scratch/mana-proto-a/mtg-d1..d6`
+  (d1 = b3+R13, d2 = +R4b, d3 = +R9, d4 = +R12 v1, d5 = +R12 v2, d6 = +R12 v3 = HEAD); corpus runs `c-d<k>-{sea,jen,ea}`; per-fix
+  regressions `build/scratch/mana-proto-a/var/reg-<base><new>.txt` (`var/regb.sh <base> <new>` = reg.sh with --breaks).
+  Driver logs: `var/progress2.txt`, `var/corpus2.sh`, `var/corpus5.log`.
+- Report §1.1 (per-fix table + running rework share) and §5 (extra search) are filled; §1.2 rows updated.
+- HARNESS CAVEAT found: the site arm is not byte-stable across binaries -- AA game 6's record stream shifted by 10
+  records between d2 and d3 (search units 594,178 vs 594,134 on identical-play runs), and every "break" mana_regress
+  reports in that game is an alignment artefact. Check `records:` for UNALIGNED and split by game before trusting a
+  break count.
+- Open groups after session 4, cheapest first: R3 (read `Plan::mihail_pay_choice`; contained), R7 (Lodge step is an
+  engine NO-OP when unpayable + best-Elf re-tap; contained), R11 (the engine's ETB untap pick; now the LARGEST EDF
+  residual: R9 turned 12,325 EDF Unmodeled records into "already tapped" certificate failures), R14 (AA "set-aside
+  exceeds the floating pool" exposed by R6, 550 records, not root-caused), R2 (churn risk), R1/R1b (harness).
 
 ## Session 3 (2026-12-10) -- READ THIS FIRST
 - Commit `1fca65a1c` (on harness `de86c2059`): R6, R8, R4 fixed; shadow COST mode; per-game site sampling;

@@ -1,6 +1,6 @@
 # Prototype A (resource-time solver): spike report
 
-Status 2026-12-10 (session 3). Branch `wip/mana-proto-a-20261210`, rebased on the harness `de86c2059` (site samples
+Status 2026-12-10 (session 4: per-fix table, extra-search table, R13 / R4b / R9 / R12 fixed). Branch `wip/mana-proto-a-20261210`, rebased on the harness `de86c2059` (site samples
 now compared with the engine's FINAL verdict). Code: `src/ai/manasolve/ResourceSolver.{h,cpp}`,
 `test/unit/test_manasolve_resource.cpp` (13 cases). Nothing changes play: every run below reports play identity
 IDENTICAL across its arms.
@@ -11,6 +11,7 @@ Runs (`scripts/mana_shadow.py --solver resource` unless noted; reports under `lo
 |---|---|---|
 | `c-b0-sea` | Sea 200 games, `--mode both`, new harness | session-2 solver (R5, R10 in) = **b0** |
 | `c-b<k>-{sea,jen,ea}` | the per-fix regression corpus (below), one set per binary b0..b3 | b0; b1 = +R6; b2 = +R8; b3 = +R4 |
+| `c-d<k>-{sea,jen,ea}` | the same corpus, session 4 | d1 = b3 + R13; d2 = +R4b; d3 = +R9; d4..d6 = R12 passes 1-3 (d6 = HEAD) |
 | `a5-five20` | Jumbo, Niv, Elves, EDF, AA, 20 games each, oracle + site (OLD harness) | session-2 solver before R5/R10 |
 | `k1` (`scripts/mana_cost.py`, `logs/mana_cost/k1/`) | DIRECT whole-game cost: Sea 200, Jumbo 100, EDF 10 | b3 |
 
@@ -25,7 +26,31 @@ UNMODELED, and the table counts transitions from the previous binary. Corpus: Se
 Elves / Niv 10 games (oracle + sites), EDF / AA 20 games (sites, every 4th call; their oracle arm costs 15-48 min a
 game, see §2).
 
-_PENDING (session 3 handoff): the b0..b3 corpus was still running at handoff; the table goes here, from `build/scratch/mana-proto-a/var/reg.sh b0 b1` / `b1 b2` / `b2 b3`, with columns fix / cases gained / previously-correct cases broken / rework needed, plus the running share of fixes needing rework. First-round evidence (oracle records, which were already aligned): R6 changed 0 of 41,175 Sea / Jumbo / Elves / Niv oracle verdicts._
+Binaries: b0 = session-2 solver; b1 = +R6; b2 = +R8; b3 = +R4 (session 3); d1 = +R13; d2 = +R4b; d3 = +R9;
+d4 = +R12; d5 = R12's second pass (session 4, HEAD). Each row compares a binary with the one before it over the same
+records (`var/reg.sh` / `var/regb.sh <base> <new>`; outputs `var/reg01full.txt`, `reg12.txt`, `reg23.txt`,
+`reg-b3d1.txt`, `reg-d1d2.txt`, `reg-d2d3.txt`, `reg-d3d4.txt`, `reg-d4d5.txt`). "Broke" = a record that was OK or
+GAIN and is now wrong (MISS, FALSE-PAY, CERT-SHAPE or UNMODELED). "Rework" asks the USER's question: did repairing a
+break mean reworking logic other decks already depend on, or only logic for the new case?
+
+| fix (binary) | cases gained | previously-correct cases broken | what the breaks are | repair: local, or rework of shared logic other decks use? |
+|---|---|---|---|---|
+| R6 one-colour sources + lifegain growth (b1) | 40,077 (AA sites: 34,869 Unmodeled->OK, 3,373 MISS->OK, 870 Unmodeled->GAIN, 878 FALSE-PAY->OK); 0 changes on Sea / Jumbo / Elves / Niv / EDF (1.3 M records) | 3,339, all AA sites | 1,238 "'Accomplished Alchemist' is already tapped" (Crab Umbra re-tapping the now-modelled Alchemist: R2's K-activation shape, reachable for the first time); ~1,370 CERT-SHAPE "a payment past the script's end" (R1b continuation payments: shape only); 550 "set-aside exceeds the floating pool" (**R14**, not root-caused; AA's life-scaled taps, see 1.2); 30 "did not pay {2}{G}"; ~150 smaller | none of R6's own logic and no earlier fix revisited. The breaks are EXPOSURES: lines R6 made reachable hit open groups R2 (churn risk), R1b (harness) and R14 (unknown) |
+| R8 Cavern of Souls (b2) | 18 (Elves: 11 MISS->OK, 5 FALSE-PAY->OK, 2 FALSE-PAY->CERT-SHAPE) | 0 | -- (18 Elves MISS -> UNMODELED: wrong before and after, now reported as a breakpoint continuation) | none |
+| R4 energy (b3) | 197,205 (EDF sites: 193,370 Unmodeled->OK, 2,254 Unmodeled->GAIN, ...) | 3,111, all EDF sites | 1,860 at tfcs (1,221 FALSE-PAY, 639 MISS): **R4's own defect** -- the energy on hand was not in the memo key; ~670 CERT-SHAPE (R1b); 232 "already tapped" (Conservatory, Aether Hub, Brushland, Yavimaya: R11 / R2 lines made reachable); 208 OK->UNMODELED wild floats (R9); 41 "'Aether Hub' cannot produce {G}" (the checker's pre-tap cannot name a Hub energy face: harness) | the memo-key defect was repaired by R4b, one key field in R4's own code (contained). No other deck's logic touched |
+| R13 Remand rider (d1) | 12 (Niv; plus 5 FALSE-PAY -> CERT-SHAPE) | 10 (Niv sites) | 6 "'Izzet Signet' needs {1} from your floating mana" + 4 "set-aside exceeds": both the Generator Servant take (R12), on lines R13 made payable | none (R12, below, repairs them) |
+| R4b energy in the memo key (d2) | 5,381 (EDF: 2,819 MISS->OK, 2,528 FALSE-PAY->OK, 34 -> GAIN) | 14 (EDF) | "already tapped" (Mariposa 10, Conservatory 3, Aether Hub 1): R11 / R2 lines newly reached | none |
+| R9 wild stash (d3) | 19,639 (EDF 16,335; AA 2,092; Niv 750; Sea 460; Elves 2) | 20 EDF + 880 AA | EDF: 19 "'Conservatory' is already tapped" (R11). AA: all 880 sit in ONE game (gi 6) whose site-record stream shifted by 10 records between the runs (UNALIGNED; the site arm's search is not byte-stable, units 594,178 vs 594,134 on identical play): alignment artefacts, not verdict changes. Also, NOT counted as breaks: 12,325 EDF records went Unmodeled -> FALSE-PAY "already tapped" (wrong before and after; R11 is now EDF's largest residual) | none |
+| R12 Generator Servant pre-pass + haste take, first pass (d4) | 901 (Niv: 870 FALSE-PAY->OK, 16 -> GAIN, 15 oracle FALSE-PAY->OK) | 7 (Niv sites) | 5 "set-aside exceeds" + 2 "did not pay": the first pass re-fed a {C}-fed Signet with "any unit", and the engine picked the {C} the stash needed | its OWN new logic, reworked once (d5); nothing shared |
+| R12 second pass (d5): retag / swap / re-feed with the colour the take freed | 75 (Niv: 73 FALSE-PAY->OK, 2 -> GAIN) | 14 (Niv sites) | 14 "'Izzet Signet' needs {1} from your floating mana" on a Remand-ridden Lookout: the take was skipped when the flow had spent the tagged {C} as the Signet's FEED (its tag already counted) | its own logic again (d6) |
+| R12 third pass (d6): the take happens whatever the flow tagged | 109 (Niv: 108 site + 1 oracle FALSE-PAY->OK) | 0 (1 CERT-SHAPE -> FALSE-PAY: wrong before and after) | -- | none. Net R12 (d3 -> d6): Niv FALSE-PAY 1,386 -> 347 (its "set-aside exceeds" 1,112 -> 48); what is left is 82 "did not pay {1}{R}" (a Servant CAST, not yet looked at) and 95 "dropped" at apco (a harness-unconfirmed site) |
+
+**Running rework share** (fixes whose repair needed rework of logic other decks depend on / fixes so far): R6 0/1,
+R8 0/2, R4 0/3, R13 0/4, R4b 0/5, R9 0/6, R12 0/7 (three passes). **Flat at 0%.** Two qualifications: (1) R4 needed one more pass
+and R12 two more passes on their OWN new logic (R4b; R12 d5, d6) -- iteration inside a new case, not churn on shared code; (2) the breaks
+are increasingly EXPOSURES of open groups: every mechanism that becomes modelled makes new lines reachable, and those
+lines land on R2 (K activations, churn risk), R11 (the engine's untap pick) and R1b (harness). That is where the next
+rework risk sits: R11 and R2 are the groups whose repair touches shared logic (the untap-select choice; the time grid).
 
 ### 1.2 The groups
 
@@ -38,20 +63,23 @@ bounds or memo keys) that may need re-tuning as cases grow. Size matters much le
 | R1 | breakpoint continuation (Elves, AA, Jumbo, Niv, EDF: the largest UNMODELED count everywhere) | the plan holds casts drawn or tutored mid-line that the query does not list | the CALLER asks a second query on the post-draw board; not the model | -- (harness / caller) | open (by design) |
 | R1b | unlisted continuation payments (Jumbo GSZ / Chariot / T&N, AA Living Wish, Niv; ~1,900 `script-short` in a5) | the engine's apply makes payments after the listed steps (the tutored card, a re-plan); the per-step rule cannot know them. The oracle's own script passes, so the engine pays | harness: `has_continuation` for tutor steps, or the H4 checker treats payments past the last listed step as continuation | -- (harness) | open; shape-only, never a false payable |
 | R2 | self-funding repeated activations (AA Crab Umbra, Staff; EDF Displacer K>1) | K activations share one position, so activation k's untap cannot pay k+1 (sound under-count) | `BuildLine` / time grid: K sub-bills inside the position + `BuildCertificate` script form (one entry per activation) | **churn risk** (time grid + certificate positions) | open |
-| R3 | optional triggered payments (Elves Leaf-Crowned Visionary) | a "may pay {G}" cast trigger asks the payer for one more payment; the engine decides whether to pay | `EffectOfTriggerPayment` + an optional script entry; needs the engine's pay/decline rule mirrored | contained, but needs the engine's policy | open; shape-only |
-| R4 | energy (EDF Aether Hub, 1,468 UNMODELED in a5) | `energy_per_colored_tap`: {C} free or a colour for one energy from a player pool | `EnergyFaces` (one function) + ONE shared node in `RunFlow` | **churn risk** (flow formulation) | FIXED (b3) |
+| R3 | optional triggered payments (Elves Leaf-Crowned Visionary) | a "may pay {G}" cast trigger asks the payer for one more payment | In the search window the pay / decline is a PLAN PIN (`Plan::mihail_pay_choice`, one bit per optional trigger in resolution order): read it, add one {G} bill on the cast's position and `payments + 1` there. Beyond the horizon the engine's `PaySpare` rule decides (pays when the rest of the line stays payable): only that path needs an engine rule mirrored | contained | open (session 4: mechanism found, not built) |
+| R4 | energy (EDF Aether Hub, 1,468 UNMODELED in a5) | `energy_per_colored_tap`: {C} free or a colour for one energy from a player pool | `EnergyFaces` (one function) + ONE shared node in `RunFlow`; **R4b** (session 4): the energy on hand was missing from the memo key, so a verdict on one energy count was reused for another (EDF tfcs: 1,221 FALSE-PAY + 639 MISS) -- one key field | **churn risk** (flow formulation); R4b contained | FIXED (b3, R4b d2) |
 | R5 | `{T}` ability of a land played this turn (EDF Mariposa) | in-line land found by board number only | `FindSrc` | contained | fixed (session 2) |
 | R6 | life-scaled dork grown in the line; X-of-one-colour sources (AA Alchemist, Stroke of Genius) | the growth was not emitted; a multi-unit one-colour source was refused | `EffectOfScalerGrowth` (lifegain), `BoardSourceOf`, new `ColourPickFor` + a ColourPick choice in `GroupsFor` / `Search`; memo / board keys gain life gained and `player_target` | **churn risk** (choice search + memo keys) | FIXED (b1) |
-| R7 | Wirewood Lodge (Elves) | "untap target Elf" auto-targets the best tapped Elf (and the payer's untap burst) | `EffectOfActivation`: a re-tap of the highest-yield Elf dork, named by name | contained | open |
+| R7 | Wirewood Lodge (Elves: 36 MISS in the corpus oracle arm) | the Lodge's "untap target Elf" step (`UntapCreature`) is a NO-OP in the engine when its {G} is unpayable (never a drop), and when it does run it re-taps the highest-yield TAPPED Elf. The solver charges the bill as required and spends the Lodge's tap, so it refuses lines the engine plays (repro Elves `30900008` T3 `land:Wirewood Lodge\|Immaculate Magistrate\|Wirewood Lodge`: engine-apply=pass) | `EffectOfActivation` case `UntapCreature`: an OPTIONAL step (the line's verdict never depends on it) + the Elf re-tap; the payer's own Lodge "untap burst" as a source face | contained (one case; the "optional step" notion is shared with R3) | open (session 4: root-caused, not built) |
 | R8 | Cavern of Souls coloured face (Elves) | the colours are creature-only (of the chosen type) and go through the restricted route | `CavernFaces` (one function) + `Lane::subtype` / `Demand::card` in `LaneServes` + `creature_route` in the certificate | contained (one new eligibility test in the flow) | FIXED (b2) |
-| R9 | wild floating units in multi-payment lines (Sea apco 493 UNMODELED, Niv) | the certificate's stash is typed | `BuildCertificate` (convert wild first) or an H4 `stash_wild` field | contained | open |
+| R9 | wild floating units in multi-payment lines (Sea 462, Niv 803, EDF ~29,000 UNMODELED at b3) | the certificate's stash was typed; the checker could not hold a wild unit back | `BuildCertificate` tracks `wild` as an 8th float slot and stashes `stash.wild`; the checker (`ScriptedPay`, certificate-only) holds `stash.wild` back like the typed units; the Unmodeled guard in `BuildLine` is deleted | contained | FIXED (d3) |
 | R10 | `{0}` equip | the engine still makes an empty payment | `BuildCertificate` | contained | fixed (session 2) |
 | R11 | untap-select vs the engine's ETB untap choice (EDF Drake / Cloud) | the engine untaps the highest-yield lands; a different mixed choice fails its certificate | untap-select domain = the engine's order | contained | open |
-| R12 | Generator Servant's haste {C} in the stash (Niv: 30 of 36 false payables at b0) | "set-aside exceeds the floating pool": the stash names haste units the float does not hold | `BuildCertificate` stash accounting for haste-tagged {C} | contained | NEW, open (repro Niv `30900001` T3 `Generator Servant\|Tandem Lookout\|Tandem Lookout`) |
-| R13 | in-line Izzet Signet fed from the float (Niv 6 false payables) | the Signet's {1} must come from a unit already floating; the certificate taps in the wrong order | `BuildCertificate` tap order for in-line Signets | contained | NEW, open |
+| R12 | Generator Servant's haste {C} (Niv: 1,082 site + 30 oracle FALSE-PAY at b3) | two engine rules the certificate did not follow: every SacForMana is cracked in the apply's PRE-PASS (its {C}{C} float from the start), and a CREATURE spell takes ONE tagged {C} for a generic / {C} pip BEFORE its payer runs (`TakeHasteFloatForCreatureSpell`). The flow's haste attribution is only the mana | `BuildCertificate`: `Source::prepass` floats; per creature cast, the take re-attributed (retag a {C} it spends; else swap a colour-paid generic unit for a spare {C}; else re-feed the fed filter that ate the {C} with that colour) | contained (certificate only); needed a second pass (d4 -> d5) on its own attribution | FIXED (d4, d5) |
+| R13 | Remand rider (Niv: 6 oracle FALSE-PAY "you control no untapped 'Izzet Signet'") | the session-3 label ("Signet fed from the float, wrong tap order") was wrong: the step is `Action::remand_by` -- X and its Remand are ONE bill ({3}{U} for a Signet) and X is countered back to hand, so the Signet never arrives. The solver modelled it as a mana rock | `BuildLine` cast dispatch: a countered remand variant adds its bill (noncreature) and no resolution effect | contained | FIXED (d1); what remains on those lines is the engine re-casting X afterwards (CERT-SHAPE, R1b) |
+| R14 | AA "set-aside exceeds the floating pool" (550 site records, exposed by R6; e.g. AA `30900013` T5 `Nourish\|Stroke of Genius\|Utopia Sprawl\|Nourish`) | NOT root-caused. The lines tap the life-scaled Alchemist for X after Nourish; the engine's scaled tap chooses the colour its surplus floats in by its own rules (`BurstBoardUntapColour`, `LifeScaledManaInOrderWalk`), which the certificate's named colour may not match | `BuildCertificate` (likely: name the colour the engine will float) | unknown until root-caused | open (session 4) |
 
 Every remaining FALSE-PAY at b0 is a certificate-builder issue (R12, R13, R8 before its fix, R2's "already tapped"),
-never a flow-model over-count: the flow's verdict was right, the script that realises it was wrong.
+never a flow-model over-count: the flow's verdict was right, the script that realises it was wrong. Session 4 adds two
+qualifications: R13 WAS a model error (a remanded spell modelled as resolving), and R4b was a memo-key error (a verdict
+reused across energy counts). Both were one-place fixes.
 
 ## 2. Confusion against the oracle and agreement with the engine (§9.3 items 1-2)
 
@@ -110,7 +138,29 @@ No earlier fix had to be revisited for R4 / R6 / R8 (see 1.1 for the measured co
 
 ## 5. Extra search, for the USER's review (§9.3 item 7)
 
-_PENDING (session 3 handoff): per-choice and per-site shares from `var/xsearch.py` on `c-b3-sea/site.err`. Session-2 figures (Sea, cold): order-search 10.1% of queries / 20.9% of solver time, aura-window 20.8% / 18.6%, filter-mode 7.6% / 4.7%; untap-select EDF only; NEW colour-pick (R6) fires only for a one-colour multi-unit source with two or more asked colours (AA)._
+Measured (session 4) with `build/scratch/mana-proto-a/var/xsearch.py` over the b3 corpus site records (memo misses
+only; a memo hit runs no search). Sea = `c-b3-sea/site.err` (200 games, every 64th call, cold: 364,133 queries, 9.27 s
+of solver time); EDF + AA = `c-b3-ea/site.err` (20 games each, every 4th call: 942,428 queries, 15.0 s); Jumbo / Elves /
+Niv = `c-b3-jen/site.err` (10 games each: 31,877 queries, 0.57 s). "Leaves" counts the flow solves a choice's DFS ran.
+
+| choice kind | what it decides | fires (share of queries) | leaves per query: median / p99 / max | share of solver time | why one flow cannot answer it | alternative (status) |
+|---|---|---|---|---|---|---|
+| order-search | the cast order, when the plan's own order is unpayable and the site lets the engine reorder (`OrderPolicy::NearestPayable`): enabler permutations (<= 7), fewest inversions first | Sea 38,315 (10.5%); EDF+AA 27,071 (2.9%); JEN 1,234 (3.9%) | Sea 1 / 23 / 719; EDF+AA 1 / 47 / 119; JEN 0 / 5 / 11 | **Sea 21.8%**, EDF+AA 12.1%, JEN 2.4% | the flow is time-indexed: an order IS the time grid, so each order is a different network. The order-free relaxation already runs first and skips the search whenever no order could pay | (a) ask the engine's reorder rule for its ONE order instead of searching (the engine itself searches; mirroring it exactly is the obstacle); (b) a dominance cut: an enabler that pays for itself from supply it does not need goes first. Neither built. This is the largest share and the first candidate for an alternative |
+| aura-window | when a land with Auras arriving in the line taps: before, between or after them (latest window tried first) | Sea 89,353 (24.5%); EDF+AA 128,274 (13.6%); JEN 558 (1.8%) | Sea 2 / 48 / 1,512; EDF+AA 1 / 40 / 960; JEN 1 / 6 / 24 | **Sea 21.4%**, EDF+AA 19.7%, JEN 0.5% | a tap is ONE event that yields a bundle (base + every Aura arrived by then); a flow over timed lanes would let it tap twice (base early, bonus late). Bundles are an integer constraint | the latest window is tried first and pays in most queries (median 1-2 leaves); the p99 / max are the multi-host boards (Sea's Wild Growth + Overgrowth stacks). A dominance test (a host whose earlier window is never needed by the bills before its last Aura) would fix most hosts without branching. Not built |
+| filter-mode | a conversion source (filter land, Signet, Astrolabe): free {C}, or fed, and at which step | Sea 31,289 (8.6%); JEN 11,363 (35.6%: Niv's Bluffs / Signets) | Sea 1 / 44 / 528; JEN 2 / 6 / 24 | Sea 6.9%, JEN 19.0% | the fed mode consumes a unit and outputs two: a gain node, not a flow arc | cheap where it fires (median 1-2). Acceptable as is |
+| colour-pick (R6) | a one-colour multi-unit source (the life-scaled Alchemist, Stroke-sized taps): which ONE colour all its units take | EDF+AA 31,271 (3.3%) | 2 / 28 / 960 | 2.8% | "X mana of any ONE colour" is a bundle of one colour | fires only with two or more asked colours. Acceptable |
+| untap-select | which lands an ETB "untap N lands" (Peregrine Drake, Cloud of Faeries) re-taps | EDF+AA 9,336 (1.0%) | 1 / 10 / 216 | 0.5% | the pick changes which lanes tap twice; identical lands are folded into classes already | R11: the engine picks by a fixed rule (highest yield, then battlefield order), so mirroring that rule would replace this search by one pick. Open |
+
+Per site (share of queries / share of solver time): Sea consider 23.5% / 29.2%, spwf 24.5% / 27.3%, gate 22.7% / 23.1%,
+tfcs 19.6% / 10.7%, sps 1.7% / 4.8%, apco 7.1% / 3.9%, ops 0.9% / 0.9%. EDF+AA gate 36.5% / 36.3%, spwf 22.9% / 25.7%,
+consider 6.3% / 10.8%, tfcs 13.6% / 10.7%, ops 5.3% / 6.7%, apco 12.5% / 5.9%, sps 2.9% / 4.0%. Order-search is
+asked only by the reordering sites; the extra search as a whole is ~50% of Sea's solver time (order + aura-window +
+filter-mode) and ~35% of EDF+AA's.
+
+**For the USER's review (post-implementation, as ruled):** the two choices worth an alternative are order-search and
+aura-window: together ~43% of Sea's solver time, with a heavy p99 tail (23-48 leaves, max 719-1,512). Both have an
+identified non-search candidate (the engine's own reorder rule; a window-dominance test). The other three are cheap
+where they fire (median 1-2 leaves, <= 7% of solver time except Niv's filter-mode at 19% of a very small total).
 
 Each choice is a DFS with the relaxed flow as the bound at every node; a capped budget answers Capped, never a guess.
 
@@ -154,9 +204,15 @@ front), not only how it is answered. That is a design question for the USER (§9
 
 ## 7. Verdict against §9.4
 
-- Residuals: every open group is local; the per-fix regression in 1.1 measures whether fixes collide.
-- Certificate false payables: 0 on Sea; the five-deck ones are all certificate-builder groups (R2, R5, R8, R11-R13).
+- Residuals: every open group is local except R2 (churn risk); R14 is not yet root-caused.
+- Per-fix regression (1.1, measured): 8 fixes across seven groups gained ~264,000 corpus records and broke ~6,500
+  previously-correct ones; none of the breaks needed rework of logic other decks depend on (running share 0/8). The
+  breaks are exposures of open groups (R2, R11, R1b), one own-key defect (R4b) and one own-logic second pass (R12).
+- Certificate false payables: 0 on Sea; the five-deck ones are certificate-builder groups (R2, R11, R14) plus the
+  harness-side shapes. R11 is now the largest EDF residual.
 - Flexibility: each mechanic stayed in one function plus, for three of them, one shared hook (a choice kind, a flow
-  eligibility test, a flow node). See 1.1 for whether those shared hooks disturbed earlier verdicts.
+  eligibility test, a flow node). Measured in 1.1: those hooks changed 0 verdicts on the decks that do not use them.
+- Extra search (5): order-search + aura-window are ~43% of Sea's solver time with heavy p99 tails; both have a
+  non-search candidate. For the USER's review.
 - Cost: measured +128% to +210% game CPU for answering every current query; dominated by query VOLUME at gate /
   consider / spwf, not by the per-call price or the extra search.
