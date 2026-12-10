@@ -725,3 +725,24 @@ logs/duel/duel-replay-handoff.md. Scope:
 * Verbatim: "I would like to view a representative sample (maybe 5 games each) of Enchanted Evening vs each matchup we can
   run to start." The replay set is 5 random seed pairs from gauntlet_v2/full_manifest.json for each of the 21 decks, Breaching
   excluded, so 105 duels, played on feature/control-mode at cand11 (fb4e7cf17) plus the logging-only commits.
+
+### USER ruling 2026-12-10 ~00:45 UTC: duels are NON-CLAIRVOYANT about each side's own library
+
+Verbatim: "I didn't use the replay viewer as much for goldfishing, but that was because it was clairvoyant and would take
+weird lines. My hope is that the non-clairvoyant 1v1 play will be much closer to human play and hence be easier to
+evaluate." Then: "Okay, we need to fix that. You can't play fairly vs the opponent unless you hide your library."
+
+This supersedes duel-references.md section 4's "the engine DOES see its own library order" (the accepted goldfish
+clairvoyance) for DUELS only, on both sides. Goldfish play is unchanged.
+
+Every duel decision site must stop reading its own library's order. Unseen cards are known only as a multiset, and
+cards that are actually known (a scry, a known top) stay known. The sites are:
+* the turn search;
+* response windows;
+* blocks;
+* the race lookahead;
+* the forecast;
+* mulligan and bottoming rollouts.
+
+Work package: wip/duel-nc (worktree .claude/worktrees/duel-nc), handoff logs/duel/duel-nc-handoff.md. The starting
+point is the MTG_NC_SEARCH machinery (ReshuffleAvgChoosePlan, EnumUnseenBlindScope).
