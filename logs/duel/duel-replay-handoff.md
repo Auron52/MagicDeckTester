@@ -1,7 +1,8 @@
-# Duel replay viewer: handoff (second agent, 2026-12-10 ~01:00 UTC, parent session 9343bb0f)
+# Duel replay viewer: handoff (second agent, 2026-12-10 ~08:15 UTC, parent session 9343bb0f)
 
-Worktree `.claude/worktrees/duel-replay`, branch `wip/duel-replay` (pushed), REBASED onto origin/feature/control-mode
-`fb4e7cf17` (cand11 landed; its src tree == 6b3f7afb3's, `b72f83dd`). Only the replay commits sit on top.
+Worktree `.claude/worktrees/duel-replay`, branch `wip/duel-replay` (pushed, tip after this file), rebased onto
+origin/feature/control-mode. The parent LANDED 389b3af6d + a5a346376 on feature/control-mode as `1236ccbee`; the
+primary viewer serves `/duel-replay`.
 
 ## USER messages (VERBATIM)
 
@@ -12,37 +13,64 @@ Worktree `.claude/worktrees/duel-replay`, branch `wip/duel-replay` (pushed), REB
 * 2026-12-10: "I would like to view a representative sample (maybe 5 games each) of Enchanted Evening vs each matchup we
   can run to start."
 
-Parent rulings: 105 = 21 decks x 5, Breaching out, uniform random from gauntlet_v2/full_manifest.json with a fixed
-recorded RNG seed, no win/loss picking; binary = feature/control-mode + logging-only commits; traced set FIRST on the
-small lane (`--slots 2 --threads 2`, BOX.lock is the cand11 A/B's until ~10:00 UTC), index while it runs; identity
-arms after (lane or BOX.lock). Do NOT push feature/control-mode; never phase-1-2-deck-analyzer.
+Parent rulings: set1 = 21 decks x 5 = 105, Breaching out, uniform random from gauntlet_v2/full_manifest.json, fixed
+recorded RNG seed (20261210), no win/loss picking; binary = feature/control-mode + logging-only commits; traced set on
+the small lane first (BOX.lock = cand11 A/B until ~10:00 UTC), identity arms after. Do NOT push feature/control-mode
+(the parent lands it); never phase-1-2-deck-analyzer.
 
-## Done (this agent)
+## Done (this agent; all pushed on wip/duel-replay)
 
-* `34b6ad128` ForeignSig UB fix (optional<int> to %d; value_or(0)); instrumentation only.
-* `6886a8a90` + `e1f82df96` roottrace: `src/ai/RootTrace.h`; outermost SolveWithLookahead on an armed thread records
-  its committed pass's candidates (log only, no prune disabled); DuelRunner `DrainSearch` -> `[search]` why lines,
-  BUDGETED roots only (unbudgeted outermost solves are playouts/forecasts: smoke had 782 of them vs 3 decisions).
-  KNOWN GAP: EE (side A) showed NO budgeted root in the smoke duel -- its turn decision does not go through a budgeted
-  SolveWithLookahead root; finding EE's real decision root is the follow-up.
-* `05e44cd5d` viewer groups indented why lines; README + duel-references s.10 describe it.
-* `ea2a87a38` / `3971aa5d5` `duel_replay.py sample` (rng seed 20261210) + index skips half-written files.
-* `4968d805f` CI fix: viewer_reference_backup_check's scratch primary needs duel_replay.js (CI run 48423166904 failed
-  section E with MODULE_NOT_FOUND).
-* Smoke (pre-rebase binary, same src as now except the budgeted filter): B9__cyclone__e125_g02, 94 steps, checker 0
-  errors, 7 notes (DRAW steps mid-resolution show 59 vs 60 cards: a snapshot taken while a card is in flight; benign).
-  Server check passes.
+* `34b6ad128` ForeignSig UB fix (optional<int> to %d -> value_or(0)); instrumentation only.
+* `6886a8a90`, `e1f82df96` roottrace (`src/ai/RootTrace.h`): the outermost SolveWithLookahead on an armed thread records
+  its committed pass's candidates (log only, disables no prune); DuelRunner `DrainSearch` -> `[search]` why lines,
+  budgeted roots only.
+* `05e44cd5d`, `6d4f3c56b`, `5b965ea0e`, `389b3af6d` viewer/checker/recorder display fixes: grouped [search] lines,
+  "no cast" for an empty plan, exile overlap, live-zone precedence (battlefield > exile > graveyard > hand while the
+  defender's hidden zones wait for SYNC).
+* `ea2a87a38`, `3971aa5d5` `duel_replay.py sample` + index skips half-written files.
+* `4968d805f` CI fix (viewer_reference_backup_check copies duel_replay.js). Windows CI green on 4968d805f, 6d4f3c56b,
+  5b965ea0e (later commits touch no CI path).
+* `a5a346376` duel-references s.10: set1 results.
+* **set1** (`build/scratch/duel/replays/set1/`): 105/105 replays, indexed (`index.json`, commit stamp e1f82df96 = the
+  generating src; binary `replays/bin/mtg`), checker 105/105 consistent, server check passes. EE 56-49; per-deck W-L in
+  duel-references s.10.
 
-## Running
+## Running: the identity arms (started 08:00 UTC)
 
-* `build/scratch/duel/replays/chain_set1.sh` (pid in chain_set1.pid) -> `run_set1_R.sh` (lane, 2 slots, set1 traced,
-  index every 60 s, marker `set1/R.DONE`) -> `run_set1_ident.sh` (N new-plain + O cand11-plain in the lane side by side,
-  then `ident.py R.err N.err O.err > set1/ident.txt`, marker `set1/ident.DONE`).
-* CI watch on wip/duel-replay run 48442604873 (log `replays/ci_48442604873.log`).
+* Script `build/scratch/duel/replays/run_set1_ident.sh`, PID **2947805** (its two lane wrappers 2947809 = N, 2947810 = O;
+  each `box_lane.sh --slots 2 -- ... --threads 2`). Chain parent `chain_set1.sh` PID 2841148.
+* N = new binary (`replays/bin/mtg`), no trace, no log: `set1/N.out`, `set1/N.err`, game logs `set1/ident/new_plain/`.
+* O = cand11 binary (`build/scratch/duel/cand11/bin/mtg`, built from 6b3f7afb3, src tree identical to
+  feature/control-mode fb4e7cf17): `set1/O.out`, `set1/O.err`, game logs `set1/ident/old_plain/`.
+* Manifest for both: `set1/manifest_plain.json` (= manifest.json minus `"log": true`). Input hashes:
+  `set1/inputs_ident.sha256`, `set1/inputs_R.sha256`.
+* Marker: `set1/ident.DONE` ("N=<rc> O=<rc>"). The script then runs the comparison itself into `set1/ident.txt`:
+  `python3 /workspaces/MagicDeckTester/build/scratch/duel/replays/ident.py set1/R.err set1/N.err set1/O.err`
+  (per (job, gi): a_seed b_seed a_play parity winner round a_life b_life a_digest b_digest msgs blocks units must be
+  equal; prints `DIFF ...` lines, then `duels=105 decks=21 differences=N`; exit 1 on any difference).
+  Expect differences=0. N.B. R's binary includes the [search] budgeted filter; N is the same binary, so R vs N tests
+  trace+log on/off and R/N vs O tests the replay commits against the pre-change engine.
+* If the arms show a difference: the recorder must be play-identical, so root-cause it (first suspect: anything in
+  roottrace/ReplayRec that touches state or the work meter; `units` differing alone = work accounting).
 
-## Remaining
+## Remaining, in order
 
-1. When R.DONE: `python3 test/duel_replay_check.py build/scratch/duel/replays/set1/trace`; report count + per-deck W/L
-   (`python3 build/scratch/duel/replays/ident.py set1/R.err set1/R.err` prints the table).
-2. When ident.DONE: read set1/ident.txt (expect differences=0); put the numbers into duel-references s.10, commit, push.
-3. Report CI per-OS.
+1. Read `set1/ident.txt` when `set1/ident.DONE` appears; record the identity numbers in duel-references s.10
+   (replace "Identity: proved with the set1 digests below" with the numbers), commit, push wip/duel-replay.
+2. **EE's own-turn search in the why panel.** EE decides through `TurnSolver::FullSearchLine` / `FullSearchLineHybrid`
+   (the `[fd]` path in AIEngine, ~src/ai/TurnSolver.cpp:129774 / 131928); SolveWithLookahead is only its fallback, so
+   EE's turns show no `[search]` line today (the opponents' do). Same pattern as roottrace: arm on the OUTERMOST
+   FullSearchLine* (g_current_full_search_root_state == nullptr on entry, see FullSearchRootScope), record the
+   committed pass's root options with their line win turn / leaf, drain into the why. Logging only, cheap; needs a
+   TurnSolver.cpp rebuild (lane, `--target mtg`, ~1 h on a loaded box) and the identity proof again.
+3. **Regenerate set1 on the non-clairvoyant engine once it lands** (same `sample` picks: `set1/manifest.json`, rng seed
+   20261210), with step 2's instrument if it is in by then; one pooled batch (BOX.lock if free, else the lane), index,
+   checker, identity arms.
+4. Optional: the recorder's live-zone precedence lives in the viewer (liveBoard) and the checker; DuelRunner's Board()
+   only dedupes exile. Moving the full rule into Board() would make the JSON self-consistent.
+
+## Open questions (defaults taken)
+
+* set1 ran on the small lane, not BOX.lock (parent's instruction; the lock was the cand11 A/B's).
+* `[search]` shows budgeted roots only; unbudgeted outermost solves on a side thread are playouts/forecasts (smoke: 782
+  vs 3 decisions). Default: hidden.
