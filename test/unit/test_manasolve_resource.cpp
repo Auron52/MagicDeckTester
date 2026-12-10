@@ -4,6 +4,7 @@
 
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
+#include "ai/manasolve/Certificate.h"
 #include "ai/manasolve/LineQuery.h"
 #include "ai/manasolve/ResourceSolver.h"
 #include "cards/CardDatabase.h"
@@ -84,7 +85,15 @@ manasolve::Verdict Run(const GameState& s, const std::vector<Action>& acts, mana
     manasolve::ResourceMemoClear();
     std::unique_ptr<manasolve::IPaySolver> solver = manasolve::MakeSolver("resource");
     REQUIRE(solver != nullptr);
-    return manasolve::SolveChecked(*solver, q);
+    const manasolve::Verdict v = manasolve::SolveChecked(*solver, q);
+    if (v.kind == manasolve::Verdict::Payable)
+    {
+        // H4: the certificate replayed by the engine (ApplyPlan + scripted payments) must resolve every step.
+        const manasolve::CertCheck cc = manasolve::CheckCertificate(q, v.cert);
+        CHECK_MESSAGE(cc.ok(), "H4 certificate: ", manasolve::CertResultName(cc.result), " step ", cc.fail_step,
+                      " entry ", cc.fail_entry, " (", cc.why, ")");
+    }
+    return v;
 }
 
 // Replay a certificate's taps through the engine's own pre-tap route (ApplyEnginePreTap) and check, step by step,

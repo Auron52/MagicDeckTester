@@ -77,7 +77,23 @@ struct Lane
     bool haste = false;          // haste-tagged {C} (Generator Servant)
     int  life  = 0, energy = 0;  // per unit, for the Objective record
     int  role  = 0;              // 0 = the source's own unit; i >= 1 = the i-th any-colour land Aura's bonus (cert)
+    int  alt   = 0;              // > 0: one of a set of ALTERNATIVE faces of the same tap (a painland's free {C} vs its
+                                 // coloured face): lanes of one group sharing an alt id share ONE cap (their max)
 };
+constexpr int kMaxAlt = 8;
+
+// A tap's total units: plain lanes add up, a set of alternative faces counts once (its largest face).
+int CapOf(const std::vector<Lane>& ls)
+{
+    int n = 0; int altcap[kMaxAlt] = {};
+    for (const Lane& l : ls)
+    {
+        if (l.alt <= 0 || l.alt >= kMaxAlt) { n += l.cap; }
+        else { altcap[l.alt] = std::max(altcap[l.alt], l.cap); }
+    }
+    for (int c : altcap) { n += c; }
+    return n;
+}
 
 struct AuraArrival
 {
@@ -235,8 +251,12 @@ Solved RunFlow(const std::vector<Group>& groups, const std::vector<Demand>& dem,
     for (const Demand& d : dem) { need += d.amount; }
     if (need == 0) { out.ok = true; out.use.resize(groups.size()); for (std::size_t i = 0; i < groups.size(); ++i) { out.use[i].resize(groups[i].lanes.size()); } return out; }
     int n = 2;
-    std::vector<int> gnode(groups.size()), lbase(groups.size());
-    for (std::size_t i = 0; i < groups.size(); ++i) { gnode[i] = n++; lbase[i] = n; n += static_cast<int>(groups[i].lanes.size()); }
+    std::vector<int> gnode(groups.size()), lbase(groups.size()), abase(groups.size());
+    for (std::size_t i = 0; i < groups.size(); ++i)
+    {
+        gnode[i] = n++; lbase[i] = n; n += static_cast<int>(groups[i].lanes.size());
+        abase[i] = n; n += kMaxAlt;   // one node per alternative-face set (unused ones stay isolated)
+    }
     const int dbase = n; n += static_cast<int>(dem.size());
     Flow f(n);
     for (std::size_t j = 0; j < dem.size(); ++j) { f.Add(dbase + static_cast<int>(j), 1, dem[j].amount, 0); }
@@ -246,10 +266,14 @@ Solved RunFlow(const std::vector<Group>& groups, const std::vector<Demand>& dem,
         const Group& gr = groups[i];
         f.Add(0, gnode[i], gr.cap, 0);
         edge_ids[i].resize(gr.lanes.size());
+        int altcap[kMaxAlt] = {};
+        for (const Lane& ln : gr.lanes) { if (ln.alt > 0 && ln.alt < kMaxAlt) { altcap[ln.alt] = std::max(altcap[ln.alt], ln.cap); } }
+        for (int a = 1; a < kMaxAlt; ++a) { if (altcap[a] > 0) { f.Add(gnode[i], abase[i] + a, altcap[a], 0); } }
         for (std::size_t l = 0; l < gr.lanes.size(); ++l)
         {
             const Lane& ln = gr.lanes[l];
-            f.Add(gnode[i], lbase[i] + static_cast<int>(l), ln.cap, gr.cost + ln.cost);
+            const int from = (ln.alt > 0 && ln.alt < kMaxAlt) ? abase[i] + ln.alt : gnode[i];
+            f.Add(from, lbase[i] + static_cast<int>(l), ln.cap, gr.cost + ln.cost);
             for (std::size_t j = 0; j < dem.size(); ++j)
             {
                 const Demand& d = dem[j];
@@ -415,11 +439,16 @@ bool BoardSourceOf(const GameState& s, const Permanent& p, Source& src, std::str
     if (q.tap_self_damage > 0)
     {
         std::vector<Lane> split;
+        int alt_id = 0;
         for (const Lane& l : lanes)
         {
             Lane hurt = l; hurt.mask = q.tap_self_damage_any_mode ? l.mask : (l.mask & ~kColourless);
             hurt.life = q.tap_self_damage; hurt.cost = kWLife * q.tap_self_damage;
-            if (!q.tap_self_damage_any_mode && (l.mask & kColourless)) { Lane free = l; free.mask = kColourless; split.push_back(free); }
+            if (!q.tap_self_damage_any_mode && (l.mask & kColourless))
+            {
+                Lane free = l; free.mask = kColourless; ++alt_id; free.alt = alt_id; hurt.alt = alt_id;   // ONE tap: {C} or a colour
+                split.push_back(free);
+            }
             if (hurt.mask != 0) { split.push_back(hurt); }
         }
         lanes.swap(split);
@@ -644,6 +673,7 @@ void CastUnmodeled(const GameState& s, const Step& st, int pos, LineModel& m)
     if (q.creates_treasures > 0) { m.soft_unmodeled.push_back("treasure trigger: " + nm); m.enabler_effect[pos] = true; }
     if (q.land_tap_bonus > 0) { m.soft_unmodeled.push_back("land-tap amplifier: " + nm); m.enabler_effect[pos] = true; }
     if (q.untap_target_land) { m.soft_unmodeled.push_back("Arbor Elf shape cast: " + nm); }
+    if (q.untap_x_mana_sources) { m.soft_unmodeled.push_back("untap ritual: " + nm); m.enabler_effect[pos] = true; }
     if (q.cost_less_per_basic_land_type > 0 || q.cost_less_controlled_dragon_mv || q.cost_less_per_life_below_start)
     { if (pos > 0) { m.hard_unmodeled = "dynamic cost after earlier steps: " + nm; } }
     // A scaled dork on the board grown by this cast: its tap-time choice is not built.
@@ -685,7 +715,7 @@ void KeyStr(std::string& k, const std::string& s) { KeyInt(k, static_cast<long l
 void KeyLanes(std::string& k, const std::vector<Lane>& ls)
 {
     KeyInt(k, static_cast<long long>(ls.size()));
-    for (const Lane& l : ls) { KeyInt(k, l.mask | (l.cap << 8) | (l.creature_only << 16) | (l.snow << 17) | (l.haste << 18) | (l.role << 20)); KeyInt(k, l.cost); }
+    for (const Lane& l : ls) { KeyInt(k, l.mask | (l.cap << 8) | (l.creature_only << 16) | (l.snow << 17) | (l.haste << 18) | (l.role << 20) | (l.alt << 26)); KeyInt(k, l.cost); }
 }
 
 BoardModel BuildBoard(const LineQuery& q)
@@ -764,7 +794,7 @@ BoardModel BuildBoard(const LineQuery& q)
     {
         const Step& st = q.steps[i];
         const Pins& p = st.pins;
-        KeyInt(k, static_cast<int>(st.kind)); KeyInt(k, static_cast<int>(st.action.kind));
+        KeyInt(k, static_cast<int>(st.kind)); KeyInt(k, static_cast<int>(st.action.kind) | (st.action.is_noncreature << 16));
         KeyStr(k, st.def != nullptr ? st.def->card.m_name.str() : st.action.card_name.str());
         const ManaCost& c = p.cost;
         KeyInt(k, c.generic | (c.white << 8) | (c.blue << 16) | (c.black << 24));
@@ -800,6 +830,12 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
             break;
         case StepKind::Cast:
         {
+            if (st.def == nullptr && st.action.kind == Action::Kind::CastFromHand)
+            {
+                // A BARE PAYMENT (the tfcs site: one outermost payment of a bill, no card): only the bill.
+                AddBill(st.pins.cost, TPay(ip), ip, !st.action.is_noncreature, st.action.is_noncreature, m.demands);
+                break;
+            }
             if (st.def == nullptr) { m.hard_unmodeled = "cast with no definition"; break; }
             if (st.action.kind != Action::Kind::CastFromHand) { m.hard_unmodeled = "cast kind not built (graveyard / Vial)"; break; }
             const CardParams& cp = st.def->params;
@@ -932,7 +968,7 @@ void GroupsFor(const LineModel& m, const std::vector<int>& val, std::vector<Grou
             const Source& src = m.srcs[static_cast<std::size_t>(i)];
             Group g; g.src = i; g.avail = std::max(ev.time, src.avail); g.lanes = src.lanes;
             g.cost = (src.one_shot ? kWOneShot : 0) + (src.attacker ? kWAttacker : 0);
-            for (const Lane& l : g.lanes) { g.cap += l.cap; }
+            g.cap = CapOf(g.lanes);
             g.untap = true;
             groups.push_back(g);
         }
@@ -941,7 +977,6 @@ void GroupsFor(const LineModel& m, const std::vector<int>& val, std::vector<Grou
     {
         const Source& src = m.srcs[i];
         const long long gcost = (src.one_shot ? kWOneShot : 0) + (src.attacker ? kWAttacker : 0);
-        auto cap_of = [](const std::vector<Lane>& ls) { int n = 0; for (const Lane& l : ls) { n += l.cap; } return n; };
         const int ci = choice_of[i];
         if (src.tapped_now) { continue; }   // only an untap event's second tap (below)
         if (src.kind == SrcKind::Filter)
@@ -951,18 +986,18 @@ void GroupsFor(const LineModel& m, const std::vector<int>& val, std::vector<Grou
             {
                 Group g; g.src = static_cast<int>(i); g.avail = src.avail; g.cost = gcost;
                 g.lanes = src.lanes; g.lanes.insert(g.lanes.end(), src.fed_out.begin(), src.fed_out.end());
-                g.cap = std::max(cap_of(src.lanes), cap_of(src.fed_out));
+                g.cap = std::max(CapOf(src.lanes), CapOf(src.fed_out));
                 groups.push_back(g);
             }
             else if (v == -1)
             {
-                Group g; g.src = static_cast<int>(i); g.avail = src.avail; g.cost = gcost; g.lanes = src.lanes; g.cap = cap_of(g.lanes);
+                Group g; g.src = static_cast<int>(i); g.avail = src.avail; g.cost = gcost; g.lanes = src.lanes; g.cap = CapOf(g.lanes);
                 groups.push_back(g);
             }
             else if (v >= 0)
             {
                 const int k = m.fed_k_of[i];
-                Group g; g.src = static_cast<int>(i); g.avail = TFedOut(v, k); g.cost = gcost; g.lanes = src.fed_out; g.cap = cap_of(g.lanes);
+                Group g; g.src = static_cast<int>(i); g.avail = TFedOut(v, k); g.cost = gcost; g.lanes = src.fed_out; g.cap = CapOf(g.lanes);
                 g.fed_pos = v; g.fed_k = k;
                 groups.push_back(g);
                 Demand d; d.time = TFeed(v, k); d.mask = src.feed_mask; d.amount = src.feed_amt; d.pos = v; d.feed_src = static_cast<int>(i);
@@ -972,17 +1007,17 @@ void GroupsFor(const LineModel& m, const std::vector<int>& val, std::vector<Grou
         }
         if (src.auras.empty() || ci < 0)
         {
-            Group g; g.src = static_cast<int>(i); g.avail = src.avail; g.cost = gcost; g.lanes = src.lanes; g.cap = cap_of(g.lanes);
+            Group g; g.src = static_cast<int>(i); g.avail = src.avail; g.cost = gcost; g.lanes = src.lanes; g.cap = CapOf(g.lanes);
             groups.push_back(g);
             continue;
         }
         const int v = val[static_cast<std::size_t>(ci)];
         if (v == kUndecided)
         {
-            Group g; g.src = static_cast<int>(i); g.avail = src.avail; g.cost = gcost; g.lanes = src.lanes; g.cap = cap_of(g.lanes);
+            Group g; g.src = static_cast<int>(i); g.avail = src.avail; g.cost = gcost; g.lanes = src.lanes; g.cap = CapOf(g.lanes);
             groups.push_back(g);
             for (const AuraArrival& a : src.auras)
-            { Group b; b.src = static_cast<int>(i); b.avail = a.time; b.lanes = a.bonus; b.cap = cap_of(b.lanes); b.cost = gcost; groups.push_back(b); }
+            { Group b; b.src = static_cast<int>(i); b.avail = a.time; b.lanes = a.bonus; b.cap = CapOf(b.lanes); b.cost = gcost; groups.push_back(b); }
         }
         else
         {
@@ -990,7 +1025,7 @@ void GroupsFor(const LineModel& m, const std::vector<int>& val, std::vector<Grou
             g.avail = v == 0 ? src.avail : std::max(src.avail, src.auras[static_cast<std::size_t>(v - 1)].time);
             g.lanes = src.lanes;
             for (int w = 0; w < v; ++w) { const auto& b = src.auras[static_cast<std::size_t>(w)].bonus; g.lanes.insert(g.lanes.end(), b.begin(), b.end()); }
-            g.cap = cap_of(g.lanes);
+            g.cap = CapOf(g.lanes);
             groups.push_back(g);
         }
     }
@@ -1061,6 +1096,16 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
     std::vector<std::array<int, 7>> add(n), use(n);   // per position: units entering / leaving the float (6 = haste {C})
     for (auto& x : add) { x.fill(0); }
     for (auto& x : use) { x.fill(0); }
+    std::vector<std::vector<int>> tap_key(n);   // per position, per tap: its fed-filter ordinal (-1 = a plain tap)
+    // The colour of the unit that feeds each fed filter (PreTap::feed_color), from the flow into its feed demand.
+    std::vector<int> feed_colour(m.srcs.size(), -1);
+    for (std::size_t gi = 0; gi < gs.size(); ++gi)
+        for (std::size_t l = 0; l < gs[gi].lanes.size(); ++l)
+            for (const auto& [j, u] : sol.use[gi][l])
+            {
+                const Demand& d = dem[static_cast<std::size_t>(j)];
+                if (d.feed_src >= 0 && u > 0) { feed_colour[static_cast<std::size_t>(d.feed_src)] = UnitColour(gs[gi].lanes[l], d); }
+            }
     for (std::size_t gi = 0; gi < gs.size(); ++gi)
     {
         const Group& g = gs[gi];
@@ -1075,9 +1120,12 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
         if (pos == kNever || pos >= static_cast<int>(n)) { continue; }
         TurnSolver::PreTap t; t.name = src.name; t.num = src.num > 0 ? src.num : 0; t.color = -1;
         std::vector<int> combo;
+        int alt_used[kMaxAlt] = {}, alt_cap[kMaxAlt] = {}, alt_first[kMaxAlt];
+        std::fill(std::begin(alt_first), std::end(alt_first), -1);
         for (std::size_t l = 0; l < g.lanes.size(); ++l)
         {
             const Lane& ln = g.lanes[l];
+            const bool alt = ln.alt > 0 && ln.alt < kMaxAlt;
             int left = ln.cap;
             auto credit = [&](int colour, int units)
             {
@@ -1103,8 +1151,24 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
                 v.obj.life += ln.life * u; v.obj.energy += ln.energy * u;
                 if (ln.haste && d.noncreature) { v.obj.haste_c_wasted += u; }
             }
+            if (alt)
+            {
+                // An alternative face: the tap makes ONE face's units, so what is left over is settled once per set,
+                // as its first face (the free one: a painland's {C}), below.
+                alt_used[ln.alt] += ln.cap - left; alt_cap[ln.alt] = std::max(alt_cap[ln.alt], ln.cap);
+                if (alt_first[ln.alt] < 0) { alt_first[ln.alt] = static_cast<int>(l); }
+                continue;
+            }
             if (left > 0 && !is_float) { credit(LowestColour(ln.mask), left); }
             else if (left > 0 && pos >= 0) { add[static_cast<std::size_t>(pos)][static_cast<std::size_t>(LowestColour(ln.mask))] += left; }
+        }
+        for (int a = 1; a < kMaxAlt; ++a)
+        {
+            const int left = alt_cap[a] - alt_used[a];
+            if (left <= 0 || alt_used[a] > 0 || pos < 0) { continue; }   // a used face is the face (a cap-1 tap)
+            const Lane& ln = g.lanes[static_cast<std::size_t>(alt_first[a])];
+            add[static_cast<std::size_t>(pos)][static_cast<std::size_t>(LowestColour(ln.mask))] += left;
+            if (ln.role == 0 && t.color < 0) { t.color = LowestColour(ln.mask); }
         }
         if (is_float) { continue; }   // floating already / made by its own step: nothing to tap
         if (g.fed_k >= 0)
@@ -1113,12 +1177,29 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
             if (combo.size() >= 2) { t.combo = combo; t.color = -1; }
             else if (combo.size() == 1) { t.color = combo[0]; }
         }
-        else if (g.lanes.size() >= 2 && std::all_of(g.lanes.begin(), g.lanes.end(), [](const Lane& x) { return x.role == 0 && Popcount(x.mask) == 1 && x.cap == 1; }))
-        { t.color = -1; }   // a fixed bundle (Karoo): the tap yields all of it
+        else if (g.lanes.size() >= 2 && std::all_of(g.lanes.begin(), g.lanes.end(), [](const Lane& x) { return x.role == 0 && x.alt == 0 && Popcount(x.mask) == 1 && x.cap == 1; }))
+        { t.color = LowestColour(g.lanes[0].mask); }   // a fixed bundle (Karoo): any one of its letters yields all of it
+        if (g.fed_k >= 0) { t.feed_color = feed_colour[static_cast<std::size_t>(g.src)]; }
+        // An untap event's second tap names no copy: the engine's ETB untap picks WHICH lands come back (highest yield,
+        // then battlefield order), and the untap-select choice is folded over identical-land classes anyway.
+        if (g.untap) { t.num = 0; }
         Tap tp; tp.tap = t; tp.units = g.cap;
         cert.per_step[static_cast<std::size_t>(pos)].taps.push_back(tp);
+        tap_key[static_cast<std::size_t>(pos)].push_back(g.fed_k);
         if (src.one_shot) { ++v.obj.one_shots; }
         if (src.attacker) { ++v.obj.attackers; }
+    }
+    // Within a step, plain taps first, then the fed filters in fed order: a filter's feed must already float when it
+    // is tapped, and filter k may be fed by filter k-1's output.
+    for (std::size_t p = 0; p < n; ++p)
+    {
+        std::vector<Tap>& taps = cert.per_step[p].taps;
+        std::vector<std::size_t> idx(taps.size());
+        for (std::size_t i = 0; i < idx.size(); ++i) { idx[i] = i; }
+        std::stable_sort(idx.begin(), idx.end(), [&](std::size_t a, std::size_t b) { return tap_key[p][a] < tap_key[p][b]; });
+        std::vector<Tap> sorted; sorted.reserve(taps.size());
+        for (std::size_t i : idx) { sorted.push_back(taps[i]); }
+        taps.swap(sorted);
     }
     // The stash, position by position, from the starting float on.
     const ManaPool& f0 = q.board->floating_mana;
@@ -1131,6 +1212,41 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
         sp.stash.white = flt[0]; sp.stash.blue = flt[1]; sp.stash.black = flt[2];
         sp.stash.red = flt[3]; sp.stash.green = flt[4]; sp.stash.colorless = flt[5];
         sp.stash_haste = flt[6];
+    }
+    // A TAP-AHEAD step (a cast with an ETB "untap N lands", an untap ritual): the engine's apply asks for a tap-ahead
+    // entry BEFORE the step's payment (TurnSolver apply_one -> manaoracle::ScriptedTapAhead). The per-step rule has
+    // only one entry per cast and puts the stash on it, so a line holding one is certified in the SCRIPT form: the
+    // step's taps go ahead, and its payment is served from the float with the stash held back.
+    bool tap_ahead = false;
+    for (std::size_t p = 0; p < n; ++p)
+    {
+        const Step& st = q.steps[static_cast<std::size_t>(ord[p])];
+        if (st.kind == StepKind::Cast && st.def != nullptr && (st.def->params.etb_untap_lands > 0 || st.def->params.untap_x_mana_sources))
+        { tap_ahead = true; }
+    }
+    if (tap_ahead)
+    {
+        for (std::size_t p = 0; p < n; ++p)
+        {
+            const Step& st = q.steps[static_cast<std::size_t>(ord[p])];
+            const StepPayment& sp = cert.per_step[p];
+            const bool ahead = st.kind == StepKind::Cast && st.def != nullptr
+                && (st.def->params.etb_untap_lands > 0 || st.def->params.untap_x_mana_sources);
+            manaoracle::PayOption o;
+            for (const Tap& t : sp.taps) { o.taps.push_back(t.tap); o.creature_route.push_back(t.creature_route ? 1 : 0); }
+            if (ahead)
+            {
+                o.what = "tap-ahead";
+                cert.script.push_back(o);
+                manaoracle::PayOption pay;
+                pay.stash = sp.stash; pay.stash_haste = sp.stash_haste; pay.what = "step";
+                if (m.pays[p] != 0) { cert.script.push_back(pay); }
+                continue;
+            }
+            if (m.pays[p] == 0) { continue; }
+            o.stash = sp.stash; o.stash_haste = sp.stash_haste; o.what = "step";
+            cert.script.push_back(o);
+        }
     }
     cert.floats_after.white = flt[0]; cert.floats_after.blue = flt[1]; cert.floats_after.black = flt[2];
     cert.floats_after.red = flt[3]; cert.floats_after.green = flt[4]; cert.floats_after.colorless = flt[5];
