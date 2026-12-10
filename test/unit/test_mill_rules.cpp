@@ -420,8 +420,15 @@ TEST_CASE("Mill fetch hold and crack-on-play retain exactly the used Hedron bits
                     if (!p.land_to_play.empty() || p.actions.size() != 1
                         || !TurnSolver::IsLandSearchActivation(p.actions[0])) { continue; }
                 }
-                else if (p.land_to_play != "Scalding Tarn" || p.fetch_target.empty()
-                         || !p.actions.empty()) { continue; }
+                else
+                {
+                    if (p.land_to_play != "Scalding Tarn") { continue; }
+                    const bool collapsed = !p.fetch_target.empty() && p.actions.empty();
+                    const bool entered_then_activated = p.fetch_target.empty() && p.actions.size() == 1
+                        && TurnSolver::IsLandSearchActivation(p.actions.front())
+                        && p.actions.front().sac_source_id == 41;
+                    if (!collapsed && !entered_then_activated) { continue; }
+                }
                 ++plans_seen;
                 GameState s = start;
                 TurnSolver::ApplyPlan(s, p, true);
@@ -597,10 +604,40 @@ TEST_CASE("Mill fetch timing holds unless cracking enables a cast or empties the
     auto has = [](const GameState& s, bool crack, const char* cast) {
         for (const TurnSolver::Plan& p : TurnSolver::EnumerateMainPlans(s, true))
         {
-            if (p.land_to_play != "Polluted Delta" || p.fetch_target.empty() != !crack) { continue; }
-            if (cast == nullptr && p.actions.empty()) { return true; }
-            if (cast != nullptr && p.actions.size() == 1 && p.actions[0].card_name == cast)
-            { return true; }
+            if (p.land_to_play != "Polluted Delta") { continue; }
+            bool activates_fetch = false;
+            std::vector<const Action*> other;
+            for (const Action& a : p.actions)
+            {
+                if (TurnSolver::IsLandSearchActivation(a) && a.sac_source_id == 42)
+                { activates_fetch = true; }
+                else { other.push_back(&a); }
+            }
+            if ((!p.fetch_target.empty() || activates_fetch) != crack) { continue; }
+            if (cast == nullptr && other.empty())
+            {
+                GameState after = s;
+                TurnSolver::ApplyPlan(after, p, true);
+                if (crack)
+                {
+                    bool sacrificed_fetch = false;
+                    for (const Card& c : after.players[0].graveyard)
+                    { if (c.m_number == 42 && c.m_name == "Polluted Delta") { sacrificed_fetch = true; } }
+                    if (!sacrificed_fetch) { continue; }
+                }
+                return true;
+            }
+            if (cast != nullptr && other.size() == 1 && other.front()->card_name == cast)
+            {
+                GameState after = s;
+                TurnSolver::ApplyPlan(after, p, true);
+                bool cast_resolved = false;
+                for (const Card& c : after.players[0].graveyard)
+                { if (c.m_number == 43 && c.m_name == cast) { cast_resolved = true; } }
+                for (const Permanent& q : after.battlefield)
+                { if (q.card.m_number == 43 && q.card.m_name == cast) { cast_resolved = true; } }
+                if (cast_resolved) { return true; }
+            }
         }
         return false;
     };
