@@ -884,3 +884,32 @@ worst searched shape in this run is d5 at **5,871 ms/game**, so MR is
 **3.45x** Hinata and fails the 3x rule. Keep B and M DEFAULT OFF. The bucket
 restriction remains conditional on B and is therefore inactive by default;
 no suite rows or artifact generation follows this failed gate.
+
+### Breakpoint continuation cache cap probe (2026-12-10)
+
+The current normal search spends much of its work building nested main-2
+continuation lists. On a costly seed-91011/game-index-3 d3 hand, the main-1
+enumeration memo had only 4 hits, 4,475 misses, and no clears; the separate
+main-2 enumeration memo was unused. The breakpoint continuation cache had
+28,152 computations and 68,391 hits at its default 8,192-entry cap. Raising
+`MTG_BP_ENUM_CACHE_CAP` to 32,768 reduced computations to 17,830 and raised
+hits to 78,713. The hand's digest and 1,085,429 search units were identical;
+CPU fell from 59,356 to 54,699 ms, while peak plan-cache occupancy grew
+from 35,523 to 61,637 KB. A 128-entry cap ran in 57,124 ms and made 37,627
+continuation computations, so it was weaker on this hand.
+
+A fresh seed-92008 normal paired sample (`bpcap-{base,32}-sample.out`, 10
+Donate games per depth, 20 Hinata games per depth, 120 games total) compared
+the default cap with 32,768. All four job digests and Donate search units
+matched. CPU ms/game and the Donate/Hinata same-depth ratio were:
+
+| Depth | Donate default / 32,768 | Hinata default / 32,768 | Ratio default / 32,768 |
+|---|---:|---:|---:|
+| d3 | 23,997 / 20,497 | 5,250 / 5,647 | 4.57x / **3.63x** |
+| d5 | 29,908 / 25,884 | 10,405 / 8,534 | 2.87x / **3.03x** |
+
+This is a useful absolute-speed lead, but it also helps Hinata, requires
+more cache memory, and fails the 3x relative-cost gate at both sampled depths.
+The two three-thread batches shared a six-thread host, so the small CPU
+differences should not be used as a precise speed claim. Keep the default
+cap at 8,192. No suite entry or artifact generation follows this probe.
