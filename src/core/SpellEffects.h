@@ -3383,11 +3383,11 @@ inline void ApplyLoseLifeOnResolve(GameState& state, int controller, const CardD
     if (n <= 0) { return; }
     Player& pl = state.players[static_cast<std::size_t>(controller)];
     if (state.own_death_live && pl.life <= 0) { return; }   // the game is already over
-    pl.life -= n;
+    const int lost = -lifechange::ChangeNoEvents(state, controller, -n);
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "lifeloss",
-                      "\xF0\x9F\xA9\xB8 " + def.card.m_name.str() + ": you lose " + std::to_string(n) + " life");
+                      "\xF0\x9F\xA9\xB8 " + def.card.m_name.str() + ": you lose " + std::to_string(lost) + " life");
     }
     if (state.dmg_events_armed && controller == state.active_player_index) { dmgev::SbaCheckpoint(state); }
 }
@@ -4914,7 +4914,8 @@ inline void AnnihilateCounters(Permanent& p)
 // the 2HG partner's gain into our shared pool (explicitly not "you gained", see AltLifegainPayload).
 // Definitions sit below CanAttackFull (the Heliod target heuristic needs it); declared here so the
 // early sites (Ancient Cornucopia's cast lifegain, the enter-watchers) can call them.
-inline void GainLife(GameState& state, int player, int amount);
+inline void GainLife(GameState& state, int player, int amount,
+                     const lifechange::LockSnapshot* simultaneous_life);
 inline void FireLifegainWatchers(GameState& state, int player, int amount = 0);
 // Exquisite Blood's "whenever an opponent loses life" hook (defined beside GainLife). `loser` is the
 // player who lost `amount` life; the watchers are the OTHER player's.
@@ -6879,8 +6880,9 @@ inline void ResolveExileAllAndSetLife(GameState& state, const CardParams& pp)
         for (int i = 0; i < static_cast<int>(state.players.size()); ++i)
         {
             Player& pl = state.players[static_cast<std::size_t>(i)];
-            if (pl.life > n && i != state.active_player_index) { state.opponent_lost_life_this_turn = true; }
-            pl.life = n;
+            const int before = pl.life;
+            if (!lifechange::SetNoEvents(state, i, n)) { continue; }
+            if (before > n && i != state.active_player_index) { state.opponent_lost_life_this_turn = true; }
         }
         if (g_play_event_sink)
         {
@@ -11119,12 +11121,13 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
             && enters_subtype_ok(wp))
         {
             const int opp = 1 - w.controller_index;
-            state.players[opp].life -= wp.own_creature_enters_opp_life_loss * gamesetup::OpponentHeads();
-            if (opp != state.active_player_index) { state.opponent_lost_life_this_turn = true; }
+            const int lost = -lifechange::ChangeNoEvents(state, opp,
+                -wp.own_creature_enters_opp_life_loss * gamesetup::OpponentHeads());
+            if (opp != state.active_player_index && lost > 0) { state.opponent_lost_life_this_turn = true; }
             if (log) { note(opp, w.card.m_name.str()); }
             // Exquisite Blood: one loss event per head. Safe inside this walk: a gain never adds or
             // removes a permanent (FireLifegainWatchers' contract), so `w` and `n` stay valid.
-            FireOppLifeLossWatchersEachHead(state, opp, wp.own_creature_enters_opp_life_loss);
+            if (lost > 0) { FireOppLifeLossWatchersEachHead(state, opp, wp.own_creature_enters_opp_life_loss); }
         }
         // Purphoros, God of the Forge: damage, not life loss. The loop's own-index
         // skip enforces "another" even when Purphoros is a creature itself.
@@ -11163,11 +11166,11 @@ inline void FireCreatureEnterWatchers(GameState& state, int entered_controller, 
         // clause 2 -- the drain engine; life LOSS, not damage).
         if (wp.opp_creature_enters_life_loss > 0 && w.controller_index != entered_controller)
         {
-            state.players[entered_controller].life -= wp.opp_creature_enters_life_loss;
-            if (entered_controller != state.active_player_index)
+            const int lost = -lifechange::ChangeNoEvents(state, entered_controller, -wp.opp_creature_enters_life_loss);
+            if (entered_controller != state.active_player_index && lost > 0)
             { state.opponent_lost_life_this_turn = true; }
             if (log) { note(entered_controller, w.card.m_name.str()); }
-            FireOppLifeLossWatchers(state, entered_controller, wp.opp_creature_enters_life_loss);   // Exquisite Blood
+            if (lost > 0) { FireOppLifeLossWatchers(state, entered_controller, lost); }
         }
     }
     for (int i = 0; i < scurry_evolve_tokens; ++i)
@@ -11319,9 +11322,9 @@ inline void FireOppCreatureDies(GameState& state, int dead_controller,
         if (wcontroller == dead_controller) { return; }
         const CardDefinition* wd = CardDatabase::Instance().LookupCached(wcard);
         if (!wd || wd->params.opp_dies_life_loss <= 0) { return; }
-        state.players[dead_controller].life -= wd->params.opp_dies_life_loss;
-        if (state.deck_has_opp_loss_lifegain) { losses.push_back(wd->params.opp_dies_life_loss); }
-        if (dead_controller != state.active_player_index)
+        const int lost = -lifechange::ChangeNoEvents(state, dead_controller, -wd->params.opp_dies_life_loss);
+        if (state.deck_has_opp_loss_lifegain && lost > 0) { losses.push_back(lost); }
+        if (dead_controller != state.active_player_index && lost > 0)
         { state.opponent_lost_life_this_turn = true; }
         if (log)
         {
@@ -11447,10 +11450,12 @@ inline void FireOppLifeLossWatchers(GameState& state, int loser, int amount)
 // turn") at every routed site -- three sites (Kitchen Finks' ETB, Scavenging Ooze's grow, Essence
 // Depleter's drain self-gain) did not bump it before this hook; that was the inconsistency, and it
 // is only observable to a deck holding both such a card and a lifegain-count reader.
-inline void GainLife(GameState& state, int player, int amount)
+inline void GainLife(GameState& state, int player, int amount,
+                     const lifechange::LockSnapshot* simultaneous_life)
 {
     if (amount <= 0) { return; }
-    if (lifechange::LockedNow(state, player)) { return; }
+    if (simultaneous_life != nullptr ? simultaneous_life->Locked(player) : lifechange::LockedNow(state, player))
+    { return; }
     if (PlayersCantGainLifeNow(state)) { return; }
     if ((state.cant_gain_life_rest_of_game_mask >> player) & 1u) { return; }   // Screaming Nemesis
     // Lifegain REPLACEMENT (Rhox Faithmender x2, Bilbo +1) -- armed decks only; identity otherwise.
@@ -12261,22 +12266,23 @@ inline void FireLifegainWatchers(GameState& state, int player, int amount)
         // Exquisite Blood: each loss is an opponent life-loss event (queued -- we are inside the walk).
         if (wp.lifegain_target_opp_loses_that_much && amount > 0)
         {
-            state.players[1 - player].life -= amount;
-            if (player == state.active_player_index) { state.opponent_lost_life_this_turn = true; }
+            const int lost = -lifechange::ChangeNoEvents(state, 1 - player, -amount);
+            if (player == state.active_player_index && lost > 0) { state.opponent_lost_life_this_turn = true; }
             if (log) { ev += (ev.empty() ? "" : ", ") + state.battlefield[i].card.m_name.str()
-                           + ": opponent loses " + std::to_string(amount); }
-            FireOppLifeLossWatchers(state, 1 - player, amount);
+                           + ": opponent loses " + std::to_string(lost); }
+            if (lost > 0) { FireOppLifeLossWatchers(state, 1 - player, lost); }
         }
         if (wp.lifegain_each_opp_loses > 0)
         {
             const int heads = gamesetup::OpponentHeads();
             const int loss = wp.lifegain_each_opp_loses * heads;
-            state.players[1 - player].life -= loss;
-            if (player == state.active_player_index) { state.opponent_lost_life_this_turn = true; }
+            const int lost = -lifechange::ChangeNoEvents(state, 1 - player, -loss);
+            if (player == state.active_player_index && lost > 0) { state.opponent_lost_life_this_turn = true; }
             if (log) { ev += (ev.empty() ? "" : ", ") + state.battlefield[i].card.m_name.str()
-                           + ": each opponent loses " + std::to_string(wp.lifegain_each_opp_loses); }
+                           + ": each opponent loses " + std::to_string(lost > 0 ? wp.lifegain_each_opp_loses : 0); }
             // "each opponent": one loss event per head (2HG: two Exquisite Blood triggers).
-            for (int h = 0; h < heads; ++h) { FireOppLifeLossWatchers(state, 1 - player, wp.lifegain_each_opp_loses); }
+            if (lost > 0)
+            { for (int h = 0; h < heads; ++h) { FireOppLifeLossWatchers(state, 1 - player, wp.lifegain_each_opp_loses); } }
         }
     }
     if (log && !ev.empty())
@@ -16903,8 +16909,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
         const int devotion = DevotionTo(state, controller, p.etb_drain_devotion_color);
         // In 2HG, both opponents lose life separately from the shared team pool.
         // Life can go below zero; the full amount is lost and gained.
-        const int lost = devotion * heads;
-        state.players[opp].life -= lost;
+        const int lost = -lifechange::ChangeNoEvents(state, opp, -devotion * heads);
         if (lost > 0)
         {
             state.opponent_lost_life_this_turn = true;
@@ -16930,16 +16935,16 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
     if (p.etb_target_opp_loses_life > 0)
     {
         const int before = state.players[opp].life;
-        state.players[opp].life -= p.etb_target_opp_loses_life;
-        if (controller == state.active_player_index) { state.opponent_lost_life_this_turn = true; }
+        const int lost = -lifechange::ChangeNoEvents(state, opp, -p.etb_target_opp_loses_life);
+        if (controller == state.active_player_index && lost > 0) { state.opponent_lost_life_this_turn = true; }
         if (g_play_event_sink)
         {
             EmitPlayEvent(state.turn_number, "lifeloss",
                           def->card.m_name.str() + ": target opponent loses "
-                          + std::to_string(p.etb_target_opp_loses_life) + " life ("
+                          + std::to_string(lost) + " life ("
                           + std::to_string(before) + " -> " + std::to_string(state.players[opp].life) + ")");
         }
-        FireOppLifeLossWatchers(state, opp, p.etb_target_opp_loses_life);
+        if (lost > 0) { FireOppLifeLossWatchers(state, opp, lost); }
     }
     // Murderous Redcap ("damage equal to its power"): substitute the entering permanent's LIVE
     // EffectivePower() for the printed etb_damage_any value -- a persisted 1/1 Redcap deals 1,
@@ -21692,10 +21697,13 @@ inline void ApplyGraveyardExileAbility(GameState& state, int controller, int sou
         if (mode == 1)
         {
             // Deathrite: "each opponent loses 2 life" -- once per head (2HG = x2, shared pool).
-            state.players[1 - controller].life -=
-                d->params.gy_exile_instant_sorcery_drain * gamesetup::OpponentHeads();
-            state.opponent_lost_life_this_turn = true;
-            FireOppLifeLossWatchersEachHead(state, 1 - controller, d->params.gy_exile_instant_sorcery_drain);   // Exquisite Blood
+            const int lost = -lifechange::ChangeNoEvents(state, 1 - controller,
+                -d->params.gy_exile_instant_sorcery_drain * gamesetup::OpponentHeads());
+            if (lost > 0)
+            {
+                state.opponent_lost_life_this_turn = true;
+                FireOppLifeLossWatchersEachHead(state, 1 - controller, d->params.gy_exile_instant_sorcery_drain);
+            }
         }
         else
         {
@@ -25660,6 +25668,7 @@ inline void PerformDamageEachCreatureAndPlayer(GameState& state, int controller,
                                                const CardDefinition& def, int amt)
 {
     if (amt <= 0) { return; }
+    const lifechange::LockSnapshot life_locks = lifechange::Snapshot(state);
     const int tamanoa_lki = state.dmg_events_armed ? dmgev::CountTamanoa(state, controller) : 0;
     int creatures = 0;
     for (const Permanent& q : state.battlefield) { if (q.card.IsCreature()) { ++creatures; } }
@@ -25676,13 +25685,14 @@ inline void PerformDamageEachCreatureAndPlayer(GameState& state, int controller,
         dmgev::DealDamageEvent(state, controller, def.card.IsCreature(), /*combat=*/false,
                                /*to_self=*/amt, /*to_opp=*/opp_hit,
                                /*to_creatures_total=*/amt * creatures,
-                               def.card.m_name.str().c_str(), tamanoa_lki);
+                               def.card.m_name.str().c_str(), tamanoa_lki, &life_locks);
         return;
     }
-    state.players[controller].life     -= amt;
-    state.players[1 - controller].life -= opp_hit;
-    state.opponent_lost_life_this_turn  = true; state.MarkPlayerDealtDamage(1 - controller, opp_hit); state.MarkPlayerDealtDamage(controller, amt);
-    FireOppLifeLossWatchersEachHead(state, 1 - controller, amt);   // Exquisite Blood: one event per head
+    lifechange::ChangeNoEvents(state, controller, -amt, &life_locks);
+    const int lost = -lifechange::ChangeNoEvents(state, 1 - controller, -opp_hit, &life_locks);
+    if (lost > 0) { state.opponent_lost_life_this_turn = true; }
+    state.MarkPlayerDealtDamage(1 - controller, opp_hit); state.MarkPlayerDealtDamage(controller, amt);
+    if (lost > 0) { FireOppLifeLossWatchersEachHead(state, 1 - controller, amt); }
 }
 
 // ---- Surtland Flinger: attack-trigger fling -----------------------------------------------------
@@ -33118,7 +33128,7 @@ inline void ApplyRadMill(GameState& state, int controller)
         // decay (see the zone-card placeholder-mask trap).
         if (d && !d->card.IsLand())
         {
-            p.life -= 1;
+            lifechange::ChangeNoEvents(state, controller, -1);
             if (p.rad_counters > 0) { --p.rad_counters; }
         }
     }
@@ -33619,12 +33629,12 @@ inline void UpkeepDrawLoseLifeResolve(GameState& state, int me, int draws, int l
             drawn_names += name.str();
         });
     }
-    ap.life -= loss;
+    const int lost = -lifechange::ChangeNoEvents(state, me, -loss);
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "draw",
                       src + ": " + what + " " + (drawn_names.empty() ? std::string("nothing") : drawn_names)
-                      + ", lost " + std::to_string(loss) + " life");
+                      + ", lost " + std::to_string(lost) + " life");
     }
 }
 inline void HellbentUpkeepResolve(GameState& state, int me, const CardParams& vp, const std::string& src)
@@ -43458,7 +43468,8 @@ inline int AllCreaturesMinusXLifeCost(const CardDefinition& def, int x)
 inline bool AllCreaturesMinusXLifePayable(const GameState& state, int controller, const CardDefinition& def, int x)
 {
     const int n = AllCreaturesMinusXLifeCost(def, x);
-    return n <= 0 || state.players[static_cast<std::size_t>(controller)].life > n;
+    return n <= 0 || (state.players[static_cast<std::size_t>(controller)].life > n
+        && lifechange::CanPay(state, controller, n));
 }
 inline void PayAllCreaturesMinusXLife(GameState& state, int controller, const CardDefinition& def, int x)
 {
@@ -43466,7 +43477,7 @@ inline void PayAllCreaturesMinusXLife(GameState& state, int controller, const Ca
     if (n <= 0) { return; }
     Player& pl = state.players[static_cast<std::size_t>(controller)];
     const int before = pl.life;
-    pl.life -= n;
+    if (!lifechange::PayNoEvents(state, controller, n)) { return; }
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "life",
@@ -45481,14 +45492,16 @@ inline void ResolveExchangeLifeToughness(GameState& state, int controller, int i
     if (idx < 0 || idx >= static_cast<int>(state.battlefield.size())) { return; }
     const int T = CombatToughnessOf(state.battlefield[static_cast<std::size_t>(idx)], state);
     const int L = state.players[static_cast<std::size_t>(controller)].life;
+    if (!lifechange::CanSet(state, controller, T)) { return; } // the whole exchange must be possible
     if (T > L && PlayersCantGainLifeNow(state)) { return; }   // can't gain life -> the exchange does nothing
+    if (T > L && ((state.cant_gain_life_rest_of_game_mask >> controller) & 1u)) { return; }
     const int num = state.battlefield[static_cast<std::size_t>(idx)].card.m_number;
     const std::string name = state.battlefield[static_cast<std::size_t>(idx)].card.m_name.str();
     state.battlefield[static_cast<std::size_t>(idx)].card.m_toughness = L;
     if (T > L) { GainLife(state, controller, T - L); }
     else if (T < L)
     {
-        state.players[static_cast<std::size_t>(controller)].life = T;   // a life LOSS, not damage
+        lifechange::SetNoEvents(state, controller, T);   // preflighted life LOSS, not damage
         if (state.dmg_events_armed && controller == state.active_player_index) { dmgev::SbaCheckpoint(state); }
     }
     for (const Permanent& q : state.battlefield)
@@ -46505,19 +46518,22 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
             // "Each opponent" (Scholar of Athreos) is per head, and its gain is "equal to the life
             // lost this way": ONE gain event of the whole amount (CR 119.10), via the helpers.
             const int amt = DrainLossPerActivation(d->params);
-            state.players[1 - controller].life -= amt;
-            state.opponent_lost_life_this_turn = true;
-            if (DrainGainPerActivation(d->params) > 0)
-            { GainLife(state, controller, DrainGainPerActivation(d->params)); }
+            const int lost = -lifechange::ChangeNoEvents(state, 1 - controller, -amt);
+            if (lost > 0) { state.opponent_lost_life_this_turn = true; }
+            const int gain = d->params.drain_each_opponent ? lost : DrainGainPerActivation(d->params);
+            if (gain > 0) { GainLife(state, controller, gain); }
             // Exquisite Blood: one loss event per head for "each opponent", else one; its trigger resolves
             // after this ability, i.e. after the gain above (the Gray Merchant precedent).
-            if (d->params.drain_each_opponent) { FireOppLifeLossWatchersEachHead(state, 1 - controller, d->params.drain_amount); }
-            else                               { FireOppLifeLossWatchers(state, 1 - controller, amt); }
+            if (lost > 0)
+            {
+                if (d->params.drain_each_opponent) { FireOppLifeLossWatchersEachHead(state, 1 - controller, d->params.drain_amount); }
+                else                             { FireOppLifeLossWatchers(state, 1 - controller, lost); }
+            }
             if (g_play_event_sink)
             {
                 EmitPlayEvent(state.turn_number, "damage",
                               "\xF0\x9F\x94\xA5 " + src_name + ": opponent loses "
-                              + std::to_string(amt) + " life");
+                              + std::to_string(lost) + " life");
             }
             break;
         }
@@ -57770,7 +57786,8 @@ inline ManaCost EffectiveCyclingCostFor(const GameState& state, const CardDefini
 inline bool CyclingLifePayable(const GameState& state, int controller, const CardDefinition& def)
 {
     const int n = def.params.cycling_life_cost;
-    return n <= 0 || state.players[static_cast<std::size_t>(controller)].life > n;
+    return n <= 0 || (state.players[static_cast<std::size_t>(controller)].life > n
+        && lifechange::CanPay(state, controller, n));
 }
 
 // Mana half affordable from `pool` (on the Fluctuator-reduced cost) AND life half payable. The one
@@ -57791,7 +57808,7 @@ inline void PayCyclingLife(GameState& state, int controller, const CardDefinitio
     if (n <= 0) { return; }
     Player& pl = state.players[static_cast<std::size_t>(controller)];
     const int before = pl.life;
-    pl.life -= n;
+    if (!lifechange::PayNoEvents(state, controller, n)) { return; }
     if (g_play_event_sink && !g_tap_speculating)
     {
         EmitPlayEvent(state.turn_number, "life",

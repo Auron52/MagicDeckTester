@@ -56,6 +56,7 @@
 #include "EnvFlags.h"
 #include "GameSetup.h"
 #include "GameState.h"
+#include "LifeChanges.h"
 #include "LandAbilityLoss.h"   // Blood Sun: EffectiveTapSelfDamage (City of Brass's triggered ping)
 #include "GameLogger.h"
 #include "../cards/CardDatabase.h"
@@ -69,7 +70,8 @@
 
 // INCLUDED ONLY FROM SpellEffects.h, after g_tap_speculating / TapSpeculatingNow() are defined and
 // before the first pain site. GainLife is defined further down SpellEffects.h (identical declaration).
-inline void GainLife(GameState& state, int player, int amount);
+inline void GainLife(GameState& state, int player, int amount,
+                     const lifechange::LockSnapshot* simultaneous_life = nullptr);
 // Exquisite Blood's life-loss hook (defined beside GainLife in SpellEffects.h; see its comment there).
 // Declared here, the earliest point every life-loss site can see, so the sites above SpellEffects.h's
 // own forward declarations (the damage-event model below, Tainted Remedy's flip, the passive opponent's
@@ -185,7 +187,7 @@ inline bool SbaCheckpoint(GameState& s)
 // Life may be paid down to zero (CR 119.4); insufficient life cannot pay an activation cost.
 inline bool CanPayManaTapLife(const GameState& s, int ctrl, const CardDefinition& d)
 {
-    return !d.params.tap_is_life_payment || s.players[ctrl].life >= d.params.tap_self_damage;
+    return !d.params.tap_is_life_payment || lifechange::CanPay(s, ctrl, d.params.tap_self_damage);
 }
 
 inline void ArmedManaTap(GameState& s, int ctrl, Permanent& p, int pain)
@@ -197,7 +199,7 @@ inline void ArmedManaTap(GameState& s, int ctrl, Permanent& p, int pain)
     {
         // The cost was checked before activation. It cannot be prevented and records NO pain;
         // the land mark remains, so Manabarbs still observes this mana tap.
-        s.players[ctrl].life -= pain;
+        if (!lifechange::PayNoEvents(s, ctrl, pain)) { return; }
         p.mana_tap_mark = m;
         return;
     }
@@ -257,7 +259,8 @@ inline int ApplyLifegainReplacements(const GameState& s, int player, int amt)
 // anything and after every event. `ctrl` is the gaining / tapping player.
 inline int DealDamageEvent(GameState& s, int src_ctrl, bool src_is_creature, bool combat,
                            int to_self, int to_opp, int to_creatures_total, const char* src,
-                           int tamanoa_lki = -1);
+                           int tamanoa_lki = -1,
+                           const lifechange::LockSnapshot* simultaneous_life = nullptr);
 
 inline void ResolveQueued(GameState& s, int ctrl, const std::vector<int>& gains,
                           const std::vector<int>& barbs)
@@ -286,24 +289,25 @@ inline void ResolveQueued(GameState& s, int ctrl, const std::vector<int>& gains,
 // battlefield look-back, CR 603.10a). Returns the damage actually dealt.
 inline int DealDamageEvent(GameState& s, int src_ctrl, bool src_is_creature, bool combat,
                            int to_self, int to_opp, int to_creatures_total, const char* src,
-                           int tamanoa_lki)
+                           int tamanoa_lki, const lifechange::LockSnapshot* simultaneous_life)
 {
     if (!s.dmg_events_armed) { return 0; }
     if (WonLocked(s) || s.ActivePlayer().life <= 0) { return 0; }   // the game is already over
     const int opp = 1 - src_ctrl;
     int dealt = to_creatures_total;
+    int opponent_life_lost = 0;
     std::vector<int> gains;
     if (to_self > 0)
     {
         if (!combat && !DamageCantBePreventedNow(s) && PurityProtects(s, src_ctrl))
         {
-            GainLife(s, src_ctrl, to_self);   // replacement: immediate, not a trigger
+            GainLife(s, src_ctrl, to_self, simultaneous_life); // replacement in the same damage event
             Log(s, "lifegain", std::string("✚ Purity prevents ") + std::to_string(to_self)
-                               + " damage from " + src + " and you gain that much");
+                               + " damage from " + src);
         }
         else
         {
-            s.players[src_ctrl].life -= to_self;
+            lifechange::ChangeNoEvents(s, src_ctrl, -to_self, simultaneous_life);
             s.MarkPlayerDealtDamage(src_ctrl, to_self, combat);
             dealt += to_self;
             Log(s, "lifeloss", std::string("🩸 ") + src + " deals " + std::to_string(to_self)
@@ -312,8 +316,9 @@ inline int DealDamageEvent(GameState& s, int src_ctrl, bool src_is_creature, boo
     }
     if (to_opp > 0)
     {
-        s.players[opp].life -= to_opp;
-        s.opponent_lost_life_this_turn = true; s.MarkPlayerDealtDamage(opp, to_opp, combat);
+        opponent_life_lost = -lifechange::ChangeNoEvents(s, opp, -to_opp, simultaneous_life);
+        if (opponent_life_lost > 0) { s.opponent_lost_life_this_turn = true; }
+        s.MarkPlayerDealtDamage(opp, to_opp, combat);
         dealt += to_opp;
     }
     if (!src_is_creature && dealt > 0)
@@ -329,11 +334,12 @@ inline int DealDamageEvent(GameState& s, int src_ctrl, bool src_is_creature, boo
         }
     }
     ResolveQueued(s, src_ctrl, gains, {});
-    // Exquisite Blood: the opponent was dealt damage, i.e. lost life (CR 120.3a). Its trigger resolves
+    // Exquisite Blood observes actual life lost. A life lock does not prevent the damage above.
+    // Its trigger resolves
     // after the SBA check that follows the event (we may have died to the event's own `to_self` share),
     // so it waits for ResolveQueued's checkpoints; an over game (either side) resolves nothing.
-    if (to_opp > 0 && s.deck_has_opp_loss_lifegain && !SbaCheckpoint(s))
-    { FireOppLifeLossWatchers(s, opp, to_opp); }
+    if (opponent_life_lost > 0 && s.deck_has_opp_loss_lifegain && !SbaCheckpoint(s))
+    { FireOppLifeLossWatchers(s, opp, opponent_life_lost); }
     return dealt;
 }
 

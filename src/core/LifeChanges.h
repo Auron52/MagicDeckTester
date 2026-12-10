@@ -29,8 +29,14 @@ inline bool LockedNow(const GameState& state, int player)
 inline LockSnapshot Snapshot(const GameState& state)
 {
     LockSnapshot out;
-    for (int player = 0; player < static_cast<int>(state.players.size()); ++player)
-    { if (LockedNow(state, player)) { out.mask |= static_cast<std::uint8_t>(1u << player); } }
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.def_absent || p.controller_index < 0
+            || p.controller_index >= static_cast<int>(state.players.size())) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.controller_life_cant_change)
+        { out.mask |= static_cast<std::uint8_t>(1u << p.controller_index); }
+    }
     return out;
 }
 

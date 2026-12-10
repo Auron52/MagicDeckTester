@@ -353,6 +353,8 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
         const BoardSources& bs = *bsp;
         std::vector<int> step_idx;    // this step's connectors, in attack order
         std::vector<int> step_pw;     // ... and what each dealt (Shroofus: "that many")
+        std::vector<int> step_losses;
+        const lifechange::LockSnapshot life_locks = lifechange::Snapshot(state);
         std::vector<int> step_lifelink;
         std::vector<int> step_events; // Curiosity / Tandem Lookout: ONE event per connector per step,
         std::vector<int> step_num;    // ... keyed by m_number (filled only under deck_has_draw_ping)
@@ -411,15 +413,17 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
                     jitte_done[k]      = 1;
                 }
             }
-            state.players[opp_idx].life -= power;
+            const int lost = -lifechange::ChangeNoEvents(state, opp_idx, -power, &life_locks);
             out.total_damage += power;
             dealt[k] += power;
             if (power > 0)
             {
-                state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp_idx, power, /*combat=*/true);
+                if (lost > 0) { state.opponent_lost_life_this_turn = true; }
+                state.MarkPlayerDealtDamage(opp_idx, power, /*combat=*/true);
                 ApplyToxicPoison(state, opp_idx, adef);   // toxic: part of THIS damage event (CR 120.3g), both shapes
                 step_idx.push_back(idx);
                 step_pw.push_back(power);
+                if (state.deck_has_opp_loss_lifegain) { step_losses.push_back(lost); }
                 if (state.reflect_armed) { rfx_num.push_back(p.card.m_number); rfx_pw.push_back(power); }
                 if (stable) { step_id.push_back(p.card.m_number); }
                 if (state.deck_has_draw_ping)
@@ -440,13 +444,13 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
         // are what the regular step reads.
         {
             LifegainCombatScope _wc;   // Well of Lost Dreams: a combat gain reads the combat pin
-            for (int amt : step_lifelink) { GainLife(state, active, amt); }
+            for (int amt : step_lifelink) { GainLife(state, active, amt, &life_locks); }
         }
         // Exquisite Blood: one opponent life-loss event per connector of THIS step, after its lifelink (the
         // triggers resolve between the steps, so a first step's Blood gain is read by the regular step).
         // Deck-gated: one bool test for every deck without the watcher.
         if (state.deck_has_opp_loss_lifegain)
-        { for (int amt : step_pw) { FireOppLifeLossWatchers(state, opp_idx, amt); } }
+        { for (int amt : step_losses) { FireOppLifeLossWatchers(state, opp_idx, amt); } }
         if (!first_step)
         {
             // The attack-trigger hooks the single-step path fires after its damage loop -- once, after
@@ -459,10 +463,10 @@ static CombatDamageResult ResolveCombatDamageTwoStep(GameState& state, const std
             out.trigger_life_loss = CountAttackTriggerLifeLoss(state.battlefield, active, attackers);
             if (out.trigger_life_loss > 0)
             {
-                state.players[opp_idx].life -= out.trigger_life_loss;
+                out.trigger_life_loss = -lifechange::ChangeNoEvents(state, opp_idx, -out.trigger_life_loss);
                 out.total_damage += out.trigger_life_loss;
-                state.opponent_lost_life_this_turn = true;
-                FireOppLifeLossWatchers(state, opp_idx, out.trigger_life_loss);   // Exquisite Blood
+                if (out.trigger_life_loss > 0) { state.opponent_lost_life_this_turn = true; }
+                FireOppLifeLossWatchers(state, opp_idx, out.trigger_life_loss);
             }
             FireUtvaraAttackTokens(state, active, attackers);
         }
@@ -540,6 +544,7 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     // fact of connecting -- and it must be the post-lord / post-anthem / post-Jitte `power` below,
     // which is what actually left the opponent's life total.
     std::vector<int> damaging_pw;
+    std::vector<int> damaging_losses;
     // ...and how many combat-damage EVENTS each dealt (always 1 here: a double striker, two damage
     // steps under CR 510.4, takes the two-step path, which fires the grants per step), for the
     // Curiosity / Tandem Lookout damage->draw grants. Filled only for a deck that
@@ -665,14 +670,16 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
             power             = jdmg;
             je.charge_counters = jafter;
         }
-        state.players[opp_idx].life -= power;
+        const int lost = -lifechange::ChangeNoEvents(state, opp_idx, -power);
         out.total_damage += power;
         if (power > 0)
         {
-            state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(opp_idx, power, /*combat=*/true);
+            if (lost > 0) { state.opponent_lost_life_this_turn = true; }
+            state.MarkPlayerDealtDamage(opp_idx, power, /*combat=*/true);
             ApplyToxicPoison(state, opp_idx, adef);   // toxic: part of THIS damage event (CR 120.3g), both shapes
             damaging_idx.push_back(idx);   // Goblin Lackey: dealt combat damage to a player
             damaging_pw.push_back(power);  // Shroofus Sproutsire: "create THAT MANY" tokens
+            if (state.deck_has_opp_loss_lifegain) { damaging_losses.push_back(lost); }
             if (state.reflect_armed) { rfx_num.push_back(p.card.m_number); rfx_pw.push_back(power); }
             if (stable) { damaging_id.push_back(p.card.m_number); }
             if (state.deck_has_draw_ping)
@@ -709,7 +716,7 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     // Exquisite Blood: one opponent life-loss event per connecting attacker, after the lifelink gains (it adds
     // and removes no permanent either, so the `attackers` pointers stay valid). Deck-gated: one bool test.
     if (state.deck_has_opp_loss_lifegain)
-    { for (int amt : damaging_pw) { FireOppLifeLossWatchers(state, opp_idx, amt); } }
+    { for (int amt : damaging_losses) { FireOppLifeLossWatchers(state, opp_idx, amt); } }
     // The combat's Well of Lost Dreams pin is spent once its last damage step's gains have resolved: clearing it here
     // lets every pin at or above what the combat could pay reach ONE state (and key), so the dedup collapses them.
     if (state.scripted_well_combat_pay >= 0) { state.scripted_well_combat_pay = -1; state.well_combat_paid = 0; }
@@ -725,10 +732,10 @@ CombatDamageResult ResolveCombatDamage(GameState& state, const std::vector<int>&
     out.trigger_life_loss = CountAttackTriggerLifeLoss(state.battlefield, active, trig_src);
     if (out.trigger_life_loss > 0)
     {
-        state.players[opp_idx].life -= out.trigger_life_loss;
+        out.trigger_life_loss = -lifechange::ChangeNoEvents(state, opp_idx, -out.trigger_life_loss);
         out.total_damage += out.trigger_life_loss;
-        state.opponent_lost_life_this_turn = true;
-        FireOppLifeLossWatchers(state, opp_idx, out.trigger_life_loss);   // Exquisite Blood
+        if (out.trigger_life_loss > 0) { state.opponent_lost_life_this_turn = true; }
+        FireOppLifeLossWatchers(state, opp_idx, out.trigger_life_loss);
     }
 
     // Utvara Hellkite: per attacking Dragon, create a 6/6 Dragon token (untapped, summoning-sick;

@@ -42,6 +42,17 @@ GameState LockedBoard(int controller = 0)
     s.battlefield.push_back(p);
     return s;
 }
+void AddPermanent(GameState& state, const char* name, int number, int controller)
+{
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE(d != nullptr);
+    Permanent p;
+    p.card = d->card;
+    p.card.m_number = number;
+    p.controller_index = controller;
+    p.owner_index = controller;
+    state.battlefield.push_back(p);
+}
 }
 
 TEST_CASE("life lock: live controller and removal determine protection without deck stamps")
@@ -151,4 +162,127 @@ TEST_CASE("life lock: gain primitives do not fire gain or loss bookkeeping throu
     GainLife(s, 0, 3);
     CHECK(s.players[0].life == 23);
     CHECK(s.players[0].life_gained_this_turn == 3);
+}
+
+TEST_CASE("life lock: damage is dealt without life loss or Exquisite Blood triggers")
+{
+    GameState s = LockedBoard(1);
+    AddPermanent(s, "Exquisite Blood", 72, 0);
+    s.deck_has_opp_loss_lifegain = true;
+    s.deck_tracks_noncombat_damage = true;
+    SUBCASE("ordinary damage pipeline") { s.dmg_events_armed = false; }
+    SUBCASE("damage event pipeline") { s.dmg_events_armed = true; }
+    const dmgrx::SourceRef source{LockCard(73), 0, false};
+    CHECK(dmgrx::ApplyDamageToPlayer(s, source, 1, 7, false) == 7);
+    CHECK(s.players[1].life == 20);
+    CHECK(s.players[0].life == 20);
+    CHECK_FALSE(s.opponent_lost_life_this_turn);
+    CHECK((s.player_dealt_damage_this_turn[1] & GameState::kDealtDamage) != 0);
+    s.battlefield.erase(s.battlefield.begin());
+    CHECK(dmgrx::ApplyDamageToPlayer(s, source, 1, 3, false) == 3);
+    CHECK(s.players[1].life == 17);
+    CHECK(s.players[0].life == 23);
+    CHECK(s.opponent_lost_life_this_turn);
+}
+
+TEST_CASE("life lock: a sweeper uses protection from the same damage event")
+{
+    GameState s = LockedBoard();
+    s.battlefield[0].owner_index = 0;
+    SUBCASE("ordinary sweeper") { s.dmg_events_armed = false; }
+    SUBCASE("damage event sweeper") { s.dmg_events_armed = true; }
+    const CardDefinition* quake = CardDatabase::Instance().Lookup("Rolling Earthquake");
+    REQUIRE(quake != nullptr);
+    PerformDamageEachCreatureAndPlayer(s, 0, *quake, 2);
+    CHECK_FALSE(lifechange::LockedNow(s, 0)); // the fixture's 1/1 died
+    CHECK(s.players[0].life == 20); // simultaneous damage still saw its static ability
+    CHECK(s.players[1].life == 20 - 2 * gamesetup::OpponentHeads());
+    CHECK((s.player_dealt_damage_this_turn[0] & GameState::kDealtDamage) != 0);
+    const dmgrx::SourceRef source{quake->card, 1, false};
+    CHECK(dmgrx::ApplyDamageToPlayer(s, source, 0, 2, false) == 2);
+    CHECK(s.players[0].life == 18); // a later event sees the resulting board
+}
+
+TEST_CASE("life lock: Purity replacement retains the original lock but Tamanoa triggers read the new board")
+{
+    GameState s = LockedBoard();
+    s.battlefield[0].owner_index = 0;
+    s.dmg_events_armed = true;
+    AddPermanent(s, "Purity", 72, 0);
+    const CardDefinition* quake = CardDatabase::Instance().Lookup("Rolling Earthquake");
+    REQUIRE(quake != nullptr);
+    SUBCASE("Purity cannot gain through the simultaneous lock")
+    {
+        PerformDamageEachCreatureAndPlayer(s, 0, *quake, 1);
+        CHECK_FALSE(lifechange::LockedNow(s, 0));
+        CHECK(s.players[0].life == 20);
+        CHECK(s.players[0].life_gained_this_turn == 0);
+    }
+    SUBCASE("a later Tamanoa trigger can gain after the lock creature dies")
+    {
+        AddPermanent(s, "Tamanoa", 73, 0);
+        PerformDamageEachCreatureAndPlayer(s, 0, *quake, 1);
+        CHECK_FALSE(lifechange::LockedNow(s, 0));
+        const int dealt = 3 + gamesetup::OpponentHeads(); // three creatures and the opposing player(s)
+        CHECK(s.players[0].life == 20 + dealt);
+        CHECK(s.players[0].life_gained_this_turn == dealt);
+    }
+}
+
+TEST_CASE("life lock: Worldfire rechecks after exile and blocked exchanges leave toughness unchanged")
+{
+    GameState s = LockedBoard();
+    SUBCASE("set without removing the lock")
+    {
+        CardParams effect;
+        effect.each_player_life_becomes = 1;
+        ResolveExileAllAndSetLife(s, effect);
+        CHECK(s.players[0].life == 20);
+        CHECK(s.players[1].life == 1);
+    }
+    SUBCASE("Worldfire removes its controller's lock first")
+    {
+        const CardDefinition* worldfire = CardDatabase::Instance().Lookup("Worldfire");
+        REQUIRE(worldfire != nullptr);
+        ResolveExileAllAndSetLife(s, worldfire->params);
+        CHECK(s.players[0].life == 1);
+        CHECK(s.players[1].life == 1);
+        CHECK(s.battlefield.empty());
+    }
+    SUBCASE("exchange cannot partially set Tree toughness")
+    {
+        AddPermanent(s, "Tree of Redemption", 72, 0);
+        const auto before = s.battlefield.back().card.m_toughness;
+        ResolveExchangeLifeToughness(s, 0, 1);
+        CHECK(s.players[0].life == 20);
+        CHECK(s.battlefield.back().card.m_toughness == before);
+    }
+}
+
+TEST_CASE("life lock: life-cost menus retain zero Deluge and forbid positive cycling or mana life costs")
+{
+    GameState s = LockedBoard();
+    const CardDefinition* deluge = CardDatabase::Instance().Lookup("Toxic Deluge");
+    const CardDefinition* wraith = CardDatabase::Instance().Lookup("Street Wraith");
+    const CardDefinition* confluence = CardDatabase::Instance().Lookup("Mana Confluence");
+    REQUIRE(deluge != nullptr);
+    REQUIRE(wraith != nullptr);
+    REQUIRE(confluence != nullptr);
+    CHECK(AllCreaturesMinusXLifePayable(s, 0, *deluge, 0));
+    CHECK_FALSE(AllCreaturesMinusXLifePayable(s, 0, *deluge, 1));
+    CHECK_FALSE(CyclingLifePayable(s, 0, *wraith));
+    CHECK_FALSE(dmgev::CanPayManaTapLife(s, 0, *confluence));
+    CHECK(AllCreaturesMinusXLifePayable(s, 1, *deluge, 1));
+    CHECK(CyclingLifePayable(s, 1, *wraith));
+    CHECK(dmgev::CanPayManaTapLife(s, 1, *confluence));
+}
+
+TEST_CASE("life lock: Vito loss is blocked without suppressing the original gain")
+{
+    GameState s = LockedBoard(1);
+    AddPermanent(s, "Vito, Thorn of the Dusk Rose", 72, 0);
+    GainLife(s, 0, 3);
+    CHECK(s.players[0].life == 23);
+    CHECK(s.players[1].life == 20);
+    CHECK_FALSE(s.opponent_lost_life_this_turn);
 }

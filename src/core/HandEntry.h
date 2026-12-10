@@ -1,5 +1,6 @@
 #pragma once
 #include "GameState.h"
+#include "LifeChanges.h"
 #include "../cards/CardDatabase.h"
 #include "DrawCap.h"
 #include "EnvFlags.h"
@@ -540,7 +541,7 @@ inline DrawAttemptResult AttemptDrawReplacementChain(GameState& state, int playe
                     part.replacement_draws.begin(), part.replacement_draws.end());
             }
         }
-        --p.life;
+        lifechange::ChangeNoEvents(state, player_index, -1);
         return out;
     }
     DrawAttemptResult one = AttemptOneDrawIntoHand(state, player_index, why, prior_batch_draws);
