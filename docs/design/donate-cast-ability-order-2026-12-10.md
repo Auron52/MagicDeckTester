@@ -5,10 +5,20 @@ USER-owned order: the A/B result informs the decision and a regression calls
 for root cause analysis, not a silent return to the generic order. All casts
 remain optional; a rank orders casts that a plan already chose.
 
+The first tested draft put Probe at rank 1 and Brainstorm at rank 2. Its held-out
+d3/d5 A/B lost one turn on seed 81015 at both depths, and one turn on seed
+81017 at d3. The traces show a Probe/Brainstorm put-back and fetch divergence.
+The table below is the **revised, measured** order with those two ranks
+swapped; the other twelve ranks are unchanged. In the paired 20-game run,
+it still lost three turns at d3 (one game lost two, another one) and one at d5,
+and used 1.075x/1.033x base search units respectively. No game improved.
+Its implementation remains default OFF while the remaining slower lines are
+traced. See `analysis-Donate.md` for the paired results.
+
 | Rank | Card | Reason |
 |---:|---|---|
-| 1 | Gitaxian Probe | Information before spending mana; the spell also feeds delve. |
-| 2 | Brainstorm | See cards and put back unwanted cards before a fetch shuffle. |
+| 1 | Brainstorm | See cards and put back unwanted cards before a fetch shuffle. Probe-first changed the put-back/fetch line on two slower held-out games. |
+| 2 | Gitaxian Probe | Free information and a delve card after Brainstorm's first selection window. |
 | 3 | Ponder | Library choice before the remaining cantrips and commitments. |
 | 4 | Preordain | Use the remaining cheap selection before committing. |
 | 5 | Thoughtseize | Information and a delve card before the larger dig spells. |

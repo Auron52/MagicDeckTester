@@ -81522,8 +81522,8 @@ int DonateProvider::CastOrderRank(const GameState& s, const CardDefinition& def)
 {
     if (!DonateCastOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
     const std::string& n = def.card.m_name.str();
-    if (n == "Gitaxian Probe")        { return 1; }
-    if (n == "Brainstorm")            { return 2; }
+    if (n == "Brainstorm")            { return 1; }
+    if (n == "Gitaxian Probe")        { return 2; }
     if (n == "Ponder")                { return 3; }
     if (n == "Preordain")             { return 4; }
     if (n == "Thoughtseize")          { return 5; }
@@ -81547,8 +81547,8 @@ const char* DonateProvider::CastOrderTierName(int rank) const
     if (!DonateCastOrderOn()) { return nullptr; }
     switch (rank)
     {
-    case 1: return "Gitaxian Probe";
-    case 2: return "Brainstorm";
+    case 1: return "Brainstorm";
+    case 2: return "Gitaxian Probe";
     case 3: return "Ponder";
     case 4: return "Preordain";
     case 5: return "Thoughtseize";

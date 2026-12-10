@@ -632,3 +632,48 @@ b100 recovery run is in progress at `build/scratch/codex-donate/recover_g0.*`. T
 Recovery result: main-2-only g0 is T7 at d3 b100 (1,075,164 units) and remains T7 at b200 (1,395,268 units);
 base is T6 at b100 (518,910 units). It is not a simple b10 budget cliff. A corrected 8-job, 20-game-per-job paired
 batch is running at `build/scratch/codex-donate/ab2.{out,err}`; the first aborted batch's file names are `ab.{out,err}`.
+
+### Paired held-out phase/order A/B, corrected binary
+
+`build/scratch/codex-donate/ab2.{out,err}`: seed 81010, 20 paired games per arm and depth, d3 b10 and d5 b20,
+fold OFF in all arms. Each cell finished 20/20. The per-game stdout values below are wall under shared load, so units
+and paired win-turn moves carry the conclusion.
+
+| depth | arm | avg win turn | units/game (vs base) | ms/game (vs base) | slower / faster |
+|---|---|---:|---:|---:|---:|
+| d3 | base | 5.25 | 662,216 (1.00x) | 56,987 (1.00x) | -- |
+| d3 | main-2-only | 5.65 | 470,929 (0.71x) | 30,387 (0.53x) | 7 / 0 |
+| d3 | cast order | 5.35 | 675,148 (1.02x) | 56,678 (1.00x) | 2 / 0 |
+| d3 | both | 5.50 | 446,791 (0.67x) | 38,739 (0.68x) | 5 / 0 |
+| d5 | base | 5.25 | 995,391 (1.00x) | 75,893 (1.00x) | -- |
+| d5 | main-2-only | 5.60 | 607,780 (0.61x) | 51,084 (0.67x) | 6 / 0 |
+| d5 | cast order | 5.30 | 1,066,231 (1.07x) | 97,956 (1.29x) | 1 / 0 |
+| d5 | both | 5.50 | 570,946 (0.57x) | 41,294 (0.54x) | 5 / 0 |
+
+Main-2-only slower indices: d3 `0,2,7,10,13,14,18`; d5 `0,7,10,13,14,18`. Cast-order-only: d3 `5,7`;
+d5 `5`. Both: d3/d5 `0,10,13,14,18`. None of the arms has a faster game than base. The combined arm repairs
+some individual losses (main-2-only gi2, gi7; cast-order gi5, gi7) but remains worse overall. Keep both defaults OFF
+pending root cause and a revised A/B. The order's gi5/gi7 per-turn traces are being generated. This is a measured
+USER-owned placement/order verdict, not a silent generic-order fallback.
+
+### Cast-order amendment to measure
+
+`trace_{base5,order5}`: on gi5 T1 both start with fetch, Probe, Brainstorm. The original order's Brainstorm puts back a
+second Probe and Dig; base puts back Deluge and Dig, then casts the kept Probe on T1 and finds Illusions for a T5 win.
+`trace_{base7,order7}`: on gi7 the original order casts Probe before Brainstorm on T1, changing the drawn card and
+fetch path; base saves Probe until T2 and wins T5 instead of T6. The draft was amended by swapping only Brainstorm and
+Probe (Brainstorm rank 1, Probe rank 2) for a new A/B.
+
+The revised 20-game paired run (`build/scratch/codex-donate/revised_order.{out,err}`) finished at d3 b10 and d5 b20,
+seed 81010, fold OFF. At d3, average win turn was 5.40 versus base 5.25, with 711,640 versus 662,216 units/game
+(1.075x); gi7 recovered to T5, but gi0 was T8 versus T6 and gi5 T6 versus T5. At d5, average was 5.30 versus base
+5.25, with 1,028,500 versus 995,391 units/game (1.033x); gi5 alone was slower. No game was faster. The rank swap
+corrected one decision but did not justify adopting the entire strict cast order. Keep DEFAULT OFF. Trace gi0/gi5
+and consider whether these preferences should be narrower, or whether the full order should remain documentation of
+the intended prioritisation while search retains flexible timing.
+
+The revised gi0 trace first diverges at T2 Ponder, *before* any different cast sequence: both see Donate, Probe and
+Brainstorm. Baseline draws Brainstorm, then plays Flooded Strand and casts Brainstorm that turn; the ranked arm draws
+Probe, delays Brainstorm to T3, and wins T8 instead of T6. A fixed cast rank therefore changes look-card selection
+through the searched plan/tie order even when the visible cast prefix is identical. The bucket stream's Ponder
+ranking is a plausible place to test this particular preference; keep the cast rank isolated until joint measurement.
