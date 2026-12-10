@@ -1,0 +1,318 @@
+// NON-CLAIRVOYANT DUELS (USER 2026-12-10; docs/design/duel-nc.md). "You can't play fairly vs the opponent unless you
+// hide your library." and "Beyond any cards you actually know like those that were revealed by Ponder or other effects
+// and those that we put back with Brainstorm etc."
+//
+//   * nclib::BlindCopy is the one primitive every duel NC site reads through (the blind search's View, the mulligan's
+//     trial games, the resolution choosers, the duel scratch scorers): its library depends on the UNSEEN MULTISET and
+//     the key, never on the unseen order, and the shuffle salts are re-keyed.
+//   * Known positions survive it: a Ponder keep, a Brainstorm put-back, the known bottom. A draw consumes the known top;
+//     a shuffle erases every known position.
+//   * Per site class, a decision is invariant to permuting the side's own unseen library: the turn search (TakeTurn),
+//     a reveal's outcome chooser (a scry) and the draw-spell chooser (Ponder).
+#include <doctest/doctest.h>
+
+#include "ai/AIEngine.h"
+#include "cards/CardDatabase.h"
+#include "core/EffectHandler.h"
+#include "core/GameSetup.h"
+#include "core/GameState.h"
+#include "core/HeuristicDefaults.h"
+#include "core/SpellEffects.h"
+#include "deck/DeckLoader.h"
+#include "duel/DuelRunner.h"
+
+#include <algorithm>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace
+{
+void EnsureCardsNc()
+{
+    static const bool loaded = []
+    {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+}
+
+Card CardNc(const std::string& name, int number)
+{
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE_MESSAGE(d != nullptr, "card not in cards.json: ", name);
+    Card c     = d->card;
+    c.m_number = number;
+    return c;
+}
+
+// A 24-card library of mixed names, distinct numbers 1000.., top first; `perm_seed` != 0 permutes positions >= `from`
+// (the unseen region) with a fixed generator, so two calls differ only in the unseen order.
+std::vector<Card> LibCardsNc(std::uint64_t perm_seed, int from)
+{
+    static const char* kNames[] = { "Forest", "Island", "Grizzly Bears", "Llanowar Elves", "Giant Growth", "Mountain" };
+    std::vector<Card> v;
+    for (int i = 0; i < 24; ++i) { v.push_back(CardNc(kNames[i % 6], 1000 + i)); }
+    if (perm_seed != 0)
+    {
+        std::uint64_t x = perm_seed;
+        for (int i = static_cast<int>(v.size()) - 1; i > from; --i)
+        {
+            x = x * 6364136223846793005ull + 1442695040888963407ull;
+            const int j = from + static_cast<int>((x >> 33) % static_cast<std::uint64_t>(i - from + 1));
+            std::swap(v[static_cast<std::size_t>(i)], v[static_cast<std::size_t>(j)]);
+        }
+    }
+    return v;
+}
+
+GameState StateNc(const std::vector<std::string>& hand, std::uint64_t perm_seed, int from = 0)
+{
+    EnsureCardsNc();
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number         = 2;
+    s.game_seed           = 77;
+    s.players[0].life     = 20;
+    s.players[1].life     = 20;
+    int num = 100;
+    for (const std::string& n : hand) { s.players[0].hand.push_back(CardNc(n, num++)); }
+    const std::vector<Card> v = LibCardsNc(perm_seed, from);
+    s.players[0].library.assign(v.begin(), v.end());
+    return s;
+}
+
+std::vector<int> NumbersNc(const Library& lib)
+{
+    std::vector<int> out;
+    for (std::size_t i = 0; i < lib.size(); ++i) { out.push_back(lib.RawAt(i).m_number); }
+    return out;
+}
+
+// The blind search on this thread for the scope (a duel side with SideConfig::nc sets exactly this).
+struct BlindOnNc
+{
+    long long saved;
+    BlindOnNc() : saved(gamesetup::t_setup.blind_salt) { gamesetup::t_setup.blind_salt = 1; }
+    ~BlindOnNc() { gamesetup::t_setup.blind_salt = saved; }
+};
+
+void ResolveAllNc(GameState& st)
+{
+    while (!st.stack.empty())
+    {
+        const StackEntry e = st.stack.back();
+        st.stack.pop_back();
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(e.source);
+        if (d != nullptr) { EffectHandler::Resolve(st, e, *d); }
+    }
+}
+
+std::vector<std::string> BoardNamesNc(const GameState& s)
+{
+    std::vector<std::string> out;
+    for (const Permanent& p : s.battlefield) { out.push_back(p.card.m_name.str() + (p.tapped ? "*" : "")); }
+    std::sort(out.begin(), out.end());
+    return out;
+}
+}   // namespace
+
+TEST_CASE("duel NC: a blind copy depends on the unseen multiset, never on the unseen order")
+{
+    GameState a = StateNc({}, 0);
+    GameState b = StateNc({}, 0x5EEDull);
+    REQUIRE(NumbersNc(a.players[0].library) != NumbersNc(b.players[0].library));   // the orders really differ
+    nclib::BlindCopy(a, 12345);
+    nclib::BlindCopy(b, 12345);
+    CHECK(NumbersNc(a.players[0].library) == NumbersNc(b.players[0].library));
+    // The salts are re-keyed away from the real (small) ones, identically for both.
+    CHECK(a.shuffle_salt == b.shuffle_salt);
+    CHECK((a.shuffle_salt >> 62) == 1u);
+    CHECK(a.shuffle_salt_search == a.shuffle_salt);
+    // A different key is a different sample.
+    GameState c = StateNc({}, 0);
+    nclib::BlindCopy(c, 999);
+    CHECK(NumbersNc(c.players[0].library) != NumbersNc(a.players[0].library));
+}
+
+TEST_CASE("duel NC: Ponder's kept-on-top cards stay known, and the draw consumes the known top")
+{
+    auto ponder_keep = [](GameState& s)
+    {
+        std::vector<Card> looked;
+        for (int i = 0; i < 3; ++i) { looked.push_back(s.players[0].library.DrawTop()); }
+        TopDisposition keep;
+        keep.top_order = { 2, 0, 1 };
+        ApplyTopDisposition(s, looked, keep, LookKind::Reorder);
+    };
+    GameState a = StateNc({}, 0);
+    GameState b = StateNc({}, 0xA11CEull, /*from=*/3);   // same top 3, the rest in another order
+    ponder_keep(a);
+    ponder_keep(b);
+    REQUIRE(a.players[0].library.KnownTopRun() == 3);
+    const std::vector<int> kept = { 1002, 1000, 1001 };
+    nclib::BlindCopy(a, 5);
+    nclib::BlindCopy(b, 5);
+    const std::vector<int> na = NumbersNc(a.players[0].library);
+    CHECK(std::vector<int>(na.begin(), na.begin() + 3) == kept);   // known, in the order the player chose
+    CHECK(na == NumbersNc(b.players[0].library));                  // and nothing below them is read
+    // Ponder's draw takes the first known card; two known positions remain.
+    (void)a.players[0].library.DrawTop();
+    CHECK(a.players[0].library.KnownTopRun() == 2);
+    nclib::BlindCopy(a, 6);
+    CHECK(a.players[0].library.RawAt(0).m_number == 1000);
+    CHECK(a.players[0].library.RawAt(1).m_number == 1001);
+}
+
+TEST_CASE("duel NC: Brainstorm's put-back cards stay known on top, in the order put back")
+{
+    auto brainstorm = [](GameState& s)
+    {
+        for (int i = 0; i < 3; ++i) { s.players[0].hand.push_back(s.players[0].library.DrawTop()); }
+        ScriptedPutBack pin(0);
+        ResolvePutBackFromHand(s, 0, 2, "Brainstorm");
+    };
+    GameState a = StateNc({ "Island", "Forest" }, 0);
+    GameState b = StateNc({ "Island", "Forest" }, 0xB5ull, /*from=*/3);
+    brainstorm(a);
+    brainstorm(b);
+    REQUIRE(a.players[0].library.KnownAt(0));
+    REQUIRE(a.players[0].library.KnownAt(1));
+    const int top0 = a.players[0].library.RawAt(0).m_number, top1 = a.players[0].library.RawAt(1).m_number;
+    REQUIRE(b.players[0].library.RawAt(0).m_number == top0);
+    nclib::BlindCopy(a, 17);
+    nclib::BlindCopy(b, 17);
+    CHECK(a.players[0].library.RawAt(0).m_number == top0);
+    CHECK(a.players[0].library.RawAt(1).m_number == top1);
+    CHECK(NumbersNc(a.players[0].library) == NumbersNc(b.players[0].library));
+}
+
+TEST_CASE("duel NC: a shuffle erases what was known; the known bottom stays on the bottom")
+{
+    // Ponder keep, then a fetch's shuffle: nothing is known any more, so the copy is the same as for a library that was
+    // never looked at (same multiset, other order).
+    GameState a = StateNc({}, 0);
+    {
+        std::vector<Card> looked;
+        for (int i = 0; i < 3; ++i) { looked.push_back(a.players[0].library.DrawTop()); }
+        TopDisposition keep;
+        keep.top_order = { 0, 1, 2 };
+        ApplyTopDisposition(a, looked, keep, LookKind::Reorder);
+    }
+    REQUIRE(a.players[0].library.KnownTopRun() == 3);
+    ShuffleAfterSearch(a, 0);
+    CHECK(a.players[0].library.KnownTopMask() == 0u);
+    GameState fresh = StateNc({}, 0x77ull);
+    nclib::BlindCopy(a, 23);
+    nclib::BlindCopy(fresh, 23);
+    CHECK(NumbersNc(a.players[0].library) == NumbersNc(fresh.players[0].library));
+
+    // A scry 2 bottoming both cards, in a chosen order: they are KNOWN on the bottom, in that order.
+    GameState s = StateNc({}, 0);
+    {
+        std::vector<Card> looked;
+        for (int i = 0; i < 2; ++i) { looked.push_back(s.players[0].library.DrawTop()); }
+        TopDisposition bottom_both;   // nothing kept on top
+        ApplyTopDisposition(s, looked, bottom_both, LookKind::Scry);
+    }
+    REQUIRE(s.players[0].library.KnownBottom() == 2);
+    nclib::BlindCopy(s, 31);
+    const Library& lib = s.players[0].library;
+    CHECK(lib.RawAt(lib.size() - 2).m_number == 1000);
+    CHECK(lib.RawAt(lib.size() - 1).m_number == 1001);
+}
+
+TEST_CASE("duel NC: the turn search's decision is invariant to the order of the unseen library")
+{
+    EnsureCardsNc();
+    BlindOnNc blind;
+    REQUIRE(gamesetup::BlindSearchSalt() >= 0);
+    // No draw happens in the main phase (lands and creatures only), so the whole result is the decision.
+    auto play = [](std::uint64_t perm)
+    {
+        GameState s = StateNc({ "Forest", "Llanowar Elves", "Grizzly Bears", "Giant Growth", "Mountain" }, perm);
+        AIEngine eng(MulliganProfile::DefaultProfile(), 3, 10);
+        eng.TakeTurn(s, /*is_pre_combat=*/true, ResolveAllNc);
+        std::vector<std::string> hand;
+        for (const Card& c : s.players[0].hand) { hand.push_back(c.m_name.str()); }
+        std::sort(hand.begin(), hand.end());
+        return std::make_pair(BoardNamesNc(s), hand);
+    };
+    const auto base = play(0);
+    CHECK(!base.first.empty());   // it did something (a land at least)
+    for (std::uint64_t perm : { 0x1ull, 0x22ull, 0x333ull, 0x4444ull })
+    {
+        const auto other = play(perm);
+        CHECK(other.first == base.first);
+        CHECK(other.second == base.second);
+    }
+}
+
+TEST_CASE("duel NC: a scry is decided at the reveal, invariant to the unseen order below it")
+{
+    EnsureCardsNc();
+    BlindOnNc blind;
+    auto pick = [](std::uint64_t perm)
+    {
+        GameState s = StateNc({ "Forest", "Grizzly Bears" }, perm, /*from=*/1);   // the scried card is the same
+        AIEngine eng(MulliganProfile::DefaultProfile(), 2, 10);
+        std::vector<Card> looked{ s.players[0].library.RawAt(0) };
+        const std::vector<TopDisposition> cands = TopDispositionCandidates(s, looked, LookKind::Scry);
+        REQUIRE(cands.size() >= 2);
+        return eng.BlindChooseOutcome(s, static_cast<int>(cands.size()), [&](int i, GameState& c)
+        {
+            std::vector<Card> lk{ c.players[0].library.DrawTop() };
+            ApplyTopDisposition(c, lk, cands[static_cast<std::size_t>(i)], LookKind::Scry);
+        }, {}, "unit scry", 1);
+    };
+    const int base = pick(0);
+    CHECK(base >= 0);
+    for (std::uint64_t perm : { 0x9ull, 0x99ull, 0x999ull }) { CHECK(pick(perm) == base); }
+}
+
+TEST_CASE("duel NC: Ponder's order is chosen against the look, invariant to the unseen order below it")
+{
+    EnsureCardsNc();
+    BlindOnNc blind;
+    const CardDefinition* pd = CardDatabase::Instance().Lookup("Ponder");
+    REQUIRE(pd != nullptr);
+    auto pick = [&](std::uint64_t perm)
+    {
+        GameState s = StateNc({ "Forest", "Grizzly Bears", "Island" }, perm, /*from=*/3);   // the look is the same
+        AIEngine eng(MulliganProfile::DefaultProfile(), 2, 10);
+        StackEntry e;
+        e.source = CardNc("Ponder", 500);
+        e.controller_index = 0;
+        return eng.BlindChooseDrawSpell(s, e, *pd, /*is_pre_combat=*/true);
+    };
+    const int base = pick(0);
+    for (std::uint64_t perm : { 0x5ull, 0x55ull, 0x555ull }) { CHECK(pick(perm) == base); }
+}
+
+TEST_CASE("duel NC: a non-clairvoyant duel plays to a result, deterministically")
+{
+    EnsureCardsNc();
+    const Decklist da = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Stompy Surprise/Stompy Surprise.cod"));
+    const Decklist db = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Goblins/Goblins.cod"));
+    auto prof = std::make_shared<const MulliganProfile>(MulliganProfile::DefaultProfile());
+    auto run = [&](bool nc)
+    {
+        duel::DuelConfig c;
+        c.a.name = "A"; c.a.deck = &da; c.a.profile = prof; c.a.depth = 1; c.a.budget_ms = 5; c.a.seed = 100; c.a.nc = nc;
+        c.b.name = "B"; c.b.deck = &db; c.b.profile = prof; c.b.depth = 1; c.b.budget_ms = 5; c.b.seed = 201; c.b.nc = nc;
+        c.game_index = 0;
+        c.max_turns = 15;
+        c.job = "unit-nc";
+        return duel::RunDuel(c);
+    };
+    const duel::DuelResult r1 = run(true);
+    const duel::DuelResult r2 = run(true);
+    CHECK(r1.winner == r2.winner);
+    CHECK(r1.round == r2.round);
+    CHECK(r1.a_digest == r2.a_digest);
+    CHECK(r1.b_digest == r2.b_digest);
+    CHECK(r1.winner != 0);
+    // The side thread's blind mode is scoped to the duel: this thread is untouched.
+    CHECK(gamesetup::BlindSearchSalt() < 0);
+}

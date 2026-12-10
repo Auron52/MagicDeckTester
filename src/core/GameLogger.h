@@ -300,6 +300,12 @@ extern thread_local GameLogger* g_reveal_logger;
 // game logic may branch on it, or the search and the real game would stop being the same function.
 extern thread_local bool g_real_resolution;
 
+// THE BLIND OUTCOME CHOOSER (SpellEffects.h BlindOutcomeChooser; non-clairvoyant play only, null otherwise). Declared
+// here so RevealLogPause nulls it in every search / rollout scope, like the human-play choosers: only a REAL
+// resolution consults it.
+struct BlindOutcomeChooser;
+inline thread_local BlindOutcomeChooser* g_blind_outcome_chooser = nullptr;
+
 // True only while Land's Edge is asking the provider WHICH lands to burn. The pitch reuses the
 // cleanup-discard ranking hook, so without this the MTG_TRACE=discard instrument counts every
 // pitch as a cleanup discard -- a doubled, tower-heavy distribution no cleanup ever produced.
@@ -1287,6 +1293,7 @@ struct RevealLogPause
     CreatureTypeChooser* saved_ctchooser = nullptr;
     MadnessChooser*     saved_madchooser = nullptr;   // Vampires A1 madness (fires from ResolvePendingMadness)
     std::vector<PlayReveal>* saved_revealsink;
+    BlindOutcomeChooser* saved_blind_outcome = nullptr;
     bool saved_real;
     bool noop;   // fast path: nothing installed -> nothing to save/null/restore (see ctor)
     RevealLogPause()
@@ -1348,6 +1355,8 @@ struct RevealLogPause
         saved_etbkwchooser = g_play_etb_keywords_chooser;
         saved_ctchooser = g_play_creature_type_chooser;
         saved_madchooser = g_play_madness_chooser;
+        saved_blind_outcome = g_blind_outcome_chooser;
+        g_blind_outcome_chooser = nullptr;
         g_real_resolution = false; g_reveal_logger = nullptr; g_play_top_chooser = nullptr; g_play_target_chooser = nullptr;
         g_play_bounce_chooser = nullptr; g_play_dig_chooser = nullptr; g_play_discard_chooser = nullptr;
         g_dredge_chooser = nullptr;
@@ -1379,6 +1388,7 @@ struct RevealLogPause
         g_play_madness_chooser = nullptr;
     }
     ~RevealLogPause() { if (noop) { return; }
+                        g_blind_outcome_chooser = saved_blind_outcome;
                         g_real_resolution = saved_real; g_reveal_logger = saved; g_play_top_chooser = saved_chooser;
                         g_play_target_chooser = saved_tchooser; g_play_bounce_chooser = saved_bchooser;
                         g_play_dig_chooser = saved_dchooser; g_play_discard_chooser = saved_dischooser;

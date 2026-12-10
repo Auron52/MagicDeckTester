@@ -12,6 +12,7 @@
 #include <cstdlib>
 #include <deque>
 #include <functional>
+#include <memory>
 #include <map>
 #include <vector>
 
@@ -575,7 +576,26 @@ public:
     // candidate's resulting state values best (ties to the lower rank), or -1 to keep the plan's pin.
     int BlindChooseDrawSpell(const GameState& state, const StackEntry& entry, const CardDefinition& def,
                              bool is_pre_combat);
+    // THE BLIND OUTCOME CHOOSER's evaluation (SpellEffects.h BlindOutcomeChooser): the option a blind search from each
+    // option's resulting state values best. `pre` = 1 pre-combat, 0 post-combat, -1 read off state.phase.
+    int BlindChooseOutcome(const GameState& state, int n, const std::function<void(int, GameState&)>& apply,
+                           const std::function<void(GameState&)>& after, const char* site, int pre);
+    // The blind resolution choosers for a REAL turn outside TakeTurn (a duel's own turn: its upkeep, combat and end-step
+    // reveals). Inert unless the blind search is on (gamesetup::BlindSearchSalt; a duel side with SideConfig::nc).
+    class BlindRealTurnScope
+    {
+    public:
+        explicit BlindRealTurnScope(AIEngine& e);
+        ~BlindRealTurnScope();
+        BlindRealTurnScope(const BlindRealTurnScope&) = delete;
+        BlindRealTurnScope& operator=(const BlindRealTurnScope&) = delete;
+    private:
+        struct Impl;
+        std::unique_ptr<Impl> m;
+    };
 private:
+    // One candidate's value for the blind choosers: the executor's own search from an already-blinded copy.
+    int BlindValueFrom(GameState& c, bool is_pre_combat, long long& tb);
 
     // Discards up to `count` lands from hand to Land's Edge at `rate` damage each.
     // Used by ActivateLandsEdge for both the real game path and rollout comparisons.

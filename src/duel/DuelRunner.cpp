@@ -1804,13 +1804,25 @@ struct Side
 };
 
 // The per-job thread-local settings a batch worker sets before building an engine, set on the side's own thread.
-void InstallThreadSettings(const SideConfig& c)
+// `own_side`: the side's own thread (its real turns, its decisions on the other side's turns) or its mulligan helper --
+// the threads whose engine decides from the REAL library. A scratch thread (a forecast, a window scorer, a boundary
+// search) plays a copy whose library the caller has already resampled (SideConfig::nc), so its engine stays in the
+// plain mode there: a second blind layer would only cost time.
+void InstallThreadSettings(const SideConfig& c, bool own_side = false)
 {
     valuearm::t_arm = c.arm;
     heurarm::t_arm  = c.flags;
     gamesetup::t_setup = gamesetup::Setup{};
     gamesetup::t_setup.starting_life = c.starting_life;
+    if (own_side && c.nc) { gamesetup::t_setup.blind_salt = 1; }
     decknumbering::Clear();
+}
+
+// The non-clairvoyant copy for a duel scratch scorer (SideConfig::nc), keyed by the scorer's own seed so every
+// candidate of one decision shares the sample (common random numbers). Off => untouched.
+static void NcBlind(const SideConfig& c, GameState& g, std::uint64_t key)
+{
+    if (c.nc) { nclib::BlindCopy(g, nclib::Mix(key, 0x4E43ull)); }
 }
 
 long long ThisThreadCpuUs()
@@ -1888,7 +1900,7 @@ std::shared_ptr<const MullEntry> ComputeMulligan(const SideConfig& c, int gi, in
     m.Run([&]
     {
         const long long c0 = ThisThreadCpuUs();
-        InstallThreadSettings(c);
+        InstallThreadSettings(c, /*own_side=*/true);
         const int sgi = c.game_index >= 0 ? c.game_index : gi;
         GameState st = GoldFishRunner::SetupGame(*c.deck, c.seed, sgi);
         GoldFishRunner::PopulateOpponentSpawns(st, sgi);
@@ -1965,6 +1977,9 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     // Y's budget_ms, so a turn-budget pair isolates Y's own decisions.
     if (ycfg.turn_budget_ms >= 0) { ai.SetSearchSettings(ycfg.depth, ycfg.budget_ms); }
     Determinise(st, 0, seed);
+    // NC (SideConfig::nc of the forecast side; an A/B arm sets both sides alike): re-key the salts, so a fetch or tutor in the
+    // forecast does not land on Y's real post-shuffle order.
+    if (ycfg.nc) { nclib::RekeySalts(st, nclib::Mix(seed, 0x46435354ull)); }
     TurnSolver::ClearPerGameCaches();
     GameEngine eng(ai);
     GameLogger lg{ /*digest_only=*/true };
@@ -2164,6 +2179,9 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
     {
         const long long c0 = ThisThreadCpuUs();
         PrepareForecastThread(xc, gi);
+        // NC: the caller determinised X's hidden zones; the salts are re-keyed too, so a fetch X makes in this ply
+        // does not land on X's real post-shuffle order.
+        if (yc.nc) { nclib::RekeySalts(xs, nclib::Mix(FovDetSeed(r.win_seed, det), 0x58534C54ull)); }
         xai.emplace(*r.x_ai);
         xai->SetLogger(nullptr);
         xai->DropCommittedLineForCtrlInject();
@@ -2199,10 +2217,14 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         const long long c0 = ThisThreadCpuUs();
         PrepareForecastThread(yc, gi);
         ys.emplace(*r.y_st);
+        // NC (SideConfig::nc; docs/design/duel-nc.md): Y's library is sampled BEFORE the option's pays run (a cast-draw
+        // trick or Remand would otherwise put Y's real top card into the leaf's hand), keeping what Y knows; off = the
+        // full reshuffle after the pays.
+        if (yc.nc) { NcBlind(yc, *ys, FovDetSeed(r.win_seed, det) ^ 0x5953454544ull); }
         (void)ApplyResponses(*ys, pay, [&r](const GameState& s, const std::vector<int>& cands)
                              { return FovPitch(r, s, cands); });
         Apply(*ys, msgs);
-        ys->players[0].library.Shuffle(FovDetSeed(r.win_seed, det) ^ 0x5953454544ull);
+        if (!yc.nc) { ys->players[0].library.Shuffle(FovDetSeed(r.win_seed, det) ^ 0x5953454544ull); }
         yai.emplace(*r.y_ai);
         yai->SetLogger(nullptr);
         yai->DropCommittedLineForCtrlInject();
@@ -2346,7 +2368,8 @@ int SearchPitch(const SideConfig& ycfg, const AIEngine& yai, const GameState& st
                 me.hand.erase(me.hand.begin() + static_cast<std::ptrdiff_t>(i));
                 break;
             }
-            me.library.Shuffle(seed);
+            if (ycfg.nc) { NcBlind(ycfg, g, seed); }   // NC: sample the unknown order, keep what Y knows
+            else         { me.library.Shuffle(seed); }
             AIEngine ai(yai);
             ai.SetLogger(nullptr);
             ai.DropCommittedLineForCtrlInject();
@@ -2535,7 +2558,9 @@ int SearchBoundary(const Side& X, const GameState& st, std::size_t n_cands, cons
             GameState g = st;
             apply(ci, g);
             // WP21: keyed library order gives candidate fetch targets common random numbers.
-            g.players[0].library.ShuffleByKey(seed);
+            // NC: the known-respecting sample with re-keyed salts (the key is shared, so the CRN property holds).
+            if (X.cfg->nc) { NcBlind(*X.cfg, g, seed); }
+            else           { g.players[0].library.ShuffleByKey(seed); }
             AIEngine ai(*X.ai);
             ai.SetLogger(nullptr);
             ai.DropCommittedLineForCtrlInject();
@@ -2894,7 +2919,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
         x.thread.Run([&]
         {
             const SideConfig& c = *x.cfg;
-            InstallThreadSettings(c);
+            InstallThreadSettings(c, /*own_side=*/true);
             const int sgi = c.game_index >= 0 ? c.game_index : gi;
             // The GOLDFISH setup, exactly as the side's solo game (and its control-mode cell) has it: the mulligan
             // below then plays its bottoming playouts against the same passive opponent, so each side keeps the same

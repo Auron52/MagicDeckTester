@@ -174,6 +174,9 @@ void GameEngine::RunDuelTurn(GameState& state)
         explicit RevealScope(GameLogger* l) : prev(g_reveal_logger) { g_reveal_logger = l; }
         ~RevealScope() { g_reveal_logger = prev; }
     } reveal_scope(m_logger);
+    // NON-CLAIRVOYANT DUELS (SideConfig::nc -> the blind search on this side's thread): a reveal this turn (a scry, a
+    // look-take dig, a looked-at land, a put-back / Ponder) is decided at the reveal by a search, wherever it happens.
+    AIEngine::BlindRealTurnScope blind_choosers(m_ai);
     RunTurn(state);
 }
 
@@ -1267,7 +1270,9 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
     // prints the turns where that happens so the claim is measured, not assumed.
     static const bool s_fb_trace = EnvOn("MTG_FB_TRACE");
     const int fb_casts_before = state.spells_cast_this_turn;
-    const bool nc_redraw = NcSearchOn() && NcRedrawOn();
+    // The blind search (gamesetup::BlindSearchSalt; a non-clairvoyant duel side) re-decides after an unknown draw too:
+    // its plan was searched against a SAMPLED library, so the drawn card is new information it never planned with.
+    const bool nc_redraw = (NcSearchOn() || gamesetup::BlindSearchSalt() >= 0) && NcRedrawOn();
     int nc_unknown_draws = 0;
     std::optional<Library::UnknownDrawScope> nc_draw_watch;
     if (nc_redraw) { nc_draw_watch.emplace(state.ActivePlayer().library, nc_unknown_draws); }

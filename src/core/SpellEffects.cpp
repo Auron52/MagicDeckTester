@@ -1392,6 +1392,10 @@ bool PerformLookTakeDig(GameState& state, int controller_index, int count,
                         const std::string& src_name, int* took_number, bool bottom_random)
 {
     if (count <= 0) { return false; }
+    // NON-CLAIRVOYANT PLAY (BlindOutcomeChooser; null otherwise): the state before the look, so each pick can be
+    // replayed on a copy and searched from what it leaves.
+    std::optional<GameState> blind_pre;
+    if (g_blind_outcome_chooser != nullptr) { blind_pre.emplace(state); }
     Player& ap = state.players[controller_index];
 
     std::vector<Card> examined;
@@ -1438,6 +1442,17 @@ bool PerformLookTakeDig(GameState& state, int controller_index, int count,
     {
         const int k = g_scripted_etbdig_choice;
         take = ranked[std::min<std::size_t>(static_cast<std::size_t>(k), ranked.size() - 1)];
+    }
+    // NON-CLAIRVOYANT PLAY: the plan's pin was chosen against a sampled library; the pick is searched at the reveal
+    // instead, every ranked match replayed on a copy of the pre-look state with its rank pinned.
+    if (blind_pre.has_value() && ranked.size() > 1)
+    {
+        const int r = AskBlindOutcome(*blind_pre, static_cast<int>(ranked.size()), [&](int i, GameState& c)
+        {
+            ScriptedEtbDig pin(i);
+            (void)PerformLookTakeDig(c, controller_index, count, types, max_mv, src_name, nullptr, bottom_random);
+        }, {}, "look-take dig");
+        if (r >= 0) { take = ranked[static_cast<std::size_t>(r)]; g_scripted_etbdig_choice = -1; }
     }
     const int pin_seen = g_scripted_etbdig_choice;   // MTG_ETBDIG_CENSUS reads it below
     g_scripted_etbdig_choice = -1;   // consumed by this dig (see the header note)

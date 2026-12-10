@@ -113,6 +113,15 @@ struct SideConfig
     // candidate, pass included, is scored over `fov_k` shuffles of the hidden zones (the same K seeds for every
     // candidate) and compared on the per-key sums. Removes no candidate. Manifest "fov_window_k" (1..kFovKMax, default 1).
     int fov_k = 1;
+    // NON-CLAIRVOYANT ABOUT ITS OWN LIBRARY (USER 2026-12-10, docs/design/duel-nc.md): this side's real decisions run
+    // the known-respecting blind search (gamesetup::t_setup.blind_salt on its own thread: every search, rollout, trial
+    // game and resolution choice reads a copy whose unknown library positions are re-randomised and whose shuffle salts
+    // are re-keyed), and its duel scratch scorers (window forecasts, pitch, end-of-turn boundary searches, the
+    // development forecast) sample the hidden order instead of reading it. Known positions (scry / Ponder keeps,
+    // put-backs, a revealed top, the known bottom) stay known until a shuffle. The struct default is OFF (unit tests,
+    // control mode); the batch manifest's duel "nc" defaults ON (MTG_DUEL_NC=0 flips that default; "nc": "off" is the
+    // clairvoyant A/B arm).
+    bool nc = false;
     // HUMAN SIDE (DuelHuman.h; duel-references.md stage 1c): non-null = this side's decisions come from a person through
     // the claude-play protocol, its own turns AND its decisions on the other side's turn. Null on every engine side.
     HumanSide* human = nullptr;
