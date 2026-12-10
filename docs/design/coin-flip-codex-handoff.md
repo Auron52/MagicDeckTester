@@ -204,3 +204,9 @@ The USER added `decks/Triple Triad/Triple Triad.cod` on 2026-12-10: *"I added Tr
 - Release build and full mtg-test completed successfully; exact count in build/scratch/codex-coin/build-units.log.
 - Starting full combined smoke/regression under shared heavy lock with MTG_PGO=0 MTG_RSS_CAP_GB=20 MTG_FLAG_NONCONV=1 MTG_FD_ORACLE=1 and all 32 affinity CPUs. Log build/scratch/codex-coin/final-both.log; PID final-both.pid; exit marker final-both.exit.
 - Next: review per-game audit, classify slower games at 4x/16x pooled with flip-blind Tavern A/B, inspect persistent Orchard cases, accept only justified GT, cost gate, queue landing.
+
+### Admission gate correction found by Codex
+- Full units final candidate: 4752/4752 cases, 3852147/3852147 assertions, 0 failures. Full reference-safety scan: all 186 trees safe.
+- Static verify_deck passes coverage (19/19), card fields (1029 snapshot entries), viewer surface, 5 emitter/GUI types, recorded Codex-play sweep (0 unresolved flags), suite membership and provider policy.
+- It FAILS regression_tiers because Coin Flip has NO accepted GT yet in any tier. The inherited instruction to leave its new overnight rows without GT would leave a hard PARTIAL admission failure, conflicting with the standing USER all-tiers-or-none rule (.claude/skills/analyze-deck.md 4-bis). Resolution: after current changed-game and blind-prune audit passes, run ONLY Coin Flip/2HG overnight ENTRY rows and accept their new GT. Do not launch the full periodic overnight suite. This correction has been surfaced to the user.
+- Root source remains unchanged during final combined tier; 32 workers, 20 GiB RSS cap, diagnostics enabled.
