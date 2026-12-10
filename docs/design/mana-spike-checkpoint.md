@@ -1,0 +1,33 @@
+# Mana payment redesign spike: live checkpoint
+
+Owner: the Claude session that ran the Sea mana chain (worktree `.claude/worktrees/sea-walk-color`).
+Design: [unified-mana-payment-solver.md](unified-mana-payment-solver.md) (landed on the shared branch at 25c36677a).
+
+## State (2026-12-10 01:30 UTC)
+
+USER decision 2026-12-10: the redesign takes priority over the incremental mana-oracle route. Prototype the
+promising options, report the measured performance loss, and let the USER decide. A prototype need not pass
+the oracle out of the box, but its remaining misses must be clearly fixable without extreme effort. Extra
+search is kept to a minimum: it may be used without approval, but every site is listed for the USER's review,
+and a costly site gets an alternative. The rulings are recorded verbatim in the design doc's §11.
+
+Running agents (each pushes only its own branch):
+| Work | Worktree | Branch |
+|---|---|---|
+| Harness H2-H8 (oracle and site shadows, certificate checker, timers, null prototype, driver, corpus) | `.claude/worktrees/mana-spike-harness` | `wip/mana-spike-harness-20261210` (H1 = e0de1571d) |
+| Prototype A, the resource-time solver | `.claude/worktrees/mana-proto-a` | `wip/mana-proto-a-20261210` |
+| Prototype D, the engine-replay line search | `.claude/worktrees/mana-proto-d` | `wip/mana-proto-d-20261210` |
+
+Box sharing: the harness agent owns the big runs (16 threads, builds at 12 jobs); the prototypes build at 8
+jobs and run in the small lane (2 slots) until the harness is ready.
+
+Landed: the oracle isolation fix (339472dd0, 5d8c3c442) and the design doc, as 25c36677a.
+
+Parked (incremental route, do not resume without the USER): `wip/sea-enumgap-20261209`,
+`wip/sea-walk-sound-20261209`, and the old chain checkpoint in
+`handoff-mana-chain-to-claude-2026-11-17.md` on `wip/sea-walk-aura-color-20261209`.
+
+## Next
+
+When the harness and both prototypes report: compare them on the §9.3 reports (residual groups and fix sizes,
+the flexibility record, extra-search sites, cost), and present the results to the USER for the call.
