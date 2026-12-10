@@ -849,3 +849,15 @@ gate from source defaults, then admission (regression rows + GT accept) -> mulli
   terms; arms of an A/B share it.
 - USER goal restated: Coin Flip in the regression suite and playable in the viewer for references. Next:
   backstop screen -> smoke/regression/overnight scoped runs + accept -> batched landing.
+
+#### 2026-12-10 09:20 UTC: admission worktree, discard analysis, DUP_THUMB ON
+- **Admission worktree** `.claude/worktrees/coin-admit` (wip/coin-admit) = coin-rebase rebased onto
+  origin/phase-1-2-deck-analyzer (46 behind; HeuristicArm slot lists + test_pirates_provider routing union-merged).
+  Identity: 64 games d3 b10 s2002, old binary with the prunes ON via env vs new source defaults: same digest
+  be3d182b336ff68e.
+- **Discard analysis: STATUS_QUO_OK** (every card at the searched optimum, mean regret 0.0). Report only.
+- **`MTG_COIN_DUP_THUMB` now default ON in source** (it was held OFF only to keep the discard run's binary
+  play-identical; a sound fold, see the code comment).
+- **Backstop screen** (28 blocks x3 games, d3+d5, b0, abandon 2M, MTG_SLOW_GAME_MS=5000; 52/56 jobs, the 4
+  unfinished were the slowest blocks): ~1/3 of blocks lose a game to the 2M-unit cap. All 3 games under ~6 s total
+  at BOTH depths: 30001, 30041, 30101, 30341, 30381, 30541. Re-screened on the DUP_THUMB-ON binary before use.
