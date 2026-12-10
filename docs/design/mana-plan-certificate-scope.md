@@ -37,7 +37,7 @@ Measure this slice first with a board where Cloud's two untaps need to return an
 equal-yield Forest, then the existing EDF gi950006 replay and the eight-game six-deck certificate audit. This is
 payment execution under the existing default-off certificate lever, not a new search site.
 
-Implementation checkpoint: uncommitted source adds this entry for cast ETB land untaps and retains physical ids
+Implementation checkpoint: pushed source `d102defde` adds this entry for cast ETB land untaps and retains physical ids
 on their second taps. Repeated activation untaps remain on the previous path. EDF gi950006 improved from 160/184
 to 184/184 payable certificates replaying, with the same final state and win turn. The eight-game six-deck audit
 improves EDF 162/192 to 186/192 and leaves the other decks' certificate counts unchanged; all 48 paired games
@@ -51,12 +51,14 @@ Both targets built successfully (`s8/build_untap26.log`), and 24 mana-solver cas
 remaining units. The final build used the heavy lock and 12 workers:
 machine has 32 CPUs but only ~16 GB available while the paused old sweep retains ~21 GB; observed unit compiler
 RSS was ~1.1 GB. The old-binary sweep driver 197042 / child 197043 is SIGSTOP-paused; resume it after validation.
-Windows CI for pushed 134363e35 is run 48558800241 (watch session 43926). The pooled 6,000-game held-out run
+Windows CI for `d102defde` is run 48568827261, queued behind 134363e35's run 48558800241; the workflow never cancels
+an in-flight run. Watch sessions are 17679 and 43926 respectively, with logs `s8/windows_d102defde.watch.log` and
+`s8/windows_134363e35.watch.log`; capture each watcher's own exit code when complete. The pooled 6,000-game held-out run
 finished successfully: `s8/ip500untap.log`, `inplay/ip500untap/batch.{out,err}` (500 games x six decks x off/augpc,
 32 workers, 18 GB RSS cap). All 6,000 win turns and final-state fingerprints match the corresponding pre-change
 results. The full suite passed 4,766 cases / 3,852,174 assertions (`s8/test_all26.log`). The 96-game default-off
 identity matches the earlier source (`s8/ident_untap26.out`). The old oracle child 197043 is resumed. The reference
-safety scan is active, `s8/references_safe26.log`. Next: commit/push this validated R11 slice and inspect Windows
+safety scan passed all 145 checkouts/worktrees (`s8/references_safe26.log`). Next: inspect Windows
 CI; then source-identity binding / haste bill labels (report §11), fused-Clue composite execution, repeated untaps,
 and the existing AA search-budget regression. No ground truth or ledger edits.
 
