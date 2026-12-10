@@ -2279,8 +2279,12 @@ struct SearchStats
     long long untap_fires = 0, untap_leaves = 0, untap_ns = 0;
     long long colour_fires = 0, colour_leaves = 0, colour_ns = 0;
     long long retire_fires = 0, retire_leaves = 0, retire_ns = 0;
+    struct FundingTap { int source; int before_step; int colour = -1; };
+    std::vector<FundingTap> funding_taps;
+    long long priority_probes = 0, priority_complete = 0, priority_ns = 0;
     bool capped = false;
 };
+thread_local long long t_priority_probes = 0, t_priority_hits = 0, t_priority_ns = 0, t_priority_complete = 0;
 thread_local long long t_retire_fires = 0, t_retire_tries = 0, t_retire_ns = 0;
 
 bool Feasible(const LineModel& m, const std::vector<int>& val)
@@ -2295,6 +2299,38 @@ bool Feasible(const LineModel& m, const std::vector<int>& val)
     if (need > cap) { return false; }
     std::vector<Demand> d = m.demands; d.insert(d.end(), extra.begin(), extra.end());
     return RunFlow(gs, d, false, false, m.energy).ok;
+}
+
+// A positive prefix funding witness supplies default tap windows for the full line.
+// Rotate existing domains only: the extension retains every previously legal assignment.
+void PreferFundingTapWindows(LineModel& m, const std::vector<int>& ord, const SearchStats& ss)
+{
+    for (const SearchStats::FundingTap& tap : ss.funding_taps)
+    {
+        auto at = std::find(ord.begin(), ord.end(), tap.before_step);
+        if (at == ord.end()) { continue; }
+        int pos = static_cast<int>(at - ord.begin());
+        if (!m.event_outer_pos.empty())
+        {
+            const auto event = std::find(m.event_outer_pos.begin(), m.event_outer_pos.end(), pos);
+            if (event == m.event_outer_pos.end()) { continue; }
+            pos = static_cast<int>(event - m.event_outer_pos.begin());
+        }
+        for (Choice& ch : m.choices)
+        {
+            if (ch.src < 0 || m.srcs[static_cast<std::size_t>(ch.src)].cert_num != tap.source) { continue; }
+            auto preferred = ch.domain.end();
+            if (ch.kind == ChoiceKind::AuraWindow)
+            {
+                const Source& src = m.srcs[static_cast<std::size_t>(ch.src)];
+                preferred = std::find_if(ch.domain.begin(), ch.domain.end(), [&](int w)
+                { return (w == 0 ? src.avail : std::max(src.avail, src.auras[static_cast<std::size_t>(w - 1)].time)) <= TPay(pos); });
+            }
+            else if (ch.kind == ChoiceKind::ColourPick && ch.event < 0 && tap.colour >= 0)
+            { preferred = std::find(ch.domain.begin(), ch.domain.end(), tap.colour); }
+            if (preferred != ch.domain.end()) { std::rotate(ch.domain.begin(), preferred, preferred + 1); }
+        }
+    }
 }
 
 // Depth-first over the choice points with relaxed pruning. Fills `val` with the first feasible full assignment.
@@ -2833,7 +2869,7 @@ class ResourceSolver final : public IPaySolver
 public:
     const char* Name() const override { return "resource"; }
 
-    static std::vector<int> IdealOrder(const LineQuery& q, const BoardModel& bm, int& conflicts);
+    static std::vector<int> IdealOrder(const LineQuery& q, const BoardModel& bm, int& conflicts, SearchStats* stats = nullptr);
 
     bool Relaxed(const LineQuery& q) override
     {
@@ -2957,6 +2993,7 @@ private:
     {
         Verdict v;
         LineModel m = BuildLine(q, bm, ord);
+        PreferFundingTapWindows(m, ord, ss);
         if (!m.hard_unmodeled.empty()) { v.kind = Verdict::Unmodeled; v.unmodeled_reason = m.hard_unmodeled; return v; }
         std::vector<int> val(m.choices.size(), kUndecided);
         const bool ok = Search(m, val, 0, q.budget, ss);
@@ -3170,6 +3207,7 @@ private:
         if (ss.filter_fires > 0) { v.stats.uses.push_back(ChoiceUse{ "filter-mode", static_cast<int>(ss.filter_fires), ss.filter_leaves, ss.filter_ns }); }
         if (ss.colour_fires > 0) { v.stats.uses.push_back(ChoiceUse{ "colour-pick", static_cast<int>(ss.colour_fires), ss.colour_leaves, ss.colour_ns }); }
         if (ss.retire_fires > 0) { v.stats.uses.push_back(ChoiceUse{ "outlet-retire", static_cast<int>(ss.retire_fires), ss.retire_leaves, ss.retire_ns }); }
+        if (ss.priority_probes > 0) { v.stats.uses.push_back(ChoiceUse{ "aura-priority", 1, ss.priority_probes + ss.priority_complete, ss.priority_ns }); }
         v.stats.leaves = ss.leaves;
         v.stats.units = ss.nodes;
     }
@@ -3191,10 +3229,10 @@ private:
 
     // MODE 1 (the gate / consider answer, and every shadow): the plan's order with the choice DFS, then -- for a site
     // that lets the engine reorder -- the order-free bound and the engine rule's reorders. No order search.
-    static std::vector<int> AnchorOrder(const LineQuery& q, const BoardModel& bm, int& conflicts)
+    static std::vector<int> AnchorOrder(const LineQuery& q, const BoardModel& bm, int& conflicts, SearchStats& ss)
     {
         if (ManaIdealOrderEnabled() && q.order == OrderPolicy::NearestPayable)
-        { return IdealOrder(q, bm, conflicts); }
+        { return IdealOrder(q, bm, conflicts, &ss); }
         std::vector<int> anchor(q.steps.size());
         std::iota(anchor.begin(), anchor.end(), 0);
         return anchor;
@@ -3206,7 +3244,7 @@ private:
         const int n = static_cast<int>(q.steps.size());
         if (n > 250) { Verdict v; v.kind = Verdict::Unmodeled; v.unmodeled_reason = "line too long"; return v; }
         int conflicts = 0;
-        const std::vector<int> anchor = AnchorOrder(q, bm, conflicts);
+        const std::vector<int> anchor = AnchorOrder(q, bm, conflicts, ss);
         if (conflicts > 0)
         { Verdict v; v.kind = Verdict::Unmodeled; v.unmodeled_reason = "conflicting ideal ordering constraints"; return v; }
         Verdict v = TryOrder(q, bm, anchor, ss, true);
@@ -3259,7 +3297,7 @@ private:
         const int n = static_cast<int>(q.steps.size());
         if (n > 250) { v.kind = Verdict::Unmodeled; v.unmodeled_reason = "line too long"; return v; }
         int conflicts = 0;
-        const std::vector<int> anchor = AnchorOrder(q, bm, conflicts);
+        const std::vector<int> anchor = AnchorOrder(q, bm, conflicts, ss);
         if (conflicts > 0)
         { v.kind = Verdict::Unmodeled; v.unmodeled_reason = "conflicting ideal ordering constraints"; return v; }
         const bool reorder = q.order == OrderPolicy::NearestPayable;
@@ -3270,7 +3308,8 @@ private:
         std::string unmodeled;
         for (std::size_t oi = 0; oi < orders.size(); ++oi)
         {
-            const LineModel m = BuildLine(q, bm, orders[oi]);
+            LineModel m = BuildLine(q, bm, orders[oi]);
+            PreferFundingTapWindows(m, orders[oi], ss);
             if (!m.hard_unmodeled.empty()) { if (unmodeled.empty()) { unmodeled = m.hard_unmodeled; } }
             else
             {
@@ -3302,7 +3341,195 @@ private:
     }
 };
 
-std::vector<int> ResourceSolver::IdealOrder(const LineQuery& q, const BoardModel& bm, int& conflicts)
+// USER's Aura rule: a stronger Aura can precede weaker Auras when the existing
+// resource model funds its fixed accelerator prefix while preserving a later tap.
+// That tap can be the host itself or an existing untapper which grows with the Aura.
+// Prefix funding is checked with fixed assignments. At most one stronger-first candidate
+// per query is then checked completely before selecting the ideal; no cast permutations.
+void PreferAuraBeforePreservedTap(const LineQuery& q, const BoardModel& bm, std::vector<int>& order,
+                               SearchStats* stats)
+{
+    if (order.size() > 250) { return; }
+    auto ordinary = [&](int i)
+    {
+        const Step& st = q.steps[static_cast<std::size_t>(i)];
+        return st.kind == StepKind::Cast && st.action.kind == Action::Kind::CastFromHand
+            && !st.action.sacrifice_land && !st.action.alt_cost;
+    };
+    auto bonus = [&](int i)
+    {
+        const Step& st = q.steps[static_cast<std::size_t>(i)];
+        return st.def != nullptr && st.def->params.is_land_aura ? st.def->params.land_aura_extra_mana : 0;
+    };
+    for (std::size_t start = 0; start < order.size();)
+    {
+        if (!ordinary(order[start])) { ++start; continue; }
+        std::size_t end = start + 1;
+        while (end < order.size() && ordinary(order[end])) { ++end; }
+        std::vector<int> stronger;
+        for (std::size_t k = start; k < end; ++k)
+        {
+            if (bonus(order[k]) <= 0) { continue; }
+            if (std::any_of(order.begin() + static_cast<std::ptrdiff_t>(start),
+                            order.begin() + static_cast<std::ptrdiff_t>(k), [&](int i)
+                            { return bonus(i) > 0 && bonus(i) < bonus(order[k]); })) { stronger.push_back(order[k]); }
+        }
+        std::stable_sort(stronger.begin(), stronger.end(), [&](int a, int b) { return bonus(a) > bonus(b); });
+        for (int strong : stronger)
+        {
+            const Step& aura = q.steps[static_cast<std::size_t>(strong)];
+            const auto host = std::find_if(bm.srcs.begin(), bm.srcs.end(), [&](const Source& src)
+            { return src.land && src.num == aura.pins.aura_host; });
+            if (host == bm.srcs.end() || aura.def->params.land_aura_grants_shroud) { continue; }
+            const auto at = std::find(order.begin() + static_cast<std::ptrdiff_t>(start),
+                                      order.begin() + static_cast<std::ptrdiff_t>(end), strong);
+            std::vector<int> accelerators;
+            for (auto it = order.begin() + static_cast<std::ptrdiff_t>(start); it != at; ++it)
+            {
+                const Step& st = q.steps[static_cast<std::size_t>(*it)];
+                if (st.def == nullptr) { continue; }
+                const CardParams& p = st.def->params;
+                if (p.mana_rock && !st.def->card.IsCreature() && !p.enters_tapped && !p.produces.empty()
+                    && !p.is_filter && !p.ramp_filter && !p.any_color_filter && !p.creature_mana_only
+                    && p.etb_untap_lands == 0 && ManaProducedPerTap(*st.def) > st.pins.cost.ManaValue())
+                { accelerators.push_back(*it); }
+            }
+            std::vector<int> prefix(order.begin(), order.begin() + static_cast<std::ptrdiff_t>(start));
+            prefix.insert(prefix.end(), accelerators.begin(), accelerators.end()); prefix.push_back(strong);
+            const auto t0 = std::chrono::steady_clock::now();
+            ++t_priority_probes;
+            LineQuery funding = q; funding.reserve.demands.clear();
+            LineModel m = BuildLine(funding, bm, prefix);
+            std::vector<SearchStats::FundingTap> receipts;
+            int future_source = 0;
+            bool pays = m.hard_unmodeled.empty() && m.soft_unmodeled.empty() && m.refusal_unknown.empty()
+                        && m.untaps.empty() && m.retaps.empty();
+            if (pays)
+            {
+                // Reuse UntapperGrowth's arrival receipt: it proves this source can retap
+                // this Aura's host with the larger yield. Preserve the last such untapper,
+                // or the host's own initial tap if there is no such return available.
+                const int arrival = TAfter(static_cast<int>(prefix.size()) - 1);
+                int preserved = -1;
+                for (std::size_t i = 0; i < m.srcs.size(); ++i)
+                {
+                    const Source& src = m.srcs[i];
+                    if (!src.tapped_now && !src.untap_sub.empty()
+                        && std::any_of(src.auras.begin(), src.auras.end(), [&](const AuraArrival& a)
+                                       { return a.time == arrival; })) { preserved = static_cast<int>(i); }
+                }
+                if (preserved < 0 && host->tapped_now) { pays = false; }
+                future_source = preserved >= 0 ? m.srcs[static_cast<std::size_t>(preserved)].cert_num : host->cert_num;
+                for (std::size_t i = 0; i < m.srcs.size(); ++i)
+                {
+                    Source& src = m.srcs[i];
+                    if (preserved >= 0)
+                    { if (static_cast<int>(i) == preserved) { src.tapped_now = true; } }
+                    // Aggregated untap-target lanes cannot prove independence from a held host.
+                    else if (src.num == aura.pins.aura_host || !src.untap_sub.empty()) { src.tapped_now = true; }
+                }
+                std::vector<int> val; val.reserve(m.choices.size());
+                for (const Choice& ch : m.choices)
+                {
+                    if (ch.domain.empty()) { pays = false; break; }
+                    int chosen = ch.domain.front();
+                    if (ch.kind == ChoiceKind::AuraWindow)
+                    {
+                        // Only windows already live at the Aura's bill can fund this prefix.
+                        // No later demand exists here, so its own bonus cannot fund its cost.
+                        const Source& src = m.srcs[static_cast<std::size_t>(ch.src)];
+                        chosen = 0;
+                        for (int w : ch.domain)
+                        { if (w == 0 || src.auras[static_cast<std::size_t>(w - 1)].time < arrival)
+                          { chosen = w; break; } }
+                    }
+                    val.push_back(chosen);
+                }
+                if (pays)
+                {
+                    std::vector<Group> groups; std::vector<Demand> extra;
+                    GroupsFor(m, val, groups, extra);
+                    std::vector<Demand> bills = m.demands; bills.insert(bills.end(), extra.begin(), extra.end());
+                    const Solved proof = RunFlow(groups, bills, false, true, m.energy);
+                    pays = proof.ok;
+                    if (pays)
+                    {
+                        for (std::size_t gi = 0; gi < groups.size(); ++gi)
+                        {
+                            const Source& src = m.srcs[static_cast<std::size_t>(groups[gi].src)];
+                            if (src.cert_num <= 0) { continue; }
+                            int first = static_cast<int>(prefix.size());
+                            for (const auto& lane : proof.use[gi])
+                            { for (const auto& use : lane) { if (use.second > 0 && bills[static_cast<std::size_t>(use.first)].pos >= 0)
+                              { first = std::min(first, bills[static_cast<std::size_t>(use.first)].pos); } } }
+                            if (first >= static_cast<int>(prefix.size())) { continue; }
+                            int colour = -1;
+                            for (std::size_t c = 0; c < m.choices.size(); ++c)
+                            { if (m.choices[c].kind == ChoiceKind::ColourPick && m.choices[c].src == groups[gi].src
+                                  && m.choices[c].event < 0) { colour = val[c]; break; } }
+                            // ColourPickFor fixes a sole prefix colour directly in the lanes.
+                            // Preserve that colour too when the full line has competing pips.
+                            if (colour < 0 && src.one_colour && !groups[gi].lanes.empty()
+                                && Popcount(groups[gi].lanes.front().mask) == 1)
+                            { colour = LowestColour(groups[gi].lanes.front().mask); }
+                            receipts.push_back({ src.cert_num, prefix[static_cast<std::size_t>(first)], colour });
+                        }
+                    }
+                }
+            }
+            bool complete_checked = false;
+            std::vector<int> candidate;
+            SearchStats proposed;
+            if (pays)
+            {
+                std::vector<int> section = accelerators; section.push_back(strong);
+                for (std::size_t k = start; k < end; ++k)
+                { if (order[k] != strong && std::find(accelerators.begin(), accelerators.end(), order[k]) == accelerators.end())
+                  { section.push_back(order[k]); } }
+                candidate = order;
+                std::copy(section.begin(), section.end(), candidate.begin() + static_cast<std::ptrdiff_t>(start));
+                if (stats != nullptr) { proposed.funding_taps = stats->funding_taps; }
+                proposed.funding_taps.insert(proposed.funding_taps.end(), receipts.begin(), receipts.end());
+                if (future_source > 0)
+                {
+                    const auto next = std::find_if(section.begin() + static_cast<std::ptrdiff_t>(accelerators.size() + 1),
+                                                   section.end(), [&](int i) { return q.steps[static_cast<std::size_t>(i)].pins.cost.ManaValue() > 0; });
+                    if (next != section.end()) { proposed.funding_taps.push_back({ future_source, *next }); }
+                }
+                // Prefix funding alone can lose a later colour (blue Sprawl followed by Ponder).
+                // Keep the existing ideal unless this ONE stronger-first candidate pays the
+                // complete line with the same default receipts the direct route will use.
+                complete_checked = true; ++t_priority_complete;
+                LineModel full = BuildLine(q, bm, candidate);
+                pays = full.hard_unmodeled.empty();
+                if (pays)
+                {
+                    PreferFundingTapWindows(full, candidate, proposed);
+                    std::vector<int> val;
+                    for (const Choice& ch : full.choices)
+                    { if (ch.domain.empty()) { pays = false; break; } val.push_back(ch.domain.front()); }
+                    if (pays) { pays = Feasible(full, val); }
+                }
+            }
+            const long long ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count();
+            t_priority_ns += ns;
+            if (stats != nullptr)
+            { ++stats->priority_probes; stats->priority_complete += complete_checked ? 1 : 0; stats->priority_ns += ns; }
+            if (pays)
+            {
+                ++t_priority_hits;
+                order = std::move(candidate);
+                if (stats != nullptr) { stats->funding_taps = std::move(proposed.funding_taps); }
+            }
+            // One complete conditional order candidate, successful or not. Failed prefix checks
+            // can consider another stronger Aura, but never start a full-line permutation loop.
+            if (complete_checked) { return; }
+        }
+        start = end;
+    }
+}
+
+std::vector<int> ResourceSolver::IdealOrder(const LineQuery& q, const BoardModel& bm, int& conflicts, SearchStats* stats)
 {
     std::vector<int> order(q.steps.size());
     std::iota(order.begin(), order.end(), 0);
@@ -3345,6 +3572,7 @@ std::vector<int> ResourceSolver::IdealOrder(const LineQuery& q, const BoardModel
         start = end;
     }
     ApplyManaIdealCastArrangement(*q.board, acts, order, &conflicts);
+    if (conflicts == 0) { PreferAuraBeforePreservedTap(q, bm, order, stats); }
     return order;
 }
 
@@ -3880,6 +4108,9 @@ void ResourceAugmentPrefilterStats(long long& asks, long long& refused, long lon
 { asks = t_aug_asks; refused = t_aug_refused; rebuilds = t_aug_rebuilds; cand_builds = t_aug_cand_builds; }
 void ResourceOutletRetireStats(long long& fires, long long& tries, long long& ns)
 { fires = t_retire_fires; tries = t_retire_tries; ns = t_retire_ns; }
+
+void ResourceAuraPriorityStats(long long& probes, long long& hits, long long& ns, long long& complete)
+{ probes = t_priority_probes; hits = t_priority_hits; ns = t_priority_ns; complete = t_priority_complete; }
 
 std::unique_ptr<IPaySolver> MakeResourceSolver() { return std::make_unique<ResourceSolver>(); }
 std::unique_ptr<IPaySolver> MakeIdealResourceSolver() { return std::make_unique<IdealResourceSolver>(); }

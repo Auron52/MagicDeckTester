@@ -335,7 +335,7 @@ TEST_CASE("mana ideal order: a concrete early-untapper fallback remains unencode
     CHECK(refused.kind == manasolve::Verdict::Unpayable); // approved ideal fails; no fallback yet
 }
 
-TEST_CASE("mana ideal order: outside-host funds expose a stronger-Aura priority gap")
+TEST_CASE("mana ideal order: outside-host funds prioritize the stronger Aura")
 {
     EnsureCards();
     HumanPlaySuppress autonomous;
@@ -347,14 +347,130 @@ TEST_CASE("mana ideal order: outside-host funds expose a stronger-Aura priority 
     Action over = Cast(s, "Overgrowth"); over.enchant_target = 2;
     Action growth = Cast(s, "Wild Growth"); growth.enchant_target = 1;
     const std::vector<Action> efficient{ Cast(s, "Sol Ring"), over, growth, Cast(s, "Muscle Sliver") };
+    TurnSolver::Plan legacy; legacy.land_decided = true; legacy.searched_order = true; legacy.actions = efficient;
+    CHECK(manasolve::CheckScript(s, legacy, true, {}, true).ok()); // existing engine executes this order
     // Enchanted Forest gives GG: Ring costs G, leaving G. Ring's CC plus that G pays
     // Overgrowth without tapping its bare host. That host's GGG then pays Growth and Sliver.
     CHECK(Run(s, efficient).kind == manasolve::Verdict::Payable);
     CHECK(Run(s, { growth, Cast(s, "Sol Ring"), over, Cast(s, "Muscle Sliver") }).kind
           == manasolve::Verdict::Unpayable);
     heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = 1;
-    // Characterize the remaining ideal-rule gap; no blanket permutation rescue is installed.
-    CHECK(Run(s, efficient, manasolve::OrderPolicy::NearestPayable).kind == manasolve::Verdict::Unpayable);
+    const auto ideal = Run(s, efficient, manasolve::OrderPolicy::NearestPayable);
+    REQUIRE(ideal.kind == manasolve::Verdict::Payable);
+    CHECK(ideal.cert.order == std::vector<int>{ 0, 1, 2, 3 });
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+    heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 1;
+    TurnSolver::Plan p; p.land_decided = true; p.mana_solver_added = true;
+    p.actions = { growth, Cast(s, "Sol Ring"), over, Cast(s, "Muscle Sliver") };
+    std::vector<manaoracle::PayOption> script;
+    REQUIRE(manasolve::play::PlanCertificateScript(s, p, true, script));
+    GameState live = s;
+    TurnSolver::ApplyPlan(live, p, true);
+    CHECK(live.players[0].hand.empty());
+}
+
+TEST_CASE("mana ideal order: preserve the grown tap of one enchanted land")
+{
+    EnsureCards(); HumanPlaySuppress autonomous;
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = 1;
+    for (int setup : { 0, 1, 2 })
+    {
+        CAPTURE(setup);
+        const bool tapped = setup != 0;
+        std::vector<std::string> field{ "Forest", "Wild Growth", "Utopia Sprawl", "Arbor Elf" };
+        if (setup == 1) { field.push_back("Arbor Elf"); }
+        GameState s = Board(field, { "Wild Growth", "Overgrowth", "Muscle Sliver", "Muscle Sliver" });
+        s.players[0].life = 20; s.players[1].life = 20; s.players[0].lands_played_this_turn = 1;
+        if (setup == 2) { s.floating_mana.green = 3; }
+        s.battlefield[0].tapped = tapped;
+        s.battlefield[1].aura_attached_to = 1;
+        s.battlefield[2].aura_attached_to = 1;
+        s.battlefield[2].chosen_color = static_cast<int8_t>(Color::Green);
+        Action growth = Cast(s, "Wild Growth"); growth.enchant_target = 1;
+        Action over = Cast(s, "Overgrowth"); over.enchant_target = 1;
+        Action first = Cast(s, "Muscle Sliver"), second = first; second.hand_index = 3;
+        const std::vector<Action> efficient{ over, growth, first, second };
+        // Funding is the host tap, one of two Elves, or stored GGG. Preserve the
+        // remaining Elf: after Overgrowth its host yields GGGGG for Growth + two Slivers.
+        TurnSolver::Plan legacy; legacy.land_decided = true; legacy.searched_order = true; legacy.actions = efficient;
+        CHECK(manasolve::CheckScript(s, legacy, true, {}, true).ok());
+        const auto fixed = Run(s, efficient);
+        REQUIRE(fixed.kind == manasolve::Verdict::Payable);
+        CHECK(Run(s, { growth, over, first, second }).kind == manasolve::Verdict::Unpayable);
+        const auto ideal = Run(s, efficient, manasolve::OrderPolicy::NearestPayable);
+        REQUIRE(ideal.kind == manasolve::Verdict::Payable);
+        CHECK(ideal.cert.order == std::vector<int>{ 0, 1, 2, 3 });
+        heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+        heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 1;
+        TurnSolver::Plan added; added.land_decided = true; added.mana_solver_added = true;
+        added.actions = { growth, over, first, second };
+        std::vector<manaoracle::PayOption> script;
+        REQUIRE(manasolve::play::PlanCertificateScript(s, added, true, script));
+        GameState live = s;
+        TurnSolver::ApplyPlan(live, added, true);
+        CHECK(live.players[0].hand.empty());
+    }
+}
+
+TEST_CASE("mana ideal order: funding receipt preserves a prefix's fixed colour")
+{
+    EnsureCards(); HumanPlaySuppress autonomous;
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = 1;
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+    heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 1;
+    GameState s = Board({ "Forest", "Accomplished Alchemist", "Island", "Island" },
+                        { "Wild Growth", "Overgrowth", "Lord of Atlantis" });
+    s.players[0].life = 20; s.players[1].life = 20;
+    s.players[0].life_gained_this_turn = 3; s.players[0].lands_played_this_turn = 1;
+    Action growth = Cast(s, "Wild Growth"); growth.enchant_target = 1;
+    Action over = Cast(s, "Overgrowth"); over.enchant_target = 1;
+    // The prefix fixes Alchemist to GGG for Overgrowth, preserving Forest's later tap.
+    // The full line's UU bill must not recolour that already-allocated tap to blue.
+    TurnSolver::Plan p; p.land_decided = true; p.mana_solver_added = true;
+    p.actions = { growth, over, Cast(s, "Lord of Atlantis") };
+    std::vector<manaoracle::PayOption> script;
+    REQUIRE(manasolve::play::PlanCertificateScript(s, p, true, script));
+    GameState live = s;
+    TurnSolver::ApplyPlan(live, p, true);
+    CHECK(live.players[0].hand.empty());
+}
+
+TEST_CASE("mana ideal order: a tapped host without a return stays behind a productive Aura")
+{
+    EnsureCards();
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = 1;
+    GameState s = Board({ "Forest", "Forest" }, { "Overgrowth", "Wild Growth" });
+    s.battlefield[1].tapped = true; s.floating_mana.green = 3;
+    Action over = Cast(s, "Overgrowth"); over.enchant_target = 2;
+    Action growth = Cast(s, "Wild Growth"); growth.enchant_target = 1;
+    const auto v = Run(s, { over, growth }, manasolve::OrderPolicy::NearestPayable);
+    REQUIRE(v.kind == manasolve::Verdict::Payable);
+    CHECK(v.cert.order == std::vector<int>{ 1, 0 });
+}
+
+TEST_CASE("mana ideal order: preserve blue Sprawl when stronger-first loses its colour")
+{
+    EnsureCards(); HumanPlaySuppress autonomous;
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = 1;
+    GameState s = Board({ "Forest", "Forest", "Sol Ring" },
+                        { "Utopia Sprawl", "Overgrowth", "Ponder" });
+    s.players[0].life = 20; s.players[1].life = 20; s.players[0].lands_played_this_turn = 1;
+    for (int i = 0; i < 10; ++i) { s.players[0].library.push_back(CardDatabase::Instance().Lookup("Forest")->card); }
+    Action sprawl = Cast(s, "Utopia Sprawl"); sprawl.enchant_target = 1;
+    sprawl.chosen_x = static_cast<int>(Color::Blue) + 1;
+    Action over = Cast(s, "Overgrowth"); over.enchant_target = 1;
+    const std::vector<Action> useful{ sprawl, over, Cast(s, "Ponder") };
+    TurnSolver::Plan legacy; legacy.land_decided = true; legacy.searched_order = true; legacy.actions = useful;
+    CHECK(manasolve::CheckScript(s, legacy, true, {}, true).ok());
+    REQUIRE(Run(s, useful).kind == manasolve::Verdict::Payable);
+    CHECK(Run(s, { over, sprawl, Cast(s, "Ponder") }).kind == manasolve::Verdict::Unpayable);
+    // Ring + the other Forest funds Overgrowth, but its host then has to tap before Sprawl.
+    // Prefix funding alone must not replace this paying order with an unpayable one.
+    CHECK(Run(s, useful, manasolve::OrderPolicy::NearestPayable).kind == manasolve::Verdict::Payable);
 }
 
 TEST_CASE("mana strategy: holding the early Cloud preserves next-turn ramp")

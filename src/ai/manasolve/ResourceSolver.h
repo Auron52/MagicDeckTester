@@ -35,7 +35,8 @@ std::unique_ptr<IPaySolver> MakeResourceSolver();
 // One deterministic default order: inexpensive resource enablers first, haste grants
 // before affected dorks, then the approved A-E constraints. Noncast steps are barriers.
 // Uses the same one-step resource model as the solver's existing enabler classification.
-// No feasibility checks or alternative orders are tried.
+// A stronger Aura may precede weaker Auras after a fixed-prefix funding proof with a later host tap/untap held.
+// At most one complete stronger-first candidate is checked per query; no cast permutations.
 std::vector<int> ResourceIdealOrder(const LineQuery& q, int* conflicts = nullptr);
 
 // Diagnostics for tests and the report: the serialized model key of the last Solve on this thread (empty when the
@@ -76,6 +77,7 @@ void ResourceOrderStatsDump(const char* job, int gi);
 void ResourceAugmentPrefilterStats(long long& asks, long long& refused, long long& rebuilds, long long& cand_builds);
 // Physical work only (memo hits add nothing), including final-plan certificate verification queries.
 void ResourceOutletRetireStats(long long& fires, long long& tries, long long& ns);
+void ResourceAuraPriorityStats(long long& probes, long long& hits, long long& ns, long long& complete);
 
 const std::string& ResourceLastModelKey();
 std::size_t ResourceMemoSize();

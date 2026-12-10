@@ -92,6 +92,7 @@ long long NowNs()
 }
 thread_local long long t_pf_asks0 = 0, t_pf_ref0 = 0, t_pf_rb0 = 0, t_pf_cb0 = 0;
 thread_local long long t_retire_fires0 = 0, t_retire_tries0 = 0, t_retire_ns0 = 0;
+thread_local long long t_priority_probes0 = 0, t_priority_hits0 = 0, t_priority_ns0 = 0, t_priority_complete0 = 0;
 thread_local unsigned long long t_scope = 0, t_scope_next = 0;   // AugScope: the open scope's id (0 = none)
 struct PlanCertAcc { long long asks = 0, payable = 0, pass = 0, order = 0, failed = 0, ns = 0, old_drop = 0, rescued = 0; };
 thread_local PlanCertAcc t_plan_cert;
@@ -493,6 +494,7 @@ void GameBegin()
     t_binds0 = budgetbind::t_binds; t_reads0 = budgetbind::t_reads;
     ResourceAugmentPrefilterStats(t_pf_asks0, t_pf_ref0, t_pf_rb0, t_pf_cb0);
     ResourceOutletRetireStats(t_retire_fires0, t_retire_tries0, t_retire_ns0);
+    ResourceAuraPriorityStats(t_priority_probes0, t_priority_hits0, t_priority_ns0, t_priority_complete0);
 }
 
 void NoteResult(const GameState& end, int win_turn, int global_gi)
@@ -565,6 +567,10 @@ void GameEnd(const char* job, int gi, unsigned long long seed)
         ResourceOutletRetireStats(rf, rt, rn);
         line += " retire=" + std::to_string(rf - t_retire_fires0) + "/" + std::to_string(rt - t_retire_tries0)
               + "/" + std::to_string(rn - t_retire_ns0);
+        long long complete = 0;
+        ResourceAuraPriorityStats(rf, rt, rn, complete);
+        line += " priority=" + std::to_string(rf - t_priority_probes0) + "/" + std::to_string(rt - t_priority_hits0)
+              + "/" + std::to_string(rn - t_priority_ns0) + "/" + std::to_string(complete - t_priority_complete0);
     }
     std::lock_guard<std::mutex> lk(g_print_mu);
     std::fprintf(stderr, "%s\n", line.c_str());
