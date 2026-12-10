@@ -1,0 +1,441 @@
+{
+  "source": "2f86cb349",
+  "snapshot": "s8/mtg-i17",
+  "sha256": "5da4d5bc7660f832e56009816dd2c34cd8e3149f7edeb129a969ccfd8c335744",
+  "focused": {
+    "cases": 31,
+    "assertions": 704,
+    "rc": 0
+  },
+  "full": {
+    "cases": 4778,
+    "assertions": 3852504,
+    "rc": 0
+  },
+  "off_identity": {
+    "games": 96,
+    "exact": true,
+    "rc": 0
+  },
+  "audit": {
+    "jobs": 18,
+    "games": 144,
+    "rc": 0,
+    "rows": {
+      "SeaCreatures-augpc": {
+        "games": 8,
+        "pc": [
+          1275,
+          1275,
+          1255,
+          196,
+          20,
+          240794159,
+          25,
+          25
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_i15": []
+      },
+      "SeaCreatures-augideal": {
+        "games": 8,
+        "pc": [
+          1212,
+          1212,
+          1212,
+          0,
+          0,
+          226773886,
+          21,
+          21
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_i15": [
+          {
+            "gi": 950005,
+            "wt": 5,
+            "old_wt": 5,
+            "fp_changed": true
+          },
+          {
+            "gi": 950000,
+            "wt": 5,
+            "old_wt": 5,
+            "fp_changed": true
+          }
+        ]
+      },
+      "JumboCactuar-augpc": {
+        "games": 8,
+        "pc": [
+          16,
+          16,
+          16,
+          0,
+          0,
+          3297139,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_i15": []
+      },
+      "JumboCactuar-augideal": {
+        "games": 8,
+        "pc": [
+          16,
+          16,
+          16,
+          0,
+          0,
+          3578587,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_i15": []
+      },
+      "Elves-augpc": {
+        "games": 8,
+        "pc": [
+          24,
+          24,
+          19,
+          0,
+          5,
+          2276018,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_i15": []
+      },
+      "Elves-augideal": {
+        "games": 8,
+        "pc": [
+          24,
+          24,
+          19,
+          0,
+          5,
+          2838705,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_i15": []
+      },
+      "NivMizzetCombo-augpc": {
+        "games": 8,
+        "pc": [
+          279,
+          279,
+          276,
+          0,
+          3,
+          42542160,
+          12,
+          10
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_i15": []
+      },
+      "NivMizzetCombo-augideal": {
+        "games": 8,
+        "pc": [
+          272,
+          272,
+          269,
+          0,
+          3,
+          46848529,
+          5,
+          3
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_i15": []
+      },
+      "EldraziDisplacerFlicker-augpc": {
+        "games": 8,
+        "pc": [
+          500,
+          488,
+          488,
+          0,
+          0,
+          99265532,
+          22,
+          18
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_i15": []
+      },
+      "EldraziDisplacerFlicker-augideal": {
+        "games": 8,
+        "pc": [
+          431,
+          431,
+          431,
+          0,
+          0,
+          102691469,
+          4,
+          4
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_i15": [
+          {
+            "gi": 950000,
+            "wt": 4,
+            "old_wt": 4,
+            "fp_changed": true
+          },
+          {
+            "gi": 950005,
+            "wt": 3,
+            "old_wt": 3,
+            "fp_changed": true
+          },
+          {
+            "gi": 950006,
+            "wt": 4,
+            "old_wt": 4,
+            "fp_changed": true
+          }
+        ]
+      },
+      "AccomplishedAlchemist-augpc": {
+        "games": 8,
+        "pc": [
+          15,
+          15,
+          15,
+          0,
+          0,
+          1099147,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_i15": []
+      },
+      "AccomplishedAlchemist-augideal": {
+        "games": 8,
+        "pc": [
+          15,
+          15,
+          15,
+          0,
+          0,
+          1065233,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_i15": [
+          {
+            "gi": 950006,
+            "wt": 7,
+            "old_wt": 7,
+            "fp_changed": true
+          }
+        ]
+      },
+      "MirrorwingDragon-augpc": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_i15": []
+      },
+      "MirrorwingDragon-augideal": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_i15": []
+      },
+      "Goblins-augpc": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_i15": []
+      },
+      "Goblins-augideal": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_i15": []
+      },
+      "Fungus-augpc": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_i15": []
+      },
+      "Fungus-augideal": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_i15": []
+      }
+    }
+  },
+  "focus": [
+    {
+      "job": "AddedOrder-aa950145-augpc",
+      "played": 1,
+      "avg": 4.0
+    },
+    {
+      "job": "AddedOrder-aa950145-augideal",
+      "played": 1,
+      "avg": 4.0
+    },
+    {
+      "job": "AddedOrder-aa950020-augideal",
+      "played": 1,
+      "avg": 4.0
+    },
+    {
+      "job": "AddedOrder-aa950020-augpc",
+      "played": 1,
+      "avg": 4.0
+    },
+    {
+      "job": "AddedOrder-aa950039-augpc",
+      "played": 1,
+      "avg": 5.0
+    },
+    {
+      "job": "AddedOrder-edf950050-augpc",
+      "played": 1,
+      "avg": 3.0
+    },
+    {
+      "job": "AddedOrder-edf950050-augideal",
+      "played": 1,
+      "avg": 3.0
+    },
+    {
+      "job": "AddedOrder-aa950039-augideal",
+      "played": 1,
+      "avg": 5.0
+    },
+    {
+      "job": "AddedOrder-aa950330-augpc",
+      "played": 1,
+      "avg": 5.0
+    },
+    {
+      "job": "AddedOrder-aa950330-augideal",
+      "played": 1,
+      "avg": 5.0
+    },
+    {
+      "job": "AddedOrder-edf950311-augpc",
+      "played": 1,
+      "avg": 3.0
+    },
+    {
+      "job": "AddedOrder-edf950311-augideal",
+      "played": 1,
+      "avg": 4.0
+    },
+    {
+      "job": "AddedOrder-mirror950363-augideal",
+      "played": 1,
+      "avg": 6.0
+    },
+    {
+      "job": "AddedOrder-mirror950363-augpc",
+      "played": 1,
+      "avg": 7.0
+    },
+    {
+      "job": "AddedOrder-aa950077-augpc",
+      "played": 1,
+      "avg": 6.0
+    },
+    {
+      "job": "AddedOrder-aa950077-augideal",
+      "played": 1,
+      "avg": 6.0
+    }
+  ],
+  "limitations": [
+    "EDF950311 still 3->4 vs augpc at normal budget",
+    "AA950077 remains prior 5->6 vs off",
+    "No B fallback, explicit continuations or deferred-tail reorder"
+  ]
+}

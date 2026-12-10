@@ -1,0 +1,59 @@
+{
+  "source": "d3d286d37",
+  "snapshot": "s8/mtg-i18",
+  "run": "priority64-proof",
+  "tool_rc": 0,
+  "site_games": 270,
+  "plain_games": 270,
+  "identity": true,
+  "sample": 4,
+  "proof_outcomes": {
+    "pass": 7810,
+    "script-short": 62,
+    "script-long": 129,
+    "pay-failed": 109,
+    "tap-refused": 270
+  },
+  "two_enabler_census": {
+    "n": 1473960,
+    "ideal": 359215,
+    "other_flow": 8329,
+    "none": 1106416,
+    "verified_fallback": 7807
+  },
+  "b_classification": {
+    "signature_totals": {
+      "n": 62137,
+      "plan": 13272,
+      "other": 1518,
+      "none": 47347
+    },
+    "cases": {
+      "labels_unchanged": 1055,
+      "with_aura_and_untapper": 1372,
+      "single_early_untapper_only": 1075,
+      "cheapest_before_first_aura_only": 782
+    },
+    "examples": {
+      "EldraziDisplacerFlicker": {
+        "seed": 30900000,
+        "turn": 3,
+        "site": "spwf",
+        "ideal": [
+          "Fertile Ground@Conservatory(U)",
+          "Cloud of Faeries"
+        ],
+        "pays": [
+          "Cloud of Faeries",
+          "Fertile Ground@Conservatory(U)"
+        ]
+      }
+    }
+  },
+  "limitations": [
+    "Cross-version census query sets are not aligned; counts are not paired gains/losses",
+    "1055 verified witnesses have unchanged printed labels; actual step identities need diagnostic disambiguation",
+    "B one-move counts match printed labels; they are not a measured live fallback rate",
+    "No live fallback encoded; user review pending"
+  ]
+}

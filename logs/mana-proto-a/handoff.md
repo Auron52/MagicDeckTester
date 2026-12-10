@@ -1,5 +1,40 @@
 # Prototype A (resource-time solver) -- handoff 3, 2026-12-10
 
+## Session 17 (Codex, 2026-12-10) -- A-only ideal validated; ordering review pending
+
+- Source commits: 015491163 diagnostic proof, 2f86cb349 A-only execution, d3d286d37 one resource priority,
+  a0818c655 diagnostic step identities. Default off. Push this batch normally; never adopt or change GT.
+- Global i15 is rejected: five slower games vs augpc, four survive depth8/unlimited. A-only execution
+  restores four; the general resource priority restores the fifth. Report §19 records the failure honestly.
+- Final production i18 SHA b7037c77d236f1844e99741930adeb9404d049d6db4126a5d7a9ac4999cca401:
+  focused32/736 and full4779/3852536 pass;144-game paired audit checks0;96 off identity exact.
+  ip500priority63 completes27jobs/13500games,61008 rc0. Every off/augpc wt+fp matches i15. Ideal has no
+  slower game vs augpc and eight Elves T4->T3 wins. Existing AA/Mirror +0.002 vs off remain adoption
+  blockers. Both recover at depth8/unlimited (33719 rc0), but shipped settings stay unchanged.
+  Whole-prototype ideal CPU +1.2%-31.6%; priority63-quality.json and report §20 preserve deck rows.
+- Concrete recoverability: Elves seed30000005 /gi5 T2 ORDER drops2->0, no cap/unmodeled, both T3.
+  Marked final certificates0/2->2/2. This is a targeted analyzer case, not a full-game clean-deck result.
+- All earlier census jobs finished. Fresh priority64-proof is270site+270plain games, identity true,
+  7675 rc0:7810 strict passes,62short/129long/109pay-failed/270tap-refused excluded. Two-enabler
+  signatures n1473960,ideal359215,other8329,none1106416,verified7807. Cross-version queries remain
+  unaligned; no paired gain/break claim. Metadata priority64-proof.json; report §21.
+- B review now pending via async question: after ideal is unpayable, try ONE order moving cheapest ETB
+  untapper immediately before first Aura, everything else fixed.1372 verified Aura+untapper witnesses,
+  1075 printed orders are one early move,782 match this proposal /62137 eligible queries (1.26%).
+  These are witness matches, not a measured live fallback rate. Concrete tapped Forest + live Mountain/
+  Coast, Cloud then Trace example shown. No B fallback encoded. C/E cycle question also still pending.
+- Diagnostic i19 SHA af2b630cfda4ee94081e03d477b38399e77f51ffafe417d8def81f7fe1bbeca3 adds exact step ids
+  because1055 older witnesses print unchanged names. Build67/focused32/736 pass. orderids67 two site+
+  two plain games identity true,19215 rc0:951 passes all change actual order,21 keep identical names.
+  No same-order retry in this sample. Legacy parser still counts7810. Do not generalize to all1055.
+- Next: implement the first finite resource-event slice in docs/design/mana-resource-events.md, retaining
+  one declared action with several payment/untap times and a witness boundary before forced pre-taps.
+  Fresh source births, revealed-card segments, colour choice, Cyclone admission, old-payer rollback,
+  budgeted quality and CPU remain open. Goal ACTIVE. No old c8 resume, GT/ledger edit or primary push.
+- Reference scan67 passed all145 checkouts/worktrees,27157 own rc0. Windows fodder48601671879 IN_PROGRESS watch44044;
+  bb18bb7ee48611060282 PENDING watch51510. Composite48590533129 passed81787 rc0. After push inspect/watch
+  new run and capture terminal exits. See mana-plan-certificate-scope.md for current engineering state.
+
 ## Sessions 15-16 (Codex, 2026-12-10) -- ideal order and Aura-grown untaps
 
 - Code commits41976da64 (shared ideal) /c9e3cbb78 (paired report) /b7f5d18cb (Aura untaps + chained receipts) /6d1cbcf42 (cost reader) are local, pending push at this checkpoint. Source treeec1e2263b5c63c4973c3e73f238a02db0e08c58a. Experimental MTG_MANA_IDEAL_ORDER defaultOFF, per-job slot, one EngineFlags reader, same stable topological helper in A and both apply worlds. Under it A replaces generic hoist/cheap retries with the approved ideal. Noncasts/alternative casts are barriers; fixed queries remain fixed. Compound C/E cycle pending user async ruling; unchanged section +A Unmodeled until answered. B fallback unencoded. Verified one-Cloud example (tapped Forest, live Mountain+Coast, Trace@Coast) shown to user. Multiple-untapper ordering still needs review.

@@ -1,0 +1,400 @@
+{
+  "snapshot": "s8/mtg-i15",
+  "sha256": "62b99459b4c3e159824282f82fca464956fbe2eaa0c313f48f87a452aae33166",
+  "run": "ip500ideal54",
+  "jobs": 27,
+  "games": 13500,
+  "tool_rc": 0,
+  "verdict": "global ordering rejected: five slower games vs same-pool augpc; four persist at depth8 unlimited",
+  "rows": [
+    {
+      "deck": "Sea Creatures",
+      "arm": "off",
+      "games": 500,
+      "cpu_s": 472.941451839,
+      "avg_turns": 5.702,
+      "turn_changes_vs_i10": [],
+      "fingerprint_changes_vs_i10": []
+    },
+    {
+      "deck": "Sea Creatures",
+      "arm": "augpc",
+      "games": 500,
+      "cpu_s": 618.536919585,
+      "avg_turns": 5.7,
+      "turn_changes_vs_i10": [],
+      "fingerprint_changes_vs_i10": []
+    },
+    {
+      "deck": "Sea Creatures",
+      "arm": "augideal",
+      "games": 500,
+      "cpu_s": 609.105666375,
+      "avg_turns": 5.7,
+      "turn_changes_vs_augpc": []
+    },
+    {
+      "deck": "Jumbo Cactuar",
+      "arm": "off",
+      "games": 500,
+      "cpu_s": 202.599599933,
+      "avg_turns": 4.054,
+      "turn_changes_vs_i10": [],
+      "fingerprint_changes_vs_i10": []
+    },
+    {
+      "deck": "Jumbo Cactuar",
+      "arm": "augpc",
+      "games": 500,
+      "cpu_s": 228.985038692,
+      "avg_turns": 4.054,
+      "turn_changes_vs_i10": [],
+      "fingerprint_changes_vs_i10": []
+    },
+    {
+      "deck": "Jumbo Cactuar",
+      "arm": "augideal",
+      "games": 500,
+      "cpu_s": 232.158312049,
+      "avg_turns": 4.054,
+      "turn_changes_vs_augpc": []
+    },
+    {
+      "deck": "Elves",
+      "arm": "off",
+      "games": 500,
+      "cpu_s": 54.678228373,
+      "avg_turns": 4.176,
+      "turn_changes_vs_i10": [],
+      "fingerprint_changes_vs_i10": []
+    },
+    {
+      "deck": "Elves",
+      "arm": "augpc",
+      "games": 500,
+      "cpu_s": 61.744583,
+      "avg_turns": 4.176,
+      "turn_changes_vs_i10": [],
+      "fingerprint_changes_vs_i10": []
+    },
+    {
+      "deck": "Elves",
+      "arm": "augideal",
+      "games": 500,
+      "cpu_s": 61.369181157,
+      "avg_turns": 4.176,
+      "turn_changes_vs_augpc": []
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "arm": "off",
+      "games": 500,
+      "cpu_s": 1001.840620782,
+      "avg_turns": 4.438,
+      "turn_changes_vs_i10": [],
+      "fingerprint_changes_vs_i10": []
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "arm": "augpc",
+      "games": 500,
+      "cpu_s": 1023.418406903,
+      "avg_turns": 4.434,
+      "turn_changes_vs_i10": [],
+      "fingerprint_changes_vs_i10": []
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "arm": "augideal",
+      "games": 500,
+      "cpu_s": 1035.88848755,
+      "avg_turns": 4.434,
+      "turn_changes_vs_augpc": []
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "arm": "off",
+      "games": 500,
+      "cpu_s": 943.650925297,
+      "avg_turns": 4.006,
+      "turn_changes_vs_i10": [],
+      "fingerprint_changes_vs_i10": []
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "arm": "augpc",
+      "games": 500,
+      "cpu_s": 1093.052270626,
+      "avg_turns": 4.0,
+      "turn_changes_vs_i10": [],
+      "fingerprint_changes_vs_i10": [
+        950124,
+        950076,
+        950169,
+        950178,
+        950182,
+        950265,
+        950367,
+        950356,
+        950392,
+        950416,
+        950422,
+        950338
+      ]
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "arm": "augideal",
+      "games": 500,
+      "cpu_s": 1065.169804825,
+      "avg_turns": 4.004,
+      "turn_changes_vs_augpc": [
+        {
+          "gi": 950050,
+          "augpc": 3,
+          "augideal": 4
+        },
+        {
+          "gi": 950311,
+          "augpc": 3,
+          "augideal": 4
+        }
+      ]
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "arm": "off",
+      "games": 500,
+      "cpu_s": 736.929343486,
+      "avg_turns": 4.908,
+      "turn_changes_vs_i10": [],
+      "fingerprint_changes_vs_i10": []
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "arm": "augpc",
+      "games": 500,
+      "cpu_s": 806.465667557,
+      "avg_turns": 4.91,
+      "turn_changes_vs_i10": [],
+      "fingerprint_changes_vs_i10": []
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "arm": "augideal",
+      "games": 500,
+      "cpu_s": 828.464985482,
+      "avg_turns": 4.916,
+      "turn_changes_vs_augpc": [
+        {
+          "gi": 950020,
+          "augpc": 4,
+          "augideal": 5
+        },
+        {
+          "gi": 950039,
+          "augpc": 5,
+          "augideal": 4
+        },
+        {
+          "gi": 950145,
+          "augpc": 4,
+          "augideal": 5
+        },
+        {
+          "gi": 950330,
+          "augpc": 5,
+          "augideal": 7
+        }
+      ]
+    },
+    {
+      "deck": "Mirrorwing Dragon",
+      "arm": "off",
+      "games": 500,
+      "cpu_s": 145.401985063,
+      "avg_turns": 4.174,
+      "turn_changes_vs_i10": [],
+      "fingerprint_changes_vs_i10": []
+    },
+    {
+      "deck": "Mirrorwing Dragon",
+      "arm": "augpc",
+      "games": 500,
+      "cpu_s": 148.279304605,
+      "avg_turns": 4.176,
+      "turn_changes_vs_i10": [],
+      "fingerprint_changes_vs_i10": []
+    },
+    {
+      "deck": "Mirrorwing Dragon",
+      "arm": "augideal",
+      "games": 500,
+      "cpu_s": 153.644915165,
+      "avg_turns": 4.174,
+      "turn_changes_vs_augpc": [
+        {
+          "gi": 950363,
+          "augpc": 7,
+          "augideal": 6
+        }
+      ]
+    },
+    {
+      "deck": "Goblins",
+      "arm": "off",
+      "games": 500,
+      "cpu_s": 282.14261881,
+      "avg_turns": 3.74,
+      "turn_changes_vs_i10": [],
+      "fingerprint_changes_vs_i10": []
+    },
+    {
+      "deck": "Goblins",
+      "arm": "augpc",
+      "games": 500,
+      "cpu_s": 301.366689022,
+      "avg_turns": 3.74,
+      "turn_changes_vs_i10": [],
+      "fingerprint_changes_vs_i10": []
+    },
+    {
+      "deck": "Goblins",
+      "arm": "augideal",
+      "games": 500,
+      "cpu_s": 319.29974454,
+      "avg_turns": 3.74,
+      "turn_changes_vs_augpc": []
+    },
+    {
+      "deck": "Fungus",
+      "arm": "off",
+      "games": 500,
+      "cpu_s": 154.196212511,
+      "avg_turns": 4.554,
+      "turn_changes_vs_i10": [],
+      "fingerprint_changes_vs_i10": []
+    },
+    {
+      "deck": "Fungus",
+      "arm": "augpc",
+      "games": 500,
+      "cpu_s": 156.170146882,
+      "avg_turns": 4.554,
+      "turn_changes_vs_i10": [],
+      "fingerprint_changes_vs_i10": []
+    },
+    {
+      "deck": "Fungus",
+      "arm": "augideal",
+      "games": 500,
+      "cpu_s": 155.134749309,
+      "avg_turns": 4.554,
+      "turn_changes_vs_augpc": []
+    }
+  ],
+  "profile40": [
+    {
+      "job": "IdealBudget-aa950145-augpc-profile40",
+      "played": 1,
+      "avg": 4.0
+    },
+    {
+      "job": "IdealBudget-aa950020-augpc-profile40",
+      "played": 1,
+      "avg": 4.0
+    },
+    {
+      "job": "IdealBudget-aa950020-augideal-profile40",
+      "played": 1,
+      "avg": 5.0
+    },
+    {
+      "job": "IdealBudget-aa950145-augideal-profile40",
+      "played": 1,
+      "avg": 5.0
+    },
+    {
+      "job": "IdealBudget-edf950050-augideal-profile40",
+      "played": 1,
+      "avg": 4.0
+    },
+    {
+      "job": "IdealBudget-edf950050-augpc-profile40",
+      "played": 1,
+      "avg": 3.0
+    },
+    {
+      "job": "IdealBudget-aa950330-augpc-profile40",
+      "played": 1,
+      "avg": 5.0
+    },
+    {
+      "job": "IdealBudget-edf950311-augpc-profile40",
+      "played": 1,
+      "avg": 3.0
+    },
+    {
+      "job": "IdealBudget-aa950330-augideal-profile40",
+      "played": 1,
+      "avg": 6.0
+    },
+    {
+      "job": "IdealBudget-edf950311-augideal-profile40",
+      "played": 1,
+      "avg": 4.0
+    }
+  ],
+  "depth8_unlimited": [
+    {
+      "job": "IdealBudget-aa950145-augpc-d8b0",
+      "played": 1,
+      "avg": 4.0
+    },
+    {
+      "job": "IdealBudget-edf950050-augpc-d8b0",
+      "played": 1,
+      "avg": 3.0
+    },
+    {
+      "job": "IdealBudget-aa950020-augpc-d8b0",
+      "played": 1,
+      "avg": 4.0
+    },
+    {
+      "job": "IdealBudget-aa950020-augideal-d8b0",
+      "played": 1,
+      "avg": 5.0
+    },
+    {
+      "job": "IdealBudget-aa950145-augideal-d8b0",
+      "played": 1,
+      "avg": 5.0
+    },
+    {
+      "job": "IdealBudget-edf950050-augideal-d8b0",
+      "played": 1,
+      "avg": 4.0
+    },
+    {
+      "job": "IdealBudget-aa950330-augpc-d8b0",
+      "played": 1,
+      "avg": 5.0
+    },
+    {
+      "job": "IdealBudget-edf950311-augpc-d8b0",
+      "played": 1,
+      "avg": 3.0
+    },
+    {
+      "job": "IdealBudget-edf950311-augideal-d8b0",
+      "played": 1,
+      "avg": 3.0
+    },
+    {
+      "job": "IdealBudget-aa950330-augideal-d8b0",
+      "played": 1,
+      "avg": 6.0
+    }
+  ]
+}

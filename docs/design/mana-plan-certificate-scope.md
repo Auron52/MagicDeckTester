@@ -70,7 +70,65 @@ and the existing AA search-budget regression. No ground truth or ledger edits.
 
 The second recovery path is a plan today's checks admitted but whose old payer drops an action. Detecting that only after an apply is too late to change the earlier taps. A rollback would trial the plan on a copy, identify a drop, then re-ask A and replay from the original board. Do this only after the marked-plan path is measured; it adds an apply copy to far more plans and needs a separate cost measurement.
 
-## Session 15/16 checkpoint: ideal order and Aura-grown untaps (in progress)
+## Session 17 checkpoint: validated fixed ideal, full measurements complete
+
+### Source and result
+
+Latest source commits: 015491163 (immediate diagnostic proof), 2f86cb349 (A-only execution),
+d3d286d37 (one general resource priority), a0818c655 (diagnostic step identities). Through bb18bb7ee
+was already pushed; push the new batch normally after the reference scan. No adoption or default change.
+
+Global ideal i15 is rejected: five slower games, four persist at depth8 / unlimited budget.
+See report §19 and ideal54-quality.json. The A-only correction restores four; the general default priority
+restores the fifth. Both old-admitted execution and fixed/human orders remain preserved.
+
+Final production source i18 / d3d286d37 SHA256:
+b7037c77d236f1844e99741930adeb9404d049d6db4126a5d7a9ac4999cca401.
+Focused32/736 and full4779/3852536 pass (48905 rc0); pc8priority62 completes144 games /18jobs,
+zero key/prefilter mismatches (89405 rc0); 96 all-off identity exact (48707 rc0).
+The complete ip500priority63 pool is27jobs /13500games, wrapper61008 rc0. Every off/augpc wt AND fp
+matches i15. Ideal has no slower game vs augpc and eight Elves T4->T3 wins. Existing AA/Mirror +0.002
+regressions vs off remain. Whole-prototype ideal CPU overhead ranges1.2%-31.6%; report §20 has deck rows.
+Both existing AA077 and Mirror363 regressions recover at depth8/unlimited; tool33719 rc0, four games.
+
+Elves seed30000005 /gi5 T2 oracle replay: two ORDER drops normal -> zero ideal, no cap/unmodeled,
+both T3. Final marked certificates0/2 ->2/2. See priority62.json. Do not claim full-game cleanliness.
+
+### Ordering census and decisions
+
+All census48/56 jobs finished with plain identity true and own wrapper0. Cross-version full-shadow
+records remain UNALIGNED; their gained/broken counts are invalid. Immediate strict proof on each same-query
+fallback now supplies valid within-query witnesses without a new paired serialization harness.
+
+Fresh priority64-proof completes270site+270plain games, identity true, wrapper7675 rc0.
+Proofs:7810pass,62short,129long,109pay-failed,270tap-refused; failed proofs excluded. In2+enabler
+signatures:n1473960,ideal359215,other8329,none1106416,verified7807. Uncached query witnesses, not games.
+B-eligible signatures:n62137;1372 verified witnesses;1075 printed orders move only one untapper earlier;
+782 match cheapest untapper before first Aura. No B fallback encoded. User async review is pending for that
+single extra attempt, after ideal failure only. The separate compound C/E cycle ruling is also pending.
+Do not infer approval from elapsed time. Continue independent resource-event work.
+
+1055 older records have unchanged printed names. Diagnostic-only i19 /a0818c655 keeps step identities:
+SHA af2b630cfda4ee94081e03d477b38399e77f51ffafe417d8def81f7fe1bbeca3.
+Build67 and focused32/736 pass. orderids67 (19215 rc0) two site+two plain games, identity true,
+951 passes all change actual order,21 retain identical names. No same-order retry in that sample.
+Legacy parser still counts7810. Do not generalize the21 checks to all1055 older ambiguous records.
+
+### Next work and session checks
+
+Implement the first finite internal-event slice in mana-resource-events.md: separate repeated payments and
+untaps on the time axis, retain one declared action, and serve the witness before a resolver's automatic
+pre-tap. Prove exact strict+SAFE replay before widening verdicts. Fresh tokens/outlets, revealed-card
+segments, direct colour choice, Cyclone admission and unmarked payer rollback remain separate gaps.
+Keep budgeted quality and CPU visible. No cast permutations in play, no GT/ledger edits or old c8 resume.
+The goal stays ACTIVE; this is a validated milestone, not full-gamut completion.
+
+Reference scan67 passed all145 checkouts/worktrees; tool27157 own exit0.
+Windows ea493ee74 run48601671879 is IN_PROGRESS (watch44044), bb18bb7ee run48611060282 is PENDING
+(watch51510). Inspect after the new push and start its watcher; preserve each watcher's terminal exit.
+Composite9c run48590533129 passed with81787 rc0.
+
+## Historical Session 15/16 checkpoint: ideal order and Aura-grown untaps
 
 PUSHED: fodder source ea493ee74 / report d2dffe14a. LOCAL commits41976da64 (ideal-order prototype) and
 c9e3cbb78 (paired-arm report correction) await push. Current uncommitted Aura/trace work is later than those

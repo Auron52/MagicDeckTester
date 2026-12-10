@@ -1,0 +1,25 @@
+{
+  "source": "a0818c655",
+  "snapshot": "s8/mtg-i19",
+  "sha256": "af2b630cfda4ee94081e03d477b38399e77f51ffafe417d8def81f7fe1bbeca3",
+  "change": "Diagnostic fields and parser only; production ordering matches i18",
+  "build_rc": 0,
+  "focused": {
+    "cases": 32,
+    "assertions": 736,
+    "rc": 0
+  },
+  "run": "orderids67",
+  "site_games": 2,
+  "plain_games": 2,
+  "identity": true,
+  "tool_rc": 0,
+  "proof_pass": 951,
+  "changed_step_order": 951,
+  "changed_identities_with_same_labels": 21,
+  "same_step_order": 0,
+  "legacy_parser_verified": 7810,
+  "limitations": [
+    "The original 1055 same-label witnesses were not all rerun; no universal identity claim"
+  ]
+}

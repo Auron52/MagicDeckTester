@@ -1,0 +1,41 @@
+{
+  "source": "015491163",
+  "snapshot": "s8/mtg-i16",
+  "sha256": "589431e59feadd813fc90c6c61651335fab76a0a5895364524b9990da87b7f2b",
+  "run": "ideal56-proof",
+  "tool_rc": 0,
+  "query_games": 270,
+  "plain_identity_games": 270,
+  "identity": true,
+  "corpus": {
+    "sea": 200,
+    "edf": 20,
+    "aa": 20,
+    "jumbo": 10,
+    "elves": 10,
+    "niv": 10
+  },
+  "sample": 4,
+  "proof_outcomes": {
+    "pass": 54333,
+    "script-short": 141,
+    "script-long": 140,
+    "pay-failed": 118,
+    "tap-refused": 330
+  },
+  "two_enabler_census": {
+    "n": 1474449,
+    "ideal": 323580,
+    "other_flow": 44154,
+    "none": 1106715,
+    "verified_fallback": 43563
+  },
+  "limitations": [
+    "Counts are query witnesses, not unique game improvements",
+    "Failed proofs excluded from grouped cases",
+    "Incomplete default priority: do not interpret all leftovers as case B",
+    "No diagnostic permutation search is enabled in play"
+  ],
+  "raw": "worktree build/scratch/mana-shadow/ideal56-proof",
+  "groups": "primary s8/ideal56-proof-cases.md"
+}

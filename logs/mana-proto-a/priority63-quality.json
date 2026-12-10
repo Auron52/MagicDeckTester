@@ -1,0 +1,414 @@
+{
+  "source": "d3d286d37",
+  "snapshot": "s8/mtg-i18",
+  "sha256": "b7037c77d236f1844e99741930adeb9404d049d6db4126a5d7a9ac4999cca401",
+  "run": "ip500priority63",
+  "jobs": 27,
+  "games": 13500,
+  "tool_rc": 0,
+  "rows": [
+    {
+      "deck": "Sea Creatures",
+      "arm": "off",
+      "games": 500,
+      "cpu_s": 486.126703712,
+      "cpu_vs_off_pct": 0.0,
+      "avg_turns": 5.702,
+      "changes_vs_i15": []
+    },
+    {
+      "deck": "Sea Creatures",
+      "arm": "augpc",
+      "games": 500,
+      "cpu_s": 620.897820448,
+      "cpu_vs_off_pct": 27.72345475097444,
+      "avg_turns": 5.7,
+      "changes_vs_i15": []
+    },
+    {
+      "deck": "Sea Creatures",
+      "arm": "augideal",
+      "games": 500,
+      "cpu_s": 639.564643351,
+      "cpu_vs_off_pct": 31.563363721303084,
+      "avg_turns": 5.7,
+      "turn_changes_vs_augpc": [],
+      "fingerprint_changes_vs_augpc": []
+    },
+    {
+      "deck": "Jumbo Cactuar",
+      "arm": "off",
+      "games": 500,
+      "cpu_s": 197.40746621,
+      "cpu_vs_off_pct": 0.0,
+      "avg_turns": 4.054,
+      "changes_vs_i15": []
+    },
+    {
+      "deck": "Jumbo Cactuar",
+      "arm": "augpc",
+      "games": 500,
+      "cpu_s": 225.852070715,
+      "cpu_vs_off_pct": 14.409082417754625,
+      "avg_turns": 4.054,
+      "changes_vs_i15": []
+    },
+    {
+      "deck": "Jumbo Cactuar",
+      "arm": "augideal",
+      "games": 500,
+      "cpu_s": 223.964703992,
+      "cpu_vs_off_pct": 13.45300575093178,
+      "avg_turns": 4.054,
+      "turn_changes_vs_augpc": [],
+      "fingerprint_changes_vs_augpc": [
+        950241
+      ]
+    },
+    {
+      "deck": "Elves",
+      "arm": "off",
+      "games": 500,
+      "cpu_s": 52.557970628,
+      "cpu_vs_off_pct": 0.0,
+      "avg_turns": 4.176,
+      "changes_vs_i15": []
+    },
+    {
+      "deck": "Elves",
+      "arm": "augpc",
+      "games": 500,
+      "cpu_s": 57.723333337,
+      "cpu_vs_off_pct": 9.827934083604406,
+      "avg_turns": 4.176,
+      "changes_vs_i15": []
+    },
+    {
+      "deck": "Elves",
+      "arm": "augideal",
+      "games": 500,
+      "cpu_s": 56.00025961,
+      "cpu_vs_off_pct": 6.549508934361592,
+      "avg_turns": 4.16,
+      "turn_changes_vs_augpc": [
+        {
+          "gi": 950022,
+          "augpc": 4,
+          "augideal": 3
+        },
+        {
+          "gi": 950075,
+          "augpc": 4,
+          "augideal": 3
+        },
+        {
+          "gi": 950239,
+          "augpc": 4,
+          "augideal": 3
+        },
+        {
+          "gi": 950321,
+          "augpc": 4,
+          "augideal": 3
+        },
+        {
+          "gi": 950383,
+          "augpc": 4,
+          "augideal": 3
+        },
+        {
+          "gi": 950477,
+          "augpc": 4,
+          "augideal": 3
+        },
+        {
+          "gi": 950493,
+          "augpc": 4,
+          "augideal": 3
+        },
+        {
+          "gi": 950494,
+          "augpc": 4,
+          "augideal": 3
+        }
+      ],
+      "fingerprint_changes_vs_augpc": [
+        950003,
+        950001,
+        950004,
+        950007,
+        950024,
+        950026,
+        950022,
+        950030,
+        950042,
+        950059,
+        950053,
+        950041,
+        950065,
+        950075,
+        950071,
+        950087,
+        950093,
+        950139,
+        950165,
+        950166,
+        950185,
+        950175,
+        950179,
+        950206,
+        950216,
+        950239,
+        950257,
+        950058,
+        950217,
+        950279,
+        950317,
+        950316,
+        950321,
+        950312,
+        950325,
+        950329,
+        950383,
+        950373,
+        950384,
+        950369,
+        950418,
+        950421,
+        950422,
+        950399,
+        950442,
+        950461,
+        950477,
+        950473,
+        950474,
+        950470,
+        950485,
+        950493,
+        950495,
+        950318,
+        950494
+      ]
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "arm": "off",
+      "games": 500,
+      "cpu_s": 994.070363818,
+      "cpu_vs_off_pct": 0.0,
+      "avg_turns": 4.438,
+      "changes_vs_i15": []
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "arm": "augpc",
+      "games": 500,
+      "cpu_s": 1019.458175888,
+      "cpu_vs_off_pct": 2.5539250534027724,
+      "avg_turns": 4.434,
+      "changes_vs_i15": []
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "arm": "augideal",
+      "games": 500,
+      "cpu_s": 1034.553416947,
+      "cpu_vs_off_pct": 4.0724534804069235,
+      "avg_turns": 4.434,
+      "turn_changes_vs_augpc": [],
+      "fingerprint_changes_vs_augpc": []
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "arm": "off",
+      "games": 500,
+      "cpu_s": 959.116359347,
+      "cpu_vs_off_pct": 0.0,
+      "avg_turns": 4.006,
+      "changes_vs_i15": []
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "arm": "augpc",
+      "games": 500,
+      "cpu_s": 1106.28729602,
+      "cpu_vs_off_pct": 15.344429822174988,
+      "avg_turns": 4.0,
+      "changes_vs_i15": []
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "arm": "augideal",
+      "games": 500,
+      "cpu_s": 1161.986956973,
+      "cpu_vs_off_pct": 21.15182330578964,
+      "avg_turns": 4.0,
+      "turn_changes_vs_augpc": [],
+      "fingerprint_changes_vs_augpc": [
+        950105,
+        950124,
+        950076,
+        950178,
+        950182,
+        950265,
+        950080,
+        950309,
+        950336,
+        950357,
+        950280,
+        950352,
+        950416,
+        950412,
+        950374,
+        950397,
+        950422,
+        950338,
+        950430,
+        950380,
+        950445,
+        950469,
+        950451
+      ]
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "arm": "off",
+      "games": 500,
+      "cpu_s": 716.760105356,
+      "cpu_vs_off_pct": 0.0,
+      "avg_turns": 4.908,
+      "changes_vs_i15": []
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "arm": "augpc",
+      "games": 500,
+      "cpu_s": 830.671872479,
+      "cpu_vs_off_pct": 15.892593110552976,
+      "avg_turns": 4.91,
+      "changes_vs_i15": []
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "arm": "augideal",
+      "games": 500,
+      "cpu_s": 861.31769717,
+      "cpu_vs_off_pct": 20.168197243930198,
+      "avg_turns": 4.91,
+      "turn_changes_vs_augpc": [],
+      "fingerprint_changes_vs_augpc": [
+        950004,
+        950161
+      ]
+    },
+    {
+      "deck": "Mirrorwing Dragon",
+      "arm": "off",
+      "games": 500,
+      "cpu_s": 136.625744715,
+      "cpu_vs_off_pct": 0.0,
+      "avg_turns": 4.174,
+      "changes_vs_i15": []
+    },
+    {
+      "deck": "Mirrorwing Dragon",
+      "arm": "augpc",
+      "games": 500,
+      "cpu_s": 142.564188923,
+      "cpu_vs_off_pct": 4.346504548163699,
+      "avg_turns": 4.176,
+      "changes_vs_i15": []
+    },
+    {
+      "deck": "Mirrorwing Dragon",
+      "arm": "augideal",
+      "games": 500,
+      "cpu_s": 151.384836937,
+      "cpu_vs_off_pct": 10.802570374117494,
+      "avg_turns": 4.176,
+      "turn_changes_vs_augpc": [],
+      "fingerprint_changes_vs_augpc": [
+        950013,
+        950184,
+        950235,
+        950225,
+        950293,
+        950059,
+        950368,
+        950371,
+        950385,
+        950409,
+        950444,
+        950420,
+        950434,
+        950438,
+        950362,
+        950497,
+        950491,
+        950485,
+        950469,
+        950460
+      ]
+    },
+    {
+      "deck": "Goblins",
+      "arm": "off",
+      "games": 500,
+      "cpu_s": 273.674189713,
+      "cpu_vs_off_pct": 0.0,
+      "avg_turns": 3.74,
+      "changes_vs_i15": []
+    },
+    {
+      "deck": "Goblins",
+      "arm": "augpc",
+      "games": 500,
+      "cpu_s": 293.955115889,
+      "cpu_vs_off_pct": 7.41060974630765,
+      "avg_turns": 3.74,
+      "changes_vs_i15": []
+    },
+    {
+      "deck": "Goblins",
+      "arm": "augideal",
+      "games": 500,
+      "cpu_s": 308.596780751,
+      "cpu_vs_off_pct": 12.760644719409985,
+      "avg_turns": 3.74,
+      "turn_changes_vs_augpc": [],
+      "fingerprint_changes_vs_augpc": []
+    },
+    {
+      "deck": "Fungus",
+      "arm": "off",
+      "games": 500,
+      "cpu_s": 156.094775591,
+      "cpu_vs_off_pct": 0.0,
+      "avg_turns": 4.554,
+      "changes_vs_i15": []
+    },
+    {
+      "deck": "Fungus",
+      "arm": "augpc",
+      "games": 500,
+      "cpu_s": 157.222508622,
+      "cpu_vs_off_pct": 0.7224668645892995,
+      "avg_turns": 4.554,
+      "changes_vs_i15": []
+    },
+    {
+      "deck": "Fungus",
+      "arm": "augideal",
+      "games": 500,
+      "cpu_s": 157.976755173,
+      "cpu_vs_off_pct": 1.2056646834428086,
+      "avg_turns": 4.554,
+      "turn_changes_vs_augpc": [],
+      "fingerprint_changes_vs_augpc": [
+        950018,
+        950320
+      ]
+    }
+  ],
+  "verdict": "No new slower games vs same-pool augpc; eight Elves games one turn faster. Existing AA/Mirror per-deck regressions vs off remain, so no adoption."
+}

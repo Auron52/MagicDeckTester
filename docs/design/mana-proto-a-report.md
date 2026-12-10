@@ -1322,3 +1322,195 @@ Queued `ip500ideal54` measures i15 on nine decks x500x off/augpc/augideal (13,50
 after census48 releases the heavy lock. Compare off/augpc with `ip500fodder43` and ideal against same-pool
 augpc; investigate every slower game. Results, whole-prototype CPU, the B fallback proposal and the pending
 C/E ruling remain open. No adoption, ground-truth or ledger change.
+
+
+## 19. Held-out global-order rejection, verified leftovers, and A-only correction
+
+The queued runs above are complete. `ip500ideal54` (i15) completed all 27 jobs / 13,500 games;
+its wrapper returned 0. Off and normal `augpc` preserve every win turn from `ip500fodder43`.
+Normal `augpc` changes twelve EDF fingerprints, all at unchanged win turns; other control fingerprints match.
+The global ideal changes five games for the worse and two for the better relative to same-pool `augpc`:
+
+| deck / game index | augpc | global ideal | depth 8, unlimited augpc / ideal |
+|---|---:|---:|---:|
+| AA 950020 | 4 | 5 | 4 / 5 |
+| AA 950145 | 4 | 5 | 4 / 5 |
+| AA 950330 | 5 | 7 | 5 / 6 |
+| EDF 950050 | 3 | 4 | 3 / 4 |
+| EDF 950311 | 3 | 4 | 3 / 3 |
+| AA 950039 | 5 | 4 | not retested |
+| Mirrorwing 950363 | 7 | 6 | not retested |
+
+All five slower games also remain slower with the profile depth and a 40 ms budget. Four remain slower
+at depth 8 with budget 0 and `ignore_play_profile=true`. This is not solely budget pressure. The global
+variant is **rejected on quality**. AA's average is 4.908 off, 4.910 augpc, 4.916 global ideal. Mirrorwing
+returns from 4.176 augpc to 4.174 (equal to off); EDF is 4.006 off, 4.000 augpc, 4.004 global ideal.
+`logs/mana-proto-a/ideal54-quality.json` preserves the complete deck/arm and focus results.
+
+Whole-prototype CPU versus off, normal certificate / global ideal: Sea +30.8/+28.8%, Jumbo +13.0/+14.6%,
+Elves +12.9/+12.2%, Niv +2.2/+3.4%, EDF +15.8/+12.9%, AA +9.4/+12.4%, Mirrorwing +2.0/+5.7%,
+Goblins +6.8/+13.2%, Fungus +1.3/+0.6%. These are total arm overheads, not isolated costs of this fix.
+Quality remains the first requirement; CPU mitigation remains open.
+
+### 19.1 Verified ordering census
+
+The original census48 chain finished all identity arms successfully (wrapper 0). Its verbose Sea report is
+multi-GB and expensive to render; do not rerun it for proof counts. The EDF15 before/after record sets are
+UNALIGNED, so their raw gains/losses remain excluded.
+
+Diagnostic source `015491163` instead verifies each proposed fallback witness immediately with the existing
+strict `CheckCertificate`, while the same query and board are alive. Cost mode can retain this small proof
+record without millions of ordinary shadow records. Failed proofs are excluded from grouped cases. Native
+lines contain canonical enabler signature, actual failed ideal, proposed order, and proof outcome. This is
+sufficient for within-query ideal-fails/fallback-passes evidence; it does not require comparing unaligned runs.
+Cross-version acceptance-rate comparisons still require aligned queries.
+
+`ideal56-proof` (i16) completed the original 270-game corpus plus 270 plain identity games, identity true,
+wrapper 0. Proof outcomes: 54,333 pass, 141 script-short, 140 script-long, 118 pay-failed, 330 tap-refused.
+For signatures with 2+ enablers: n=1,474,449, ideal=323,580, other-flow=44,154, none=1,106,715;
+43,563 other-flow witnesses pass strict replay. The 54,333 total also includes one-enabler cases and must
+not be divided by that signature denominator. These are sampled uncached query witnesses, not unique games
+or wins. Canonical metadata: `logs/mana-proto-a/ideal56-proof.json`.
+
+Many leftovers expose missing general priorities: cheap Sprawl/Growth before Overgrowth, a rock before a
+spell it funds, Cloud before expensive Drake. They cannot all be labelled case B. Correct the single default
+priority before using leftover counts for a B fallback proposal. No B fallback has been encoded.
+
+### 19.2 Preserve the existing engine's accepted plans
+
+AA950020's game logs show the fault concretely: the winning old-admitted T4 plan casts Living Wish before
+Nourish, then Galvanic Alchemist. Global D ordering moves Nourish first, and the old payer spends the
+Alchemist's burst green on Wish, leaving no blue for Galvanic. This plan was never admitted by A, so it
+had no whole-plan certificate. The global helper changed the old engine's successful execution.
+
+Source `2f86cb349` removes that global mutation. Only marked A-admitted plans can realise the ideal;
+query construction, search apply, and committed execution use the same realiser. Explicit searched orders,
+human sequences, explicit continuations and precombat deferred-tail providers keep their current scope.
+Pin-vector storage remains intact. Complete strict and SAFE preflight still decide script installation;
+a conservative static breakpoint marker cannot replace those complete proofs.
+
+Immutable i17 SHA256 `5da4d5bc7660f832e56009816dd2c34cd8e3149f7edeb129a969ccfd8c335744`:
+31 focused cases / 704 assertions pass; full suite 4,778 / 3,852,504 passes. `pc8added61` completes all
+144 games / 18 jobs with key and prefilter mismatches zero. Normal augpc games match i15; ideal fingerprint
+changes versus i15 are Sea 2, EDF 3, AA 1, all at unchanged win turns. The 96-game all-off identity is exact.
+Every build, test, audit and identity tool returned 0. Details: `logs/mana-proto-a/added61.json`.
+
+At normal settings, i17 restores AA950020/145/330 and EDF950050 to the augpc win turn and digest. EDF950311
+remains 3 -> 4; Mirrorwing950363 remains improved 7 -> 6. The old AA950077 regression remains 5 off / 6 augpc
+and ideal. AA950039's global improvement disappears when its old-admitted execution is preserved (5 / 5).
+This is a contained correction with existing-case rework; it is not adoption or full convergence.
+
+
+## 20. Restore a complete default resource priority
+
+Source `d3d286d37` retains one deterministic default order under `MTG_MANA_IDEAL_ORDER`: within each ordinary
+cast section, resource enablers precede consumers, inexpensive enablers precede expensive ones, and a haste
+grant precedes the dorks it affects. The A-E constraints then apply. Enablers are identified using the existing
+one-step resource model, shared with normal A's classification. No second parameter approximation or extra
+feasibility attempt is added. Land, activation and alternative-cast barriers remain. A and the A-only realiser
+use the same `ResourceIdealOrder`. Existing accepted plans keep their execution.
+
+This fills the missing *general* ideal rule rather than proposing new fallbacks. Fixtures prove Ring pays
+Greaves, Sprawl pays Overgrowth, and Crossroads precedes its dork. Fixed-order queries remain fixed. The
+concrete Trace/early-Cloud fallback remains refused, as required before the user's B review.
+
+Immutable i18 SHA256 `b7037c77d236f1844e99741930adeb9404d049d6db4126a5d7a9ac4999cca401`:
+32 focused cases / 736 assertions and full 4,779 / 3,852,536 pass. `pc8priority62` completes 144 games /
+18 jobs; key/prefilter checks are zero. Normal augpc matches i17. Four Elves ideal fingerprints change,
+all at unchanged win turns. The 96-game all-off identity remains exact. All tools return 0.
+Audit certificate totals (asks/payable/pass/order/fail/old-drop/rescued) are normal
+2109/2097/2069/196/28/59/53 and ideal 2149/2149/2141/0/8/55/53. Candidate populations differ;
+this does not establish a 20-line recovery gain. `logs/mana-proto-a/priority62.json` retains the evidence.
+
+All five previously slower global-ideal focus games now match normal augpc's win turn and digest. Mirrorwing
+950363 returns to the prior augmented T7 (the temporary T6 gain is lost). AA950077 remains T6. Both existing
+regressions recover at depth 8 / budget 0: AA077 T5, Mirror363 T6, identical across normal and ideal augmented
+arms. These four focused games complete with tool 0; the adopted play settings remain unchanged.
+
+A direct analyzer replay checks the previously residual Elves seed30000005 / gi5 T2 case on i18, two paired
+jobs. Normal augpc reports the same two APPLY-DROP-ORDER lines as c12; ideal reports zero. No capped or
+unmodeled decisions. Both games still win T3. The marked final-plan certificates go from 0/2 passing to 2/2,
+realising Crossroads -> Llanowar -> Priest [-> Brigade]. This is demonstrated line recoverability with the
+fixed ideal, without a new order search. It is not a full-game clean-deck result.
+
+### 20.1 Completed held-out pool
+
+`ip500priority63` completes 27 jobs / 13,500 games, wrapper 0. Every off and normal augpc win turn AND
+fingerprint matches i15. Ideal versus normal augpc has **no new slower game**, and eight Elves games
+improve T4 -> T3 (950022, 075, 239, 321, 383, 477, 493, 494). All other deck win turns match normal augpc.
+Elves averages 4.176 off / normal augpc and 4.160 ideal. The existing AA and Mirrorwing +0.002 regressions
+versus off remain adoption blockers; their deeper replays do not change this result at current settings.
+Canonical paired data: `logs/mana-proto-a/priority63-quality.json`.
+
+| deck | normal augpc CPU vs off | ideal CPU vs off |
+|---|---:|---:|
+| Sea | +27.7% | +31.6% |
+| Jumbo | +14.4% | +13.5% |
+| Elves | +9.8% | +6.5% |
+| Niv | +2.6% | +4.1% |
+| EDF | +15.3% | +21.2% |
+| AA | +15.9% | +20.2% |
+| Mirrorwing | +4.3% | +10.8% |
+| Goblins | +7.4% | +12.8% |
+| Fungus | +0.7% | +1.2% |
+
+These are whole-prototype overheads in one paired pool. Most are still above the earlier few-percent
+aspiration; CPU remains a discussion item below quality. No adoption, ground-truth or ledger change.
+
+| contained change | recovery evidence | existing-case rework | remaining limit |
+|---|---|---|---|
+| A-only execution | restores four hard global-order regressions | shared cast execution moved into marked-plan path | fifth EDF case needed the default priority |
+| General default priority | two Elves analyzer order drops -> zero; eight held-out Elves games T4 -> T3 | reuses existing resource effects and enabler classification; no new order attempt | existing AA/Mirror budgeted quality, CPU, explicit continuations |
+
+
+## 21. Fresh ordering leftovers and narrow B proposal
+
+`priority64-proof` completes the same 270-game corpus plus 270 plain identity games, identity true, wrapper 0.
+It records 7,810 strict replay passes and rejects 62 script-short, 129 script-long, 109 pay-failed and
+270 tap-refused witnesses from grouped cases. For 2+ enabler signatures: n=1,473,960, ideal=359,215,
+other-flow=8,329, none=1,106,416, verified fallback=7,807. The three additional passes are outside that
+signature denominator. These are uncached query witnesses, not unique games. The before/after census
+populations are not aligned, so the change from the earlier counts is not a paired gain/break result.
+Canonical metadata: `logs/mana-proto-a/priority64-proof.json`.
+
+The remaining groups include Aura host/colour ordering, life gain versus Auras on already tapped hosts,
+and early ETB untappers. Also, 1,055 passing witnesses have identical printed card/host sequences: repeated
+names can conceal different action identities or pinned choices. A diagnostic identity field is being added
+to distinguish that from solving exactly the same order twice. Do not present that group as a proved
+specific ordering rule.
+
+### B evidence shown for user review
+
+Signatures with a land Aura and Cloud/Drake account for 62,137 uncached queries: 13,272 ideal-payable,
+1,518 other-flow, 47,347 no known paying order. Of their fallback witnesses, 1,372 pass strict replay;
+1,075 printed orders differ only by moving a single untapper earlier across an Aura. In 782, that move is
+the cheapest untapper immediately before the first Aura (1.26% of this eligible signature denominator).
+This is a printed-witness match count, not a measured live fallback success rate; other paying fallback
+orders may exist and repeated action identities need care.
+
+Concrete board, already covered by a strict fixture: Forest tapped, Mountain and Yavimaya Coast untapped,
+hand Cloud of Faeries and Trace of Abundance targeting Coast. Ideal Trace -> Cloud fails. Cloud uses
+Mountain + Coast, returns Forest + Mountain, then those lands pay Trace. The fresh native census also has
+single-Cloud cases, e.g. EDF seed30900000 T3 `spwf`, Fertile Ground@Conservatory -> Cloud fails while
+Cloud -> Fertile Ground strictly replays. This is not restricted to chains with two untappers.
+
+The user has been asked whether to prototype **one** condition-gated attempt: after the ideal is unpayable,
+move the cheapest ETB land untapper immediately before the first Aura, leaving everything else in order.
+No B fallback is encoded. The separate C/E cycle ruling is still pending. Internal resource events,
+fresh source identities, revealed-card continuations, colour choices, unmarked payer drops and budgeted
+quality remain independent work.
+
+
+### 21.1 Identity diagnostic verification
+
+Diagnostic-only `a0818c655` records `ideal-ids` and `paid-ids` and groups moved steps by identity when
+available. The two-game `orderids67` check (AA seed30900015 and Sea seed30900008) plus two plain games
+passes identity, wrapper 0: all 951 verified witnesses change step order; 21 change identities while their
+printed labels remain identical. None is a second successful solve of an identical step order. This
+explains that ambiguity in the focused sample, without claiming every one of the original 1,055 records
+has been rerun. The old-record parser still counts exactly 7,810 verified witnesses in priority64.
+
+Build67 and focused 32 cases / 736 assertions pass. Immutable i19 SHA256
+`af2b630cfda4ee94081e03d477b38399e77f51ffafe417d8def81f7fe1bbeca3`. No production ordering or payability
+change since i18; its full quality and unit evidence remains applicable. Metadata: `orderids67.json`.
+The next structural slice is specified in `docs/design/mana-resource-events.md`.
