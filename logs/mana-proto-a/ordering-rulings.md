@@ -122,6 +122,23 @@ Training Grounds can make Cloud's repeated blink profitable even when its initia
 cast has no net mana gain. The eligibility test is successful combo initiation with
 actual activation costs and land yields, not a Cloud-vs-Drake name distinction.
 
+## Clarification: a tapped host with a preserved untap can deserve Overgrowth first
+
+USER, verbatim:
+> And, to be clear, there are times where playing overgrowth on a single tapped land first is also correct, because of untaps. In that case the math is similar to having two lands. So if that land could create 3 mana you are probably best-off putting the overgrowth on it and then untapping.
+
+USER, verbatim:
+> These are all cases we handled in the original I believe.
+
+Case C's simple initial tapped/untapped distinction is insufficient when a return
+is available. Preserve a later tap, either the untapped host itself or a board
+untapper which the existing UntapperGrowth model proves will gain the Aura's yield.
+A three-mana funding opportunity can pay Overgrowth; the later return then produces
+five before the weaker Growth is paid. Carry the funding taps' windows/colours into
+the final direct witness. Do not infer that the original engine lacked this ability:
+run the same fixed orders through its own payments as compatibility evidence.
+This does not authorize an unhelpful early hand-Cloud fallback.
+
 ## How to implement and check
 - Encode the general rule above as the ideal order, in place of today's plan order plus the rule reorders. Each fallback is a separate, condition-gated step.
 - Re-run the order census (MTG_RESOURCE_ORDER_SEARCH=1 diag) with the new ideal. Report the leftover lines per case and per deck, each with a repro.

@@ -1,0 +1,194 @@
+{
+  "variant": "prefix-only priority, superseded by complete-line guard",
+  "source": "uncommitted intermediate WIP",
+  "snapshot": "s8/mtg-i29",
+  "sha256": "e504263539874e5217c3c1d80b8fc47c17f97d554c4496bacc8232ae21732564",
+  "run": "ip500priority107",
+  "rc": 0,
+  "jobs": 27,
+  "games": 13500,
+  "baseline": "ip500policy101/i27",
+  "game_changes": [
+    {
+      "job": "EldraziDisplacerFlicker-augideal",
+      "gi": 950086,
+      "before": {
+        "wt": "5",
+        "fp": "10177779197403347105"
+      },
+      "after": {
+        "wt": "4",
+        "fp": "12919957982443486616"
+      }
+    },
+    {
+      "job": "EldraziDisplacerFlicker-augideal",
+      "gi": 950199,
+      "before": {
+        "wt": "4",
+        "fp": "13266011832783216120"
+      },
+      "after": {
+        "wt": "4",
+        "fp": "13119808391838523687"
+      }
+    },
+    {
+      "job": "EldraziDisplacerFlicker-augideal",
+      "gi": 950352,
+      "before": {
+        "wt": "4",
+        "fp": "6286021229938094276"
+      },
+      "after": {
+        "wt": "4",
+        "fp": "8611940956899034733"
+      }
+    },
+    {
+      "job": "EldraziDisplacerFlicker-augideal",
+      "gi": 950430,
+      "before": {
+        "wt": "3",
+        "fp": "5798244870755570951"
+      },
+      "after": {
+        "wt": "3",
+        "fp": "13172355520380494588"
+      }
+    },
+    {
+      "job": "EldraziDisplacerFlicker-augideal",
+      "gi": 950422,
+      "before": {
+        "wt": "4",
+        "fp": "3893559024543812271"
+      },
+      "after": {
+        "wt": "4",
+        "fp": "7794633476564375261"
+      }
+    }
+  ],
+  "rows": {
+    "AccomplishedAlchemist": {
+      "avg": {
+        "off": 4.908,
+        "augpc": 4.906,
+        "augideal": 4.908
+      },
+      "ideal_cpu_over_off_pct": 38.2,
+      "priority": [
+        0,
+        0,
+        0
+      ]
+    },
+    "EldraziDisplacerFlicker": {
+      "avg": {
+        "off": 4.006,
+        "augpc": 4.002,
+        "augideal": 4.0
+      },
+      "ideal_cpu_over_off_pct": 41.6,
+      "priority": [
+        3528174,
+        578237,
+        13339421777
+      ]
+    },
+    "Elves": {
+      "avg": {
+        "off": 4.176,
+        "augpc": 4.17,
+        "augideal": 4.16
+      },
+      "ideal_cpu_over_off_pct": 28.3,
+      "priority": [
+        0,
+        0,
+        0
+      ]
+    },
+    "Fungus": {
+      "avg": {
+        "off": 4.554,
+        "augpc": 4.554,
+        "augideal": 4.554
+      },
+      "ideal_cpu_over_off_pct": 7.2,
+      "priority": [
+        0,
+        0,
+        0
+      ]
+    },
+    "Goblins": {
+      "avg": {
+        "off": 3.74,
+        "augpc": 3.74,
+        "augideal": 3.74
+      },
+      "ideal_cpu_over_off_pct": 18.5,
+      "priority": [
+        0,
+        0,
+        0
+      ]
+    },
+    "JumboCactuar": {
+      "avg": {
+        "off": 4.054,
+        "augpc": 4.054,
+        "augideal": 4.054
+      },
+      "ideal_cpu_over_off_pct": 22.2,
+      "priority": [
+        191065,
+        53624,
+        828077468
+      ]
+    },
+    "MirrorwingDragon": {
+      "avg": {
+        "off": 4.174,
+        "augpc": 4.176,
+        "augideal": 4.176
+      },
+      "ideal_cpu_over_off_pct": 38.2,
+      "priority": [
+        0,
+        0,
+        0
+      ]
+    },
+    "NivMizzetCombo": {
+      "avg": {
+        "off": 4.438,
+        "augpc": 4.434,
+        "augideal": 4.434
+      },
+      "ideal_cpu_over_off_pct": 40.7,
+      "priority": [
+        0,
+        0,
+        0
+      ]
+    },
+    "SeaCreatures": {
+      "avg": {
+        "off": 5.702,
+        "augpc": 5.7,
+        "augideal": 5.7
+      },
+      "ideal_cpu_over_off_pct": 45.8,
+      "priority": [
+        1130528,
+        660176,
+        5291528169
+      ]
+    }
+  },
+  "not_adoption": true,
+  "counterexample": "blue Sprawl -> Overgrowth -> Ponder pays; stronger-first cannot. test_priority108-blue is intentionally red, 18/19pass. Add complete-line proof before choosing new order."
+}

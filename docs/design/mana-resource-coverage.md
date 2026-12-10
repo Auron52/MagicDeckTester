@@ -47,7 +47,7 @@ legal choice. A sampled exclusion is not a general dominance theorem.
 | Other resources and fixed costs per tap | energy is shared; pain is currently represented mainly as an objective | establish low-life multi-source fixtures; per-unit objective costs alone do not establish a legal shared budget for fixed activation fees |
 | Reaching the gate | narrow haste admission; experimental resource-summary walk widening recovers the recorded AA subset | separate Solve rollout ceiling and other early filters; expensive unbounded summaries; measure quality and CPU |
 | Paying an old accepted plan | marked A-added plans requery and preflight their complete script | an unmarked old-admitted plan can still drop; recovery must restart from its original board |
-| Selecting order | one general ideal plus user-approved A–E constraints, only on A-added plans | C/E ruling approved; B limited experiment authorized, then kept out of live admission for a hold-vs-cast quality comparison; no cast permutations in play |
+| Selecting order | one general ideal plus user-approved A–E constraints, only on A-added plans | C/E plus preserved-tap priority port; prefix and complete fixed-assignment proofs select at most one stronger-first candidate; B reviewed witness intentionally excluded; arbitrary order recovery remains outside scope |
 
 The life/activation-fee row is a code/design audit lead, not a demonstrated failing case. A candidate
 fixture is two two-mana damaging sources at low life and a bill requiring both; compare the model's

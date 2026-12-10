@@ -1835,3 +1835,113 @@ and EDF950110 lost win remain. Metadata: policy100.json and policy101-quality.js
 No adoption, default-on change, GT or mana-clean ledger edit. The goal remains active:
 useful missing lines, remaining model/execution boundaries, per-deck quality and CPU
 still require work. Existing Mirror and EDF quality problems remain visible.
+
+
+## 27. Port stronger-Aura funding through a preserved tap
+
+USER clarified that a tapped host can deserve Overgrowth first when a later untap
+makes that Aura usable, and that the original engine already handled these cases.
+The new tests explicitly check the original engine's own payments before claiming
+A parity. No old payability approximation is modified. This is a port into A's
+ordering/default-witness path, not a claim of a newly invented mana mechanic.
+Verbatim rulings are in ordering-rulings.md.
+
+### 27.1 One model for outside funding and an untapper return
+
+The initial cheap-enabler ideal put Growth before Overgrowth. A new conditional
+priority uses the existing BuildLine, GroupsFor, RunFlow and UntapperGrowth:
+
+- Compile a fixed funding prefix with preceding immediate positive rocks. Preserve
+  either the host's own tap or an already-present untapper whose growth receipt
+  proves it can return that host with the larger yield.
+- Require a positive funding proof before proposing stronger-first. Unknown contexts
+  remain conservative. Physical tap receipts carry the allocated source's window and
+  colour into the complete line's default assignment. Existing domains are rotated,
+  never removed; choice DFS retains their alternatives.
+- Check **at most one complete stronger-first candidate per query** before selecting
+  it. If that complete fixed assignment cannot pay, retain the existing ideal and
+  its choices. There are no cast permutations or general order enumeration.
+- The final ordinary resource solve and strict plus SAFE preflights still verify
+  the full payment. Only A-added plans use this realization; old accepted plans'
+  execution is unchanged.
+
+| engine-checked compatibility case | funding and later payment |
+|---|---|
+| Two Forests, one Growth-enchanted; Ring/OG/Growth/Sliver | GG pays Ring and leaves G; Ring CC + G pays OG outside bare host; its GGG pays Growth + Sliver |
+| One three-mana enchanted Forest and one Elf | Forest pays OG; Elf returns it for five, paying Growth + two Slivers |
+| Tapped three-mana Forest and two Elves | first Elf's three pays OG; second Elf's five pays Growth + two Slivers |
+| Tapped three-mana Forest, stored GGG and one Elf | stored mana pays OG before any untap; Elf's five pays Growth + two Slivers |
+| Tapped host without a return | productive untapped host's Aura stays first |
+| Alchemist GGG funding OG, with later UU payload | funding colour remains green; two Islands pay the later blue bill |
+
+The untapper cases use the existing UntapperGrowth arrival; no separate estimate
+of an Elf's future yield is introduced. The earlier-default miss was not merely an
+order bug: keeping a funding source at a later Growth window also made the final
+direct payer refuse an otherwise valid order. The prefix's physical receipts repair
+that boundary while keeping the same model and domains.
+
+### 27.2 Prefix-only proof was insufficient
+
+The first i29 variant passes48focused/1118assertions and4795full/3852918assertions.
+Its13500-game comparison (priority107, own35684rc0) improves EDFideal950086 T5->T4,
+mean4.002->4.000, with no other win-turn change and four other final-state changes.
+Metadata: priority107-intermediate.json. This is a superseded intermediate result.
+
+A precise counterexample blocks keeping it unchanged: Forest, Forest, boardRing;
+blueSprawl/OG/Ponder hand. Sprawl first uses the other Forest, then the enchanted
+host's G + Ring CC pays OG while its U floats for Ponder. OG first can be funded
+outside the host, but that host then taps before Sprawl and cannot supply Ponder's
+blue. Legacy execution and A's fixed-order proof pass; the prefix-only ideal wrongly
+refuses (test108:18/19pass). Removed gate options were not labelled intentional
+strategic prunes. The complete-line guard preserves this paying alternative.
+
+Build109 succeeds and49focused/1138assertions pass, including that counterexample.
+i30 SHA256 `f9769e0ae476d13f2aa092cdcdf91eec58f5b6c746f049ab63450e51ad69c0a5`.
+This version is the candidate for the final comparison; do not substitute i29 data.
+
+### 27.3 Cost and final validation
+
+The final144-game audit (pc8priority110, own51673rc0) preserves every win turn and
+final fingerprint from i27, with kcx/pfu/unscoped0. Existing mana-play stats disclose
+`priority=prefix_probes/complete_successes/ns/complete_checks`; these are physical
+checks including final-plan realization, not distinct live recoveries.
+
+| ideal arm, 8 games | prefix probes | complete checks | complete successes | total guard time | guard share of CPU |
+|---|---:|---:|---:|---:|---:|
+| EDF | 67,649 | 11,934 | 195 | .189s | .71% |
+| Jumbo | 2,151 | 228 | 10 | .0076s | .11% |
+| Sea | 29,149 | 18,176 | 178 | .109s | 1.05% |
+
+A complete conditional candidate is additional order work and is disclosed as such;
+it is not described as a free sort. Prefix and complete fixed-assignment flows add
+no new permutation axis. No new environment flag is added. Full final units pass4796cases/3852938assertions (own76626rc0). Source5d82cb8f3,
+validation metadata priority110.json. Final quality priority111 (own29703rc0) completes
+27jobs/13500games. All final win turns and fingerprints match the intermediate i29;
+the complete guard preserves its EDF950086 T5->T4 improvement while protecting the
+explicit blue counterexample. Relative to i27 there is one faster win, no slower
+wins, and four other final-fingerprint changes, all EDFideal. All4500off win turns,
+final fingerprints and nine off job digests/work totals match i27 exactly.
+
+| deck | off average | augpc | ideal | whole ideal CPU over off |
+|---|---:|---:|---:|---:|
+| Sea | 5.702 | 5.700 | 5.700 | +50.6% |
+| Jumbo | 4.054 | 4.054 | 4.054 | +24.7% |
+| Elves | 4.176 | 4.170 | 4.160 | +26.6% |
+| Niv | 4.438 | 4.434 | 4.434 | +44.5% |
+| EDF | 4.006 | 4.002 | 4.000 | +40.2% |
+| AA | 4.908 | 4.906 | 4.908 | +40.4% |
+| Mirror | 4.174 | 4.176 | 4.176 | +37.3% |
+| Goblins | 3.740 | 3.740 | 3.740 | +17.8% |
+| Fungus | 4.554 | 4.554 | 4.554 | +14.7% |
+
+These are the established repeated control seeds950000..950499, not a fresh
+independent validation sample after tuning. MTG_PGO=0 in all arms. Whole CPU includes
+runtime noise and all earlier prototype work; it is not attribution to this port.
+The guard itself consumes EDF19.739s (1.456% of ideal CPU), Jumbo1.007s (.413%),
+Sea7.691s (1.040%). Full counters and all job changes are in priority111-quality.json.
+Key/prefilter/unscoped counts remain0. Physical checks greatly outnumber complete
+successes; they are not counted as distinct useful live recoveries.
+
+No adoption: Mirror remains+.002 average versus off and EDF950110 still loses its
+old win despite the better aggregate. Global completion, CPU mitigation and the
+remaining coverage map stay open. References106 own32825rc0: all145trees safe.

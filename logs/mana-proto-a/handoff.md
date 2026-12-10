@@ -1,5 +1,51 @@
 # Prototype A (resource-time solver) -- handoff 3, 2026-12-10
 
+## Session 23 checkpoint — original stronger-Aura cases ported
+
+- Source **5d82cb8f3** is committed locally, not yet pushed. Source tree072a7633c945046f28f4aa02ee498ed228a96268.
+  Goal ACTIVE. No adoption/default-on/GT/ledger/budget changes. Latest USER tapped-Overgrowth and
+  original-engine rulings are VERBATIM in ordering-rulings.md. They qualify literal initial-tapped C
+  when a later untap preserves a grown tap. They do not authorize earlyCloud B.
+- PreferAuraBeforePreservedTap reuses BuildLine/GroupsFor/RunFlow/UntapperGrowth. Fixed prefix includes
+  preceding immediate positive plain rocks; preserve either host's own tap or last available board
+  untapper with an arrival proving this Aura grows its return. Same representation handles initially
+  untapped or tapped host. Unknown/soft context and explicit retap/ETB-untap prefixes stay conservative.
+- Physical prefix receipts (source cert_num, logical funding deadline, colour) rotate existing
+  AuraWindow/ColourPick defaults. No values removed. Sole prefix colour fixed directly in lanes is
+  carried too, so a later UU bill cannot recolour an allocated GGG Alchemist tap.
+- At most ONE complete stronger-first candidate per query is checked with those defaults. If it fails,
+  keep original ideal and receipts; no second full candidate or permutations. Successful prefix alone
+  was insufficient: blueSprawl/OG/Ponder onForest,Forest,boardRing pays Sprawl-first, but OG-first loses
+  blue. Legacy and fixedA pass; intermediate i29Nearest failed. New complete guard fixes it. The one
+  conditional fullorder check is disclosed as additional work, not a free sort.
+- Legacy CheckScript(engine_payments=true), A strict+SAFE and live PlanCertificateScript/ApplyPlan prove:
+  outside-host Ring+OG+Growth+Sliver; one3G Forest+Elf; tapped3G Forest+twoElves; tapped3GForest+storedGGG+
+  oneElf. OG-first yields3+5=8 vs Growth-first3+4=7. No-return negative and GGG/futureUU fixtures pass.
+  This ports ORIGINAL capabilities; do not describe them as a new mechanic absent from old engine.
+- New existing-stats tuple priority=prefix_probes/complete_successes/ns/complete_checks includes physical
+  checks and final realization. ResourceAuraPriorityStats has4args. Stats uses aura-priority includes
+  prefix+complete checks. No new envflag/card-name predicate/old-approximation patch/provider prune.
+- Intermediate i29 SHAe504263539874e5217c3c1d80b8fc47c17f97d554c4496bacc8232ae21732564 is SUPERSEDED:
+  priority107 own35684rc0,27jobs13500games, EDFideal950086T5->T4, mean4.002->4.000; four more fp changes.
+  Full106 own15936rc0 4795/3852918. Bluecounterexample makes i29 unsuitable despite these results.
+  priority107-intermediate.json retains data. Test108red18/19 establishes the failed guard.
+- FINAL i30 SHA f9769e0ae476d13f2aa092cdcdf91eec58f5b6c746f049ab63450e51ad69c0a5. Build109own65682rc0,
+  focused49/1138pass, full109own76626rc0 **4796cases/3852938assertions pass**. No stale binary use.
+- FINAL audit110 own51673rc0:144games18jobs, everywt/fp matches i27, kcx/pfu/unscoped0. Guard CPUshare
+  EDF.71%, Jumbo.11%, Sea1.05%. priority110.json records metadata. Wholeprototype CPU remains separate.
+- FINAL quality ip500priority111 own29703rc0,32threads,27jobs13500games: allwt/fp match i29, preserving
+  EDFideal950086T5->T4, mean4.000. Versus i27: one faster win, no slower wins, four more fp-only changes
+  (allEDFideal). All4500off outcomes/fps and nineoffdigests/work same. Finalmetadata priority111-quality.json.
+  Established repeatedcontrol, not fresh independent validation. Wholeideal CPU+14.7..50.6%vsoff; guard
+  itself EDF1.456%, Jumbo.413%, Sea1.040%. Mirror4.176vsoff4.174 and EDF950110lostwin remain. No adoption.
+- References106 own32825rc0 ALL145trees safe. Windows watchers11266 b402/run48655841521 running,
+  17345 480711/run48663870274 pending. After source/docs push inspect/watch exacthead; do not idle onCI.
+- Report27/coverage/strategic-doc updates and final quality metadata complete; commit/push pending. New JSON ignored: force-add. Sourcecommit5d82cb8f3 not pushed yet.
+- Next full-gamut work: Cyclone30010004T2 old ENUM-GAP1 still current (see Session22), gate current-board
+  versus undecided-land contract. Existing gate projection is limited to haste; broad version previously
+  cost AA950158. Need consistent plan/query contract, no Cyclone-specific exception or old-approximation
+  patch. Other sourcebirth/guarded bills/compoundloops/sharedfees/oldpayer restart/quality/CPU stay OPEN.
+
 ## Session 22 checkpoint -- cycling proofs and strategic exclusions
 
 - Source039585b0c is committed locally; not yet pushed at this checkpoint. Frozen i27 SHA256

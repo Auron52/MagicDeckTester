@@ -1,0 +1,253 @@
+{
+  "source": "5d82cb8f3",
+  "snapshot": "s8/mtg-i30",
+  "sha256": "f9769e0ae476d13f2aa092cdcdf91eec58f5b6c746f049ab63450e51ad69c0a5",
+  "run": "ip500priority111",
+  "own_session": 29703,
+  "rc": 0,
+  "jobs": 27,
+  "games": 13500,
+  "baseline": "ip500policy101/i27",
+  "sample_note": "Established repeated control seeds950000..950499; not fresh independent validation after tuning. MTG_PGO=0 in all arms.",
+  "win_turn_or_final_fp_changes": [
+    {
+      "job": "EldraziDisplacerFlicker-augideal",
+      "gi": 950086,
+      "before": {
+        "wt": "5",
+        "fp": "10177779197403347105"
+      },
+      "after": {
+        "wt": "4",
+        "fp": "12919957982443486616"
+      }
+    },
+    {
+      "job": "EldraziDisplacerFlicker-augideal",
+      "gi": 950199,
+      "before": {
+        "wt": "4",
+        "fp": "13266011832783216120"
+      },
+      "after": {
+        "wt": "4",
+        "fp": "13119808391838523687"
+      }
+    },
+    {
+      "job": "EldraziDisplacerFlicker-augideal",
+      "gi": 950352,
+      "before": {
+        "wt": "4",
+        "fp": "6286021229938094276"
+      },
+      "after": {
+        "wt": "4",
+        "fp": "8611940956899034733"
+      }
+    },
+    {
+      "job": "EldraziDisplacerFlicker-augideal",
+      "gi": 950422,
+      "before": {
+        "wt": "4",
+        "fp": "3893559024543812271"
+      },
+      "after": {
+        "wt": "4",
+        "fp": "7794633476564375261"
+      }
+    },
+    {
+      "job": "EldraziDisplacerFlicker-augideal",
+      "gi": 950430,
+      "before": {
+        "wt": "3",
+        "fp": "5798244870755570951"
+      },
+      "after": {
+        "wt": "3",
+        "fp": "13172355520380494588"
+      }
+    }
+  ],
+  "changes_vs_prefix_only_i29": [],
+  "job_digest_or_work_changes": [
+    {
+      "job": "EldraziDisplacerFlicker-augideal",
+      "before": {
+        "digest": "0f2258bf957b23c3",
+        "units": "6421497"
+      },
+      "after": {
+        "digest": "5f084a5cb48bc45f",
+        "units": "6408785"
+      }
+    },
+    {
+      "job": "JumboCactuar-augideal",
+      "before": {
+        "digest": "89ef603c5abd8e84",
+        "units": "4956478"
+      },
+      "after": {
+        "digest": "89ef603c5abd8e84",
+        "units": "4956957"
+      }
+    },
+    {
+      "job": "SeaCreatures-augideal",
+      "before": {
+        "digest": "7820b4c384e5f6c9",
+        "units": "5431543"
+      },
+      "after": {
+        "digest": "7820b4c384e5f6c9",
+        "units": "5431740"
+      }
+    }
+  ],
+  "rows": {
+    "AccomplishedAlchemist": {
+      "averages": {
+        "off": 4.908,
+        "augpc": 4.906,
+        "augideal": 4.908
+      },
+      "ideal_cpu_over_off_pct": 40.4,
+      "priority": {
+        "prefix_probes": 0,
+        "complete_successes": 0,
+        "ns": 0,
+        "complete_checks": 0
+      },
+      "priority_cpu_share_pct": 0.0
+    },
+    "EldraziDisplacerFlicker": {
+      "averages": {
+        "off": 4.006,
+        "augpc": 4.002,
+        "augideal": 4.0
+      },
+      "ideal_cpu_over_off_pct": 40.2,
+      "priority": {
+        "prefix_probes": 3437138,
+        "complete_successes": 20504,
+        "ns": 19738954775,
+        "complete_checks": 587432
+      },
+      "priority_cpu_share_pct": 1.456
+    },
+    "Elves": {
+      "averages": {
+        "off": 4.176,
+        "augpc": 4.17,
+        "augideal": 4.16
+      },
+      "ideal_cpu_over_off_pct": 26.6,
+      "priority": {
+        "prefix_probes": 0,
+        "complete_successes": 0,
+        "ns": 0,
+        "complete_checks": 0
+      },
+      "priority_cpu_share_pct": 0.0
+    },
+    "Fungus": {
+      "averages": {
+        "off": 4.554,
+        "augpc": 4.554,
+        "augideal": 4.554
+      },
+      "ideal_cpu_over_off_pct": 14.7,
+      "priority": {
+        "prefix_probes": 0,
+        "complete_successes": 0,
+        "ns": 0,
+        "complete_checks": 0
+      },
+      "priority_cpu_share_pct": 0.0
+    },
+    "Goblins": {
+      "averages": {
+        "off": 3.74,
+        "augpc": 3.74,
+        "augideal": 3.74
+      },
+      "ideal_cpu_over_off_pct": 17.8,
+      "priority": {
+        "prefix_probes": 0,
+        "complete_successes": 0,
+        "ns": 0,
+        "complete_checks": 0
+      },
+      "priority_cpu_share_pct": 0.0
+    },
+    "JumboCactuar": {
+      "averages": {
+        "off": 4.054,
+        "augpc": 4.054,
+        "augideal": 4.054
+      },
+      "ideal_cpu_over_off_pct": 24.7,
+      "priority": {
+        "prefix_probes": 191050,
+        "complete_successes": 1162,
+        "ns": 1006543843,
+        "complete_checks": 54168
+      },
+      "priority_cpu_share_pct": 0.413
+    },
+    "MirrorwingDragon": {
+      "averages": {
+        "off": 4.174,
+        "augpc": 4.176,
+        "augideal": 4.176
+      },
+      "ideal_cpu_over_off_pct": 37.3,
+      "priority": {
+        "prefix_probes": 0,
+        "complete_successes": 0,
+        "ns": 0,
+        "complete_checks": 0
+      },
+      "priority_cpu_share_pct": 0.0
+    },
+    "NivMizzetCombo": {
+      "averages": {
+        "off": 4.438,
+        "augpc": 4.434,
+        "augideal": 4.434
+      },
+      "ideal_cpu_over_off_pct": 44.5,
+      "priority": {
+        "prefix_probes": 0,
+        "complete_successes": 0,
+        "ns": 0,
+        "complete_checks": 0
+      },
+      "priority_cpu_share_pct": 0.0
+    },
+    "SeaCreatures": {
+      "averages": {
+        "off": 5.702,
+        "augpc": 5.7,
+        "augideal": 5.7
+      },
+      "ideal_cpu_over_off_pct": 50.6,
+      "priority": {
+        "prefix_probes": 1118680,
+        "complete_successes": 50379,
+        "ns": 7690964379,
+        "complete_checks": 649153
+      },
+      "priority_cpu_share_pct": 1.04
+    }
+  },
+  "checks": {
+    "kcx": 0,
+    "pfu": 0,
+    "unscoped": 0
+  },
+  "off_identity": "All4500 win turns/final fingerprints and nine off job digests/work totals unchanged."
+}

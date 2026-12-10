@@ -51,14 +51,16 @@ The user's clarification does not authorize pruning a combo-starting zero-gain c
 
 ## Other cases remain open
 
-- **Stronger Aura funded outside its host:** Forest with Wild Growth plus a bare
-  Forest, with Ring, Overgrowth, another Growth and Muscle Sliver in hand. Ring
-  leaves G; Ring's CC + G pays Overgrowth on the bare Forest. Its GGG then pays
-  Growth and Sliver. Engine-checked fixed order pays; the current Growth-first
-  ideal fails. This is a useful resource-order gap, not excluded by the Cloud rule.
-  The characterization test preserves both outcomes. Generalize the ordering
-  dependency using A's existing resource data; do not reintroduce the old permutation
-  search or another independent payability estimate.
+- **Stronger Aura before a preserved tap: implemented prototype port.** Ring can fund
+  Overgrowth outside its host, or a three-mana tap can fund it while a board Elf
+  preserves a later five-mana return. Stored GGG plus a tapped enchanted host and
+  one Elf also works. The legacy engine executes these fixed orders; A now selects
+  and pays them through its resource model and complete strict/SAFE certificates.
+  A tapped host without a return retains the productive Aura first. The conditional
+  stronger-first candidate is selected only when a complete fixed-assignment proof
+  pays the line. Blue Sprawl/Overgrowth/Ponder proves why prefix funding alone is
+  insufficient. There is at most one complete conditional order candidate per query;
+  no permutations. This is not a general closure of all Aura/untap reports.
 - **Cyclone 30010004 T2:** declaring a hand cycle is now modeled, but the root gate
   still queries the current board without its undecided land. The recorded Ponder
   + Curator cycle line remains an ENUM-GAP. This is a board-contract issue, not an

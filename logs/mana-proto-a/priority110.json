@@ -1,0 +1,344 @@
+{
+  "source": "5d82cb8f3",
+  "snapshot": "s8/mtg-i30",
+  "sha256": "f9769e0ae476d13f2aa092cdcdf91eec58f5b6c746f049ab63450e51ad69c0a5",
+  "build": {
+    "label": "109",
+    "own_session": 65682,
+    "rc": 0
+  },
+  "focused": {
+    "cases": 49,
+    "assertions": 1138,
+    "rc": 0
+  },
+  "full": {
+    "cases": 4796,
+    "assertions": 3852938,
+    "own_session": 76626,
+    "rc": 0
+  },
+  "audit": {
+    "run": "pc8priority110",
+    "jobs": 18,
+    "games": 144,
+    "own_session": 51673,
+    "rc": 0,
+    "baseline": "pc8policy100/i27",
+    "rows": {
+      "AccomplishedAlchemist-augideal": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        },
+        "priority": {
+          "prefix_probes": 0,
+          "complete_successes": 0,
+          "ns": 0,
+          "complete_checks": 0
+        },
+        "priority_cpu_share_pct": 0.0
+      },
+      "AccomplishedAlchemist-augpc": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        },
+        "priority": {
+          "prefix_probes": 0,
+          "complete_successes": 0,
+          "ns": 0,
+          "complete_checks": 0
+        },
+        "priority_cpu_share_pct": 0.0
+      },
+      "EldraziDisplacerFlicker-augideal": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": false,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        },
+        "priority": {
+          "prefix_probes": 67649,
+          "complete_successes": 195,
+          "ns": 188960953,
+          "complete_checks": 11934
+        },
+        "priority_cpu_share_pct": 0.71
+      },
+      "EldraziDisplacerFlicker-augpc": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        },
+        "priority": {
+          "prefix_probes": 0,
+          "complete_successes": 0,
+          "ns": 0,
+          "complete_checks": 0
+        },
+        "priority_cpu_share_pct": 0.0
+      },
+      "Elves-augideal": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        },
+        "priority": {
+          "prefix_probes": 0,
+          "complete_successes": 0,
+          "ns": 0,
+          "complete_checks": 0
+        },
+        "priority_cpu_share_pct": 0.0
+      },
+      "Elves-augpc": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        },
+        "priority": {
+          "prefix_probes": 0,
+          "complete_successes": 0,
+          "ns": 0,
+          "complete_checks": 0
+        },
+        "priority_cpu_share_pct": 0.0
+      },
+      "Fungus-augideal": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        },
+        "priority": {
+          "prefix_probes": 0,
+          "complete_successes": 0,
+          "ns": 0,
+          "complete_checks": 0
+        },
+        "priority_cpu_share_pct": 0.0
+      },
+      "Fungus-augpc": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        },
+        "priority": {
+          "prefix_probes": 0,
+          "complete_successes": 0,
+          "ns": 0,
+          "complete_checks": 0
+        },
+        "priority_cpu_share_pct": 0.0
+      },
+      "Goblins-augideal": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        },
+        "priority": {
+          "prefix_probes": 0,
+          "complete_successes": 0,
+          "ns": 0,
+          "complete_checks": 0
+        },
+        "priority_cpu_share_pct": 0.0
+      },
+      "Goblins-augpc": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        },
+        "priority": {
+          "prefix_probes": 0,
+          "complete_successes": 0,
+          "ns": 0,
+          "complete_checks": 0
+        },
+        "priority_cpu_share_pct": 0.0
+      },
+      "JumboCactuar-augideal": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        },
+        "priority": {
+          "prefix_probes": 2151,
+          "complete_successes": 10,
+          "ns": 7561426,
+          "complete_checks": 228
+        },
+        "priority_cpu_share_pct": 0.11
+      },
+      "JumboCactuar-augpc": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        },
+        "priority": {
+          "prefix_probes": 0,
+          "complete_successes": 0,
+          "ns": 0,
+          "complete_checks": 0
+        },
+        "priority_cpu_share_pct": 0.0
+      },
+      "MirrorwingDragon-augideal": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        },
+        "priority": {
+          "prefix_probes": 0,
+          "complete_successes": 0,
+          "ns": 0,
+          "complete_checks": 0
+        },
+        "priority_cpu_share_pct": 0.0
+      },
+      "MirrorwingDragon-augpc": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        },
+        "priority": {
+          "prefix_probes": 0,
+          "complete_successes": 0,
+          "ns": 0,
+          "complete_checks": 0
+        },
+        "priority_cpu_share_pct": 0.0
+      },
+      "NivMizzetCombo-augideal": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        },
+        "priority": {
+          "prefix_probes": 0,
+          "complete_successes": 0,
+          "ns": 0,
+          "complete_checks": 0
+        },
+        "priority_cpu_share_pct": 0.0
+      },
+      "NivMizzetCombo-augpc": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        },
+        "priority": {
+          "prefix_probes": 0,
+          "complete_successes": 0,
+          "ns": 0,
+          "complete_checks": 0
+        },
+        "priority_cpu_share_pct": 0.0
+      },
+      "SeaCreatures-augideal": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        },
+        "priority": {
+          "prefix_probes": 29149,
+          "complete_successes": 178,
+          "ns": 109299028,
+          "complete_checks": 18176
+        },
+        "priority_cpu_share_pct": 1.047
+      },
+      "SeaCreatures-augpc": {
+        "games": 8,
+        "win_turn_or_final_fp_changes": [],
+        "job_work_same": true,
+        "checks": {
+          "kcx": 0,
+          "pfu": 0,
+          "unscoped": 0
+        },
+        "priority": {
+          "prefix_probes": 0,
+          "complete_successes": 0,
+          "ns": 0,
+          "complete_checks": 0
+        },
+        "priority_cpu_share_pct": 0.0
+      }
+    }
+  },
+  "references": {
+    "run": "references_safe106",
+    "own_session": 32825,
+    "trees": 145,
+    "rc": 0
+  },
+  "src_tree": "072a7633c945046f28f4aa02ee498ed228a96268"
+}
