@@ -22,6 +22,7 @@
 
 #include "../ManaPayment.h"
 #include "../../cards/CardDatabase.h"
+#include "../../core/EnvFlags.h"
 #include "../../core/SpellEffects.h"
 
 #include <algorithm>
@@ -76,7 +77,8 @@ struct Lane
     bool snow  = false;
     bool haste = false;          // haste-tagged {C} (Generator Servant)
     int  life  = 0, energy = 0;  // per unit, for the Objective record
-    int  role  = 0;              // 0 = the source's own unit; i >= 1 = the i-th any-colour land Aura's bonus (cert)
+    int  role  = 0;              // 0 = the source's own unit; i >= 1 = the i-th any-colour land Aura's bonus (cert);
+                                 // -1 = a fixed-colour land Aura's bonus (rides the tap; the PreTap names nothing for it)
     int  alt   = 0;              // > 0: one of a set of ALTERNATIVE faces of the same tap (a painland's free {C} vs its
                                  // coloured face): lanes of one group sharing an alt id share ONE cap (their max)
 };
@@ -106,7 +108,8 @@ enum class SrcKind : std::uint8_t { Plain, Filter, Float };
 
 struct Source
 {
-    int num = 0;                 // Card::m_number (0 = a float / ritual)
+    int num = 0;                 // Card::m_number (0 = a float / ritual); in-line sources get a synthetic number < 0
+    int cert_num = 0;            // the number the certificate taps it by (an in-line card's hand number; 0 = any copy)
     std::string name;
     SrcKind kind = SrcKind::Plain;
     int  avail = 0;
@@ -336,7 +339,7 @@ std::vector<Lane> AuraBonusNow(const GameState& s, const Permanent& land, int& a
         Lane l;
         l.cap = ad->params.land_aura_extra_mana;
         if (prod.empty()) { l.mask = kAnyColour; l.role = ++any_auras; }
-        else { l.mask = MaskOf(prod); }
+        else { l.mask = MaskOf(prod); l.role = -1; }
         out.push_back(l);
     }
     return out;
@@ -380,6 +383,27 @@ void FilterShape(const CardParams& q, bool snow, Source& src)
     if (src.free_c) { Lane l; l.mask = kColourless; l.cap = 1; l.snow = snow; src.lanes.push_back(l); }
 }
 
+// THE PAIN mechanic (painlands, City of Brass): a coloured face that deals damage is a life cost per unit (objective
+// tier 3). A painland's {C} is painless, so its tap is TWO ALTERNATIVE FACES (one shared cap): {C} free, or a colour.
+void PainFaces(const CardParams& q, std::vector<Lane>& lanes)
+{
+    if (q.tap_self_damage <= 0) { return; }
+    std::vector<Lane> split;
+    int alt_id = 0;
+    for (const Lane& l : lanes)
+    {
+        Lane hurt = l; hurt.mask = q.tap_self_damage_any_mode ? l.mask : (l.mask & ~kColourless);
+        hurt.life = q.tap_self_damage; hurt.cost = kWLife * q.tap_self_damage;
+        if (!q.tap_self_damage_any_mode && (l.mask & kColourless))
+        {
+            Lane free = l; free.mask = kColourless; ++alt_id; free.alt = alt_id; hurt.alt = alt_id;
+            split.push_back(free);
+        }
+        if (hurt.mask != 0) { split.push_back(hurt); }
+    }
+    lanes.swap(split);
+}
+
 // What an untapped board permanent yields. Returns false (with a soft reason) when it is a source the model cannot
 // value; true with no lanes when it is not a source at all.
 bool BoardSourceOf(const GameState& s, const Permanent& p, Source& src, std::string& why)
@@ -389,6 +413,7 @@ bool BoardSourceOf(const GameState& s, const Permanent& p, Source& src, std::str
     if (d == nullptr) { return true; }
     const CardParams& q = d->params;
     src.num = p.card.m_number;
+    src.cert_num = src.num;
     src.name = p.card.m_name.str();
     src.creature = p.card.IsCreature();
     src.land = p.card.IsLand();
@@ -435,24 +460,7 @@ bool BoardSourceOf(const GameState& s, const Permanent& p, Source& src, std::str
     if (IsScaledManaDork(*d)) { own = ScaledDorkCount(s, a, *d); }
     std::vector<Lane> lanes;
     if (!PlainLanes(*d, letters, own, lanes, why)) { return false; }
-    // PAIN: a coloured face that deals damage (painland: its {C} is painless unless every mode hurts).
-    if (q.tap_self_damage > 0)
-    {
-        std::vector<Lane> split;
-        int alt_id = 0;
-        for (const Lane& l : lanes)
-        {
-            Lane hurt = l; hurt.mask = q.tap_self_damage_any_mode ? l.mask : (l.mask & ~kColourless);
-            hurt.life = q.tap_self_damage; hurt.cost = kWLife * q.tap_self_damage;
-            if (!q.tap_self_damage_any_mode && (l.mask & kColourless))
-            {
-                Lane free = l; free.mask = kColourless; ++alt_id; free.alt = alt_id; hurt.alt = alt_id;   // ONE tap: {C} or a colour
-                split.push_back(free);
-            }
-            if (hurt.mask != 0) { split.push_back(hurt); }
-        }
-        lanes.swap(split);
-    }
+    PainFaces(q, lanes);
     for (Lane& l : lanes) { l.snow = snow; }
     src.lanes = lanes;
     for (const Lane& b : bonus) { src.lanes.push_back(b); }
@@ -490,6 +498,23 @@ int FindSrc(const LineModel& m, int num)
     return -1;
 }
 
+// The Card::m_number an in-line card will have on the battlefield (its hand card's; 0 = not known: a fetched land, a land
+// from the library top). The certificate names it, so a second copy on the board is never tapped in its place.
+int HandNumber(const GameState& s, const Step& st)
+{
+    const std::vector<Card>& hand = s.players[static_cast<std::size_t>(s.active_player_index)].hand;
+    if (st.kind == StepKind::Land)
+    {
+        if (!st.pins.fetch_target.empty() || st.pins.land_from_top) { return 0; }
+        for (const Card& c : hand) { if (c.m_name == st.action.card_name) { return c.m_number; } }
+        return 0;
+    }
+    const int h = st.action.hand_index;
+    if (st.action.kind == Action::Kind::CastFromHand && h >= 0 && h < static_cast<int>(hand.size()))
+    { return hand[static_cast<std::size_t>(h)].m_number; }
+    return 0;
+}
+
 // A land played at `pos`.
 void EffectOfLandDrop(const GameState& s, const Step& st, int pos, bool enters_tapped, LineModel& m)
 {
@@ -505,7 +530,8 @@ void EffectOfLandDrop(const GameState& s, const Step& st, int pos, bool enters_t
     if (enters_tapped || d->params.etb_bounce_land) { return; }   // no mana this phase (a Karoo's victim may tap first)
     const CardParams& q = d->params;
     Source src;
-    src.num = -1000 - pos;   // not on the board yet: a synthetic number (cert taps it by name)
+    src.num = -1000 - pos;   // not on the board yet: a synthetic number
+    src.cert_num = HandNumber(s, st);
     src.name = d->card.m_name.str();
     src.avail = TAfter(pos);
     src.land = true;
@@ -516,14 +542,13 @@ void EffectOfLandDrop(const GameState& s, const Step& st, int pos, bool enters_t
     }
     else
     {
-        if (q.storage_land || q.domain_mana || q.reflecting || q.energy_per_colored_tap > 0 || q.mana_per_creature_feeder_generic > 0
-            || q.tap_self_damage > 0)
+        if (q.storage_land || q.domain_mana || q.reflecting || q.energy_per_colored_tap > 0 || q.mana_per_creature_feeder_generic > 0)
         { m.soft_unmodeled.push_back("in-line land shape not built: " + src.name); return; }
         std::string why;
         if (!PlainLanes(*d, MaskOf(q.produces), ManaProducedPerTap(*d), src.lanes, why)) { m.soft_unmodeled.push_back(why); return; }
+        PainFaces(q, src.lanes);
         for (Lane& l : src.lanes) { l.snow = snow; }
     }
-    (void)s;
     m.srcs.push_back(src);
     m.enabler_effect[pos] = true;
 }
@@ -534,6 +559,7 @@ void EffectOfLandAura(const Step& st, int pos, LineModel& m)
     const CardParams& q = st.def->params;
     const int host = st.pins.aura_host;
     int h = FindSrc(m, host);
+    if (h < 0) { for (std::size_t i = 0; i < m.srcs.size(); ++i) { if (m.srcs[i].num < 0 && m.srcs[i].cert_num == host && host != 0) { h = static_cast<int>(i); } } }
     if (h < 0)
     {
         // A land played in this line has a synthetic number; the plan pins the real one. Match an in-line land by
@@ -549,6 +575,7 @@ void EffectOfLandAura(const Step& st, int pos, LineModel& m)
     {
         if (st.pins.chosen_colour < 0 || st.pins.chosen_colour > 4) { m.hard_unmodeled = "land Aura colour not pinned"; return; }
         l.mask = Bit(st.pins.chosen_colour);      // Utopia Sprawl: the plan's pinned colour, nothing more
+        l.role = -1;
     }
     else if (q.land_aura_produces.empty())
     {
@@ -557,7 +584,7 @@ void EffectOfLandAura(const Step& st, int pos, LineModel& m)
         for (const AuraArrival& a : m.srcs[static_cast<std::size_t>(h)].auras) { for (const Lane& b : a.bonus) { if (b.role > 0) { ++any; } } }
         l.role = any + 1;
     }
-    else { l.mask = MaskOf(q.land_aura_produces); }
+    else { l.mask = MaskOf(q.land_aura_produces); l.role = -1; }
     if (!m.srcs[static_cast<std::size_t>(h)].lanes.empty()) { l.snow = m.srcs[static_cast<std::size_t>(h)].lanes[0].snow; }
     arr.bonus.push_back(l);
     m.srcs[static_cast<std::size_t>(h)].auras.push_back(arr);
@@ -565,7 +592,7 @@ void EffectOfLandAura(const Step& st, int pos, LineModel& m)
 }
 
 // A rock or dork cast at `pos`.
-void EffectOfManaPermanent(const Step& st, int pos, LineModel& m)
+void EffectOfManaPermanent(const GameState& s, const Step& st, int pos, LineModel& m)
 {
     const CardDefinition& d = *st.def;
     const CardParams& q = d.params;
@@ -573,11 +600,18 @@ void EffectOfManaPermanent(const Step& st, int pos, LineModel& m)
     if (q.enters_tapped || q.etb_choose_color) { return; }
     Source src;
     src.num = -2000 - pos;
+    src.cert_num = HandNumber(s, st);
     src.name = d.card.m_name.str();
     src.avail = TAfter(pos);
     std::string why;
-    if (q.is_filter || q.ramp_filter || q.any_color_filter || q.sac_for_mana_amount > 0)
-    { m.soft_unmodeled.push_back("in-line conversion / sacrifice rock not built: " + src.name); return; }
+    if (q.is_filter || q.ramp_filter || q.any_color_filter)   // a Signet / Astrolabe cast in the line: the filter mechanic
+    {
+        FilterShape(q, d.card.HasSupertype(Supertype::Snow), src);
+        m.srcs.push_back(src);
+        m.enabler_effect[pos] = true;
+        return;
+    }
+    if (q.sac_for_mana_amount > 0) { m.soft_unmodeled.push_back("in-line sacrifice rock not built: " + src.name); return; }
     if (!PlainLanes(d, MaskOf(q.produces), ManaProducedPerTap(d), src.lanes, why)) { m.soft_unmodeled.push_back(why); return; }
     m.srcs.push_back(src);
     m.enabler_effect[pos] = true;
@@ -715,7 +749,7 @@ void KeyStr(std::string& k, const std::string& s) { KeyInt(k, static_cast<long l
 void KeyLanes(std::string& k, const std::vector<Lane>& ls)
 {
     KeyInt(k, static_cast<long long>(ls.size()));
-    for (const Lane& l : ls) { KeyInt(k, l.mask | (l.cap << 8) | (l.creature_only << 16) | (l.snow << 17) | (l.haste << 18) | (l.role << 20) | (l.alt << 26)); KeyInt(k, l.cost); }
+    for (const Lane& l : ls) { KeyInt(k, l.mask | (l.cap << 8) | (l.creature_only << 16) | (l.snow << 17) | (l.haste << 18) | ((l.role & 63) << 20) | (l.alt << 26)); KeyInt(k, l.cost); }
 }
 
 BoardModel BuildBoard(const LineQuery& q)
@@ -846,7 +880,7 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
             const bool creature = st.def->card.IsCreature() && st.pins.alt != AltCost::Adventure;
             AddBill(bill, TPay(ip), ip, creature, !creature, m.demands);
             if (cp.is_land_aura && cp.land_aura_extra_mana > 0) { EffectOfLandAura(st, ip, m); }
-            if ((cp.mana_rock || st.def->tmpl == CardTemplate::ManaDork) && !cp.is_land_aura) { EffectOfManaPermanent(st, ip, m); }
+            if ((cp.mana_rock || st.def->tmpl == CardTemplate::ManaDork) && !cp.is_land_aura) { EffectOfManaPermanent(s, st, ip, m); }
             if (cp.ritual_floating_mana > 0) { EffectOfRitual(st, ip, m); }
             if (!cp.reduces_spell_color.empty() || !cp.reduces_spell_subtype.empty()) { EffectOfReducer(st, ip, reds, m); }
             if (cp.etb_creates_treasures > 0) { EffectOfTreasureMaker(st, ip, m); }
@@ -898,7 +932,7 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
             m.fed_k_of[i] = fed_k++;
             m.choices.push_back(c);
         }
-        else if (!src.auras.empty())
+        if (!src.auras.empty())
         {
             Choice c; c.kind = ChoiceKind::AuraWindow; c.src = static_cast<int>(i);
             for (int w = static_cast<int>(src.auras.size()); w >= 0; --w) { c.domain.push_back(w); }
@@ -953,11 +987,15 @@ constexpr int kUndecided = std::numeric_limits<int>::min();
 void GroupsFor(const LineModel& m, const std::vector<int>& val, std::vector<Group>& groups, std::vector<Demand>& extra)
 {
     groups.clear(); extra.clear();
-    std::vector<int> choice_of(m.srcs.size(), -1);
+    std::vector<int> choice_of(m.srcs.size(), -1), window_of(m.srcs.size(), -1);
     for (std::size_t c = 0; c < m.choices.size(); ++c)
     {
         const Choice& ch = m.choices[c];
-        if (ch.src >= 0) { choice_of[static_cast<std::size_t>(ch.src)] = static_cast<int>(c); continue; }
+        if (ch.src >= 0)
+        {
+            (ch.kind == ChoiceKind::AuraWindow ? window_of : choice_of)[static_cast<std::size_t>(ch.src)] = static_cast<int>(c);
+            continue;
+        }
         // UNTAP-SELECT: the chosen lands' second tap, from the event on (undecided: every candidate, RELAXED).
         const UntapEvent& ev = m.untaps[static_cast<std::size_t>(ch.event)];
         std::vector<int> who;
@@ -981,23 +1019,37 @@ void GroupsFor(const LineModel& m, const std::vector<int>& val, std::vector<Grou
         if (src.tapped_now) { continue; }   // only an untap event's second tap (below)
         if (src.kind == SrcKind::Filter)
         {
+            // A land Aura cast on a filter in the line rides whichever mode it taps for (CreditConversionLandAura). The
+            // fed mode's tap time is fixed (its activation), so the Auras already on by then ride it; the free {C}
+            // mode's tap time is the aura-window choice, exactly as for a plain host.
             const int v = ci >= 0 ? val[static_cast<std::size_t>(ci)] : -1;
-            if (v == kUndecided)
+            const int wi = window_of[i];
+            const int w = wi >= 0 ? val[static_cast<std::size_t>(wi)] : 0;
+            auto bonus_upto = [&](int t, std::vector<Lane>& ls)
+            { for (const AuraArrival& a : src.auras) { if (a.time <= t) { ls.insert(ls.end(), a.bonus.begin(), a.bonus.end()); } } };
+            if (v == kUndecided || (v == -1 && w == kUndecided))
             {
                 Group g; g.src = static_cast<int>(i); g.avail = src.avail; g.cost = gcost;
                 g.lanes = src.lanes; g.lanes.insert(g.lanes.end(), src.fed_out.begin(), src.fed_out.end());
                 g.cap = std::max(CapOf(src.lanes), CapOf(src.fed_out));
                 groups.push_back(g);
+                for (const AuraArrival& a : src.auras)
+                { Group b; b.src = static_cast<int>(i); b.avail = a.time; b.lanes = a.bonus; b.cap = CapOf(b.lanes); b.cost = gcost; groups.push_back(b); }
             }
             else if (v == -1)
             {
-                Group g; g.src = static_cast<int>(i); g.avail = src.avail; g.cost = gcost; g.lanes = src.lanes; g.cap = CapOf(g.lanes);
+                Group g; g.src = static_cast<int>(i); g.cost = gcost; g.lanes = src.lanes;
+                g.avail = w <= 0 ? src.avail : std::max(src.avail, src.auras[static_cast<std::size_t>(w - 1)].time);
+                for (int x = 0; x < w; ++x) { const auto& b = src.auras[static_cast<std::size_t>(x)].bonus; g.lanes.insert(g.lanes.end(), b.begin(), b.end()); }
+                g.cap = CapOf(g.lanes);
                 groups.push_back(g);
             }
             else if (v >= 0)
             {
                 const int k = m.fed_k_of[i];
-                Group g; g.src = static_cast<int>(i); g.avail = TFedOut(v, k); g.cost = gcost; g.lanes = src.fed_out; g.cap = CapOf(g.lanes);
+                Group g; g.src = static_cast<int>(i); g.avail = TFedOut(v, k); g.cost = gcost; g.lanes = src.fed_out;
+                bonus_upto(TFeed(v, k), g.lanes);
+                g.cap = CapOf(g.lanes);
                 g.fed_pos = v; g.fed_k = k;
                 groups.push_back(g);
                 Demand d; d.time = TFeed(v, k); d.mask = src.feed_mask; d.amount = src.feed_amt; d.pos = v; d.feed_src = static_cast<int>(i);
@@ -1005,13 +1057,14 @@ void GroupsFor(const LineModel& m, const std::vector<int>& val, std::vector<Grou
             }
             continue;
         }
-        if (src.auras.empty() || ci < 0)
+        const int wi = window_of[i];
+        if (src.auras.empty() || wi < 0)
         {
             Group g; g.src = static_cast<int>(i); g.avail = src.avail; g.cost = gcost; g.lanes = src.lanes; g.cap = CapOf(g.lanes);
             groups.push_back(g);
             continue;
         }
-        const int v = val[static_cast<std::size_t>(ci)];
+        const int v = val[static_cast<std::size_t>(wi)];
         if (v == kUndecided)
         {
             Group g; g.src = static_cast<int>(i); g.avail = src.avail; g.cost = gcost; g.lanes = src.lanes; g.cap = CapOf(g.lanes);
@@ -1061,8 +1114,13 @@ bool Search(const LineModel& m, std::vector<int>& val, std::size_t c, SearchBudg
     const long long leaves0 = ss.leaves;
     (ch.kind == ChoiceKind::AuraWindow ? ss.aura_fires : ch.kind == ChoiceKind::FilterMode ? ss.filter_fires : ss.untap_fires) += 1;
     bool found = false;
+    // A filter host in its FED mode taps at its activation: its aura window is moot, so only one value is tried.
+    bool moot = false;
+    if (ch.kind == ChoiceKind::AuraWindow && c > 0 && m.choices[c - 1].kind == ChoiceKind::FilterMode && m.choices[c - 1].src == ch.src)
+    { moot = val[c - 1] >= 0; }
     for (int v : ch.domain)
     {
+        if (moot && v != ch.domain.front()) { break; }
         val[c] = v;
         if (Search(m, val, c + 1, budget, ss)) { found = true; break; }
         if (ss.capped) { break; }
@@ -1118,7 +1176,7 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
         const bool is_float = src.kind == SrcKind::Float;
         if (is_float) { pos = src.avail == 0 ? -1 : PosOfTime(src.avail); }
         if (pos == kNever || pos >= static_cast<int>(n)) { continue; }
-        TurnSolver::PreTap t; t.name = src.name; t.num = src.num > 0 ? src.num : 0; t.color = -1;
+        TurnSolver::PreTap t; t.name = src.name; t.num = src.cert_num > 0 ? src.cert_num : 0; t.color = -1;
         std::vector<int> combo;
         int alt_used[kMaxAlt] = {}, alt_cap[kMaxAlt] = {}, alt_first[kMaxAlt];
         std::fill(std::begin(alt_first), std::end(alt_first), -1);
@@ -1252,6 +1310,76 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
     cert.floats_after.red = flt[3]; cert.floats_after.green = flt[4]; cert.floats_after.colorless = flt[5];
 }
 
+// ---- DIAGNOSTIC TRACE (MTG_RESOURCE_TRACE=1, default off; MTG_RESOURCE_TRACE_TURN=<n> limits it to one turn) -----
+// One block per solved query: the line, every source's lanes, the verdict and the certificate's taps. Reporting only.
+bool TraceOn(const GameState& s)
+{
+    static const bool on = EnvOn("MTG_RESOURCE_TRACE");
+    static const int turn = EnvInt("MTG_RESOURCE_TRACE_TURN", 0);
+    return on && (turn == 0 || s.turn_number == turn);
+}
+std::string MaskText(Mask m)
+{
+    std::string o;
+    for (int c = 0; c < 6; ++c) { if (m & Bit(c)) { o.push_back("WUBRGC"[c]); } }
+    return o.empty() ? "-" : o;
+}
+std::string LanesText(const std::vector<Lane>& ls)
+{
+    std::string o;
+    for (const Lane& l : ls)
+    {
+        o += " " + MaskText(l.mask) + "x" + std::to_string(l.cap);
+        if (l.role != 0) { o += "r" + std::to_string(l.role); }
+        if (l.alt != 0) { o += "a" + std::to_string(l.alt); }
+        if (l.life != 0) { o += "L"; }
+        if (l.creature_only) { o += "K"; }
+        if (l.haste) { o += "H"; }
+    }
+    return o;
+}
+void TraceQuery(const LineQuery& q, const BoardModel& bm, const Verdict& v)
+{
+    std::string o = "[resource] T" + std::to_string(q.board->turn_number) + " site=" + q.site + " line=";
+    for (const Step& st : q.steps)
+    {
+        o += (st.kind == StepKind::Land ? "land:" : "") + (st.def != nullptr ? st.def->card.m_name.str() : st.action.card_name.str());
+        o += "{" + st.pins.cost.ToString() + "}";
+        if (st.pins.aura_host != 0) { o += "@" + std::to_string(st.pins.aura_host); }
+        o += "|";
+    }
+    o += " -> " + std::string(v.kind == Verdict::Payable ? "PAYABLE" : v.kind == Verdict::Unpayable ? "UNPAYABLE" : "OTHER")
+       + " fail_step=" + std::to_string(v.fail_step) + " " + v.unmodeled_reason + "\n";
+    std::vector<int> anchor(q.steps.size());
+    std::iota(anchor.begin(), anchor.end(), 0);
+    const LineModel lm = BuildLine(q, bm, anchor);   // board + in-line sources
+    for (const Source& src : lm.srcs)
+    {
+        o += "   src " + src.name + "#" + std::to_string(src.num) + " k" + std::to_string(static_cast<int>(src.kind))
+           + " avail=" + std::to_string(src.avail) + (src.tapped_now ? " TAPPED" : "") + " lanes:" + LanesText(src.lanes);
+        if (!src.fed_out.empty()) { o += " fed(" + MaskText(src.feed_mask) + "):" + LanesText(src.fed_out); }
+        o += "\n";
+    }
+    for (const std::string& w : lm.soft_unmodeled) { o += "   soft: " + w + "\n"; }
+    for (const Demand& d : lm.demands) { o += "   bill t=" + std::to_string(d.time) + " " + MaskText(d.mask) + "x" + std::to_string(d.amount) + " pos=" + std::to_string(d.pos) + "\n"; }
+    for (std::size_t p = 0; p < v.cert.per_step.size(); ++p)
+    {
+        o += "   step " + std::to_string(p) + " (" + std::to_string(v.cert.order[p]) + "):";
+        for (const Tap& t : v.cert.per_step[p].taps)
+        {
+            o += " " + t.tap.name + "#" + std::to_string(t.tap.num) + ":";
+            if (!t.tap.combo.empty()) { for (int c : t.tap.combo) { o.push_back("WUBRGC"[c]); } }
+            else if (t.tap.color >= 0) { o.push_back("WUBRGC"[t.tap.color]); }
+            for (int c : t.tap.aura_colors) { o += "+"; o.push_back("WUBRGC"[c]); }
+            if (t.tap.feed_color >= 0) { o += "<"; o.push_back("WUBRGC"[t.tap.feed_color]); }
+        }
+        const ManaPool& sh = v.cert.per_step[p].stash;
+        o += " stash=w" + std::to_string(sh.white) + "u" + std::to_string(sh.blue) + "b" + std::to_string(sh.black)
+           + "r" + std::to_string(sh.red) + "g" + std::to_string(sh.green) + "c" + std::to_string(sh.colorless) + "\n";
+    }
+    std::fputs(o.c_str(), stderr);
+}
+
 // ---- the memo ----------------------------------------------------------------------------------------
 struct MemoEntry { Verdict v; long long units = 0; };
 thread_local std::unordered_map<std::string, MemoEntry> t_memo;
@@ -1294,6 +1422,7 @@ public:
             return hit;
         }
         v = SolveUncached(q, bm);
+        if (TraceOn(*q.board)) { TraceQuery(q, bm, v); }
         if (v.kind != Verdict::Capped)
         {
             if (t_memo.size() >= kMemoMax) { t_memo.clear(); }
@@ -1337,7 +1466,9 @@ private:
         // An enabler changes supply, yields or costs for LATER steps (§6.3): asked by building a one-step line.
         std::vector<int> one{ step };
         LineModel m = BuildLine(q, bm, one);
-        return m.enabler_effect[0] || q.steps[static_cast<std::size_t>(step)].kind == StepKind::Land;
+        const Step& st = q.steps[static_cast<std::size_t>(step)];
+        // A land Aura is an enabler even when its host is not on the board alone: the host may be the line's land.
+        return m.enabler_effect[0] || st.kind == StepKind::Land || (st.def != nullptr && st.def->params.is_land_aura);
     }
 
     Verdict SolveUncached(const LineQuery& q, const BoardModel& bm)

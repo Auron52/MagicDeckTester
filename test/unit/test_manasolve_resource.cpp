@@ -223,6 +223,19 @@ TEST_CASE("resource solver: a filter land converts a fed unit into two")
     CHECK(Run(s, { Cast(s, "Seahunter") }).kind == manasolve::Verdict::Unpayable);
 }
 
+TEST_CASE("resource solver: a land Aura cast on a filter land rides its free tap")
+{
+    EnsureCards();
+    GameState s = Board({ "Flooded Grove", "Forest", "Forest", "Forest" }, { "Overgrowth", "Muscle Sliver" });
+    Action og = Cast(s, "Overgrowth");
+    og.enchant_target = 1;
+    // The Forests pay Overgrowth; Flooded Grove then taps for {C} + Overgrowth's {G}{G}: Muscle Sliver.
+    const manasolve::Verdict v = Run(s, { og, Cast(s, "Muscle Sliver") });
+    CHECK(v.kind == manasolve::Verdict::Payable);
+    // Before Overgrowth the Grove alone makes one {C}.
+    CHECK(Run(s, { Cast(s, "Muscle Sliver"), og }).kind == manasolve::Verdict::Unpayable);
+}
+
 TEST_CASE("resource solver: a ritual floats for later steps; the memo answers a repeat")
 {
     EnsureCards();
