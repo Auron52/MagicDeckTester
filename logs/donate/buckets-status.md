@@ -145,3 +145,13 @@ but Hinata also benefited and the worst Donate/Hinata ratios remained 3.63x
 at d3 and 3.03x at d5. The larger cap increased peak cache occupancy on a
 costly hand from 35 to 62 MB. Keep the 8,192-entry default and the suite gate
 closed.
+
+## Combined cache/axis and main-2 depth probes
+
+The seed-92008 combined `MTG_NESTED_EXH_AXIS=1` plus 32,768-entry cache
+sample worsened Donate d5 win turn (5.60 -> 5.70) and search units, while
+greatly reducing Hinata's units. Its same-run largest-cost ratio was 5.30x.
+The `MTG_M2_CAP1` Donate-only sample kept the d5 digest and units identical
+and saved just 0.15% d3 units. Its 2.99x CPU observation is too close to the
+gate and unsupported by a work reduction. Keep all three default settings
+unchanged; no suite entry follows.
