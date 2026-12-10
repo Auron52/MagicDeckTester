@@ -357,3 +357,538 @@ The source-matched full unit suite passed 4,685 cases (`/tmp/coin_gamble_fulltes
 **Isolated experiments after the last checkpoint.** Detached worktree `/tmp/mdt-coin-skip-tapped` at `5f62088ed` holds two **uncommitted, unadopted** source changes: `src/core/SpellEffects.cpp` and `src/ai/TurnSolver.cpp`. The first adds `MTG_COIN_SKIP_TAPPED_CANDS`, default on, to omit tapped Coin Flip mana candidates at payment entry. Short seeds 72041/72008/72037 were byte-identical, but paired exact scoring game 1 improved only 561.47 to 537.85 seconds; game 15 timed out in both arms at 900 seconds and depth-3/budget-10 at 360 seconds. Do not merge this change on present evidence. The second adds experimental `MTG_COIN_GROUP4_TREASURE_THRESHOLD`, default 0 (off): when Coin Flip's active player has at least the threshold number of Treasures, cap the search group at four rather than the provider's eight. All its A/B probes used `MTG_COIN_SKIP_TAPPED_CANDS=0` to isolate the lever. Threshold 12 preserved Recruiter 72041 turn 4, Muddle 72008 turn 5, Chance 72037 turn 5, and main-combo 73036 turn 4; Muddle CPU fell from 29.86 to 8.94 seconds. Threshold 6 also preserved Recruiter and Muddle in short probes. Earlier *global* cap 4 delayed Recruiter 72041 from turn 4 to turn 6. Full-depth scoring game 1 and game 15 threshold 0/12/6 comparisons were killed by the reload before finishing; `/tmp/coin_group4_gi{1,15}_{off,on,t6}.{out,err}` contain no outcomes. The isolated Release build compiled, but its `mtg-test` build stopped with 29/287 compilation units remaining and has not passed tests. No speed or quality conclusion for the conditional cap is yet warranted. An older isolated worktree `/tmp/mdt-coin-memo` contains a rejected 128-source payment-memo experiment; see prior entries.
 
 **Next actions.** Inspect the isolated diff; resume its Release test build and run a representative correctness/cost A/B for the conditional Treasure threshold, including exact full-depth scoring games 1 and 15 and the known early combo seeds. If it gives a defensible gain without quality loss, port only the `TurnSolver.cpp` change to main and reverify; otherwise investigate repeated successful mana-payment search directly. Rebuild source-matched PGO before another long analyzer run. Complete Stage 4's 1,000-game card scoring/profile and Stage 5 profile-dependent mismatch, multi-depth, and play-viewer verification. Measure the formal same-run three-times-Hinata cost gate before suite admission. Preserve the user's priority: search Muddle/Recruiter into Tavern Scoundrel, Frenetic Efreet, and Braingeyser; Chance Encounter is backup; Krark's Thumb supports Stitch in Time and Fiery Gambit; coin results stay assigned per physical card. Main-worktree `test/ref_bench.json`, `build.lock`, and `run4.pid` belong to another agent and must not be changed for this task.
+
+## Claude session — 2026-12-09 (checkpoint before compaction)
+
+**Root cause found for the payment hotspot (a correctness defect, not just cost).** In `TapForCostBacktrackWorker` (`src/core/SpellEffects.cpp`, per-source loop ~L5195) a source's colours come from `def->params.produces`, except for reflecting / graveyard-legend / controlled-subtype / etb-colour / mana-counter shapes. A pay-sac Treasure (`IsPaySacSource`, which *requires* `produces.empty()`) therefore falls into the `produces.empty()` branch (~L5703) and adds **{C} only**. `EffectiveProduces` (SpellEffects.h ~L52770) and the greedy payer treat it as any colour (`wild`), so the two payers disagree: the backtracker can never pay a coloured pip with a Treasure. Evidence: an instrumented `[tap-big]` dump (pre-solve tapped state marked `(T)`, newly tapped `(NEW)`) of scoring game 15 (seed 3001016, gi 15, d5/b20) shows batch-prepay solves of `{2}{U}{U}{R}{R}` (MV 6) that tapped **50 Treasures plus five U/R lands** (log: `logs/coin-claude/g15_dump.err`). The DFS cracks Treasure after Treasure for useless {C} until it reaches the turn's later-played lands. That also explains the old diagnostic's "PREPAY OVER-TAP 19.4 surplus mana per accepted prepay" and the 600–6,600-node successful solves. The 50 Treasures are *not* `fresh_hold_exempt`, so `MTG_COIN_TREASURE_SRC_CAP` never capped them.
+
+**Planned fix (not yet written):** in the worker, resolve a pay-sac source's colours through `EffectiveProducesFor` (pinned-colour sac sources such as Eldrazi Spawn keep their one colour). Preferably book a plain any-colour one-mana tap as a single `wild` unit (CanPay/PrepayColoursFit already accept plain `wild`; no `wild_c`), which removes the colour branching losslessly. Then audit the sibling bounds for the same omission: the flow oracle's colour set (~L3943–3990, which also reads `def->params.produces` and credits an empty one as {C}), `SourceColorCapLive`, `SourceMaxNetLive`, and the mana-cache key. A further lossless idea, still unbuilt: skip a generic-only-colour branch once the floating pool's generic-only units already cover `cost.generic`. It is sound only when no candidate consumes floating mana (filters, ramp filters, Three Tree feeders, untap bursts) and there are no hybrid pips. This change is general (every Treasure deck: Mirrorwing, Gold Rush and others), so it is a play change: unit test, smoke, slower-game audit, accept.
+
+**State.** Worktree `.claude/worktrees/coin-pay` (detached at `efbe7f986`) holds only a diagnostic edit to the `[tap-big]` dump (pre-solve tapped marks, `[fx]`/`[eaten]` flags); its `mtg` is built. The baseline `perf record` of scoring game 1 on main `build/Release/mtg` (seed 3001002, gi 1, d5/b20; output `build/scratch/claude-coin/g1_base.{out,err,perf.data}`) is running as my own experiment. No Coin Flip analyzer is running. The Codex `/tmp/mdt-coin-skip-tapped` experiments are superseded by this finding; do not port them. Branch is 60 commits ahead of / 347 behind origin, all unpushed; landing will need the push queue plus rebase, rebuild and smoke.
+
+**Next:** implement the Treasure-colour fix in the worktree, then add a unit test (Treasure pays {U} in the backtracker; no over-tap). Re-run game 15 and game 1 dumps/timings plus the known combo seeds (72041 T4, 72008 T5, 72037, 1011/gi10 T4). Then re-measure cost against the 18.75 s ceiling and resume Stage 4.
+
+## Claude session — 2026-12-09 (Treasure-colour fix built and tested)
+
+**Fix.** `wip/coin-paysac-colors` commit `fb3a85a10` in worktree `.claude/worktrees/coin-pay` (based on `efbe7f986`; binary `build/wt/coin-pay/Release/mtg`). The backtracker's worker, flow oracle (`TapFlowInfeasible`) and colour gate (`SourceColorCapLive`) now resolve a pay-sac source's colours through `EffectiveProducesFor` (any colour; a pinned `sac_for_mana_color` such as Eldrazi Spawn keeps its one colour). The worker's candidate list orders pay-sac sources last, matching the greedy's rank, as an order only. `MTG_BT_PAYSAC_COLORS=0` restores the old behaviour. The colour gate also had the defect: it credited a Treasure {C} only, so it would have pruned the payments the worker fix allows. The mana amount bound (`SourceMaxNetLive`) already credits 1. New unit test "backtracker: a Treasure pays a coloured pip, and lands pay before Treasures" passes, and fails under `MTG_BT_PAYSAC_COLORS=0`. Full `mtg-test`: 4,686/4,686 cases, 3,776,935 assertions pass.
+
+**Replays (Release, single thread, `build/scratch/claude-coin/`).** d3/b10, base -> fix: 72041 T4 0.60 -> 0.48 s; 72008 T6 8.9 -> 8.4 s; 72037 T5; 72127 T5 50.6 -> 31.1 s; 1011/gi10 T4; 1014/gi13 T7 53 -> 47 s; 2003/gi1 T5 45.8 -> 32.8 s; 3003/gi0 **T6 3:57 -> T5 1:53**. Scoring game 1 (3001002/gi1, d5/b20): T6 both arms, 5:29.7 -> 5:25.3 (12-way loaded box). Scoring game 15 (3001016/gi15, d5/b20) on the fix: **won T5 in 2,554 s, 35.0M units, peak RSS 2.0 GB**. The baseline arm was still running past 48 min (the analyzer had it at 3,731 s). So the fix does not remove game 15's cost. A `perf record -g` of the fix arm on game 15 is running (`build/scratch/claude-coin/g15_fix2.perf.data`).
+
+**Ground truth on this branch is stale independently of the fix.** Smoke+regression (`--both`, Release) on the fix arm: 401 passed, 48 failed, 1,966 d0 play-changed. A control showed the BASE binary reproduces the fix's digests on creature_giving/hinata/stuffy smoke d0 (e.g. creature_giving 5.5880/cd4c8984b95f91e6 on both arms, GT 5.5950/229a0aaf). The committed GT does not match this branch's own source, presumably because of the 61 unpushed local commits. Do not accept GT on this base. Isolate the fix by running the base binary over the same pooled manifest (`build/scratch/claude-coin/basetier/`), and re-validate after rebasing onto origin.
+
+**Pre-existing hazard noted (not changed).** In `TapForCostBacktrackWorker`, `top_level` is `fail_memo == nullptr`. On a board with more than 64 sources the memo is never installed, so every recursion node is "top level". It rebuilds the thread-local candidate list the parent's loop is still iterating, re-runs the flow oracle, and rebuilds the dup chain. Coin Flip's Treasure cap admits one more Treasure per tapped one, so the child list can grow. With pay-sac sources ordered last that growth is a tail append, which is benign. A proper fix (top level = `src_cands == nullptr`) would also drop the per-node flow prune that keeps those boards tractable, so it needs its own measurement.
+
+**Fix isolated against the base binary (same pooled manifest, 723 smoke+regression cases).** Only **12 cases** change digest, all Maze's End and Mirrorwing (the Treasure decks); every other deck is identical to base. Searched games slower: **one**, `mazesend_regression_d5_s2002` gi51 T5 -> T6 (single-run repro `--seed 2053 --game-index 51 --profile` reproduces it: base T5, fix T6). It **recovers at d8 b0** (T5). The d0 rows are net faster on all four moved d0 cases: slower are Maze's End gi250/gi418 and Mirrorwing gi463, gi716 and gi321 (T8 -> unwon); faster are eight games, including Mirrorwing gi681 T8 -> T5 and gi860 unwon -> T7. GT accept waits for the rebase onto origin (this base's GT is stale, above). Logs: `build/scratch/claude-coin/basetier/` (base) and `.claude/worktrees/coin-pay/test/logs/{smoke,regression}/` (fix).
+
+**Game 15 after the fix is search-bound, not payment-bound.** `perf` of the fix arm: flat profile (greedy payer 4.2%, `BuildSimKeyBase` 3.1%; backtracker not in the top 15), 2,499 s, 35.0M units, won T5. The base arm was still running at 91 min.
+
+**Where Coin Flip's per-game cost actually is (`MTG_TURN_CENSUS`, scoring game 1, fix binary, `build/scratch/claude-coin/census_g1.tsv`).** 131 decisions, 22.17M units, 312 s wall, **14.1 us/unit**. **42 of 131 decisions (32%) run to the 450K-unit work ceiling, 25x their 18,000-unit budget, and hold 86% of the wall.** The budget does not bind on these turns; the ceiling stops them. Site split: `la_cand` 53%, `rollout_step` 23%, `greedy_fallback` 22%. Example (census `explain` decision #0): **turn 1**, empty board, hand {Chance Encounter x2, Krark's Thumb, Mountain, Stitch in Time}. It cost 458K units / 4.2 s, with 213K plans emitted, 2.59M odometer steps, 175K rollouts, 371K pay calls, and 674K units of iterative-deepening waste over 4 passes. The worst decision (turn 3) emitted 555K plans and scored 405K deep-lookahead candidates in 2,408 lists. **Next lead:** find why a d5 lookahead from a one-land turn-1 board enumerates 200K+ plans. Likely suspects are the future-turn enumeration of the coin/Thumb/Chance cards and identical-card symmetry. Do not reach for budget or depth settings (play depth floor 5; the budget may re-price, never remove).
+
+## Go-off route checkpoint (2026-12-09, Claude)
+
+USER 2026-12-09: *"We need go-off heuristics for this deck. It is pretty easy to go-off when you have the three combo pieces."*
+
+- WIP commit `c7e5cbc78` on `wip/coin-paysac-colors` (worktree `.claude/worktrees/coin-pay`, on top of the Treasure-colour fix `fb3a85a10`). It adds a fourth ComboRoute sibling, `DecisionProvider::CoinRouteEnabled` (CoinFlipProvider true; `MTG_COIN_ROUTE`, default on; `MTG_COIN_ROUTE_TRACE`).
+- `coinroute::Run` (DecisionProviders.cpp) applies engine actions one at a time via `TurnSolver::CollectActionsForRoute` + `ApplyPlan`, in this order:
+  1. optional land drop;
+  2. cast or tutor Tavern (Muddle, Recruiter);
+  3. cast or Recruiter Efreet;
+  4. Efreet stack at the provider's largest offered count;
+  5. Muddle transmute for Braingeyser;
+  6. Braingeyser at the opponent for the lethal X.
+- The trial runs on copies, trying no land first and then each land in hand. The action is emitted only if the opponent has lost. The apply is all-or-nothing.
+- Wiring in TurnSolver.cpp:
+  - emission in CollectActions after the equip route;
+  - a verified cut in the EnumeratePlans host (land deferred, re-verify by apply) and in the SolveUncached host;
+  - the greedy land fallback treats the route as owning the drop;
+  - breakpoint canon off inside the route;
+  - plan-cache context bits and the enum memo exclude in-route frames.
+- Unit test: `test/unit/test_coin_route.cpp` (added to CMakeLists).
+- **Next:**
+  1. Finish the worktree build (`build/scratch_route_build.log` in the worktree) and fix compile errors.
+  2. Build `mtg-test` and run `test_coin_route`.
+  3. Replay `build/scratch/claude-coin/jobs3.txt` (`route_*`: 8 combo seeds at d3/b10, scoring g1 and g15 at d5/b20) against the `fix2_*` baselines; `MTG_COIN_ROUTE=0` is the control.
+  4. Slower-game audit at d8 b0; then the cost re-measure toward the 3x gate.
+
+### Go-off route: first replays (2026-12-09 ~12:00 UTC, Claude)
+
+The route builds. Replays use 1 thread per game, run concurrently on one box, so compare `route` against `ctl` (same binary with `MTG_COIN_ROUTE=0`, run at the same time). The `fix2` column is the earlier, uncontended pre-route baseline. Each cell is win turn / wall.
+
+| job | fix2 | ctl (route off) | route | route + memo |
+|---|---|---|---|---|
+| 72041/0 d3b10 | T4 / 0.5 s | T4 / 0.5 s | T4 / 0.4 s | T4 / 0.3 s |
+| 72008/0 d3b10 | T6 / 8 s | T6 / 9 s | **T5** / 0.9 s | T5 / 0.4 s |
+| 72037/0 d3b10 | T5 / 0.4 s | T5 / 0.3 s | **T4** / 0.4 s | T4 / 0.2 s |
+| 72127/0 d3b10 | T5 / 31 s | T5 / 50 s | T5 / 55 s | T5 / 55 s |
+| 1011/10 d3b10 | T4 / 0.9 s | T4 / 0.9 s | **T3** / 0.7 s | T3 / 0.5 s |
+| 1014/13 d3b10 | T7 / 47 s | T7 / 75 s | *T8* / 94 s | T8 / 106 s |
+| 2003/1 d3b10 | T5 / 33 s | T5 / 42 s | T5 / 61 s | T5 / 69 s |
+| 3003/0 d3b10 | T5 / 113 s | T5 / 223 s | T5 / 163 s | T5 / 140 s |
+| scoring g1 d5b20 | T6 / 325 s | T6 / 512 s | T6 / 467 s | T6 / 331 s |
+| scoring g15 d5b20 | T5 / 2,555 s | (running) | **T4** / 419 s | **T4 / 277 s** |
+
+- **Control is clean:** with the route off, every win turn and unit count matches `fix2` exactly. Units: 2003 463,447 and 72127 481,688 in both arms.
+- **The memo is sound:** play is identical with and without it (2003: 962,001 units in both arms).
+- **Cost:** wall tracks units. The route's own work is negligible: the traced 2003 game spent 0.26 s in trials and 0.22 s in applies, out of 68 s. Units move both ways:
+
+  | game | units, route vs off |
+  |---|---|
+  | g1 | −15% |
+  | 3003 | −25% |
+  | 72127 | −4% |
+  | 2003 | +108% (same turn, different line) |
+  | 1014 | +53% |
+
+  The route also wins a turn earlier on 4 of 10 games.
+- **Slower game 1014/13:**
+  - It **recovers at d8 b0**: both arms win T4 (`d8_{route,ctl}_1014`).
+  - The game logs (`gl_{route,ctl}`) diverge on turn 4, before the route ever fires. The route arm casts Braingeyser on itself and Gambles for Krark's Thumb; the route-off arm Gambles for Efreet.
+  - So the route causes no misplay. The budgeted search spends its units differently because its lookahead now sees route wins on T5 and later.
+- **Bug found by the unit test, now fixed:** after the Efreet stack resolves, the Efreet has phased out (won flip) or been sacrificed (lost flip). `NextLink` step 4 then returned -1 before step 5 could run (Muddle for Braingeyser). Steps 3 and 4 now fall through. The traced trial logs every candidate action when it stops (`MTG_COIN_ROUTE_TRACE`).
+- **Exact memo:** `coinroute::WinningLandMemo` keeps 32 entries per thread, keyed on `BoardHash` and confirmed by `BoardsEqual`. The procedure is a pure function of the board: coin flips hash (game_seed, card number, n) from the state's own counters.
+- Artifacts are in `build/scratch/claude-coin/` (`cmp.sh fix2 ctl route memo`).
+
+### Stage 4 profile, rebase onto origin, formal cost gate (2026-12-09 ~13:30 UTC, Claude)
+
+**Game 15 control is confirmed:**
+- route off: T5, 35.02M units, 2,405 s;
+- route on: **T4, 4.80M units, 277 s** (−86% units).
+
+**Stage 4 (1,000 card-score games, d5):**
+- Run from worktree `coin-pay` (commit `69af93188`, route + memo + fall-through): `MTG_MEM_BUDGET_MB=2048 MTG_RSS_CAP_GB=18 python3 scripts/analyze_deck.py 'decks/Coin Flip/Coin Flip.cod' --no-rebuild --analyzer-seed 1001 --no-cost-diagnostic --offline`, PID 1400029. Logs: `build/scratch/claude-coin/stage4_route.{json,log}`.
+- All 1,000 card-score games finished in about 80 min at 28 of 32 cores. The slowest game was 995 s; earlier attempts never passed ~150 games in 3 h.
+- `Coin Flip.profile.json` was written (in the worktree).
+- The analyzer then entered its discard analysis, which runs 400 games at d3 on one thread by design.
+
+**Rebase:**
+- Branch `wip/coin-rebase` (worktree `.claude/worktrees/coin-rebase`), commit `4e4e469a4`: the 63 local commits squashed onto origin `7d1e9377e`.
+- Conflicts resolved:
+  - `TriggerKind` keeps both CastDraw and KrarkCoin;
+  - `sizeof(GameState)` is 1872;
+  - the Kruphix bank-tap menu stays gated on the bank fold, while Forbidden Orchard's tap is offered either way;
+  - provider order is keep_mana, then coin_flip;
+  - the viewer audit keeps both param sets;
+  - GT files take origin's version.
+- Full `mtg-test` passes 4,750/4,750. The fast combo seeds reproduce the route's turns.
+
+**Draft suite rows** (rebase worktree, uncommitted): `coinflip`/`coinflip2hg` at the Keep Mana ENTRY shape in smoke, regression and overnight. The unlimited backstop rows are not screened yet.
+
+**Formal cost gate** (`MTG_PGO=0 suite_gate.py --cost "decks/Coin Flip"`, same run as Hinata): **FAIL, 7.89×.**
+- coinflip: 62,826 ms/game at d5/b20 (worst case `coinflip_regression_d5_b20`). Hinata: 7,959 ms/game.
+- Play is strong: average win turn 4.10 (s2002) and 4.48 (s3003) at d5; d3 4.07; d0 5.99.
+- Units are only 0.55–0.63M per game, at about **97 µs/unit** (the earlier census had 14 µs/unit). For example, seed 2022 gi 20 took 272 s on 657K units.
+- So most of the wall is unpriced per-unit work, not search breadth. That is the next lead.
+
+**Cost lead (2026-12-09 13:20 UTC):**
+- **Contention inflates the gate number.** The same game, seed 2022 gi 20 (657,229 units), takes 18 s alone and 272 s inside the full 32-worker tier, with CPU time equal to wall (no waiting). So Coin Flip's large states also pay heavily under contention.
+- **A 32-game batch at d5/b20** (`build/scratch/claude-coin/b32.*`): 32 s/game on average, and 8 slow games hold 911 of the 1,035 core-s.
+- **The worst game is seed 2020 gi 18:** it wins T3 yet costs 415 s and 8.2M units. That is impossible under an 18K-unit decision budget unless some decision runs to a very large ceiling.
+- Census running: `MTG_TURN_CENSUS=build/scratch/claude-coin/census_2020.tsv`, output `c2020.{out,err}`.
+- Also running: the Stage 4 discard step (PID 1400029, single-thread), with a 2-hourly status cron in the session.
+- **Next:**
+  1. Read `census_2020.tsv` to find the decision(s) that blow past the budget and why.
+  2. Fix or fold, then re-run the cost gate from `coin-rebase`. The draft rows there are uncommitted.
+
+**Cost diagnosis (2026-12-09 ~15:00 UTC)** (`build/scratch/claude-coin/`):
+- Census of 2020/18: **72% of the wall is mulligan-bottoming trial games** (`probe=1`, 295 of 415 s). The rest is real-play decisions. Almost every non-trivial decision in both runs to the **25x overrun ceiling** (450K units against an 18K budget). Coin Flip's first pass starts straight at d5 (sparse ladder) and its d5 tree is far larger than the ceiling, so a decision costs about min(tree, 25 x budget).
+- `MTG_BRANCH_HEAVY`: the greedy rollout walk (unbudgeted, uncharged) visits 29M subsets in one d5 game, 25M of them on rollout turn 7. Each untapped **Forbidden Orchard was a 6-way group** (none + WUBRG), so two Orchards multiplied every walk by 36.
+- **Orchard colour fold** (`f0acd1012` on `wip/coin-rebase`, `MTG_ORCHARD_COLOR_FOLD`, default ON, sound): the Orchard offers only the colours `ChosenFloatColorCandidates` admits (the deck-wide pip-demand filter already used for Treasure/Lotus floats). d5 b20, 64 games: units -24..-26% on s2002 and -2% on s3003; avg 4.125 -> 4.094 (s2002), 4.656 unchanged (s3003). It also touches Hinata, Creature Giving and Stuffy Doll, so their GT is owed at landing.
+- **Bottoming-eval A/B** (fold binary, 64 games, units / avg s2002 / s3003): none 41.1M 4.094/4.656; d0 + top-5 29.2M, same; **d0 + top-2 20.3M, same**; units=600 19.5M, 4.125/4.688 (worse). Adopted **d0 + top-2 (the Gods setting) PROVISIONALLY** in the profile; this is the USER's call. When the Stage 4 discard step rewrites the profile, re-add `mulligan.bottom_eval_depth=0, bottom_eval_topk=2`.
+- Formal gate re-run with both: `build/scratch/claude-coin/costgate2.log`.
+
+**Cost gate re-run (2026-12-09 ~14:20 UTC), Orchard fold + bottom_eval d0/top-2: FAIL, 5.09x** (was 7.89x).
+- coinflip 38,560 ms/game (worst `coinflip_regression_d5_b20`) vs Hinata 7,571 in the same run (`build/scratch/claude-coin/costgate2.log`).
+- Per case: d5 s2002 29.4 s/game at 243K units/game (avg 4.100); d5 s3003 47.7 s/game at 392K units/game (avg 4.517); d3 10.1 s/game; 2hg d5 23.2 s/game. Hinata d5 is about 62K units/game at a similar ~100 us/unit, so the gap is UNITS, not per-unit cost.
+- **Why the units:** real-play decisions hit the 25x overrun ceiling (450K units). The start gate's estimate (c_prev x c_prev/c_prev2) under-predicts by up to 155x when the next pass exposes the T3+ menus: 2003/1 T1 d2 = 1,953 -> d3 = 302,510. With the sampled gate (p18) the first pass can be K=5 directly and run to the ceiling (3024/21 T1-T3). Sound folds cut wall per unit but not units while the ceiling binds.
+- **Tavern victim fold** (`9c5ed6d56`, `MTG_COIN_TAVERN_VICTIM_FOLD`, sound identity fold): four untapped Mountains were four victims. 64 games: s2002 byte-identical at -6% units; s3003 same avg, digest moved.
+- **Open (USER):** (1) keep bottom_eval d0/top-2? (2) the remaining 5.09x is search-shape (pass estimator / sampled K versus the 25x ceiling) and engine-wide; options are an engine change, a Coin Flip shape setting, or the `MTG_ALLOW_UNTESTED_DECK` override.
+- Box: the Keep Mana mulligan generation started 14:50 UTC from `.claude/worktrees/km-gen2` (origin aa62432d6), log `build/scratch/claude-coin/kmgen2.log`.
+
+**Stage 4 finished (2026-12-09 18:07 UTC).** The analyzer wrote the profile:
+- 19 card scores, no hand-score gate, lands 1–5.
+- The `coin-rebase` copy already matches it, plus the provisional `bottom_eval` d0/top-2 keys.
+- Its final discard step died with `[Errno 12] Cannot allocate memory` (Python), while the machine had ~18 GB free.
+- The discard step is re-running alone (`--discard-analysis --discard-ab-threads 2`) in the small lane. Output: `build/scratch/claude-coin/discard.{json,log}`.
+- Its result is report-only; adopting a discard policy is the USER's call.
+- The Keep Mana generation finished, validated, and is being adopted on `wip/km-mull` (`.claude/worktrees/km-gen2`).
+
+**Overrun ceiling measurement (2026-12-09 ~21:30 UTC; small lane, 2 threads; `mtg_vf` binary, `prof_k2`, d5 b20, 32 games per seed).** Data for the USER's cost decision; nothing is adopted.
+
+| `MTG_OVERRUN_MULT` | s2002 avg / units | s3003 avg / units | CPU, both seeds |
+|---|---|---|---|
+| 25 (current) | 4.094 / 5.92M | 4.656 / 14.70M | 1,624 s |
+| 8 | 4.156 / 2.45M | 4.719 / 4.67M | 830 s |
+| 4 | 4.156 / 3.72M | 4.656 / 6.70M | 1,095 s |
+
+- At 8x, CPU is about half and each seed is 2 game-turns worse out of 32.
+- Scaled from the worst case, that is roughly 2.5x Hinata. This is an estimate only, not a formal gate run.
+- Cost is not monotonic: 4x costs more than 8x, probably because more passes abort and the ladder retries.
+- A ceiling is a budget re-price: it has no effect at unlimited budget. As a per-deck setting it is still the USER's call.
+- Outputs: `build/scratch/claude-coin/om{8,4}.{out,err}`.
+
+**USER ruling (2026-12-09 ~22:00 UTC): the bottoming override is REMOVED.** In the USER's words: *"We should not EVER be changing the bottoming until the mulligan profile. This is just cheating the gate, which I intentionally made high at 3x one of the slowest decks to accomodate slow bottoming."* And: *"Generally I don't want to accept the vast majority of decks being as slow as Hinata because we have a lot of them and Hinata is very sluggish."*
+- The `bottom_eval` d0/top-2 keys are gone from the `coin-rebase` profile, which now equals the Stage 4 output. So the 5.09x gate above is NOT the deck's number; the real gate is higher and must be re-measured.
+- Direction from the USER: an engine-wide fix to how the search predicts its next pass's cost "might be okay", and Coin Flip "absolutely" needs smart heuristic prunes (in the provider) and go-off mechanics.
+- The Keep Mana value leaf runs first. Coin Flip resumes when it finishes.
+
+**Gate-definition calibration (2026-12-09 ~23:20 UTC), for the USER's idea of a gate at about 0.5x Hinata with bottoming excluded.**
+- Run: Keep Mana `keepmana_regression_d5_s2002`, 60 games, Release snapshot from `wip/km-mull`, `MTG_TURN_CENSUS`, table off (`MTG_EXHAUSTIVE_PROFILE=none`) vs on.
+- Both arms reproduce their GT digests (off `23fb23c9...` = the pre-adoption GT; on `a1aa425c...`).
+- Units per game:
+  - table off: real 16,262, mulligan-trial games (`probe=1`) 139,961, total 156,223;
+  - table on: real 16,562, trials 0.
+- So **pre-table units with bottoming excluded predicted the post-table cost within 1.8%**, and bottoming was 90% of Keep Mana's pre-table cost. One deck and one seed: decks whose keep table moves mulligan rates a lot may drift more.
+- Scratch: `build/scratch/claude-coin/kmcal/`.
+
+**Discard step fixed (`b4c3f60b0` on `wip/coin-rebase`).**
+- `analyze_deck._RunBatch` captured engine stderr in memory.
+- `MTG_DISCARD_TRACE` also prints the Gamble random-discard line for every in-search discard: on Coin Flip ~50K lines/game, so ~3.4 GB per 400 games.
+- Fix: output now streams to files, and the evidence run drops the unread `[discard] real=0` lines. Parse checked identical.
+- The full discard analysis is re-running in the small lane on the `coin-rebase` binary: `build/scratch/claude-coin/discard.{json,log}`.
+
+### 2026-12-10 ~00:40 UTC — baseline gate running; Braingeyser copy split built (Claude)
+
+- **Baseline cost gate, default bottoming** (the USER's definition): `MTG_PGO=0 MTG_RSS_CAP_GB=18 suite_gate.py --cost "decks/Coin Flip"` from `coin-rebase`, log `build/scratch/claude-coin/costgate3.log`. Running beside the Keep Mana value leaf's one-game phase-A tail (~5 cores) and the discard analysis (2 lane cores). Hinata is timed in the same pool, so the contention lands on both sides.
+- **Where enumeration goes** (`MTG_BRANCH_STATS`, d5/b20; `bs_3024_21.err`, `bs_2003_1.err`):
+  - 3024/21 (T4 win, 2.73M units): Braingeyser drives ~85M of 95M odometer. Each copy offers self X ∈ {cap, half, 1, 2, 3} plus the lethal X at the opponent, and copies with several variants cannot join the hand-cast fold. The census prices the interchangeable-copy fold at 5.16x.
+  - 2003/1 (T4 win, 0.71M units): only 0.70M odometer, led by Tavern Scoundrel. That game's cost is not enumeration breadth.
+- **Coin tape vs copy folds, checked and left alone.** Flip results hash the physical card number, so copies of a flip source have different tapes. The hand-cast, activation and Tavern-victim folds all pick the earliest copy. That is the realistic behaviour: real copies are identical, and letting the search choose a copy for its pre-known flips would add clairvoyance. Patching the folds was tried and reverted. Open option for the USER: key flips by name plus a per-name count, so copies are interchangeable by construction.
+- **Braingeyser copy split** (`CoinFlipProvider::DrawXCopyOffered`, a new default-true hook consulted per copy and target in the DrawX loop; `MTG_COIN_GEYSER_SPLIT`, default OFF until A/B):
+  - With 2+ identical copies, the first offers self, the second offers the opponent, and later copies offer nothing.
+  - Off when a Krark trigger is possible this turn: Krark in play, Krark in hand, or a tutor in hand with Krark in the library.
+  - Lossy only because X+Y may fall outside the self X menu.
+
+### 2026-12-10 ~01:15 UTC — baseline gate 7.61x; Braingeyser split is a null; the ceiling holds 61% (Claude)
+
+- **Baseline gate, default bottoming: FAIL 7.61x.** Coin Flip 62,639 ms/game (worst case `coinflip_regression_d5_b20`) vs Hinata 8,230 ms/game in the same run (`costgate3.log`).
+- **`MTG_COIN_GEYSER_SPLIT` A/B** over the gate's searched rows (d3 15 games, d5 s2002 and s3003 at 60 each, 2HG 30; one binary, consecutive full-box batches, `build/scratch/claude-coin/split_ab/`):
+  - All four job digests are **identical**.
+  - Units 84.61M → 84.44M (−0.2%).
+  - The ON arm's wall doubled only because the value leaf's later phases started under it (its CPU time is well below its wall).
+  - Verdict: **no effect**. The flag stays OFF.
+- **Why menu prunes cannot buy cost here** (census of the OFF arm, 1,606 decisions):
+
+  | units as a multiple of the decision budget | decisions | share of units |
+  |---|---|---|
+  | < 1x | 1,053 | 4.7% |
+  | 1-5x | 336 | 12.1% |
+  | 5-20x | 88 | 16.8% |
+  | 20-24.9x | 13 | 5.3% |
+  | **≥ 24.9x (the overrun ceiling)** | **116** | **61.2%** |
+
+  - A pass the start gate admits on an under-estimate runs to the 25x ceiling, is rolled back, and its work is discarded. The exception is an anytime rescue, which keeps an aborted pass only when it proved a strictly better win.
+  - Narrowing the menu only lets that pass go deeper before it hits the same ceiling.
+  - Mulligan-trial (probe) games are **51%** of units in these rows.
+- **Next:** a per-pass trace (`MTG_P16_TRACE`, seed 3024/21) to measure estimate vs actual for each aborted pass, toward the engine-wide pass-cost-estimate fix.
+- **Built but not compiled yet** (they will go into `build/Profile` so the running discard analysis keeps one consistent `build/Release`):
+  - `MTG_COIN_DUP_THUMB`: no second Krark's Thumb while one is in play. A sound fold for this pool, default ON.
+  - `MTG_COIN_TAVERN_KEEP_ENGINE`: heuristic, default OFF.
+
+### 2026-12-10 ~01:50 UTC — USER Braingeyser menu design + smart discard proposal built (Claude)
+USER 2026-12-10: *"When we have enough mana to finish the opponent just do so. When we are low on mana just draw the
+maximum and only when we have like maybe 12+ mana should we consider keeping enough mana to go off with the combo
+... We also need a smart discard heuristic, though, as drawing the maximum can put important cards at risk."*
+Built in `wip/coin-rebase` (uncommitted, default OFF so `build/Release` stays play-identical for the running discard
+analysis):
+- `MTG_COIN_GEYSER_MENU` (`CoinFlipProvider::DrawXCandidates`): lethal at the opponent affordable -> only that cast
+  (no self target); else no opponent cast and self X = {cap}; with `MTG_COIN_GEYSER_KEEP_MANA` (12) or more mana also
+  one keep-back X = cap minus the cost of the combo creatures missing from the battlefield (Tavern 2, Efreet 3).
+  Replaces the agent's `MTG_COIN_GEYSER_SELF_X` modes (deleted).
+- `MTG_COIN_SMART_DISCARD` (`CoinCleanupRanking`): combo-aware keep buckets (one Braingeyser 950; first Tavern /
+  Efreet not on battlefield 900; tutor while the go-off is incomplete 850; land quota 800; Gamble 700; backup Efreet
+  650; 2nd Braingeyser 600; first Thumb 550; 2nd Tavern 500; Stitch 500; Krark 400; Yusri 350; Fiery Gambit 300;
+  Chance Encounter 250; surplus copies / lands last). Candidates = the two most expendable distinct names.
+- A/B: `build/scratch/claude-coin/menu_ab/run.sh` (arms menu, both, disc on the gate's 165 games, lane 2 threads)
+  vs `split_ab` off arm (84.61M units). Then the cost gate. Both defaults are the USER's call.
+- Revised same session (USER): keep-back offers *"whichever or both of Tavern Scoundrel or Frenetic Efreet"* (cap-2,
+  cap-3, cap-5 when both are missing). Discard is now BUCKETED (*"Tutors should fill in for missing pieces that they
+  can get when the piece itself is missing"*; *"for Frenetic Efreet the sacrifice doesn't reallly matter"*): roles
+  kill / Tavern / Efreet filled by the piece or one tutor that reaches it (Muddle: Braingeyser, Tavern; Recruiter:
+  Tavern, Efreet; Gamble: any, last), then land quota, support, surplus (extra Efreets are surplus).
+- 3024/21 replay (one game, T4 win in every arm): base 2.73M units / 359 s / 65 aborted passes; split 2.73M; always
+  {cap,cap-2,cap-3} 2.72M / 303 s / 61 aborted; cap-only 0.99M / 100 s / 0 aborted -- the narrow menu lets passes finish.
+- USER: *"Gamble should be prioritized below other tutors because of the random effect, but should fill in any
+  remaining gaps."* Specific tutors are assigned to open roles first (Efreet <- Recruiter, kill <- Muddle, Tavern <-
+  either); Gamble then fills any role still open, at CORE 900 (specific tutors 920); a spare Gamble ranks 420 (spare
+  tutor 450).
+- USER: *"Another good card is Stitch in Time, particularly if we are using it with Krark's thumb, but these go below
+  hitting 3 mana and the combo. Chance Encounter can be kept if we are missing key pieces like Scoundrel or
+  Braingeyser. In that case we would need 4 mana."* Buckets now: CORE roles 900+; lands to 3 mana 860; Chance
+  Encounter backup 840 (Tavern not in play/hand or Braingeyser not in hand) + its 4th land 830; Stitch 800 (810 with a
+  Thumb in play/hand), first Thumb beside a Stitch 790; then support/surplus as before.
+- Keep Mana value leaf DONE: not adopted, every arm a trade (staged -0.0229 t-25.5 at 1.21x units; nlesc -0.0060
+  1.17x; emul -0.0043 1.10x; nlfit -0.0011 1.10x); E.8 sparse not adopted. USER call.
+- Running: heavy.lock full-core build + `menu_ab/run.sh` (arms menu, both, disc).
+- USER: *"Similarily Fiery Gambit can be good as a backup if the opponent has a creature target. It should go below 1
+  thumb, since you almost require thumb to succeed on all 3 flips."* Fiery Gambit 780 while the opponent controls a
+  creature (else 300); the first Thumb is 790 beside a Stitch OR a live Gambit.
+- USER: keep-back by MINIMUM DRAW, not a mana threshold (*"based on drawing at least x (let's say 5) cards instead
+  ... Efreet out, draw 5 and play the Scoundrel for 9 mana ... scoundrel out ... efreet for 10 ... neither out ...
+  both for 12"*); "you can try a few numbers". `MTG_COIN_GEYSER_MIN_DRAW` (default 5) replaces
+  `MTG_COIN_GEYSER_KEEP_MANA`. A/B arms now menu5/menu3/menu7/both5/disc.
+- USER on Keep Mana: *"That Keep Mana value-leaf option seems to make sense. Though I would like to know how it does
+  vs Hinata."* Chained after the A/B: `build/scratch/claude-coin/km_vs_hinata.sh` (suite_gate --cost in km-gen2 with
+  the staged leaf installed, then without).
+- USER on N: *"there will always be clairvoyant costs no matter which x we choose. I'm thinking of 5 because you want
+  to at least give a decent chance of drawing it and preferring that option rather than just getting benefits when it
+  is clarivoyantly near the top."* So in the menu3/5/7 A/B a lower N winning on turns is NOT evidence for it (the
+  search sees the library order, so a small keep-back draw pays mostly when the piece is clairvoyantly on top). Read
+  the arms for COST; N = 5 is the USER's pick unless cost says otherwise.
+- USER: *"it might actually be a good idea to go even higher for both pieces, since the odds of drawing them both is
+  pretty low even with X=5. Unless we happen to have one in hand, but then we should play that one."* Keep-backs now
+  count only pieces neither on the battlefield nor in hand; the BOTH keep-back needs `MTG_COIN_GEYSER_MIN_DRAW_BOTH`
+  (default 10; P(both in 10 of ~45) ~ 0.4 vs ~0.13 at 5). Arms: menu5 (5/10), both5 (+discard), disc, menu3, menu7,
+  menu5b5 (5/5).
+
+### Braingeyser keep-back: judged NON-clairvoyantly (USER 2026-12-10)
+
+USER: *"I don't think speed is the only sensible thing to consider for the Braingeyser prune, but we should judge the
+quality keeping in mind that clairvoyance can cause issues in this situation. Potentially we want to focus more on the
+non-clairvoyant cost or benefit. i.e. At which point does it make sense to hold back mana non-clairvoyantly?"*
+
+Method (queued behind the clairvoyant 6-arm A/B on heavy.lock): one pooled BLIND batch (`blind_salt` 1-3; the search
+sees a re-randomised library, the real game is unchanged) over the gate's 165 games, four per-job arms
+(`heurarm` slots added): base (menu off), free (menu, search picks), cap (`MTG_COIN_GEYSER_FORCE_CAP`: max draw
+only), keep (`MTG_COIN_GEYSER_FORCE_KEEP`: only the keep-backs whenever one qualifies). Min draw 1 / both 1 so every
+keep-back is offered; smart discard ON in every arm. `MTG_DRAWX_TRACE` logs each REAL draw-X resolution (job, seed,
+turn, X, library, hand), so cap vs keep pairs per game at the first diverging Braingeyser and the paired win-turn
+difference is stratified by the keep-back's draw count: the draw count where forced keep starts beating forced cap is
+the non-clairvoyant threshold. Scratch: `build/scratch/claude-coin/blind_ab/`.
+
+Interim (clairvoyant, menu5 = N 5/10, discard off) vs `split_ab/off`: units 79.5M vs 84.6M (0.94x), wall 601 s vs
+694 s; avg win turn d3 4.067 = 4.067, d5 s3003 4.383 vs 4.500, d5 s2002 4.117 vs 4.100, 2HG 4.133 = 4.133.
+
+#### Clairvoyant 6-arm A/B (165 gate games; units vs `split_ab/off` 84.61M, wall 694 s)
+
+| arm | units | x | wall | d3 | d5 s3003 | d5 s2002 | 2HG |
+|---|---|---|---|---|---|---|---|
+| off (base) | 84.61M | 1.00 | 694 | 4.067 | 4.500 | 4.100 | 4.133 |
+| menu5 (N 5/10) | 79.51M | 0.94 | 601 | 4.067 | 4.383 | 4.117 | 4.133 |
+| menu3 (3/10) | 78.54M | 0.93 | 647 | 4.067 | 4.383 | 4.117 | 4.133 |
+| menu7 (7/10) | 79.38M | 0.94 | 616 | 4.067 | 4.383 | 4.117 | 4.133 |
+| menu5b5 (5/5) | 79.52M | 0.94 | 598 | 4.067 | 4.383 | 4.117 | 4.133 |
+| disc (discard only) | 68.65M | 0.81 | 577 | 4.067 | 4.417 | 4.067 | 4.100 |
+| both5 (menu5 + discard) | 53.75M | 0.64 | 456 | 4.000 | 4.333 | 4.067 | 4.067 |
+
+N barely matters clairvoyantly (menu5 / menu7 / menu5b5 share 3 of 4 digests: the keep-backs rarely qualify at
+those draw counts); the cost comes from the menu cut + the discard together. Projected gate (d5 pooled ms/game scales
+~ units): 7.61x * (44.53/64.54) ~ 5.2x Hinata -- still over 3x.
+
+#### Keep Mana staged leaf vs Hinata (suite_gate --cost, same run)
+Leaf ON 1257.8 ms/game = 0.31x Hinata (134.9 core-s); leaf OFF 553.4 ms/game = 0.14x (76.9 core-s). Both PASS; the
+leaf makes the worst gate row (keepmana2hg d5 b20) 2.27x slower. Adoption is the USER's call.
+
+#### USER rulings 2026-12-10 (after the A/B)
+- Smart discard: *"It is fine to just turn on without blind search."* -> `MTG_COIN_SMART_DISCARD` DEFAULT ON (coin-rebase,
+  uncommitted with the batch).
+- Keep Mana leaf: *"We could adopt, but we should first try the sparse ladder at higher budgets. If that recovers the
+  same quality at lower cost then we should go with it instead."* Queued behind the blind batch on heavy.lock:
+  `build/scratch/claude-coin/km_sparse/` (km-gen2 binary, freeze src 0c53e29f), E.5's seeds 600000..607000 x 1000, d5,
+  arms innermost: live b20, staged leaf b20, live b40, sparse b20/b30/b40/b60. Compare each to live b20 on paired
+  delta and units; sparse wins if some budget matches staged's -0.0229 at < staged's 1.21x units.
+
+#### Keep Mana sparse ladder at higher budgets (USER ask 2026-12-10) -- does NOT beat the staged leaf
+`build/scratch/claude-coin/km_sparse/`, 8 x 1000 paired games (E.5 seeds), d5, units vs live b20:
+
+| arm | delta | t | better/worse | units |
+|---|---|---|---|---|
+| staged leaf b20 | -0.0291 | -8.7 | 260/64 | 1.21x |
+| live b40 | -0.0146 | -5.5 | 138/7 | 1.45x |
+| sparse b20 | +0.0006 | +2.2 | 0/5 | 0.98x |
+| sparse b30 | -0.0094 | -4.2 | 90/8 | 1.22x |
+| sparse b40 | -0.0151 | -5.6 | 143/8 | 1.41x |
+| sparse b60 | -0.0239 | -7.6 | 226/12 | 1.71x |
+
+The sparse ladder's gain is the budget (sparse b40 = live b40); even b60 stays short of the leaf at 1.4x its cost.
+Per the USER's conditional, the staged leaf is ADOPTED: `km_adopt.sh` (cp staged -> decks/Keep Mana/Keep Mana.value.json in
+km-gen2, clear E6/E7/E7b markers, `valueleaf.sh run`) queued on heavy.lock behind the blind resume.
+
+#### Blind batch crash: STACK OVERFLOW in TapForCostBacktrackWorker (engine defect, open)
+The first blind run died at 49 min (SIGSEGV, 14/48 jobs banked): dmesg shows the fault on a stack probe in
+`TapForCostBacktrackWorker` (one recursion level per tapped source, ~15 KB frames; 8 MB thread stack = ~550 levels).
+Resume (`blind_ab/run2.sh`): 1 GB RLIMIT_STACK (glibc sizes thread stacks from it), `--resume`, and
+`MTG_TAP_DEPTH_TRACE` (new, diagnostic) to name the game that descends past 300 levels. Fix owed after the shape is known.
+
+#### BLIND keep-back study RESULT (1980 games, salts 1-3; blind1 + blind2 resume)
+Forced keep vs forced cap, paired at the first differing Braingeyser self-cast, by the keep-back's draw count
+(win-turn delta keep - cap; + = keep slower; unwon = 9):
+
+| keep draws | std d5 n / mean / better-worse | 2HG | std d3 |
+|---|---|---|---|
+| 1-2 | 30 / +0.80 / 5-18 | 8 / -0.13 / 3-2 | 5 / +1.00 / 1-4 |
+| 3-4 | 18 / +0.78 / 2-11 | 1 / +1.00 | 2 / -0.50 / 1-0 |
+| 5-6 | 7 / -0.14 / 1-1 | 1 / 0 | |
+| 7-9 | 7 / -0.29 / 2-0 | 1 / 0 | |
+| 10+ | 3 / -0.67 / 2-0 | | |
+| keep arm skipped the cast | 18 / -0.22 / 5-1 | 4 / -1.00 / 3-0 | |
+
+390 of 495 pairs never differed. Non-clairvoyantly a keep-back that draws fewer than 5 cards LOSES (7-29 over 48 std
+d5 games); at 5+ it is neutral-to-better (5-1 over 17, too few to separate 5 from 7 or 10). Row averages (pooled):
+d5 s2002 cap 5.122 / keep 5.183 / free 5.156 / base 5.178; s3003 5.478 / 5.539 / 5.467 / 5.483; d3 4.911 / 5.000 /
+4.911 / 5.000; 2HG 5.389 / 5.311 / 5.356 / 5.356. Blind play is ~1 turn slower than clairvoyant overall (the size of
+the clairvoyance the user flagged). Supports the USER's minimum draw of 5.
+
+#### Stack overflow reproduces CLAIRVOYANTLY
+The discard analysis (bjm703lb7) died the same way (SIGSEGV, same ip) in its control d3 arm. Single-game repro:
+seed 920184 game_index 184, d3 b10, menu off, discard off (`build/scratch/claude-coin/tapdepth/m1.json`). The trace
+shows depth 300 while paying cost MV 5-10 on ~320-permanent boards, inside searches (real=0) -- the DFS descends through
+sources that do not advance the payment. Root-causing.
+
+#### Stack overflow ROOT CAUSE + fix (MTG_BT_GENERIC_SURPLUS, sound fold, default ON)
+Trace at depth 300 (seed 920184 gi 184, search copy): `cost={3}{U}{R}{R} floating W294 U4 B0 R0 G0 C1 tot299 ::
+Treasure Token=294t/6u`. A Treasure's first colour branch is White (the generic-only representative); the DFS
+took it at every level -- 294 Treasures tapped for W -- before trying red, and the ~15 KB frames overflowed the 8 MB
+stack. Even where it does not crash, such a payment sacrifices hundreds of Treasures for one spell. Fix
+(TapForCostBacktrackWorker): once floating.Total() >= cost.ManaValue() (every generic pip covered), skip any colour
+branch the cost does not name (no coloured / hybrid / {C} pip) -- it can only pay generic, so it cannot turn a colour
+failure into a success. Not applied with a twobrid or snow pip (extra generic can help those). =0 restores the old DFS.
+A play change wherever the old DFS tapped a surplus generic source first (it now taps a subset): validate as a
+play change (smoke/regression GT at landing).
+
+#### Generic-surplus v1 was not enough; per-colour deficit test (v2)
+The first version (skip colours the cost does not name) still overflowed: trace `floating W1 U297` for
+{3}{U}{R}{R} -- once the {U} pip was covered the DFS kept tapping Treasures for blue. v2 (`BtColourStillHelps`): with
+generic covered, a colour branch is taken only while that colour is still short (cost pip > floating of that colour,
+or a hybrid pip names it). v2 replay: no overflow, exit 0, T5 -- but **1043 s for one d3 b10 game** (1.82M units,
+~0.57 ms/unit). perf: the time is payment (`TapForCostSharedOnceImpl`, `TapFlowInfeasible`, `EffectiveProduces`,
+`PaySacSpendableNow`).
+
+#### USER ruling 2026-12-10: Braingeyser menu DEFAULT ON at MIN_DRAW 5 / MIN_DRAW_BOTH 10
+USER: *"Okay, sounds good on the X=5 or more call. Let's go with it."* `MTG_COIN_GEYSER_MENU` now reads
+`EnvOn(..., true)` in coin-rebase (=0 -> the base menu).
+
+#### The Treasure source cap missed carried-over Treasures (MTG_COIN_TREASURE_CAP_OLD, sound fold, default ON)
+`MTG_COIN_TREASURE_SRC_CAP` (offer at most MV plain Treasures to one payment) admitted only `fresh_hold_exempt`
+Treasures, and the untap step clears that bit. Seed 920184's 300 Treasures were all from earlier turns, so the
+backtracker's source list was ~310, the 64-source failure memo switched off, and every node re-ran the flow oracle
+-- the root of both the stack overflow and the 1043 s. Fix: a plain Treasure that did not enter this turn is its own
+interchangeable class, capped at the same MV (the two classes stay apart: entered_this_turn distinguishes them on
+the board after payment). =0 restores the fresh-only cap. Replay pending (`tapdepth/mtg4`, out5/err5).
+Identity check (`build/scratch/claude-coin/trskip`, same mtg5 binary, MTG_PAY_TREASURE_SKIP=1 vs 0, d3 b10 seed
+7100000): Maze's End 30, Mirrorwing 30, Pirates 30, Coin Flip 20 games -- **all four digests and unit totals
+identical**. Wall not comparable (arms ran sequentially under different lane contention; the =1 arm read slower on
+the three small decks while other lane jobs overlapped it) -- an uncontended wall A/B is owed before landing.
+gi 184 with the skip: 1043 -> 705 (cap) -> 504-525 s, same digest throughout; payment share 35% -> 14%. Seed 920175
+gi 175 (mtg4): 980 s, T4, 7.97M units -- a search-VOLUME game, not a per-node one; turn census running.
+
+#### gi 184 log and gi 175 census (2026-12-10 ~07:00 UTC)
+- gi 184 (`tapdepth/glog2`): T4 main 2 Efreet go-off makes 56 Treasures with no kill in hand; two Stitch in Time
+  extra turns grow the board 60 -> 76 -> 150 -> 166 Treasures before the T5 (credited) win. Search copies reach ~317.
+- gi 175 (`tapdepth/census175.tsv`, MTG_TURN_CENSUS, mtg5): 62 decisions, **33 end at exactly 225K units = 25.0x
+  the 9,000-unit decision budget** (the overrun ceiling, `MTG_OVERRUN_MULT` 25), 14-32 s each, many on T1-T4 before
+  any go-off. Decision #0 is turn 1 with an EMPTY board: 43% rollout steps, 42% greedy fallback, 15% lookahead
+  candidates; 6 aborted iterative-deepening passes worth 465K units. So this game's cost is pass-admission waste
+  (passes the predictor admits that then overrun), not Treasures -- the USER's "engine-wide fix to how the search
+  predicts its next pass's cost". Census of the gate's d5 b20 row running (`build/scratch/claude-coin/census_d5`) to
+  split the deck's cost between the two shapes.
+
+#### Cost gate re-run, 2026-12-10 07:28 UTC: **4.72x FAIL** (was 7.61x)
+`MTG_BIN=build/Profile/mtg` (coin-rebase 3f5f64ed2 source: menu ON, smart discard ON, both Treasure folds, restricted
+generic-surplus fold), `gate4.log`: coinflip 33,789 ms/game (worst coinflip_regression_d5_b20), hinata 7,156, both in
+one run. 62.6 s -> 33.8 s per game (-46%). The 3x line needs ~21.5 s: another 1.57x.
+- **The earlier 12-10 "7.61x" re-read was STALE:** the regression tier's unit gate failed (test_mana_oracle: the first
+  GENERIC-SURPLUS form was unsound with land auras -- see below), regression.sh exited 1 before the batch, and
+  suite_gate.py parsed the 00:29 batch.log. Fixed: the gate now fails when no new batch.log is written (3f5f64ed2).
+- **GENERIC-SURPLUS soundness fix:** a tap's extra land-aura / lens / untap-host mana can be the missing colour
+  (Mariposa + Fertile Ground; two of them would make {U}{U} unpayable). The skip now applies only when the tap yields
+  nothing but the branch colour. 128/128 regression unit tests.
+
+#### Where the remaining cost is (census d5 b20, seeds 2002.., 20 games, `census_d5/`)
+- 58% of units are mulligan-trial (probe) games -- default bottoming, which the 3x allowance exists for (USER).
+- 6 of 119 decisions sit at the 25x overrun ceiling (450K) = 62% of units (4 probe, 2 real). They abort at **pass 1**
+  (depth 1): the first pass alone overruns, so this is not the predictor admitting a deeper pass. One such pass
+  (seed 2020 T2): 47.6K rollouts, 349K lookahead candidates in 26K lists, 11.2M greedy-walk visits.
+- Branch stats (seed 2020, `bs_2020.err`, 55M walk visits): the heavy walk shapes are two Tavern Scoundrels' victim
+  groups (7-8 options: Orchard, Cascade Bluffs, Mountain, Island, a 2nd Mountain, Krark's Thumb, the other Tavern, a
+  Treasure) x Orchard bank-mana x2 x Fiery Gambit casts, in rollout turns.
+- Next: A/B of `MTG_COIN_TAVERN_KEEP_ENGINE` (existing, never measured) and new `MTG_COIN_TAVERN_LAND_REP` (cheapest
+  tapped + cheapest untapped land victim only), both heuristic, default OFF, heurarm slots; pooled on the gate rows
+  (`build/scratch/claude-coin/victim_ab`).
+
+#### Tavern victim prunes, gate rows (train seeds), 2026-12-10 07:45 UTC (`victim_ab/ab.out`, one pooled batch)
+| arm | units (4 rows) | d5 ms/game (2002+3003) | 2HG ms/game | projected gate | d3 / d5 s2002 / d5 s3003 / 2HG avg |
+|---|---|---|---|---|---|
+| base (menu+discard ON) | 51.8M | 34.4 s | 28.3 s | 4.80x | 4.000 / 4.050 / 4.333 / 4.067 |
+| KEEP_ENGINE | 0.75x | 23.7 s | 19.2 s | 3.31x | 4.000 / 4.050 / 4.333 / 4.100 |
+| KEEP_ENGINE + LAND_REP | 0.64x | 19.8 s | 15.2 s | **2.77x** | 4.000 / 4.067 / 4.317 / 4.100 |
+Net turns +1 for each arm over 165 games (noise). Held-out run (seeds 6006/7007 d5 x150, 2HG x80, d3 x60, 1320
+games) running: `victim_ab/ho.out`. Note: coin flips hash `game_seed`, and blind mode (`blind_salt`) re-randomises only
+the library, so every arm here is flip-clairvoyant; that bias favours the UNPRUNED arm (it can exploit the tape when
+choosing a victim), so a neutral result is conservative for the prunes.
+
+#### Tavern victim prunes, HELD-OUT (seeds 6006/7007, 1320 games, `victim_ab/ho.out`, flip-clairvoyant = conservative)
+| row (games) | base | KEEP_ENGINE | KEEP_ENGINE + LAND_REP |
+|---|---|---|---|
+| d5 s6006 (150) | 4.393 | 4.380 (-2 turns) | 4.367 (-4) |
+| d5 s7007 (150) | 4.480 | 4.460 (-3) | 4.433 (-7) |
+| 2HG d5 (80) | 4.425 | 4.463 (+3) | 4.463 (+3) |
+| d3 (60) | 4.400 | 4.383 (-1) | 4.433 (+2) |
+| net turns / units | -- / 147.6M | **-3 / 0.78x** | **-6 / 0.61x** |
+| d5 / 2HG ms per game | 35.1 / 39.6 s | 26.3 / 34.8 s | 19.6 / 26.2 s |
+Both arms are net better and much cheaper. 2HG is the heavy-tailed shape on these seeds (26 s/game even with both).
+Defaults are the USER's call (lossy heuristics); recommended ON (both). Gate with both ON via env running (`gate5.log`).
+
+#### Cost gate with both Tavern victim prunes ON (env only), 2026-12-10 08:17 UTC: **2.51x PASS**
+`gate5.log`: coinflip 16,909 ms/game (worst coinflip_regression_d5_b20) vs hinata 6,741, same run. The source defaults
+are still OFF: whether they ship is the USER's call (question asked 08:10). If ON: flip both defaults, re-run the
+gate from source defaults, then admission (regression rows + GT accept) -> mulligan profile -> value leaf.
+
+#### 2026-12-10 08:45 UTC: defaults ON (USER), Treasure-skip gated, flip-blind instrument
+- **USER: both Tavern victim prunes default ON** (*"the changes make sense logically to me ... your suggestion seems
+  reasonable"*). Source defaults flipped in coin-rebase; `=0` restores the full menus.
+- **Treasure skip gated on board size** (`bn >= 32`, cheap field prefilter, coin-rebase ef9811657). ABBA x120
+  (Maze's End / Mirrorwing / Pirates d3b10): +1.2% total wall (ungated +3.0%), per-deck deltas inside same-arm
+  spread, digests identical. Coin Flip seed 920184: 167 s skip ON vs 232 s OFF, same digest.
+- **Blind mode now hides coin flips** (USER: *"non-clairvoyant should also not be able to predict the coin flip"*).
+  `GameState::coin_flip_salt` (0 in real play = the old hash, byte-identical) is set on the blinded SEARCH copy
+  (`MTG_SEARCH_BLIND_FLIPS`, default ON inside blind mode); AI predictions from the real state
+  (`CoinFlipPredictAt`: Yusri's count, the attack check, Fiery stop counts, the solver's Fiery enumeration) read
+  an independent blind tape. Every earlier "blind" Coin Flip number (incl. the Braingeyser menu check) was
+  flip-clairvoyant. Known gap: the executor does not re-solve after a real flip lands differently from the
+  plan's (draws have breakpoint machinery; flips do not), so blind Coin Flip play is pessimistic in absolute
+  terms; arms of an A/B share it.
+- USER goal restated: Coin Flip in the regression suite and playable in the viewer for references. Next:
+  backstop screen -> smoke/regression/overnight scoped runs + accept -> batched landing.
+
+#### 2026-12-10 09:20 UTC: admission worktree, discard analysis, DUP_THUMB ON
+- **Admission worktree** `.claude/worktrees/coin-admit` (wip/coin-admit) = coin-rebase rebased onto
+  origin/phase-1-2-deck-analyzer (46 behind; HeuristicArm slot lists + test_pirates_provider routing union-merged).
+  Identity: 64 games d3 b10 s2002, old binary with the prunes ON via env vs new source defaults: same digest
+  be3d182b336ff68e.
+- **Discard analysis: STATUS_QUO_OK** (every card at the searched optimum, mean regret 0.0). Report only.
+- **`MTG_COIN_DUP_THUMB` now default ON in source** (it was held OFF only to keep the discard run's binary
+  play-identical; a sound fold, see the code comment).
+- **Backstop screen** (28 blocks x3 games, d3+d5, b0, abandon 2M, MTG_SLOW_GAME_MS=5000; 52/56 jobs, the 4
+  unfinished were the slowest blocks): ~1/3 of blocks lose a game to the 2M-unit cap. All 3 games under ~6 s total
+  at BOTH depths: 30001, 30041, 30101, 30341, 30381, 30541. Re-screened on the DUP_THUMB-ON binary before use.
+
+#### 2026-12-10 10:10 UTC: full smoke+regression on wip/coin-admit (rebased) -- what the branch moves
+- Backstop rows committed (f8611f9ac). Scoped Coin Flip run: all keys NEW (not yet accepted).
+- **Reference stage FAILS on the branch, passes on origin** (origin-base worktree, 25c36677a): 6 enum-gap + 2
+  shuffle-dead in Hinata/Stuffy refs, all from the Orchard rules correction (recordings relied on the illegal free
+  Spirits). A replay-only legacy-Orchard-tap FALLBACK repair is in progress on wip/coin-refs (27/29 Orchard refs pass).
+- **Split GT halves fixed:** the squash carried 8 unaccepted Orchard-deck smoke `.wins`; restored to origin's side
+  (071048f4a). Origin binary reproduces its own GT digests (8 failing jobs checked), so every move below is ours.
+- **Per-config audit (loss scored 12):** non-Orchard decks neutral or better (searched: Maze's End smoke d5 +1,
+  regression d5 -2 / d3 -1; d0: Worldfire 9+5 losses -> wins, Mirrorwing better, Melira/Cyclone one game each;
+  ~20 decks d0 play-only digest changes = shared payer changes). **Orchard decks slower:** Creature Giving d5
+  regression +87 / +83 turns over 150 games each (76/70 slower, 0/1 faster), smoke d5 +19/50, 2HG +12; Stuffy d5
+  +10/+10, smoke +11; Hinata searched ~neutral; Orchard-deck d0 much slower. gi51 (CG d5 s2002): old line won T5 on
+  three free Spirits feeding Defense of the Heart -- the legal equivalent (tap the Orchards for DotH) exists, so
+  whether the search finds Orchard-tap lines is an open question. Classifier (4x/16x) running.
+
+#### 2026-12-10 11:10 UTC: Orchard last-priority tap; attribution of the Orchard-deck slowdown
+- **New sound fold, wip/coin-admit 186d9c613** (`MTG_ORCHARD_LAST_PRIORITY_TAP`, default ON): an Orchard still
+  untapped at the end of the turn cycle is tapped just before our untap step (executor + rollout, after
+  PerformPreUntapBank), giving the opponent its Spirit. The engine had no decision point there, so that legal
+  per-cycle Spirit was unfindable; the goldfish opponent's creatures never act, so the tap weakly dominates.
+- Scoped tiers (Orchard decks + Coin Flip) vs origin GT: Hinata improves (d0 +46 -> +23 regression, +38 -> +5 smoke;
+  searched now net -2 to -4 per row), Creature Giving / Stuffy barely move (their Orchards are already tapped every
+  turn; Stuffy d0 identical).
+- **What remains is the old model's front-loading, which no legal line can reproduce:** the old engine made each
+  turn's Spirit at turn START, before upkeep. Defense of the Heart's intervening-if checks at the beginning of upkeep,
+  before any priority, so only Spirits from earlier turn cycles can count. Like-for-like slower games (CG d5 s2002
+  gi108, gi147: same line, 2-4 less drain) match. Classifier: smoke 18 churn / 43 persist, regression 111 / 87,
+  essentially all Orchard decks; the one non-Orchard persist (Maze d5 s2002 gi127) diverges in draws (variance; the
+  row is net -2). So Creature Giving ~+0.55 turn/game at d5 and Stuffy ~+0.07 are the cost of the rules correction.
+- Reference repair: legacy Orchard-tap fallback continuing on wip/coin-refs (re-measured on top of 186d9c613).

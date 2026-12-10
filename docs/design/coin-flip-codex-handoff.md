@@ -1,0 +1,130 @@
+# Coin Flip: handoff to Codex (2026-12-10)
+
+**Your job:**
+1. Finish everything left for Coin Flip except artifact generation. That means: get it into the regression suite, land it on `phase-1-2-deck-analyzer`, and move the primary checkout up so the USER can record Coin Flip references in the play viewer.
+2. Then start on a new deck.
+
+**Rules and history:**
+- Read `CLAUDE.md` first. Every hard rule in it applies.
+- The full history is in `docs/design/analysis-Coin Flip.md`, the ledger. Checkpoint your progress there.
+
+## USER rulings that apply (verbatim)
+
+- Goal: *"Our goal is to get Coin Flip in the regression tests and to the point I could make references for it in the play viewer."*
+- Forbidden Orchard, 2026-12-10: *"There should be no cost to Stuffy Doll or Hinata, since you can just tap it to make the spirit. The Defense of the Heart case is a different story and will have to be fixed as you said. In particular tapping it in the upkeep won't do the trick because it checks the condition at the start of upkeep to decide whether the trigger goes on the stack and upon resolution of the trigger to decide if it fires."*
+  - Creature Giving's slowdown from Defense of the Heart is accepted.
+  - Any Stuffy Doll or Hinata slowdown is a search defect to fix, not a cost to accept.
+- Keep tables and value leaves fitted to the old Orchard model: *"No, we'll let the artifact queue handle that when it is run next."* Do not regenerate artifacts as part of this work.
+- Hinata's Orchard-tap prune: the ruling above already decides it, and it is not a question for the USER. If the prune costs Hinata games once the fix is in, lift it or fix it, and report what you did.
+- Tavern Scoundrel victim prunes, `MTG_COIN_TAVERN_KEEP_ENGINE` and `MTG_COIN_TAVERN_LAND_REP`, are both default ON. USER: *"But the changes make sense logically to me. Frankly, I rarely consider that ability at all in this deck, so your suggestion seems reasonable."*
+- Braingeyser menu, for X=5 or more: *"Okay, sounds good on the X=5 or more call. Let's go with it."*
+- Non-clairvoyant play: *"What is the quality cost and how about with non-clairvoyant? Note that non-clairvoyant should also not be able to predict the coin flip."*
+  - The flip-blind instrument is built: blind mode hides coin flips.
+  - Still owed: a flip-blind A/B of the two Tavern victim prunes (step 9).
+
+## Branches and worktrees
+
+All of these are pushed to origin.
+
+| Branch | Worktree | What it holds |
+|---|---|---|
+| `wip/coin-admit` @ b49121dee (+ this doc) | `.claude/worktrees/coin-admit` | **The landing candidate.** Origin plus 14 commits: the Coin Flip squash (7fee7a674), the suite rows and backstop, the deck profile, the prunes, the Orchard last-priority tap (186d9c613, a sound fold, default ON), and the legacy-Orchard reference repair (b49121dee). |
+| `wip/orchard-pretap` | `.claude/worktrees/orchard-pretap` | Orchard pre-cast tap fix, in progress (next section). |
+| `wip/km-mull` @ 63478edf5 | `.claude/worktrees/km-gen2` | Keep Mana value leaf plus play setting and GT (ad9c2513b), and its suite_cost entry (63478edf5). Not landed; it lands in the same batch. |
+| `wip/coin-refs` | `.claude/worktrees/coin-refs` | Same commit as coin-admit's reference repair; scratch. |
+| `backup/primary-2026-12-10` @ af3038fa6 | (none) | Backup of the primary checkout's HEAD. The primary is 401 commits ahead of origin and 100 behind. Its Coin Flip work is squashed into coin-admit. |
+
+**Primary checkout `/workspaces/MagicDeckTester`:**
+- It is on `phase-1-2-deck-analyzer` with local, unpushed commits.
+- `test/ref_bench.json` is modified by someone else. Never stage, restore or overwrite it.
+- `build.lock` and `run4.pid` are untracked. Never stage them.
+- Never run `git commit -a` there.
+
+**Scratch worktrees** under `.claude/worktrees/`: `origin-base`, `origin-baseline`, `coin-rebase`, `coin-pay`, `coin-refs`, `km-gen`, `km-tb`, and later `orchard-pretap`.
+- Remove them only after landing, after `python3 scripts/check_references_safe.py`, and only with `scripts/safe_worktree_remove.sh`.
+- Leave the `/tmp/mdt-coin-*` worktrees in place unless the USER asks for a prune.
+
+## What is in flight (at about 11:00 UTC)
+
+1. **Full `regression.sh --both`** on coin-admit b49121dee.
+   - Log: `build/scratch/claude-coin/final_both.log`.
+   - Run under `flock build/heavy.lock`, with `MTG_PGO=0 MTG_RSS_CAP_GB=20`.
+   - Its main use: confirm the reference stage passes. Expect 0 failing references; the 8 Orchard references are repaired by the fallback.
+   - **Do NOT accept GT from this run.** Stuffy and Hinata will change again once the pre-tap fix is in.
+2. **Orchard pre-tap fix**, being done by a Claude subagent on `wip/orchard-pretap`.
+   - If it hands off, its notes are in `logs/orchard-pretap/handoff.md` in that worktree. Otherwise read the branch's commits.
+   - The diagnosis, from smoke key `stuffy_smoke_d5_s1001` gi6 (seed 1007):
+     - The old engine wins on turn 3 with Blasphemous Act for {2}{R}, with 6 creatures on the battlefield.
+     - The legal line is: tap the Orchard first (Spirit #3; the mana floats), then cast Act with the floating mana plus 2 lands.
+     - The new engine never finds that line, even at 16x budget, and wins on turn 4.
+   - Two causes:
+     1. A plan's `BankManaTap` is applied in the TRAILING pass, after the plan's casts. See the rollout at `src/ai/TurnSolver.cpp` ~88107 and the executor at `src/ai/AIEngine.cpp` ~7985. An Orchard tap must come before the casts, because cost is locked at rule 601.2f and targets are chosen at 601.2c.
+     2. `AffinityFeedCount` / `SameTurnAffinityDiscountFor` (`TurnSolver.cpp` ~9541) do not credit a same-plan Orchard Spirit to Blasphemous Act's discount.
+   - The same timing need applies to Hinata's "{1} less per target" and to Coin Flip's Fiery Gambit target.
+   - The games that stayed slower at 4x/16x budget are listed in `build/scratch/claude-coin/classify_{smoke,regression}.log`: about 30 Stuffy games and 3 Hinata games.
+
+## Remaining steps, in order
+
+1. **Finish the pre-tap fix.**
+   - It must hold executor/rollout lockstep and have a unit test.
+   - The Stuffy and Hinata games that stayed slower at 4x/16x budget must recover, or each remaining one must be explained by different draws.
+   - Then check Hinata's Orchard `BankManaTap` prune, `HinataProvider::CollectedActionAllowed` in `src/ai/DecisionProviders.cpp`. Per the USER, a prune that costs games goes.
+2. **Cherry-pick the fix onto `wip/coin-admit`.**
+3. **Cherry-pick `wip/km-mull`'s ad9c2513b and 63478edf5.**
+   - Expect conflicts in `test/regression_gt.txt` and `test/gt_logs`. Do not hand-merge the numbers.
+   - Take either side, rebuild, run `regression.sh --both --deck=keepmana,keepmana2hg`, accept it, then run `python3 test/check_gt_logs.py`.
+4. **Rebuild** with `./build.sh`. Then run the full unscoped `MTG_PGO=0 MTG_RSS_CAP_GB=20 bash test/regression.sh --both` under the heavy lock.
+5. **Audit the run:**
+   - Run `bash test/classify_turn_later.sh smoke` and `... regression` on the slower games.
+   - Expected result: only Creature Giving stays slower (Defense of the Heart; accepted). Before the fix it was about +0.55 turns/game at d5.
+   - Stuffy and Hinata should be neutral or better.
+   - Non-Orchard decks were neutral or better in the last full audit. Their d0 rows move on shared payer changes.
+6. **Accept the ground truth.**
+   - Accept with `bash test/regression.sh --both --accept`. Use `--accept-with-regressions` with a note naming the Creature Giving / Defense of the Heart rules cost.
+   - Then run `python3 test/check_gt_logs.py` (0 stale) and commit the GT.
+   - Leave the coinflip overnight rows to the daily overnight run. Do not run the overnight tier.
+7. **Check the cost gate.**
+   - Run `python3 scripts/suite_gate.py --cost "decks/Coin Flip"`. It must be ≤ 3x Hinata; it passed earlier at 2.51x.
+   - Re-measure only if the fix changed Coin Flip's cost noticeably.
+8. **Land the batch.**
+   1. `python3 scripts/push_queue.py join`, then wait for the lease with a background `push_queue.py wait`.
+   2. At the lease:
+      - `git fetch` and `git rebase origin/phase-1-2-deck-analyzer`.
+      - `python3 scripts/check_references_safe.py`.
+      - `./build.sh`.
+      - Smoke as `python3 scripts/landing_scope.py` scopes it (likely full), with `MTG_PGO=0`, under `push_queue.py hold --`.
+      - `check_gt_logs.py`.
+      - `push_queue.py land`.
+   3. Bring the ledger along. The newest `docs/design/analysis-Coin Flip.md` is the primary checkout's version from af3038fa6; this commit copies it into coin-admit.
+   4. Start a background CI watch: `gh run watch <id> --interval 60`. A red run comes first.
+9. **Move the primary checkout up to origin.** This is what makes Coin Flip appear in the viewer.
+   - First check the primary for uncommitted or unpushed references with `check_references_safe.py`, and commit and push any it lists.
+   - `backup/primary-2026-12-10` already preserves the primary's HEAD.
+   - Confirm the primary's unique commits are Coin Flip work that is now on origin. For example, `git diff origin/phase-1-2-deck-analyzer af3038fa6 --stat` should show only stale or superseded paths. Raise anything else with the USER before moving.
+   - Then `git -C /workspaces/MagicDeckTester reset --keep origin/phase-1-2-deck-analyzer`. `--keep` preserves the modified `test/ref_bench.json`.
+   - Tell the USER to restart the viewer from the primary checkout. That is the only place it may run.
+10. **Leftovers, not artifacts:**
+    - Flip-blind A/B of the two Tavern victim prunes.
+    - Remove the scratch worktrees (see above).
+    - Coin Flip's mulligan profile and value leaf belong to the artifact queue, not this handoff. Mulligan comes before value leaf. Never change bottoming before the mulligan profile.
+
+## Then: a new deck
+
+- Follow `.claude/skills/analyze-deck.md`.
+- The USER chooses the deck. If they haven't named it, ask, and finish the Coin Flip steps meanwhile. "Which deck" is a genuine fork, but never let the box sit idle over it.
+- Two existing deck folders currently fail `scripts/suite_gate.py --require`: `Blood Sun` and `Enchanted Evening`. They are not necessarily the next deck.
+- A new deck must pass the 3x-Hinata cost gate and enter the suite before any mulligan profile or value leaf.
+
+## Hazards that have already bitten this work
+
+- **Split GT halves.** After any rebase or cherry-pick that touches GT, run `test/check_gt_logs.py`. On 2026-12-10, 8 stale `.wins` files rode in with a squash.
+- **References are commit-only.**
+  - A reference that stops replaying is ours to fix.
+  - The pre-correction Orchard references replay through the `--legacy-orchard-turn-tap` fallback in `test/viewer_protocol_check.py`.
+  - New recordings carry an `orchard_tap_trigger` stamp.
+- **Running work.**
+  - One heavy process at a time, under `flock /workspaces/MagicDeckTester/build/heavy.lock`.
+  - Small jobs go through `scripts/box_lane.sh --slots ≤2`.
+  - Set `MTG_RSS_CAP_GB=20` on every engine run on this box.
+  - Never wrap a command in a timeout.
+- **`.wins` format:** `gi winturn digest`. A win turn of -1 is a LOSS, not turn -1.
