@@ -744,3 +744,23 @@ branch the cost does not name (no coloured / hybrid / {C} pip) -- it can only pa
 failure into a success. Not applied with a twobrid or snow pip (extra generic can help those). =0 restores the old DFS.
 A play change wherever the old DFS tapped a surplus generic source first (it now taps a subset): validate as a
 play change (smoke/regression GT at landing).
+
+#### Generic-surplus v1 was not enough; per-colour deficit test (v2)
+The first version (skip colours the cost does not name) still overflowed: trace `floating W1 U297` for
+{3}{U}{R}{R} -- once the {U} pip was covered the DFS kept tapping Treasures for blue. v2 (`BtColourStillHelps`): with
+generic covered, a colour branch is taken only while that colour is still short (cost pip > floating of that colour,
+or a hybrid pip names it). v2 replay: no overflow, exit 0, T5 -- but **1043 s for one d3 b10 game** (1.82M units,
+~0.57 ms/unit). perf: the time is payment (`TapForCostSharedOnceImpl`, `TapFlowInfeasible`, `EffectiveProduces`,
+`PaySacSpendableNow`).
+
+#### USER ruling 2026-12-10: Braingeyser menu DEFAULT ON at MIN_DRAW 5 / MIN_DRAW_BOTH 10
+USER: *"Okay, sounds good on the X=5 or more call. Let's go with it."* `MTG_COIN_GEYSER_MENU` now reads
+`EnvOn(..., true)` in coin-rebase (=0 -> the base menu).
+
+#### The Treasure source cap missed carried-over Treasures (MTG_COIN_TREASURE_CAP_OLD, sound fold, default ON)
+`MTG_COIN_TREASURE_SRC_CAP` (offer at most MV plain Treasures to one payment) admitted only `fresh_hold_exempt`
+Treasures, and the untap step clears that bit. Seed 920184's 300 Treasures were all from earlier turns, so the
+backtracker's source list was ~310, the 64-source failure memo switched off, and every node re-ran the flow oracle
+-- the root of both the stack overflow and the 1043 s. Fix: a plain Treasure that did not enter this turn is its own
+interchangeable class, capped at the same MV (the two classes stay apart: entered_this_turn distinguishes them on
+the board after payment). =0 restores the fresh-only cap. Replay pending (`tapdepth/mtg4`, out5/err5).
