@@ -2068,6 +2068,59 @@ namespace idproj
     // Set by the ladder right before its pass FSLineWin, consumed at entry: 1 = a top-level pass root being traced.
     inline thread_local int t_arm = 0;
     inline bool Trace() { static const bool v = EnvOn("MTG_IDPROJ_TRACE"); return v; }
+    // Per pass-root candidate: every nested SolveWithLookahead candidate list scored under it, keyed by (turns past the
+    // root, pre-combat, remaining depth, rollout nest, FSLine nest) -> lists, candidates, put-back clones, other fan
+    // clones (Ponder / look-top), largest list. Printed as `[idproj-hist]` for a candidate costing at least
+    // MTG_IDPROJ_HIST_MIN units (default 20000). Print-only.
+    inline thread_local bool t_cand_live = false;
+    inline thread_local int  t_root_turn = 0;
+    inline thread_local std::map<std::tuple<int, int, int, int, int>, std::array<long long, 5>> t_hist;
+    inline long long HistMin() { static const long long v = EnvInt("MTG_IDPROJ_HIST_MIN", 20000); return v; }
+    inline void Flush(const char* job, int turn, long long i, long long cost)
+    {
+        if (t_cand_live && cost >= HistMin())
+        {
+            for (const auto& kv : t_hist)
+            {
+                char buf[256];
+                std::snprintf(buf, sizeof buf, "[idproj-hist] j=%s T%d i=%lld cost=%lld dT=%d pre=%d depth=%d rnest=%d fsnest=%d lists=%lld cands=%lld pb=%lld fan=%lld max=%lld\n",
+                              job, turn, i, cost, std::get<0>(kv.first), std::get<1>(kv.first), std::get<2>(kv.first),
+                              std::get<3>(kv.first), std::get<4>(kv.first), kv.second[0], kv.second[1], kv.second[2],
+                              kv.second[3], kv.second[4]);
+                std::cerr << buf;
+            }
+        }
+        t_hist.clear();
+    }
+}
+// MTG_XTURN_DUP_CENSUS (print-only, Donate perf part 4): inside a rollout turn's MAIN-1 candidate list, how many of the
+// nested main-2 lists' post-apply states were already reached by an EARLIER main-1 candidate's main 2 of the same list
+// -- the (P, then Q in main 2) vs (P+Q in main 1, then nothing) transpositions. Counted, never acted on.
+namespace xtdup
+{
+    inline bool On() { static const bool v = EnvOn("MTG_XTURN_DUP_CENSUS") || EnvOn("MTG_XTURN_M2_FOLD_PROBE"); return v; }
+    // MTG_XTURN_M2_FOLD_PROBE (probe only, NOT a lever): actually skip the counted duplicates, to price the fold.
+    inline bool Skip() { static const bool v = EnvOn("MTG_XTURN_M2_FOLD_PROBE"); return v; }
+    inline thread_local std::vector<std::unordered_set<std::uint64_t>> t_stack;
+    inline thread_local std::vector<std::pair<int, int>> t_where;   // (turn, rollout nest) of each scope
+    inline std::atomic<long long> g_m2_cands{0}, g_m2_dups{0}, g_m1_lists{0};
+    struct Scope
+    {
+        bool on;
+        Scope(bool o, int turn, int rn) : on(o)
+        { if (on) { t_stack.emplace_back(); t_where.emplace_back(turn, rn); g_m1_lists.fetch_add(1, std::memory_order_relaxed); } }
+        ~Scope() { if (on) { t_stack.pop_back(); t_where.pop_back(); } }
+    };
+    struct Dumper
+    {
+        ~Dumper()
+        {
+            if (!On()) { return; }
+            std::fprintf(stderr, "[xtdup] m1_lists=%lld m2_cands=%lld m2_dup_of_earlier_m1_cand=%lld\n",
+                         g_m1_lists.load(), g_m2_cands.load(), g_m2_dups.load());
+        }
+    };
+    inline Dumper g_dumper;
 }
 
 // Emulated-gate ladder telemetry (MTG_LADDER_EMULATED; printed under MTG_ROLLOUT_STATS).
@@ -131977,6 +132030,20 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     const int idproj_root = idproj::t_arm;
     idproj::t_arm = 0;
     const long long idproj_u0 = (idproj_root && budget != nullptr) ? budget->Used() : 0;
+    long long idproj_cand_u = 0;   // MTG_IDPROJ_TRACE: pass units at the current root candidate's start
+    // The last scanned root candidate's histogram, flushed at any return below.
+    struct IdprojEnd
+    {
+        int root; const GameState& st; const SearchBudget* b; long long u0; const long long& cu; const std::size_t& n;
+        ~IdprojEnd()
+        {
+            if (root == 0 || b == nullptr || !idproj::t_cand_live) { return; }
+            idproj::Flush(heurarm::t_job_name ? heurarm::t_job_name : "-", st.turn_number, static_cast<long long>(n) - 1, b->Used() - u0 - cu);
+            idproj::t_cand_live = false;
+        }
+    };
+    std::size_t idproj_last_i = 0;
+    const IdprojEnd idproj_end{idproj_root, state, budget, idproj_u0, idproj_cand_u, idproj_last_i};
     if (state.turn_number > max_turns) { return { max_turns + 1, {} }; }
     if (state.turn_number > cutoff)    { ++g_fs_cut_prunes; return { max_turns + 1, {} }; }  // can't beat incumbent
     if (p17::On()) { ++p17::t_nodes; }   // MTG_P17_LEDGER (print-only)
@@ -133514,6 +133581,12 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         const TurnSolver::Plan& p = pre_view.At(pre_i, pre_syn);
         if (idproj_root != 0 && budget != nullptr && g_rollout_nest == 0 && p16::t_hyb_nest == 1)   // MTG_IDPROJ_TRACE
         {
+            const long long now = budget->Used() - idproj_u0;
+            if (pre_i > 0) { idproj::Flush(heurarm::t_job_name ? heurarm::t_job_name : "-", state.turn_number, static_cast<long long>(pre_i) - 1, now - idproj_cand_u); }
+            idproj_cand_u = now;
+            idproj_last_i = pre_i + 1;
+            idproj::t_cand_live = true;
+            idproj::t_root_turn = state.turn_number;
             char buf[256];
             std::snprintf(buf, sizeof buf, "[idproj] j=%s s=%llu T%d d=%d i=%zu n=%zu used=%lld abs=%lld lim=%lld best=%d",
                           heurarm::t_job_name ? heurarm::t_job_name : "-",
@@ -142004,6 +142077,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                                                   int* out_committed_win,
                                                   int* out_committed_sub_depth)
 {
+    const xtdup::Scope _xtdup(xtdup::On() && is_pre_combat && g_rollout_nest >= 1, state.turn_number, g_rollout_nest);   // MTG_XTURN_DUP_CENSUS
     struct RootStateScope
     {
         const GameState* old;
@@ -143256,6 +143330,20 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             : cands.size();
         lahist::Note(state.turn_number, is_pre_combat, depth, g_fsline_nest, g_rollout_nest, g_bp_enum_depth,
                      static_cast<long long>(n_cands), s_rollout_stats);
+        if (idproj::t_cand_live)   // MTG_IDPROJ_TRACE (print-only; see idproj)
+        {
+            std::array<long long, 5>& h = idproj::t_hist[std::make_tuple(state.turn_number - idproj::t_root_turn, is_pre_combat ? 1 : 0,
+                                                                         depth, std::min(g_rollout_nest, 9), std::min(g_fsline_nest, 9))];
+            long long pbc = 0, fan = 0;
+            for (std::size_t ci = 0; ci < n_cands; ++ci)
+            {
+                const Plan* xp = nullptr; int xk = 0;
+                if (cands.PutBackClone(ci, xp, xk)) { ++pbc; }
+                else if (cands.Proto(ci) != nullptr) { ++fan; }
+            }
+            h[0] += 1; h[1] += static_cast<long long>(n_cands); h[2] += pbc; h[3] += fan;
+            h[4] = std::max(h[4], static_cast<long long>(n_cands));
+        }
         // Diagnostic only: a large list can be a real combo opportunity or a speculative
         // mulligan rollout several turns beyond the eventual game's win. Record the
         // actual Revelation X and visible resources before calling it a missed go-off.
@@ -144243,6 +144331,18 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                             }
                         }
                     }
+                }
+                if (xtdup::On() && !xtdup::t_stack.empty() && g_rollout_nest >= 1
+                    && xtdup::t_where.back().first == state.turn_number && xtdup::t_where.back().second == g_rollout_nest)   // MTG_XTURN_DUP_CENSUS (print-only)
+                {
+                    const TranspositionTable::Key xk = BuildDedupKey(copy);
+                    std::uint64_t h = TranspositionTable::KeyHash{}(xk);
+                    h ^= (static_cast<std::uint64_t>(depth) * 0x9E3779B97F4A7C15ULL) ^ (static_cast<std::uint64_t>(max_turns) << 32) ^ (ko ? 0x5bd1e995ULL : 0);
+                    xtdup::g_m2_cands.fetch_add(1, std::memory_order_relaxed);
+                    const bool dup = xtdup::t_stack.back().count(h) != 0 && reframe_seen.count(xk) == 0;
+                    xtdup::t_stack.back().insert(h);
+                    if (dup) { xtdup::g_m2_dups.fetch_add(1, std::memory_order_relaxed); }
+                    if (dup && xtdup::Skip()) { ++candidates_done; continue; }
                 }
                 if (CandDedupActive() && !reframe_seen.insert(BuildDedupKey(copy)).second)
                 { ++candidates_done; continue; }

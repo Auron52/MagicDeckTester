@@ -411,3 +411,80 @@ The open item for adoption is still the d8 b0 recovery of Donate's slower games,
 The route to 3x runs through pass-1 rollout cost, not ID passes: `MTG_NESTED_EXH_PUTBACK` (and `_AXIS`) is the
 working shape (per-rollout work re-priced after exhaustion, which is what is actually expensive); then the
 every-turn searched main 2 (USER-owned) and the mulligan bottom probes (keep table).
+
+## PERF, part 4 (perf agent #4, 2026-12-10 ~00:30- UTC)
+
+Scratch: `build/scratch/claude-donate/p5..p11` (manifests, `.out`/`.err`, game traces); tools `cand.py` (per pass-root
+candidate cost), `top.py` (costliest candidate per pass), `sites.py` (per-site units of it), `hist.py` (nested lists under
+it), `glog.py` (game-log diff) in `build/scratch/claude-donate/`. 4 threads throughout.
+
+### Task 1 -- `MTG_ID_PROJ_ABORT` / `_P2` deleted (c9e99143f)
+Refuted in part 3, so deleted (heurarm slots, projection, rollout-stats line, ladder arming). `MTG_IDPROJ_TRACE` stays
+print-only and now prints every root candidate (i=0 too) with its plan, axis pins (`pb`/`pbg`/`po`/`lt`/`bp`) and, under
+`MTG_P17_LEDGER`, the thread's per-site units; `[idproj-hist]` (same flag) lists the nested SolveWithLookahead lists
+scored under each root candidate costing >= `MTG_IDPROJ_HIST_MIN` (20000) units. Flags off = byte-identical: the A and N
+arms of s5005 gi15/33/49 and s2031 gi29 / s2014 gi12 reproduce their recorded units and win turns exactly. Unit tests
+4764/4764, scenarios 722/722.
+
+### Task 3 -- the four slower held-out `MTG_NESTED_EXH_PUTBACK` games (s5005; A = lever off, N = on)
+Win turn per arm and budget (clairvoyant play, the engine default), and under the KNOWN-TOP BLIND (`blind_salt`: only the
+library positions the player does not know are re-randomised; Brainstorm put-backs, Ponder/Preordain keeps stay known):
+
+| game | A b20 | N b20 | A b100 | N b100 | A b200 | N b200 | blind A / N (salts) | first divergent decision |
+|---|---|---|---|---|---|---|---|---|
+| gi15 d5 (s5020) | 7 | 8 | 8 | 7 | 8 | **6** | 8.67 / 8.67 (6; every salt equal) | T1: A casts Gitaxian Probe (+ Preordain in main 2), N passes; both valued 7 |
+| gi49 d5 (s5054) | 6 | 7 | 7 | 7 | 7 | **6** | 8.50 / 8.33 (6) | T1: A casts Innocent Blood, N holds it to T2 (A 7, N 6 predicted); A's spare T3 mana casts Ponder |
+| gi33 d5 (s5038) | 5 | 6 | 5 | 6 | 5 | 6 | 8.15 / **7.85** (20; N 5 faster, 2 slower) | T1: A Preordain, N Ponder -- a TIE, both valued 6 |
+| gi33 d3 (s5038) | 5 | 6 | 5 | 6 | 5 | 6 | 8.35 / **8.20** (20; N 5 faster, 1 slower) | same |
+
+* **gi15, gi49: recovered by a larger budget with the lever ON** (b200: 6 and 6, as good as or better than A at any
+  budget; A itself gets WORSE with budget, 7 -> 8 and 6 -> 7). Not lost lines: budget-bound noise of a cut search.
+* **gi33: not recovered by budget (N = 6 at b20/b100/b200, d3 and d5, one digest), but recognisable as clairvoyance.**
+  The T1 choice is a tie (Ponder and Preordain both valued 6 in both arms); the lever moved the tie-break. A's T5 then
+  rests on cards unknown at T2 (Illusions drawn T3, Donate found by the T3 Ponder): A's T2 pass predicts 5 only through
+  the real library order. N's branch also held a T5 (T2 Preordain keeping the KNOWN Flooded Strand and bottoming Illusions
+  draws Strand, then Memory Lapse, Donate) that likewise needs the unknown Donate position; N's T2 pass valued it 6 (its
+  Preordain candidates were answered from T1's subtree for 200-378 units). Under the known-top blind the base arm's edge
+  is gone: over 20 salts N is 0.30 (d5) / 0.15 (d3) turns BETTER than A (se 0.31 / 0.21).
+* **Side finding (not a lever question, but it frames every Donate number):** under the known-top blind these four
+  hands average 7.9-8.7 against 5-7 clairvoyant, and many salts do not win by the max turn. Donate's clairvoyant numbers
+  lean heavily on clairvoyance -- above all on fetch-land shuffles (10 fetches: each crack reshuffles away a Ponder /
+  Brainstorm keep, and the clairvoyant search knows the post-shuffle order) and on the dig spells' unknown cards.
+
+### Task 2 -- what the costliest pass-1 root candidate is, and why (s2014 gi12 d3 b10, s2031 gi29 d5 b20, s5020 gi15 / s5054 gi49 / s5038 gi33 d5 b20)
+* **WHICH plan:** no single card. Over 39 heavy top-level passes (>= 20K units) the costliest root candidate was the
+  FIRST one scanned (i=0) in 19, and in 20 it was scored with NO incumbent (best = max_turns+1, so nothing below it can
+  cut). Its plan is whatever the provider ranks first: Ponder / Preordain / Gitaxian Probe at T1-T3, Brainstorm (gi15
+  T3: one Brainstorm candidate consumed the WHOLE 25x ceiling, 450,000 units), Innocent Blood, Treasure Cruise, Donate
+  (gi15 T6: 79% of its pass), even `<pass>` (gi29 T3: 92%). Later candidates are cheap because the incumbent bounds them.
+  Brainstorm's root fan is a separate shape: g12 T4 has 138 put-back root candidates at ~15K units each, so the 25x
+  ceiling cuts it after ~14 of them.
+* **WHY it costs half the pass:** its leaf rollouts. Per-site units of the costliest candidates (`MTG_P17_LEDGER`):
+  `la_cand` 66% (one unit per candidate of a NESTED SolveWithLookahead list), rollout steps 15%, greedy fallback 15%,
+  `la_bp_wave` 3%; breakpoint nodes, main-2 FSLine and the put-back price are ~0. The nested lists under them
+  (`[idproj-hist]`, 2.22M candidates over gi12 + gi29 + gi15): **~90% are POST-COMBAT (main-2) lists at rollout nest 1,
+  depth 1** -- the every-turn searched main 2 runs one main-2 solve under EVERY main-1 candidate of every rollout turn
+  (~53 main-2 lists per main-1 list; 35,946 main-2 lists vs 682 main-1 lists at T+1). 36% of the nested candidates are
+  Brainstorm put-back clones, 5% other fans (Ponder / look-top); the largest single list held 13,796 candidates.
+* **Transposition census (`MTG_XTURN_DUP_CENSUS`, print-only; gi12 + gi29 + gi15 + gi49, units unchanged):** of 3.29M
+  main-2 candidates that reach the post-apply point, **1.40M (42.6%) land on a state an EARLIER main-1 candidate of the
+  same main-1 list already reached through its own main 2** (P then Q in main 2 = P+Q in main 1 then nothing), beyond the
+  within-list dedup. `[m2-search-memo]` hits only 20% (72K of 362K): it keys on the post-main-1 position, so it cannot
+  see these.
+* **Candidate SOUND collapse (NOT built; for the successor):** skip such a cross-list duplicate before its rollout. Why it
+  should be exact on win turns: the earlier main-1 candidate Y already scored state S, so Y >= S; a later X whose best
+  child is S can at most TIE Y, and a tie only changes which equal-win plan a rollout plays, not its win turn (the
+  main-1 tie-break is `plan.value`, plan-dependent, so the chosen rollout plan CAN change on ties -- the rollout's win
+  turn cannot). Requirements found: key the set by (post-apply state, list depth, max_turns, kill-only mode) and scope it
+  to one main-1 list (same turn and rollout nest); TAINT the m2 search memo (`SearchedSecondMainMemoized` must not store a
+  main-2 result whose list skipped a cross-list duplicate -- it would be served in another context); the m1 rollout memo
+  is safe (the skips are a deterministic function of its own key). It saves only POST-apply work (the `la_cand` unit is
+  charged before apply), so at most the rollout share (~36% of units) x 42.6%. A pricing probe is wired
+  (`MTG_XTURN_M2_FOLD_PROBE=1`: skips with no memo taint, so a PRICE, not a lever) and the binary is built, but the
+  probe batch was NOT run (context handoff). Second candidate, unmeasured: the main-1 candidate re-rolls the SAME
+  post-(X, main-2 pick) state its main-2 list just scored (ApplySecondMainInSearch applies the pick and the main-1
+  candidate's rollout runs again from there) -- reusing that score would be an identity when the depth and cutoff
+  match.
+* **What does not move this:** the 25x ceiling and the ID ladder (part 3). The la_cand mass is the NUMBER of nested
+  candidates, ~90% of it the every-turn searched main 2 -- the USER-owned main-2 placement (`MTG_DONATE_M2_ON_DAMAGE`,
+  OFF, measured 0.67-0.74x units but slightly worse in part 1) is the only lever that removes it wholesale.
