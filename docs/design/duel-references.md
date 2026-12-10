@@ -884,7 +884,14 @@ So the user's per-step feedback on engine-vs-engine duels comes BEFORE recording
   stated in the viewer README: the order shown approximates the search's tie rules (the `chose` field is exact); a
   candidate cut before its rollout (`fb_strict`, kill-only skips) is not listed; later stages that replace the root's
   pick (the committed multi-turn line, escalation re-solves, the blind view) show as further solves, not as one
-  verdict. Identity: proved with the set1 digests below (trace+recorder on vs off vs the pre-change binary).
+  verdict. Only BUDGETED roots are shown: the unbudgeted outermost solves on a side thread are playouts and forecasts
+  (782 of them against 3 decisions in the smoke duel). **Open gap: Enchanted Evening's own turns show no `[search]`
+  line.** EE decides through the full-depth line search (`TurnSolver::FullSearchLine` / `FullSearchLineHybrid`, the
+  `[fd]` path in AIEngine), whose inner per-turn solves are unbudgeted; `SolveWithLookahead` is only its fallback. The
+  same recorder pattern applies there (arm on the outermost `FullSearchLine*`, record its committed pass's root
+  options with their line win turn / leaf, drain into the why), still log only and cheap (one PlanDesc per root option
+  per pass); it needs a TurnSolver.cpp rebuild and a regenerated set, so it follows set1 rather than delaying it.
+  Identity: proved with the set1 digests below (trace+recorder on vs off vs the pre-change binary).
 * **Viewer.** `tools/replay/duel.html`, served by the play server at `/duel-replay` (so it runs from the primary checkout
   under the refsafe gate). Picker opponent -> duel; B on top, EE below; hide-opponent-hand toggle (EE's view); auto-play
   with a configurable per-action delay (Very slow 5 s ... Turbo 0.15 s, remembered across sessions) and optional stop
@@ -893,9 +900,14 @@ So the user's per-step feedback on engine-vs-engine duels comes BEFORE recording
 * **Feedback = USER work.** `references/duel/review/replay_feedback/vs-<Opp>/<job>_gi<n>.json`, append-only (verdict
   good / misplay / rules-bug / unsure + note per step, overall notes), saved through `refsafe.protect` like a reference.
   Nothing reads it automatically yet; triage of the user's verdicts is the next step after the first batch of feedback.
-* **Sets.** `scripts/duel_replay.py pick|index`; set1 = breadth first, one EE win and one EE loss per gauntlet v2
-  opponent (by the base9/cand10 results; the replaying engine plays its own game, so the label can differ), Breaching
-  excluded. Replays live on the build volume (`build/scratch/duel/replays/<set>/`); an on-demand seed pair can be
-  generated from the page.
+* **Sets.** `scripts/duel_replay.py sample|pick|index`. USER (2026-12-10, verbatim): *"I would like to view a
+  representative sample (maybe 5 games each) of Enchanted Evening vs each matchup we can run to start."* So **set1** =
+  `sample`: 5 seed pairs per gauntlet v2 opponent deck, drawn uniformly at random from
+  `build/scratch/duel/gauntlet_v2/full_manifest.json` with RNG seed **20261210** (recorded in `set1/picks.json`), 21
+  decks = **105 duels**, Breaching excluded (earlier ruling). No result filter: the win/loss is whatever the binary
+  plays. Binary = feature/control-mode `fb4e7cf17` (cand11) + the logging-only replay commits, generated as one pooled
+  batch on the small lane (BOX.lock held by the cand11 A/B), indexed while it ran. (`pick`, the first draft's one EE
+  win + one EE loss per deck from older results, is kept for targeted sets.) Replays live on the build volume
+  (`build/scratch/duel/replays/<set>/`); an on-demand seed pair can be generated from the page.
 * **Checks.** `test/duel_replay_check.py <trace dir>` (per-side action streams reproduced exactly, mulligans, card
   conservation, card moves, life deltas, turn order) and `--syntax` (page + server module).
