@@ -216,3 +216,6 @@ USER: "If we somehow run out of work to do for either deck feel free to run a mu
 This is conditional fallback work, not a replacement for Coin Flip/Triple Triad. Before any CMC Burn artifact generation, verify all 10 references are pushed on origin by the other agent. Follow mulligan-profile/value-leaf workflows and stage ordering; no artifact run alongside other heavy work. Coin Flip artifact generation remains excluded.
 
 USER overnight clarification: "I doubt we will run out of work, but this is the overnight period now, so I don't want the machine to be idle." Keep the owner turn active, maintain completion watchers plus separate 2-hour status timer, check utilization and immediately advance completed stages. Continue useful preparation/review beside long runs; one heavy run at a time. CMC Burn is the authorized fallback only after its 10 pushed references are verified.
+
+### Shared Codex compaction setting
+USER requested lowering automatic compaction from the observed ~475K threshold to ~350K, committed so it applies across machines. Added `.codex/config.toml` with `model_auto_compact_token_limit = 350000` (trusted project configuration); local `/home/vscode/.codex/config.toml` carries the same override and has a pre-change backup. This does not change the repo subagent handoff trigger (~250K). Ride the shared config with the Coin Flip landing.
