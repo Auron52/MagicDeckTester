@@ -2,9 +2,9 @@
 """Measure phase-A label throughput with every available worker busy.
 
 Run this on an otherwise idle machine, using a PGO binary built from the same
-source tree on each machine. The result is cached under build/ for that machine.
-No value-leaf driver invokes it yet; the reference-box result must be recorded
-before the machine-scaled phase-A policy can use the measurement.
+source tree on each machine. The raw result is cached under build/. A validated
+reference/local ratio is kept under logs/ so later source commits can reuse the
+machine calibration without demanding a new 32-core reference for every commit.
 """
 
 from __future__ import annotations
@@ -23,7 +23,7 @@ import time
 
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = 2
+VERSION = 3
 GAMES = 128
 SEED = 881000
 DECK = Path("decks/Burn/Burn.txt")
@@ -35,6 +35,7 @@ ARTIFACTS = (
 PGO_BIN = Path("build/PGO/mtg")
 PGO_STAMP = Path("build/PGO/SRC_TREE")
 DEFAULT_CACHE = Path("build/valueleaf_machine_bench.json")
+DEFAULT_CALIBRATION = Path("logs/valueleaf_machine_calibration.json")
 JOB_RE = re.compile(r"^vlbench_(\d{3}): played=(\d+)\b.*\bunits=(\d+)\b", re.MULTILINE)
 
 
@@ -52,7 +53,7 @@ def workers_available() -> int:
     return len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 1
 
 
-def report(local: dict, reference_path: Path | None) -> int:
+def report(local: dict, reference_path: Path | None, calibration_path: Path) -> int:
     if reference_path is None:
         print(json.dumps(local, indent=2, sort_keys=True))
         return 0
@@ -71,7 +72,7 @@ def report(local: dict, reference_path: Path | None) -> int:
     factor = reference["units_per_worker_second"] / local["units_per_worker_second"]
     scale = 1.0 if factor < 1.25 else min(factor, 2.0)
     wall_sec = round(14_400 * scale)
-    print(json.dumps({
+    result = {
         **local,
         "reference_workers": reference["workers"],
         "reference_units_per_worker_second": reference["units_per_worker_second"],
@@ -79,22 +80,47 @@ def report(local: dict, reference_path: Path | None) -> int:
         "cap_scale": round(scale, 4),
         "rows_wall_sec": wall_sec,
         "rows_slow_bar_sec": wall_sec // 2,
-    }, indent=2, sort_keys=True))
+    }
+    calibration = {
+        "benchmark_version": VERSION,
+        "reference_sha256": digest(reference_path),
+        "host": platform.node(),
+        "workers": workers_available(),
+        "result": result,
+    }
+    calibration_path.parent.mkdir(parents=True, exist_ok=True)
+    calibration_path.write_text(json.dumps(calibration, indent=2, sort_keys=True) + "\n")
+    print(json.dumps(result, indent=2, sort_keys=True))
     return 0
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, default=DEFAULT_CACHE)
+    parser.add_argument("--calibration", type=Path, default=DEFAULT_CALIBRATION)
     parser.add_argument("--force", action="store_true", help="ignore a matching cache")
     parser.add_argument("--reference", type=Path, help="32-core result from the same benchmark")
     args = parser.parse_args()
 
     binary = (ROOT / PGO_BIN).resolve()
     cache = (ROOT / args.cache).resolve()
+    calibration = (ROOT / args.calibration).resolve()
     reference = (ROOT / args.reference).resolve() if args.reference else None
     if reference is not None and not reference.is_file():
         parser.error(f"missing reference result: {reference}")
+    # The factor is a measured property of this machine under the fixed workload.
+    # Reuse only a ratio already verified against this exact 32-core reference;
+    # source changes then do not make every future value-leaf run abort.
+    if reference is not None and calibration.is_file() and not args.force:
+        prior_calibration = json.loads(calibration.read_text())
+        if (prior_calibration.get("benchmark_version") == VERSION
+                and prior_calibration.get("reference_sha256") == digest(reference)
+                and prior_calibration.get("host") == platform.node()
+                and prior_calibration.get("workers") == workers_available()):
+            print(json.dumps({**prior_calibration["result"],
+                              "calibration_reused": True,
+                              "current_source_tree": source_tree()}, indent=2, sort_keys=True))
+            return 0
     if not binary.is_file():
         parser.error(f"missing engine binary: {binary}")
     committed_src = source_tree()
@@ -120,7 +146,7 @@ def main() -> int:
     if cache.is_file() and not args.force:
         prior = json.loads(cache.read_text())
         if all(prior.get(k) == v for k, v in identity.items()):
-            return report(prior, reference)
+            return report(prior, reference, calibration)
 
     jobs = [
         {
@@ -181,7 +207,7 @@ def main() -> int:
     }
     cache.parent.mkdir(parents=True, exist_ok=True)
     cache.write_text(json.dumps(output, indent=2, sort_keys=True) + "\n")
-    return report(output, reference)
+    return report(output, reference, calibration)
 
 
 if __name__ == "__main__":

@@ -916,15 +916,15 @@ configure_rows_wall_sec() {
         log "PHASE A wall policy: no 32-core reference benchmark at $ref; using unscaled 14400s baseline"
         return 0
     fi
-    local result parsed factor scale cap slow
+    local result parsed factor scale cap slow calibration
     result=$(python3 scripts/valueleaf_machine_bench.py --reference "$ref") || {
         log "PHASE A ABORT: machine benchmark or reference validation failed; see its error above"
         return 1
     }
-    parsed=$(python3 -c 'import json,sys; r=json.load(sys.stdin); print(r["speed_factor"], r["cap_scale"], r["rows_wall_sec"], r["rows_slow_bar_sec"])' <<< "$result") || return 1
-    read -r factor scale cap slow <<< "$parsed"
+    parsed=$(python3 -c 'import json,sys; r=json.load(sys.stdin); print(r["speed_factor"], r["cap_scale"], r["rows_wall_sec"], r["rows_slow_bar_sec"], "reused" if r.get("calibration_reused") else "fresh")' <<< "$result") || return 1
+    read -r factor scale cap slow calibration <<< "$parsed"
     ROWS_WALL_SEC=$cap
-    log "PHASE A wall policy: measured F=${factor} vs 32-core reference; scale=${scale}; cap=${cap}s; slow bar=${slow}s"
+    log "PHASE A wall policy: measured F=${factor} vs 32-core reference (${calibration} calibration); scale=${scale}; cap=${cap}s; slow bar=${slow}s"
 }
 phase_rows() {
     done_p A_rows && return 0
