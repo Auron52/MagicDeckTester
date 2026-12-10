@@ -3743,6 +3743,15 @@ public:
                                      bool mint_prefix = false, bool hand_demand = false,
                                      bool allow_partial = false);
     static bool IsPreTrickPut(const std::vector<Action>& acts, const Action& put);
+    // FORBIDDEN ORCHARD PRE-CAST TAP (MTG_ORCHARD_PRECAST_TAP, DEFAULT ON; a rules fix). A plan's Orchard
+    // BankManaTap ("tap for mana; create the opponent's Spirit") runs BEFORE the plan's casts, in both plan
+    // appliers (ApplyPlanDirect and AIEngine::TakeTurn, at the IsPreTrickPut point), and the trailing pass skips
+    // it. The Spirit has to exist when a spell's total cost is locked (CR 601.2f: Blasphemous Act's "{1} less for
+    // each creature on the battlefield") or its targets are chosen (601.2c: Fiery Gambit, Hinata's per-target
+    // discount); a tap made while paying (601.2g) or after the cast is too late. The floating mana then pays the
+    // casts. True only for a BankManaTap whose source is a taps_spawn_opp_token land (Kruphix banking keeps the
+    // trailing pass). The single reader of the flag for both worlds.
+    static bool IsOrchardPreCastTap(const Action& a);
     // DOUBLER AFTER EXALTED (MTG_DOUBLER_AFTER_EXALTED, USER 2026-11-13; GameState::dbl_defer_* note):
     // the CR 500.4 half. Called by BOTH plan appliers (ApplyPlanDirect, the executor's TakeTurn) at the
     // same point, just before the whole-turn prepay: when the plan casts a power doubler and exalted is

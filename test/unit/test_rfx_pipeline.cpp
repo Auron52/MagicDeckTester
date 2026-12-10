@@ -3358,3 +3358,93 @@ TEST_CASE("escape-scry arm W: a scry-only Escape plan is move-ordered LAST; noth
     CHECK(P.PlanMoveOrderBack(s, cands, { 0 }, false));
     CHECK_FALSE(P.PlanMoveOrderBack(s, cands, {}, false));
 }
+
+// ---- Forbidden Orchard tapped BEFORE Blasphemous Act (TurnSolver::IsOrchardPreCastTap) ----------------------
+// Stuffy smoke d5 s1001 gi6 T3: Orchard + Mountain + Sacred Foundry, two creatures of ours and three of the
+// opponent's. The Act reads {3}{R} off five creatures -- one mana short. Tapping the Orchard FIRST (its Spirit is
+// the sixth creature, the mana floats) and then casting the Act for {2}{R} is legal; a Spirit made while paying is
+// too late (CR 601.2f locks the total cost before the mana abilities of 601.2g). The search must price that line
+// as payable, and both plan appliers must apply the tap before the cast.
+namespace
+{
+GameState OrchardActBoard()
+{
+    EnsureCardsRfx();
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number         = 5;
+    s.phase               = Phase::PreCombatMain;
+    s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Forbidden Orchard", 1501);
+    PutRfx(s, "Mountain", 1502);
+    PutRfx(s, "Sacred Foundry", 1503);
+    TokenRfx(s, 1504, 0, 1, 1, "Goblin").entered_this_turn = true;   // summoning-sick: no attack line
+    TokenRfx(s, 1505, 0, 1, 1, "Goblin").entered_this_turn = true;
+    TokenRfx(s, 1506, 1, 3, 3, "Beast");
+    TokenRfx(s, 1507, 1, 1, 1, "Spirit");
+    TokenRfx(s, 1508, 1, 1, 1, "Spirit");
+    Card act = DefRfx("Blasphemous Act").card;
+    act.m_number = 1520;
+    s.players[0].hand.push_back(act);
+    for (int i = 0; i < 10; ++i)
+    { Card m = DefRfx("Mountain").card; m.m_number = 1530 + i; s.players[0].library.push_back(m); }
+    return s;
+}
+bool CastsAct(const TurnSolver::Plan& p)
+{
+    return std::any_of(p.actions.begin(), p.actions.end(), [](const Action& a)
+        { return a.kind == Action::Kind::CastFromHand && a.card_name.str() == "Blasphemous Act"; });
+}
+bool TapsOrchard(const TurnSolver::Plan& p)
+{
+    return std::any_of(p.actions.begin(), p.actions.end(), [](const Action& a)
+        { return a.kind == Action::Kind::BankManaTap && a.card_name.str() == "Forbidden Orchard"; });
+}
+int CreatureCount(const GameState& s)
+{
+    int n = 0;
+    for (const Permanent& p : s.battlefield) { if (p.card.IsCreature()) { ++n; } }
+    return n;
+}
+}   // namespace
+
+TEST_CASE("Forbidden Orchard: tap it, then Blasphemous Act for {2}{R} -- offered, paid, lockstep")
+{
+    const GameState initial = OrchardActBoard();
+    REQUIRE(EffectiveSpellCost(DefRfx("Blasphemous Act"), initial).generic == 3);   // five creatures: {3}{R}
+    const auto plans = TurnSolver::EnumerateMainPlans(initial, true);
+    int checked = 0;
+    for (const auto& p : plans)
+    {
+        if (!CastsAct(p) || !TapsOrchard(p)) { continue; }
+        GameState roll = initial;
+        TurnSolver::ApplyPlan(roll, p, true);
+        GameState exec = initial;
+        AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+        MtgTestSeam::CommitPhasePlan(eng, p, true);
+        eng.TakeTurn(exec, true, ResolveStackRfx);
+        for (const GameState* g : { &roll, &exec })
+        {
+            CHECK(GyCount(*g, 0, "Blasphemous Act") == 1);   // it was cast, for {2}{R}
+            CHECK(CreatureCount(*g) == 0);                    // and swept all six creatures, the new Spirit too
+            for (const Permanent& q : g->battlefield)
+            { if (q.card.IsLand()) { CHECK(q.tapped); } }
+        }
+        ++checked;
+    }
+    CHECK(checked >= 1);   // the line is enumerated (the Orchard's Spirit credited to the Act's cost)
+}
+
+TEST_CASE("Forbidden Orchard: IsOrchardPreCastTap names an Orchard BankManaTap only")
+{
+    Action orchard;
+    orchard.kind = Action::Kind::BankManaTap;
+    orchard.card_name = "Forbidden Orchard";
+    CHECK(TurnSolver::IsOrchardPreCastTap(orchard));
+    Action mountain = orchard;
+    mountain.card_name = "Mountain";
+    CHECK_FALSE(TurnSolver::IsOrchardPreCastTap(mountain));
+    Action cast = orchard;
+    cast.kind = Action::Kind::CastFromHand;
+    CHECK_FALSE(TurnSolver::IsOrchardPreCastTap(cast));
+}
