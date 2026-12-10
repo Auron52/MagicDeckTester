@@ -32,14 +32,19 @@ doc follow-ups.
 * probes S/t1p5all.sh (K8 e006/snow, b200 e006): S/t1p5all.DONE; own experiments, tails may be killed.
 * **ab4** (S/ab4_run.sh, chain pid in S/ab4/chain.pid): bin5 on the ab3 screen manifest minus snow e043_g12 (unpaired),
   1199 duels, under BOX.lock (queued behind another agent's job). Markers S/ab4/DONE | S/ab4/STOPPED.
-  Report: `python3 S/ab_report.py S/ab4/batch.err S/ab3/batch.err` (vs NC bin3/bin4) and vs cand11
+  Report: `cat S/ab3/batch.err.iter* > S/ab3/batch.err` first (ab3 has only the iter files), then `python3 S/ab_report.py S/ab4/batch.err S/ab3/batch.err` (vs NC bin3/bin4) and vs cand11
   (`.. S/ab4/batch.err /workspaces/MagicDeckTester/build/scratch/duel/cand11/ab/batch.err`); landdrops: S/landdrops.py.
-* CI 48619306710 (wip/duel-nc 538462395): completed SUCCESS (Windows).
+* CI 48619306710 (538462395): completed SUCCESS (Windows). CI 48633853808 (5892bf17f, the fix): watch log
+  S/ci_48633853808.log (last line rc=N); if no rc line, `gh run view 48633853808` (red run = fix first).
+* Repro outcomes on bin5: e006 still lost (B, round 9; cand11 won); snow e065 now WON (A, round 8; bin4 lost).
+* Probes t1p5k8 / t1p5snowk8 (MTG_BLIND_K=8: how many of 8 samples still pass at T1) and t1p5b200 are queued in the
+  lane behind smoke5 (optional: add their T1 `[fsw]`/`[nc-k]` lines to doc 6.7; kill their game tails after T1).
+* READY.txt now names bin5 as CANDIDATE (bin4 stays READY until gates pass); old READY kept as S/READY_bin4.txt.
 
 ## Remaining, in order
 1. Gates: units5 pass, identity5 23/23, smoke5 pair vs smoke3/cand11.
 2. ab4 -> per-deck EE win % table vs ab3 (NC) and cand11; anchor >50% overall, ~60% vs creature decks.
-3. Doc 6.7 results + READY.txt; push wip/duel-nc (`git push origin wip/duel-nc`); `gh run watch <id> --interval 60`.
+3. Doc 6.7 results (gates, A/B table, CPU ratio) + READY.txt (bin5 READY if gates pass); push wip/duel-nc (`git push origin wip/duel-nc`); `gh run watch <id> --interval 60`.
 
 ## Open questions for the USER (defaults taken)
 * K (samples per decision): default 1 (K=4 / K=8 numbers in doc 6.6-6.7).
