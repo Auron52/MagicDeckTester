@@ -8840,7 +8840,14 @@ long long ReplayLine::Applies() const { return m->applies; }
 ReplayLine::Result ReplayLine::Apply(const std::vector<PayOption>& script, bool engine_tail)
 {
     Result res;
-    const ReplayPlanScope _ps(&m->plan_srcs, m->karoo);
+    // NO plan scope here (unlike Realize): the plan's keyed-apart sources and twin / Karoo keying shape the oracle's
+    // option TABLES (Options, below), but around an APPLY they also turn off the engine payer's refine memo
+    // (RefinePayment: t_plan_srcs != nullptr), so an engine step here would not be the engine's own payment. Without it
+    // the engine steps are exactly the engine's, and a certificate of engine entries replays the same way anywhere.
+    // MTG_REPLAY_APPLY_PLAN_SCOPE=1 restores Realize's scoping (diagnostic).
+    static const bool s_apply_scope = EnvOn("MTG_REPLAY_APPLY_PLAN_SCOPE");
+    std::optional<ReplayPlanScope> _ps;
+    if (s_apply_scope) { _ps.emplace(&m->plan_srcs, m->karoo); }
     ++m->applies;
     GameState copy = *m->root;
     auto fr = std::make_shared<ReplayFrontier>();

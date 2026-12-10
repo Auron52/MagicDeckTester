@@ -58,6 +58,7 @@
 #include <cstring>
 #include <fstream>
 #include <cstdio>
+#include <cstdlib>
 #include <map>
 #include <mutex>
 #include <string>
@@ -84,6 +85,27 @@ bool FrontBoundOn()     { static const bool v = EnvOn("MTG_REPLAY_FRONT_BOUND", 
 bool OrderFoldOn()      { static const bool v = EnvOn("MTG_REPLAY_ORDER_FOLD", true); return v; }
 bool StatsOn()          { static const bool v = EnvOn("MTG_REPLAY_STATS"); return v; }
 bool TraceOn()          { static const bool v = EnvOn("MTG_REPLAY_TRACE"); return v; }
+// MTG_REPLAY_TRACE_TURN=<t>: trace only queries on turn t (0 = every turn); MTG_REPLAY_TRACE_SITE=<site> likewise.
+thread_local bool t_trace = false;
+bool TraceQuery(const LineQuery& q)
+{
+    if (!TraceOn() || q.board == nullptr) { return false; }
+    static const int s_turn = EnvInt("MTG_REPLAY_TRACE_TURN", 0);
+    static const std::string s_site = [] { const char* e = std::getenv("MTG_REPLAY_TRACE_SITE"); return std::string(e ? e : ""); }();
+    if (s_turn > 0 && q.board->turn_number != s_turn) { return false; }
+    if (!s_site.empty() && q.site.find(s_site) == std::string::npos) { return false; }
+    return true;
+}
+std::string OptText(const manaoracle::PayOption& o)
+{
+    if (o.engine) { return "E"; }
+    std::string t = "[";
+    for (std::size_t i = 0; i < o.taps.size(); ++i)
+    { t += (i ? " " : "") + o.taps[i].name + "#" + std::to_string(o.taps[i].num) + ":" + std::to_string(o.taps[i].color); }
+    t += "]";
+    if (o.stash.Total() > 0) { t += "keep" + std::to_string(o.stash.Total()); }
+    return t;
+}
 bool VerifyOn()         { static const bool v = EnvOn("MTG_REPLAY_VERIFY"); return v; }
 
 long long NowNs()
@@ -371,6 +393,24 @@ int PrefilterPre(const LineQuery& q, std::string* why = nullptr)
     for (const Step& st : q.steps) { if (st.kind == StepKind::Cast) { bills.push_back(st.pins.cost); } }
     return SupplyRefuses(*q.board, bills, credit) ? 1 : 0;
 }
+// The board as the trace prints it: our permanents (tapped marked), the hand, the float.
+std::string BoardSummary(const LineQuery& q)
+{
+    std::string t = "T" + std::to_string(q.board->turn_number) + " site=" + q.site + " board:";
+    for (const Permanent& p : q.board->battlefield)
+    {
+        if (p.controller_index != q.controller) { continue; }
+        t += " " + p.card.m_name.str() + "#" + std::to_string(p.card.m_number) + (p.tapped ? "(T)" : "")
+           + (p.aura_attached_to != 0 ? "@" + std::to_string(p.aura_attached_to) : "");
+    }
+    t += " hand:";
+    for (const Card& c : q.board->players[static_cast<std::size_t>(q.controller)].hand) { t += " " + c.m_name.str(); }
+    t += " float=" + std::to_string(q.board->floating_mana.Total()) + " steps:";
+    for (const Step& x : q.steps)
+    { t += " " + (x.def ? x.def->card.m_name.str() : x.action.card_name.str()) + (x.pins.aura_host ? "@" + std::to_string(x.pins.aura_host) : "") + "{" + x.pins.cost.ToString() + "}"; }
+    return t;
+}
+
 // ---- the search --------------------------------------------------------------------------------------------------
 struct UseAcc { long long fires = 0, leaves = 0, ns = 0; };
 
@@ -410,6 +450,13 @@ public:
         r = L.Apply({}, /*engine_tail=*/true);
         ++m_applies;
         Charge();
+        if (t_trace)
+        {
+            std::string d;
+            for (const std::string& x : r.drops) { d += " " + x; }
+            std::fprintf(stderr, "[replay]   engine-first clean=%d pays=%zu first_fail=%d drops:%s\n", r.clean ? 1 : 0, r.payments,
+                         r.first_fail, d.c_str());
+        }
         if (r.clean) { m_cert = EngineSteps(r.payments); return true; }
         return false;
     }
@@ -472,9 +519,12 @@ private:
                 ? "minpay-backtrack" : std::string(ReplayLine::FrontKind(front)) + "-backtrack";
             UseAcc& use = m_uses[kind];
             ++use.fires;
-            if (TraceOn() && depth == 0)
+            if (t_trace)
             {
-                std::fprintf(stderr, "[replay]   frontier %s: %zu options\n", ReplayLine::FrontText(front).c_str(), opts.size());
+                std::string os;
+                for (const PayOption& o : opts) { os += " " + OptText(o); }
+                std::fprintf(stderr, "[replay]   d%d j%d frontier %s: %zu options:%s\n", depth, j, ReplayLine::FrontText(front).c_str(),
+                             opts.size(), os.c_str());
             }
             bool capped_below = false;
             for (const PayOption& o : opts)
@@ -484,6 +534,13 @@ private:
                 child.push_back(o);
                 const long long t0 = NowNs();
                 const ReplayLine::Result cr = L.Apply(child, /*engine_tail=*/true);
+                if (t_trace)
+                {
+                    std::string d;
+                    for (const std::string& x : cr.drops) { d += " " + x; }
+                    std::fprintf(stderr, "[replay]     opt %s -> clean=%d pays=%zu first_fail=%d drops:%s\n", OptText(o).c_str(),
+                                 cr.clean ? 1 : 0, cr.payments, cr.first_fail, d.c_str());
+                }
                 ++m_applies;
                 ++use.leaves;
                 Charge();
@@ -543,6 +600,8 @@ public:
     Verdict Solve(const LineQuery& q) override
     {
         const long long t0 = NowNs();
+        t_trace = TraceQuery(q);
+        if (t_trace) { std::fprintf(stderr, "[replay] begin %s\n", BoardSummary(q).c_str()); }
         Verdict v;
         long long applies = 0;
         std::map<std::string, UseAcc> uses;
@@ -568,10 +627,14 @@ public:
                 }
                 if (b == B_UNMODELED) { ++g_summary.unmodeled[v.unmodeled_reason]; }
             }
-            if (TraceOn())
+            if (t_trace)
             {
-                std::fprintf(stderr, "[replay] query site=%s steps=%zu verdict=%s bucket=%s applies=%lld us=%lld\n",
-                             q.site.c_str(), q.steps.size(), KindName(v.kind), kBucketName[b], applies, ns / 1000);
+                std::string st;
+                for (const Step& x : q.steps) { st += (st.empty() ? "" : "|") + (x.def ? x.def->card.m_name.str() : x.action.card_name.str()); }
+                std::fprintf(stderr, "[replay] query T%d site=%s steps=%s verdict=%s bucket=%s applies=%lld us=%lld\n",
+                             q.board != nullptr ? q.board->turn_number : -1, q.site.c_str(), st.c_str(), KindName(v.kind),
+                             kBucketName[b], applies, ns / 1000);
+                t_trace = false;
             }
             return v;
         };
