@@ -135,3 +135,13 @@ salt 1); d5 mean is 5.767 -> 5.800. Its seed-91008 normal cost probe gives
 5.60 average turns at both depths versus A's 5.36, and 3.45x Hinata at the
 worst searched shape. The 3x gate and quality bar both fail. Keep buckets
 OFF; the restriction remains inactive while they are OFF.
+
+## Breakpoint cache cap probe
+
+`docs/design/analysis-Donate.md` records the seed-92008 default versus
+32,768-entry breakpoint continuation cache probe. Donate kept the same
+digests and search units and used about 13-15% less CPU in the paired sample,
+but Hinata also benefited and the worst Donate/Hinata ratios remained 3.63x
+at d3 and 3.03x at d5. The larger cap increased peak cache occupancy on a
+costly hand from 35 to 62 MB. Keep the 8,192-entry default and the suite gate
+closed.
