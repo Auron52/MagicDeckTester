@@ -34,7 +34,8 @@ modelled**.
 
 - Q1: Does the passive opponent pay cumulative upkeep on a donated Illusions of Grandeur?
   DEFAULT: no (passive opponent takes no optional actions -> sacrificed at its first upkeep,
-  loses 20). Surfaced to the USER 2026-12-09, unanswered.
+  loses 20). **RESOLVED 2026-12-10, USER:** *"I guess that's okay for now. It usually becomes difficult to pay very
+  quickly and frequently we donate it after paying once ourselves, so it's not a huge deal."* -> default stands.
 
 ## CHECKPOINT (2026-12-09 ~13:40 UTC) -- resume here after compaction
 
