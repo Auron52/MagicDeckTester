@@ -44,6 +44,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+resume_use=false
+if [ "${1:-}" = "--resume-use" ]; then resume_use=true; shift; fi
+
 case "$(uname -s)" in
   Linux|Darwin) ;;
   *) echo "build.sh pgo: Linux/macOS (GCC/Clang) only -- use ./build.sh on Windows" >&2; exit 2 ;;
@@ -63,25 +66,42 @@ OUTDIR=build/PGO
 jobs="${PGO_THREADS:-$(nproc 2>/dev/null || echo 4)}"
 compile_jobs="${PGO_COMPILE_JOBS:-${MTG_BUILD_JOBS:-$jobs}}"
 
-echo ">>> pgo 1/3: instrumented build -> $TREE/"
-rm -rf "$PROF"; mkdir -p "$PROF"
-cmake -S . -B "$TREE" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF \
-      "-DCMAKE_CXX_FLAGS=-fprofile-generate=$PROF -fprofile-update=atomic" >/dev/null
-cmake --build "$TREE" -j"$compile_jobs" --target mtg mtg-analyze
+if $resume_use; then
+  [ -d "$PROF" ] && [ -s "$TREE/train.log" ] \
+    && grep -q '^=== BATCH done ' "$TREE/train.log" \
+    && [ -s "$TREE/TRAIN_SRC_TREE" ] \
+    && [ "$(cat "$TREE/TRAIN_SRC_TREE")" = "$(git rev-parse HEAD:src)" ] || {
+      echo "build.sh pgo: --resume-use requires completed training for the current source tree" >&2
+      exit 2
+    }
+  echo ">>> pgo: reusing completed profile for current source tree"
+else
+  echo ">>> pgo 1/3: instrumented build -> $TREE/"
+  rm -rf "$PROF"; mkdir -p "$PROF"
+  rm -f "$TREE/TRAIN_SRC_TREE"
+  cmake -S . -B "$TREE" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF \
+        "-DCMAKE_CXX_FLAGS=-fprofile-generate=$PROF -fprofile-update=atomic" >/dev/null
+  cmake --build "$TREE" -j"$compile_jobs" --target mtg mtg-analyze
 
-echo ">>> pgo 2/3: training, one pooled batch (${*:-the whole regression suite})"
-MAN="$TREE/train.manifest.json"
-python3 scripts/pgo_train_manifest.py "$MAN" "$@"
-"$TREE/mtg" --batch "$MAN" --threads "$jobs" > "$TREE/train.log" 2> "$TREE/train.err" || {
-  echo "build.sh pgo: the training batch failed -- see $TREE/train.err" >&2
-  tail -5 "$TREE/train.err" >&2
-  exit 1
-}
+  echo ">>> pgo 2/3: training, one pooled batch (${*:-the whole regression suite})"
+  MAN="$TREE/train.manifest.json"
+  python3 scripts/pgo_train_manifest.py "$MAN" "$@"
+  "$TREE/mtg" --batch "$MAN" --threads "$jobs" > "$TREE/train.log" 2> "$TREE/train.err" || {
+    echo "build.sh pgo: the training batch failed -- see $TREE/train.err" >&2
+    tail -5 "$TREE/train.err" >&2
+    exit 1
+  }
+  git rev-parse HEAD:src > "$TREE/TRAIN_SRC_TREE"
+fi
 
 echo ">>> pgo 3/3: profile-use + LTO build"
-cmake -S . -B "$TREE" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=ON \
-      "-DCMAKE_CXX_FLAGS=-fprofile-use=$PROF -fprofile-partial-training -Wno-missing-profile" >/dev/null
-cmake --build "$TREE" -j"$compile_jobs" --target mtg mtg-analyze
+# GCC's -flto=auto uses all visible CPUs under Ninja, ignoring the build's -j cap. Set the
+# LTO worker count explicitly so profile-use linking honours the same resource limit.
+cmake -S . -B "$TREE" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF \
+      "-DCMAKE_CXX_FLAGS=-fprofile-use=$PROF -fprofile-partial-training -Wno-missing-profile -flto=$compile_jobs -fno-fat-lto-objects" >/dev/null
+# Link these executables one at a time: each LTO link can use $compile_jobs workers.
+cmake --build "$TREE" -j"$compile_jobs" --target mtg
+cmake --build "$TREE" -j"$compile_jobs" --target mtg-analyze
 
 # Install ATOMICALLY (copy beside, then rename): a long run may be executing the previous build/PGO
 # binary right now, and a rename leaves its inode untouched. The stamp is removed first and written
