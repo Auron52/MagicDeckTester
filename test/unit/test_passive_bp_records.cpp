@@ -160,7 +160,7 @@ TEST_CASE("passive breakpoint records: Recruiter acquisition captures the fetche
     const PassiveFlags flags;
     GameState s = PassiveBoard({"Island", "Island", "Mountain", "Mountain", "Mountain"});
     s.players[0].hand.push_back(PassiveCard("Imperial Recruiter", 1));
-    s.players[0].library.clear();
+    s.players[0].library = Library{};
     s.players[0].library.push_back(PassiveCard("Tavern Scoundrel", 500));
     for (int i = 0; i < 8; ++i) { s.players[0].library.push_back(PassiveCard("Island", 600 + i)); }
     auto root = PassiveCasts({"Imperial Recruiter"});
