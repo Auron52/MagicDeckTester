@@ -1018,3 +1018,39 @@ opening, digest, or outcome, so that flag alone does not explain it.
 The blind mean and win count improve, but real slower states remain and
 blind search units rise 46%/22%. Keep the strict buckets DEFAULT OFF. Their
 normal cost gate also fails; no suite entry or artifact generation follows.
+
+### PGO cost gate and greedy-walk charge (2026-12-10)
+
+The integrated tree was built with PGO+LTO (`PGO_FRACTION=0.01`, six training
+threads, 360 suite jobs / 1,756 games, then profile-use build). This is a
+smaller training sample than the standard PGO fraction, so this probe is
+exploratory. The optimized binary's same-run direct seed-86008 cost probe
+(`pgo-cost-gate-direct.*`, 25 Donate games per depth and 75 Hinata games per
+depth, six threads) gave:
+
+| Shape | Avg win turn | Search units | CPU ms/game |
+|---|---:|---:|---:|
+| Donate d3 b10 | 5.40 | 9,272,754 | 13,184 |
+| Donate d5 b20 | 5.36 | 12,982,331 | **15,185** |
+| Hinata d3 b10 | 5.507 | 2,460,787 | 2,369 |
+| Hinata d5 b30 | 5.467 | 4,971,131 | **4,861** |
+
+The largest Donate/Hinata cost ratio is **3.12x** (15,185 / 4,861), still
+above the 3x admission rule. The PGO build changed the CPU scale but not the
+play digest or search units from the Release probe.
+
+`MTG_SOLVE_CHARGE=1` with `solve_charge_w=16` was then tested against the
+uncharged baseline in one PGO batch (`pgo-donate-solve-charge-w16.*`, 25
+Donate games per arm/depth plus 75 Hinata games per depth, six threads):
+
+| Shape | Baseline / W16 avg win turn | Baseline / W16 search units | Baseline / W16 CPU ms/game |
+|---|---:|---:|---:|
+| d3 b10 | 5.40 / 5.40 | 9,272,754 / 10,027,549 | 12,633 / 13,917 |
+| d5 b20 | 5.36 / 5.36 | 12,982,331 / 14,137,340 | 17,105 / 19,164 |
+
+Both arms have identical digests at each depth. Charging raises CPU by
+10.2%/12.0% and search units by 8.1%/8.9%; its largest same-run ratio is
+3.77x Hinata (baseline 3.36x). Keep charge OFF for Donate. The difference
+between the direct and paired baseline CPU times illustrates scheduling
+noise; the unit and digest comparisons are stable. No suite entry or
+artifact generation follows while the cost rule fails.

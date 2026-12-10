@@ -175,3 +175,13 @@ improves mean and wins but has seven slower states at each depth and uses
 1.46x/1.22x baseline units. A T5 -> no-win-by-T8 loss persists at 10x
 budget; fetch-first OFF alone does not repair it. Keep strict buckets
 DEFAULT OFF; see the full table and trace in `docs/design/analysis-Donate.md`.
+
+## PGO gate and greedy-walk charge
+
+The six-thread PGO+LTO build trained on a 1% sample of all 360 suite jobs
+(1,756 games). In its direct same-run cost probe, Donate's largest cell used
+15,185 CPU ms/game and pinned Hinata's largest used 4,861: **3.12x**, still
+over the 3x admission rule. A paired `MTG_SOLVE_CHARGE=1`, W=16 test made
+Donate 10-12% more CPU expensive and 8-9% higher in search units, with
+identical play digests. Keep charge OFF and the suite gate closed. Full
+measurements are in `docs/design/analysis-Donate.md`.
