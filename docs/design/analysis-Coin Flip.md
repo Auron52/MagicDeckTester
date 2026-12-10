@@ -622,3 +622,10 @@ analysis):
 - USER: *"Similarily Fiery Gambit can be good as a backup if the opponent has a creature target. It should go below 1
   thumb, since you almost require thumb to succeed on all 3 flips."* Fiery Gambit 780 while the opponent controls a
   creature (else 300); the first Thumb is 790 beside a Stitch OR a live Gambit.
+- USER: keep-back by MINIMUM DRAW, not a mana threshold (*"based on drawing at least x (let's say 5) cards instead
+  ... Efreet out, draw 5 and play the Scoundrel for 9 mana ... scoundrel out ... efreet for 10 ... neither out ...
+  both for 12"*); "you can try a few numbers". `MTG_COIN_GEYSER_MIN_DRAW` (default 5) replaces
+  `MTG_COIN_GEYSER_KEEP_MANA`. A/B arms now menu5/menu3/menu7/both5/disc.
+- USER on Keep Mana: *"That Keep Mana value-leaf option seems to make sense. Though I would like to know how it does
+  vs Hinata."* Chained after the A/B: `build/scratch/claude-coin/km_vs_hinata.sh` (suite_gate --cost in km-gen2 with
+  the staged leaf installed, then without).
