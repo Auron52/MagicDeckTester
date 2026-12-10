@@ -419,6 +419,23 @@ namespace manaoracle
     // AIEngine::TakeTurn's entry hook: audit this real decision (no-op unless On()).
     void AuditDecision(const GameState& state, bool is_pre_combat);
 
+    // THE MANA-SOLVER SPIKE'S ORACLE SHADOW (H2; docs/design/unified-mana-payment-solver.md §9.1). While
+    // MTG_MANA_SHADOW names a solver, AuditDecision collects, for every audited plan, what the oracle concluded about
+    // it and hands it to manasolve::shadow::OraclePlan. Recording only: the oracle's own verdicts and play are as
+    // without it. `t_shadow_info` is null on every thread unless AuditDecision is mid-plan with the shadow on.
+    struct ShadowPlanInfo
+    {
+        std::vector<std::string> classes;   // every class the oracle emitted for this plan, in order
+        // Menu plans: did Realize find a CLEAN realisation (every action, no failed payment, alive) in the plan's own
+        // order? 1 = yes (`script` is the first one), 0 = no, -1 = never reached (a combo route, a cut audit).
+        int  clean_anchor = -1;
+        bool partial      = false;          // the complete side is partial (CAPPED, UNMODELED, an unscripted tap)
+        std::vector<PayOption> script;
+        // Gate-rejected plans: EnumGapPlan's class ("" = nothing to report: no payable new option found).
+        std::string gap_cls;
+    };
+    extern thread_local ShadowPlanInfo* t_shadow_info;
+
     // THE VIEWER'S "CAN THE SEARCH FIND THIS LINE" CHECK (USER 2026-10-27: "a user using the viewer
     // should be able to tell: 'Can the search actually find this line' while using it"). For one plan:
     // does the engine's own apply of it -- the payments the search scores -- realise every action, or does

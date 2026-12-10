@@ -1,0 +1,1568 @@
+{
+  "_comment": [
+    "Corpus for scripts/mana_shadow.py (design doc unified-mana-payment-solver.md section 9.1). Built 2026-12-10.",
+    "seed = 30000000 + game_index. known_misses were harvested from the source files listed per deck; classes are the oracle flag classes (PHANTOM, DOMINATED-LAND, DOMINATED-LIFE, CONTINUATION-DIFFERS, DROP-COVERED excluded as not issues); capped at 60 per deck, mixing classes, distinct seeds first, deduped by (seed, turn). Sea Creatures repro lines were rebuilt from flags.jsonl fields (seed, gi, turn, cls) in the standard repro form.",
+    "Repro paths use the current decks/ directory names (old reports used slug paths such as decks/AccomplishedAlchemist; those decks are now 'Accomplished Alchemist' etc.).",
+    "Used ranges found (mana_clean report headers, logs/mana_clean/*): Sea Creatures 0-4999, 10000-77999 and worktree oracle runs 78000-137999 (blocks 78000/93000/98000/103000/.../133000); Jumbo Cactuar 0-134999 contiguous; NivMizzetCombo 0-9999; Elves 0-4999; Eldrazi Displacer Flicker 0-9999; Accomplished Alchemist 0-9999. Other decks' official blocks reach ~406000.",
+    "Chosen blocks all start at 900000 (and run to 900000+games_per_pass-1): well above every index used for these six decks, and above the highest index seen for any deck (~407000).",
+    "Sea Creatures: 9 candidates, kept 9 {'': 3, 'APPLY-DROP': 4, 'APPLY-DROP-ORDER': 2}",
+    "Jumbo Cactuar: 6 candidates, kept 6 {'DOMINATED-CREATURE': 1, 'ENUM-GAP': 5}",
+    "NivMizzetCombo: 10 candidates, kept 10 {'DOMINATED-HASTE': 10}",
+    "Elves: 56 candidates, kept 56 {'APPLY-DROP': 7, 'APPLY-DROP-ORDER': 12, 'CAPPED': 4, 'CAPPED-DECISION': 7, 'DOMINATED-CREATURE': 6, 'ENUM-GAP': 1, 'ORACLE-GAP': 7, 'UNMODELED': 12}",
+    "Eldrazi Displacer Flicker: 24 candidates, kept 24 {'CAPPED-DECISION': 1, 'DOMINATED-OTHER': 12, 'ENUM-GAP': 7, 'UNMODELED': 4}",
+    "Accomplished Alchemist: 65 candidates, kept 60 {'APPLY-DROP': 9, 'APPLY-DROP-ORDER': 8, 'CAPPED': 10, 'CAPPED-DECISION': 5, 'DOMINATED-CREATURE': 9, 'ENUM-GAP': 3, 'ORACLE-GAP': 10, 'UNMODELED': 6}"
+  ],
+  "seed_base": 30000000,
+  "decks": [
+    {
+      "deck": "Sea Creatures",
+      "deck_file": "decks/Sea Creatures/Sea Creatures.cod",
+      "profile": "decks/Sea Creatures/Sea Creatures.profile.json",
+      "games_per_pass": 2000,
+      "game_index_start": 900000,
+      "known_miss_sources": [
+        ".claude/worktrees/sea-walk-color/logs/mana_oracle/claude-sea-fix3-on-20261209/flags.jsonl",
+        ".claude/worktrees/sea-walk-color/logs/mana_oracle/claude-sea-fixes-on-20261209/flags.jsonl",
+        ".claude/worktrees/sea-walk-color/logs/mana_oracle/claude-sea-walkcolor-on-20261209/flags.jsonl",
+        ".claude/worktrees/sea-enumgap/logs/mana_oracle/sea-enumgap-128000/flags.jsonl"
+      ]
+    },
+    {
+      "deck": "Jumbo Cactuar",
+      "deck_file": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+      "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+      "games_per_pass": 1000,
+      "game_index_start": 900000,
+      "known_miss_sources": [
+        "logs/mana_clean/claude-queue-20261130b/report.md"
+      ]
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "deck_file": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+      "games_per_pass": 200,
+      "game_index_start": 900000,
+      "known_miss_sources": [
+        "logs/mana_clean/due-medium-20261108/report.md"
+      ]
+    },
+    {
+      "deck": "Elves",
+      "deck_file": "decks/Elves/Elves.cod",
+      "profile": "decks/Elves/Elves.profile.json",
+      "games_per_pass": 100,
+      "game_index_start": 900000,
+      "known_miss_sources": [
+        "logs/mana_clean/claude-queue-20261129b/report.md"
+      ]
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "deck_file": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games_per_pass": 50,
+      "game_index_start": 900000,
+      "known_miss_sources": [
+        "logs/mana_clean/due-slow-20261108/report.md"
+      ]
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "deck_file": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games_per_pass": 50,
+      "game_index_start": 900000,
+      "known_miss_sources": [
+        "logs/mana_clean/due-slow-20261108/report.md"
+      ]
+    }
+  ],
+  "known_misses": [
+    {
+      "deck": "Sea Creatures",
+      "seed": 30137005,
+      "game_index": 137005,
+      "turn": 6,
+      "class": "",
+      "source": "design doc 9.1 named seed",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=6 build/Release/mtg 'decks/Sea Creatures/Sea Creatures.cod' --profile 'decks/Sea Creatures/Sea Creatures.profile.json' --games 1 --seed 30137005 --game-index 137005"
+    },
+    {
+      "deck": "Sea Creatures",
+      "seed": 30126861,
+      "game_index": 126861,
+      "turn": 5,
+      "class": "APPLY-DROP",
+      "source": ".claude/worktrees/sea-walk-color/logs/mana_oracle/claude-sea-fix3-on-20261209/flags.jsonl",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Sea Creatures/Sea Creatures.cod' --profile 'decks/Sea Creatures/Sea Creatures.profile.json' --games 1 --seed 30126861 --game-index 126861"
+    },
+    {
+      "deck": "Sea Creatures",
+      "seed": 30124560,
+      "game_index": 124560,
+      "turn": 2,
+      "class": "APPLY-DROP-ORDER",
+      "source": ".claude/worktrees/sea-walk-color/logs/mana_oracle/claude-sea-fixes-on-20261209/flags.jsonl",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=2 build/Release/mtg 'decks/Sea Creatures/Sea Creatures.cod' --profile 'decks/Sea Creatures/Sea Creatures.profile.json' --games 1 --seed 30124560 --game-index 124560"
+    },
+    {
+      "deck": "Sea Creatures",
+      "seed": 30130115,
+      "game_index": 130115,
+      "turn": 3,
+      "class": "",
+      "source": "design doc 9.1 named seed",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Sea Creatures/Sea Creatures.cod' --profile 'decks/Sea Creatures/Sea Creatures.profile.json' --games 1 --seed 30130115 --game-index 130115"
+    },
+    {
+      "deck": "Sea Creatures",
+      "seed": 30123042,
+      "game_index": 123042,
+      "turn": 3,
+      "class": "APPLY-DROP",
+      "source": ".claude/worktrees/sea-walk-color/logs/mana_oracle/claude-sea-walkcolor-on-20261209/flags.jsonl",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Sea Creatures/Sea Creatures.cod' --profile 'decks/Sea Creatures/Sea Creatures.profile.json' --games 1 --seed 30123042 --game-index 123042"
+    },
+    {
+      "deck": "Sea Creatures",
+      "seed": 30124928,
+      "game_index": 124928,
+      "turn": 2,
+      "class": "APPLY-DROP-ORDER",
+      "source": ".claude/worktrees/sea-walk-color/logs/mana_oracle/claude-sea-fixes-on-20261209/flags.jsonl",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=2 build/Release/mtg 'decks/Sea Creatures/Sea Creatures.cod' --profile 'decks/Sea Creatures/Sea Creatures.profile.json' --games 1 --seed 30124928 --game-index 124928"
+    },
+    {
+      "deck": "Sea Creatures",
+      "seed": 30130893,
+      "game_index": 130893,
+      "turn": 5,
+      "class": "",
+      "source": "design doc 9.1 named seed",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Sea Creatures/Sea Creatures.cod' --profile 'decks/Sea Creatures/Sea Creatures.profile.json' --games 1 --seed 30130893 --game-index 130893"
+    },
+    {
+      "deck": "Sea Creatures",
+      "seed": 30126371,
+      "game_index": 126371,
+      "turn": 2,
+      "class": "APPLY-DROP",
+      "source": ".claude/worktrees/sea-walk-color/logs/mana_oracle/claude-sea-walkcolor-on-20261209/flags.jsonl",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=2 build/Release/mtg 'decks/Sea Creatures/Sea Creatures.cod' --profile 'decks/Sea Creatures/Sea Creatures.profile.json' --games 1 --seed 30126371 --game-index 126371"
+    },
+    {
+      "deck": "Sea Creatures",
+      "seed": 30127955,
+      "game_index": 127955,
+      "turn": 2,
+      "class": "APPLY-DROP",
+      "source": ".claude/worktrees/sea-walk-color/logs/mana_oracle/claude-sea-walkcolor-on-20261209/flags.jsonl",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=2 build/Release/mtg 'decks/Sea Creatures/Sea Creatures.cod' --profile 'decks/Sea Creatures/Sea Creatures.profile.json' --games 1 --seed 30127955 --game-index 127955"
+    },
+    {
+      "deck": "Jumbo Cactuar",
+      "seed": 30132651,
+      "game_index": 132651,
+      "turn": 3,
+      "class": "DOMINATED-CREATURE",
+      "source": "logs/mana_clean/claude-queue-20261130b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Jumbo Cactuar/Jumbo Cactuar.cod' --profile 'decks/Jumbo Cactuar/Jumbo Cactuar.profile.json' --games 1 --seed 30132651 --game-index 132651"
+    },
+    {
+      "deck": "Jumbo Cactuar",
+      "seed": 30133956,
+      "game_index": 133956,
+      "turn": 4,
+      "class": "ENUM-GAP",
+      "source": "logs/mana_clean/claude-queue-20261130b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Jumbo Cactuar/Jumbo Cactuar.cod' --profile 'decks/Jumbo Cactuar/Jumbo Cactuar.profile.json' --games 1 --seed 30133956 --game-index 133956"
+    },
+    {
+      "deck": "Jumbo Cactuar",
+      "seed": 30130188,
+      "game_index": 130188,
+      "turn": 4,
+      "class": "ENUM-GAP",
+      "source": "logs/mana_clean/claude-queue-20261130b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Jumbo Cactuar/Jumbo Cactuar.cod' --profile 'decks/Jumbo Cactuar/Jumbo Cactuar.profile.json' --games 1 --seed 30130188 --game-index 130188"
+    },
+    {
+      "deck": "Jumbo Cactuar",
+      "seed": 30133970,
+      "game_index": 133970,
+      "turn": 5,
+      "class": "ENUM-GAP",
+      "source": "logs/mana_clean/claude-queue-20261130b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Jumbo Cactuar/Jumbo Cactuar.cod' --profile 'decks/Jumbo Cactuar/Jumbo Cactuar.profile.json' --games 1 --seed 30133970 --game-index 133970"
+    },
+    {
+      "deck": "Jumbo Cactuar",
+      "seed": 30132643,
+      "game_index": 132643,
+      "turn": 4,
+      "class": "ENUM-GAP",
+      "source": "logs/mana_clean/claude-queue-20261130b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Jumbo Cactuar/Jumbo Cactuar.cod' --profile 'decks/Jumbo Cactuar/Jumbo Cactuar.profile.json' --games 1 --seed 30132643 --game-index 132643"
+    },
+    {
+      "deck": "Jumbo Cactuar",
+      "seed": 30131765,
+      "game_index": 131765,
+      "turn": 3,
+      "class": "ENUM-GAP",
+      "source": "logs/mana_clean/claude-queue-20261130b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Jumbo Cactuar/Jumbo Cactuar.cod' --profile 'decks/Jumbo Cactuar/Jumbo Cactuar.profile.json' --games 1 --seed 30131765 --game-index 131765"
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "seed": 30005214,
+      "game_index": 5214,
+      "turn": 3,
+      "class": "DOMINATED-HASTE",
+      "source": "logs/mana_clean/due-medium-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/NivMizzetCombo/NivMizzetCombo.cod' --profile 'decks/NivMizzetCombo/NivMizzetCombo.profile.json' --games 1 --seed 30005214 --game-index 5214"
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "seed": 30005636,
+      "game_index": 5636,
+      "turn": 3,
+      "class": "DOMINATED-HASTE",
+      "source": "logs/mana_clean/due-medium-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/NivMizzetCombo/NivMizzetCombo.cod' --profile 'decks/NivMizzetCombo/NivMizzetCombo.profile.json' --games 1 --seed 30005636 --game-index 5636"
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "seed": 30005278,
+      "game_index": 5278,
+      "turn": 3,
+      "class": "DOMINATED-HASTE",
+      "source": "logs/mana_clean/due-medium-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/NivMizzetCombo/NivMizzetCombo.cod' --profile 'decks/NivMizzetCombo/NivMizzetCombo.profile.json' --games 1 --seed 30005278 --game-index 5278"
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "seed": 30006405,
+      "game_index": 6405,
+      "turn": 4,
+      "class": "DOMINATED-HASTE",
+      "source": "logs/mana_clean/due-medium-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/NivMizzetCombo/NivMizzetCombo.cod' --profile 'decks/NivMizzetCombo/NivMizzetCombo.profile.json' --games 1 --seed 30006405 --game-index 6405"
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "seed": 30006977,
+      "game_index": 6977,
+      "turn": 4,
+      "class": "DOMINATED-HASTE",
+      "source": "logs/mana_clean/due-medium-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/NivMizzetCombo/NivMizzetCombo.cod' --profile 'decks/NivMizzetCombo/NivMizzetCombo.profile.json' --games 1 --seed 30006977 --game-index 6977"
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "seed": 30005134,
+      "game_index": 5134,
+      "turn": 3,
+      "class": "DOMINATED-HASTE",
+      "source": "logs/mana_clean/due-medium-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/NivMizzetCombo/NivMizzetCombo.cod' --profile 'decks/NivMizzetCombo/NivMizzetCombo.profile.json' --games 1 --seed 30005134 --game-index 5134"
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "seed": 30005218,
+      "game_index": 5218,
+      "turn": 4,
+      "class": "DOMINATED-HASTE",
+      "source": "logs/mana_clean/due-medium-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/NivMizzetCombo/NivMizzetCombo.cod' --profile 'decks/NivMizzetCombo/NivMizzetCombo.profile.json' --games 1 --seed 30005218 --game-index 5218"
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "seed": 30005290,
+      "game_index": 5290,
+      "turn": 4,
+      "class": "DOMINATED-HASTE",
+      "source": "logs/mana_clean/due-medium-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/NivMizzetCombo/NivMizzetCombo.cod' --profile 'decks/NivMizzetCombo/NivMizzetCombo.profile.json' --games 1 --seed 30005290 --game-index 5290"
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "seed": 30005707,
+      "game_index": 5707,
+      "turn": 3,
+      "class": "DOMINATED-HASTE",
+      "source": "logs/mana_clean/due-medium-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/NivMizzetCombo/NivMizzetCombo.cod' --profile 'decks/NivMizzetCombo/NivMizzetCombo.profile.json' --games 1 --seed 30005707 --game-index 5707"
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "seed": 30006748,
+      "game_index": 6748,
+      "turn": 5,
+      "class": "DOMINATED-HASTE",
+      "source": "logs/mana_clean/due-medium-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/NivMizzetCombo/NivMizzetCombo.cod' --profile 'decks/NivMizzetCombo/NivMizzetCombo.profile.json' --games 1 --seed 30006748 --game-index 6748"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30000125,
+      "game_index": 125,
+      "turn": 4,
+      "class": "APPLY-DROP",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30000125 --game-index 125"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30000104,
+      "game_index": 104,
+      "turn": 3,
+      "class": "APPLY-DROP-ORDER",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30000104 --game-index 104"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30004099,
+      "game_index": 4099,
+      "turn": 5,
+      "class": "CAPPED",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30004099 --game-index 4099"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30004118,
+      "game_index": 4118,
+      "turn": 5,
+      "class": "CAPPED-DECISION",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30004118 --game-index 4118"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30003432,
+      "game_index": 3432,
+      "turn": 5,
+      "class": "DOMINATED-CREATURE",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30003432 --game-index 3432"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30001593,
+      "game_index": 1593,
+      "turn": 2,
+      "class": "ENUM-GAP",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=2 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30001593 --game-index 1593"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30001189,
+      "game_index": 1189,
+      "turn": 4,
+      "class": "ORACLE-GAP",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30001189 --game-index 1189"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30000051,
+      "game_index": 51,
+      "turn": 3,
+      "class": "UNMODELED",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30000051 --game-index 51"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30000824,
+      "game_index": 824,
+      "turn": 3,
+      "class": "APPLY-DROP",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30000824 --game-index 824"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30000219,
+      "game_index": 219,
+      "turn": 3,
+      "class": "APPLY-DROP-ORDER",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30000219 --game-index 219"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30002387,
+      "game_index": 2387,
+      "turn": 4,
+      "class": "CAPPED",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30002387 --game-index 2387"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30001786,
+      "game_index": 1786,
+      "turn": 5,
+      "class": "CAPPED-DECISION",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30001786 --game-index 1786"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30001248,
+      "game_index": 1248,
+      "turn": 5,
+      "class": "DOMINATED-CREATURE",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30001248 --game-index 1248"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30000083,
+      "game_index": 83,
+      "turn": 3,
+      "class": "ORACLE-GAP",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30000083 --game-index 83"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30004187,
+      "game_index": 4187,
+      "turn": 4,
+      "class": "UNMODELED",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30004187 --game-index 4187"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30002641,
+      "game_index": 2641,
+      "turn": 4,
+      "class": "APPLY-DROP",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30002641 --game-index 2641"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30000470,
+      "game_index": 470,
+      "turn": 3,
+      "class": "APPLY-DROP-ORDER",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30000470 --game-index 470"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30002739,
+      "game_index": 2739,
+      "turn": 7,
+      "class": "CAPPED",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=7 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30002739 --game-index 2739"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30004689,
+      "game_index": 4689,
+      "turn": 4,
+      "class": "CAPPED-DECISION",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30004689 --game-index 4689"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30000214,
+      "game_index": 214,
+      "turn": 4,
+      "class": "DOMINATED-CREATURE",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30000214 --game-index 214"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30001426,
+      "game_index": 1426,
+      "turn": 3,
+      "class": "ORACLE-GAP",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30001426 --game-index 1426"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30003911,
+      "game_index": 3911,
+      "turn": 4,
+      "class": "UNMODELED",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30003911 --game-index 3911"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30000552,
+      "game_index": 552,
+      "turn": 3,
+      "class": "APPLY-DROP",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30000552 --game-index 552"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30002153,
+      "game_index": 2153,
+      "turn": 4,
+      "class": "APPLY-DROP-ORDER",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30002153 --game-index 2153"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30001860,
+      "game_index": 1860,
+      "turn": 4,
+      "class": "CAPPED",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30001860 --game-index 1860"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30002206,
+      "game_index": 2206,
+      "turn": 6,
+      "class": "CAPPED-DECISION",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=6 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30002206 --game-index 2206"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30002969,
+      "game_index": 2969,
+      "turn": 4,
+      "class": "DOMINATED-CREATURE",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30002969 --game-index 2969"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30003162,
+      "game_index": 3162,
+      "turn": 3,
+      "class": "ORACLE-GAP",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30003162 --game-index 3162"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30001100,
+      "game_index": 1100,
+      "turn": 4,
+      "class": "UNMODELED",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30001100 --game-index 1100"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30001349,
+      "game_index": 1349,
+      "turn": 4,
+      "class": "APPLY-DROP",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30001349 --game-index 1349"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30001579,
+      "game_index": 1579,
+      "turn": 5,
+      "class": "APPLY-DROP-ORDER",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30001579 --game-index 1579"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30000345,
+      "game_index": 345,
+      "turn": 4,
+      "class": "CAPPED-DECISION",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30000345 --game-index 345"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30000107,
+      "game_index": 107,
+      "turn": 4,
+      "class": "DOMINATED-CREATURE",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30000107 --game-index 107"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30001791,
+      "game_index": 1791,
+      "turn": 3,
+      "class": "ORACLE-GAP",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30001791 --game-index 1791"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30000033,
+      "game_index": 33,
+      "turn": 4,
+      "class": "UNMODELED",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30000033 --game-index 33"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30003059,
+      "game_index": 3059,
+      "turn": 3,
+      "class": "APPLY-DROP",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30003059 --game-index 3059"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30000034,
+      "game_index": 34,
+      "turn": 3,
+      "class": "APPLY-DROP-ORDER",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30000034 --game-index 34"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30001499,
+      "game_index": 1499,
+      "turn": 4,
+      "class": "CAPPED-DECISION",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30001499 --game-index 1499"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30000871,
+      "game_index": 871,
+      "turn": 4,
+      "class": "DOMINATED-CREATURE",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30000871 --game-index 871"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30004300,
+      "game_index": 4300,
+      "turn": 4,
+      "class": "ORACLE-GAP",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30004300 --game-index 4300"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30000281,
+      "game_index": 281,
+      "turn": 4,
+      "class": "UNMODELED",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30000281 --game-index 281"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30003117,
+      "game_index": 3117,
+      "turn": 3,
+      "class": "APPLY-DROP",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30003117 --game-index 3117"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30000252,
+      "game_index": 252,
+      "turn": 3,
+      "class": "APPLY-DROP-ORDER",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30000252 --game-index 252"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30002094,
+      "game_index": 2094,
+      "turn": 5,
+      "class": "CAPPED-DECISION",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30002094 --game-index 2094"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30000068,
+      "game_index": 68,
+      "turn": 3,
+      "class": "ORACLE-GAP",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30000068 --game-index 68"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30001324,
+      "game_index": 1324,
+      "turn": 4,
+      "class": "UNMODELED",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30001324 --game-index 1324"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30001017,
+      "game_index": 1017,
+      "turn": 3,
+      "class": "APPLY-DROP-ORDER",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30001017 --game-index 1017"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30000638,
+      "game_index": 638,
+      "turn": 4,
+      "class": "UNMODELED",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30000638 --game-index 638"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30000183,
+      "game_index": 183,
+      "turn": 3,
+      "class": "APPLY-DROP-ORDER",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30000183 --game-index 183"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30002399,
+      "game_index": 2399,
+      "turn": 4,
+      "class": "UNMODELED",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30002399 --game-index 2399"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30000550,
+      "game_index": 550,
+      "turn": 3,
+      "class": "APPLY-DROP-ORDER",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30000550 --game-index 550"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30000074,
+      "game_index": 74,
+      "turn": 4,
+      "class": "UNMODELED",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30000074 --game-index 74"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30000791,
+      "game_index": 791,
+      "turn": 3,
+      "class": "APPLY-DROP-ORDER",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30000791 --game-index 791"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30000023,
+      "game_index": 23,
+      "turn": 5,
+      "class": "UNMODELED",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30000023 --game-index 23"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30001047,
+      "game_index": 1047,
+      "turn": 3,
+      "class": "APPLY-DROP-ORDER",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30001047 --game-index 1047"
+    },
+    {
+      "deck": "Elves",
+      "seed": 30000051,
+      "game_index": 51,
+      "turn": 4,
+      "class": "UNMODELED",
+      "source": "logs/mana_clean/claude-queue-20261129b/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Elves/Elves.cod' --profile 'decks/Elves/Elves.profile.json' --games 1 --seed 30000051 --game-index 51"
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "seed": 30005018,
+      "game_index": 5018,
+      "turn": 3,
+      "class": "CAPPED-DECISION",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod' --profile 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json' --games 1 --seed 30005018 --game-index 5018"
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "seed": 30005109,
+      "game_index": 5109,
+      "turn": 2,
+      "class": "DOMINATED-OTHER",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=2 build/Release/mtg 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod' --profile 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json' --games 1 --seed 30005109 --game-index 5109"
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "seed": 30005560,
+      "game_index": 5560,
+      "turn": 4,
+      "class": "ENUM-GAP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod' --profile 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json' --games 1 --seed 30005560 --game-index 5560"
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "seed": 30005001,
+      "game_index": 5001,
+      "turn": 3,
+      "class": "UNMODELED",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod' --profile 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json' --games 1 --seed 30005001 --game-index 5001"
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "seed": 30006476,
+      "game_index": 6476,
+      "turn": 3,
+      "class": "DOMINATED-OTHER",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod' --profile 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json' --games 1 --seed 30006476 --game-index 6476"
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "seed": 30006653,
+      "game_index": 6653,
+      "turn": 2,
+      "class": "ENUM-GAP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=2 build/Release/mtg 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod' --profile 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json' --games 1 --seed 30006653 --game-index 6653"
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "seed": 30005013,
+      "game_index": 5013,
+      "turn": 2,
+      "class": "UNMODELED",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=2 build/Release/mtg 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod' --profile 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json' --games 1 --seed 30005013 --game-index 5013"
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "seed": 30007086,
+      "game_index": 7086,
+      "turn": 4,
+      "class": "DOMINATED-OTHER",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod' --profile 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json' --games 1 --seed 30007086 --game-index 7086"
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "seed": 30005567,
+      "game_index": 5567,
+      "turn": 4,
+      "class": "ENUM-GAP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod' --profile 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json' --games 1 --seed 30005567 --game-index 5567"
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "seed": 30005014,
+      "game_index": 5014,
+      "turn": 3,
+      "class": "UNMODELED",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod' --profile 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json' --games 1 --seed 30005014 --game-index 5014"
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "seed": 30007584,
+      "game_index": 7584,
+      "turn": 4,
+      "class": "DOMINATED-OTHER",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod' --profile 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json' --games 1 --seed 30007584 --game-index 7584"
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "seed": 30005923,
+      "game_index": 5923,
+      "turn": 2,
+      "class": "ENUM-GAP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=2 build/Release/mtg 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod' --profile 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json' --games 1 --seed 30005923 --game-index 5923"
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "seed": 30005850,
+      "game_index": 5850,
+      "turn": 4,
+      "class": "DOMINATED-OTHER",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod' --profile 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json' --games 1 --seed 30005850 --game-index 5850"
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "seed": 30005125,
+      "game_index": 5125,
+      "turn": 3,
+      "class": "ENUM-GAP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod' --profile 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json' --games 1 --seed 30005125 --game-index 5125"
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "seed": 30006108,
+      "game_index": 6108,
+      "turn": 3,
+      "class": "DOMINATED-OTHER",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod' --profile 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json' --games 1 --seed 30006108 --game-index 6108"
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "seed": 30005180,
+      "game_index": 5180,
+      "turn": 3,
+      "class": "ENUM-GAP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod' --profile 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json' --games 1 --seed 30005180 --game-index 5180"
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "seed": 30006748,
+      "game_index": 6748,
+      "turn": 4,
+      "class": "DOMINATED-OTHER",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod' --profile 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json' --games 1 --seed 30006748 --game-index 6748"
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "seed": 30005928,
+      "game_index": 5928,
+      "turn": 2,
+      "class": "ENUM-GAP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=2 build/Release/mtg 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod' --profile 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json' --games 1 --seed 30005928 --game-index 5928"
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "seed": 30007240,
+      "game_index": 7240,
+      "turn": 4,
+      "class": "DOMINATED-OTHER",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod' --profile 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json' --games 1 --seed 30007240 --game-index 7240"
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "seed": 30007364,
+      "game_index": 7364,
+      "turn": 4,
+      "class": "DOMINATED-OTHER",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod' --profile 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json' --games 1 --seed 30007364 --game-index 7364"
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "seed": 30007903,
+      "game_index": 7903,
+      "turn": 4,
+      "class": "DOMINATED-OTHER",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod' --profile 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json' --games 1 --seed 30007903 --game-index 7903"
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "seed": 30008054,
+      "game_index": 8054,
+      "turn": 4,
+      "class": "DOMINATED-OTHER",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod' --profile 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json' --games 1 --seed 30008054 --game-index 8054"
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "seed": 30008070,
+      "game_index": 8070,
+      "turn": 4,
+      "class": "DOMINATED-OTHER",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod' --profile 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json' --games 1 --seed 30008070 --game-index 8070"
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "seed": 30005001,
+      "game_index": 5001,
+      "turn": 4,
+      "class": "UNMODELED",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod' --profile 'decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json' --games 1 --seed 30005001 --game-index 5001"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005361,
+      "game_index": 5361,
+      "turn": 4,
+      "class": "APPLY-DROP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005361 --game-index 5361"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005963,
+      "game_index": 5963,
+      "turn": 2,
+      "class": "APPLY-DROP-ORDER",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=2 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005963 --game-index 5963"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005062,
+      "game_index": 5062,
+      "turn": 6,
+      "class": "CAPPED",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=6 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005062 --game-index 5062"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005007,
+      "game_index": 5007,
+      "turn": 7,
+      "class": "CAPPED-DECISION",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=7 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005007 --game-index 5007"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005116,
+      "game_index": 5116,
+      "turn": 5,
+      "class": "DOMINATED-CREATURE",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005116 --game-index 5116"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005012,
+      "game_index": 5012,
+      "turn": 4,
+      "class": "ENUM-GAP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005012 --game-index 5012"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30007787,
+      "game_index": 7787,
+      "turn": 4,
+      "class": "ORACLE-GAP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30007787 --game-index 7787"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005022,
+      "game_index": 5022,
+      "turn": 4,
+      "class": "UNMODELED",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005022 --game-index 5022"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005327,
+      "game_index": 5327,
+      "turn": 2,
+      "class": "APPLY-DROP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=2 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005327 --game-index 5327"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005158,
+      "game_index": 5158,
+      "turn": 2,
+      "class": "APPLY-DROP-ORDER",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=2 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005158 --game-index 5158"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005042,
+      "game_index": 5042,
+      "turn": 5,
+      "class": "CAPPED",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005042 --game-index 5042"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005018,
+      "game_index": 5018,
+      "turn": 5,
+      "class": "CAPPED-DECISION",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005018 --game-index 5018"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005082,
+      "game_index": 5082,
+      "turn": 5,
+      "class": "DOMINATED-CREATURE",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005082 --game-index 5082"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005035,
+      "game_index": 5035,
+      "turn": 4,
+      "class": "ENUM-GAP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005035 --game-index 5035"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005118,
+      "game_index": 5118,
+      "turn": 5,
+      "class": "ORACLE-GAP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005118 --game-index 5118"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005026,
+      "game_index": 5026,
+      "turn": 5,
+      "class": "UNMODELED",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005026 --game-index 5026"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005025,
+      "game_index": 5025,
+      "turn": 2,
+      "class": "APPLY-DROP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=2 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005025 --game-index 5025"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005054,
+      "game_index": 5054,
+      "turn": 2,
+      "class": "APPLY-DROP-ORDER",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=2 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005054 --game-index 5054"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005008,
+      "game_index": 5008,
+      "turn": 6,
+      "class": "CAPPED",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=6 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005008 --game-index 5008"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005044,
+      "game_index": 5044,
+      "turn": 4,
+      "class": "CAPPED-DECISION",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005044 --game-index 5044"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005382,
+      "game_index": 5382,
+      "turn": 4,
+      "class": "DOMINATED-CREATURE",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005382 --game-index 5382"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005084,
+      "game_index": 5084,
+      "turn": 5,
+      "class": "ENUM-GAP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005084 --game-index 5084"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005844,
+      "game_index": 5844,
+      "turn": 5,
+      "class": "ORACLE-GAP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005844 --game-index 5844"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005041,
+      "game_index": 5041,
+      "turn": 4,
+      "class": "UNMODELED",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005041 --game-index 5041"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30006076,
+      "game_index": 6076,
+      "turn": 4,
+      "class": "APPLY-DROP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30006076 --game-index 6076"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30006191,
+      "game_index": 6191,
+      "turn": 2,
+      "class": "APPLY-DROP-ORDER",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=2 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30006191 --game-index 6191"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005019,
+      "game_index": 5019,
+      "turn": 4,
+      "class": "CAPPED",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005019 --game-index 5019"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005066,
+      "game_index": 5066,
+      "turn": 5,
+      "class": "CAPPED-DECISION",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005066 --game-index 5066"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005292,
+      "game_index": 5292,
+      "turn": 3,
+      "class": "DOMINATED-CREATURE",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005292 --game-index 5292"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30006222,
+      "game_index": 6222,
+      "turn": 5,
+      "class": "ORACLE-GAP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30006222 --game-index 6222"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005073,
+      "game_index": 5073,
+      "turn": 5,
+      "class": "UNMODELED",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005073 --game-index 5073"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005049,
+      "game_index": 5049,
+      "turn": 4,
+      "class": "APPLY-DROP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005049 --game-index 5049"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30009808,
+      "game_index": 9808,
+      "turn": 2,
+      "class": "APPLY-DROP-ORDER",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=2 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30009808 --game-index 9808"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005021,
+      "game_index": 5021,
+      "turn": 5,
+      "class": "CAPPED",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005021 --game-index 5021"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005002,
+      "game_index": 5002,
+      "turn": 4,
+      "class": "CAPPED-DECISION",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005002 --game-index 5002"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30007111,
+      "game_index": 7111,
+      "turn": 4,
+      "class": "DOMINATED-CREATURE",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30007111 --game-index 7111"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30009974,
+      "game_index": 9974,
+      "turn": 5,
+      "class": "ORACLE-GAP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30009974 --game-index 9974"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005006,
+      "game_index": 5006,
+      "turn": 4,
+      "class": "UNMODELED",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005006 --game-index 5006"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30007091,
+      "game_index": 7091,
+      "turn": 6,
+      "class": "APPLY-DROP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=6 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30007091 --game-index 7091"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005538,
+      "game_index": 5538,
+      "turn": 2,
+      "class": "APPLY-DROP-ORDER",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=2 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005538 --game-index 5538"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005010,
+      "game_index": 5010,
+      "turn": 4,
+      "class": "CAPPED",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005010 --game-index 5010"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005028,
+      "game_index": 5028,
+      "turn": 8,
+      "class": "DOMINATED-CREATURE",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=8 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005028 --game-index 5028"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005770,
+      "game_index": 5770,
+      "turn": 4,
+      "class": "ORACLE-GAP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005770 --game-index 5770"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005298,
+      "game_index": 5298,
+      "turn": 5,
+      "class": "UNMODELED",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005298 --game-index 5298"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005293,
+      "game_index": 5293,
+      "turn": 3,
+      "class": "APPLY-DROP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=3 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005293 --game-index 5293"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005275,
+      "game_index": 5275,
+      "turn": 2,
+      "class": "APPLY-DROP-ORDER",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=2 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005275 --game-index 5275"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005024,
+      "game_index": 5024,
+      "turn": 4,
+      "class": "CAPPED",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005024 --game-index 5024"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005780,
+      "game_index": 5780,
+      "turn": 4,
+      "class": "DOMINATED-CREATURE",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005780 --game-index 5780"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30007813,
+      "game_index": 7813,
+      "turn": 6,
+      "class": "ORACLE-GAP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=6 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30007813 --game-index 7813"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005395,
+      "game_index": 5395,
+      "turn": 2,
+      "class": "APPLY-DROP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=2 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005395 --game-index 5395"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30008611,
+      "game_index": 8611,
+      "turn": 5,
+      "class": "APPLY-DROP-ORDER",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30008611 --game-index 8611"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005043,
+      "game_index": 5043,
+      "turn": 4,
+      "class": "CAPPED",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005043 --game-index 5043"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30006550,
+      "game_index": 6550,
+      "turn": 5,
+      "class": "DOMINATED-CREATURE",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30006550 --game-index 6550"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005188,
+      "game_index": 5188,
+      "turn": 6,
+      "class": "ORACLE-GAP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=6 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005188 --game-index 5188"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30007765,
+      "game_index": 7765,
+      "turn": 5,
+      "class": "APPLY-DROP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30007765 --game-index 7765"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005033,
+      "game_index": 5033,
+      "turn": 4,
+      "class": "CAPPED",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005033 --game-index 5033"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30007373,
+      "game_index": 7373,
+      "turn": 5,
+      "class": "DOMINATED-CREATURE",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30007373 --game-index 7373"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005792,
+      "game_index": 5792,
+      "turn": 5,
+      "class": "ORACLE-GAP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005792 --game-index 5792"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30005385,
+      "game_index": 5385,
+      "turn": 5,
+      "class": "CAPPED",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=5 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30005385 --game-index 5385"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "seed": 30007414,
+      "game_index": 7414,
+      "turn": 4,
+      "class": "ORACLE-GAP",
+      "source": "logs/mana_clean/due-slow-20261108/report.md",
+      "repro": "MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_TURN=4 build/Release/mtg 'decks/Accomplished Alchemist/Accomplished Alchemist.cod' --profile 'decks/Accomplished Alchemist/Accomplished Alchemist.profile.json' --games 1 --seed 30007414 --game-index 7414"
+    }
+  ]
+}

@@ -34,6 +34,7 @@
 #include "../core/Companion.h"
 #include "../core/RevelationPackages.h"   // Blood Sun step 6: the Diabolic Revelation package axis
 #include "../core/Trace.h"
+#include "manasolve/Shadow.h"   // the mana-solver spike: H3 site shadow + H5 site timers (inert unless flagged)
 #include <algorithm>
 #if defined(__linux__)
 #include <execinfo.h>   // MTG_CROSSING_LAND_STATS=3 caller chain (print-only)
@@ -12898,8 +12899,18 @@ struct Dumper
 inline Dumper g_dumper;
 }   // namespace payprobe
 
+static bool SubsetPayableWithFiltersBody(const GameState& state, const std::vector<Action>& cands,
+                                         const std::vector<int>& sel);
+// MANA-SOLVER SPIKE SITE (H3 shadow + H5 timer; manasolve/Shadow.h): inert unless MTG_MANA_SHADOW / MTG_PAY_SITE_STATS.
 static bool SubsetPayableWithFilters(const GameState& state, const std::vector<Action>& cands,
                                      const std::vector<int>& sel)
+{
+    auto body = [&] { return SubsetPayableWithFiltersBody(state, cands, sel); };
+    return manasolve::shadow::SubsetSite(manasolve::shadow::Site::Spwf, state, cands, sel,
+                                         manasolve::OrderPolicy::NearestPayable, body, body);
+}
+static bool SubsetPayableWithFiltersBody(const GameState& state, const std::vector<Action>& cands,
+                                         const std::vector<int>& sel)
 {
     const bool tap = RescueTapSourceOn();
     const unsigned long long _pc_t0 = paycensus::On() ? __rdtsc() : 0;
@@ -15238,7 +15249,10 @@ static bool SubsetPayableSequentialBody(const GameState& state, const std::vecto
 static bool SubsetPayableSequential(const GameState& state, const std::vector<Action>& cands,
                                     const std::vector<int>& sel)
 {
-    return SpsCrossEnumMemo(state, cands, sel, [&] { return SubsetPayableSequentialBody(state, cands, sel); });
+    // MANA-SOLVER SPIKE SITE (H3 shadow + H5 timer; manasolve/Shadow.h): inert unless MTG_MANA_SHADOW / MTG_PAY_SITE_STATS.
+    auto body = [&] { return SpsCrossEnumMemo(state, cands, sel, [&] { return SubsetPayableSequentialBody(state, cands, sel); }); };
+    return manasolve::shadow::SubsetSite(manasolve::shadow::Site::Sps, state, cands, sel,
+                                         manasolve::OrderPolicy::NearestPayable, body, body);
 }
 static bool SubsetPayableSequentialBody(const GameState& state, const std::vector<Action>& cands,
                                         const std::vector<int>& sel)
@@ -16095,6 +16109,17 @@ static bool OrderPaysSequentiallyImpl(const GameState& state, const std::vector<
 bool TurnSolver::OrderPaysSequentially(const GameState& state, const std::vector<Action>& acts,
                                        const std::vector<int>& order, int* fail_pos)
 {
+    // MANA-SOLVER SPIKE SITE (H3 shadow + H5 timer; manasolve/Shadow.h): inert unless MTG_MANA_SHADOW /
+    // MTG_PAY_SITE_STATS. The site re-enters itself once (t_ops_site) to run the body below; the shadow's re-ask
+    // writes its own fail position, never the caller's.
+    thread_local bool t_ops_site = false;
+    if (!t_ops_site)
+    {
+        auto body = [&] { t_ops_site = true; const bool r = OrderPaysSequentially(state, acts, order, fail_pos); t_ops_site = false; return r; };
+        auto again = [&] { int fp2 = -1; t_ops_site = true; const bool r = OrderPaysSequentially(state, acts, order, &fp2); t_ops_site = false; return r; };
+        return manasolve::shadow::SubsetSite(manasolve::shadow::Site::Ops, state, acts, order,
+                                             manasolve::OrderPolicy::Fixed, body, again);
+    }
     const unsigned long long _pc_t0 = paycensus::On() ? __rdtsc() : 0;
     int fp = -1;
     const bool r = paymemo::Probe(paycensus::OPS, state, acts, order,
@@ -70229,7 +70254,11 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         const int  gmask  = static_cast<int>(static_cast<unsigned>(mask) & ~mana_inert_ind_mask);
         const bool mc_hit = mana_cache_on && gmask == mc_last_gmask;
         if (mc_hit && mc_reject) { return; }
-        auto mc_store_reject = [&]() { if (mana_cache_on) { mc_last_gmask = gmask; mc_reject = true; } };
+        auto mc_store_reject = [&]()
+        {
+            if (mana_cache_on) { mc_last_gmask = gmask; mc_reject = true; }
+            manasolve::shadow::SiteVerdict(manasolve::shadow::Site::Consider, state, cands, sel, false);   // H3 (spike)
+        };
         ManaPool eff = pool, eff_nc = pool_noncreature;
         bool credited = false;
         int  simul_ritual_credit = 0;
@@ -70757,6 +70786,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
             }
         }
         if (mana_cache_on && !mc_hit) { mc_last_gmask = gmask; mc_reject = false; mc_mana_ok = mana_ok; }
+        if (!mc_hit) { manasolve::shadow::SiteVerdict(manasolve::shadow::Site::Consider, state, cands, sel, true); }   // H3 (spike)
         if (es_on_c) { enumstats::g_c_feas.fetch_add(1, std::memory_order_relaxed); }   // passed colour feasibility
 
         // Irencrag Feat "you can cast only one more spell this turn": reject any subset that casts
@@ -97086,6 +97116,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                 gefcensus::g_mana_rej[k].fetch_add(1, std::memory_order_relaxed);
             }
         }
+        if (mana_reject) { manasolve::shadow::SiteVerdict(manasolve::shadow::Site::Gate, state, cands, sel, false); }   // H3 (spike)
         if (mana_reject && !manaoracle::t_gate_observe) { return; }   // trace label set above (flat-pool or an ef-* reason)
         if (sacrifice_count > total_lands)                   { _ct.label = "sac-lands"; return; }
         if (discard_lands_used > lands_in_hand)              { _ct.label = "discard-lands"; return; }
@@ -97127,7 +97158,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             && !SubsetPayable(have_eff, cands, sel, &colour_demand))
         {
             _ct.label = "colour-exists";                    // ef-* labels overwrite on a failed rescue
-            if (!exec_feas_rescues() && !manaoracle::t_gate_observe) { return; }
+            if (!exec_feas_rescues() && !manaoracle::t_gate_observe)
+            { manasolve::shadow::SiteVerdict(manasolve::shadow::Site::Gate, state, cands, sel, false); return; }   // H3 (spike)
             _ct.label = "early-gate";
         }
         // MTG_RITUAL_FLOAT_COLOR_EXACT -- twin of Solve::consider's (see there): the fixed-colour
@@ -97139,6 +97171,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             && !exec_feas_rescues())
         {
             _ct.label = "ritual-colour";
+            manasolve::shadow::SiteVerdict(manasolve::shadow::Site::Gate, state, cands, sel, false);   // H3 (spike)
             return;
         }
         // ... and the COUNT it does not model (see the twin in Solve::consider). Flat-pool path
@@ -97154,8 +97187,11 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         {
             if (ColorExactProbeOn()) { ProbeColorExactReject(state, cands, sel); }
             _ct.label = "colour-exact";
+            manasolve::shadow::SiteVerdict(manasolve::shadow::Site::Gate, state, cands, sel, false);   // H3 (spike)
             return;
         }
+        // H3 (mana-solver spike): the subset passed the mana gate chain (flat pool .. colour-exact).
+        if (!manaoracle::t_gate_observe) { manasolve::shadow::SiteVerdict(manasolve::shadow::Site::Gate, state, cands, sel, true); }
 
         // Irencrag "one more spell this turn": reject subsets casting > max_casts_after spells after
         // the restricting ritual (mirrors Solve::consider; keeps the commit-the-line enumerator legal).

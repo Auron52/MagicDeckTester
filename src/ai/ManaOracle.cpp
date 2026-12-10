@@ -9,6 +9,7 @@ extern thread_local int g_tapdbg_oracle_apply;   // TEMP DIAG (claude1115)
 #include "DecisionProviders.h"   // EquipRouteLinkFrame (the route tape's link audit)
 #include "Combat.h"
 #include "BoardIdentity.h"   // BoardsEqual / BoardHash: the shared outcome boards (BoardPool)
+#include "manasolve/Shadow.h"   // the mana-solver spike's oracle shadow (H2; inert unless MTG_MANA_SHADOW)
 #include "../cards/CardDatabase.h"
 #include "../core/EnvFlags.h"
 #include "../core/GameLogger.h"
@@ -42,6 +43,7 @@ extern thread_local int g_tapdbg_oracle_apply;   // TEMP DIAG (claude1115)
 namespace manaoracle
 {
 thread_local Hook* t_hook         = nullptr;
+thread_local ShadowPlanInfo* t_shadow_info = nullptr;   // H2 (ManaOracle.h): null unless the shadow is on
 thread_local bool  t_float_only   = false;
 thread_local bool  t_gate_observe = false;
 thread_local int   t_seq_step     = -1;
@@ -5949,6 +5951,7 @@ void Emit(Cls c, const GameState& root, bool pre, const TurnSolver::Plan& plan, 
         conv = DecisionCapLabel() + " spent; the search behind this verdict may be cut. Would-be " + kClsName[c] + ": ";
         c = C_CAPPED_DECISION;
     }
+    if (t_shadow_info != nullptr) { t_shadow_info->classes.push_back(kClsName[c]); }   // H2: recording only
     if (!Count(c)) { return; }
     std::lock_guard<std::mutex> lk(g_print_mu);
     std::fprintf(stderr, "[mana-oracle] %s %s plan={%s} | %s%s | %s\n", kClsName[c], Ctx(root, pre).c_str(),
@@ -7283,6 +7286,16 @@ void AuditPlan(const GameState& root, bool pre, const TurnSolver::Plan& plan, co
         }
     }
     for (const std::string& u : r.unmodeled) { NoteUnmodeled(u); }
+    if (t_shadow_info != nullptr)   // H2 (ManaOracle.h): recording only
+    {
+        t_shadow_info->clean_anchor = 0;
+        t_shadow_info->partial      = r.capped || !r.unmodeled.empty();
+        for (const Outcome& o : r.outcomes)
+        {
+            if (!o.unscripted.empty()) { t_shadow_info->partial = true; }
+            if (t_shadow_info->clean_anchor == 0 && o.Clean()) { t_shadow_info->clean_anchor = 1; t_shadow_info->script = o.script; }
+        }
+    }
     if (r.capped)
     {
         Emit(C_CAPPED, root, pre, plan, r.mem_capped
@@ -8497,8 +8510,14 @@ void AuditDecision(const GameState& state, bool is_pre_combat)
         const auto it = full_by_key.find(keys[i]);
         const auto pt = full_plans_by_key.find(keys[i]);
         const long long plan_a0 = t_dec_applies;
+        ShadowPlanInfo shadow_info;
+        const bool shadow = manasolve::shadow::OracleShadowOn();
+        if (shadow) { t_shadow_info = &shadow_info; }
         AuditPlan(state, is_pre_combat, plans[i], real[i], it == full_by_key.end() ? kNone : it->second,
                   pt == full_plans_by_key.end() ? kNoPlans : pt->second);
+        t_shadow_info = nullptr;
+        // H2: the selected prototype on the same plan (on copies; recording only).
+        if (shadow) { manasolve::shadow::OraclePlan(state, is_pre_combat, plans[i], /*on_menu=*/true, real[i].Full() ? 1 : 0, shadow_info); }
         if (CostTrace())
         {
             std::lock_guard<std::mutex> lk(g_print_mu);
@@ -8553,8 +8572,17 @@ void AuditDecision(const GameState& state, bool is_pre_combat)
         ++checked;
         g_gate_rejects_checked.fetch_add(1, std::memory_order_relaxed);
         const long long gate_a0 = t_dec_applies;
+        ShadowPlanInfo shadow_info;
+        const bool shadow = manasolve::shadow::OracleShadowOn();
+        if (shadow) { t_shadow_info = &shadow_info; }
         const GapVerdict v = EnumGapPlan(state, is_pre_combat, p, mv);
         if (v.cls != C_N) { Emit(v.cls, state, is_pre_combat, p, v.detail); }
+        t_shadow_info = nullptr;
+        if (shadow)   // H2: the gate-rejected plan (the engine's apply verdict is computed by the shadow itself)
+        {
+            shadow_info.gap_cls = v.cls != C_N ? kClsName[v.cls] : "";
+            manasolve::shadow::OraclePlan(state, is_pre_combat, p, /*on_menu=*/false, /*engine_full=*/-1, shadow_info);
+        }
         if (CostTrace())
         {
             std::lock_guard<std::mutex> lk(g_print_mu);

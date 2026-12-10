@@ -934,6 +934,37 @@ another refuses, is a verified miss for the refuser.
 Build with `./build.sh` (Release) and `./build.sh release -- --target mtg-test` for the unit tests. One
 big run at a time; small checks through `scripts/box_lane.sh`.
 
+### 9.1.1 The harness as built (H2-H8), and how a prototype plugs in
+
+**Plugging in.** Implement `manasolve::IPaySolver` (`src/ai/manasolve/LineQuery.h`) in your own file, add it to
+`CMakeLists.txt` beside `src/ai/manasolve/*.cpp`, and add ONE line to `src/ai/manasolve/SolverList.cpp`:
+`RegisterSolver("<name>", &Make<Name>Solver);`. Nothing else is wired by hand: `MTG_MANA_SHADOW=<name>` selects it.
+Return a `Verdict` per query; fill `stats.leaves`, `stats.choice_points`, `stats.units`, `stats.memo_hit`, and one
+`ChoiceUse` per extra-search site you entered (`kind`, `fires`, `leaves`, `ns`) -- the report lists them for the USER.
+A Payable verdict carries a certificate in ONE of three forms (`Certificate.h`): `script` (the oracle's `PayOption`
+per outermost payment, tap-ahead entries included -- D's natural form), `per_step` (one `StepPayment` per step in
+`order` -- A's natural form; the checker turns it into a script by the rule in `ScriptFromSteps`: 0 payments for a
+land / mana action / special step, 1 for a cast with a cost, `activations` for an activation with a cost; set
+`StepPayment::payments` where the rule is wrong), or empty (the engine's own payments; only the null prototype).
+
+**Query sources.** H2 (oracle on): every audited menu plan and every gate-rejected plan the oracle realises, built
+with `LineQueryFromPlan` (`q.plan` set, `q.site` = `oracle-menu` / `oracle-gate`). H3 (oracle off): sampled calls of
+`gate`, `consider`, `spwf`, `sps` (subset sites: a synthetic plan of the subset in the site's order,
+`searched_order = true`, NearestPayable), `ops` (Fixed), `apco` (the decider: the engine's chosen order is compared
+with `cert.order`), and `tfcs` (ONE outermost payment: one Cast step with `pins.cost` = the bill, NO plan -- a replay
+solver may answer Unmodeled, or solve the single payment with `MinimalPayments`). `q.engine_site` is the site's own
+answer, for the null prototype only; a prototype must ignore it.
+
+**Flags** (all default off): `MTG_MANA_SHADOW=<name>`; `MTG_MANA_SHADOW_SAMPLE=<n>` (H3, every n-th call per site
+and thread, default 64); `MTG_MANA_SHADOW_CERT=0` (skip the H4 check of each Payable certificate);
+`MTG_MANA_SHADOW_ORACLE_CERT=0` (skip replaying the oracle's own clean script); `MTG_PAY_SITE_STATS=1` (H5).
+Output: `[mana-shadow] {json}` and `[pay-site] ...` lines on stderr.
+
+**Running.** `python3 scripts/mana_shadow.py --solver <name> [--decks sea,jumbo,niv,elves,edf,aa] [--games N]
+[--mode oracle|site|both] [--known-misses] [--name RUN]` -- one pooled `mtg --batch` per arm (oracle+shadow, site,
+plain), play digests compared across arms, report in `logs/mana_shadow/<RUN>/report.md`. The corpus is
+`test/mana_spike_corpus.json` (H8). The null prototype's self-test is `--solver engine --selftest`.
+
 ### 9.2 Prototypes, in parallel
 
 | Prototype | Worktree / branch | Implements | First scope | Not in first scope (report as UNMODELED) |

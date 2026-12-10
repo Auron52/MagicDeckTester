@@ -1,0 +1,225 @@
+// THE CERTIFICATE CHECKER (H4). See Certificate.h and docs/design/unified-mana-payment-solver.md §9.1.
+// Checker only: every replay is on a copy, isolated from the game's caches; no play reads a result.
+#include "Certificate.h"
+
+#include "../../core/GameLogger.h"   // g_play_dropped_cast_sink, g_act_drop_sink, RevealLogPause
+
+#include <algorithm>
+#include <chrono>
+
+namespace manasolve
+{
+
+const char* CertResultName(CertCheck::Result r)
+{
+    switch (r)
+    {
+        case CertCheck::Pass:        return "pass";
+        case CertCheck::NoPlan:      return "no-plan";
+        case CertCheck::BadOrder:    return "bad-order";
+        case CertCheck::TapRefused:  return "tap-refused";
+        case CertCheck::PayFailed:   return "pay-failed";
+        case CertCheck::ScriptShort: return "script-short";
+        case CertCheck::ScriptLong:  return "script-long";
+        case CertCheck::Dropped:     return "dropped";
+        case CertCheck::Died:        return "died";
+    }
+    return "?";
+}
+
+namespace
+{
+bool IsAnchor(const LineQuery& q, const std::vector<int>& order)
+{
+    if (order.empty()) { return true; }
+    if (order.size() != q.steps.size()) { return false; }
+    for (std::size_t i = 0; i < order.size(); ++i) { if (order[i] != static_cast<int>(i)) { return false; } }
+    return true;
+}
+
+bool IsPermutation(const LineQuery& q, const std::vector<int>& order)
+{
+    if (order.empty()) { return true; }
+    if (order.size() != q.steps.size()) { return false; }
+    std::vector<char> seen(q.steps.size(), 0);
+    for (int i : order)
+    {
+        if (i < 0 || i >= static_cast<int>(q.steps.size()) || seen[static_cast<std::size_t>(i)] != 0) { return false; }
+        seen[static_cast<std::size_t>(i)] = 1;
+    }
+    return true;
+}
+
+bool CostEmpty(const ManaCost& c) { return c.ManaValue() == 0 && !c.has_x; }
+
+int DefaultPayments(const Step& st)
+{
+    switch (st.kind)
+    {
+        case StepKind::Cast:       return CostEmpty(st.pins.cost) ? 0 : 1;
+        case StepKind::Activation: return CostEmpty(st.pins.cost) ? 0 : std::max(1, st.pins.activations);
+        default:                   return 0;
+    }
+}
+
+// The step a dropped card name belongs to: the first step in `order` (or step order) that names it.
+int StepOfDrop(const LineQuery& q, const std::vector<int>& order, const std::string& name)
+{
+    auto names = [&](int si) { return q.steps[static_cast<std::size_t>(si)].action.card_name.str() == name; };
+    if (!order.empty()) { for (int si : order) { if (names(si)) { return si; } } return -1; }
+    for (int si = 0; si < static_cast<int>(q.steps.size()); ++si) { if (names(si)) { return si; } }
+    return -1;
+}
+}  // namespace
+
+TurnSolver::Plan PlanInOrder(const LineQuery& q, const std::vector<int>& order, bool* approx)
+{
+    if (approx != nullptr) { *approx = false; }
+    TurnSolver::Plan p = *q.plan;
+    if (IsAnchor(q, order)) { return p; }
+    std::vector<Action> acts;
+    acts.reserve(p.actions.size());
+    int land_pos = -1, nonland_after_land = 0;
+    for (std::size_t k = 0; k < order.size(); ++k)
+    {
+        const Step& st = q.steps[static_cast<std::size_t>(order[k])];
+        if (st.action_index < 0) { land_pos = static_cast<int>(k); continue; }
+        if (land_pos >= 0) { ++nonland_after_land; }
+        acts.push_back(q.plan->actions[static_cast<std::size_t>(st.action_index)]);
+    }
+    p.actions        = std::move(acts);
+    p.searched_order = true;
+    if (land_pos == 0)                      { p.land_slot = 0; }
+    else if (land_pos > 0 && nonland_after_land == 0) { p.land_slot = -1; }
+    else if (land_pos > 0 && approx != nullptr) { *approx = true; }
+    return p;
+}
+
+std::vector<manaoracle::PayOption> ScriptFromSteps(const LineQuery& q, const Certificate& c, std::vector<int>* entry_step,
+                                                   std::string* why)
+{
+    std::vector<manaoracle::PayOption> out;
+    const std::size_t n = c.order.empty() ? q.steps.size() : c.order.size();
+    for (std::size_t k = 0; k < n && k < c.per_step.size(); ++k)
+    {
+        const int si = c.order.empty() ? static_cast<int>(k) : c.order[k];
+        const Step& st = q.steps[static_cast<std::size_t>(si)];
+        const StepPayment& sp = c.per_step[k];
+        const int pays = sp.payments >= 0 ? sp.payments : DefaultPayments(st);
+        if (pays == 0)
+        {
+            if ((!sp.taps.empty() || sp.stash.Total() > 0) && why != nullptr && why->empty())
+            { *why = "step " + std::to_string(si) + " makes no payment but its certificate taps"; }
+            continue;
+        }
+        for (int j = 0; j < pays; ++j)
+        {
+            manaoracle::PayOption o;
+            if (j == 0)
+            {
+                for (const Tap& t : sp.taps)
+                {
+                    o.taps.push_back(t.tap);
+                    o.creature_route.push_back(t.creature_route ? 1 : 0);
+                }
+                o.stash       = sp.stash;
+                o.stash_haste = sp.stash_haste;
+            }
+            o.what = "step " + std::to_string(si);
+            out.push_back(std::move(o));
+            if (entry_step != nullptr) { entry_step->push_back(si); }
+        }
+    }
+    return out;
+}
+
+CertCheck CheckScript(const GameState& board, const TurnSolver::Plan& plan, bool pre_combat,
+                      const std::vector<manaoracle::PayOption>& script, bool engine_payments, GameState* end_board)
+{
+    const auto t0 = std::chrono::steady_clock::now();
+    CertCheck r;
+    r.engine_payments = engine_payments && script.empty();
+    TurnSolver::ObserverIsolationScope isolate;   // the replay's applies leave the game's caches as they were
+    RevealLogPause pause;
+    GameState out = board;
+    manaoracle::Hook h;
+    h.target = &out;
+    h.script = script;
+    std::vector<std::string>* const saved_cast = g_play_dropped_cast_sink;
+    std::vector<std::string>* const saved_act  = g_act_drop_sink;
+    manaoracle::Hook* const saved_hook = manaoracle::t_hook;
+    g_play_dropped_cast_sink = &r.cast_drops;
+    g_act_drop_sink          = &r.act_drops;
+    manaoracle::t_hook = r.engine_payments ? nullptr : &h;
+    TurnSolver::ApplyPlan(out, plan, pre_combat);
+    manaoracle::t_hook       = saved_hook;
+    g_play_dropped_cast_sink = saved_cast;
+    g_act_drop_sink          = saved_act;
+    r.entries = r.engine_payments ? 0 : h.next;
+    if (!r.engine_payments && !h.tap_error.empty())
+    {
+        r.fail_entry = static_cast<int>(h.next) - 1;
+        r.result     = h.tap_error.rfind("scripted payment did not pay", 0) == 0 ? CertCheck::PayFailed
+                                                                                 : CertCheck::TapRefused;
+        r.why        = h.tap_error;
+    }
+    else if (!r.engine_payments && h.frontier)
+    {
+        r.fail_entry = static_cast<int>(script.size());
+        r.result     = CertCheck::ScriptShort;
+        r.why        = h.f_tapahead > 0 ? "a tap-ahead past the script's end"
+                                        : "a payment of " + h.f_cost.ToString() + " past the script's end";
+    }
+    else if (!r.cast_drops.empty() || !r.act_drops.empty())
+    {
+        r.result = CertCheck::Dropped;
+        r.why    = "dropped:";
+        for (const std::string& d : r.cast_drops) { r.why += " " + d; }
+        for (const std::string& d : r.act_drops)  { r.why += " [act] " + d; }
+    }
+    else if (!r.engine_payments && h.next < script.size())
+    {
+        r.fail_entry = static_cast<int>(h.next);
+        r.result     = CertCheck::ScriptLong;
+        r.why        = std::to_string(script.size() - h.next) + " script entries never asked for";
+    }
+    else if (out.players[static_cast<std::size_t>(out.active_player_index)].life <= 0)
+    {
+        r.result = CertCheck::Died;
+        r.why    = "the line leaves the active player at " +
+                   std::to_string(out.players[static_cast<std::size_t>(out.active_player_index)].life) + " life";
+    }
+    else { r.result = CertCheck::Pass; }
+    if (end_board != nullptr) { *end_board = std::move(out); }
+    r.ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count();
+    return r;
+}
+
+CertCheck CheckCertificate(const LineQuery& q, const Certificate& c, GameState* end_board)
+{
+    CertCheck r;
+    if (q.plan == nullptr || q.board == nullptr) { r.result = CertCheck::NoPlan; r.why = "no plan to replay"; return r; }
+    if (!IsPermutation(q, c.order)) { r.result = CertCheck::BadOrder; r.why = "the order is not a permutation of the steps"; return r; }
+    bool approx = false;
+    const TurnSolver::Plan plan = PlanInOrder(q, c.order, &approx);
+    std::vector<int> entry_step;
+    std::string shape_why;
+    const bool derived = c.script.empty() && !c.per_step.empty();
+    const std::vector<manaoracle::PayOption> script =
+        derived ? ScriptFromSteps(q, c, &entry_step, &shape_why) : c.script;
+    r = CheckScript(*q.board, plan, q.pre_combat, script, /*engine_payments=*/c.script.empty() && c.per_step.empty(),
+                    end_board);
+    r.derived      = derived;
+    r.order_approx = approx;
+    if (!shape_why.empty() && r.why.empty()) { r.why = shape_why; }
+    if (r.fail_entry >= 0 && r.fail_entry < static_cast<int>(entry_step.size()))
+    { r.fail_step = entry_step[static_cast<std::size_t>(r.fail_entry)]; }
+    else if (r.result == CertCheck::Dropped)
+    {
+        const std::string& d = !r.cast_drops.empty() ? r.cast_drops.front() : r.act_drops.front();
+        r.fail_step = StepOfDrop(q, c.order, d);
+    }
+    return r;
+}
+
+}  // namespace manasolve

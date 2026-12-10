@@ -30,6 +30,7 @@
 #include <map>       // the payable-order decider's per-shape candidate order (PoSortedCandidates)
 #include <optional>    // TapForCostShared's MTG_RAMP_FEED_ROUTE scope
 #include <type_traits> // derive the hybrid-assignment array size from ManaCost's pip capacity
+#include "manasolve/Shadow.h"   // the mana-solver spike: H3 site shadow + H5 site timers (inert unless flagged)
 #include <unordered_set>   // PoAnyOrderPays' searched (set, walk state) pairs
 #include <vector>
 
@@ -8667,7 +8668,26 @@ static void ApplyConvokeShortfallOrder(const GameState& state, const std::vector
     }
 }
 
+static void ApplyPayableCastOrderBody(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order);
+// MANA-SOLVER SPIKE SITE (H3 shadow + H5 timer; manasolve/Shadow.h): inert unless MTG_MANA_SHADOW / MTG_PAY_SITE_STATS.
 void ApplyPayableCastOrder(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order)
+{
+    manasolve::shadow::SiteTimer timer(manasolve::shadow::Site::Apco);
+    if (!manasolve::shadow::SiteSample(manasolve::shadow::Site::Apco)) { ApplyPayableCastOrderBody(state, acts, order); return; }
+    const std::vector<int> given = order;
+    const auto t0 = std::chrono::steady_clock::now();
+    ApplyPayableCastOrderBody(state, acts, order);
+    const long long ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count();
+    manasolve::shadow::SiteRun(manasolve::shadow::Site::Apco, state, acts, given, manasolve::OrderPolicy::NearestPayable,
+                               /*engine_payable=*/true, &order, ns, [&](std::vector<int>* out)
+    {
+        std::vector<int> o = given;
+        ApplyPayableCastOrderBody(state, acts, o);
+        if (out != nullptr) { *out = o; }
+        return true;
+    });
+}
+static void ApplyPayableCastOrderBody(const GameState& state, const std::vector<Action>& acts, std::vector<int>& order)
 {
     if (!PayableOrderOn()) { ApplyEtbTreasureFundingOrder(state, acts, order); }
     else { PayableCastOrderCore(state, acts, order, nullptr, 0, /*site=*/0); }
@@ -15934,8 +15954,39 @@ static int VisibleCloserKeepPay(GameState& state, const ManaCost& cost_in, bool 
     return pay(state, available, &alts[static_cast<std::size_t>(pick)]) ? 1 : 0;
 }
 
+static bool TapForCostSharedBody(GameState& state, const ManaCost& cost_in, bool for_creature,
+                                 ManaPool* available, bool honor_legacy_cco);
+// MANA-SOLVER SPIKE SITE (H3 shadow + H5 timer; manasolve/Shadow.h), the OUTERMOST payment only: inert unless
+// MTG_MANA_SHADOW / MTG_PAY_SITE_STATS. A sampled call copies the board first, so the shadow asks on the board the
+// payment saw; the re-ask pays on its own copy.
 bool TapForCostShared(GameState& state, const ManaCost& cost_in, bool for_creature,
                       ManaPool* available, bool honor_legacy_cco)
+{
+    thread_local int t_site_depth = 0;
+    manasolve::shadow::SiteTimer timer(manasolve::shadow::Site::Tfcs);
+    struct Depth { Depth() { ++t_site_depth; } ~Depth() { --t_site_depth; } };
+    if (t_site_depth > 0 || !manasolve::shadow::SiteSample(manasolve::shadow::Site::Tfcs))
+    {
+        Depth d;
+        return TapForCostSharedBody(state, cost_in, for_creature, available, honor_legacy_cco);
+    }
+    const GameState before = state;
+    const ManaPool avail_before = available != nullptr ? *available : ManaPool{};
+    const auto t0 = std::chrono::steady_clock::now();
+    bool r;
+    { Depth d; r = TapForCostSharedBody(state, cost_in, for_creature, available, honor_legacy_cco); }
+    const long long ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count();
+    manasolve::shadow::SitePayment(before, cost_in, for_creature, r, ns, [&]
+    {
+        GameState c = before;
+        ManaPool a = avail_before;
+        Depth d;
+        return TapForCostSharedBody(c, cost_in, for_creature, available != nullptr ? &a : nullptr, honor_legacy_cco);
+    });
+    return r;
+}
+static bool TapForCostSharedBody(GameState& state, const ManaCost& cost_in, bool for_creature,
+                                 ManaPool* available, bool honor_legacy_cco)
 {
     if (g_line_opens_unseen && cost_in.generic > 0 && !t_visible_closer_busy && t_pilgrimage_pay_depth == 0
         && t_pay_nest == 0 && !t_pay_refining

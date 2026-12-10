@@ -151,7 +151,10 @@ add_library(mtg-core STATIC
     src/ai/ProviderHeuristicRequired.cpp
     src/ai/ManaPayment.cpp
     src/ai/ManaOracle.cpp
+    src/ai/manasolve/Certificate.cpp
+    src/ai/manasolve/EngineSolver.cpp
     src/ai/manasolve/LineQuery.cpp
+    src/ai/manasolve/Shadow.cpp
     src/ai/manasolve/SolverList.cpp
     src/ai/PlanContext.cpp
     src/ai/LandPlay.cpp
@@ -319,6 +322,7 @@ unset(CMAKE_POLICY_VERSION_MINIMUM)
 enable_testing()
 add_executable(mtg-test
     test/unit/test_mana_payment.cpp
+    test/unit/test_manasolve_certificate.cpp
     test/unit/test_manasolve_linequery.cpp
     test/unit/test_deeproot_pilgrimage.cpp
     test/unit/test_hand_demand_pay.cpp

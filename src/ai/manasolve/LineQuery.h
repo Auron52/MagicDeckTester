@@ -32,6 +32,7 @@
 #include "../../core/ManaPool.h"
 
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <string>
 #include <vector>
@@ -137,6 +138,10 @@ struct LineQuery
     // (cards drawn mid-line). A model may answer Unmodeled; a replay simply replays the plan.
     bool  has_continuation = false;
     std::string site;                  // the harness site that asked (attribution only)
+    // (H3 addition) At a SITE shadow: the site's own answer, recomputed on copies -- true = payable, and for an order
+    // site the order it chose (indices into `steps`) in *order. This is what the H6 null prototype ("engine")
+    // returns, so its 100% agreement checks the harness's plumbing. Empty outside a site shadow; a prototype ignores it.
+    std::function<bool(std::vector<int>* order)> engine_site;
 };
 
 // ---- THE ANSWER -------------------------------------------------------------------------------------
@@ -159,6 +164,10 @@ struct StepPayment
     int      stash_haste = 0;      // ...of which haste-tagged {C}
     int      life        = 0;      // modelled life paid (pain, Phyrexian) -- informational
     int      energy      = 0;      // modelled energy spent -- informational
+    // (H4 addition) How many OUTERMOST payments the engine makes for this step: -1 = the checker's rule
+    // (Certificate.h, ScriptFromSteps: 0 for a land / mana action / special step, 1 for a cast with a cost,
+    // `activations` for an activation with a cost). The taps and stash go on the first; the rest pay from the float.
+    int      payments    = -1;
 };
 
 struct Certificate
