@@ -70,8 +70,10 @@ if $resume_use; then
   [ -d "$PROF" ] && [ -s "$TREE/train.log" ] \
     && grep -q '^=== BATCH done ' "$TREE/train.log" \
     && [ -s "$TREE/TRAIN_SRC_TREE" ] \
-    && [ "$(cat "$TREE/TRAIN_SRC_TREE")" = "$(git rev-parse HEAD:src)" ] || {
-      echo "build.sh pgo: --resume-use requires completed training for the current source tree" >&2
+    && [ "$(cat "$TREE/TRAIN_SRC_TREE")" = "$(git rev-parse HEAD:src)" ] \
+    && [ -f "$TREE/TRAIN_ARGS" ] \
+    && cmp -s "$TREE/TRAIN_ARGS" <(printf '%s\0' "$@") || {
+      echo "build.sh pgo: --resume-use requires completed training for the current source tree and deck set" >&2
       exit 2
     }
   echo ">>> pgo: reusing completed profile for current source tree"
@@ -92,6 +94,7 @@ else
     exit 1
   }
   git rev-parse HEAD:src > "$TREE/TRAIN_SRC_TREE"
+  printf '%s\0' "$@" > "$TREE/TRAIN_ARGS"
 fi
 
 echo ">>> pgo 3/3: profile-use + LTO build"
