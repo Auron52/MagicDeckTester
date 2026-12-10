@@ -677,3 +677,52 @@ Brainstorm. Baseline draws Brainstorm, then plays Flooded Strand and casts Brain
 Probe, delays Brainstorm to T3, and wins T8 instead of T6. A fixed cast rank therefore changes look-card selection
 through the searched plan/tie order even when the visible cast prefix is identical. The bucket stream's Ponder
 ranking is a plausible place to test this particular preference; keep the cast rank isolated until joint measurement.
+The revised gi5 d5 trace first diverges on T1: baseline casts Probe, draws a
+second Probe, casts Brainstorm and then the second Probe in main 1. The ranked
+arm casts Brainstorm first and the Probe in main 2. By T3 it also casts
+Brainstorm ahead of Preordain, unlike baseline. Both paths see Illusions and
+Donate, but the ranked arm sheds an Illusions at cleanup and wins T6 versus
+baseline T5. A fixed Brainstorm-first rule is therefore too broad for this
+hand; the order needs a conditional cantrip preference or a flexible tier.
+
+### Cross-list fold continuation
+
+The fixed `MTG_XTURN_M2_FOLD` build passed its six-game verify run
+(`build/scratch/codex-donate/fold_verify.*`) and the normal serving run
+(`fold_serve.*`). Every paired digest, win turn and unit count agrees. Verify
+compared 323,562 duplicate results with **zero mismatches**; 269,786 were
+servable, and re-rolling those with the fold off cost zero search units and
+moved no watermark. Normal serving served exactly 269,786 duplicates. This
+establishes the intended identity on the measured games; instruction cost is
+the adoption decision. Callgrind on gi33 d3 and g12 is in progress under
+`build/scratch/codex-donate/cg/`.
+
+The first paired callgrind case, seed 5038 gi33 d3 b10, is negative:
+fold OFF 16,251,173,075 instructions; fold ON 16,429,982,728
+(**+1.10%**), with the same T6 digest and 94,403 units. The fixed serving
+form still adds CPU on this case. The larger g12 pair tests whether high
+duplicate density changes that verdict.
+
+The larger paired case, seed 2014 gi12 d3 b10, also rejects the fold:
+fold OFF 100,552,777,899 instructions; fold ON 102,654,243,253
+(**+2.09%**), with the same T6 digest and 344,162 search units. Both measured
+cases spend more CPU to serve the duplicates than to let the leaf table answer
+them. The source fold, its verification counters, and its heuristic-arm slot
+were removed by reversing the three source patches (3f381cb9b, 733ed98b6,
+270a0344b). The older `MTG_XTURN_DUP_CENSUS` diagnostic remains print-only by
+default. The optimized no-fold binary built and reproduced g12 exactly:
+T6, digest `7890b440c5ba02ac`, 344,162 units. Its full scenario suite passed
+724/724. The integrated branch still needs its own checks after rebase.
+
+### Coverage continuation
+
+The Stage 3 coverage rerun on `decks/Donate/Donate.cod` (2026-12-10) exited 0:
+22 cards, no missing entries, and every card reports full coverage. The three
+fetch lands all report their hold modelled. This is a coverage check only; the
+remaining cost, play, and viewer gates still need their own results.
+
+The Stage 5h static viewer precheck (`audit_viewer_decisions.py --no-sweep`)
+also exited 0 for 22 definitions. It expects ten interactive decision types.
+Its two advisory target-text notes are Donate and Puca's Mischief; both have
+modelled target choices in the engine and need confirmation in the live viewer
+sweep. The dynamic viewer audit has not run yet.
