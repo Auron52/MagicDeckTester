@@ -388,7 +388,15 @@ struct ReplayRec
         b["hand"] = hand;
         b["graveyard"] = Cards(p.graveyard, false);
         nlohmann::json ex = Cards(own.exile, false);
-        if (viewed) { for (auto& e : Cards(live.exile, true)) { ex.push_back(e); } }   // exiled during this turn
+        if (viewed)   // exiled during this turn (once: a card already in x's own exile is not listed again)
+        {
+            for (auto& e : Cards(live.exile, true))
+            {
+                bool dup = false;
+                for (const auto& o : ex) { if (o["card"] == e["card"]) { dup = true; break; } }
+                if (!dup) { ex.push_back(e); }
+            }
+        }
         b["exile"] = ex;
         b["library"] = static_cast<int>(p.library.size());
         if (own.on_the_play) { b["onPlay"] = true; }
@@ -411,7 +419,7 @@ struct ReplayRec
             auto win = [&](int w) { return w > r.max_turns ? std::string("no win") : "win T" + std::to_string(w); };
             if (r.sub_depth < 0) { h += "no pass committed (a forced or single line)"; why.push_back(h); continue; }
             std::snprintf(buf, sizeof buf, "pass %d, %zu scored; chose %s (%s)", r.sub_depth, r.cands.size(),
-                          r.chosen.c_str(), win(r.chosen_win).c_str());
+                          r.chosen.empty() ? "no cast" : r.chosen.c_str(), win(r.chosen_win).c_str());
             why.push_back(h + buf);
             std::vector<const roottrace::Cand*> o;
             for (const roottrace::Cand& c : r.cands) { o.push_back(&c); }
@@ -428,7 +436,7 @@ struct ReplayRec
                                : c.tb == roottrace::kOwnDeathTb ? std::string(" leaf=own-death")
                                : " leaf=" + std::to_string(c.tb);
                 std::snprintf(buf, sizeof buf, "    %s%s v=%lld%s  %s", win(c.win).c_str(), tb.c_str(), c.value,
-                              c.wave ? " (wave)" : "", c.desc.c_str());
+                              c.wave ? " (wave)" : "", c.desc.empty() ? "(no cast)" : c.desc.c_str());
                 why.push_back(buf);
             }
             if (o.size() > kShow) { why.push_back("    ... " + std::to_string(o.size() - kShow) + " more"); }
