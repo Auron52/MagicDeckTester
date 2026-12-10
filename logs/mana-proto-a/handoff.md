@@ -1,5 +1,49 @@
 # Prototype A (resource-time solver) -- handoff 3, 2026-12-10
 
+## Sessions 18–20 (Codex, 2026-12-10) -- resource events and whole-colour taps
+
+- Local source commits c66076b30 (finite self-untap events), cd9458339 (independent pinned-retap colours),
+  a7b008ac5 (initial yield-window colour priority + creature-only bundle identity). All default off for play.
+  Validated remote checkpoint is124779331; push this batch after current checks finish.
+- c660: explicit pure self-untap K compiles to private one-invocation steps; public plan/actions stay unchanged.
+  Initially tapped plain sources are inactive until a declared return. Native target pre-tap receipts run before
+  the shared automatic tap. K1/2/3 and strict+SAFE prove the previous K2 false negative. >250events Unmodeled;
+  repeated compound Staff/pump and loop sentinel remain open. Build69 failed layering, fixed by core callback;
+  no stale tests used. Focus34/822, full4781/3852622 pass,144audit all outcome/cert totals unchanged,96off exact.
+  i20 SHA1ec8bb73867f8b27498e0adbe563e6f6f4c497959ffb3a638c3bdf1479fd53ae; events71.json.
+- cd9: separate whole-colour choices for each pinned tap, using existing choice kind/domain. Engine witness
+  needs Alchemist6U then6G; old A refuses, new direct augment passes strict+SAFE. One tap cannot split G+W.
+  Focus35/852, full4782/3852652 pass;144audit unchanged,96off exact. i22 SHA
+  a6af2e7005d108feb6254bf0cbba44ef2f7d5eeed4b2292dbac1f1118b27e5e2; colours75.json.
+- Separate held-out pools ip500events72 and ip500colours76 each complete27jobs/13500games, engine/wrapper0.
+  Every win turn unchanged vs previous. Events changes AAaugpc finalfps950162/950447 only; colours changes
+  no finalfps, but AAaugpc digest/work differ (do not claim all intervening gameplay identical). Neither slice
+  demonstrates a selected-game speed gain. Whole ideal CPU roughly -0.3%..+29.2% vs off. JSONs retain deck rows;
+  report22–23. Earlier eight Elves T4->T3 gains remain; a7b closes AA +.002 below, Mirror +.002 remains.
+- a7b: new exact blue WG->Nourish->Galvanic witness passes engine but old direct A refuses: early G pips
+  outrank blue despite default late yield window. Priority now uses future pips in that window, keeps all
+  candidate colours. Sage restricted-source branch now sets canonical one_colour; mixed WU rejects, mono2U
+  pays. Characterization78 is intentionally red: blue false-negative + Sage false-payable/H4 failure.
+- i23 SHAa303062dacea857e5250f2dbecc5b620ccd1ae4d028c145a4116edf39a9f2718. Build79/80 pass. Added SAFE test
+  initially failed because it used empty native script, then diagnostic step labels; corrected to production
+  per-step conversion/bill labels. These are test-construction failures, not established production failures.
+  Build83 own73157rc0, focused37/881 own05ce37rc0. Full83 tool14712 ownrc0:4784/3852681 pass (full80 failed the known test setup).
+  pc8semantics80 own81938rc0:144games18jobs all wt/fp/non-timepc match i22; kcx/pfu/unscoped0. 96off own78212rc0
+  exact. ip500semantics81 tool4299 ownrc0:27jobs/13500games, AA950077 T6->T5 in both augmented arms; every other
+  wt/finalfp matches i22. AA mean4.908 equals off, Mirror still4.176 vs4.174. Whole ideal CPU -0.5%..27.2%.
+  semantics80.json / semantics81-quality.json and report24 retain evidence. Heavy lock now free.
+- New reference83 tool10160 RUNNING; safe73 passed145trees. Windows124779331/48626532054 PASSED, watcher16138
+  ownrc0; fodder48601671879 PASSED44044rc0; bb queued cancellation51510rc1. After push inspect/watch new CI.
+- Next measured analyzer work: stopped oldc8/run.1.err gives exact AAseed30005001T4 board and missing
+  Staff/Nourish/twoArbors, Stroke/Nourish/Feed/twoArbors lines. Use direct fixtures plus menu admission,
+  not another broad oracle-budget escalation. New LOCAL UNCOMMITTED test_aa84 proves PlanCertificateScript
+  passes, then desired menu assertion fails (17assertions,16pass); Build84 own32673rc0, test rc1. Production
+  source unchanged from a7b. Investigate odometer/admission before changing A or old payer. aa_late35 capped.
+- B's one early-cheapest-untapper fallback and C/E cycle ruling remain pending USER answers. No B encoded.
+  Fresh source birth/outlets, nonpinned colours, yield growth on pinned retaps, compound loops, banked Clue,
+  explicit continuations, unmarked-payer rollback, quality and CPU remain open. Goal ACTIVE; no adoption,
+  GT/ledger/reference edits, primary push or oldc8 resume.
+
 ## Session 17 (Codex, 2026-12-10) -- A-only ideal validated; ordering review pending
 
 - Source commits: 015491163 diagnostic proof, 2f86cb349 A-only execution, d3d286d37 one resource priority,

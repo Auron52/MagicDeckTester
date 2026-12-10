@@ -1,7 +1,30 @@
 # Resource events for prototype A
 
-Status: next implementation slice, after the validated fixed-order work. This is an extension of A's
-resource-time model. It adds no cast-order search and does not replace the existing engine's accepted lines.
+Status: the first finite self-untap slice is implemented in `c66076b30`; independent colours for its pinned
+retaps follow in `cd9458339`. This extends A's resource-time model. It adds no cast-order search and does
+not replace the existing engine's accepted lines. The remaining sections describe the wider design,
+including mechanics that are still unsupported.
+
+## Implemented boundary and evidence
+
+An explicit pure enchanted/soulbond self-untap with a finite count is compiled into private one-invocation
+steps. Public actions and their order stay unchanged. Native payment entries map back to the original
+action. Initially tapped plain mana sources remain inactive until a declared untap returns them. A
+validated target-specific `tap-ahead` receipt runs before the shared resolver's automatic target tap.
+Counts beyond the model's 250-event capacity return Unmodeled; loop-to-need and repeated compound
+Staff/pump actions retain their earlier conservative boundary.
+
+The engine completes the new K=2 fixture while the previous model refuses it: three lands fund the first
+{2}{U}, a returned six-mana Alchemist funds the second, and the action ends with 3U plus the untapped
+Alchemist. K=1/2/3, strict and SAFE replay, oversized counts and invalid receipt handling are covered.
+A second fixture requires successive taps to choose U and G independently, while each six-unit tap
+remains indivisible. Both now work in direct augment mode without enabling the choice extension.
+
+Full units, the 144-game checked audit, 96-game off identity and separate 13,500-game comparisons pass
+for both slices. Neither slice changes a selected win turn in those pools. This establishes specific model
+recoveries and preserves earlier quality gains; it does not establish full-game analyzer convergence.
+Report §§22–23 and `events71.json`, `events72-quality.json`, `colours75.json`, `colours76-quality.json`
+retain the measurements.
 
 ## The structural gap
 

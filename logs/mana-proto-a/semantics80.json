@@ -1,0 +1,339 @@
+{
+  "source": "a7b008ac5",
+  "src_tree": "4785ebaa434f2f0f236514e4815bb82ce9863caf",
+  "snapshot": "s8/mtg-i23",
+  "sha256": "a303062dacea857e5250f2dbecc5b620ccd1ae4d028c145a4116edf39a9f2718",
+  "focused": {
+    "cases": 37,
+    "assertions": 881,
+    "rc": 0
+  },
+  "full": {
+    "cases": 4784,
+    "assertions": 3852681,
+    "rc": 0
+  },
+  "off_identity": {
+    "games": 96,
+    "exact": true,
+    "rc": 0
+  },
+  "audit": {
+    "run": "pc8semantics80",
+    "jobs": 18,
+    "games": 144,
+    "rc": 0,
+    "rows": {
+      "MirrorwingDragon-augpc": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i22": []
+      },
+      "Elves-augpc": {
+        "games": 8,
+        "pc": [
+          24,
+          24,
+          19,
+          0,
+          5,
+          2375888,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i22": []
+      },
+      "MirrorwingDragon-augideal": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i22": []
+      },
+      "Elves-augideal": {
+        "games": 8,
+        "pc": [
+          25,
+          25,
+          20,
+          0,
+          5,
+          2889227,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i22": []
+      },
+      "Fungus-augpc": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i22": []
+      },
+      "Fungus-augideal": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i22": []
+      },
+      "Goblins-augpc": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i22": []
+      },
+      "Goblins-augideal": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i22": []
+      },
+      "NivMizzetCombo-augpc": {
+        "games": 8,
+        "pc": [
+          279,
+          279,
+          276,
+          0,
+          3,
+          44627337,
+          12,
+          10
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i22": []
+      },
+      "NivMizzetCombo-augideal": {
+        "games": 8,
+        "pc": [
+          279,
+          279,
+          276,
+          0,
+          3,
+          57581345,
+          12,
+          10
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i22": []
+      },
+      "JumboCactuar-augideal": {
+        "games": 8,
+        "pc": [
+          16,
+          16,
+          16,
+          0,
+          0,
+          3200930,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i22": []
+      },
+      "JumboCactuar-augpc": {
+        "games": 8,
+        "pc": [
+          16,
+          16,
+          16,
+          0,
+          0,
+          2820342,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i22": []
+      },
+      "SeaCreatures-augpc": {
+        "games": 8,
+        "pc": [
+          1275,
+          1275,
+          1255,
+          196,
+          20,
+          249910129,
+          25,
+          25
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i22": []
+      },
+      "SeaCreatures-augideal": {
+        "games": 8,
+        "pc": [
+          1314,
+          1314,
+          1314,
+          0,
+          0,
+          253362258,
+          25,
+          25
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i22": []
+      },
+      "EldraziDisplacerFlicker-augpc": {
+        "games": 8,
+        "pc": [
+          500,
+          488,
+          488,
+          0,
+          0,
+          100397257,
+          22,
+          18
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i22": []
+      },
+      "EldraziDisplacerFlicker-augideal": {
+        "games": 8,
+        "pc": [
+          500,
+          500,
+          500,
+          0,
+          0,
+          121485544,
+          18,
+          18
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i22": []
+      },
+      "AccomplishedAlchemist-augpc": {
+        "games": 8,
+        "pc": [
+          15,
+          15,
+          15,
+          0,
+          0,
+          922182,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i22": []
+      },
+      "AccomplishedAlchemist-augideal": {
+        "games": 8,
+        "pc": [
+          15,
+          15,
+          15,
+          0,
+          0,
+          1286014,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "unscoped": 0,
+        "changes_vs_i22": []
+      }
+    }
+  },
+  "test_setup_failures": [
+    "semantics80: SAFE passed an empty native script instead of converting per_step",
+    "semantics82: SAFE received diagnostic step labels instead of exact bill labels"
+  ]
+}

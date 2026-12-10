@@ -1514,3 +1514,117 @@ Build67 and focused 32 cases / 736 assertions pass. Immutable i19 SHA256
 `af2b630cfda4ee94081e03d477b38399e77f51ffafe417d8def81f7fe1bbeca3`. No production ordering or payability
 change since i18; its full quality and unit evidence remains applicable. Metadata: `orderids67.json`.
 The next structural slice is specified in `docs/design/mana-resource-events.md`.
+
+
+## 22. Finite internal untap events
+
+Source `c66076b30` extends A's time representation for explicit finite pure self-untaps. A declared K=2
+activation stays one public action; the internal compiler gives each invocation its own bill and retap
+window, then maps the native payment script back to that original action. Initially tapped plain mana
+sources are inactive until a declared untap. A target-specific receipt chooses its tap before the shared
+resolver's automatic pre-tap. No cast permutation or oracle frontier is added.
+
+The new engine witness pays two {2}{U} activations using three lands followed by the first returned
+six-mana Alchemist tap. The old A refuses; the new A and strict/SAFE replay end with 3U and an untapped
+Alchemist. K=1/2/3, repeated queries, invalid SAFE target receipts and oversized counts are covered.
+The finite internal capacity is 250 events; larger counts return Unmodeled. Repeated compound Staff/pump
+activations and loop-to-need retain their conservative boundary.
+
+Build69 failed because the core resolver could not name the AI namespace. The registered-callback pattern
+fixed that layering issue before testing; no stale test binary was used as evidence. Final focused tests
+pass 34 cases / 822 assertions; full units pass 4,781 / 3,852,622. The 144-game audit preserves every win
+turn, final fingerprint and non-time certificate count against i18; key/prefilter checks are zero. The
+96-game off comparison is exact. Metadata: `events71.json`.
+
+The 13,500-game `ip500events72` pool completes 27 jobs, engine/wrapper 0. Every win turn matches i18;
+two AA augpc final fingerprints change (950162, 950447). No selected-game speed gain is demonstrated by
+this slice. Whole-prototype ideal CPU versus off ranges from -0.2% to +29.2%; these are not isolated
+marginal event costs. Snapshot i20 SHA256
+`1ec8bb73867f8b27498e0adbe563e6f6f4c497959ffb3a638c3bdf1479fd53ae`.
+Per-deck rows: `events72-quality.json`. Earlier AA/Mirror budgeted quality blockers remain.
+
+## 23. A colour choice belongs to a tap
+
+Source `cd9458339` attaches whole-bundle colour choices to individual pinned retaps. Previously all taps of
+one source inherited one colour. An engine witness requires a six-unit blue tap for the second self-untap,
+then a six-unit green tap for a Witch's {2}{G}{W}; Harbinger provides W. The previous A refuses despite
+strict and SAFE engine success. The new direct augment path pays without enabling the choice extension.
+The negative fixture still rejects splitting a single six-unit bundle into G and W.
+
+Colour choices use the existing choice kind and global candidate colours. The preferred colour counts
+pips between that tap's availability and its next untap. Fixed singleton choices are bound to the tap,
+so fixing one cannot erase a later tap's domain. An unused last untap creates no tap choice. This does
+not yet give independent choices to nonpinned ETB untap returns or model every later yield modifier.
+
+Focused tests pass 35 cases / 852 assertions; full units pass 4,782 / 3,852,652. The 144-game audit
+preserves every win turn, final fingerprint and non-time certificate total against i20, with zero checks;
+96-game off identity is exact. `ip500colours76` completes 27 jobs / 13,500 games, engine/wrapper 0:
+every win turn and final fingerprint matches i20. AA augpc's job digest and deterministic work differ,
+so this is not a claim that every intervening gameplay event is identical. Whole-prototype ideal CPU
+versus off ranges from -0.3% to +29.2%. Metadata: `colours75.json`, `colours76-quality.json`.
+Snapshot i22 SHA256 `a6af2e7005d108feb6254bf0cbba44ef2f7d5eeed4b2292dbac1f1118b27e5e2`.
+
+| contained change | recovery evidence | existing-case rework | remaining limit |
+|---|---|---|---|
+| Finite self-untap events | one K=2 engine-payable/model-refused line now proves; K=1/2/3 strict+SAFE | internal time mapping and target pre-tap receipt | compound repeats, loop sentinel, fresh source identities |
+| Per-tap colour | U then G on successive Alchemist taps now proves in direct augment | colour scope moves from source to pinned tap | nonpinned ETB returns and later yield modifiers |
+
+Neither pool demonstrates another selected-game improvement. These fixes close proved representation
+gaps while preserving earlier measured gains. Full-gamut coverage and adoption remain open.
+
+
+## 24. Yield-window colour priority restores AA's budgeted quality
+
+Source `a7b008ac5` fixes two characterized cases. For WG -> Nourish -> Galvanic, the selected late
+Alchemist tap can pay the blue bill but cannot pay the earlier green bills. Counting all pips made the
+default direct route choose G and refuse a strictly engine-payable line. It now prioritizes coloured
+bills within that selected window, preserving the global candidate domain and existing choice search.
+This closes the earlier blue-payoff fixture limitation from §17.
+
+The creature-only board-source branch also omitted the canonical one-colour bundle flag. A Somberwald
+Sage incorrectly proved {W}{U} by splitting one three-unit tap, then failed H4. The branch now uses the
+same `IsSingleColorBurstSource` descriptor as ordinary sources: mixed WU rejects and creature {2}{U}
+pays. No card-name special case or new search kind was added.
+
+Characterization78 fails exactly these desired verdicts, including the false Sage certificate. Final
+focused tests pass 37 cases / 881 assertions, full units 4,784 / 3,852,681. The added SAFE blue fixture
+initially used the wrong test script form/labels; converting per-step entries and exact bills as production
+does fixes the test. Those failures did not establish a production SAFE defect. The 144-game checked
+audit preserves all win turns, final fingerprints and non-time certificate totals against i22;
+kcx/pfu/unscoped are zero. The 96-game off comparison is exact. Metadata: `semantics80.json`.
+
+`ip500semantics81` completes all 27 jobs / 13,500 games, engine/wrapper 0. AA gi950077 improves T6 -> T5
+in both augpc and augideal; every other win turn and final fingerprint matches i22. **AA's augmented
+average returns to 4.908, level with off**, closing that measured +0.002 deficit at the existing play
+settings. Mirrorwing remains 4.176 versus off 4.174 and still blocks adoption. The earlier eight Elves
+T4 -> T3 gains are preserved. This is held-out outcome evidence for the colour fix, not a claim of
+analyzer convergence.
+
+| deck | off average | augpc average | ideal average | whole ideal CPU vs off |
+|---|---:|---:|---:|---:|
+| Sea Creatures | 5.702 | 5.700 | 5.700 | +27.2% |
+| Jumbo Cactuar | 4.054 | 4.054 | 4.054 | +14.6% |
+| Elves | 4.176 | 4.176 | 4.160 | -0.5% |
+| NivMizzetCombo | 4.438 | 4.434 | 4.434 | +5.2% |
+| Eldrazi Displacer Flicker | 4.006 | 4.000 | 4.000 | +21.5% |
+| Accomplished Alchemist | 4.908 | 4.908 | 4.908 | +24.7% |
+| Mirrorwing Dragon | 4.174 | 4.176 | 4.176 | +8.9% |
+| Goblins | 3.740 | 3.740 | 3.740 | +20.3% |
+| Fungus | 4.554 | 4.554 | 4.554 | +1.6% |
+
+These are whole-prototype CPU totals in one paired pool, with Release on every arm; the spread includes
+runtime noise and is not isolated marginal attribution. Per-deck rows and changed games are in
+`semantics81-quality.json`. Snapshot i23 SHA256
+`a303062dacea857e5250f2dbecc5b620ccd1ae4d028c145a4116edf39a9f2718`, source tree
+`4785ebaa434f2f0f236514e4815bb82ce9863caf`.
+
+| contained change | recovery evidence | existing-case rework | remaining limit |
+|---|---|---|---|
+| Initial tap colour priority | blue yield-window fixture; AA950077 T6 -> T5, AA average level with off | reuses existing temporal colour preference | other default physical choices remain incomplete |
+| Creature-only bundle identity | Sage's false mixed-colour certificate now rejects; mono bill pays | canonical source descriptor applied on restricted path | restrictions and future bundle mechanics still require receipts |
+
+The next exact analyzer fixture uses the stopped c8 seed30005001 T4 board. A's strict+SAFE final-plan
+certificate already pays Staff + Nourish + two Arbor Elves, but the current menu still omits that subset
+(test_aa84: engine/model proof passes, desired menu assertion fails). This is an admission gap before
+A's gate, not another reason to change the old payer. The broad aa_late35 audit was capped; no clean
+result is claimed. No B fallback, adoption, ledger or ground-truth change.

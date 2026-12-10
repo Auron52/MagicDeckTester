@@ -1,0 +1,317 @@
+{
+  "source": "cd9458339",
+  "snapshot": "s8/mtg-i22",
+  "sha256": "a6af2e7005d108feb6254bf0cbba44ef2f7d5eeed4b2292dbac1f1118b27e5e2",
+  "focused": {
+    "cases": 35,
+    "assertions": 852,
+    "rc": 0
+  },
+  "full": {
+    "cases": 4782,
+    "assertions": 3852652,
+    "rc": 0
+  },
+  "off_identity": {
+    "games": 96,
+    "exact": true,
+    "rc": 0
+  },
+  "audit": {
+    "run": "pc8colours75",
+    "previous": "pc8events71",
+    "jobs": 18,
+    "games": 144,
+    "rc": 0,
+    "rows": {
+      "MirrorwingDragon-augpc": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_previous": []
+      },
+      "Elves-augideal": {
+        "games": 8,
+        "pc": [
+          25,
+          25,
+          20,
+          0,
+          5,
+          3389769,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_previous": []
+      },
+      "MirrorwingDragon-augideal": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_previous": []
+      },
+      "Elves-augpc": {
+        "games": 8,
+        "pc": [
+          24,
+          24,
+          19,
+          0,
+          5,
+          2823261,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_previous": []
+      },
+      "Fungus-augideal": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_previous": []
+      },
+      "Fungus-augpc": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_previous": []
+      },
+      "Goblins-augpc": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_previous": []
+      },
+      "Goblins-augideal": {
+        "games": 8,
+        "pc": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_previous": []
+      },
+      "NivMizzetCombo-augpc": {
+        "games": 8,
+        "pc": [
+          279,
+          279,
+          276,
+          0,
+          3,
+          67448454,
+          12,
+          10
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_previous": []
+      },
+      "JumboCactuar-augideal": {
+        "games": 8,
+        "pc": [
+          16,
+          16,
+          16,
+          0,
+          0,
+          4273661,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_previous": []
+      },
+      "NivMizzetCombo-augideal": {
+        "games": 8,
+        "pc": [
+          279,
+          279,
+          276,
+          0,
+          3,
+          64157744,
+          12,
+          10
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_previous": []
+      },
+      "JumboCactuar-augpc": {
+        "games": 8,
+        "pc": [
+          16,
+          16,
+          16,
+          0,
+          0,
+          3544142,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_previous": []
+      },
+      "SeaCreatures-augideal": {
+        "games": 8,
+        "pc": [
+          1314,
+          1314,
+          1314,
+          0,
+          0,
+          300139177,
+          25,
+          25
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_previous": []
+      },
+      "SeaCreatures-augpc": {
+        "games": 8,
+        "pc": [
+          1275,
+          1275,
+          1255,
+          196,
+          20,
+          294559470,
+          25,
+          25
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_previous": []
+      },
+      "EldraziDisplacerFlicker-augpc": {
+        "games": 8,
+        "pc": [
+          500,
+          488,
+          488,
+          0,
+          0,
+          112157108,
+          22,
+          18
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_previous": []
+      },
+      "EldraziDisplacerFlicker-augideal": {
+        "games": 8,
+        "pc": [
+          500,
+          500,
+          500,
+          0,
+          0,
+          167371543,
+          18,
+          18
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_previous": []
+      },
+      "AccomplishedAlchemist-augpc": {
+        "games": 8,
+        "pc": [
+          15,
+          15,
+          15,
+          0,
+          0,
+          2409032,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_previous": []
+      },
+      "AccomplishedAlchemist-augideal": {
+        "games": 8,
+        "pc": [
+          15,
+          15,
+          15,
+          0,
+          0,
+          3592510,
+          0,
+          0
+        ],
+        "kcx": 0,
+        "pfu": 0,
+        "changes_vs_previous": []
+      }
+    }
+  }
+}
