@@ -40373,6 +40373,41 @@ inline void FloatSourceTapCommitted(GameState& state, int active, const CardDefi
     { SpawnOpponentSpirit(state); }
 }
 
+// REPLAY OF A PRE-CORRECTION ORCHARD REFERENCE (--legacy-orchard-turn-tap; see g_play_legacy_orchard_turn_tap in
+// GameLogger.h). Tap the active player's untapped Forbidden Orchard numbered `card_number` (any copy when < 0) for
+// mana, exactly as a committed payment tap does: the any-colour unit floats WILD until the phase ends
+// (FloatSourceTapCommitted) and the trigger makes the opponent's Spirit. Called at the head of the precombat main
+// and right after an Orchard enters untapped, which reproduces the Spirit count the reference was recorded with by
+// legal taps only. A no-op unless the replay flag is set in human play.
+inline void LegacyOrchardReplayTap(GameState& state, int card_number = -1)
+{
+    if (!g_play_legacy_orchard_turn_tap || !HumanPlayActive()) { return; }
+    const int active = state.active_player_index;
+    for (std::size_t i = 0; i < state.battlefield.size(); ++i)
+    {
+        Permanent& p = state.battlefield[i];
+        if (p.controller_index != active || p.tapped) { continue; }
+        if (card_number >= 0 && p.card.m_number != card_number) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (!IsForbiddenOrchard(d)) { continue; }
+        const int num = p.card.m_number;
+        const std::string name = p.card.m_name.str();
+        p.tapped = true;
+        const int wild_before = state.floating_mana.wild;
+        FloatSourceTapCommitted(state, active, *d, &p);   // may append the Spirit: `p` is not used after this
+        g_legacy_orchard_wild_hold += std::max(0, state.floating_mana.wild - wild_before);
+        if (g_play_event_sink)
+        {
+            EmitPlayEvent(state.turn_number, "ability",
+                          name + " #" + std::to_string(num) + " -- tapped for {any} (floating until the phase ends);"
+                          " opponent creates a 1/1 Spirit [replay of a reference recorded before the Orchard"
+                          " tap trigger]");
+        }
+        if (card_number >= 0) { return; }
+        // The Spirit appended to the battlefield is not an Orchard, so the scan simply continues past it.
+    }
+}
+
 // MTG_SPASM_UNTAP_LITERAL phase 3 -- TAP-AHEAD (docs/design/reality-spasm-phase2.md §8). Called
 // immediately BEFORE an untap ritual's payment: tap every untapped, side-effect-free mana source
 // into the turn-scoped float, because the ritual's resolution is about to untap up to X tapped
@@ -50639,6 +50674,12 @@ inline void ConcretiseHumanFloat(GameState& state, int controller, ConcreteSite 
     ManaPool& f = state.floating_mana;
     const int phantom = std::min(f.wild_phantom, f.wild);
     int convertible = f.wild - phantom;
+    // Replay of a pre-correction Orchard reference only (g_legacy_orchard_wild_hold, GameLogger.h; 0 otherwise).
+    if (g_play_legacy_orchard_turn_tap)
+    {
+        g_legacy_orchard_wild_hold = std::min(g_legacy_orchard_wild_hold, std::max(0, convertible));
+        convertible -= g_legacy_orchard_wild_hold;
+    }
     if (convertible <= 0) { return; }
     int wild_c = std::min(f.wild_c, f.wild);        // how many of them can legally become {C}
     int need[6] = { 0, 0, 0, 0, 0, 0 };
@@ -64702,6 +64743,8 @@ inline void PerformLandTutorToBattlefield(GameState& state, int controller_index
         const LandEntryPinScope _entry_pin(put_pin);
         EnterLand(state, *def, lc.m_number, false, true,
                   pp.tutor_land_enters_tapped ? LandEntryTap::ForcedTapped : LandEntryTap::Natural, -1, &looks);
+        // Replay of a pre-correction Orchard reference only (a no-op otherwise; see LegacyOrchardReplayTap).
+        if (IsForbiddenOrchard(EffectiveLandDef(state, def))) { LegacyOrchardReplayTap(state, lc.m_number); }
         // Lotus Field's enter trigger is MANDATORY on every entry; this put keeps resolve_full_etb off for the Karoo
         // reason above, so the Field's sacrifice is resolved here (param-gated: no other land is touched).
         if (def->params.etb_sacrifice_lands > 0)

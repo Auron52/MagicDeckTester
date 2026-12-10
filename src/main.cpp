@@ -7186,6 +7186,11 @@ if (!log_dir.empty())
     // Same contract for the CR 510.4 two-step combat damage (CombatDamageStepsOn, GameLogger.h): a
     // reference without `combat_damage_steps` predates it and replays under --legacy-single-damage-step.
     if (CombatDamageStepsOn()) { out << ", \"combat_damage_steps\": 1"; }
+    // ...and for Forbidden Orchard's tap trigger (OrchardTapTriggerStampOn, GameLogger.h): a reference without
+    // `orchard_tap_trigger` was played while the engine credited an Orchard's Spirits at entry and turn start; if it
+    // fails to replay as recorded, the checker's fallback retries it under --legacy-orchard-turn-tap, which performs
+    // those taps legally.
+    if (OrchardTapTriggerStampOn()) { out << ", \"orchard_tap_trigger\": 1"; }
     // RECORDING-RULE STAMP: this game's auto-payments ran under the Prevent Damage PAIN DEFERRAL
     // (dmgev::PainDeferEnabled -- keep the painful lands for after a lifegain amplifier resolves).
     // A reference WITHOUT the key predates it and is replayed with --legacy-pain-pay. Same contract
@@ -12674,6 +12679,7 @@ int main(int argc, char* argv[])
         if (flag == "--legacy-human-fetch-hold") { g_play_legacy_human_fetch_hold = true; continue; } // replay references recorded under the human-play fetch hold (no fetch_on_play stamp; see LegacyHumanFetchHoldOn)
         if (flag == "--legacy-pain-pay")     { g_play_legacy_pain_pay = true; continue; }    // replay a reference recorded before the Prevent Damage pain deferral (value-less; see GameLogger.h)
         if (flag == "--legacy-single-damage-step") { g_play_legacy_single_damage_step = true; continue; } // replay a reference recorded before the CR 510.4 two-step combat damage (value-less; see GameLogger.h)
+        if (flag == "--legacy-orchard-turn-tap") { g_play_legacy_orchard_turn_tap = true; continue; } // replay a reference recorded before Forbidden Orchard's tap trigger (no orchard_tap_trigger stamp): tap each Orchard at main-1 start / on entry (value-less; see GameLogger.h)
         if (flag == "--legacy-cavern-type")  { g_play_legacy_cavern_type = true; continue; }  // replay a reference recorded before Cavern of Souls stored its chosen type (value-less; see GameLogger.h)
         if (flag == "--legacy-spell-copy")   { g_play_legacy_spell_copy = true; continue; }  // replay a reference recorded before the resolved-spell copy id (value-less; see GameLogger.h, Cyclone Q53)
         if (flag == "--legacy-opponent-land-entry") { g_play_legacy_opponent_land_entry = true; continue; } // replay a reference recorded before the opponent's land entry rules (no opponent_land_entry stamp; value-less; see GameLogger.h)

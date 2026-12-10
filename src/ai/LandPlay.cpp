@@ -316,6 +316,8 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
         GainLife(state, state.active_player_index, fdef.params.etb_lifegain);
     }
     // Forbidden Orchard creates a Spirit when it is actually tapped for mana, not on entry.
+    // ...but a reference recorded before that correction is replayed by tapping it now (legal; see LegacyOrchardReplayTap).
+    if (IsForbiddenOrchard(&fdef)) { LegacyOrchardReplayTap(state, perm.card.m_number); }
     // Snow-enter scry watcher (Marit Lage's Slumber): land drops do NOT route through
     // FireEtbWatchers, and most of the Snow deck's snow permanents are lands -- so the narrow,
     // param-gated watcher is hooked here too. Deliberately NOT a blanket FireEtbWatchers call

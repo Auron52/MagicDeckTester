@@ -975,6 +975,8 @@ inline void PerformLandSearch(GameState& state, int controller, const LandSearch
         if (d == nullptr) { continue; }   // unreachable: legality read the definition
         EnterLand(state, *d, lc.m_number, /*resolve_full_etb=*/false, /*fire_landfall=*/true,
                   spec.tapped ? LandEntryTap::ForcedTapped : LandEntryTap::Natural, -1, &looks);
+        // Replay of a pre-correction Orchard reference only (a no-op otherwise; see LegacyOrchardReplayTap).
+        if (IsForbiddenOrchard(EffectiveLandDef(state, d))) { LegacyOrchardReplayTap(state, lc.m_number); }
         bf_nums[n_bf] = lc.m_number;
         bf_defs[n_bf] = d;
         ++n_bf;

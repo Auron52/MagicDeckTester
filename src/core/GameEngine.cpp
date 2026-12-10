@@ -1098,6 +1098,13 @@ void GameEngine::BeginMainPhase(GameState& state, bool is_pre_combat)
     // logger's phase marker so the mill is not attributed to a cast. Lockstep with the rollout.
     if (is_pre_combat) { ApplyRadMill(state, state.active_player_index); }
     if (is_pre_combat) { PerformKlothysFirstMain(state); }
+    // A reference recorded before Forbidden Orchard's tap trigger was corrected is replayed with every Orchard
+    // tapped here, the start of the main 1 its Spirits were credited to (no-op otherwise; LegacyOrchardReplayTap).
+    if (g_play_legacy_orchard_turn_tap)
+    {
+        g_legacy_orchard_wild_hold = 0;   // a new phase's float holds none of the previous phase's units
+        if (is_pre_combat) { LegacyOrchardReplayTap(state); }
+    }
 }
 
 void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
