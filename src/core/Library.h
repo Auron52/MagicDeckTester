@@ -387,6 +387,48 @@ public:
         permute(bottom);
     }
 
+    // THE SAMPLED COPY'S SHUFFLE (the blind search / duel NC only: ShuffleAfterSearch's blind branch; never the real
+    // game). In a copy whose unknown order was SAMPLED (BlindUnknownOrder), that order is already one draw of a uniformly
+    // random permutation, and a uniformly random permutation shuffled is uniformly random again. So the shuffle has to
+    // re-randomise only what the owner KNOWS -- the known top positions and the placed bottom block (a Ponder look, a
+    // Brainstorm put-back, a scry bottom): those cards go to uniformly random positions (sequential uniform insertion =
+    // a uniform interleaving), the unseen cards keep their sampled relative order, and every knowledge field is cleared.
+    // Every line's future has the same distribution as under a full reshuffle; what changes is that two candidate lines
+    // that shuffle at different moments (a fetch cracked on turn 1 or turn 2, or held) keep ONE imagined future -- common
+    // random numbers -- instead of each re-rolling its own, which let the search's min pick whichever line rolled the
+    // luckiest future (EE's turn-1 land skip, docs/design/duel-nc.md 6.7). With nothing known it moves no card.
+    void ShuffleKnownIntoUnseen(uint64_t seed)
+    {
+        const std::size_t n = size();
+        const std::size_t placed = std::min<std::size_t>(std::max<std::size_t>(m_bottom_placed, m_bottom_known), n);
+        std::vector<Card> unseen;
+        std::vector<Card> known;
+        unseen.reserve(n);
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            Card& c = m_cards[m_top + i];
+            if (KnownAt(i) || i >= n - placed) { known.push_back(std::move(c)); }
+            else                               { unseen.push_back(std::move(c)); }
+        }
+        std::mt19937_64 rng(seed);
+        for (Card& c : known)
+        {
+            const std::uint64_t slots = static_cast<std::uint64_t>(unseen.size()) + 1;
+            std::uint64_t off;
+            for (;;)
+            {
+                const std::uint64_t ret = rng();
+                if (ret / slots < UINT64_MAX / slots || UINT64_MAX % slots == slots - 1) { off = ret % slots; break; }
+            }
+            unseen.insert(unseen.begin() + static_cast<std::ptrdiff_t>(off), std::move(c));
+        }
+        m_cards = std::move(unseen);
+        m_top = 0;
+        m_bottom_known = 0;
+        m_bottom_placed = 0;
+        m_known_top = 0;
+    }
+
     // COMMON-RANDOM-NUMBERS reshuffle: order the live library by a per-copy priority
     // key = splitmix64(seed, m_number). Unlike Shuffle() (a Fisher-Yates whose output
     // depends on the exact multiset + draw history), each card's rank here depends ONLY

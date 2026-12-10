@@ -271,6 +271,68 @@ TEST_CASE("duel NC: a shuffle erases what was known; the known bottom stays on t
     CHECK(lib.RawAt(lib.size() - 1).m_number == 1001);
 }
 
+// The sampled copy's shuffle (docs/design/duel-nc.md 6.7): inside a re-keyed copy under the blind search, a shuffle keeps
+// the unseen cards in their sampled order (one imagined future for every line, whenever it shuffles) and sends only the
+// KNOWN cards (a Ponder keep) to random positions. The real state (small salts) and the search outside blind mode keep
+// the full keyed reshuffle (the controls: the test has power).
+TEST_CASE("duel NC: a shuffle inside the sampled copy keeps the unseen order and disperses only known cards")
+{
+    auto ponder_keep = [](GameState& g)
+    {
+        std::vector<Card> looked;
+        for (int i = 0; i < 3; ++i) { looked.push_back(g.players[0].library.DrawTop()); }
+        TopDisposition keep;
+        keep.top_order = { 0, 1, 2 };
+        ApplyTopDisposition(g, looked, keep, LookKind::Reorder);
+    };
+    BlindOnNc _blind;
+    GameState a = StateNc({}, 0);
+    nclib::BlindCopy(a, 4242);
+    const std::vector<int> sampled = NumbersNc(a.players[0].library);
+    // Nothing known: a fetch's shuffle in the copy moves no card (and still bumps the ordinal).
+    {
+        GameState c = a;
+        const auto sc0 = c.search_count;
+        ShuffleEvalGuard _se(true);
+        ShuffleAfterSearch(c, 0);
+        CHECK(NumbersNc(c.players[0].library) == sampled);
+        CHECK(c.search_count == sc0 + 1);
+    }
+    // A Ponder keep, then a shuffle: the 21 unseen cards keep their relative order, the 3 known ones are dispersed (not
+    // all still on top), and nothing is known afterwards.
+    {
+        GameState c = a;
+        ponder_keep(c);
+        REQUIRE(c.players[0].library.KnownTopRun() == 3);
+        const std::vector<int> top3(sampled.begin(), sampled.begin() + 3);
+        ShuffleEvalGuard _se(true);
+        ShuffleAfterSearch(c, 0);
+        const std::vector<int> after = NumbersNc(c.players[0].library);
+        CHECK(after.size() == sampled.size());
+        std::vector<int> unseen_after;
+        for (int n : after) { if (std::find(top3.begin(), top3.end(), n) == top3.end()) { unseen_after.push_back(n); } }
+        CHECK(unseen_after == std::vector<int>(sampled.begin() + 3, sampled.end()));
+        CHECK(std::vector<int>(after.begin(), after.begin() + 3) != top3);
+        CHECK(c.players[0].library.KnownTopMask() == 0u);
+    }
+    // Controls: the real state (salts not re-keyed), and the copy outside the blind mode, reshuffle in full.
+    {
+        GameState r = StateNc({}, 0);
+        const std::vector<int> before = NumbersNc(r.players[0].library);
+        ShuffleEvalGuard _se(true);
+        ShuffleAfterSearch(r, 0);
+        CHECK(NumbersNc(r.players[0].library) != before);
+    }
+    {
+        GameState c = a;
+        gamesetup::t_setup.blind_salt = -1;
+        ShuffleEvalGuard _se(true);
+        ShuffleAfterSearch(c, 0);
+        gamesetup::t_setup.blind_salt = 1;
+        CHECK(NumbersNc(c.players[0].library) != sampled);
+    }
+}
+
 TEST_CASE("duel NC: the turn search's decision is invariant to the order of the unseen library")
 {
     EnsureCardsNc();

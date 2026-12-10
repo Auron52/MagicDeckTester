@@ -280,3 +280,34 @@ clairvoyance too. CPU 1.16x cand11. EE stays below the anchor (41.3% overall, 45
 * EE win delta vs K=1 -0.048 (se 0.084): 1 flip to EE, 2 to the opponent. Vs cand11 -0.095 (se 0.118).
 * 21 duels cannot resolve a quality difference; K=4 shows no sign of a gain at 2.8x EE turn cost. The default stays
   K=1 until the USER decides.
+
+### 6.7 The T1 land skip: root cause (2026-12-10) and the sampled-copy shuffle
+Repro `build/scratch/duel/nc/t1p3.sh` (Dragons e006_g19, bin4, `MTG_FSW_TRACE=1 MTG_FSW_TURN=1`; digest-identical to the
+A/B game). EE's real T1 root, hand Enchanted Evening, Wooded Foothills, Exploration, Wild Growth, 2 Temple Garden.
+* **Not a tie, not an accounting bug, not an early stop.** The depth-1 pass scored every T1 plan on the one sampled
+  library: Foothills + Exploration 10, Temple Garden + Exploration (+ the Exploration land) 9, the land-only and Wild
+  Growth plans were cut at the incumbent, and the idle pass (`land=`) rolled out **8**: it won outright, 8 < 9. The
+  depth-2 pass was not admitted by the sampled-gate pricing (the same at `budget_ms` 200: same line, same 14346 units,
+  pass 2 priced above what was left). The unit count is just this sample's tree: the incumbent order 10 -> 9 -> 8 sets
+  the cutoffs; the old arm's T1 is a different hand (its London bottom differed, 6.4), and the NOOP arm (blind machinery,
+  nothing blinded, same hand as cand11) used 44833 at the same depth with Foothills + Exploration = 7.
+* **It is the one sample.** `MTG_BLIND_K=8` at the same root: 7 of the 8 sampled libraries choose a land line (TG +
+  Exploration, Foothills + Exploration), only sample 0 passes; the vote plays TG + Exploration. Leaf averaging
+  (`MTG_LEAF_BLIND_K=8`, diagnostic) scores the pass 9 and TG + Exploration 8.
+* **Why one sample favours the idle pass at all (the defect).** In goldfish a T1 land with the same later plays cannot
+  lose a turn; what differs between these lines is WHEN the library is shuffled (a fetch cracked on T1, on T2, later).
+  Inside the sampled copy every shuffle re-rolled the imagined future: `ShuffleAfterSearch` keys the new order on the
+  shuffle ordinal, so the cards a line draws after its fetch come from a fresh permutation, unrelated to the sample the
+  other lines draw from. Each candidate line therefore drew its own lottery ticket, and the search's min over the
+  candidates picked the luckiest ticket, whichever line that was (here holding everything). Under clairvoyant play the
+  same keyed order IS the real post-shuffle future, so it was information; under NC it is noise the search optimised.
+* **Fix (`Library::ShuffleKnownIntoUnseen`, `ShuffleAfterSearch`'s sampled-copy branch).** In a re-keyed copy under the
+  blind search (never the real game: the real salts are small, and the branch also needs the search's shuffle scope) a
+  shuffle keeps the unseen cards in their sampled relative order and sends only the cards the owner KNOWS (known top
+  positions: a Ponder keep, a Brainstorm put-back, a continuously revealed top; the placed bottom block) to uniformly
+  random positions, then clears the knowledge. The sampled order is already a uniform permutation, and a uniform
+  permutation shuffled is uniform: every line's future has the same distribution as before, but every line now draws
+  from ONE imagined future (common random numbers), so a shuffle can no longer buy a line a better future. No option is
+  removed, the pass stays on every menu, the evaluation is unchanged at every budget except that its noise is paired;
+  the real game, goldfish/control and the clairvoyant arm (`"nc": "off"`) are untouched. Test: "a shuffle inside the
+  sampled copy keeps the unseen order and disperses only known cards" (with the real-state and blind-off controls).
