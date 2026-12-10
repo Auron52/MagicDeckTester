@@ -916,5 +916,8 @@ So the user's per-step feedback on engine-vs-engine duels comes BEFORE recording
   4-1, Dragons 5-0, Landfall Elementals 1-4, Galadriel 1-4, Giants 4-1, Hydras 4-1, Landfall 3-2, Merfolk 4-1, Merfolk
   Turns 2-3, Mill 1-4, Modern RW Burn 0-5, 1 Drop Burn 0-5, Prevent Damage 3-2, Snow 4-1, Spirits 2-3, Stompy Surprise
   1-4. (5 per deck: a viewing sample, not a measurement.)
+  **Identity (play-neutral logging), proved:** the same 105 seed pairs replayed with trace+recorder ON (R), trace OFF
+  (N) and on the pre-replay cand11 binary (O): `duels=105 decks=21 differences=0` (per-side outcome, round, life and
+  action digests; `build/scratch/duel/replays/set1/ident.txt`).
 * **Checks.** `test/duel_replay_check.py <trace dir>` (per-side action streams reproduced exactly, mulligans, card
   conservation, card moves, life deltas, turn order) and `--syntax` (page + server module).
