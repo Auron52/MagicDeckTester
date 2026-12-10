@@ -1,113 +1,55 @@
-# duel-cand11-fix handoff (agent for parent session 9343bb0f; stopped at ~270K on the parent's request, 2026-12-10 12:25 UTC)
+# duel-cand11-fix handoff (agent #2 for parent session 9343bb0f; 2026-12-10 ~15:30 UTC)
 
-Branch wip/duel-cand11-fix (worktree .claude/worktrees/duel-cand11-fix), cut from feature/control-mode 1342ce270.
-Scratch: /workspaces/MagicDeckTester/build/scratch/duel/c11fix/ (scripts: flips.py, mk_bisect.py, diverge.py,
-attrib.py, summarize.py, meas_setup.py, meas.sh, build1.sh).
+Branch wip/duel-cand11-fix (worktree .claude/worktrees/duel-cand11-fix). Scratch build/scratch/duel/c11fix/.
+Scripts: attrib.py (bisect table), pair_arms.py (`python3 pair_arms.py ID TP AS MO hex:HEX hex:TPF hex:ID2 meas:AS2`).
 
-## Fix commit
-* f6023416a: three levers, all play-neutral when unset (needs the identity check below):
-  * MTG_DUEL_TAX_PREPAY (default OFF): GameState::duel_tax_prepay, stamped in PrepareDuelState. While the other side
-    shows a Vodalian Hexcatcher (controller-1 projection), a noncreature spell costs {1} more at every pricing site
-    (ManaPayment.cpp CtrlInjectSpellTax, so the search and the executor agree). OpponentResponses CounterOptions then offers
-    no Hexcatcher counter (battlefield or flash) against that spell: "prepaid". It is a projection of the opponent's
-    play, so it stays a lever, measured below, and the default is the USER's call. Limits: visible board only, no
-    hidden flash Hexcatcher; conservative by one mana per extra noncreature spell in a turn; FoV pitch is not taxed.
-  * MTG_DUEL_LOOP_ALWAYS_SWEEP (default OFF): the USER's always-sweep arm. GenericWindow takes the wins_ties loop-sweep
-    option over a searched pass, and SweepWindow sweeps instead of holding at both end steps. Log tag: "always-sweep
-    forced". It removes the hold option, so it goes to the USER.
-  * MTG_DUEL_LOOP_MACRO=0: a DIAGNOSTIC kill switch for WP10e's own-turn macro (SpellEffects.h WaveLoopSweepOffered).
-    Never a play setting; delete it after the MO arm.
-* Commit not yet compiled (build queued, below). The branch is pushed with this file.
+## Commits
+* f6023416a levers (TAX_PREPAY, ALWAYS_SWEEP, LOOP_MACRO=0 diag). 47da3b77c first handoff.
+* 74cabbdb2: (a) FIX: DuelOtherSideShowsHexcatcher compared the bare name, but a projection is "<name> (opp)"
+  (DuelChannel.cpp Snapshot) -> MTG_DUEL_TAX_PREPAY was a silent no-op (TP arm 150/150 byte-identical to cand11).
+  (b) THE REAL FIX candidate MTG_DUEL_HEX_SEARCH (default OFF pending A/B; GameState::duel_hex_search, stamped in
+  PrepareDuelState): TurnSolver apply_one, a noncreature spell (not Remand/ripple) facing the other side's PUBLIC
+  Hexcatcher is countered iff AvailableManaPool cannot pay {1} after the spell is paid: card -> graveyard (flashback ->
+  exile), other side sacrifices a Merfolk (DuelHexcatcherFodderIndex: non-Hexcatcher first, tapped first, lowest power).
+  No extra cost; if {1} is up the spell resolves and the {1} stays spendable. Search/rollout only (executor meets the
+  real window). Rides the remand_countered skip (remand_countered = remand_countered0 || hex_countered).
 
-## Bisect (bisect/, all 37 cand10-win -> cand11-loss flips; every one reproduces on both binaries)
-Arms: c10, c11, R0 (=cand11 + MTG_DUEL_WAVE_LOOP_REFUND=0), T0 (=cand11 + MTG_DUEL_OWN_END_SWEEP_TIES=0), and the
-component binaries w9, w9b (WP9+refund), w10b, w10c, w10d (10a+b+c+d), w10e (10a+b+e). Table:
-`python3 build/scratch/duel/c11fix/attrib.py`. **T0 recovers NONE: own-end sweep-on-ties is not a cause.**
-Small arms (w9..w10e) were still finishing at handoff; bisect/ALL.DONE marks the end. The Mill w10d column was
-still pending.
+## Results so far
+* Bisect (attrib.py, all arms done): 37 flips = WP10d 17 (Merfolk 12 Hexcatcher/Sink, Mill 4 hard counters, MT e160),
+  WP10e 13 (Merfolk e145 e152; MT e014 e017 e116 e122 e127 e135 e156; Mill e106; Stompy e081 e111 e181),
+  refund 4 (Merfolk e017 e029, Stompy e001 e037; R0 recovers), WP10b 2 (Merfolk e126, MT e076), WP9 1 (Mill e148: w9
+  already loses). T0 recovers none. Merfolk e106/e168 lose only on c11 (w10d wins) but the c11 log shows the counter.
+* TP (old binary): no-op, see 74cabbdb2(a). Re-run as TPF below.
+* AS vs cand11 on the 149 held-loop duels: +1 ->EE (giants e033 B7 -> A8), 0 ->opp; hydras e168 still lost (sweeps
+  only Vernal Bloom; loses either way). Both-won 146: 144 same round, 2 one turn faster (critter e193, spirits e034),
+  1 one turn slower (MT e185). AS2 = the 23 duels whose only holds were at an end step (19 W / 4 L in cand11), queued.
+* MO (macro off, 30 MT): +6/30 vs cand11 (e014 e017 e122 e127 e135 e156 recover; e076 e116 e160 do not), 0 ->opp on
+  21 controls. The own-turn loop macro's lookahead value pulls EE off ramp vs Merfolk Turns. Diagnostic only.
+* ID (old binary, no env): 3/6 identical before the cap kill; resume (meas_id2.sh, lane, 8 GB) queued in the lane.
+* Mill tapped-lands check: OK. e148 (B on play) after B's T6 had Darkslick x2 untapped (Swamp, Island, Darkslick
+  tapped) -> Counterspell UU on EE's r6 legit; e197 after B's T6 Island tapped, Darkslick + Catacomb up -> UU legit.
 
-### Merfolk (17 flips)
-* 12 = WP10d opponent counters (w10d loses, or the c11 log shows the counter): Hexcatcher tax counter on a TAPPED-OUT
-  EE (11: e043 e056 e070[pitched FoV] e080 e091 e106 e108 e158 e165 e167 e172), Sink into Stupor spell mode on
-  Opalescence (1: e168).
-  -> More accurate opponent modelling (a real card). EE-side gap: its own-turn search does not see the counter, so it
-  taps out for Wave or Opalescence. A human holds {1}. The counter keys flip the duel (B's pass key "1/0/1/..", counter
-  "2/2/2/0/1000"). In the full cand11 A/B, EE paid the {1} answer only 4 times. Not draw-dependent.
-  -> The fix candidate is MTG_DUEL_TAX_PREPAY.
-* 1 = WP10b after-attackers window "Parallax Wave exiles <lord> (it pumps the attack)" (e126; w10b and w10e lose).
-* 2 = WP10e (e145, e152): EE's own early plan changes (T3 cast order / fetch timing). A butterfly from a changed
-  search value; the line looks draw-dependent (it uses the known Presence draw).
-* 2 = WP9b refund (e017, e029; R0 recovers): EE's T2/T4 plan changes on near-ties. WP9b already found these and
-  kept the refund ON.
-
-### Merfolk Turns (9 flips)
-* 7 = WP10e (e014 e017 e116 e122 e127 e135 e156; w10e alone loses, w10b wins). The first divergence is always EE's
-  OWN main phase at T2-T4, with no window event. Recurring shape: Idyllic Tutor fetches Opalescence instead of Utopia
-  Sprawl (e116, e014), or EE casts Sterling Grove / Opalescence before ramp (e017, e122, e135), or plays a different T2
-  land (e127). Read: the own-turn loop MACRO (and the refund) make the loop worth more in EE's lookahead, which pulls
-  T2-T4 off ramp against the fastest creature deck. The WP10e agent's own macro-off diag already blamed the macro for
-  MT e014. This is a search-valuation shift, not a rules bug; the clairvoyant search makes it look draw-dependent.
-  The MO arm below tests macro-off on these 9 plus 21 controls.
-* 1 = WP10b (e076, the same after-attackers lord exile).
-* 1 = interaction (e160): the WP10b after-attackers exile, then the opponent's WP10c Aether Vial -> Seahunter at
-  after-attackers. EE's one-level window search does not see the later Vial put. This is modelling plus a
-  one-level-search limit.
-
-### Mill (6 flips)
-* 5 = WP10d hard counters on Opalescence or Wave (c11 log): Drown in the Loch (e038, e079), Counterspell (e136, e148,
-  e197 twice). These are modelling of real cards; only baiting can play around a hard counter, and EE's search
-  cannot see the counter (cast-order baiting is a USER A6 topic). The w10d column was not yet in. e148 also loses on
-  w10e (WP10e plan shift as well).
-* 1 = WP10e (e106, no counter event; w10e loses): own-plan shift as in MT.
-* Unchecked: whether Mill's lands tapped on its own turn are still tapped when it counters on EE's turn
-  (CanPayLive reads the responder's `own` state). Verify on the e148/e197 traces (bisect/c11/trace/*_B.txt).
-
-### Stompy (5, informational): e001 and e037 are refund (R0 recovers); e081 is WP10e; e111 and e181 are not yet
-attributed (the small arms were pending).
-
-## Two held-loop losses (REPORT: 188 holds in 149 duels, 147 W / 2 L)
-* giants e033_g12 (EE lost r7): held at r5 begin-combat; B dealt 0 combat damage that turn (EE life 13 -> 13). EE was
-  killed at r7 by dmg8 (non-combat, Surtland Flinger) + dmg5c. Whether an r5 sweep would have removed the Flinger
-  needs the AS replay.
-* hydras e168_g19 (EE lost r7): held at r5 begin-combat, then swept at after-attackers (exiled only Vernal Bloom) and
-  took 9 combat damage (15 -> 6). Next turn B destroyed Parallax Wave. The hold looks costly, and the after-attackers
-  sweep removing only Vernal Bloom while EE took 9 is suspicious: are the attackers untargetable (hexproof) or not
-  swept? Check the duel log or trace.
-* The verdict waits on the AS arm (always-sweep on all 149 held duels, paired vs cand11). The giants/hydras rows
-  there answer "did holding cost the game". The 147/2 split already says holding is almost never costly.
-
-## Queued chain (my runs; no user run involved)
-* build1.sh PID 3017001: `flock BOX.lock env -C <wt> ./build.sh` (full core; waits for the bisect's lock).
-  Log c11fix/build1.log, marker c11fix/build1.DONE (rc=N). Waiter task b72jsl4r1 (this agent; it dies with it).
-* meas.sh PID 3017420: waits for build1.DONE rc=0, freezes c11fix/bin/mtg (sha256.txt, commit.txt), then ONE BOX.lock
-  hold with four concurrent arms (threads 2 + 10/24 + 8/24 + rest of nproc):
-  * ID: fix binary, no env, 6 flipped duels. Must equal cand11/ab digests (a_digest/b_digest), proving the levers are
-    off by default.
-  * TP: MTG_DUEL_TAX_PREPAY=1 on all 150 Merfolk duels (pair with cand11/ab/batch.err and cand10).
-  * AS: MTG_DUEL_LOOP_ALWAYS_SWEEP=1 on the 149 held-loop duels (pair with cand11).
-  * MO: MTG_DUEL_LOOP_MACRO=0 on the 9 MT flips + 21 seeded-random MT controls (meas_setup.py seed 20261210).
-  * Markers: meas/<arm>/DONE, meas/ALL.DONE, meas/STOPPED; status meas/status.txt; results meas/<arm>/batch.err
-    ([duel] lines) and .wins. Expected about 1-1.5 h after the lock (Merfolk 192 s, MT 267 s CPU per duel).
+## Running (all mine, nothing user-requested)
+* meas_id2.sh PID 3055190 (lane) -> meas/ID/DONE.
+* meas_as2b.sh PID 3056856 (BOX.lock, 12 thr) -> meas/AS2/DONE.
+* hex/chain.sh PID 3058782: BOX.lock build -> hex/build.DONE; bin frozen to hex/bin; units (lane) -> hex/units.DONE;
+  one BOX.lock hold: ID2 (6 keys, no env) / HEX (150 Merfolk, MTG_DUEL_HEX_SEARCH=1) / TPF (150 Merfolk, fixed TP)
+  -> hex/<arm>/DONE, hex/ALL.DONE, hex/STOPPED. BOX.lock was held by the NC ab3 run (1200 duels) at 15:00.
 
 ## Remaining, in order
-1. Confirm build1.DONE rc=0. On a compile error, fix it, commit, delete build1.DONE, rerun build1.sh; meas.sh keeps
-   waiting.
-2. When bisect/ALL.DONE exists: rerun attrib.py and fill the pending Mill w10d and Stompy cells.
-3. When meas/ALL.DONE exists: (a) ID identical, or else find out why; (b) TP paired per-deck delta and flips vs
-   cand11 and cand10 (wp1/pair_se.py as in cand11/report.py), plus how many Hexcatcher counters vanished and whether
-   EE slowed down; (c) AS paired delta on the 149, and the giants/hydras rows -> the answer to the USER's always-sweep
-   question; (d) MO: how many of the 9 recover, and the control delta.
-4. If TP is net positive, it is a USER decision to default it ON (it is a projection). If it is negative, root-cause
-   the slower games: the one-mana-per-extra-spell conservatism is the first suspect, and a "reserve {1}" variant
-   (legality only, no spend) is the alternative.
-5. Mill: no fix proposed (hard counters, modelling). Bait / cast order goes to the USER (A6 ruling).
-6. WP10e MT shift: if MO recovers most of the flips, report to the USER that the macro's lookahead value pulls EE off
-   ramp vs Merfolk Turns. The macro is a searched capability, so removing it is NOT an option (completeness). A fix would
-   be in valuation, not a gate. Then delete MTG_DUEL_LOOP_MACRO.
-7. Push wip/duel-cand11-fix only. NEVER feature/control-mode or phase-1-2-deck-analyzer.
+1. ID: must equal cand11 on 6 (pair_arms.py ID). ID2 the same on the new binary.
+2. HEX/TPF vs cand11 and cand10 (pair_arms.py hex:HEX hex:TPF): flips, and Hexcatcher counters taken
+   (grep "by=B window after-cast: Vodalian Hexcatcher" in batch.err) vs cand11. Root-cause any ->opp.
+3. AS2 + AS -> the always-sweep answer (USER decision).
+4. Delete MTG_DUEL_TAX_PREPAY and MTG_DUEL_LOOP_MACRO after the measurements (diagnostic only; TP never ships).
+5. Push wip/duel-cand11-fix only.
+
+## USER rulings carried (verbatim from the brief)
+* TP "is NOT rules-correct (it charges {1} extra; MTG has no prepaying of 'counter unless you pay' taxes) and must
+  never ship." The real fix: "the own-turn search must see the opponent's public/likely counter (Hexcatcher /
+  Sink-style 'unless you pay') and keep {1} up."
+* Always-sweep "is a USER decision (do not settle it)".
 
 ## Open questions (defaults taken)
-* MTG_DUEL_TAX_PREPAY default: OFF until measured; the USER decides (it is an opponent projection).
-* Always-sweep default: OFF (it removes pass); the USER decides from the AS numbers.
-* The Hexcatcher prepay is conservative (one {1} per noncreature spell, not one reserved {1}). Default taken: ship the
-  simple version first, and build "reserve" only if TP shows over-conservatism.
+* MTG_DUEL_HEX_SEARCH default: OFF until the A/B; recommend ON if net >= 0 on Merfolk (USER/parent decides).
+* Always-sweep default: OFF (removes pass); USER decides.
