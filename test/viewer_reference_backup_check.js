@@ -259,7 +259,8 @@ function testLinkedWorktreeRefusal() {
     const prim = path.join(base, 'primary');
     git(base, 'init', '-q', '-b', 'main', prim);
     fs.mkdirSync(path.join(prim, 'tools', 'play'), { recursive: true });
-    for (const f of ['server.js', 'refsafe.js']) fs.copyFileSync(path.join(ROOT, 'tools', 'play', f), path.join(prim, 'tools', 'play', f));
+    // duel_replay.js: server.js requires it (the /duel-replay routes), MODULE_NOT_FOUND otherwise.
+    for (const f of ['server.js', 'refsafe.js', 'duel_replay.js']) fs.copyFileSync(path.join(ROOT, 'tools', 'play', f), path.join(prim, 'tools', 'play', f));
     // server.js requires ../lib/deck_modes (the per-deck modes marker); without it the scratch server
     // dies with MODULE_NOT_FOUND (exit 1) before the refusal under test can run.
     fs.mkdirSync(path.join(prim, 'tools', 'lib'), { recursive: true });
