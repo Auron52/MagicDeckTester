@@ -190,3 +190,14 @@ The standard PGO+LTO build (360 jobs / 9,526 training games) subsequently
 measured 9,036 CPU ms/game for Donate's largest cell and 2,494 for Hinata's:
 **3.62x**. Digests and search units matched the 1% training probe. This
 supersedes its exploratory 3.12x ratio; the suite gate remains closed.
+
+## T1 Island before Ponder diagnostic
+
+The isolated `MTG_DONATE_T1_ISLAND_PONDER` lever rescues the traced g3 blind
+loss at both depths. Across 60 paired hidden-library states it is faster on
+seven and slower on none per depth versus strict buckets, raising wins from
+22/30 to 26/30. Two repeated losses versus the ordinary default arm remain:
+g0/g1 salt 0. Their trace shows Ponder shuffling an Aqueduct despite a
+provider forced-keep order; pin-path diagnosis is pending. The normal
+Release same-run cost ratio is 5.54x Hinata, so the lever and buckets stay
+DEFAULT OFF. Full details are in `docs/design/analysis-Donate.md`.
