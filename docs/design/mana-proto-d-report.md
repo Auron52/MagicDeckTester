@@ -38,8 +38,8 @@ local; none needs a cross-cutting change.
 
 | # | Group | Mechanic(s) | Count | Representative repro | Fix location | Fix size | Status |
 |---|---|---|---|---|---|---|---|
-| R1 | **The hooked all-engine apply is not the engine's apply** ("refused:engine": D refuses a plan the engine's own apply pays) | Equipment trials (Chariot of Victory, Lightning Greaves), tutor continuations (Tooth and Nail, Green Sun's Zenith, Finale of Devastation), Nylea | Jumbo 335 of 211,272 (0.16%); Sea 0 | `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_ONLY_TURN=3 MTG_MANA_SHADOW=replay mtg 'decks/Jumbo Cactuar/Jumbo Cactuar.cod' --profile ... --games 1 --seed 30900023 --game-index 900023` (Chariot of Victory alone) | `ReplayLine::ApplyUnhooked` + `Search::EngineFirst`: ask the engine's own apply with NO hook first (EngineApply's shape) and certify it with the empty certificate | ~25 lines, local | **Fixed** in `HEAD` (§1.1) |
-| R2 | **Relaxation unsound with a board untapper** (prefilter refused a payable line) | Arbor Elf / Voyaging Satyr on the board re-tap a land's whole bundle, so a land Aura the line casts is worth more than its own extra | Jumbo 7 (oracle pays, D refuses) | seed 30900035 T6 `Utopia Sprawl + Jumbo Cactuar` (`MTG_MANA_ORACLE_ONLY_TURN=6 ... --seed 30900035 --game-index 900035`); `MTG_REPLAY_PREFILTER=0` pays it | `BoardHasScaledSource` (ReplaySolver.cpp): an untapper on the board stands the relaxation down | 2 lines, local | **Fixed** in `HEAD` |
+| R1 | **The hooked all-engine apply is not the engine's apply** ("refused:engine": D refuses a plan the engine's own apply pays) | Equipment trials (Chariot of Victory, Lightning Greaves), tutor continuations (Tooth and Nail, Green Sun's Zenith, Finale of Devastation), Nylea | Jumbo 335 of 211,272 (0.16%); Sea 0 | `MTG_MANA_ORACLE=3 MTG_MANA_ORACLE_ONLY_TURN=3 MTG_MANA_SHADOW=replay mtg 'decks/Jumbo Cactuar/Jumbo Cactuar.cod' --profile ... --games 1 --seed 30900023 --game-index 900023` (Chariot of Victory alone) | `ReplayLine::ApplyUnhooked` + `Search::EngineFirst`: ask the engine's own apply with NO hook first (EngineApply's shape) and certify it with the empty certificate | ~25 lines, local | **Fixed** in `HEAD`: Jumbo 335 -> 3 (§8) |
+| R2 | **Relaxation unsound with a board untapper** (and R2b, §8: 3 more Jumbo refusals, same function) (prefilter refused a payable line) | Arbor Elf / Voyaging Satyr on the board re-tap a land's whole bundle, so a land Aura the line casts is worth more than its own extra | Jumbo 7 (oracle pays, D refuses) | seed 30900035 T6 `Utopia Sprawl + Jumbo Cactuar` (`MTG_MANA_ORACLE_ONLY_TURN=6 ... --seed 30900035 --game-index 900035`); `MTG_REPLAY_PREFILTER=0` pays it | `BoardHasScaledSource` (ReplaySolver.cpp): an untapper on the board stands the relaxation down | 2 lines, local | **Fixed** in `HEAD` (7 -> 3; the 3 left are R2b, §8) |
 | R3 | **Engine steps changed by the oracle's plan scope** (false payables: the certificate's engine steps re-decided differently on replay) | Land Auras + creature lines (Sea); the payer's refine memo is bypassed while `t_plan_srcs` is set (`RefinePayment`), so an engine step inside the scope is not the engine's payment | Sea 4 FALSE PAYABLE (H4 `dropped`) | site `ops`, seed 30900067 T5 `Wild Growth + Overgrowth + Hullbreaker Horror` | `ReplayLine::Apply`: no plan scope around an apply (the scope stays around the option TABLE only) | 8 lines, local | **Fixed** (`26a29d509`): 0 of 73,186 certificates fail on the repro game |
 | R4 | Harness: subset-site queries omit the land drop the enumerator credited (not a D defect) | Any site whose subset excludes the land: `gate` / `apco` / `consider` | Sea gate 33, apco 19; most of `consider`'s 46,722 | site `gate`, seed 30900006 T4 `Utopia Sprawl + Sol Ring` on a board of one Breeding Pool with Island in hand: truly unpayable without the land | H3's synthetic plan (`Shadow.cpp`, `SiteRun`): carry the decision's land drop | harness, small | Reported to the harness owner |
 | R5 | Harness / site semantics: `consider` admits optimistically (the deferred land-Aura payer check, `MTG_SOLVE_AURA_PAYER_DEFER`), so "site pays" there is not a payment | `consider` only | Sea 46,722 of 94,276; Jumbo 2,022 of 5,123 | any `consider` row in `d2-sea200` | none in D (D's refusal includes a failed engine apply of the same line); the report should not count `consider` admits as payments | report only | Open question for the harness |
@@ -50,7 +50,7 @@ local; none needs a cross-cutting change.
 
 - R3: the Sea repro game (seed 30900067, every site call shadowed): 9 `dropped` certificates before, 0 after; 73,186
   certificate passes.
-- R1, R2: fixed after the Sea + Jumbo pass; the targeted repros are re-run in §8. A full re-pass is owed (§10).
+- R1, R2: fixed after the Sea + Jumbo pass; the targeted repros and a Jumbo 200-game re-pass are in §8.
 
 ### 1.2 Candidate gains (D pays, today's engine refuses), every one certificate-checked
 
@@ -182,7 +182,27 @@ exemption, and its result is a certificate the engine replays.
 
 ## 8. Targeted re-checks after the fixes
 
-__RECHECK__
+Every plan of the audited turn, oracle shadow, binary before (`d5`) and after (`d6`, `HEAD`) the R1 / R2 fixes:
+
+| repro (Jumbo) | plans | before: refuses an engine-paid plan | before: refuses an oracle-paid plan | after | false payables after |
+|---|---|---|---|---|---|
+| 30900023 T3 (Chariot of Victory) | 76 | 2 | 0 | 0 / 0 | 0 |
+| 30900035 T6 (Utopia Sprawl + Jumbo Cactuar, R2) | 452 | 1 | 1 | 0 / 0 | 0 |
+| 30900179 T4 (Nylea + Tooth and Nail + Forest) | 1,877 | 88 | 0 | 0 / 0 | 0 |
+| 30900001 T3 (2 Chariot + Green Sun's Zenith) | 86 | 10 | 0 | 0 / 0 | 0 |
+| 30900034 T4 (2 Chariot + Greaves + Tooth and Nail + Satyr) | 496 | 25 | 0 | 0 / 0 | 0 |
+
+**Jumbo 200 re-pass on `HEAD`** (`logs/mana_shadow/d6-jumbo200`, oracle shadow, play IDENTICAL): agreement with the
+engine 211,178 / 211,272 (**99.96%**, was 99.80%); D refuses an engine-paid plan **3** times (was 335); D refuses an
+oracle-paid plan **3** times (was 7); **0 false payables**, 28,287 certificate passes. The 3 + 3 left are one group,
+**R2b**: the pre-apply relaxation still refuses `Utopia Sprawl + Jumbo Cactuar` (seeds 30900166 T5, 30900173 T4) and
+`Forest + Overgrowth + Jumbo Cactuar` (30900006 T3) with 0 applies; `MTG_REPLAY_PREFILTER=0` is the workaround. Its
+supply source is not identified yet (a land-Aura board the credit table under-counts, or an enumerated cost above the
+live one). Fix location: `LineCredit` / `StepCredit` / `PrefilterPre`, local; the cheapest safe fix is to stand the
+relaxation down whenever the line casts a land Aura onto a board that already carries one.
+
+The 283 Jumbo plans D pays and the oracle refuses (up from 27, because the unhooked engine apply now answers them) all
+replay under H4: they are oracle gaps, not D defects.
 
 ## 9. How D behaves against the §9.4 bar
 
@@ -199,8 +219,8 @@ decisions where the oracle is CAPPED; (3) an exact reference beside prototype A.
 
 ## 10. Remaining work, in order
 
-1. Re-run `mana_shadow.py --solver replay --decks sea,jumbo --mode both` on `HEAD` to confirm R1 and R2 are gone
-   (the targeted repros in §8 are).
+1. R2b (§8): find the supply source the relaxation misses on the three Jumbo repros, or stand it down there. Then a
+   Sea + Jumbo `--mode both` re-pass on `HEAD` (the oracle-shadow re-pass on Jumbo is done, §8).
 2. EDF / Niv / Elves / AA passes (EDF ran 8 games partially; its tail is in §6.2).
 3. R4 / R5 are harness questions (land drop in subset queries; `consider`'s deferred admits).
 4. If D is kept as the applier-side payer only: drop the order search and the relaxation from that use (the applier asks
