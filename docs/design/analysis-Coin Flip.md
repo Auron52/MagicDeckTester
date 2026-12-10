@@ -764,3 +764,9 @@ backtracker's source list was ~310, the 64-source failure memo switched off, and
 -- the root of both the stack overflow and the 1043 s. Fix: a plain Treasure that did not enter this turn is its own
 interchangeable class, capped at the same MV (the two classes stay apart: entered_this_turn distinguishes them on
 the board after payment). =0 restores the fresh-only cap. Replay pending (`tapdepth/mtg4`, out5/err5).
+Identity check (`build/scratch/claude-coin/trskip`, same mtg5 binary, MTG_PAY_TREASURE_SKIP=1 vs 0, d3 b10 seed
+7100000): Maze's End 30, Mirrorwing 30, Pirates 30, Coin Flip 20 games -- **all four digests and unit totals
+identical**. Wall not comparable (arms ran sequentially under different lane contention; the =1 arm read slower on
+the three small decks while other lane jobs overlapped it) -- an uncontended wall A/B is owed before landing.
+gi 184 with the skip: 1043 -> 705 (cap) -> 504-525 s, same digest throughout; payment share 35% -> 14%. Seed 920175
+gi 175 (mtg4): 980 s, T4, 7.97M units -- a search-VOLUME game, not a per-node one; turn census running.
