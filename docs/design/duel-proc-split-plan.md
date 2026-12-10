@@ -127,6 +127,32 @@ for the FoV scorer's responder side (`RespCtx::y_st` / `y_ai`: Y's own process h
 the split) and its active side (`RespCtx::x_ai`: X's engine copy -- in Y's process this becomes Y's own engine
 built for X's deck, playing the imported `xs`). Both are scratch-state changes: MEASURED, not hidden.
 
+### 3a. Part 2: the scratch state's public fields (2026-12-10, `wip/duel-viewer-proc-c11`)
+
+Method: the peer arms' DIAGNOSTIC `fc_diag` (ScratchForecast): 1 = Y's real hand + library + top-stack knowledge in
+place of the determinised import, 8 = the import's fidelity notes and pool mismatches, 16 = the GameState / Player
+members on which the import differs from Y's real state, 32 = copy the members named in `MTG_FCD_COPY` from Y's real
+state (bisect). "fcd25" (1+8+16) isolates everything BUT the hidden order, which NC removes from the in-process arm.
+
+* **Part 2 (3e43ab3b3):** ArmCrossSide on the import; the export carries `staged` / `suspended`, `next_token`,
+  `boundary_dredge_active`, `opponent_library_dealt`, `opp_searched`.
+* **gate1_a** (3e43ab3b3, the 120 g5 bases): peer == inproc 60/60 off and 60/60 on. fcd25 == inproc **59/60 off,
+  60/60 on**. fcd8 (scratch only, the hidden order still differs) 23/60 / 11/60, expected until NC.
+  The one residual, creature_giving e007_g18 respond-off (inproc A8, fcd25 A6), was bisected with fc_diag 33 on that
+  game: copying `scripted_upkeep_tutor` alone gives A8; battlefield alone, or the per-turn counters together
+  (mv_cast / land_entered / gy_size_at_turn_start / m1start_hand_turn / prepay_wild_true / ...), stay A6. That member
+  is Y's PRIVATE plan pin (its search's next-upkeep tutor choice), i.e. clairvoyance the split must not carry; the
+  NC package's `ClearPrivatePins` resets every `scripted_*` member in the in-process forecast copy, which removes this
+  residual by construction. The per-turn counters are confirmed inert (reset at Y's untap / re-stamped at main 1).
+* **Part 2b (db4511044):** the export carries `sideboard` (Player::sideboard numbers; a wish reveals the card it
+  takes), and ImportScratch puts each wished card back into the hidden pool -- the Prevent Damage "hidden pool N,
+  export holds N+1" notes were Living-Wished Vito / Tamanoa (25 notes in gate1_a). The permanent codec gains
+  `chosen_color` / `chosen_player`: both sat in pad bytes, so the size guard missed them, and fc_diag 16 reported
+  "battlefield [i] codec-equal" diffs (123 in gate1_a).
+* **gate2_c** (db4511044; gate1's arms + fcd57 = fcd25 with Y's real `scripted_upkeep_tutor`): see the result below.
+* **Final gate** waits for NC on feature/control-mode: rebase, rebuild, split == inproc on the g5 60 off + 60 on and
+  a cand11-era identity set, peer_b (ScratchX) included.
+
 ## 4. The split driver and the server, in order
 
 1. `--duel-opponent-server` (main.cpp): `FrameChannel(0, 1)`, accept sessions, one thread per session running
