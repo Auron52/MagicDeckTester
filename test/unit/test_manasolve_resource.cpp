@@ -210,6 +210,102 @@ TEST_CASE("resource solver: a draw plan needs a certificate for its complete app
     CHECK_FALSE(manasolve::play::PlanCertificateScript(s, p, true, script));
 }
 
+TEST_CASE("resource solver: investigate has ordered composite bills and can still bank a Clue")
+{
+    EnsureCards();
+    const CardDefinition* investigator = CardDatabase::Instance().Lookup("Conservatory");
+    const CardDefinition* clue = CardDatabase::Instance().Lookup("Clue Token");
+    REQUIRE(investigator != nullptr);
+    REQUIRE(clue != nullptr);
+    Action investigate;
+    investigate.kind = Action::Kind::ActivatePermAbility;
+    investigate.card_name = investigator->card.m_name;
+    investigate.def = investigator;
+    investigate.ability_mode = Action::AbilityMode::TapInvestigate;
+    investigate.sac_source_id = 1;
+    investigate.cost = investigator->params.tap_investigate_cost.value();
+    Action crack;
+    crack.kind = Action::Kind::ActivatePermAbility;
+    crack.card_name = clue->card.m_name;
+    crack.def = clue;
+    crack.ability_mode = Action::AbilityMode::SacDraw;
+    crack.sac_source_id = 2;
+    crack.cost = clue->params.sac_draw_cost.value();
+    auto library = [](GameState& s, int count)
+    {
+        for (int i = 0; i < count; ++i)
+        {
+            Card c = CardDatabase::Instance().Lookup("Forest")->card;
+            c.m_number = 200 + i;
+            s.players[0].library.push_back(c);
+        }
+    };
+    GameState s = Board({ "Conservatory", "Clue Token", "Forest", "Forest", "Forest", "Forest",
+                          "Forest", "Forest", "Forest", "Forest" }, {});
+    library(s, 4);
+    const GameState initial = s;
+    const auto v = Run(s, { investigate, crack });
+    REQUIRE(v.kind == manasolve::Verdict::Payable);
+    REQUIRE(v.cert.script.size() == 3);
+    CHECK(v.cert.script[0].what == "{4}");
+    CHECK(v.cert.script[1].what == "{2}");
+    CHECK(v.cert.script[2].what == "{2}");
+    TurnSolver::Plan p;
+    p.land_decided = true;
+    p.actions = { investigate, crack };
+    {
+        manaoracle::RealPayScope pay(s, v.cert.script);
+        TurnSolver::ApplyPlan(s, p, true);
+        CHECK_FALSE(pay.h.abandoned);
+        CHECK(pay.h.next == 3);
+    }
+    CHECK(s.players[0].library.size() == 2);
+    CHECK(std::none_of(s.battlefield.begin(), s.battlefield.end(), [](const Permanent& x)
+        { return x.card.m_name.str() == "Clue Token"; }));
+
+    // Four mana can investigate and bank its new token. The optional second bill must not create
+    // an Unpayable answer or an unsound order-free/prefilter refusal for that legal operation.
+    GameState bank = Board({ "Conservatory", "Forest", "Forest", "Forest", "Forest" }, {});
+    library(bank, 4);
+    CHECK(Run(bank, { investigate }).kind == manasolve::Verdict::Unmodeled);
+    CHECK(manasolve::ResourceAugmentMayPay(bank, { investigate }, { 0 }, false, true, 0x436c7565));
+    auto solver = manasolve::MakeSolver("resource");
+    TurnSolver::Plan single;
+    single.land_decided = true;
+    single.actions = { investigate };
+    auto bq = manasolve::LineQueryFromPlan(bank, single, true);
+    bq.order = manasolve::OrderPolicy::Fixed;
+    CHECK(solver->Relaxed(bq));
+    bq.augment = true;
+    bq.augment_ext = false;
+    CHECK(manasolve::SolveChecked(*solver, bq).kind == manasolve::Verdict::Unmodeled);
+    const auto own = manasolve::CheckScript(bank, TurnSolver::Plan{ .actions = { investigate } }, true,
+                                           {}, true, &s);
+    CHECK(own.ok());
+    CHECK(s.players[0].library.size() == 4);
+    CHECK(std::any_of(s.battlefield.begin(), s.battlefield.end(), [](const Permanent& x)
+        { return x.card.m_name.str() == "Clue Token"; }));
+
+    // The library guard is part of the model/memo identity. With one card left there is no fused
+    // payment; reusing the earlier two-bill answer would produce a script-long failure.
+    manasolve::ResourceMemoClear();
+    auto q = manasolve::LineQueryFromPlan(initial, single, true);
+    q.order = manasolve::OrderPolicy::Fixed;
+    const auto with_fuse = manasolve::SolveChecked(*solver, q);
+    REQUIRE(with_fuse.kind == manasolve::Verdict::Payable);
+    REQUIRE(with_fuse.cert.script.size() == 2);
+    GameState last_card = initial;
+    const Card remaining = last_card.players[0].library.front();
+    last_card.players[0].library = Library{};
+    last_card.players[0].library.push_back(remaining);
+    q = manasolve::LineQueryFromPlan(last_card, single, true);
+    q.order = manasolve::OrderPolicy::Fixed;
+    const auto without_fuse = manasolve::SolveChecked(*solver, q);
+    REQUIRE(without_fuse.kind == manasolve::Verdict::Payable);
+    CHECK_FALSE(without_fuse.stats.memo_hit);
+    CHECK(manasolve::CheckCertificate(q, without_fuse.cert).ok());
+}
+
 TEST_CASE("resource solver: the safe certificate bill reflects the haste mana already consumed")
 {
     EnsureCards();

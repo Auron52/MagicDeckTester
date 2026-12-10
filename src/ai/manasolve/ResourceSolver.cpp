@@ -39,6 +39,7 @@
 #include <limits>
 #include <map>
 #include <numeric>
+#include <optional>
 #include <unordered_map>
 
 namespace manasolve
@@ -208,6 +209,8 @@ struct LineModel
     int energy = 0;              // the player's energy on hand (the cap shared by every `energy_pool` face)
     bool enabler_effect[256] = {};
     std::vector<char> pays;      // per position: the step makes an outermost payment (a cast with a non-empty cost)
+    std::vector<std::vector<ManaCost>> extra_bills; // ordered outermost bills inside the same declared action
+    std::string refusal_unknown; // a conservative extra cost may not be incurred: failure is not Unpayable
     bool cycle_break = false;    // the order-free bound's cycle-breaking form (Group::no_pos)
     // R15 HASTE GRANTS made by the line's earlier steps (order-free: anywhere in the line): an all-creatures haste
     // lord (Concordant Crossroads), the subtypes of a typed haste lord, an entrant-haste trigger (Surrak and Goreclaw).
@@ -1114,7 +1117,20 @@ void EffectOfUntapLands(const Step& st, int pos, LineModel& m)
 // spent on the ability). Everything else (equip, pump, loyalty, reveal) has no mana effect.
 // K > 1 activations are one position: the untaps of activation k cannot pay activation k+1 (a self-funding loop is
 // under-approximated, never over-), so each target is re-tapped once.
-void EffectOfActivation(const GameState& s, const Step& st, int pos, LineModel& m)
+// The engine's composite investigate operation attempts a Clue crack after creating its token. Price the
+// effective bill, including activation reducers; the shared policy reader supplies the mode/library guards.
+std::optional<ManaCost> FusedClueBill(const GameState& s, const Step& st)
+{
+    if (st.action.kind != Action::Kind::ActivatePermAbility
+        || st.action.ability_mode != Action::AbilityMode::TapInvestigate) { return std::nullopt; }
+    const ManaCost raw = FusedClueCrackCost(s, s.active_player_index);
+    if (raw.ManaValue() == 0 && !raw.has_x) { return std::nullopt; }
+    const CardDefinition* clue = CardDatabase::Instance().Lookup("Clue Token");
+    if (clue == nullptr) { return std::nullopt; }
+    return EffectiveActivationCost(s, s.active_player_index, clue->card, raw);
+}
+
+void EffectOfActivation(const GameState& s, const Step& st, int pos, LineModel& m, bool order_free)
 {
     using K = Action::Kind;
     const Action& a = st.action;
@@ -1137,6 +1153,18 @@ void EffectOfActivation(const GameState& s, const Step& st, int pos, LineModel& 
         if (bill.hybrid_count > 0 || bill.snow_pips > 0) { m.hard_unmodeled = "repeated activation with hybrid / snow pips"; return; }
     }
     AddBill(bill, TPay(pos), pos, false, true, m.demands);
+    if (const auto fused = FusedClueBill(s, st))
+    {
+        // The fully funded operation has two payments, even if a reducer makes the second {0}.
+        // The order-free bound omits the conditional bill: a four-mana investigate can bank its Clue.
+        // A failed full solve therefore leaves the banked-token case unresolved, never falsely Unpayable.
+        if (!order_free)
+        {
+            AddBill(*fused, TPay(pos), pos, false, true, m.demands);
+            m.extra_bills[static_cast<std::size_t>(pos)].push_back(*fused);
+            m.refusal_unknown = "automatic Clue crack may be skipped when it cannot be funded";
+        }
+    }
     const int src_i = FindSrc(m, st.pins.source_id);
     const int vic_i = FindSrc(m, st.pins.victim_id);
     switch (a.kind)
@@ -1479,6 +1507,12 @@ void StepKey(const GameState& s, const Step& st, char let, std::string& k)
     KeyInt(k, p.victim_id); KeyInt(k, p.activations | (static_cast<long long>(p.land_from_top) << 32));
     KeyInt(k, st.action.chosen_x); KeyInt(k, st.action.gy_exile_mode);
     KeyStr(k, st.action.remand_by.str()); KeyStr(k, st.action.remand_chain_by.str());
+    if (st.action.kind == Action::Kind::ActivatePermAbility
+        && st.action.ability_mode == Action::AbilityMode::TapInvestigate)
+    {
+        const auto fused = FusedClueBill(s, st);
+        KeyStr(k, fused ? fused->ToString() : "no-fused-payment");
+    }
     // R15: an in-line creature dork's supply reads the board outside the sources (a haste lord or trigger; a scaled
     // dork's board count), so its step carries what it reads.
     if (HasteGrantsOn() && st.def != nullptr && st.def->card.IsCreature()
@@ -1582,6 +1616,7 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
         }
     }
     m.pays.assign(ord.size(), 0);
+    m.extra_bills.resize(ord.size());
     for (std::size_t pos = 0; pos < ord.size() && m.hard_unmodeled.empty(); ++pos)
     {
         const int ip = static_cast<int>(pos);
@@ -1643,7 +1678,7 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
             else { m.hard_unmodeled = "mana action not built: bank tap"; }
             break;
         case StepKind::Activation:
-            EffectOfActivation(s, st, ip, m);
+            EffectOfActivation(s, st, ip, m, order_free);
             if (st.action.kind == Action::Kind::ActivateUntap && st.action.chosen_x >= kUntapLoopToNeed && pos + 1 != ord.size()
                 && EnvOn("MTG_RESOURCE_UNTAP_LOOP", true)
                 && m.hard_unmodeled.empty())
@@ -2219,8 +2254,15 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
         }
         return bill.ToString();
     };
-    if (tap_ahead)
+    const bool composite = std::any_of(m.extra_bills.begin(), m.extra_bills.end(),
+        [](const auto& bills) { return !bills.empty(); });
+    if (tap_ahead || composite)
     {
+        // Preserve the checker's existing per-action payment counts. Composite actions append their own
+        // ordered bills; all their mana is assigned at this position, before any new mana-producing effect.
+        std::vector<int> entry_step;
+        const auto ordinary = ScriptFromSteps(q, cert, &entry_step);
+        std::size_t next_ordinary = 0;
         for (std::size_t p = 0; p < n; ++p)
         {
             const Step& st = q.steps[static_cast<std::size_t>(ord[p])];
@@ -2233,9 +2275,22 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
             {
                 o.what = "tap-ahead";
                 cert.script.push_back(o);
+            }
+            while (next_ordinary < ordinary.size() && entry_step[next_ordinary] == ord[p])
+            {
+                manaoracle::PayOption pay = ordinary[next_ordinary++];
+                if (ahead) { pay.taps.clear(); pay.creature_route.clear(); }
+                pay.what = payment_label(p);
+                cert.script.push_back(std::move(pay));
+            }
+            for (const ManaCost& bill : m.extra_bills[p])
+            {
                 manaoracle::PayOption pay;
-                pay.stash = sp.stash; pay.stash_haste = sp.stash_haste; pay.what = payment_label(p);
-                if (m.pays[p] != 0) { cert.script.push_back(pay); }
+                pay.stash = sp.stash; pay.stash_haste = sp.stash_haste; pay.what = bill.ToString();
+                cert.script.push_back(std::move(pay));
+            }
+            if (ahead)
+            {
                 if (st.def->params.etb_untap_lands > 0)
                 {
                     manaoracle::PayOption untap;
@@ -2251,11 +2306,7 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
                     }
                     cert.script.push_back(std::move(untap));
                 }
-                continue;
             }
-            if (m.pays[p] == 0) { continue; }
-            o.stash = sp.stash; o.stash_haste = sp.stash_haste; o.what = payment_label(p);
-            cert.script.push_back(o);
         }
     }
     else if (std::find(haste_taken.begin(), haste_taken.end(), 1) != haste_taken.end())
@@ -2420,7 +2471,7 @@ public:
         std::iota(ord.begin(), ord.end(), 0);
         if (q.order == OrderPolicy::NearestPayable) { return true; }   // any order: not bounded here yet
         LineModel m = BuildLine(q, bm, ord);
-        if (!m.hard_unmodeled.empty() || !m.soft_unmodeled.empty()) { return true; }
+        if (!m.hard_unmodeled.empty() || !m.soft_unmodeled.empty() || !m.refusal_unknown.empty()) { return true; }
         std::vector<int> val(m.choices.size(), kUndecided);
         return Feasible(m, val);
     }
@@ -2506,6 +2557,7 @@ private:
         if (ss.capped) { v.kind = Verdict::Capped; return v; }
         if (!ok)
         {
+            if (!m.refusal_unknown.empty()) { v.kind = Verdict::Unmodeled; v.unmodeled_reason = m.refusal_unknown; return v; }
             if (!m.soft_unmodeled.empty()) { v.kind = Verdict::Unmodeled; v.unmodeled_reason = "needs unmodelled supply: " + m.soft_unmodeled[0]; return v; }
             v.kind = Verdict::Unpayable;
             return v;
@@ -2778,6 +2830,7 @@ private:
                 bool ok = false;
                 Verdict t = DirectLeaf(q, m, orders[oi], &ok);
                 if (ok) { t.stats.route = oi == 0 ? 2 : 3; return t; }
+                if (unmodeled.empty() && !m.refusal_unknown.empty()) { unmodeled = m.refusal_unknown; }
             }
             if (oi == 0 && reorder && !rules_added)
             {
