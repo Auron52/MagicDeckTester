@@ -329,3 +329,32 @@ Passive build589 completed1: the new fixture used unsupported Library::clear; en
 Passive retry609 completed0:136/136cases,2,703,753assertions under MTG_RFX_VERIFY=1. The three capture-only tests prove identical board and all work counters for nested plain draws, Recruiter-to-Tavern acquisition, and continuation cast-before-land order; unsupported nested replay explicitly incomplete. Existing nested acquisition cases also pass. Source b7c005077 now unfrozen; this API still has no production caller. Researcher drafts guarded actual winning suffix capture/ownership and later executor adoption. Root remains active with goal/timers5/12 and standby7; Triple corrected legacy build601 remains active.
 
 Blind-prune mechanism investigation: frozen corrected executable snapshot primary build/scratch/codex-coin/blind-rootcause/mtg-passive-b7; pooled12single-game jobs from original d5b indices14,32,123,125 across all3arms with original seed/index/profile/budget/blind salt. These select two keep-engine regressions and two land-representative regressions, capture full decision traces, and test whether the pre-correction findings reproduce on corrected source. This is a diagnostic root-cause sample, not a fresh quality estimate/adoption. Heavy-lock run, affinity32threads, separate Triple2-slotbuild permitted; manifest/log/pid/exit/wins/traces all under blind-rootcause. Next inspect first differing actual decisions and distinguish changed seeded draws/budget reach from excluded sacrifice choices before proposing a semantic amendment. No defaults changed.
+# Recovery continuation — 2026-12-10 22:04 UTC
+
+Root remains owner; goal active. Owner status timer cell3 and two-hour timer cell4
+were reverified after compaction. Same-type standby continuity_backup_v2 confirmed
+its timer5 and read-only ownership. These active-session watchers do not survive
+the VS Code remote extension-host failure diagnosed below.
+
+Applied the reviewed scratch observed-continuation transport slice (source draft
+SHA256 19b84c82cae66481f40b55d43b0eb106f69ff51c5291b76579a94316af9a5061).
+It has no production capture/replay caller. Building the current regression target
+next under the small-job lane; logs are PRIMARY build/scratch/coin-observed-build.log
+and coin-observed-test.log, exit marker coin-observed.exit. Seven focused tests
+cover passive work/state identity, actual terminal provenance, scalar cache hits,
+exact board/context guards and repeated phase order. Unbuilt until those logs pass.
+The current v1 slice passed all143 cases /2,704,053 assertions with RFX and fast
+signature checks enabled (coin-observed.exit=0). The first launch exited126 because
+box_lane.sh lacks its executable bit; the corrected invocation uses bash and holds
+the lane through both build and tests. No C++ failure occurred in that corrected run.
+Actual 3015 capture and executor checkpoint/reentry parity remain required. The
+reviewer has a separate conservative external-context guard addendum, not yet applied.
+
+Blind diagnostic resume PID2110366 completed exit0; all12 traces and results are
+recorded in coin-flip-blind-tavern-rootcause{.md,-results.json}. The larger-budget
+24-game diagnostic is running at budgets80/320, wrapper2121324, engine2121327,
+session93392/completion cell55, 32 requested/24 actual workers, 16GiB RSS cap,
+heavy.lock. Logs and exact manifest are in the same blind-rootcause scratch dir.
+Ownership3/4/backup5 also cover this long run. Triple8d5209620 is pushed and Windows
+CI48656904983 is in progress; gh watcher session53146/cell33, PRIMARY
+build/scratch/triple-ci-48656904983-watch.{log,exit}. Local327-case target passed.

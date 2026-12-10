@@ -4733,6 +4733,7 @@ public:
     // recursive future turns. Null outside a lookahead solve.
     static const GameState* CurrentSearchRootState();
     static const GameState* CurrentFullSearchRootState();
+    struct ObservedContinuation;
     static Plan SolveWithLookahead(const GameState& state, bool is_pre_combat,
                                    int depth, int max_turns = 20,
                                    SearchBudget* budget = nullptr,
@@ -4740,7 +4741,8 @@ public:
                                    bool second_main = false,
                                    TranspositionTable* tt = nullptr,
                                    int* out_committed_win = nullptr,
-                                   int* out_committed_sub_depth = nullptr);
+                                   int* out_committed_sub_depth = nullptr,
+                                   ObservedContinuation* out_observed = nullptr);
 
     // One committed phase of a full-depth line: the plan to execute and whether it
     // is the pre-combat (true) or post-combat second main (false) of its turn.
@@ -4753,6 +4755,40 @@ public:
         // leaves it false. The executor's committed-line mirrors key on it.
         bool verified = false;
     };
+
+    // A conditional suffix observed during ACTUAL simulation, never a scalar leaf
+    // estimate or a searched-horizon certificate. Entry includes raw TurnSeq and
+    // ordered physical zones through complete GameState equality. No verified bit is set.
+    struct ObservedPhase
+    {
+        PhasePlan phase;
+        std::shared_ptr<const GameState> entry;
+        std::vector<std::int64_t> resolution_context;
+        const DecisionProvider* provider = nullptr;   // program-lifetime provider, never a search-root pointer
+        std::size_t index = 0;   // order WITHIN this conditional suffix, including repeated same-round mains
+    };
+    struct ObservedContinuation
+    {
+        enum class Provenance { None, SimulatedSuffix };
+        Provenance provenance = Provenance::None;
+        int win_turn = 0;
+        std::vector<ObservedPhase> phases;
+        std::shared_ptr<const GameState> terminal;
+        bool Complete() const
+        { return provenance == Provenance::SimulatedSuffix && terminal && !phases.empty(); }
+    };
+    // The future replay owner must pass its NEXT saved-phase cursor. This guards
+    // trail order, not executor checkpoint/reentry parity (not wired in this slice).
+    static bool ObservedPhaseMatches(const ObservedPhase& phase, const GameState& state, bool pre,
+                                     std::size_t next_phase_index);
+    static void ObserveAppliedPlanForTest(GameState& state, const Plan& plan, bool pre,
+                                         ObservedContinuation* out);
+    static void ObserveAppliedPhasesForTest(GameState& state, const std::vector<PhasePlan>& phases,
+                                           ObservedContinuation* out);
+    // Test hook: the real memoizing rollout wrapper. A scalar cache hit returns no payload.
+    static int SimulateObservedForTest(const GameState& state, int depth, int max_turns,
+                                      bool second_main, TranspositionTable* tt,
+                                      ObservedContinuation* out);
 
     // The optimal line found by a full-depth search: the win turn it achieves and
     // the exact sequence of per-turn phase plans (pre-combat, then second main when

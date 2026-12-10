@@ -634,6 +634,7 @@ add_executable(mtg-test
     test/unit/test_opponent_draw_targets.cpp
     test/unit/test_coin_route.cpp
     test/unit/test_passive_bp_records.cpp
+    test/unit/test_observed_continuation.cpp
     test/unit/test_rock_seq_credit.cpp
     test/unit/test_rock_feed_order.cpp
     test/unit/test_servant_haste_keep.cpp
@@ -745,6 +746,7 @@ add_executable(mtg-regression-test EXCLUDE_FROM_ALL
     test/unit/test_provider_heuristic_required.cpp
     test/unit/test_rollout_cut_store.cpp
     test/unit/test_passive_bp_records.cpp
+    test/unit/test_observed_continuation.cpp
     test/unit/test_bloodsun_nestedbp.cpp
 )
 target_link_libraries(mtg-regression-test PRIVATE mtg-core doctest::doctest)

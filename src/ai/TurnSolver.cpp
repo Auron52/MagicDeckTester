@@ -122687,9 +122687,160 @@ static bool M2FixActionable(const std::vector<TurnSolver::Plan>& plans,
 // site-specific win handling. This is the interior twin of FSLineTail's fixpoint recursion --
 // rollouts must price turns the way the executor (GameEngine::MainPhase re-entry) will play
 // them, or scored and realized turns diverge on exactly the games the lever exists to win.
+// Positive observed suffixes are separate from searched-horizon verification.
+// This is metadata only: no apply, enumeration, key build or work-meter read in a guard.
+static std::optional<std::vector<std::int64_t>> ObservedResolutionContext(const GameState& state)
+{
+    // These scopes have no exact replay transport in this slice. A nonzero provider
+    // context also means it reads an outer search root; do not keep that pointer.
+    if (HumanPlayActive() || g_honest_teacher || routetape::Playing() || routetape::Recording()
+        || g_cantrip_order_site != nullptr
+        || g_loam_probe_offer != nullptr || g_harvest_probe_offer != nullptr
+        || CurrentPlanContext() != nullptr || CurrentPlanTraits() != nullptr
+        || g_line_seq != nullptr || g_line_hold_has_acts || g_line_opens_unseen
+        || g_line_unpaid_cost.ManaValue() != 0 || g_bp_hand_before != nullptr
+        || g_keranos_probe_offer != nullptr || g_apd_depth != 0
+        // These are active effect/payment frames, not phase-entry state. No callback,
+        // pending local event, or source-bound pin is allowed to escape its scope.
+        || g_madness_payer != nullptr || g_madness_pin.choice != -1
+        || g_etb_optional_payer != nullptr || g_paid_exile_cast != nullptr
+        || g_triggered_draw_deferral != nullptr || g_cycle_discard_scope != 0
+        || g_in_blink_loop || g_gy_batch_scope_active || g_enter_from_graveyard
+        || g_tutor_at_resolution || g_end_step_window || g_own_etb_depth != 0
+        || g_lifegain_watch_depth != 0 || g_draw_ping_depth != 0
+        || !g_pending_look_top.empty() || !g_pending_self_bounces.empty()
+        || !g_pending_etb_bounces.empty() || !g_pending_etb_free_casts.empty()
+        || !g_pending_saga_enters.empty() || !g_pending_zero_toughness.empty()
+        || !g_draw_ping_stack.empty() || !g_opp_loss_gains.empty()
+        || g_champion_pin.entrant != 0 || g_counter_harvest_pin.pin != nullptr
+        || g_legend_keep_pin.v != 0 || g_face_up_regrow_pin != nullptr
+        || g_activation_discard_pin != nullptr || g_enters_with_preapplied != nullptr
+        || g_soulbond_partner_pin != 0 || g_plan_soulbond_decline
+        || g_etb_counter_pin != -1 || g_land_entry_pin != -1
+        || LandfallTargetPinFor(state) != -1 || CastTriggerTargetPinFor(state) != -1
+        || g_lifegain_counter_target_pin != 0 || g_counter_ping_target_pin != 0
+        || g_steal_pin.target != 0 || g_steal_pin.spec != 0
+        || g_tap_target_pump_pin.target != 0 || g_tap_target_pump_pin.x != 0
+        || g_tap_fight_pin.own != 0 || g_tap_fight_pin.opp != 0
+        || g_sac_named_pin.code != 0 || g_sac_named_pin.target != nullptr
+        || g_generic_spend_budget != nullptr || g_hold_colorless_for_pips
+        || g_hold_colorless_in_payment || g_snow_pay_strict
+        || g_pay_need_live || g_pay_fodder_off || g_pay_fodder_cap != -1
+        || g_pay_sac_victim != 0 || t_sac_victim_float_pin.color != -1
+        || g_untap_loop_owed != nullptr || g_untap_loop_force_need != nullptr
+        || g_plan_trail_flips.n != 0 || g_deferred_orchard_spirits != nullptr)
+    { return std::nullopt; }
+    GameState provider_view = state;   // a provider's cached definition reads cannot mutate the real board
+    if (ResolveProvider(state).EnumerationContextKey(provider_view) != 0) { return std::nullopt; }
+    std::vector<std::int64_t> out{
+        g_scripted_top_choice, g_scripted_etbdig_choice, g_scripted_saga_ch1,
+        g_scripted_tutor_choice, g_scripted_reorder_choice, g_scripted_putback_choice,
+        g_scripted_tapmode, g_scripted_freshmode, g_scripted_bounce_choice,
+        g_tap_keep_last_card, g_endm1_sweep_pin, g_threshold_loot_target,
+        g_m2fix_nest, g_search_candidate_enum, g_searched_play
+    };
+    // Pooled A/B jobs can share a provider object while changing its policy arm.
+    // Keep the exact override vector; no hash can stand in for policy identity.
+    for (const auto arm : heurarm::t_arm) { out.push_back(arm); }
+    // Compare the effective random-event salt, not the simulation-mode boolean.
+    // The two salts are equal in ordinary play; sampled futures fail the live guard.
+    out.push_back(static_cast<std::int64_t>(g_shuffle_eval ? state.shuffle_salt_search : state.shuffle_salt));
+    auto stream = [&](const std::vector<int>* pins, int cursor)
+    {
+        if (pins == nullptr) { out.push_back(0); return; }
+        const std::size_t first = static_cast<std::size_t>(std::clamp(cursor, 0, static_cast<int>(pins->size())));
+        out.push_back(static_cast<std::int64_t>(pins->size() - first));
+        for (std::size_t i = first; i < pins->size(); ++i) { out.push_back((*pins)[i]); }
+    };
+    stream(g_scripted_sac_pins, g_scripted_sac_cursor);
+    stream(g_scripted_land_search_pins, g_scripted_land_search_cursor);
+    stream(g_prophets_champion_pins, g_prophets_champion_cursor);
+    stream(g_scripted_look_top_pins, g_scripted_look_top_land_cursor);
+    stream(g_scripted_look_top_pins, g_scripted_look_top_order_cursor);
+    stream(g_incinerator_pins, g_incinerator_pin_cursor);
+    stream(dmgrx::t_pins, dmgrx::t_pin_cursor);
+    // Linked scopes retain their boundaries as well as their remaining values.
+    std::vector<const ScriptedDredge*> dredges;
+    for (const ScriptedDredge* p = g_scripted_dredge; p != nullptr; p = p->previous_script)
+    { if (p->cursor < p->pins.size()) { dredges.push_back(p); } }
+    out.push_back(static_cast<std::int64_t>(dredges.size()));
+    for (const ScriptedDredge* p : dredges) { stream(&p->pins, static_cast<int>(p->cursor)); }
+    std::vector<const ScriptedKeranosTargets*> keranos;
+    for (const ScriptedKeranosTargets* p = g_scripted_keranos_targets; p != nullptr; p = p->previous)
+    { if (p->cursor < p->pins.size()) { keranos.push_back(p); } }
+    out.push_back(static_cast<std::int64_t>(keranos.size()));
+    for (const ScriptedKeranosTargets* p : keranos) { stream(&p->pins, static_cast<int>(p->cursor)); }
+    return out;
+}
+
+bool TurnSolver::ObservedPhaseMatches(const ObservedPhase& phase, const GameState& state, bool pre,
+                                      std::size_t next_phase_index)
+{
+    if (phase.index != next_phase_index || phase.provider != &ResolveProvider(state)
+        || phase.phase.is_pre_combat != pre || !phase.entry
+        || !boardid::BoardsEqual(*phase.entry, state)) { return false; }
+    const auto context = ObservedResolutionContext(state);
+    return context && *context == phase.resolution_context;
+}
+
+static void FinishObservedContinuation(const GameState& state, int result,
+                                        TurnSolver::ObservedContinuation* out)
+{
+    if (out == nullptr) { return; }
+    if (result != state.turn_number || !OpponentHasLost(state) || SelfHasLost(state)
+        || gamework::Abandoned() || out->phases.empty())
+    { *out = {}; return; }
+    out->win_turn = result;
+    out->terminal = std::make_shared<const GameState>(state);
+    out->provenance = TurnSolver::ObservedContinuation::Provenance::SimulatedSuffix;
+}
+
+static int ObservedRecordLandCount(const std::vector<Action>& actions)
+{
+    int count = 0;
+    for (const Action& a : actions)
+    {
+        count += a.kind == Action::Kind::PlayLand ? 1 : 0;
+        count += ObservedRecordLandCount(a.breakpoint_casts);
+    }
+    return count;
+}
+
+static void ApplyObservedPhase(GameState& state, const TurnSolver::Plan& plan, bool pre,
+                                TurnSolver::ObservedContinuation* out, bool do_apply = true)
+{
+    if (out == nullptr)
+    { if (do_apply) { ApplyPlanDirect(state, plan, pre); } return; }
+    const auto context = ObservedResolutionContext(state);
+    const DecisionProvider* provider = &ResolveProvider(state);
+    auto entry = std::make_shared<const GameState>(state);
+    TurnSolver::PassiveBreakpointRecords records;
+    if (do_apply) { records = TurnSolver::ApplyPlanWithPassiveRecords(state, plan, pre); }
+    TurnSolver::Plan replay = plan;
+    replay.breakpoint_actions = std::move(records.actions);
+    // No extra land probe: a declined implicit drop can be frozen from the actual
+    // outcome. A real implicit root drop needs its full land record in a later slice.
+    if (!replay.land_decided)
+    {
+        const int drops = state.ActivePlayer().lands_played_this_turn - entry->ActivePlayer().lands_played_this_turn;
+        if (drops != ObservedRecordLandCount(replay.breakpoint_actions)) { records.complete = false; }
+        replay.land_decided = true;
+        replay.land_to_play.clear();
+    }
+    if (!context || !records.complete)
+    { *out = {}; return; }   // a later complete phase may start a NEW conditional suffix
+    out->provenance = TurnSolver::ObservedContinuation::Provenance::None;
+    out->terminal.reset();
+    out->win_turn = 0;
+    const std::size_t phase_index = out->phases.size();
+    out->phases.push_back({ { pre, std::move(replay), false }, std::move(entry), *context,
+                            provider, phase_index });
+}
+
 static bool ApplySecondMainInSearch(GameState& copy, int sub_depth, int max_turns,
                                     SearchBudget* budget, bool second_main,
-                                    TranspositionTable* tt, bool in_rollout)
+                                    TranspositionTable* tt, bool in_rollout,
+                                    TurnSolver::ObservedContinuation* observed = nullptr)
 {
     const int  fmode = M2FixModeFor(copy);   // per-deck resolver (DecisionProviders.h)
     const bool fix = fmode != 0;
@@ -122698,7 +122849,7 @@ static bool ApplySecondMainInSearch(GameState& copy, int sub_depth, int max_turn
     TurnSolver::Plan post = SolveSecondMainInSearch(copy, sub_depth, max_turns, budget,
                                                     second_main, tt, in_rollout);
     if (fix) { g_bp_fired_last = 0; }
-    ApplyPlanDirect(copy, post, false);
+    ApplyObservedPhase(copy, post, false, observed);
     if (OpponentHasLost(copy)) { return true; }
     // Every "main 2 is over" return below first runs the additional combats main 2 queued (Moraug; a no-op on
     // an empty queue), so a kill they deal is this function's kill.
@@ -122731,10 +122882,26 @@ static bool ApplySecondMainInSearch(GameState& copy, int sub_depth, int max_turn
         ConsumeAt(budget, unitsite::kFsMain2);
         PROF_INC(gamestate_copies);
         GameState probe = copy;
-        ApplyPlanDirect(probe, e, false);
+        TurnSolver::ObservedContinuation probe_observed;
+        ApplyObservedPhase(probe, e, false, observed != nullptr ? &probe_observed : nullptr);
         if (probe.ActivePlayer().life <= 0) { continue; }
         RunPostMain2ExtraCombats(probe);   // Moraug: main 2's queued combats are part of the probed line
-        if (OpponentHasLost(probe)) { copy = std::move(probe); return true; }
+        if (OpponentHasLost(probe))
+        {
+            if (observed != nullptr)
+            {
+                if (probe_observed.phases.empty()) { *observed = {}; }
+                else
+                {
+                    for (auto& phase : probe_observed.phases)
+                    {
+                        phase.index = observed->phases.size();
+                        observed->phases.push_back(std::move(phase));
+                    }
+                }
+            }
+            copy = std::move(probe); return true;
+        }
     }
     // ---- MODE 2: gated full RE-SOLVE (M2FixpointMode; see the mode-2 helpers above) --------
     // No kill was found; if a card drawn during the plan's execution is ACTIONABLE (appears in
@@ -122753,7 +122920,7 @@ static bool ApplySecondMainInSearch(GameState& copy, int sub_depth, int max_turn
                                                              second_main, tt, in_rollout);
             --g_m2fix_nest;
             g_bp_fired_last = 0;
-            ApplyPlanDirect(copy, post2, false);
+            ApplyObservedPhase(copy, post2, false, observed);
             if (OpponentHasLost(copy)) { return true; }
         }
     }
@@ -122932,25 +123099,37 @@ namespace p18 { inline thread_local std::vector<std::pair<int, long long>>* t_pr
 static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
                                  SearchBudget* budget, int cutoff_turn,
                                  bool second_main, TranspositionTable* tt,
-                                 std::vector<EtChainStep>* chain_steps, bool chain_only);
+                                 std::vector<EtChainStep>* chain_steps, bool chain_only,
+                                 TurnSolver::ObservedContinuation* observed);
 // The rollout. With MTG_LEAF_KILL_ONLY_VERIFY on, each invocation is a kov frame: the kill-only arming site inside
 // it may fork the reference, which this frame collects at its return (namespace kov). Off: a plain forward.
 static int SimulateToEndImpl(GameState& state, int depth, int max_turns,
                              SearchBudget* budget, int cutoff_turn,
                              bool second_main, TranspositionTable* tt,
-                             std::vector<EtChainStep>* chain_steps = nullptr, bool chain_only = false)
+                             std::vector<EtChainStep>* chain_steps = nullptr, bool chain_only = false,
+                             TurnSolver::ObservedContinuation* observed = nullptr)
 {
     if (!LeafKillOnlyVerifyOn())
-    { return SimulateToEndImplBody(state, depth, max_turns, budget, cutoff_turn, second_main, tt, chain_steps, chain_only); }
+    {
+        const int result = SimulateToEndImplBody(state, depth, max_turns, budget, cutoff_turn,
+                                                 second_main, tt, chain_steps, chain_only, observed);
+        FinishObservedContinuation(state, result, observed);
+        return result;
+    }
     kov::FrameGuard g;
-    return g.Finish(SimulateToEndImplBody(state, depth, max_turns, budget, cutoff_turn, second_main, tt, chain_steps,
-                                          chain_only));
+    const int result = g.Finish(SimulateToEndImplBody(state, depth, max_turns, budget, cutoff_turn,
+                                                     second_main, tt, chain_steps, chain_only, observed));
+    FinishObservedContinuation(state, result, observed);
+    return result;
 }
 static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
                                  SearchBudget* budget, int cutoff_turn,
                                  bool second_main, TranspositionTable* tt,
-                                 std::vector<EtChainStep>* chain_steps, bool chain_only)
+                                 std::vector<EtChainStep>* chain_steps, bool chain_only,
+                                 TurnSolver::ObservedContinuation* observed)
 {
+    if (chain_only || chain_steps != nullptr || g_honest_teacher)
+    { if (observed != nullptr) { *observed = {}; observed = nullptr; } }
     routetape::Suspend _rts;   // a rollout inside a route link's apply is not the link's own resolution
     const bool nonconv_witness = NonconvWitnessSeedMatches(state)
         && g_rollout_nest == 0 && g_fsline_nest == 0 && state.turn_number == 4 && depth == 1;
@@ -123308,7 +123487,7 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
         }
         int life_before_pl = state.Opponent().life;
         nonconv_note("m1-before", &pre_plan, turn_depth);
-        ApplyPlanDirect(state, pre_plan, true);   // future turn: no stamp (root-turn authority)
+        ApplyObservedPhase(state, pre_plan, true, observed);   // actual future phase only
         nonconv_note("m1-after", nullptr, turn_depth);
         // OWN DEATH (own_death_live decks only -- Prevent Damage, or MTG_OWN_DEATH_ALL): a line
         // that killed us is a LOSS, never a scored quantity -- publishing Quantity for a suicide
@@ -123401,8 +123580,8 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
                                      && !post_plan.land_decided
                                      && post_plan.dig_choice <= 0;
             nonconv_note("m2-before", &post_plan, turn_depth);
-            if (!(M2SkipEmptyApplyOn() && m2_apply_empty))
-            { ApplyPlanDirect(state, post_plan, false); }
+            ApplyObservedPhase(state, post_plan, false, observed,
+                               !(M2SkipEmptyApplyOn() && m2_apply_empty));
             nonconv_note("m2-after", nullptr, turn_depth);
             // OWN DEATH after the second main (see the main-1 twin above).
             if (state.own_death_live && !OpponentHasLost(state) && SelfHasLost(state))
@@ -123419,7 +123598,7 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
             // fired a breakpoint, so freshly drawn cards may sit castable behind untapped mana.
             if (m2fix_here && g_bp_fired_last > 0
                 && ApplySecondMainInSearch(state, depth, max_turns, budget, second_main, tt,
-                                           /*in_rollout=*/true))
+                                           /*in_rollout=*/true, observed))
             { leafeval::Publish(leafeval::kInvalid); leafeval::t_inf = state.inf_life_turn;
               return state.turn_number; }
             // Moraug: the additional combats main 2 queued, after the whole main 2 (a fixpoint pass above
@@ -123836,8 +124015,15 @@ namespace exhprobe
 // the result is byte-identical to the by-value version.
 static int SimulateToEnd(GameState&& state, int depth, int max_turns,
                          SearchBudget* budget, int cutoff_turn,
-                         bool second_main, TranspositionTable* tt)
+                         bool second_main, TranspositionTable* tt,
+                         TurnSolver::ObservedContinuation* observed = nullptr)
 {
+    bool actual_body = false;
+    struct RejectScalarPayload
+    {
+        bool& actual; TurnSolver::ObservedContinuation* out;
+        ~RejectScalarPayload() { if (out != nullptr && (!actual || !out->Complete())) { *out = {}; } }
+    } reject_scalar{ actual_body, observed };
     RevealLogPause _rlp;  // planning: suppress scry/dig reveal logging (real play only)
     ShuffleEvalGuard _seg(true);  // decoupling instrument: rollout shuffles use shuffle_salt_search
     // Evaluated ONCE so the lookup and the store can never disagree about whether this call's
@@ -124141,7 +124327,9 @@ static int SimulateToEnd(GameState&& state, int depth, int max_turns,
         sfxprobe::t_pending_u.push_back(gamework::t_used);
         sfxprobe::t_collect = true;
     }
-    int result = SimulateToEndImpl(state, depth, max_turns, budget, cutoff_turn, second_main, tt);
+    actual_body = true;
+    int result = SimulateToEndImpl(state, depth, max_turns, budget, cutoff_turn, second_main, tt,
+                                   nullptr, false, observed);
     if (rgc_on)
     {
         if (!sfx_on) { sfxprobe::t_collect = false; }
@@ -142136,8 +142324,10 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                                                   SearchBudget* budget, bool enforce_budget,
                                                   bool second_main, TranspositionTable* tt,
                                                   int* out_committed_win,
-                                                  int* out_committed_sub_depth)
+                                                  int* out_committed_sub_depth,
+                                                  ObservedContinuation* out_observed)
 {
+    if (out_observed != nullptr) { *out_observed = {}; }
     struct RootStateScope
     {
         const GameState* old;
@@ -142428,6 +142618,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
     // Track the committed pass's win turn / sub_depth for non-convergence reporting.
     int committed_win       = max_turns + 1;
     int committed_sub_depth = 0;
+    ObservedContinuation committed_observed;
 
     // Iterative deepening: evaluate EVERY candidate at increasing rollout depth
     // (sub_depth = 0, 1, ... depth-1), and only commit a pass's result once that
@@ -142651,6 +142842,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
 
         long long used_before     = budget ? budget->Used() : 0;
         Plan      pass_best        = candidates.front();
+        ObservedContinuation pass_observed;
         int       pass_best_win    = max_turns + 1;
         long long pass_best_tb     = leafeval::kInvalid;   // graded leaf quantity of pass_best
         long long pass_best_life   = leafeval::kInvalid;   // ...and its life term (exposure telemetry)
@@ -143836,6 +144028,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 const auto it = cp_cache.find(cp_base_of[cp_i]);
                 if (it != cp_cache.end()) { cp_shared = &it->second; }
             }
+            ObservedContinuation candidate_observed;
             GameState copy = cp_shared != nullptr ? *cp_shared : state;
             // Make g_bp_cands_last describe THIS apply (same reset FSLineWin does, same reason).
             if (w0len_here) { g_bp_cands_last = 0; g_bp_demoted_last = 0; }
@@ -144169,8 +144362,14 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     || ProviderSecondMainLive(copy))           // per-turn: a provider's restricted m2
                 {
                     if (ApplySecondMainInSearch(copy, sub_depth, max_turns, budget,
-                                                second_main, tt, /*in_rollout=*/false))
-                    { report(state.turn_number, depth - 1); return plan; }
+                                                second_main, tt, /*in_rollout=*/false,
+                                                out_observed != nullptr ? &candidate_observed : nullptr))
+                    {
+                        FinishObservedContinuation(copy, state.turn_number,
+                                                    out_observed != nullptr ? &candidate_observed : nullptr);
+                        if (out_observed != nullptr) { *out_observed = std::move(candidate_observed); }
+                        report(state.turn_number, depth - 1); return plan;
+                    }
                 }
             }
             else
@@ -144385,6 +144584,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             const BoundaryChoice sla_bc = BoundaryChooseByRollout(copy, sub_depth, max_turns, budget,
                                                                   pass_has_best ? pass_best_win : max_turns + 1,
                                                                   second_main, tt);
+            if (!candidate_observed.phases.empty())
+            { RecordBoundaryChoice(candidate_observed.phases.back().phase.plan, sla_bc); }
             if (!SimulateEndAndStartNextTurn(copy)) { ++candidates_done; continue; }
             // EOT dominance. Placed AFTER this turn's win checks above, so a candidate that WINS
             // has already returned and can never be pruned here -- only its (losing-this-turn)
@@ -144437,7 +144638,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             leafeval::t_life = leafeval::kInvalid;
             leafeval::t_inf = -1;                  // ...and its winning rollout's inf-life stamp
             int win_turn = SimulateToEnd(std::move(copy), sub_depth, max_turns, budget,
-                                         cand_cutoff, second_main, tt);
+                                         cand_cutoff, second_main, tt,
+                                         out_observed != nullptr ? &candidate_observed : nullptr);
             if (NonconvWitnessSeedMatches(state) && g_rollout_nest == 0 && g_fsline_nest == 0
                 && state.turn_number == 3 && sub_depth == 1 && win_turn == 4)
             {
@@ -144516,6 +144718,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             {
                 pass_best_win = win_turn;
                 pass_best     = plan;
+                pass_observed = std::move(candidate_observed);
                 RecordBoundaryChoice(pass_best, sla_bc);
                 pass_best_tb   = leaf_tb;
                 pass_best_life = leaf_life;
@@ -144557,6 +144760,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             if (rescued)
             {
                 best_plan           = pass_best;
+                committed_observed  = std::move(pass_observed);
                 committed_win       = pass_best_win;
                 if (enforce_budget) { g_solve_committed_tb = pass_best_tb; }
                 committed_sub_depth = sub_depth;
@@ -144627,6 +144831,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     PROF_INC(gamestate_copies);
                     const uint64_t ck = walker.LastCacheKey();   // (base, bp_at); a compound slot's own key
                     auto hit = s_prefix_cache ? prefix_cache.find(ck) : prefix_cache.end();
+                    ObservedContinuation candidate_observed;
                     GameState copy = (hit != prefix_cache.end()) ? hit->second.state : state;
                     g_bp_cands_last = 0;
                     g_bp_seen_last  = 0; g_bp_demoted_last = 0;
@@ -144673,8 +144878,14 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                             // Searched, exactly as in the main candidate loop above -- a deferred
                             // wave's variants must be scored on the same footing as wave 0's.
                             if (ApplySecondMainInSearch(copy, sub_depth, max_turns, budget,
-                                                        second_main, tt, /*in_rollout=*/false))
-                            { report(state.turn_number, depth - 1); return v; }
+                                                        second_main, tt, /*in_rollout=*/false,
+                                                        out_observed != nullptr ? &candidate_observed : nullptr))
+                            {
+                                FinishObservedContinuation(copy, state.turn_number,
+                                                            out_observed != nullptr ? &candidate_observed : nullptr);
+                                if (out_observed != nullptr) { *out_observed = std::move(candidate_observed); }
+                                report(state.turn_number, depth - 1); return v;
+                            }
                         }
                     }
                     else
@@ -144704,6 +144915,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     const BoundaryChoice wave_bc = BoundaryChooseByRollout(copy, sub_depth, max_turns, budget,
                                                                            pass_has_best ? pass_best_win : max_turns + 1,
                                                                            second_main, tt);
+                    if (!candidate_observed.phases.empty())
+                    { RecordBoundaryChoice(candidate_observed.phases.back().phase.plan, wave_bc); }
                     if (!SimulateEndAndStartNextTurn(copy)) { continue; }
                     // EXACT TIE PRUNE, wave form: only a STRICTLY earlier win is taken below, and
                     // this rollout cannot return earlier than copy.turn_number.
@@ -144715,7 +144928,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                                              && pass_best_win <= max_turns)
                                           ? pass_best_win - 1 : pass_best_win;
                     const int win_turn = SimulateToEnd(std::move(copy), sub_depth, max_turns, budget,
-                                                       wave_cutoff, second_main, tt);
+                                                       wave_cutoff, second_main, tt,
+                                                       out_observed != nullptr ? &candidate_observed : nullptr);
                     bp_twins.Close(true, win_turn);   // P5b-3: this variant's evaluation ends here
                     // STRICTLY better only. Wave 0's variants share their base plan's `value`, so the
                     // equal-turn value tiebreak the main loop uses would let a deferred rank displace
@@ -144725,6 +144939,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     if (BpWaveProbeOn()) { g_bp_wave_probe.improved.fetch_add(1); }
                     pass_best_win = win_turn;
                     pass_best     = v;
+                    pass_observed = std::move(candidate_observed);
                     RecordBoundaryChoice(pass_best, wave_bc);
                     pass_has_best = true;
                 }
@@ -144734,8 +144949,11 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         // Score one deferred plan/variant at this pass's sub_depth (the bp wave body's contract): the group-wave
         // tranches and the Revelation package waves below share it.
         // Returns false when the budget stopped the phase; won_out set => caller returns v.
+        ObservedContinuation gw_won_observed;
         auto score_gw = [&](const Plan& v, bool& won_out) -> bool
         {
+            gw_won_observed = {};
+            ObservedContinuation candidate_observed;
             won_out = false;
             if (AnytimeStop(budget))
             { ++g_fs_trunc_events;
@@ -144766,8 +144984,14 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     || ProviderSecondMainLive(copy))           // per-turn: a provider's restricted m2
                 {
                     if (ApplySecondMainInSearch(copy, sub_depth, max_turns, budget,
-                                                second_main, tt, /*in_rollout=*/false))
-                    { won_out = true; return true; }
+                                                second_main, tt, /*in_rollout=*/false,
+                                                out_observed != nullptr ? &candidate_observed : nullptr))
+                    {
+                        FinishObservedContinuation(copy, state.turn_number,
+                                                    out_observed != nullptr ? &candidate_observed : nullptr);
+                        gw_won_observed = std::move(candidate_observed);
+                        won_out = true; return true;
+                    }
                 }
             }
             else
@@ -144786,6 +145010,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             // The crossing-land digit (Maze's End I3b; see BoundaryChooseCrossingLandsByRollout).
             const BoundaryChoice gw_bc = BoundaryChooseCrossingLandsByRollout(
                 copy, sub_depth, max_turns, budget, pass_has_best ? pass_best_win : max_turns + 1, second_main, tt);
+            if (!candidate_observed.phases.empty())
+            { RecordBoundaryChoice(candidate_observed.phases.back().phase.plan, gw_bc); }
             if (!SimulateEndAndStartNextTurn(copy)) { return true; }
             if (tie_prune_here && pass_has_best && pass_best_win <= copy.turn_number)
             { if (s_rollout_stats) { g_la_wave_pruned.fetch_add(1, std::memory_order_relaxed); } return true; }
@@ -144793,13 +145019,15 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                                    && pass_best_win <= max_turns)
                                 ? pass_best_win - 1 : pass_best_win;
             const int win_turn = SimulateToEnd(std::move(copy), sub_depth, max_turns, budget,
-                                               gw_cutoff, second_main, tt);
+                                               gw_cutoff, second_main, tt,
+                                               out_observed != nullptr ? &candidate_observed : nullptr);
             bp_twins.Close(true, win_turn);   // P5b-3: this tranche plan's evaluation ends here
             // STRICTLY better only -- same reasoning as the bp wave phase above.
             if (pass_has_best && win_turn >= pass_best_win) { return true; }
             if (groupwave::ProbeOn()) { groupwave::g_probe.improved.fetch_add(1); }
             pass_best_win = win_turn;
             pass_best     = v;
+            pass_observed = std::move(candidate_observed);
             RecordBoundaryChoice(pass_best, gw_bc);
             pass_has_best = true;
             return true;
@@ -144861,7 +145089,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 for (const Plan& v : tp)
                 {
                     if (!score_gw(v, won)) { gw_stop = true; break; }
-                    if (won) { report(state.turn_number, depth - 1); return v; }
+                    if (won) { if (out_observed != nullptr) { *out_observed = std::move(gw_won_observed); }
+                               report(state.turn_number, depth - 1); return v; }
                 }
                 if (gw_stop) { break; }
                 // Deferred bp ranks OF the tranche plans (see the FSLineWin twin's reasoning).
@@ -144874,7 +145103,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     {
                         if (!score_gw(v, won)) { gw_stop = true; break; }
                         gw_walker.Report(tp, g_bp_cands_last, g_bp_seen_last, g_bp_demoted_last);
-                        if (won) { report(state.turn_number, depth - 1); return v; }
+                        if (won) { if (out_observed != nullptr) { *out_observed = std::move(gw_won_observed); }
+                               report(state.turn_number, depth - 1); return v; }
                     }
                     if (gw_stop) { break; }
                 }
@@ -144916,7 +145146,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 for (const Plan& v : tp)
                 {
                     if (!score_gw(v, won)) { rv_stop = true; break; }
-                    if (won) { report(state.turn_number, depth - 1); return v; }
+                    if (won) { if (out_observed != nullptr) { *out_observed = std::move(gw_won_observed); }
+                               report(state.turn_number, depth - 1); return v; }
                     if (rv_round_won()) { break; }
                 }
                 // Deferred bp ranks OF the wave plans (the group-wave tranche reason).
@@ -144928,7 +145159,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     {
                         if (!score_gw(v, won)) { rv_stop = true; break; }
                         rv_walker.Report(tp, g_bp_cands_last, g_bp_seen_last, g_bp_demoted_last);
-                        if (won) { report(state.turn_number, depth - 1); return v; }
+                        if (won) { if (out_observed != nullptr) { *out_observed = std::move(gw_won_observed); }
+                               report(state.turn_number, depth - 1); return v; }
                         if (rv_round_won()) { break; }
                     }
                 }
@@ -144937,7 +145169,8 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             {
                 Plan rv_wp;
                 if (RevContWaves(state, cands, cands.size(), budget, rv_cont, score_gw, rv_round_won, rv_wp))
-                { report(state.turn_number, depth - 1); return rv_wp; }
+                { if (out_observed != nullptr) { *out_observed = std::move(gw_won_observed); }
+                  report(state.turn_number, depth - 1); return rv_wp; }
             }
         }
 
@@ -144954,6 +145187,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         if (pass_has_best)
         {
             best_plan           = pass_best;
+            committed_observed  = std::move(pass_observed);
             committed_win       = pass_best_win;
             if (enforce_budget) { g_solve_committed_tb = pass_best_tb; }
             committed_sub_depth = sub_depth;
@@ -145014,8 +145248,10 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             CondemnSuppressGuard _esc_sup;    // the whole re-evaluation is unfiltered
             int esc_best_win = max_turns + 1;
             BoundaryChoice esc_bc;   // the boundary fan's picks for the plan esc_eval just scored (-2 = none)
+            ObservedContinuation esc_observed;
             auto esc_eval = [&](const Plan& plan) -> int
             {
+                esc_observed = {};
                 esc_bc = BoundaryChoice{};
                 ConsumeAt(budget, unitsite::kEscEval);
                 PROF_INC(gamestate_copies);
@@ -145030,8 +145266,13 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                     {
                         if (ApplySecondMainInSearch(copy, committed_sub_depth, max_turns,
                                                     budget, second_main, &esc_tt,
-                                                    /*in_rollout=*/false))
-                        { return state.turn_number; }
+                                                    /*in_rollout=*/false,
+                                                    out_observed != nullptr ? &esc_observed : nullptr))
+                        {
+                            FinishObservedContinuation(copy, state.turn_number,
+                                                        out_observed != nullptr ? &esc_observed : nullptr);
+                            return state.turn_number;
+                        }
                     }
                 }
                 else
@@ -145045,15 +145286,19 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 esc_bc = BoundaryChooseByRollout(copy, committed_sub_depth, max_turns, budget,
                                                  esc_best_win, second_main,
                                                  tt == nullptr ? nullptr : &esc_tt);
+                if (!esc_observed.phases.empty())
+                { RecordBoundaryChoice(esc_observed.phases.back().phase.plan, esc_bc); }
                 if (!SimulateEndAndStartNextTurn(copy)) { return max_turns + 1; }
                 return SimulateToEnd(std::move(copy), committed_sub_depth, max_turns, budget,
-                                     esc_best_win, second_main, tt == nullptr ? nullptr : &esc_tt);
+                                     esc_best_win, second_main, tt == nullptr ? nullptr : &esc_tt,
+                                     out_observed != nullptr ? &esc_observed : nullptr);
             };
             // The committed winner is always a finalist (it may have come from a wave/tranche
             // and not sit in the pool); scored first, so it holds every tie.
             static const bool s_esc_trace = EnvOn("MTG_CONDEMN_ESC_TRACE");
             const int filtered_win = committed_win;
             esc_best_win = esc_eval(best_plan);
+            committed_observed = std::move(esc_observed);
             if (s_esc_trace)
             {
                 std::cerr << "[esc] T" << state.turn_number << (is_pre_combat ? " m1" : " m2")
@@ -145077,6 +145322,7 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
                 {
                     esc_best_win = w;
                     best_plan = p;
+                    committed_observed = std::move(esc_observed);
                     RecordBoundaryChoice(best_plan, esc_bc);
                 }
             }
@@ -145085,6 +145331,12 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         }
     }
 
+    if (out_observed != nullptr)
+    {
+        if (committed_observed.Complete() && committed_observed.win_turn == committed_win)
+        { *out_observed = std::move(committed_observed); }
+        else { *out_observed = {}; }
+    }
     report(committed_win, committed_sub_depth);
     return best_plan;
 }
@@ -155984,6 +156236,32 @@ std::vector<long long> CanonBillPlanCacheForTest(const GameState& state)
 }
 
 // MTG_LEAF_KILL_ONLY test hook (see TurnSolver.h).
+void TurnSolver::ObserveAppliedPhasesForTest(GameState& state, const std::vector<PhasePlan>& phases,
+                                            ObservedContinuation* out)
+{
+    if (out != nullptr) { *out = {}; }
+    for (const PhasePlan& phase : phases)
+    { ApplyObservedPhase(state, phase.plan, phase.is_pre_combat, out); }
+    FinishObservedContinuation(state, state.turn_number, out);
+}
+
+void TurnSolver::ObserveAppliedPlanForTest(GameState& state, const Plan& plan, bool pre,
+                                          ObservedContinuation* out)
+{
+    if (out != nullptr) { *out = {}; }
+    ApplyObservedPhase(state, plan, pre, out);
+    FinishObservedContinuation(state, state.turn_number, out);
+}
+
+int TurnSolver::SimulateObservedForTest(const GameState& state, int depth, int max_turns,
+                                         bool second_main, TranspositionTable* tt,
+                                         ObservedContinuation* out)
+{
+    if (out != nullptr) { *out = {}; }
+    GameState copy = state;
+    return SimulateToEnd(std::move(copy), depth, max_turns, nullptr, max_turns + 1, second_main, tt, out);
+}
+
 int TurnSolver::SimulateToEndForTest(const GameState& state, int depth, int max_turns, int cutoff,
                                      bool second_main, KillOnlyTally* tally, long long budget_units)
 {
