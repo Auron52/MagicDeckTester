@@ -223,6 +223,35 @@ TEST_CASE("Wheel discards and refills both opposing heads in 2HG")
     }
 }
 
+TEST_CASE("Wheel cannot turn our draw loss into a win")
+{
+    BurnHeads heads;
+    for (int own_library_size : {6, 7})
+    {
+        for (int opponent_library_size : {6, 7})
+        {
+            GameState s = BurnState();
+            s.opponent_library_dealt = true;
+            for (int i = 0; i < 7; ++i)
+            {
+                if (i < own_library_size)
+                { s.players[0].library.push_back(BurnCard("Mountain", 390 + i)); }
+                if (i < opponent_library_size)
+                { s.players[1].library.push_back(BurnCard("Mountain", 400 + i)); }
+            }
+            StackEntry wheel;
+            wheel.type = StackEntry::EntryType::Spell;
+            wheel.source = BurnCard("Wheel of Fortune", 389);
+            wheel.controller_index = 0;
+            EffectHandler::Resolve(s, wheel, BurnDef("Wheel of Fortune"));
+
+            CHECK(s.player_lost_on_draw == (own_library_size == 6));
+            CHECK(s.opponent_decked);
+            CHECK(OpponentHasLost(s) == (own_library_size == 7));
+        }
+    }
+}
+
 TEST_CASE("Scepter keeps its imprinted card in exile and its cast copy fires Ascension")
 {
     BurnHeads heads;

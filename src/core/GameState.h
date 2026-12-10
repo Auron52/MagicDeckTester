@@ -2442,6 +2442,11 @@ inline bool OpponentHasLost(const GameState& s)
     // win, only a separately-reported marker + search tiebreak (see the field's comment), so the
     // game plays on until the actual kill. Because every consumer -- search projection, executor,
     // fd-oracle -- reads this one predicate, removing it here reverts all of them at once.
+    // A Wheel can ask both players to draw from empty libraries in one resolution.
+    // Our failed draw is a loss at the same state-based-action check, so the
+    // opponent's deck-out cannot be reported as our win, even on decks whose
+    // life-based own-death model is not armed.
+    if (s.player_lost_on_draw) { return false; }
     const bool raw = s.Opponent().HasLost() || s.opponent_decked || s.won_by_effect;
     // OWN DEATH (Prevent Damage, 2026-09-27; see own_death_live). A game in which we have ALREADY
     // lost, or in which both players lost at the same state-based-action check (CR 104.4a, a
