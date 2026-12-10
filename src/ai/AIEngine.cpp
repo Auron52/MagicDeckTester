@@ -5033,6 +5033,64 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         // Per-deck FROZEN cost-per-leaf R for the predicted walk (determinism). <=0 => 120 prior.
                         vp_here ? m_profile.value_play.escalation_r : -1.0,
                         /*allow_chain_tape=*/!m_in_rollout);
+                    // K SAMPLED FUTURES PER DECISION (MTG_BLIND_K, default 1 = the line above, byte-identical; a USER-
+                    // owned cost/quality setting, docs/design/duel-nc.md section 5). One sample plans against ONE imagined
+                    // draw order; K > 1 searches K independently sampled libraries (each with a fresh decision budget:
+                    // K x the cost) and plays the root plan most samples chose (ties: the lower mean win turn among its
+                    // samples, then the lower sample). Sample 0 is the K=1 sample. Every sample is a full search; the vote
+                    // only picks among searched answers. "[nc-k]" on stderr: how many samples agreed with sample 0.
+                    static const int s_blind_k = []{ const char* e = std::getenv("MTG_BLIND_K");
+                                                     const int k = (e && *e) ? std::atoi(e) : 1;
+                                                     return std::max(1, std::min(k, 16)); }();
+                    if (s_blind_k > 1 && blindsearch::On() && !blindsearch::NoopOn() && !m_in_rollout)
+                    {
+                        const std::uint64_t tag0 = is_pre_combat_main ? 0x46531ull : 0x46532ull;
+                        const auto sig_of = [](const TurnSolver::SearchLine& l) -> std::string
+                        { return l.phases.empty() ? std::string("(none)") : FdPlanText(l.phases.front().plan); };
+                        std::vector<TurnSolver::SearchLine> lines;
+                        std::vector<int> depths;
+                        std::vector<std::string> sigs;
+                        lines.push_back(line); depths.push_back(searched_depth); sigs.push_back(sig_of(line));
+                        for (int k = 1; k < s_blind_k; ++k)
+                        {
+                            SearchBudget kb = DecisionBudget();
+                            int kd = m_lookahead_depth;
+                            GameState kv = state;
+                            blindsearch::BlindInPlace(kv, blindsearch::Mix(blindsearch::Key(state, tag0, true),
+                                                                           0x4B53414D50ull + static_cast<std::uint64_t>(k)));
+                            lines.push_back(TurnSolver::FullSearchLineHybrid(
+                                kv, m_lookahead_depth, m_max_turns, m_search_post_combat,
+                                fd_tt, &kb, &kd, escalate_below, m_budget_ms,
+                                m_profile.value_no_fallback, m_profile.value_fallback_take_at,
+                                vp_beam ? m_profile.value_play.beam_width : -1,
+                                vp_beam ? m_profile.value_play.beam_leafdepth : 2,
+                                vp_here ? m_profile.value_play.escalation_cap : 0,
+                                vp_here ? m_profile.value_play.escalation_r : -1.0,
+                                /*allow_chain_tape=*/!m_in_rollout));
+                            depths.push_back(kd);
+                            sigs.push_back(sig_of(lines.back()));
+                        }
+                        const auto wt = [this](const TurnSolver::SearchLine& l)
+                        { return l.win_turn > 0 ? l.win_turn : m_max_turns + 1; };
+                        int best = 0, best_n = 0;
+                        double best_mean = 0.0;
+                        for (int i = 0; i < s_blind_k; ++i)
+                        {
+                            int n = 0; long long sum = 0;
+                            for (int j = 0; j < s_blind_k; ++j)
+                            { if (sigs[static_cast<std::size_t>(j)] == sigs[static_cast<std::size_t>(i)]) { ++n; sum += wt(lines[static_cast<std::size_t>(j)]); } }
+                            const double mean = static_cast<double>(sum) / n;
+                            if (n > best_n || (n == best_n && mean < best_mean)) { best = i; best_n = n; best_mean = mean; }
+                        }
+                        int agree0 = 0;
+                        for (const std::string& s : sigs) { agree0 += (s == sigs[0]) ? 1 : 0; }
+                        std::fprintf(stderr, "[nc-k] seed=%llu T%d pre=%d K=%d agree0=%d pick=%d pick_n=%d changed=%d\n",
+                                     static_cast<unsigned long long>(state.game_seed), state.turn_number,
+                                     is_pre_combat_main ? 1 : 0, s_blind_k, agree0, best, best_n,
+                                     sigs[static_cast<std::size_t>(best)] != sigs[0] ? 1 : 0);
+                        line = std::move(lines[static_cast<std::size_t>(best)]);
+                        searched_depth = depths[static_cast<std::size_t>(best)];
+                    }
 
                     // Oracle: track the EARLIEST win the search actually FOUND this game --
                     // i.e. a win VERIFIED inside the searched horizon (win_turn within
