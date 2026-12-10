@@ -27,10 +27,10 @@ ClearPrivatePins; c9e1554d5 / 2590105cd / 104544230 doc section 6 (cost root cau
   creature(11) -2.6 (2.0); burn +5.0; CPU 1.16x. Snow -22.0, Boars -18.3, Dragons -16.7, Landfall -16.7.
 
 ## Running jobs (mine)
-* ab3 chain PID 2998115: one duel left (N9__snow__e043_g12), holds BOX.lock. Marker S/ab3/DONE (then S/ab3/batch.err
-  is written). Then rerun `python3 S/ab_report.py S/ab3/batch.err build/scratch/duel/cand11/ab/batch.err`, update doc 6.5
-  + READY.txt with the 1200 numbers.
-* CI watch for the wip/duel-nc push (gh run watch <id> --interval 60 --exit-status), started by this agent.
+* ab3: FINAL at 1199/1200; the parent stopped its tail and retry loop at 18:47 UTC (S/ab3/STOPPED_BY_PARENT.txt).
+  Do not relaunch.
+* CI run 48619306710 (wip/duel-nc 538462395, Windows build): watched into S/ci_48619306710.log (last line rc=N when
+  done). Was in progress at handoff; check `gh run view 48619306710`.
 
 ## Remaining, in order
 1. OPEN DEFECT (likely part of the EE drop): under NC, EE's budget-bound T1 root search can return the idle pass over
@@ -42,7 +42,7 @@ ClearPrivatePins; c9e1554d5 / 2590105cd / 104544230 doc section 6 (cost root cau
    tie (pass evaluated first and the budget cut before land lines? the graded tie-break missing on the blinded root?).
    A fix must be sound (no greedy pick in the search window; the idle pass must remain an option) and then needs the
    usual: units, identity, smoke, A/B on the decks that move.
-2. ab3 1200 numbers into doc 6.5 / READY.txt.
+2. Report the CI result (run 48619306710); a red run takes priority.
 
 ## Open questions for the USER (defaults taken)
 * K (samples per decision): default 1; K=4 numbers above.

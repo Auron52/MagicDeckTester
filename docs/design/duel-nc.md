@@ -236,7 +236,7 @@ Moved games (EE won under cand11, lost under NC), first divergence of EE's actio
   lines? or the graded tie-break `tb` missing on the blinded root). Likely a real part of the EE drop below.
 
 ### 6.5 Paired A/B vs cand11 (screen set, 20 decks x 60, Breaching excluded; bin3, NC on both sides)
-1199 of 1200 duels (snow e043_g12 still running when this was written; pair with `build/scratch/duel/nc/ab_report.py
+FINAL at 1199 of 1200 duels (the parent stopped the last duel, snow e043_g12, after a 1.5 h single-thread tail; pair with `build/scratch/duel/nc/ab_report.py
 ab3/batch.err build/scratch/duel/cand11/ab/batch.err`). EE win %, paired delta in percentage points with se, flips,
 CPU ratio. Anchor: EE should win >50% overall and ~60% vs creature decks; the opponents have keep tables and EE has none.
 "creature (11)" is the grouping of build/scratch/duel/s13/summary7.py.
