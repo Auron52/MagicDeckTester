@@ -1042,6 +1042,14 @@ REGRESSION_CASES=(
   # 30201 and 30181 (gi0 each) in OVERNIGHT.
   "keepmana     3 30221    2 0"
   "keepmana     5 30221    2 0"
+  # Coin Flip unlimited backstop (2026-12-10): screened 28 blocks (30001..30541 step 20, 3 games each, d3+d5,
+  # abandon_units 2000000, MTG_SLOW_GAME_MS=5000; 52 of 56 jobs finished, the 4 unfinished were the slowest): ~1/3
+  # of blocks lose a game to the 2M-unit cap. All 3 games cheap at BOTH depths: 30001, 30041, 30101, 30341, 30381,
+  # 30541 (re-screened with MTG_COIN_DUP_THUMB on: every game under 5 s). 30341 + 30001 here, 30381 + 30101 in OVERNIGHT.
+  "coinflip     3 30341    3 0"
+  "coinflip     5 30341    3 0"
+  "coinflip     3 30001    3 0"
+  "coinflip     5 30001    3 0"
   # Maze's End unlimited backstop (2026-11-18): budget-0 play is DEGENERATE on this deck -- screened 28 blocks
   # (30001..30541 step 20; 10 games each for 30001..30181, 3 for the rest; d3+d5, abandon_units 2000000,
   # MTG_SLOW_GAME_MS=5000, 8 workers): 171 of 246 games hit the 2M-unit cap (12-110 s each). No block's first
@@ -1770,6 +1778,12 @@ OVERNIGHT_CASES=(
   "keepmana     5 30201    1 0"
   "keepmana     3 30181    1 0"
   "keepmana     5 30181    1 0"
+  # Coin Flip unlimited backstop: see the REGRESSION block (screen 2026-12-10); 30381 and 30101 all 3 games cheap at
+  # both depths.
+  "coinflip     3 30381    3 0"
+  "coinflip     5 30381    3 0"
+  "coinflip     3 30101    3 0"
+  "coinflip     5 30101    3 0"
   # Maze's End unlimited backstop: same 2026-11-18 screen (see the REGRESSION half). 30341 gi0 and 30441 gi0
   # finished under 5 s at both depths.
   "mazesend     3 30341    1 0"

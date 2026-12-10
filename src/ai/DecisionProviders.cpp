@@ -30613,7 +30613,7 @@ bool CoinFlipProvider::OfferDuplicateLegendCast(const GameState& s, int controll
                                                 const CardDefinition& def) const
 {
     if (!DeckProvider::OfferDuplicateLegendCast(s, controller, def)) { return false; }
-    static const bool s_on = EnvOn("MTG_COIN_DUP_THUMB");   // TEMPORARILY default OFF: keeps build/Release play-identical while the discard analysis runs
+    static const bool s_on = EnvOn("MTG_COIN_DUP_THUMB", true);
     if (!s_on || HumanPlayActive() || !def.params.coin_flip_double) { return true; }
     for (const Permanent& p : s.battlefield)
     {
