@@ -2637,6 +2637,8 @@ class ResourceSolver final : public IPaySolver
 public:
     const char* Name() const override { return "resource"; }
 
+    static std::vector<int> IdealOrder(const LineQuery& q, const BoardModel& bm, int& conflicts);
+
     bool Relaxed(const LineQuery& q) override
     {
         if (q.steps.empty()) { return true; }
@@ -2986,16 +2988,12 @@ private:
 
     // MODE 1 (the gate / consider answer, and every shadow): the plan's order with the choice DFS, then -- for a site
     // that lets the engine reorder -- the order-free bound and the engine rule's reorders. No order search.
-    static std::vector<int> AnchorOrder(const LineQuery& q, int& conflicts)
+    static std::vector<int> AnchorOrder(const LineQuery& q, const BoardModel& bm, int& conflicts)
     {
+        if (ManaIdealOrderEnabled() && q.order == OrderPolicy::NearestPayable)
+        { return IdealOrder(q, bm, conflicts); }
         std::vector<int> anchor(q.steps.size());
         std::iota(anchor.begin(), anchor.end(), 0);
-        if (ManaIdealOrderEnabled() && q.order == OrderPolicy::NearestPayable)
-        {
-            std::vector<Action> acts; acts.reserve(q.steps.size());
-            for (const Step& st : q.steps) { acts.push_back(st.action); }
-            ApplyManaIdealCastArrangement(*q.board, acts, anchor, &conflicts);
-        }
         return anchor;
     }
 
@@ -3005,7 +3003,7 @@ private:
         const int n = static_cast<int>(q.steps.size());
         if (n > 250) { Verdict v; v.kind = Verdict::Unmodeled; v.unmodeled_reason = "line too long"; return v; }
         int conflicts = 0;
-        const std::vector<int> anchor = AnchorOrder(q, conflicts);
+        const std::vector<int> anchor = AnchorOrder(q, bm, conflicts);
         if (conflicts > 0)
         { Verdict v; v.kind = Verdict::Unmodeled; v.unmodeled_reason = "conflicting ideal ordering constraints"; return v; }
         Verdict v = TryOrder(q, bm, anchor, ss, true);
@@ -3058,7 +3056,7 @@ private:
         const int n = static_cast<int>(q.steps.size());
         if (n > 250) { v.kind = Verdict::Unmodeled; v.unmodeled_reason = "line too long"; return v; }
         int conflicts = 0;
-        const std::vector<int> anchor = AnchorOrder(q, conflicts);
+        const std::vector<int> anchor = AnchorOrder(q, bm, conflicts);
         if (conflicts > 0)
         { v.kind = Verdict::Unmodeled; v.unmodeled_reason = "conflicting ideal ordering constraints"; return v; }
         const bool reorder = q.order == OrderPolicy::NearestPayable;
@@ -3100,6 +3098,52 @@ private:
         return v;
     }
 };
+
+std::vector<int> ResourceSolver::IdealOrder(const LineQuery& q, const BoardModel& bm, int& conflicts)
+{
+    std::vector<int> order(q.steps.size());
+    std::iota(order.begin(), order.end(), 0);
+    std::vector<Action> acts;
+    acts.reserve(q.steps.size());
+    for (const Step& st : q.steps) { acts.push_back(st.action); }
+    auto ordinary = [&](int i)
+    {
+        const Step& st = q.steps[static_cast<std::size_t>(i)];
+        return st.kind == StepKind::Cast && st.action.kind == Action::Kind::CastFromHand
+            && !st.action.sacrifice_land && !st.action.alt_cost;
+    };
+    for (std::size_t start = 0; start < order.size();)
+    {
+        if (!ordinary(order[start])) { ++start; continue; }
+        std::size_t end = start + 1;
+        while (end < order.size() && ordinary(order[end])) { ++end; }
+        std::vector<char> enabler(q.steps.size(), 0);
+        for (std::size_t i = start; i < end; ++i)
+        { enabler[static_cast<std::size_t>(order[i])] = IsEnabler(q, bm, order[i]) ? 1 : 0; }
+        std::stable_sort(order.begin() + static_cast<std::ptrdiff_t>(start),
+                         order.begin() + static_cast<std::ptrdiff_t>(end), [&](int a, int b)
+        {
+            const bool ea = enabler[static_cast<std::size_t>(a)] != 0;
+            const bool eb = enabler[static_cast<std::size_t>(b)] != 0;
+            if (ea != eb) { return ea; }
+            return ea && q.steps[static_cast<std::size_t>(a)].pins.cost.ManaValue()
+                       < q.steps[static_cast<std::size_t>(b)].pins.cost.ManaValue();
+        });
+        const std::vector<int> cheap(order.begin() + static_cast<std::ptrdiff_t>(start),
+                                     order.begin() + static_cast<std::ptrdiff_t>(end));
+        for (int grant : cheap)
+        {
+            auto first = order.begin() + static_cast<std::ptrdiff_t>(start);
+            auto at = std::find(first, order.begin() + static_cast<std::ptrdiff_t>(end), grant);
+            const auto dork = std::find_if(first, at, [&](int i)
+            { return GrantHastesDork(q.steps[static_cast<std::size_t>(grant)], q.steps[static_cast<std::size_t>(i)]); });
+            if (dork != at) { std::rotate(dork, at, at + 1); }
+        }
+        start = end;
+    }
+    ApplyManaIdealCastArrangement(*q.board, acts, order, &conflicts);
+    return order;
+}
 
 // Diagnostic alias: test the ideal on the SAME queries and boards as ordinary play. The global
 // play lever stays off; only this solver call sets the arm. Its explicit certificate order replays
@@ -3597,6 +3641,13 @@ void ResourceOutletRetireStats(long long& fires, long long& tries, long long& ns
 
 std::unique_ptr<IPaySolver> MakeResourceSolver() { return std::make_unique<ResourceSolver>(); }
 std::unique_ptr<IPaySolver> MakeIdealResourceSolver() { return std::make_unique<IdealResourceSolver>(); }
+std::vector<int> ResourceIdealOrder(const LineQuery& q, int* conflicts)
+{
+    int found = 0;
+    std::vector<int> order = ResourceSolver::IdealOrder(q, BuildBoard(q), found);
+    if (conflicts != nullptr) { *conflicts = found; }
+    return order;
+}
 const std::string& ResourceLastModelKey() { return t_last_key; }
 std::size_t ResourceMemoSize() { return t_memo.size(); }
 void ResourceMemoClear() { t_memo.clear(); }

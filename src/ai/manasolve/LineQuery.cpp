@@ -3,6 +3,7 @@
 #include "LineQuery.h"
 #include "Certificate.h"
 #include "Play.h"
+#include "ResourceSolver.h"
 
 #include "../DecisionProviders.h"   // ResolveProvider (CastEnablerFirst / CastOrderRank)
 #include "../EngineFlags.h"         // GarthOrderedEnabled
@@ -435,12 +436,11 @@ bool RealiseAddedManaOrder(const GameState& state, TurnSolver::Plan& plan, bool 
         board = &landed;
     }
     const LineQuery q = BuildLineQuery(*board, plan, pre_combat);
-    std::vector<Action> acts;
-    std::vector<int> order;
-    for (std::size_t i = 0; i < q.steps.size(); ++i)
-    { acts.push_back(q.steps[i].action); order.push_back(static_cast<int>(i)); }
     int conflicts = 0;
-    const bool changed = ApplyManaIdealCastArrangement(*board, acts, order, &conflicts);
+    const std::vector<int> order = ResourceIdealOrder(q, &conflicts);
+    bool changed = false;
+    for (std::size_t i = 0; i < order.size(); ++i)
+    { if (order[i] != static_cast<int>(i)) { changed = true; break; } }
     if (!changed || conflicts != 0) { return false; }
     bool approx = false;
     TurnSolver::Plan realised = PlanInOrder(q, order, &approx);

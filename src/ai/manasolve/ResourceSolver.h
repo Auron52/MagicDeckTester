@@ -32,6 +32,12 @@ namespace manasolve
 
 std::unique_ptr<IPaySolver> MakeResourceSolver();
 
+// One deterministic default order: inexpensive resource enablers first, haste grants
+// before affected dorks, then the approved A-E constraints. Noncast steps are barriers.
+// Uses the same one-step resource model as the solver's existing enabler classification.
+// No feasibility checks or alternative orders are tried.
+std::vector<int> ResourceIdealOrder(const LineQuery& q, int* conflicts = nullptr);
+
 // Diagnostics for tests and the report: the serialized model key of the last Solve on this thread (empty when the
 // query was answered before the model was built), and the memo's size.
 // AUGMENT'S SCALAR PREFILTER (session 6; in play, before any query is built). A SOUND upper bound on prototype A's

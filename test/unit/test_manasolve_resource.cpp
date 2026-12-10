@@ -321,6 +321,41 @@ TEST_CASE("mana ideal order: a concrete early-untapper fallback remains unencode
     CHECK(refused.kind == manasolve::Verdict::Unpayable); // approved ideal fails; no fallback yet
 }
 
+TEST_CASE("mana ideal order: inexpensive resource enablers precede the bills they fund")
+{
+    EnsureCards();
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = 1;
+    {
+        GameState s = Board({ "Forest" }, { "Lightning Greaves", "Sol Ring" });
+        const std::vector<Action> acts{ Cast(s, "Lightning Greaves"), Cast(s, "Sol Ring") };
+        CHECK(Run(s, acts).kind == manasolve::Verdict::Unpayable);
+        const auto v = Run(s, acts, manasolve::OrderPolicy::NearestPayable);
+        REQUIRE(v.kind == manasolve::Verdict::Payable);
+        CHECK(v.cert.order == std::vector<int>{ 1, 0 });
+    }
+    {
+        GameState s = Board({ "Forest", "Forest", "Forest" }, { "Overgrowth", "Utopia Sprawl" });
+        Action overgrowth = Cast(s, "Overgrowth"); overgrowth.enchant_target = 2;
+        Action sprawl = Cast(s, "Utopia Sprawl"); sprawl.enchant_target = 2;
+        const std::vector<Action> acts{ overgrowth, sprawl };
+        CHECK(Run(s, acts).kind == manasolve::Verdict::Unpayable);
+        const auto v = Run(s, acts, manasolve::OrderPolicy::NearestPayable);
+        REQUIRE(v.kind == manasolve::Verdict::Payable);
+        CHECK(v.cert.order == std::vector<int>{ 1, 0 });
+    }
+    {
+        GameState s = Board({ "Forest" }, { "Llanowar Elves", "Concordant Crossroads" });
+        TurnSolver::Plan p;
+        p.land_decided = true; p.searched_order = true;
+        p.actions = { Cast(s, "Llanowar Elves"), Cast(s, "Concordant Crossroads") };
+        auto q = manasolve::LineQueryFromPlan(s, p, true);
+        int conflicts = 0;
+        CHECK(manasolve::ResourceIdealOrder(q, &conflicts) == std::vector<int>{ 1, 0 });
+        CHECK(conflicts == 0);
+    }
+}
+
 TEST_CASE("mana ideal order: only A-admitted plans realise a new order")
 {
     EnsureCards();
