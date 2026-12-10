@@ -124,6 +124,28 @@ Each is now decided AT THE REVEAL by searching every option (`BlindOutcomeChoose
 * Every duel ask offers `HeuristicDefault(0)`; there is no search hint in duel mode. The mulligan frame's hints use the
   blinded bottoming trials (2.4).
 
+### 2.8 The OTHER side's hidden zones (coordinator addition, 2026-12-10)
+The viewer-proc trace (`duel-viewer-proc-handoff.md`, "HANDOFF STATE (sixth agent)") found that in-process duel play
+read the opponent's hidden ORDER: `Determinise` (PlayForecast's model of Y, and the FoV probes' determinisation of the
+active side, `DuelChannel.cpp`) appended Y's real hand to Y's real library in their real order and applied a seeded
+shuffle, so the sample was a fixed function of Y's private card order (unbiased on average, but order dependent). It
+also copied Y's private knowledge of a deliberately stacked top (`top_stacked_turn` / `top_stacked_card_number`).
+* **Fixed here, under the same nc gate:** `duel::t_nc_canon` (thread-local, set from `SideConfig::nc` by
+  `InstallThreadSettings` on every duel thread, scratch included) makes `Determinise` sort the pooled hidden cards by
+  card number before the seeded shuffle and clear the stacked-top stamp. The sample then depends only on which cards
+  are hidden and the seed. Off (`"nc": "off"`) = cand11's determinisation, byte-identical. With asymmetric
+  `a_nc` / `b_nc` the flag follows the thread's own side (a response window runs on the active side's thread).
+* Test: "determinising the opponent's hidden zones never reads their real order" (with an off-arm control that does).
+
+### 2.9 Resolution isolation for the blind choosers (defect found by the first smoke)
+A blind chooser runs a search from INSIDE a real resolution. The resolution's thread-local in-flight queues were live
+there: inside `DrainPendingLookTop` (`g_look_top_draining` set) every drain within the search was a no-op, so the
+search's own Elemental ETBs queued look-top triggers that leaked into the real drain's next round and resolved against
+the real game. Landfall Elementals e004_g15 (smoke): 24 lands entered in one real turn, the B side ~31x its cand11 CPU.
+`blindsearch::ResolutionIsolation` now swaps out every pending queue (look-top, self / ETB bounces, ETB free casts,
+saga enters, zero toughness, late entrants, dies LKI, draw pings, Prophet entries) and resets the nesting flags around
+each candidate's trial (`BlindChooseOutcome`, `BlindChooseDrawSpell`); the trial's leftovers are dropped.
+
 ## 3. The blind outcome chooser
 
 `BlindOutcomeChooser` (`src/core/SpellEffects.h`, pointer in `GameLogger.h` so every `RevealLogPause` nulls it): a
@@ -149,6 +171,13 @@ The NC search spends one search per decision on one sample, at the side's existi
 choosers add one search per option at each reveal. Cost and win-rate numbers are in section 6. Averaging each decision
 over K samples is the natural quality lever if one sample proves too noisy; its cost is K times the search, and it is
 the USER's call.
+
+**`MTG_BLIND_K` (default 1, inert):** at the main turn search (TakeTurn's `FullSearchLineHybrid`, both mains), K > 1
+searches K independently sampled libraries, each with a fresh decision budget, and plays the root plan most samples
+chose (ties: the lower mean win turn among its samples, then the lower sample; sample 0 is the K=1 sample). A plurality
+vote over searched answers, not a cross-evaluation of every plan on every sample (that would cost K x K searches). The
+other sites (fallback / breakpoint re-solves, reveal choosers) stay at one sample. `[nc-k]` on stderr reports per
+decision how many samples agreed with sample 0. Numbers in section 6.
 
 ## 6. Status / measurements
 (filled in as the gates run)
