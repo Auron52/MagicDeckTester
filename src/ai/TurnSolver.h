@@ -1299,14 +1299,9 @@ struct CastRiders
     // Action::scry_pin (a spell's own searched scry, Loran's Escape): installed as a ScriptedTopChoice over the
     // trick's resolution by both worlds (rollout apply_one; executor StackEntry -> EffectHandler). -1 = unpinned.
     std::int8_t scry_pin       = -1;
-    // The plan Action this cast realises (MTG_MANA_FALLBACK_PAY, manasolve/Play.h: the fallback payer asks prototype A
-    // about it when the engine's payment fails). Read only by that lever; never dereferenced unless it is on.
-    const Action* src_action   = nullptr;
-
     static CastRiders Of(const Action& a)
     {
         CastRiders r;
-        r.src_action = &a;
         r.cast_from_top = a.cast_from_top;
         r.emerge            = a.emerge;
         r.dies_tuck         = a.dies_tuck;
@@ -2389,6 +2384,9 @@ public:
         //    board-payable one (Fungus gi 630182 / 630865: the fold kept the eating host and dropped the T4 line).
         bool sacfod_admit  = false;
         bool sacfod_credit = false;
+        // Prototype A's augment admitted this plan at a mana refusal. The final variant must be re-queried for
+        // a whole-line payment certificate at apply time; the subset verdict alone does not price later variants.
+        bool mana_solver_added = false;
         // Blood Sun step 6 (Diabolic Revelation package waves, TurnSolver.cpp revwave): > 0 on a CONTINUATION-WAVE
         // variant -- its breakpoint occurrence rv_cont_at (the wave slot's own occurrence: bp_at, or the first
         // deviation of a compound variant's bp_pre) resolves its choice in the wave-k continuation list (waves 0..k
@@ -3193,6 +3191,8 @@ public:
     // flips run at their queued steps). Read by both plan summaries (LineSummaryOfPlan, main.cpp SummarizePlan).
     static std::vector<std::size_t> FaceUpDisplayOrder(const GameState* state, const Plan& plan);
     static void              ApplyPlan(GameState& state, const Plan& plan, bool is_pre_combat);
+    // Shared guard for the prototype plan-level mana certificate: a breakpoint starts a new payment segment.
+    static bool PlanOpensBreakpointForPayment(const GameState& state, const Plan& plan);
     // Build the real dynamic replay script while applying a fixed plan, for executor parity tests.
     static void ApplyPlanWithRecordsForTest(GameState& state, Plan& plan, bool is_pre_combat);
     // How many candidates the SUMMIT-TWIN FOLD has declined in this process (TurnSolver.cpp SummitTwinFold).

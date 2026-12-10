@@ -600,3 +600,183 @@ the engine's own payer on an isolated copy; gate / consider): Sea 2,464 of 2,854
 AA 2,761 of 2,984 / 2,379 of 2,510. Of the dropped ones A's certificate replays for Sea all, Niv 175 of 190, EDF 468 of
 529, AA 316 of 354 (the engine's payer is what fails: Stage 2 would realise them), Jumbo 6 of 24. The waste is 0.05-0.2%
 of asks. On these 20 games augd played differently from off in 1 game (EDF), with no win turn changed.
+
+## 10. Session 9: final-plan certificates and surviving admission gaps (2026-12-10)
+
+The prototype remains an **augment**: today's mana checks admit first and A may add a line after a mana refusal.
+The per-cast fallback payer from session 8 was removed after its forced audit recovered zero lines. The proposed
+plan-level payer is behind default-off `MTG_MANA_PLAN_CERT`, arm `augpc`; the gate is still `augd`. A-marked plans
+are re-queried at apply time, and their whole-line script is used only after `CheckCertificate` replays every action
+on a copy. The search's `ApplyPlanDirect` and the committed executor both install the same script. Breakpoints and
+post-combat deferrals are excluded from this first slice. An undecided pre-combat land drop is projected on the
+query board; without that, EDF's final-plan A asks lacked a land the gate and the engine both credited.
+
+| focused case | old-binary augment oracle | current augment oracle | finding |
+|---|---:|---:|---|
+| Mirrorwing seed 30024000, T2 Gold Rush → Mystic | `ENUM-GAP=3` | `APPLY-DROP=6` | A now models Gold Rush's guaranteed Treasure. All 12 marked final-plan certificate asks in this game passed replay; the oracle independently exercises the old payer. |
+| Elves seed 30000005, T2 Crossroads → hasted Llanowar → Priest | `ENUM-GAP=2` | `APPLY-DROP-ORDER=2`, `PHANTOM=7` | A pays the line with a fixed haste-grant order after the gate sees the projected land and the scalar odometer admits the candidate set. |
+
+The first ten Mirrorwing games from the same c8 seed block give a broader focused check. The old augment binary
+recorded 18 `ENUM-GAP`, 1 `APPLY-DROP-ORDER` and 6 `ORACLE-GAP`; the current binary recorded 0 `ENUM-GAP`,
+83 `APPLY-DROP`, 4 `APPLY-DROP-ORDER` and the same 6 `ORACLE-GAP`. These are oracle reports, not independent
+games won: the new Treasure model gets the missing subsets onto the menu, while the old payer often drops an
+action. In a paired ordinary-play replay of those ten seeds, `augd` and `augpc` had identical final states and win
+turns before the safe-hook fix. Only nine marked final plans reached the certificate helper, seven passed strict
+replay, and none was an old-payer drop; this sample did not demonstrate a selected-game payment rescue.
+
+On the first ten Elves seeds, `ENUM-GAP` fell from 9 with the old augment binary to 2 with the haste-chain change.
+The ordinary-play final state and win turn were identical old versus current on all ten seeds, and `augd` versus
+`augpc` was also identical. The current oracle reported more other issues on some newly enumerated boards, including
+`APPLY-DROP-ORDER` 25 → 32; the different menu changes which outcomes the oracle compares, so those reports need
+per-board classification before treating them as a quality regression. Two marked final-plan certificate asks were
+payable in A, but neither replayed. On seed 30000005 the copied start board had already used its land drop
+(`drops=1`), while the final-plan query modeled another Forest (`land=Forest slot=0`); the real replay left the two
+existing Forests tapped and correctly refused A's virtual third Forest. This is an impossible final-plan land
+projection, separate from EDF's deterministic untap mismatch.
+
+The corrected script converts each derived entry's `step N` label to its pinned mana bill and performs a second
+preflight through the **same safe hook** used by search apply and the executor. On Mirrorwing seed 30024000, the
+oracle's six `APPLY-DROP` reports disappear with `augpc` (`pc=6` old-payer drops, six safe-replay rescues). Across
+the ten Mirrorwing seeds, `APPLY-DROP` falls from 83 `augd` to 56 `augpc`; the corrected audit records 46 marked
+old-payer drops and 27 safe-replay rescues, with 34 of 53 final-plan asks passing both checks. Four A-payable
+certificates fail one of the two replays, so the certificate remains a proposal until checked. The other oracle
+classes in the ten-game comparison are stable (`ENUM-GAP=0`, `APPLY-DROP-ORDER=4`, `ORACLE-GAP=6`). These are
+oracle-sampled candidate plans, not a measured selected-game quality gain.
+
+The 96-game, six-deck lever-off identity check is byte-identical to the previous binary after stripping timing.
+`chk2` found `kcx=0` and `pfu=0`, but `domx=5`: the proposed subset-dominance shortcut was unsound and has been
+deleted. The narrowed binary's full unit suite passed: 4,765 cases and 3,852,152 assertions. Windows CI remains
+pending at this checkpoint.
+
+The corrected eight-game-per-deck `pc8labels` run measures **marked plans applied during search**, not all
+oracle-sampled missing lines. `old drop` means the same final plan dropped an action with the old payer on a copy;
+`rescued` means A's certificate passed both its strict replay and a preflight of the live safe payment hook from
+the original board. This is a bounded estimate of the marked-plan path's actual yield. The earlier `pc8audit`
+count of 42 was only a strict-replay candidate count because the old safe hook abandoned its `step N` labels.
+
+| deck | final-plan A asks | payable | full replay passed | old payer dropped | certificate rescued |
+|---|---:|---:|---:|---:|---:|
+| Sea Creatures | 1,315 | 1,275 | 1,255 | 65 | 25 |
+| Jumbo Cactuar | 103 | 28 | 28 | 74 | 0 |
+| Elves | 33 | 18 | 16 | 15 | 0 |
+| NivMizzetCombo | 122 | 79 | 60 | 49 | 5 |
+| Eldrazi Displacer Flicker | 226 | 196 | 166 | 40 | 12 |
+| Accomplished Alchemist | 6 | 6 | 6 | 0 | 0 |
+| **Total** | **1,805** | **1,602** | **1,531** | **243** | **42** |
+
+The corrected paired run had identical final state and win turn for `augd` versus `augpc` on all 48 games, even
+though the search applied some candidate plans with the certificate. Eight games are too few for a quality
+conclusion; the 500-game-per-deck rerun below measures selected-play quality. Under the concurrent c8 sweep,
+summed game CPU for `augpc` versus `augd` was Sea +5.5%, EDF +0.1%,
+Jumbo −9.3%, Niv −1.1%, Elves −2.4% and AA −0.1%. These small samples and contended runs are noisy; a larger
+held-out pooled A/B remains required. Off versus augment had no slower win in the earlier 48-game sample.
+
+The corrected certificate helper's own timer was 308 ms over 13.7 s of Sea game thread CPU (2.3%), 116 ms over
+28.6 s EDF (0.4%), and at most 17 ms on the other four decks. It uses a wall timer around each ask, so contention
+can inflate these shares; it also excludes any change in search work caused by using the new payment.
+
+The old-binary `c8` ledger sweep was checkpointed after 19,292 off and 19,288 augment games of 30,282 planned per
+arm, across 69 decks. The 20-worker batch stayed alive, but an Accomplished Alchemist job alone used about two CPU
+hours; its original 6,000-core-second-per-deck sizing estimate was far too low. Completed jobs and their oracle
+output are preserved, and `conv.py resume c8` can finish the rest. These are **partial, old-binary** class counts;
+they do not include this section's Treasure, haste, or certificate fixes:
+
+| issue class | off | augment direct-only |
+|---|---:|---:|
+| `ENUM-GAP` | 1,273 | 1,280 |
+| `APPLY-DROP` | 1,140 | 1,447 |
+| `UNMODELED` | 1,156 | 1,009 |
+| `CAPPED-DECISION` | 22,954 | 24,300 |
+
+The old augment does not measurably reduce admission gaps in this partial sweep. Its largest repeated `ENUM-GAP`
+signatures include Gold Rush chains (now fixed in the focused current-binary sample), Jumbo Finale tutor lines,
+and Goblins sacrifice lines. The class totals are not independent games or a clean-deck result; one oracle game can
+report many candidate lines.
+
+The first current-binary held-out play A/B, `ip500s9`, completed 500 paired games per deck and arm (off, direct
+augment, direct augment plus certificates; 9,000 games). It used the **broad** pre-combat land projection at the
+augment gate. Sea improved by 0.002 average turns, Niv by 0.006, and Jumbo, Elves and EDF were even against off.
+AA slowed by 0.004 average turns: seeds 950077 and 950158 each won one turn later, with no faster AA game. The
+certificate arm had the same win turns as direct augment on every deck; only EDF and Niv changed a few final states.
+Relative to off, the broad-projection augment CPU was Sea +17.4%, Jumbo +25.8%, Elves -4.6%, Niv +0.7%, EDF
++19.4% and AA +48.9%; certificate CPU was +22.1%, +27.7%, -5.7%, +1.5%, +20.6% and +75.9% respectively. The
+AA certificate helper itself used only 2.4 s for 23,847 asks across its 500 games, so the larger AA arm CPU
+separation needs a quieter paired measurement before attribution. The narrowed rerun below is the preferred CPU
+comparison.
+
+AA seed 950158 isolates a new quality loss. Off and the prior augment binary play a Forest, two Utopia Sprawls and
+Living Wish on turn 2, then win on turn 4. Broad-projection augment casts just one Sprawl, holds the Forest, and
+wins on turn 5. Its gate admissions rose from 526 on the prior binary to 3,463. This is an extra-search/menu
+effect, not a payment failure. The gate's land projection is now limited to candidate sets containing a haste
+grant and a mana creature it can haste, the family where Elves' measured missing line required it. A new build
+restored AA seed 950158's turn-4 win. Elves seed 30000005 still has no `ENUM-GAP` (two
+`APPLY-DROP-ORDER`), and the first ten Mirrorwing oracle games still have no `ENUM-GAP` (83 `APPLY-DROP` under
+augment alone).
+
+The narrowed `ip500s9n` rerun completed another 9,000 held-out games (same 500 seeds per deck and arm, 16 workers;
+the old oracle sweep was paused). Here, the quality entry is the arm's paired change in win turn against off;
+an unwon game is scored as `max_turns+1` in the batch average. CPU is summed per-game thread CPU, against off in
+this same run:
+
+| deck | direct augment: paired turn change / slower-faster / CPU | + certificate: paired turn change / slower-faster / CPU |
+|---|---:|---:|
+| Sea Creatures | -0.002 / 0-1 / +21.8% | -0.002 / 0-1 / +26.5% |
+| Jumbo Cactuar | 0.000 / 0-0 / +10.9% | 0.000 / 0-0 / +14.0% |
+| Elves | 0.000 / 0-0 / +9.7% | 0.000 / 0-0 / +7.3% |
+| NivMizzetCombo | -0.004 / 2-4 / +4.6% | -0.004 / 2-4 / +4.7% |
+| Eldrazi Displacer Flicker | -0.004 / 0-3, one extra win / +8.9% | -0.004 / 0-3, one extra win / +10.9% |
+| Accomplished Alchemist | +0.002 / 1-0 / +14.0% | +0.002 / 1-0 / +15.3% |
+
+The certificate arm has the same win turn as direct augment in all 3,000 paired games; only one Niv and one EDF
+game differ in final-state fingerprint. It is therefore a demonstrated payment capability on sampled candidate
+plans, with no selected-game win-turn gain yet. AA remains the sole deck whose average is worse than off. Its one
+slower seed, 950077, matches the older prototype: both arms take the same actions through turn 4, then off uses
+the winning Combo Off route on turn 5 while augment takes a setup line and wins on turn 6. Augment makes 2,495
+payable gate admissions and reports 325 budget binds in that game, versus six binds with off. Replaying just this
+game at a 40 ms or 80 ms search budget, from its usual 20 ms, restores a turn-5 win. This identifies **search
+budget displacement** by the added menu as a quality blocker. A general baseline-first priority or separate
+budget for A-only plans needs design and a pooled A/B; increasing AA's budget globally is only a diagnostic, not
+a shipped fix. Prototype A is not ready for adoption under the user's quality and CPU targets: direct augment
+still slows one held-out AA game and costs +4.6% to +21.8% CPU across these decks, while adding the bounded
+certificate path costs up to another 4.7 percentage points. A baseline-first search priority, or a similarly
+bounded way to admit A-only lines without displacing today's plans, is the next design experiment; measure it
+against the same paired seeds before considering adoption.
+
+**Remaining payment work.** The marked-plan path leaves 201 of 243 old-payer drops in this sample. EDF's 30 failing
+certificates tried to retap a land that the engine's deterministic Cloud of Faeries untap had left tapped; A's
+untap-select choice is more permissive than the real untap. Jumbo's old drops mostly have no A-payable final query,
+and Elves has A-payable plans whose certificates do not rescue its dropped ones. The second path, a plan today's
+checks admitted but whose payer drops, requires a trial apply and rollback to the original board; it is not yet
+implemented. The full `c8` convergence tally is still running on the previous binary, so no clean-deck claim is
+made here.
+
+**Remaining admission groups in completed old-sweep samples.** Mirrorwing Treasure and Elves haste are the two
+contained fixes above. Goblins' surviving examples use Skirk Prospector to eat board and plan-made Goblins for mana;
+A does not yet model that sacrifice-fodder route. A focused replay of seed 30145054, T2 main 2, reproduced two
+`ENUM-GAP` lines. `MTG_DBG_MULTI=2` shows the Lightning Bolt + Stingscourger + Twinshot Sniper subset reaches the
+mana gate and is rejected there. The augment scalar bound refuses it before a full A solve; forcing the full solve
+with `MTG_AUGMENT_PREFILTER_CHECK=1` still returns `Unpayable`. The oracle's paying script sacrifices Muxus,
+Piledriver, the freshly cast Stingscourger, Lackey, and Prospector itself. This is a missing resource effect in A,
+not evidence that the scalar bound disagrees with A. A contained fix would model each eligible creature as a
+one-shot source available only while an outlet is live, then replay-check the exact victims and the outlet's own
+last sacrifice. Some Jumbo Finale lines fund a later cast with a creature Finale
+finds, and some Cyclone draw/dig lines use resources revealed during the line. Those cases need a visibility and
+oracle-class audit before changing A: a gate must not price a card unknown when it chooses the subset. The user's
+ordering rulings A–E have not been encoded; case B's fallback requires examples to be shown first.
+
+An AA sample exposes another admission boundary. Seed 30005001, T4, has a payable oracle line with two Arbor Elves,
+Nourish, Feed the Clan and Stroke of Genius: it casts a cheap Elf first, gains life with Nourish, then uses the
+now-scaled Accomplished Alchemist to fund the rest. In the ordinary augment run, the scalar odometer's bound was
+only 5–6 mana at that decision and emitted no subset containing both life-gain spells and Stroke; A received four
+gate asks, all refused by its prefilter. This needs a narrow bound that credits a live life-scaled source's possible
+growth, plus a fixed order that keeps enough green to cast the first life-gain spell. It is not yet shown that A can
+pay the full line once emitted, so this is a candidate for a measured focused fix rather than a claimed recovery.
+
+**Extra search and rework for review.** The new conditional scalar-bound bail causes the old enumerator to emit more
+subsets only when augment is active and the candidate set contains a haste grant and a mana creature it can affect.
+A then judges each emitted subset. This is an explicit search expansion, not an exact cost-only change; the Elves
+one-game gate asks rose from 1,897 to 2,184 with the narrow condition. The plan-level certificate re-query adds
+solver work at applied marked plans but no menu enumeration. The unsound dominance cut was removed rather than
+retuned. The new Gold Rush and haste fixes did not rework a previously accepted A mechanic; the rework share in
+the per-case table remains 0 to date. A larger quality/CPU run and the full convergence classes decide whether this
+direction remains economical enough to pursue. No adoption or ground-truth change is proposed yet.

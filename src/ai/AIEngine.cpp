@@ -9,7 +9,7 @@
 #include "Dominance.h"   // ModelFeatureMask (stamped onto GameState::m_model_feat_mask)
 #include "ManaPayment.h"
 #include "ManaOracle.h"   // MTG_MANA_ORACLE: the real-decision audit hook
-#include "manasolve/Play.h"   // MTG_MANA_FALLBACK_PAY: the fallback payer (default OFF)
+#include "manasolve/Play.h"   // MTG_MANA_PLAN_CERT: verified whole-line payment (default OFF)
 #include "PayRollback.h"   // MTG_PAY_ROLLBACK: the dig-gate rescue (lockstep with TurnSolver's twin)
 #include "LandPlay.h"
 #include "Combat.h"
@@ -5602,6 +5602,13 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // TapReserve choice re-priced under default rules would make any sweep measure a chimera, so the
     // replay pays in the world the line was scored in. A searched breakpoint re-solve replaces the
     // pair for the rest of the phase (rs_pay, below).
+    // Re-ask A for the chosen final plan before the executor changes the board. The rollout's ApplyPlanDirect
+    // uses the same helper and guard. A breakpoint or post-combat tail starts another payment segment.
+    std::vector<manaoracle::PayOption> a_plan_script;
+    const bool a_plan_cert = plan.mana_solver_added && manasolve::play::PlanCertificateOn()
+        && !TurnSolver::PlanOpensBreakpointForPayment(state, plan)
+        && (!is_pre_combat_main || !ResolveProvider(state).MayDeferToPostCombat())
+        && manasolve::play::PlanCertificateScript(state, plan, is_pre_combat_main, a_plan_script);
     PlanPaymentPinScope _pay_exec(plan);
     if (plan.tapmode_choice == 2) { ApplyWorldfireBrainstormBlueBank(state); }
     if (plan.tapmode_choice == 3) { ApplyWorldfirePonderBazaarBank(state); }
@@ -5619,7 +5626,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // is the one asked for, its taps and float-only payment succeed); the first that does not puts the board back
     // and the engine pays that one and every later one itself.
     std::optional<manaoracle::RealPayScope> _real_pay;
-    if (g_real_resolution && RealPayScriptOn() && !plan.actions.empty())
+    if (a_plan_cert) { _real_pay.emplace(state, std::move(a_plan_script)); }
+    if (!a_plan_cert && g_real_resolution && RealPayScriptOn() && !plan.actions.empty())
     {
         std::vector<manaoracle::PayOption> script;
         std::vector<int> atk_pin;
@@ -11868,15 +11876,6 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
             SetPermTapped(state, state.active_player_index, reserved_host, false);
             available = AvailableManaPool(state);
             if (!paid_ok) { paid_ok = TapForCost(state, pay_bill, available, def->card.IsCreature()); }
-        }
-        // MTG_MANA_FALLBACK_PAY (manasolve/Play.h; DEFAULT OFF): the executor twin of apply_one's fallback payer.
-        if (!paid_ok && riders.src_action != nullptr && manasolve::play::FallbackActive()
-            && manaoracle::t_hook == nullptr && riders.src_action->card_name == def->card.m_name)
-        {
-            paid_ok = manasolve::play::FallbackPay(state, *riders.src_action, [&] {
-                available = AvailableManaPool(state);
-                return TapForCost(state, pay_bill, available, def->card.IsCreature()); });
-            available = AvailableManaPool(state);
         }
         if (!paid_ok && haste_from_mana) { UndoHasteFloatTake(state); haste_from_mana = false; }
         if (!paid_ok)

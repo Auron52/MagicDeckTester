@@ -24,6 +24,7 @@ namespace play
 
 bool On();          // MODE 1: MTG_MANA_SOLVER_PLAY on and MTG_MANA_SOLVER_AUGMENT off (default OFF)
 bool AugmentOn();   // AUGMENT: MTG_MANA_SOLVER_AUGMENT (default OFF)
+bool PlanCertificateOn();  // MTG_MANA_PLAN_CERT (default OFF; shared search/executor reader)
 bool AuditOn();     // MTG_MANA_SOLVER_PLAY_AUDIT (default OFF; meaningful only with On() or AugmentOn())
 
 // Ask A about the subset `sel` of `acts` on `st` (in the order the site treats as given). `plan_land`: the line is
@@ -39,6 +40,12 @@ int Ask(shadow::Site s, const GameState& st, const std::vector<Action>& acts, co
 // order search. Per game the [mana-play] line carries the funnel (asks, memo, bound, direct, rule, ext, refused).
 bool AugmentAdmits(shadow::Site s, const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel,
                    bool plan_land);
+
+// MTG_MANA_PLAN_CERT=1 (default OFF): re-price a final A-admitted plan, verify its whole-line certificate on a copy,
+// and return the engine-native payment script. The first prototype serves only the plan's existing action order.
+// Both the search apply and the committed executor call this same function before touching the board.
+bool PlanCertificateScript(const GameState& st, const TurnSolver::Plan& plan, bool pre_combat,
+                           std::vector<manaoracle::PayOption>& script);
 
 // AUGMENT'S CACHE SCOPE (session 7). One per enumeration of a fixed (state, cands) -- EnumeratePlansCore's gate and
 // Solve's consider open one beside their paymemo::Scope. Augment's prefilter data (and the fast probe's pieces) are keyed by the
@@ -56,17 +63,6 @@ struct AugScope
     unsigned long long saved = 0;
     bool active = false;
 };
-
-// THE FALLBACK PAYER (session 8; MTG_MANA_FALLBACK_PAY, EXPERIMENTAL, DEFAULT OFF; per-job heurarm). A cast's payment
-// site calls this ONLY after the engine's own payment failed (the cast would be dropped): A is asked for the one-step
-// line [a] on `st` as it stands, and on Payable its certificate is served through a SAFE hook (manaoracle::RealPayScope:
-// an entry is used only while it fits, else the board is put back) while `pay` (the site's own payment call) runs once
-// more. Returns pay's result; false (nothing changed) when A refuses, has no certificate, or its payment does not fit.
-// Two sites: the search's apply (ApplyPlanDirect's apply_one) and the executor (AIEngine::CastSpellFromHand). Never on a
-// board an oracle / certificate hook is scripting (manaoracle::t_hook set), never inside A's own work.
-bool FallbackOn();       // MTG_MANA_FALLBACK_PAY (per-job heurarm)
-bool FallbackActive();   // the lever, or the audit's forced replay (MTG_MANA_SOLVER_PLAY_AUDIT)
-bool FallbackPay(GameState& st, const Action& a, const std::function<bool()>& pay);
 
 // AUGMENT'S CONSIDER BOARD (session 8). Solve::consider's line is "the undecided plan's greedy pre-combat drop +
 // subset"; the drop depends on the subset only through the provider's hold count (GreedyLandDropsHeld), so within

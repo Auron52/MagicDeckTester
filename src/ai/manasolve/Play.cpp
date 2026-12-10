@@ -29,6 +29,11 @@ bool AugmentOn()
     static const bool v = EnvOn("MTG_MANA_SOLVER_AUGMENT");
     return heurarm::Flag(heurarm::MANA_SOLVER_AUGMENT, v);
 }
+bool PlanCertificateOn()
+{
+    static const bool v = EnvOn("MTG_MANA_PLAN_CERT");  // experimental, DEFAULT OFF
+    return heurarm::Flag(heurarm::MANA_PLAN_CERT, v);
+}
 // The extension (the choice DFS after the direct route): DEFAULT OFF since session 7. On ip500s6 (500 games x six decks)
 // direct-only matched it on quality on every deck while the extension cost 0.8-48 s of CPU per deck (USER: extra search
 // kept to a minimum; report section 9.3).
@@ -57,7 +62,6 @@ struct Acc
     // audit
     long long pay_drop = 0;        // A pays, the engine's own apply drops an action (downstream waste)
     long long pay_drop_cert = 0;   // ...and A's certificate replays (Stage 2 would realise it)
-    long long pay_drop_fb = 0;     // ...and the engine's apply with the FALLBACK PAYER forced on realises it (session 8)
     long long ref_eng_pays = 0;    // A refuses, the engine's own apply realises every action
     long long audit_ns = 0;
     // augment's funnel: by route (Stats::route; 0 = memo hit / unknown; 7 = the scalar prefilter refused before any
@@ -70,8 +74,6 @@ struct Acc
     long long pf_unsound = 0;   // MTG_AUGMENT_PREFILTER_CHECK: prefilter refusals the full route pays
     long long unscoped = 0;     // augment asks outside any AugScope (no fast path)
     long long key_mismatch = 0; // MTG_AUGMENT_KEY_CHECK: fast-probe key or verdict != the full route's
-    long long dom = 0;          // refused by the subset dominance (session 8)
-    long long dom_unsound = 0;  // MTG_AUGMENT_DOMINANCE_CHECK: ...that the full route pays
 };
 constexpr int kSites = static_cast<int>(shadow::Site::kCount);
 thread_local Acc t_acc[kSites];
@@ -90,8 +92,9 @@ long long NowNs()
 }
 thread_local long long t_pf_asks0 = 0, t_pf_ref0 = 0, t_pf_rb0 = 0, t_pf_cb0 = 0;
 thread_local unsigned long long t_scope = 0, t_scope_next = 0;   // AugScope: the open scope's id (0 = none)
-thread_local std::uint64_t t_dom_tag = 0;          // the subset dominance's refused subsets (masks over the scope's cands)
-thread_local std::vector<std::uint64_t> t_dom;
+struct PlanCertAcc { long long asks = 0, payable = 0, pass = 0, order = 0, failed = 0, ns = 0, old_drop = 0, rescued = 0; };
+thread_local PlanCertAcc t_plan_cert;
+thread_local int t_plan_cert_depth = 0;
 
 IPaySolver* Solver()
 {
@@ -112,69 +115,7 @@ const GameState* LandedBoard(std::uint64_t tag, const GameState& st, int hold)
     t_landed.emplace(tag, std::move(b));
     return r;
 }
-// The fallback payer's counters (session 8): asks / A pays / paid (the cast was realised) / A refuses / no certificate /
-// A's payment did not fit the site's bill (the SAFE hook gave it up) / steady-clock ns. t_fb = the lever in play; t_fba =
-// the audit's forced replays (MTG_MANA_SOLVER_PLAY_AUDIT), kept apart so the audit never shows in the play counters.
-struct FbAcc { long long asks = 0, apay = 0, paid = 0, refused = 0, nocert = 0, nofit = 0, ns = 0; };
-thread_local FbAcc t_fb, t_fba;
-thread_local int t_fb_depth = 0, t_fb_force = 0;
-std::string FbText(const FbAcc& f)
-{
-    return std::to_string(f.asks) + "/" + std::to_string(f.apay) + "/" + std::to_string(f.paid) + "/" + std::to_string(f.refused)
-         + "/" + std::to_string(f.nocert) + "/" + std::to_string(f.nofit) + "/" + std::to_string(f.ns);
-}
 }  // namespace
-
-bool FallbackOn()
-{
-    static const bool v = EnvOn("MTG_MANA_FALLBACK_PAY");
-    return heurarm::Flag(heurarm::MANA_FALLBACK_PAY, v);
-}
-bool FallbackActive() { return t_fb_force > 0 || FallbackOn(); }
-
-bool FallbackPay(GameState& st, const Action& a, const std::function<bool()>& pay)
-{
-    if (t_fb_depth > 0 || shadow::InShadow()) { return false; }
-    IPaySolver* solver = Solver();
-    if (solver == nullptr) { return false; }
-    FbAcc& f = t_fb_force > 0 ? t_fba : t_fb;
-    const long long c0 = NowNs();
-    ++t_fb_depth;
-    ++f.asks;
-    std::vector<manaoracle::PayOption> script;
-    {
-        RevealLogPause pause;
-        const bool pre = st.phase != Phase::PostCombatMain;
-        TurnSolver::Plan p;
-        p.land_decided   = true;
-        p.searched_order = true;
-        p.actions.push_back(a);
-        LineQuery q = LineQueryFromPlan(st, p, pre);
-        q.order = OrderPolicy::NearestPayable;
-        q.site  = "fallback";
-        q.want_fail_step = false;
-        q.want_cert = true;   // mode 1's memo key (not augment's): every entry under it was built with its certificate
-        const Verdict v = SolveChecked(*solver, q);
-        if (v.kind != Verdict::Payable) { ++f.refused; }
-        else
-        {
-            ++f.apay;
-            if (!v.cert.Empty())
-            { script = (v.cert.script.empty() && !v.cert.per_step.empty()) ? ScriptFromSteps(q, v.cert) : v.cert.script; }
-            if (script.empty()) { ++f.nocert; }
-        }
-    }
-    bool ok = false;
-    if (!script.empty())
-    {
-        manaoracle::RealPayScope scope(st, std::move(script));
-        ok = pay();
-        if (ok) { ++f.paid; } else { ++f.nofit; }
-    }
-    --t_fb_depth;
-    f.ns += NowNs() - c0;
-    return ok;
-}
 
 namespace
 {
@@ -241,42 +182,6 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
                 a.ns += dt; a.route_ns[8] += dt;
                 return fast;
             }
-        }
-    }
-    // AUGMENT'S SUBSET DOMINANCE (session 8; MTG_AUGMENT_DOMINANCE, exact, default ON within augment; =0 off). A gate
-    // subset S' that is a subset A already refused in this scope (R) plus only PURE CONSUMERS (ResourceSolver.h: steps
-    // that add no supply, no untap / re-tap, no growth, no haste grant -- demand only) is refused too: if S' paid in any
-    // order A tries, S would pay in that order restricted to S (removing demand keeps a flow feasible; the plan order and
-    // the rule's reorders of S' restrict to S's), so A's own answer for S' is a refusal (or no verdict, which augment also
-    // reads as a refusal). Only before the full route (after the prefilter and the probe), extension off.
-    // MTG_AUGMENT_DOMINANCE_CHECK=1 (diagnostic): a dominated subset still runs the full route; one A pays is counted
-    // (domx=) and printed. The answer stays the dominance's refusal (play as the lever's).
-    static const bool s_dom = EnvOn("MTG_AUGMENT_DOMINANCE", true);
-    static const bool s_dom_check = EnvOn("MTG_AUGMENT_DOMINANCE_CHECK");
-    bool dom_ok = false, dom_refused = false;
-    std::uint64_t dmask = 0;
-    if (augment && s_dom && t_scope != 0 && !plan_land && !pf_refused && !AugmentExtOn() && acts.size() <= 64)
-    {
-        const bool pre_c = st.phase != Phase::PostCombatMain;
-        const std::uint64_t tag = (t_scope * 4 + (pre_c ? 1 : 0)) * 0x9E3779B97F4A7C15ULL;   // the prefilter's tag
-        dom_ok = true;
-        std::uint64_t pure = 0;
-        for (int i : sel)
-        {
-            dmask |= 1ULL << i;
-            if (ResourceAugmentCandPure(static_cast<std::size_t>(i))) { pure |= 1ULL << i; }
-        }
-        if (t_dom_tag != tag) { t_dom_tag = tag; t_dom.clear(); }
-        for (std::uint64_t R : t_dom)
-        {
-            if ((R & ~dmask) == 0 && ((dmask & ~R) & ~pure) == 0) { dom_refused = true; break; }
-        }
-        if (dom_refused && !s_dom_check && !AuditOn())
-        {
-            Acc& a = t_acc[static_cast<int>(s)];
-            ++a.asks; ++a.refuse; ++a.dom;
-            a.ns += now() - c0;
-            return 0;
         }
     }
     ++t_depth;
@@ -357,17 +262,6 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
                      escstats::t_gi, st.turn_number, fast, r, ResourceAugmentFastKey() == ResourceLastModelKey() ? 1 : 0);
     }
     Acc& a = t_acc[static_cast<int>(s)];
-    if (dom_refused)
-    {
-        ++a.dom;
-        if (r == 1)
-        {
-            ++a.dom_unsound;
-            std::fprintf(stderr, "[augment-dominance-unsound] site=%s gi=%d T%d\n", shadow::SiteName(s), escstats::t_gi, st.turn_number);
-        }
-        r = 0;   // the dominance's answer (the check only counts)
-    }
-    else if (dom_ok && r == 0 && t_dom.size() < 512) { t_dom.push_back(dmask); }
     ++a.asks;
     if (r == 1) { ++a.pay; } else if (r == 0) { ++a.refuse; } else { ++a.nover; }
     static const bool s_bt = EnvOn("MTG_AUGMENT_BOUND_TRACE");
@@ -391,11 +285,6 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
         {
             ++a.pay_drop;
             if (!v.cert.Empty() && CheckCertificate(q, v.cert).ok()) { ++a.pay_drop_cert; }
-            // The FALLBACK PAYER on the same line (session 8): the engine's own apply again, A asked at each failed cast.
-            ++t_fb_force;
-            const CertCheck ef = CheckScript(*board, fp, pre, {}, /*engine_payments=*/true);
-            --t_fb_force;
-            if (ef.result == CertCheck::Pass) { ++a.pay_drop_fb; }
         }
         if (r == 0 && e.result == CertCheck::Pass) { ++a.ref_eng_pays; }
         // MTG_MANA_SOLVER_PLAY_AUDIT_TRACE=<n> (diagnostic): the first n audited disagreements per thread, with the line.
@@ -432,6 +321,151 @@ bool AugmentAdmits(shadow::Site s, const GameState& st, const std::vector<Action
     return AskImpl(s, st, acts, sel, plan_land, /*augment=*/true) == 1;
 }
 
+// A certificate's ordinary replay uses the oracle's strict hook. The live payer uses a SAFE hook that checks
+// each entry's cost label before serving it; prove that exact route on the original start board as well.
+bool SafePlanScriptPass(const GameState& st, const TurnSolver::Plan& plan, bool pre_combat,
+                        const std::vector<manaoracle::PayOption>& script, std::string* why)
+{
+    TurnSolver::ObserverIsolationScope isolate;
+    RevealLogPause quiet;
+    GameState copy = st;
+    std::vector<std::string> cast_drops, act_drops;
+    std::vector<std::string>* const saved_cast = g_play_dropped_cast_sink;
+    std::vector<std::string>* const saved_act = g_act_drop_sink;
+    g_play_dropped_cast_sink = &cast_drops;
+    g_act_drop_sink = &act_drops;
+    bool abandoned = false;
+    std::size_t served = 0;
+    {
+        manaoracle::RealPayScope pay(copy, script);
+        TurnSolver::ApplyPlan(copy, plan, pre_combat);
+        abandoned = pay.h.abandoned;
+        served = pay.h.next;
+    }
+    g_play_dropped_cast_sink = saved_cast;
+    g_act_drop_sink = saved_act;
+    const bool ok = !abandoned && served == script.size() && cast_drops.empty() && act_drops.empty()
+                 && copy.players[static_cast<std::size_t>(copy.active_player_index)].life > 0;
+    if (!ok && why != nullptr)
+    {
+        if (abandoned) { *why = "safe payment hook abandoned the certificate"; }
+        else if (served != script.size()) { *why = "safe payment hook served " + std::to_string(served) + "/" + std::to_string(script.size()); }
+        else if (!cast_drops.empty()) { *why = "safe payment dropped cast " + cast_drops.front(); }
+        else if (!act_drops.empty()) { *why = "safe payment dropped activation " + act_drops.front(); }
+        else { *why = "safe payment lost the game"; }
+    }
+    return ok;
+}
+
+bool PlanCertificateScript(const GameState& st, const TurnSolver::Plan& plan, bool pre_combat,
+                           std::vector<manaoracle::PayOption>& script)
+{
+    // The same reader serves both apply worlds. A certificate replay itself has an oracle hook and must not recurse.
+    if (!PlanCertificateOn() || !AugmentOn() || !plan.mana_solver_added || plan.actions.empty()
+        || manaoracle::t_hook != nullptr || t_depth > 0 || t_plan_cert_depth > 0 || shadow::InShadow()) { return false; }
+    // A land-first final plan cannot use a land that this start board already spent. The search may carry a
+    // marked land variant into a nested apply after its drop; otherwise A models a virtual third Forest and
+    // produces an unexecutable certificate (Elves gi5). A later land slot can still follow an extra-drop effect.
+    const Player& ap = st.players[static_cast<std::size_t>(st.active_player_index)];
+    if (plan.land_decided && !plan.land_to_play.empty() && plan.land_slot == 0
+        && ap.lands_played_this_turn >= ap.LandDropsAvailable()) { return false; }
+    const long long start = NowNs();
+    ++t_plan_cert_depth;
+    ++t_plan_cert.asks;
+    bool ok = false;
+    {
+        RevealLogPause quiet;
+        TurnSolver::Plan final = plan;
+        // An undecided pre-combat drop is applied greedily before this plan's cast payments. The gate and
+        // consider site price that landed board, so the final-plan certificate must use it too. Replaying
+        // the certificate on this board is faithful: the land drop has already used this turn's drop, while
+        // the live RealPayScope starts on the original board and observes the same drop before its first bill.
+        GameState landed;
+        const GameState* board = &st;
+        if (pre_combat && !final.land_decided)
+        {
+            landed = TurnSolver::BoardWithPlanLandDrop(st, final);
+            board = &landed;
+        }
+        LineQuery q = LineQueryFromPlan(*board, final, pre_combat);
+        q.order = OrderPolicy::NearestPayable;
+        q.site = "plan-cert";
+        q.augment = true;
+        q.augment_ext = false;
+        q.want_cert = true;
+        q.want_fail_step = false;
+        IPaySolver* solver = Solver();
+        const Verdict v = solver != nullptr ? SolveChecked(*solver, q) : Verdict{};
+        const bool old_dropped = AuditOn()
+            && CheckScript(st, final, pre_combat, {}, /*engine_payments=*/true).result == CertCheck::Dropped;
+        if (old_dropped) { ++t_plan_cert.old_drop; }
+        if (v.kind == Verdict::Payable && !v.cert.Empty())
+        {
+            ++t_plan_cert.payable;
+            bool anchor = v.cert.order.empty() || v.cert.order.size() == q.steps.size();
+            for (std::size_t i = 0; anchor && i < v.cert.order.size(); ++i)
+            { anchor = v.cert.order[i] == static_cast<int>(i); }
+            if (!anchor)
+            {
+                ++t_plan_cert.order;
+            }
+            const CertCheck replay = CheckCertificate(q, v.cert);
+            if (replay.ok())
+            {
+                std::vector<int> entry_step;
+                script = v.cert.script.empty() ? ScriptFromSteps(q, v.cert, &entry_step) : v.cert.script;
+                // ScriptFromSteps' "step N" labels are for the oracle's strict replay. RealPayScope's SAFE hook
+                // requires the actual bill string, so translate every derived payment entry before installing it.
+                for (std::size_t i = 0; i < script.size() && i < entry_step.size(); ++i)
+                { script[i].what = q.steps[static_cast<std::size_t>(entry_step[i])].pins.cost.ToString(); }
+                std::string safe_why;
+                ok = !script.empty() && SafePlanScriptPass(st, final, pre_combat, script, &safe_why);
+                if (ok) { ++t_plan_cert.pass; if (old_dropped) { ++t_plan_cert.rescued; } }
+                else
+                {
+                    ++t_plan_cert.failed;
+                    static const int trace_n = EnvInt("MTG_MANA_SOLVER_PLAY_AUDIT_TRACE", 0);
+                    static thread_local int traced = 0;
+                    if (trace_n > 0 && traced++ < trace_n)
+                    { std::fprintf(stderr, "[mana-plan-cert-safe-fail] gi=%d T%d why=%s\n",
+                                   escstats::t_gi, st.turn_number, safe_why.c_str()); }
+                }
+            }
+            else
+            {
+                ++t_plan_cert.failed;
+                static const int trace_n = EnvInt("MTG_MANA_SOLVER_PLAY_AUDIT_TRACE", 0);
+                static thread_local int traced = 0;
+                if (trace_n > 0 && traced++ < trace_n)
+                {
+                    std::string acts;
+                    for (const Action& a : final.actions)
+                    { acts += (acts.empty() ? "" : ", ") + a.card_name.str(); }
+                    std::fprintf(stderr, "[mana-plan-cert-fail] gi=%d T%d why=%s [%s]\n",
+                                 escstats::t_gi, st.turn_number, replay.why.c_str(), acts.c_str());
+                    GameState after;
+                    (void)CheckCertificate(q, v.cert, &after);
+                    std::string lands;
+                    for (const Permanent& p : after.battlefield)
+                    {
+                        if (p.controller_index != after.active_player_index || !p.card.IsLand()) { continue; }
+                        lands += " " + p.card.m_name.str() + "#" + std::to_string(p.card.m_number)
+                               + (p.tapped ? "(T)" : "");
+                    }
+                    const Player& before_pl = st.players[static_cast<std::size_t>(st.active_player_index)];
+                    const Player& after_pl = after.players[static_cast<std::size_t>(after.active_player_index)];
+                    std::fprintf(stderr, "[mana-plan-cert-board] land=%s slot=%d drops=%d->%d lands:%s\n",
+                                 final.land_to_play.c_str(), final.land_slot, before_pl.lands_played_this_turn,
+                                 after_pl.lands_played_this_turn, lands.c_str());
+                }
+            }
+        }
+    }
+    --t_plan_cert_depth;
+    t_plan_cert.ns += NowNs() - start;
+    return ok;
+}
+
 AugScope::AugScope()
 {
     if (!AugmentOn()) { return; }
@@ -443,9 +477,9 @@ AugScope::~AugScope() { if (active) { t_scope = saved; } }
 
 void GameBegin()
 {
-    if (!On() && !AugmentOn() && !StatsOn() && !FallbackOn()) { return; }
+    if (!On() && !AugmentOn() && !StatsOn()) { return; }
     for (Acc& a : t_acc) { a = Acc{}; }
-    t_fb = FbAcc{}; t_fba = FbAcc{};
+    t_plan_cert = PlanCertAcc{};
     t_game0 = shadow::ThreadCpuNs();
     t_binds0 = budgetbind::t_binds; t_reads0 = budgetbind::t_reads;
     ResourceAugmentPrefilterStats(t_pf_asks0, t_pf_ref0, t_pf_rb0, t_pf_cb0);
@@ -475,7 +509,7 @@ void NoteResult(const GameState& end, int win_turn, int global_gi)
 
 void GameEnd(const char* job, int gi, unsigned long long seed)
 {
-    if (!On() && !AugmentOn() && !StatsOn() && !FallbackOn()) { return; }
+    if (!On() && !AugmentOn() && !StatsOn()) { return; }
     std::string line = "[mana-play] job=" + std::string(job != nullptr ? job : "-") + " gi=" + std::to_string(gi)
                      + " seed=" + std::to_string(seed) + " lever=" + (AugmentOn() ? "2" : On() ? "1" : "0")
                      + " binds=" + std::to_string(budgetbind::t_binds - t_binds0)
@@ -510,21 +544,13 @@ void GameEnd(const char* job, int gi, unsigned long long seed)
         ResourceAugmentPrefilterStats(pa, pr, pb, pc);
         long long pfu = 0, uns = 0, kcx = 0;
         for (const Acc& x : t_acc) { pfu += x.pf_unsound; uns += x.unscoped; kcx += x.key_mismatch; }
-        long long dom = 0, domx = 0;
-        for (const Acc& x : t_acc) { dom += x.dom; domx += x.dom_unsound; }
-        line += " pfu=" + std::to_string(pfu) + " unscoped=" + std::to_string(uns) + " kcx=" + std::to_string(kcx)
-              + " dom=" + std::to_string(dom) + " domx=" + std::to_string(domx);
+        line += " pfu=" + std::to_string(pfu) + " unscoped=" + std::to_string(uns) + " kcx=" + std::to_string(kcx);
         line += " pf=" + std::to_string(pa - t_pf_asks0) + "/" + std::to_string(pr - t_pf_ref0) + "/" + std::to_string(pb - t_pf_rb0)
               + "/" + std::to_string(pc - t_pf_cb0);
-    }
-    // fb= the fallback payer in play (MTG_MANA_FALLBACK_PAY): asks/apay/paid/refused/nocert/nofit/ns; afb= the audit's
-    // forced replays (same fields) and afb<site>= its lines realised (A pays, the engine's apply drops, the fallback realises).
-    if (FallbackOn()) { line += " fb=" + FbText(t_fb); }
-    if (AuditOn())
-    {
-        line += " afb=" + FbText(t_fba);
-        for (shadow::Site s : { shadow::Site::Gate, shadow::Site::Consider })
-        { line += " afb" + std::string(shadow::SiteName(s)) + "=" + std::to_string(t_acc[static_cast<int>(s)].pay_drop_fb); }
+        line += " pc=" + std::to_string(t_plan_cert.asks) + "/" + std::to_string(t_plan_cert.payable) + "/"
+              + std::to_string(t_plan_cert.pass) + "/" + std::to_string(t_plan_cert.order) + "/"
+              + std::to_string(t_plan_cert.failed) + "/" + std::to_string(t_plan_cert.ns) + "/"
+              + std::to_string(t_plan_cert.old_drop) + "/" + std::to_string(t_plan_cert.rescued);
     }
     std::lock_guard<std::mutex> lk(g_print_mu);
     std::fprintf(stderr, "%s\n", line.c_str());

@@ -3,9 +3,12 @@
 #include <doctest/doctest.h>
 
 #include "ai/ManaPayment.h"
+#include "ai/ManaOracle.h"
+#include "ai/HeuristicArm.h"
 #include "ai/TurnSolver.h"
 #include "ai/manasolve/Certificate.h"
 #include "ai/manasolve/LineQuery.h"
+#include "ai/manasolve/Play.h"
 #include "ai/manasolve/ResourceSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
@@ -139,6 +142,56 @@ TEST_CASE("resource solver: plain lands, colours and a refusal")
     CHECK(no.fail_step == 1);
     // the empty line is payable (DO NOTHING)
     CHECK(Run(s, {}).kind == manasolve::Verdict::Payable);
+}
+
+TEST_CASE("resource solver: a spell-created Treasure pays a later cast")
+{
+    EnsureCards();
+    GameState s = Board({ "Forest", "Ignoble Hierarch" }, { "Gold Rush", "Elvish Mystic" });
+    const manasolve::Verdict v = Run(s, { Cast(s, "Gold Rush"), Cast(s, "Elvish Mystic") });
+    CHECK(v.kind == manasolve::Verdict::Payable);
+}
+
+TEST_CASE("resource solver: a verified Treasure certificate is served by the live safe payer")
+{
+    EnsureCards();
+    GameState s = Board({ "Forest", "Ignoble Hierarch" }, { "Gold Rush", "Elvish Mystic" });
+    TurnSolver::Plan p;
+    p.land_decided = true;
+    p.mana_solver_added = true;
+    p.actions = { Cast(s, "Gold Rush"), Cast(s, "Elvish Mystic") };
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+    heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 1;
+    std::vector<manaoracle::PayOption> script;
+    REQUIRE(manasolve::play::PlanCertificateScript(s, p, true, script));
+    REQUIRE(script.size() == 2);
+    GameState out = s;
+    {
+        manaoracle::RealPayScope pay(out, script);
+        TurnSolver::ApplyPlan(out, p, true);
+        CHECK_FALSE(pay.h.abandoned);
+        CHECK(pay.h.next == pay.h.script.size());
+    }
+    CHECK(out.players[0].hand.empty());
+}
+
+TEST_CASE("resource solver: an in-line haste grant brings mana dorks before their payoff")
+{
+    EnsureCards();
+    GameState s = Board({ "Forest", "Forest", "Llanowar Elves" },
+                        { "Priest of Titania", "Galadhrim Brigade", "Concordant Crossroads", "Llanowar Elves" });
+    TurnSolver::Plan p;
+    for (const char* nm : { "Priest of Titania", "Galadhrim Brigade", "Concordant Crossroads", "Llanowar Elves" })
+    { p.actions.push_back(Cast(s, nm)); }
+    manasolve::LineQuery q = manasolve::LineQueryFromPlan(s, p, true);
+    q.order = manasolve::OrderPolicy::NearestPayable;
+    manasolve::ResourceMemoClear();
+    std::unique_ptr<manasolve::IPaySolver> solver = manasolve::MakeSolver("resource");
+    REQUIRE(solver != nullptr);
+    const manasolve::Verdict v = manasolve::SolveChecked(*solver, q);
+    REQUIRE(v.kind == manasolve::Verdict::Payable);
+    CHECK(manasolve::CheckCertificate(q, v.cert).ok());
 }
 
 TEST_CASE("resource solver: a dual pays either colour, and the flow assigns it where it is needed")

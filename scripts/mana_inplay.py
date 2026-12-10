@@ -24,9 +24,8 @@ ARM_FLAGS = {
     "on": {"MTG_MANA_SOLVER_PLAY": True, "MTG_MANA_SOLVER_AUGMENT": False},
     "aug": {"MTG_MANA_SOLVER_PLAY": False, "MTG_MANA_SOLVER_AUGMENT": True, "MTG_MANA_SOLVER_AUGMENT_EXT": True},
     "augd": {"MTG_MANA_SOLVER_PLAY": False, "MTG_MANA_SOLVER_AUGMENT": True, "MTG_MANA_SOLVER_AUGMENT_EXT": False},
-    # session 8: augd + the fallback payer (MTG_MANA_FALLBACK_PAY: A pays a cast the engine's payment failed)
-    "augfb": {"MTG_MANA_SOLVER_PLAY": False, "MTG_MANA_SOLVER_AUGMENT": True, "MTG_MANA_SOLVER_AUGMENT_EXT": False,
-              "MTG_MANA_FALLBACK_PAY": True},
+    "augpc": {"MTG_MANA_SOLVER_PLAY": False, "MTG_MANA_SOLVER_AUGMENT": True, "MTG_MANA_SOLVER_AUGMENT_EXT": False,
+              "MTG_MANA_PLAN_CERT": True},
 }
 LINE = re.compile(r"^\[mana-play\] (.*)$")
 JOBLINE = re.compile(r"^(?P<job>\S+): played=(?P<played>\d+) avg=(?P<avg>\S+) digest=(?P<digest>\S+) ms=(?P<ms>\d+)"

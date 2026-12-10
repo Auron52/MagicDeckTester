@@ -61,7 +61,6 @@ void ResourceAugmentLandedClear();
 // PURE CONSUMER (augment's subset dominance, Play.cpp; session 8): candidate j of the prefilter's current (board, cands)
 // slot -- built, and its one-step model adds no supply (no new source, no growth), untaps / re-taps nothing, grants no
 // haste and is no hasteable dork. Call after ResourceAugmentMayPay for the subset holding j.
-bool ResourceAugmentCandPure(std::size_t j);
 // MTG_RESOURCE_ORDER_SEARCH (diagnostic): print this thread's per-game ordering census ([resource-order-stats]) and clear it.
 void ResourceOrderStatsDump(const char* job, int gi);
 void ResourceAugmentPrefilterStats(long long& asks, long long& refused, long long& rebuilds, long long& cand_builds);

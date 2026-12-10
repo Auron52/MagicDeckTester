@@ -1,0 +1,57 @@
+# Plan-level mana certificate: implementation scope (2026-12-10)
+
+## Observed need
+
+Prototype A as an augment admits a mana-rejected subset without changing its payment. The engine can then drop a later cast because an earlier cast chose a different tap. The single-cast fallback cannot repair the earlier choice: in the eight-game audit it recovered 0 A-admitted drops, while replay from the plan's starting board with A's whole-line certificate passed 26/55 AA, 416/448 EDF, 65/69 Niv and 55/55 Sea drops. The plan is the unit of payment.
+
+The Mirrorwing `Gold Rush, Elvish Mystic` example makes the boundary concrete. One Forest and Ignoble Hierarch pay Gold Rush; the Treasure it creates pays Mystic. After adding Gold Rush's guaranteed Treasure to A, the oracle's sampled T2 ENUM-GAP becomes an APPLY-DROP under the old payer. With `MTG_MANA_SOLVER_PLAY_AUDIT=1`, A's certificate passes the engine replay: `Ignoble Hierarch#39:B`, then `Treasure Token#0:G`. A per-cast retry has no way to recover the Hierarch's earlier tap choice.
+
+An Elves T2 example exposed a different admission boundary: Crossroads gives a newly cast Llanowar Elves haste, which funds Priest of Titania. A's full plan query pays it after a fixed haste-grant ordering, but the gate's subset query omits the Forest drop that today's flat-pool check credits. The augment gate must price that subset on its existing undecided land-drop projection; otherwise the land-aware consider site is never reached. The scalar odometer also skipped the subset before that gate. A conditional bail of that scalar bound, only when an active augment sees a haste grant and a mana creature it can affect, let A judge the emitted subset. The sampled Elves game moved from two `ENUM-GAP` to two `APPLY-DROP-ORDER` cases.
+
+## Existing hooks and their limits
+
+| Place | Current role | Certificate integration |
+|---|---|---|
+| `EnumeratePlansCore` gate and `Solve::consider` | Augment calls A only after today's mana checks refuse. | Mark the emitted plan when A admits it. Carry the mark through land, X, kicker, target and other plan variants. The gate's subset verdict is not a certificate for a final variant. |
+| `ApplyPlanDirect` in `TurnSolver.cpp` | Search and rollout apply the scored plan; many callers invoke the static function directly. | Re-ask A on the final plan at the entry to this function. The public `TurnSolver::ApplyPlan` wrapper alone misses most scored applies. Install one payment script around the entire apply. |
+| `AIEngine::TakeTurn` | Executes the committed plan using separate cast and activation paths. | Re-ask A on the chosen final plan before the first land or cast; install the same script route. The existing `RealPayScope` at the start of the committed plan is a suitable payment hook, but its D-derived `PlanPaymentScript` is executor-only today. |
+| `Certificate.cpp` | Converts A's per-step certificate into the oracle's `PayOption` script, and `CheckCertificate` replays it on a copy. | Extract a script only after a full, successful replay. A's `Payable` alone does not prove the engine can execute it (`CERT-SHAPE` and target/order differences exist). |
+
+The search and executor must use the same final-plan query and the same certificate-to-script conversion. The hook must be scoped to the plan, not a cast, because it keeps the earlier tap choices and the later Treasure/ritual/untap receipts together. `RealPayScope` is safe on a bill mismatch, but switching to the old payer after some scripted taps can still change the outcome; a copy preflight must pass before either world uses the script. An oracle or certificate replay (`manaoracle::t_hook` already set) must never recursively request another certificate.
+
+## Bounded prototype
+
+1. Carry an `A admitted` bit from both mana sites into plans. Re-ask A on each final plan **only when that bit is set**. This caps the new work to candidate lines A added. Do not solve every scored plan.
+2. Require `CheckCertificate` to pass on a copy. The query's step array is not always the engine's cast order: Mirrorwing's query lists Mystic before Gold Rush, while the engine's mint hoist casts Gold Rush first. A different `cert.order` is therefore usable when the full replay passes; count it separately. Exclude breakpoints and model refusals initially. This is a measurable first slice, not a claim of full recovery.
+3. Install the script in both apply worlds behind one default-off payment lever. Keep the gate's augment flag separate for the A/B. A final plan's `Payable` certificate is recalculated at apply, so variants added after enumeration are priced correctly. An undecided pre-combat land drop is simulated for the certificate query exactly as for the gate and consider sites. Without that projection, EDF's 950006 final-plan asks all looked unpayable despite the old engine paying many of them; after it, 164 of 214 asks have replay-verified certificates.
+4. A breakpoint ends the current payment segment. A continuation is a new plan on the new board and needs a new certificate; a script for the original full line cannot be carried through a draw/reveal and re-solve. First exclude plans with a breakpoint from the prototype and measure that exclusion before implementing segment support.
+5. Validate with A-admitted APPLY-DROP recovery, search/executor final-state identity, certificate failures, and paired held-out quality. A line counted as recovered only when every planned action resolves in both worlds. CPU is measured on the same pooled batch as quality; the extra solve and replay per marked final plan are counted separately.
+
+The second recovery path is a plan today's checks admitted but whose old payer drops an action. Detecting that only after an apply is too late to change the earlier taps. A rollback would trial the plan on a copy, identify a drop, then re-ask A and replay from the original board. Do this only after the marked-plan path is measured; it adds an apply copy to far more plans and needs a separate cost measurement.
+
+The first marked-plan audit (eight held-out games on each of six decks) found 235 applied marked plans whose old payer dropped an action; 42 replayed with A's checked certificate. EDF supplied 12 of 40, Niv 5 of 49, Sea 25 of 55, and Elves and Jumbo 0 of 17 and 74. All 48 games had the same final state and win turn with the certificate flag off and on, so the sample shows a real capability at candidate applies, not yet a selected-game improvement. EDF's failing certificates often try to tap a land that the engine's deterministic Cloud of Faeries untap did not return; the resource model searches an untap selection the engine does not necessarily make. A successful flow is therefore only a proposed payment, and full replay remains mandatory.
+
+That initial audit checked the oracle's strict hook, while the live `RealPayScope` safe hook also requires each
+script entry's `what` field to equal the actual cost. The derived entries said `step N`, so the safe hook abandoned
+them and the 42 were **potential** rescues only. The implementation now maps those labels to pinned bill strings
+and preflights the safe hook on a copy of the original start board. On ten Mirrorwing seeds this changes the
+oracle's `APPLY-DROP` count from 83 under augment alone to 56 with the corrected certificate path; 27 of 46 marked
+old-payer drops passed safe replay. The corrected six-deck eight-game paired audit passed final-state and win-turn
+identity on all 48 games, with 42 of 243 marked old-payer drops safely replayed during search. Its measured helper
+time was 2.3% of Sea and 0.4% of EDF game CPU, with smaller shares elsewhere; the sample is too small and contended
+for a quality or net CPU conclusion.
+
+The precise untap mismatch is a choice coupling. A's `UntapSelect` explores a count vector over land classes, while
+`EtbUntapLands` chooses the highest-yield *currently tapped* lands after the preceding payments. Which lands are
+currently tapped depends on the earlier flow choice, so simply sorting A's classes by yield did not repair the
+EDF sample (the experimental change was reverted). A later certificate-repair pass could let engine replay reject
+an unfaithful untap candidate and ask A for another candidate. That search belongs at the final-plan payment
+boundary, where the sample shows it is rare, with a measured retry cap; it should not multiply every gate query.
+
+## Coverage boundary and design decision
+
+A models common resource-time effects. It can return `Unmodeled` for dynamic effects, and its scalar prefilter must stand aside for any one-step model with `soft_unmodeled` supply. Otherwise the prefilter may reject a line the engine can pay without ever asking A. The Mirrorwing trace exposed this: all 748 augment asks in that game stopped at the prefilter before Gold Rush's Treasure was modelled.
+
+Prototype D's engine replay is a strong certificate source for an unsupported mechanic, but its measured cost as a general enumerator check is structural: Sea +235% and Jumbo +9,550% estimated whole-game CPU, with 79.2% of its queries proving unpayability by an average 160 applies. D may be useful as a rare, explicit fallback after an A `Unmodeled` verdict, subject to an in-play frequency and cost measurement; it cannot silently become the ordinary gate. The complete mana-clean ledger, grouped by root cause, remains the acceptance measure for whether A plus a bounded fallback covers the full gamut at a reasonable development cost.
+
+No adoption or ground-truth change follows from this scope document. The prototype branch remains separate until the quality, recovery and CPU measurements are available for the user's decision.

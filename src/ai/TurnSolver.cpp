@@ -71311,6 +71311,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         if (fill_j >= 0) { best_fill_action = fill_action; }
         best.value          = rank_value;
         best.wins_this_turn = wins;
+        best.mana_solver_added = manasolve::play::AugmentOn() && sv == 1;
         best_mask           = mask;
     };
 
@@ -80460,6 +80461,18 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
                             BpPrefixSnap* bp_capture, const BpPrefixSnap* bp_resume,
                             int caller_line)
 {
+    // First slice of plan-level certificate payment: only a final plan A added, with a replay-verified
+    // action order and no breakpoint or deferred main-2 tail. The executor calls the same helper.
+    std::optional<manaoracle::RealPayScope> plan_cert_pay;
+    if (plan_in.mana_solver_added && manasolve::play::PlanCertificateOn()
+        && out_breakpoint == nullptr && bp_capture == nullptr && bp_resume == nullptr
+        && !TurnSolver::PlanOpensBreakpointForPayment(state, plan_in)
+        && (!is_pre_combat || !ResolveProvider(state).MayDeferToPostCombat()))
+    {
+        std::vector<manaoracle::PayOption> script;
+        if (manasolve::play::PlanCertificateScript(state, plan_in, is_pre_combat, script))
+        { plan_cert_pay.emplace(state, std::move(script)); }
+    }
     const int m2_seen0 = std::exchange(t_m2_tail_seen0_in, 0);
     // THE POST-COMBAT TAIL (TurnSolver::SplitPostCombatTail): a main-1 plan whose deferred actions execute after
     // combat applies WITHOUT them here; they ride the state (GameState::m2_tail) to SimulateCombat's end. A RESUMED
@@ -83276,11 +83289,6 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 SetPermTapped(state, state.active_player_index, reserved_host, false);
                 if (!paid_ok) { paid_ok = TapForCostDirect(state, pay_bill, is_creature); }
             }
-            // MTG_MANA_FALLBACK_PAY (manasolve/Play.h; DEFAULT OFF): only now that the engine's payment has failed, ask
-            // prototype A for this one cast on the board as it stands and pay by its certificate (a SAFE hook).
-            if (!paid_ok && riders.src_action != nullptr && manasolve::play::FallbackActive() && !oracle_owns
-                && riders.src_action->card_name == def.card.m_name)
-            { paid_ok = manasolve::play::FallbackPay(state, *riders.src_action, [&] { return TapForCostDirect(state, pay_bill, is_creature); }); }
             _esp.End(paid_ok);
             if (!paid_ok && cast_haste_from_mana) { UndoHasteFloatTake(state); cast_haste_from_mana = false; }
             if (paid_ok)
@@ -95366,6 +95374,32 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     // (The PUTS-LAST retry that lived here is gone: a Vial put is sequenced like a cast of its card,
     // USER 2026-10-06, so a Pirate put that ranks after Daring Buccaneer is still in hand for the
     // reveal under the ordinary pricing -- SameSubsetRevealSurcharge prices the put at its position.)
+    // A fresh mana creature can tap after a grant in this same line. The scalar odometer otherwise never emits
+    // that subset. Keep the gate's virtual land projection on this narrow family too: projecting a land for every
+    // mana refusal enlarged AA's search menu and delayed gi950158 by a turn, although AA has no haste grant.
+    bool augment_haste_chain = false;
+    if (manasolve::play::AugmentOn())
+    {
+        for (const Action& g : cands)
+        {
+            if (g.kind != Action::Kind::CastFromHand || g.def == nullptr) { continue; }
+            const CardParams& gp = g.def->params;
+            if (!gp.grants_haste && gp.other_nontoken_enters_counter_haste <= 0) { continue; }
+            for (const Action& d : cands)
+            {
+                if (d.kind != Action::Kind::CastFromHand || d.def == nullptr || !d.def->card.IsCreature()
+                    || (d.def->tmpl != CardTemplate::ManaDork && !d.def->params.mana_rock)) { continue; }
+                bool covers = gp.affects_all_creatures || gp.other_nontoken_enters_counter_haste > 0;
+                if (!covers)
+                {
+                    for (const std::string& sub : gp.subtypes_affected)
+                    { for (const std::string& ds : d.def->card.m_subtypes) { covers |= sub == ds; } }
+                }
+                if (covers) { augment_haste_chain = true; break; }
+            }
+            if (augment_haste_chain) { break; }
+        }
+    }
     auto eval_and_push = [&](const std::vector<int>& sel) { eval_and_push_body(sel); };
     // FreshMintSpendableNow, asked once per walk (Maze's End P1): a predicate of the const board alone, lazily
     // memoised -- the lockstep twin of SolveUncachedBody's fresh_mint_now. Byte-identical by construction.
@@ -97085,7 +97119,11 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         auto aug_admit = [&]() -> bool
         {
             if (sv >= 0 || manaoracle::t_gate_observe || !manasolve::play::AugmentOn()) { return false; }
-            if (!manasolve::play::AugmentAdmits(manasolve::shadow::Site::Gate, state, cands, sel, /*plan_land=*/false)) { return false; }
+            // The haste-chain family needs the same undecided land the flat pool and the land-aware consider site
+            // credit. Other augment asks retain the current-board gate; projecting every land enlarged the menu
+            // without a corresponding payment/recovery path (AA gi950158), costing quality and CPU.
+            if (!manasolve::play::AugmentAdmits(manasolve::shadow::Site::Gate, state, cands, sel,
+                                                is_pre_combat && augment_haste_chain)) { return false; }
             sv = 1;
             _ct.label = "solver-add";
             return true;
@@ -97662,6 +97700,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         plan.wins_this_turn = wins;
         plan.sacfod_admit   = sacfod_admit;      // MTG_SAC_FODDER_MENU (both false with the lever off)
         plan.sacfod_credit  = sacfod_credited;
+        plan.mana_solver_added = manasolve::play::AugmentOn() && sv == 1;
         plan.freshmode_choice = fresh_tag ? 1 : 0;   // fresh-spend priced at the base (MTG_MINT_CREDIT_EXACT)
         plan.pump_waste     = SubsetPumpWasted(state, cands, sel);   // ordering-only tie-break flag
         plan.atk_forfeit    = SubsetAttackForfeit(state, cands, sel);   // ordering-only (gated OFF)
@@ -98573,7 +98612,9 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     // tried first and under-counted the {X}-pip forgiveness, silently skipping the gi=22 no-draw
     // go-off position at the odometer). Armed only when the flag is on, she is castable from hand
     // and a reducer is among the cands -> every other configuration byte-identical.
-    const int mana_bound = (any_hinata_credit || manaoracle::t_gate_observe)   // (the oracle's observe mode: no mana bound)
+    // This candidate-set predicate was computed before the evaluator so both the odometer bound and its mana
+    // gate use the same narrow haste-chain condition.
+    const int mana_bound = (any_hinata_credit || manaoracle::t_gate_observe || augment_haste_chain)
         ? std::numeric_limits<int>::max()
         : ManaPruneBound(pool, cands,
                          // + the spectacle plan credit's most-forgiven mana (0 unless it is live).
@@ -98673,7 +98714,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     // ...and the FIRST-EQUIP WAIVER (Forge Anew / Kili): the gate's terms bake each equip's printed
     // generic, so the waived equip would be charged in full -- the same bail, to the waiver-aware
     // scalar bound (waiver_bound above). The haste-dork precedent; the gate is default OFF.
-    if (SelectionExactManaGateEnabled() && gate_relevant && !any_haste_dork
+    if (SelectionExactManaGateEnabled() && gate_relevant && !any_haste_dork && !augment_haste_chain
         && enter_haste_unlock.empty() && growth_bound == 0 && land_growth_bound == 0
         && !any_hinata_credit && !spec_ctx.live && !any_storied && !manaoracle::t_gate_observe
         && !sacfod.live)   // MTG_SAC_FODDER_MENU: its terms cannot see plan-made fodder -- the same bail
@@ -154061,6 +154102,11 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
 void TurnSolver::ApplyPlan(GameState& state, const Plan& plan, bool is_pre_combat)
 {
     ApplyPlanDirect(state, plan, is_pre_combat);
+}
+
+bool TurnSolver::PlanOpensBreakpointForPayment(const GameState& state, const Plan& plan)
+{
+    return PlanOpensBreakpoint(state, plan) != 0;
 }
 
 void TurnSolver::ApplyPlanWithRecordsForTest(GameState& state, Plan& plan, bool is_pre_combat)

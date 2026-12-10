@@ -1039,10 +1039,11 @@ void EffectOfReducer(const Step& st, int pos, std::vector<Reducer>& reds, LineMo
 
 void EffectOfTreasureMaker(const Step& st, int pos, LineModel& m)
 {
-    for (int i = 0; i < st.def->params.etb_creates_treasures; ++i)
+    const int count = st.def->params.etb_creates_treasures + st.def->params.creates_treasures;
+    for (int i = 0; i < count; ++i)
     {
         Source src;
-        src.name = "Treasure";
+        src.name = "Treasure Token";
         src.avail = TAfter(pos);
         src.one_shot = true;
         src.num = -3000 - pos * 8 - i;
@@ -1166,7 +1167,9 @@ void CastUnmodeled(const GameState& s, const Step& st, int pos, LineModel& m)
 {
     const CardParams& q = st.def->params;
     const std::string nm = st.def->card.m_name.str();
-    if (q.creates_treasures > 0) { m.soft_unmodeled.push_back("treasure trigger: " + nm); m.enabler_effect[pos] = true; }
+    // The base spell's Treasure is modelled above. A copy effect may create more; that extra supply remains soft.
+    if (q.creates_treasures > 0 && q.solo_target_trick)
+    { m.soft_unmodeled.push_back("possible copied treasure trigger: " + nm); m.enabler_effect[pos] = true; }
     if (q.land_tap_bonus > 0) { m.soft_unmodeled.push_back("land-tap amplifier: " + nm); m.enabler_effect[pos] = true; }
     if (q.untap_x_mana_sources) { m.soft_unmodeled.push_back("untap ritual: " + nm); m.enabler_effect[pos] = true; }
     if (q.cost_less_per_basic_land_type > 0 || q.cost_less_controlled_dragon_mv || q.cost_less_per_life_below_start)
@@ -1583,7 +1586,7 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
             if ((cp.mana_rock || st.def->tmpl == CardTemplate::ManaDork) && !cp.is_land_aura) { EffectOfManaPermanent(s, st, ip, m); }
             if (cp.ritual_floating_mana > 0) { EffectOfRitual(st, ip, m); }
             if ((!cp.reduces_spell_color.empty() || !cp.reduces_spell_subtype.empty()) && !order_free) { EffectOfReducer(st, ip, reds, m); }
-            if (cp.etb_creates_treasures > 0) { EffectOfTreasureMaker(st, ip, m); }
+            if (cp.etb_creates_treasures > 0 || cp.creates_treasures > 0) { EffectOfTreasureMaker(st, ip, m); }
             if (cp.etb_untap_lands > 0) { EffectOfUntapLands(st, ip, m); }
             EffectOfScalerGrowth(s, st, ip, m);
             CastUnmodeled(s, st, ip, m);
@@ -2171,12 +2174,12 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
                 o.what = "tap-ahead";
                 cert.script.push_back(o);
                 manaoracle::PayOption pay;
-                pay.stash = sp.stash; pay.stash_haste = sp.stash_haste; pay.what = "step";
+                pay.stash = sp.stash; pay.stash_haste = sp.stash_haste; pay.what = st.pins.cost.ToString();
                 if (m.pays[p] != 0) { cert.script.push_back(pay); }
                 continue;
             }
             if (m.pays[p] == 0) { continue; }
-            o.stash = sp.stash; o.stash_haste = sp.stash_haste; o.what = "step";
+            o.stash = sp.stash; o.stash_haste = sp.stash_haste; o.what = st.pins.cost.ToString();
             cert.script.push_back(o);
         }
     }
@@ -2346,6 +2349,9 @@ public:
         std::string key = BoardPart(q).key;
         AppendLineKey(q, let, key);
         if (q.augment) { KeyInt(key, -2); KeyInt(key, q.augment_ext ? 1 : 0); }
+        // Gate queries omit the certificate to save work. A final-plan payment must not reuse their cached
+        // Payable verdict without its taps, so keep certificate-bearing augment queries in a separate memo slot.
+        if (q.augment && q.want_cert) { KeyInt(key, -3); }
         t_last_key = key;
         auto it = t_memo.find(key);
         if (it != t_memo.end())
@@ -2440,6 +2446,21 @@ private:
         return Feasible(m, val);
     }
 
+    static bool GrantHastesDork(const Step& grant, const Step& dork)
+    {
+        if (!HasteGrantsOn() || grant.kind != StepKind::Cast || dork.kind != StepKind::Cast
+            || grant.def == nullptr || dork.def == nullptr || grant.action.kind != Action::Kind::CastFromHand
+            || dork.action.kind != Action::Kind::CastFromHand || !dork.def->card.IsCreature()
+            || (dork.def->tmpl != CardTemplate::ManaDork && !dork.def->params.mana_rock)) { return false; }
+        const CardParams& g = grant.def->params;
+        if (g.other_nontoken_enters_counter_haste > 0) { return true; }
+        if (!g.grants_haste) { return false; }
+        if (g.affects_all_creatures) { return true; }
+        for (const std::string& sub : g.subtypes_affected)
+        { for (const std::string& ds : dork.def->card.m_subtypes) { if (sub == ds) { return true; } } }
+        return false;
+    }
+
     static bool IsEnabler(const LineQuery& q, const BoardModel& bm, int step)
     {
         // An enabler changes supply, yields or costs for LATER steps (§6.3): asked by building a one-step line.
@@ -2447,7 +2468,14 @@ private:
         LineModel m = BuildLine(q, bm, one);
         const Step& st = q.steps[static_cast<std::size_t>(step)];
         // A land Aura is an enabler even when its host is not on the board alone: the host may be the line's land.
-        return m.enabler_effect[0] || st.kind == StepKind::Land || (st.def != nullptr && st.def->params.is_land_aura);
+        if (m.enabler_effect[0] || st.kind == StepKind::Land || (st.def != nullptr && st.def->params.is_land_aura)) { return true; }
+        for (int i = 0; i < static_cast<int>(q.steps.size()); ++i)
+        {
+            if (i == step) { continue; }
+            const Step& other = q.steps[static_cast<std::size_t>(i)];
+            if (GrantHastesDork(st, other) || GrantHastesDork(other, st)) { return true; }
+        }
+        return false;
     }
 
     // The engine rule's reorders of the anchor (the order rule; see OrderRuleOn), excluding the anchor itself.
@@ -2463,7 +2491,28 @@ private:
         auto mv = [&](int i) { return q.steps[static_cast<std::size_t>(i)].pins.cost.ManaValue(); };
         std::stable_sort(cheap.begin(), cheap.end(), [&](int a, int b) { return mv(a) < mv(b); });
         cheap.insert(cheap.end(), plain.begin(), plain.end());
-        for (const std::vector<int>* o : { &hoist, &cheap })
+        std::vector<int> haste = cheap;
+        bool haste_pair = false;
+        for (int grant : cheap)
+        {
+            auto at = std::find(haste.begin(), haste.end(), grant);
+            if (at == haste.end()) { continue; }
+            auto first_dork = at;
+            for (auto it = haste.begin(); it != at; ++it)
+            { if (GrantHastesDork(q.steps[static_cast<std::size_t>(grant)], q.steps[static_cast<std::size_t>(*it)]))
+              { first_dork = it; break; } }
+            if (first_dork != at)
+            {
+                const std::size_t slot = static_cast<std::size_t>(first_dork - haste.begin());
+                haste.erase(at);
+                haste.insert(haste.begin() + static_cast<std::ptrdiff_t>(slot), grant);
+                haste_pair = true;
+            }
+        }
+        const std::vector<const std::vector<int>*> candidates = haste_pair
+            ? std::vector<const std::vector<int>*>{ &haste, &hoist, &cheap }
+            : std::vector<const std::vector<int>*>{ &hoist, &cheap };
+        for (const std::vector<int>* o : candidates)
         {
             if (*o == anchor) { continue; }
             if (std::find(out.begin(), out.end(), *o) != out.end()) { continue; }
@@ -2850,7 +2899,7 @@ void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::siz
     const std::vector<int> ord{ 0 };
     const LineModel m = BuildLine(q1, b1, ord, /*order_free=*/true);
     const Step& st1 = q1.steps[0];
-    if (!m.hard_unmodeled.empty()
+    if (!m.hard_unmodeled.empty() || !m.soft_unmodeled.empty()
         || (st1.def != nullptr && (!st1.def->params.reduces_spell_color.empty() || !st1.def->params.reduces_spell_subtype.empty())))
     { finish(); return; }
     for (const Demand& d : m.demands)
@@ -3127,13 +3176,6 @@ int ResourceAugmentMemoProbeOn(const GameState& board, const std::vector<Action>
     return AugProbeWith(P, board, acts, sel, ext);
 }
 void ResourceAugmentLandedClear() { t_augpre_landed.clear(); }
-bool ResourceAugmentCandPure(std::size_t j)
-{
-    if (j >= t_augpre.c.size()) { return false; }
-    const AugCand& o = t_augpre.c[j];
-    return o.state == 1 && o.news == 0 && o.bonus == 0 && o.untap_n == 0 && o.retap_n == 0 && !o.grant && !o.hasteable_dork;
-}
-
 void ResourceOrderStatsDump(const char* job, int gi)
 {
     if (!OrderSearchDiagOn()) { return; }
