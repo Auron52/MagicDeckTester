@@ -634,3 +634,8 @@ analysis):
   is clarivoyantly near the top."* So in the menu3/5/7 A/B a lower N winning on turns is NOT evidence for it (the
   search sees the library order, so a small keep-back draw pays mostly when the piece is clairvoyantly on top). Read
   the arms for COST; N = 5 is the USER's pick unless cost says otherwise.
+- USER: *"it might actually be a good idea to go even higher for both pieces, since the odds of drawing them both is
+  pretty low even with X=5. Unless we happen to have one in hand, but then we should play that one."* Keep-backs now
+  count only pieces neither on the battlefield nor in hand; the BOTH keep-back needs `MTG_COIN_GEYSER_MIN_DRAW_BOTH`
+  (default 10; P(both in 10 of ~45) ~ 0.4 vs ~0.13 at 5). Arms: menu5 (5/10), both5 (+discard), disc, menu3, menu7,
+  menu5b5 (5/5).
