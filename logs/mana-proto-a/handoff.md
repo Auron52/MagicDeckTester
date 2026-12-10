@@ -8,7 +8,10 @@ IDENTICAL). The §9.3 report is `docs/design/mana-proto-a-report.md`; its five-d
 ## Session 7 (2026-12-10) -- augment CPU, extension OFF, R15, ordering cases -- READ THIS FIRST
 - USER rulings: unchanged from session 6 (verbatim below, in the Session 6 section). The target for augment stays "a few
   percent CPU at most on every deck, budget essentially untouched"; ordering cases are PROPOSALS only (USER agrees each).
-- Commits: `bb2508658` (code: cuts, R15, key fixes, ext OFF, diagnostics) + the session-7 report / handoff commit.
+- Commits: `bb2508658` (code: cuts, R15, key fixes, ext OFF, diagnostics), `a91a2fff7` (session-6 agent: test rename + my R15
+  unit tests), `14a810716` (CI notes), `bc11a9b6a` (report, reports, regression outputs) + this handoff commit.
+- Checks: lever-off play == HEAD `2b80aabba` on 96 games (`s7/ident/run.log`, sorted: IDENTICAL); manasolve unit tests
+  20/20 (`mtg-test --source-file=*manasolve*`, incl. the two R15 tests); PREFILTER/KEY checks 0 on 24 games x 6 decks.
   Report: `docs/design/mana-proto-a-report.md` §1.1 (session-6 per-fix rows), §9.2 (Elves corrected), §9.3 (ip500s6
   4-arm table + extension decision), §9.4 (ordering cases), §9.5 (CPU diagnosis, cuts, funnel), §9.6 (R15).
 - Binary of every session-7 measurement: `build/scratch/mana-proto-a/s7/mtg-g11` (= `bb2508658` src).
