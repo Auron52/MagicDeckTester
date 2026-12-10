@@ -45,23 +45,25 @@ when both are chosen in one plan; it does not make either spell mandatory.
 
 These are the decisions created by the 14 spells and the deck's lands. A choice
 marked *searched* remains a real option in the simulator; the stated preference
-is its candidate order. The keep-bucket rules cited here live on the separate
-`donate-buckets` branch until their held-out and blind checks finish.
+is its candidate order. The keep-bucket rules are implemented in this
+worktree but remain OFF after held-out and known-top-blind checks. Control
+pruning and our Illusions upkeep payment rule are ON; main-2-only and the
+strict cast order are OFF after their paired tests.
 
 | When | Choice and order |
 |---|---|
-| During the main phase | A land drop may precede a cast when its mana is needed, or follow Brainstorm/Ponder through the draw breakpoint. With `MTG_DONATE_M2_ONLY`, it is searched in main 2. A fetch cracks when played; prefer the shuffle after a Brainstorm put-back or unwanted Ponder top, subject to mana needs. Fetch target remains searched. |
+| During the main phase | A land drop may precede a cast when its mana is needed, or follow Brainstorm/Ponder through the draw breakpoint. The tested `MTG_DONATE_M2_ONLY` arm searches it in main 2; that arm is OFF. A fetch cracks when played; prefer the shuffle after a Brainstorm put-back or unwanted Ponder top, subject to mana needs. Fetch target remains searched. |
 | Gitaxian Probe | The mana or 2-life payment is searched. Revealing the passive opponent's hand and drawing are automatic. |
 | Brainstorm | Draw three, then put two cards back. The proposed bucket ranking sheds expendable cards first, including Persecutor when Illusions fills the win slot; the two-card choice remains searched under the current put-back lever. |
 | Ponder | Order the three looked cards, then keep or shuffle. Proposed bucket order puts needed cards first and shuffles when no looked card fills an open slot. The single-disposition restriction is still under root-cause review. |
 | Preordain | Proposed bucket order keeps needed cards on top and bottoms the rest; the firm per-card verdict is under the same review. |
-| Thoughtseize / Memory Lapse | Targeting is searched when a legal target exists; the passive opponent usually supplies none. The proposed control prune removes both autonomous casts. |
-| Innocent Blood | Creature sacrifice is automatic in the usual one-Persecutor board. The proposed control prune offers it when our Persecutor is out. |
+| Thoughtseize / Memory Lapse | Targeting is searched when a legal target exists; the passive opponent usually supplies none. The adopted control prune removes both autonomous casts. |
+| Innocent Blood | Creature sacrifice is automatic in the usual one-Persecutor board. The adopted control prune offers it when our Persecutor is out. |
 | Toxic Deluge | Search X and the life payment; only offer it autonomously while we control Persecutor. X must reach its toughness to remove the lock. |
 | Dig Through Time | Search the delve count and the two cards taken, then bottom the others. The proposed bucket ranking prefers needed cards for the take. |
 | Treasure Cruise | Search the delve count, then draw three automatically. |
 | Puca's Mischief upkeep | Search decline and legal exchange pairs. Prefer sending Persecutor when the opponent is already at nonpositive life, otherwise the oldest Illusions. Its exchange resolves before our Illusions cumulative upkeep obligation. |
-| Illusions upkeep | Pay to keep our Illusions unless Puca transferred it before the obligation. An unaffordable payment sacrifices it. The proposed provider restriction removes voluntary decline, with the USER's first-upkeep, spare-copy exception under a separate arm. |
+| Illusions upkeep | Pay to keep our Illusions unless Puca transferred it before the obligation. An unaffordable payment sacrifices it. The adopted provider restriction removes voluntary decline; the USER's first-upkeep, spare-copy exception remains a separate OFF arm. |
 | Illusions enter / leave | Gain 20 on entry; its current controller loses 20 when it leaves. These triggers have no choice. |
 | Donate | Search a legal nonland permanent to transfer, including an Illusions cast earlier in the same plan or Persecutor after it attacks. The target, not the cast rank, selects the win line. |
 
@@ -73,10 +75,11 @@ and Donate make the win line. Illusions' leave trigger kills on the opponent's
 upkeep; a Persecutor still under our control at that time would prevent that
 loss. This is a hand-ranking decision, separate from the cast order above.
 
-## Checks before adoption
+## Measured adoption verdict
 
-Compare against the generic order on paired held-out d3 and d5 games: win
-turn, search units, wall time, and every slower game. Check the order report,
-the real applied sequence, and the interaction of Brainstorm, fetches and
-the delve spells. A separate A/B measures main-2-only timing, so its effect
-is not attributed to this order.
+The paired held-out d3/d5 order test, order report, and slower-game traces
+are in `analysis-Donate.md`. The revised strict order moved d3 average win
+turn from 5.25 to 5.40 and d5 from 5.25 to 5.30, with no faster game and
+more search units. It stays OFF. The separate main-2-only trial also stays
+OFF after slower held-out and blind games. This table remains the complete
+draft order for future narrower trials.
