@@ -172,7 +172,8 @@ picker's list; `MDT_DUEL_REPLAY_DIR` overrides the root). Any duel batch run wit
 block, or the why panel is empty. A set:
 
 ```
-python3 scripts/duel_replay.py pick --out build/scratch/duel/replays/<set>      # ~2 duels per opponent deck
+python3 scripts/duel_replay.py sample --out build/scratch/duel/replays/<set>    # 5 random seed pairs per opponent deck (set1: rng seed 20261210)
+# (or: pick --out ... --per-deck 2  -- one EE win + one EE loss per deck from earlier results)
 mtg --batch build/scratch/duel/replays/<set>/manifest.json --threads N --cards-json src/cards/data/cards.json \
     --game-trace-dir build/scratch/duel/replays/<set>/trace --game-log-dir build/scratch/duel/replays/<set>/logs
 python3 scripts/duel_replay.py index build/scratch/duel/replays/<set> --commit <sha>
