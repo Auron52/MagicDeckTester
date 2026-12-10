@@ -92,7 +92,7 @@ and re-measured. Default ON once better or equal under the blind, cheaper, and w
 
 | Lever | Default | What it does |
 |---|---|---|
-| `MTG_DONATE_CONTROL_PRUNE` | OFF (pending the A/B; the USER has ruled to prune) | `DonateProvider::OffersCastNow`: Thoughtseize and Memory Lapse never offered; Innocent Blood only while we control an Abyssal Persecutor. Toxic Deluge keeps its existing unflagged rule. Never in human play or under `MTG_UNPRUNED`. |
+| `MTG_DONATE_CONTROL_PRUNE` | ON after ab2/rc1; `=0` restores offers | `DonateProvider::OffersCastNow`: Thoughtseize and Memory Lapse never offered; Innocent Blood only while we control an Abyssal Persecutor. Toxic Deluge keeps its existing unflagged rule. Never in human play or under `MTG_UNPRUNED`. |
 | `MTG_DONATE_KEEP_BUCKETS` | OFF | `donatebuckets::DonateBucketRank` drives the cleanup discard's shed order, Ponder's default (keep in bucket order iff a looked card fills an open bucket, else shuffle) and Preordain's default (bucket fillers on top in bucket order, the rest bottomed). |
 | `MTG_DONATE_BUCKET_RESTRICT` | ON under the buckets | The buckets RESTRICT: the cleanup discard is one candidate; Ponder's searched fan is the bucket disposition alone (`ReorderSingleCandidate`); Preordain's per-card verdicts and kept order are firm (`ScryVerdict` / `ScryKeptOrder`). `=0`: ordering only (the bucket pick is candidate 0 of every fan, all still searched). |
 | `MTG_DONATE_PUTBACK_BUCKETS` | OFF (proposed, pending the USER) | Brainstorm's put-back ranking (read per card) and Dig Through Time's take ranking follow the buckets. Ordering only. With the buckets on and this off, the put-back stays on the generic shed order. |
@@ -175,7 +175,10 @@ held-out s7007 x25. Complete (420/420 games), all games won:
 | PBO | 5.400 | 0.75 | 5.240 | 0.75 | 5.500 / 5.500 |
 | PBT | 5.280 | 0.49 | 5.240 | 0.46 | 5.500 / 5.500 |
 
-Owed: the final table, the per-game faster/slower lists (`cmp.py <m.err> x`), and the recovery check on the slower games.
+The control prune P is adopted DEFAULT ON. Its only slower held-out game at normal budget, gi24, wins T6 versus
+base T7 at 10x budget at both depths; no held-out game remains slower after recovery. This meets the USER's
+adoption bar while cutting units about 30%. Bucket and put-back arms retain unresolved ho gi18 and tr gi0 losses;
+the recovery/blind evidence and first divergent actions are in `logs/donate/buckets-status.md`.
 
 ## 9. Sections 5 and 6: what was built (2026-12-10)
 
