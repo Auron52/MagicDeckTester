@@ -1,6 +1,7 @@
 #include <doctest/doctest.h>
 #include "core/LifeChanges.h"
 #include "core/HeuristicDefaults.h"
+#include "core/SpellEffects.h"
 
 namespace
 {
@@ -133,4 +134,21 @@ TEST_CASE("life lock: an unlocked simultaneous snapshot is not changed by a late
     CHECK(lifechange::ChangeNoEvents(s, 0, -5, &event) == -5);
     CHECK(lifechange::ChangeNoEvents(s, 0, -2) == 0);
     CHECK(s.players[0].life == 15);
+}
+
+
+TEST_CASE("life lock: gain primitives do not fire gain or loss bookkeeping through a lock")
+{
+    GameState s = LockedBoard();
+    s.dmg_events_armed = true;
+    GainLife(s, 0, 5);
+    CHECK(s.players[0].life == 20);
+    CHECK(s.players[0].life_gained_this_turn == 0);
+    s.battlefield[0].controller_index = 1;
+    OpponentGainsLife(s, 0, 7);
+    CHECK(s.players[1].life == 20);
+    CHECK_FALSE(s.opponent_lost_life_this_turn);
+    GainLife(s, 0, 3);
+    CHECK(s.players[0].life == 23);
+    CHECK(s.players[0].life_gained_this_turn == 3);
 }

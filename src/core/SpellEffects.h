@@ -12,6 +12,7 @@
 #include "EnvFlags.h"
 #include "GameSetup.h"                 // OpponentHeads(): 2HG second-face targeting + "each opponent"
 #include "GameState.h"
+#include "LifeChanges.h"
 #include "CreatureTypeCatalog.h"
 #include "HandEntry.h"                 // EnterHand: THE choke point every hand entry routes through
 #include "ManaPool.h"
@@ -2410,6 +2411,7 @@ inline void OpponentGainsLife(GameState& state, int controller_index, int amount
     if (amount <= 0) { return; }
     if (PlayersCantGainLifeNow(state)) { return; }
     int opp = 1 - controller_index;
+    if (lifechange::LockedNow(state, opp)) { return; } // before any gain-to-loss replacement
     // Screaming Nemesis's rest-of-game lock on the GAINING player (the opponent here). The gain simply
     // does not happen, exactly like the turn-scoped lock above (rulings: the rest of the effect still
     // resolves -- every caller's other effects are separate statements).
@@ -11448,6 +11450,7 @@ inline void FireOppLifeLossWatchers(GameState& state, int loser, int amount)
 inline void GainLife(GameState& state, int player, int amount)
 {
     if (amount <= 0) { return; }
+    if (lifechange::LockedNow(state, player)) { return; }
     if (PlayersCantGainLifeNow(state)) { return; }
     if ((state.cant_gain_life_rest_of_game_mask >> player) & 1u) { return; }   // Screaming Nemesis
     // Lifegain REPLACEMENT (Rhox Faithmender x2, Bilbo +1) -- armed decks only; identity otherwise.

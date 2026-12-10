@@ -7,3 +7,5 @@ Current stage: arithmetic primitives and seven focused fixture tests drafted; no
 Next: finish the160-site migration in [the plan](triple-triad-emperion-plan.md), route gain/loss/damage with actual life delta separate from damage dealt, implement early atomic cost validation at the legal payment step, snapshot simultaneous effects, fix replay undo/cache keys, then add the live Oracle card and full interaction fixtures. Build only through build.sh, serialize heavy work and respect the small-job lane. Root's Coin and Triple builds are in other checkouts and must remain untouched.
 
 The primary checkout's modified test/ref_bench.json and untracked Triple Triad decklist/build.lock/run4.pid belong to other work and are preserved. Never change user references or run the viewer from this worktree.
+
+The two shared gain entrypoints now reject a locked recipient before replacements or gain bookkeeping. Eight focused cases are drafted, still unbuilt. All loss/damage/payment/set/exchange call-site migration remains pending; this is not a complete Emperion implementation.
