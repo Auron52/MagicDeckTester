@@ -149,7 +149,17 @@ state (bisect). "fcd25" (1+8+16) isolates everything BUT the hidden order, which
   export holds N+1" notes were Living-Wished Vito / Tamanoa (25 notes in gate1_a). The permanent codec gains
   `chosen_color` / `chosen_player`: both sat in pad bytes, so the size guard missed them, and fc_diag 16 reported
   "battlefield [i] codec-equal" diffs (123 in gate1_a).
-* **gate2_c** (db4511044; gate1's arms + fcd57 = fcd25 with Y's real `scripted_upkeep_tutor`): see the result below.
+* **gate2_c** (db4511044; gate1's 480 duels + fcd57 = fcd25 with Y's real `scripted_upkeep_tutor`, 600 duels, one
+  BOX.lock batch): peer == inproc 60/60 off, 60/60 on; **fcd57 == inproc 60/60 off, 60/60 on**; fcd25 59/60 off (the
+  pin game) and 60/60 on; fcd8 23/60 and 11/60 (hidden order, NC). Fidelity notes 0 (gate1_a: 25), battlefield diffs
+  0 (gate1_a: 123). So with the hidden zones and Y's private plan pin set aside -- exactly what NC removes from the
+  in-process arm -- the scratch import reproduces the in-process forecast on all 120 bases. Remaining member diffs
+  are per-turn counters and main-1 stamps (inert, bisected above), Y's other private pins (`scripted_legend_keep`,
+  `scripted_doth_put`; NC clears them), `p0.suspended_cards` (exported; most likely the m_def memo, which fc_diag 16
+  does not resolve for suspended cards) and the extra-turn / islandize fields below.
+* **Part 2c (38ddafd2e):** the export carries `extra_turns` (pending_extra_turns / extra_turns_taken / in_extra_turn,
+  public, read by TurnSeq; cyclone e000_g09R) and `islandize_seen` (deck_has_islandize, a sticky stamp; merfolk
+  e024_g15nR). Neither moved play in gate2_c; carried because they are public and the forecast reads them.
 * **Final gate** waits for NC on feature/control-mode: rebase, rebuild, split == inproc on the g5 60 off + 60 on and
   a cand11-era identity set, peer_b (ScratchX) included.
 
