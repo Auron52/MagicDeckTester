@@ -79951,8 +79951,22 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         Card remand_x_card;
         if (remand_def != nullptr) { remand_x_card = *cast_card; }
         // Does the Remand counter X? Not when X can't be countered: then X resolves after it.
-        const bool remand_countered = remand_def != nullptr && remand_chain_def == nullptr
-                                   && !def.params.cant_be_countered;
+        const bool remand_countered0 = remand_def != nullptr && remand_chain_def == nullptr
+                                    && !def.params.cant_be_countered;
+        // DUEL: the other side's PUBLIC Vodalian Hexcatcher (GameState::duel_hex_search; search and rollout only -- the
+        // executor's spell meets the real counter in the other side's after-cast window). The spell is paid; it is
+        // countered iff we cannot pay the {1} now, and then it never resolves (the REMAND skip below), goes to the
+        // graveyard, and the other side sacrifices a Merfolk (DuelHexcatcherFodderIndex). Ripple / Remand casts are
+        // left alone (no duel deck casts either).
+        bool hex_countered = false;
+        if (state.duel_hex_search && remand_def == nullptr && !rip_precast && !def.card.IsCreature()
+            && !def.params.cant_be_countered && DuelOtherSideShowsHexcatcher(state))
+        {
+            ManaCost one;
+            one.generic = 1;
+            hex_countered = !AvailableManaPool(state).CanPay(one);
+        }
+        const bool remand_countered = remand_countered0 || hex_countered;
         // Lurrus: the cast is paid, so its permission is spent (the executor spends at the same point).
         if (gy_cast_src >= 0) { ConsumeGyCastPermission(state, state.active_player_index, gy_cast_src); }
         if (from_top) { ap.library.DrawTop(); }
@@ -80641,7 +80655,21 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
         }
 
         bool direct_damage_resolved = true;
-        if (remand_countered) { /* X is back in hand: nothing resolves (see the REMAND block) */ }
+        if (remand_countered)
+        {
+            /* X is back in hand: nothing resolves (see the REMAND block) */
+            if (hex_countered)
+            {
+                // Countered by the Hexcatcher: X to its owner's graveyard (CR 701.6a; a flashback cast is exiled,
+                // CR 702.34a), and the other side's Merfolk is sacrificed (the counter's cost).
+                Card self = def.card;
+                self.m_number = cast_number;
+                if (from_graveyard && def.params.flashback_cost) { state.exile.push_back(std::move(self)); }
+                else { ap.graveyard.push_back(UnkickedSpellCard(def, self)); }
+                const int fodder = DuelHexcatcherFodderIndex(state);
+                if (fodder >= 0) { SacrificePermanentAt(state, 1, fodder); }
+            }
+        }
         else if (def.tmpl == CardTemplate::DirectDamage)
         {
             NoncombatTriggerScope noncombat_scope(state);

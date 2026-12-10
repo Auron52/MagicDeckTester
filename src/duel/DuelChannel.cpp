@@ -2351,5 +2351,8 @@ void PrepareDuelState(GameState& s)
     // MTG_DUEL_TAX_PREPAY (default OFF): GameState::duel_tax_prepay's comment.
     static const bool s_tax_prepay = EnvOn("MTG_DUEL_TAX_PREPAY");
     s.duel_tax_prepay = s_tax_prepay;
+    // MTG_DUEL_HEX_SEARCH: GameState::duel_hex_search's comment.
+    static const bool s_hex_search = EnvOn("MTG_DUEL_HEX_SEARCH");
+    s.duel_hex_search = s_hex_search;
 }
 }  // namespace duel

@@ -608,6 +608,15 @@ struct GameState
     // the spell (OpponentResponses.cpp). A projection of the other side's play (it counters whenever we cannot pay), so
     // it is a lever. Visible board only: a Hexcatcher in the other side's hand is not seen. False outside duels.
     bool                     duel_tax_prepay = false;
+    // DUEL HEXCATCHER IN THE OWN-TURN SEARCH (MTG_DUEL_HEX_SEARCH; docs/design/duel-handoff.md cand11-fix): stamped on a
+    // duel side's state by PrepareDuelState. The search's cast (TurnSolver apply_one) models the other side's PUBLIC
+    // Vodalian Hexcatcher ("Sacrifice a Merfolk: Counter target noncreature spell unless its controller pays {1}"): a
+    // noncreature spell of ours resolves when we can still pay {1} after paying for it (the other side never counters
+    // then: we would pay, and it would lose the Merfolk for nothing -- its response menu's own rule), and is countered
+    // (graveyard; the other side sacrifices a Merfolk) when we cannot. Rules-correct: no extra cost, the {1} stays ours
+    // to spend later in the turn. The executor never applies it (the real counter is the other side's after-cast
+    // window). A model of the other side's play, so it is measured before it is a default. False outside duels.
+    bool                     duel_hex_search = false;
     // SCREAMING NEMESIS (2026-11-17): "If a player is dealt damage this way, they can't gain life for
     // the rest of the game." A per-PLAYER, rest-of-game designation: bit p = players[p] can't gain
     // life. Set only by the damage-reflection pipeline (core/DamageReflection.h) when a
