@@ -854,3 +854,35 @@ Handoff: .claude/worktrees/duel-replay/logs/duel/duel-replay-handoff.md.
 
 **Chain after these:** always-sweep arm (the held-loop data says it changes at most 2 of 3,100 results), viewer stage 1 on
 feature/control-mode, WP12a.
+
+### 12-10 ~12:30 UTC: cand11 regression root-caused. Branch wip/duel-cand11-fix 47da3b77c; handoff .claude/worktrees/duel-cand11-fix/logs/duel/duel-cand11-fix-handoff.md
+
+**Attribution of the 37 flips (cand10 win -> cand11 loss).** The own-end ties default caused none of them.
+
+| deck | flips | cause | count |
+|---|---|---|---|
+| Merfolk | 17 | WP10d opponent counters: Hexcatcher counters while EE is tapped out, plus one Sink into Stupor | 12 |
+| | | WP10b after-attackers lord exile | 1 |
+| | | WP10e early-plan shift | 2 |
+| | | WP9b refund butterflies | 2 |
+| Merfolk Turns | 9 | WP10e own-turn plan shift (Idyllic Tutor -> Opalescence over ramp; Opalescence or Grove before ramp) | 7 |
+| | | WP10b | 1 |
+| | | WP10b + WP10c Vial interaction | 1 |
+| Mill | 6 | WP10d hard counters (Drown in the Loch, Counterspell) | 5 |
+| | | WP10e | 1 |
+
+The WP10d flips are more accurate opponent modelling. The EE gap they expose is that EE's own-turn search does not see the counter (queued follow-up).
+
+**PARENT NOTE on MTG_DUEL_TAX_PREPAY (f6023416a, default off): it is NOT rules-correct and must not ship.**
+* What it does: EE's noncreature spells cost {1} more in the real game whenever a Hexcatcher is on the battlefield.
+* Why it is wrong: MTG has no prepaying of a "counter unless you pay" tax. The correct shape is the queued follow-up, where
+  the own-turn search sees the opponent's public counter and keeps {1} available, priced in the search.
+* It may be measured only as a diagnostic upper bound.
+
+**Arms queued in build/scratch/duel/c11fix/meas/** (build PID 3017001, then measure PID 3017420; marker meas/ALL.DONE):
+* identity;
+* tax-prepay;
+* ALWAYS-SWEEP on the 149 held duels (the USER question);
+* macro-off.
+
+A parent waiter is armed on the marker.
