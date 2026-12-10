@@ -35,6 +35,19 @@ oracle limitations. No ledger or ground truth edit.
 
 ## Remaining coverage
 
+### Completed first-stage results
+
+Both the original 1,242-game off/augd pool (194 jobs) and a certificate-enabled followup on the same 621 seeds
+(97 jobs) completed with engine rc=0 and driver rc=0. Every per-deck game count matches the manifest. The
+certificate arm's manifest/scope are in `s8/c11-t2-pc/`. Inputs, scope, class totals and signatures are preserved
+under `logs/mana-proto-a/conv11/`; report §13 summarises them.
+
+Admission gaps: 11 off -> 1 augd -> 1 augpc. Payer-drop reports: 0 off -> 41 augd -> 28 augpc. Elves' two
+ordering reports remain; the oracle also reports two Anti-Lifegain coverage gaps and 20 EDF unmodeled tap-ahead
+choices in every arm. All 28 remaining Mirrorwing drops are Ancestral Anger + Gold Rush signatures, which need
+the breakpoint-segment investigation excluded from the current certificate path. No turn-2 issue was reported
+on 64 decks in each arm. That is an opening-sample observation, not a full-game clean-deck result.
+
 A zero count here means no observed issue in the sampled turn-2 decisions. It is not full-game completeness,
 a clean mana-ledger verdict, or evidence that later costs are solved. The original full-gamut objective remains.
 Follow with selected later-turn cases using the cost evidence from the old attempts and the new signature

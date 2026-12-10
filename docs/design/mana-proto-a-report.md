@@ -926,3 +926,51 @@ was projected at another 12 hours. Do not resume that obsolete binary. The next 
 current source and smaller per-deck samples on the oracle-heavy decks, with its coverage stated explicitly.
 Reference safety passed all 145 checkouts/worktrees (`references_safe28.log`). The prototype remains default-off
 and unadopted; no ground truth or ledger was changed.
+
+## 13. Fresh opening-turn census across all 69 decks
+
+Following the coordinator's smaller-sample direction, `c11-t2` used the frozen current binary `s8/mtg-i3`
+(source d0d5166fa) on all 69 ledger decks: 621 games per arm, off versus augd, auditing **turn 2 only**. AA,
+EDF, Niv, Snow, Storage Lands and Landfall Elementals were capped at two games each, other decks at ten;
+the existing cost-based sizing reduced some further. A second pool, `c11-t2-pc`, ran the certificate-enabled
+arm on the identical 621 seed/game-index pairings. Both pools used 32 workers under the heavy lock and a
+40 GB RSS cap. All 1,863 games and 291 jobs finished, both engine return codes were zero, and every per-deck
+count matches its manifest. Scope and exact inputs are in `mana-current-convergence-scope.md` and the committed
+`logs/mana-proto-a/conv11/` artifacts. These ledger-seed samples are separate from the held-out quality A/B.
+
+| turn-2 issue reports | off | direct augment | + certificates |
+|---|---:|---:|---:|
+| ENUM-GAP | 11 | 1 | 1 |
+| APPLY-DROP | 0 | 41 | 28 |
+| APPLY-DROP-ORDER | 0 | 2 | 2 |
+| ORACLE-GAP | 2 | 2 | 2 |
+| UNMODELED | 20 | 20 | 20 |
+| CAPPED / CAPPED-DECISION | 0 | 0 | 0 |
+
+The Treasure and haste changes remove ten observed admission-gap reports. Admitted lines can then expose
+multiple payment outcomes, so class totals are not independent games or a one-to-one conversion of missing
+lines. The certificate arm has 13 fewer sampled payer-drop reports than augment alone; this is not 13 games won.
+No issue was observed in the sampled turn-2 decisions on 64 decks in each arm. There is **no full-game
+clean-deck claim**, and no ledger change: later-turn coverage remains required.
+
+The residual signatures make the next work concrete:
+
+- **Mirrorwing (28 payer drops):** 14 `land=Gruul Turf + Ancestral Anger + Gold Rush`, 14 with no declared land.
+  Every remaining drop in this opening sample includes the cantrip. The current certificate path excludes
+  breakpoint plans; investigate a checked payment segment ending at the draw before attempting its continuation.
+  The sample does not establish that all 28 will certify once that exclusion is addressed.
+- **Elves (two ordering reports):** Crossroads + fresh Llanowar + Priest, with or without Brigade, on seed
+  30000005. The fixed haste-grant order is payable; executing the permitted ideal consistently remains work.
+- **Cyclone (one admission gap):** seed 30010004 T2, `no land + Ponder + dig:Curator of Mysteries`. The paying
+  script uses Steam Vents #45 then #46, although only #45 is on the initial board. The hand contains Scalding
+  Tarn and Islands, so inspect the undecided drop/fetch before inferring a resource revealed by Ponder.
+  DigDraw is also explicitly unsupported in A's Special-step dispatch. Trace both query construction and land
+  projection before adding a cycling bill or crediting unseen resources.
+- **Anti-Lifegain (two oracle coverage gaps):** Grove of the Burnwillows with Invigorate or Tainted Remedy.
+  These need an oracle-coverage audit before attributing them to A.
+- **EDF (20 unmodeled reports):** the oracle explicitly reports an engine tap-ahead before an untap effect
+  that it does not drive, on Aether Hub / Living Wish / Fertile Ground / Cloud lines. Keep that coverage
+  limitation distinct from the corrected certificate untap targets.
+
+The census is a bounded first stage. Composite effects, payment segments, repeated activations, the remaining
+later-turn admission groups, and AA's quality regression remain necessary parts of the original full-gamut goal.

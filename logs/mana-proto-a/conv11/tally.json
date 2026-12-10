@@ -1,0 +1,988 @@
+{
+ "1_drop_burn": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "accomplished_alchemist": {
+  "games": 2,
+  "ledger": "issues",
+  "off": {
+   "played": 2,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 2,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "angels": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "anti_lifegain": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 2,
+   "by_class": {
+    "ORACLE-GAP": 2
+   }
+  },
+  "augd": {
+   "played": 10,
+   "issues": 2,
+   "by_class": {
+    "ORACLE-GAP": 2
+   }
+  }
+ },
+ "auras": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "beasts": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "black_drain": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "blood_sun": {
+  "games": 2,
+  "ledger": "issues",
+  "off": {
+   "played": 2,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 2,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "boars": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "breaching_dragonstorm": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "bruna": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "burn": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "clerics": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "colossus_hammer": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "creature_burn": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "creature_giving": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "critter_lifegain": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "dragons": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "dragonstorm": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "eldrazi_displacer_flicker": {
+  "games": 2,
+  "ledger": "issues",
+  "off": {
+   "played": 2,
+   "issues": 20,
+   "by_class": {
+    "UNMODELED": 20
+   }
+  },
+  "augd": {
+   "played": 2,
+   "issues": 20,
+   "by_class": {
+    "UNMODELED": 20
+   }
+  }
+ },
+ "elves": {
+  "games": 9,
+  "ledger": "issues",
+  "off": {
+   "played": 9,
+   "issues": 2,
+   "by_class": {
+    "ENUM-GAP": 2
+   }
+  },
+  "augd": {
+   "played": 9,
+   "issues": 2,
+   "by_class": {
+    "APPLY-DROP-ORDER": 2
+   }
+  }
+ },
+ "five_colour": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "fluctuator": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "fungus": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "galadriel": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "giants": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "goblins": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "gods": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "hinata": {
+  "games": 6,
+  "ledger": "issues",
+  "off": {
+   "played": 6,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 6,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "hydras": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "jumbo_cactuar": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "kithkin": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "kitty_equipment": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "knights": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "landfall": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "landfall_elementals": {
+  "games": 2,
+  "ledger": "issues",
+  "off": {
+   "played": 2,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 2,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "lifegain_heliod_combo": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "martyr_lifegain": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "maze_s_end": {
+  "games": 2,
+  "ledger": "issues",
+  "off": {
+   "played": 2,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 2,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "melira_pod": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "merfolk": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "merfolk_turns": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "midrange_burn": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "mill": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "minotaur": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "mirrorwing_dragon": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 8,
+   "by_class": {
+    "ENUM-GAP": 8
+   }
+  },
+  "augd": {
+   "played": 10,
+   "issues": 41,
+   "by_class": {
+    "APPLY-DROP": 41
+   }
+  }
+ },
+ "modern_rw_burn": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "morph": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "nivmizzetcombo": {
+  "games": 2,
+  "ledger": "issues",
+  "off": {
+   "played": 2,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 2,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "pirates": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "prevent_damage": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "red_elementals": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "sea_creatures": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "selesnya_lifegain": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "shadowborn_apostle": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "slivers": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "snow": {
+  "games": 2,
+  "ledger": "issues",
+  "off": {
+   "played": 2,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 2,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "soldiers": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "spirits": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "stompy_surprise": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "storage_lands": {
+  "games": 2,
+  "ledger": "issues",
+  "off": {
+   "played": 2,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 2,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "stuffy_doll": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "treasure_hunt": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "treefolk": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "unpredictable_cyclone": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 1,
+   "by_class": {
+    "ENUM-GAP": 1
+   }
+  },
+  "augd": {
+   "played": 10,
+   "issues": 1,
+   "by_class": {
+    "ENUM-GAP": 1
+   }
+  }
+ },
+ "vampires": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "white_knights": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "worldfire": {
+  "games": 10,
+  "ledger": "issues",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ },
+ "zombies": {
+  "games": 10,
+  "ledger": "clean",
+  "off": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  },
+  "augd": {
+   "played": 10,
+   "issues": 0,
+   "by_class": {}
+  }
+ }
+}

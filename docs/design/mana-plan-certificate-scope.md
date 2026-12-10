@@ -110,6 +110,16 @@ pass, as does report-only rendering of a completed historical run.
 Windows run 48558800241 passed (watch rc=0). Run 48568827261 was cancelled while queued, without any jobs
 (watch rc=1); it was replaced by d3331d05b's run 48571968680. No adoption or GT edits.
 
+The validated source and report are pushed through `edefba3ed`. Its Windows run is 48577349199 (watch session
+34572), queued behind d3331d05b's active run (watch session 83696). Fresh turn-2 census `c11-t2` and certificate
+followup `c11-t2-pc` both completed with engine/driver rc=0: 621 games per arm across all 69 decks. Admission-gap
+reports are 11 off -> 1 augd -> 1 augpc; payer-drop reports 0 -> 41 -> 28. All remaining Mirrorwing drops contain
+Ancestral Anger + Gold Rush, so breakpoint payment segments are the next recovery investigation. Elves has two
+ordering reports; Cyclone one dig/land admission gap; Anti-Lifegain two oracle gaps; EDF 20 unmodeled tap-ahead
+reports. These are sampled turn-2 decisions, not a full-game clean result. Report §13 and
+`mana-current-convergence-scope.md` record coverage and next obligations; inputs and summaries are committed
+under `logs/mana-proto-a/conv11/`.
+
 The first marked-plan audit (eight held-out games on each of six decks) found 235 applied marked plans whose old payer dropped an action; 42 replayed with A's checked certificate. EDF supplied 12 of 40, Niv 5 of 49, Sea 25 of 55, and Elves and Jumbo 0 of 17 and 74. All 48 games had the same final state and win turn with the certificate flag off and on, so the sample shows a real capability at candidate applies, not yet a selected-game improvement. EDF's failing certificates often try to tap a land that the engine's deterministic Cloud of Faeries untap did not return; the resource model searches an untap selection the engine does not necessarily make. A successful flow is therefore only a proposed payment, and full replay remains mandatory.
 
 That initial audit checked the oracle's strict hook, while the live `RealPayScope` safe hook also requires each

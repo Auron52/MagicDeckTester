@@ -1,0 +1,25 @@
+{
+  "source_commit": "d0d5166fa",
+  "src_tree": "52c5e002d8d2fb10e621f2e6c12f07b29fa021d5",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i3",
+  "binary_sha256": "5ab04bb3e3839bd2c278f09994bd600d34baa155b1d6e408c2d95c230d317723",
+  "oracle_turn": 2,
+  "arms": [
+    "off",
+    "augd"
+  ],
+  "heavy_decks": [
+    "accomplished_alchemist",
+    "eldrazi_displacer_flicker",
+    "landfall_elementals",
+    "nivmizzetcombo",
+    "snow",
+    "storage_lands"
+  ],
+  "heavy_game_cap": 2,
+  "other_game_cap": 10,
+  "decks": 69,
+  "games_per_arm": 621,
+  "jobs": 194,
+  "coverage": "Turn-2 decisions only; no full-game clean-deck claim."
+}

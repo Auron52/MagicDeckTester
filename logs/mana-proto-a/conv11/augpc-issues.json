@@ -1,0 +1,30 @@
+{
+  "played": 621,
+  "finished_jobs": 97,
+  "scope": "turn 2 only",
+  "by_deck": {
+    "elves": {
+      "APPLY-DROP-ORDER": 2
+    },
+    "mirrorwing_dragon": {
+      "APPLY-DROP": 28
+    },
+    "unpredictable_cyclone": {
+      "ENUM-GAP": 1
+    },
+    "anti_lifegain": {
+      "ORACLE-GAP": 2
+    },
+    "eldrazi_displacer_flicker": {
+      "UNMODELED": 20
+    }
+  },
+  "total": {
+    "ORACLE-GAP": 2,
+    "UNMODELED": 20,
+    "APPLY-DROP-ORDER": 2,
+    "APPLY-DROP": 28,
+    "ENUM-GAP": 1
+  },
+  "decks_without_observed_issue": 64
+}

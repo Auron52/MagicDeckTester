@@ -1,0 +1,77 @@
+{
+"elves@off": {
+"ENUM-GAP": {
+"land=Forest + cast:Priest of Titania + cast:Galadhrim Brigade + cast:Concordant Crossroads + cast:Llanowar Elves": 1,
+"land=Forest + cast:Priest of Titania + cast:Concordant Crossroads + cast:Llanowar Elves": 1
+}
+},
+"elves@augd": {
+"APPLY-DROP-ORDER": {
+"land=Forest + cast:Priest of Titania + cast:Galadhrim Brigade + cast:Concordant Crossroads + cast:Llanowar Elves": 1,
+"land=Forest + cast:Priest of Titania + cast:Concordant Crossroads + cast:Llanowar Elves": 1
+}
+},
+"mirrorwing_dragon@off": {
+"ENUM-GAP": {
+"land=Gruul Turf + cast:Gold Rush + cast:Elvish Mystic": 1,
+"no land + cast:Gold Rush + cast:Elvish Mystic": 1,
+"land=Gruul Turf + cast:Ignoble Hierarch + cast:Gold Rush": 1,
+"no land + cast:Ignoble Hierarch + cast:Gold Rush": 1,
+"land=Gruul Turf + cast:Ancestral Anger + cast:Gold Rush": 1,
+"land=Gruul Turf + cast:Fortifying Draught + cast:Gold Rush": 1,
+"no land + cast:Ancestral Anger + cast:Gold Rush": 1,
+"no land + cast:Fortifying Draught + cast:Gold Rush": 1
+}
+},
+"mirrorwing_dragon@augd": {
+"APPLY-DROP": {
+"land=Forest + cast:Gold Rush + cast:Ignoble Hierarch": 1,
+"land=Gruul Turf + cast:Gold Rush + cast:Elvish Mystic": 2,
+"no land + cast:Gold Rush + cast:Elvish Mystic": 2,
+"land=Gruul Turf + cast:Ignoble Hierarch + cast:Gold Rush": 2,
+"no land + cast:Ignoble Hierarch + cast:Gold Rush": 2,
+"land=Gruul Turf + cast:Ancestral Anger + cast:Gold Rush": 14,
+"land=Gruul Turf + cast:Fortifying Draught + cast:Gold Rush": 2,
+"no land + cast:Ancestral Anger + cast:Gold Rush": 14,
+"no land + cast:Fortifying Draught + cast:Gold Rush": 2
+}
+},
+"unpredictable_cyclone@off": {
+"ENUM-GAP": {
+"no land + cast:Ponder + dig:Curator of Mysteries": 1
+}
+},
+"unpredictable_cyclone@augd": {
+"ENUM-GAP": {
+"no land + cast:Ponder + dig:Curator of Mysteries": 1
+}
+},
+"anti_lifegain@off": {
+"ORACLE-GAP": {
+"land=Grove of the Burnwillows + cast:Invigorate": 1,
+"land=Grove of the Burnwillows + cast:Tainted Remedy": 1
+}
+},
+"anti_lifegain@augd": {
+"ORACLE-GAP": {
+"land=Grove of the Burnwillows + cast:Invigorate": 1,
+"land=Grove of the Burnwillows + cast:Tainted Remedy": 1
+}
+},
+"eldrazi_displacer_flicker@off": {
+"UNMODELED": {
+"land=Aether Hub + cast:Living Wish + cast:Cloud of Faeries": 8,
+"land=Aether Hub + cast:Fertile Ground@5 + cast:Cloud of Faeries": 2,
+"land=Aether Hub + cast:Fertile Ground@13 + cast:Cloud of Faeries": 2,
+"land=Aether Hub + cast:Living Wish": 8
+}
+},
+"eldrazi_displacer_flicker@augd": {
+"UNMODELED": {
+"land=Aether Hub + cast:Living Wish + cast:Cloud of Faeries": 8,
+"land=Aether Hub + cast:Fertile Ground@5 + cast:Cloud of Faeries": 2,
+"land=Aether Hub + cast:Fertile Ground@13 + cast:Cloud of Faeries": 2,
+"land=Aether Hub + cast:Living Wish": 8
+}
+}
+}
