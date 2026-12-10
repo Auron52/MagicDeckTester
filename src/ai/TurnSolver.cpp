@@ -91259,6 +91259,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     state.noncombat_damage_received_this_turn = {};
     state.pending_incinerator_damage.clear();
     PerformPreUntapBank(state);   // KEEP MANA: bank just before our untap step (twin of GameEngine::UntapStep)
+    PerformOrchardLastPriorityTaps(state);   // Orchard tapped at the last priority before our untap (lockstep twin)
     CrossManaBoundary(state, state.active_player_index);
     state.spells_cast_this_turn   = 0;             // STORM counter resets each turn (lockstep w/ GameEngine::UntapStep)
     state.yusri_free_cast_this_turn = false;

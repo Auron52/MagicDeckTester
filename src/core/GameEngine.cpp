@@ -445,6 +445,7 @@ void GameEngine::UntapStep(GameState& state)
     // KEEP MANA: the bank fold just before our untap step (USER: "Just before any untaps"), ahead of the boundary
     // that converts / keeps what it banks. Lockstep twin before the rollout's turn-start CrossManaBoundary.
     PerformPreUntapBank(state, m_logger);
+    PerformOrchardLastPriorityTaps(state);   // Orchard tapped at the last priority before our untap (lockstep twin)
     CrossManaBoundary(state, state.active_player_index);
     state.spells_cast_this_turn = 0;    // STORM counter resets each turn (lockstep w/ SimulateEndAndStartNextTurn); no-op for non-storm decks
     state.yusri_free_cast_this_turn = false;
