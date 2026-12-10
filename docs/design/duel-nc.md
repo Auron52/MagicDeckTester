@@ -136,6 +136,12 @@ also copied Y's private knowledge of a deliberately stacked top (`top_stacked_tu
   are hidden and the seed. Off (`"nc": "off"`) = cand11's determinisation, byte-identical. With asymmetric
   `a_nc` / `b_nc` the flag follows the thread's own side (a response window runs on the active side's thread).
 * Test: "determinising the opponent's hidden zones never reads their real order" (with an off-arm control that does).
+* **Fixed here (coordinator, from the same trace):** the development forecast's copy of Y carried Y's PRIVATE plan pins
+  on its state -- `scripted_upkeep_tutor` (what Y will search for at its next upkeep) and every other
+  `GameState::scripted_*` field (Horn take/leave mask, echo, next-upkeep land search, boundary dredge / Klothys /
+  Keranos, end-step face-up, ...). Under nc `PlayForecast` resets them all to their defaults (`ClearPrivatePins`, the
+  playout's default rule). Not changed: the FoV window probes continue the ACTIVE side's own turn from its real
+  state, pins included (open item: whether the responder's model of X may use X's in-turn plan; default left as is).
 
 ### 2.9 Resolution isolation for the blind choosers (defect found by the first smoke)
 A blind chooser runs a search from INSIDE a real resolution. The resolution's thread-local in-flight queues were live
