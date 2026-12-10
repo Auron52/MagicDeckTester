@@ -81554,7 +81554,7 @@ bool DonateProvider::OffersCastNow(const GameState& s, int controller, const Car
         }
         return false;
     }
-    // THE CONTROL-SPELL PRUNE (MTG_DONATE_CONTROL_PRUNE, DEFAULT OFF; USER 2026-12-09, the block at the end of this
+    // THE CONTROL-SPELL PRUNE (MTG_DONATE_CONTROL_PRUNE, DEFAULT ON; USER 2026-12-09, the block at the end of this
     // file): Thoughtseize and Memory Lapse never; Innocent Blood only while we control a Persecutor.
     if (!donatebuckets::ControlCastOffered(s, controller, def,
                                            donatebuckets::ControlPruneOn() && !HumanPlayActive() && !DecisionUnpruned()))
@@ -81663,7 +81663,7 @@ namespace donatebuckets
 {
 bool ControlPruneOn()
 {
-    static const bool e = EnvOn("MTG_DONATE_CONTROL_PRUNE");   // DEFAULT OFF until measured; =1 prunes
+    static const bool e = EnvOn("MTG_DONATE_CONTROL_PRUNE", true);   // DEFAULT ON after paired A/B; =0 restores offers
     return heurarm::Flag(heurarm::DONATE_CONTROL_PRUNE, e);
 }
 bool KeepBucketsOn()
