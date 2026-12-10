@@ -847,3 +847,40 @@ normal-play quality is stable enough for adoption. The outstanding cost task
 is to remove work from the nested main-2 candidate lists while preserving
 the fetch/selection lines that M loses; bucket ordering can be revisited as
 a separate quality heuristic after its slower blind cases are understood.
+
+### Bucket-only and restricted-bucket isolation (2026-12-10)
+
+The seed-89008 known-top blind sample above was extended with `B` alone
+(`bucket-only-fresh-blind.*`, 60/60 jobs). The A and MB cells are the same
+previously completed hands, depths, and salts. B is not a standalone quality
+win under the blind, despite the seed-91008 normal A/B improvement:
+
+| Depth | A average / wins | B average / wins | B faster / slower | B units versus A |
+|---|---:|---:|---:|---:|
+| d3 b10 | 7.000 / 18 | 7.367 / 19 | 9 / 12 | 1.671x |
+| d5 b20 | 7.133 / 16 | 7.567 / 16 | 9 / 12 | 1.252x |
+
+`MR` combines main-2-only, keep buckets, and the existing bucket restriction
+(`MTG_DONATE_BUCKET_RESTRICT=1`); `MB` has the same settings except restriction
+OFF. On the same 60 blind states (`main2-bucket-restrict-blind.*`, 60/60), MR
+beats A's mean but has a new d5 loss versus MB:
+
+| Depth | MB average / wins | MR average / wins | MR faster / slower than MB | MR units versus MB |
+|---|---:|---:|---:|---:|
+| d3 b10 | 6.400 / 24 | 5.800 / 28 | 6 / 0 | 0.776x |
+| d5 b20 | 5.767 / 29 | 5.800 / 28 | 2 / 1 | 0.805x |
+
+The new loss is seed 89008, game index 2, salt 1 at d5: MB wins T6,
+MR does not win by T8. These blind arms ran in separate batches, so the unit
+ratios are the stable cost comparison; CPU ratios across their runs are only
+diagnostic (0.915x d3, 0.994x d5).
+
+The normal same-run cost probe `main2-bucket-restrict-cost.*` (seed 91008,
+25 Donate games per depth and 75 Hinata games per depth, 200/200) yields MR
+5.60 average turn at d3/d5, versus A's 5.36 in the preceding factorial on
+the same hands. At each depth MR is faster in two games and slower in seven.
+MR's CPU cost is 13,409 ms/game at d3 and **20,252 ms/game at d5**. Hinata's
+worst searched shape in this run is d5 at **5,871 ms/game**, so MR is
+**3.45x** Hinata and fails the 3x rule. Keep B and M DEFAULT OFF. The bucket
+restriction remains conditional on B and is therefore inactive by default;
+no suite rows or artifact generation follows this failed gate.
