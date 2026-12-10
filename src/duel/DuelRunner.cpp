@@ -401,9 +401,12 @@ struct ReplayRec
         static constexpr std::size_t kShow = 8;
         for (roottrace::Solve& r : search[x])
         {
+            // Only a BUDGETED root is a decision: the unbudgeted outermost solves on a side thread are playouts and
+            // forecasts (smoke B9__cyclone e125: 782 such records against 3 decisions), noise in the panel.
+            if (!r.budgeted) { continue; }
             char buf[512];
-            std::snprintf(buf, sizeof buf, "[search] %s T%d %s d%d%s: ", x == 0 ? "A" : "B", r.turn,
-                          r.main1 ? "main1" : "main2", r.depth, r.budgeted ? "" : " (unbudgeted)");
+            std::snprintf(buf, sizeof buf, "[search] %s T%d %s d%d: ", x == 0 ? "A" : "B", r.turn,
+                          r.main1 ? "main1" : "main2", r.depth);
             std::string h = buf;
             auto win = [&](int w) { return w > r.max_turns ? std::string("no win") : "win T" + std::to_string(w); };
             if (r.sub_depth < 0) { h += "no pass committed (a forced or single line)"; why.push_back(h); continue; }
