@@ -650,6 +650,7 @@ TEST_CASE("life lock payment identity retains logical sacrifice and nominal dama
 TEST_CASE("life lock: lethal Fiery Gambit damage waits until all spell riders finish")
 {
     GameState s = LockedBoard(1);
+    s.battlefield.front().owner_index = 1;
     SUBCASE("one lock") {}
     SUBCASE("another lock survives")
     {
