@@ -4922,6 +4922,16 @@ static int NoncreatureSpellTax(const CardDefinition& def, const GameState& state
     return tax;
 }
 
+// A duel side's state shows the other side's Vodalian Hexcatcher (ManaPayment.h).
+bool DuelOtherSideShowsHexcatcher(const GameState& state)
+{
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index == 1 && p.card.m_name == "Vodalian Hexcatcher") { return true; }
+    }
+    return false;
+}
+
 // CONTROL-EFFECT INJECTION's `tax` (core/ControlInject.h; docs/design/control-inject-harness.md): an opponent's
 // Sphere of Resistance / Thalia, as GameState::ctrl_tax_all / ctrl_tax_split. Joins the raw cost exactly where
 // Thalia's tax does (all three sites), so the search and the executor price it alike. 0 -- and byte-identical --
@@ -4933,8 +4943,12 @@ static int CtrlInjectSpellTax(const CardDefinition& def, const GameState& state)
     // executor alike. The cast-time permission is modelled as a cost no board can pay; no deck facing the Captain
     // casts a noncreature spell any other way than by paying its cost on its own turn (Enchanted Evening).
     if (state.noncreature_cast_lock && !def.card.IsCreature()) { return 99; }
-    if (state.ctrl_tax_all == 0 && state.ctrl_tax_split == 0) { return 0; }
-    return state.ctrl_tax_all + (def.card.IsCreature() ? (state.ctrl_tax_split >> 4) : (state.ctrl_tax_split & 0x0F));
+    // DUEL TAX-COUNTER PREPAY (GameState::duel_tax_prepay; MTG_DUEL_TAX_PREPAY, default OFF): {1} more for a noncreature
+    // spell while the other side shows a Vodalian Hexcatcher (a controller-1 projection in a duel side's state).
+    const int prepay = (state.duel_tax_prepay && !def.card.IsCreature() && DuelOtherSideShowsHexcatcher(state)) ? 1 : 0;
+    if (state.ctrl_tax_all == 0 && state.ctrl_tax_split == 0) { return prepay; }
+    return prepay + state.ctrl_tax_all
+         + (def.card.IsCreature() ? (state.ctrl_tax_split >> 4) : (state.ctrl_tax_split & 0x0F));
 }
 
 // `x_excess` (nullptr at every ordinary caller): for an {X} spell, the generic reduction that the

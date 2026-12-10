@@ -2348,5 +2348,8 @@ void PrepareDuelState(GameState& s)
                         s.battlefield.end());
     s.own_death_live = true;
     s.ctrl_block = static_cast<std::uint8_t>(1 + static_cast<int>(ctrlblock::Policy::Rule));
+    // MTG_DUEL_TAX_PREPAY (default OFF): GameState::duel_tax_prepay's comment.
+    static const bool s_tax_prepay = EnvOn("MTG_DUEL_TAX_PREPAY");
+    s.duel_tax_prepay = s_tax_prepay;
 }
 }  // namespace duel

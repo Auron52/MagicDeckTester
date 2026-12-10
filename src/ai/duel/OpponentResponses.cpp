@@ -939,9 +939,12 @@ void CounterOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable
                 && std::find(gone.begin(), gone.end(), p.card.m_number) == gone.end())
             { hex_out = true; break; }
         }
+        // MTG_DUEL_TAX_PREPAY (GameState::duel_tax_prepay): the caster priced the spell {1} more because X's state
+        // shows our Hexcatcher (ManaPayment.cpp CtrlInjectSpellTax) -- the counter's {1} is already paid.
+        const bool prepaid = X.duel_tax_prepay && DuelOtherSideShowsHexcatcher(X);
         if (hex_out)
         {
-            for (int s : SacCandidates(own, unusable, gone, [](const Card& cd) { return IsMerfolk(cd); }))
+            for (int s : (prepaid ? std::vector<int>{} : SacCandidates(own, unusable, gone, [](const Card& cd) { return IsMerfolk(cd); })))
             {
                 Option o;
                 o.label = "Vodalian Hexcatcher (sacrificing " + NameOf(X, kProjBase + s) + ") -> " + SpellLabel(f);
@@ -952,7 +955,7 @@ void CounterOptions(const duelresp::MenuCtx& c, const std::vector<int>& unusable
                 out.push_back(std::move(o));
             }
         }
-        else
+        else if (!prepaid)
         {
             // Flash: cast one from hand ({1}{U}), then sacrifice a Merfolk (it, or another).
             for (const Card& h : own.players[0].hand)

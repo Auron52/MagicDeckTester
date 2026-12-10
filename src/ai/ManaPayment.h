@@ -72,6 +72,9 @@ struct SelfTapSrcScope
 // {X} spells apply the discount where the chosen X is known). Was a byte-identical twin pair
 // (AIEngine::EffectiveCost / TurnSolver's file-static EffectiveCost); both now delegate here.
 ManaCost EffectiveSpellCost(const CardDefinition& def, const GameState& state, int copies = 1);
+// A duel side's state shows the other side's Vodalian Hexcatcher (a controller-1 projection). Read by the
+// tax-counter prepay (GameState::duel_tax_prepay) here and by the other side's response menu (OpponentResponses).
+bool DuelOtherSideShowsHexcatcher(const GameState& state);
 // Splice reveals other cards still in the actual hand at cast time. Staged exile
 // cards can be cast, but are not in hand and cannot be revealed for splice.
 bool SpliceHandHasReveals(const GameState& state, const Card& base, int splice_count);
