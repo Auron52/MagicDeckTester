@@ -427,6 +427,7 @@ MANIFEST = {
     # Ranger of Eos: the up-to-two pick surfaces through the existing sac_tutor multi-pick
     # chooser at resolution (PerformEtbTutorToHandMulti), on the cast and the put path alike.
     "etb_tutor_hand_count":  ("sac_tutor",            positive),
+    "tutor_top_count":       ("sac_tutor",            lambda v: isinstance(v, int) and v > 1),
     "tooth_and_nail":        ("sac_tutor",            truthy),
     "finale_of_devastation": ("sac_tutor",            truthy),
     # Reveillark: WHICH up-to-two power<=2 creatures return -- its own `revive` multi-pick
@@ -2721,6 +2722,9 @@ def expected_for_card(card, deck_cards=None):
             pass  # classified: inert / main_phase-ride / user-approved deferral
         else:
             unmapped.add(key)   # UNCLASSIFIED -> unmapped decision (wire it to surface) or new param -> guard trips
+    # Congregation reveals a selected set, then privately orders that set on top.
+    if p.get("tutor_top_count", 1) > 1:
+        exp.add("reorder")
     # Blast of Genius uses the generic hand-choice fan for its post-draw discard.
     # put_back_from_hand is a `dig` prompt only for a real library put-back (Brainstorm).
     if p.get("put_back_from_hand", 0) > 0 and p.get("post_draw_discard", 0) > 0:
