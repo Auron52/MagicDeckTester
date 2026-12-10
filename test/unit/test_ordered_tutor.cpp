@@ -6,6 +6,7 @@
 #include "core/HeuristicDefaults.h"
 #include "core/OrderedTutorPackages.h"
 #include "core/OrderedTutorChoices.h"
+#include "core/OrderedTutorFrontier.h"
 #include "core/SpellEffects.h"
 #include <set>
 
@@ -278,4 +279,120 @@ TEST_CASE("ordered tutor pins: full strings and arbitrary resolution counts reta
     other.back().package = legal[31];
     CHECK(orderedtutor::PinIdentity(pins) != orderedtutor::PinIdentity(other));
     CHECK(orderedtutor::PinIdentity(pins, 0) != orderedtutor::PinIdentity(pins, 1));
+}
+
+namespace
+{
+// A small live model: each search puts its selected card on top, then a draw consumes it.
+// The second resolution must therefore enumerate the library AFTER the first choice/draw.
+orderedtutor::ProbeResult OrderedLivePairProbe(const std::vector<orderedtutor::Pin>& pins)
+{
+    std::vector<std::string> library{"A", "B"};
+    orderedtutor::Offer offer;
+    orderedtutor::Cursor cursor(pins, &offer);
+    for (int event = 0; event < 2; ++event)
+    {
+        std::vector<std::pair<std::string, int>> counts;
+        for (const auto& name : library) { counts.push_back({name, 1}); }
+        const auto legal = orderedtutor::Enumerate(counts, 1);
+        const auto read = cursor.Read({0, 20 + event, "Congregation at Dawn"}, legal);
+        if (read.status != orderedtutor::PinStatus::Bound)
+        { return orderedtutor::ResultOfProbe(cursor, offer, false); }
+        const auto selected = orderedtutor::Decode(*read.package);
+        if (!selected.empty())
+        { library.erase(std::find(library.begin(), library.end(), selected.front())); }
+    }
+    return orderedtutor::ResultOfProbe(cursor, offer, false);
+}
+std::set<std::string> OrderedPairReference()
+{
+    std::set<std::string> out;
+    for (const std::string& first : {std::string{}, std::string("A"), std::string("B")})
+    {
+        for (const std::string& second : {std::string{}, std::string("A"), std::string("B")})
+        {
+            if (!first.empty() && first == second) { continue; }
+            const auto package = [](const std::string& s)
+            { return orderedtutor::Encode(s.empty() ? std::vector<std::string>{} : std::vector<std::string>{s}); };
+            out.insert(orderedtutor::PinIdentity({{{0,20,"Congregation at Dawn"},package(first)},
+                                                 {{0,21,"Congregation at Dawn"},package(second)}}));
+        }
+    }
+    return out;
+}
+}
+
+TEST_CASE("ordered tutor frontier: live rebasing matches exhaustive choice/draw outcomes")
+{
+    orderedtutor::Frontier frontier;
+    std::vector<orderedtutor::Pin> pins;
+    std::set<std::string> actual;
+    auto admit = [](orderedtutor::FrontierWork) { return true; };
+    for (;;)
+    {
+        const auto status = frontier.Next(pins, OrderedLivePairProbe, admit);
+        if (status == orderedtutor::FrontierStatus::Exhausted) { break; }
+        REQUIRE(status == orderedtutor::FrontierStatus::Yielded);
+        actual.insert(orderedtutor::PinIdentity(pins));
+    }
+    CHECK(actual == OrderedPairReference());
+    CHECK(actual.size() == 7); // empty/empty and all legal distinct one-card selections
+}
+
+TEST_CASE("ordered tutor frontier: charged budget stop retains unvisited live siblings")
+{
+    orderedtutor::Frontier frontier;
+    std::vector<orderedtutor::Pin> pins;
+    SearchBudget first_allowance(1);
+    auto first_charge = [&](orderedtutor::FrontierWork)
+    {
+        if (first_allowance.Exhausted()) { return false; }
+        TurnSolver::ChargeDecisionUnits(&first_allowance, 1);
+        return true;
+    };
+    CHECK(frontier.Next(pins, OrderedLivePairProbe, first_charge)
+          == orderedtutor::FrontierStatus::BudgetStopped);
+    CHECK(pins.empty());
+    CHECK(first_allowance.Used() == 1);
+    // A test-controlled next work allowance, not a production retry budget. The first
+    // allowance remains spent; resume must neither lose its pending menu nor refund work.
+    SearchBudget next_allowance(100);
+    auto next_charge = [&](orderedtutor::FrontierWork)
+    {
+        if (next_allowance.Exhausted()) { return false; }
+        TurnSolver::ChargeDecisionUnits(&next_allowance, 1);
+        return true;
+    };
+    std::set<std::string> actual;
+    for (;;)
+    {
+        const auto status = frontier.Next(pins, OrderedLivePairProbe, next_charge);
+        if (status == orderedtutor::FrontierStatus::Exhausted) { break; }
+        REQUIRE(status == orderedtutor::FrontierStatus::Yielded);
+        actual.insert(orderedtutor::PinIdentity(pins));
+    }
+    CHECK(actual == OrderedPairReference());
+    CHECK(first_allowance.Used() == 1);
+    CHECK(next_allowance.Used() > 0);
+}
+
+TEST_CASE("ordered tutor frontier: stopped or stale replay cannot yield a completed tape")
+{
+    orderedtutor::Frontier frontier;
+    std::vector<orderedtutor::Pin> pins;
+    bool stop = true;
+    auto probe = [&](const std::vector<orderedtutor::Pin>& prefix)
+    {
+        if (stop) { return orderedtutor::ProbeResult{orderedtutor::ProbeStatus::BudgetStopped, {}}; }
+        return OrderedLivePairProbe(prefix);
+    };
+    auto admit = [](orderedtutor::FrontierWork) { return true; };
+    CHECK(frontier.Next(pins, probe, admit) == orderedtutor::FrontierStatus::BudgetStopped);
+    CHECK(pins.empty());
+    stop = false;
+    CHECK(frontier.Next(pins, probe, admit) == orderedtutor::FrontierStatus::Yielded);
+    const std::vector<orderedtutor::Pin> stale{{{0,20,"Congregation at Dawn"}, orderedtutor::Encode({"C"})}};
+    orderedtutor::Frontier invalid(stale);
+    CHECK(invalid.Next(pins, OrderedLivePairProbe, admit) == orderedtutor::FrontierStatus::Invalid);
+    CHECK(pins.empty());
 }

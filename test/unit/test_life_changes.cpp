@@ -1,5 +1,6 @@
 #include <doctest/doctest.h>
 #include "core/LifeChanges.h"
+#include "ai/LandPlay.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 
@@ -285,4 +286,112 @@ TEST_CASE("life lock: Vito loss is blocked without suppressing the original gain
     CHECK(s.players[0].life == 23);
     CHECK(s.players[1].life == 20);
     CHECK_FALSE(s.opponent_lost_life_this_turn);
+}
+
+
+TEST_CASE("life lock: shock entry cannot pay through an untapped pin")
+{
+    GameState s = LockedBoard();
+    const CardDefinition* shock = CardDatabase::Instance().Lookup("Breeding Pool");
+    REQUIRE(shock != nullptr);
+    CHECK(LandWouldEnterTapped(s, *shock, true));
+    CHECK_FALSE(LandEntryHasChoice(s, *shock));
+    CHECK_FALSE(ApplyLandUntapPayment(s, *shock));
+    CHECK(s.players[0].life == 20);
+    EnterLand(s, *shock, 72);
+    REQUIRE(s.battlefield.size() == 2);
+    CHECK(s.battlefield.back().tapped);
+    CHECK(s.players[0].life == 20);
+    s.battlefield.erase(s.battlefield.begin());
+    CHECK_FALSE(LandEntersTapped(s, *shock, true));
+    CHECK(s.players[0].life == 18);
+}
+
+TEST_CASE("life lock: every typed fetch enters held and can activate after unlock")
+{
+    for (const char* name : {"Arid Mesa", "Windswept Heath", "Wooded Foothills",
+                              "Misty Rainforest", "Scalding Tarn", "Polluted Delta",
+                              "Marsh Flats", "Bloodstained Mire", "Verdant Catacombs"})
+    {
+        CAPTURE(name);
+        GameState s = LockedBoard();
+        s.game_seed = 91;
+        const CardDefinition* fetch = CardDatabase::Instance().Lookup(name);
+        const CardDefinition* target = CardDatabase::Instance().Lookup("Blood Crypt");
+        REQUIRE(fetch != nullptr);
+        REQUIRE(target != nullptr);
+        REQUIRE(fetch->params.land_search_activation_cost.has_value());
+        Card card = fetch->card; card.m_number = 72;
+        s.players[0].hand.push_back(card);
+        // Two shock targets cover every pair above; searches with no matching land must also shuffle.
+        Card land = target->card; land.m_number = 73;
+        s.players[0].library.push_back(land);
+        land = CardDatabase::Instance().Lookup("Breeding Pool")->card; land.m_number = 74;
+        s.players[0].library.push_back(land);
+        LandPlayOptions opts; opts.fetch_target = "Blood Crypt";
+        REQUIRE(PlayLandFromHand(s, 0, *fetch, opts));
+        CHECK(s.players[0].hand.empty());
+        CHECK(s.players[0].graveyard.empty());
+        CHECK(s.players[0].life == 20);
+        CHECK(s.search_count == 0);
+        REQUIRE(s.battlefield.size() == 2);
+        CHECK(s.battlefield.back().card.m_number == 72);
+        CHECK_FALSE(PermAbilitySourceLive(s, 0, 72, PermAbilityMode::SacLandSearch));
+        ApplyLandSearchActivationPinned(s, 0, 1, *fetch, 0);
+        CHECK(s.players[0].graveyard.empty());
+        CHECK(s.search_count == 0);
+        s.battlefield.erase(s.battlefield.begin());
+        REQUIRE(PermAbilitySourceLive(s, 0, 72, PermAbilityMode::SacLandSearch));
+        ApplyLandSearchActivationPinned(s, 0, 0, *fetch, 0);
+        CHECK(s.search_count == 1);
+        REQUIRE(s.players[0].graveyard.size() == 1);
+        CHECK(s.players[0].graveyard.front().m_number == 72);
+        CHECK(s.players[0].life <= 19);
+    }
+}
+
+TEST_CASE("life lock: forbidden compound search cost preserves counters and source")
+{
+    GameState s = LockedBoard();
+    AddPermanent(s, "Arid Mesa", 72, 0);
+    CardDefinition compound = *CardDatabase::Instance().Lookup("Arid Mesa");
+    compound.params.land_search_activation_remove_quest = 2;
+    s.battlefield.back().quest_counters = 2;
+    ApplyLandSearchActivationPinned(s, 0, 1, compound, 0);
+    REQUIRE(s.battlefield.size() == 2);
+    CHECK(s.battlefield.back().quest_counters == 2);
+    CHECK(s.players[0].graveyard.empty());
+    CHECK(s.players[0].life == 20);
+    CHECK(s.search_count == 0);
+    // Zero is legal even while locked, including a search that finds nothing.
+    compound.params.land_search_activation_life_cost = 0;
+    ApplyLandSearchActivationPinned(s, 0, 1, compound, 0);
+    CHECK(s.battlefield.size() == 1);
+    CHECK(s.players[0].graveyard.size() == 1);
+    CHECK(s.players[0].life == 20);
+    CHECK(s.search_count == 1);
+}
+
+TEST_CASE("life lock: entry callbacks finish before an unaffordable fetch activation")
+{
+    GameState s = LockedBoard();
+    s.battlefield.clear();
+    s.players[0].life = 1;
+    AddPermanent(s, "Rampaging Baloths", 75, 0);
+    AddPermanent(s, "Suture Priest", 76, 1);
+    const CardDefinition* fetch = CardDatabase::Instance().Lookup("Arid Mesa");
+    REQUIRE(fetch != nullptr);
+    Card card = fetch->card; card.m_number = 72;
+    s.players[0].hand.push_back(card);
+    card = CardDatabase::Instance().Lookup("Mountain")->card; card.m_number = 73;
+    s.players[0].library.push_back(card);
+    LandPlayOptions opts; opts.fetch_target = "Mountain";
+    REQUIRE(PlayLandFromHand(s, 0, *fetch, opts));
+    CHECK(s.players[0].life == 0); // Beast entry resolved the opponent's Priest trigger.
+    CHECK(s.players[0].graveyard.empty());
+    CHECK(s.search_count == 0);
+    CHECK_FALSE(PermAbilitySourceLive(s, 0, 72, PermAbilityMode::SacLandSearch));
+    bool held = false;
+    for (const Permanent& p : s.battlefield) { held |= p.card.m_number == 72; }
+    CHECK(held);
 }

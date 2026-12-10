@@ -3769,13 +3769,13 @@ inline LandPlayResult PlayLeftmostLandFromLegacy(GameState& state, std::vector<C
     const int life_cost = typed_fetch
         ? std::max(1, def->params.land_search_activation_life_cost)
         : def->params.land_search_activation_life_cost;
-    if ((!typed_fetch && !basic_fetch) || opp.life <= life_cost)
+    if ((!typed_fetch && !basic_fetch) || opp.life <= life_cost || !lifechange::CanPay(state, 1, life_cost))
     {
         enter(card, *def, false);
         return result;
     }
     // Fetch activation: tap and sacrifice this just-played land as costs.
-    opp.life -= life_cost;
+    if (!lifechange::PayNoEvents(state, 1, life_cost)) { return result; }
     FireOppLifeLossWatchers(state, 1, life_cost);   // Exquisite Blood: paying life is losing it (CR 119.4)
     if (graveyard != nullptr) { graveyard->push_back(card); }
     result.searched = true;
@@ -3833,14 +3833,15 @@ inline LandPlayResult PlayLeftmostLandFrom(GameState& state, std::vector<Card>& 
     // ENCHANTED EVENING + OPALESCENCE: the fetchland is a 0/0 creature as it enters and dies to the toughness SBA
     // before the opponent receives priority (CR 117.5 / 704.3), so its fetch can never be activated: it enters (and
     // ResolvePassiveOpponentLandTurn's type-statics checkpoint puts it into the graveyard).
-    if ((!typed_fetch && !basic_fetch) || opp.life <= life_cost || LandNonManaAbilitiesSuppressed(state)
+    if ((!typed_fetch && !basic_fetch) || opp.life <= life_cost || !lifechange::CanPay(state, 1, life_cost)
+        || LandNonManaAbilitiesSuppressed(state)
         || LandDiesToTypeStatics(state, *face))
     {
         OpponentLandEnters(state, card, *face, false, head, hand, graveyard, result.notes, result.life_gains);
         return result;
     }
     // Fetch activation: tap and sacrifice this just-played land as costs.
-    opp.life -= life_cost;
+    if (!lifechange::PayNoEvents(state, 1, life_cost)) { return result; }
     FireOppLifeLossWatchers(state, 1, life_cost);   // Exquisite Blood: paying life is losing it (CR 119.4)
     if (graveyard != nullptr) { graveyard->push_back(card); }
     result.searched = true;
@@ -14028,6 +14029,28 @@ inline void FireOtherSubtypeEnterDraws(GameState& state, int entered_index)
         // The draw itself waits for a search-put's "then shuffle" (TriggeredDraw, CR 603.3).
         TriggeredDraw(state, nctrl2, 1, /*sink_skips_speculation=*/false);
     }
+}
+
+// A collapsed fetch pays life AFTER OnLandEntered. Collapse only when that callback
+// cannot change the payment board. Otherwise use real held entry and the shared activation
+// surface; do not sacrifice first and attempt to undo an entry's legal trigger resolutions.
+// This mirrors BOTH dispatch families in OnLandEntered, including graveyard watchers and
+// their recursive creature-entry/draw/gain callbacks. It is a live-board proof, not a deck stamp.
+inline bool FetchEntryCallbacksAllowCollapse(const GameState& state, int controller)
+{
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || d->landfall_watcher || !d->params.draw_on_other_subtype_enter.empty())
+        { return false; }
+    }
+    for (const Card& c : state.players[static_cast<std::size_t>(controller)].graveyard)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (d == nullptr || d->gy_landfall_watcher) { return false; }
+    }
+    return true;
 }
 
 inline void OnLandEntered(GameState& state, int controller, int land_number,
@@ -45591,10 +45614,10 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
             if (ld == nullptr || state.players[controller].life < ld->params.activate_min_life)
             { return false; }
         }
-        if (mode == PermAbilityMode::SacLandSearch)
+        if (mode == PermAbilityMode::SacLandSearch || mode == PermAbilityMode::QuestSacLandSearch)
         {
             const CardDefinition* ld = CardDatabase::Instance().LookupCached(p.card);
-            if (ld == nullptr || state.players[controller].life < ld->params.land_search_activation_life_cost)
+            if (ld == nullptr || !lifechange::CanPay(state, controller, ld->params.land_search_activation_life_cost))
             { return false; }
         }
         if (mode == PermAbilityMode::ThresholdLoot
@@ -57506,6 +57529,9 @@ inline bool LandWouldEnterTapped(const GameState& state, const CardDefinition& d
     // same function -- if the two disagreed, the plan's mana and the realised mana would diverge.
     if (pp.etb_pay_life_to_untap > 0)
     {
+        // Legality precedes the provider's ordering/restriction hook: it cannot authorize
+        // a forbidden positive payment, including a stale pinned untapped entry.
+        if (!lifechange::CanPay(state, ctrl, pp.etb_pay_life_to_untap)) { return true; }
         const bool heur = allow_pay_life
                        && state.players[static_cast<std::size_t>(ctrl)].life > pp.etb_pay_life_to_untap
                        && !ShockPayDominatedOffTurn(state, ctrl);   // Blood Sun step 7 (own death; inert elsewhere)
@@ -57586,7 +57612,8 @@ inline bool LandEntryHasChoice(const GameState& state, const CardDefinition& def
     if (LandNonManaAbilitiesSuppressed(state)) { return false; }   // BLOOD SUN (G1): nothing to choose
     if (GateEntersUntappedByGond(state, def, ctrl)) return false;
     if (pp.etb_pay_life_to_untap > 0)
-        return state.players[static_cast<std::size_t>(ctrl)].life > pp.etb_pay_life_to_untap;
+        return state.players[static_cast<std::size_t>(ctrl)].life > pp.etb_pay_life_to_untap
+            && lifechange::CanPay(state, ctrl, pp.etb_pay_life_to_untap);
     // Fortified Beachhead with a Soldier already controlled: forced untapped, the reveal is moot.
     if (LandControlUntapMet(state, def, ctrl)) return false;
     if (!pp.etb_untap_reveal_subtypes.empty()) return LandCanReveal(state, def, ctrl);
@@ -57595,12 +57622,11 @@ inline bool LandEntryHasChoice(const GameState& state, const CardDefinition& def
 
 // Apply the on-entry cost for a land the controller chose to enter UNTAPPED. Only a shock land has a
 // payable cost (its life); a reveal land pays nothing (revealing is free); a plain land is a no-op.
-inline void ApplyLandUntapPayment(GameState& state, const CardDefinition& def, int controller = -1)
+inline bool ApplyLandUntapPayment(GameState& state, const CardDefinition& def, int controller = -1)
 {
-    if (LandNonManaAbilitiesSuppressed(state)) { return; }   // BLOOD SUN (G1): a shock's "as enters" is gone
-    if (def.params.etb_pay_life_to_untap > 0)
-        state.players[static_cast<std::size_t>(LandEntryController(state, controller))].life
-            -= def.params.etb_pay_life_to_untap;
+    if (LandNonManaAbilitiesSuppressed(state)) { return true; } // no ability, no payment
+    return def.params.etb_pay_life_to_untap <= 0
+        || lifechange::PayNoEvents(state, LandEntryController(state, controller), def.params.etb_pay_life_to_untap);
 }
 
 // Decides whether a land enters tapped and applies any "as this land enters" payment (shock life).
@@ -57614,7 +57640,8 @@ inline bool LandEntersTapped(GameState& state, const CardDefinition& def, bool a
 {
     const int ctrl = LandEntryController(state, controller);
     bool tapped = LandWouldEnterTapped(state, def, allow_pay_life, ctrl);
-    if (!tapped && !GateEntersUntappedByGond(state, def, ctrl)) { ApplyLandUntapPayment(state, def, ctrl); }
+    if (!tapped && !GateEntersUntappedByGond(state, def, ctrl)
+        && !ApplyLandUntapPayment(state, def, ctrl)) { tapped = true; }
     return tapped;
 }
 
@@ -61574,7 +61601,8 @@ inline bool LandShockPayPinned(const GameState& state, const CardDefinition& def
     if (LandNonManaAbilitiesSuppressed(state)) { return false; }
     const int ctrl = state.active_player_index;
     if (GateEntersUntappedByGond(state, def, ctrl)) { return false; }
-    return state.players[static_cast<std::size_t>(ctrl)].life > def.params.etb_pay_life_to_untap;
+    return state.players[static_cast<std::size_t>(ctrl)].life > def.params.etb_pay_life_to_untap
+        && lifechange::CanPay(state, ctrl, def.params.etb_pay_life_to_untap);
 }
 inline int TakeLandEntryPin(const CardDefinition& def)
 {
@@ -62016,8 +62044,7 @@ inline void EnterLand(GameState& state, const CardDefinition& def_in, int card_n
         const bool untapped = (*g_play_land_entry_chooser)(
             state, ctrl, def.card.m_name.str(),
             def.params.etb_pay_life_to_untap, def.params.etb_untap_reveal_subtypes, heuristic_untapped);
-        if (untapped) { ApplyLandUntapPayment(state, def, ctrl); }
-        tapped = !untapped;
+        tapped = !untapped || !ApplyLandUntapPayment(state, def, ctrl);
     }
     else { tapped = LandEntersTapped(state, def, true, ctrl); }
     // The land-entry pin (colour / pay) for THIS entry, taken before anything below can enter another land.
@@ -63112,10 +63139,12 @@ inline void FireScryWatchers(GameState& state)
 inline void PerformFetch(GameState& state, int controller_index,
                          const CardParams& fetch_pp, const std::string& target_name = "")
 {
+    // Collapse callers check this before leaving the source zone or committing the sacrifice.
+    // Recheck here for direct/stale callers, before watchers, search pins or shuffle change.
+    if (!lifechange::PayNoEvents(state, controller_index, 1)) { return; }
     // CR 603.3: a put permanent's draw triggers wait for this search's "then shuffle" (SearchPutTriggerScope).
     SearchPutTriggerScope trigger_scope(state);
     Player& ap = state.players[controller_index];
-    ap.life -= 1;   // pay 1 life (irrelevant vs a passive opponent, but faithful)
     // "Sacrifice this land" is the OTHER half of the activation cost, and it is a real sacrifice
     // even though this engine collapses the fetchland's own battlefield stay to nothing (see the
     // card's bracket note: it never enters, so it never taps). A sacrifice-watcher must still see

@@ -7285,6 +7285,8 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
             && !ActivationDiscardPayable(state, ctrl, std::string())) { continue; }
         if (m.mode == PermAbilityMode::ThresholdLoot
             && state.players[ctrl].graveyard.size() < 7) { continue; }
+        if (m.mode == PermAbilityMode::SacLandSearch
+            && !lifechange::CanPay(state, ctrl, sd.params.land_search_activation_life_cost)) { continue; }
         // Heap Gate: its cost also taps ANOTHER untapped Gate (the shared liveness predicate).
         if (m.mode == PermAbilityMode::TapTreasure
             && !PermAbilitySourceLive(state, ctrl, src.card.m_number, m.mode, nullptr)) { continue; }
@@ -37556,7 +37558,7 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
         if (modes[i].mode == PermAbilityMode::SelfBounce && !SelfBounceOffered(state, *d))
         { continue; }
         if (modes[i].mode == PermAbilityMode::SacLandSearch
-            && state.players[ctrl].life < pp.land_search_activation_life_cost) { continue; }
+            && !lifechange::CanPay(state, ctrl, pp.land_search_activation_life_cost)) { continue; }
         if (modes[i].mode == PermAbilityMode::ThresholdLoot
             && state.players[ctrl].graveyard.size() < 7) { continue; }
         if (PermAbilityTaps(modes[i].mode) && (p.tapped || !CanTapNow(p, state.battlefield))) { continue; }
@@ -56000,8 +56002,8 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     if (m.mode == Action::AbilityMode::SelfBounce && !SelfBounceOffered(state, *sd))
                     { continue; }
                     if (m.mode == Action::AbilityMode::SacLandSearch
-                        && state.players[state.active_player_index].life
-                            < sd->params.land_search_activation_life_cost) { continue; }
+                        && !lifechange::CanPay(state, state.active_player_index,
+                                               sd->params.land_search_activation_life_cost)) { continue; }
                     if (m.mode == Action::AbilityMode::ThresholdLoot
                         && state.players[state.active_player_index].graveyard.size() < 7) { continue; }
                     if (m.mode == Action::AbilityMode::TapDraw && !HumanPlayActive()
@@ -102299,7 +102301,6 @@ static void CrackFirstSources(const GameState& s, int floor_num, std::vector<int
     if (!on || g_bp_enum_depth != 0) { return; }
     if (!s.deck_has_land_search) { return; }
     const int me = s.active_player_index;
-    const Player& ap = s.players[static_cast<std::size_t>(me)];
     std::vector<std::pair<std::string, int>> best;   // name -> lowest live number above the floor
     for (const Permanent& q : s.battlefield)
     {
@@ -102309,7 +102310,7 @@ static void CrackFirstSources(const GameState& s, int floor_num, std::vector<int
             || !d->params.land_search_activation_cost.has_value()) { continue; }
         const CardParams& p = d->params;
         if (p.land_search_tapped || p.land_search_count - p.land_search_to_hand < 1) { continue; }
-        if (ap.life < p.land_search_activation_life_cost) { continue; }
+        if (!lifechange::CanPay(s, me, p.land_search_activation_life_cost)) { continue; }
         if (!CanTapNow(q, s.battlefield)) { continue; }
         if (!PermAbilitySourceLive(s, me, q.card.m_number, PermAbilityMode::SacLandSearch)) { continue; }
         const std::string nm = q.card.m_name.str();

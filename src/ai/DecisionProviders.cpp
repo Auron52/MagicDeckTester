@@ -7,6 +7,7 @@
 #include "ValueArm.h"
 #include "ManaOracle.h"
 #include "../core/EnvFlags.h"
+#include "../core/LifeChanges.h"
 #include "../core/LandAbilityLoss.h"   // Blood Sun step 6: RevelationClassOrder reads EffectiveLandDef
 #include <iostream>
 #include <cstdlib>
@@ -28901,7 +28902,9 @@ static bool ModernFetchCollapsible(const GameState& state, const CardParams& p)
     return !p.fetch_land_types.empty() && p.land_search_activation_cost.has_value()
         && p.land_search_activation_cost->ManaValue() == 0 && p.land_search_activation_life_cost == 1
         && p.land_search_activation_sacrifice_self && p.land_search_count == 1
-        && state.players[state.active_player_index].life > 3;
+        && state.players[state.active_player_index].life > 3
+        && lifechange::CanPay(state, state.active_player_index, 1)
+        && FetchEntryCallbacksAllowCollapse(state, state.active_player_index);
 }
 
 // Tarn and Delta were legacy immediate fetches before Mill needed battlefield timing.
@@ -28978,6 +28981,9 @@ bool FetchResolvesOnPlay(const GameState& state, const CardDefinition& land)
 {
     const CardParams& p = land.params;
     if (p.fetch_land_types.empty()) { return false; }
+    // This tests the activation, not the land drop: a forbidden crack still permits held entry.
+    if (!lifechange::CanPay(state, state.active_player_index, 1)
+        || !FetchEntryCallbacksAllowCollapse(state, state.active_player_index)) { return false; }
     if (LegacyImmediateOutsideMill(state, land)) { return true; }
     if (!p.land_search_activation_cost.has_value() || LegacyFetchImmediateOn()) { return true; }
     if (!OnePayLifeFetch(p)) { return false; }

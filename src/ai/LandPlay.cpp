@@ -56,7 +56,9 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
     // TypeStaticsSbaCheckpoint) puts it into the graveyard. A no-op without deck_has_type_statics.
     if (!LandDiesToTypeStatics(state, def)
         && ((FetchResolvesOnPlay(state, def) && opts.fetch_target != kFetchHoldTarget)
-            || FetchCrackOnPlayPinned(state, def, opts.fetch_target)))
+            || FetchCrackOnPlayPinned(state, def, opts.fetch_target))
+        && lifechange::CanPay(state, state.active_player_index, 1)
+        && FetchEntryCallbacksAllowCollapse(state, state.active_player_index))
     {
         Card fetchland = card;
         leave_zone();
@@ -175,8 +177,7 @@ static bool PlayLandCore(GameState& state, const Card& card, const CardDefinitio
             state, state.active_player_index, fdef.card.m_name.str(),
             fdef.params.etb_pay_life_to_untap,
             fdef.params.etb_untap_reveal_subtypes, heur_untapped);
-        if (untapped) { ApplyLandUntapPayment(state, fdef); }
-        tapped = !untapped;
+        tapped = !untapped || !ApplyLandUntapPayment(state, fdef);
     }
     else
     {

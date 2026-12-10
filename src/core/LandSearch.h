@@ -1354,6 +1354,10 @@ inline void ApplyLandSearchActivationPinned(GameState& state, int controller, in
 {
     const CardParams& p = def.params;
     if (src_idx < 0 || src_idx >= static_cast<int>(state.battlefield.size())) { return; }
+    // Preflight every remaining cost before changing counters, life, source zones or search state.
+    if (!lifechange::CanPay(state, controller, p.land_search_activation_life_cost)) { return; }
+    if (state.battlefield[static_cast<std::size_t>(src_idx)].quest_counters
+        < p.land_search_activation_remove_quest) { return; }
     // A reference into the name registry (InternedName::str), stable after the source is sacrificed.
     const std::string& src_name = state.battlefield[static_cast<std::size_t>(src_idx)].card.m_name.str();
     if (p.land_search_activation_remove_quest > 0)
@@ -1364,7 +1368,8 @@ inline void ApplyLandSearchActivationPinned(GameState& state, int controller, in
     }
     if (p.land_search_activation_life_cost > 0)
     {
-        state.players[static_cast<std::size_t>(controller)].life -= p.land_search_activation_life_cost;
+        // No observer runs between the preflight and these cost arithmetic operations.
+        (void)lifechange::PayNoEvents(state, controller, p.land_search_activation_life_cost);
     }
     // Unearth's replacement (CR 702.84a): an unearthed source is still sacrificed, but exiled.
     if (p.land_search_activation_sacrifice_self
@@ -1393,6 +1398,7 @@ inline void ApplyLandSearchActivationPinned(GameState& state, int controller, in
 inline void ApplyLandSearchActivation(GameState& state, int controller, int src_idx,
                                       const CardDefinition& def)
 {
+    if (!lifechange::CanPay(state, controller, def.params.land_search_activation_life_cost)) { return; }
     const int pin = ConsumeScriptedLandSearchPin();   // the activation holds its ordinal regardless
     ApplyLandSearchActivationPinned(state, controller, src_idx, def, pin);
 }
