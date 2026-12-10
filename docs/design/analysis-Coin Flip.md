@@ -677,3 +677,12 @@ those draw counts); the cost comes from the menu cut + the discard together. Pro
 #### Keep Mana staged leaf vs Hinata (suite_gate --cost, same run)
 Leaf ON 1257.8 ms/game = 0.31x Hinata (134.9 core-s); leaf OFF 553.4 ms/game = 0.14x (76.9 core-s). Both PASS; the
 leaf makes the worst gate row (keepmana2hg d5 b20) 2.27x slower. Adoption is the USER's call.
+
+#### USER rulings 2026-12-10 (after the A/B)
+- Smart discard: *"It is fine to just turn on without blind search."* -> `MTG_COIN_SMART_DISCARD` DEFAULT ON (coin-rebase,
+  uncommitted with the batch).
+- Keep Mana leaf: *"We could adopt, but we should first try the sparse ladder at higher budgets. If that recovers the
+  same quality at lower cost then we should go with it instead."* Queued behind the blind batch on heavy.lock:
+  `build/scratch/claude-coin/km_sparse/` (km-gen2 binary, freeze src 0c53e29f), E.5's seeds 600000..607000 x 1000, d5,
+  arms innermost: live b20, staged leaf b20, live b40, sparse b20/b30/b40/b60. Compare each to live b20 on paired
+  delta and units; sparse wins if some budget matches staged's -0.0229 at < staged's 1.21x units.
