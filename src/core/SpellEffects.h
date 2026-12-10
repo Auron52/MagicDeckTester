@@ -16822,6 +16822,7 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                         p.etb_created_token_toughness, p.etb_created_token_subtypes,
                         p.created_token_color);
         }
+        ResolvePendingDeathDamage(state, death_damage);
     }
 
     // (1) ETB fixed-token creation ("create N 1/1 red Goblin tokens" -- Mogg War Marshal 1,
@@ -16922,7 +16923,6 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                           def->card.m_name.str() + " -- investigate ("
                           + std::to_string(p.etb_investigate) + " Clue)");
         }
-        ResolvePendingDeathDamage(state, death_damage);
     }
 
     // (1b) ETB OPPONENT-token gift (Hunted Phantasm: "target opponent creates five 1/1 red Goblin
