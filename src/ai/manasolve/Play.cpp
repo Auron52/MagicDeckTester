@@ -14,6 +14,7 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#include <unordered_map>
 
 namespace manasolve
 {
@@ -65,6 +66,7 @@ thread_local long long t_game0 = 0;
 thread_local int t_wt = -2, t_ggi = -1;
 thread_local unsigned long long t_fp = 0;
 thread_local unsigned long long t_binds0 = 0, t_reads0 = 0;
+thread_local std::unordered_map<std::uint64_t, int> t_vcache;   // augment: (tag, site, subset) -> 1 admit / 0 refuse
 
 IPaySolver* Solver()
 {
@@ -82,12 +84,31 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
     IPaySolver* solver = Solver();
     if (solver == nullptr) { return -1; }
     const long long c0 = shadow::ThreadCpuNs();
-    if (augment && !ResourceAugmentMayPay(st, acts, sel, plan_land, st.phase != Phase::PostCombatMain))
+    // AUGMENT'S FAST PATHS (before any query is built): a per-thread verdict cache keyed by the (board, cands) tag and
+    // the subset, then the scalar prefilter (ResourceSolver.h). Both answer exactly what the full route would.
+    std::uint64_t vkey = 0;
+    if (augment)
     {
+        const bool pre_c = st.phase != Phase::PostCombatMain;
+        const std::uint64_t tag = ResourceAugmentTag(st, acts, plan_land, pre_c);
+        vkey = tag ^ (static_cast<std::uint64_t>(s) * 0x9E3779B97F4A7C15ULL);
+        for (int j : sel) { vkey = (vkey ^ static_cast<std::uint64_t>(j + 1)) * 1099511628211ULL; }
         Acc& a = t_acc[static_cast<int>(s)];
-        ++a.asks; ++a.refuse; ++a.route[7];
-        a.ns += shadow::ThreadCpuNs() - c0;
-        return 0;
+        auto it = t_vcache.find(vkey);
+        if (it != t_vcache.end() && !AuditOn())
+        {
+            ++a.asks; ++a.memo; (it->second == 1 ? a.pay : a.refuse) += 1;
+            a.ns += shadow::ThreadCpuNs() - c0;
+            return it->second;
+        }
+        if (!ResourceAugmentMayPay(st, acts, sel, plan_land, pre_c, tag))
+        {
+            ++a.asks; ++a.refuse; ++a.route[7];
+            if (t_vcache.size() > 2000000) { t_vcache.clear(); }
+            t_vcache.emplace(vkey, 0);
+            a.ns += shadow::ThreadCpuNs() - c0;
+            return 0;
+        }
     }
     ++t_depth;
     RevealLogPause pause;
@@ -133,6 +154,7 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
     int r = -1;
     if (v.kind == Verdict::Payable) { r = 1; }
     else if (v.kind == Verdict::Unpayable) { r = 0; }
+    if (augment) { if (t_vcache.size() > 2000000) { t_vcache.clear(); } t_vcache.emplace(vkey, r == 1 ? 1 : 0); }
     Acc& a = t_acc[static_cast<int>(s)];
     ++a.asks;
     if (r == 1) { ++a.pay; } else if (r == 0) { ++a.refuse; } else { ++a.nover; }

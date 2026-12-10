@@ -2443,10 +2443,21 @@ std::uint64_t AugTag(const GameState& st, const std::vector<Action>& acts, bool 
     for (const Permanent& p : st.battlefield)
     { mix(static_cast<std::uint64_t>(p.card.m_number) | (static_cast<std::uint64_t>(p.tapped) << 32) | (static_cast<std::uint64_t>(p.aura_attached_to) << 33)); }
     const ManaPool& f = st.floating_mana;
-    mix(f.Total() | (static_cast<std::uint64_t>(st.players[static_cast<std::size_t>(st.active_player_index)].life_gained_this_turn) << 20)
-        | (static_cast<std::uint64_t>(st.players[static_cast<std::size_t>(st.active_player_index)].energy_counters) << 40));
+    mix(f.white | (f.blue << 8) | (f.black << 16) | (static_cast<std::uint64_t>(f.red) << 24) | (static_cast<std::uint64_t>(f.green) << 32)
+        | (static_cast<std::uint64_t>(f.colorless) << 40) | (static_cast<std::uint64_t>(f.wild) << 48));
+    mix(static_cast<std::uint64_t>(st.floating_haste_c) | (static_cast<std::uint64_t>(st.floating_creature_mana.Total()) << 16)
+        | (static_cast<std::uint64_t>(st.floating_bigspell_mana.Total()) << 32));
+    mix(static_cast<std::uint64_t>(st.players[static_cast<std::size_t>(st.active_player_index)].life_gained_this_turn)
+        | (static_cast<std::uint64_t>(st.players[static_cast<std::size_t>(st.active_player_index)].energy_counters) << 32));
     mix(st.players[static_cast<std::size_t>(st.active_player_index)].hand.size());
-    for (const Action& a : acts) { mix(static_cast<std::uint64_t>(a.kind) | (static_cast<std::uint64_t>(a.cost.ManaValue()) << 8)); }
+    for (const Action& a : acts)
+    {
+        mix(static_cast<std::uint64_t>(a.kind) | (static_cast<std::uint64_t>(a.cost.ManaValue()) << 8)
+            | (static_cast<std::uint64_t>(static_cast<std::uint8_t>(a.kick_count)) << 16) | (static_cast<std::uint64_t>(a.kicked) << 24)
+            | (static_cast<std::uint64_t>(static_cast<std::uint32_t>(a.chosen_x)) << 32));
+        mix(reinterpret_cast<std::uintptr_t>(&a.card_name.str()) ^ (static_cast<std::uint64_t>(static_cast<std::uint32_t>(a.enchant_target)) << 1)
+            ^ (static_cast<std::uint64_t>(static_cast<std::uint32_t>(a.sac_victim_id)) << 17) ^ (static_cast<std::uint64_t>(static_cast<std::uint32_t>(a.hand_index)) << 40));
+    }
     return h;
 }
 
@@ -2527,11 +2538,15 @@ void AugBuild(const GameState& st, const std::vector<Action>& acts, bool plan_la
 
 }  // namespace
 
+std::uint64_t ResourceAugmentTag(const GameState& st, const std::vector<Action>& acts, bool plan_land, bool pre_combat)
+{
+    return AugTag(st, acts, plan_land, pre_combat);
+}
+
 bool ResourceAugmentMayPay(const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel, bool plan_land,
-                           bool pre_combat)
+                           bool pre_combat, std::uint64_t tag)
 {
     ++t_aug_asks;
-    const std::uint64_t tag = AugTag(st, acts, plan_land, pre_combat);
     if (tag != t_augpre.tag || t_augpre.bill.size() != acts.size()) { AugBuild(st, acts, plan_land, pre_combat, t_augpre); t_augpre.tag = tag; }
     const AugPre& P = t_augpre;
     long long need = 0, have = P.B + P.land_bonus;

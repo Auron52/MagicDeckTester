@@ -5,6 +5,55 @@ harness `0ab75bbd7` (origin/wip/mana-spike-harness-20261210). Pushed. Nothing to
 IDENTICAL). The §9.3 report is `docs/design/mana-proto-a-report.md`; its five-deck numbers come from run `a5-five20`
 (see "Running"), still partial at handoff.
 
+## Session 6 (2026-12-10) -- AUGMENT mode, no order search -- READ THIS FIRST
+- Commits: `9748aafa3` (WIP: augment, no order search, cycle bound, AA loop, Jumbo untapper growth, budget binds) + the
+  session-6 commit after it (verdict cache, report §9). Report: `docs/design/mana-proto-a-report.md` §9 (9.1-9.2 written;
+  9.3+ = measurements, to fill from the chain below).
+- USER rulings this session (verbatim, via the coordinator):
+  * "It is kind of rough that the quality is degraded. We should work to avoid that. It might be best to avoid making the
+    costs searched as much as possible. Technically we shouldn't need them to be searched in most situations, it is more
+    'find additional payable lines'."
+  * "(part of the issue with them being searched is that the budget kicks in and quality degrades, in addition to the CPU hit)".
+  * "Which doesn't look great either in these examples." (on session 5's +24% .. +464% CPU) -> target for augment: a few
+    percent CPU at most on every deck, budget essentially untouched.
+  * "If there are ordering issues I think we can take those up explictly. I don't want to search every order."
+  * "Yes, the order cases should be discussed with the user and agreed upon, just as previously. If we require a different
+    order under circumstances then we encode that possibility under those circumstances. This is the one case where they
+    may end up searched, but usually the conditions allow us to avoid any significant search expansion."
+  * "That is because we can usually define an ideal order and fallback cases. We only consider the fallback cases when
+    the other order doesn't work."
+  -> ordering cases: list each group with a PROPOSED encoding (ideal order; fallback orders each with its condition;
+     the fallback-firing rate = how often the ideal fails while the condition holds). Implement NONE; USER agrees first.
+     Report section of its own.
+- Levers: `MTG_MANA_SOLVER_AUGMENT` (+ `_EXT`, default ON within augment), heurarm slots; `MTG_RESOURCE_ORDER_RULE`
+  now default ON; `MTG_RESOURCE_ORDER_SEARCH=1` diagnostic (prints `[resource-ordering-case]`); toggles for the per-fix
+  rows: `MTG_RESOURCE_CYCLE_BOUND`, `MTG_RESOURCE_UNTAP_LOOP`, `MTG_RESOURCE_UNTAPPER_GROWTH` (all default ON).
+- Identity: every lever off == HEAD 2b80aabba on 96 games (`build/scratch/mana-proto-a/s6/ident/run6.log`: IDENTICAL).
+- A is never charged against the play budget (q.budget = nullptr; the budget is deterministic rollout units, so A's
+  CPU is invisible to it). Budget effects can come only from the plan set changing (binds / units columns).
+- Samples (50 games/deck, gi 950000+): `logs/mana-proto-a/inplay/s50a|s50b/report.md`. s50b (before the verdict cache):
+  quality identical in aug / augd on all six decks (paired d = 0, <= 2 games changed of 50), units and binds unchanged
+  except EDF; CPU aug Sea +27%, Jumbo +34%, Elves +4%, Niv +3%, EDF +32%, AA +59% (augd: +24 / +38 / +1 / +8 / +16 /
+  +36%). Mode 1 now (no order search, fixes): Jumbo d +0.040 +- 0.028, Elves +0.020 +- 0.020, others 0.
+- Elves finding: the engine's apply taps the summoning-sick Archdruid cast in the line (repro Elves gi/seed 950093 T4,
+  `MTG_MANA_SOLVER_PLAY=1 MTG_RESOURCE_TRACE=1 MTG_RESOURCE_TRACE_TURN=4`, look for `+Elvish Archdruid[T]`): an engine
+  rules question for the USER, not an A defect.
+- RUNNING (mine, killable): `build/scratch/mana-proto-a/s6/chain3.sh` (pid in `s6/chain3.pid`, progress lines in
+  `s6/chain3.progress`, CHAIN3-DONE at the end): ident (run7.log) -> s50c (off,aug,augd; verdict cache) -> corpus chain2
+  (g0..g4 = per-fix rows, see chain2.sh: g0 == d6 refactor check; g1 cycle bound; g2 AA loop; g3 untapper growth, all
+  with ORDER_SEARCH=1; g4 default = the order-search removal row; logs `build/scratch/mana-shadow/c-g*-{sea,jen,ea}/`)
+  -> ip500s6 (off,on,aug,augd, 500/deck, gi 950000) -> t1s6 (audit, 20/deck, off,on,aug).
+- Remaining, in order: (1) per-fix rows: `bash build/scratch/mana-proto-a/var/regb.sh d6 g0` (must be ~0 apart from
+  UNALIGNED games), then g0->g1, g1->g2, g2->g3, g3->g4 (adapt regb.sh paths: s6 runs are named c-g<k>-*); add the rows
+  to report §1.1. (2) ordering cases: `grep '\[resource-ordering-case\]' build/scratch/mana-shadow/c-g3-*/*.err`, group
+  by plan signature, one repro each, write the proposed ideal/fallback encodings + fallback-firing rates (the g3 -> g4
+  OK->MISS records are exactly the lines the fallback must recover) as report §9.4. (3) fill §9.3 with ip500s6 + t1s6
+  (cost, quality, play changed, slower/faster, units, binds, funnel, ext share, augment waste = t1s6 aug pay_drop) beside
+  session 5's numbers; propose dropping or capping the extension if its pays are rare vs its CPU (s50b: AA ext 10.5 s
+  of ~28 s extra). (4) if augment CPU is still above a few percent, look at the funnel: memo hits now answered by the
+  Play verdict cache; the remaining cost is the bound / direct flows. (5) R11, R15 (haste grants) if wanted.
+  (6) commit, push wip/mana-proto-a-20261210, `gh run watch <id> --interval 60 --exit-status` in background.
+
 ## Session 5 (2026-12-10) -- IN-PLAY measurement -- READ THIS FIRST
 - Lever `MTG_MANA_SOLVER_PLAY` (default OFF; heurarm slot `MANA_SOLVER_PLAY`, so a manifest's `flags` block runs both
   arms in ONE batch): `src/ai/manasolve/Play.{h,cpp}`; hooks in `TurnSolver.cpp` (gate chain in EnumeratePlansCore:

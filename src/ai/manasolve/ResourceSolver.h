@@ -23,6 +23,7 @@
 //   * MEMO          -- one per thread; key = the serialized model + line, so whatever the solver reads is keyed.
 #include "LineQuery.h"
 
+#include <cstdint>
 #include <memory>
 #include <string>
 
@@ -38,8 +39,11 @@ std::unique_ptr<IPaySolver> MakeResourceSolver();
 // exceeds the board's supply units plus a generous per-step bound on the supply each step adds). Per (board, cands)
 // data are built once and cached (thread-local, keyed by a hash of the board and the candidate list), so an ask costs
 // O(|sel|). `plan_land`: the board gains the plan's greedy land drop (consider's R4 board): one land's units are added.
+// The (board, cands) tag both caches key on: a hash of the state's identity and contents (battlefield numbers, tapped
+// and attachment bits, the floating pool, life gained, energy, hand size) and of the candidate list.
+std::uint64_t ResourceAugmentTag(const GameState& st, const std::vector<Action>& acts, bool plan_land, bool pre_combat);
 bool ResourceAugmentMayPay(const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel, bool plan_land,
-                           bool pre_combat);
+                           bool pre_combat, std::uint64_t tag);
 void ResourceAugmentPrefilterStats(long long& asks, long long& refused, long long& rebuilds);
 
 const std::string& ResourceLastModelKey();

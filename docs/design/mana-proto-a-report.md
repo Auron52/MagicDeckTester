@@ -344,3 +344,69 @@ mechanism (the order search on unpayable Aura stacks) dominates and is concentra
 on Sea, Niv and EDF and **worse on Jumbo, Elves and AA** (+0.03 to +0.06 turns), each traced to lines A refuses that
 the engine pays: one missing mechanic (Elves), the open R2 group (AA), one unexplained (Jumbo). Downstream waste is
 small (<= 1% of asks) and mostly realisable by A's own certificate (Stage 2).
+
+## 9. Session 6: augment mode, no order search, the per-case fixes
+
+### 9.1 What changed (USER rulings 2026-12-10, verbatim in the handoff)
+
+* **AUGMENT mode** (`MTG_MANA_SOLVER_AUGMENT=1`, heurarm slot, default OFF; wins over `MTG_MANA_SOLVER_PLAY`). Today's
+  gate and consider chains answer first. A is asked ONLY at a MANA refusal of today's chain (gate: the flat-pool /
+  rescue verdict after every rescue, colour-exists, ritual-colour, colour-exact; consider: ritual-colour, total-short,
+  the filter-payer rescue, colour-exists, colour-exact, the Aura-exact board gate, the Aura payer, the deferred checks).
+  A's Payable admits the subset (sv = 1: the rest of the chain's mana checks stand aside, as for a mode-1 admit);
+  Unpayable or no answer leaves the refusal. So A can only ADD lines. Inside A (`SolveAugmentUncached`):
+  1. a per-thread verdict cache keyed by a hash of the board, the candidate list and the subset, and a SCALAR
+     PREFILTER before any query is built (`ResourceAugmentMayPay`: the subset's bill units against the board's supply
+     units plus a generous per-step supply bound, both cached per (board, cands); sound -- it only refuses what the
+     order-free bound would);
+  2. the order-free bound (ONE flow; cycle-breaking form, below);
+  3. the DIRECT route: the plan's order, then the engine rule's reorders, each ONE flow with every choice at its first
+     value (latest Aura window, first filter mode, ...);
+  4. the EXTENSION (`MTG_MANA_SOLVER_AUGMENT_EXT`, default ON): the choice DFS on the same orders. Never an order search.
+* **No order search in any mode** (USER: "I don't want to search every order."). A line is tried in the plan's order,
+  then in the engine rule's reorders (`MTG_RESOURCE_ORDER_RULE`, now default ON: enablers first in plan order; enablers
+  cheapest first). The enabler-permutation search survives only as a DIAGNOSTIC (`MTG_RESOURCE_ORDER_SEARCH=1`, default
+  OFF), which prints each line only another order pays as `[resource-ordering-case]` (9.4).
+* **The aura-window choice is not an order search.** The cast order is fixed; the choice is WHEN the host's single tap
+  happens relative to the Auras arriving in that order (which bills its one bundle can pay). It is branching, so augment
+  takes only its first value (the latest window) on the direct route and leaves the rest to the extension.
+* **Cycle-breaking order-free bound** (`MTG_RESOURCE_CYCLE_BOUND`, default ON): every supply a step brings (in-line
+  source, Aura bonus, growth, untap event, re-tap) carries `Group::no_pos` -- it never pays the bills of the step that
+  brings it, true in every order. One flow, no branching. (A subset-of-Auras DFS -- "one tap per host" -- would prove
+  the EDF Aura stacks unpayable outright, but it is search, so it was dropped per the ruling.) With the order search gone
+  the EDF / AA pathology (1,439 orders x ~11 aura-window leaves) is gone by construction.
+* `Feasible` skips the flow when the bills exceed the groups' total cap (an identity: the max flow never exceeds it).
+* Play asks skip `fail_step` (reporting only) and, in augment, the certificate (outside the audit).
+* Diagnostics: the `[mana-play]` line carries `lever=0/1/2`, `binds=` / `reads=` (budgetbind::t_binds / t_reads per
+  game) and `r<site>=` route counts; the trace prints, for a refusal the engine's apply passes, the end board (cards
+  that entered, which were tapped, counters, the float left).
+
+### 9.2 The per-case fixes
+
+* **AA (task 3): confirmed, a sentinel billed literally -- NOT R2.** The `{2}{U}` x 2^20 step is
+  `ActivateUntap` with `chosen_x = kUntapLoopToNeed` (= 1 << 20): the closed-form untap loop ("activate until the payoff
+  is funded", `ApplyUntapLoop`). `EffectOfActivation` multiplied the bill by the repeat count. Fix
+  (`MTG_RESOURCE_UNTAP_LOOP`, default ON): the loop fires iff its FIRST activation is paid (later ones are paid from
+  what earlier ones banked), so one activation's bill and one re-tap of the target; a loop before a later step, and the
+  Staff of Domination's loop (it interleaves self-untap / life-gain ops), answer Unmodeled. The certificate names the
+  first activation only. Probe (AA gi 950035): the four `Accomplished Alchemist{{2}{U}}` loop lines are now PAYABLE and
+  that game has 0 "A refuses, engine pays" (was 99 of 177 traces).
+* **Jumbo (task 4): untapper growth.** First check done: the engine's apply really resolves every cast of
+  [Wild Growth, Jumbo Cactuar, Arbor Elf] (end board shows them). Root cause: an untap-target-land source (Arbor Elf,
+  Voyaging Satyr) re-taps the BEST host of its subtype at its tap, so a land Aura cast in the line on a Forest grows
+  the untapper's yield as it grows the host's; the model kept the board-time yield (7 G modelled, 10 real). Fix
+  (`UntapperGrowth`, `MTG_RESOURCE_UNTAPPER_GROWTH`, default ON): when the host's bonus after the arrival covers the
+  untapper's modelled class, the untapper gains the difference as an arrival (a tap window, as for the host). Probe
+  (Jumbo gi 950027): 303 -> 4 "A refuses, engine pays"; the 4 left are a HASTE GRANT (Surrak and Goreclaw gives the
+  in-line Arbor Elf / Satyr haste, so they tap the turn they are cast; `EffectOfManaPermanent` treats every in-line
+  creature as summoning sick) -- a new, contained group (R15: haste grants for in-line dorks).
+* **Elves (task 2): NOT a missing mechanic in A -- the engine's payer taps a summoning-sick Archdruid.** Archdruid-style
+  growth is already modelled (`EffectOfScalerGrowth` via the engine's `CastGrowsScaledDork`: every in-line Elf grows a
+  board Archdruid / Priest by one; the same function covers Priest of Titania's count-all and the life-scaled
+  Alchemist; no other count-scaled source in the six decks). The end-board probe of the session-5 repro
+  (Elves gi 950093 T4 gate [Elvish Archdruid, Joraga Warcaller kicked x3]) shows the engine's apply tapping the
+  Archdruid CAST IN THAT LINE (`+Elvish Archdruid[T]`), with no haste source on the battlefield (Concordant Crossroads is
+  in hand), and finishing with 3 mana floating: 13 units against the 9 a legal payment has. A refuses correctly; the
+  "loss" there is A not following a payment the rules do not allow. **For the USER / coordinator: this looks like an
+  engine rules defect (a summoning-sick dork tapped for mana in the apply), not an A defect.** Not modelled in A.
+* **R11** not reached this session.
