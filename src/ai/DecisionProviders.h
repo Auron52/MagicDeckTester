@@ -5773,6 +5773,16 @@ public:
     // opens only on a turn whose combat dealt the opponent damage (the Persecutor line: attack to <= 0, then a breaker).
     bool MayOpenRestrictedSecondMain() const override;
     bool RestrictedSecondMainLive(const GameState& s) const override;
+    bool RestrictsCollectedActions() const override;
+    bool Main1LandDropFolded(const GameState& s) const override;
+    bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const override;
+    bool PlanListFilterLive(const GameState& s) const override;
+    void PlanListAdmitAt(const GameState& s, bool is_pre_combat,
+                         const std::vector<PlanView>& plans, std::vector<char>& admit) const override;
+    int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
+    bool CastOrderTotalByName() const override;
+    bool OrderOpaqueCastsByRank() const override;
+    const char* CastOrderTierName(int rank) const override;
 };
 
 // Keep Mana's search prunes (KeepManaProvider above), exposed for the unit tests.

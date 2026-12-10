@@ -592,3 +592,43 @@ collision of the two concurrently running `mtg-test` processes in one shared Tmp
   key build is worth in practice.
 * **Donate/Hinata ratio: not measured this session** (the pooled x2 batch was stopped by me after 48 min to rebuild
   with the fix; its manifest is ready). Last same-run numbers remain parts 2-3 (wall, contended).
+
+## Codex continuation (2026-12-10)
+
+- `MTG_DONATE_M2_ONLY` and `MTG_DONATE_CAST_ORDER` are isolated DEFAULT OFF arms under paired measurement. The first
+  offers only the idle pass in main 1 and leaves the full searched main 2 open every turn. The second applies the full
+  14-card order in `donate-cast-ability-order-2026-12-10.md`, including Blood/Deluge before delve. `--cast-order-report`
+  confirms all ranks. A targeted T5 fixture with Illusions, our Persecutor, Donate and Innocent Blood passes with
+  both arms on: main 1 idle, Persecutor attacks, then Blood and Donate in main 2; win credited on opponent upkeep.
+- The USER's latest “dropping Persecutor when donating Illusions” refers to the discard/bottom policy: with an
+  Illusions win line, Persecutor is expendable even though Illusions kills on the opponent's turn. The buckets branch
+  already classifies Persecutor as piece fodder when Illusions is in the pool or ours (`DonateBucketRank`, bucket 1).
+  Verify this behavior before adopting that branch. Casting Persecutor and retaining control would keep its opponent-
+  cannot-lose lock active on the opponent's upkeep.
+- Stage 1 re-coverage: no missing or partial cards; no reachable sideboard; fetch hold modelled for Polluted Delta,
+  Flooded Strand and Bloodstained Mire. Fetch timing remains a provider audit item.
+- Paired batch in progress at `build/scratch/codex-donate/ab.json` (8 jobs, 20 games each, d3 b10 and d5 b20, seed
+  81010, 4 threads; fold OFF in every arm). Compare win turn, units and wall for baseline, each arm, and both; classify
+  every slower game with larger budget and the known-top blind. No conclusion until the batch finishes.
+
+### Main-2-only land reachability correction
+
+The first run of that batch was **stopped as invalid**: `m2_d5` produced many no-wins at ~700 units because the
+post-combat enumerator historically offers casts only, so passing the main-1 land drop left the deck without mana.
+The targeted Persecutor scenario had lands already on the battlefield and missed this. The correction uses the
+existing provider `Main1LandDropFolded` hook to open the still-unused land drop in `M2DropLive` and follow its searched
+plan in the executor. It also suppresses the depth-zero greedy main-1 drop in both the executor and rollout. Rebuild
+and rerun the targeted scenario plus an opening game, then restart the paired batch. The incomplete first batch's
+figures are not evidence for the lever's quality.
+
+The corrected binary passes `donate_main2_only_deferred_land_combo.json` and the Persecutor/Blood scenario with both
+new arms on. In the first two opening games (seed 81010, d3 b10, fold OFF), base won turns 6/5 at 903,117 pooled units;
+main-2-only won 8/5 at 1,160,576 units. Seed 81010's first divergent decision is T2: base casts Ponder before the
+land drop, draws Brainstorm, then plays a fetch and casts Brainstorm; main-2-only plays the fetch first, Ponder draws
+Treasure Cruise, and casts Innocent Blood. This is a quality regression to classify, not an adoption result. A d3
+b100 recovery run is in progress at `build/scratch/codex-donate/recover_g0.*`. The per-turn traces are under
+`build/scratch/codex-donate/trace_{base,m2}/`.
+
+Recovery result: main-2-only g0 is T7 at d3 b100 (1,075,164 units) and remains T7 at b200 (1,395,268 units);
+base is T6 at b100 (518,910 units). It is not a simple b10 budget cliff. A corrected 8-job, 20-game-per-job paired
+batch is running at `build/scratch/codex-donate/ab2.{out,err}`; the first aborted batch's file names are `ab.{out,err}`.

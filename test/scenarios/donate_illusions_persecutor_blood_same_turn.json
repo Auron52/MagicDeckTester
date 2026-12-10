@@ -1,0 +1,29 @@
+{
+  "_comment": "At T5, pay Illusions upkeep {2}, attack with Abyssal Persecutor, then in main 2 Donate Illusions and sacrifice Persecutor to Innocent Blood. Opponent loses 20 at its upkeep and can lose only after the lock is gone. The searched line must retain both spells; either alone fails.",
+  "deck": "decks/Donate/Donate.cod",
+  "on_the_play": true,
+  "active_life": 40,
+  "opponent_life": 20,
+  "library_filler": "Island",
+  "library_size": 40,
+  "depth": 3,
+  "budget_ms": 200,
+  "turn": 5,
+  "max_turns": 5,
+  "env": {
+    "MTG_DONATE_M2_ONLY": "1",
+    "MTG_DONATE_CAST_ORDER": "1"
+  },
+  "battlefield": [
+    { "name": "Island", "controller": 0, "tapped": false },
+    { "name": "Island", "controller": 0, "tapped": false },
+    { "name": "Island", "controller": 0, "tapped": false },
+    { "name": "Island", "controller": 0, "tapped": false },
+    { "name": "Island", "controller": 0, "tapped": false },
+    { "name": "Swamp", "controller": 0, "tapped": false },
+    { "name": "Illusions of Grandeur", "controller": 0, "age_counters": 0 },
+    { "name": "Abyssal Persecutor", "controller": 0 }
+  ],
+  "hand": [ "Donate", "Innocent Blood" ],
+  "expect_win_turn": 5
+}

@@ -3615,6 +3615,7 @@ static bool HeldLandBarredFromMain2(const GameState& s, const Card& c)
 }
 static bool M2DropLive(const GameState& s)
 {
+    if (ResolveProvider(s).Main1LandDropFolded(s)) { return true; }
     if (Main2DropEnabled()) { return true; }
     if (ExtraCombatMain2Exempt(s)) { return true; }   // Moraug (see ExtraCombatMain2Exempt)
     if (!M2ReconsiderEnabled()) { return false; }
@@ -81708,6 +81709,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
     // bp_resume: the whole prefix (this land block through the Karoo deferral) is INSIDE the
     // snapshot's state -- skipped.
     if (bp_resume == nullptr && (is_pre_combat || s_human_play || Main2DropEnabled()
+                                 || ResolveProvider(state).Main1LandDropFolded(state)
                                  // Reconsider mode: the executor follows any land the SEARCH
                                  // decided (it only decides one where M2DropLive held); the
                                  // greedy fallback stays pre-combat-only either way.
@@ -81840,7 +81842,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 { if (ra.kind == Action::Kind::ComboRoute) { route_owns_drop = true; break; } }
             }
             // Maze's End P5d: a drop held open for the land the plan returns to hand (GreedyLandDropsHeld).
-            if (!route_owns_drop) { SimulateLandPlayHeld(state, GreedyPlanDropsHeld(state, plan)); }
+            if (!route_owns_drop && !ResolveProvider(state).Main1LandDropFolded(state))
+            { SimulateLandPlayHeld(state, GreedyPlanDropsHeld(state, plan)); }
         }
     }
 
@@ -123230,6 +123233,8 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
             // plan leaves its land undecided, so ApplyPlanDirect would make a
             // greedy land drop but the searched executor would wait for an
             // explicit land_to_play. Freeze that very choice into the tape.
+            if (!pre_plan.land_decided && ResolveProvider(state).Main1LandDropFolded(state))
+            { pre_plan.land_decided = true; }
             if (!pre_plan.land_decided)
             {
                 GameState land_probe = state;

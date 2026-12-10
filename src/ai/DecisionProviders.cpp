@@ -81480,6 +81480,91 @@ bool DonateProvider::RestrictedSecondMainLive(const GameState& s) const
     return (s.player_dealt_damage_this_turn[opp == 0 ? 0 : 1] & GameState::kDealtDamage) != 0;
 }
 
+bool DonateProvider::RestrictsCollectedActions() const
+{
+    // DEFAULT OFF: the USER's main-2-only placement experiment. The idle plan is constructed
+    // independently of collected actions, and the deck's Persecutor pair opens a searched
+    // second main on every turn. Human play retains both full main-phase menus.
+    static const bool e = EnvOn("MTG_DONATE_M2_ONLY", false);
+    return heurarm::Flag(heurarm::DONATE_M2_ONLY, e) && !HumanPlayActive() && !DecisionUnpruned();
+}
+
+bool DonateProvider::Main1LandDropFolded(const GameState&) const
+{
+    return RestrictsCollectedActions();
+}
+
+bool DonateProvider::CollectedActionAllowed(const GameState&, const Action&, bool is_pre_combat) const
+{
+    return !RestrictsCollectedActions() || !is_pre_combat;
+}
+
+bool DonateProvider::PlanListFilterLive(const GameState&) const
+{
+    return RestrictsCollectedActions();
+}
+
+void DonateProvider::PlanListAdmitAt(const GameState&, bool is_pre_combat,
+                                    const std::vector<PlanView>& plans, std::vector<char>& admit) const
+{
+    if (!is_pre_combat) { return; }
+    for (std::size_t i = 0; i < plans.size(); ++i)
+    { admit[i] = plans[i].actions->empty() && plans[i].land->empty() ? 1 : 0; }
+}
+
+static bool DonateCastOrderOn()
+{
+    static const bool e = EnvOn("MTG_DONATE_CAST_ORDER", false);   // DEFAULT OFF while the USER's order is A/B tested
+    return heurarm::Flag(heurarm::DONATE_CAST_ORDER, e);
+}
+
+int DonateProvider::CastOrderRank(const GameState& s, const CardDefinition& def) const
+{
+    if (!DonateCastOrderOn()) { return DeckProvider::CastOrderRank(s, def); }
+    const std::string& n = def.card.m_name.str();
+    if (n == "Gitaxian Probe")        { return 1; }
+    if (n == "Brainstorm")            { return 2; }
+    if (n == "Ponder")                { return 3; }
+    if (n == "Preordain")             { return 4; }
+    if (n == "Thoughtseize")          { return 5; }
+    if (n == "Memory Lapse")          { return 6; }
+    if (n == "Innocent Blood")        { return 7; }
+    if (n == "Toxic Deluge")          { return 8; }
+    if (n == "Dig Through Time")      { return 9; }
+    if (n == "Treasure Cruise")       { return 10; }
+    if (n == "Puca's Mischief")       { return 11; }
+    if (n == "Abyssal Persecutor")    { return 12; }
+    if (n == "Illusions of Grandeur") { return 13; }
+    if (n == "Donate")                { return 14; }
+    return 20 + DeckProvider::CastOrderRank(s, def);
+}
+
+bool DonateProvider::CastOrderTotalByName() const { return DonateCastOrderOn(); }
+bool DonateProvider::OrderOpaqueCastsByRank() const { return DonateCastOrderOn(); }
+
+const char* DonateProvider::CastOrderTierName(int rank) const
+{
+    if (!DonateCastOrderOn()) { return nullptr; }
+    switch (rank)
+    {
+    case 1: return "Gitaxian Probe";
+    case 2: return "Brainstorm";
+    case 3: return "Ponder";
+    case 4: return "Preordain";
+    case 5: return "Thoughtseize";
+    case 6: return "Memory Lapse";
+    case 7: return "Innocent Blood";
+    case 8: return "Toxic Deluge";
+    case 9: return "Dig Through Time";
+    case 10: return "Treasure Cruise";
+    case 11: return "Puca's Mischief";
+    case 12: return "Abyssal Persecutor";
+    case 13: return "Illusions of Grandeur";
+    case 14: return "Donate";
+    default: return nullptr;
+    }
+}
+
 bool DonateProvider::OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const
 {
     // Toxic Deluge only while we control Abyssal Persecutor (ledger Q5, PROVISIONAL). Human play and MTG_UNPRUNED
