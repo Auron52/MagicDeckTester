@@ -746,3 +746,6 @@ cards that are actually known (a scry, a known top) stay known. The sites are:
 
 Work package: wip/duel-nc (worktree .claude/worktrees/duel-nc), handoff logs/duel/duel-nc-handoff.md. The starting
 point is the MTG_NC_SEARCH machinery (ReshuffleAvgChoosePlan, EnumUnseenBlindScope).
+USER clarification (verbatim): "Beyond any cards you actually know like those that were revealed by Ponder or other effects
+and those that we put back with Brainstorm etc." Known library positions stay known until a shuffle erases them:
+Ponder/scry/dig tops, Brainstorm put-backs and other reveals. Only the unseen remainder is hidden.
