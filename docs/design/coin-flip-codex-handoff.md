@@ -88,11 +88,22 @@ All of these are pushed to origin.
 
 ## Remaining steps, in order
 
-1. **Finish the pre-tap fix.**
-   - It must hold executor/rollout lockstep and have a unit test.
-   - The Stuffy and Hinata games that stayed slower at 4x/16x budget must recover, or each remaining one must be explained by different draws.
-   - Then check Hinata's Orchard `BankManaTap` prune, `HinataProvider::CollectedActionAllowed` in `src/ai/DecisionProviders.cpp`. Per the USER, a prune that costs games goes.
-2. **Cherry-pick the fix onto `wip/coin-admit`.**
+1. **The pre-tap fix is DONE** on `wip/orchard-pretap` (pushed). Details are in that branch's `logs/orchard-pretap/handoff.md`.
+   - `ea0060cbd` `MTG_ORCHARD_PRECAST_TAP` (default ON, a rules fix):
+     - A plan's Orchard tap is hoisted before the plan's casts, in the rollout and the executor at the same point. It is skipped in the trailing pass and is not hoisted under a human order.
+     - `AffinityFeedCount` / `SameTurnAffinityDiscountFor` credit each Orchard tap in the plan as one more creature for an Act-style discount. There is no credit for subtype affinity or under Blood Sun.
+     - Unit test in `test/unit/test_rfx_pipeline.cpp`: the "tap Orchard, then Act for {2}{R}" line. It fails with the flag off.
+   - Results on the 41 PERSISTS games (old / unfixed / fixed mean win turn): 3.95 / 4.90 / 4.12.
+     - 31 of the 38 Stuffy games recover, including stuffy_smoke_d5_s1001 gi6, which wins on T3 again.
+     - Still slower: stuffy_regression_d5_s2002 gi101 and stuffy2hg gi3 recover at 4x budget (budget churn). stuffy_smoke gi78 is churn-like.
+     - stuffy_regression_d5_s2002 gi38 and hinata2hg gi45 still don't recover at d8 b0. In both the draws differ from T2: the old engine cast Loran's Escape and scried; Hinata 2HG reshuffled with Gamble or Ponder.
+     - hinata gi26 was not slower on replay.
+   - Coin Flip: seed 1011 gi10 is digest-identical. Seed 3003 gi0 is the same turn with 66,199 → 33,511 units.
+   - `9432537cd` `MTG_HINATA_ORCHARD_TAP_PRUNE` (default ON = unchanged; `=0` lifts Hinata's Orchard `BankManaTap` prune). Its A/B is being run by the Claude session; see the result below.
+     - Known gap: Hinata's per-target discount does not credit a same-plan Orchard Spirit. If the prune is lifted, add a credit like the Act one as a follow-up.
+   - `0b74cc568` is 47eca971f (the payer CI fix), cherry-picked.
+   - Still open: an Orchard tap inside a breakpoint CONTINUATION plan is not hoisted. It made no difference in these games.
+2. **Cherry-pick ea0060cbd and 9432537cd onto `wip/coin-admit`** (it already has 47eca971f). Apply the Hinata prune result below. Run the full `mtg-test` on the result.
 3. **Cherry-pick `wip/km-mull`'s ad9c2513b and 63478edf5.**
    - Expect conflicts in `test/regression_gt.txt` and `test/gt_logs`. Do not hand-merge the numbers.
    - Take either side, rebuild, run `regression.sh --both --deck=keepmana,keepmana2hg`, accept it, then run `python3 test/check_gt_logs.py`.
