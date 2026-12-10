@@ -1,6 +1,8 @@
 #include <doctest/doctest.h>
 #include "core/LifeChanges.h"
 #include "ai/LandPlay.h"
+#include "ai/TurnSolver.h"
+#include "core/EffectHandler.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 
@@ -265,17 +267,17 @@ TEST_CASE("life lock: life-cost menus retain zero Deluge and forbid positive cyc
     GameState s = LockedBoard();
     const CardDefinition* deluge = CardDatabase::Instance().Lookup("Toxic Deluge");
     const CardDefinition* wraith = CardDatabase::Instance().Lookup("Street Wraith");
-    const CardDefinition* confluence = CardDatabase::Instance().Lookup("Mana Confluence");
+    const CardDefinition* cost_land = CardDatabase::Instance().Lookup("Sunbaked Canyon");
     REQUIRE(deluge != nullptr);
     REQUIRE(wraith != nullptr);
-    REQUIRE(confluence != nullptr);
+    REQUIRE(cost_land != nullptr);
     CHECK(AllCreaturesMinusXLifePayable(s, 0, *deluge, 0));
     CHECK_FALSE(AllCreaturesMinusXLifePayable(s, 0, *deluge, 1));
     CHECK_FALSE(CyclingLifePayable(s, 0, *wraith));
-    CHECK_FALSE(dmgev::CanPayManaTapLife(s, 0, *confluence));
+    CHECK_FALSE(dmgev::CanPayManaTapLife(s, 0, *cost_land));
     CHECK(AllCreaturesMinusXLifePayable(s, 1, *deluge, 1));
     CHECK(CyclingLifePayable(s, 1, *wraith));
-    CHECK(dmgev::CanPayManaTapLife(s, 1, *confluence));
+    CHECK(dmgev::CanPayManaTapLife(s, 1, *cost_land));
 }
 
 TEST_CASE("life lock: Vito loss is blocked without suppressing the original gain")
@@ -394,4 +396,37 @@ TEST_CASE("life lock: entry callbacks finish before an unaffordable fetch activa
     bool held = false;
     for (const Permanent& p : s.battlefield) { held |= p.card.m_number == 72; }
     CHECK(held);
+}
+
+
+TEST_CASE("life lock: real and simulated burn retain damage and suppress actual-loss triggers")
+{
+    GameState s = LockedBoard(1);
+    SUBCASE("unarmed") { s.dmg_events_armed = false; }
+    SUBCASE("armed") { s.dmg_events_armed = true; }
+    AddPermanent(s, "Exquisite Blood", 75, 0);
+    AddPermanent(s, "Mountain", 76, 0);
+    s.deck_has_opp_loss_lifegain = true;
+    s.deck_tracks_noncombat_damage = true;
+    const CardDefinition* bolt = CardDatabase::Instance().Lookup("Lightning Bolt");
+    REQUIRE(bolt != nullptr);
+    Card card = bolt->card; card.m_number = 72;
+    s.players[0].hand.push_back(card);
+    s.players[0].lands_played_this_turn = 1;
+    GameState real = s;
+    StackEntry entry; entry.source = card; entry.controller_index = 0;
+    Target target; target.type = Target::Type::Player; target.player_index = 1;
+    entry.targets.push_back(target);
+    REQUIRE(EffectHandler::Resolve(real, entry, *bolt));
+    Action cast; cast.kind = Action::Kind::CastFromHand; cast.card_name = card.m_name;
+    cast.def = bolt; cast.hand_index = -1; cast.cost = card.m_mana_cost; cast.is_noncreature = true;
+    TurnSolver::Plan plan; plan.actions.push_back(cast);
+    TurnSolver::ApplyPlan(s, plan, true);
+    for (const GameState* state : {&s, &real})
+    {
+        CHECK(state->players[1].life == 20);
+        CHECK(state->players[0].life == 20);
+        CHECK_FALSE(state->opponent_lost_life_this_turn);
+        CHECK((state->player_dealt_damage_this_turn[1] & GameState::kDealtDamage) != 0);
+    }
 }

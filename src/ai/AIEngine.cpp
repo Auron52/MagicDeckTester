@@ -12595,12 +12595,15 @@ void AIEngine::DoActivateLandsEdge(GameState& state, int count, int rate, bool l
     for (int i = 0; i < static_cast<int>(burn.size()) && static_cast<int>(burn_idx.size()) < count; ++i)
     { if (burn[static_cast<std::size_t>(i)] != 0) { burn_idx.push_back(i); } }
     std::vector<MadnessPending> mq;
+    std::vector<int> life_losses;
     int fired = 0;
     for (const int bi : burn_idx)
     {
         DiscardCardFromHand(state, state.active_player_index, bi - fired, &mq, "Land's Edge");
-        opp.life -= rate;
-        if (rate > 0) { state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - state.active_player_index, rate); }
+        const int lost = -lifechange::ChangeNoEvents(state, 1 - state.active_player_index, -rate);
+        life_losses.push_back(lost);
+        if (lost > 0) { state.opponent_lost_life_this_turn = true; }
+        state.MarkPlayerDealtDamage(1 - state.active_player_index, rate);
         // `log` is false for the trial copies in ActivateLandsEdge (those are throwaway
         // win-turn projections, not the realised game) -- logging them leaked phantom
         // ATTACK entries into the real game log. Only the final fire below logs.
@@ -12609,6 +12612,6 @@ void AIEngine::DoActivateLandsEdge(GameState& state, int count, int rate, bool l
     }
     // Exquisite Blood: one loss event per activation, AFTER the walk (it holds hand indices, and a gain's
     // watchers can draw). Lockstep twin: TurnSolver's end-of-main Land's Edge fire.
-    for (int k = 0; k < fired; ++k) { FireOppLifeLossWatchers(state, 1 - state.active_player_index, rate); }
+    for (int lost : life_losses) { FireOppLifeLossWatchers(state, 1 - state.active_player_index, lost); }
     ResolvePendingMadness(state, mq, MadnessWindowNow(state), MadnessPin{}, "Land's Edge");
 }

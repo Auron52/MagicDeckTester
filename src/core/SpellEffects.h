@@ -21019,10 +21019,10 @@ inline bool DealPermanentAbilityDamage(GameState& s, int controller, const CardD
                                  self ? amount : 0, self ? 0 : amount, 0, d.card.m_name.str().c_str()); }
         else
         {
-            s.players[self ? controller : 1 - controller].life -= amount;
-            if (!self) { s.opponent_lost_life_this_turn = true; }
-            s.MarkPlayerDealtDamage(self ? controller : 1 - controller, amount);   // Needle Drop's damaged-this-turn: ANY damaged player
-            FireOppLifeLossWatchers(s, self ? controller : 1 - controller, amount);   // Exquisite Blood
+            const int lost = -lifechange::ChangeNoEvents(s, self ? controller : 1 - controller, -amount);
+            if (!self && lost > 0) { s.opponent_lost_life_this_turn = true; }
+            s.MarkPlayerDealtDamage(self ? controller : 1 - controller, amount);   // damage remains real under a life lock
+            FireOppLifeLossWatchers(s, self ? controller : 1 - controller, lost);   // Exquisite Blood
         }
         RecordNoncombatDamageToPlayer(s, controller, self ? controller : 1 - controller, actual_dealt);
         return true;
@@ -44649,10 +44649,10 @@ inline bool ResolveCounterPing(GameState& state, int controller, int source_id, 
         }
         else
         {
-            state.players[t_player].life -= dmg;
-            if (!to_me) { state.opponent_lost_life_this_turn = true; }
-            state.MarkPlayerDealtDamage(t_player, dmg);   // Needle Drop's damaged-this-turn: ANY damaged player
-            FireOppLifeLossWatchers(state, t_player, dmg);   // Exquisite Blood
+            const int lost = -lifechange::ChangeNoEvents(state, t_player, -dmg);
+            if (!to_me && lost > 0) { state.opponent_lost_life_this_turn = true; }
+            state.MarkPlayerDealtDamage(t_player, dmg);   // damage remains real under a life lock
+            FireOppLifeLossWatchers(state, t_player, lost);   // Exquisite Blood
         }
         dealt = true;
         what  = to_me ? std::string("you") : std::string("the opponent");
@@ -51767,12 +51767,13 @@ inline void CrackleHitExtraTargets(GameState& state, int controller, int per_tar
         int bi = order[s];
         if (bi == CRACKLE_OPP_FACE2)   // 2HG second head: 5X more into the shared team pool
         {
-            state.players[1 - controller].life -= per_target_dmg;
-            state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - controller, per_target_dmg);
-            FireOppLifeLossWatchers(state, 1 - controller, per_target_dmg);   // Exquisite Blood (head 2)
+            const int lost = -lifechange::ChangeNoEvents(state, 1 - controller, -per_target_dmg);
+            if (lost > 0) { state.opponent_lost_life_this_turn = true; }
+            state.MarkPlayerDealtDamage(1 - controller, per_target_dmg);
+            FireOppLifeLossWatchers(state, 1 - controller, lost);   // Exquisite Blood (head 2)
             continue;
         }
-        if (bi < 0) { state.players[controller].life -= per_target_dmg; continue; }   // self
+        if (bi < 0) { lifechange::ChangeNoEvents(state, controller, -per_target_dmg); continue; }   // self
         Permanent& cre = state.battlefield[bi];
         cre.damage += per_target_dmg;
         if (cre.damage >= cre.EffectiveToughness()) { dead.push_back(bi); }
@@ -51807,8 +51808,8 @@ inline std::vector<int> CrackleTargetOrder(const GameState& state, int controlle
 
 // Deal Crackle's `per_target_dmg` (= 5X) to an EXPLICIT ordered target list (sentinels per
 // CrackleTargetOrder: -2 opp face, -1 self face, >= 0 creature), then destroy lethal creatures
-// (SBA). Returns true iff the opponent face was among the targets (so the caller can set
-// opponent_lost_life_this_turn only when it actually did). Applying [CRACKLE_OPP_FACE] + the first
+// (SBA). Returns true iff the opponent face was among the targets. The helper records damage
+// independently of its actual life loss; a face hit can leave a locked total unchanged. Applying [CRACKLE_OPP_FACE] + the first
 // N extras is byte-identical to the old "face -= dmg; CrackleHitExtraTargets(N)" path (same order,
 // same SBA), so autonomous resolution is unchanged; human play passes an arbitrary chosen subset.
 inline bool CrackleApplyTargets(GameState& state, int controller, int per_target_dmg,
@@ -51821,10 +51822,13 @@ inline bool CrackleApplyTargets(GameState& state, int controller, int per_target
     {
         if (t == CRACKLE_OPP_FACE || t == CRACKLE_OPP_FACE2)   // either head -> the shared team pool
         {
-            state.players[1 - controller].life -= per_target_dmg; hit_opp = true;
-            FireOppLifeLossWatchers(state, 1 - controller, per_target_dmg);   // Exquisite Blood: one per head targeted
+            const int lost = -lifechange::ChangeNoEvents(state, 1 - controller, -per_target_dmg);
+            hit_opp = true;
+            if (lost > 0) { state.opponent_lost_life_this_turn = true; }
+            state.MarkPlayerDealtDamage(1 - controller, per_target_dmg);
+            FireOppLifeLossWatchers(state, 1 - controller, lost);   // Exquisite Blood: one per head targeted
         }
-        else if (t == CRACKLE_SELF_FACE) { state.players[controller].life -= per_target_dmg; }
+        else if (t == CRACKLE_SELF_FACE) { lifechange::ChangeNoEvents(state, controller, -per_target_dmg); }
         else if (t >= 0 && t < static_cast<int>(state.battlefield.size()))
         {
             Permanent& cre = state.battlefield[t];

@@ -833,9 +833,10 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                     const int dmg = sN * def.params.modal_damage_per_choice;
                     if (dmg > 0)
                     {
-                        state.players[1 - entry.controller_index].life -= dmg;
-                        state.opponent_lost_life_this_turn = true; state.MarkPlayerDealtDamage(1 - entry.controller_index, dmg);
-                        FireOppLifeLossWatchers(state, 1 - entry.controller_index, dmg);   // Exquisite Blood
+                        const int lost = -lifechange::ChangeNoEvents(state, 1 - entry.controller_index, -dmg);
+                        if (lost > 0) { state.opponent_lost_life_this_turn = true; }
+                        state.MarkPlayerDealtDamage(1 - entry.controller_index, dmg);
+                        FireOppLifeLossWatchers(state, 1 - entry.controller_index, lost);   // Exquisite Blood
                     }
                     // The opponent's share of the draw picks (clamped like the rollout's twin).
                     const int opp_picks = std::clamp(entry.modal_opp_draw_picks, 0,
@@ -1022,7 +1023,7 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
             SoulfireResult sr = SoulfireDig(state, entry.controller_index,
                                             entry.soulfire_own_targets.value_or(0), &def, "exec");
             damage = sr.face_damage;
-            state.players[entry.controller_index].life -= sr.self_damage;
+            lifechange::ChangeNoEvents(state, entry.controller_index, -sr.self_damage);
             state.MarkPlayerDealtDamage(entry.controller_index, sr.self_damage);
         }
         if (def.params.damage_reveal_nonland_mv)
@@ -1103,14 +1104,14 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
         if (t.type == Target::Type::Player)
         {
             chain_hit_controller = t.player_index;
-            state.players[t.player_index].life -= damage;
+            const int lost = -lifechange::ChangeNoEvents(state, t.player_index, -damage);
             RecordNoncombatDamageToPlayer(state, entry.controller_index, t.player_index, damage);
-            if (t.player_index != entry.controller_index && damage > 0)
+            if (t.player_index != entry.controller_index && lost > 0)
             {
                 state.opponent_lost_life_this_turn = true;
             }
             // Exquisite Blood: the hit player lost life (a self-target only ever triggers an opponent's Blood).
-            FireOppLifeLossWatchers(state, t.player_index, damage);
+            FireOppLifeLossWatchers(state, t.player_index, lost);
         }
         else if (t.type == Target::Type::Permanent)
         {
@@ -1141,11 +1142,14 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
     if (def.params.damage_each_opponent && damage > 0)
     {
         const int total = damage * gamesetup::OpponentHeads();
-        state.players[1 - entry.controller_index].life -= total;
+        const int lost = -lifechange::ChangeNoEvents(state, 1 - entry.controller_index, -total);
         RecordNoncombatDamageToPlayer(state, entry.controller_index,
                                       1 - entry.controller_index, total);
-        state.opponent_lost_life_this_turn = true;
-        FireOppLifeLossWatchersEachHead(state, 1 - entry.controller_index, damage);   // Exquisite Blood
+        if (lost > 0)
+        {
+            state.opponent_lost_life_this_turn = true;
+            FireOppLifeLossWatchersEachHead(state, 1 - entry.controller_index, damage);
+        }   // Exquisite Blood
     }
 
     // The life-gain rider resolves only when the target remains legal.
