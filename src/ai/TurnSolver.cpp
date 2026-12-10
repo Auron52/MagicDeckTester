@@ -141577,10 +141577,16 @@ static int NestedExhAxisW()
 // exhaustion; a larger budget exhausts later and so reaches every rank -- this turn's root frames finish before the
 // next turns' put-back variants (the USER's turn-complete order). It never collapses a fan to one option, and the
 // enforcing root and the breakpoint-node / FSLineWin hosts are untouched. Under a finite budget it re-prices the leaf,
-// so it is a play change measured as one (per-game diff + held-out A/B before any default change).
+// so it is a play change measured as one.
+// DEFAULT ON since 2026-12-10 (the USER's adoption bar, docs/design/analysis-Donate.md PERF parts 2-4): held-out s5005,
+// 50 paired games per shape, Donate d3 b10 5.660 -> 5.520 and d5 b20 5.490 -> 5.360 avg win turn (+1 win), 0.62x /
+// 0.57x units, 12 games faster / 4 slower; of the slower ones gi15 and gi49 recover with the lever on at b200 and gi33
+// is a T1 tie whose base edge rests on unknown library order (under the known-top blind the lever arm is better).
+// Play-neutral on the other put-back decks (Unpredictable Cyclone, NivMizzetCombo, Worldfire: every digest identical
+// over 1,380 held-out games). =0 restores the full nested put-back fan after exhaustion.
 static int NestedExhPutBackW()
 {
-    static const bool env = EnvOn("MTG_NESTED_EXH_PUTBACK", false);   // DEFAULT OFF (re-price lever, A/B arm)
+    static const bool env = EnvOn("MTG_NESTED_EXH_PUTBACK", true);   // DEFAULT ON (adopted 2026-12-10); =0 -> off
     if (!heurarm::Flag(heurarm::NESTED_EXH_PUTBACK, env)) { return 0; }
     static const int w = std::max(2, EnvInt("MTG_NESTED_EXH_PUTBACK_W", 2));
     return w;
