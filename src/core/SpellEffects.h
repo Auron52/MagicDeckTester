@@ -1668,6 +1668,9 @@ inline thread_local long long g_tap_ahead_calls = 0;
 // the same card. Which ones return is a heuristic (yield order) the oracle does not branch on, so a
 // count that moves under one of its applies marks that outcome UNMODELED. No game logic reads it.
 inline thread_local long long g_untap_choice_calls = 0;
+// A checked whole-line mana witness can name the lands its later taps require. The callback only reorders
+// legal tapped-land candidates; ordinary applies and oracle scripts without an untap entry keep their order.
+inline bool (*g_mana_untap_choice)(GameState&, std::vector<int>&, int) = nullptr;
 inline void NoteUntapChoice(const GameState& state, const std::vector<int>& candidate_bis, int count)
 {
     if (static_cast<int>(candidate_bis.size()) <= count) { return; }
@@ -49148,11 +49151,6 @@ inline void EtbUntapLands(GameState& state, int controller, int count, bool log_
         tapped.swap(st); is_c.swap(sc);
     }
     const int n = std::min<int>(static_cast<int>(tapped.size()), count);
-    {
-        std::vector<int> cand;
-        for (const auto& t : tapped) { cand.push_back(t.second); }
-        NoteUntapChoice(state, cand, count);
-    }
     // {C}-STARVED PROMOTION -- RESERVE ONE UNTAP SLOT FOR A COLOURLESS SOURCE
     // (human play + live {C} sink only; MTG_UNTAP_C_STARVED=0 restores the tie-break-only order).
     //
@@ -49269,6 +49267,16 @@ inline void EtbUntapLands(GameState& state, int controller, int count, bool log_
                 }
             }
         }
+    }
+    {
+        std::vector<int> cand;
+        for (const auto& t : tapped) { cand.push_back(t.second); }
+        const bool scripted = g_mana_untap_choice != nullptr && g_mana_untap_choice(state, cand, count);
+        if (scripted)
+        {
+            for (std::size_t i = 0; i < cand.size(); ++i) { tapped[i].second = cand[i]; }
+        }
+        else { NoteUntapChoice(state, cand, count); }
     }
     for (int i = 0; i < n; ++i) { state.battlefield[tapped[i].second].tapped = false; }
     // Real-game untap ledger for the viewer (see RitualUntapSources' identical block): g_reveal_logger

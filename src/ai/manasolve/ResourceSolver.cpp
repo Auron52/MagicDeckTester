@@ -2066,9 +2066,14 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
         else if (g.lanes.size() >= 2 && std::all_of(g.lanes.begin(), g.lanes.end(), [](const Lane& x) { return x.role == 0 && x.alt == 0 && Popcount(x.mask) == 1 && x.cap == 1; }))
         { t.color = LowestColour(g.lanes[0].mask); }   // a fixed bundle (Karoo): any one of its letters yields all of it
         if (g.fed_k >= 0) { t.feed_color = feed_colour[static_cast<std::size_t>(g.src)]; }
-        // An untap event's second tap names no copy: the engine's ETB untap picks WHICH lands come back (highest yield,
-        // then battlefield order), and the untap-select choice is folded over identical-land classes anyway.
-        if (g.untap && !g.pinned) { t.num = 0; }
+        // Cast ETB untaps carry their selected physical lands in the script below; retain those ids for the second
+        // taps too. Activation untaps still use the older name/class replay until their repeated events are modelled.
+        if (g.untap && !g.pinned)
+        {
+            const bool witnessed = g.untap_pos >= 0 && g.untap_pos < static_cast<int>(ord.size())
+                && q.steps[static_cast<std::size_t>(ord[static_cast<std::size_t>(g.untap_pos)])].kind == StepKind::Cast;
+            if (!witnessed) { t.num = 0; }
+        }
         Tap tp; tp.tap = t; tp.units = g.cap;
         for (std::size_t l = 0; l < g.lanes.size(); ++l)   // a unit through a creature-only face: the restricted route
         { if (g.lanes[l].creature_only && !sol.use[gi][l].empty()) { tp.creature_route = true; } }
@@ -2176,6 +2181,21 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
                 manaoracle::PayOption pay;
                 pay.stash = sp.stash; pay.stash_haste = sp.stash_haste; pay.what = st.pins.cost.ToString();
                 if (m.pays[p] != 0) { cert.script.push_back(pay); }
+                if (st.def->params.etb_untap_lands > 0)
+                {
+                    manaoracle::PayOption untap;
+                    untap.what = "untap-lands";
+                    untap.untap_count = st.def->params.etb_untap_lands;
+                    for (const Group& g : gs)
+                    {
+                        if (!g.untap || g.pinned || g.untap_pos != static_cast<int>(p)) { continue; }
+                        const Source& source = m.srcs[static_cast<std::size_t>(g.src)];
+                        TurnSolver::PreTap target;
+                        target.name = source.name; target.num = source.cert_num;
+                        untap.taps.push_back(std::move(target));
+                    }
+                    cert.script.push_back(std::move(untap));
+                }
                 continue;
             }
             if (m.pays[p] == 0) { continue; }

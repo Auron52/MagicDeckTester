@@ -14,6 +14,7 @@
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 
+#include <algorithm>
 #include <memory>
 #include <string>
 #include <vector>
@@ -333,6 +334,60 @@ TEST_CASE("resource solver: an untapper (Peregrine Drake) gives lands a second t
     CHECK(Run(t, { Cast(t, "Peregrine Drake"), Cast(t, "Seahunter") }).kind == manasolve::Verdict::Payable);
     // Seahunter first cannot use the untap.
     CHECK(Run(s, { Cast(s, "Seahunter"), Cast(s, "Peregrine Drake") }).kind == manasolve::Verdict::Unpayable);
+}
+
+TEST_CASE("resource solver: an untap witness returns the colour the continuation needs")
+{
+    EnsureCards();
+    GameState s = Board({ "Forest", "Forest", "Island" }, { "Cloud of Faeries", "Silvergill Douser" });
+    s.battlefield[1].tapped = true;
+    TurnSolver::Plan plan;
+    plan.land_decided = true;
+    plan.searched_order = true;
+    plan.actions = { Cast(s, "Cloud of Faeries"), Cast(s, "Silvergill Douser") };
+    manasolve::LineQuery q = manasolve::LineQueryFromPlan(s, plan, true);
+    auto solver = manasolve::MakeSolver("resource");
+    manasolve::ResourceMemoClear();
+    const manasolve::Verdict v = manasolve::SolveChecked(*solver, q);
+    REQUIRE(v.kind == manasolve::Verdict::Payable);
+    const auto witness = std::find_if(v.cert.script.begin(), v.cert.script.end(),
+        [](const manaoracle::PayOption& o) { return o.what == "untap-lands"; });
+    REQUIRE(witness != v.cert.script.end());
+    CHECK(witness->untap_count == 2);
+    CHECK(std::any_of(witness->taps.begin(), witness->taps.end(),
+        [](const TurnSolver::PreTap& t) { return t.num == 3; }));
+    CHECK(manasolve::CheckCertificate(q, v.cert).ok());
+    GameState paid = s;
+    {
+        manaoracle::RealPayScope pay(paid, v.cert.script);
+        TurnSolver::ApplyPlan(paid, plan, true);
+        CHECK_FALSE(pay.h.abandoned);
+        CHECK(pay.h.next == pay.h.script.size());
+    }
+    CHECK(paid.players[0].hand.empty());
+
+    // Without the witness the engine's equal-yield order untaps the two earlier Forests. It cannot serve
+    // the Island's certified second tap, even though the model's whole line is payable.
+    manasolve::Certificate missing = v.cert;
+    missing.script.erase(missing.script.begin() + (witness - v.cert.script.begin()));
+    CHECK_FALSE(manasolve::CheckCertificate(q, missing).ok());
+    manasolve::Certificate invalid = v.cert;
+    const std::size_t event = static_cast<std::size_t>(witness - v.cert.script.begin());
+    invalid.script[event].taps.back().num = 999;
+    CHECK(manasolve::CheckCertificate(q, invalid).result == manasolve::CertCheck::TapRefused);
+    GameState refused = s;
+    {
+        manaoracle::RealPayScope pay(refused, invalid.script);
+        TurnSolver::ApplyPlan(refused, plan, true);
+        CHECK(pay.h.abandoned);
+    }
+    invalid = v.cert;
+    invalid.script[event].untap_count = 3;
+    CHECK(manasolve::CheckCertificate(q, invalid).result == manasolve::CertCheck::TapRefused);
+    REQUIRE(witness->taps.size() == 2);
+    invalid = v.cert;
+    invalid.script[event].taps.back() = invalid.script[event].taps.front();
+    CHECK(manasolve::CheckCertificate(q, invalid).result == manasolve::CertCheck::TapRefused);
 }
 
 TEST_CASE("resource solver: a life-scaled dork grows with life gained in the line, all of one colour (R6)")

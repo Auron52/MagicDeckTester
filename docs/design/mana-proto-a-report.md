@@ -86,7 +86,7 @@ bounds or memo keys) that may need re-tuning as cases grow. Size matters much le
 | R8 | Cavern of Souls coloured face (Elves) | the colours are creature-only (of the chosen type) and go through the restricted route | `CavernFaces` (one function) + `Lane::subtype` / `Demand::card` in `LaneServes` + `creature_route` in the certificate | contained (one new eligibility test in the flow) | FIXED (b2) |
 | R9 | wild floating units in multi-payment lines (Sea 462, Niv 803, EDF ~29,000 UNMODELED at b3) | the certificate's stash was typed; the checker could not hold a wild unit back | `BuildCertificate` tracks `wild` as an 8th float slot and stashes `stash.wild`; the checker (`ScriptedPay`, certificate-only) holds `stash.wild` back like the typed units; the Unmodeled guard in `BuildLine` is deleted | contained | FIXED (d3) |
 | R10 | `{0}` equip | the engine still makes an empty payment | `BuildCertificate` | contained | fixed (session 2) |
-| R11 | untap-select vs the engine's ETB untap choice (EDF Drake / Cloud) | the engine untaps the highest-yield lands; a different mixed choice fails its certificate | untap-select domain = the engine's order | contained | open |
+| R11 | untap-select vs the engine's ETB untap choice (EDF Drake / Cloud) | the engine untaps the highest-yield lands; a different mixed choice fails its certificate | carry the selected cast ETB untap targets in the checked execution witness (§11), preserving ids for later taps | contained execution callback; source models unchanged | cast ETB slice validated; repeated activation untaps open |
 | R12 | Generator Servant's haste {C} (Niv: 1,082 site + 30 oracle FALSE-PAY at b3) | two engine rules the certificate did not follow: every SacForMana is cracked in the apply's PRE-PASS (its {C}{C} float from the start), and a CREATURE spell takes ONE tagged {C} for a generic / {C} pip BEFORE its payer runs (`TakeHasteFloatForCreatureSpell`). The flow's haste attribution is only the mana | `BuildCertificate`: `Source::prepass` floats; per creature cast, the take re-attributed (retag a {C} it spends; else swap a colour-paid generic unit for a spare {C}; else re-feed the fed filter that ate the {C} with that colour) | contained (certificate only); needed a second pass (d4 -> d5) on its own attribution | FIXED (d4, d5) |
 | R13 | Remand rider (Niv: 6 oracle FALSE-PAY "you control no untapped 'Izzet Signet'") | the session-3 label ("Signet fed from the float, wrong tap order") was wrong: the step is `Action::remand_by` -- X and its Remand are ONE bill ({3}{U} for a Signet) and X is countered back to hand, so the Signet never arrives. The solver modelled it as a mana rock | `BuildLine` cast dispatch: a countered remand variant adds its bill (noncreature) and no resolution effect | contained | FIXED (d1); what remains on those lines is the engine re-casting X afterwards (CERT-SHAPE, R1b) |
 | R14 | AA "set-aside exceeds the floating pool" (550 site records, exposed by R6; e.g. AA `30900013` T5 `Nourish\|Stroke of Genius\|Utopia Sprawl\|Nourish`) | NOT root-caused. The lines tap the life-scaled Alchemist for X after Nourish; the engine's scaled tap chooses the colour its surplus floats in by its own rules (`BurstBoardUntapColour`, `LifeScaledManaInOrderWalk`), which the certificate's named colour may not match | `BuildCertificate` (likely: name the colour the engine will float) | unknown until root-caused | open (session 4) |
@@ -747,7 +747,8 @@ certificate path costs up to another 4.7 percentage points. A baseline-first sea
 bounded way to admit A-only lines without displacing today's plans, is the next design experiment; measure it
 against the same paired seeds before considering adoption.
 
-**Remaining payment work.** The marked-plan path leaves 201 of 243 old-payer drops in this sample. EDF's 30 failing
+**Remaining payment work in the broad-projection audit.** The marked-plan path left 201 of 243 old-payer drops in
+that earlier sample; §11 repeats the audit on the narrowed source. EDF's 30 failing
 certificates tried to retap a land that the engine's deterministic Cloud of Faeries untap had left tapped; A's
 untap-select choice is more permissive than the real untap. Jumbo's old drops mostly have no A-payable final query,
 and Elves has A-payable plans whose certificates do not rescue its dropped ones. The second path, a plan today's
@@ -785,3 +786,76 @@ solver work at applied marked plans but no menu enumeration. The unsound dominan
 retuned. The new Gold Rush and haste fixes did not rework a previously accepted A mechanic; the rework share in
 the per-case table remains 0 to date. A larger quality/CPU run and the full convergence classes decide whether this
 direction remains economical enough to pursue. No adoption or ground-truth change is proposed yet.
+
+## 11. Cast ETB untap targets in the payment witness (in progress)
+
+The narrowed pre-change binary (`s8/mtg-i0`, source 134363e35) was re-audited on eight held-out games per deck,
+seeds 950000–950007, using `mana_inplay.py --arms augd,augpc --audit` (`pc8untap-old`, 96 games). This corrects
+the scope of the residual-payment estimate: the broad land projection had emitted many plans with no payable
+final query. On the narrowed source, the certificate asks and recovery are:
+
+| deck | final-plan asks | A payable | both replays pass | old payer drops | certificate rescues |
+|---|---:|---:|---:|---:|---:|
+| Sea Creatures | 1,275 | 1,275 | 1,255 | 25 | 25 |
+| Jumbo Cactuar | 16 | 16 | 16 | 0 | 0 |
+| Elves | 16 | 16 | 14 | 0 | 0 |
+| NivMizzetCombo | 78 | 78 | 59 | 6 | 5 |
+| Eldrazi Displacer Flicker | 200 | 192 | 162 | 18 | 12 |
+| Accomplished Alchemist | 5 | 5 | 5 | 0 | 0 |
+| **Total** | **1,590** | **1,582** | **1,511** | **49** | **42** |
+
+All 48 paired ordinary games match in final state and win turn between augd and augpc. EDF contributes six of
+the seven remaining marked old-payer drops and has the same 30 certificate replay failures seen earlier. A's
+certificate picks an untap set but did not carry that choice to the engine; the engine's yield order can return
+different lands. The proposed R11 slice carries those already selected physical targets through a validated
+`untap-lands` script entry, shared by search and executor. It adds no solver choice or cast-order search. It is
+implemented and the new-source audit (`pc8untap-new`) improves EDF's replays from 162/192 to 186/192. Other decks'
+certificate counts are unchanged, and all 96 individual game final states and win turns match their old-binary
+counterparts (both augd and augpc). Within the new run the 48 augd/augpc pairs also match. The focused EDF seed
+950006 improves 160/184 to 184/184 while keeping its turn-4 win. **Rescued drops remain 42/49**: the additional
+passing certificates occur on plans the old payer already executes, so they demonstrate a more faithful witness
+without another sampled old-payer rescue. The current-source full unit suite passes 4,766 cases / 3,852,174
+assertions (`s8/test_all26.log`); the 24 mana-solver cases account for 609 assertions, including strict/safe replay
+and rejection of missing ids, duplicate targets, and wrong effect limits. The 96-game default-off identity check
+also matches the earlier binary after stripping timing. Scope and current
+build checkpoint are in `mana-plan-certificate-scope.md`. Repeated activation untaps remain open.
+
+The six remaining EDF failures all occur on seed 950003, T6, with `[Conservatory, Clue Token]`. A's query prices
+the investigator's {4} and the explicitly named Clue's {2}. Actual investigate resolution also tries the user's
+implicit fused Clue crack for another {2}, before reaching the named activation. That extra payment is absent
+from the certificate and causes `script-short`. The certificate must represent the execution's composite effect
+and preserve the fused-Clue policy; merely changing a repeat count would misdiagnose it. This is the next EDF
+payment group, separate from R11.
+
+The pooled held-out `ip500untap` run completed 6,000 games (500 x six decks x off/augpc, 32 workers, 18 GB RSS
+cap while the old oracle was paused). All 3,000 off results and all 3,000 augpc results match the respective
+pre-change `ip500s9n` game win turns **and final-state fingerprints**. The current paired quality and CPU are:
+
+| deck | paired turns vs off | slower / faster | augpc CPU vs off |
+|---|---:|---:|---:|
+| Sea Creatures | -0.002 | 0 / 1 | +27.0% |
+| Jumbo Cactuar | 0.000 | 0 / 0 | +15.7% |
+| Elves | 0.000 | 0 / 0 | +10.1% |
+| NivMizzetCombo | -0.004 | 2 / 4 | +2.6% |
+| Eldrazi Displacer Flicker | -0.006 | 0 / 3, one extra win | +11.4% |
+| Accomplished Alchemist | +0.002 | 1 / 0 | +19.5% |
+
+CPU compares both arms inside this pool; it is the cost of augment plus certificates, not an isolated estimate
+for the new untap entry. The full unit suite ran alongside in the small lane. The old and new pools used different
+worker counts, so their absolute CPU totals are not a before/after cost measurement. AA seed 950077 is the same
+existing budget-displacement slowdown; this change introduces no new slower game in the paired sample. The
+prototype remains unadopted.
+
+| isolated fix | candidate cases gained | previously passing cases broken | measured play change | shared rework |
+|---|---:|---:|---|---|
+| R11 cast ETB untap witness (`pc8untap-old` → `pc8untap-new`) | EDF 24 certificate failures → passing replays | 0 in six-deck audit | 0/96 audit games and 0/6,000 held-out arm results | New execution callback in the common land-untap resolver; existing source models unchanged. Activation untaps remain open. |
+
+The one unrescued Niv drop in the narrowed eight-game audit is seed 950004, T5. Its certificate tries to tap a
+newly cast Izzet Signet by a hand id that is absent after the plan's preceding sacrifices/casts. `HandNumber`
+interprets `Action::hand_index` on the initial query hand, although an action can carry an index after earlier
+steps. Trace: `s8/niv_four_trace26.err`, two-Signet line and the marked four-action Servant variant. This is a
+source-identity binding candidate; it is not yet fixed or counted as recovered. The same replay exposes a second,
+distinct safe-hook mismatch: the certificate labels a Generator Servant cast `{1}{R}`, but the engine has already
+taken its haste-tagged {C} and asks the payer only for `{R}`. Strict replay passes that plan while safe replay
+rejects its label. Any label correction must account for the engine's pre-payment take, without changing the
+actual tap/spend model. These give concrete next payment tasks rather than another untap-policy change.

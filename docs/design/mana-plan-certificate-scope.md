@@ -21,6 +21,45 @@ The search and executor must use the same final-plan query and the same certific
 
 ## Bounded prototype
 
+### Untap targets belong to the witness (next prototype slice)
+
+R11 remains because an A certificate specifies second taps but leaves the intervening ETB land-untap targets to
+the engine's yield ordering. Carry an `untap-lands` entry immediately after the untapper's payment. Its named
+physical lands are the solver's already selected untap groups; this adds no target enumeration or order search.
+The common `EtbUntapLands` resolution serves that entry in both search and executor. It validates the whole set
+against the controlled, tapped land candidates and the effect's count before changing their order. Remaining
+slots retain the engine's order. The strict checker reports invalid targets; the safe hook abandons an invalid
+entry before any target changes. A script preflight must still pass on the original board. Unscripted oracle
+probes keep today's deterministic untap and its UNMODELED accounting. Exact physical ids are retained for the
+later second taps, so the solver cannot silently substitute a differently enchanted copy.
+
+Measure this slice first with a board where Cloud's two untaps need to return an Island rather than an earlier
+equal-yield Forest, then the existing EDF gi950006 replay and the eight-game six-deck certificate audit. This is
+payment execution under the existing default-off certificate lever, not a new search site.
+
+Implementation checkpoint: uncommitted source adds this entry for cast ETB land untaps and retains physical ids
+on their second taps. Repeated activation untaps remain on the previous path. EDF gi950006 improved from 160/184
+to 184/184 payable certificates replaying, with the same final state and win turn. The eight-game six-deck audit
+improves EDF 162/192 to 186/192 and leaves the other decks' certificate counts unchanged; all 48 paired games
+remain identical. Old-payer rescues stay 42/49, so this has not yet demonstrated another rescued dropped plan.
+EDF's other six failures are gi950003's Conservatory investigate plus existing Clue: the investigator's implicit
+fused Clue crack makes an extra {2} payment not represented in the two-action query. This is an execution-expansion
+boundary, not an untap mismatch. Preserve the user's fused-Clue policy while designing its certificate support.
+
+Both targets built successfully (`s8/build_untap26.log`), and 24 mana-solver cases / 609 assertions passed
+(`s8/test_untap26.log`). The initial two-slot build was interrupted after core compilation to prioritize the
+remaining units. The final build used the heavy lock and 12 workers:
+machine has 32 CPUs but only ~16 GB available while the paused old sweep retains ~21 GB; observed unit compiler
+RSS was ~1.1 GB. The old-binary sweep driver 197042 / child 197043 is SIGSTOP-paused; resume it after validation.
+Windows CI for pushed 134363e35 is run 48558800241 (watch session 43926). The pooled 6,000-game held-out run
+finished successfully: `s8/ip500untap.log`, `inplay/ip500untap/batch.{out,err}` (500 games x six decks x off/augpc,
+32 workers, 18 GB RSS cap). All 6,000 win turns and final-state fingerprints match the corresponding pre-change
+results. The full suite passed 4,766 cases / 3,852,174 assertions (`s8/test_all26.log`). The 96-game default-off
+identity matches the earlier source (`s8/ident_untap26.out`). The old oracle child 197043 is resumed. The reference
+safety scan is active, `s8/references_safe26.log`. Next: commit/push this validated R11 slice and inspect Windows
+CI; then source-identity binding / haste bill labels (report §11), fused-Clue composite execution, repeated untaps,
+and the existing AA search-budget regression. No ground truth or ledger edits.
+
 1. Carry an `A admitted` bit from both mana sites into plans. Re-ask A on each final plan **only when that bit is set**. This caps the new work to candidate lines A added. Do not solve every scored plan.
 2. Require `CheckCertificate` to pass on a copy. The query's step array is not always the engine's cast order: Mirrorwing's query lists Mystic before Gold Rush, while the engine's mint hoist casts Gold Rush first. A different `cert.order` is therefore usable when the full replay passes; count it separately. Exclude breakpoints and model refusals initially. This is a measurable first slice, not a claim of full recovery.
 3. Install the script in both apply worlds behind one default-off payment lever. Keep the gate's augment flag separate for the A/B. A final plan's `Payable` certificate is recalculated at apply, so variants added after enumeration are priced correctly. An undecided pre-combat land drop is simulated for the certificate query exactly as for the gate and consider sites. Without that projection, EDF's 950006 final-plan asks all looked unpayable despite the old engine paying many of them; after it, 164 of 214 asks have replay-verified certificates.

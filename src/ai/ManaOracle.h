@@ -96,6 +96,7 @@ namespace manaoracle
         bool     batch_skip = false; // leave a possible joint prepay to the ordered cast payments
         int      batch_storage_keep = -1; // -1 = burst, >=0 adds this much to PlanExact's batch bill before settlement
         int      storage_keep_extra = 0; // audit-only ordinary payment: signed adjustment to the open line's bill
+        int      untap_count = -1; // "untap-lands": the effect's limit; taps name its required physical lands
         std::string what;        // display only: the bill this option paid ("{1}{U}", "tap-ahead"); "tap-choice" =
                                  // a NON-MANA tap choice (OracleTapChoice): `taps` names the permanents to tap
                                  // (num only, no face), and the hook -- not a payer -- serves it

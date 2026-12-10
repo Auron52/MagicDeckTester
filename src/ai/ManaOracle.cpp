@@ -49,6 +49,46 @@ thread_local bool  t_gate_observe = false;
 thread_local int   t_seq_step     = -1;
 thread_local RouteTape* t_route_tape = nullptr;
 
+// A resource certificate includes the ETB untap targets on which its subsequent payments rely. This does not
+// extend the oracle's frontier: only an explicit witness entry is served. Validate every target before reordering.
+bool ScriptedUntapLands(GameState& state, std::vector<int>& eligible, int count)
+{
+    Hook* const hp = t_hook;
+    if (hp == nullptr || hp->target != &state || hp->ended || hp->abandoned || hp->next >= hp->script.size())
+    { return false; }
+    Hook& h = *hp;
+    const PayOption& option = h.script[h.next];
+    if (option.what != "untap-lands") { return false; }
+    std::vector<int> rest = eligible, chosen;
+    bool valid = !option.engine && !option.fail && option.untap_count == count
+              && option.taps.size() <= static_cast<std::size_t>(std::min(count, static_cast<int>(eligible.size())));
+    for (const TurnSolver::PreTap& target : option.taps)
+    {
+        if (!valid) { break; }
+        const auto at = std::find_if(rest.begin(), rest.end(), [&](int bi)
+        {
+            const Permanent& p = state.battlefield[static_cast<std::size_t>(bi)];
+            return p.controller_index == state.active_player_index && p.card.IsLand() && p.tapped
+                && p.card.m_name.str() == target.name && (target.num <= 0 || p.card.m_number == target.num);
+        });
+        if (at == rest.end()) { valid = false; break; }
+        chosen.push_back(*at);
+        rest.erase(at);
+    }
+    ++h.next;
+    h.pay_steps.push_back(t_seq_step);
+    if (!valid)
+    {
+        if (h.safe) { h.abandoned = true; }
+        else { h.ended = true; h.tap_error = "certificate untap targets are not legal for this effect"; }
+        return false;
+    }
+    chosen.insert(chosen.end(), rest.begin(), rest.end());
+    eligible.swap(chosen);
+    return true;
+}
+[[maybe_unused]] static const bool s_untap_choice_registered = (g_mana_untap_choice = &ScriptedUntapLands, true);
+
 void NoteTopFreeCast(const GameState& state, int card_number)
 {
     if (t_hook != nullptr && t_hook->target == &state)
