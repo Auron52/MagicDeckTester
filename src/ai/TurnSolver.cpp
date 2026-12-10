@@ -13411,9 +13411,7 @@ static std::string FsSimBoardText(const GameState& st)
 // budget charge, trace_this, or a change to candidate enumeration/tie pruning.
 static bool NonconvWitnessSeedMatches(const GameState& state)
 {
-    static const char* e = std::getenv("MTG_NONCONV_TRACE_SEED");
-    static const long long seed = e ? std::atoll(e) : -1;
-    return static_cast<long long>(state.game_seed) == seed;
+    return NonconvTraceSeedMatches(state.game_seed);
 }
 static std::string NonconvWitnessState(const GameState& state)
 {
@@ -32674,7 +32672,8 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan, bool
                             // them. The canon audit needs this because a [NOHOST] default "needs a
                             // caller, not a predicate" (canonaudit::RecordWho's host_tag note).
                             int caller_line = __builtin_LINE(),
-                            bool* passive_complete = nullptr);
+                            bool* passive_complete = nullptr,
+                            TurnSolver::PassiveBreakpointRecords* passive_events = nullptr);
 
 // ORDER-CONDEMNATION root-turn authority. A condemnation is the record of a FULL-BUDGET searched
 // decline, and only ONE decision per search has that authority: the root turn the outermost solve
@@ -80737,15 +80736,71 @@ static std::string DroppedCostReason(const GameState& s, const std::string& what
 // starting count (M2DeferredTail::bp_seen0) to the ApplyPlanDirect it calls next; consumed at that apply's entry.
 static thread_local int t_m2_tail_seen0_in = 0;
 
+// Passive metadata owns no search/choice context. Its path indexes events, including
+// empty parents; record_path separately indexes the existing nested action vectors.
+static bool PassiveRecordPath(const std::vector<Action>& root, const std::vector<Action>* sink,
+                              std::vector<std::size_t>& path)
+{
+    if (&root == sink) { return true; }
+    for (std::size_t i = 0; i < root.size(); ++i)
+    {
+        path.push_back(i);
+        if (PassiveRecordPath(root[i].breakpoint_casts, sink, path)) { return true; }
+        path.pop_back();
+    }
+    return false;
+}
+struct PassiveBpEventScope
+{
+    TurnSolver::PassiveBreakpointRecords* records;
+    std::vector<std::size_t>& active;
+    std::vector<Action>* sink;
+    std::size_t index = 0;
+    PassiveBpEventScope(TurnSolver::PassiveBreakpointRecords* r, std::vector<std::size_t>& a,
+                        TurnSolver::PassiveBreakpointOrigin origin, int main_ordinal,
+                        std::vector<Action>* root, std::vector<Action>* destination)
+        : records(r), active(a), sink(destination)
+    {
+        if (records == nullptr) { return; }
+        index = records->events.size();
+        TurnSolver::PassiveBreakpointEvent event;
+        event.origin = origin;
+        event.occurrence = index;
+        event.main_ordinal = main_ordinal;
+        event.path = active;
+        event.path.push_back(index);
+        event.has_record_sink = root != nullptr && sink != nullptr
+            && PassiveRecordPath(*root, sink, event.record_path);
+        event.action_begin = sink != nullptr ? sink->size() : 0;
+        event.action_end = event.action_begin;
+        if (!event.has_record_sink)
+        { records->closure_limits |= TurnSolver::PassiveBreakpointRecords::NoReplaySink; }
+        records->events.push_back(std::move(event));
+        active.push_back(index);
+    }
+    void Finish()
+    {
+        if (records == nullptr) { return; }
+        auto& event = records->events[index];
+        event.action_end = sink != nullptr ? sink->size() : 0;
+        event.closed = event.decision_returned;
+    }
+    ~PassiveBpEventScope()
+    { if (records != nullptr) { active.pop_back(); } }
+    PassiveBpEventScope(const PassiveBpEventScope&) = delete;
+    PassiveBpEventScope& operator=(const PassiveBpEventScope&) = delete;
+};
+
 static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, const TurnSolver::Plan& plan_in,
                                 bool is_pre_combat, std::vector<Action>* out_breakpoint, BpPrefixSnap* bp_capture,
                                 const BpPrefixSnap* bp_resume, int caller_line, int m2_seen0, int* m2_seen_out,
-                                bool* passive_complete);
+                                bool* passive_complete, TurnSolver::PassiveBreakpointRecords* passive_events);
 
 static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, bool is_pre_combat,
                             std::vector<Action>* out_breakpoint,   // default args on the fwd decl
                             BpPrefixSnap* bp_capture, const BpPrefixSnap* bp_resume,
-                            int caller_line, bool* passive_complete)
+                            int caller_line, bool* passive_complete,
+                            TurnSolver::PassiveBreakpointRecords* passive_events)
 {
     const int m2_seen0 = std::exchange(t_m2_tail_seen0_in, 0);
     // THE POST-COMBAT TAIL (TurnSolver::SplitPostCombatTail): a main-1 plan whose deferred actions execute after
@@ -80756,22 +80811,24 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
     if (!is_pre_combat || !ResolveProvider(state).MayDeferToPostCombat())
     {
         ApplyPlanDirectBody(state, plan_in, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume,
-                            caller_line, m2_seen0, nullptr, passive_complete);
+                            caller_line, m2_seen0, nullptr, passive_complete, passive_events);
         return;
     }
     TurnSolver::Plan head, m2_tail_plan;
     if (!TurnSolver::SplitPostCombatTail(state, plan_in, head, m2_tail_plan))
     {
         ApplyPlanDirectBody(state, plan_in, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume,
-                            caller_line, m2_seen0, nullptr, passive_complete);
+                            caller_line, m2_seen0, nullptr, passive_complete, passive_events);
         return;
     }
     if (passive_complete != nullptr) { *passive_complete = false; }   // deferred tail records are not transported yet
+    if (passive_events != nullptr)
+    { passive_events->closure_limits |= TurnSolver::PassiveBreakpointRecords::DeferredPostCombatTail; }
     const bool tail_opens_bp = PlanOpensBreakpoint(state, m2_tail_plan) != 0;
     TurnSolver::AttachPostCombatTail(state, std::move(m2_tail_plan), /*replace_last=*/bp_resume != nullptr);
     int head_seen = 0;
     ApplyPlanDirectBody(state, head, plan_in, is_pre_combat, out_breakpoint, bp_capture, bp_resume, caller_line,
-                        m2_seen0, &head_seen, passive_complete);
+                        m2_seen0, &head_seen, passive_complete, passive_events);
     // A breakpoint NODE's partition apply stopped mid-head (BpPrefixSnap::pending): its children resume and finish it.
     if (bp_capture != nullptr && bp_capture->pending) { return; }
     // (1) The tail's numbering continues from the head's count (executor twin: AIEngine::TakeTurn).
@@ -80793,7 +80850,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
 static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, const TurnSolver::Plan& plan_in,
                                 bool is_pre_combat, std::vector<Action>* out_breakpoint, BpPrefixSnap* bp_capture,
                                 const BpPrefixSnap* bp_resume, int caller_line, int m2_seen0, int* m2_seen_out,
-                                bool* passive_complete)
+                                bool* passive_complete, TurnSolver::PassiveBreakpointRecords* passive_events)
 {
     // A passive recorder observes the ordinary scoring world. Its metadata stack
     // must never make a scoring branch think it is in the legacy recorded world.
@@ -81148,6 +81205,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
     // already holds them -- but a main draw engine's OWN re-solve records into the
     // top-level out_breakpoint). See Action::breakpoint_casts.
     std::vector<std::vector<Action>*> sink_stack;
+    std::vector<std::size_t> passive_event_path;   // local: speculative nested applies cannot append here
     // Keep ALL execution/probe/label decisions in the caller's original world;
     // sink_stack below is only the serialization stack in passive mode.
     auto semantic_sink_empty = [&]() { return passive_record || sink_stack.empty(); };
@@ -81155,7 +81213,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
     {
         // The existing replay format resolves nested recorded cantrips inline,
         // while scoring defers them. Preserve scoring and decline this payload.
-        if (passive_record && !sink_stack.empty()) { *passive_complete = false; }
+        if (passive_record && !sink_stack.empty())
+        {
+            *passive_complete = false;
+            if (passive_events != nullptr)
+            { passive_events->closure_limits |= TurnSolver::PassiveBreakpointRecords::DeferredOrNestedOrdering; }
+        }
     };
     // Main-level breakpoint ordinal for the top-level records (Action::rec_bp_ord). A push of the
     // top-level sink onto an EMPTY stack opens the next main-level breakpoint; the matching pop
@@ -82125,6 +82188,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
     bool dbg_bp_eligible = false, dbg_bp_class_on = false;
     auto bp_searched_plan = [&](int site, TurnSolver::Plan& out) -> bool
     {
+        std::size_t passive_event_index = 0;
         // A breakpoint is a decision point on the hand AS IT STANDS, so the Niv loop's pending draw
         // triggers resolve first -- the continuation must be enumerated on the cards the pings drew,
         // and an INLINE re-solve (inside apply_one, before its own exit flush) would otherwise plan
@@ -82171,6 +82235,30 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         const bool eligible    = plan.bp_choice >= 0 && class_on
                               && (plan.bp_all ? bp_all_here : bp_ch >= 0);
         dbg_bp_seen_before = seen_before; dbg_bp_eligible = eligible; dbg_bp_class_on = class_on;
+        if (passive_events != nullptr)
+        {
+            // Each caller owns an explicit continuation extent. Missing instrumentation
+            // remains an incomplete event, never inferred from an empty action vector.
+            const bool unscoped = passive_event_path.empty()
+                || passive_events->events[passive_event_path.back()].site >= 0;
+            if (unscoped)
+            {
+                TurnSolver::PassiveBreakpointEvent missing;
+                missing.occurrence = passive_events->events.size();
+                missing.path = passive_event_path;
+                missing.path.push_back(missing.occurrence);
+                passive_events->events.push_back(std::move(missing));
+                passive_events->closure_limits |= TurnSolver::PassiveBreakpointRecords::UnscopedDecision;
+            }
+            passive_event_index = unscoped ? passive_events->events.size() - 1 : passive_event_path.back();
+            auto& event = passive_events->events[passive_event_index];
+            event.site = site;
+            event.seen_before = seen_before;
+            event.class_on = class_on;
+            event.eligible = eligible;
+            for (std::size_t i = 0; i < passive_event_index; ++i)
+            { if (passive_events->events[i].site == site) { ++event.site_occurrence; } }
+        }
         dbg_bp_cands = -1;
         // Report the running count so the wave walker can open a slot for each nested breakpoint it
         // discovers (see g_bp_seen_last). Written per breakpoint rather than once at the end so it
@@ -82710,6 +82798,12 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         BpHit(site, out_breakpoint != nullptr && !passive_record, resolved_by_plan, nested_blocked, eligible,
               overrun_dup);
         if (routetape::Recording()) { RouteBpTapePush(site, out, resolved_by_plan); }   // the route tape (above)
+        if (passive_events != nullptr)
+        {
+            auto& event = passive_events->events[passive_event_index];
+            event.resolved_by_plan = resolved_by_plan;
+            event.decision_returned = true;
+        }
         return resolved_by_plan;
     };
     // Play a continuation's SEARCHED land drop and record it for commit-the-line replay. Inert for
@@ -84454,6 +84548,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             else
             {
                 if (out_breakpoint && my_bp_sink) { bp_sink_push(my_bp_sink); }
+                PassiveBpEventScope bp_event_0(passive_events, passive_event_path, TurnSolver::PassiveBreakpointOrigin::InlineCantrip, main_seg_open ? main_bp_ord : -1, out_breakpoint, my_bp_sink);
                 TurnSolver::Plan extra;
                 bp_searched_plan(0, extra);   // resolves to the plan's continuation or EMPTY
                 ContPinFrame _cpf(extra, my_bp_sink, state);   // the continuation's own during-cast pins (ContPins)
@@ -84463,6 +84558,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 apply_continuation_plan(extra);
                 apply_continuation_activations(extra, out_breakpoint && my_bp_sink);
                 if (out_breakpoint && my_bp_sink) { bp_sink_pop(); }
+                bp_event_0.Finish();
             }
         };
 
@@ -85450,6 +85546,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 // continuation's SEARCHED land: EnumeratePlansWithLand plays each candidate land
                 // into a copy BEFORE enumerating casts, so `extra` was scored WITH it in play --
                 // applying only extra.actions would silently discard the search's land choice.
+                PassiveBpEventScope bp_event_1(passive_events, passive_event_path, TurnSolver::PassiveBreakpointOrigin::TreasureHunt, main_seg_open ? main_bp_ord : -1, out_breakpoint, my_bp_sink);
                 TurnSolver::Plan extra;
                 bp_searched_plan(1, extra);   // resolves to the plan's continuation or EMPTY
                 ContPinFrame _cpf(extra, my_bp_sink, state);   // the continuation's own during-cast pins (ContPins)
@@ -85458,6 +85555,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 apply_continuation_plan(extra);
                 apply_continuation_activations(extra, out_breakpoint && my_bp_sink);
                 if (out_breakpoint && my_bp_sink) { bp_sink_pop(); }
+                bp_event_1.Finish();
             }
             // Human play: Treasure Hunt's reveal is now in hand; the chooser re-fires so the
             // human plays a land / Land's Edge / another Treasure Hunt with the revealed cards.
@@ -85980,6 +86078,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 const bool my_lo_on = lo_pending_set;
                 if (my_lo_on) { my_lo.swap(lo_pending); lo_pending_set = false; }
                 if (out_breakpoint && my_bp_sink) { bp_sink_push(my_bp_sink); }
+                PassiveBpEventScope bp_event_2(passive_events, passive_event_path, TurnSolver::PassiveBreakpointOrigin::StagedDraw, main_seg_open ? main_bp_ord : -1, out_breakpoint, my_bp_sink);
                 TurnSolver::Plan extra;
                 bp_searched_plan(2, extra);   // resolves to the plan's continuation or EMPTY
                 ContPinFrame _cpf(extra, my_bp_sink, state);   // the continuation's own during-cast pins (ContPins)
@@ -85996,6 +86095,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 apply_continuation_activations(extra, out_breakpoint && my_bp_sink);
                 if (out_breakpoint && my_bp_sink) { bp_sink_pop(); }
                 if (lo_taken) { bp_truncate = true; }   // the rest of the interrupted list is handled
+                bp_event_2.Finish();
             }
         }
         else if (def.params.destroy_all_enchantments)
@@ -86065,6 +86165,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 else if (def.params.cast_draw > 0)
                 {
                     if (out_breakpoint && my_bp_sink) { bp_sink_push(my_bp_sink); }
+                    PassiveBpEventScope bp_event_3(passive_events, passive_event_path, TurnSolver::PassiveBreakpointOrigin::CastDraw, main_seg_open ? main_bp_ord : -1, out_breakpoint, my_bp_sink);
                     TurnSolver::Plan extra;
                     bp_searched_plan(0, extra);   // resolves to the plan's continuation or EMPTY
                     ContPinFrame _cpf(extra, my_bp_sink, state);   // the continuation's own during-cast pins (ContPins)
@@ -86073,6 +86174,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     apply_continuation_plan(extra);
                     apply_continuation_activations(extra, out_breakpoint && my_bp_sink);
                     if (out_breakpoint && my_bp_sink) { bp_sink_pop(); }
+                    bp_event_3.Finish();
                 }
             }
         }
@@ -86304,6 +86406,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                                                           /*site_activated=*/false,
                                                           state.TurnSeq(),
                                                           BpNewOnlyActive(state), &pre_plan_acts);
+                        PassiveBpEventScope bp_event_4(passive_events, passive_event_path, TurnSolver::PassiveBreakpointOrigin::InlineEquipment, main_seg_open ? main_bp_ord : -1, out_breakpoint, my_bp_sink);
                         TurnSolver::Plan extra;
                         bp_searched_plan(6, extra);   // resolves to the plan's continuation or EMPTY
                         ContPinFrame _cpf(extra, my_bp_sink, state);   // the continuation's own during-cast pins (ContPins)
@@ -86312,6 +86415,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                         apply_section = "cont6";   // route-apply trace only
                         apply_continuation_plan(extra);
                         apply_continuation_activations(extra, out_breakpoint && my_bp_sink);
+                        bp_event_4.Finish();
                     }
                     if (out_breakpoint && my_bp_sink) { bp_sink_pop(); }
                     // Set AFTER the continuation's own apply, so its section runs in full.
@@ -86927,6 +87031,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         // The re-solve (site 4): this plan's searched continuation at this occurrence, else its canon / EMPTY.
         std::vector<Action>* const sink = rec_idx != std::numeric_limits<std::size_t>::max() ? step_sink() : nullptr;
         if (out_breakpoint != nullptr && sink != nullptr) { bp_sink_push(sink); }
+        PassiveBpEventScope bp_event_5(passive_events, passive_event_path, TurnSolver::PassiveBreakpointOrigin::SearchedCycle, main_seg_open ? main_bp_ord : -1, out_breakpoint, sink);
         TurnSolver::Plan extra;
         bp_searched_plan(4, extra);
         {
@@ -86957,6 +87062,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         }
         if (out_breakpoint != nullptr && sink != nullptr) { bp_sink_pop(); }
         --cycle_chain_depth;
+        bp_event_5.Finish();
     };
 
     // Canonical execution order, applied within each kind:
@@ -88289,6 +88395,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     && TurnSolver::PodBreakpointClassOn()
                     && TurnSolver::PodChainAnotherActivatablePod(state))
                 {
+                    PassiveBpEventScope bp_event_6(passive_events, passive_event_path, TurnSolver::PassiveBreakpointOrigin::PodChain, main_seg_open ? main_bp_ord : -1, out_breakpoint, nullptr);
                     TurnSolver::Plan extra;
                     bp_searched_plan(7, extra);   // resolves to the plan's continuation or EMPTY
                     ContPinFrame _cpf(extra, nullptr, state);   // the continuation's own during-cast pins (ContPins)
@@ -88296,6 +88403,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     apply_continuation_precasts(extra);
                     apply_continuation_plan(extra);
                     apply_trailing_activations(extra.actions);
+                    bp_event_6.Finish();
                 }
             }
         }
@@ -88656,6 +88764,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                         // when the greedy resolve below is narrowed -- the executor twin counts
                         // every occurrence, and a skipped count would shift every later bp_at
                         // index (the PodBreakpointClassOn lesson).
+                        PassiveBpEventScope bp_event_7(passive_events, passive_event_path, TurnSolver::PassiveBreakpointOrigin::SnowLook, main_seg_open ? main_bp_ord : -1, out_breakpoint, nullptr);
                         TurnSolver::Plan extra;
                         const bool searched = bp_searched_plan(8, extra);
                         if (searched && s_snow_look_depth == 0)
@@ -88756,6 +88865,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                                 bp_play_searched_land(mini, nullptr);
                             }
                         }
+                        bp_event_7.Finish();
                     }
                 }
                 else
@@ -89782,11 +89892,13 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         const bool s9_cyc = s9_reopen && Site9CycleStopEnabled();
         std::vector<uint64_t> s9_chain;
         if (s9_cyc) { TurnSolver::Site9ChainRepeats(s9_chain, state); }
+        std::optional<PassiveBpEventScope> bp_event_8;
+        bp_event_8.emplace(passive_events, passive_event_path, TurnSolver::PassiveBreakpointOrigin::MainPostEntry, main_seg_open ? main_bp_ord : -1, out_breakpoint, nullptr);
         TurnSolver::Plan extra;
         bool s9_applied = bp_searched_plan(9, extra);
         for (int reopen = 0; ; ++reopen)
         {
-            if (!s9_applied) { break; }
+            if (!s9_applied) { bp_event_8->Finish(); break; }
             {
                 ContPinFrame _cpf(extra, nullptr, state);   // the continuation's own during-cast pins (ContPins)
                 bp_play_searched_land(extra, nullptr);
@@ -89794,6 +89906,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 apply_continuation_plan(extra);
                 apply_trailing_activations(extra.actions);
             }
+            bp_event_8->Finish();
             // Lockstep with the executor twin's re-open loop: same tests, same order, same counting.
             // ...and only an occurrence the plan's choice TARGETS (bp_all, or bp_at == the next index) is
             // opened at all: an untargeted re-open would apply nothing, yet counting it would still run
@@ -89826,6 +89939,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             s9_keys = TurnSolver::SnapshotActivatableAbilities(state);
             TurnSolver::Site9Trace("ro+", state, plan, is_pre_combat);
             extra = TurnSolver::Plan{};
+            bp_event_8.reset();
+            bp_event_8.emplace(passive_events, passive_event_path, TurnSolver::PassiveBreakpointOrigin::MainPostEntryReopen, main_seg_open ? main_bp_ord : -1, out_breakpoint, nullptr);
             s9_applied = bp_searched_plan(9, extra);
         }
     }
@@ -90025,6 +90140,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         canon_arm             = deferred_cantrip_site;   // audit only; see canonaudit::RecordWho
         deferred_cantrip_site = nullptr;
         if (out_breakpoint) { bp_sink_push(out_breakpoint); }
+        PassiveBpEventScope bp_event_10(passive_events, passive_event_path, TurnSolver::PassiveBreakpointOrigin::Deferred, main_seg_open ? main_bp_ord : -1, out_breakpoint, out_breakpoint);
         TurnSolver::Plan extra;
         // Trick-armed (Gold Rush / draw-payload trick) => site 5 (searchable); equipment-ETB draw
         // (Puresteel) => site 6 (searchable); plain cantrip => site 3 (pruned). See
@@ -90174,8 +90290,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 }
                 s9_keys = TurnSolver::SnapshotActivatableAbilities(state);
                 TurnSolver::Site9Trace(reopen == 0 ? "rod" : "rod+", state, plan, is_pre_combat);
+                PassiveBpEventScope bp_event_11(passive_events, passive_event_path, TurnSolver::PassiveBreakpointOrigin::DeferredPostEntry, main_seg_open ? main_bp_ord : -1, out_breakpoint, (sink_stack.empty() ? nullptr : sink_stack.back()));
                 TurnSolver::Plan s9x;
-                if (!bp_searched_plan(9, s9x)) { break; }
+                if (!bp_searched_plan(9, s9x)) { bp_event_11.Finish(); break; }
                 {
                     // Its own continuation traits, as the executor twin computes them per applied continuation.
                     PlanTraits t9;
@@ -90204,6 +90321,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                         for (std::size_t ri = s9_rec0; ri < s9_sink->size(); ++ri) { (*s9_sink)[ri].rec_s9d_seg = seg; }
                     }
                 }
+                bp_event_11.Finish();
                 if (!s9_reopen || s9x.actions.empty() || OpponentHasLost(state)
                     || (s9_cyc && TurnSolver::Site9ChainRepeats(s9_chain, state)))
                 { break; }
@@ -90238,6 +90356,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             deferred_cantrip_site    = nullptr; // armed by no cast: the section route
             deferred_hand_before     = hand_at_section;
         }
+        bp_event_10.Finish();
     }
 
     // Dig when stuck (cycling / sacrifice-to-draw lands, e.g. Lonely Sandbar, Forgotten
@@ -90538,6 +90657,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             if (resolve_now)
             {
                 if (out_breakpoint) { bp_sink_push(my_bp_sink); }
+                PassiveBpEventScope bp_event_12(passive_events, passive_event_path, TurnSolver::PassiveBreakpointOrigin::DigDraw, main_seg_open ? main_bp_ord : -1, out_breakpoint, my_bp_sink);
                 TurnSolver::Plan extra;
                 // Record only on the FALLBACK, like every other site: this counter's contract is
                 // "greedy Solve()s actually reached from inside the search", and bumping it before
@@ -90560,6 +90680,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 // Legacy stops here ("once we have action we are no longer stuck"). A deck whose
                 // cycling IS the wincon must keep going: the re-solve just DEPLOYED a payoff (a
                 // free Hollow One), which is a reason to continue the chain, not to end the turn.
+                bp_event_12.Finish();
                 if (!dig_continue) { break; }
             }
         }
@@ -90597,6 +90718,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             const std::size_t hand_before  = ap.hand.size();
             {
                 if (out_breakpoint) { bp_sink_push(end_sink); }
+                PassiveBpEventScope bp_event_13(passive_events, passive_event_path, TurnSolver::PassiveBreakpointOrigin::DigChainEnd, main_seg_open ? main_bp_ord : -1, out_breakpoint, end_sink);
                 TurnSolver::Plan extra;
                 {
                     // A hook-only site: its unbranched default is EMPTY (the pre-hook line).
@@ -90611,6 +90733,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 apply_continuation_plan(extra);
                 apply_continuation_activations(extra, out_breakpoint != nullptr && end_sink != nullptr);
                 if (out_breakpoint) { bp_sink_pop(); }
+                bp_event_13.Finish();
             }
             const bool changed = ap.lands_played_this_turn != lands_before
                               || ap.hand.size() != hand_before;
@@ -122704,7 +122827,10 @@ static std::optional<std::vector<std::int64_t>> ObservedResolutionContext(const 
         // pending local event, or source-bound pin is allowed to escape its scope.
         || g_madness_payer != nullptr || g_madness_pin.choice != -1
         || g_etb_optional_payer != nullptr || g_paid_exile_cast != nullptr
-        || g_triggered_draw_deferral != nullptr || g_cycle_discard_scope != 0
+        || g_triggered_draw_deferral != nullptr || g_actual_draw_observer != nullptr
+        || g_dredge_chooser != g_scripted_dredge || g_dredge_draw_step_probe != nullptr
+        || g_dredge_boundary_first_offer != nullptr || g_incinerator_target_probe != nullptr
+        || dmgrx::t_probe != nullptr || g_cycle_discard_scope != 0
         || g_in_blink_loop || g_gy_batch_scope_active || g_enter_from_graveyard
         || g_tutor_at_resolution || g_end_step_window || g_own_etb_depth != 0
         || g_lifegain_watch_depth != 0 || g_draw_ping_depth != 0
@@ -122737,7 +122863,7 @@ static std::optional<std::vector<std::int64_t>> ObservedResolutionContext(const 
         g_scripted_tutor_choice, g_scripted_reorder_choice, g_scripted_putback_choice,
         g_scripted_tapmode, g_scripted_freshmode, g_scripted_bounce_choice,
         g_tap_keep_last_card, g_endm1_sweep_pin, g_threshold_loot_target,
-        g_m2fix_nest, g_search_candidate_enum, g_searched_play
+        g_m2fix_nest, g_search_candidate_enum, g_searched_play, t_passive_opponent_turn
     };
     // Pooled A/B jobs can share a provider object while changing its policy arm.
     // Keep the exact override vector; no hash can stand in for policy identity.
@@ -122759,18 +122885,188 @@ static std::optional<std::vector<std::int64_t>> ObservedResolutionContext(const 
     stream(g_scripted_look_top_pins, g_scripted_look_top_order_cursor);
     stream(g_incinerator_pins, g_incinerator_pin_cursor);
     stream(dmgrx::t_pins, dmgrx::t_pin_cursor);
+    out.push_back(dmgrx::t_pins != nullptr ? static_cast<std::int64_t>(dmgrx::t_pins_n) : 0);
     // Linked scopes retain their boundaries as well as their remaining values.
     std::vector<const ScriptedDredge*> dredges;
     for (const ScriptedDredge* p = g_scripted_dredge; p != nullptr; p = p->previous_script)
-    { if (p->cursor < p->pins.size()) { dredges.push_back(p); } }
+    {
+        if (p->previous != p->previous_script || p->first_unpinned != nullptr || p->singleton_record != nullptr)
+        { return std::nullopt; }
+        if (p->cursor < p->pins.size()) { dredges.push_back(p); }
+    }
     out.push_back(static_cast<std::int64_t>(dredges.size()));
     for (const ScriptedDredge* p : dredges) { stream(&p->pins, static_cast<int>(p->cursor)); }
     std::vector<const ScriptedKeranosTargets*> keranos;
     for (const ScriptedKeranosTargets* p = g_scripted_keranos_targets; p != nullptr; p = p->previous)
-    { if (p->cursor < p->pins.size()) { keranos.push_back(p); } }
+    {
+        if (p->first_offer != nullptr) { return std::nullopt; }
+        if (p->cursor < p->pins.size()) { keranos.push_back(p); }
+    }
     out.push_back(static_cast<std::int64_t>(keranos.size()));
     for (const ScriptedKeranosTargets* p : keranos) { stream(&p->pins, static_cast<int>(p->cursor)); }
     return out;
+}
+
+// Read-only formatter shared by mismatch diagnostics. It never re-derives plans.
+static std::string ScalarStateDiffForDiagnostics(const GameState& stored, const GameState& now)
+{
+    std::string d;
+    if (stored.active_player_index != now.active_player_index) { d += " active_player_index=" + std::to_string(static_cast<long long>(stored.active_player_index)) + "/" + std::to_string(static_cast<long long>(now.active_player_index)); }
+    if (stored.battlefield_at_combat != now.battlefield_at_combat) { d += " battlefield_at_combat=" + std::to_string(static_cast<long long>(stored.battlefield_at_combat)) + "/" + std::to_string(static_cast<long long>(now.battlefield_at_combat)); }
+    if (stored.casts_remaining_this_turn != now.casts_remaining_this_turn) { d += " casts_remaining_this_turn=" + std::to_string(static_cast<long long>(stored.casts_remaining_this_turn)) + "/" + std::to_string(static_cast<long long>(now.casts_remaining_this_turn)); }
+    if (stored.combat_hand_turn != now.combat_hand_turn) { d += " combat_hand_turn=" + std::to_string(static_cast<long long>(stored.combat_hand_turn)) + "/" + std::to_string(static_cast<long long>(now.combat_hand_turn)); }
+    if (stored.consecutive_passes != now.consecutive_passes) { d += " consecutive_passes=" + std::to_string(static_cast<long long>(stored.consecutive_passes)) + "/" + std::to_string(static_cast<long long>(now.consecutive_passes)); }
+    if (stored.day_night != now.day_night) { d += " day_night=" + std::to_string(static_cast<long long>(stored.day_night)) + "/" + std::to_string(static_cast<long long>(now.day_night)); }
+    if (stored.deck_creature_pip_colors != now.deck_creature_pip_colors) { d += " deck_creature_pip_colors=" + std::to_string(static_cast<long long>(stored.deck_creature_pip_colors)) + "/" + std::to_string(static_cast<long long>(now.deck_creature_pip_colors)); }
+    if (stored.deck_endstep_lifegain_max_threshold != now.deck_endstep_lifegain_max_threshold) { d += " deck_endstep_lifegain_max_threshold=" + std::to_string(static_cast<long long>(stored.deck_endstep_lifegain_max_threshold)) + "/" + std::to_string(static_cast<long long>(now.deck_endstep_lifegain_max_threshold)); }
+    if (stored.deck_feeds_combat != now.deck_feeds_combat) { d += " deck_feeds_combat=" + std::to_string(static_cast<long long>(stored.deck_feeds_combat)) + "/" + std::to_string(static_cast<long long>(now.deck_feeds_combat)); }
+    if (stored.deck_gy_readers != now.deck_gy_readers) { d += " deck_gy_readers=" + std::to_string(static_cast<long long>(stored.deck_gy_readers)) + "/" + std::to_string(static_cast<long long>(now.deck_gy_readers)); }
+    if (stored.deck_has_annihilator != now.deck_has_annihilator) { d += " deck_has_annihilator=" + std::to_string(static_cast<long long>(stored.deck_has_annihilator)) + "/" + std::to_string(static_cast<long long>(now.deck_has_annihilator)); }
+    if (stored.deck_has_ascend != now.deck_has_ascend) { d += " deck_has_ascend=" + std::to_string(static_cast<long long>(stored.deck_has_ascend)) + "/" + std::to_string(static_cast<long long>(now.deck_has_ascend)); }
+    if (stored.deck_has_attack_attach != now.deck_has_attack_attach) { d += " deck_has_attack_attach=" + std::to_string(static_cast<long long>(stored.deck_has_attack_attach)) + "/" + std::to_string(static_cast<long long>(now.deck_has_attack_attach)); }
+    if (stored.deck_has_attack_dig_hand != now.deck_has_attack_dig_hand) { d += " deck_has_attack_dig_hand=" + std::to_string(static_cast<long long>(stored.deck_has_attack_dig_hand)) + "/" + std::to_string(static_cast<long long>(now.deck_has_attack_dig_hand)); }
+    if (stored.deck_has_attack_modal != now.deck_has_attack_modal) { d += " deck_has_attack_modal=" + std::to_string(static_cast<long long>(stored.deck_has_attack_modal)) + "/" + std::to_string(static_cast<long long>(now.deck_has_attack_modal)); }
+    if (stored.deck_has_attack_threshold != now.deck_has_attack_threshold) { d += " deck_has_attack_threshold=" + std::to_string(static_cast<long long>(stored.deck_has_attack_threshold)) + "/" + std::to_string(static_cast<long long>(now.deck_has_attack_threshold)); }
+    if (stored.deck_has_attack_untap != now.deck_has_attack_untap) { d += " deck_has_attack_untap=" + std::to_string(static_cast<long long>(stored.deck_has_attack_untap)) + "/" + std::to_string(static_cast<long long>(now.deck_has_attack_untap)); }
+    if (stored.deck_has_cast_target_trigger != now.deck_has_cast_target_trigger) { d += " deck_has_cast_target_trigger=" + std::to_string(static_cast<long long>(stored.deck_has_cast_target_trigger)) + "/" + std::to_string(static_cast<long long>(now.deck_has_cast_target_trigger)); }
+    if (stored.deck_has_combat_put != now.deck_has_combat_put) { d += " deck_has_combat_put=" + std::to_string(static_cast<long long>(stored.deck_has_combat_put)) + "/" + std::to_string(static_cast<long long>(now.deck_has_combat_put)); }
+    if (stored.deck_has_cond_haste != now.deck_has_cond_haste) { d += " deck_has_cond_haste=" + std::to_string(static_cast<long long>(stored.deck_has_cond_haste)) + "/" + std::to_string(static_cast<long long>(now.deck_has_cond_haste)); }
+    if (stored.deck_has_cost_reducer != now.deck_has_cost_reducer) { d += " deck_has_cost_reducer=" + std::to_string(static_cast<long long>(stored.deck_has_cost_reducer)) + "/" + std::to_string(static_cast<long long>(now.deck_has_cost_reducer)); }
+    if (stored.deck_has_counter_doubler != now.deck_has_counter_doubler) { d += " deck_has_counter_doubler=" + std::to_string(static_cast<long long>(stored.deck_has_counter_doubler)) + "/" + std::to_string(static_cast<long long>(now.deck_has_counter_doubler)); }
+    if (stored.deck_has_counter_ping != now.deck_has_counter_ping) { d += " deck_has_counter_ping=" + std::to_string(static_cast<long long>(stored.deck_has_counter_ping)) + "/" + std::to_string(static_cast<long long>(now.deck_has_counter_ping)); }
+    if (stored.deck_has_creature_enter_watcher != now.deck_has_creature_enter_watcher) { d += " deck_has_creature_enter_watcher=" + std::to_string(static_cast<long long>(stored.deck_has_creature_enter_watcher)) + "/" + std::to_string(static_cast<long long>(now.deck_has_creature_enter_watcher)); }
+    if (stored.deck_has_cycle_draw_replacement != now.deck_has_cycle_draw_replacement) { d += " deck_has_cycle_draw_replacement=" + std::to_string(static_cast<long long>(stored.deck_has_cycle_draw_replacement)) + "/" + std::to_string(static_cast<long long>(now.deck_has_cycle_draw_replacement)); }
+    if (stored.deck_has_devotion_creature != now.deck_has_devotion_creature) { d += " deck_has_devotion_creature=" + std::to_string(static_cast<long long>(stored.deck_has_devotion_creature)) + "/" + std::to_string(static_cast<long long>(now.deck_has_devotion_creature)); }
+    if (stored.deck_has_discard_land_damage != now.deck_has_discard_land_damage) { d += " deck_has_discard_land_damage=" + std::to_string(static_cast<long long>(stored.deck_has_discard_land_damage)) + "/" + std::to_string(static_cast<long long>(now.deck_has_discard_land_damage)); }
+    if (stored.deck_has_discard_scry_watcher != now.deck_has_discard_scry_watcher) { d += " deck_has_discard_scry_watcher=" + std::to_string(static_cast<long long>(stored.deck_has_discard_scry_watcher)) + "/" + std::to_string(static_cast<long long>(now.deck_has_discard_scry_watcher)); }
+    if (stored.deck_has_dragon_ping != now.deck_has_dragon_ping) { d += " deck_has_dragon_ping=" + std::to_string(static_cast<long long>(stored.deck_has_dragon_ping)) + "/" + std::to_string(static_cast<long long>(now.deck_has_dragon_ping)); }
+    if (stored.deck_has_draw_ping != now.deck_has_draw_ping) { d += " deck_has_draw_ping=" + std::to_string(static_cast<long long>(stored.deck_has_draw_ping)) + "/" + std::to_string(static_cast<long long>(now.deck_has_draw_ping)); }
+    if (stored.deck_has_echo != now.deck_has_echo) { d += " deck_has_echo=" + std::to_string(static_cast<long long>(stored.deck_has_echo)) + "/" + std::to_string(static_cast<long long>(now.deck_has_echo)); }
+    if (stored.deck_has_endstep_reanimate != now.deck_has_endstep_reanimate) { d += " deck_has_endstep_reanimate=" + std::to_string(static_cast<long long>(stored.deck_has_endstep_reanimate)) + "/" + std::to_string(static_cast<long long>(now.deck_has_endstep_reanimate)); }
+    if (stored.deck_has_equip_ds_grant != now.deck_has_equip_ds_grant) { d += " deck_has_equip_ds_grant=" + std::to_string(static_cast<long long>(stored.deck_has_equip_ds_grant)) + "/" + std::to_string(static_cast<long long>(now.deck_has_equip_ds_grant)); }
+    if (stored.deck_has_equip_mana_grant != now.deck_has_equip_mana_grant) { d += " deck_has_equip_mana_grant=" + std::to_string(static_cast<long long>(stored.deck_has_equip_mana_grant)) + "/" + std::to_string(static_cast<long long>(now.deck_has_equip_mana_grant)); }
+    if (stored.deck_has_etb_counter_payer != now.deck_has_etb_counter_payer) { d += " deck_has_etb_counter_payer=" + std::to_string(static_cast<long long>(stored.deck_has_etb_counter_payer)) + "/" + std::to_string(static_cast<long long>(now.deck_has_etb_counter_payer)); }
+    if (stored.deck_has_extra_combat != now.deck_has_extra_combat) { d += " deck_has_extra_combat=" + std::to_string(static_cast<long long>(stored.deck_has_extra_combat)) + "/" + std::to_string(static_cast<long long>(now.deck_has_extra_combat)); }
+    if (stored.deck_has_extra_turn != now.deck_has_extra_turn) { d += " deck_has_extra_turn=" + std::to_string(static_cast<long long>(stored.deck_has_extra_turn)) + "/" + std::to_string(static_cast<long long>(now.deck_has_extra_turn)); }
+    if (stored.deck_has_first_equip_waiver != now.deck_has_first_equip_waiver) { d += " deck_has_first_equip_waiver=" + std::to_string(static_cast<long long>(stored.deck_has_first_equip_waiver)) + "/" + std::to_string(static_cast<long long>(now.deck_has_first_equip_waiver)); }
+    if (stored.deck_has_gy_equipment_return != now.deck_has_gy_equipment_return) { d += " deck_has_gy_equipment_return=" + std::to_string(static_cast<long long>(stored.deck_has_gy_equipment_return)) + "/" + std::to_string(static_cast<long long>(now.deck_has_gy_equipment_return)); }
+    if (stored.deck_has_gy_shuffle != now.deck_has_gy_shuffle) { d += " deck_has_gy_shuffle=" + std::to_string(static_cast<long long>(stored.deck_has_gy_shuffle)) + "/" + std::to_string(static_cast<long long>(now.deck_has_gy_shuffle)); }
+    if (stored.deck_has_land_aura != now.deck_has_land_aura) { d += " deck_has_land_aura=" + std::to_string(static_cast<long long>(stored.deck_has_land_aura)) + "/" + std::to_string(static_cast<long long>(now.deck_has_land_aura)); }
+    if (stored.deck_has_land_tap_bonus != now.deck_has_land_tap_bonus) { d += " deck_has_land_tap_bonus=" + std::to_string(static_cast<long long>(stored.deck_has_land_tap_bonus)) + "/" + std::to_string(static_cast<long long>(now.deck_has_land_tap_bonus)); }
+    if (stored.deck_has_chosen_color_pump != now.deck_has_chosen_color_pump) { d += " deck_has_chosen_color_pump=" + std::to_string(static_cast<long long>(stored.deck_has_chosen_color_pump)) + "/" + std::to_string(static_cast<long long>(now.deck_has_chosen_color_pump)); }
+    if (stored.deck_has_land_search != now.deck_has_land_search) { d += " deck_has_land_search=" + std::to_string(static_cast<long long>(stored.deck_has_land_search)) + "/" + std::to_string(static_cast<long long>(now.deck_has_land_search)); }
+    if (stored.deck_has_landfall != now.deck_has_landfall) { d += " deck_has_landfall=" + std::to_string(static_cast<long long>(stored.deck_has_landfall)) + "/" + std::to_string(static_cast<long long>(now.deck_has_landfall)); }
+    if (stored.deck_has_look_top_watcher != now.deck_has_look_top_watcher) { d += " deck_has_look_top_watcher=" + std::to_string(static_cast<long long>(stored.deck_has_look_top_watcher)) + "/" + std::to_string(static_cast<long long>(now.deck_has_look_top_watcher)); }
+    if (stored.deck_has_madness != now.deck_has_madness) { d += " deck_has_madness=" + std::to_string(static_cast<long long>(stored.deck_has_madness)) + "/" + std::to_string(static_cast<long long>(now.deck_has_madness)); }
+    if (stored.deck_has_mana_grant != now.deck_has_mana_grant) { d += " deck_has_mana_grant=" + std::to_string(static_cast<long long>(stored.deck_has_mana_grant)) + "/" + std::to_string(static_cast<long long>(now.deck_has_mana_grant)); }
+    if (stored.deck_has_mana_untapper != now.deck_has_mana_untapper) { d += " deck_has_mana_untapper=" + std::to_string(static_cast<long long>(stored.deck_has_mana_untapper)) + "/" + std::to_string(static_cast<long long>(now.deck_has_mana_untapper)); }
+    if (stored.deck_has_other_subtype_enter_draw != now.deck_has_other_subtype_enter_draw) { d += " deck_has_other_subtype_enter_draw=" + std::to_string(static_cast<long long>(stored.deck_has_other_subtype_enter_draw)) + "/" + std::to_string(static_cast<long long>(now.deck_has_other_subtype_enter_draw)); }
+    if (stored.deck_has_reconfigure != now.deck_has_reconfigure) { d += " deck_has_reconfigure=" + std::to_string(static_cast<long long>(stored.deck_has_reconfigure)) + "/" + std::to_string(static_cast<long long>(now.deck_has_reconfigure)); }
+    if (stored.deck_has_sac_mana_outlet != now.deck_has_sac_mana_outlet) { d += " deck_has_sac_mana_outlet=" + std::to_string(static_cast<long long>(stored.deck_has_sac_mana_outlet)) + "/" + std::to_string(static_cast<long long>(now.deck_has_sac_mana_outlet)); }
+    if (stored.deck_has_sac_tutor != now.deck_has_sac_tutor) { d += " deck_has_sac_tutor=" + std::to_string(static_cast<long long>(stored.deck_has_sac_tutor)) + "/" + std::to_string(static_cast<long long>(now.deck_has_sac_tutor)); }
+    if (stored.deck_has_scry_watcher != now.deck_has_scry_watcher) { d += " deck_has_scry_watcher=" + std::to_string(static_cast<long long>(stored.deck_has_scry_watcher)) + "/" + std::to_string(static_cast<long long>(now.deck_has_scry_watcher)); }
+    if (stored.deck_has_self_bounce_etb != now.deck_has_self_bounce_etb) { d += " deck_has_self_bounce_etb=" + std::to_string(static_cast<long long>(stored.deck_has_self_bounce_etb)) + "/" + std::to_string(static_cast<long long>(now.deck_has_self_bounce_etb)); }
+    if (stored.deck_has_soulbond != now.deck_has_soulbond) { d += " deck_has_soulbond=" + std::to_string(static_cast<long long>(stored.deck_has_soulbond)) + "/" + std::to_string(static_cast<long long>(now.deck_has_soulbond)); }
+    if (stored.deck_has_spell_tax != now.deck_has_spell_tax) { d += " deck_has_spell_tax=" + std::to_string(static_cast<long long>(stored.deck_has_spell_tax)) + "/" + std::to_string(static_cast<long long>(now.deck_has_spell_tax)); }
+    if (stored.deck_has_storied != now.deck_has_storied) { d += " deck_has_storied=" + std::to_string(static_cast<long long>(stored.deck_has_storied)) + "/" + std::to_string(static_cast<long long>(now.deck_has_storied)); }
+    if (stored.deck_has_subtype_enter_counters != now.deck_has_subtype_enter_counters) { d += " deck_has_subtype_enter_counters=" + std::to_string(static_cast<long long>(stored.deck_has_subtype_enter_counters)) + "/" + std::to_string(static_cast<long long>(now.deck_has_subtype_enter_counters)); }
+    if (stored.deck_has_tap_steal != now.deck_has_tap_steal) { d += " deck_has_tap_steal=" + std::to_string(static_cast<long long>(stored.deck_has_tap_steal)) + "/" + std::to_string(static_cast<long long>(now.deck_has_tap_steal)); }
+    if (stored.deck_has_token_doubler != now.deck_has_token_doubler) { d += " deck_has_token_doubler=" + std::to_string(static_cast<long long>(stored.deck_has_token_doubler)) + "/" + std::to_string(static_cast<long long>(now.deck_has_token_doubler)); }
+    if (stored.deck_has_top_land_play != now.deck_has_top_land_play) { d += " deck_has_top_land_play=" + std::to_string(static_cast<long long>(stored.deck_has_top_land_play)) + "/" + std::to_string(static_cast<long long>(now.deck_has_top_land_play)); }
+    if (stored.deck_has_transform != now.deck_has_transform) { d += " deck_has_transform=" + std::to_string(static_cast<long long>(stored.deck_has_transform)) + "/" + std::to_string(static_cast<long long>(now.deck_has_transform)); }
+    if (stored.deck_has_unconditional_endstep_tokens != now.deck_has_unconditional_endstep_tokens) { d += " deck_has_unconditional_endstep_tokens=" + std::to_string(static_cast<long long>(stored.deck_has_unconditional_endstep_tokens)) + "/" + std::to_string(static_cast<long long>(now.deck_has_unconditional_endstep_tokens)); }
+    if (stored.deck_has_upkeep_reanimate != now.deck_has_upkeep_reanimate) { d += " deck_has_upkeep_reanimate=" + std::to_string(static_cast<long long>(stored.deck_has_upkeep_reanimate)) + "/" + std::to_string(static_cast<long long>(now.deck_has_upkeep_reanimate)); }
+    if (stored.deck_reads_life_total != now.deck_reads_life_total) { d += " deck_reads_life_total=" + std::to_string(static_cast<long long>(stored.deck_reads_life_total)) + "/" + std::to_string(static_cast<long long>(now.deck_reads_life_total)); }
+    if (stored.deck_reads_lifegain_in_play != now.deck_reads_lifegain_in_play) { d += " deck_reads_lifegain_in_play=" + std::to_string(static_cast<long long>(stored.deck_reads_lifegain_in_play)) + "/" + std::to_string(static_cast<long long>(now.deck_reads_lifegain_in_play)); }
+    if (stored.deck_reads_mv_cast != now.deck_reads_mv_cast) { d += " deck_reads_mv_cast=" + std::to_string(static_cast<long long>(stored.deck_reads_mv_cast)) + "/" + std::to_string(static_cast<long long>(now.deck_reads_mv_cast)); }
+    if (stored.deck_spends_c_pip != now.deck_spends_c_pip) { d += " deck_spends_c_pip=" + std::to_string(static_cast<long long>(stored.deck_spends_c_pip)) + "/" + std::to_string(static_cast<long long>(now.deck_spends_c_pip)); }
+    if (stored.deck_tracks_noncombat_damage != now.deck_tracks_noncombat_damage) { d += " deck_tracks_noncombat_damage=" + std::to_string(static_cast<long long>(stored.deck_tracks_noncombat_damage)) + "/" + std::to_string(static_cast<long long>(now.deck_tracks_noncombat_damage)); }
+    if (stored.dep_castpayoff_main1 != now.dep_castpayoff_main1) { d += " dep_castpayoff_main1=" + std::to_string(static_cast<long long>(stored.dep_castpayoff_main1)) + "/" + std::to_string(static_cast<long long>(now.dep_castpayoff_main1)); }
+    if (stored.dep_enabler_main1 != now.dep_enabler_main1) { d += " dep_enabler_main1=" + std::to_string(static_cast<long long>(stored.dep_enabler_main1)) + "/" + std::to_string(static_cast<long long>(now.dep_enabler_main1)); }
+    if (stored.dmg_events_armed != now.dmg_events_armed) { d += " dmg_events_armed=" + std::to_string(static_cast<long long>(stored.dmg_events_armed)) + "/" + std::to_string(static_cast<long long>(now.dmg_events_armed)); }
+    if (stored.draw_trigger_mark != now.draw_trigger_mark) { d += " draw_trigger_mark=" + std::to_string(static_cast<long long>(stored.draw_trigger_mark)) + "/" + std::to_string(static_cast<long long>(now.draw_trigger_mark)); }
+    if (stored.extra_turns_taken != now.extra_turns_taken) { d += " extra_turns_taken=" + std::to_string(static_cast<long long>(stored.extra_turns_taken)) + "/" + std::to_string(static_cast<long long>(now.extra_turns_taken)); }
+    if (stored.floating_haste_c != now.floating_haste_c) { d += " floating_haste_c=" + std::to_string(static_cast<long long>(stored.floating_haste_c)) + "/" + std::to_string(static_cast<long long>(now.floating_haste_c)); }
+    if (stored.free_casts_available != now.free_casts_available) { d += " free_casts_available=" + std::to_string(static_cast<long long>(stored.free_casts_available)) + "/" + std::to_string(static_cast<long long>(now.free_casts_available)); }
+    if (stored.game_seed != now.game_seed) { d += " game_seed=" + std::to_string(static_cast<long long>(stored.game_seed)) + "/" + std::to_string(static_cast<long long>(now.game_seed)); }
+    if (stored.gy_shuffle_batch != now.gy_shuffle_batch) { d += " gy_shuffle_batch=" + std::to_string(static_cast<long long>(stored.gy_shuffle_batch)) + "/" + std::to_string(static_cast<long long>(now.gy_shuffle_batch)); }
+    if (stored.hand_size_at_combat != now.hand_size_at_combat) { d += " hand_size_at_combat=" + std::to_string(static_cast<long long>(stored.hand_size_at_combat)) + "/" + std::to_string(static_cast<long long>(now.hand_size_at_combat)); }
+    if (stored.in_extra_turn != now.in_extra_turn) { d += " in_extra_turn=" + std::to_string(static_cast<long long>(stored.in_extra_turn)) + "/" + std::to_string(static_cast<long long>(now.in_extra_turn)); }
+    if (stored.inf_life_possible != now.inf_life_possible) { d += " inf_life_possible=" + std::to_string(static_cast<long long>(stored.inf_life_possible)) + "/" + std::to_string(static_cast<long long>(now.inf_life_possible)); }
+    if (stored.inf_life_turn != now.inf_life_turn) { d += " inf_life_turn=" + std::to_string(static_cast<long long>(stored.inf_life_turn)) + "/" + std::to_string(static_cast<long long>(now.inf_life_turn)); }
+    if (stored.m1_hand_n != now.m1_hand_n) { d += " m1_hand_n=" + std::to_string(static_cast<long long>(stored.m1_hand_n)) + "/" + std::to_string(static_cast<long long>(now.m1_hand_n)); }
+    if (stored.m1_hand_turn != now.m1_hand_turn) { d += " m1_hand_turn=" + std::to_string(static_cast<long long>(stored.m1_hand_turn)) + "/" + std::to_string(static_cast<long long>(now.m1_hand_turn)); }
+    if (stored.m1start_hand_turn != now.m1start_hand_turn) { d += " m1start_hand_turn=" + std::to_string(static_cast<long long>(stored.m1start_hand_turn)) + "/" + std::to_string(static_cast<long long>(now.m1start_hand_turn)); }
+    if (stored.m2_stage_turn != now.m2_stage_turn) { d += " m2_stage_turn=" + std::to_string(static_cast<long long>(stored.m2_stage_turn)) + "/" + std::to_string(static_cast<long long>(now.m2_stage_turn)); }
+    if (stored.m_model_feat_mask != now.m_model_feat_mask) { d += " m_model_feat_mask=" + std::to_string(static_cast<long long>(stored.m_model_feat_mask)) + "/" + std::to_string(static_cast<long long>(now.m_model_feat_mask)); }
+    if (stored.mv_cast_this_turn != now.mv_cast_this_turn) { d += " mv_cast_this_turn=" + std::to_string(static_cast<long long>(stored.mv_cast_this_turn)) + "/" + std::to_string(static_cast<long long>(now.mv_cast_this_turn)); }
+    if (stored.next_opp_spawn_number != now.next_opp_spawn_number) { d += " next_opp_spawn_number=" + std::to_string(static_cast<long long>(stored.next_opp_spawn_number)) + "/" + std::to_string(static_cast<long long>(now.next_opp_spawn_number)); }
+    if (stored.next_token_number != now.next_token_number) { d += " next_token_number=" + std::to_string(static_cast<long long>(stored.next_token_number)) + "/" + std::to_string(static_cast<long long>(now.next_token_number)); }
+    if (stored.noncombat_trigger_depth != now.noncombat_trigger_depth) { d += " noncombat_trigger_depth=" + std::to_string(static_cast<long long>(stored.noncombat_trigger_depth)) + "/" + std::to_string(static_cast<long long>(now.noncombat_trigger_depth)); }
+    if (stored.on_the_play != now.on_the_play) { d += " on_the_play=" + std::to_string(static_cast<long long>(stored.on_the_play)) + "/" + std::to_string(static_cast<long long>(now.on_the_play)); }
+    if (stored.player_dealt_damage_this_turn != now.player_dealt_damage_this_turn) { d += " player_dealt_damage_this_turn"; }
+    if (stored.opponent_decked != now.opponent_decked) { d += " opponent_decked=" + std::to_string(static_cast<long long>(stored.opponent_decked)) + "/" + std::to_string(static_cast<long long>(now.opponent_decked)); }
+    if (stored.opponent_library_dealt != now.opponent_library_dealt) { d += " opponent_library_dealt=" + std::to_string(static_cast<long long>(stored.opponent_library_dealt)) + "/" + std::to_string(static_cast<long long>(now.opponent_library_dealt)); }
+    if (stored.opponent_plays_lands != now.opponent_plays_lands) { d += " opponent_plays_lands=" + std::to_string(static_cast<long long>(stored.opponent_plays_lands)) + "/" + std::to_string(static_cast<long long>(now.opponent_plays_lands)); }
+    if (stored.opponent_lost_life_this_turn != now.opponent_lost_life_this_turn) { d += " opponent_lost_life_this_turn=" + std::to_string(static_cast<long long>(stored.opponent_lost_life_this_turn)) + "/" + std::to_string(static_cast<long long>(now.opponent_lost_life_this_turn)); }
+    if (stored.permanent_left_under_control_this_turn != now.permanent_left_under_control_this_turn) { d += " permanent_left_under_control_this_turn=" + std::to_string(static_cast<long long>(stored.permanent_left_under_control_this_turn)) + "/" + std::to_string(static_cast<long long>(now.permanent_left_under_control_this_turn)); }
+    if (stored.own_death_live != now.own_death_live) { d += " own_death_live=" + std::to_string(static_cast<long long>(stored.own_death_live)) + "/" + std::to_string(static_cast<long long>(now.own_death_live)); }
+    if (stored.pending_extra_combats != now.pending_extra_combats) { d += " pending_extra_combats=" + std::to_string(static_cast<long long>(stored.pending_extra_combats)) + "/" + std::to_string(static_cast<long long>(now.pending_extra_combats)); }
+    if (stored.pending_extra_turns != now.pending_extra_turns) { d += " pending_extra_turns=" + std::to_string(static_cast<long long>(stored.pending_extra_turns)) + "/" + std::to_string(static_cast<long long>(now.pending_extra_turns)); }
+    if (stored.phase != now.phase) { d += " phase=" + std::to_string(static_cast<long long>(stored.phase)) + "/" + std::to_string(static_cast<long long>(now.phase)); }
+    if (stored.player_lost_on_draw != now.player_lost_on_draw) { d += " player_lost_on_draw=" + std::to_string(static_cast<long long>(stored.player_lost_on_draw)) + "/" + std::to_string(static_cast<long long>(now.player_lost_on_draw)); }
+    if (stored.priority_player_index != now.priority_player_index) { d += " priority_player_index=" + std::to_string(static_cast<long long>(stored.priority_player_index)) + "/" + std::to_string(static_cast<long long>(now.priority_player_index)); }
+    if (stored.proven_no_win != now.proven_no_win) { d += " proven_no_win=" + std::to_string(static_cast<long long>(stored.proven_no_win)) + "/" + std::to_string(static_cast<long long>(now.proven_no_win)); }
+    if (stored.scripted_attack_attach != now.scripted_attack_attach) { d += " scripted_attack_attach=" + std::to_string(static_cast<long long>(stored.scripted_attack_attach)) + "/" + std::to_string(static_cast<long long>(now.scripted_attack_attach)); }
+    if (stored.scripted_combat_dig != now.scripted_combat_dig) { d += " scripted_combat_dig=" + std::to_string(static_cast<long long>(stored.scripted_combat_dig)) + "/" + std::to_string(static_cast<long long>(now.scripted_combat_dig)); }
+    if (stored.scripted_attack_choose_mode != now.scripted_attack_choose_mode) { d += " scripted_attack_choose_mode=" + std::to_string(static_cast<long long>(stored.scripted_attack_choose_mode)) + "/" + std::to_string(static_cast<long long>(now.scripted_attack_choose_mode)); }
+    if (stored.scripted_attack_land_search != now.scripted_attack_land_search) { d += " scripted_attack_land_search=" + std::to_string(static_cast<long long>(stored.scripted_attack_land_search)) + "/" + std::to_string(static_cast<long long>(now.scripted_attack_land_search)); }
+    if (stored.scripted_bruna_gather != now.scripted_bruna_gather) { d += " scripted_bruna_gather=" + std::to_string(static_cast<long long>(stored.scripted_bruna_gather)) + "/" + std::to_string(static_cast<long long>(now.scripted_bruna_gather)); }
+    if (stored.scripted_cheat_choice != now.scripted_cheat_choice) { d += " scripted_cheat_choice=" + std::to_string(static_cast<long long>(stored.scripted_cheat_choice)) + "/" + std::to_string(static_cast<long long>(now.scripted_cheat_choice)); }
+    if (stored.scripted_combat_aura_swap != now.scripted_combat_aura_swap) { d += " scripted_combat_aura_swap=" + std::to_string(static_cast<long long>(stored.scripted_combat_aura_swap)) + "/" + std::to_string(static_cast<long long>(now.scripted_combat_aura_swap)); }
+    if (stored.scripted_combat_aura_swap_in != now.scripted_combat_aura_swap_in) { d += " scripted_combat_aura_swap_in=" + std::to_string(static_cast<long long>(stored.scripted_combat_aura_swap_in)) + "/" + std::to_string(static_cast<long long>(now.scripted_combat_aura_swap_in)); }
+    if (stored.scripted_combat_land_search_crack != now.scripted_combat_land_search_crack) { d += " scripted_combat_land_search_crack=" + std::to_string(static_cast<long long>(stored.scripted_combat_land_search_crack)) + "/" + std::to_string(static_cast<long long>(now.scripted_combat_land_search_crack)); }
+    if (stored.scripted_combat_landfall_target != now.scripted_combat_landfall_target) { d += " scripted_combat_landfall_target=" + std::to_string(static_cast<long long>(stored.scripted_combat_landfall_target)) + "/" + std::to_string(static_cast<long long>(now.scripted_combat_landfall_target)); }
+    if (stored.scripted_combat_transform != now.scripted_combat_transform) { d += " scripted_combat_transform=" + std::to_string(static_cast<long long>(stored.scripted_combat_transform)) + "/" + std::to_string(static_cast<long long>(now.scripted_combat_transform)); }
+    if (stored.scripted_legend_keep != now.scripted_legend_keep) { d += " scripted_legend_keep=" + std::to_string(static_cast<int>(stored.scripted_legend_keep)) + "/" + std::to_string(static_cast<int>(now.scripted_legend_keep)); }
+    if (stored.scripted_attack_put != now.scripted_attack_put) { d += " scripted_attack_put=" + std::to_string(static_cast<long long>(stored.scripted_attack_put)) + "/" + std::to_string(static_cast<long long>(now.scripted_attack_put)); }
+    if (stored.scripted_militia_pride_pay != now.scripted_militia_pride_pay) { d += " scripted_militia_pride_pay=" + std::to_string(static_cast<long long>(stored.scripted_militia_pride_pay)) + "/" + std::to_string(static_cast<long long>(now.scripted_militia_pride_pay)); }
+    if (stored.scripted_discard_choice != now.scripted_discard_choice) { d += " scripted_discard_choice=" + std::to_string(static_cast<long long>(stored.scripted_discard_choice)) + "/" + std::to_string(static_cast<long long>(now.scripted_discard_choice)); }
+    if (stored.scripted_doth_put != now.scripted_doth_put) { d += " scripted_doth_put=" + std::to_string(static_cast<long long>(stored.scripted_doth_put)) + "/" + std::to_string(static_cast<long long>(now.scripted_doth_put)); }
+    if (stored.scripted_eot_face_up != now.scripted_eot_face_up) { d += " scripted_eot_face_up=" + std::to_string(static_cast<long long>(stored.scripted_eot_face_up)) + "/" + std::to_string(static_cast<long long>(now.scripted_eot_face_up)); }
+    if (stored.scripted_echo != now.scripted_echo) { d += " scripted_echo=" + std::to_string(static_cast<long long>(stored.scripted_echo)) + "/" + std::to_string(static_cast<long long>(now.scripted_echo)); }
+    if (stored.scripted_fb_hold != now.scripted_fb_hold) { d += " scripted_fb_hold=" + std::to_string(static_cast<long long>(stored.scripted_fb_hold)) + "/" + std::to_string(static_cast<long long>(now.scripted_fb_hold)); }
+    if (stored.scripted_fling_victim != now.scripted_fling_victim) { d += " scripted_fling_victim=" + std::to_string(static_cast<long long>(stored.scripted_fling_victim)) + "/" + std::to_string(static_cast<long long>(now.scripted_fling_victim)); }
+    if (stored.scripted_grace_choice != now.scripted_grace_choice) { d += " scripted_grace_choice=" + std::to_string(static_cast<long long>(stored.scripted_grace_choice)) + "/" + std::to_string(static_cast<long long>(now.scripted_grace_choice)); }
+    if (stored.scripted_saga_target != now.scripted_saga_target) { d += " scripted_saga_target=" + std::to_string(static_cast<long long>(stored.scripted_saga_target)) + "/" + std::to_string(static_cast<long long>(now.scripted_saga_target)); }
+    if (stored.scripted_tectonic_keep != now.scripted_tectonic_keep) { d += " scripted_tectonic_keep=" + std::to_string(static_cast<long long>(stored.scripted_tectonic_keep)) + "/" + std::to_string(static_cast<long long>(now.scripted_tectonic_keep)); }
+    if (stored.scripted_tectonic_mode != now.scripted_tectonic_mode) { d += " scripted_tectonic_mode=" + std::to_string(static_cast<long long>(stored.scripted_tectonic_mode)) + "/" + std::to_string(static_cast<long long>(now.scripted_tectonic_mode)); }
+    if (stored.scripted_upkeep_gy_reanimate != now.scripted_upkeep_gy_reanimate) { d += " scripted_upkeep_gy_reanimate=" + std::to_string(static_cast<long long>(stored.scripted_upkeep_gy_reanimate)) + "/" + std::to_string(static_cast<long long>(now.scripted_upkeep_gy_reanimate)); }
+    if (stored.scripted_upkeep_land_search != now.scripted_upkeep_land_search) { d += " scripted_upkeep_land_search=" + std::to_string(static_cast<long long>(stored.scripted_upkeep_land_search)) + "/" + std::to_string(static_cast<long long>(now.scripted_upkeep_land_search)); }
+    if (stored.scripted_vial_charge != now.scripted_vial_charge) { d += " scripted_vial_charge=" + std::to_string(static_cast<long long>(stored.scripted_vial_charge)) + "/" + std::to_string(static_cast<long long>(now.scripted_vial_charge)); }
+    if (stored.search_count != now.search_count) { d += " search_count=" + std::to_string(static_cast<long long>(stored.search_count)) + "/" + std::to_string(static_cast<long long>(now.search_count)); }
+    if (stored.shuffle_salt != now.shuffle_salt) { d += " shuffle_salt=" + std::to_string(static_cast<long long>(stored.shuffle_salt)) + "/" + std::to_string(static_cast<long long>(now.shuffle_salt)); }
+    if (stored.shuffle_salt_opening != now.shuffle_salt_opening) { d += " shuffle_salt_opening=" + std::to_string(static_cast<long long>(stored.shuffle_salt_opening)) + "/" + std::to_string(static_cast<long long>(now.shuffle_salt_opening)); }
+    if (stored.shuffle_salt_search != now.shuffle_salt_search) { d += " shuffle_salt_search=" + std::to_string(static_cast<long long>(stored.shuffle_salt_search)) + "/" + std::to_string(static_cast<long long>(now.shuffle_salt_search)); }
+    if (stored.spells_cast_this_turn != now.spells_cast_this_turn) { d += " spells_cast_this_turn=" + std::to_string(static_cast<long long>(stored.spells_cast_this_turn)) + "/" + std::to_string(static_cast<long long>(now.spells_cast_this_turn)); }
+    if (stored.step != now.step) { d += " step=" + std::to_string(static_cast<long long>(stored.step)) + "/" + std::to_string(static_cast<long long>(now.step)); }
+    if (stored.top_stacked_card_number != now.top_stacked_card_number) { d += " top_stacked_card_number=" + std::to_string(static_cast<long long>(stored.top_stacked_card_number)) + "/" + std::to_string(static_cast<long long>(now.top_stacked_card_number)); }
+    if (stored.top_stacked_turn != now.top_stacked_turn) { d += " top_stacked_turn=" + std::to_string(static_cast<long long>(stored.top_stacked_turn)) + "/" + std::to_string(static_cast<long long>(now.top_stacked_turn)); }
+    if (stored.turn_number != now.turn_number) { d += " turn_number=" + std::to_string(static_cast<long long>(stored.turn_number)) + "/" + std::to_string(static_cast<long long>(now.turn_number)); }
+    if (stored.uses_second_main != now.uses_second_main) { d += " uses_second_main=" + std::to_string(static_cast<long long>(stored.uses_second_main)) + "/" + std::to_string(static_cast<long long>(now.uses_second_main)); }
+    if (stored.vial_target_mv != now.vial_target_mv) { d += " vial_target_mv=" + std::to_string(static_cast<long long>(stored.vial_target_mv)) + "/" + std::to_string(static_cast<long long>(now.vial_target_mv)); }
+    for (int i = 0; i < 2; ++i) { if (stored.m1start_hand_mask[i] != now.m1start_hand_mask[i]) { d += " m1start_hand_mask[" + std::to_string(i) + "]"; } }
+    for (int i = 0; i < 2; ++i) { if (stored.m2_prestaged_mask[i] != now.m2_prestaged_mask[i]) { d += " m2_prestaged_mask[" + std::to_string(i) + "]"; } }
+    for (int i = 0; i < 2; ++i) { if (stored.pending_gy_shuffles[i] != now.pending_gy_shuffles[i]) { d += " pending_gy_shuffles[" + std::to_string(i) + "]"; } }
+    if (stored.m1_hand != now.m1_hand) { d += " m1_hand"; }
+    if (stored.combat_hand != now.combat_hand) { d += " combat_hand"; }
+    if (stored.noncombat_damage_received_this_turn != now.noncombat_damage_received_this_turn) { d += " noncombat_damage_received_this_turn"; }
+    if (stored.floating_bigspell_pp != now.floating_bigspell_pp) { d += " floating_bigspell_pp"; }
+    if (stored.opponent_spawns != now.opponent_spawns) { d += " opponent_spawns"; }
+    if (stored.m_provider != now.m_provider) { d += " m_provider"; }
+    if (stored.m_required_pieces != now.m_required_pieces) { d += " m_required_pieces"; }
+    if (stored.pending_incinerator_damage.size() != now.pending_incinerator_damage.size()) { d += " pending_incinerator_damage"; }
+    return d;
 }
 
 bool TurnSolver::ObservedPhaseMatches(const ObservedPhase& phase, const GameState& state, bool pre,
@@ -122781,6 +123077,29 @@ bool TurnSolver::ObservedPhaseMatches(const ObservedPhase& phase, const GameStat
         || !boardid::BoardsEqual(*phase.entry, state)) { return false; }
     const auto context = ObservedResolutionContext(state);
     return context && *context == phase.resolution_context;
+}
+
+std::string TurnSolver::DescribeObservedPhaseMismatch(const ObservedPhase& phase,
+                                                       const GameState& state)
+{
+    if (!phase.entry) { return "missing entry"; }
+    std::string out = ScalarStateDiffForDiagnostics(*phase.entry, state);
+    out += boardid::BoardsEqual(*phase.entry, state) ? " board=equal" : " board=different";
+    const auto context = ObservedResolutionContext(state);
+    if (!context) { out += " context=unavailable"; }
+    else
+    {
+        if (context->size() != phase.resolution_context.size())
+        { out += " context_size=" + std::to_string(phase.resolution_context.size())
+               + "/" + std::to_string(context->size()); }
+        for (std::size_t i = 0; i < std::min(context->size(), phase.resolution_context.size()); ++i)
+        {
+            if ((*context)[i] != phase.resolution_context[i])
+            { out += " context[" + std::to_string(i) + "]="
+                   + std::to_string(phase.resolution_context[i]) + "/" + std::to_string((*context)[i]); }
+        }
+    }
+    return out;
 }
 
 static void FinishObservedContinuation(const GameState& state, int result,
@@ -122828,13 +123147,29 @@ static void ApplyObservedPhase(GameState& state, const TurnSolver::Plan& plan, b
         replay.land_to_play.clear();
     }
     if (!context || !records.complete)
-    { *out = {}; return; }   // a later complete phase may start a NEW conditional suffix
+    {
+        static thread_local unsigned printed = 0;
+        if (NonconvTraceSeedMatches(state.game_seed) && printed++ < 32)
+        {
+            std::fprintf(stderr, "[observed-suffix] declined round=%d pre=%d context=%d records=%d "
+                                 "plan_ctx=%d traits=%d line=%d apd=%d hand_pin=%d pay_need=%d "
+                                 "budget_pin=%d land_pin=%d draw_observer=%d dredge=%d flips=%d\n",
+                         entry->turn_number, pre, context.has_value(), records.complete,
+                         CurrentPlanContext() != nullptr, CurrentPlanTraits() != nullptr,
+                         g_line_seq != nullptr, g_apd_depth, g_bp_hand_before != nullptr,
+                         g_pay_need_live, g_generic_spend_budget != nullptr, g_land_entry_pin,
+                         g_actual_draw_observer != nullptr, g_dredge_chooser != g_scripted_dredge,
+                         g_plan_trail_flips.n);
+        }
+        *out = {}; return;
+    }   // a later complete phase may start a NEW conditional suffix
     out->provenance = TurnSolver::ObservedContinuation::Provenance::None;
     out->terminal.reset();
     out->win_turn = 0;
     const std::size_t phase_index = out->phases.size();
     out->phases.push_back({ { pre, std::move(replay), false }, std::move(entry), *context,
-                            provider, phase_index });
+                            provider, phase_index, std::move(records.events),
+                            records.all_bp_events_closed, records.closure_limits });
 }
 
 static bool ApplySecondMainInSearch(GameState& copy, int sub_depth, int max_turns,
@@ -148954,162 +149289,7 @@ static void BpVerifyStateSwap(const GameState& stored, const GameState& now, boo
                  served_n, fresh_n, on_stored, on_now);
     if (on_stored == on_now) { return; }
     {
-        std::string d;
-    if (stored.active_player_index != now.active_player_index) { d += " active_player_index=" + std::to_string(static_cast<long long>(stored.active_player_index)) + "/" + std::to_string(static_cast<long long>(now.active_player_index)); }
-    if (stored.battlefield_at_combat != now.battlefield_at_combat) { d += " battlefield_at_combat=" + std::to_string(static_cast<long long>(stored.battlefield_at_combat)) + "/" + std::to_string(static_cast<long long>(now.battlefield_at_combat)); }
-    if (stored.casts_remaining_this_turn != now.casts_remaining_this_turn) { d += " casts_remaining_this_turn=" + std::to_string(static_cast<long long>(stored.casts_remaining_this_turn)) + "/" + std::to_string(static_cast<long long>(now.casts_remaining_this_turn)); }
-    if (stored.combat_hand_turn != now.combat_hand_turn) { d += " combat_hand_turn=" + std::to_string(static_cast<long long>(stored.combat_hand_turn)) + "/" + std::to_string(static_cast<long long>(now.combat_hand_turn)); }
-    if (stored.consecutive_passes != now.consecutive_passes) { d += " consecutive_passes=" + std::to_string(static_cast<long long>(stored.consecutive_passes)) + "/" + std::to_string(static_cast<long long>(now.consecutive_passes)); }
-    if (stored.day_night != now.day_night) { d += " day_night=" + std::to_string(static_cast<long long>(stored.day_night)) + "/" + std::to_string(static_cast<long long>(now.day_night)); }
-    if (stored.deck_creature_pip_colors != now.deck_creature_pip_colors) { d += " deck_creature_pip_colors=" + std::to_string(static_cast<long long>(stored.deck_creature_pip_colors)) + "/" + std::to_string(static_cast<long long>(now.deck_creature_pip_colors)); }
-    if (stored.deck_endstep_lifegain_max_threshold != now.deck_endstep_lifegain_max_threshold) { d += " deck_endstep_lifegain_max_threshold=" + std::to_string(static_cast<long long>(stored.deck_endstep_lifegain_max_threshold)) + "/" + std::to_string(static_cast<long long>(now.deck_endstep_lifegain_max_threshold)); }
-    if (stored.deck_feeds_combat != now.deck_feeds_combat) { d += " deck_feeds_combat=" + std::to_string(static_cast<long long>(stored.deck_feeds_combat)) + "/" + std::to_string(static_cast<long long>(now.deck_feeds_combat)); }
-    if (stored.deck_gy_readers != now.deck_gy_readers) { d += " deck_gy_readers=" + std::to_string(static_cast<long long>(stored.deck_gy_readers)) + "/" + std::to_string(static_cast<long long>(now.deck_gy_readers)); }
-    if (stored.deck_has_annihilator != now.deck_has_annihilator) { d += " deck_has_annihilator=" + std::to_string(static_cast<long long>(stored.deck_has_annihilator)) + "/" + std::to_string(static_cast<long long>(now.deck_has_annihilator)); }
-    if (stored.deck_has_ascend != now.deck_has_ascend) { d += " deck_has_ascend=" + std::to_string(static_cast<long long>(stored.deck_has_ascend)) + "/" + std::to_string(static_cast<long long>(now.deck_has_ascend)); }
-    if (stored.deck_has_attack_attach != now.deck_has_attack_attach) { d += " deck_has_attack_attach=" + std::to_string(static_cast<long long>(stored.deck_has_attack_attach)) + "/" + std::to_string(static_cast<long long>(now.deck_has_attack_attach)); }
-    if (stored.deck_has_attack_dig_hand != now.deck_has_attack_dig_hand) { d += " deck_has_attack_dig_hand=" + std::to_string(static_cast<long long>(stored.deck_has_attack_dig_hand)) + "/" + std::to_string(static_cast<long long>(now.deck_has_attack_dig_hand)); }
-    if (stored.deck_has_attack_modal != now.deck_has_attack_modal) { d += " deck_has_attack_modal=" + std::to_string(static_cast<long long>(stored.deck_has_attack_modal)) + "/" + std::to_string(static_cast<long long>(now.deck_has_attack_modal)); }
-    if (stored.deck_has_attack_threshold != now.deck_has_attack_threshold) { d += " deck_has_attack_threshold=" + std::to_string(static_cast<long long>(stored.deck_has_attack_threshold)) + "/" + std::to_string(static_cast<long long>(now.deck_has_attack_threshold)); }
-    if (stored.deck_has_attack_untap != now.deck_has_attack_untap) { d += " deck_has_attack_untap=" + std::to_string(static_cast<long long>(stored.deck_has_attack_untap)) + "/" + std::to_string(static_cast<long long>(now.deck_has_attack_untap)); }
-    if (stored.deck_has_cast_target_trigger != now.deck_has_cast_target_trigger) { d += " deck_has_cast_target_trigger=" + std::to_string(static_cast<long long>(stored.deck_has_cast_target_trigger)) + "/" + std::to_string(static_cast<long long>(now.deck_has_cast_target_trigger)); }
-    if (stored.deck_has_combat_put != now.deck_has_combat_put) { d += " deck_has_combat_put=" + std::to_string(static_cast<long long>(stored.deck_has_combat_put)) + "/" + std::to_string(static_cast<long long>(now.deck_has_combat_put)); }
-    if (stored.deck_has_cond_haste != now.deck_has_cond_haste) { d += " deck_has_cond_haste=" + std::to_string(static_cast<long long>(stored.deck_has_cond_haste)) + "/" + std::to_string(static_cast<long long>(now.deck_has_cond_haste)); }
-    if (stored.deck_has_cost_reducer != now.deck_has_cost_reducer) { d += " deck_has_cost_reducer=" + std::to_string(static_cast<long long>(stored.deck_has_cost_reducer)) + "/" + std::to_string(static_cast<long long>(now.deck_has_cost_reducer)); }
-    if (stored.deck_has_counter_doubler != now.deck_has_counter_doubler) { d += " deck_has_counter_doubler=" + std::to_string(static_cast<long long>(stored.deck_has_counter_doubler)) + "/" + std::to_string(static_cast<long long>(now.deck_has_counter_doubler)); }
-    if (stored.deck_has_counter_ping != now.deck_has_counter_ping) { d += " deck_has_counter_ping=" + std::to_string(static_cast<long long>(stored.deck_has_counter_ping)) + "/" + std::to_string(static_cast<long long>(now.deck_has_counter_ping)); }
-    if (stored.deck_has_creature_enter_watcher != now.deck_has_creature_enter_watcher) { d += " deck_has_creature_enter_watcher=" + std::to_string(static_cast<long long>(stored.deck_has_creature_enter_watcher)) + "/" + std::to_string(static_cast<long long>(now.deck_has_creature_enter_watcher)); }
-    if (stored.deck_has_cycle_draw_replacement != now.deck_has_cycle_draw_replacement) { d += " deck_has_cycle_draw_replacement=" + std::to_string(static_cast<long long>(stored.deck_has_cycle_draw_replacement)) + "/" + std::to_string(static_cast<long long>(now.deck_has_cycle_draw_replacement)); }
-    if (stored.deck_has_devotion_creature != now.deck_has_devotion_creature) { d += " deck_has_devotion_creature=" + std::to_string(static_cast<long long>(stored.deck_has_devotion_creature)) + "/" + std::to_string(static_cast<long long>(now.deck_has_devotion_creature)); }
-    if (stored.deck_has_discard_land_damage != now.deck_has_discard_land_damage) { d += " deck_has_discard_land_damage=" + std::to_string(static_cast<long long>(stored.deck_has_discard_land_damage)) + "/" + std::to_string(static_cast<long long>(now.deck_has_discard_land_damage)); }
-    if (stored.deck_has_discard_scry_watcher != now.deck_has_discard_scry_watcher) { d += " deck_has_discard_scry_watcher=" + std::to_string(static_cast<long long>(stored.deck_has_discard_scry_watcher)) + "/" + std::to_string(static_cast<long long>(now.deck_has_discard_scry_watcher)); }
-    if (stored.deck_has_dragon_ping != now.deck_has_dragon_ping) { d += " deck_has_dragon_ping=" + std::to_string(static_cast<long long>(stored.deck_has_dragon_ping)) + "/" + std::to_string(static_cast<long long>(now.deck_has_dragon_ping)); }
-    if (stored.deck_has_draw_ping != now.deck_has_draw_ping) { d += " deck_has_draw_ping=" + std::to_string(static_cast<long long>(stored.deck_has_draw_ping)) + "/" + std::to_string(static_cast<long long>(now.deck_has_draw_ping)); }
-    if (stored.deck_has_echo != now.deck_has_echo) { d += " deck_has_echo=" + std::to_string(static_cast<long long>(stored.deck_has_echo)) + "/" + std::to_string(static_cast<long long>(now.deck_has_echo)); }
-    if (stored.deck_has_endstep_reanimate != now.deck_has_endstep_reanimate) { d += " deck_has_endstep_reanimate=" + std::to_string(static_cast<long long>(stored.deck_has_endstep_reanimate)) + "/" + std::to_string(static_cast<long long>(now.deck_has_endstep_reanimate)); }
-    if (stored.deck_has_equip_ds_grant != now.deck_has_equip_ds_grant) { d += " deck_has_equip_ds_grant=" + std::to_string(static_cast<long long>(stored.deck_has_equip_ds_grant)) + "/" + std::to_string(static_cast<long long>(now.deck_has_equip_ds_grant)); }
-    if (stored.deck_has_equip_mana_grant != now.deck_has_equip_mana_grant) { d += " deck_has_equip_mana_grant=" + std::to_string(static_cast<long long>(stored.deck_has_equip_mana_grant)) + "/" + std::to_string(static_cast<long long>(now.deck_has_equip_mana_grant)); }
-    if (stored.deck_has_etb_counter_payer != now.deck_has_etb_counter_payer) { d += " deck_has_etb_counter_payer=" + std::to_string(static_cast<long long>(stored.deck_has_etb_counter_payer)) + "/" + std::to_string(static_cast<long long>(now.deck_has_etb_counter_payer)); }
-    if (stored.deck_has_extra_combat != now.deck_has_extra_combat) { d += " deck_has_extra_combat=" + std::to_string(static_cast<long long>(stored.deck_has_extra_combat)) + "/" + std::to_string(static_cast<long long>(now.deck_has_extra_combat)); }
-    if (stored.deck_has_extra_turn != now.deck_has_extra_turn) { d += " deck_has_extra_turn=" + std::to_string(static_cast<long long>(stored.deck_has_extra_turn)) + "/" + std::to_string(static_cast<long long>(now.deck_has_extra_turn)); }
-    if (stored.deck_has_first_equip_waiver != now.deck_has_first_equip_waiver) { d += " deck_has_first_equip_waiver=" + std::to_string(static_cast<long long>(stored.deck_has_first_equip_waiver)) + "/" + std::to_string(static_cast<long long>(now.deck_has_first_equip_waiver)); }
-    if (stored.deck_has_gy_equipment_return != now.deck_has_gy_equipment_return) { d += " deck_has_gy_equipment_return=" + std::to_string(static_cast<long long>(stored.deck_has_gy_equipment_return)) + "/" + std::to_string(static_cast<long long>(now.deck_has_gy_equipment_return)); }
-    if (stored.deck_has_gy_shuffle != now.deck_has_gy_shuffle) { d += " deck_has_gy_shuffle=" + std::to_string(static_cast<long long>(stored.deck_has_gy_shuffle)) + "/" + std::to_string(static_cast<long long>(now.deck_has_gy_shuffle)); }
-    if (stored.deck_has_land_aura != now.deck_has_land_aura) { d += " deck_has_land_aura=" + std::to_string(static_cast<long long>(stored.deck_has_land_aura)) + "/" + std::to_string(static_cast<long long>(now.deck_has_land_aura)); }
-    if (stored.deck_has_land_tap_bonus != now.deck_has_land_tap_bonus) { d += " deck_has_land_tap_bonus=" + std::to_string(static_cast<long long>(stored.deck_has_land_tap_bonus)) + "/" + std::to_string(static_cast<long long>(now.deck_has_land_tap_bonus)); }
-    if (stored.deck_has_chosen_color_pump != now.deck_has_chosen_color_pump) { d += " deck_has_chosen_color_pump=" + std::to_string(static_cast<long long>(stored.deck_has_chosen_color_pump)) + "/" + std::to_string(static_cast<long long>(now.deck_has_chosen_color_pump)); }
-    if (stored.deck_has_land_search != now.deck_has_land_search) { d += " deck_has_land_search=" + std::to_string(static_cast<long long>(stored.deck_has_land_search)) + "/" + std::to_string(static_cast<long long>(now.deck_has_land_search)); }
-    if (stored.deck_has_landfall != now.deck_has_landfall) { d += " deck_has_landfall=" + std::to_string(static_cast<long long>(stored.deck_has_landfall)) + "/" + std::to_string(static_cast<long long>(now.deck_has_landfall)); }
-    if (stored.deck_has_look_top_watcher != now.deck_has_look_top_watcher) { d += " deck_has_look_top_watcher=" + std::to_string(static_cast<long long>(stored.deck_has_look_top_watcher)) + "/" + std::to_string(static_cast<long long>(now.deck_has_look_top_watcher)); }
-    if (stored.deck_has_madness != now.deck_has_madness) { d += " deck_has_madness=" + std::to_string(static_cast<long long>(stored.deck_has_madness)) + "/" + std::to_string(static_cast<long long>(now.deck_has_madness)); }
-    if (stored.deck_has_mana_grant != now.deck_has_mana_grant) { d += " deck_has_mana_grant=" + std::to_string(static_cast<long long>(stored.deck_has_mana_grant)) + "/" + std::to_string(static_cast<long long>(now.deck_has_mana_grant)); }
-    if (stored.deck_has_mana_untapper != now.deck_has_mana_untapper) { d += " deck_has_mana_untapper=" + std::to_string(static_cast<long long>(stored.deck_has_mana_untapper)) + "/" + std::to_string(static_cast<long long>(now.deck_has_mana_untapper)); }
-    if (stored.deck_has_other_subtype_enter_draw != now.deck_has_other_subtype_enter_draw) { d += " deck_has_other_subtype_enter_draw=" + std::to_string(static_cast<long long>(stored.deck_has_other_subtype_enter_draw)) + "/" + std::to_string(static_cast<long long>(now.deck_has_other_subtype_enter_draw)); }
-    if (stored.deck_has_reconfigure != now.deck_has_reconfigure) { d += " deck_has_reconfigure=" + std::to_string(static_cast<long long>(stored.deck_has_reconfigure)) + "/" + std::to_string(static_cast<long long>(now.deck_has_reconfigure)); }
-    if (stored.deck_has_sac_mana_outlet != now.deck_has_sac_mana_outlet) { d += " deck_has_sac_mana_outlet=" + std::to_string(static_cast<long long>(stored.deck_has_sac_mana_outlet)) + "/" + std::to_string(static_cast<long long>(now.deck_has_sac_mana_outlet)); }
-    if (stored.deck_has_sac_tutor != now.deck_has_sac_tutor) { d += " deck_has_sac_tutor=" + std::to_string(static_cast<long long>(stored.deck_has_sac_tutor)) + "/" + std::to_string(static_cast<long long>(now.deck_has_sac_tutor)); }
-    if (stored.deck_has_scry_watcher != now.deck_has_scry_watcher) { d += " deck_has_scry_watcher=" + std::to_string(static_cast<long long>(stored.deck_has_scry_watcher)) + "/" + std::to_string(static_cast<long long>(now.deck_has_scry_watcher)); }
-    if (stored.deck_has_self_bounce_etb != now.deck_has_self_bounce_etb) { d += " deck_has_self_bounce_etb=" + std::to_string(static_cast<long long>(stored.deck_has_self_bounce_etb)) + "/" + std::to_string(static_cast<long long>(now.deck_has_self_bounce_etb)); }
-    if (stored.deck_has_soulbond != now.deck_has_soulbond) { d += " deck_has_soulbond=" + std::to_string(static_cast<long long>(stored.deck_has_soulbond)) + "/" + std::to_string(static_cast<long long>(now.deck_has_soulbond)); }
-    if (stored.deck_has_spell_tax != now.deck_has_spell_tax) { d += " deck_has_spell_tax=" + std::to_string(static_cast<long long>(stored.deck_has_spell_tax)) + "/" + std::to_string(static_cast<long long>(now.deck_has_spell_tax)); }
-    if (stored.deck_has_storied != now.deck_has_storied) { d += " deck_has_storied=" + std::to_string(static_cast<long long>(stored.deck_has_storied)) + "/" + std::to_string(static_cast<long long>(now.deck_has_storied)); }
-    if (stored.deck_has_subtype_enter_counters != now.deck_has_subtype_enter_counters) { d += " deck_has_subtype_enter_counters=" + std::to_string(static_cast<long long>(stored.deck_has_subtype_enter_counters)) + "/" + std::to_string(static_cast<long long>(now.deck_has_subtype_enter_counters)); }
-    if (stored.deck_has_tap_steal != now.deck_has_tap_steal) { d += " deck_has_tap_steal=" + std::to_string(static_cast<long long>(stored.deck_has_tap_steal)) + "/" + std::to_string(static_cast<long long>(now.deck_has_tap_steal)); }
-    if (stored.deck_has_token_doubler != now.deck_has_token_doubler) { d += " deck_has_token_doubler=" + std::to_string(static_cast<long long>(stored.deck_has_token_doubler)) + "/" + std::to_string(static_cast<long long>(now.deck_has_token_doubler)); }
-    if (stored.deck_has_top_land_play != now.deck_has_top_land_play) { d += " deck_has_top_land_play=" + std::to_string(static_cast<long long>(stored.deck_has_top_land_play)) + "/" + std::to_string(static_cast<long long>(now.deck_has_top_land_play)); }
-    if (stored.deck_has_transform != now.deck_has_transform) { d += " deck_has_transform=" + std::to_string(static_cast<long long>(stored.deck_has_transform)) + "/" + std::to_string(static_cast<long long>(now.deck_has_transform)); }
-    if (stored.deck_has_unconditional_endstep_tokens != now.deck_has_unconditional_endstep_tokens) { d += " deck_has_unconditional_endstep_tokens=" + std::to_string(static_cast<long long>(stored.deck_has_unconditional_endstep_tokens)) + "/" + std::to_string(static_cast<long long>(now.deck_has_unconditional_endstep_tokens)); }
-    if (stored.deck_has_upkeep_reanimate != now.deck_has_upkeep_reanimate) { d += " deck_has_upkeep_reanimate=" + std::to_string(static_cast<long long>(stored.deck_has_upkeep_reanimate)) + "/" + std::to_string(static_cast<long long>(now.deck_has_upkeep_reanimate)); }
-    if (stored.deck_reads_life_total != now.deck_reads_life_total) { d += " deck_reads_life_total=" + std::to_string(static_cast<long long>(stored.deck_reads_life_total)) + "/" + std::to_string(static_cast<long long>(now.deck_reads_life_total)); }
-    if (stored.deck_reads_lifegain_in_play != now.deck_reads_lifegain_in_play) { d += " deck_reads_lifegain_in_play=" + std::to_string(static_cast<long long>(stored.deck_reads_lifegain_in_play)) + "/" + std::to_string(static_cast<long long>(now.deck_reads_lifegain_in_play)); }
-    if (stored.deck_reads_mv_cast != now.deck_reads_mv_cast) { d += " deck_reads_mv_cast=" + std::to_string(static_cast<long long>(stored.deck_reads_mv_cast)) + "/" + std::to_string(static_cast<long long>(now.deck_reads_mv_cast)); }
-    if (stored.deck_spends_c_pip != now.deck_spends_c_pip) { d += " deck_spends_c_pip=" + std::to_string(static_cast<long long>(stored.deck_spends_c_pip)) + "/" + std::to_string(static_cast<long long>(now.deck_spends_c_pip)); }
-    if (stored.deck_tracks_noncombat_damage != now.deck_tracks_noncombat_damage) { d += " deck_tracks_noncombat_damage=" + std::to_string(static_cast<long long>(stored.deck_tracks_noncombat_damage)) + "/" + std::to_string(static_cast<long long>(now.deck_tracks_noncombat_damage)); }
-    if (stored.dep_castpayoff_main1 != now.dep_castpayoff_main1) { d += " dep_castpayoff_main1=" + std::to_string(static_cast<long long>(stored.dep_castpayoff_main1)) + "/" + std::to_string(static_cast<long long>(now.dep_castpayoff_main1)); }
-    if (stored.dep_enabler_main1 != now.dep_enabler_main1) { d += " dep_enabler_main1=" + std::to_string(static_cast<long long>(stored.dep_enabler_main1)) + "/" + std::to_string(static_cast<long long>(now.dep_enabler_main1)); }
-    if (stored.dmg_events_armed != now.dmg_events_armed) { d += " dmg_events_armed=" + std::to_string(static_cast<long long>(stored.dmg_events_armed)) + "/" + std::to_string(static_cast<long long>(now.dmg_events_armed)); }
-    if (stored.draw_trigger_mark != now.draw_trigger_mark) { d += " draw_trigger_mark=" + std::to_string(static_cast<long long>(stored.draw_trigger_mark)) + "/" + std::to_string(static_cast<long long>(now.draw_trigger_mark)); }
-    if (stored.extra_turns_taken != now.extra_turns_taken) { d += " extra_turns_taken=" + std::to_string(static_cast<long long>(stored.extra_turns_taken)) + "/" + std::to_string(static_cast<long long>(now.extra_turns_taken)); }
-    if (stored.floating_haste_c != now.floating_haste_c) { d += " floating_haste_c=" + std::to_string(static_cast<long long>(stored.floating_haste_c)) + "/" + std::to_string(static_cast<long long>(now.floating_haste_c)); }
-    if (stored.free_casts_available != now.free_casts_available) { d += " free_casts_available=" + std::to_string(static_cast<long long>(stored.free_casts_available)) + "/" + std::to_string(static_cast<long long>(now.free_casts_available)); }
-    if (stored.game_seed != now.game_seed) { d += " game_seed=" + std::to_string(static_cast<long long>(stored.game_seed)) + "/" + std::to_string(static_cast<long long>(now.game_seed)); }
-    if (stored.gy_shuffle_batch != now.gy_shuffle_batch) { d += " gy_shuffle_batch=" + std::to_string(static_cast<long long>(stored.gy_shuffle_batch)) + "/" + std::to_string(static_cast<long long>(now.gy_shuffle_batch)); }
-    if (stored.hand_size_at_combat != now.hand_size_at_combat) { d += " hand_size_at_combat=" + std::to_string(static_cast<long long>(stored.hand_size_at_combat)) + "/" + std::to_string(static_cast<long long>(now.hand_size_at_combat)); }
-    if (stored.in_extra_turn != now.in_extra_turn) { d += " in_extra_turn=" + std::to_string(static_cast<long long>(stored.in_extra_turn)) + "/" + std::to_string(static_cast<long long>(now.in_extra_turn)); }
-    if (stored.inf_life_possible != now.inf_life_possible) { d += " inf_life_possible=" + std::to_string(static_cast<long long>(stored.inf_life_possible)) + "/" + std::to_string(static_cast<long long>(now.inf_life_possible)); }
-    if (stored.inf_life_turn != now.inf_life_turn) { d += " inf_life_turn=" + std::to_string(static_cast<long long>(stored.inf_life_turn)) + "/" + std::to_string(static_cast<long long>(now.inf_life_turn)); }
-    if (stored.m1_hand_n != now.m1_hand_n) { d += " m1_hand_n=" + std::to_string(static_cast<long long>(stored.m1_hand_n)) + "/" + std::to_string(static_cast<long long>(now.m1_hand_n)); }
-    if (stored.m1_hand_turn != now.m1_hand_turn) { d += " m1_hand_turn=" + std::to_string(static_cast<long long>(stored.m1_hand_turn)) + "/" + std::to_string(static_cast<long long>(now.m1_hand_turn)); }
-    if (stored.m1start_hand_turn != now.m1start_hand_turn) { d += " m1start_hand_turn=" + std::to_string(static_cast<long long>(stored.m1start_hand_turn)) + "/" + std::to_string(static_cast<long long>(now.m1start_hand_turn)); }
-    if (stored.m2_stage_turn != now.m2_stage_turn) { d += " m2_stage_turn=" + std::to_string(static_cast<long long>(stored.m2_stage_turn)) + "/" + std::to_string(static_cast<long long>(now.m2_stage_turn)); }
-    if (stored.m_model_feat_mask != now.m_model_feat_mask) { d += " m_model_feat_mask=" + std::to_string(static_cast<long long>(stored.m_model_feat_mask)) + "/" + std::to_string(static_cast<long long>(now.m_model_feat_mask)); }
-    if (stored.mv_cast_this_turn != now.mv_cast_this_turn) { d += " mv_cast_this_turn=" + std::to_string(static_cast<long long>(stored.mv_cast_this_turn)) + "/" + std::to_string(static_cast<long long>(now.mv_cast_this_turn)); }
-    if (stored.next_opp_spawn_number != now.next_opp_spawn_number) { d += " next_opp_spawn_number=" + std::to_string(static_cast<long long>(stored.next_opp_spawn_number)) + "/" + std::to_string(static_cast<long long>(now.next_opp_spawn_number)); }
-    if (stored.next_token_number != now.next_token_number) { d += " next_token_number=" + std::to_string(static_cast<long long>(stored.next_token_number)) + "/" + std::to_string(static_cast<long long>(now.next_token_number)); }
-    if (stored.noncombat_trigger_depth != now.noncombat_trigger_depth) { d += " noncombat_trigger_depth=" + std::to_string(static_cast<long long>(stored.noncombat_trigger_depth)) + "/" + std::to_string(static_cast<long long>(now.noncombat_trigger_depth)); }
-    if (stored.on_the_play != now.on_the_play) { d += " on_the_play=" + std::to_string(static_cast<long long>(stored.on_the_play)) + "/" + std::to_string(static_cast<long long>(now.on_the_play)); }
-    if (stored.player_dealt_damage_this_turn != now.player_dealt_damage_this_turn) { d += " player_dealt_damage_this_turn"; }
-    if (stored.opponent_decked != now.opponent_decked) { d += " opponent_decked=" + std::to_string(static_cast<long long>(stored.opponent_decked)) + "/" + std::to_string(static_cast<long long>(now.opponent_decked)); }
-    if (stored.opponent_library_dealt != now.opponent_library_dealt) { d += " opponent_library_dealt=" + std::to_string(static_cast<long long>(stored.opponent_library_dealt)) + "/" + std::to_string(static_cast<long long>(now.opponent_library_dealt)); }
-    if (stored.opponent_plays_lands != now.opponent_plays_lands) { d += " opponent_plays_lands=" + std::to_string(static_cast<long long>(stored.opponent_plays_lands)) + "/" + std::to_string(static_cast<long long>(now.opponent_plays_lands)); }
-    if (stored.opponent_lost_life_this_turn != now.opponent_lost_life_this_turn) { d += " opponent_lost_life_this_turn=" + std::to_string(static_cast<long long>(stored.opponent_lost_life_this_turn)) + "/" + std::to_string(static_cast<long long>(now.opponent_lost_life_this_turn)); }
-    if (stored.permanent_left_under_control_this_turn != now.permanent_left_under_control_this_turn) { d += " permanent_left_under_control_this_turn=" + std::to_string(static_cast<long long>(stored.permanent_left_under_control_this_turn)) + "/" + std::to_string(static_cast<long long>(now.permanent_left_under_control_this_turn)); }
-    if (stored.own_death_live != now.own_death_live) { d += " own_death_live=" + std::to_string(static_cast<long long>(stored.own_death_live)) + "/" + std::to_string(static_cast<long long>(now.own_death_live)); }
-    if (stored.pending_extra_combats != now.pending_extra_combats) { d += " pending_extra_combats=" + std::to_string(static_cast<long long>(stored.pending_extra_combats)) + "/" + std::to_string(static_cast<long long>(now.pending_extra_combats)); }
-    if (stored.pending_extra_turns != now.pending_extra_turns) { d += " pending_extra_turns=" + std::to_string(static_cast<long long>(stored.pending_extra_turns)) + "/" + std::to_string(static_cast<long long>(now.pending_extra_turns)); }
-    if (stored.phase != now.phase) { d += " phase=" + std::to_string(static_cast<long long>(stored.phase)) + "/" + std::to_string(static_cast<long long>(now.phase)); }
-    if (stored.player_lost_on_draw != now.player_lost_on_draw) { d += " player_lost_on_draw=" + std::to_string(static_cast<long long>(stored.player_lost_on_draw)) + "/" + std::to_string(static_cast<long long>(now.player_lost_on_draw)); }
-    if (stored.priority_player_index != now.priority_player_index) { d += " priority_player_index=" + std::to_string(static_cast<long long>(stored.priority_player_index)) + "/" + std::to_string(static_cast<long long>(now.priority_player_index)); }
-    if (stored.proven_no_win != now.proven_no_win) { d += " proven_no_win=" + std::to_string(static_cast<long long>(stored.proven_no_win)) + "/" + std::to_string(static_cast<long long>(now.proven_no_win)); }
-    if (stored.scripted_attack_attach != now.scripted_attack_attach) { d += " scripted_attack_attach=" + std::to_string(static_cast<long long>(stored.scripted_attack_attach)) + "/" + std::to_string(static_cast<long long>(now.scripted_attack_attach)); }
-    if (stored.scripted_combat_dig != now.scripted_combat_dig) { d += " scripted_combat_dig=" + std::to_string(static_cast<long long>(stored.scripted_combat_dig)) + "/" + std::to_string(static_cast<long long>(now.scripted_combat_dig)); }
-    if (stored.scripted_attack_choose_mode != now.scripted_attack_choose_mode) { d += " scripted_attack_choose_mode=" + std::to_string(static_cast<long long>(stored.scripted_attack_choose_mode)) + "/" + std::to_string(static_cast<long long>(now.scripted_attack_choose_mode)); }
-    if (stored.scripted_attack_land_search != now.scripted_attack_land_search) { d += " scripted_attack_land_search=" + std::to_string(static_cast<long long>(stored.scripted_attack_land_search)) + "/" + std::to_string(static_cast<long long>(now.scripted_attack_land_search)); }
-    if (stored.scripted_bruna_gather != now.scripted_bruna_gather) { d += " scripted_bruna_gather=" + std::to_string(static_cast<long long>(stored.scripted_bruna_gather)) + "/" + std::to_string(static_cast<long long>(now.scripted_bruna_gather)); }
-    if (stored.scripted_cheat_choice != now.scripted_cheat_choice) { d += " scripted_cheat_choice=" + std::to_string(static_cast<long long>(stored.scripted_cheat_choice)) + "/" + std::to_string(static_cast<long long>(now.scripted_cheat_choice)); }
-    if (stored.scripted_combat_aura_swap != now.scripted_combat_aura_swap) { d += " scripted_combat_aura_swap=" + std::to_string(static_cast<long long>(stored.scripted_combat_aura_swap)) + "/" + std::to_string(static_cast<long long>(now.scripted_combat_aura_swap)); }
-    if (stored.scripted_combat_aura_swap_in != now.scripted_combat_aura_swap_in) { d += " scripted_combat_aura_swap_in=" + std::to_string(static_cast<long long>(stored.scripted_combat_aura_swap_in)) + "/" + std::to_string(static_cast<long long>(now.scripted_combat_aura_swap_in)); }
-    if (stored.scripted_combat_land_search_crack != now.scripted_combat_land_search_crack) { d += " scripted_combat_land_search_crack=" + std::to_string(static_cast<long long>(stored.scripted_combat_land_search_crack)) + "/" + std::to_string(static_cast<long long>(now.scripted_combat_land_search_crack)); }
-    if (stored.scripted_combat_landfall_target != now.scripted_combat_landfall_target) { d += " scripted_combat_landfall_target=" + std::to_string(static_cast<long long>(stored.scripted_combat_landfall_target)) + "/" + std::to_string(static_cast<long long>(now.scripted_combat_landfall_target)); }
-    if (stored.scripted_combat_transform != now.scripted_combat_transform) { d += " scripted_combat_transform=" + std::to_string(static_cast<long long>(stored.scripted_combat_transform)) + "/" + std::to_string(static_cast<long long>(now.scripted_combat_transform)); }
-    if (stored.scripted_legend_keep != now.scripted_legend_keep) { d += " scripted_legend_keep=" + std::to_string(static_cast<int>(stored.scripted_legend_keep)) + "/" + std::to_string(static_cast<int>(now.scripted_legend_keep)); }
-    if (stored.scripted_attack_put != now.scripted_attack_put) { d += " scripted_attack_put=" + std::to_string(static_cast<long long>(stored.scripted_attack_put)) + "/" + std::to_string(static_cast<long long>(now.scripted_attack_put)); }
-    if (stored.scripted_militia_pride_pay != now.scripted_militia_pride_pay) { d += " scripted_militia_pride_pay=" + std::to_string(static_cast<long long>(stored.scripted_militia_pride_pay)) + "/" + std::to_string(static_cast<long long>(now.scripted_militia_pride_pay)); }
-    if (stored.scripted_discard_choice != now.scripted_discard_choice) { d += " scripted_discard_choice=" + std::to_string(static_cast<long long>(stored.scripted_discard_choice)) + "/" + std::to_string(static_cast<long long>(now.scripted_discard_choice)); }
-    if (stored.scripted_doth_put != now.scripted_doth_put) { d += " scripted_doth_put=" + std::to_string(static_cast<long long>(stored.scripted_doth_put)) + "/" + std::to_string(static_cast<long long>(now.scripted_doth_put)); }
-    if (stored.scripted_eot_face_up != now.scripted_eot_face_up) { d += " scripted_eot_face_up=" + std::to_string(static_cast<long long>(stored.scripted_eot_face_up)) + "/" + std::to_string(static_cast<long long>(now.scripted_eot_face_up)); }
-    if (stored.scripted_echo != now.scripted_echo) { d += " scripted_echo=" + std::to_string(static_cast<long long>(stored.scripted_echo)) + "/" + std::to_string(static_cast<long long>(now.scripted_echo)); }
-    if (stored.scripted_fb_hold != now.scripted_fb_hold) { d += " scripted_fb_hold=" + std::to_string(static_cast<long long>(stored.scripted_fb_hold)) + "/" + std::to_string(static_cast<long long>(now.scripted_fb_hold)); }
-    if (stored.scripted_fling_victim != now.scripted_fling_victim) { d += " scripted_fling_victim=" + std::to_string(static_cast<long long>(stored.scripted_fling_victim)) + "/" + std::to_string(static_cast<long long>(now.scripted_fling_victim)); }
-    if (stored.scripted_grace_choice != now.scripted_grace_choice) { d += " scripted_grace_choice=" + std::to_string(static_cast<long long>(stored.scripted_grace_choice)) + "/" + std::to_string(static_cast<long long>(now.scripted_grace_choice)); }
-    if (stored.scripted_saga_target != now.scripted_saga_target) { d += " scripted_saga_target=" + std::to_string(static_cast<long long>(stored.scripted_saga_target)) + "/" + std::to_string(static_cast<long long>(now.scripted_saga_target)); }
-    if (stored.scripted_tectonic_keep != now.scripted_tectonic_keep) { d += " scripted_tectonic_keep=" + std::to_string(static_cast<long long>(stored.scripted_tectonic_keep)) + "/" + std::to_string(static_cast<long long>(now.scripted_tectonic_keep)); }
-    if (stored.scripted_tectonic_mode != now.scripted_tectonic_mode) { d += " scripted_tectonic_mode=" + std::to_string(static_cast<long long>(stored.scripted_tectonic_mode)) + "/" + std::to_string(static_cast<long long>(now.scripted_tectonic_mode)); }
-    if (stored.scripted_upkeep_gy_reanimate != now.scripted_upkeep_gy_reanimate) { d += " scripted_upkeep_gy_reanimate=" + std::to_string(static_cast<long long>(stored.scripted_upkeep_gy_reanimate)) + "/" + std::to_string(static_cast<long long>(now.scripted_upkeep_gy_reanimate)); }
-    if (stored.scripted_upkeep_land_search != now.scripted_upkeep_land_search) { d += " scripted_upkeep_land_search=" + std::to_string(static_cast<long long>(stored.scripted_upkeep_land_search)) + "/" + std::to_string(static_cast<long long>(now.scripted_upkeep_land_search)); }
-    if (stored.scripted_vial_charge != now.scripted_vial_charge) { d += " scripted_vial_charge=" + std::to_string(static_cast<long long>(stored.scripted_vial_charge)) + "/" + std::to_string(static_cast<long long>(now.scripted_vial_charge)); }
-    if (stored.search_count != now.search_count) { d += " search_count=" + std::to_string(static_cast<long long>(stored.search_count)) + "/" + std::to_string(static_cast<long long>(now.search_count)); }
-    if (stored.shuffle_salt != now.shuffle_salt) { d += " shuffle_salt=" + std::to_string(static_cast<long long>(stored.shuffle_salt)) + "/" + std::to_string(static_cast<long long>(now.shuffle_salt)); }
-    if (stored.shuffle_salt_opening != now.shuffle_salt_opening) { d += " shuffle_salt_opening=" + std::to_string(static_cast<long long>(stored.shuffle_salt_opening)) + "/" + std::to_string(static_cast<long long>(now.shuffle_salt_opening)); }
-    if (stored.shuffle_salt_search != now.shuffle_salt_search) { d += " shuffle_salt_search=" + std::to_string(static_cast<long long>(stored.shuffle_salt_search)) + "/" + std::to_string(static_cast<long long>(now.shuffle_salt_search)); }
-    if (stored.spells_cast_this_turn != now.spells_cast_this_turn) { d += " spells_cast_this_turn=" + std::to_string(static_cast<long long>(stored.spells_cast_this_turn)) + "/" + std::to_string(static_cast<long long>(now.spells_cast_this_turn)); }
-    if (stored.step != now.step) { d += " step=" + std::to_string(static_cast<long long>(stored.step)) + "/" + std::to_string(static_cast<long long>(now.step)); }
-    if (stored.top_stacked_card_number != now.top_stacked_card_number) { d += " top_stacked_card_number=" + std::to_string(static_cast<long long>(stored.top_stacked_card_number)) + "/" + std::to_string(static_cast<long long>(now.top_stacked_card_number)); }
-    if (stored.top_stacked_turn != now.top_stacked_turn) { d += " top_stacked_turn=" + std::to_string(static_cast<long long>(stored.top_stacked_turn)) + "/" + std::to_string(static_cast<long long>(now.top_stacked_turn)); }
-    if (stored.turn_number != now.turn_number) { d += " turn_number=" + std::to_string(static_cast<long long>(stored.turn_number)) + "/" + std::to_string(static_cast<long long>(now.turn_number)); }
-    if (stored.uses_second_main != now.uses_second_main) { d += " uses_second_main=" + std::to_string(static_cast<long long>(stored.uses_second_main)) + "/" + std::to_string(static_cast<long long>(now.uses_second_main)); }
-    if (stored.vial_target_mv != now.vial_target_mv) { d += " vial_target_mv=" + std::to_string(static_cast<long long>(stored.vial_target_mv)) + "/" + std::to_string(static_cast<long long>(now.vial_target_mv)); }
-    for (int i = 0; i < 2; ++i) { if (stored.m1start_hand_mask[i] != now.m1start_hand_mask[i]) { d += " m1start_hand_mask[" + std::to_string(i) + "]"; } }
-    for (int i = 0; i < 2; ++i) { if (stored.m2_prestaged_mask[i] != now.m2_prestaged_mask[i]) { d += " m2_prestaged_mask[" + std::to_string(i) + "]"; } }
-    for (int i = 0; i < 2; ++i) { if (stored.pending_gy_shuffles[i] != now.pending_gy_shuffles[i]) { d += " pending_gy_shuffles[" + std::to_string(i) + "]"; } }
-    if (stored.m1_hand != now.m1_hand) { d += " m1_hand"; }
-    if (stored.combat_hand != now.combat_hand) { d += " combat_hand"; }
-    if (stored.noncombat_damage_received_this_turn != now.noncombat_damage_received_this_turn) { d += " noncombat_damage_received_this_turn"; }
-    if (stored.floating_bigspell_pp != now.floating_bigspell_pp) { d += " floating_bigspell_pp"; }
-    if (stored.opponent_spawns != now.opponent_spawns) { d += " opponent_spawns"; }
-    if (stored.m_provider != now.m_provider) { d += " m_provider"; }
-    if (stored.m_required_pieces != now.m_required_pieces) { d += " m_required_pieces"; }
-    if (stored.pending_incinerator_damage.size() != now.pending_incinerator_damage.size()) { d += " pending_incinerator_damage"; }
+        const std::string d = ScalarStateDiffForDiagnostics(stored, now);
         std::fprintf(stderr, "[bp-state-swap]   scalar diffs (stored/now):%s\n", d.empty() ? " (none)" : d.c_str());
     }
     auto graft = [&](const char* what, auto&& fn)
@@ -154996,7 +155176,10 @@ TurnSolver::PassiveBreakpointRecords TurnSolver::ApplyPlanWithPassiveRecords(
     GameState& state, const Plan& plan, bool is_pre_combat)
 {
     PassiveBreakpointRecords out;
-    ApplyPlanDirect(state, plan, is_pre_combat, &out.actions, nullptr, nullptr, __LINE__, &out.complete);
+    ApplyPlanDirect(state, plan, is_pre_combat, &out.actions, nullptr, nullptr, __LINE__, &out.complete, &out);
+    if (!out.complete) { out.closure_limits |= PassiveBreakpointRecords::IncompleteActionRecords; }
+    for (const auto& event : out.events)
+    { if (!event.closed) { out.closure_limits |= PassiveBreakpointRecords::UnclosedObservedEvent; } }
     return out;
 }
 

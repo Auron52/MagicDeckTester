@@ -50,8 +50,31 @@ results were preserved after the extension-host heap crash; only the nine
 unfinished jobs were resumed, retaining their original seed and game_index.
 The resumed batch exited0. A crash interruption is not an engine non-win.
 
-Next: the same twelve jobs at budgets80 and320 (4x/16x), all arms sharing the
-same frozen Release executable, profile, salt and max_turns. PRIMARY manifest
-`larger-budget-manifest.json`, logs `larger-budget.log`, outputs `larger-wins/`
-and `larger-traces/`. This run is diagnostic; its outcome does not automatically
-reverse the user-adopted prunes or satisfy final-source convergence.
+The same twelve jobs at budgets80 and320 (4x/16x) also completed exit0:24/24
+games, using the same frozen Release executable, profile, salt and max_turns.
+Both larger budgets produce the following win turns:
+
+| Game index | Base0/0 | Keep1/0 | Both1/1 | Comparison with budget20 |
+|---|---:|---:|---:|---|
+|14|unwon by8|unwon by8|unwon by8|Base also loses; all live traces now identical|
+|32|3|3|3|Both restricted arms recover the base's turn3 trace|
+|123|4|unwon by8|unwon by8|Base improves; keep also loses at larger budgets|
+|125|4|7|7|Keep now follows a slower route too|
+
+For each larger budget, all arms have identical opening hands and mulligan
+sequences. Game14's earlier bottom split is gone: its identical all-arm result
+is a deterioration of base, not recovery of the restricted arms. Game32's
+first-mana/tutor decision and subsequent live trace match across all three arms,
+which supports budget sensitivity for this selected case. Games123/125 do not
+recover by16x; more budget alone does not close those observed quality gaps.
+Their first changed phases are still T3main1 and T1main1 respectively. This is
+not evidence that LAND_REP forces an activation; pass remains legal.
+
+The result artifact now includes the complete larger-budget manifest,24result
+records, physical opening/mulligan identities, full first-differing phases for
+all16paired comparisons, trace hashes and exact work/timing/digest evidence.
+PRIMARY manifest is `larger-budget-manifest.json`, logs `larger-budget.log`,
+outputs `larger-wins/` and `larger-traces/`. No interrupted job was counted as
+a loss. These selected diagnostics do not reverse user-adopted defaults or
+satisfy final-source convergence. Candidate/value analysis and the independent
+observed-suffix executor-parity work remain open.

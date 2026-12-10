@@ -109,6 +109,14 @@ struct MtgTestSeam
         e.m_committed_line.push_back(pp);
     }
 
+    static void SetPendingObserved(AIEngine& e, TurnSolver::ObservedContinuation observed)
+    { e.m_pending_observed = std::move(observed); }
+    static const TurnSolver::ObservedContinuation& PendingObserved(const AIEngine& e)
+    { return e.m_pending_observed; }
+    static std::size_t CommittedPhases(const AIEngine& e) { return e.m_committed_line.size(); }
+    static int RolloutFrom(AIEngine& e, GameState trial, int max_turns, GameEngine::ResumeAt from)
+    { return e.RolloutWinTurnFrom(std::move(trial), max_turns, from); }
+
     // What every plan-execution site does before cast_by_name: arm the land-put credit the cast's
     // variant carries (Action::rock_mana -- Search for Tomorrow hard-cast), a cast rider taken by the
     // next cast entry onto StackEntry::land_put_credit.

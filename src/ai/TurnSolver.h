@@ -3193,10 +3193,50 @@ public:
     // complete covers this apply's BREAKPOINT records only, not implicit root land,
     // combat, turn boundaries or a complete future winning certificate. Unsupported
     // scoring/recorded ordering is explicitly incomplete; callers must reject it.
+    enum class PassiveBreakpointOrigin
+    {
+        Unknown, InlineCantrip, TreasureHunt, StagedDraw, CastDraw, InlineEquipment,
+        SearchedCycle, PodChain, SnowLook, MainPostEntry, MainPostEntryReopen,
+        Deferred, DeferredPostEntry, DigDraw, DigChainEnd
+    };
+    struct PassiveBreakpointEvent
+    {
+        PassiveBreakpointOrigin origin = PassiveBreakpointOrigin::Unknown;
+        int site = -1;
+        std::size_t occurrence = 0;       // ALL actual resolver calls, never the conditional bp_seen
+        std::size_t site_occurrence = 0;  // zero-based among this site's actual calls
+        int seen_before = -1;             // original bp_seen, unchanged for masked/base plans
+        int main_ordinal = -1;            // original open main segment; -1 when no segment is open
+        bool class_on = false;
+        bool eligible = false;
+        bool resolved_by_plan = false;
+        std::vector<std::size_t> path;        // enclosing event occurrences, then this event
+        std::vector<std::size_t> record_path; // action indexes leading to this event's sink
+        bool has_record_sink = false;        // distinguishes a root sink from NO sink
+        std::size_t action_begin = 0;
+        std::size_t action_end = 0;           // [begin,end), including an explicitly empty interval
+        bool decision_returned = false;
+        bool closed = false;                 // ordinary continuation extent reached its explicit end
+    };
     struct PassiveBreakpointRecords
     {
+        enum ClosureLimit : unsigned
+        {
+            ExecutorTimingNotVerified = 1u << 0,
+            DeferredOrNestedOrdering = 1u << 1,
+            NoReplaySink = 1u << 2,
+            DeferredPostCombatTail = 1u << 3,
+            UnscopedDecision = 1u << 4,
+            IncompleteActionRecords = 1u << 5,
+            UnclosedObservedEvent = 1u << 6
+        };
         std::vector<Action> actions;
-        bool complete = true;
+        bool complete = true;   // legacy ACTION recording completeness; no replay authorization
+        std::vector<PassiveBreakpointEvent> events;
+        // Deliberately false: explicit observed closures do not establish executor
+        // timing/mandatory-effect coverage, particularly deferred/nested/tail paths.
+        bool all_bp_events_closed = false;
+        unsigned closure_limits = ExecutorTimingNotVerified;
     };
     static PassiveBreakpointRecords ApplyPlanWithPassiveRecords(
         GameState& state, const Plan& plan, bool is_pre_combat);
@@ -4766,6 +4806,9 @@ public:
         std::vector<std::int64_t> resolution_context;
         const DecisionProvider* provider = nullptr;   // program-lifetime provider, never a search-root pointer
         std::size_t index = 0;   // order WITHIN this conditional suffix, including repeated same-round mains
+        std::vector<PassiveBreakpointEvent> breakpoint_events;
+        bool all_bp_events_closed = false;   // never inferred from PhasePlan::verified or action counts
+        unsigned breakpoint_closure_limits = PassiveBreakpointRecords::ExecutorTimingNotVerified;
     };
     struct ObservedContinuation
     {
@@ -4781,6 +4824,8 @@ public:
     // trail order, not executor checkpoint/reentry parity (not wired in this slice).
     static bool ObservedPhaseMatches(const ObservedPhase& phase, const GameState& state, bool pre,
                                      std::size_t next_phase_index);
+    // Read-only diagnostics; no plan derivation, state normalization or replay authority.
+    static std::string DescribeObservedPhaseMismatch(const ObservedPhase& phase, const GameState& state);
     static void ObserveAppliedPlanForTest(GameState& state, const Plan& plan, bool pre,
                                          ObservedContinuation* out);
     static void ObserveAppliedPhasesForTest(GameState& state, const std::vector<PhasePlan>& phases,

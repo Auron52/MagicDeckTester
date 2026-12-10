@@ -1180,7 +1180,7 @@ void AIEngine::HandleMulligan(GameState& state, int max_turns)
     m_nonconv_best_turn = 0;
 
     // New game: drop any committed full-depth line from a previous game.
-    m_committed_line.clear();
+    ClearCommittedContinuation();
     m_discard_choice_pin = -1;
     m_vial_choice_pin    = -1;
     m_atk_release_pin    = -1;
@@ -2194,11 +2194,11 @@ int AIEngine::RolloutWinTurn(GameState trial, int max_turns, int* lands_out)
 // and therefore what the search that built m_committed_line -- assumed, the queued line is stale
 // by construction: it plans around resources the deviation just spent, and replaying it is a
 // train/serve split (label from a fresh search, realised game from a stale plan). Every such
-// caller must `m_committed_line.clear()` on the deviating branch. There are exactly three today
-// (the searched cleanup discard, the searched Vial charge, and the Land's Edge fire count) and it
-// took three separate bug hunts -- the last of them costing two full turns on TH s3304 gi301,
-// unrecoverable at depth 8 / budget 60000 -- to fix them one at a time. A fourth site added later
-// needs the same clear. See docs/design/th-colourless-first-s3003-gi301.md §7.6.
+// caller must ClearCommittedContinuation() on the deviating branch, including its
+// pending observed suffix. Cleanup discard, Vial charge and Land's Edge each needed
+// separate bug hunts; the last cost two full turns on TH s3304 gi301, unrecoverable
+// at depth 8 / budget 60000. New deviation sites need the same invalidation.
+// See docs/design/th-colourless-first-s3003-gi301.md §7.6.
 int AIEngine::RolloutWinTurnFrom(GameState trial, int max_turns,
                                  GameEngine::ResumeAt from, int* lands_out)
 {
@@ -2235,7 +2235,8 @@ int AIEngine::RolloutWinTurnFrom(GameState trial, int max_turns,
     // line, then restore. Otherwise the rollout would consume/overwrite the line the
     // real game is mid-way through replaying.
     std::deque<TurnSolver::PhasePlan> saved_line = std::move(m_committed_line);
-    m_committed_line.clear();
+    TurnSolver::ObservedContinuation saved_observed = std::move(m_pending_observed);
+    ClearCommittedContinuation();
     const int saved_discard_pin = m_discard_choice_pin;
     m_discard_choice_pin = -1;
     const int saved_vial_pin = m_vial_choice_pin;
@@ -2256,6 +2257,7 @@ int AIEngine::RolloutWinTurnFrom(GameState trial, int max_turns,
         *lands_out = n;
     }
     m_committed_line = std::move(saved_line);
+    m_pending_observed = std::move(saved_observed);
     m_discard_choice_pin = saved_discard_pin;
     m_vial_choice_pin    = saved_vial_pin;
     m_atk_release_pin    = saved_atk_pin;
@@ -3347,26 +3349,26 @@ void AIEngine::DecideCrossingFetch(GameState& state)
     if (pin != -2)
     {
         state.scripted_suspend_tutor = static_cast<std::int16_t>(pin);
-        if (!SuspendTutorPinIsFront(pin)) { m_committed_line.clear(); }
+        if (!SuspendTutorPinIsFront(pin)) { ClearCommittedContinuation(); }
     }
     const auto reanim = TurnSolver::ChooseRealCrossingReanimate(view, m_lookahead_depth, m_max_turns, &budget,
                                                                 m_search_post_combat);
     if (reanim.first != -2)
     {
         state.scripted_grace_choice = static_cast<std::int16_t>(reanim.first);
-        if (reanim.first != 0) { m_committed_line.clear(); }
+        if (reanim.first != 0) { ClearCommittedContinuation(); }
     }
     if (reanim.second != -2)
     {
         state.scripted_upkeep_gy_reanimate = static_cast<std::int16_t>(reanim.second);
-        if (reanim.second != 0) { m_committed_line.clear(); }
+        if (reanim.second != 0) { ClearCommittedContinuation(); }
     }
     const int land_pin = TurnSolver::ChooseRealCrossingLand(view, m_lookahead_depth, m_max_turns, &budget,
                                                             m_search_post_combat);
     if (land_pin != -2)
     {
         state.scripted_upkeep_land_search = land_pin;
-        if (land_pin != 0) { m_committed_line.clear(); }
+        if (land_pin != 0) { ClearCommittedContinuation(); }
     }
     // Herald's Horn's residual take/leave (Boars I1), when the committed line's crossing recorded none. A leave
     // deviates from what the queued line assumed (its playout took), so it clears that line.
@@ -3375,7 +3377,7 @@ void AIEngine::DecideCrossingFetch(GameState& state)
     if (horn_pin != -2)
     {
         state.scripted_upkeep_horn = horn_pin;
-        if (horn_pin != 0) { m_committed_line.clear(); }
+        if (horn_pin != 0) { ClearCommittedContinuation(); }
     }
     // The NEXT upkeep's legend-rule keep (Boars LK3), when the committed line's crossing recorded none (no-op without
     // an upkeep entry route beside a legend of ours). A pick other than the provider's deviates from the queued line.
@@ -3384,7 +3386,7 @@ void AIEngine::DecideCrossingFetch(GameState& state)
     if (ulk_pin != -2)
     {
         SetLegendKeepUpkeepPin(state, ulk_pin);
-        if (ulk_pin != kLegendKeepUpkeepFollow) { m_committed_line.clear(); }
+        if (ulk_pin != kLegendKeepUpkeepFollow) { ClearCommittedContinuation(); }
     }
     // Morph's opponent-end-step flip, when the committed line's crossing recorded none (no-op without a face-down
     // permanent). A pick other than the front deviates from what the queued line assumed, so it clears that line.
@@ -3393,7 +3395,7 @@ void AIEngine::DecideCrossingFetch(GameState& state)
     if (fu_pin != -2)
     {
         state.scripted_eot_face_up = static_cast<std::int16_t>(fu_pin);
-        if (fu_pin != 0) { m_committed_line.clear(); }
+        if (fu_pin != 0) { ClearCommittedContinuation(); }
     }
     // Manabond / Burgeoning (Maze's End I3), when the committed line's crossing recorded none (no-op without either).
     // A pick other than all-front deviates from what the queued line assumed, so it clears that line.
@@ -3402,7 +3404,7 @@ void AIEngine::DecideCrossingFetch(GameState& state)
     if (cl_pin != -2)
     {
         state.scripted_crossing_lands = cl_pin;
-        if (cl_pin != 0) { m_committed_line.clear(); }
+        if (cl_pin != 0) { ClearCommittedContinuation(); }
     }
 }
 // ...and its RESOLUTION node (TurnSolver::ChooseRealResolutionFetch has the why): an uncovered suspended-tutor search
@@ -3421,7 +3423,7 @@ int AIEngine::DecideResolutionFetch(GameState& state, int controller, const Card
     const GameState& view = blindsearch::View(state, _bsv, 0x5354524Full);
     const int rank = TurnSolver::ChooseRealResolutionFetch(view, controller, pp, card, ctx, m_lookahead_depth,
                                                            m_max_turns, &budget, m_search_post_combat);
-    if (rank > 0) { m_committed_line.clear(); }
+    if (rank > 0) { ClearCommittedContinuation(); }
     return rank;
 }
 int AIEngine::RealStutNodeThunk(void* owner, GameState& state, int controller, const CardParams& pp, const Card& card,
@@ -3441,7 +3443,7 @@ int AIEngine::DecideResolutionLand(GameState& state, int controller, const CardP
     const GameState& view = blindsearch::View(state, _bsv, 0x534C414Eull);
     const int rank = TurnSolver::ChooseRealResolutionLand(view, controller, pp, card, ctx, m_lookahead_depth,
                                                           m_max_turns, &budget, m_search_post_combat);
-    if (rank > 0) { m_committed_line.clear(); }
+    if (rank > 0) { ClearCommittedContinuation(); }
     return rank;
 }
 int AIEngine::RealLandNodeThunk(void* owner, GameState& state, int controller, const CardParams& pp,
@@ -3463,7 +3465,7 @@ void AIEngine::DecideAttackLand(GameState& state, const std::vector<int>& attack
     const int pin = TurnSolver::ChooseRealAttackLand(view, attackers, additional, m_lookahead_depth,
                                                      m_max_turns, &budget, m_search_post_combat);
     if (pin < 0) { return; }
-    if (pin != state.scripted_attack_land_search) { m_committed_line.clear(); }
+    if (pin != state.scripted_attack_land_search) { ClearCommittedContinuation(); }
     state.scripted_attack_land_search = pin;
 }
 
@@ -3832,7 +3834,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         if (!s_drop_replan || !m_real_drop_this_pass || m_in_rollout
             || m_lookahead_depth <= 0 || m_external_chooser) { return false; }
         m_real_drop_this_pass = false;
-        m_committed_line.clear();
+        ClearCommittedContinuation();
         return true;
     };
     // BREAKPOINT SITE 9 input (lockstep twin of ApplyPlanDirect's capture): the permanents this
@@ -3896,6 +3898,28 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // plan is chosen -- pre-land, pre-cast -- because the split-turn affordability test
         // needs the chosen plan's cast costs. See the stamp call below fold_land's block and
         // TurnSolver::StampM1Hand.
+    }
+
+    // Shadow comparison only. There is no replay cursor or consumption yet; a
+    // matching conditional entry does not assert that its preceding path was played.
+    if (!m_in_rollout && NonconvTraceSeedMatches(state.game_seed) && m_pending_observed.Complete())
+    {
+        for (const auto& phase : m_pending_observed.phases)
+        {
+            if (phase.entry->TurnSeq() != state.TurnSeq() || phase.phase.is_pre_combat != is_pre_combat_main)
+            { continue; }
+            const GameState& expected = *phase.entry;
+            std::fprintf(stderr, "[observed-suffix] shadow index=%zu round=%d seq=%d pre=%d exact=%d "
+                                 "players=%d battlefield=%d phased=%d phase=%d step=%d flips=%d\n",
+                         phase.index, state.turn_number, state.TurnSeq(), is_pre_combat_main ? 1 : 0,
+                         TurnSolver::ObservedPhaseMatches(phase, state, is_pre_combat_main, phase.index) ? 1 : 0,
+                         expected.players == state.players, expected.battlefield == state.battlefield,
+                         expected.phased_out_permanents == state.phased_out_permanents,
+                         expected.phase == state.phase, expected.step == state.step,
+                         expected.coin_flip_events_by_card == state.coin_flip_events_by_card);
+            std::fprintf(stderr, "[observed-suffix] mismatch:%s\n",
+                         TurnSolver::DescribeObservedPhaseMismatch(phase, state).c_str());
+        }
     }
 
     // Enumerate-all-earliest-wins dump (offline rule-miner; inert unless MTG_DUMP_EWINS).
@@ -5084,6 +5108,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                         line.phases.resize(keep);
                     }
 
+                    if (!line.phases.empty()) { m_pending_observed = {}; }
                     for (TurnSolver::PhasePlan pp : line.phases)
                     {
                         pp.verified = verified_win;
@@ -5121,6 +5146,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     {
                         // Nothing to play for: the game ends after this turn (GameState::proven_no_win).
                         plan = TurnSolver::Plan{};
+                        m_pending_observed = {};
                     }
                     else
                     {
@@ -5128,12 +5154,35 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     { std::fprintf(stderr, "[fd] T%d pre=%d FALLBACK lookahead\n", state.turn_number, is_pre_combat_main ? 1 : 0); }
                     SearchBudget fallback_budget = DecisionBudget();
                     std::optional<GameState> _bsv;   // the blind search's view (blindsearch; off => `state`)
+                    // Initial capture integration is confined to real Coin-route play.
+                    // It has no consumer: endpoint/checkpoint parity is still required.
+                    const bool observe_suffix = !m_in_rollout && m_shared_tt == nullptr
+                        && !m_external_chooser && !HumanPlayActive() && !blindsearch::On()
+                        && !NcSearchOn() && !g_honest_teacher && ResolveProvider(state).CoinRouteEnabled();
+                    TurnSolver::ObservedContinuation observed;
                     plan = TurnSolver::SolveWithLookahead(blindsearch::View(state, _bsv, is_pre_combat_main ? 0x4C41ull : 0x4C42ull),
                                                           is_pre_combat_main,
                                                           m_lookahead_depth, m_max_turns,
                                                           &fallback_budget, true,
                                                           m_search_post_combat, m_shared_tt,
-                                                          &committed_win, &committed_sub_depth);
+                                                          &committed_win, &committed_sub_depth,
+                                                          observe_suffix ? &observed : nullptr);
+                    // Even an empty/scalar-only result replaces this selection's payload.
+                    m_pending_observed = std::move(observed);
+                    if (NonconvTraceSeedMatches(state.game_seed))
+                    {
+                        std::fprintf(stderr, "[observed-suffix] selected round=%d seq=%d pre=%d complete=%d win=%d phases=%zu\n",
+                                     state.turn_number, state.TurnSeq(), is_pre_combat_main ? 1 : 0,
+                                     m_pending_observed.Complete() ? 1 : 0, m_pending_observed.win_turn,
+                                     m_pending_observed.phases.size());
+                        for (const auto& phase : m_pending_observed.phases)
+                        {
+                            std::fprintf(stderr, "[observed-suffix]   index=%zu round=%d seq=%d pre=%d verified=%d %s\n",
+                                         phase.index, phase.entry->turn_number, phase.entry->TurnSeq(),
+                                         phase.phase.is_pre_combat ? 1 : 0, phase.phase.verified ? 1 : 0,
+                                         FdPlanText(phase.phase.plan).c_str());
+                        }
+                    }
                     }
                 }
             }
@@ -12520,7 +12569,7 @@ Card* AIEngine::ChooseDiscard(GameState& state)
                 // the trial on an empty one). Replaying it anyway is a train/serve split: the label
                 // came from a fresh search, the realised game from a stale plan. Drop the line so
                 // next turn re-searches the state we actually created.
-                if (s_discard_reline) { m_committed_line.clear(); }
+                if (s_discard_reline) { ClearCommittedContinuation(); }
                 return &ap.hand[j];
             }
         }

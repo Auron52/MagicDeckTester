@@ -1,12 +1,14 @@
 # Coin Flip: handoff to Codex (2026-12-10)
 
-## Active Codex owner checkpoint — 2026-12-10 21:55 UTC
-Root Codex owns the active goal: Coin landing without mulligan/value artifacts, then full Triple analysis. The16:46UTC VS Code remote extension host exhausted its~4.1GBJavaScript heap and aborted (remoteagent.log: Reached heap limit; SIGABRT). It restarted immediately, but prior agents/waiters/processes did not survive; root resumed21:48UTC. Container memory.events reports0oom/oom_kill and host did not reboot. No guaranteed continuation survives this host failure.
-- Verified replacements: root30min timer3, separate2h timer4, same-type readonly standbycontinuity_backup_v2 timer5. Root sole source integrator. coin_capture_review andtriple_payload_review inspect scratch-only proposals; their agent-local review goals link this objective.
-- Coin sourceb7c005077, latestdocsef41db4a7. Corrected Orchard full units4754/3,852,212assertions; passive recorder subsequent136/2,703,753assertions passed, no production caller. Windows48596020205 and48583162778 SUCCESS. Source unfrozen. Exact3015 lost actual fallback winning suffix remains critical blocker; no detectorwaiver/policyadoption. Capture review found missing external-pin/reentry guards andtests, being corrected before rootapply.
-- Triple source89e05584c, current606062eeb includes existingMill tests in smalltarget. Legacy validation292/2,712,725assertions passed with5186fastsig0mismatch. Windows48593048394 built but2Millfetch fixtures failed6assertions, now reproduced onLinux. Root investigates changed immediate-collapse versus realentry/activation shapes before modifyingcode/expectations. Source-aware arena draft remains unapplied.
-- Blind12-job mechanism diagnostic aborted after3finishedgi32jobs (missingPID, noexit). Original frozenbinary/manifest/traces/wins primarybuild/scratch/codex-coin/blind-rootcause. Resume onlyremaining9afterCIinvestigation; preservefinishedoutcomes. This is selected-regression diagnosis, not fresh quality/adoption.
-- Next Coin: actual guarded winning suffix capture/ownership/replay and3015proof, then final-sourceboth/slower/cost<=3xHinata/ENTRYovernight/GT/runtimeviewer/queuelanding/CI/primarysafeupdate. NoGTaccepted. Primary usertest/ref_bench.json/untrackeddeck/PIDs untouched; backuporigin/backup/primary-2026-12-10 exists. Contextual unique-work audit open; correctedremovedcontext artifact primarybuild/scratch/codex-coin/primary-removed-context-v2.patch.
+## Active Codex owner checkpoint — 2026-12-10 22:54 UTC
+Root Codex owns the active goal: finish Coin landing without mulligan/value artifacts, then full Triple analysis. The16:46UTC remote extension host exhausted its own~4.1GBJavaScript heap and restarted; container OOM counters remain0. Root resumed21:48UTC. Active-turn timers and standby cannot guarantee continuation across host failure.
+- Root sole live-source integrator; owner30min timer3 and separate2h timer4 verified after compaction. Same-type standby continuity_backup_v2 owns its timer5 (last22:49check, root active); new scratch-only coin_combat_markers review has root as backup. Completed reviewers are not to be resumed beyond their250K handoff trigger.
+- Coin source checkpoint builds and passes152/152targeted cases,2,704,803assertions. Captures now reach the real Coin fallback, own paired result payloads across solver/caller lifecycles and record explicit BP event boundaries, including empty events. All phases remain unverified and global BP closure remains false: NO replay consumer/proof is enabled. Full final-source unit/GT/reference/viewer/landing gates remain owed.
+- Actual3015 capture diagnostic frozenbinary1909f9511bc5926b70a9359b213fbc138fe37edc910431a85f838cef8ceeef28 completed exit0: win5,digest2bc5be8ccead75da,1,613,843units. PRIMARY build/scratch/coin-events-3015.{log,exit,pid}. Real fallback captures a conditional win4suffix, but exact guard rejects combat markers: T3m2 battlefield16/-1,hand5/-1; T4m2 battlefield19/-1,hand5/-1. All compared board collections and external context agree. Search stamps these functional markers; real CombatPhase does not. Correct shared timing, staged-hand representation and additional-combat tests are being reviewed; do not ignore these fields or claim3015 fixed.
+- Triplebc87e6bfc pushed: source-aware death arena and inert exact gain-result primitive,348casespassed. Current paid-observer correction source-matched352/352cases,2,713,590assertions with RFX/fastsig verification, ready commit. Production Remedy, trigger lifetime/APNAP, atomic costs and three missing cards remain OPEN; no deck simulation/admission signed off.
+- Blind larger-budget diagnostic finished all24jobs at80/320ms for4selected regression seeds. Tracked rootcause MD/JSON contain full metadata. gi32 gap disappears through restricted recovery; gi14 gap disappears because base becomes a loss; gi123 and125 retain restricted losses at both budgets. Same opening/mulligan per arm. Diagnostic only: no policy reversal or quality/adoption claim.
+- Primary unique-work reconciliation complete:4934removed-context lines audited with no missing Coin implementation. See coin-flip-primary-reconciliation-audit.md. Primary user test/ref_bench.json, deck and PID files remain untouched. Reference scanner passed188worktrees. Shared350000auto-compaction setting independently landed9aba5f1f4; primary remains backed up at origin/backup/primary-2026-12-10.
+- Windows watches: Coin48659351269, Triple48656904983 and pending48662958757. New source pushes require fresh asynchronous watch; no running CI manually cancelled. No heavy job currently active; targeted tests and one-game diagnostic completed. Next: commit these verified slices, fix combat-entry parity, establish safe full observed-suffix/executor transport and actual3015win4, then final-source both/slower/cost<=3xHinata/ENTRYovernight/GT/runtimeviewer/push-queue landing/CI/primary safe update. No GT accepted.
 
 The checkpoints below are historical evidence; this section states current ownership and stage.
 
@@ -358,3 +360,60 @@ heavy.lock. Logs and exact manifest are in the same blind-rootcause scratch dir.
 Ownership3/4/backup5 also cover this long run. Triple8d5209620 is pushed and Windows
 CI48656904983 is in progress; gh watcher session53146/cell33, PRIMARY
 build/scratch/triple-ci-48656904983-watch.{log,exit}. Local327-case target passed.
+
+### Capture-only caller integration — 2026-12-10 22:24 UTC
+Root remains sole live-source integrator; goal active, owner timer3/two-hour4 and
+Codex standby continuity_backup_v2/timer5 verified. Current source is dirty and
+unbuilt after282444c9f: apply the conservative external-context addendum and
+retain selected fallback observed suffixes in real Coin-route AIEngine only.
+No replay consumer, verified promotion, detector waiver, budget refund or extra
+proof search is enabled. All legacy continuation invalidations also clear the
+pending capture; trial rollouts stash/restore it and new games clear it. Existing
+MTG_NONCONV_TRACE_SEED selects read-only capture/shadow diagnostics. Three added
+tests cover repeated-seed game reset, trial ownership and outer-lookahead plan/
+work identity. Next build current mtg + regression target through the2-slot
+small-job lane, then exact3015 diagnostic with unchanged expectedwin5/digest/units.
+Build/test logs: PRIMARY build/scratch/coin-caller-{build,test}.log and
+coin-caller.exit; wrapper PID recorded in coin-caller.pid at launch.
+
+Same-type agent coin_bp_events owns scratch metadata proposal only, no live edits
+or builds; its empty-BP event proposal remains unintegrated and closure unproved.
+Triple sourceae1684ade is pushed and local339-case target passed. Windows run
+48660897541 is pending behind48656904983; watcher session2576/completion98,
+PRIMARY build/scratch/triple-ci-48660897541-watch.{log,exit}.
+Larger blind24-job diagnostic remains live2121324/2121327, session93392/cell55.
+No primary reset or GT changes.
+
+### Metadata and exact capture evidence — 2026-12-10 22:41 UTC
+Root remains active. Caller build succeeded;145/146unitcases passed. New outer
+lookahead payload test failed Complete() at scalarwin5 both whole-suite and
+isolated; plan/work assertions passed. Retry changed fixture depth but still
+failed; do not claim146PASS. Standalone capture and lifecycle tests pass.
+Coin_bp_events is reviewing the exact missing fixture payload, scratch-only.
+Applied its reviewed empty-event metadata patchc74dfde15bf90bd9056dac0d6e94ef158d450f0c75f02cf9183842f77dc2c178:
+all14actual BP callers retain empty events, exact occurrence/path/sink ranges
+and local closure, six parity tests; global replay closure remainsfalse. No POP.
+Added read-only exact-state/context mismatch description using existing scalar
+diagnostic formatter; no re-derive, normalization or guard relaxation. Rebuild
+next, isolated fixture trace seed424242 then full target when corrected.
+
+Immutable capture binaryb433a76ecb02c69673b106c904a56d414e3e448c802e71e681ba8a6d3e1ae178
+(PRIMARYbuild/scratch/codex-coin/mtg-caller-capture-v1, source patch9bcbbfa8856d597c6bebc507882b5f8f4ef4e9c3ecd781397ec6fe6ca83697f5)
+completed exact3015exit0:win5,digest2bc5be8ccead75da,1613843units unchanged.
+PRIMARYbuild/scratch/coin-caller-3015.log captures T3m1 complete win4 with5
+phases exactly the expected witness. T3m2 index0 guard rejects despite equal
+players/BF/phased/phase/step/flipmap, then replacement fallback has no payload.
+T4m1 fallback captures win5. Next distinguish full-state vs external-context
+mismatch, keep all guards authoritative, prove real executor event parity.
+Own all-worktree ref scanner exit0:188worktrees protected. New primary source
+reconciliation audit note confirms no lost Coin code; no reset performed.
+Root timers3/4 and backup5 remain; current rebuild logs
+PRIMARYbuild/scratch/coin-event-metadata-{build,outer-test}.log/.exit/.pid.
+
+The requested350K repository configuration is independently landed on shared as
+9aba5f1f4918055f319a4ed2e28643b7b86e3abb, solepath.codex/config.toml, sameblob
+as Coin'sa2f4255e8. TOML parses to350000; no primary working tree/index changed.
+Non-play path skips push queue per its explicit rule. Shared now includes
+71d5a305c's last3CMC Burn references; fallback artifacts remain unnecessary while
+Coin/Triple work remains. Do not mistake a committed threshold for proof that
+an already-running session reloaded it.

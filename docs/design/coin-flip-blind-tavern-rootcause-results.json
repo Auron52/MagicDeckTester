@@ -2104,5 +2104,4126 @@
         }
       }
     }
-  ]
+  ],
+  "larger_budget_study": {
+    "source_commit": "b7c005077",
+    "executable_sha256": "8cf6c8e8a498657f35947c7e1ca224a0554fb2e1d0d25618c58f6c4cdf55d945",
+    "exit_code": 0,
+    "manifest": {
+      "jobs": [
+        {
+          "name": "blind_rootcause_gi14_base_b80",
+          "deck": "decks/Coin Flip/Coin Flip.cod",
+          "profile": "decks/Coin Flip/Coin Flip.profile.json",
+          "games": 1,
+          "seed": 881015,
+          "budget_ms": 80,
+          "max_turns": 8,
+          "blind_salt": 19088743,
+          "weight": 0,
+          "flags": {
+            "MTG_COIN_TAVERN_KEEP_ENGINE": false,
+            "MTG_COIN_TAVERN_LAND_REP": false
+          },
+          "game_index": 14
+        },
+        {
+          "name": "blind_rootcause_gi14_keep_b80",
+          "deck": "decks/Coin Flip/Coin Flip.cod",
+          "profile": "decks/Coin Flip/Coin Flip.profile.json",
+          "games": 1,
+          "seed": 881015,
+          "budget_ms": 80,
+          "max_turns": 8,
+          "blind_salt": 19088743,
+          "weight": 0,
+          "flags": {
+            "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+            "MTG_COIN_TAVERN_LAND_REP": false
+          },
+          "game_index": 14
+        },
+        {
+          "name": "blind_rootcause_gi14_keepland_b80",
+          "deck": "decks/Coin Flip/Coin Flip.cod",
+          "profile": "decks/Coin Flip/Coin Flip.profile.json",
+          "games": 1,
+          "seed": 881015,
+          "budget_ms": 80,
+          "max_turns": 8,
+          "blind_salt": 19088743,
+          "weight": 0,
+          "flags": {
+            "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+            "MTG_COIN_TAVERN_LAND_REP": true
+          },
+          "game_index": 14
+        },
+        {
+          "name": "blind_rootcause_gi32_base_b80",
+          "deck": "decks/Coin Flip/Coin Flip.cod",
+          "profile": "decks/Coin Flip/Coin Flip.profile.json",
+          "games": 1,
+          "seed": 881033,
+          "budget_ms": 80,
+          "max_turns": 8,
+          "blind_salt": 19088743,
+          "weight": 0,
+          "flags": {
+            "MTG_COIN_TAVERN_KEEP_ENGINE": false,
+            "MTG_COIN_TAVERN_LAND_REP": false
+          },
+          "game_index": 32
+        },
+        {
+          "name": "blind_rootcause_gi32_keep_b80",
+          "deck": "decks/Coin Flip/Coin Flip.cod",
+          "profile": "decks/Coin Flip/Coin Flip.profile.json",
+          "games": 1,
+          "seed": 881033,
+          "budget_ms": 80,
+          "max_turns": 8,
+          "blind_salt": 19088743,
+          "weight": 0,
+          "flags": {
+            "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+            "MTG_COIN_TAVERN_LAND_REP": false
+          },
+          "game_index": 32
+        },
+        {
+          "name": "blind_rootcause_gi32_keepland_b80",
+          "deck": "decks/Coin Flip/Coin Flip.cod",
+          "profile": "decks/Coin Flip/Coin Flip.profile.json",
+          "games": 1,
+          "seed": 881033,
+          "budget_ms": 80,
+          "max_turns": 8,
+          "blind_salt": 19088743,
+          "weight": 0,
+          "flags": {
+            "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+            "MTG_COIN_TAVERN_LAND_REP": true
+          },
+          "game_index": 32
+        },
+        {
+          "name": "blind_rootcause_gi123_base_b80",
+          "deck": "decks/Coin Flip/Coin Flip.cod",
+          "profile": "decks/Coin Flip/Coin Flip.profile.json",
+          "games": 1,
+          "seed": 881124,
+          "budget_ms": 80,
+          "max_turns": 8,
+          "blind_salt": 19088743,
+          "weight": 0,
+          "flags": {
+            "MTG_COIN_TAVERN_KEEP_ENGINE": false,
+            "MTG_COIN_TAVERN_LAND_REP": false
+          },
+          "game_index": 123
+        },
+        {
+          "name": "blind_rootcause_gi123_keep_b80",
+          "deck": "decks/Coin Flip/Coin Flip.cod",
+          "profile": "decks/Coin Flip/Coin Flip.profile.json",
+          "games": 1,
+          "seed": 881124,
+          "budget_ms": 80,
+          "max_turns": 8,
+          "blind_salt": 19088743,
+          "weight": 0,
+          "flags": {
+            "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+            "MTG_COIN_TAVERN_LAND_REP": false
+          },
+          "game_index": 123
+        },
+        {
+          "name": "blind_rootcause_gi123_keepland_b80",
+          "deck": "decks/Coin Flip/Coin Flip.cod",
+          "profile": "decks/Coin Flip/Coin Flip.profile.json",
+          "games": 1,
+          "seed": 881124,
+          "budget_ms": 80,
+          "max_turns": 8,
+          "blind_salt": 19088743,
+          "weight": 0,
+          "flags": {
+            "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+            "MTG_COIN_TAVERN_LAND_REP": true
+          },
+          "game_index": 123
+        },
+        {
+          "name": "blind_rootcause_gi125_base_b80",
+          "deck": "decks/Coin Flip/Coin Flip.cod",
+          "profile": "decks/Coin Flip/Coin Flip.profile.json",
+          "games": 1,
+          "seed": 881126,
+          "budget_ms": 80,
+          "max_turns": 8,
+          "blind_salt": 19088743,
+          "weight": 0,
+          "flags": {
+            "MTG_COIN_TAVERN_KEEP_ENGINE": false,
+            "MTG_COIN_TAVERN_LAND_REP": false
+          },
+          "game_index": 125
+        },
+        {
+          "name": "blind_rootcause_gi125_keep_b80",
+          "deck": "decks/Coin Flip/Coin Flip.cod",
+          "profile": "decks/Coin Flip/Coin Flip.profile.json",
+          "games": 1,
+          "seed": 881126,
+          "budget_ms": 80,
+          "max_turns": 8,
+          "blind_salt": 19088743,
+          "weight": 0,
+          "flags": {
+            "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+            "MTG_COIN_TAVERN_LAND_REP": false
+          },
+          "game_index": 125
+        },
+        {
+          "name": "blind_rootcause_gi125_keepland_b80",
+          "deck": "decks/Coin Flip/Coin Flip.cod",
+          "profile": "decks/Coin Flip/Coin Flip.profile.json",
+          "games": 1,
+          "seed": 881126,
+          "budget_ms": 80,
+          "max_turns": 8,
+          "blind_salt": 19088743,
+          "weight": 0,
+          "flags": {
+            "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+            "MTG_COIN_TAVERN_LAND_REP": true
+          },
+          "game_index": 125
+        },
+        {
+          "name": "blind_rootcause_gi14_base_b320",
+          "deck": "decks/Coin Flip/Coin Flip.cod",
+          "profile": "decks/Coin Flip/Coin Flip.profile.json",
+          "games": 1,
+          "seed": 881015,
+          "budget_ms": 320,
+          "max_turns": 8,
+          "blind_salt": 19088743,
+          "weight": 0,
+          "flags": {
+            "MTG_COIN_TAVERN_KEEP_ENGINE": false,
+            "MTG_COIN_TAVERN_LAND_REP": false
+          },
+          "game_index": 14
+        },
+        {
+          "name": "blind_rootcause_gi14_keep_b320",
+          "deck": "decks/Coin Flip/Coin Flip.cod",
+          "profile": "decks/Coin Flip/Coin Flip.profile.json",
+          "games": 1,
+          "seed": 881015,
+          "budget_ms": 320,
+          "max_turns": 8,
+          "blind_salt": 19088743,
+          "weight": 0,
+          "flags": {
+            "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+            "MTG_COIN_TAVERN_LAND_REP": false
+          },
+          "game_index": 14
+        },
+        {
+          "name": "blind_rootcause_gi14_keepland_b320",
+          "deck": "decks/Coin Flip/Coin Flip.cod",
+          "profile": "decks/Coin Flip/Coin Flip.profile.json",
+          "games": 1,
+          "seed": 881015,
+          "budget_ms": 320,
+          "max_turns": 8,
+          "blind_salt": 19088743,
+          "weight": 0,
+          "flags": {
+            "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+            "MTG_COIN_TAVERN_LAND_REP": true
+          },
+          "game_index": 14
+        },
+        {
+          "name": "blind_rootcause_gi32_base_b320",
+          "deck": "decks/Coin Flip/Coin Flip.cod",
+          "profile": "decks/Coin Flip/Coin Flip.profile.json",
+          "games": 1,
+          "seed": 881033,
+          "budget_ms": 320,
+          "max_turns": 8,
+          "blind_salt": 19088743,
+          "weight": 0,
+          "flags": {
+            "MTG_COIN_TAVERN_KEEP_ENGINE": false,
+            "MTG_COIN_TAVERN_LAND_REP": false
+          },
+          "game_index": 32
+        },
+        {
+          "name": "blind_rootcause_gi32_keep_b320",
+          "deck": "decks/Coin Flip/Coin Flip.cod",
+          "profile": "decks/Coin Flip/Coin Flip.profile.json",
+          "games": 1,
+          "seed": 881033,
+          "budget_ms": 320,
+          "max_turns": 8,
+          "blind_salt": 19088743,
+          "weight": 0,
+          "flags": {
+            "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+            "MTG_COIN_TAVERN_LAND_REP": false
+          },
+          "game_index": 32
+        },
+        {
+          "name": "blind_rootcause_gi32_keepland_b320",
+          "deck": "decks/Coin Flip/Coin Flip.cod",
+          "profile": "decks/Coin Flip/Coin Flip.profile.json",
+          "games": 1,
+          "seed": 881033,
+          "budget_ms": 320,
+          "max_turns": 8,
+          "blind_salt": 19088743,
+          "weight": 0,
+          "flags": {
+            "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+            "MTG_COIN_TAVERN_LAND_REP": true
+          },
+          "game_index": 32
+        },
+        {
+          "name": "blind_rootcause_gi123_base_b320",
+          "deck": "decks/Coin Flip/Coin Flip.cod",
+          "profile": "decks/Coin Flip/Coin Flip.profile.json",
+          "games": 1,
+          "seed": 881124,
+          "budget_ms": 320,
+          "max_turns": 8,
+          "blind_salt": 19088743,
+          "weight": 0,
+          "flags": {
+            "MTG_COIN_TAVERN_KEEP_ENGINE": false,
+            "MTG_COIN_TAVERN_LAND_REP": false
+          },
+          "game_index": 123
+        },
+        {
+          "name": "blind_rootcause_gi123_keep_b320",
+          "deck": "decks/Coin Flip/Coin Flip.cod",
+          "profile": "decks/Coin Flip/Coin Flip.profile.json",
+          "games": 1,
+          "seed": 881124,
+          "budget_ms": 320,
+          "max_turns": 8,
+          "blind_salt": 19088743,
+          "weight": 0,
+          "flags": {
+            "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+            "MTG_COIN_TAVERN_LAND_REP": false
+          },
+          "game_index": 123
+        },
+        {
+          "name": "blind_rootcause_gi123_keepland_b320",
+          "deck": "decks/Coin Flip/Coin Flip.cod",
+          "profile": "decks/Coin Flip/Coin Flip.profile.json",
+          "games": 1,
+          "seed": 881124,
+          "budget_ms": 320,
+          "max_turns": 8,
+          "blind_salt": 19088743,
+          "weight": 0,
+          "flags": {
+            "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+            "MTG_COIN_TAVERN_LAND_REP": true
+          },
+          "game_index": 123
+        },
+        {
+          "name": "blind_rootcause_gi125_base_b320",
+          "deck": "decks/Coin Flip/Coin Flip.cod",
+          "profile": "decks/Coin Flip/Coin Flip.profile.json",
+          "games": 1,
+          "seed": 881126,
+          "budget_ms": 320,
+          "max_turns": 8,
+          "blind_salt": 19088743,
+          "weight": 0,
+          "flags": {
+            "MTG_COIN_TAVERN_KEEP_ENGINE": false,
+            "MTG_COIN_TAVERN_LAND_REP": false
+          },
+          "game_index": 125
+        },
+        {
+          "name": "blind_rootcause_gi125_keep_b320",
+          "deck": "decks/Coin Flip/Coin Flip.cod",
+          "profile": "decks/Coin Flip/Coin Flip.profile.json",
+          "games": 1,
+          "seed": 881126,
+          "budget_ms": 320,
+          "max_turns": 8,
+          "blind_salt": 19088743,
+          "weight": 0,
+          "flags": {
+            "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+            "MTG_COIN_TAVERN_LAND_REP": false
+          },
+          "game_index": 125
+        },
+        {
+          "name": "blind_rootcause_gi125_keepland_b320",
+          "deck": "decks/Coin Flip/Coin Flip.cod",
+          "profile": "decks/Coin Flip/Coin Flip.profile.json",
+          "games": 1,
+          "seed": 881126,
+          "budget_ms": 320,
+          "max_turns": 8,
+          "blind_salt": 19088743,
+          "weight": 0,
+          "flags": {
+            "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+            "MTG_COIN_TAVERN_LAND_REP": true
+          },
+          "game_index": 125
+        }
+      ]
+    },
+    "results": [
+      {
+        "name": "blind_rootcause_gi14_base_b80",
+        "game_index": 14,
+        "seed": 881015,
+        "budget_ms": 80,
+        "flags": {
+          "MTG_COIN_TAVERN_KEEP_ENGINE": false,
+          "MTG_COIN_TAVERN_LAND_REP": false
+        },
+        "result": {
+          "turn": null,
+          "winner": "none"
+        },
+        "capped_turn": 9.0,
+        "aggregate_digest": "95f5c5faa7e22297",
+        "wall_ms": 674640,
+        "units": 7424024,
+        "cpu_ms": 674599,
+        "free_average": 0.0,
+        "extra_average": 1.0,
+        "wins_row": "14 -1 0ac478ca46ae6721",
+        "trace_sha256": "20849df65134af1035462fd0b72628f82ca7766e8887ef1717b2cd30bce3442a",
+        "opening_hand": [
+          {
+            "card": 11,
+            "cardName": "Fiery Gambit"
+          },
+          {
+            "card": 39,
+            "cardName": "Muddle the Mixture"
+          },
+          {
+            "card": 46,
+            "cardName": "Steam Vents"
+          },
+          {
+            "card": 8,
+            "cardName": "Chance Encounter"
+          },
+          {
+            "card": 24,
+            "cardName": "Island"
+          },
+          {
+            "card": 55,
+            "cardName": "Sulfur Falls"
+          }
+        ],
+        "mulligan_sequence": [
+          {
+            "attempt": 0,
+            "hand": [
+              {
+                "card": 56,
+                "cardName": "Tavern Scoundrel"
+              },
+              {
+                "card": 26,
+                "cardName": "Krark's Thumb"
+              },
+              {
+                "card": 38,
+                "cardName": "Muddle the Mixture"
+              },
+              {
+                "card": 44,
+                "cardName": "Steam Vents"
+              },
+              {
+                "card": 9,
+                "cardName": "Fiery Gambit"
+              },
+              {
+                "card": 15,
+                "cardName": "Frenetic Efreet"
+              },
+              {
+                "card": 16,
+                "cardName": "Frenetic Efreet"
+              }
+            ],
+            "kept": false
+          },
+          {
+            "attempt": 1,
+            "bottomed": [
+              {
+                "card": 43,
+                "cardName": "Shivan Reef"
+              }
+            ],
+            "hand": [
+              {
+                "card": 11,
+                "cardName": "Fiery Gambit"
+              },
+              {
+                "card": 39,
+                "cardName": "Muddle the Mixture"
+              },
+              {
+                "card": 46,
+                "cardName": "Steam Vents"
+              },
+              {
+                "card": 8,
+                "cardName": "Chance Encounter"
+              },
+              {
+                "card": 24,
+                "cardName": "Island"
+              },
+              {
+                "card": 55,
+                "cardName": "Sulfur Falls"
+              },
+              {
+                "card": 43,
+                "cardName": "Shivan Reef"
+              }
+            ],
+            "kept": true
+          }
+        ]
+      },
+      {
+        "name": "blind_rootcause_gi14_keep_b80",
+        "game_index": 14,
+        "seed": 881015,
+        "budget_ms": 80,
+        "flags": {
+          "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+          "MTG_COIN_TAVERN_LAND_REP": false
+        },
+        "result": {
+          "turn": null,
+          "winner": "none"
+        },
+        "capped_turn": 9.0,
+        "aggregate_digest": "95f5c5faa7e22297",
+        "wall_ms": 422555,
+        "units": 5599215,
+        "cpu_ms": 422347,
+        "free_average": 0.0,
+        "extra_average": 1.0,
+        "wins_row": "14 -1 0ac478ca46ae6721",
+        "trace_sha256": "370a2c591df2d4e1a254c00e425092b3756a0ff9dc9bddfd9092f8c621a7274a",
+        "opening_hand": [
+          {
+            "card": 11,
+            "cardName": "Fiery Gambit"
+          },
+          {
+            "card": 39,
+            "cardName": "Muddle the Mixture"
+          },
+          {
+            "card": 46,
+            "cardName": "Steam Vents"
+          },
+          {
+            "card": 8,
+            "cardName": "Chance Encounter"
+          },
+          {
+            "card": 24,
+            "cardName": "Island"
+          },
+          {
+            "card": 55,
+            "cardName": "Sulfur Falls"
+          }
+        ],
+        "mulligan_sequence": [
+          {
+            "attempt": 0,
+            "hand": [
+              {
+                "card": 56,
+                "cardName": "Tavern Scoundrel"
+              },
+              {
+                "card": 26,
+                "cardName": "Krark's Thumb"
+              },
+              {
+                "card": 38,
+                "cardName": "Muddle the Mixture"
+              },
+              {
+                "card": 44,
+                "cardName": "Steam Vents"
+              },
+              {
+                "card": 9,
+                "cardName": "Fiery Gambit"
+              },
+              {
+                "card": 15,
+                "cardName": "Frenetic Efreet"
+              },
+              {
+                "card": 16,
+                "cardName": "Frenetic Efreet"
+              }
+            ],
+            "kept": false
+          },
+          {
+            "attempt": 1,
+            "bottomed": [
+              {
+                "card": 43,
+                "cardName": "Shivan Reef"
+              }
+            ],
+            "hand": [
+              {
+                "card": 11,
+                "cardName": "Fiery Gambit"
+              },
+              {
+                "card": 39,
+                "cardName": "Muddle the Mixture"
+              },
+              {
+                "card": 46,
+                "cardName": "Steam Vents"
+              },
+              {
+                "card": 8,
+                "cardName": "Chance Encounter"
+              },
+              {
+                "card": 24,
+                "cardName": "Island"
+              },
+              {
+                "card": 55,
+                "cardName": "Sulfur Falls"
+              },
+              {
+                "card": 43,
+                "cardName": "Shivan Reef"
+              }
+            ],
+            "kept": true
+          }
+        ]
+      },
+      {
+        "name": "blind_rootcause_gi14_keepland_b80",
+        "game_index": 14,
+        "seed": 881015,
+        "budget_ms": 80,
+        "flags": {
+          "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+          "MTG_COIN_TAVERN_LAND_REP": true
+        },
+        "result": {
+          "turn": null,
+          "winner": "none"
+        },
+        "capped_turn": 9.0,
+        "aggregate_digest": "95f5c5faa7e22297",
+        "wall_ms": 359406,
+        "units": 5374512,
+        "cpu_ms": 359348,
+        "free_average": 0.0,
+        "extra_average": 1.0,
+        "wins_row": "14 -1 0ac478ca46ae6721",
+        "trace_sha256": "c9020532668ad16f0dcedcbd48b947568ba7efaedecebf6a4355a0312dcca64c",
+        "opening_hand": [
+          {
+            "card": 11,
+            "cardName": "Fiery Gambit"
+          },
+          {
+            "card": 39,
+            "cardName": "Muddle the Mixture"
+          },
+          {
+            "card": 46,
+            "cardName": "Steam Vents"
+          },
+          {
+            "card": 8,
+            "cardName": "Chance Encounter"
+          },
+          {
+            "card": 24,
+            "cardName": "Island"
+          },
+          {
+            "card": 55,
+            "cardName": "Sulfur Falls"
+          }
+        ],
+        "mulligan_sequence": [
+          {
+            "attempt": 0,
+            "hand": [
+              {
+                "card": 56,
+                "cardName": "Tavern Scoundrel"
+              },
+              {
+                "card": 26,
+                "cardName": "Krark's Thumb"
+              },
+              {
+                "card": 38,
+                "cardName": "Muddle the Mixture"
+              },
+              {
+                "card": 44,
+                "cardName": "Steam Vents"
+              },
+              {
+                "card": 9,
+                "cardName": "Fiery Gambit"
+              },
+              {
+                "card": 15,
+                "cardName": "Frenetic Efreet"
+              },
+              {
+                "card": 16,
+                "cardName": "Frenetic Efreet"
+              }
+            ],
+            "kept": false
+          },
+          {
+            "attempt": 1,
+            "bottomed": [
+              {
+                "card": 43,
+                "cardName": "Shivan Reef"
+              }
+            ],
+            "hand": [
+              {
+                "card": 11,
+                "cardName": "Fiery Gambit"
+              },
+              {
+                "card": 39,
+                "cardName": "Muddle the Mixture"
+              },
+              {
+                "card": 46,
+                "cardName": "Steam Vents"
+              },
+              {
+                "card": 8,
+                "cardName": "Chance Encounter"
+              },
+              {
+                "card": 24,
+                "cardName": "Island"
+              },
+              {
+                "card": 55,
+                "cardName": "Sulfur Falls"
+              },
+              {
+                "card": 43,
+                "cardName": "Shivan Reef"
+              }
+            ],
+            "kept": true
+          }
+        ]
+      },
+      {
+        "name": "blind_rootcause_gi32_base_b80",
+        "game_index": 32,
+        "seed": 881033,
+        "budget_ms": 80,
+        "flags": {
+          "MTG_COIN_TAVERN_KEEP_ENGINE": false,
+          "MTG_COIN_TAVERN_LAND_REP": false
+        },
+        "result": {
+          "turn": 3,
+          "winner": "player"
+        },
+        "capped_turn": 3.0,
+        "aggregate_digest": "08531c2d066dd417",
+        "wall_ms": 2306,
+        "units": 34020,
+        "cpu_ms": 2305,
+        "free_average": 0.0,
+        "extra_average": 0.0,
+        "wins_row": "32 3 166e9897e850a2fd",
+        "trace_sha256": "7bafb2a57337e83ce50e9d9733c96843ba11e0cb2d84ad28a1097fff6b28fce1",
+        "opening_hand": [
+          {
+            "card": 38,
+            "cardName": "Muddle the Mixture"
+          },
+          {
+            "card": 15,
+            "cardName": "Frenetic Efreet"
+          },
+          {
+            "card": 31,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 32,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 16,
+            "cardName": "Frenetic Efreet"
+          },
+          {
+            "card": 23,
+            "cardName": "Island"
+          },
+          {
+            "card": 19,
+            "cardName": "Gamble"
+          }
+        ],
+        "mulligan_sequence": [
+          {
+            "attempt": 0,
+            "hand": [
+              {
+                "card": 38,
+                "cardName": "Muddle the Mixture"
+              },
+              {
+                "card": 15,
+                "cardName": "Frenetic Efreet"
+              },
+              {
+                "card": 31,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 32,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 16,
+                "cardName": "Frenetic Efreet"
+              },
+              {
+                "card": 23,
+                "cardName": "Island"
+              },
+              {
+                "card": 19,
+                "cardName": "Gamble"
+              }
+            ],
+            "kept": true
+          }
+        ]
+      },
+      {
+        "name": "blind_rootcause_gi32_keep_b80",
+        "game_index": 32,
+        "seed": 881033,
+        "budget_ms": 80,
+        "flags": {
+          "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+          "MTG_COIN_TAVERN_LAND_REP": false
+        },
+        "result": {
+          "turn": 3,
+          "winner": "player"
+        },
+        "capped_turn": 3.0,
+        "aggregate_digest": "08531c2d066dd417",
+        "wall_ms": 2333,
+        "units": 34368,
+        "cpu_ms": 2330,
+        "free_average": 0.0,
+        "extra_average": 0.0,
+        "wins_row": "32 3 166e9897e850a2fd",
+        "trace_sha256": "e80db54e30072faa541fd7053963040db0a92dbdc365e57c540f419f56ba6423",
+        "opening_hand": [
+          {
+            "card": 38,
+            "cardName": "Muddle the Mixture"
+          },
+          {
+            "card": 15,
+            "cardName": "Frenetic Efreet"
+          },
+          {
+            "card": 31,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 32,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 16,
+            "cardName": "Frenetic Efreet"
+          },
+          {
+            "card": 23,
+            "cardName": "Island"
+          },
+          {
+            "card": 19,
+            "cardName": "Gamble"
+          }
+        ],
+        "mulligan_sequence": [
+          {
+            "attempt": 0,
+            "hand": [
+              {
+                "card": 38,
+                "cardName": "Muddle the Mixture"
+              },
+              {
+                "card": 15,
+                "cardName": "Frenetic Efreet"
+              },
+              {
+                "card": 31,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 32,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 16,
+                "cardName": "Frenetic Efreet"
+              },
+              {
+                "card": 23,
+                "cardName": "Island"
+              },
+              {
+                "card": 19,
+                "cardName": "Gamble"
+              }
+            ],
+            "kept": true
+          }
+        ]
+      },
+      {
+        "name": "blind_rootcause_gi32_keepland_b80",
+        "game_index": 32,
+        "seed": 881033,
+        "budget_ms": 80,
+        "flags": {
+          "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+          "MTG_COIN_TAVERN_LAND_REP": true
+        },
+        "result": {
+          "turn": 3,
+          "winner": "player"
+        },
+        "capped_turn": 3.0,
+        "aggregate_digest": "08531c2d066dd417",
+        "wall_ms": 2233,
+        "units": 33800,
+        "cpu_ms": 2233,
+        "free_average": 0.0,
+        "extra_average": 0.0,
+        "wins_row": "32 3 166e9897e850a2fd",
+        "trace_sha256": "47e8cc676b2765433214453cb8dd638577e99262ae75a5d4e4144255e7d36aad",
+        "opening_hand": [
+          {
+            "card": 38,
+            "cardName": "Muddle the Mixture"
+          },
+          {
+            "card": 15,
+            "cardName": "Frenetic Efreet"
+          },
+          {
+            "card": 31,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 32,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 16,
+            "cardName": "Frenetic Efreet"
+          },
+          {
+            "card": 23,
+            "cardName": "Island"
+          },
+          {
+            "card": 19,
+            "cardName": "Gamble"
+          }
+        ],
+        "mulligan_sequence": [
+          {
+            "attempt": 0,
+            "hand": [
+              {
+                "card": 38,
+                "cardName": "Muddle the Mixture"
+              },
+              {
+                "card": 15,
+                "cardName": "Frenetic Efreet"
+              },
+              {
+                "card": 31,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 32,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 16,
+                "cardName": "Frenetic Efreet"
+              },
+              {
+                "card": 23,
+                "cardName": "Island"
+              },
+              {
+                "card": 19,
+                "cardName": "Gamble"
+              }
+            ],
+            "kept": true
+          }
+        ]
+      },
+      {
+        "name": "blind_rootcause_gi123_base_b80",
+        "game_index": 123,
+        "seed": 881124,
+        "budget_ms": 80,
+        "flags": {
+          "MTG_COIN_TAVERN_KEEP_ENGINE": false,
+          "MTG_COIN_TAVERN_LAND_REP": false
+        },
+        "result": {
+          "turn": 4,
+          "winner": "player"
+        },
+        "capped_turn": 4.0,
+        "aggregate_digest": "6a12d48dbece2204",
+        "wall_ms": 154087,
+        "units": 2152598,
+        "cpu_ms": 154079,
+        "free_average": 0.0,
+        "extra_average": 2.0,
+        "wins_row": "123 4 fbe252cc0b38bac5",
+        "trace_sha256": "1483a4eeaa472881ea6c69a50c373dd975d23230d1598edf6b17129aaaa466ae",
+        "opening_hand": [
+          {
+            "card": 6,
+            "cardName": "Chance Encounter"
+          },
+          {
+            "card": 13,
+            "cardName": "Forbidden Orchard"
+          },
+          {
+            "card": 31,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 48,
+            "cardName": "Stitch in Time"
+          },
+          {
+            "card": 32,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 1,
+            "cardName": "Braingeyser"
+          },
+          {
+            "card": 19,
+            "cardName": "Gamble"
+          }
+        ],
+        "mulligan_sequence": [
+          {
+            "attempt": 0,
+            "hand": [
+              {
+                "card": 6,
+                "cardName": "Chance Encounter"
+              },
+              {
+                "card": 13,
+                "cardName": "Forbidden Orchard"
+              },
+              {
+                "card": 31,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 48,
+                "cardName": "Stitch in Time"
+              },
+              {
+                "card": 32,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 1,
+                "cardName": "Braingeyser"
+              },
+              {
+                "card": 19,
+                "cardName": "Gamble"
+              }
+            ],
+            "kept": true
+          }
+        ]
+      },
+      {
+        "name": "blind_rootcause_gi123_keep_b80",
+        "game_index": 123,
+        "seed": 881124,
+        "budget_ms": 80,
+        "flags": {
+          "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+          "MTG_COIN_TAVERN_LAND_REP": false
+        },
+        "result": {
+          "turn": null,
+          "winner": "none"
+        },
+        "capped_turn": 9.0,
+        "aggregate_digest": "725eb3a72bf44a6c",
+        "wall_ms": 19314,
+        "units": 280918,
+        "cpu_ms": 19305,
+        "free_average": 0.0,
+        "extra_average": 0.0,
+        "wins_row": "123 -1 8a533f043784b195",
+        "trace_sha256": "ffcba48e30c0c853d887ccbbd337d205116cd404827fbffe17e1d9154200e1d0",
+        "opening_hand": [
+          {
+            "card": 6,
+            "cardName": "Chance Encounter"
+          },
+          {
+            "card": 13,
+            "cardName": "Forbidden Orchard"
+          },
+          {
+            "card": 31,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 48,
+            "cardName": "Stitch in Time"
+          },
+          {
+            "card": 32,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 1,
+            "cardName": "Braingeyser"
+          },
+          {
+            "card": 19,
+            "cardName": "Gamble"
+          }
+        ],
+        "mulligan_sequence": [
+          {
+            "attempt": 0,
+            "hand": [
+              {
+                "card": 6,
+                "cardName": "Chance Encounter"
+              },
+              {
+                "card": 13,
+                "cardName": "Forbidden Orchard"
+              },
+              {
+                "card": 31,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 48,
+                "cardName": "Stitch in Time"
+              },
+              {
+                "card": 32,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 1,
+                "cardName": "Braingeyser"
+              },
+              {
+                "card": 19,
+                "cardName": "Gamble"
+              }
+            ],
+            "kept": true
+          }
+        ]
+      },
+      {
+        "name": "blind_rootcause_gi123_keepland_b80",
+        "game_index": 123,
+        "seed": 881124,
+        "budget_ms": 80,
+        "flags": {
+          "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+          "MTG_COIN_TAVERN_LAND_REP": true
+        },
+        "result": {
+          "turn": null,
+          "winner": "none"
+        },
+        "capped_turn": 9.0,
+        "aggregate_digest": "00b2766178f1c74a",
+        "wall_ms": 23564,
+        "units": 357295,
+        "cpu_ms": 23558,
+        "free_average": 0.0,
+        "extra_average": 0.0,
+        "wins_row": "123 -1 c25ee76607925071",
+        "trace_sha256": "6987e727a5836bce5848389e038fd6ebfe7217bc37c4b71ed7de135d5e7d6688",
+        "opening_hand": [
+          {
+            "card": 6,
+            "cardName": "Chance Encounter"
+          },
+          {
+            "card": 13,
+            "cardName": "Forbidden Orchard"
+          },
+          {
+            "card": 31,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 48,
+            "cardName": "Stitch in Time"
+          },
+          {
+            "card": 32,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 1,
+            "cardName": "Braingeyser"
+          },
+          {
+            "card": 19,
+            "cardName": "Gamble"
+          }
+        ],
+        "mulligan_sequence": [
+          {
+            "attempt": 0,
+            "hand": [
+              {
+                "card": 6,
+                "cardName": "Chance Encounter"
+              },
+              {
+                "card": 13,
+                "cardName": "Forbidden Orchard"
+              },
+              {
+                "card": 31,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 48,
+                "cardName": "Stitch in Time"
+              },
+              {
+                "card": 32,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 1,
+                "cardName": "Braingeyser"
+              },
+              {
+                "card": 19,
+                "cardName": "Gamble"
+              }
+            ],
+            "kept": true
+          }
+        ]
+      },
+      {
+        "name": "blind_rootcause_gi125_base_b80",
+        "game_index": 125,
+        "seed": 881126,
+        "budget_ms": 80,
+        "flags": {
+          "MTG_COIN_TAVERN_KEEP_ENGINE": false,
+          "MTG_COIN_TAVERN_LAND_REP": false
+        },
+        "result": {
+          "turn": 4,
+          "winner": "player"
+        },
+        "capped_turn": 4.0,
+        "aggregate_digest": "755ad96d42187a37",
+        "wall_ms": 228805,
+        "units": 2061795,
+        "cpu_ms": 228793,
+        "free_average": 0.0,
+        "extra_average": 0.0,
+        "wins_row": "125 4 c4b40d3087ecac7e",
+        "trace_sha256": "c21efe4ad0139c5daa810f091d7e4d782071d88b5deeb11fc73d6e4fef70ab37",
+        "opening_hand": [
+          {
+            "card": 26,
+            "cardName": "Krark's Thumb"
+          },
+          {
+            "card": 56,
+            "cardName": "Tavern Scoundrel"
+          },
+          {
+            "card": 44,
+            "cardName": "Steam Vents"
+          },
+          {
+            "card": 31,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 52,
+            "cardName": "Sulfur Falls"
+          },
+          {
+            "card": 19,
+            "cardName": "Gamble"
+          },
+          {
+            "card": 38,
+            "cardName": "Muddle the Mixture"
+          }
+        ],
+        "mulligan_sequence": [
+          {
+            "attempt": 0,
+            "hand": [
+              {
+                "card": 26,
+                "cardName": "Krark's Thumb"
+              },
+              {
+                "card": 56,
+                "cardName": "Tavern Scoundrel"
+              },
+              {
+                "card": 44,
+                "cardName": "Steam Vents"
+              },
+              {
+                "card": 31,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 52,
+                "cardName": "Sulfur Falls"
+              },
+              {
+                "card": 19,
+                "cardName": "Gamble"
+              },
+              {
+                "card": 38,
+                "cardName": "Muddle the Mixture"
+              }
+            ],
+            "kept": true
+          }
+        ]
+      },
+      {
+        "name": "blind_rootcause_gi125_keep_b80",
+        "game_index": 125,
+        "seed": 881126,
+        "budget_ms": 80,
+        "flags": {
+          "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+          "MTG_COIN_TAVERN_LAND_REP": false
+        },
+        "result": {
+          "turn": 7,
+          "winner": "player"
+        },
+        "capped_turn": 7.0,
+        "aggregate_digest": "a92ae1bfa58acc21",
+        "wall_ms": 77783,
+        "units": 1156693,
+        "cpu_ms": 77779,
+        "free_average": 0.0,
+        "extra_average": 0.0,
+        "wins_row": "125 7 02780e47f25683b4",
+        "trace_sha256": "68244c5963632fb1e5204ca3b5d180f9d78239f762d4f4ceb19cdca9c76565c0",
+        "opening_hand": [
+          {
+            "card": 26,
+            "cardName": "Krark's Thumb"
+          },
+          {
+            "card": 56,
+            "cardName": "Tavern Scoundrel"
+          },
+          {
+            "card": 44,
+            "cardName": "Steam Vents"
+          },
+          {
+            "card": 31,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 52,
+            "cardName": "Sulfur Falls"
+          },
+          {
+            "card": 19,
+            "cardName": "Gamble"
+          },
+          {
+            "card": 38,
+            "cardName": "Muddle the Mixture"
+          }
+        ],
+        "mulligan_sequence": [
+          {
+            "attempt": 0,
+            "hand": [
+              {
+                "card": 26,
+                "cardName": "Krark's Thumb"
+              },
+              {
+                "card": 56,
+                "cardName": "Tavern Scoundrel"
+              },
+              {
+                "card": 44,
+                "cardName": "Steam Vents"
+              },
+              {
+                "card": 31,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 52,
+                "cardName": "Sulfur Falls"
+              },
+              {
+                "card": 19,
+                "cardName": "Gamble"
+              },
+              {
+                "card": 38,
+                "cardName": "Muddle the Mixture"
+              }
+            ],
+            "kept": true
+          }
+        ]
+      },
+      {
+        "name": "blind_rootcause_gi125_keepland_b80",
+        "game_index": 125,
+        "seed": 881126,
+        "budget_ms": 80,
+        "flags": {
+          "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+          "MTG_COIN_TAVERN_LAND_REP": true
+        },
+        "result": {
+          "turn": 7,
+          "winner": "player"
+        },
+        "capped_turn": 7.0,
+        "aggregate_digest": "daaca87a5a0f8598",
+        "wall_ms": 28874,
+        "units": 320957,
+        "cpu_ms": 28873,
+        "free_average": 0.0,
+        "extra_average": 0.0,
+        "wins_row": "125 7 90f36d0fa7362a91",
+        "trace_sha256": "683b2ee667fcecb1d1c733b261086943dbb260419efacdb83280e7248d457a1a",
+        "opening_hand": [
+          {
+            "card": 26,
+            "cardName": "Krark's Thumb"
+          },
+          {
+            "card": 56,
+            "cardName": "Tavern Scoundrel"
+          },
+          {
+            "card": 44,
+            "cardName": "Steam Vents"
+          },
+          {
+            "card": 31,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 52,
+            "cardName": "Sulfur Falls"
+          },
+          {
+            "card": 19,
+            "cardName": "Gamble"
+          },
+          {
+            "card": 38,
+            "cardName": "Muddle the Mixture"
+          }
+        ],
+        "mulligan_sequence": [
+          {
+            "attempt": 0,
+            "hand": [
+              {
+                "card": 26,
+                "cardName": "Krark's Thumb"
+              },
+              {
+                "card": 56,
+                "cardName": "Tavern Scoundrel"
+              },
+              {
+                "card": 44,
+                "cardName": "Steam Vents"
+              },
+              {
+                "card": 31,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 52,
+                "cardName": "Sulfur Falls"
+              },
+              {
+                "card": 19,
+                "cardName": "Gamble"
+              },
+              {
+                "card": 38,
+                "cardName": "Muddle the Mixture"
+              }
+            ],
+            "kept": true
+          }
+        ]
+      },
+      {
+        "name": "blind_rootcause_gi14_base_b320",
+        "game_index": 14,
+        "seed": 881015,
+        "budget_ms": 320,
+        "flags": {
+          "MTG_COIN_TAVERN_KEEP_ENGINE": false,
+          "MTG_COIN_TAVERN_LAND_REP": false
+        },
+        "result": {
+          "turn": null,
+          "winner": "none"
+        },
+        "capped_turn": 9.0,
+        "aggregate_digest": "95f5c5faa7e22297",
+        "wall_ms": 2397684,
+        "units": 33817538,
+        "cpu_ms": 2397436,
+        "free_average": 0.0,
+        "extra_average": 1.0,
+        "wins_row": "14 -1 0ac478ca46ae6721",
+        "trace_sha256": "7b052da059621c9fb0921c9d1d9f46cd3d77d1337ba57fa70ed30542f2a6c6ad",
+        "opening_hand": [
+          {
+            "card": 11,
+            "cardName": "Fiery Gambit"
+          },
+          {
+            "card": 39,
+            "cardName": "Muddle the Mixture"
+          },
+          {
+            "card": 46,
+            "cardName": "Steam Vents"
+          },
+          {
+            "card": 8,
+            "cardName": "Chance Encounter"
+          },
+          {
+            "card": 24,
+            "cardName": "Island"
+          },
+          {
+            "card": 55,
+            "cardName": "Sulfur Falls"
+          }
+        ],
+        "mulligan_sequence": [
+          {
+            "attempt": 0,
+            "hand": [
+              {
+                "card": 56,
+                "cardName": "Tavern Scoundrel"
+              },
+              {
+                "card": 26,
+                "cardName": "Krark's Thumb"
+              },
+              {
+                "card": 38,
+                "cardName": "Muddle the Mixture"
+              },
+              {
+                "card": 44,
+                "cardName": "Steam Vents"
+              },
+              {
+                "card": 9,
+                "cardName": "Fiery Gambit"
+              },
+              {
+                "card": 15,
+                "cardName": "Frenetic Efreet"
+              },
+              {
+                "card": 16,
+                "cardName": "Frenetic Efreet"
+              }
+            ],
+            "kept": false
+          },
+          {
+            "attempt": 1,
+            "bottomed": [
+              {
+                "card": 43,
+                "cardName": "Shivan Reef"
+              }
+            ],
+            "hand": [
+              {
+                "card": 11,
+                "cardName": "Fiery Gambit"
+              },
+              {
+                "card": 39,
+                "cardName": "Muddle the Mixture"
+              },
+              {
+                "card": 46,
+                "cardName": "Steam Vents"
+              },
+              {
+                "card": 8,
+                "cardName": "Chance Encounter"
+              },
+              {
+                "card": 24,
+                "cardName": "Island"
+              },
+              {
+                "card": 55,
+                "cardName": "Sulfur Falls"
+              },
+              {
+                "card": 43,
+                "cardName": "Shivan Reef"
+              }
+            ],
+            "kept": true
+          }
+        ]
+      },
+      {
+        "name": "blind_rootcause_gi14_keep_b320",
+        "game_index": 14,
+        "seed": 881015,
+        "budget_ms": 320,
+        "flags": {
+          "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+          "MTG_COIN_TAVERN_LAND_REP": false
+        },
+        "result": {
+          "turn": null,
+          "winner": "none"
+        },
+        "capped_turn": 9.0,
+        "aggregate_digest": "95f5c5faa7e22297",
+        "wall_ms": 1905269,
+        "units": 33118478,
+        "cpu_ms": 1905132,
+        "free_average": 0.0,
+        "extra_average": 1.0,
+        "wins_row": "14 -1 0ac478ca46ae6721",
+        "trace_sha256": "87826ace5b7c98bd9e099f7a30027f66587463e51957aa63e55ba17fbcd297bd",
+        "opening_hand": [
+          {
+            "card": 11,
+            "cardName": "Fiery Gambit"
+          },
+          {
+            "card": 39,
+            "cardName": "Muddle the Mixture"
+          },
+          {
+            "card": 46,
+            "cardName": "Steam Vents"
+          },
+          {
+            "card": 8,
+            "cardName": "Chance Encounter"
+          },
+          {
+            "card": 24,
+            "cardName": "Island"
+          },
+          {
+            "card": 55,
+            "cardName": "Sulfur Falls"
+          }
+        ],
+        "mulligan_sequence": [
+          {
+            "attempt": 0,
+            "hand": [
+              {
+                "card": 56,
+                "cardName": "Tavern Scoundrel"
+              },
+              {
+                "card": 26,
+                "cardName": "Krark's Thumb"
+              },
+              {
+                "card": 38,
+                "cardName": "Muddle the Mixture"
+              },
+              {
+                "card": 44,
+                "cardName": "Steam Vents"
+              },
+              {
+                "card": 9,
+                "cardName": "Fiery Gambit"
+              },
+              {
+                "card": 15,
+                "cardName": "Frenetic Efreet"
+              },
+              {
+                "card": 16,
+                "cardName": "Frenetic Efreet"
+              }
+            ],
+            "kept": false
+          },
+          {
+            "attempt": 1,
+            "bottomed": [
+              {
+                "card": 43,
+                "cardName": "Shivan Reef"
+              }
+            ],
+            "hand": [
+              {
+                "card": 11,
+                "cardName": "Fiery Gambit"
+              },
+              {
+                "card": 39,
+                "cardName": "Muddle the Mixture"
+              },
+              {
+                "card": 46,
+                "cardName": "Steam Vents"
+              },
+              {
+                "card": 8,
+                "cardName": "Chance Encounter"
+              },
+              {
+                "card": 24,
+                "cardName": "Island"
+              },
+              {
+                "card": 55,
+                "cardName": "Sulfur Falls"
+              },
+              {
+                "card": 43,
+                "cardName": "Shivan Reef"
+              }
+            ],
+            "kept": true
+          }
+        ]
+      },
+      {
+        "name": "blind_rootcause_gi14_keepland_b320",
+        "game_index": 14,
+        "seed": 881015,
+        "budget_ms": 320,
+        "flags": {
+          "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+          "MTG_COIN_TAVERN_LAND_REP": true
+        },
+        "result": {
+          "turn": null,
+          "winner": "none"
+        },
+        "capped_turn": 9.0,
+        "aggregate_digest": "95f5c5faa7e22297",
+        "wall_ms": 1278295,
+        "units": 24833064,
+        "cpu_ms": 1278000,
+        "free_average": 0.0,
+        "extra_average": 1.0,
+        "wins_row": "14 -1 0ac478ca46ae6721",
+        "trace_sha256": "85f32e386078e5e62eb1062240e25825ca1595251a7376355c4499aa714aacb0",
+        "opening_hand": [
+          {
+            "card": 11,
+            "cardName": "Fiery Gambit"
+          },
+          {
+            "card": 39,
+            "cardName": "Muddle the Mixture"
+          },
+          {
+            "card": 46,
+            "cardName": "Steam Vents"
+          },
+          {
+            "card": 8,
+            "cardName": "Chance Encounter"
+          },
+          {
+            "card": 24,
+            "cardName": "Island"
+          },
+          {
+            "card": 55,
+            "cardName": "Sulfur Falls"
+          }
+        ],
+        "mulligan_sequence": [
+          {
+            "attempt": 0,
+            "hand": [
+              {
+                "card": 56,
+                "cardName": "Tavern Scoundrel"
+              },
+              {
+                "card": 26,
+                "cardName": "Krark's Thumb"
+              },
+              {
+                "card": 38,
+                "cardName": "Muddle the Mixture"
+              },
+              {
+                "card": 44,
+                "cardName": "Steam Vents"
+              },
+              {
+                "card": 9,
+                "cardName": "Fiery Gambit"
+              },
+              {
+                "card": 15,
+                "cardName": "Frenetic Efreet"
+              },
+              {
+                "card": 16,
+                "cardName": "Frenetic Efreet"
+              }
+            ],
+            "kept": false
+          },
+          {
+            "attempt": 1,
+            "bottomed": [
+              {
+                "card": 43,
+                "cardName": "Shivan Reef"
+              }
+            ],
+            "hand": [
+              {
+                "card": 11,
+                "cardName": "Fiery Gambit"
+              },
+              {
+                "card": 39,
+                "cardName": "Muddle the Mixture"
+              },
+              {
+                "card": 46,
+                "cardName": "Steam Vents"
+              },
+              {
+                "card": 8,
+                "cardName": "Chance Encounter"
+              },
+              {
+                "card": 24,
+                "cardName": "Island"
+              },
+              {
+                "card": 55,
+                "cardName": "Sulfur Falls"
+              },
+              {
+                "card": 43,
+                "cardName": "Shivan Reef"
+              }
+            ],
+            "kept": true
+          }
+        ]
+      },
+      {
+        "name": "blind_rootcause_gi32_base_b320",
+        "game_index": 32,
+        "seed": 881033,
+        "budget_ms": 320,
+        "flags": {
+          "MTG_COIN_TAVERN_KEEP_ENGINE": false,
+          "MTG_COIN_TAVERN_LAND_REP": false
+        },
+        "result": {
+          "turn": 3,
+          "winner": "player"
+        },
+        "capped_turn": 3.0,
+        "aggregate_digest": "08531c2d066dd417",
+        "wall_ms": 2645,
+        "units": 45813,
+        "cpu_ms": 2644,
+        "free_average": 0.0,
+        "extra_average": 0.0,
+        "wins_row": "32 3 166e9897e850a2fd",
+        "trace_sha256": "a354a7e75bb0fdc1ca7e87dd09f3b187069f093d4c6f355b01b084b8bd41f95b",
+        "opening_hand": [
+          {
+            "card": 38,
+            "cardName": "Muddle the Mixture"
+          },
+          {
+            "card": 15,
+            "cardName": "Frenetic Efreet"
+          },
+          {
+            "card": 31,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 32,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 16,
+            "cardName": "Frenetic Efreet"
+          },
+          {
+            "card": 23,
+            "cardName": "Island"
+          },
+          {
+            "card": 19,
+            "cardName": "Gamble"
+          }
+        ],
+        "mulligan_sequence": [
+          {
+            "attempt": 0,
+            "hand": [
+              {
+                "card": 38,
+                "cardName": "Muddle the Mixture"
+              },
+              {
+                "card": 15,
+                "cardName": "Frenetic Efreet"
+              },
+              {
+                "card": 31,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 32,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 16,
+                "cardName": "Frenetic Efreet"
+              },
+              {
+                "card": 23,
+                "cardName": "Island"
+              },
+              {
+                "card": 19,
+                "cardName": "Gamble"
+              }
+            ],
+            "kept": true
+          }
+        ]
+      },
+      {
+        "name": "blind_rootcause_gi32_keep_b320",
+        "game_index": 32,
+        "seed": 881033,
+        "budget_ms": 320,
+        "flags": {
+          "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+          "MTG_COIN_TAVERN_LAND_REP": false
+        },
+        "result": {
+          "turn": 3,
+          "winner": "player"
+        },
+        "capped_turn": 3.0,
+        "aggregate_digest": "08531c2d066dd417",
+        "wall_ms": 2684,
+        "units": 46161,
+        "cpu_ms": 2682,
+        "free_average": 0.0,
+        "extra_average": 0.0,
+        "wins_row": "32 3 166e9897e850a2fd",
+        "trace_sha256": "163d6767355f231403f916850aa2ebd88f3155fa6b0e621cbc2d531841f20acd",
+        "opening_hand": [
+          {
+            "card": 38,
+            "cardName": "Muddle the Mixture"
+          },
+          {
+            "card": 15,
+            "cardName": "Frenetic Efreet"
+          },
+          {
+            "card": 31,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 32,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 16,
+            "cardName": "Frenetic Efreet"
+          },
+          {
+            "card": 23,
+            "cardName": "Island"
+          },
+          {
+            "card": 19,
+            "cardName": "Gamble"
+          }
+        ],
+        "mulligan_sequence": [
+          {
+            "attempt": 0,
+            "hand": [
+              {
+                "card": 38,
+                "cardName": "Muddle the Mixture"
+              },
+              {
+                "card": 15,
+                "cardName": "Frenetic Efreet"
+              },
+              {
+                "card": 31,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 32,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 16,
+                "cardName": "Frenetic Efreet"
+              },
+              {
+                "card": 23,
+                "cardName": "Island"
+              },
+              {
+                "card": 19,
+                "cardName": "Gamble"
+              }
+            ],
+            "kept": true
+          }
+        ]
+      },
+      {
+        "name": "blind_rootcause_gi32_keepland_b320",
+        "game_index": 32,
+        "seed": 881033,
+        "budget_ms": 320,
+        "flags": {
+          "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+          "MTG_COIN_TAVERN_LAND_REP": true
+        },
+        "result": {
+          "turn": 3,
+          "winner": "player"
+        },
+        "capped_turn": 3.0,
+        "aggregate_digest": "08531c2d066dd417",
+        "wall_ms": 2717,
+        "units": 45593,
+        "cpu_ms": 2715,
+        "free_average": 0.0,
+        "extra_average": 0.0,
+        "wins_row": "32 3 166e9897e850a2fd",
+        "trace_sha256": "503738112e4956acbf588cdb16bc567bdd8c991d43de0a9bef65bc1a0d6060fe",
+        "opening_hand": [
+          {
+            "card": 38,
+            "cardName": "Muddle the Mixture"
+          },
+          {
+            "card": 15,
+            "cardName": "Frenetic Efreet"
+          },
+          {
+            "card": 31,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 32,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 16,
+            "cardName": "Frenetic Efreet"
+          },
+          {
+            "card": 23,
+            "cardName": "Island"
+          },
+          {
+            "card": 19,
+            "cardName": "Gamble"
+          }
+        ],
+        "mulligan_sequence": [
+          {
+            "attempt": 0,
+            "hand": [
+              {
+                "card": 38,
+                "cardName": "Muddle the Mixture"
+              },
+              {
+                "card": 15,
+                "cardName": "Frenetic Efreet"
+              },
+              {
+                "card": 31,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 32,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 16,
+                "cardName": "Frenetic Efreet"
+              },
+              {
+                "card": 23,
+                "cardName": "Island"
+              },
+              {
+                "card": 19,
+                "cardName": "Gamble"
+              }
+            ],
+            "kept": true
+          }
+        ]
+      },
+      {
+        "name": "blind_rootcause_gi123_base_b320",
+        "game_index": 123,
+        "seed": 881124,
+        "budget_ms": 320,
+        "flags": {
+          "MTG_COIN_TAVERN_KEEP_ENGINE": false,
+          "MTG_COIN_TAVERN_LAND_REP": false
+        },
+        "result": {
+          "turn": 4,
+          "winner": "player"
+        },
+        "capped_turn": 4.0,
+        "aggregate_digest": "6a12d48dbece2204",
+        "wall_ms": 485014,
+        "units": 7186866,
+        "cpu_ms": 484984,
+        "free_average": 0.0,
+        "extra_average": 2.0,
+        "wins_row": "123 4 fbe252cc0b38bac5",
+        "trace_sha256": "08c2e489b3bcb34b0b595306f40c1fc543cb213b078a0b2185340e5a6702bcb4",
+        "opening_hand": [
+          {
+            "card": 6,
+            "cardName": "Chance Encounter"
+          },
+          {
+            "card": 13,
+            "cardName": "Forbidden Orchard"
+          },
+          {
+            "card": 31,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 48,
+            "cardName": "Stitch in Time"
+          },
+          {
+            "card": 32,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 1,
+            "cardName": "Braingeyser"
+          },
+          {
+            "card": 19,
+            "cardName": "Gamble"
+          }
+        ],
+        "mulligan_sequence": [
+          {
+            "attempt": 0,
+            "hand": [
+              {
+                "card": 6,
+                "cardName": "Chance Encounter"
+              },
+              {
+                "card": 13,
+                "cardName": "Forbidden Orchard"
+              },
+              {
+                "card": 31,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 48,
+                "cardName": "Stitch in Time"
+              },
+              {
+                "card": 32,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 1,
+                "cardName": "Braingeyser"
+              },
+              {
+                "card": 19,
+                "cardName": "Gamble"
+              }
+            ],
+            "kept": true
+          }
+        ]
+      },
+      {
+        "name": "blind_rootcause_gi123_keep_b320",
+        "game_index": 123,
+        "seed": 881124,
+        "budget_ms": 320,
+        "flags": {
+          "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+          "MTG_COIN_TAVERN_LAND_REP": false
+        },
+        "result": {
+          "turn": null,
+          "winner": "none"
+        },
+        "capped_turn": 9.0,
+        "aggregate_digest": "725eb3a72bf44a6c",
+        "wall_ms": 41220,
+        "units": 709530,
+        "cpu_ms": 41218,
+        "free_average": 0.0,
+        "extra_average": 0.0,
+        "wins_row": "123 -1 8a533f043784b195",
+        "trace_sha256": "068340135479acda69c03b7f7aa00e52405eee3a869bf6fb9243a21dafbe453c",
+        "opening_hand": [
+          {
+            "card": 6,
+            "cardName": "Chance Encounter"
+          },
+          {
+            "card": 13,
+            "cardName": "Forbidden Orchard"
+          },
+          {
+            "card": 31,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 48,
+            "cardName": "Stitch in Time"
+          },
+          {
+            "card": 32,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 1,
+            "cardName": "Braingeyser"
+          },
+          {
+            "card": 19,
+            "cardName": "Gamble"
+          }
+        ],
+        "mulligan_sequence": [
+          {
+            "attempt": 0,
+            "hand": [
+              {
+                "card": 6,
+                "cardName": "Chance Encounter"
+              },
+              {
+                "card": 13,
+                "cardName": "Forbidden Orchard"
+              },
+              {
+                "card": 31,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 48,
+                "cardName": "Stitch in Time"
+              },
+              {
+                "card": 32,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 1,
+                "cardName": "Braingeyser"
+              },
+              {
+                "card": 19,
+                "cardName": "Gamble"
+              }
+            ],
+            "kept": true
+          }
+        ]
+      },
+      {
+        "name": "blind_rootcause_gi123_keepland_b320",
+        "game_index": 123,
+        "seed": 881124,
+        "budget_ms": 320,
+        "flags": {
+          "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+          "MTG_COIN_TAVERN_LAND_REP": true
+        },
+        "result": {
+          "turn": null,
+          "winner": "none"
+        },
+        "capped_turn": 9.0,
+        "aggregate_digest": "00b2766178f1c74a",
+        "wall_ms": 26980,
+        "units": 431248,
+        "cpu_ms": 26979,
+        "free_average": 0.0,
+        "extra_average": 0.0,
+        "wins_row": "123 -1 c25ee76607925071",
+        "trace_sha256": "3faa076b8ff6c79a5dc945e1f3a778c63d27701ad2eae709f19131dad8206e0b",
+        "opening_hand": [
+          {
+            "card": 6,
+            "cardName": "Chance Encounter"
+          },
+          {
+            "card": 13,
+            "cardName": "Forbidden Orchard"
+          },
+          {
+            "card": 31,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 48,
+            "cardName": "Stitch in Time"
+          },
+          {
+            "card": 32,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 1,
+            "cardName": "Braingeyser"
+          },
+          {
+            "card": 19,
+            "cardName": "Gamble"
+          }
+        ],
+        "mulligan_sequence": [
+          {
+            "attempt": 0,
+            "hand": [
+              {
+                "card": 6,
+                "cardName": "Chance Encounter"
+              },
+              {
+                "card": 13,
+                "cardName": "Forbidden Orchard"
+              },
+              {
+                "card": 31,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 48,
+                "cardName": "Stitch in Time"
+              },
+              {
+                "card": 32,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 1,
+                "cardName": "Braingeyser"
+              },
+              {
+                "card": 19,
+                "cardName": "Gamble"
+              }
+            ],
+            "kept": true
+          }
+        ]
+      },
+      {
+        "name": "blind_rootcause_gi125_base_b320",
+        "game_index": 125,
+        "seed": 881126,
+        "budget_ms": 320,
+        "flags": {
+          "MTG_COIN_TAVERN_KEEP_ENGINE": false,
+          "MTG_COIN_TAVERN_LAND_REP": false
+        },
+        "result": {
+          "turn": 4,
+          "winner": "player"
+        },
+        "capped_turn": 4.0,
+        "aggregate_digest": "755ad96d42187a37",
+        "wall_ms": 700846,
+        "units": 7460274,
+        "cpu_ms": 700806,
+        "free_average": 0.0,
+        "extra_average": 0.0,
+        "wins_row": "125 4 c4b40d3087ecac7e",
+        "trace_sha256": "f71c7a2e4fff25938508267b61f97b565029abce3779a6fe5a71a09676e4fdcf",
+        "opening_hand": [
+          {
+            "card": 26,
+            "cardName": "Krark's Thumb"
+          },
+          {
+            "card": 56,
+            "cardName": "Tavern Scoundrel"
+          },
+          {
+            "card": 44,
+            "cardName": "Steam Vents"
+          },
+          {
+            "card": 31,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 52,
+            "cardName": "Sulfur Falls"
+          },
+          {
+            "card": 19,
+            "cardName": "Gamble"
+          },
+          {
+            "card": 38,
+            "cardName": "Muddle the Mixture"
+          }
+        ],
+        "mulligan_sequence": [
+          {
+            "attempt": 0,
+            "hand": [
+              {
+                "card": 26,
+                "cardName": "Krark's Thumb"
+              },
+              {
+                "card": 56,
+                "cardName": "Tavern Scoundrel"
+              },
+              {
+                "card": 44,
+                "cardName": "Steam Vents"
+              },
+              {
+                "card": 31,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 52,
+                "cardName": "Sulfur Falls"
+              },
+              {
+                "card": 19,
+                "cardName": "Gamble"
+              },
+              {
+                "card": 38,
+                "cardName": "Muddle the Mixture"
+              }
+            ],
+            "kept": true
+          }
+        ]
+      },
+      {
+        "name": "blind_rootcause_gi125_keep_b320",
+        "game_index": 125,
+        "seed": 881126,
+        "budget_ms": 320,
+        "flags": {
+          "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+          "MTG_COIN_TAVERN_LAND_REP": false
+        },
+        "result": {
+          "turn": 7,
+          "winner": "player"
+        },
+        "capped_turn": 7.0,
+        "aggregate_digest": "a92ae1bfa58acc21",
+        "wall_ms": 110112,
+        "units": 1350902,
+        "cpu_ms": 110051,
+        "free_average": 0.0,
+        "extra_average": 0.0,
+        "wins_row": "125 7 02780e47f25683b4",
+        "trace_sha256": "a68924da0faeecd0cac03379979af9510ec2a5ad67fde47013cb5f7f3fcc0419",
+        "opening_hand": [
+          {
+            "card": 26,
+            "cardName": "Krark's Thumb"
+          },
+          {
+            "card": 56,
+            "cardName": "Tavern Scoundrel"
+          },
+          {
+            "card": 44,
+            "cardName": "Steam Vents"
+          },
+          {
+            "card": 31,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 52,
+            "cardName": "Sulfur Falls"
+          },
+          {
+            "card": 19,
+            "cardName": "Gamble"
+          },
+          {
+            "card": 38,
+            "cardName": "Muddle the Mixture"
+          }
+        ],
+        "mulligan_sequence": [
+          {
+            "attempt": 0,
+            "hand": [
+              {
+                "card": 26,
+                "cardName": "Krark's Thumb"
+              },
+              {
+                "card": 56,
+                "cardName": "Tavern Scoundrel"
+              },
+              {
+                "card": 44,
+                "cardName": "Steam Vents"
+              },
+              {
+                "card": 31,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 52,
+                "cardName": "Sulfur Falls"
+              },
+              {
+                "card": 19,
+                "cardName": "Gamble"
+              },
+              {
+                "card": 38,
+                "cardName": "Muddle the Mixture"
+              }
+            ],
+            "kept": true
+          }
+        ]
+      },
+      {
+        "name": "blind_rootcause_gi125_keepland_b320",
+        "game_index": 125,
+        "seed": 881126,
+        "budget_ms": 320,
+        "flags": {
+          "MTG_COIN_TAVERN_KEEP_ENGINE": true,
+          "MTG_COIN_TAVERN_LAND_REP": true
+        },
+        "result": {
+          "turn": 7,
+          "winner": "player"
+        },
+        "capped_turn": 7.0,
+        "aggregate_digest": "daaca87a5a0f8598",
+        "wall_ms": 38567,
+        "units": 444745,
+        "cpu_ms": 38564,
+        "free_average": 0.0,
+        "extra_average": 0.0,
+        "wins_row": "125 7 90f36d0fa7362a91",
+        "trace_sha256": "507c7024026afc5332a32092d6e44dd4563f31b711316fc1c4d1e8a9444f5bde",
+        "opening_hand": [
+          {
+            "card": 26,
+            "cardName": "Krark's Thumb"
+          },
+          {
+            "card": 56,
+            "cardName": "Tavern Scoundrel"
+          },
+          {
+            "card": 44,
+            "cardName": "Steam Vents"
+          },
+          {
+            "card": 31,
+            "cardName": "Mountain"
+          },
+          {
+            "card": 52,
+            "cardName": "Sulfur Falls"
+          },
+          {
+            "card": 19,
+            "cardName": "Gamble"
+          },
+          {
+            "card": 38,
+            "cardName": "Muddle the Mixture"
+          }
+        ],
+        "mulligan_sequence": [
+          {
+            "attempt": 0,
+            "hand": [
+              {
+                "card": 26,
+                "cardName": "Krark's Thumb"
+              },
+              {
+                "card": 56,
+                "cardName": "Tavern Scoundrel"
+              },
+              {
+                "card": 44,
+                "cardName": "Steam Vents"
+              },
+              {
+                "card": 31,
+                "cardName": "Mountain"
+              },
+              {
+                "card": 52,
+                "cardName": "Sulfur Falls"
+              },
+              {
+                "card": 19,
+                "cardName": "Gamble"
+              },
+              {
+                "card": 38,
+                "cardName": "Muddle the Mixture"
+              }
+            ],
+            "kept": true
+          }
+        ]
+      }
+    ],
+    "paired_differences": [
+      {
+        "budget_ms": 80,
+        "game_index": 14,
+        "arm": "keep",
+        "opening_hand_equal": true,
+        "mulligan_sequence_equal": true,
+        "first_differing_phase": null
+      },
+      {
+        "budget_ms": 80,
+        "game_index": 14,
+        "arm": "keepland",
+        "opening_hand_equal": true,
+        "mulligan_sequence_equal": true,
+        "first_differing_phase": null
+      },
+      {
+        "budget_ms": 80,
+        "game_index": 32,
+        "arm": "keep",
+        "opening_hand_equal": true,
+        "mulligan_sequence_equal": true,
+        "first_differing_phase": null
+      },
+      {
+        "budget_ms": 80,
+        "game_index": 32,
+        "arm": "keepland",
+        "opening_hand_equal": true,
+        "mulligan_sequence_equal": true,
+        "first_differing_phase": null
+      },
+      {
+        "budget_ms": 80,
+        "game_index": 123,
+        "arm": "keep",
+        "opening_hand_equal": true,
+        "mulligan_sequence_equal": true,
+        "first_differing_phase": {
+          "index": 8,
+          "base": {
+            "actions": [
+              {
+                "ability": "tap for mana; create opponent Spirit",
+                "card": 13,
+                "cardName": "Forbidden Orchard",
+                "type": "ABILITY"
+              }
+            ],
+            "boardAfter": {
+              "battlefield": [
+                {
+                  "card": 13,
+                  "cardName": "Forbidden Orchard",
+                  "isLand": true,
+                  "tapped": true
+                },
+                {
+                  "card": 32,
+                  "cardName": "Mountain",
+                  "isLand": true,
+                  "tapped": false
+                },
+                {
+                  "card": 56,
+                  "cardName": "Tavern Scoundrel",
+                  "isLand": false,
+                  "tapped": false
+                }
+              ],
+              "graveyard": [
+                31,
+                19
+              ],
+              "hand": [
+                6,
+                48,
+                1,
+                50,
+                49
+              ],
+              "opponentBattlefield": [
+                {
+                  "card": 500000,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 100058,
+                  "cardName": "Remote Farm",
+                  "isLand": true,
+                  "tapped": false
+                },
+                {
+                  "card": 100049,
+                  "cardName": "Plains",
+                  "isLand": true,
+                  "tapped": false
+                },
+                {
+                  "card": 1000,
+                  "cardName": "1/1 Spirit Token",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 500001,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 1001,
+                  "cardName": "1/1 Spirit Token",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 500002,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 1002,
+                  "cardName": "1/1 Spirit Token",
+                  "isLand": false,
+                  "tapped": false
+                }
+              ],
+              "opponentLife": 20,
+              "playerLife": 20,
+              "staged": []
+            },
+            "phase": "MAIN_1",
+            "turn": 3
+          },
+          "arm": {
+            "actions": [
+              {
+                "ability": "tap for mana; create opponent Spirit",
+                "card": 13,
+                "cardName": "Forbidden Orchard",
+                "type": "ABILITY"
+              },
+              {
+                "ability": "sacrifice another permanent: flip a coin",
+                "card": 56,
+                "cardName": "Tavern Scoundrel",
+                "type": "ABILITY"
+              }
+            ],
+            "boardAfter": {
+              "battlefield": [
+                {
+                  "card": 32,
+                  "cardName": "Mountain",
+                  "isLand": true,
+                  "tapped": false
+                },
+                {
+                  "card": 56,
+                  "cardName": "Tavern Scoundrel",
+                  "isLand": false,
+                  "tapped": true
+                }
+              ],
+              "graveyard": [
+                31,
+                19,
+                13
+              ],
+              "hand": [
+                6,
+                48,
+                1,
+                50,
+                49
+              ],
+              "opponentBattlefield": [
+                {
+                  "card": 500000,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 100058,
+                  "cardName": "Remote Farm",
+                  "isLand": true,
+                  "tapped": false
+                },
+                {
+                  "card": 100049,
+                  "cardName": "Plains",
+                  "isLand": true,
+                  "tapped": false
+                },
+                {
+                  "card": 1000,
+                  "cardName": "1/1 Spirit Token",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 500001,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 1001,
+                  "cardName": "1/1 Spirit Token",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 500002,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 1002,
+                  "cardName": "1/1 Spirit Token",
+                  "isLand": false,
+                  "tapped": false
+                }
+              ],
+              "opponentLife": 20,
+              "playerLife": 20,
+              "staged": []
+            },
+            "phase": "MAIN_1",
+            "turn": 3
+          }
+        }
+      },
+      {
+        "budget_ms": 80,
+        "game_index": 123,
+        "arm": "keepland",
+        "opening_hand_equal": true,
+        "mulligan_sequence_equal": true,
+        "first_differing_phase": {
+          "index": 8,
+          "base": {
+            "actions": [
+              {
+                "ability": "tap for mana; create opponent Spirit",
+                "card": 13,
+                "cardName": "Forbidden Orchard",
+                "type": "ABILITY"
+              }
+            ],
+            "boardAfter": {
+              "battlefield": [
+                {
+                  "card": 13,
+                  "cardName": "Forbidden Orchard",
+                  "isLand": true,
+                  "tapped": true
+                },
+                {
+                  "card": 32,
+                  "cardName": "Mountain",
+                  "isLand": true,
+                  "tapped": false
+                },
+                {
+                  "card": 56,
+                  "cardName": "Tavern Scoundrel",
+                  "isLand": false,
+                  "tapped": false
+                }
+              ],
+              "graveyard": [
+                31,
+                19
+              ],
+              "hand": [
+                6,
+                48,
+                1,
+                50,
+                49
+              ],
+              "opponentBattlefield": [
+                {
+                  "card": 500000,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 100058,
+                  "cardName": "Remote Farm",
+                  "isLand": true,
+                  "tapped": false
+                },
+                {
+                  "card": 100049,
+                  "cardName": "Plains",
+                  "isLand": true,
+                  "tapped": false
+                },
+                {
+                  "card": 1000,
+                  "cardName": "1/1 Spirit Token",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 500001,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 1001,
+                  "cardName": "1/1 Spirit Token",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 500002,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 1002,
+                  "cardName": "1/1 Spirit Token",
+                  "isLand": false,
+                  "tapped": false
+                }
+              ],
+              "opponentLife": 20,
+              "playerLife": 20,
+              "staged": []
+            },
+            "phase": "MAIN_1",
+            "turn": 3
+          },
+          "arm": {
+            "actions": [
+              {
+                "ability": "tap for mana; create opponent Spirit",
+                "card": 13,
+                "cardName": "Forbidden Orchard",
+                "type": "ABILITY"
+              },
+              {
+                "ability": "sacrifice another permanent: flip a coin",
+                "card": 56,
+                "cardName": "Tavern Scoundrel",
+                "type": "ABILITY"
+              }
+            ],
+            "boardAfter": {
+              "battlefield": [
+                {
+                  "card": 13,
+                  "cardName": "Forbidden Orchard",
+                  "isLand": true,
+                  "tapped": true
+                },
+                {
+                  "card": 56,
+                  "cardName": "Tavern Scoundrel",
+                  "isLand": false,
+                  "tapped": true
+                }
+              ],
+              "graveyard": [
+                31,
+                19,
+                32
+              ],
+              "hand": [
+                6,
+                48,
+                1,
+                50,
+                49
+              ],
+              "opponentBattlefield": [
+                {
+                  "card": 500000,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 100058,
+                  "cardName": "Remote Farm",
+                  "isLand": true,
+                  "tapped": false
+                },
+                {
+                  "card": 100049,
+                  "cardName": "Plains",
+                  "isLand": true,
+                  "tapped": false
+                },
+                {
+                  "card": 1000,
+                  "cardName": "1/1 Spirit Token",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 500001,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 1001,
+                  "cardName": "1/1 Spirit Token",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 500002,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 1002,
+                  "cardName": "1/1 Spirit Token",
+                  "isLand": false,
+                  "tapped": false
+                }
+              ],
+              "opponentLife": 20,
+              "playerLife": 20,
+              "staged": []
+            },
+            "phase": "MAIN_1",
+            "turn": 3
+          }
+        }
+      },
+      {
+        "budget_ms": 80,
+        "game_index": 125,
+        "arm": "keep",
+        "opening_hand_equal": true,
+        "mulligan_sequence_equal": true,
+        "first_differing_phase": {
+          "index": 0,
+          "base": {
+            "actions": [
+              {
+                "card": 44,
+                "cardName": "Steam Vents",
+                "type": "PLAY_LAND"
+              },
+              {
+                "card": 19,
+                "cardName": "Gamble",
+                "manaPaid": "{R}",
+                "type": "CAST_SPELL"
+              },
+              {
+                "bottomed": [],
+                "kept": [
+                  57
+                ],
+                "lookedAt": [
+                  {
+                    "card": 57,
+                    "cardName": "Tavern Scoundrel",
+                    "to": "to hand"
+                  }
+                ],
+                "source": "Gamble (searched)",
+                "type": "REVEAL"
+              },
+              {
+                "card": 38,
+                "cardName": "Muddle the Mixture",
+                "type": "DISCARD"
+              }
+            ],
+            "boardAfter": {
+              "battlefield": [
+                {
+                  "card": 44,
+                  "cardName": "Steam Vents",
+                  "isLand": true,
+                  "tapped": true
+                }
+              ],
+              "graveyard": [
+                38,
+                19
+              ],
+              "hand": [
+                26,
+                56,
+                31,
+                52,
+                57
+              ],
+              "opponentBattlefield": [
+                {
+                  "card": 500000,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                }
+              ],
+              "opponentLife": 20,
+              "playerLife": 18,
+              "staged": []
+            },
+            "phase": "MAIN_1",
+            "turn": 1
+          },
+          "arm": {
+            "actions": [
+              {
+                "card": 44,
+                "cardName": "Steam Vents",
+                "type": "PLAY_LAND"
+              }
+            ],
+            "boardAfter": {
+              "battlefield": [
+                {
+                  "card": 44,
+                  "cardName": "Steam Vents",
+                  "isLand": true,
+                  "tapped": false
+                }
+              ],
+              "graveyard": [],
+              "hand": [
+                26,
+                56,
+                31,
+                52,
+                19,
+                38
+              ],
+              "opponentBattlefield": [
+                {
+                  "card": 500000,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                }
+              ],
+              "opponentLife": 20,
+              "playerLife": 18,
+              "staged": []
+            },
+            "phase": "MAIN_1",
+            "turn": 1
+          }
+        }
+      },
+      {
+        "budget_ms": 80,
+        "game_index": 125,
+        "arm": "keepland",
+        "opening_hand_equal": true,
+        "mulligan_sequence_equal": true,
+        "first_differing_phase": {
+          "index": 0,
+          "base": {
+            "actions": [
+              {
+                "card": 44,
+                "cardName": "Steam Vents",
+                "type": "PLAY_LAND"
+              },
+              {
+                "card": 19,
+                "cardName": "Gamble",
+                "manaPaid": "{R}",
+                "type": "CAST_SPELL"
+              },
+              {
+                "bottomed": [],
+                "kept": [
+                  57
+                ],
+                "lookedAt": [
+                  {
+                    "card": 57,
+                    "cardName": "Tavern Scoundrel",
+                    "to": "to hand"
+                  }
+                ],
+                "source": "Gamble (searched)",
+                "type": "REVEAL"
+              },
+              {
+                "card": 38,
+                "cardName": "Muddle the Mixture",
+                "type": "DISCARD"
+              }
+            ],
+            "boardAfter": {
+              "battlefield": [
+                {
+                  "card": 44,
+                  "cardName": "Steam Vents",
+                  "isLand": true,
+                  "tapped": true
+                }
+              ],
+              "graveyard": [
+                38,
+                19
+              ],
+              "hand": [
+                26,
+                56,
+                31,
+                52,
+                57
+              ],
+              "opponentBattlefield": [
+                {
+                  "card": 500000,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                }
+              ],
+              "opponentLife": 20,
+              "playerLife": 18,
+              "staged": []
+            },
+            "phase": "MAIN_1",
+            "turn": 1
+          },
+          "arm": {
+            "actions": [
+              {
+                "card": 44,
+                "cardName": "Steam Vents",
+                "type": "PLAY_LAND"
+              }
+            ],
+            "boardAfter": {
+              "battlefield": [
+                {
+                  "card": 44,
+                  "cardName": "Steam Vents",
+                  "isLand": true,
+                  "tapped": false
+                }
+              ],
+              "graveyard": [],
+              "hand": [
+                26,
+                56,
+                31,
+                52,
+                19,
+                38
+              ],
+              "opponentBattlefield": [
+                {
+                  "card": 500000,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                }
+              ],
+              "opponentLife": 20,
+              "playerLife": 18,
+              "staged": []
+            },
+            "phase": "MAIN_1",
+            "turn": 1
+          }
+        }
+      },
+      {
+        "budget_ms": 320,
+        "game_index": 14,
+        "arm": "keep",
+        "opening_hand_equal": true,
+        "mulligan_sequence_equal": true,
+        "first_differing_phase": null
+      },
+      {
+        "budget_ms": 320,
+        "game_index": 14,
+        "arm": "keepland",
+        "opening_hand_equal": true,
+        "mulligan_sequence_equal": true,
+        "first_differing_phase": null
+      },
+      {
+        "budget_ms": 320,
+        "game_index": 32,
+        "arm": "keep",
+        "opening_hand_equal": true,
+        "mulligan_sequence_equal": true,
+        "first_differing_phase": null
+      },
+      {
+        "budget_ms": 320,
+        "game_index": 32,
+        "arm": "keepland",
+        "opening_hand_equal": true,
+        "mulligan_sequence_equal": true,
+        "first_differing_phase": null
+      },
+      {
+        "budget_ms": 320,
+        "game_index": 123,
+        "arm": "keep",
+        "opening_hand_equal": true,
+        "mulligan_sequence_equal": true,
+        "first_differing_phase": {
+          "index": 8,
+          "base": {
+            "actions": [
+              {
+                "ability": "tap for mana; create opponent Spirit",
+                "card": 13,
+                "cardName": "Forbidden Orchard",
+                "type": "ABILITY"
+              }
+            ],
+            "boardAfter": {
+              "battlefield": [
+                {
+                  "card": 13,
+                  "cardName": "Forbidden Orchard",
+                  "isLand": true,
+                  "tapped": true
+                },
+                {
+                  "card": 32,
+                  "cardName": "Mountain",
+                  "isLand": true,
+                  "tapped": false
+                },
+                {
+                  "card": 56,
+                  "cardName": "Tavern Scoundrel",
+                  "isLand": false,
+                  "tapped": false
+                }
+              ],
+              "graveyard": [
+                31,
+                19
+              ],
+              "hand": [
+                6,
+                48,
+                1,
+                50,
+                49
+              ],
+              "opponentBattlefield": [
+                {
+                  "card": 500000,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 100058,
+                  "cardName": "Remote Farm",
+                  "isLand": true,
+                  "tapped": false
+                },
+                {
+                  "card": 100049,
+                  "cardName": "Plains",
+                  "isLand": true,
+                  "tapped": false
+                },
+                {
+                  "card": 1000,
+                  "cardName": "1/1 Spirit Token",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 500001,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 1001,
+                  "cardName": "1/1 Spirit Token",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 500002,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 1002,
+                  "cardName": "1/1 Spirit Token",
+                  "isLand": false,
+                  "tapped": false
+                }
+              ],
+              "opponentLife": 20,
+              "playerLife": 20,
+              "staged": []
+            },
+            "phase": "MAIN_1",
+            "turn": 3
+          },
+          "arm": {
+            "actions": [
+              {
+                "ability": "tap for mana; create opponent Spirit",
+                "card": 13,
+                "cardName": "Forbidden Orchard",
+                "type": "ABILITY"
+              },
+              {
+                "ability": "sacrifice another permanent: flip a coin",
+                "card": 56,
+                "cardName": "Tavern Scoundrel",
+                "type": "ABILITY"
+              }
+            ],
+            "boardAfter": {
+              "battlefield": [
+                {
+                  "card": 32,
+                  "cardName": "Mountain",
+                  "isLand": true,
+                  "tapped": false
+                },
+                {
+                  "card": 56,
+                  "cardName": "Tavern Scoundrel",
+                  "isLand": false,
+                  "tapped": true
+                }
+              ],
+              "graveyard": [
+                31,
+                19,
+                13
+              ],
+              "hand": [
+                6,
+                48,
+                1,
+                50,
+                49
+              ],
+              "opponentBattlefield": [
+                {
+                  "card": 500000,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 100058,
+                  "cardName": "Remote Farm",
+                  "isLand": true,
+                  "tapped": false
+                },
+                {
+                  "card": 100049,
+                  "cardName": "Plains",
+                  "isLand": true,
+                  "tapped": false
+                },
+                {
+                  "card": 1000,
+                  "cardName": "1/1 Spirit Token",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 500001,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 1001,
+                  "cardName": "1/1 Spirit Token",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 500002,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 1002,
+                  "cardName": "1/1 Spirit Token",
+                  "isLand": false,
+                  "tapped": false
+                }
+              ],
+              "opponentLife": 20,
+              "playerLife": 20,
+              "staged": []
+            },
+            "phase": "MAIN_1",
+            "turn": 3
+          }
+        }
+      },
+      {
+        "budget_ms": 320,
+        "game_index": 123,
+        "arm": "keepland",
+        "opening_hand_equal": true,
+        "mulligan_sequence_equal": true,
+        "first_differing_phase": {
+          "index": 8,
+          "base": {
+            "actions": [
+              {
+                "ability": "tap for mana; create opponent Spirit",
+                "card": 13,
+                "cardName": "Forbidden Orchard",
+                "type": "ABILITY"
+              }
+            ],
+            "boardAfter": {
+              "battlefield": [
+                {
+                  "card": 13,
+                  "cardName": "Forbidden Orchard",
+                  "isLand": true,
+                  "tapped": true
+                },
+                {
+                  "card": 32,
+                  "cardName": "Mountain",
+                  "isLand": true,
+                  "tapped": false
+                },
+                {
+                  "card": 56,
+                  "cardName": "Tavern Scoundrel",
+                  "isLand": false,
+                  "tapped": false
+                }
+              ],
+              "graveyard": [
+                31,
+                19
+              ],
+              "hand": [
+                6,
+                48,
+                1,
+                50,
+                49
+              ],
+              "opponentBattlefield": [
+                {
+                  "card": 500000,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 100058,
+                  "cardName": "Remote Farm",
+                  "isLand": true,
+                  "tapped": false
+                },
+                {
+                  "card": 100049,
+                  "cardName": "Plains",
+                  "isLand": true,
+                  "tapped": false
+                },
+                {
+                  "card": 1000,
+                  "cardName": "1/1 Spirit Token",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 500001,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 1001,
+                  "cardName": "1/1 Spirit Token",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 500002,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 1002,
+                  "cardName": "1/1 Spirit Token",
+                  "isLand": false,
+                  "tapped": false
+                }
+              ],
+              "opponentLife": 20,
+              "playerLife": 20,
+              "staged": []
+            },
+            "phase": "MAIN_1",
+            "turn": 3
+          },
+          "arm": {
+            "actions": [
+              {
+                "ability": "tap for mana; create opponent Spirit",
+                "card": 13,
+                "cardName": "Forbidden Orchard",
+                "type": "ABILITY"
+              },
+              {
+                "ability": "sacrifice another permanent: flip a coin",
+                "card": 56,
+                "cardName": "Tavern Scoundrel",
+                "type": "ABILITY"
+              }
+            ],
+            "boardAfter": {
+              "battlefield": [
+                {
+                  "card": 13,
+                  "cardName": "Forbidden Orchard",
+                  "isLand": true,
+                  "tapped": true
+                },
+                {
+                  "card": 56,
+                  "cardName": "Tavern Scoundrel",
+                  "isLand": false,
+                  "tapped": true
+                }
+              ],
+              "graveyard": [
+                31,
+                19,
+                32
+              ],
+              "hand": [
+                6,
+                48,
+                1,
+                50,
+                49
+              ],
+              "opponentBattlefield": [
+                {
+                  "card": 500000,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 100058,
+                  "cardName": "Remote Farm",
+                  "isLand": true,
+                  "tapped": false
+                },
+                {
+                  "card": 100049,
+                  "cardName": "Plains",
+                  "isLand": true,
+                  "tapped": false
+                },
+                {
+                  "card": 1000,
+                  "cardName": "1/1 Spirit Token",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 500001,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 1001,
+                  "cardName": "1/1 Spirit Token",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 500002,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                },
+                {
+                  "card": 1002,
+                  "cardName": "1/1 Spirit Token",
+                  "isLand": false,
+                  "tapped": false
+                }
+              ],
+              "opponentLife": 20,
+              "playerLife": 20,
+              "staged": []
+            },
+            "phase": "MAIN_1",
+            "turn": 3
+          }
+        }
+      },
+      {
+        "budget_ms": 320,
+        "game_index": 125,
+        "arm": "keep",
+        "opening_hand_equal": true,
+        "mulligan_sequence_equal": true,
+        "first_differing_phase": {
+          "index": 0,
+          "base": {
+            "actions": [
+              {
+                "card": 44,
+                "cardName": "Steam Vents",
+                "type": "PLAY_LAND"
+              },
+              {
+                "card": 19,
+                "cardName": "Gamble",
+                "manaPaid": "{R}",
+                "type": "CAST_SPELL"
+              },
+              {
+                "bottomed": [],
+                "kept": [
+                  57
+                ],
+                "lookedAt": [
+                  {
+                    "card": 57,
+                    "cardName": "Tavern Scoundrel",
+                    "to": "to hand"
+                  }
+                ],
+                "source": "Gamble (searched)",
+                "type": "REVEAL"
+              },
+              {
+                "card": 38,
+                "cardName": "Muddle the Mixture",
+                "type": "DISCARD"
+              }
+            ],
+            "boardAfter": {
+              "battlefield": [
+                {
+                  "card": 44,
+                  "cardName": "Steam Vents",
+                  "isLand": true,
+                  "tapped": true
+                }
+              ],
+              "graveyard": [
+                38,
+                19
+              ],
+              "hand": [
+                26,
+                56,
+                31,
+                52,
+                57
+              ],
+              "opponentBattlefield": [
+                {
+                  "card": 500000,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                }
+              ],
+              "opponentLife": 20,
+              "playerLife": 18,
+              "staged": []
+            },
+            "phase": "MAIN_1",
+            "turn": 1
+          },
+          "arm": {
+            "actions": [
+              {
+                "card": 44,
+                "cardName": "Steam Vents",
+                "type": "PLAY_LAND"
+              }
+            ],
+            "boardAfter": {
+              "battlefield": [
+                {
+                  "card": 44,
+                  "cardName": "Steam Vents",
+                  "isLand": true,
+                  "tapped": false
+                }
+              ],
+              "graveyard": [],
+              "hand": [
+                26,
+                56,
+                31,
+                52,
+                19,
+                38
+              ],
+              "opponentBattlefield": [
+                {
+                  "card": 500000,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                }
+              ],
+              "opponentLife": 20,
+              "playerLife": 18,
+              "staged": []
+            },
+            "phase": "MAIN_1",
+            "turn": 1
+          }
+        }
+      },
+      {
+        "budget_ms": 320,
+        "game_index": 125,
+        "arm": "keepland",
+        "opening_hand_equal": true,
+        "mulligan_sequence_equal": true,
+        "first_differing_phase": {
+          "index": 0,
+          "base": {
+            "actions": [
+              {
+                "card": 44,
+                "cardName": "Steam Vents",
+                "type": "PLAY_LAND"
+              },
+              {
+                "card": 19,
+                "cardName": "Gamble",
+                "manaPaid": "{R}",
+                "type": "CAST_SPELL"
+              },
+              {
+                "bottomed": [],
+                "kept": [
+                  57
+                ],
+                "lookedAt": [
+                  {
+                    "card": 57,
+                    "cardName": "Tavern Scoundrel",
+                    "to": "to hand"
+                  }
+                ],
+                "source": "Gamble (searched)",
+                "type": "REVEAL"
+              },
+              {
+                "card": 38,
+                "cardName": "Muddle the Mixture",
+                "type": "DISCARD"
+              }
+            ],
+            "boardAfter": {
+              "battlefield": [
+                {
+                  "card": 44,
+                  "cardName": "Steam Vents",
+                  "isLand": true,
+                  "tapped": true
+                }
+              ],
+              "graveyard": [
+                38,
+                19
+              ],
+              "hand": [
+                26,
+                56,
+                31,
+                52,
+                57
+              ],
+              "opponentBattlefield": [
+                {
+                  "card": 500000,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                }
+              ],
+              "opponentLife": 20,
+              "playerLife": 18,
+              "staged": []
+            },
+            "phase": "MAIN_1",
+            "turn": 1
+          },
+          "arm": {
+            "actions": [
+              {
+                "card": 44,
+                "cardName": "Steam Vents",
+                "type": "PLAY_LAND"
+              }
+            ],
+            "boardAfter": {
+              "battlefield": [
+                {
+                  "card": 44,
+                  "cardName": "Steam Vents",
+                  "isLand": true,
+                  "tapped": false
+                }
+              ],
+              "graveyard": [],
+              "hand": [
+                26,
+                56,
+                31,
+                52,
+                19,
+                38
+              ],
+              "opponentBattlefield": [
+                {
+                  "card": 500000,
+                  "cardName": "2/2 Creature",
+                  "isLand": false,
+                  "tapped": false
+                }
+              ],
+              "opponentLife": 20,
+              "playerLife": 18,
+              "staged": []
+            },
+            "phase": "MAIN_1",
+            "turn": 1
+          }
+        }
+      }
+    ]
+  }
 }

@@ -10,6 +10,7 @@
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 #include "core/WorkCounters.h"
+#include "mtg_test_seam.h"
 
 #include <array>
 #include <string>
@@ -124,6 +125,15 @@ TEST_CASE("observed suffix: exact entry guard rejects physical state and phase c
     CHECK_FALSE(TurnSolver::ObservedPhaseMatches(phase, other, true, 0));
     other = s;
     other.pending_extra_turns += 1;
+    CHECK_FALSE(TurnSolver::ObservedPhaseMatches(phase, other, true, 0));
+    other = s;
+    other.extra_turns_taken += 1;   // same round, distinct raw TurnSeq
+    CHECK_FALSE(TurnSolver::ObservedPhaseMatches(phase, other, true, 0));
+    other = s;
+    other.coin_flip_events_by_card.push_back({100, 1});
+    CHECK_FALSE(TurnSolver::ObservedPhaseMatches(phase, other, true, 0));
+    other = s;
+    other.coin_flip_salt += 1;
     CHECK_FALSE(TurnSolver::ObservedPhaseMatches(phase, other, true, 0));
     other = s;
     other.phase = Phase::PostCombatMain;
@@ -244,4 +254,100 @@ TEST_CASE("observed suffix: opt-in rollout capture preserves scalar and every wo
     CHECK(workctr::t_priced == priced);
     CHECK(gamework::Used() == units);
     gamework::End();
+}
+
+TEST_CASE("observed suffix: reused engine clears ownership even when the next game repeats its seed")
+{
+    const GameState entry = ObservedBoard();
+    const auto observed = ApplyObserved(entry, ObservedBolt(), true).trail;
+    REQUIRE(observed.Complete());
+    AIEngine engine;
+    engine.SetForcedMulligan(0, {});
+    for (int game = 0; game < 2; ++game)
+    {
+        MtgTestSeam::SetPendingObserved(engine, observed);
+        MtgTestSeam::CommitPhasePlan(engine, ObservedBolt(), true);
+        GameState next = ObservedBoard();
+        next.players[0].hand.clear();
+        engine.HandleMulligan(next, 5);
+        CHECK(next.game_seed == entry.game_seed);
+        CHECK(next.players[0].hand.size() == 7);
+        CHECK_FALSE(MtgTestSeam::PendingObserved(engine).Complete());
+        CHECK(MtgTestSeam::PendingObserved(engine).phases.empty());
+        CHECK(MtgTestSeam::CommittedPhases(engine) == 0);
+    }
+}
+
+TEST_CASE("observed suffix: decision rollout restores the real game's owned conditional payload")
+{
+    const GameState entry = ObservedBoard();
+    const auto observed = ApplyObserved(entry, ObservedBolt(), true).trail;
+    REQUIRE(observed.Complete());
+    AIEngine engine;
+    MtgTestSeam::SetPendingObserved(engine, observed);
+    MtgTestSeam::CommitPhasePlan(engine, ObservedBolt(), true);
+    const int trial_win = MtgTestSeam::RolloutFrom(engine, entry, 5, GameEngine::ResumeAt::End);
+    CHECK(trial_win == 5);
+    const auto& restored = MtgTestSeam::PendingObserved(engine);
+    REQUIRE(restored.Complete());
+    CHECK(restored.terminal == observed.terminal);
+    REQUIRE(restored.phases.size() == observed.phases.size());
+    CHECK(restored.phases.front().entry == observed.phases.front().entry);
+    CHECK(restored.phases.front().resolution_context == observed.phases.front().resolution_context);
+    CHECK(MtgTestSeam::CommittedPhases(engine) == 1);
+}
+
+TEST_CASE("observed suffix: outer lookahead preserves selected plan and every work counter")
+{
+    int depth = 1;
+    bool enforce = false;
+    SUBCASE("without a scalar table the winning simulation is retained") {}
+    SUBCASE("enforcing root may select a scalar-only cached result") { enforce = true; }
+    SUBCASE("deeper enforcing root may select a scalar-only cached result") { enforce = true; depth = 2; }
+    GameState s = ObservedBoard();
+    s.players[1].life = 6;
+    s.players[0].library.RawAt(0) = ObservedCard("Lightning Bolt", 3);
+    TurnSolver::ClearPerGameCaches();
+    gamework::Begin(0);
+    int plain_win = 0, plain_depth = 0;
+    const auto plain = TurnSolver::SolveWithLookahead(s, true, depth, 6, nullptr, enforce,
+                                                     false, nullptr, &plain_win, &plain_depth);
+    std::array<long long, workctr::kKinds> counts{};
+    for (int k = 0; k < workctr::kKinds; ++k) { counts[k] = workctr::t_n[k]; }
+    const long long priced = workctr::t_priced;
+    const long long units = gamework::Used();
+    gamework::End();
+    TurnSolver::ClearPerGameCaches();
+    gamework::Begin(0);
+    int captured_win = 0, captured_depth = 0;
+    TurnSolver::ObservedContinuation observed;
+    const auto captured = TurnSolver::SolveWithLookahead(s, true, depth, 6, nullptr, enforce,
+                                                        false, nullptr, &captured_win, &captured_depth,
+                                                        &observed);
+    CHECK(captured == plain);
+    CHECK(captured_win == plain_win);
+    CHECK(captured_depth == plain_depth);
+    for (int k = 0; k < workctr::kKinds; ++k) { CHECK(workctr::t_n[k] == counts[k]); }
+    CHECK(workctr::t_priced == priced);
+    CHECK(gamework::Used() == units);
+    gamework::End();
+    CHECK(captured_win == 5);
+    if (!enforce)
+    {
+        REQUIRE(observed.Complete());
+        CHECK(observed.win_turn == 5);
+        CHECK(OpponentHasLost(*observed.terminal));
+        CHECK_FALSE(observed.terminal->ActivePlayer().HasLost());
+        REQUIRE_FALSE(observed.phases.empty());
+        // The root candidate itself precedes this suffix; the payload starts at
+        // the future phase actually simulated by the selected leaf.
+        CHECK(observed.phases.front().entry->TurnSeq() == s.TurnSeq() + 1);
+        CHECK_FALSE(observed.phases.front().phase.verified);
+    }
+    else
+    {
+        CHECK_FALSE(observed.Complete());
+        CHECK(observed.phases.empty());
+        CHECK_FALSE(observed.terminal);
+    }
 }

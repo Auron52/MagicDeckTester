@@ -417,6 +417,15 @@ private:
     // this AIEngine by reference, so its play must not consume the real game's line).
     std::deque<TurnSolver::PhasePlan> m_committed_line;
 
+    // The selected fallback's actually simulated suffix. Capture only for now:
+    // this never populates m_committed_line or authorizes executor replay.
+    TurnSolver::ObservedContinuation m_pending_observed;
+    void ClearCommittedContinuation()
+    {
+        m_committed_line.clear();
+        m_pending_observed = {};
+    }
+
     // M2 FIXPOINT execution stamp: did the LAST TakeTurn call's execution draw cards in a
     // second main? Stamped by an exit guard in TakeTurn (cards_drawn_this_turn delta); read by
     // WantsSecondMainReentry after the call returns.
