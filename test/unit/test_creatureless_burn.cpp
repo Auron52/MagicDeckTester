@@ -191,6 +191,39 @@ TEST_CASE("Ascension's Wheel copy discards the first seven before the original d
     CHECK(CountGraveyard(s, "Wheel of Fortune") == 1); // copied spell is not a card
 }
 
+TEST_CASE("Ascension's original Wheel resolves after its copy empties the opponent library")
+{
+    BurnHeads heads;
+    for (int own_library_size : {13, 14})
+    {
+        GameState s = BurnState();
+        s.opponent_library_dealt = true;
+        BurnPut(s, "Pyromancer Ascension", 320).quest_counters = 2;
+        for (int i = 0; i < own_library_size; ++i)
+        { s.players[0].library.push_back(BurnCard("Mountain", 330 + i)); }
+        for (int i = 0; i < 7; ++i)
+        { s.players[1].library.push_back(BurnCard("Mountain", 350 + i)); }
+
+        StackEntry wheel;
+        wheel.type = StackEntry::EntryType::Spell;
+        wheel.source = BurnCard("Wheel of Fortune", 321);
+        wheel.controller_index = 0;
+        s.stack.push_back(wheel);
+        int copies = 0;
+        FireOnCastTriggers(s, BurnDef("Wheel of Fortune"), 3, &copies);
+        REQUIRE(copies == 1);
+        EffectHandler::PushCastTriggers(s, BurnDef("Wheel of Fortune"), 0, 321, copies);
+        ResolveStack(s);
+
+        CHECK(CountGraveyard(s, "Wheel of Fortune") == 1);
+        CHECK(s.players[1].hand.empty()); // the original discarded the copy's seven
+        CHECK(s.players[0].hand.size() == static_cast<std::size_t>(own_library_size - 7));
+        CHECK(s.player_lost_on_draw == (own_library_size == 13));
+        CHECK(s.opponent_decked);
+        CHECK(OpponentHasLost(s) == (own_library_size == 14));
+    }
+}
+
 TEST_CASE("Wheel discards and refills both opposing heads in 2HG")
 {
     for (int second_library_size : {8, 7})
