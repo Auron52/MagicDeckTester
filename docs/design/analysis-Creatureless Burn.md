@@ -40,8 +40,8 @@ Interaction cases for tests: Scepter may imprint Searing Blaze even when no oppo
 
 ## Pending stages
 
-1. Complete and review Ascension and Scepter, including their interactive decisions. Build, run cost and field audits, then re-run Stage 1 and the viewer static audit for all 16 cards.
-2. Run analyzer to generate the deck's initial play profile.
+1. Build the isolated branch and run the focused unit cases, including suspended Rift Bolt with Ascension at one versus two quest counters. Re-run the dynamic viewer sweep. Stage 1 static coverage, the viewer parameter audit, and both cost audits already pass.
+2. Run analyzer to generate the deck's initial play profile; measure the inherited Burn provider rules against generic-order and unpruned controls.
 3. Run all analyze-deck Stage 5 convergence checks, including Codex-play sweep. Fix and repeat until clean.
 4. Add deck to regression suite under the 3× Hinata cost rule before any expensive artifact generation.
 5. Exhaustive mulligan and value-leaf generation are later, user-initiated stages. This analysis stops after play verification and admission to all three regression tiers with accepted ground truth.
