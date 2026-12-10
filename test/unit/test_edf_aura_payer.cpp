@@ -106,9 +106,17 @@ Board1475 Make1475()
 TurnSolver::Plan SolveAp(const GameState& s, int arm)
 {
     heurarm::t_arm[heurarm::SOLVE_AURA_PAYER_CHECK] = static_cast<std::int8_t>(arm);
+    // The lever-off arm reproduces the old enumeration, so it also pins the payability walks' line
+    // binding off (MTG_WALK_LINE_SEQ / MTG_SPWF_LINE_HOLD, Sea ENUM-GAP fix): with it on, the walks
+    // already price this line the way the apply pays it, and the precondition no longer reproduces.
+    const std::int8_t walk = arm == 0 ? 0 : -1;
+    heurarm::t_arm[heurarm::WALK_LINE_SEQ]  = walk;
+    heurarm::t_arm[heurarm::SPWF_LINE_HOLD] = walk;
     const TurnSolver::Plan p = TurnSolver::Solve(s, /*is_pre_combat=*/true,
         TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, 0));
     heurarm::t_arm[heurarm::SOLVE_AURA_PAYER_CHECK] = -1;
+    heurarm::t_arm[heurarm::WALK_LINE_SEQ]  = -1;
+    heurarm::t_arm[heurarm::SPWF_LINE_HOLD] = -1;
     return p;
 }
 
