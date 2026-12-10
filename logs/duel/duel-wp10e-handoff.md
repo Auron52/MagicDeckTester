@@ -122,3 +122,29 @@ Files:
 ## 6. Measurements
 
 None yet.
+
+## 7. Session 2 (second agent, 2026-12-09)
+
+* Build done clean (build/scratch/duel/wp10e/build1.log); bins in wp10e/bin/. Fix fab03ea0a (WP10b tests :229/:356 expect
+  only the loop sweep; CI 48242103560 red) pushed; CI 48269134597 watched (log wp10e/ci_48269134597.log).
+* Filtered units (Duel WP10e*, Duel WP10b*): 14/14 pass, 731 assertions (wp10e/units_wp10e.log).
+* Chain wp10e/chain.sh (pid in chain.pid): units -> ident.sh (BOX.lock; identity/identity_result.txt) beside full units
+  (units_full.log) -> ab2.sh new = ONE pooled 1200-job batch (manifest ab/manifest_all.json = 840 main + 360 gauntlet_v2
+  new-deck jobs) -> ab_new/paired_vs_wp10b.txt and ab_new/paired_new_vs_wp10a.txt. Markers chain.DONE / chain.STOPPED,
+  stage log chain.log.
+* CI 48269134597 green. Identity 23/23 byte-identical; full mtg-test 4612/4612 pass. A/B (ab2.sh new) started ~11:04 UTC.
+  Prepared: wp10e/perdeck.py [main|new], replay/mkmanifest.py, replay/run.sh, replay/attribute.py.
+* A/B DONE (ONE pooled 1200-job batch, 11:03-16:51 UTC incl. lock wait). Main 840 vs WP10b: +0.018 se 0.005, 17 ->EE /
+  2 ->opp, 743 identical digests; CPU 0.851x. New decks vs WP10a (= WP10b+WP10e): +0.000 se 0.011, 8/8; CPU 0.825x.
+  Tables: wp10e/perdeck_main.txt, perdeck_new.txt.
+* Replays of all 35 flips reproduce the A/B digests 35/35 (both arms). Attribution (replay/attribution.txt) + a DIAGNOSTIC
+  replay with the own-turn macro switched off (diag/, MTG_DIAG_NO_LOOP_MACRO in an UNCOMMITTED scratch build, reverted;
+  the worktree's build/Release/mtg is that diag binary until the next build):
+  - opponent-turn loop sweep windows (macro-off game == new): main +11 -0, new decks +3 -0.
+  - own-turn macro (macro-off game == old): main +6 -2 (losses critter e042_g07, cyclone e057_g12: EE's Force of Vigor
+    choices change because the FoV scorer's forecast of EE's turns now contains the macro), new decks +3 -4 (losses
+    hydras e033/e043, landfall e058, merfolkturns e014: the OPPONENT's development forecast of EE's turns now includes the
+    macro and it plays around it).
+  - new decks, neither / WP10b: boars e061 +, merfolkturns e023 +, hydras e023 -, landfall e020 -, merfolkturns e017 -,
+    merfolkturns e076 - (WP10b only).
+* READY.txt written (wp10e/READY.txt).
