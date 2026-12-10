@@ -942,10 +942,12 @@ keep it OFF and require a full pooled tier measurement before any admission.
 The searched-main-2 solve memo clears under Donate's large decisions. On
 seed-91011/game-index-3 d3, the 16,384-entry default had 8 main-2 memo clears,
 35,167 hits and 138,662 misses. `MTG_SOLVE_MEMO_CAP=65536` reduced clears to
-2, increased hits to 38,570, and cut CPU from 59,356 to 24,136 ms, with the
-same win turn and digest; search units moved 1,085,429 -> 1,079,057. A
-262,144-entry cap removed the last clears but saved only another 436 ms on
-that hand, so 65,536 is the useful sampled knee.
+2 and increased hits to 38,570, with the same win turn and digest; search
+units moved 1,085,429 -> 1,079,057. The original separate-run CPU times
+(59,356 -> 24,136 ms) were confounded by host conditions: an immediate
+16k/64k/16k alternating check on the same hand ran in 22,971 / 23,294 /
+23,533 ms. A 262,144-entry cap removed the last clears but gave no
+convincing single-hand speed gain over 65,536.
 
 The fresh seed-92008 60-game Donate/Hinata sample at a GLOBAL 65,536 cap
 preserved all four digests. Donate d5 CPU fell to 13,408 ms/game, but Hinata
@@ -954,13 +956,21 @@ also fell to 4,443; the largest-cost ratio was 3.02x. Combining this with a
 savings and a 3.14x ratio. A full 200-game seed-86008 global-cap probe gave
 Donate d5 12,686 versus Hinata d5 3,480 CPU ms/game: **3.65x**.
 
-The branch now has a WIP `DecisionProvider::SolveMemoEntryCapOptIn()` override
-for Donate at 65,536; the fleet remains at 16,384 and the existing explicit
-`MTG_SOLVE_MEMO_CAP` controls either arm. In the same 200-game seed-86008
-manifest (`donate-memcap-gate.*`), Donate d5 used 12,208 CPU ms/game and
-Hinata's unchanged d5 digest used 3,247: **3.76x**, still above the 3x gate.
-Donate's d5 average win turn improved 5.36 -> 5.32 relative to the earlier
-default-cap run on the same hands; its digest changed, so this is a budgeted
-play change, not a pure runtime identity. The deck-specific cap is retained
-only in this unlanded analysis branch while nested search cost is addressed.
-Scenarios on this build: 724/724.
+The branch has a WIP `DecisionProvider::SolveMemoEntryCapOptIn()` and
+`MTG_DONATE_SOLVE_MEMO_64K` arm, now DEFAULT OFF. The direct provider-cap
+200-game seed-86008 probe (`donate-memcap-gate.*`) was 3.76x Hinata. More
+decisively, the six-thread SAME-RUN paired test (`donate-memcap-ab.*`, 25
+Donate hands per depth and arm plus 75 Hinata per depth, 250/250 games) found:
+
+| Shape | 16k CPU ms/game | 64k CPU ms/game | 16k / 64k units (25 games) | Avg win turn 16k / 64k |
+|---|---:|---:|---:|---:|
+| d3 b10 | 9,105 | 8,994 | 9,272,754 / 9,244,769 | 5.40 / 5.40 |
+| d5 b20 | 11,882 | 11,669 | 12,982,331 / 12,609,808 | 5.36 / 5.32 |
+
+Hinata d5 used 3,228 CPU ms/game in that run, so the 64k arm was **3.61x**
+the pinned yardstick (16k: 3.68x). All d3 game digests matched; the d5
+digest changed, so this is a budgeted play change, not a pure runtime
+identity. A 4x entry cap for roughly 1-2% CPU gain does not solve the gate.
+Keep the Donate arm OFF. The rebuilt default-OFF binary reproduces the
+16k hand's digest, 1,085,429 units, and memo counts (8 main-2 clears);
+its scenarios pass 724/724.

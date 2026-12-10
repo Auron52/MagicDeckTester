@@ -158,8 +158,8 @@ unchanged; no suite entry follows.
 
 ## Solve-memo capacity lead
 
-Donate's searched-main-2 memo clears on costly hands. A 65,536-entry cap
-substantially lowers CPU, with 262,144 yielding little more on the sampled
-hand. The WIP provider override keeps Hinata's cap at 16,384, but the full
-seed-86008 pooled ratio is still 3.76x (Donate 12,208 versus Hinata 3,247
-CPU ms/game at the largest searched shape). The 3x gate stays closed.
+Donate's searched-main-2 memo clears on costly hands, but an alternating
+single-hand check refuted the apparent large CPU win from separate runs. The
+pooled 250-game 16k/64k A/B saved only 1.2%/1.8% Donate CPU at d3/d5 and
+left the 64k arm 3.61x Hinata at the largest searched shape. The
+`MTG_DONATE_SOLVE_MEMO_64K` arm is DEFAULT OFF; the 3x gate stays closed.
