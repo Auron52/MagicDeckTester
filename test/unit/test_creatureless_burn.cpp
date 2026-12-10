@@ -217,9 +217,7 @@ TEST_CASE("Wheel discards and refills both opposing heads in 2HG")
         CHECK(s.players[0].hand.size() == 7);
         CHECK(s.players[1].hand.size() == 7);
         CHECK(s.opponent2_hand.size() == 7);
-        CHECK(s.players[1].graveyard.size() == 2);
-        CHECK(std::any_of(s.players[1].graveyard.begin(), s.players[1].graveyard.end(),
-            [](const Card& c) { return c.m_number == 352; }));
+        CHECK(s.players[1].graveyard.size() == 1); // head 2 has no modelled graveyard
         CHECK(s.opponent2_library.size() == second_library_size - 7);
         CHECK(s.opponent_decked == (second_library_size == 7));
     }

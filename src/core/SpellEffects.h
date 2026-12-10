@@ -64163,13 +64163,19 @@ inline void PerformWheelDiscardHands(GameState& state, int controller)
             DiscardCardFromHand(state, pi, i, nullptr, "Wheel of Fortune");
         }
     }
-    // In 2HG, "each player" includes the second opposing head. Its hand is
-    // stored separately; its cards share the opponent's graveyard in this model.
+    // In 2HG, "each player" includes the second opposing head. Like the
+    // existing second-head discard path, this hand has no modelled graveyard.
     if (opponentdeck::HasSecondHead(state))
     {
-        for (const Card& c : state.opponent2_hand)
-        { state.players[1].graveyard.push_back(RevealedCard(c)); }
+        const int discarded = static_cast<int>(state.opponent2_hand.size());
         state.opponent2_hand.clear();
+        if (discarded > 0) { FireOpponentDiscardWatchers(state, 1, discarded); }
+        if (g_play_event_sink && !g_tap_speculating)
+        {
+            EmitPlayEvent(state.turn_number, "discard",
+                          "Wheel of Fortune: the second opponent discards "
+                          + std::to_string(discarded) + (discarded == 1 ? " card" : " cards"));
+        }
     }
 }
 
