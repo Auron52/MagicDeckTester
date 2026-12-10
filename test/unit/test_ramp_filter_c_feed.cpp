@@ -114,5 +114,9 @@ TEST_CASE("Ramp filter {C} feed: {Niv-Mizzet, Brainstorm} is offered when a {C} 
 
     // The lever off: the Signet's feed is assumed coloured, so the pool reads 6 coloured and refuses it.
     ArmPin off(heurarm::RAMP_FILTER_C_FEED, false);
+    // ...and the payability walks' line binding (Sea ENUM-GAP fix) off too: with it on, the filter walk
+    // pays the {C} feed through the line hold and offers the pair without this lever.
+    ArmPin seq(heurarm::WALK_LINE_SEQ, false);
+    ArmPin spwf(heurarm::SPWF_LINE_HOLD, false);
     CHECK_FALSE(OffersBoth(TurnSolver::EnumerateMainPlans(s, /*is_pre_combat=*/true)));
 }
