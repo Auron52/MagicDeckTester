@@ -1213,7 +1213,6 @@ enum Slot : int
     DONATE_M2_ONLY,           // MTG_DONATE_M2_ONLY  Donate (USER 2026-12-10): offer only the idle pass in main 1, all actions in the every-turn searched main 2. DEFAULT OFF while the held-out A/B is measured.
     DONATE_CAST_ORDER,        // MTG_DONATE_CAST_ORDER  Donate's complete USER-reviewed nonland cast order (docs/design/donate-cast-ability-order-2026-12-10.md). DEFAULT OFF for a paired A/B against the generic order.
     NESTED_EXH_PUTBACK,       // MTG_NESTED_EXH_PUTBACK  Donate cost (2026-12-09; cantrip-search-optimization.md section 3.4 B2, Brainstorm form -- the put-back twin of MTG_NESTED_EXH_AXIS): a NESTED (non-enforcing) per-turn solve under a finite decision budget that is already EXHAUSTED admits a Brainstorm / Brainsurge put-back variant only below rank MTG_NESTED_EXH_PUTBACK_W (default 2: the provider's default pair + the next). Budget-staged admission: inert at an unlimited budget and before exhaustion; a larger budget reaches every rank. RE-PRICE (a play change under a budget). DEFAULT ON since 2026-12-10 (held-out s5005 Donate: d3 b10 5.660 -> 5.520, d5 b20 5.490 -> 5.360 avg win turn, 0.57-0.62x units, 12 faster / 4 slower, the slower ones recovered at b200 or clairvoyance; Cyclone / Niv / Worldfire digests identical; analysis-Donate.md PERF parts 2-4); =0 -> off
-    XTURN_M2_FOLD,            // MTG_XTURN_M2_FOLD  the main-2 CROSS-LIST TRANSPOSITION FOLD (Donate perf part 5; TurnSolver.cpp namespace xtfold): inside a rollout turn's main-1 pass, a main-2 list SERVES the recorded rollout result of a post-apply state an EARLIER main-2 list of the same pass already rolled out ("P, then Q in main 2" = "P+Q in main 1, then nothing"), where the record is exactly this rollout's answer (exact under both cutoffs). Every other step runs unchanged, so each list returns the plan it would have returned. Sound identity, DEFAULT ON; =0 restores the re-rolls
     COUNT
 };
 
@@ -2371,7 +2370,6 @@ inline const char* Name(int slot)
         "MTG_DONATE_M2_ONLY",
         "MTG_DONATE_CAST_ORDER",
         "MTG_NESTED_EXH_PUTBACK",
-        "MTG_XTURN_M2_FOLD",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
