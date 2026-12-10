@@ -30165,7 +30165,7 @@ void CoinFlipProvider::TavernVictimCandidates(
     // Krark, Chance Encounter, a Frenetic Efreet, Yusri or another Tavern. Lossy because the flip tape is known: a
     // Krark about to lose flips can be worth less than a land. Branch census: Tavern victims lead 2003/1's odometer.
     static const bool s_keep_engine = EnvOn("MTG_COIN_TAVERN_KEEP_ENGINE");
-    if (s_keep_engine && !HumanPlayActive())
+    if (heurarm::Flag(heurarm::COIN_TAVERN_KEEP_ENGINE, s_keep_engine) && !HumanPlayActive())
     {
         auto engine = [&](const Permanent& p)
         {
@@ -30188,6 +30188,53 @@ void CoinFlipProvider::TavernVictimCandidates(
             indices.erase(std::remove_if(indices.begin(), indices.end(), [&](int i)
             { return engine(s.battlefield[static_cast<std::size_t>(i)]); }), indices.end());
         }
+    }
+
+    // LAND REPRESENTATIVES (MTG_COIN_TAVERN_LAND_REP, default OFF pending its A/B; a HEURISTIC prune, lossy). Branch
+    // census 2026-12-10 (seed 2020 d5 b20, 55M greedy-walk visits): the heaviest walk shapes are two Taverns' victim
+    // groups of 7-8 options each (Orchard, Cascade Bluffs, Mountain, Island, a second Mountain, Thumb, the other Tavern,
+    // a Treasure), multiplied per rollout turn. Among LAND victims keep only the cheapest TAPPED land and the cheapest
+    // UNTAPPED land (the tapped one has already paid this turn; the untapped one can still tap first). A land's value is
+    // the sum, over the colours it makes, of 1 / (1 + other lands of ours making that colour): a fourth red source is
+    // cheap, the only blue source and the five-colour Orchard are dear. Ties keep the earlier index. Lossy because the
+    // value ignores what the rest of the game needs (e.g. a land drop still to come).
+    static const bool s_land_rep = EnvOn("MTG_COIN_TAVERN_LAND_REP");
+    if (heurarm::Flag(heurarm::COIN_TAVERN_LAND_REP, s_land_rep) && !HumanPlayActive())
+    {
+        const int me = s.active_player_index;
+        auto land_colours = [&](const Permanent& p) -> unsigned
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+            if (d == nullptr) { return 0u; }
+            unsigned m = 0;
+            for (Color c : EffectiveProducesFor(s, me, *d, &p))
+            { const int ci = static_cast<int>(c); if (ci >= 0 && ci < 6) { m |= 1u << ci; } }
+            return m;
+        };
+        int sources[6] = {0, 0, 0, 0, 0, 0};
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.controller_index != me || !q.card.HasType(CardType::Land)) { continue; }
+            const unsigned m = land_colours(q);
+            for (int c = 0; c < 6; ++c) { if (m & (1u << c)) { ++sources[c]; } }
+        }
+        int best[2] = {-1, -1};
+        double best_v[2] = {1e9, 1e9};
+        for (int i : indices)
+        {
+            const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+            if (p.is_token || !p.card.HasType(CardType::Land)) { continue; }
+            const unsigned m = land_colours(p);
+            double v = 0.0;
+            for (int c = 0; c < 6; ++c) { if (m & (1u << c)) { v += 1.0 / static_cast<double>(sources[c]); } }   // sources[c] counts p itself
+            const int k = p.tapped ? 0 : 1;
+            if (v < best_v[k]) { best_v[k] = v; best[k] = i; }
+        }
+        indices.erase(std::remove_if(indices.begin(), indices.end(), [&](int i)
+        {
+            const Permanent& p = s.battlefield[static_cast<std::size_t>(i)];
+            return !p.is_token && p.card.HasType(CardType::Land) && i != best[0] && i != best[1];
+        }), indices.end());
     }
 
     // Coin-only dominance: both choices pay the same Tavern cost
