@@ -72,6 +72,8 @@ def read_results(scratch):
             m = JOBLINE.match(ln.strip())
             if m:
                 finished[m.group("job")] = m.groupdict()
+        # A replacement job owns all its games; do not fill a missing metrics line from an older attempt.
+        games = {key: value for key, value in games.items() if key[0] not in finished}
         jobline.update(finished)
         for ln in open(errp, errors="replace"):
             m = LINE.match(ln.strip())
