@@ -191,6 +191,34 @@ TEST_CASE("Ascension's Wheel copy discards the first seven before the original d
     CHECK(CountGraveyard(s, "Wheel of Fortune") == 1); // copied spell is not a card
 }
 
+TEST_CASE("Wheel discards and refills both opposing heads in 2HG")
+{
+    GameState s = BurnState();
+    s.opponent_library_dealt = true;
+    s.opponent2_slot = 0;
+    s.players[0].hand.push_back(BurnCard("Lightning Bolt", 350));
+    s.players[1].hand.push_back(BurnCard("Mountain", 351));
+    s.opponent2_hand.push_back(BurnCard("Mountain", 352));
+    for (int i = 0; i < 8; ++i)
+    {
+        s.players[0].library.push_back(BurnCard("Mountain", 360 + i));
+        s.players[1].library.push_back(BurnCard("Mountain", 370 + i));
+        s.opponent2_library.push_back(BurnCard("Mountain", 380 + i));
+    }
+    StackEntry wheel;
+    wheel.type = StackEntry::EntryType::Spell;
+    wheel.source = BurnCard("Wheel of Fortune", 353);
+    wheel.controller_index = 0;
+    EffectHandler::Resolve(s, wheel, BurnDef("Wheel of Fortune"));
+
+    CHECK(s.players[0].hand.size() == 7);
+    CHECK(s.players[1].hand.size() == 7);
+    CHECK(s.opponent2_hand.size() == 7);
+    CHECK(s.players[1].graveyard.size() == 2);
+    CHECK(s.opponent2_library.size() == 1);
+    CHECK_FALSE(s.opponent_decked);
+}
+
 TEST_CASE("Scepter keeps its imprinted card in exile and its cast copy fires Ascension")
 {
     BurnHeads heads;

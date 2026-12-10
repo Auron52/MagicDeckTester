@@ -84929,7 +84929,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             }
 
             if (def.params.wheel_discard_hands_then_draw)
-            { opponentdeck::ForcedDraw(state, n); }
+            {
+                opponentdeck::ForcedDraw(state, n);
+                opponentdeck::ForcedDrawSecondHead(state, n);
+            }
 
             // Draw breakpoint: play a revealed land (the real engine's second pass
             // does), then re-solve with updated hand and remaining mana so newly

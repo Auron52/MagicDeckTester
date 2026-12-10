@@ -64163,6 +64163,14 @@ inline void PerformWheelDiscardHands(GameState& state, int controller)
             DiscardCardFromHand(state, pi, i, nullptr, "Wheel of Fortune");
         }
     }
+    // In 2HG, "each player" includes the second opposing head. Its hand is
+    // stored separately; its cards share the opponent's graveyard in this model.
+    if (opponentdeck::HasSecondHead(state))
+    {
+        for (const Card& c : state.opponent2_hand)
+        { state.players[1].graveyard.push_back(RevealedCard(c)); }
+        state.opponent2_hand.clear();
+    }
 }
 
 // SIRE OF INSANITY: "At the beginning of each end step, each player discards their hand." No choice: each

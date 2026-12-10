@@ -548,6 +548,21 @@ inline int ForcedDraw(GameState& state, int n)
     return drawn;
 }
 
+// Wheel of Fortune says each player draws, so the second 2HG head draws too.
+// Its hand and library are separate from the targeted head's zones.
+inline int ForcedDrawSecondHead(GameState& state, int n)
+{
+    if (!HasSecondHead(state) || n <= 0) { return 0; }
+    int drawn = 0;
+    for (; drawn < n && !state.opponent2_library.empty(); ++drawn)
+    {
+        state.opponent2_hand.push_back(state.opponent2_library.front());
+        state.opponent2_library.erase(state.opponent2_library.begin());
+    }
+    if (state.opponent2_library.empty()) { state.opponent_decked = true; }
+    return drawn;
+}
+
 // The smallest X that decks the opponent through ForcedDraw this turn, or 0 when no X can (no
 // library dealt, or they are already decked). Shared by the enumerator's lethal-X sizing and the
 // provider's prune, so the two cannot disagree about what "lethal" means.

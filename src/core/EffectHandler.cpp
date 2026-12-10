@@ -1349,7 +1349,10 @@ void EffectHandler::ResolveDrawSpell(GameState& state, const StackEntry& entry,
     }
 
     if (def.params.wheel_discard_hands_then_draw)
-    { opponentdeck::ForcedDraw(state, n); }
+    {
+        opponentdeck::ForcedDraw(state, n);
+        opponentdeck::ForcedDrawSecondHead(state, n);
+    }
     MoveToGraveyard(state, entry);
 }
 
