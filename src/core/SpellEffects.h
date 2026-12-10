@@ -27601,7 +27601,7 @@ inline void ApplyMassDeathBulk(GameState& state, const std::vector<int>& dying_d
         OnCreatureDies(state, b.ctrl, b.card, /*dead_was_token=*/true, b.minus,
                        &ds->dwatch, b.total, b.owner, b.death_damage);
         // A trigger that added or removed a permanent (a death token) invalidates the lists.
-        if (state.battlefield.size() != expect)
+        if (b.death_damage > 0 || state.battlefield.size() != expect)
         {
             bsrc[0] = GatherBoardSources(state.battlefield, 0);
             bsrc[1] = GatherBoardSources(state.battlefield, 1);
@@ -27675,7 +27675,7 @@ inline void SweepDeadFadeTokens(GameState& state, int source_number)
         // OnCreatureDies is about to see -- which is the board the unprefiltered walk would read.
         const BoardSources* ds = srcs(ctrl);
         OnCreatureDies(state, ctrl, dead, tok, minus, ds ? &ds->dwatch : nullptr, total, owner, death_damage);
-        if (state.battlefield.size() != expect)
+        if (death_damage > 0 || state.battlefield.size() != expect)
         {
             bsrc[0] = GatherBoardSources(state.battlefield, 0);
             bsrc[1] = GatherBoardSources(state.battlefield, 1);
@@ -27758,7 +27758,7 @@ inline void DestroyTokensCreatedBy(GameState& state, int source_number)
         const BoardSources* ds = (ctrl == 0 || ctrl == 1) ? &bsrc[ctrl] : nullptr;
         OnCreatureDies(state, ctrl, dead, /*dead_was_token=*/true, minus,
                        ds ? &ds->dwatch : nullptr, total, owner, death_damage);
-        if (state.battlefield.size() != expect)
+        if (death_damage > 0 || state.battlefield.size() != expect)
         {
             bsrc[0] = GatherBoardSources(state.battlefield, 0);
             bsrc[1] = GatherBoardSources(state.battlefield, 1);
