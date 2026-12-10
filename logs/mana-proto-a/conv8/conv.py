@@ -19,6 +19,21 @@ KEEP = 3000
 COUNTER = re.compile(r"^\[mana-oracle\] (?P<cls>[A-Z-]+) seed=\d+ job=(?P<job>\S+)")
 
 
+def attempts(od):
+    """[(out, err, jobs finished in that attempt)] -- an err line counts only for a job its own attempt finished."""
+    res = []
+    for f in sorted(os.listdir(od)):
+        if f.startswith("run.") and f.endswith(".out"):
+            e = os.path.join(od, f[:-4] + ".err")
+            fin = set()
+            for ln in open(os.path.join(od, f), errors="replace"):
+                m = re.match(r"(\S+): played=", ln)
+                if m:
+                    fin.add(m.group(1))
+            res.append((os.path.join(od, f), e, fin))
+    return res
+
+
 def plan(name, budget, nmax):
     os.chdir(ROOT)
     st = json.load(open("test/mana_clean.json"))["decks"]
@@ -76,16 +91,50 @@ def run(name, binary, threads):
     open(os.path.join(od, "DONE"), "w").write("rc=%d\n" % rc)
 
 
+def resume(name, binary, threads):
+    """Re-run the jobs an earlier attempt did not finish (run.out lines), interleaved by deck round-robin so no one
+    memory-heavy deck fills the workers (c8 attempt 0 died at the RSS cap with 28 Melira Pod oracle games in flight).
+    Earlier attempts' outputs are kept as run.<k>.out / run.<k>.err; tally reads every attempt."""
+    od = os.path.join(S8, name)
+    k = 0
+    while os.path.exists(os.path.join(od, "run.%d.out" % k)):
+        k += 1
+    os.rename(os.path.join(od, "run.out"), os.path.join(od, "run.%d.out" % k))
+    os.rename(os.path.join(od, "run.err"), os.path.join(od, "run.%d.err" % k))
+    done = set()
+    for i in range(k + 1):
+        for ln in open(os.path.join(od, "run.%d.out" % i), errors="replace"):
+            m = re.match(r"(\S+): played=", ln)
+            if m:
+                done.add(m.group(1))
+    jobs = json.load(open(os.path.join(od, "manifest.json")))["jobs"]
+    todo = [j for j in jobs if j["name"] not in done]
+    by = collections.defaultdict(list)
+    for j in todo:
+        by[j["name"].split("@")[0]].append(j)
+    order = []
+    while any(by.values()):
+        for d in sorted(by):
+            if by[d]:
+                order.append(by[d].pop(0))
+    json.dump({"jobs": order}, open(os.path.join(od, "manifest.json"), "w"), indent=1)
+    json.dump({"jobs": jobs}, open(os.path.join(od, "manifest.all.json"), "w"), indent=1)
+    print(len(order), "jobs left of", len(jobs))
+    run(name, binary, threads)
+
+
 def tally(name):
     od = os.path.join(S8, name)
     meta = json.load(open(os.path.join(od, "meta.json")))
     cnt = collections.defaultdict(collections.Counter)
-    for ln in open(os.path.join(od, "run.err"), errors="replace"):
+    for _o, e, fin in attempts(od):
+      for ln in open(e, errors="replace"):
         m = COUNTER.match(ln)
-        if m:
+        if m and m.group("job") in fin:
             cnt[m.group("job").split("__")[0]][m.group("cls")] += 1
     played = collections.Counter()
-    for ln in open(os.path.join(od, "run.out"), errors="replace"):
+    outs = sorted(f for f in os.listdir(od) if f.startswith("run.") and f.endswith(".out"))
+    for ln in (l for f in outs for l in open(os.path.join(od, f), errors="replace")):
         m = re.match(r"(\S+): played=(\d+) .* ms=(\d+)", ln)
         if m:
             played[m.group(1).split("__")[0]] += int(m.group(2))
@@ -114,6 +163,8 @@ def _main():
         run(a[1], a[a.index("--bin") + 1], int(a[a.index("--threads") + 1]) if "--threads" in a else os.cpu_count())
     elif a[0] == "tally":
         tally(a[1])
+    elif a[0] == "resume":
+        resume(a[1], a[a.index("--bin") + 1], int(a[a.index("--threads") + 1]) if "--threads" in a else os.cpu_count())
     elif a[0] == "sigs":
         sigs(a[1])
 
@@ -123,9 +174,10 @@ def sigs(name, out_name="sigs.json"):
     od = os.path.join(S8, name)
     LINE = re.compile(r"^\[mana-oracle\] (?P<cls>[A-Z-]+) seed=\d+ job=(?P<job>\S+) gi=-?\d+ T(?P<t>\d+) m\d plan=\{(?P<plan>.*?)\} \| (?P<det>.*)$")
     out = collections.defaultdict(lambda: collections.defaultdict(collections.Counter))
-    for ln in open(os.path.join(od, "run.err"), errors="replace"):
+    for _o, e, fin in attempts(od):
+      for ln in open(e, errors="replace"):
         m = LINE.match(ln)
-        if not m:
+        if not m or m.group("job") not in fin:
             continue
         deck_arm = m.group("job").split("__")[0]
         plan = mo.norm(m.group("plan"))

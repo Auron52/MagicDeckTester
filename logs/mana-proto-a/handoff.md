@@ -55,6 +55,18 @@ Session 6 section and at the bottom), PLUS the USER's rulings on ordering cases 
   the engine's earlier payments leave, the failing cast is NOT payable (A agrees with the engine); every drop is a
   cross-step mis-payment, so recovery needs the earlier payments re-made (the plan-wide certificate / a rollback), not a
   per-cast fallback. It also costs CPU (fb ns up to ~0.7 s/game). Keep it default OFF; propose deleting it in §10.
+- c8 ATTEMPT 0 DIED at 10:14 UTC (rc=137): the RSS cap (40 GB) with 28 Melira Pod oracle games in flight (the manifest
+  was cost-sorted, so one heavy deck filled the workers). 1,934 of 4,080 jobs finished. RESUMED at ~10:20 UTC as attempt
+  1: `conv.py resume c8 --bin mtg-h0 --threads 20` (driver pid 7504 in `c8/driver.pid`; the remaining jobs round-robin by
+  deck; 20 threads = a deliberate memory exception, reason: the RSS cap; DONE marker `c8/DONE`). Attempt 0's output is
+  `c8/run.0.{out,err}`; `conv.py tally|sigs` read every attempt and count an err line only for a job its own attempt
+  finished. If attempt 1 dies too, run `conv.py resume c8 --bin <mtg-h0> --threads 12` again.
+  Partial (attempt 0, finished jobs only; NOT the result): ISSUE totals off -> augd: APPLY-DROP 898 -> 1,203,
+  APPLY-DROP-ORDER 428 -> 413, ENUM-GAP 1,144 -> 1,151 (augment removes almost no gate gaps), ORACLE-GAP 621 -> 592,
+  DOMINATED-CREATURE 1,285 -> 1,301, CAPPED-DECISION 17,285 both, CAPPED 123 both, UNMODELED 225 both; clean decks on the
+  sample 14 -> 14; more issues on augd: boars 402 -> 412, bruna 89 -> 104, mirrorwing 1,268 -> 1,420, cyclone 414 -> 525.
+  First lead for the (a)-(d) grouping: why ENUM-GAPs survive augment (A refuses them? sac-for-mana "eat" payments --
+  Goblins -- or the oracle's menu enumeration not reaching augment?). Check one augd ENUM-GAP with MTG_RESOURCE_TRACE.
 - Remaining, in order:
   1. Read chk2. Any non-IDENTICAL, kcx, pfu or domx > 0: fix or drop that lever before anything else.
   2. Convergence (task 1): when c8 is DONE, tally + sigs; report per deck MISS off/on by class, decks clean off -> on
