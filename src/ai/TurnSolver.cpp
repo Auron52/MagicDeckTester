@@ -67674,14 +67674,18 @@ namespace solvememo
     // d3-battery result above -- a battery of short games never fills the table, so there the extra
     // capacity is pure allocator overhead. The lever is workload-shaped, which is why it stays a
     // lever. MTG_BIG_SOLVE_MEMO selects 262,144; an explicit MTG_SOLVE_MEMO_CAP always wins.
-    inline std::size_t Cap()
+    // A provider can request a smaller deck-specific capacity after both
+    // overrides, leaving other decks at the 16k fleet default.
+    inline std::size_t Cap(const GameState& state)
     {
         static const bool explicit_env = (std::getenv("MTG_SOLVE_MEMO_CAP") != nullptr);
         static const std::size_t v =
             static_cast<std::size_t>(std::max(1, EnvInt("MTG_SOLVE_MEMO_CAP", 16384)));
         if (explicit_env) { return v; }
         static const bool env_big = EnvOn("MTG_BIG_SOLVE_MEMO");
-        return heurarm::Flag(heurarm::BIG_SOLVE_MEMO, env_big) ? std::size_t{262144} : v;
+        if (heurarm::Flag(heurarm::BIG_SOLVE_MEMO, env_big)) { return 262144; }
+        const int deck_cap = ResolveProvider(state).SolveMemoEntryCapOptIn();
+        return deck_cap > 0 ? static_cast<std::size_t>(deck_cap) : v;
     }
 
     // SEARCHED second-main memo (SearchedSecondMainMemoized): same Entry/epoch discipline, its
@@ -68457,7 +68461,7 @@ TurnSolver::Plan TurnSolver::Solve(const GameState& state, bool is_pre_combat, c
     // meter refuses too -- the plan caches' own "Exceeded means no store" rule. Disarmed in play: inert there.
     if (solvememo::BindGuardOn() && (budgetbind::t_binds != binds_before || decisionwork::Exceeded()))
     { solvememo::g_bind_refusals.fetch_add(1, std::memory_order_relaxed); return p; }
-    if (cache.size() >= solvememo::Cap())
+    if (cache.size() >= solvememo::Cap(state))
     {
         for (const auto& kv : cache) { solvememo::NoteSet(-solvememo::EntryBytes(kv.second.plan)); }
         cache.clear();
@@ -146490,7 +146494,7 @@ static TurnSolver::Plan SearchedSecondMainMemoized(const GameState& state, int d
             if (it1->second.dvs_latent) { devseqstats::g_m2_redo_lat.fetch_add(1, std::memory_order_relaxed); }
         }
     }
-    if (cache.size() >= solvememo::Cap())
+    if (cache.size() >= solvememo::Cap(state))
     {
         for (const auto& kv : cache) { solvememo::NoteSet(-solvememo::EntryBytes(kv.second.plan)); }
         cache.clear();

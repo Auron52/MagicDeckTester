@@ -5749,6 +5749,9 @@ class DonateProvider : public DeckProvider
 {
 public:
     const char* Name() const override { return "Donate"; }
+    // WIP cost probe: the 16k solve memo clears during Donate's nested main-2
+    // search. The 64k knee saves CPU but has not cleared the 3x Hinata gate.
+    int SolveMemoEntryCapOptIn() const override { return 65536; }
     CertStance Certificate() const override
     { return { CertState::NotAssessed,
                "NOT ASSESSED. A winless-this-turn proof must count the NON-damage kills: Donate (or a Puca's "
