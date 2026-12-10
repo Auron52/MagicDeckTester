@@ -619,3 +619,6 @@ analysis):
 - Keep Mana value leaf DONE: not adopted, every arm a trade (staged -0.0229 t-25.5 at 1.21x units; nlesc -0.0060
   1.17x; emul -0.0043 1.10x; nlfit -0.0011 1.10x); E.8 sparse not adopted. USER call.
 - Running: heavy.lock full-core build + `menu_ab/run.sh` (arms menu, both, disc).
+- USER: *"Similarily Fiery Gambit can be good as a backup if the opponent has a creature target. It should go below 1
+  thumb, since you almost require thumb to succeed on all 3 flips."* Fiery Gambit 780 while the opponent controls a
+  creature (else 300); the first Thumb is 790 beside a Stitch OR a live Gambit.
