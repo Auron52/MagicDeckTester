@@ -1977,6 +1977,19 @@ public:
     bool Main2CastAllowed(const GameState& s, const Action& a) const override;
 };
 
+// Creatureless Burn routes through BurnProvider because it plays Searing Blaze.
+// Review the inherited search rules on this list before adopting a play profile.
+class CreaturelessBurnProvider : public BurnProvider
+{
+public:
+    CertStance Certificate() const override
+    { return { CertState::NotAssessed, "NOT ASSESSED. A winless bound must account for copied burn, Wheel draws, and Scepter casts" }; }
+    const char* Name() const override { return "CreaturelessBurn"; }
+    // Burn's post-combat restriction was measured for its creature/spectacle list. This
+    // list has neither; Wheel, Ascension and Scepter must remain searchable in main 2.
+    bool RestrictsMain2Casts() const override { return false; }
+};
+
 // Fetchland search routes this list through AntiLifegain before the Burn branch.
 // Its own fetch choice uses the Boros mana needs instead of that four-colour policy.
 class ModernRwBurnProvider : public AntiLifegainProvider

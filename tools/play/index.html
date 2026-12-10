@@ -5467,6 +5467,30 @@ function freeCastPanelHtml(d){
       `<div class="pbtns"><span class="spacer"></span><button id="fcdecline" class="ghost">Decline</button>`+
       `<button id="fcpaid" class="primary">Cast ${esc(nm)} (pay ${esc(d.paid_cost)})</button></div>`;
   }
+  if (d.operation==='scepter_imprint'){
+    const pickName=(cands.find(c=>c.index===S.handSel)||{}).name;
+    return `<h3>Isochron Scepter — imprint an instant?</h3>`+
+      `<div class="sub">You may exile an instant card with mana value 2 or less from your hand. Click a highlighted card in your hand to imprint it on this Scepter, or decline.</div>`+
+      `<div class="pbtns"><span class="pcount">Imprinting: <b>${pickName?esc(pickName):'(nothing — declining)'}</b></span>`+
+      `<span class="spacer"></span><button id="fcdecline" class="ghost">Decline</button>`+
+      `<button id="decconfirm" class="primary" ${pickName?'':'disabled'}>Imprint ${pickName?esc(pickName):''}</button></div>`;
+  }
+  if (d.operation==='ascension_counter'||d.operation==='ascension_copy'||d.operation==='scepter_cast_copy'){
+    const nm=(cands[0]||{}).name||'this spell';
+    const counter=d.operation==='ascension_counter';
+    const ascCopy=d.operation==='ascension_copy';
+    const title=counter?'Add a quest counter to Pyromancer Ascension?'
+      :ascCopy?`Copy ${esc(nm)} with Pyromancer Ascension?`
+      :`Cast a copy of ${esc(nm)} from Isochron Scepter?`;
+    const detail=counter?`A card named ${esc(nm)} is in your graveyard. You may put one quest counter on this Ascension.`
+      :ascCopy?'The copy is not cast. You may choose new targets next.'
+      :'You may cast a copy of the imprinted instant without paying its mana cost. The exiled card stays imprinted; choose targets next.';
+    const verb=counter?'Add counter':ascCopy?'Copy spell':'Cast copy';
+    return `<h3>${title}</h3><div class="sub">${detail}</div>`+
+      `<div class="cardrow" style="justify-content:center;margin:8px 0">${cardMini(nm,'','normal')}</div>`+
+      `<div class="pbtns"><button class="ghost" data-opt="-1">Decline</button>`+
+      `<button class="primary" data-opt="0">${verb}</button></div>`;
+  }
   if (d.zone==='hand'){
     const cands=d.candidates||[];
     const pickName=(cands.find(c=>c.index===S.handSel)||{}).name;

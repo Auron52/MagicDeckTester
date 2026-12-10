@@ -768,6 +768,8 @@ inline uint64_t FungibilityKey(const Permanent& p)
     if (p.linked_exile_number != 0) { Mix(h, 0x11E7E00000000ull ^ static_cast<uint64_t>(p.linked_exile_number)); }
     if (!p.lens_imprinted_land.empty())
     { Mix(h, std::hash<std::string>{}(p.lens_imprinted_land.str()) ^ 0x1E451E45ull); }
+    if (p.scepter_imprinted_card_number != 0)
+    { Mix(h, 0x5CE971Eull ^ static_cast<uint64_t>(p.scepter_imprinted_card_number)); }
     // An ATTACHED aura/equipment is keyed by what it is attached to, so two auras on different
     // hosts never fuse. (Their hosts are force-uniqued separately, below.)
     Mix(h, static_cast<uint64_t>(p.aura_attached_to) << 32 | static_cast<uint64_t>(p.equipped_to));
@@ -3724,6 +3726,7 @@ static std::vector<std::string> PlanActionKeys(const TurnSolver::Plan& p)
         if (a.draw_target != 0)       { k += "/DT" + std::to_string(a.draw_target); }
         // Browbeat's pre-ping sub-decision: the other opponent outcome is a substitution, not a subset.
         if (a.browbeat_flip != 0)     { k += "/BB" + std::to_string(a.browbeat_flip); }
+        if (a.ascension_copy_count >= 0) { k += "/AC" + std::to_string(a.ascension_copy_count); }
         // Spellskite's redirect of a trick: a different line from the same cast unredirected.
         if (a.trick_redirect != 0)    { k += "/RD" + std::to_string(a.trick_redirect); }
         // A trick's own searched scry (Loran's Escape, step 9d): keep vs bottom are two lines. Set-gated.
@@ -6761,6 +6764,7 @@ static bool BpActivationAbilityUnambiguous(const CardParams& p)
     if (p.self_ping_cost)                 { ++n; }   // Stuffy Doll's {T} self-ping
     if (p.defender_attack_grant_cost)     { ++n; }   // Assault Formation's {G} grant (it also carries a team pump)
     if (p.tap_exchange_life_toughness_cost) { ++n; } // Tree of Redemption's {T} exchange
+    if (p.scepter_cast_cost) { ++n; }
     return n == 1;
 }
 
@@ -7261,13 +7265,16 @@ static std::uint64_t BpAvailablePermAbilityModes(const GameState& state, const P
         { PermAbilityMode::SelfPing,            &sd.params.self_ping_cost                },   // Stuffy Doll, appended LAST
         { PermAbilityMode::TeamBasePT,          &sd.params.team_base_pt_cost             },   // Allosaurus Shepherd, LAST
         { PermAbilityMode::GrantAttackDespiteDefender, &sd.params.defender_attack_grant_cost },   // Assault Formation, LAST
-        { PermAbilityMode::ExchangeLifeToughness, &sd.params.tap_exchange_life_toughness_cost },  // Tree of Redemption, LAST
+        { PermAbilityMode::ExchangeLifeToughness, &sd.params.tap_exchange_life_toughness_cost },  // Tree of Redemption
+        { PermAbilityMode::ScepterCast, &sd.params.scepter_cast_cost },
     };
     const int ctrl = state.active_player_index;
     for (const ModeSpec& m : modes)
     {
         if (!m.cost->has_value()) { continue; }
         if (m.mode == PermAbilityMode::SelfBounce && !SelfBounceOffered(state, sd)) { continue; }
+        if (m.mode == PermAbilityMode::ScepterCast
+            && !PermAbilitySourceLive(state, ctrl, src.card.m_number, m.mode)) { continue; }
         if (PermAbilityTaps(m.mode) && (src.tapped || !CanTapNow(src, state.battlefield))) { continue; }
         // Walls: the grant with nothing useful to grant, and the Tree's identity exchange, are never offered.
         if (m.mode == PermAbilityMode::GrantAttackDespiteDefender
@@ -23818,7 +23825,8 @@ static bool PermIsPlainForFoldImpl(const GameState& state, const Permanent& p, i
     // Rick's chosen keyword pair / Brutal Cathar's linked exile: per-object state that makes two
     // same-named permanents play differently. Zero for every other deck -> byte-identical.
     if (p.chosen_keyword_mask != 0 || p.linked_exile_number != 0
-        || !p.lens_imprinted_land.empty() || p.chosen_player >= 0) { return false; }
+        || !p.lens_imprinted_land.empty() || p.scepter_imprinted_card_number != 0
+        || p.chosen_player >= 0) { return false; }
     why = foldcensus::kAnimatedToken;
     if (p.is_animated || p.is_token || p.echo_resolved) { return false; }
     // A copy effect can make two same-named permanents differ, and a token is never plain above.
@@ -24326,7 +24334,8 @@ static std::uint64_t ActionFoldSig(const Action& a)
     FoldMix(h, a.free_cast ? 1u : 0u);
     FoldMix(h, static_cast<std::uint64_t>(a.phyrexian_life));
     if (a.twobrid_colored > 0) { FoldMix(h, 0x7B2Cu + static_cast<std::uint64_t>(a.twobrid_colored)); }
-    if (a.browbeat_flip != 0) { FoldMix(h, 0xB0B0Fu + static_cast<std::uint64_t>(a.browbeat_flip)); }   // Browbeat pre-ping
+    if (a.browbeat_flip != 0) { FoldMix(h, 0xB0B0Fu + static_cast<std::uint64_t>(a.browbeat_flip)); }
+    if (a.ascension_copy_count >= 0) { FoldMix(h, 0xAC05Fu + static_cast<std::uint64_t>(a.ascension_copy_count)); }   // Ascension copy count
     FoldMix(h, static_cast<std::uint64_t>(a.convoke_green));
     FoldMix(h, static_cast<std::uint64_t>(a.convoke_other));
     // Vampires sweep item B: a plan-body convoke arm (folded only when set -> every other key unchanged).
@@ -26837,7 +26846,8 @@ static bool OrderingPlacesSweeperBeforeGrant(const std::vector<Action>& acts)
         if (d == nullptr) { continue; }
         if (d->params.grants_temp_indestructible) { if (swept) { return true; } continue; }
         if (d->params.damage_all_creatures > 0 || d->params.damage_all_creatures_count_creatures
-            || d->params.x_damage_each_creature_and_player)
+            || d->params.x_damage_each_creature_and_player
+            || d->params.damage_each_creature_and_player > 0)
         { swept = true; }
     }
     return false;
@@ -28294,7 +28304,8 @@ static std::string EquipHostFoldKey(const GameState& state, const Permanent& p)
     if (p.controller_index != me || !p.card.IsCreature() || p.is_animated) { return std::string(); }
     if (p.card.HasSupertype(Supertype::Legendary)) { return std::string(); }
     if (p.equipped_to != 0 || p.aura_attached_to != 0) { return std::string(); }
-    if (p.paired_with != 0 || p.linked_exile_number != 0) { return std::string(); }
+    if (p.paired_with != 0 || p.linked_exile_number != 0
+        || p.scepter_imprinted_card_number != 0) { return std::string(); }
     const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
     if (d != nullptr && (d->params.is_equipment || d->params.reconfigure_cost.has_value())) { return std::string(); }
     if (AuraHostIsManaCreature(p) && !p.tapped && CanTapNow(p, state.battlefield)) { return std::string(); }
@@ -34054,7 +34065,8 @@ static uint64_t BpCandFingerprint(const TurnSolver::Plan& p, int blind = kBlindN
         // two plays). Folded only when set, so every other plan's fingerprint is unchanged.
         if (a.draw_target != 0) { fold(0x4454ull + static_cast<uint64_t>(a.draw_target) * 977); }   // "DT"
         // Browbeat's pre-ping sub-decision: a must-fold (two outcomes are two plays). Set-gated.
-        if (a.browbeat_flip != 0) { fold(0x4242ull + static_cast<uint64_t>(a.browbeat_flip) * 1019); }   // "BB"
+        if (a.browbeat_flip != 0) { fold(0x4242ull + static_cast<uint64_t>(a.browbeat_flip) * 1019); }
+        if (a.ascension_copy_count >= 0) { fold(0xAC05ull + static_cast<uint64_t>(a.ascension_copy_count) * 1019); }   // "AC"
         // Spellskite's trick redirect: a must-fold (redirected vs not are two plays). Set-gated.
         if (a.trick_redirect != 0) { fold(0x5244ull + static_cast<uint64_t>(a.trick_redirect) * 1009); }   // "RD"
         if (a.scry_pin >= 0) { fold(0x5343ull + static_cast<uint64_t>(a.scry_pin) * 1013); }   // "SC": a trick's own scry (9d)
@@ -34359,6 +34371,8 @@ static std::string ExactFalseActionDiff(const Action& x, const Action& y)
     { add("twobrid_colored", std::to_string(x.twobrid_colored), std::to_string(y.twobrid_colored)); }
     if (x.browbeat_flip != y.browbeat_flip)
     { add("browbeat_flip", std::to_string(x.browbeat_flip), std::to_string(y.browbeat_flip)); }
+    if (x.ascension_copy_count != y.ascension_copy_count)
+    { add("ascension_copy_count", std::to_string(x.ascension_copy_count), std::to_string(y.ascension_copy_count)); }
     if (static_cast<long long>(x.phyrexian_life) != static_cast<long long>(y.phyrexian_life))
     { add("phyrexian_life", std::to_string(static_cast<long long>(x.phyrexian_life)),
            std::to_string(static_cast<long long>(y.phyrexian_life))); }
@@ -37529,11 +37543,14 @@ void CollectActivationKeys(const GameState& state, int ctrl, const Permanent& p,
         { PermAbilityMode::SacTutorTop, &pp.sac_tutor_top_cost },   // Sterling Grove (no {T}) -- appended LAST
         { PermAbilityMode::TeamBasePT,  &pp.team_base_pt_cost  },   // Allosaurus Shepherd -- appended LAST
         { PermAbilityMode::GrantAttackDespiteDefender, &pp.defender_attack_grant_cost },   // Assault Formation -- LAST
-        { PermAbilityMode::ExchangeLifeToughness, &pp.tap_exchange_life_toughness_cost },  // Tree of Redemption -- LAST
+        { PermAbilityMode::ExchangeLifeToughness, &pp.tap_exchange_life_toughness_cost },  // Tree of Redemption
+        { PermAbilityMode::ScepterCast, &pp.scepter_cast_cost },
     };
     for (std::size_t i = 0; i < sizeof modes / sizeof modes[0]; ++i)
     {
         if (!modes[i].cost->has_value()) { continue; }
+        if (modes[i].mode == PermAbilityMode::ScepterCast
+            && !PermAbilitySourceLive(state, ctrl, num, modes[i].mode)) { continue; }
         if (modes[i].mode == PermAbilityMode::SelfBounce && !SelfBounceOffered(state, *d))
         { continue; }
         if (modes[i].mode == PermAbilityMode::SacLandSearch
@@ -46952,6 +46969,7 @@ static bool LegendKeepOldDominates(const GameState& state, int me, const CardDef
         || q.destroy_at_end_if_attacked || q.return_at_end_step || q.AttacksThisTurn() != 0 || q.is_animated
         || !static_cast<const std::string&>(q.copy_printed_name).empty() || q.chosen_color != -1
         || q.chosen_subtype_id != 0 || q.chosen_keyword_mask != 0 || q.linked_exile_number != 0
+        || q.scepter_imprinted_card_number != 0
         || q.chosen_player >= 0 || q.once_per_turn_used || q.skip_next_untap || q.paired_with != 0)
     { return false; }
     for (const Permanent& o : state.battlefield)
@@ -51698,6 +51716,25 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
             }
             continue;
         }
+        if (def.params.scepter_imprint_instant)
+        {
+            // The viewer receives the full hand choice at the ETB trigger; an X-like
+            // cast variant would display the physical card number as a fake X value.
+            if (HumanPlayActive())
+            { actions.push_back(a); continue; }
+            { Action v = a; v.chosen_x = 0; actions.push_back(std::move(v)); }
+            std::vector<InternedName> seen;
+            for (const Card& card : state.players[state.active_player_index].hand)
+            {
+                if (!ScepterImprintCandidate(card)) { continue; }
+                if (std::find(seen.begin(), seen.end(), card.m_name) != seen.end()) { continue; }
+                seen.push_back(card.m_name);
+                Action v = a;
+                v.chosen_x = card.m_number;
+                actions.push_back(std::move(v));
+            }
+            continue;
+        }
         if (def.params.etb_blink_permanent)
         {
             // HUMAN PLAY: ONE variant, kEtbKxHeuristic -- the flicker target is the `flicker`
@@ -55870,10 +55907,14 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     // total with its toughness" -- appended LAST, a {T} mode: a single emission.
                     { Action::AbilityMode::GrantAttackDespiteDefender, &sd->params.defender_attack_grant_cost },
                     { Action::AbilityMode::ExchangeLifeToughness, &sd->params.tap_exchange_life_toughness_cost },
+                    { Action::AbilityMode::ScepterCast, &sd->params.scepter_cast_cost },
                 };
                 for (const ModeSpec& m : modes)
                 {
                     if (!m.cost->has_value()) { continue; }
+                    if (m.mode == Action::AbilityMode::ScepterCast
+                        && !PermAbilitySourceLive(state, state.active_player_index,
+                                                  src.card.m_number, m.mode)) { continue; }
                     if (m.mode == Action::AbilityMode::SelfBounce && !SelfBounceOffered(state, *sd))
                     { continue; }
                     if (m.mode == Action::AbilityMode::SacLandSearch
@@ -60662,6 +60703,49 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         }
     }
 
+    // Pyromancer Ascension: an extra copy of Wheel can discard a fresh seven and
+    // deck us; Flamebreak can kill us; Browbeat can force a draw. The other burn
+    // copies in this deck can keep their opponent-face target and are weakly
+    // beneficial, so only these three need an autonomous may-copy branch.
+    // Offer a count, not a bitmask: Ascensions with two counters make identical
+    // copy triggers here, and choosing any K of them has the same result.
+    // Include Ascensions in hand because an earlier cast in this plan may put
+    // one onto the board before a later spell resolves.
+    if (!HumanPlayActive())
+    {
+        int max_copy_triggers = 0;
+        auto is_ascension = [](const Card& c) {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            return d != nullptr && d->params.pyromancer_ascension;
+        };
+        for (const Permanent& q : state.battlefield)
+        { if (q.controller_index == state.active_player_index && is_ascension(q.card)) { ++max_copy_triggers; } }
+        for (const Card& c : state.players[state.active_player_index].hand)
+        { if (is_ascension(c)) { ++max_copy_triggers; } }
+        if (max_copy_triggers > 0)
+        {
+            const std::size_t base_n = actions.size();
+            for (std::size_t i = 0; i < base_n; ++i)
+            {
+                const Action& a = actions[i];
+                if (a.kind != Action::Kind::CastFromHand || a.ascension_copy_count >= 0) { continue; }
+                const CardDefinition* d = a.def != nullptr ? a.def
+                                        : CardDatabase::Instance().LookupInterned(a.card_name);
+                if (d == nullptr || !(d->card.IsInstant() || d->card.IsSorcery())) { continue; }
+                if (!d->params.wheel_discard_hands_then_draw
+                    && d->params.damage_each_creature_and_player <= 0
+                    && d->params.opp_may_take_damage_instead_of_draw <= 0) { continue; }
+                const Action original = a;  // copy once before push_back can reallocate
+                for (int take = 0; take < max_copy_triggers; ++take)
+                {
+                    Action v = original;
+                    v.ascension_copy_count = take;
+                    actions.push_back(std::move(v));
+                }
+            }
+        }
+    }
+
     // CREATURE-SPELL CONVOKE post-pass (Vampires A1, design_A1 §2.7; Markov Baron). A creature spell
     // with convoke is cast with an explicit tap set (Action::convoke_green = bodies of the spell's PIP
     // colour, convoke_other = the rest; the reduced cost rides on Action::cost -- the Chord idiom, so
@@ -64730,6 +64814,7 @@ namespace shapestats
             case PermAbilityMode::TapDamage:      return "tapDamage";
             case PermAbilityMode::TapInvestigate: return "investigate";
             case PermAbilityMode::TapDraw:        return "tapDraw";
+            case PermAbilityMode::ScepterCast:    return "scepterCast";
             case PermAbilityMode::SacDraw:        return "sacDraw";
             case PermAbilityMode::SelfBounce:     return "selfBounce";
             case PermAbilityMode::Drain:          return "drain";
@@ -67367,6 +67452,7 @@ namespace solvememo
                 || !(x.tutor_target == y.tutor_target) || x.sacrifice_land != y.sacrifice_land
                 || x.discard_lands != y.discard_lands || x.twobrid_colored != y.twobrid_colored
                 || x.browbeat_flip != y.browbeat_flip
+                || x.ascension_copy_count != y.ascension_copy_count
                 || x.attach_equip_id != y.attach_equip_id || x.draw_target != y.draw_target
                 || x.trick_redirect != y.trick_redirect || x.scry_pin != y.scry_pin)
             { return false; }
@@ -73613,7 +73699,8 @@ PlanTraits TurnSolver::ComputePlanTraits(const GameState& state, const std::vect
         // ...and a cast that hits the board: a damage-each-creature sorcery (Rolling Earthquake), an
         // ETB destroy (Shriekmaw / Acidic Slime -- either may be pointed at our side), a creature
         // sacrificed as an additional cost.
-        if (d->params.x_damage_each_creature_and_player || d->params.etb_destroy_nonartifact_nonblack
+        if (d->params.x_damage_each_creature_and_player || d->params.damage_each_creature_and_player > 0
+            || d->params.etb_destroy_nonartifact_nonblack
             || d->params.etb_destroy_artifact_enchantment_land
             || CastSacsCreature(d->params, a.emerge))
         { t.own_board_hazard = true; }
@@ -73717,7 +73804,8 @@ PlanTraits TurnSolver::ComputePlanTraits(const GameState& state, const std::vect
             if (a.kind != Action::Kind::CastFromHand && a.kind != Action::Kind::CastFromGraveyard) { continue; }
             const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
             if (!d) { t.pd_hazard_other = true; continue; }
-            if (d->params.x_damage_each_creature_and_player || d->params.etb_destroy_nonartifact_nonblack
+            if (d->params.x_damage_each_creature_and_player || d->params.damage_each_creature_and_player > 0
+                || d->params.etb_destroy_nonartifact_nonblack
                 || d->params.etb_destroy_artifact_enchantment_land || CastSacsCreature(d->params, a.emerge))
             { t.pd_hazard_other = true; }
             // A permanent cast from hand joins the battlefield before the sweep (counted by its hand
@@ -78811,7 +78899,8 @@ static bool HumanTwinPermanents(const GameState* state, int x, int y)
         && a.quest_counters == b.quest_counters && a.hone_counters == b.hone_counters
         && a.oil_counters == b.oil_counters
         && a.linked_exile_number == b.linked_exile_number && a.copy_printed_name == b.copy_printed_name
-        && a.lens_imprinted_land == b.lens_imprinted_land;
+        && a.lens_imprinted_land == b.lens_imprinted_land
+        && a.scepter_imprinted_card_number == b.scepter_imprinted_card_number;
 }
 
 // A card the human plays from HAND or the GRAVEYARD (not a permanent's ability): two copies of it are
@@ -83670,6 +83759,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             rec.ripple_free_victim = riders.ripple_free_victim;
             rec.twobrid_colored    = cast_twobrid;
             rec.browbeat_flip      = riders.browbeat_flip;   // Browbeat's pre-ping sub-decision rides the replay too
+            rec.ascension_copy_count = riders.ascension_copy_count; // Ascension copy count must replay unchanged
             rec.rock_mana          = cast_put_credit;
             rec.loyalty_ability    = cast_loyalty;
             // MAGNETIC THEFT's Equipment target (the consume-once CastRiders::attach_equip_id) must ride the
@@ -83782,9 +83872,10 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         // A life-cost payment to zero commits the cast but ends the game before
         // cast triggers or the spell resolve (executor's identical boundary).
         if (state.own_death_live && SelfHasLost(state)) { return; }
+        int ascension_copies = 0;
         if (!rip_precast)   // a ripple cast fired these at its cast (the handler; PushFreeCast's order)
         {
-            FireOnCastTriggers(state, def, cast_mana_spent);
+            FireOnCastTriggers(state, def, cast_mana_spent, &ascension_copies);
             FireProwess(state, def);
             FlushNoncombatTriggersAtPriorityBoundary(state);
         }
@@ -83844,6 +83935,24 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             const std::vector<int> rns = RippleInstanceNs(state, state.active_player_index, def);
             // Top of the stack first (the executor pushed instance 0 first); instance 0 is the adjacent one.
             for (std::size_t k = rns.size(); k-- > 0;) { ripple_trigger(def, rns[k], k == 0); }
+            if (state.own_death_live && SelfHasLost(state)) { return; }
+        }
+        // Ascension's copy triggers were counted BEFORE the matching-card quest counters
+        // were added. Copies resolve above the original and are not cast. The shared
+        // constructor supplies the same optional choice and retargeting as the executor.
+        for (int ac = 0; ac < ascension_copies
+                         && (riders.ascension_copy_count < 0 || ac < riders.ascension_copy_count); ++ac)
+        {
+            StackEntry original;
+            original.type = StackEntry::EntryType::Spell;
+            original.source = def.card;
+            original.controller_index = state.active_player_index;
+            original.tutor_target = fixed_burn_targeted
+                ? EncodeFixedBurnPin(fixed_burn_pin) : tutor_target;
+            original.chosen_x = chosen_x;
+            original.browbeat_flip = riders.browbeat_flip;
+            auto copy = EffectHandler::MakeAscensionCopy(state, original, def);
+            if (copy) { EffectHandler::Resolve(state, *copy, def); }
             if (state.own_death_live && SelfHasLost(state)) { return; }
         }
 
@@ -84710,6 +84819,8 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             }
             if (!is_ei && def.params.cast_scry > 0)    { ScryTop(state, def.params.cast_scry); }
             if (!is_ei && def.params.cast_reorder > 0) { ReorderTopOrShuffle(state, def.params.cast_reorder, def.card.m_name, ponder_keep, def.params.draw); }
+            if (def.params.wheel_discard_hands_then_draw)
+            { PerformWheelDiscardHands(state, state.active_player_index); }
             int n = is_ei ? 0 : SpellDrawCount(state, def.params);
             // BROWBEAT (opp_may_take_damage_instead_of_draw): the opponent's choice first -- taken, nothing is
             // drawn (n = 0, so every breakpoint below sees the hand unchanged, exactly as the executor's).
@@ -84817,6 +84928,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 }
             }
 
+            if (def.params.wheel_discard_hands_then_draw)
+            { opponentdeck::ForcedDraw(state, n); }
+
             // Draw breakpoint: play a revealed land (the real engine's second pass
             // does), then re-solve with updated hand and remaining mana so newly
             // revealed cards can be cast with mana still available this turn.
@@ -84914,6 +85028,11 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             // Rolling Earthquake (shared helper -- executor twin in EffectHandler's Custom-spell
             // resolution, lockstep): X to each creature and each player, ONE damage event.
             PerformDamageEachCreatureAndPlayer(state, state.active_player_index, def, chosen_x);
+        }
+        else if (def.params.damage_each_creature_and_player > 0)
+        {
+            PerformDamageEachCreatureAndPlayer(state, state.active_player_index, def,
+                                               def.params.damage_each_creature_and_player);
         }
         else if (def.params.bounce_opponent_nonland_permanent)
         {
@@ -92791,7 +92910,8 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
                 if (d && d->params.loyalty_start > 0 && act.loyalty_ability >= 0) { w.Put("#L"); w.Int(act.loyalty_ability); }
                 if (act.phyrexian_life > 0) { w.Put("#P"); w.Int(act.phyrexian_life); }
                 if (act.twobrid_colored > 0) { w.Put("#W"); w.Int(act.twobrid_colored); }
-                if (act.browbeat_flip != 0) { w.Put("#BB"); w.Int(act.browbeat_flip); }   // Browbeat pre-ping (set-gated)
+                if (act.browbeat_flip != 0) { w.Put("#BB"); w.Int(act.browbeat_flip); }
+                if (act.ascension_copy_count >= 0) { w.Put("#AC"); w.Int(act.ascension_copy_count); }   // Ascension copy count
                 if (d && d->params.x_damage_each_creature_and_player) { w.Put("#Q"); w.Int(act.chosen_x); }
                 if (CastKeysX(d)) { w.Put("#XV"); w.Int(act.chosen_x); }   // every {X} cast (see CastKeysX)
                 if (d && d->params.pay_x_life_all_creatures_minus_x && act.chosen_x != 0) { w.Put("#TD"); w.Int(act.chosen_x); }   // Toxic Deluge X (X=0 writes nothing: the Cyclone Remand-only cast keys as before)
@@ -99937,6 +100057,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
                         if (act.twobrid_colored > 0) { k += "#W"; k += std::to_string(act.twobrid_colored); }
                         // Browbeat's pre-ping sub-decision: a different outcome of the same cast. Set-gated.
                         if (act.browbeat_flip != 0) { k += "#BB"; k += std::to_string(act.browbeat_flip); }
+                        if (act.ascension_copy_count >= 0) { k += "#AC"; k += std::to_string(act.ascension_copy_count); }
                         // Rolling Earthquake: X decides which of OUR creatures die and how much
                         // every player takes -- distinct X are DISTINCT plans (the #X precedent).
                         if (cd && cd->params.x_damage_each_creature_and_player) { k += "#Q"; k += std::to_string(act.chosen_x); }
@@ -101462,7 +101583,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             if (d->params.grants_temp_indestructible && fix_grant) { continue; }
             if (d->params.grants_temp_indestructible || d->params.aura_host_damage_back) { setup = true; }
             else if (d->params.damage_all_creatures > 0 || d->params.damage_all_creatures_count_creatures
-                     || d->params.x_damage_each_creature_and_player) { sweep = true; }
+                     || d->params.x_damage_each_creature_and_player
+                     || d->params.damage_each_creature_and_player > 0) { sweep = true; }
         }
         return setup && sweep;
     };
@@ -102280,6 +102402,9 @@ static bool CardHasPostEntryActivation(const CardParams& pp)
     // Sterling Grove: a {T}-less activation, so a Grove CAST this plan can be activated in the same phase
     // (CollectActivationKeys' SacTutorTop row).
     if (pp.sac_tutor_top_cost.has_value()) { return true; }
+    // Isochron Scepter is an artifact: it can use {2}, {T} in the same turn it enters.
+    // Its imprinted instant can make this a new post-entry plan decision.
+    if (pp.scepter_cast_cost.has_value()) { return true; }
     // Blighted Steppe / Wellwisher: once their modes are in CollectActivationKeys the site-9 gate
     // CAN accept a key from them, and this predicate's contract is to be the SUPERSET of what the
     // gate accepts. Wellwisher is the live one -- a creature the plan cast this turn whose {T}
@@ -118851,6 +118976,8 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
         if (pm.oil_counters != 0) { mix(0x011C0ull + static_cast<std::uint64_t>(pm.oil_counters)); }   // Migloz (gated)
         if (!pm.copy_printed_name.empty()) { mix(std::hash<std::string>{}(pm.copy_printed_name.str())); }
         if (!pm.lens_imprinted_land.empty()) { mix(std::hash<std::string>{}(pm.lens_imprinted_land.str())); }
+        if (pm.scepter_imprinted_card_number != 0)
+        { mix(0x5CE971Eull ^ static_cast<std::uint64_t>(pm.scepter_imprinted_card_number)); }
     }
     mix(0x11B4);
     for (const Card& c : state.exile) { mix(static_cast<std::uint64_t>(c.m_number)); }
@@ -120255,6 +120382,7 @@ inline bool NumberedTapSource(const Permanent& perm)
         || pp.tap_fight_cost.has_value()
         || pp.tap_put_from_hand_cost.has_value() || pp.self_ping_cost.has_value()
         || pp.tap_exchange_life_toughness_cost.has_value()   // Tree of Redemption's {T} exchange
+        || pp.scepter_cast_cost.has_value()   // Isochron Scepter's {2}, {T} copy-cast
         || pp.life_gated_put_creatures_cost.has_value() || pp.sac_lifegain_per_creature_cost.has_value()
         || (pp.land_search_activation_taps && pp.land_search_activation_cost.has_value());
 }
@@ -121256,6 +121384,8 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         { Fold(tk, 0x11E7E); Fold(tk, static_cast<uint64_t>(perm.linked_exile_number)); }
         if (!perm.lens_imprinted_land.empty())
         { Fold(tk, 0x1E45); Fold(tk, std::hash<std::string>{}(perm.lens_imprinted_land.str())); }
+        if (perm.scepter_imprinted_card_number != 0)
+        { Fold(tk, 0x5CE97); Fold(tk, static_cast<uint64_t>(perm.scepter_imprinted_card_number)); }
         // Planeswalker loyalty + once-per-turn activation flag (found 2026-08-20 by the enum
         // memo's verify harness): loyalty is a DEDICATED field, not a Counter, and an
         // auto-resolved -3 with no targets changes nothing else this key folds -- so
@@ -122089,6 +122219,7 @@ static std::string EtChainStateKey(const GameState& s)
     {
         add(p.card.m_number); add(p.controller_index); add(p.tapped); add(p.entered_this_turn);
         key += p.lens_imprinted_land.str(); key += ',';
+        add(p.scepter_imprinted_card_number);
     }
     add(s.exile.size());
     for (const Card& c : s.exile) { add(c.m_number); }
@@ -152725,6 +152856,7 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
                 // Charm + two activations", eleven mana from seven lands, read legal_not_enumerated (F6, USER Maze's
                 // End s6_gi5 T5). The put itself is resolved by real_pays (tutor_put).
                 { Action::AbilityMode::TapTutorPut,    &bd->params.tap_tutor_put_cost   },
+                { Action::AbilityMode::ScepterCast,    &bd->params.scepter_cast_cost },
             };
             for (const auto& m : modes)
             {
@@ -154012,6 +154144,7 @@ int TurnSolver::PositionedLandTwinIndex(const GameState& state, const std::vecto
                 + "|" + a.remand_by.str()
                 + (a.remand_chain_by.empty() ? std::string() : "|rc" + a.remand_chain_by.str())
                 + (a.pitch_name.empty() ? std::string() : "|px" + a.pitch_name.str());
+            if (a.ascension_copy_count >= 0) { k += "|ac" + std::to_string(a.ascension_copy_count); }
             const int f[] = { a.chosen_x, a.splice_count, a.replicate_count, a.devour_count,
                               a.enchant_target, a.sac_source_id, a.sac_victim_id, a.sac_count,
                               static_cast<int>(a.ability_mode), a.alt_cost ? 1 : 0, a.alt_lifegain,
@@ -154572,7 +154705,7 @@ static const char* PlanDumpModeName(PermAbilityMode m)
         "SacNamedTutorPut", "TargetPump", "UntapLand", "FigureTwo", "FigureFour", "FigureEight",
         "ThresholdLoot", "CounterDestroyArtEnch", "TurnFaceUp", "TurnFaceUpLate", "SelfBounce", "TapTutorPut", "TapTreasure",
         "SelfPing", "TapPing", "TapFight", "SacTutorTop", "FadeExileCreature", "TeamBasePT",
-        "GrantAttackDespiteDefender", "ExchangeLifeToughness",
+        "GrantAttackDespiteDefender", "ExchangeLifeToughness", "ScepterCast",
         "TapSubtypeLifegain", "TapSacTransform"
     };
     const int i = static_cast<int>(m);

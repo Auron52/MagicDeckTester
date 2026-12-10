@@ -932,7 +932,8 @@ struct PinScope
 inline bool DefCanDamageCreatures(const CardDefinition& d)
 {
     return d.params.damage_all_creatures > 0 || d.params.damage_all_creatures_count_creatures
-        || d.params.x_damage_each_creature_and_player || d.params.ping_all_amount > 0
+        || d.params.x_damage_each_creature_and_player || d.params.damage_each_creature_and_player > 0
+        || d.params.ping_all_amount > 0
         || d.params.ping_all_cost.has_value() || d.params.self_ping_damage > 0
         || d.params.aura_host_damage_back;
 }

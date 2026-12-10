@@ -2603,6 +2603,15 @@
     "toughness": null,
     "type_line": "Instant"
   },
+  "Ensnaring Bridge": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{3}",
+    "oracle_text": "Creatures with power greater than the number of cards in your hand can't attack.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
+  },
   "Ephara, God of the Polis": {
     "cmc": 4.0,
     "keywords": [
@@ -2999,6 +3008,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Instant"
+  },
+  "Flamebreak": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{R}{R}{R}",
+    "oracle_text": "Flamebreak deals 3 damage to each creature without flying and each player. Creatures dealt damage this way can't be regenerated this turn.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
   },
   "Flamekin Bladewhirl": {
     "cmc": 1.0,
@@ -4358,6 +4376,15 @@
     "toughness": "2",
     "type_line": "Creature — Elemental Shaman"
   },
+  "Incinerate": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{1}{R}",
+    "oracle_text": "Incinerate deals 3 damage to any target. A creature dealt damage this way can't be regenerated this turn.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
   "Indrik Umbra": {
     "cmc": 6.0,
     "keywords": [
@@ -4457,6 +4484,17 @@
     "power": null,
     "toughness": null,
     "type_line": "Basic Land — Island"
+  },
+  "Isochron Scepter": {
+    "cmc": 2.0,
+    "keywords": [
+      "Imprint"
+    ],
+    "mana_cost": "{2}",
+    "oracle_text": "Imprint — When this artifact enters, you may exile an instant card with mana value 2 or less from your hand.\n{2}, {T}: You may copy the exiled card. If you do, you may cast the copy without paying its mana cost.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Artifact"
   },
   "Izzet Boilerworks": {
     "cmc": 0.0,
@@ -6763,6 +6801,15 @@
     "toughness": null,
     "type_line": "Enchantment"
   },
+  "Pyromancer Ascension": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{1}{R}",
+    "oracle_text": "Whenever you cast an instant or sorcery spell that has the same name as a card in your graveyard, you may put a quest counter on this enchantment.\nWhenever you cast an instant or sorcery spell while this enchantment has two or more quest counters on it, you may copy that spell. You may choose new targets for the copy.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Enchantment"
+  },
   "Questing Beast": {
     "cmc": 4.0,
     "keywords": [
@@ -7516,6 +7563,15 @@
     "keywords": [],
     "mana_cost": "{R}{R}",
     "oracle_text": "Searing Blood deals 2 damage to target creature. When that creature dies this turn, Searing Blood deals 3 damage to the creature's controller.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Instant"
+  },
+  "Searing Spear": {
+    "cmc": 2.0,
+    "keywords": [],
+    "mana_cost": "{1}{R}",
+    "oracle_text": "Searing Spear deals 3 damage to any target.",
     "power": null,
     "toughness": null,
     "type_line": "Instant"
@@ -9869,6 +9925,15 @@
     "power": null,
     "toughness": null,
     "type_line": "Land"
+  },
+  "Wheel of Fortune": {
+    "cmc": 3.0,
+    "keywords": [],
+    "mana_cost": "{2}{R}",
+    "oracle_text": "Each player discards their hand, then draws seven cards.",
+    "power": null,
+    "toughness": null,
+    "type_line": "Sorcery"
   },
   "Whelming Wave": {
     "cmc": 4.0,

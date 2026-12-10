@@ -2116,6 +2116,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.opponent_lifegain         = params.value("opponent_lifegain", 0);
     p.etb_opponent_lifegain     = params.value("etb_opponent_lifegain", 0);
     p.verse_damage              = params.value("verse_damage", false);
+    p.pyromancer_ascension      = params.value("pyromancer_ascension", false);
     p.alt_lifegain_cost         = params.value("alt_lifegain_cost", 0);
     p.alt_lifegain_each_player  = params.value("alt_lifegain_each_player", false);
     p.alt_cost_requires_subtype = params.value("alt_cost_requires_subtype", std::string{});
@@ -2377,6 +2378,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.upkeep_gy_reanimate_land_threshold  = params.value("upkeep_gy_reanimate_land_threshold", 0);
     p.upkeep_gy_reanimate_may             = params.value("upkeep_gy_reanimate_may", false);
     p.x_damage_each_creature_and_player   = params.value("x_damage_each_creature_and_player", false);
+    p.damage_each_creature_and_player     = params.value("damage_each_creature_and_player", 0);
     p.tutor_max_mv_is_lands               = params.value("tutor_max_mv_is_lands", false);
     p.shuffles_self_into_library_on_resolve =
         params.value("shuffles_self_into_library_on_resolve", false);
@@ -2469,6 +2471,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.cast_draw                 = params.value("cast_draw", 0);
     p.target_dealt_damage_this_turn = params.value("target_dealt_damage_this_turn", false);
     p.post_draw_discard         = params.value("post_draw_discard", 0);
+    p.wheel_discard_hands_then_draw = params.value("wheel_discard_hands_then_draw", false);
     p.enters_with_gy_creature_counters = params.value("enters_with_gy_creature_counters", false);
     p.return_up_to_gy_lands     = params.value("return_up_to_gy_lands", 0);
     if (p.post_draw_discard > 0) { p.put_back_from_hand = p.post_draw_discard; }
@@ -3073,6 +3076,9 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     if (params.contains("miracle_cost"))
     { p.miracle_cost = ManaCostFromString(params["miracle_cost"].get<std::string>()); }
     p.lens_imprint_land = params.value("lens_imprint_land", false);
+    p.scepter_imprint_instant = params.value("scepter_imprint_instant", false);
+    if (params.contains("scepter_cast_cost"))
+    { p.scepter_cast_cost = ManaCostFromString(params["scepter_cast_cost"].get<std::string>()); }
     p.horn_draw_on_land_play = params.value("horn_draw_on_land_play", false);
     p.mine_extra_draw = params.value("mine_extra_draw", false);
     p.cycle_or_discard_trigger_scry         = params.value("cycle_or_discard_trigger_scry", 0);

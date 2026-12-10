@@ -8605,8 +8605,28 @@ inline bool PayDrawPlayoutSpare(const GameState& state, int controller, const Ma
     }
     return true;
 }
-inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def, int mana_spent)
+// The copy trigger has an intervening-if condition: it must see two quest counters
+// as the spell is CAST. A matching-card counter trigger from this same cast cannot
+// turn a one-counter Ascension into a copy trigger retroactively.
+inline int AscensionCopyTriggersAtCast(const GameState& state, const CardDefinition& cast_def,
+                                      int controller)
 {
+    if (!cast_def.card.IsInstant() && !cast_def.card.IsSorcery()) { return 0; }
+    int n = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != controller || p.quest_counters < 2 || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.pyromancer_ascension) { ++n; }
+    }
+    return n;
+}
+
+inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def, int mana_spent,
+                              int* ascension_copies = nullptr)
+{
+    if (ascension_copies)
+    { *ascension_copies = AscensionCopyTriggersAtCast(state, cast_def, state.active_player_index); }
     g_cast_trigger_mana_spent_probe = mana_spent;
     int mv = PrintedSpellManaValue(cast_def);
     int active = state.active_player_index;
@@ -8747,6 +8767,30 @@ inline void FireOnCastTriggers(GameState& state, const CardDefinition& cast_def,
         {
             state.battlefield[i].colored_cast_lifegain_used_this_turn = true;
             GainLife(state, active, cast_def.card.ColorCount());   // one gain event (fires watchers)
+        }
+
+        // Pyromancer Ascension's first trigger checks the graveyard at cast time. A card with
+        // the same name already there is enough; the spell being cast is still on the stack.
+        // The second (copy) trigger is handled separately and must test its two-counter
+        // intervening condition BEFORE this optional counter resolves.
+        if (def->params.pyromancer_ascension && p.controller_index == active
+            && (cast_def.card.IsInstant() || cast_def.card.IsSorcery()))
+        {
+            bool matched = false;
+            for (const Card& gy : state.players[active].graveyard)
+            { if (gy.m_name == cast_def.card.m_name) { matched = true; break; } }
+            if (matched)
+            {
+                bool take = true;
+                if (g_play_free_cast_chooser)
+                {
+                    const std::vector<Card> offered{cast_def.card};
+                    const std::vector<std::string> walked;
+                    take = (*g_play_free_cast_chooser)(state, active,
+                        "Pyromancer Ascension (add quest counter)", offered, 0, walked) >= 0;
+                }
+                if (take) { PutQuestCounters(state, state.battlefield[i], 1); }
+            }
         }
 
         // Aria of Flame verse engine: casting an instant or sorcery puts a verse counter on
@@ -11609,6 +11653,7 @@ inline bool LegendCopiesInterchangeable(const GameState& state, const std::vecto
             || p.destroy_at_end_if_attacked || p.return_at_end_step || p.AttacksThisTurn() != 0 || p.is_animated
             || !static_cast<const std::string&>(p.copy_printed_name).empty() || p.chosen_color != -1
             || p.chosen_subtype_id != 0 || p.chosen_keyword_mask != 0 || p.linked_exile_number != 0
+            || p.scepter_imprinted_card_number != 0
             || p.chosen_player >= 0
             || p.once_per_turn_used || p.skip_next_untap || p.paired_with != 0)
         { return false; }
@@ -13392,7 +13437,7 @@ inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, st
     if (p.chosen_color != -1 || p.garth_chosen_mask != 0 || p.chosen_keyword_mask != 0
         || p.chosen_subtype_id != 0 || p.linked_exile_number != 0 || p.chosen_player >= 0) { return false; }
     if (!static_cast<const std::string&>(p.copy_printed_name).empty()
-        || !p.lens_imprinted_land.empty())                                         { return false; }
+        || !p.lens_imprinted_land.empty() || p.scepter_imprinted_card_number != 0) { return false; }
     // ...and nothing attached TO it / paired WITH it: that link lives on the OTHER permanent.
     // `linked` (when given) is exactly the set of numbers some permanent's aura_attached_to /
     // equipped_to / paired_with names -- the same test, the board walked once per resolution
@@ -15950,6 +15995,21 @@ inline void ResolveEachPlayerSacrificeCreatureEtb(GameState& state, int controll
                                                  int entering_number, int pinned_victim);
 namespace dmgrx { inline void EtbChoosePlayer(GameState& s, int controller, int entered_index,
                                               const CardDefinition& def, int etb_kx); }   // DamageReflection.h
+inline bool ScepterImprintCandidate(const Card& card)
+{
+    if (card.m_is_staged) { return false; }  // staged exile is not a card in hand
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(card);
+    return d != nullptr && d->card.IsInstant() && PrintedSpellManaValue(*d) <= 2;
+}
+
+inline std::optional<Card> ScepterImprintedCard(const GameState& state, const Permanent& source)
+{
+    if (source.scepter_imprinted_card_number == 0) { return std::nullopt; }
+    for (const Card& card : state.exile)
+    { if (card.m_number == source.scepter_imprinted_card_number) { return card; } }
+    return std::nullopt;
+}
+
 inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered_index,
                                    const std::string& chosen_tutor, int etb_kx)
 {
@@ -17379,6 +17439,52 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                 {
                     if (src.card.m_number == lens_num)
                     { src.lens_imprinted_land = exiled.m_name; break; }
+                }
+                break;
+            }
+        }
+    }
+
+    // Isochron Scepter: the optional imprint exiles a physical instant card from hand.
+    // The linked number lives on this Scepter copy; leaving the battlefield does not
+    // return the card. A human may choose any legal instant or decline at resolution.
+    if (p.scepter_imprint_instant)
+    {
+        const int scepter_number = state.battlefield[entered_index].card.m_number;
+        int target = std::max(0, etb_kx);
+        if (g_play_free_cast_chooser)
+        {
+            std::vector<Card> offered;
+            int default_pick = -1;
+            for (const Card& card : state.players[controller].hand)
+            {
+                if (!ScepterImprintCandidate(card)) { continue; }
+                if (card.m_number == target) { default_pick = static_cast<int>(offered.size()); }
+                offered.push_back(card);
+            }
+            if (offered.empty()) { target = 0; }  // no legal choice; avoid an empty viewer prompt
+            else
+            {
+                const std::vector<std::string> walked;
+                const int picked = (*g_play_free_cast_chooser)(state, controller,
+                    "Isochron Scepter (imprint)", offered, default_pick, walked);
+                target = picked >= 0 && picked < static_cast<int>(offered.size())
+                    ? offered[static_cast<std::size_t>(picked)].m_number : 0;
+            }
+        }
+        if (target > 0)
+        {
+            Player& player = state.players[controller];
+            for (int hi = 0; hi < static_cast<int>(player.hand.size()); ++hi)
+            {
+                const Card& card = player.hand[static_cast<std::size_t>(hi)];
+                if (card.m_number != target || !ScepterImprintCandidate(card)) { continue; }
+                state.exile.push_back(RevealedCard(card));
+                player.hand.erase(player.hand.begin() + hi);
+                for (Permanent& source : state.battlefield)
+                {
+                    if (source.card.m_number == scepter_number)
+                    { source.scepter_imprinted_card_number = target; break; }
                 }
                 break;
             }
@@ -32452,13 +32558,36 @@ inline void CastOffSuspend(GameState& state, int controller, const Card& card,
         }
         if (def->tmpl == CardTemplate::DirectDamage)
         {
-            FireOnCastTriggers(state, *def, /*mana_spent=*/0);   // cast off suspend without paying its mana cost
+            int ascension_copies = 0;
+            FireOnCastTriggers(state, *def, /*mana_spent=*/0, &ascension_copies);   // cast off suspend without paying its mana cost
             FireProwess(state, *def);
             FlushNoncombatTriggersAtPriorityBoundary(state);
             // Cast triggers resolve ABOVE the spell. Lethal Eidolon damage ends the game
             // before Rift Bolt may resolve, even if its three damage would have won.
             if (state.players[controller].life > 0)
-            { ResolveFixedBurnPin(state, controller, *def, suspended_burn_pin, def->params.damage); }
+            {
+                for (int ac = 0; ac < ascension_copies; ++ac)
+                {
+                    bool take = true;
+                    if (g_play_free_cast_chooser)
+                    {
+                        const std::vector<Card> offered{card};
+                        const std::vector<std::string> walked;
+                        take = (*g_play_free_cast_chooser)(state, controller,
+                            "Pyromancer Ascension (copy spell)", offered, 0, walked) >= 0;
+                    }
+                    if (!take) { continue; }
+                    FixedBurnPin copy_pin;
+                    const std::string original_pin = EncodeFixedBurnPin(suspended_burn_pin);
+                    if (!PrepareFixedBurnPin(state, controller, *def, original_pin, copy_pin)
+                        && !PrepareFixedBurnPin(state, controller, *def, "", copy_pin))
+                    { continue; }
+                    ResolveFixedBurnPin(state, controller, *def, copy_pin, def->params.damage);
+                    if (state.own_death_live && SelfHasLost(state)) { break; }
+                }
+                if (!state.own_death_live || !SelfHasLost(state))
+                { ResolveFixedBurnPin(state, controller, *def, suspended_burn_pin, def->params.damage); }
+            }
         }
         if (def->params.land_search_on_resolve && def->params.land_search_count > 0)
         {
@@ -32572,6 +32701,7 @@ inline void CastOffSuspend(GameState& state, int controller, const Card& card,
 // executor (AIEngine::TakeTurn) so the two worlds exile the card identically (lockstep). No-op if the
 // card isn't in hand / isn't suspendable.
 bool TapForCostDirect(GameState& state, const ManaCost& cost_in, bool for_creature);   // TurnSolver
+bool ResolveScepterCastCopy(GameState& state, int controller, const Card& imprinted);
 inline void ApplySuspend(GameState& state, int controller, const std::string& name)
 {
     Player& pl = state.players[controller];
@@ -43311,7 +43441,8 @@ inline bool MinusXSurvivorShrinkMatters(const GameState& s, int controller)
         if (d == nullptr || d->card.IsLand()) { continue; }
         const CardParams& p = d->params;
         if (p.pay_x_life_all_creatures_minus_x && ++sweeps_in_hand >= 2) { return true; }
-        if (p.etb_opp_creatures_debuff > 0 || p.x_damage_each_creature_and_player || p.damage_all_creatures > 0
+        if (p.etb_opp_creatures_debuff > 0 || p.x_damage_each_creature_and_player
+            || p.damage_each_creature_and_player > 0 || p.damage_all_creatures > 0
             || p.damage_all_creatures_count_creatures || !p.damage_all_creatures_x_per_subtype.empty()
             || p.damage_opp_creatures_mv_cast || p.etb_damage_any > 0 || d->tmpl == CardTemplate::DirectDamage
             || loyalty_shrinks(*d)) { return true; }
@@ -45165,6 +45296,9 @@ inline bool PermAbilitySourceLive(const GameState& state, int controller, int so
     for (const Permanent& p : state.battlefield)
     {
         if (p.card.m_number != source_id || p.controller_index != controller) { continue; }
+        // A blank imprint can legally be activated, but it cannot advance an autonomous plan.
+        if (mode == PermAbilityMode::ScepterCast && !HumanPlayActive()
+            && !ScepterImprintedCard(state, p).has_value()) { return false; }
         // Walking Ballista: the ping's cost is a +1/+1 counter (no counter, no activation), and the Heliod
         // loop's premise must still hold before its grant / top-up is paid (a stale plan is a no-op).
         if (mode == PermAbilityMode::CounterPing && PlusCountersOn(p) <= 0) { return false; }
@@ -45622,6 +45756,7 @@ inline const char* PermAbilityLabel(PermAbilityMode mode)
         case PermAbilityMode::GrantAttackDespiteDefender:
             return "target creature with defender can attack this turn as though it didn't have defender";
         case PermAbilityMode::ExchangeLifeToughness: return "exchange your life total with its toughness";
+        case PermAbilityMode::ScepterCast: return "cast a copy of the imprinted instant";
         case PermAbilityMode::CounterPing:    return "remove a +1/+1 counter: 1 damage to any target";
         case PermAbilityMode::CounterDestroyArtEnch: return "remove a +1/+1 counter: destroy target artifact or enchantment";
         case PermAbilityMode::FadeExileCreature:     return "remove a fade counter: exile target creature";
@@ -46001,6 +46136,12 @@ inline void ApplyPermAbility(GameState& state, int controller, int source_id, Pe
 
     switch (mode)
     {
+        case PermAbilityMode::ScepterCast:
+        {
+            const auto imprinted = ScepterImprintedCard(state, state.battlefield[idx]);
+            if (imprinted) { ResolveScepterCastCopy(state, controller, *imprinted); }
+            break;
+        }
         case PermAbilityMode::TurnFaceUp:
         case PermAbilityMode::TurnFaceUpLate:
         {
@@ -64007,6 +64148,24 @@ inline void PerformEndStepMorbidDestroy(GameState& state, int n_triggers)
         if (dead_ctrl != me) { FireOppCreatureDies(state, dead_ctrl); }
     }
 }
+// Wheel of Fortune: both hands are discarded before either player draws. Use the
+// shared discard hook so graveyard replacements and discard triggers see every
+// card. Staged cards are in exile, even when the rollout stores them in hand.
+inline void PerformWheelDiscardHands(GameState& state, int controller)
+{
+    for (int pi : { controller, 1 - controller })
+    {
+        if (pi != controller && !state.opponent_library_dealt) { continue; }
+        Player& pl = state.players[static_cast<std::size_t>(pi)];
+        GyShuffleBatch gyb(state);
+        for (int i = static_cast<int>(pl.hand.size()) - 1; i >= 0; --i)
+        {
+            if (pl.hand[static_cast<std::size_t>(i)].m_is_staged) { continue; }
+            DiscardCardFromHand(state, pi, i, nullptr, "Wheel of Fortune");
+        }
+    }
+}
+
 // SIRE OF INSANITY: "At the beginning of each end step, each player discards their hand." No choice: each
 // Sire we control is one trigger (a second finds every hand empty). OUR hand: every non-staged card (an
 // impulse-STAGED card is in exile -- the rollout keeps it in hand flagged, the executor already moved it
@@ -67076,6 +67235,8 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
     if (p.oil_counters != 0) { k += "|oil"; add(p.oil_counters); }   // Migloz (Beasts E; gated)
     add(p.chosen_color); add(p.garth_chosen_mask); add(p.chosen_keyword_mask); add(p.chosen_subtype_id);
     add(p.paired_with); add(p.linked_exile_number); add(p.created_by_number);
+    if (p.scepter_imprinted_card_number != 0)
+    { k += "|scepter"; add(p.scepter_imprinted_card_number); }
     if (!p.lens_imprinted_land.empty()) { k += "|lens:" + p.lens_imprinted_land.str(); }
     add(p.equipped_to); add(p.aura_attached_to);
     k += "|c" + p.counters.KeyFragment();

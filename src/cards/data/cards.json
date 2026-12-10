@@ -826,6 +826,90 @@
    }
   },
   {
+   "name": "Searing Spear",
+   "mana_cost": "{1}{R}",
+   "types": [
+    "Instant"
+   ],
+   "keywords": [],
+   "oracle_text": "Searing Spear deals 3 damage to any target.",
+   "template": "direct_damage",
+   "parameters": {
+    "damage": 3,
+    "targeting": "any"
+   }
+  },
+  {
+   "name": "Incinerate",
+   "mana_cost": "{1}{R}",
+   "types": [
+    "Instant"
+   ],
+   "keywords": [],
+   "oracle_text": "Incinerate deals 3 damage to any target. A creature dealt damage this way can't be regenerated this turn. [PARTIAL: The regeneration-prevention clause is provisional: no creature in this passive-opponent goldfish has a regeneration ability, and this deck has no creatures. The engine does not currently model regeneration.]",
+   "template": "direct_damage",
+   "parameters": {
+    "damage": 3,
+    "targeting": "any"
+   }
+  },
+  {
+   "name": "Ensnaring Bridge",
+   "mana_cost": "{3}",
+   "types": [
+    "Artifact"
+   ],
+   "keywords": [],
+   "oracle_text": "Creatures with power greater than the number of cards in your hand can't attack. [PARTIAL: The attack restriction is inert for Creatureless Burn in this passive-opponent simulation: the deck has no creatures, and the opponent never attacks. Its artifact permanent and mana cost are modelled.]",
+   "template": "custom",
+   "parameters": {}
+  },
+  {
+   "name": "Flamebreak",
+   "mana_cost": "{R}{R}{R}",
+   "types": [
+    "Sorcery"
+   ],
+   "keywords": [],
+   "oracle_text": "Flamebreak deals 3 damage to each creature without flying and each player. Creatures dealt damage this way can't be regenerated this turn. [PARTIAL: The flying filter and regeneration prevention are inert for this deck against the passive opponent: the deck has no creatures, opponent spawns have no flying or regeneration, and the engine does not model regeneration.]",
+   "template": "custom",
+   "parameters": {
+    "damage_each_creature_and_player": 3
+   }
+  },
+  {
+   "name": "Pyromancer Ascension",
+   "mana_cost": "{1}{R}",
+   "types": ["Enchantment"],
+   "keywords": [],
+   "oracle_text": "Whenever you cast an instant or sorcery spell that has the same name as a card in your graveyard, you may put a quest counter on Pyromancer Ascension. Whenever you cast an instant or sorcery spell while Pyromancer Ascension has two or more quest counters on it, you may copy that spell. You may choose new targets for the copy. [IMPLEMENTATION: matching-name quest counter and qualifying copy triggers use the cast hook; copies resolve before the original, are not cast, and may be declined. The play viewer offers the counter and copy choices plus fixed-burn retargeting.]",
+   "template": "custom",
+   "parameters": {"pyromancer_ascension": true}
+  },
+  {
+   "name": "Isochron Scepter",
+   "mana_cost": "{2}",
+   "types": ["Artifact"],
+   "keywords": [],
+   "oracle_text": "Imprint — When Isochron Scepter enters the battlefield, you may exile an instant card with mana value 2 or less from your hand. {2}, {T}: You may copy the exiled card. If you do, you may cast the copy without paying its mana cost.",
+   "template": "custom",
+   "parameters": {"scepter_imprint_instant": true, "scepter_cast_cost": "{2}"}
+  },
+  {
+   "name": "Wheel of Fortune",
+   "mana_cost": "{2}{R}",
+   "types": [
+    "Sorcery"
+   ],
+   "keywords": [],
+   "oracle_text": "Each player discards their hand, then draws seven cards.",
+   "template": "draw_spell",
+   "parameters": {
+    "draw": 7,
+    "wheel_discard_hands_then_draw": true
+   }
+  },
+  {
    "name": "Monastery Swiftspear",
    "mana_cost": "{R}",
    "types": [

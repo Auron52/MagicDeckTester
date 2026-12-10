@@ -411,6 +411,9 @@ MANIFEST = {
     # decline) wired 2026-09-05. Default = the provider's FlickerTarget pick.
     "etb_blink_permanent":   ("flicker",              truthy),
     "lens_imprint_land":     ("flicker",              truthy),
+    "pyromancer_ascension": ("free_cast", truthy),  # quest counter and optional spell copy use the free-cast chooser
+    "scepter_imprint_instant": ("free_cast", truthy),  # ETB imprint uses the free-cast chooser
+    "scepter_cast_cost": ("main_phase", present),  # {2}, {T} activation appears in the plan menu
     # Kitesail Larcenist: the OWN-side Treasure target on a cast rides the CastFromHand chosen_x
     # plan-variant axis (+ "none", + the human-only choose-on-resolution variant); the OPPONENT
     # side (always) and the own side on an Aether Vial put surface the `treasurify` board-pick
@@ -1493,6 +1496,8 @@ INERT_PARAMS = {
     "attack_trigger_impulse_expiry_next_turn": "staged-card duration ('until the end of your next turn') -- a constant, not a choice",
     "attack_sac_fling_double_subtype": "which subtype DOUBLES the fling damage ('was a Giant') -- a legality/payload rider, not a choice; the victim pick rides attack_sac_fling -> sacrifice",
     "damage_all_creatures": "Pyroclasm -- an untargeted symmetric sweep ('each creature'), so there is no target, no mode, no division and no optional 'may'. The only decision is whether to cast it, which is the always-wired main_phase plan",
+    "damage_each_creature_and_player": "Flamebreak -- fixed damage to each eligible creature and each player, with no target, mode, division, or optional 'may'. The main_phase plan offers whether to cast it",
+    "wheel_discard_hands_then_draw": "Wheel of Fortune -- each player discards their whole hand and draws a fixed seven; there is no discard choice, target, mode, or optional 'may'. The main_phase plan offers whether to cast it",
     "any_creature_enters_self_counters_power": "Hamletback Goliath -- the 'you may' is free and strictly dominated in the yes direction (bigger body, bigger fling, survives Pyroclasm), so it is auto-yes by DOMINANCE, not by heuristic; X is fixed by the entrant's power and the counters go on this creature, so there is nothing to pick",
     "static_self_pump_per_other_subtype": "Borderland Behemoth -- a static continuous self-buff; no choice",
     "static_self_pump_power": "Borderland Behemoth self-pump magnitude -- a constant",

@@ -29868,6 +29868,7 @@ namespace
     const SliversProvider        g_slivers;
     const HinataProvider         g_hinata;
     const BurnProvider           g_burn;
+    const CreaturelessBurnProvider g_creatureless_burn;
     const ModernRwBurnProvider   g_modern_rw_burn;
     const MidrangeBurnProvider   g_midrange_burn;
     const DragonstormProvider    g_dragonstorm;
@@ -33244,6 +33245,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     bool merfolk = false; // Image, Tide Shaper, and Spreading Seas carry independent gated signatures.
     bool merfolk_turns = false;
     bool midrange_burn = false;
+    bool creatureless_burn = false;
     bool modern_rw_burn = false;
     bool goblin = false, gift = false, fivec = false, mirrorwing = false, equipment = false;
     bool stompy = false;   // StompySurprise (elf ramp) -- routes to Generic BEFORE the anti check
@@ -33614,6 +33616,10 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
         const CardDefinition* def = CardDatabase::Instance().LookupCached(c);
         if (!def) { continue; }
         const CardParams& p = def->params;
+        // Independent signature cards from the creatureless list. Either may be
+        // exchanged during deck screening without reverting to another deck's provider.
+        if (p.pyromancer_ascension || p.scepter_imprint_instant)
+        { creatureless_burn = true; }
         // Each term is unique to a Beasts card in cards.json. The OR survives a
         // single card swap and outranks Herald's shared Boars signature below.
         if (p.attack_choose_one || p.combat_damage_dig_per_damage > 0
@@ -34304,6 +34310,7 @@ const DecisionProvider& DetectDecisionProvider(const Decklist& deck)
     // and `stompy` (a scaled mana dork).
     // Keep Mana: FIRST -- its signature is carried by no other deck (see the flag), and it must beat `anti`
     // (Misty Rainforest / Nature's Lore) and `goblin` (Eye of Ugin).
+    if (creatureless_burn) { return g_creatureless_burn; }
     if (keep_mana)     { return g_keep_mana; }
     if (walls)         { return g_walls; }
     // Clerics: FIRST -- its signature is carried by no other deck, so the position is free, and it must beat

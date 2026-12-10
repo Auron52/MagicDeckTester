@@ -606,6 +606,7 @@ struct Action
                                        // CollectActions' phyrexian post-pass emits one extra
                                        // variant per life-paid pip count, sharing the base's
                                        // group key (mutually exclusive). 0 = pay full mana.
+    int ascension_copy_count = -1; // -1 = take all offered copies; >=0 = searched count for harmful copies
     std::int8_t browbeat_flip = 0;     // BROWBEAT PRE-PING SUB-DECISION (Creature Burn, 2026-11-20): 1 = this
                                        // cast of an opp_may_take_damage_instead_of_draw spell resolves with the
                                        // OTHER opponent outcome at the least cost (BrowbeatFlipPrePings: fire
@@ -1249,6 +1250,7 @@ struct CastRiders
                                      // the cast having been paid)
     int      devour_count    = -1;   // Action::devour_count (Mycoloth)
     int      twobrid_colored = 0;    // Action::twobrid_colored (Beseech the Queen)
+    int ascension_copy_count = -1; // Action::ascension_copy_count
     std::int8_t browbeat_flip = 0;   // Action::browbeat_flip (Browbeat's pre-ping sub-decision)
     int      attach_equip_id = 0;    // Action::attach_equip_id (Magnetic Theft's Equipment target)
     ManaPool land_put{};             // Action::rock_mana on a LandSearchPutsUntapped cast (Search for Tomorrow)
@@ -1317,6 +1319,7 @@ struct CastRiders
         r.devour_count    = a.devour_count;
         r.twobrid_colored = a.twobrid_colored;
         r.browbeat_flip   = a.browbeat_flip;
+        r.ascension_copy_count = a.ascension_copy_count;
         r.attach_equip_id = a.attach_equip_id;
         r.land_put        = a.rock_mana;
         r.free_cast       = a.free_cast;

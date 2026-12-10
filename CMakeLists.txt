@@ -432,6 +432,7 @@ add_executable(mtg-test
     test/unit/test_creature_burn_batch1.cpp
     test/unit/test_creature_burn_batch2.cpp
     test/unit/test_creature_burn_batch3.cpp
+    test/unit/test_creatureless_burn.cpp
     test/unit/test_creature_burn_browbeat_m2.cpp
     test/unit/test_boars_endraze.cpp
     test/unit/test_boars_raggadragga.cpp

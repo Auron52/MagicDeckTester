@@ -447,6 +447,7 @@ enum class PermAbilityMode
     // SEARCHED (the interned spec on Action::steal_spec, TapSacSpec classes); the five leave SIMULTANEOUSLY
     // (SacrificeTogether). Emitted out of band (never a K block). Appended LAST.
     TapSacTransform,
+    ScepterCast,     // {2}, {T}: cast a copy of this copy's imprinted instant
 };
 // Is `m` one of the two morph turn-face-up modes?
 inline bool IsTurnFaceUpMode(PermAbilityMode m)
@@ -990,6 +991,10 @@ struct Permanent
     // its exact prior key. Sits in the 8-byte slot before lens_imprinted_land (sizeof 328 -> 336, see
     // the Dominance.h note). Read only for a card with vanishing_counters -> inert elsewhere.
     int       time_counters        = 0;
+    // Isochron Scepter: the physical instant exiled from hand by this copy's imprint trigger.
+    // Zero means no imprint. The card remains in GameState::exile even if Scepter leaves.
+    // Occupies the remaining 4-byte pad before lens_imprinted_land.
+    int       scepter_imprinted_card_number = 0;
     // Extraplanar Lens: the name of the land exiled by this copy's optional imprint trigger.
     // Empty means the trigger was declined or its target was no longer legal.
     InternedName lens_imprinted_land;

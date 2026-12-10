@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cockatrice_deck version="1">
+    <lastLoadedTimestamp></lastLoadedTimestamp>
+    <deckname></deckname>
+    <format></format>
+    <bannerCard providerId=""></bannerCard>
+    <comments></comments>
+    <tags/>
+    <zone name="main">
+        <card number="4" name="Boltwave" setShortName="FDN" collectorNumber="79" uuid="8d1ec351-5e70-4eb2-b590-6bff94ef8178"/>
+        <card number="2" name="Fireblast" setShortName="PLST" collectorNumber="VIS-79" uuid="ff45073c-5ac1-4295-833e-58b253319c9b"/>
+        <card number="2" name="Browbeat" setShortName="PLST" collectorNumber="A25-123" uuid="db8ec14b-f972-4a23-a49b-30a83f52f9aa"/>
+        <card number="4" name="Chain Lightning" setShortName="AA3" collectorNumber="12" uuid="bd9bad5a-1490-4929-8ea9-d0737720e60e"/>
+        <card number="1" name="Flamebreak" setShortName="DST" collectorNumber="61" uuid="87e1f06f-7c87-4da8-b339-e571e391cab1"/>
+        <card number="4" name="Incinerate" setShortName="PLST" collectorNumber="MIR-184" uuid="c6396b5f-a251-4efa-a5d1-f76c70519878"/>
+        <card number="1" name="Wheel of Fortune" setShortName="30A" collectorNumber="179" uuid="3a21478b-aa47-442d-b04b-33db3f9fe529"/>
+        <card number="4" name="Magma Jet" setShortName="JMP" collectorNumber="346" uuid="2975ce11-589a-4da8-a016-854bbaeb869c"/>
+        <card number="4" name="Lightning Bolt" setShortName="CLU" collectorNumber="141" uuid="77c6fa74-5543-42ac-9ead-0e890b188e99"/>
+        <card number="4" name="Searing Blaze" setShortName="PLST" collectorNumber="WWK-90" uuid="0008098c-2985-493f-bc37-0a8fb96cad65"/>
+        <card number="2" name="Searing Spear" setShortName="J22" collectorNumber="597" uuid="9154f49f-229f-4362-a8e1-616666a81bee"/>
+        <card number="4" name="Rift Bolt" setShortName="PLST" collectorNumber="TSP-176" uuid="1c5cac57-5c8f-4404-894b-7b055fb19152"/>
+        <card number="1" name="Pyromancer Ascension" setShortName="PLST" collectorNumber="ZEN-143" uuid="534e530f-8496-4fad-af4a-79f5da033f1c"/>
+        <card number="4" name="Isochron Scepter" setShortName="MB2" collectorNumber="96" uuid="ec92bcce-cdb0-4e20-b2ab-0f659358e8d6"/>
+        <card number="1" name="Ensnaring Bridge" setShortName="LTC" collectorNumber="350" uuid="1b251eca-06c2-4609-aaed-a88711ef6a45"/>
+        <card number="18" name="Mountain" setShortName="ACR" collectorNumber="107" uuid="1a534ae1-4e6f-43ae-a8ad-89e306f11f21"/>
+    </zone>
+</cockatrice_deck>

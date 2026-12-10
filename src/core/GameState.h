@@ -279,8 +279,9 @@ struct StackEntry
         CastTeamPump,      // Decimator of the Provinces' "creatures you control get +P/+T [and trample] until
                            // end of turn" cast trigger (cast_trigger_team_pump_*), re-read off the source's
                            // definition at resolution; ResolveCastTriggerTeamPump (both worlds).
-        CastDraw           // Kozilek, Butcher of Truth's "when you cast this spell, draw four cards"
+        CastDraw,          // Kozilek, Butcher of Truth's "when you cast this spell, draw four cards"
                            // (cast_trigger_draw, re-read off the source's definition); ResolveCastTriggerDraw.
+        AscensionCopy      // Pyromancer Ascension: optional uncast copy of this spell
     };
     TriggerKind         trigger_kind = TriggerKind::None;  // meaningful on EntryType::Triggered
     bool                is_copy     = false;  // demonstrate copy: resolves its payload but was

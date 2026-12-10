@@ -5556,7 +5556,11 @@ static void WriteFreeCastDecisionJson(std::ostream& os, const GameState& s,
     // The AI's suggestion also ships as `ai_pick` for the viewer's badge either way.
     d.Type("free_cast").Source(source).Turn(s).Board(s)
      .HeuristicDefault(source == "Maelstrom Archangel" ? -1 : heuristic_default);
-    if (source == "Chain Lightning (pay {R}{R})") { d.Word("operation", "pay_rr"); }
+    if (source == "Isochron Scepter (imprint)") { d.Word("operation", "scepter_imprint"); }
+    else if (source == "Isochron Scepter (cast copy)") { d.Word("operation", "scepter_cast_copy"); }
+    else if (source == "Pyromancer Ascension (add quest counter)") { d.Word("operation", "ascension_counter"); }
+    else if (source == "Pyromancer Ascension (copy spell)") { d.Word("operation", "ascension_copy"); }
+    else if (source == "Chain Lightning (pay {R}{R})") { d.Word("operation", "pay_rr"); }
     else if (source == "Chain Lightning (copy spell)") { d.Word("operation", "copy"); }
     else if (source.find("(suspend)") != std::string::npos) { d.Word("operation", "suspend_cast"); }
     else if (source.find("(kinship look)") != std::string::npos)

@@ -38,7 +38,9 @@ public:
     // own triggers. No-op for every card without a cast-trigger param -> byte-identical.
     // `number` = the cast copy's card number (the spell entry's), stamped on the RIPPLE entries so
     // ResolveRippleTrigger's "directly above its own spell" test can match it; -1 = def.card's.
-    static void PushCastTriggers(GameState& state, const CardDefinition& def, int controller, int number = -1);
+    static void PushCastTriggers(GameState& state, const CardDefinition& def, int controller,
+                                 int number = -1, int ascension_copies = 0,
+                                 int ascension_copy_limit = -1);
 
     // A free cast is a REAL cast (CR 601.2): it increments spells_cast_this_turn, spends the
     // Irencrag budget, fires on-cast triggers/prowess, and pushes the spell's own cast
@@ -49,7 +51,13 @@ public:
     // `sac_victim_id` pays a "sacrifice a creature" ADDITIONAL cost (readiness route; 0 = the front class)
     // and `tutor_target` is carried on the spell entry (a ripple free tutor's searched pick).
     static bool PushFreeCast(GameState& state, const Card& card, int controller, bool push_triggers = true,
-                             int sac_victim_id = 0, const std::string& tutor_target = std::string{});
+                             int sac_victim_id = 0, const std::string& tutor_target = std::string{},
+                             bool cast_copy = false);
+
+    // Shared Ascension copy choice and retargeting. The executor pushes the returned spell
+    // above the original; the rollout resolves it inline before the original payload.
+    static std::optional<StackEntry> MakeAscensionCopy(GameState& state, const StackEntry& original,
+                                                        const CardDefinition& def);
 
 private:
     // Triggered-entry resolution (dispatched from Resolve() on EntryType::Triggered).

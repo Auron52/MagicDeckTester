@@ -1759,6 +1759,7 @@ struct CardParams
     // verse counter on this permanent, then it deals (verse counters) damage to the opponent.
     // Fired from FireOnCastTriggers (real game + rollout). Counter stored on Permanent.
     bool verse_damage = false;
+    bool pyromancer_ascension = false;
 
     // Alternate cost (Invigorate: 3 / Skyshroud Cutter: 5 / Reverent Silence: 6): "If you
     // control a <alt_cost_requires_subtype>, rather than pay this spell's mana cost, you may
@@ -2903,6 +2904,7 @@ struct CardParams
     int  upkeep_gy_reanimate_land_threshold     = 0;
     bool upkeep_gy_reanimate_may                = false;
     bool x_damage_each_creature_and_player      = false;
+    int  damage_each_creature_and_player        = 0;
     bool tutor_max_mv_is_lands                  = false;
     bool shuffles_self_into_library_on_resolve  = false;
     // ---- Prevent Damage phase I3 (2026-09-27): the deck's creatures + sideboard -----------------
@@ -3232,6 +3234,10 @@ struct CardParams
     // existing post-draw hand-choice fan (`put_back_from_hand`) searches which cards;
     // resolution sends them through the discard hook instead of back to the library.
     int  post_draw_discard = 0;
+    // Wheel of Fortune: both players discard their hands before either draws. The
+    // passive opponent has no library or hand; when one is dealt, its draw uses
+    // opponentdeck::ForcedDraw after our normal DrawSpell draw.
+    bool wheel_discard_hands_then_draw = false;
     bool enters_with_gy_creature_counters = false; // Golgari Grave-Troll
     int  return_up_to_gy_lands = 0; // Life from the Loam
     // Flashback: alternative cost when cast from the graveyard; that cast is exiled
@@ -5341,6 +5347,8 @@ struct CardParams
     int buyback_sacrifice_islands = 0;
     std::optional<ManaCost> miracle_cost;
     bool lens_imprint_land = false;
+    bool scepter_imprint_instant = false;
+    std::optional<ManaCost> scepter_cast_cost;
     bool horn_draw_on_land_play = false;
     bool mine_extra_draw = false;
     // Ulamog, the Ceaseless Hunger: "When you cast this spell, exile N target permanents." A MANDATORY

@@ -885,6 +885,11 @@ bool EffectHandler::ResolveImpl(GameState& state, const StackEntry& entry, const
                     PerformDamageEachCreatureAndPlayer(state, entry.controller_index, def,
                                                        entry.chosen_x.value_or(0));
                 }
+                if (def.params.damage_each_creature_and_player > 0)
+                {
+                    PerformDamageEachCreatureAndPlayer(state, entry.controller_index, def,
+                                                       def.params.damage_each_creature_and_player);
+                }
                 // Reality Spasm / Irencrag Feat -- mana RITUAL. On resolution, add its floating
                 // mana to the turn-scoped reserve so a later same-turn cast (Crackle) can spend
                 // it (the Hinata combo). Modelled as floating, NOT a literal untap, so this stays
@@ -1275,6 +1280,8 @@ void EffectHandler::ResolveDrawSpell(GameState& state, const StackEntry& entry,
 {
     Player& controller = state.players[entry.controller_index];
     int n = SpellDrawCount(state, def.params);
+    if (def.params.wheel_discard_hands_then_draw)
+    { PerformWheelDiscardHands(state, entry.controller_index); }
     // BROWBEAT (opp_may_take_damage_instead_of_draw): the opponent's choice first -- taken, nothing is drawn.
     // Lockstep twin: the rollout's apply_one DrawSpell branch (both through ResolveDamageInsteadOfDraw).
     if (def.params.opp_may_take_damage_instead_of_draw > 0
@@ -1341,6 +1348,8 @@ void EffectHandler::ResolveDrawSpell(GameState& state, const StackEntry& entry,
                                  def.card.m_name.str(), def.params.post_draw_discard > 0); }
     }
 
+    if (def.params.wheel_discard_hands_then_draw)
+    { opponentdeck::ForcedDraw(state, n); }
     MoveToGraveyard(state, entry);
 }
 
@@ -1425,10 +1434,23 @@ void EffectHandler::ResolveDrawUntilNonland(GameState& state, const StackEntry& 
 // sequence inline (cascade walks before the spell's own effect, copy payload before the
 // original's, ETB walk right after entry), so both worlds realise identical states.
 
-void EffectHandler::PushCastTriggers(GameState& state, const CardDefinition& def, int controller, int number)
+void EffectHandler::PushCastTriggers(GameState& state, const CardDefinition& def, int controller,
+                                     int number, int ascension_copies, int ascension_copy_limit)
 {
     // Cast triggers go on the stack ABOVE the just-pushed spell entry (CR 601.2i / 603.3b),
     // so they resolve first. No-op for every card without a cast-trigger param.
+    if (ascension_copy_limit >= 0)
+    { ascension_copies = std::min(ascension_copies, ascension_copy_limit); }
+    for (int i = 0; i < ascension_copies; ++i)
+    {
+        StackEntry te;
+        te.type             = StackEntry::EntryType::Triggered;
+        te.trigger_kind     = StackEntry::TriggerKind::AscensionCopy;
+        te.source           = def.card;
+        if (number >= 0) { te.source.m_number = number; }
+        te.controller_index = controller;
+        state.stack.push_back(std::move(te));
+    }
     if (def.params.demonstrate)
     {
         StackEntry te;
@@ -1541,7 +1563,7 @@ void EffectHandler::PushCastTriggers(GameState& state, const CardDefinition& def
 }
 
 bool EffectHandler::PushFreeCast(GameState& state, const Card& card, int controller, bool push_triggers,
-                                 int sac_victim_id, const std::string& tutor_target)
+                                 int sac_victim_id, const std::string& tutor_target, bool cast_copy)
 {
     auto def = CardDatabase::Instance().LookupCached(card);
     if (!def) { return false; }
@@ -1569,6 +1591,7 @@ bool EffectHandler::PushFreeCast(GameState& state, const Card& card, int control
     e.source           = def->card;
     e.source.m_number  = card.m_number;   // preserve per-copy ID
     e.controller_index = controller;
+    e.is_copy          = cast_copy;
     // A free cast (cascade / ripple / readiness) is not a cast FROM HAND: a rebound spell cast this way is not
     // exiled for rebound (CR 702.88a). Gated on the param so every other free cast keeps its old entry exactly.
     if (def->params.rebound) { e.cast_from_hand = false; }
@@ -1600,14 +1623,72 @@ bool EffectHandler::PushFreeCast(GameState& state, const Card& card, int control
     }
     state.stack.push_back(std::move(e));
     if (state.own_death_live && SelfHasLost(state)) { return true; }
-    FireOnCastTriggers(state, *def, /*mana_spent=*/0);   // "without paying its mana cost"
+    int ascension_copies = 0;
+    FireOnCastTriggers(state, *def, /*mana_spent=*/0, &ascension_copies);   // "without paying its mana cost"
     FireProwess(state, *def);
     FlushNoncombatTriggersAtPriorityBoundary(state);
     if (state.own_death_live && SelfHasLost(state)) { return true; }
     // ...including the free spell's OWN cast triggers, so cascade chains nest naturally -- unless the caller
     // pushes them itself after casting the rest of a reveal (ripple).
-    if (push_triggers) { PushCastTriggers(state, *def, controller, card.m_number); }
+    if (push_triggers) { PushCastTriggers(state, *def, controller, card.m_number, ascension_copies); }
     return true;
+}
+
+bool ResolveScepterCastCopy(GameState& state, int controller, const Card& imprinted)
+{
+    // The ability can resolve even when its copy has no legal cast. Do not offer
+    // a human an impossible cast choice (Searing Blaze without a creature target).
+    const CardDefinition* imprinted_def = CardDatabase::Instance().LookupCached(imprinted);
+    if (imprinted_def == nullptr || !FreeCastHasLegalTargets(state, controller, *imprinted_def)
+        || state.casts_remaining_this_turn == 0) { return true; }
+    if (g_play_free_cast_chooser)
+    {
+        const std::vector<Card> offered{imprinted};
+        const std::vector<std::string> walked;
+        if ((*g_play_free_cast_chooser)(state, controller,
+                "Isochron Scepter (cast copy)", offered, 0, walked) < 0)
+        { return true; }  // the activation resolved; the optional cast was declined
+    }
+    const std::size_t prior_stack = state.stack.size();
+    if (!EffectHandler::PushFreeCast(state, imprinted, controller,
+                                     /*push_triggers=*/true, /*sac_victim_id=*/0,
+                                     std::string{}, /*cast_copy=*/true))
+    { return true; }  // no legal target or cast permission: the copy ceases to exist
+    while (state.stack.size() > prior_stack)
+    {
+        StackEntry entry = std::move(state.stack.back());
+        state.stack.pop_back();
+        const CardDefinition* def = CardDatabase::Instance().LookupCached(entry.source);
+        if (def != nullptr) { EffectHandler::Resolve(state, entry, *def); }
+        if (state.own_death_live && SelfHasLost(state)) { break; }
+    }
+    return true;
+}
+
+std::optional<StackEntry> EffectHandler::MakeAscensionCopy(GameState& state,
+    const StackEntry& original, const CardDefinition& def)
+{
+    const int controller = original.controller_index;
+    if (g_play_free_cast_chooser)
+    {
+        const std::vector<Card> offered{original.source};
+        const std::vector<std::string> walked;
+        if ((*g_play_free_cast_chooser)(state, controller,
+                "Pyromancer Ascension (copy spell)", offered, 0, walked) < 0)
+        { return std::nullopt; }
+    }
+    StackEntry copy = original;
+    copy.is_copy = true;  // put onto the stack; never cast
+    copy.cast_from_hand = false;
+    if (FixedTargetedBurn(def))
+    {
+        FixedBurnPin pin;
+        if (!PrepareFixedBurnPin(state, controller, def, original.tutor_target, pin)
+            && !PrepareFixedBurnPin(state, controller, def, "", pin))
+        { return std::nullopt; }
+        copy.tutor_target = EncodeFixedBurnPin(pin);
+    }
+    return copy;
 }
 
 bool EffectHandler::ResolveTriggered(GameState& state, const StackEntry& entry,
@@ -1623,6 +1704,23 @@ bool EffectHandler::ResolveTriggered(GameState& state, const StackEntry& entry,
             ResolveEtbExileFreeCast(state, entry, def); return true;
         case StackEntry::TriggerKind::Demonstrate:
             ResolveDemonstrate(state, entry, def);      return true;
+        case StackEntry::TriggerKind::AscensionCopy:
+        {
+            // The trigger follows the spell object, not a card in a zone. If that spell left
+            // the stack before this trigger resolved, there is nothing left to copy.
+            const StackEntry* original = nullptr;
+            for (auto it = state.stack.rbegin(); it != state.stack.rend(); ++it)
+            {
+                if (it->type == StackEntry::EntryType::Spell
+                    && it->source.m_number == entry.source.m_number
+                    && it->source.m_name == entry.source.m_name)
+                { original = &*it; break; }
+            }
+            if (!original) { return true; }
+            auto copy = MakeAscensionCopy(state, *original, def);
+            if (copy) { state.stack.push_back(std::move(*copy)); }
+            return true;
+        }
         case StackEntry::TriggerKind::ExtraTurn:
             ResolveCastTriggerExtraTurn(state, entry.source.m_name.str()); return true;
         case StackEntry::TriggerKind::CastTeamPump:

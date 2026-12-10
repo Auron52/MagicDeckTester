@@ -6125,14 +6125,15 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         state.mv_cast_this_turn += def->card.m_mana_cost.ManaValue();
         if (m_exec_post_combat) { NoteMain2StagerCast(state, *def); }
         state.stack.push_back(std::move(entry));
-        FireOnCastTriggers(state, *def, effective.ManaValue());   // the retrace cost paid above
+        int ascension_copies = 0;
+        FireOnCastTriggers(state, *def, effective.ManaValue(), &ascension_copies);   // the retrace cost paid above
         FireProwess(state, *def);
         // A retrace cast is a cast: its cascade fires exactly as a hand cast's does (this is
         // Throes of Chaos's ONLY effect -- since cascade moved to cast-trigger entries, this
         // call is what keeps retrace-cast Throes cascading at all). Its ripple chain carries no plan
         // pin (no retrace card shares a list with a ripple source): stamped UNPINNED.
         StampRippleScript(state, *def, false, -1, -1, 0, 0, 0, 0);
-        EffectHandler::PushCastTriggers(state, *def, state.active_player_index, number);
+        EffectHandler::PushCastTriggers(state, *def, state.active_player_index, number, ascension_copies);
     };
 
     // ONE dispatch for a CastFromGraveyard action. A LURRUS cast (gy_cast_source_id >= 0) is a REAL cast
@@ -12197,7 +12198,8 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // trigger or spell can resolve. The paid cast remains committed on the stack.
     if (state.own_death_live && SelfHasLost(state)) { return; }
     // On-cast triggers fire when the spell is cast (CR 603.3), before it resolves.
-    FireOnCastTriggers(state, *def, cast_mana_spent);
+    int ascension_copies = 0;
+    FireOnCastTriggers(state, *def, cast_mana_spent, &ascension_copies);
     FireProwess(state, *def);
     // Real-stack cast triggers (cascade instances, demonstrate): pushed ABOVE the spell entry
     // so they -- and the free casts they make -- resolve BEFORE the spell itself (CR 601.2i /
@@ -12209,7 +12211,8 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     StampRippleScript(state, *def, riders.ripple_pinned, riders.ripple_reveals, riders.ripple_take_cap,
                       riders.ripple_mask, riders.ripple_decline, riders.ripple_free_tutor,
                       riders.ripple_free_victim);
-    EffectHandler::PushCastTriggers(state, *def, state.active_player_index, cast_number);
+    EffectHandler::PushCastTriggers(state, *def, state.active_player_index, cast_number,
+                                    ascension_copies, riders.ascension_copy_count);
     FlushNoncombatTriggersAtPriorityBoundary(state);
     if (state.own_death_live && SelfHasLost(state)) { return; }
 
