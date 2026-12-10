@@ -267,7 +267,7 @@ inline int ApplyDamageToPlayer(GameState& s, const SourceRef& src, int player, i
 // Returns the number of creatures that left (died, or -- unearthed -- were exiled instead, CR 702.84a).
 inline int SbaPass(GameState& s)
 {
-    struct Dead { Card card; int controller; bool was_token; int minus_counters; int total_counters; int owner; int death_damage; };
+    struct Dead { Card card; int controller; bool was_token; int minus_counters; int total_counters; int owner; DelayedDeathHead death_damage; };
     int total = 0;
     for (;;)
     {

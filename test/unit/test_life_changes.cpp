@@ -741,12 +741,13 @@ void RegisterBlood(GameState& s, int damage = 2)
     Permanent& p = s.battlefield.front();
     const int before = p.damage;
     p.damage += damage;
-    ApplyBurnToCreature(s, p, before, 3, 0);
+    const Card* source = &CardDatabase::Instance().Lookup("Searing Blood")->card;
+    ApplyBurnToCreature(s, p, before, 3, 0, source);
 }
 void CheckPendingOnly(const GameState& s)
 {
     REQUIRE(!s.battlefield.empty());
-    CHECK(s.battlefield.front().pending_death_trigger == 3);
+    CHECK(delayeddeath::Amount(s, s.battlefield.front().delayed_death_head) == 3);
     CHECK(s.players[0].life == 20);
     CHECK(s.players[1].life == 20);
     CHECK_FALSE(s.opponent_lost_life_this_turn);

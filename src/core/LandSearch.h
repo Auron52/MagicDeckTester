@@ -1393,7 +1393,7 @@ inline void ApplyLandSearchActivationPinned(GameState& state, int controller, in
         if (g_play_event_sink && !g_tap_speculating)
         { EmitPlayEvent(state.turn_number, "sacrifice", "\xF0\x9F\x94\xAA " + src_name + " -- sacrificed (cost)"); }
         FireSacrificeWatchers(state, controller);
-        ResolvePendingDeathDamage(state, pending_death.controller, pending_death.amount);
+        ResolvePendingDeathDamage(state, pending_death.controller, pending_death.head);
     }
     PerformLandSearch(state, controller, LandSearchSpecOf(p), src_name, pin);
 }

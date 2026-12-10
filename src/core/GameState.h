@@ -11,6 +11,7 @@
 #include <optional>
 #include <memory>
 #include <cstdint>
+#include <stdexcept>
 
 // Shuffle-variance instrument: fold an independent `salt` into a base shuffle seed. salt==0 is the
 // IDENTITY (returns base unchanged) so every default (un-instrumented) shuffle is byte-identical;
@@ -372,6 +373,15 @@ constexpr int kAttackPutKeepNewBit = 0x4000;
 struct M2DeferredTail;
 std::uint64_t M2TailKeyOf(const M2DeferredTail& t);   // its key (TurnSolver.cpp): the sim / dominance keys fold it
 
+struct DelayedDeathNode
+{
+    DelayedDeathHead next = 0;
+    Card source_lki;
+    int source_controller = 0;
+    int amount = 0;
+    bool operator==(const DelayedDeathNode&) const = default;
+};
+
 struct GameState
 {
     bool deck_tracks_noncombat_damage = false;
@@ -426,6 +436,9 @@ struct GameState
     // Phased-out Frenetic Efreets retain their object identity and state, but are absent
     // from the battlefield until their controller's next untap step.
     std::vector<Permanent>   phased_out_permanents;
+    // Append-only during a turn. Saved heads remain valid through callbacks and partial
+    // same-state rollbacks. Whole-state copy/assignment owns an independent vector.
+    std::vector<DelayedDeathNode> delayed_death_nodes;
     std::vector<Card>        exile;
     // Per-copy id for TOKENS (Stage 6 directive, analysis-Mirrorwing Dragon.md): deck cards carry
     // 1..60 from deck setup; tokens draw unique ids from this counter (base 1000 keeps provenance
@@ -2415,6 +2428,99 @@ struct GameState
     }
     bool operator==(const GameState&) const = default;
 };
+
+namespace delayeddeath
+{
+inline const DelayedDeathNode& At(const GameState& s, DelayedDeathHead head)
+{
+    if (head == 0 || head > s.delayed_death_nodes.size())
+    { throw std::logic_error("invalid delayed-death head/arena pair"); }
+    const DelayedDeathNode& n = s.delayed_death_nodes[head - 1];
+    if (n.next >= head) { throw std::logic_error("non-append-only delayed-death chain"); }
+    return n;
+}
+inline DelayedDeathHead Append(GameState& s, DelayedDeathHead next, const Card& source,
+                              int source_controller, int amount)
+{
+    if (amount <= 0) { return next; }
+    if (next != 0) { (void)At(s, next); }
+    s.delayed_death_nodes.push_back({next, source, source_controller, amount});
+    return s.delayed_death_nodes.size();
+}
+inline void Register(GameState& s, Permanent& target, const Card& source, int controller, int amount)
+{ target.delayed_death_head = Append(s, target.delayed_death_head, source, controller, amount); }
+inline long long Amount(const GameState& s, DelayedDeathHead head)
+{
+    long long amount = 0;
+    for (; head != 0; head = At(s, head).next) { amount += At(s, head).amount; }
+    return amount;
+}
+// Semantic content, never arena coordinates/capacity/unreachable history. The chain preserves
+// instance boundaries even for equal source snapshots and amounts. Full source LKI is retained;
+// its derived definition pointer is deliberately excluded from this logical key.
+template<class Emit> inline void FoldContent(const GameState& s, DelayedDeathHead head, Emit emit)
+{
+    for (; head != 0; head = At(s, head).next)
+    {
+        const DelayedDeathNode& n = At(s, head);
+        const Card& c = n.source_lki;
+        emit(0x5EA21B100Dull);
+        emit(static_cast<std::uint64_t>(n.source_controller)); emit(static_cast<std::uint64_t>(n.amount));
+        emit(c.m_name_hash); emit(static_cast<std::uint64_t>(c.m_number));
+        emit(c.m_type_mask); emit(c.m_supertype_mask); emit(c.m_color_mask); emit(c.m_keyword_mask);
+        emit(c.m_power.has_value()); if (c.m_power) { emit(static_cast<std::uint64_t>(*c.m_power)); }
+        emit(c.m_toughness.has_value()); if (c.m_toughness) { emit(static_cast<std::uint64_t>(*c.m_toughness)); }
+        emit(c.m_subtypes.size()); emit(c.m_subtypes.AllNonbasicLandTypes());
+        for (std::size_t i = 0; i < c.m_subtypes.size(); ++i) { emit(c.m_subtypes.IdAt(i)); }
+        const ManaCost& m = c.m_mana_cost;
+        for (int v : {m.generic,m.white,m.blue,m.black,m.red,m.green,m.colorless,m.x_pips})
+        { emit(static_cast<std::uint64_t>(v)); }
+        emit(m.has_x); emit(m.hybrid_count); for (int i=0;i<m.hybrid_count;++i) { emit(m.hybrid_pair[i]); }
+        emit(m.phyrexian_count); for (int i=0;i<m.phyrexian_count;++i) { emit(m.phyrexian_color[i]); }
+        emit(m.twobrid_count); for (int i=0;i<m.twobrid_count;++i) { emit(m.twobrid_color[i]); }
+        emit(m.snow_pips); emit(c.m_is_staged); emit(c.m_impulse_no_land); emit(c.m_staged_expiry);
+        emit(c.m_ts_mask); emit(static_cast<std::uint64_t>(c.m_ts_saved_power));
+        emit(static_cast<std::uint64_t>(c.m_ts_saved_tough));
+    }
+    emit(0x5EA21E0Full);
+}
+inline std::string Key(const GameState& s, DelayedDeathHead head)
+{
+    std::string key;
+    FoldContent(s, head, [&](std::uint64_t v) { key += std::to_string(v); key += ','; });
+    return key;
+}
+inline void Expire(GameState& s)
+{
+    for (Permanent& p : s.battlefield) { p.delayed_death_head = 0; }
+    for (Permanent& p : s.phased_out_permanents) { p.delayed_death_head = 0; }
+    s.delayed_death_nodes.clear(); // quiescent cleanup only; never while a transient death record is live
+}
+// Cross-state grafts must import/rebase, even when indices happen to be in range.
+inline DelayedDeathHead Import(GameState& dst, const GameState& src, DelayedDeathHead head)
+{
+    if (&dst == &src) { return head; }
+    std::vector<DelayedDeathNode> chain;
+    for (; head != 0; head = At(src, head).next) { chain.push_back(At(src, head)); }
+    DelayedDeathHead result = 0;
+    for (auto i = chain.rbegin(); i != chain.rend(); ++i)
+    { result = Append(dst, result, i->source_lki, i->source_controller, i->amount); }
+    return result;
+}
+inline Permanent ImportPermanent(GameState& dst, const GameState& src, const Permanent& p)
+{
+    Permanent result = p;
+    result.delayed_death_head = Import(dst, src, p.delayed_death_head);
+    return result;
+}
+inline void ImportBattlefield(GameState& dst, const GameState& src)
+{
+    if (&dst == &src) { return; }
+    dst.battlefield = src.battlefield;
+    for (Permanent& p : dst.battlefield) { p.delayed_death_head = Import(dst, src, p.delayed_death_head); }
+}
+} // namespace delayeddeath
+
 
 // Can WHERE in a plan the land drop happens change the outcome? When a cast can put a permanent
 // that watches the land's entry (landfall), its play (Horn of Greed), or a scry watcher whose

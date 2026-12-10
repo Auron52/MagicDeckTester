@@ -1133,7 +1133,7 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
                 // Delayed "when that creature dies" trigger (Searing Blood), accumulated so two copies
                 // on one creature both fire when it dies. See ApplyBurnToCreature (shared lockstep).
                 ApplyBurnToCreature(state, target, before, def.params.death_trigger_damage,
-                                    entry.controller_index);
+                                    entry.controller_index, &entry.source);
             }
         }
     }

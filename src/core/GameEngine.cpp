@@ -1711,10 +1711,10 @@ void GameEngine::CleanupStep(GameState& state)
     }
 
     // Remove all damage marks, "until end of turn" boosts, and animation effects (CR 514.2).
+    delayeddeath::Expire(state);
     for (Permanent& p : state.battlefield)
     {
         p.damage                = 0;
-        p.pending_death_trigger = 0;   // delayed Searing Blood trigger expires with the damage marks
         p.temp_power_bonus      = 0;
         p.temp_tough_bonus      = 0;
         p.temp_base_set         = false;   // Allosaurus Shepherd's until-EOT base P/T set expires with them
@@ -1832,7 +1832,7 @@ void GameEngine::CheckStateBasedActions(GameState& state)
         // impulse / Mogg death token) fire AFTER the erase loop -- OnCreatureDies may append tokens
         // to the battlefield, which would invalidate the iterator if fired mid-loop.
         struct DeadCreature { Card card; int controller; bool was_token; int minus_counters; int total_counters;
-                              int owner; int death_damage; };
+                              int owner; DelayedDeathHead death_damage; };
         std::vector<DeadCreature> died;
         std::vector<Permanent> unearth_left;   // unearthed: exiled instead (UnearthExileDeferred)
         for (std::vector<Permanent>::iterator it = state.battlefield.begin();

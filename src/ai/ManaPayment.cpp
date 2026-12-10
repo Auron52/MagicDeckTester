@@ -535,7 +535,7 @@ static void VerifyPaySnapRestore(const std::vector<Permanent>& now,
         if (a.owner_index != b.owner_index)       { fail(i, "owner_index"); }
         if (a.tapped != b.tapped)                 { fail(i, "tapped"); }
         if (a.damage != b.damage)                 { fail(i, "damage"); }
-        if (a.pending_death_trigger != b.pending_death_trigger) { fail(i, "pending_death_trigger"); }
+        if (a.delayed_death_head != b.delayed_death_head) { fail(i, "delayed_death_head"); }
         if (a.counters.size() != b.counters.size()) { fail(i, "counters.size"); }
         for (std::size_t k = 0; k < a.counters.size(); ++k)
         { if (a.counters[k].type != b.counters[k].type

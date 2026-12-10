@@ -52731,7 +52731,10 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
         v.push_back(p.chosen_keyword_mask); v.push_back(p.chosen_subtype_id); v.push_back(p.paired_with);
         if (p.chosen_player >= 0) { v.push_back(0xD011); v.push_back(p.chosen_player); }   // Stuffy Doll (gated)
         v.push_back(p.damage); v.push_back(p.temp_power_bonus); v.push_back(p.temp_tough_bonus); v.push_back(p.equipped_to);
-        v.push_back(p.aura_attached_to); v.push_back(p.pending_death_trigger); v.push_back(p.charge_counters);
+        v.push_back(p.aura_attached_to); v.push_back(0);
+        if (p.delayed_death_head != 0)
+        { delayeddeath::FoldContent(s, p.delayed_death_head, [&](std::uint64_t z) { v.push_back(static_cast<long long>(z)); }); }
+        v.push_back(p.charge_counters);
         v.push_back(p.verse_counters); v.push_back(p.lore_counters); v.push_back(p.storage_counters); v.push_back(p.loyalty);
         v.push_back(p.ice_counters); v.push_back(p.age_counters); v.push_back(p.spore_counters); v.push_back(p.fade_counters);
         v.push_back(p.created_by_number); v.push_back(p.quest_counters); v.push_back(p.hone_counters);

@@ -503,6 +503,8 @@ inline bool PermAbilityTaps(PermAbilityMode m)
     // summoning-sick) source, i.e. unbounded life off a single Wellwisher.
 }
 
+using DelayedDeathHead = std::size_t; // 0 = none; otherwise immutable GameState arena index + 1
+
 struct Permanent
 {
     Card card;
@@ -895,12 +897,10 @@ struct Permanent
     int       islandize_target    = 0; // Tide Shaper: linked land id while this creature remains
     CounterList counters;   // was std::vector<Counter>; see CounterList above for why
     // ---- COLD: per-card resources and display state; never touched by a whole-board walk -----------
-    // Accumulated "when this creature dies this turn" damage owed to its controller from delayed
-    // triggers (Searing Blood: 3 per copy). Two Searing Bloods on one creature leave 6 pending; it
-    // all fires through the actual death hook after it leaves (CR 603.7), never
-    // merely at lethal marking. Captured into transient death records before
-    // erase; non-death departures do not deliver it. Reset each cleanup with damage.
-    int       pending_death_trigger = 0;
+    // One object incarnation's delayed death effects. Nodes (source LKI/controller/amount)
+    // are owned by GameState; zero has no allocation. New Permanent objects start at zero.
+    // Moves/control/type changes/phasing retain this head; cleanup expires it even phased out.
+    DelayedDeathHead delayed_death_head = 0;
     int       charge_counters      = 0;    // Aether Vial charge counter count
     int       verse_counters       = 0;    // Aria of Flame verse counter count
     // SAGA lore counters (CR 714). A Saga enters with one (CR 714.2a -- an as-enters replacement,

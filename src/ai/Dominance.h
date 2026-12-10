@@ -234,7 +234,10 @@
 // Luck and coin counts are folded as exact-match fields in Build() below.
 // Actual pending mana-tap life loss is a BOUNDARY ASSERTION beside mana_tap_mark;
 // it is transported/hashed during payments and refused at clean boundaries.
-static_assert(sizeof(Permanent) == 352,
+// 352 -> 360: delayed_death_head replaces the scalar with an arena coordinate.
+// BOUNDARY ASSERTION: all heads (including phased-out objects) and arena contents
+// must have expired before Build can compare states. Arena capacity is storage only.
+static_assert(sizeof(Permanent) == 360,
               "Permanent changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
 // The point of CounterList: this is what makes the erase path a memmove. If a future field breaks
@@ -732,7 +735,9 @@ static_assert(sizeof(Player) == 224,
 // Coin Flip: the physical-card event tape and phased-out objects are folded in Build() below.
 // +8 bytes (2026-12-10, Coin Flip flip-blind): GameState::coin_flip_salt -- future-determining (it selects the
 // flip tape) on a blinded search copy, FOLDED in Build() value-gated (0 in real play and every unblinded search).
-static_assert(sizeof(GameState) == 1880,   // + Keep Mana tail (16) + Coin Flip tape/phased-out (56) + flip salt (8)
+// +24 bytes: delayed_death_nodes owns the immutable source/event arena. Its contents
+// are a BOUNDARY ASSERTION below; unreachable same-turn history also fails closed.
+static_assert(sizeof(GameState) == 1904,
 // Thunderkin's attack pin is future determining and folded in Build(); its deck gate is constant.
               "GameState changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -930,6 +935,9 @@ inline bool Covers(const DomSnap& A, const DomSnap& B)
 // leaves float behind when UpkeepFloatClearEnabled is off), which is exactly why it is checked.
 inline bool AtCleanBoundary(const GameState& s)
 {
+    if (!s.delayed_death_nodes.empty())       { return false; }
+    for (const Permanent& p : s.phased_out_permanents)
+    { if (p.delayed_death_head != 0) { return false; } }
     if (!s.stack.empty())                     { return false; }
     if (s.floating_mana.Total() > 0)          { return false; }
     if (s.floating_creature_mana.Total() > 0) { return false; }   // creature-only float: same class
@@ -945,7 +953,7 @@ inline bool AtCleanBoundary(const GameState& s)
     {
         // Until-end-of-turn state that cleanup is supposed to have cleared. If any survives, the
         // state is not where we think it is and no comparison is safe.
-        if (p.damage != 0 || p.pending_death_trigger != 0)          { return false; }
+        if (p.damage != 0 || p.delayed_death_head != 0)          { return false; }
         if (p.temp_power_bonus != 0 || p.temp_tough_bonus != 0)     { return false; }
         if (p.temp_haste || p.is_animated || p.exile_at_end
             || p.sac_at_end_step || p.destroy_at_end_if_attacked

@@ -1833,7 +1833,7 @@ void ApplyJitteMode(GameState& state, int controller, int jitte_id, int mode, in
                 if (e.equipped_to      == dead_num) { e.equipped_to = 0; }
                 if (e.aura_attached_to == dead_num) { e.aura_attached_to = 0; }
             }
-            ResolvePendingDeathDamage(state, pending_death.controller, pending_death.amount);
+            ResolvePendingDeathDamage(state, pending_death.controller, pending_death.head);
         }
     }
     else if (mode == 2)

@@ -55,3 +55,47 @@ Root goal remains active; replacement owner30min timer3,2hourtimer4 andverifiedr
 Next check: ./build.sh release -- --target mtg-regression-test then MTG_RFX_VERIFY=1 MTG_PLAN_SIG_FAST_VERIFY=1 build/Release/mtg-regression-test --test-case='Mill fetch*'. Primary scratch/triple-mill-ci.{pid,log,exit}, source frozen until done.
 
 CI Mill follow-up verified: the new entry safety path uses real fetch entry followed by activation when landfall callbacks exist. The old tests filtered out that valid representation. Root updated their matching to accept either legal representation and actually apply it: fetch sacrifice must reach its physical owner's graveyard and the requested physical spell must reach battlefield/graveyard. Exact Hedron16full/2or4folded counts and complete outcome-set equality remain unchanged; hold-unless-mana-or-guaranteed-kill policy assertions all pass. Full expanded direct target327/327cases,2,713,213assertions,5,245fastsig zero mismatch under MTG_RFX_VERIFY=1 + MTG_PLAN_SIG_FAST_VERIFY=1. Log primarybuild/scratch/triple-mill-sequence-final.log. This fix changes fixtures only, preserves engine safety behavior, and is pushed with the verified legacy slice for fresh Windows CI.
+# Source-aware delayed effects — 2026-12-10 22:05 UTC
+
+Root reviewed and applied the 16-file source/controller/per-instance migration
+proposal, SHA256 46ad08344c6b9fddcfbbb4d0909039342fb8bf7125a7ffbf63b589218677cb57.
+Review artifact and notes: PRIMARY build/wt/coin-admit/scratch/codex-coin/
+source-death-payload-representation-proposal.{patch,notes.md}. Eleven drafted tests
+exercise real spell registration, controller/LKI retention, independent events,
+lock/prevention/lifelink, semantic keys/imports, cleanup/phasing and 65537 effects.
+The initial build failed its deliberate Dominance layout tripwires (Permanent360,
+GameState1904). Root classified the arena/heads as clean-boundary assertions,
+including phased-out heads and unreachable history, then updated those guards.
+ApproxStateKb now charges arena capacity as well as ManaOracle's BoardBytes.
+The corrected source-matched retry PASSED all339 cases /2,713,353 assertions,
+with MTG_RFX_VERIFY=1 and MTG_FASTSIG_VERIFY=1. Exit marker
+PRIMARY build/scratch/triple-source-payload-retry.exit=0; corresponding
+*-retry-build.log and *-retry-test.log preserve the evidence. Wrapper2123131
+completed; completion watcher cell69 harvested the success. No Triple deck run yet.
+
+Next command is a two-slot small-lane ./build.sh release -- --target
+mtg-regression-test followed by the full target with MTG_RFX_VERIFY=1 and
+MTG_FASTSIG_VERIFY=1. PRIMARY logs triple-source-payload-{build,test}.log,
+exit marker triple-source-payload.exit and wrapper PID triple-source-payload.pid.
+The Coin build occupies the other two small-lane slots. Root remains sole writer;
+ownership timers3/4 and verified continuity_backup_v2/timer5 cover this stage.
+
+Generic trigger queue/APNAP/controller permutations, persist/death trigger relative
+ordering and complete gain/loss watcher payload lifetimes remain OPEN. This
+representation change does not establish those missing scheduling capabilities.
+Combined additional life costs, continuation fetch sequencing and remaining deck
+gaps are also still required. No Triple simulation/admission is signed off.
+
+Follow-up review also found that the new delayed damage route needs controller-
+aware Tainted Remedy gain-to-loss replacement, and logically paid later sacrifice
+sources must not remain visible to its event observers. These remain OPEN. A
+separate, UNBUILT/UNWIRED exact gain-result primitive proposal and nine drafted
+tests are under PRIMARY build/wt/coin-admit/scratch/codex-coin/
+delayed-gain-result-primitive-proposal.{patch,notes.md}; SHA256
+2b8d95853bbffdadd14d38b81fc945b29a5998fa5b1e85a3194705d12dae4c94.
+It exposes all distinct replacement outcomes; choosing among multiple outcomes
+still requires searched/viewer CR616 transport and deferred watcher grouping.
+
+Triple8d5209620 is pushed. CI48656904983 is being watched by session53146/cell33;
+the prior 327-case source-matched target passed after fixing the Mill fixtures to
+recognize the real fetch-entry/activation path. No engine policy was weakened.

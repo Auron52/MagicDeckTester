@@ -753,9 +753,10 @@ bool IsPaySacPermanent(const Permanent& p)
 
 // A permanent's interchangeability class: what makes two copies the same resource for every purpose
 // the oracle compares (its tapped flag and temp haste are the resource, so they are NOT in it).
-std::string ClassKey(const Permanent& p, bool age = true)
+std::string ClassKey(const GameState& s, const Permanent& p, bool age = true)
 {
     std::string k = p.card.m_name.str();
+    if (p.delayed_death_head != 0) { k += "|death:" + delayeddeath::Key(s, p.delayed_death_head); }
     k += "|"; k += p.card.IsLand() ? "L" : (p.card.IsCreature() ? "C" : "O");
     k += "|"; k += p.counters.KeyFragment();
     k += "|"; k += std::to_string(p.storage_counters) + "," + std::to_string(p.charge_counters);
@@ -783,9 +784,9 @@ bool AgeIsInert(const Permanent& p)
     if (d == nullptr || d->params.can_animate) { return false; }
     return p.card.IsLand() || d->params.mana_rock;
 }
-std::string ResClassKey(const Permanent& p)
+std::string ResClassKey(const GameState& s, const Permanent& p)
 {
-    return AgeIsInert(p) ? ClassKey(p, /*age=*/false) : ClassKey(p);
+    return AgeIsInert(p) ? ClassKey(s, p, /*age=*/false) : ClassKey(s, p);
 }
 
 // Everything but the resources: a COPY with the resources cleared, folded by the engine's own full
@@ -842,7 +843,7 @@ std::uint64_t CoreKey(const GameState& s, bool canonical = true)
     for (const Permanent& p : n.battlefield) { by_num[p.card.m_number] = p.card.m_name.str(); }
     auto desc = [&](const Permanent& p)
     {
-        std::string d = std::to_string(p.controller_index) + "|" + ClassKey(p) + "|";
+        std::string d = std::to_string(p.controller_index) + "|" + ClassKey(n, p) + "|";
         for (int r : { p.aura_attached_to, p.equipped_to, p.paired_with, p.created_by_number })
         {
             const auto it = by_num.find(r);
@@ -853,7 +854,7 @@ std::uint64_t CoreKey(const GameState& s, bool canonical = true)
         {
             if (q.aura_attached_to == p.card.m_number || q.equipped_to == p.card.m_number
                 || q.paired_with == p.card.m_number)
-            { on_me.push_back(q.card.m_name.str()); }
+            { on_me.push_back(q.card.m_name.str() + (q.delayed_death_head != 0 ? "|death:" + delayeddeath::Key(n, q.delayed_death_head) : "")); }
         }
         std::sort(on_me.begin(), on_me.end());
         for (const std::string& x : on_me) { d += x + ";"; }
@@ -905,7 +906,7 @@ std::string AttachedKey(const GameState& s, const Permanent& p)
     for (const Permanent& q : s.battlefield)
     {
         if (q.aura_attached_to == p.card.m_number || q.equipped_to == p.card.m_number)
-        { on.push_back(q.card.m_name.str()); }
+        { on.push_back(q.card.m_name.str() + (q.delayed_death_head != 0 ? "|death:" + delayeddeath::Key(s, q.delayed_death_head) : "")); }
     }
     if (on.empty()) { return std::string(); }
     std::sort(on.begin(), on.end());
@@ -1024,7 +1025,7 @@ Res Resources(const GameState& s, bool with_float)
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != a) { continue; }
-        std::string k = ResClassKey(p) + AttachedKey(s, p);
+        std::string k = ResClassKey(s, p) + AttachedKey(s, p);
         if (KeyedApart(s, p)) { k += "|plan#" + std::to_string(p.card.m_number); }
         if (!p.tapped)    { ++r["U:" + k]; }
         if (p.temp_haste) { ++r["H:" + k]; }
@@ -1693,7 +1694,7 @@ bool OracleSacFodderOn()
 }
 std::string FodderKey(const GameState& s, const Permanent& p)
 {
-    std::string k = "fodder|" + ClassKey(p) + AttachedKey(s, p);
+    std::string k = "fodder|" + ClassKey(s, p) + AttachedKey(s, p);
     k += p.tapped ? "|T" : "|U";
     k += "|" + std::to_string(p.temp_power_bonus) + "," + std::to_string(p.temp_tough_bonus) + ","
        + std::to_string(p.damage) + "," + std::to_string(p.AttacksThisTurn());
@@ -1803,10 +1804,13 @@ std::vector<SrcClass> BuildSources(const GameState& state, bool for_creature, st
         // bound the table.
         const bool sym_auras = n_auras >= 2 && OracleFaceFoldOn() && AuraPicksSymmetric(state, p);
         std::string key = p.card.m_name.str() + "|" + o.free_faces + "|" + restricted + "|";
+        if (p.delayed_death_head != 0) { key += "|death:" + delayeddeath::Key(state, p.delayed_death_head); }
         // Whatever is attached (a land Aura's bonus -- Utopia Sprawl, Wild Growth) is part of the yield,
         // so a copy carrying one is a different source from its bare twins.
         for (const Permanent& q : state.battlefield)
-        { if (q.aura_attached_to == p.card.m_number) { key += "+" + q.card.m_name.str(); } }
+        { if (q.aura_attached_to == p.card.m_number)
+          { key += "+" + q.card.m_name.str();
+            if (q.delayed_death_head != 0) { key += "|death:" + delayeddeath::Key(state, q.delayed_death_head); } } }
         for (const std::string& f : o.fed_faces) { key += f + ","; }
         key += "|" + p.counters.KeyFragment() + "|" + std::to_string(p.storage_counters) + ","
              + std::to_string(p.charge_counters) + "|" + std::to_string(n_auras)
@@ -3262,7 +3266,7 @@ std::size_t TapChoiceCap()
 }
 std::string TapChoiceClass(const GameState& s, const Permanent& p)
 {
-    std::string k = ResClassKey(p) + AttachedKey(s, p);
+    std::string k = ResClassKey(s, p) + AttachedKey(s, p);
     if (KeyedApart(s, p)) { k += "|plan#" + std::to_string(p.card.m_number); }
     return k;
 }
@@ -4088,7 +4092,8 @@ inline bool BoardsOut() { return BoardBudgetBytes() > 0 && t_board_live >= Board
 long long BoardBytes(const GameState& s)
 {
     long long b = static_cast<long long>(sizeof(GameState) + s.battlefield.size() * sizeof(Permanent)
-                                         + (s.exile.size() + s.stack.size()) * sizeof(Card));
+                                         + (s.exile.size() + s.stack.size()) * sizeof(Card)
+                                         + s.delayed_death_nodes.capacity() * sizeof(DelayedDeathNode));
     for (const Player& pl : s.players)
     { b += static_cast<long long>((pl.hand.size() + pl.library.size() + pl.graveyard.size()) * sizeof(Card)); }
     return b;
@@ -5831,7 +5836,7 @@ std::string DiffText(const GameState& e, const GameState& o)
         test("graveyard", [&](GameState& t) { t.players[a].graveyard = e.players[a].graveyard; });
         test("library", [&](GameState& t) { t.players[a].library = e.players[a].library; });
         test("opponent", [&](GameState& t) { t.players[1 - a] = e.players[1 - a]; });
-        test("battlefield", [&](GameState& t) { t.battlefield = e.battlefield; });
+        test("battlefield", [&](GameState& t) { delayeddeath::ImportBattlefield(t, e); });
         test("exile", [&](GameState& t) { t.exile = e.exile; });
         test("player-zones-kept", [&](GameState& t)
         {
@@ -5842,13 +5847,13 @@ std::string DiffText(const GameState& e, const GameState& o)
         test("state-scalars", [&](GameState& t)
         {
             GameState x = e;
-            x.players = t.players; x.battlefield = t.battlefield; x.exile = t.exile;
+            x.players = t.players; delayeddeath::ImportBattlefield(x, t); x.exile = t.exile;
             t = x;
         });
         for (const Permanent& p : e.battlefield)
         {
             test(("#" + std::to_string(p.card.m_number)).c_str(), [&](GameState& t)
-            { for (Permanent& q : t.battlefield) { if (q.card.m_number == p.card.m_number) { q = p; } } });
+            { for (Permanent& q : t.battlefield) { if (q.card.m_number == p.card.m_number) { q = delayeddeath::ImportPermanent(t, e, p); } } });
         }
         if (EnvOn("MTG_ORACLE_GAP_FIELD_DUMP"))   // DIAGNOSTIC: the scalar fields of every differing permanent
         {
@@ -6612,6 +6617,9 @@ bool IsManaLandAura(const Permanent& q)
 }
 bool HasManaLandAura(const GameState& s)
 {
+    // Host blindness is not lossless with a delayed death effect: losing one host
+    // can kill its animated Aura, while moving the Aura to another can preserve it.
+    for (const Permanent& p : s.battlefield) { if (p.delayed_death_head != 0) { return false; } }
     for (const Permanent& q : s.battlefield)
     { if (q.controller_index == s.active_player_index && IsManaLandAura(q)) { return true; } }
     return false;
@@ -6638,10 +6646,10 @@ Res HostBlindRes(const GameState& s)
         for (const Permanent& q : s.battlefield)
         {
             if ((q.aura_attached_to == p.card.m_number && !IsManaLandAura(q)) || q.equipped_to == p.card.m_number)
-            { on.push_back(q.card.m_name.str()); }
+            { on.push_back(q.card.m_name.str() + (q.delayed_death_head != 0 ? "|death:" + delayeddeath::Key(s, q.delayed_death_head) : "")); }
         }
         std::sort(on.begin(), on.end());
-        std::string k = ResClassKey(p);
+        std::string k = ResClassKey(s, p);
         if (!on.empty()) { k += "|on:"; for (const std::string& x : on) { k += x + ";"; } }
         if (!p.tapped)    { ++r["U:" + k]; }
         if (p.temp_haste) { ++r["H:" + k]; }

@@ -2,6 +2,9 @@
 #include <doctest/doctest.h>
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
+#include "ai/TurnSolver.h"
+#include "ai/Dominance.h"
+#include "core/EffectHandler.h"
 
 namespace
 {
@@ -55,8 +58,11 @@ int LegacyPut(GameState& s, const char* name, int number, int controller = 0)
     s.battlefield.push_back(p);
     return static_cast<int>(s.battlefield.size()) - 1;
 }
-void AnimatedPending(Permanent& p)
-{ p.is_animated = true; p.pending_death_trigger = 3; }
+void AnimatedPending(GameState& s, Permanent& p)
+{
+    p.is_animated = true;
+    delayeddeath::Register(s, p, CardDatabase::Instance().Lookup("Searing Blood")->card, 0, 3);
+}
 int LegacyFind(const GameState& s, int number)
 {
     for (int i = 0; i < static_cast<int>(s.battlefield.size()); ++i)
@@ -98,7 +104,7 @@ TEST_CASE("Legacy pending death: all animated enchantment locks leave before del
     {
         const int i = LegacyPut(s, kLegacyLock, n, 1);
         s.battlefield[i].card.AddType(CardType::Enchantment);
-        AnimatedPending(s.battlefield[i]);
+        AnimatedPending(s, s.battlefield[i]);
     }
     DestroyAllEnchantments(s);
     CHECK(s.battlefield.empty());
@@ -112,13 +118,13 @@ TEST_CASE("Legacy pending death: destruction immunity, exile replacement, and cu
     GameState s = LegacyBoard();
     const int i = LegacyPut(s, kLegacyLock, 71, 1);
     Permanent& p = s.battlefield[i];
-    p.card.AddType(CardType::Enchantment); AnimatedPending(p);
+    p.card.AddType(CardType::Enchantment); AnimatedPending(s, p);
     SUBCASE("indestructible means no death")
     {
         p.temp_indestructible = true;
         DestroyAllEnchantments(s);
         REQUIRE(s.battlefield.size() == 1);
-        CHECK(s.battlefield.front().pending_death_trigger == 3);
+        CHECK(delayeddeath::Amount(s, s.battlefield.front().delayed_death_head) == 3);
         CHECK(s.players[1].graveyard.empty()); CHECK(s.players[1].life == 20);
     }
     SUBCASE("Unearth exiles without death")
@@ -139,7 +145,7 @@ TEST_CASE("Legacy pending death: animated land sacrifices use controller and rea
 {
     GameState s = LegacyBoard();
     const int i = LegacyPut(s, kLegacyLock, 71);
-    AnimatedPending(s.battlefield[i]); s.battlefield[i].owner_index = 1;
+    AnimatedPending(s, s.battlefield[i]); s.battlefield[i].owner_index = 1;
     SUBCASE("genuine sacrifice")
     {
         SacrificeLandAt(s, 0, i);
@@ -186,5 +192,301 @@ TEST_CASE("Death callback: injected Well chooser Prospector mutation preserves p
         CHECK(LegacyFind(s, 14) < 0);
         CHECK(s.players[0].life == 23); // outer A+B, nested own-death A only
         CHECK(s.players[0].hand.size() == 1);
+    }
+}
+
+// Source-aware delayed effects: source LKI is the resolving spell, while the
+// damaged player is the creature's controller at its actual death.
+namespace
+{
+Card PayloadSource(int number = 81, bool lifelink = false)
+{
+    Card c = CardDatabase::Instance().Lookup("Searing Blood")->card;
+    c.m_number = number;
+    if (lifelink) { c.AddKeyword(Keyword::Lifelink); }
+    return c;
+}
+DelayedDeathHead PayloadOn(GameState& s, int i, const Card& source, int controller, int amount = 3)
+{
+    s.deck_m2_tracks_noncombat = true; // observe noncombat damage independently of actual life loss
+    delayeddeath::Register(s, s.battlefield[i], source, controller, amount);
+    return s.battlefield[i].delayed_death_head;
+}
+}
+
+TEST_CASE("Source death payload: source controllers survive control changes and source reuse")
+{
+    GameState s = LegacyBoard();
+    s.dmg_events_armed = true;
+    LegacyPut(s, "Tamanoa", 11, 0); LegacyPut(s, "Tamanoa", 12, 1);
+    const int victim = LegacyPut(s, "Arbor Elf", 13, 0);
+    Card old_source = PayloadSource(81);
+    const DelayedDeathHead first = PayloadOn(s, victim, old_source, 0);
+    const DelayedDeathHead head = PayloadOn(s, victim, PayloadSource(82), 1);
+    // Returning/recasting physical #81 cannot rewrite the old source snapshot.
+    old_source.m_number = 500; old_source.RemoveType(CardType::Instant);
+    old_source.AddType(CardType::Creature); old_source.AddKeyword(Keyword::Lifelink);
+    REQUIRE(delayeddeath::At(s, first).source_lki.m_number == 81);
+    CHECK_FALSE(delayeddeath::At(s, first).source_lki.HasKeyword(Keyword::Lifelink));
+    REQUIRE(delayeddeath::At(s, head).next == first);
+    s.battlefield[victim].controller_index = 1;
+    s.battlefield[victim].owner_index = 0;
+    SacrificePermanentAt(s, 1, victim);
+    CHECK(LegacyFind(s, 13) < 0);
+    CHECK(s.players[0].graveyard.back().m_number == 13);
+    CHECK(s.players[0].life == 23); // first spell's Tamanoa
+    CHECK(s.players[1].life == 17); // both hits, second spell's Tamanoa
+    CHECK(s.opponent_lost_life_this_turn);
+    CHECK(s.PlayerDealtNoncombatDamage(1));
+    CHECK_FALSE(s.PlayerDealtNoncombatDamage(0));
+}
+
+TEST_CASE("Source death payload: two three-damage events differ from one six-damage event")
+{
+    GameState base = LegacyBoard(); base.dmg_events_armed = true;
+    base.players[1].life = 30;
+    LegacyPut(base, "Tamanoa", 11); LegacyPut(base, "Dina, Soul Steeper", 12);
+    const int victim = LegacyPut(base, "Arbor Elf", 13, 1);
+    GameState two = base, one = base;
+    PayloadOn(two, victim, PayloadSource(81), 0);
+    PayloadOn(two, victim, PayloadSource(82), 0);
+    PayloadOn(one, victim, PayloadSource(81), 0, 6);
+    CHECK(delayeddeath::Amount(two, two.battlefield[victim].delayed_death_head) == 6);
+    CHECK(delayeddeath::Key(two, two.battlefield[victim].delayed_death_head)
+          != delayeddeath::Key(one, one.battlefield[victim].delayed_death_head));
+    SacrificePermanentAt(two, 1, victim); SacrificePermanentAt(one, 1, victim);
+    CHECK(two.players[0].life == 26); CHECK(one.players[0].life == 26);
+    CHECK(two.players[0].life_gained_this_turn == 6);
+    CHECK(two.players[1].life == 22); // two damage events and two Dina triggers
+    CHECK(one.players[1].life == 23); // one damage event and one Dina trigger
+}
+
+TEST_CASE("Source death payload: life lock preserves damage and noncreature Tamanoa")
+{
+    GameState s = LegacyBoard(); s.dmg_events_armed = true;
+    LegacyPut(s, "Tamanoa", 11);
+    LegacyPut(s, kLegacyLock, 12, 1);
+    const int victim = LegacyPut(s, "Arbor Elf", 13, 1);
+    PayloadOn(s, victim, PayloadSource(), 0);
+    SacrificePermanentAt(s, 1, victim);
+    CHECK(s.players[1].life == 20);
+    CHECK(s.players[0].life == 23);
+    CHECK_FALSE(s.opponent_lost_life_this_turn);
+    CHECK(s.PlayerDealtNoncombatDamage(1));
+}
+
+TEST_CASE("Source death payload: prevention tests the damaged player independently of source")
+{
+    GameState s = LegacyBoard(); s.dmg_events_armed = true;
+    LegacyPut(s, "Tamanoa", 11, 1);
+    LegacyPut(s, "Purity", 12, 0);
+    const int victim = LegacyPut(s, "Arbor Elf", 13, 0);
+    PayloadOn(s, victim, PayloadSource(), 1);
+    SUBCASE("Purity prevents the event")
+    {
+        SacrificePermanentAt(s, 0, victim);
+        CHECK(s.players[0].life == 23); CHECK(s.players[1].life == 20);
+        CHECK_FALSE(s.PlayerDealtNoncombatDamage(0));
+    }
+    SUBCASE("damage-cannot-be-prevented overrides Purity")
+    {
+        s.damage_cant_be_prevented_this_turn = true;
+        SacrificePermanentAt(s, 0, victim);
+        CHECK(s.players[0].life == 17); CHECK(s.players[1].life == 23);
+        CHECK(s.PlayerDealtNoncombatDamage(0));
+        CHECK_FALSE(s.opponent_lost_life_this_turn); // active-relative, not source-relative
+    }
+}
+
+TEST_CASE("Source death payload: source lifelink is a damage result before the life SBA")
+{
+    GameState s = LegacyBoard(); s.own_death_live = true; s.dmg_events_armed = true;
+    s.players[0].life = 2;
+    const int victim = LegacyPut(s, "Arbor Elf", 13);
+    PayloadOn(s, victim, PayloadSource(81, true), 0);
+    SUBCASE("self hit survives using stored source lifelink")
+    {
+        SacrificePermanentAt(s, 0, victim);
+        CHECK(s.players[0].life == 2);
+        CHECK(s.players[0].life_gained_this_turn == 3);
+    }
+    SUBCASE("a later Tamanoa trigger cannot save lethal self damage")
+    {
+        // This source snapshot did not have lifelink; Tamanoa's later gain never resolves.
+        s.battlefield[victim].delayed_death_head = 0;
+        PayloadOn(s, victim, PayloadSource(), 0);
+        LegacyPut(s, "Tamanoa", 11);
+        SacrificePermanentAt(s, 0, victim);
+        CHECK(s.players[0].life <= 0);
+        CHECK(s.players[0].life_gained_this_turn == 0);
+    }
+    SUBCASE("life lock blocks both loss and source lifelink")
+    {
+        LegacyPut(s, kLegacyLock, 11);
+        SacrificePermanentAt(s, 0, victim);
+        CHECK(s.players[0].life == 2); CHECK(s.players[0].life_gained_this_turn == 0);
+        CHECK(s.PlayerDealtNoncombatDamage(0));
+    }
+}
+
+TEST_CASE("Source death payload: semantic keys use reachable contents and forked arenas")
+{
+    GameState base = LegacyBoard();
+    const int victim = LegacyPut(base, "Arbor Elf", 13, 1);
+    const auto clean_mid = TurnSolver::MidTurnStateKeyOf(base);
+    const auto clean_sim = TurnSolver::DedupKeyOf(base);
+    GameState a = base, b = base, history = base;
+    PayloadOn(a, victim, PayloadSource(81), 0);
+    PayloadOn(b, victim, PayloadSource(82), 1);
+    REQUIRE(a.battlefield[victim].delayed_death_head == b.battlefield[victim].delayed_death_head);
+    CHECK(TurnSolver::MidTurnStateKeyOf(a) != TurnSolver::MidTurnStateKeyOf(b));
+    CHECK(TurnSolver::DedupKeyOf(a) != TurnSolver::DedupKeyOf(b));
+    CHECK(base.delayed_death_nodes.empty()); CHECK(base.battlefield[victim].delayed_death_head == 0);
+    // Unreachable append history must not perturb either semantic search key.
+    delayeddeath::Append(history, 0, PayloadSource(99), 1, 1);
+    CHECK(TurnSolver::MidTurnStateKeyOf(history) == clean_mid);
+    CHECK(TurnSolver::DedupKeyOf(history) == clean_sim);
+    PayloadOn(history, victim, PayloadSource(81), 0);
+    CHECK(a.battlefield[victim].delayed_death_head != history.battlefield[victim].delayed_death_head);
+    CHECK(TurnSolver::MidTurnStateKeyOf(a) == TurnSolver::MidTurnStateKeyOf(history));
+    CHECK(TurnSolver::DedupKeyOf(a) == TurnSolver::DedupKeyOf(history));
+    CHECK_FALSE(a == history); // intentionally stronger memberwise board equality stays safe
+    // Equal raw indices from independent branches are rebased during a board graft.
+    delayeddeath::ImportBattlefield(b, a);
+    CHECK(delayeddeath::Key(b, b.battlefield[victim].delayed_death_head)
+          == delayeddeath::Key(a, a.battlefield[victim].delayed_death_head));
+    CHECK(TurnSolver::MidTurnStateKeyOf(a) == TurnSolver::MidTurnStateKeyOf(b));
+    GameState single = base;
+    PayloadOn(single, victim, PayloadSource(82), 1);
+    single.battlefield[victim] = delayeddeath::ImportPermanent(single, a, a.battlefield[victim]);
+    CHECK(delayeddeath::Key(single, single.battlefield[victim].delayed_death_head)
+          == delayeddeath::Key(a, a.battlefield[victim].delayed_death_head));
+    // Same-state battlefield restore can retain heads after append-only callback history.
+    const auto saved = a.battlefield;
+    PayloadOn(a, victim, PayloadSource(84), 1);
+    a.battlefield = saved;
+    CHECK(delayeddeath::Amount(a, a.battlefield[victim].delayed_death_head) == 3);
+}
+
+TEST_CASE("Source death payload: copies and fresh objects never inherit delayed effects")
+{
+    GameState s = LegacyBoard();
+    const int victim = LegacyPut(s, "Arbor Elf", 13);
+    PayloadOn(s, victim, PayloadSource(), 0);
+    CreateTrickCopyToken(s, 0, victim);
+    REQUIRE(s.battlefield.size() == 2);
+    CHECK(s.battlefield[0].delayed_death_head != 0);
+    CHECK(s.battlefield[1].delayed_death_head == 0);
+    const Card card = s.battlefield[0].card;
+    s.battlefield.erase(s.battlefield.begin()); // a non-death departure, followed by a new object
+    Permanent returned; returned.card = card; s.battlefield.push_back(returned);
+    CHECK(s.battlefield.back().card.m_number == 13);
+    CHECK(s.battlefield.back().delayed_death_head == 0);
+    CHECK(s.players[0].life == 20);
+}
+
+TEST_CASE("Source death payload: cleanup expires phased-out object effects")
+{
+    GameState s = LegacyBoard();
+    const int victim = LegacyPut(s, "Frenetic Efreet", 13);
+    PayloadOn(s, victim, PayloadSource(), 0);
+    // Phasing moves the same object. Exercise the common reset and actual phase-in path.
+    s.phased_out_permanents.push_back(std::move(s.battlefield[victim]));
+    s.battlefield.erase(s.battlefield.begin() + victim);
+    CHECK(delayeddeath::Amount(s, s.phased_out_permanents.front().delayed_death_head) == 3);
+    EotWindowEndOfTurnReset(s);
+    REQUIRE(s.delayed_death_nodes.empty());
+    REQUIRE(s.phased_out_permanents.front().delayed_death_head == 0);
+    PhaseInCoinPermanents(s, 0);
+    REQUIRE(s.battlefield.size() == 1);
+    SacrificePermanentAt(s, 0, 0);
+    CHECK(s.players[0].life == 20);
+}
+
+TEST_CASE("Source death payload: dominance refuses live or unexpired arena state")
+{
+    GameState s = LegacyBoard();
+    const int victim = LegacyPut(s, "Frenetic Efreet", 13);
+    REQUIRE(dominance::AtCleanBoundary(s));
+    PayloadOn(s, victim, PayloadSource(), 0);
+    CHECK_FALSE(dominance::AtCleanBoundary(s));
+    s.phased_out_permanents.push_back(s.battlefield[victim]);
+    s.battlefield.clear();
+    CHECK_FALSE(dominance::AtCleanBoundary(s));
+    s.phased_out_permanents.front().delayed_death_head = 0;
+    CHECK_FALSE(dominance::AtCleanBoundary(s)); // unreachable history still awaits cleanup
+    delayeddeath::Expire(s);
+    REQUIRE(s.delayed_death_nodes.capacity() > 0);
+    CHECK(dominance::AtCleanBoundary(s)); // retained storage alone is not a game effect
+    s.phased_out_permanents.front().delayed_death_head = 1;
+    CHECK_FALSE(dominance::AtCleanBoundary(s)); // malformed stale head also fails closed
+}
+
+TEST_CASE("Source death payload: callback arena reallocation preserves every pending event")
+{
+    GameState s = LegacyBoard(); s.dmg_events_armed = true;
+    LegacyPut(s, "Tamanoa", 11); LegacyPut(s, "Well of Lost Dreams", 12);
+    const int victim = LegacyPut(s, "Arbor Elf", 13, 1);
+    PayloadOn(s, victim, PayloadSource(81), 0); PayloadOn(s, victim, PayloadSource(82), 0);
+    Card draw = CardDatabase::Instance().Lookup("Forest")->card; draw.m_number = 91;
+    s.players[0].library.push_back(draw); s.floating_mana.colorless = 1;
+    int calls = 0;
+    XValueChooser choose = [&](const GameState&, int, const std::string&, int, int, int, int) {
+        if (++calls != 1) { return 0; }
+        const auto old_capacity = s.delayed_death_nodes.capacity();
+        for (std::size_t i = 0; i <= old_capacity; ++i)
+        { delayeddeath::Append(s, 0, PayloadSource(99), 1, 1); }
+        REQUIRE(s.delayed_death_nodes.capacity() > old_capacity);
+        return 1;
+    };
+    struct Restore { XValueChooser* old; ~Restore() { g_play_x_value_chooser = old; } } restore{g_play_x_value_chooser};
+    g_play_x_value_chooser = &choose;
+    SacrificePermanentAt(s, 1, victim);
+    CHECK(calls >= 1); CHECK(s.players[0].hand.size() == 1);
+    CHECK(s.players[0].life == 26); CHECK(s.players[1].life == 14);
+}
+
+TEST_CASE("Source death payload: more than 65536 instances resolve without truncation")
+{
+    GameState s = LegacyBoard();
+    const int victim = LegacyPut(s, "Arbor Elf", 13, 1);
+    constexpr int events = 65537;
+    s.players[1].life = events + 20;
+    for (int i = 0; i < events; ++i) { PayloadOn(s, victim, PayloadSource(), 0, 1); }
+    REQUIRE(s.delayed_death_nodes.size() == events);
+    SacrificePermanentAt(s, 1, victim);
+    CHECK(s.players[1].life == 20);
+    CHECK(s.PlayerDealtNoncombatDamage(1));
+}
+
+TEST_CASE("Source death payload: executor and ApplyPlan register the physical resolving spell")
+{
+    GameState s = LegacyBoard();
+    LegacyPut(s, "Terastodon", 13, 1);
+    LegacyPut(s, "Mountain", 21); LegacyPut(s, "Mountain", 22);
+    const auto* blood = CardDatabase::Instance().Lookup("Searing Blood");
+    REQUIRE(blood != nullptr);
+    Card source = blood->card; source.m_number = 81;
+    s.players[0].hand.push_back(source);
+    s.players[0].lands_played_this_turn = 1;
+    GameState real = s;
+    StackEntry entry; entry.source = source; entry.controller_index = 0;
+    Target target; target.type = Target::Type::Permanent; target.permanent_index = 0;
+    entry.targets.push_back(target);
+    REQUIRE(EffectHandler::Resolve(real, entry, *blood));
+    Action cast; cast.kind = Action::Kind::CastFromHand; cast.card_name = source.m_name;
+    cast.def = blood; cast.hand_index = -1; cast.cost = source.m_mana_cost; cast.is_noncreature = true;
+    TurnSolver::Plan plan; plan.actions.push_back(cast);
+    TurnSolver::ApplyPlan(s, plan, true);
+    for (const GameState* state : {&s, &real})
+    {
+        const int i = LegacyFind(*state, 13); REQUIRE(i >= 0);
+        const auto head = state->battlefield[i].delayed_death_head;
+        REQUIRE(head != 0);
+        const DelayedDeathNode& n = delayeddeath::At(*state, head);
+        CHECK(n.source_lki.m_number == 81); CHECK(n.source_controller == 0);
+        CHECK(n.source_lki.m_type_mask == source.m_type_mask);
+        CHECK(n.amount == 3); CHECK(n.next == 0);
+        CHECK(state->players[1].life == 20);
     }
 }

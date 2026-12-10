@@ -675,7 +675,7 @@ inline void Bump(std::atomic<long long>& a, long long v)
 inline void Mix(uint64_t& h, uint64_t v)
 { h ^= v; h *= 1099511628211ull; }
 
-inline uint64_t FungibilityKey(const Permanent& p)
+inline uint64_t FungibilityKey(const GameState& state, const Permanent& p)
 {
     uint64_t h = 1469598103934665603ull;
     Mix(h, p.card.m_name_hash);
@@ -746,7 +746,9 @@ inline uint64_t FungibilityKey(const Permanent& p)
     // memo/keep artifacts, so "byte-identical" would stop being true for reasons nothing in play
     // requires. The nonzero gate is the house convention for exactly this.
     if (p.paired_with != 0) { Mix(h, static_cast<uint64_t>(p.paired_with)); }
-    Mix(h, static_cast<uint64_t>(p.damage) << 32 | static_cast<uint64_t>(p.pending_death_trigger));
+    Mix(h, static_cast<uint64_t>(p.damage) << 32);
+    if (p.delayed_death_head != 0)
+    { delayeddeath::FoldContent(state, p.delayed_death_head, [&](std::uint64_t v) { Mix(h, v); }); }
     Mix(h, static_cast<uint64_t>(p.temp_power_bonus) << 32 | static_cast<uint64_t>(p.temp_tough_bonus));
     Mix(h, static_cast<uint64_t>(p.charge_counters) << 32 | static_cast<uint64_t>(p.verse_counters));
     Mix(h, static_cast<uint64_t>(p.storage_counters) << 32 | static_cast<uint64_t>(p.ice_counters));
@@ -801,7 +803,7 @@ inline void Record(const GameState& state)
         if (p.card.IsCreature() || p.is_animated) { ++creatures; }
         if (p.is_token) { ++tokens; }
         if (hosted.count(p.card.m_number) != 0) { ++hosts; continue; }   // force-unique
-        const uint64_t k = FungibilityKey(p);
+        const uint64_t k = FungibilityKey(state, p);
         ++classes[k];
         exemplar.emplace(k, &p);
     }
@@ -23747,7 +23749,7 @@ static bool PermIsPlainForFold(const GameState& state, const Permanent& p)
 static bool PermIsPlainForFoldImpl(const GameState& state, const Permanent& p, int& why)
 {
     why = foldcensus::kDamage;
-    if (p.damage != 0 || p.pending_death_trigger != 0 || !p.counters.empty()) { return false; }
+    if (p.damage != 0 || p.delayed_death_head != 0 || !p.counters.empty()) { return false; }
     // SUMMONING SICKNESS IS AN ORDERING CONCERN, NOT A MEMBERSHIP ONE -- and this replaces an
     // earlier, stricter form that refused to fold anything which entered this turn.
     //
@@ -46981,7 +46983,7 @@ static bool LegendKeepOldDominates(const GameState& state, int me, const CardDef
     for (const Card& c : mp.graveyard) { if (could_mark_entrant(c)) { return false; } }
     const Permanent& q = state.battlefield[static_cast<std::size_t>(old_idx)];
     if (q.entered_this_turn || q.tapped || q.is_token || q.gained_control_this_turn || !q.counters.empty()
-        || q.damage != 0 || q.pending_death_trigger != 0 || q.aura_attached_to != 0 || q.equipped_to != 0
+        || q.damage != 0 || q.delayed_death_head != 0 || q.aura_attached_to != 0 || q.equipped_to != 0
         || q.marked_for_destruction || q.temp_power_bonus != 0 || q.temp_tough_bonus != 0
         || q.charge_counters != 0 || q.verse_counters != 0 || q.storage_counters != 0 || q.loyalty != 0
         || q.loyalty_activated_this_turn || q.temp_haste || q.temp_lifelink || q.temp_double_strike
@@ -78238,6 +78240,7 @@ inline std::size_t ApproxStateKb(const GameState& st)
         b += (p.hand.capacity() + p.library.size() + p.graveyard.capacity() + p.sideboard.capacity()) * sizeof(Card);
     }
     b += st.battlefield.capacity() * sizeof(Permanent) + st.exile.capacity() * sizeof(Card);
+    b += st.delayed_death_nodes.capacity() * sizeof(DelayedDeathNode);
     b += st.scripted_mihail_pay_choice.bits.capacity();
     return (b >> 10) + 1;
 }
@@ -79077,7 +79080,7 @@ static bool HumanTwinPermanents(const GameState* state, int x, int y)
         && a.temp_power_bonus == b.temp_power_bonus && a.temp_tough_bonus == b.temp_tough_bonus
         && a.equipped_to == b.equipped_to && a.aura_attached_to == b.aura_attached_to
         && a.islandize_target == b.islandize_target
-        && a.pending_death_trigger == b.pending_death_trigger
+        && a.delayed_death_head == b.delayed_death_head
         && a.charge_counters == b.charge_counters && a.verse_counters == b.verse_counters
         && a.lore_counters == b.lore_counters && a.storage_counters == b.storage_counters
         && a.loyalty == b.loyalty && a.ice_counters == b.ice_counters && a.age_counters == b.age_counters
@@ -84722,7 +84725,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     // Delayed "when that creature dies" trigger (Searing Blood), accumulated so two
                     // copies on one creature both fire on death. Shared with EffectHandler (lockstep).
                     ApplyBurnToCreature(state, tgt, before, def.params.death_trigger_damage,
-                                        state.active_player_index);
+                                        state.active_player_index, &krark_cast_card);
                     // Apply SBAs after every remaining instruction, matching
                     // the executor's outer resolution boundary.
                 }
@@ -87829,7 +87832,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 {
                     state.players[state.battlefield[idx].owner_index].graveyard.push_back(RevealedCard(state.battlefield[idx].card));
                     state.battlefield.erase(state.battlefield.begin() + idx);
-                    ResolvePendingDeathDamage(state, pending_death.controller, pending_death.amount);
+                    ResolvePendingDeathDamage(state, pending_death.controller, pending_death.head);
                 }
             }
             else
@@ -90196,7 +90199,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 {
                     state.players[state.battlefield[idx].owner_index].graveyard.push_back(RevealedCard(state.battlefield[idx].card));
                     state.battlefield.erase(state.battlefield.begin() + idx);
-                    ResolvePendingDeathDamage(state, pending_death.controller, pending_death.amount);
+                    ResolvePendingDeathDamage(state, pending_death.controller, pending_death.head);
                 }
             }
             else
@@ -91214,10 +91217,10 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     // prowess creature's combat damage on later turns and predicts a phantom early win
     // the real game (which clears the bonus each cleanup) never reaches. That mismatch
     // was the root cause of non-convergence on the burn deck (Monastery Swiftspear).
+    delayeddeath::Expire(state);
     for (Permanent& p : state.battlefield)
     {
         p.damage                = 0;
-        p.pending_death_trigger = 0;   // delayed Searing Blood trigger expires with the damage marks
         p.temp_power_bonus      = 0;
         p.temp_tough_bonus      = 0;
         p.temp_base_set         = false;   // Allosaurus Shepherd's base set (lockstep w/ CleanupStep)
@@ -91689,7 +91692,7 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
         const bool tok  = p.is_token;
         const int  m1   = MinusCountersOn(p);
         const int total_counters = DyingCountersTotal(p);
-        const int death_damage = DeathTriggerDamageLki(p);
+        const DelayedDeathHead death_damage = DeathTriggerDamageLki(p);
         state.players[owner].graveyard.push_back(RevealedCard(dead));
         state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
         OnCreatureDies(state, ctrl, dead, tok, m1, nullptr, total_counters, owner, death_damage);   // may append a token at the end -> safe (no echo_cost)
@@ -119372,7 +119375,9 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
         mix(static_cast<std::uint64_t>(pm.aura_attached_to));
         mix(0xC0C0 + pm.counters.size());
         for (const Counter& c : pm.counters) { mix(static_cast<std::uint64_t>(c.type) ^ (static_cast<std::uint64_t>(c.count) << 8)); }
-        const int extra[] = { pm.pending_death_trigger, pm.charge_counters, pm.verse_counters, pm.lore_counters,
+        if (pm.delayed_death_head != 0)
+        { delayeddeath::FoldContent(state, pm.delayed_death_head, mix); }
+        const int extra[] = { 0, pm.charge_counters, pm.verse_counters, pm.lore_counters,
                               pm.storage_counters, pm.loyalty, pm.ice_counters, pm.age_counters, pm.spore_counters,
                               pm.fade_counters, pm.created_by_number, pm.quest_counters, pm.hone_counters,
                               pm.linked_exile_number };
@@ -121251,6 +121256,8 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
             {
                 Fold(k, static_cast<uint64_t>(held.card.m_number));
                 Fold(k, held.card.m_name_hash);
+                if (held.delayed_death_head != 0)
+                { delayeddeath::FoldContent(state, held.delayed_death_head, [&](std::uint64_t v) { Fold(k, v); }); }
                 Fold(k, static_cast<uint64_t>(held.controller_index));
                 for (const Counter& c : held.counters)
                 { Fold(k, static_cast<uint64_t>(c.type)); Fold(k, static_cast<uint64_t>(c.count)); }
@@ -121638,6 +121645,8 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         TranspositionTable::Key ck;             // canon: per-perm sub-key, folded sorted below
         TranspositionTable::Key& tk = canon ? ck : k;
         Fold(tk, perm.card.m_name_hash);
+        if (perm.delayed_death_head != 0)
+        { delayeddeath::FoldContent(state, perm.delayed_death_head, [&](std::uint64_t v) { Fold(tk, v); }); }
         // Pending payment history determines live lock eligibility and the later
         // trigger/undo result. Zero at clean boundaries, so unrelated keys stay
         // byte-identical. Physical identity binds history to the actual source.
@@ -148641,16 +148650,16 @@ static void BpVerifyStateSwap(const GameState& stored, const GameState& now, boo
     };
     graft("players[0]",  [&](GameState& g) { g.players[0] = stored.players[0]; });
     graft("players[1]",  [&](GameState& g) { g.players[1] = stored.players[1]; });
-    graft("battlefield", [&](GameState& g) { g.battlefield = stored.battlefield; });
+    graft("battlefield", [&](GameState& g) { delayeddeath::ImportBattlefield(g, stored); });
     graft("exile",       [&](GameState& g) { g.exile = stored.exile; });
     graft("stack",       [&](GameState& g) { g.stack = stored.stack; });
     graft("floating",    [&](GameState& g) { g.floating_mana = stored.floating_mana; g.floating_creature_mana = stored.floating_creature_mana; g.floating_bigspell_mana = stored.floating_bigspell_mana; });
-    graft("all-but-bf",  [&](GameState& g) { const auto bf = g.battlefield; g = stored; g.battlefield = bf; });
+    graft("all-but-bf",  [&](GameState& g) { const GameState before = g; g = stored; delayeddeath::ImportBattlefield(g, before); });
     graft("all-but-p0",  [&](GameState& g) { const auto p = g.players[0]; g = stored; g.players[0] = p; });
     for (std::size_t i = 0; i < now.battlefield.size() && i < stored.battlefield.size(); ++i)
     {
         GameState g = now;
-        g.battlefield[i] = stored.battlefield[i];
+        g.battlefield[i] = delayeddeath::ImportPermanent(g, stored, stored.battlefield[i]);
         const std::size_t r = derive_n(g);
         if (r != on_now)
         { std::fprintf(stderr, "[bp-state-swap]   graft bf[%zu] %s -> %zu\n", i, now.battlefield[i].card.m_name.c_str(), r); }

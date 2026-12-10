@@ -1860,7 +1860,7 @@ void AIEngine::ResolveEchoUpkeep(GameState& state)
         const bool tok  = p.is_token;
         const int  m1   = MinusCountersOn(p);
         const int  total_counters = DyingCountersTotal(p);
-        const int death_damage = DeathTriggerDamageLki(p);
+        const DelayedDeathHead death_damage = DeathTriggerDamageLki(p);
         state.players[owner].graveyard.push_back(RevealedCard(dead));
         state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
         OnCreatureDies(state, ctrl, dead, tok, m1, nullptr, total_counters, owner, death_damage);
@@ -10704,7 +10704,7 @@ AIEngine::DigOutcome AIEngine::PerformDigFull(GameState& state, const std::strin
         {
             state.players[state.battlefield[idx].owner_index].graveyard.push_back(RevealedCard(state.battlefield[idx].card));
             state.battlefield.erase(state.battlefield.begin() + idx);
-            ResolvePendingDeathDamage(state, pending_death.controller, pending_death.amount);
+            ResolvePendingDeathDamage(state, pending_death.controller, pending_death.head);
         }
     }
     else
