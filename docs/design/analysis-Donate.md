@@ -1015,11 +1015,12 @@ introduced by the stricter Ponder/Preordain restriction. Turning
 `MTG_DONATE_FETCH_FIRST` OFF in a targeted BR replay did not change the
 opening, digest, or outcome, so that flag alone does not explain it.
 The trace also shows why holding Illusions can be rational on that line:
-BR has four lands on T4 and draws no fifth land on T5. Casting Illusions
-on T4 would require two mana for its T5 upkeep and three to Donate it,
-while only four are available. A's different T1 land/Ponder line reaches
-five lands by T5 and executes that sequence. The opening-line divergence,
-not the cast order between Illusions and Dig alone, needs repair.
+BR has four one-mana lands on T4 and draws no fifth mana source on T5.
+Casting Illusions on T4 would require two mana for its T5 upkeep and three
+to Donate it, while only four are available. A's different T1 land/Ponder
+line plays Dimir Aqueduct, whose two-mana tap ability supplies five mana
+from four lands on T5, and executes that sequence. The opening-line
+divergence, not the cast order between Illusions and Dig alone, needs repair.
 
 The blind mean and win count improve, but real slower states remain and
 blind search units rise 46%/22%. Keep the strict buckets DEFAULT OFF. Their
