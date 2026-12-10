@@ -49,7 +49,7 @@ against a three-mana blink; Cloud returning two against that blink does not work
 Training Grounds can make Cloud profitable with no initial cast gain too. Cost reductions and enchanted yields must be included in the same calculation.
 The user's clarification does not authorize pruning a combo-starting zero-gain cast.
 
-## Other cases remain open
+## Other reviewed cases
 
 - **Stronger Aura before a preserved tap: implemented prototype port.** Ring can fund
   Overgrowth outside its host, or a three-mana tap can fund it while a board Elf
@@ -61,10 +61,14 @@ The user's clarification does not authorize pruning a combo-starting zero-gain c
   pays the line. Blue Sprawl/Overgrowth/Ponder proves why prefix funding alone is
   insufficient. There is at most one complete conditional order candidate per query;
   no permutations. This is not a general closure of all Aura/untap reports.
-- **Cyclone 30010004 T2:** declaring a hand cycle is now modeled, but the root gate
-  still queries the current board without its undecided land. The recorded Ponder
-  + Curator cycle line remains an ENUM-GAP. This is a board-contract issue, not an
-  intentional strategic exclusion or a completed recovery.
+- **Cyclone 30010004 T2: recorded report resolved by oracle provenance.** The rejected
+  root says no land; Ponder's continuation plays the root hand's Scalding Tarn and
+  fetches Steam Vents. That fetch-land plan is already on the menu. The oracle
+  tracked only the hand card's id, losing its relationship to the fetched source.
+  Observed entry receipts fix the check: ENUM-GAP1 ->0 with identical play and no
+  capped/unmodeled result. This corrects the earlier undecided-land diagnosis; it
+  authorizes no broad gate projection or card waiver. A control without the land-drop
+  twin still reports ENUM-GAP. This is one resolved report, not global Cyclone closure.
 
 ## Reporting rule
 

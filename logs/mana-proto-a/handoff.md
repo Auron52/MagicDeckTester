@@ -1,5 +1,50 @@
 # Prototype A (resource-time solver) -- handoff 3, 2026-12-10
 
+## Session 24 checkpoint — recorded Cyclone report resolved through oracle provenance
+
+- Source **c7882aa16**, src_tree6d5e1215206c3a219e5602cab394e6dd68252ac7. Source and these
+  report/data updates form the validated checkpoint; push only this WIP branch normally if ahead.
+  Goal ACTIVE. No root-gate projection/order/provider/payment policy change, no adoption/default/GT/
+  ledger/budget change. Do not call this a new payable line or global Cyclone completion.
+- Actual full menu add_for_land stamps plans land_decided=true. The recorded root is **no land**,
+  not land=(heuristic). Earlier Sections14/26 and Session22's undecided-land diagnosis were incomplete.
+  Do NOT broaden rootland projection to resolve this witness. AA950158's earlier broad-projection
+  quality loss remains relevant, and the broader genuine admission boundaries stay open.
+- Baseline i30 cyclone_land113 own80015rc0: T6/digest0ca3d829da5fc1cc/work157776, ENUM-GAP1,
+  DROP-COVERED4, CAPPED/UNMODELED0. After Ponder, handScaldingTarn40 is played, fetchedVents46 appears.
+  TapsContinuationLand tracked root-hand numbers only and lost the fetched land's relationship.
+- LandPlayScope observes ACTUAL PlayLandByName entries on Realize's hooked copy: playedid/name ->
+  newlandids. No predicted id. Outcome carries receipts acrossshuffle; continuation-land check maps
+  sources to root-hand origin (several sources from one play count as one drop). Played-card identity
+  folds into existing Hook::cont_sig before ETB bills so provenance-distinct frontiers are not folded.
+  Memory accounted. Standalone strict/SAFE certificate replays do not collect these notes.
+- Reduced test pins CycloneProvider/actual cycle semantics: no land-drop twin => genuineENUM-GAP;
+  menu twin covers the outcome; observed-only twin used to fail (red1165/6pass) and now resolves.
+  No regex/card waiver or ledger change. The twin continues to be audited on its own.
+- Initial resource fixture112 used wrong undecided-plan premise; removed (scratchland112-draft-test.txt),
+  leaving resource-test file unchanged. Oraclefixtures113/114 lacked CycloneProvider, failed premise;
+  115passed controls before observed-only control added. Do not present these fixture failures as
+  solver defects. Red116 is the actual provenance failure. Rawlogs under s8/test_land*.log.
+- Builds117own97865rc0,118own89020rc0; focused1187cases/59assertions pass; full118own46369rc0
+  **4797cases/3852944assertions pass**. i31SHA9bcaedd320d2ddb5f8c457f8fc9ac6a30763ad526f8aa54962892eac1c8797ff.
+  ident_land118 own55747rc0:96games/6jobs/32threads, allavg/digest/work identical vs i27ident_policy101.
+- FINAL build119own8576rc0 is logging-only after118: trace now names origin, avoiding calling fetched
+  Vents a hand card. Focused1197/59pass. i32SHA085b1305f3108f0058f0f89a0b9d10251050cffa5acae955e603e7c2110d94a6.
+- FINAL exact cyclone_land119 own5181rc0: **MISS/ENUM-GAP1 ->0**, DROP-COVERED4 unchanged, CAPPED/
+  UNMODELED/ORACLE-GAP0. Same63plans/394applies/256frontiers/29gaterejects, sameT6/digest/work/finalfp.
+  Trace explicitly: SteamVents46 (from ScaldingTarn40), land-drop plan already onmenu. kcx/pfu/unscoped0.
+  Repro uses1slot/1thread because single targeted tracedgame; builds/identity use freshnproc32.
+- Report28, coverage and strategic-doc corrections record one resolved T2 report, not global closure.
+  Metadata land119.json retains runs, own exits, SHA and scope. All local jobs complete; heavylockfree.
+  References117own92619rc0 ALL145trees safe. No reference edits.
+- Windowsb402/run48655841521 **PASSED**, ownwatch11266rc0. e7d/run48672079859 watch46823 remainslive;
+  after this sourcepush inspect currentbranch runs, start exactheadwatch, and capture eventual exits.
+  A docs-only checkpoint does not trigger CI (workflowpaths). Do not idle on CI.
+- Next choose a genuine uncapped analyzer gap from remaining full-game coverage; retain its engine
+  witness before modeling. Sourcebirth/guardedbills/compoundloops/sharedlife+fees/colours/unknownsegments/
+  oldpayerrestart and earlier Solve/candidatefilters remain. Existing Mirror+.002 and EDF950110lostwin
+  still block adoption; wholeprototype CPU+14.7..50.6% in latest pool. No further broadprojection justified.
+
 ## Session 23 checkpoint — original stronger-Aura cases ported
 
 - Source **5d82cb8f3** is committed locally, not yet pushed. Source tree072a7633c945046f28f4aa02ee498ed228a96268.

@@ -1,0 +1,152 @@
+{
+  "source": "c7882aa16",
+  "src_tree": "6d5e1215206c3a219e5602cab394e6dd68252ac7",
+  "snapshot": "s8/mtg-i32",
+  "sha256": "085b1305f3108f0058f0f89a0b9d10251050cffa5acae955e603e7c2110d94a6",
+  "kind": "Oracle provenance repair; no admission/payment/ordering policy change. No ledger waiver.",
+  "builds": [
+    {
+      "run": 117,
+      "own_session": 97865,
+      "rc": 0
+    },
+    {
+      "run": 118,
+      "own_session": 89020,
+      "rc": 0
+    },
+    {
+      "run": 119,
+      "own_session": 8576,
+      "rc": 0,
+      "change_since_118": "Diagnostic text names the root fetch origin; no payment or classification change."
+    }
+  ],
+  "red_test": {
+    "run": "test_land116",
+    "cases": 1,
+    "passed_assertions": 5,
+    "assertions": 6,
+    "rc": 1,
+    "failing_control": "Observed land-drop twin was still reported as ENUM-GAP."
+  },
+  "focused": {
+    "run": "test_land119",
+    "cases": 7,
+    "assertions": 59,
+    "rc": 0
+  },
+  "full": {
+    "run": "test_all118",
+    "own_session": 46369,
+    "cases": 4797,
+    "assertions": 3852944,
+    "rc": 0,
+    "snapshot": "i31; same receipt/classification code; final119 changes trace wording only."
+  },
+  "repro": {
+    "manifest": "s8/cyclone_cycle97.json",
+    "seed": 30010004,
+    "game_index": 10004,
+    "threads": 1,
+    "scope": "Recorded T2 only; not full-game cleanliness.",
+    "before": {
+      "job": {
+        "played": "1",
+        "avg": "6.0000",
+        "digest": "0ca3d829da5fc1cc",
+        "units": "157776"
+      },
+      "game": {
+        "ggi": "10004",
+        "wt": "6",
+        "fp": "5326485707285935561",
+        "pfu": "0",
+        "kcx": "0",
+        "unscoped": "0"
+      },
+      "oracle": {
+        "decisions": 2,
+        "plans": 63,
+        "skipped": 0,
+        "applies": 394,
+        "frontiers": 256,
+        "pruned": 19,
+        "options": 254,
+        "engine_drops": 4,
+        "gate_rejects": 29,
+        "MISS": 1,
+        "ORACLE-GAP": 0,
+        "UNMODELED": 0,
+        "CAPPED": 0,
+        "ms": 12
+      }
+    },
+    "before_run": "cyclone_land113/i30",
+    "before_own_session": 80015,
+    "before_rc": 0,
+    "after": {
+      "job": {
+        "played": "1",
+        "avg": "6.0000",
+        "digest": "0ca3d829da5fc1cc",
+        "units": "157776"
+      },
+      "game": {
+        "ggi": "10004",
+        "wt": "6",
+        "fp": "5326485707285935561",
+        "pfu": "0",
+        "kcx": "0",
+        "unscoped": "0"
+      },
+      "oracle": {
+        "decisions": 2,
+        "plans": 63,
+        "skipped": 0,
+        "applies": 394,
+        "frontiers": 256,
+        "pruned": 19,
+        "options": 254,
+        "engine_drops": 4,
+        "gate_rejects": 29,
+        "MISS": 0,
+        "ORACLE-GAP": 0,
+        "UNMODELED": 0,
+        "CAPPED": 0,
+        "ms": 12
+      }
+    },
+    "after_run": "cyclone_land119/i32",
+    "after_own_session": 5181,
+    "after_rc": 0,
+    "trace": "[mana-oracle]   enum-gap seed=30010004 job=CycloneCycle97 gi=0 T2 m1 plan={no land + cast:Ponder + dig:Curator of Mysteries}: cont-land: paying it with pay1[Steam Vents#45:U] ; pay2[Steam Vents#46:U] taps Steam Vents#46 (from Scalding Tarn#40), a source of a land drop the plan did not make; the plan playing it is on the menu",
+    "environment": {
+      "MTG_MANA_ORACLE": 3,
+      "MTG_MANA_ORACLE_ONLY_TURN": 2,
+      "MTG_MANA_ORACLE_GATE_MAX": 0,
+      "MTG_AUGMENT_KEY_CHECK": 1,
+      "MTG_AUGMENT_PREFILTER_CHECK": 1,
+      "MTG_MANA_SOLVER_PLAY_STATS": 1,
+      "MTG_PGO": 0
+    }
+  },
+  "identity": {
+    "run": "ident_land118",
+    "own_session": 55747,
+    "rc": 0,
+    "games": 96,
+    "jobs": 6,
+    "threads": 32,
+    "baseline": "ident_policy101/i27",
+    "result": "All six job averages/digests/work totals identical.",
+    "snapshot": "i31; final119 only changes oracle diagnostic text."
+  },
+  "references": {
+    "run": "references_safe117",
+    "own_session": 92619,
+    "rc": 0,
+    "trees": 145
+  },
+  "remaining": "Full convergence, source births, conditional bills, compound loops, shared fees/life, colours, unknown segments, old-payer restart, Mirror/EDF quality, CPU."
+}

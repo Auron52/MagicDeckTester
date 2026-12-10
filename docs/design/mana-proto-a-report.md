@@ -1945,3 +1945,67 @@ successes; they are not counted as distinct useful live recoveries.
 No adoption: Mirror remains+.002 average versus off and EDF950110 still loses its
 old win despite the better aggregate. Global completion, CPU mitigation and the
 remaining coverage map stay open. References106 own32825rc0: all145trees safe.
+
+
+## 28. Recheck Cyclone's land provenance before widening admission
+
+The next recorded case is Cyclone30010004 T2. Earlier sections attributed its
+Ponder+Curator ENUM-GAP to querying the board before an undecided land drop. That
+attribution was incomplete: the full enumeration marks its no-land entries
+`land_decided=true`. Its matching land-first entries are separate plans. The
+oracle labels this rejected candidate **no land**, not `land=(heuristic)`.
+
+A fresh i30 level3 trace (cyclone_land113, own80015rc0) shows the first payment on
+SteamVents45. After Ponder resolves, the hand's ScaldingTarn is gone and a new
+SteamVents46 appears before the second payment. The no-land Ponder-only engine
+line also ends on that two-land board. That is a continuation's drop; it does not
+justify crediting an extra land to the root no-land gate. Current play remains
+T6/digest0ca3d829da5fc1cc/work157776, ENUM-GAP1/DROP-COVERED4, CAPPED0.
+
+The oracle already excludes a continuation land when its corresponding land-drop
+plan is offered or observed. Its TapsContinuationLand check identifies the
+starting hand's physical card numbers. A fetched land has a different number,
+so the check loses the relationship across the fetch/shuffle. A reduced test
+retains a genuine ENUM-GAP when the land-drop twin is absent and correctly finds
+coverage when the twin's engine outcome directly covers it. Its observed-twin
+control fails before the fix: test116 five of six assertions pass, claiming a
+missing no-land line paid by SteamVents1 then fetchedSteamVents203.
+
+The prototype observes actual PlayLandByName entries on the oracle's own copy:
+played card id/name -> newly present land ids. No source id is predicted. The
+continuation-land check follows that receipt back to the root hand's land; a
+single drop's resulting sources share one origin. The play's identity joins the
+existing continuation frontier context so histories with different provenance
+are not silently folded. Normal land choice and payment remain unchanged. No
+new mana gate, cast-order search, provider prune, ledger edit or envflag is added.
+
+Build117 own97865rc0 and initial test117 six of six assertions pass. Build118
+own89020rc0 adds the receipt memory accounting and skips provenance work in
+standalone certificate replays. Focused ENUM-GAP tests7cases/59assertions pass;
+full118 own46369rc0 passes4797cases/3852944assertions. Its96-game lever-off identity
+check (own55747rc0) matches all six averages, digests and work totals from i27.
+
+The exact post-fix run cyclone_land118 (own99005rc0) resolves the recorded report:
+MISS/ENUM-GAP1 ->0, DROP-COVERED4 unchanged, CAPPED/UNMODELED/ORACLE-GAP0. The trace
+identifies the continuation source and the land-drop twin already on the menu.
+Both runs audit63plans, make394applies and256frontiers, check29gate rejects,
+and play T6/digest0ca3d829da5fc1cc/work157776. Normal game queries/counters and
+final fingerprint5326485707285935561 are unchanged; key/prefilter/unscoped0.
+The oracle's reported time is12ms before and14ms after on this single case, which
+is too small and noisy to establish a CPU trend. No in-play quality mechanism is
+changed, and the existing Mirror/EDF quality issues remain.
+
+i31 SHA256 `9bcaedd320d2ddb5f8c457f8fc9ac6a30763ad526f8aa54962892eac1c8797ff`.
+Final build119 own8576rc0 changes only trace wording, naming the actual fetch origin.
+Focused7cases/59assertions pass, and exact cyclone_land119 own5181rc0 repeats the
+uncapped MISS0 with identical game, work and oracle applies/frontiers. Its trace
+says SteamVents46 **from ScaldingTarn40**, and identifies the land-drop plan already
+on the menu. Sourcec7882aa16; metadata land119.json. Final i32 SHA256
+`085b1305f3108f0058f0f89a0b9d10251050cffa5acae955e603e7c2110d94a6`.
+References117 own92619rc0: all145trees safe.
+
+This is an oracle repair, not a new payable line or a strategic waiver. It extends
+the existing continuation-land check and keeps each land-drop twin audited on its
+own. No mana-clean ledger edit is made. One recorded T2 report is resolved; full-game
+Cyclone closure, broader admission, source-birth and unknown-continuation coverage
+remain separate work.
