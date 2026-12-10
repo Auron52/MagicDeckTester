@@ -135,12 +135,9 @@ push-queue landing (validation under the lease, which holds other sessions up) m
 1. ANSWERED 2026-12-10: thread budget (stays at 6; 12 for a queue landing) and main 2 (USER direction: main 2
    only; see item 0 of the remaining work). `MTG_DONATE_M2_ON_DAMAGE` stays OFF and is superseded by the main-2-only
    lever. Delete it once main-2-only is measured.
-2. Interpretation points in `donate-keep-buckets.md` section 4:
-   - backup substitutes;
-   - delve threshold 4;
-   - cantrip order;
-   - Thoughtseize pruned even as delve fuel;
-   - lands not split by colour.
+2. ANSWERED 2026-12-10: the bucket interpretation points are accepted ("Seems reasonable"). The delve threshold
+   stays at 4. A max-delve ranking variant is to be measured, with the default unchanged; see
+   `donate-keep-buckets.md` section 4 on `donate-buckets` (dabf5407c).
 3. Earlier defaults:
    - Q4: Puca's Mischief has no target before the opponent's spawns arrive.
    - Q5: Deluge only with our own Persecutor; now part of the prune.
