@@ -535,6 +535,8 @@ void AddBill(const ManaCost& c0, int time, int pos, bool creature, bool noncreat
 int FindSrc(const LineModel& m, int num)
 {
     for (std::size_t i = 0; i < m.srcs.size(); ++i) { if (m.srcs[i].num == num && num != 0) { return static_cast<int>(i); } }
+    // An in-line card is known to the plan by its real (hand) number.
+    for (std::size_t i = 0; i < m.srcs.size(); ++i) { if (m.srcs[i].num < 0 && m.srcs[i].cert_num == num && num != 0) { return static_cast<int>(i); } }
     return -1;
 }
 
@@ -1537,6 +1539,12 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
         std::vector<Tap> sorted; sorted.reserve(taps.size());
         for (std::size_t i : idx) { sorted.push_back(taps[i]); }
         taps.swap(sorted);
+    }
+    // A {0} equip still makes one (empty) payment in the engine; the per-step rule counts none for an empty cost.
+    for (std::size_t p = 0; p < n; ++p)
+    {
+        const Step& st = q.steps[static_cast<std::size_t>(ord[p])];
+        if (st.kind == StepKind::Activation && st.action.kind == Action::Kind::Equip && m.pays[p] == 0) { cert.per_step[p].payments = 1; }
     }
     // The stash, position by position, from the starting float on.
     const ManaPool& f0 = q.board->floating_mana;
