@@ -37,13 +37,36 @@ Two options were prototyped:
 - **D (engine-replay line search)**: correct, but far too slow to be the check, so it was rejected.
 - **A (one exact resource-time solver)**: chosen.
 
+## The three GOALS (USER, 2026-12-10, verbatim)
+*"The three goals are maintaining the overall quality average, adding recoverablility of missing lines and mitigating
+any major CPU increase. It seems like the first might be a struggle to maintain, but I would like us to least keep it
+even. The second helps decide when the work is finished (via analyzer cases) so the only major concern is that we make
+good progress using this design and the third will probably also require work."*
+- Quality: the per-deck average must stay at least even with today's.
+- Recoverability: missing lines become findable and payable. The analyzer/oracle cases (the mana_clean ledger) decide
+  when the work is DONE. Steady progress on that measure is the main thing.
+- CPU: mitigate any major increase. It ranks below quality.
+
 ## The DIRECTION (confirmed by the USER, 2026-12-10)
 **A is a completeness layer on top of today's code, not a replacement for it.**
 1. **Gate (augment mode, `MTG_MANA_SOLVER_AUGMENT`):** today's checks answer first. A is asked only where they refuse
    a line for mana. A can only ADD lines, and its "no" never overrides today's "yes". Quality was measured as never
    worse on six decks.
-2. **Payer (fallback payer, `MTG_MANA_FALLBACK_PAY`):** only when today's payer fails an action that A certified, A's
-   payment pays that one action. It is prototyped and not yet measured; see Session 8.
+2. **Payer side: OPEN, raised with the USER.** The per-cast fallback payer (`MTG_MANA_FALLBACK_PAY`) was measured in
+   session 8 (chk1). It realised **0** of the lines A admitted that the engine then dropped. Every drop comes from an
+   EARLIER payment choice, so the failing cast really is unpayable on the board the engine left. A's whole-line
+   payment replays most of them: AA 26 of 55, EDF 416 of 448, Niv 65 of 69, Sea 55 of 55. Delete the per-cast
+   fallback (`MTG_MANA_FALLBACK_PAY`); the handoff's §10 recommends this.
+   Recovering these lines needs **plan-level payment with A's certificate**. Two shapes are proposed:
+   (i) a line only A admitted is paid from its start with A's certificate;
+   (ii) a line today's checks admitted but the payer drops is rolled back to the plan start and re-paid with A's
+   certificate.
+   The earlier "Stage 2 is not contained" verdict (report §8) assumed the gate's certificate is reused. Instead,
+   re-ask A for the FINAL plan at apply time: that answers "variants are added after the gate", and a breakpoint
+   gets the certificate of the plan prefix.
+   **Scope it first:** hook sites in both the search's apply and the executor, how the two stay consistent, and
+   the cost. Write that up for the USER. Then prototype it behind a default-off lever (it is payment execution, not
+   extra search).
 3. **Stop tuning the old approximations.** New mana cases go into A, one contained fix per case, each with its own
    per-fix regression row. The parked incremental branches are closed, not merged: `wip/sea-enumgap-20261209`,
    `wip/sea-walk-sound-20261209`, `wip/sea-oracle-leak-20261209`. Leave them in place; do not delete them.
@@ -73,8 +96,8 @@ USER rulings that shape the work (verbatim):
    non-IDENTICAL, or `kcx`/`pfu`/`domx` is above 0, fix or drop that lever first.
 2. **Convergence table**: decks clean off -> on, and MISS by class. Group what remains into: (a) A does not model it,
    (b) the payer drops it, (c) ordering, (d) other. This is measurement only: no ledger edit, no accept.
-3. **Fallback payer**: its yield (`afb` numbers), play identity, and a containment verdict. If drops caused by an
-   earlier mis-tap dominate, report it. Do not build the plan-wide certificate without raising it with the USER first.
+3. **Plan-level certificate payment**: the scoping write-up first, then a prototype behind a lever (direction item
+   2). Measure it as the share of APPLY-DROP lines realised, plus play identity and quality on the held-out A/B.
 4. **Encode the ordering rulings** (A-E). Then re-run the order census (`MTG_RESOURCE_ORDER_SEARCH=1` diagnostic) and
    report the leftovers per case with repros. **Case B's fallback is shown to the USER with examples BEFORE it is
    encoded.**
@@ -117,5 +140,5 @@ USER rulings that shape the work (verbatim):
 
 ## Jobs running at handoff (all killable, owned by this work)
 These are the c8 convergence run (driver pid 4131356, DONE marker `$S8/c8/DONE`, started 09:13 UTC, about 2-3 h)
-and the chk1/chk2 check chains (progress files `$S8/chk1.progress` and `$S8/chk2.progress`). Their completion
+and the chk2 check chain (progress file `$S8/chk2.progress`; chk1 is DONE, see the handoff, `3b1836ea0`). Their completion
 wakes no agent: check them first.
