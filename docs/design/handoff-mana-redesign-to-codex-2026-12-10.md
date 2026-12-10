@@ -94,20 +94,28 @@ USER rulings that shape the work (verbatim):
 ## Priorities, in order
 1. **Read the pending checks (chk1, chk2) and the convergence run (c8)**. The how-to is in Session 8. If a check is
    non-IDENTICAL, or `kcx`/`pfu`/`domx` is above 0, fix or drop that lever first.
-2. **Convergence table**: decks clean off -> on, and MISS by class. Group what remains into: (a) A does not model it,
+2. **FIRST, find out why augment barely moves ENUM-GAP. This decides whether goal 2 is on track.** The partial c8
+   numbers (attempt 0, the finished jobs only) give ENUM-GAP 1,144 with augment off and 1,151 with augd. APPLY-DROP
+   is 898 off and 1,203 augd, and decks clean are 14 off and 14 augd. Trace one augd ENUM-GAP with
+   `MTG_RESOURCE_TRACE` to tell which of two causes it is:
+   - (i) the oracle's menu enumeration never asks augment, a harness/wiring gap: fix the wiring;
+   - (ii) A refuses those lines (for example Goblins' sacrifice-for-mana): per-case modelling in A.
+   If it is (i), re-measure before anything else. Either way, report the split to the USER early: it is the main
+   evidence for the design.
+3. **Convergence table**: decks clean off -> on, and MISS by class. Group what remains into: (a) A does not model it,
    (b) the payer drops it, (c) ordering, (d) other. This is measurement only: no ledger edit, no accept.
-3. **Plan-level certificate payment**: the scoping write-up first, then a prototype behind a lever (direction item
+4. **Plan-level certificate payment**: the scoping write-up first, then a prototype behind a lever (direction item
    2). Measure it as the share of APPLY-DROP lines realised, plus play identity and quality on the held-out A/B.
-4. **Encode the ordering rulings** (A-E). Then re-run the order census (`MTG_RESOURCE_ORDER_SEARCH=1` diagnostic) and
+5. **Encode the ordering rulings** (A-E). Then re-run the order census (`MTG_RESOURCE_ORDER_SEARCH=1` diagnostic) and
    report the leftovers per case with repros. **Case B's fallback is shown to the USER with examples BEFORE it is
    encoded.**
-5. **CPU**: measure the consider cache and the dominance cut, then one pooled ip500, off vs augd. At session 7, augd
+6. **CPU**: measure the consider cache and the dominance cut, then one pooled ip500, off vs augd. At session 7, augd
    cost +19.7% CPU on Sea, +9.4% on Jumbo, +5.6% on Elves, +2.5% on Niv, +8.2% on EDF and +17.5% on AA. The
    USER's earlier target was "a few percent", which ranks below quality.
-6. **A's per-case gaps** from the convergence grouping (a), one contained fix each, each with a regression row.
+7. **A's per-case gaps** from the convergence grouping (a), one contained fix each, each with a regression row.
    Known open groups: R11 (EDF untap choice), R14 (AA set-aside, not root-caused), R2 (churn risk), R1/R1b
    (harness side).
-7. Write the **recommendation** for the USER. Cover correctness, the per-fix and rework-share trend, the measured
+8. Write the **recommendation** for the USER. Cover correctness, the per-fix and rework-share trend, the measured
    CPU, the remaining gaps and the adoption plan. List every place A branches (any extra search) for the USER's
    review.
 
@@ -139,6 +147,6 @@ USER rulings that shape the work (verbatim):
   with a new Session section.
 
 ## Jobs running at handoff (all killable, owned by this work)
-These are the c8 convergence run (driver pid 4131356, DONE marker `$S8/c8/DONE`, started 09:13 UTC, about 2-3 h)
+These are the c8 convergence run (attempt 0 was killed at the 40 GB memory cap at 10:14 UTC; the resume, attempt 1, has driver pid 7504, runs 20 threads deck-interleaved and has DONE marker `$S8/c8/DONE`; if it dies again: `conv.py resume c8 --bin <mtg-h0> --threads 12`)
 and the chk2 check chain (progress file `$S8/chk2.progress`; chk1 is DONE, see the handoff, `3b1836ea0`). Their completion
 wakes no agent: check them first.
