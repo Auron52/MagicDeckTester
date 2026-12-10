@@ -805,3 +805,52 @@ Viewer-proc handoff: "HANDOFF STATE (sixth agent)" in .claude/worktrees/duel-vie
   * O: the cand11 binary.
 * Result (replays/set1/ident.txt): duels=105, decks=21, differences=0, comparing winners and both sides' digests.
 * So the replay logging does not change play, and the replays show exactly what the cand11 engine plays.
+
+## PRE-COMPACT checkpoint 12-10 ~12:00 UTC (parent session 9343bb0f): READ THIS FIRST
+
+**Landed on feature/control-mode** (the primary checkout runs it):
+* cand11 (fb4e7cf17).
+* The replay viewer, up to 1236ccbee.
+* Docs.
+* Primary ./build.sh was done 08:39, so live play in the viewer is unblocked.
+* The viewer runs from the primary: server PID in build/scratch/duel/primary/viewer.pid, page http://localhost:8080/duel-replay.
+
+**Replay set1:** 105 duels (5 per deck x 21), all live. Checker 105/105; identity proof 0 differences. EE went 56-49.
+Follow-ups:
+* EE's own-turn [fd] search candidates in the why panel.
+* Regenerate set1 on the NC engine.
+Handoff: .claude/worktrees/duel-replay/logs/duel/duel-replay-handoff.md.
+
+**cand11 full A/B vs base9 (DONE):**
+* ALL: 46.6% vs 47.0% (-0.4, se 0.6). Non-burn: 52.9%. 13 creature decks: 58.0% (my grouping, USER asked to confirm).
+* Report: logs/duel/cand11-ab-report.md.
+* Drops vs cand10: Merfolk -7.3, Merfolk Turns -4.7, Mill -5.0, Stompy -3.3.
+* Root-cause agent: worktree .claude/worktrees/duel-cand11-fix, scratch build/scratch/duel/c11fix/.
+  * The 10-arm bisect holds BOX.lock: c10, c11, the R0/T0 lever arms, wp9..wp10e.
+  * Handoff when it stops: logs/duel/duel-cand11-fix-handoff.md.
+  * It also traces the 2 held-loop losses: EE held the live loop in 188 windows across 149 duels, 147 won and 2 lost.
+
+**Non-clairvoyant duels (USER ruling 12-10)**, worktree .claude/worktrees/duel-nc, branch wip/duel-nc:
+* Built; units, identity and smoke gates DONE; an Elementals repro was being traced.
+* K=4 smoke measured. The USER Q on K is open; default K=1.
+* Scope added (parent decision under the USER rulings):
+  * canonical-order determinisation of the OPPONENT's hidden zones at every duel shuffle site;
+  * clear the opponent's private top-card knowledge and scripted_upkeep_tutor in the forecaster's view (a698202c3).
+* build3 queued in the lane, then the A/B vs cand11 (screen manifest).
+* Handoff: logs/duel/duel-nc-handoff.md. Agents were told to keep handoffs COMPACT (≤150 lines).
+
+**Viewer-proc** (split must equal in-process play, USER 12-10):
+* Root cause: the in-process forecast read the opponent's hidden order (now folded into NC), plus missing state in the scratch copy (fixes in 3e43ab3b3 on wip/duel-viewer-proc-c11, rebased onto 969dbffb6).
+* Interim gate: build/scratch/duel/viewer_proc/p2/gate1_a.DONE / gate1_a.result.txt. A parent waiter watches it.
+* NEXT: launch a fresh agent from the COMPACT handoff .claude/worktrees/duel-viewer-proc/logs/duel/duel-viewer-proc-handoff-v2.md, reading only v2.
+* Final gate after NC lands: split == in-process 60+60.
+
+**Open USER questions:**
+1. K imagined futures per NC decision (default 1).
+2. The 13-deck creature grouping for the ~60% anchor.
+3. With a human active side, the opponent's search picks the human's counter-answer (left alone).
+
+**Cron** a1b68fd0 is 2-hourly at :17 and carries the chain.
+
+**Chain after these:** always-sweep arm (the held-loop data says it changes at most 2 of 3,100 results), viewer stage 1 on
+feature/control-mode, WP12a.
