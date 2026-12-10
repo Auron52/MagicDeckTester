@@ -13350,6 +13350,60 @@ static std::string FsSimBoardText(const GameState& st)
     return "bf=[" + bf + "] hand=[" + hand + "]";
 }
 
+
+// Temporary diagnostic: observe fallback rollouts without a replay, key build,
+// budget charge, trace_this, or a change to candidate enumeration/tie pruning.
+static bool NonconvWitnessSeedMatches(const GameState& state)
+{
+    static const char* e = std::getenv("MTG_NONCONV_TRACE_SEED");
+    static const long long seed = e ? std::atoll(e) : -1;
+    return static_cast<long long>(state.game_seed) == seed;
+}
+static std::string NonconvWitnessState(const GameState& state)
+{
+    std::ostringstream os;
+    os << "round=" << state.turn_number << " seq=" << state.TurnSeq()
+       << " extra=" << state.in_extra_turn << " pending=" << static_cast<int>(state.pending_extra_turns)
+       << " ownlife=" << state.ActivePlayer().life << " opplife=" << state.Opponent().life
+       << " yusri_free=" << state.yusri_free_cast_this_turn << " free_casts=" << state.free_casts_available
+       << " float=" << state.floating_mana.white << ',' << state.floating_mana.blue << ','
+       << state.floating_mana.black << ',' << state.floating_mana.red << ','
+       << state.floating_mana.green << ',' << state.floating_mana.colorless << ',' << state.floating_mana.wild
+       << " hand=[";
+    for (const Card& c : state.ActivePlayer().hand) { os << c.m_name << '#' << c.m_number << ';'; }
+    os << "] bf=[";
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index != state.active_player_index) { continue; }
+        os << p.card.m_name << '#' << p.card.m_number << (p.tapped ? "(T)" : "") << ';';
+    }
+    os << "] oppbf=[";
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index == state.active_player_index) { continue; }
+        os << p.card.m_name << '#' << p.card.m_number << (p.tapped ? "(T)" : "") << ';';
+    }
+    os << "] libtop=[";
+    const auto& lib = state.ActivePlayer().library;
+    for (std::size_t i = 0; i < lib.size() && i < 12; ++i) { os << lib.RawAt(i).m_name << '#' << lib.RawAt(i).m_number << ';'; }
+    os << "] flips=[";
+    for (const auto& event : state.coin_flip_events_by_card) { os << event.first << ':' << event.second << ';'; }
+    os << ']';
+    return os.str();
+}
+static std::string NonconvWitnessPlan(const TurnSolver::Plan& plan)
+{
+    std::ostringstream os;
+    os << FsPlanText(plan) << " bp=" << plan.bp_choice << '@' << plan.bp_at << " actions=[";
+    for (const auto& a : plan.actions)
+    {
+        os << static_cast<int>(a.kind) << ':' << a.card_name << " src=" << a.sac_source_id
+           << " hand=" << a.hand_index << " x=" << a.chosen_x << " float=" << a.chosen_float_color << ';';
+    }
+    os << ']';
+    return os.str();
+}
+
 struct SeqChainTrace
 {
     bool armed = false;
@@ -122735,6 +122789,31 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
                                  std::vector<EtChainStep>* chain_steps, bool chain_only)
 {
     routetape::Suspend _rts;   // a rollout inside a route link's apply is not the link's own resolution
+    const bool nonconv_witness = NonconvWitnessSeedMatches(state)
+        && g_rollout_nest == 0 && g_fsline_nest == 0 && state.turn_number == 4 && depth == 1;
+    std::string nonconv_steps;
+    struct NonconvWitnessFinish
+    {
+        const GameState& state;
+        const bool enabled;
+        const std::string& steps;
+        ~NonconvWitnessFinish()
+        {
+            if (enabled && state.turn_number == 4 && OpponentHasLost(state))
+            {
+                std::cerr << "[nonconv-witness] WIN " << NonconvWitnessState(state) << '\n'
+                          << steps << "[nonconv-witness] END\n";
+            }
+        }
+    } nonconv_finish{state, nonconv_witness, nonconv_steps};
+    auto nonconv_note = [&](const char* phase, const TurnSolver::Plan* plan, int plan_depth)
+    {
+        if (!nonconv_witness) { return; }
+        nonconv_steps += std::string("[nonconv-witness] ") + phase + " depth=" + std::to_string(plan_depth)
+            + " " + NonconvWitnessState(state);
+        if (plan) { nonconv_steps += " plan={" + NonconvWitnessPlan(*plan) + "}"; }
+        nonconv_steps += '\n';
+    };
     // TRUNCATED ROLLOUT (MTG_ROLLOUT_HORIZON=K, default -1 = unlimited/off): after K simulated turns with
     // no win yet, cap the tail with the O(1) value-leaf estimate instead of playing greedily to game end.
     // Bridges the pure value leaf (K=0) and the full rollout (K=inf), cutting the dominant per-leaf cost --
@@ -123065,7 +123144,9 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
             chain_steps->push_back({ EtChainStateKey(state), pre_plan });
         }
         int life_before_pl = state.Opponent().life;
+        nonconv_note("m1-before", &pre_plan, turn_depth);
         ApplyPlanDirect(state, pre_plan, true);   // future turn: no stamp (root-turn authority)
+        nonconv_note("m1-after", nullptr, turn_depth);
         // OWN DEATH (own_death_live decks only -- Prevent Damage, or MTG_OWN_DEATH_ALL): a line
         // that killed us is a LOSS, never a scored quantity -- publishing Quantity for a suicide
         // line would let the no-win tiebreak prefer it (it may well have drained the opponent
@@ -123091,6 +123172,7 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
 
         // Combat (under the turn plan's Soulstoke HOLD when the searched turn chose it -- AppendEotHoldTwins)
         { const EotHoldCombatScope _eh(pre_plan); SimulateCombat(state); }
+        nonconv_note("combat-after", nullptr, turn_depth);
         if (OpponentHasLost(state))
         {
             leafeval::Publish(leafeval::kInvalid);   // a win needs no tie-break (turn-wise)
@@ -123155,8 +123237,10 @@ static int SimulateToEndImplBody(GameState& state, int depth, int max_turns,
                                      && post_plan.land_to_play.empty()
                                      && !post_plan.land_decided
                                      && post_plan.dig_choice <= 0;
+            nonconv_note("m2-before", &post_plan, turn_depth);
             if (!(M2SkipEmptyApplyOn() && m2_apply_empty))
             { ApplyPlanDirect(state, post_plan, false); }
+            nonconv_note("m2-after", nullptr, turn_depth);
             // OWN DEATH after the second main (see the main-1 twin above).
             if (state.own_death_live && !OpponentHasLost(state) && SelfHasLost(state))
             { leafeval::Publish(leafeval::kOwnDeath); return max_turns + 1; }
@@ -144141,6 +144225,13 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
             leafeval::t_inf = -1;                  // ...and its winning rollout's inf-life stamp
             int win_turn = SimulateToEnd(std::move(copy), sub_depth, max_turns, budget,
                                          cand_cutoff, second_main, tt);
+            if (NonconvWitnessSeedMatches(state) && g_rollout_nest == 0 && g_fsline_nest == 0
+                && state.turn_number == 3 && sub_depth == 1 && win_turn == 4)
+            {
+                std::cerr << "[nonconv-witness-candidate] root=" << NonconvWitnessState(state)
+                          << " win=" << win_turn << " sub_depth=" << sub_depth
+                          << " plan={" << NonconvWitnessPlan(plan) << "}\n";
+            }
             bp_twins.Close(true, win_turn);   // P5b-3: this candidate's evaluation ends here
             const long long leaf_tb   = leafeval::t_tb;
             const long long leaf_life = leafeval::t_life;
