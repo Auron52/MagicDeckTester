@@ -232,6 +232,7 @@ DuelResult RunDuelSplit(const DuelConfig& cfg, const SplitPaths& paths, proc::Fr
 // DIAGNOSTIC: both sides in this process through the split's half-turn code (LocalPeer, direct hooks): must be
 // byte-identical to RunDuel. emu_forecast / emu_blocks emulate the split's scratch-state decisions in one process.
 DuelResult RunDuelPeer(const DuelConfig& cfg, bool emu_forecast, bool emu_blocks);
+extern thread_local int t_fc_diag;   // DIAGNOSTIC: the next RunDuelPeer's "fc_diag" (DuelSplit.inc ScratchForecast)
 // The server's loop: one thread per duel session until the input closes.
 void ServeOpponent(proc::FrameChannel& ch, const SideBuilder& build);
 

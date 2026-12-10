@@ -22,6 +22,9 @@
 // NOT YET SPLIT (a GAP: logged, counted in DuelResult::proc_gaps, never approximated): a WP10 window whose menu is not
 // empty. A duel with a gap is reported but is not comparable.
 
+// DIAGNOSTIC: the batch job's "fc_diag" (ScratchForecast), read by LocalPeer at construction on the job's thread.
+thread_local int t_fc_diag = 0;
+
 namespace
 {
 using wire::json;
@@ -318,25 +321,85 @@ bool RespInert(const RespCtx& r)
     return r.fov.empty() && wave_left <= 0 && r.win_mask == 0;
 }
 
+#include "FcDiagMembers.inc"
+// DIAGNOSTIC (fc_diag 16): the GameState / Player members on which two states differ (names, comma-separated).
+std::string FcStateDiff(const GameState& a, const GameState& b)
+{
+    std::string out;
+#define MTG_X(m) if (!(a.m == b.m)) { out += #m ","; }
+    MTG_FCD_GS(MTG_X)
+#undef MTG_X
+    for (int i = 0; i < 2; ++i)
+    {
+        const Player& x = a.players[static_cast<std::size_t>(i)];
+        const Player& y = b.players[static_cast<std::size_t>(i)];
+#define MTG_X(m) if (!(x.m == y.m)) { out += "p" + std::to_string(i) + "." #m ","; }
+        MTG_FCD_PL(MTG_X)
+#undef MTG_X
+    }
+    return out;
+}
+
 // The forecaster's model of Y on a scratch state rebuilt from Y's export (Y's hidden hand and library determinised with
 // the forecast seed), never Y's real state or engine (design 3.2 item 4a). `model`: the forecaster's SideConfig of Y.
 void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideConfig& model, const Side& X,
                      const PublicView& pv, const PublicView& xv, int base_turn, int turns, std::uint64_t fseed,
-                     const DuelConfig& cfg, long long& fcpu, long long* dev_cpu)
+                     const DuelConfig& cfg, long long& fcpu, long long* dev_cpu, const Side* real_y = nullptr,
+                     int fc_diag = 0)
 {
     const wire::PublicExport e = wire::ExportFromJson(exp);
     Side tmp;
     tmp.cfg = &model;
+    // DIAGNOSTIC (the batch job's "fc_diag", a bit mask; the emulating peer arms only, `real_y` = Y's real side; play unchanged
+    // when unset): which input of the in-process forecast the scratch one lacks. 1 = Y's REAL hand + library (real
+    // order) in place of the determinised import; 2 = a copy of Y's live engine in place of a fresh one; 4 = Y's whole
+    // real state in place of the import (with 2: the in-process forecast exactly, a harness check); 8 = log the import's
+    // fidelity notes.
+    const int diag = real_y != nullptr ? fc_diag : 0;
     tmp.thread.Run([&]
     {
         InstallThreadSettings(model);
         const int sgi = model.game_index >= 0 ? model.game_index : cfg.game_index;
-        tmp.st = proc::ImportScratch(e, *model.deck, model.seed, sgi, fseed ^ 0x464353ull);
+        std::vector<std::string> fid;
+        tmp.st = proc::ImportScratch(e, *model.deck, model.seed, sgi, fseed ^ 0x464353ull, (diag & 8) ? &fid : nullptr);
+        for (const std::string& f : fid)
+        { std::fprintf(stderr, "[fc-diag] job=%s gi=%d fidelity %s\n", cfg.job, cfg.game_index, f.c_str()); }
+        if (diag & 16)
+        {
+            GameState a = tmp.st, b = real_y->st;
+            a.players[0].hand = b.players[0].hand;
+            a.players[0].library = b.players[0].library;
+            AttachProfile(a, *model.profile);
+            if (model.provider != nullptr) { a.m_provider = model.provider; }
+            (void)Project(a, xv);
+            (void)Project(b, xv);
+            auto names = [](const GameState& g)
+            {
+                std::vector<int> v;
+                for (const Card& c : g.players[0].hand) { v.push_back(c.m_number); }
+                for (const Card& c : g.players[0].library) { v.push_back(c.m_number); }
+                std::sort(v.begin(), v.end());
+                return v;
+            };
+            std::fprintf(stderr, "[fc-diag] job=%s gi=%d turn=%d hidden_multiset_equal=%d diff=%s\n", cfg.job,
+                         cfg.game_index, real_y->st.turn_number, names(tmp.st) == names(real_y->st) ? 1 : 0,
+                         FcStateDiff(a, b).c_str());
+        }
+        if (diag & 4) { tmp.st = real_y->st; }
+        else if (diag & 1)
+        {
+            tmp.st.players[0].hand = real_y->st.players[0].hand;
+            tmp.st.players[0].library = real_y->st.players[0].library;
+        }
         AttachProfile(tmp.st, *model.profile);
         if (model.provider != nullptr) { tmp.st.m_provider = model.provider; }
-        tmp.ai.emplace(*model.profile, model.depth, model.budget_ms);
-        tmp.ai->SetSearchPostCombat(model.second_main);
-        if (model.turn_budget_ms >= 0) { tmp.ai->SetSearchSettings(model.depth, model.turn_budget_ms); }
+        if (diag & 2) { tmp.ai.emplace(*real_y->ai); }
+        else
+        {
+            tmp.ai.emplace(*model.profile, model.depth, model.budget_ms);
+            tmp.ai->SetSearchPostCombat(model.second_main);
+            if (model.turn_budget_ms >= 0) { tmp.ai->SetSearchSettings(model.depth, model.turn_budget_ms); }
+        }
     });
     fc.emplace(MakeForecast(tmp, pv, xv, base_turn, turns, fseed, cfg.abandon_units, cfg.game_index,
                             X.cfg->develop_alt, fcpu, dev_cpu));
@@ -540,6 +603,7 @@ class LocalPeer final : public Peer
 {
 public:
     LocalPeer(Side& y, const DuelConfig& cfg) : Y(y), cfg_(cfg) {}
+    int fc_diag_ = t_fc_diag;   // DIAGNOSTIC (ScratchForecast)
     // DIAGNOSTIC ("proc":"peer_f" / "peer_b" / "peer_fb"; direct mode only): emulate the split's scratch decisions in
     // one process -- the forecast from Y's export (emu_forecast) and the blocks / Devil choice on a scratch import of
     // X's export (emu_blocks) -- so each split-vs-in-process difference is attributed to one of them, and the split
@@ -659,7 +723,7 @@ public:
         {
             json exp;
             Y.thread.Run([&] { exp = ExportJsonOf(Y); });
-            ScratchForecast(fc, exp, *Y.cfg, X, pv, xv, base_turn, turns, fseed, cfg, fcpu, dev_cpu);
+            ScratchForecast(fc, exp, *Y.cfg, X, pv, xv, base_turn, turns, fseed, cfg, fcpu, dev_cpu, &Y, fc_diag_);
             return;
         }
         fc.emplace(MakeForecast(Y, pv, xv, base_turn, turns, fseed, cfg.abandon_units, cfg.game_index,

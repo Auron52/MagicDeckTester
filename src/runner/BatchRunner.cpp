@@ -244,6 +244,7 @@ struct Job
         bool             share_mulligan = true;   // "share_mulligan": false = the mulligan on each duel's own side thread
         bool             split = false;           // "proc": "split" = side B in the opponent server (DuelSplit.inc)
         int              peer = 0;                // "proc": "peer" / "peer_f" / "peer_b" / "peer_fb" (diagnostic): 1 + f + 2b
+        int              fc_diag = 0;             // "fc_diag" (diagnostic, peer arms): DuelSplit.inc ScratchForecast
         bool             a_land_life = true, b_land_life = true;   // "land_life" / "a_" / "b_": "searched" | "rule"
         bool             a_gifts = true, b_gifts = true;           // "gifts" / "a_" / "b_": "searched" | "model" (WP20)
         bool             a_vexing = true, b_vexing = true;         // "vexing" / "a_" / "b_": "defender" | "rule"
@@ -1232,6 +1233,7 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
                                          + "\": duel proc must be inproc / split / peer / peer_f / peer_b / peer_fb, not \"" + pr + "\"");
             }
             ds.split = pr == "split";
+            ds.fc_diag = dj.value("fc_diag", 0);
             if (pr.rfind("peer", 0) == 0)
             { ds.peer = 1 + (pr.find('f', 5) != std::string::npos ? 1 : 0) + (pr.find('b', 5) != std::string::npos ? 2 : 0); }
         }
@@ -3074,6 +3076,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     }
                     else if (ds.peer > 0)
                     {
+                        duel::t_fc_diag = ds.fc_diag;
                         dr = duel::RunDuelPeer(dc, ((ds.peer - 1) & 1) != 0, ((ds.peer - 1) & 2) != 0);
                         if (dr.proc_gaps > 0)
                         { std::fprintf(stderr, "[duel-split] job=%s gi=%d gaps=%d\n", job.name.c_str(), global_gi, dr.proc_gaps); }
