@@ -1,0 +1,3 @@
+# Shared Codex settings for this repository, across machines and checkouts.
+# Compact at 350K tokens so long deck-analysis sessions carry less history.
+model_auto_compact_token_limit = 350000
