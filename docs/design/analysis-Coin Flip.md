@@ -804,3 +804,14 @@ one run. 62.6 s -> 33.8 s per game (-46%). The 3x line needs ~21.5 s: another 1.
 - Next: A/B of `MTG_COIN_TAVERN_KEEP_ENGINE` (existing, never measured) and new `MTG_COIN_TAVERN_LAND_REP` (cheapest
   tapped + cheapest untapped land victim only), both heuristic, default OFF, heurarm slots; pooled on the gate rows
   (`build/scratch/claude-coin/victim_ab`).
+
+#### Tavern victim prunes, gate rows (train seeds), 2026-12-10 07:45 UTC (`victim_ab/ab.out`, one pooled batch)
+| arm | units (4 rows) | d5 ms/game (2002+3003) | 2HG ms/game | projected gate | d3 / d5 s2002 / d5 s3003 / 2HG avg |
+|---|---|---|---|---|---|
+| base (menu+discard ON) | 51.8M | 34.4 s | 28.3 s | 4.80x | 4.000 / 4.050 / 4.333 / 4.067 |
+| KEEP_ENGINE | 0.75x | 23.7 s | 19.2 s | 3.31x | 4.000 / 4.050 / 4.333 / 4.100 |
+| KEEP_ENGINE + LAND_REP | 0.64x | 19.8 s | 15.2 s | **2.77x** | 4.000 / 4.067 / 4.317 / 4.100 |
+Net turns +1 for each arm over 165 games (noise). Held-out run (seeds 6006/7007 d5 x150, 2HG x80, d3 x60, 1320
+games) running: `victim_ab/ho.out`. Note: coin flips hash `game_seed`, and blind mode (`blind_salt`) re-randomises only
+the library, so every arm here is flip-clairvoyant; that bias favours the UNPRUNED arm (it can exploit the tape when
+choosing a victim), so a neutral result is conservative for the prunes.
