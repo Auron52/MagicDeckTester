@@ -96,6 +96,8 @@ and re-measured. Default ON once better or equal under the blind, cheaper, and w
 | `MTG_DONATE_KEEP_BUCKETS` | OFF | `donatebuckets::DonateBucketRank` drives the cleanup discard's shed order, Ponder's default (keep in bucket order iff a looked card fills an open bucket, else shuffle) and Preordain's default (bucket fillers on top in bucket order, the rest bottomed). |
 | `MTG_DONATE_BUCKET_RESTRICT` | ON under the buckets | The buckets RESTRICT: the cleanup discard is one candidate; Ponder's searched fan is the bucket disposition alone (`ReorderSingleCandidate`); Preordain's per-card verdicts and kept order are firm (`ScryVerdict` / `ScryKeptOrder`). `=0`: ordering only (the bucket pick is candidate 0 of every fan, all still searched). |
 | `MTG_DONATE_PUTBACK_BUCKETS` | OFF (proposed, pending the USER) | Brainstorm's put-back ranking (read per card) and Dig Through Time's take ranking follow the buckets. Ordering only. With the buckets on and this off, the put-back stays on the generic shed order. |
+| `MTG_DONATE_FETCH_FIRST` | ON after paired d3/d5 A/B; `=0` restores hand order | Within a land bucket, rank held fetches before held nonfetch lands; a fetch contributes one expected graveyard card to the delve-fuel test. Inert while `MTG_DONATE_KEEP_BUCKETS=0`. |
+| `MTG_DONATE_ILLUSIONS_PAY` | ON by USER ruling; `=0` offers decline | On our own Illusions upkeep, offer payment while affordable; an earlier Puca exchange avoids the obligation. Never restrict human play or `MTG_UNPRUNED`. |
 
 Implementation notes:
 - The pool is the hand plus (for a look) the looked cards; hand cards take a slot before looked ones, so a looked copy

@@ -81708,7 +81708,7 @@ bool PutBackOn()
 }
 bool FetchFirstOn()
 {
-    static const bool e = EnvOn("MTG_DONATE_FETCH_FIRST");     // DEFAULT OFF pending the joint A/B; =1 fetches first
+    static const bool e = EnvOn("MTG_DONATE_FETCH_FIRST", true);   // DEFAULT ON after paired A/B; =0 keeps hand order
     return heurarm::Flag(heurarm::DONATE_FETCH_FIRST, e);
 }
 bool IllusionsPayOn()
