@@ -46,3 +46,8 @@ Added ordered package pin and complete 0–3/multiplicity/permutation enumeratio
 
 ### Congregation focused verification (~13:52 UTC)
 Release regression-test target rebuilt from8a7c299e7 plus viewer audit6566bae03 using build.sh in the2-slot small lane. Focused command: `bash scripts/box_lane.sh --slots 1 --cap-gb 4 -- build/Release/mtg-regression-test --test-case='Congregation*,ordered tutor*'`. PASS5cases,98assertions. This validates ordered packages/copies, one shuffle even for failed finds, top order, and human selection/order; remaining free-cast package, d0 ordering and upkeep timing integration stays OPEN. No Triple simulation/profile run.
+
+### Ordered-tutor follow-up review
+Read-only review found two order-loss layers: hand-copy multiset folding and sorted fast/legacy plan signatures. Root excluded multi-top tutors from the copy fold and added one shared order-sensitive package/position suffix to both signatures; new two-copy test pending rebuild. Provider package ordering and live nested/free resolution choice remain OPEN; no card-complete claim.
+
+Added an order-only provider package hook and shared ranking helper: invalid/duplicate preferences are ignored and every legal package remains once. A permutation test is added; actual Triple provider priorities are still pending. The earlier GameEngine upkeep set/order wiring was present during the successful build but omitted from8a7's file list; it is included in this follow-up commit.

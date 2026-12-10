@@ -710,8 +710,9 @@ std::vector<std::pair<int, std::string>> GameEngine::UpkeepTutorOptions(const Ga
         }
         if (!payable) { continue; }
         seen_sources.push_back(c.m_name.str());
-        const auto names = RankedTutorCandidates(ResolveProvider(state), state,
-                                                   state.active_player_index, d->params);
+        const auto names = d->params.tutor_top_count > 1
+            ? OrderedTutorTopPackages(state, state.active_player_index, d->params)
+            : RankedTutorCandidates(ResolveProvider(state), state, state.active_player_index, d->params);
         // Every name the provider's candidate rule returns (no tutor width -- the rule is the breadth).
         for (std::size_t i = 0; i < names.size(); ++i) { out.emplace_back(c.m_number, names[i]); }
     }
@@ -943,8 +944,11 @@ void GameEngine::UpkeepTail(GameState& state)
                                            nullptr, /*honor_legacy_cco=*/true);
             }
             if (!payable) { continue; }
-            const auto names = RankedTutorCandidates(ResolveProvider(state), state,
-                                                       state.active_player_index, d->params);
+            // A multi-top search chooses its set and order as the spell resolves.
+            // Here the only decision is whether to cast it before the draw.
+            const auto names = d->params.tutor_top_count > 1
+                ? std::vector<std::string>{d->card.m_name.str()}
+                : RankedTutorCandidates(ResolveProvider(state), state, state.active_player_index, d->params);
             if (names.empty()) { continue; }
             const std::string source = d->card.m_name.str() + " (upkeep cast)";
             const int selected = (*g_play_tutor_chooser)(state, state.active_player_index,
@@ -954,7 +958,8 @@ void GameEngine::UpkeepTail(GameState& state)
             // redundant resolution-time repick while preserving event and reveal logging.
             auto* chooser = g_play_tutor_chooser;
             g_play_tutor_chooser = nullptr;
-            CastUpkeepTutor(state, number, names[static_cast<std::size_t>(selected)]);
+            CastUpkeepTutor(state, number, d->params.tutor_top_count > 1
+                ? std::string{} : names[static_cast<std::size_t>(selected)]);
             g_play_tutor_chooser = chooser;
         }
         // Sterling Grove's activation in the same window (the autonomous options' battlefield half).

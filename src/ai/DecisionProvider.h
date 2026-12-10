@@ -3835,6 +3835,10 @@ public:
     // its ordinary wave, so this changes order only; no package is added or removed from the search.
     virtual std::vector<std::vector<std::string>> RevelationPriorityPackages(const GameState&, int) const
     { return {}; }
+    // Order only: the engine validates each preferred top-first package against its complete
+    // legal menu and appends all remaining packages. A provider cannot remove a legal choice here.
+    virtual std::vector<std::vector<std::string>> OrderedTutorTopPriorityPackages(
+        const GameState&, int, const CardParams&) const { return {}; }
     // Provider-owned X restriction. Priority packages are emitted before this
     // ordinary X loop and remain available at their own X. Default: all X.
     virtual bool RevelationXPruneActive() const { return false; }

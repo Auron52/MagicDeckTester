@@ -30698,7 +30698,9 @@ static int AppendFungibleHandCopyClasses(const GameState& state, const std::vect
                 || a.ritual_float > 0 || a.rock_mana.Total() > 0 || a.splice_count > 0 || a.max_casts_after >= 0
                 || a.cont_pins != nullptr || a.attach_equip_id != 0
                 || (a.def != nullptr && (a.def->params.ritual_floating_mana > 0 || a.def->params.splice_onto_arcane
-                                         || a.def->params.is_equipment)))
+                                         || a.def->params.is_equipment
+                                         // Top packages do not commute: the later resolution owns the top order.
+                                         || a.def->params.tutor_top_count > 1)))
             { ok = false; break; }
             FoldMix(h, ActionFoldSig(a));
             FoldMix(h, static_cast<std::uint64_t>(a.needs_cast_mask));
@@ -40857,6 +40859,22 @@ static bool TopTutorPrecedesDraw(const std::vector<Action>& acts)
         if (tutor_seen && IsPlainCantrip(a)) { return true; }
     }
     return false;
+}
+
+// The ordinary signature sorts cast tokens. Ordered top searches must retain which package
+// resolves at each action position, including its relation to intervening draws/casts.
+static void AppendOrderedTutorSequenceSignature(std::string& sig, const std::vector<Action>& acts)
+{
+    bool tagged = false;
+    for (std::size_t i = 0; i < acts.size(); ++i)
+    {
+        const Action& a = acts[i];
+        if (a.kind != Action::Kind::CastFromHand || a.def == nullptr
+            || a.def->params.tutor_top_count <= 1) { continue; }
+        if (!tagged) { sig += "|ordered-top:"; tagged = true; }
+        const std::string& package = a.tutor_target.str();
+        sig += std::to_string(i) + ":" + std::to_string(package.size()) + ":" + package + ";";
+    }
 }
 
 static void AppendTopTutorDrawOrderSignature(std::string& sig, const std::vector<Action>& acts)
@@ -93468,6 +93486,7 @@ static std::string PlanSignatureFast(const TurnSolver::Plan& p, bool legacy_best
         sig.push_back(kPlanSigLetters[s.bucket]);
         sig.append(base + s.off, s.len);
     }
+    AppendOrderedTutorSequenceSignature(sig, p.actions);
     if (TopTutorDrawOrderOn()) { AppendTopTutorDrawOrderSignature(sig, p.actions); }
     if (WfPonderOvermasterOrderOn() || WfPonderOvermasterHalberdierOrderOn())
     { AppendWfPonderOvermasterSignature(sig, p.actions); }
@@ -100830,6 +100849,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             if (p.land_slot != 0)          { sig += "|at" + std::to_string(static_cast<int>(p.land_slot)); }
             if (p.land_from_top)           { sig += "|top"; }
         }
+        AppendOrderedTutorSequenceSignature(sig, p.actions);
         if (TopTutorDrawOrderOn()) { AppendTopTutorDrawOrderSignature(sig, p.actions); }
         if (WfPonderOvermasterOrderOn() || WfPonderOvermasterHalberdierOrderOn())
         { AppendWfPonderOvermasterSignature(sig, p.actions); }

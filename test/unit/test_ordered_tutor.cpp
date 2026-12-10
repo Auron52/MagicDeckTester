@@ -1,5 +1,6 @@
 #include <doctest/doctest.h>
 #include "ai/TurnSolver.h"
+#include "ai/DecisionProviders.h"
 #include "cards/CardDatabase.h"
 #include "core/EffectHandler.h"
 #include "core/HeuristicDefaults.h"
@@ -145,4 +146,55 @@ TEST_CASE("Congregation: cast emitter preserves all ordered packages instead of 
         emitted.insert(a.tutor_target.str());
     }
     CHECK(emitted.size() == 9);
+}
+
+
+TEST_CASE("Congregation: two copies retain both package resolution orders")
+{
+    GameState s = OrderedState();
+    s.players[0].hand.push_back(OrderedCard("Congregation at Dawn", 20));
+    s.players[0].hand.push_back(OrderedCard("Congregation at Dawn", 21));
+    for (int i = 0; i < 6; ++i)
+    {
+        Permanent p;
+        p.card = OrderedCard(i < 4 ? "Forest" : "Plains", 30 + i);
+        p.controller_index = 0;
+        s.battlefield.push_back(p);
+    }
+    const std::string a = orderedtutor::Encode({"Arbor Elf"});
+    const std::string b = orderedtutor::Encode({"Voyaging Satyr"});
+    bool ab = false, ba = false;
+    for (const auto& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        std::vector<std::string> packages;
+        for (const Action& act : p.actions)
+        { if (act.card_name.str() == "Congregation at Dawn") { packages.push_back(act.tutor_target.str()); } }
+        if (packages == std::vector<std::string>{a, b}) { ab = true; }
+        if (packages == std::vector<std::string>{b, a}) { ba = true; }
+    }
+    CHECK(ab);
+    CHECK(ba);
+}
+
+
+TEST_CASE("ordered tutor: provider priority reorders the full legal menu without adding or dropping packages")
+{
+    struct Priority : GenericProvider
+    {
+        std::vector<std::vector<std::string>> OrderedTutorTopPriorityPackages(
+            const GameState&, int, const CardParams&) const override
+        {
+            return {{"Voyaging Satyr", "Arbor Elf"}, {"Forest"},
+                    {"Voyaging Satyr", "Arbor Elf"}, {"Arbor Elf", "Arbor Elf", "Arbor Elf"}};
+        }
+    } priority;
+    GameState s = OrderedState();
+    const CardParams& pp = OrderedDef("Congregation at Dawn").params;
+    const auto canonical = OrderedTutorTopPackages(s, 0, pp);
+    s.m_provider = &priority;
+    const auto ranked = OrderedTutorTopPackages(s, 0, pp);
+    REQUIRE(ranked.size() == canonical.size());
+    CHECK(ranked.front() == orderedtutor::Encode({"Voyaging Satyr", "Arbor Elf"}));
+    CHECK(std::set<std::string>(ranked.begin(), ranked.end())
+          == std::set<std::string>(canonical.begin(), canonical.end()));
 }

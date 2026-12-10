@@ -8047,7 +8047,21 @@ std::vector<std::string> OrderedTutorTopPackages(const GameState& state, int con
     std::map<std::string, int> copies;
     for (const Card& c : state.players[static_cast<std::size_t>(controller)].library)
     { if (OrderedTutorMatches(c, pp)) { ++copies[c.m_name.str()]; } }
-    return orderedtutor::Enumerate({copies.begin(), copies.end()}, pp.tutor_top_count);
+    std::vector<std::string> legal = orderedtutor::Enumerate({copies.begin(), copies.end()}, pp.tutor_top_count);
+    const auto preferred = ResolveProvider(state).OrderedTutorTopPriorityPackages(state, controller, pp);
+    if (preferred.empty()) { return legal; }
+    std::vector<std::string> ranked;
+    ranked.reserve(legal.size());
+    for (const auto& names : preferred)
+    {
+        const std::string pin = orderedtutor::Encode(names);
+        if (std::find(legal.begin(), legal.end(), pin) == legal.end()
+            || std::find(ranked.begin(), ranked.end(), pin) != ranked.end()) { continue; }
+        ranked.push_back(pin);
+    }
+    for (const std::string& pin : legal)
+    { if (std::find(ranked.begin(), ranked.end(), pin) == ranked.end()) { ranked.push_back(pin); } }
+    return ranked;
 }
 
 void PerformOrderedTutorToTop(GameState& state, int controller, const CardDefinition& def,
