@@ -181,3 +181,14 @@ The USER added `decks/Triple Triad/Triple Triad.cod` on 2026-12-10: *"I added Tr
   - Set `MTG_RSS_CAP_GB=20` on every engine run on this box.
   - Never wrap a command in a timeout.
 - **`.wins` format:** `gi winturn digest`. A win turn of -1 is a LOSS, not turn -1.
+
+## Codex ownership checkpoint — 2026-12-10
+
+- Objective: finish Coin Flip landing (no mulligan/value-leaf generation), update primary for viewer references, then analyze Triple Triad.
+- Owner: root Codex session; active. Standby assigned after this checkpoint.
+- Checkout: `/workspaces/MagicDeckTester/.claude/worktrees/coin-admit`, branch `wip/coin-admit`, starting HEAD `1cea4454c`.
+- Current stage: repository instructions and handoff read; verify CI and running processes, integrate Orchard commits and Keep Mana landing dependency.
+- Processes: none launched by Codex yet. A session-only 30-minute status notification is being armed with a live yielded exec cell. No durable post-session wakeup guarantee is available; keep the owner turn active.
+- Next: verify CI run 48539943392; cherry-pick ea0060cbd and 9432537cd; build full units, integrate Keep Mana commits, final pooled smoke/regression and audit, flip-blind A/B, cost gate, queued landing and CI, primary update, Triple Triad.
+- Other-owned files: primary `test/ref_bench.json`, `build.lock`, `run4.pid`; untracked `decks/Triple Triad/Triple Triad.cod` belongs to user and remains in place until deck lands. Never stage/revert these incidental files.
+- Completed evidence: inherited handoff records 4750/4750 payer-fix units and Orchard branch 4752/4752; final candidate must be rebuilt and verified.
