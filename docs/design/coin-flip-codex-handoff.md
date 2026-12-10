@@ -68,6 +68,19 @@ All of these are pushed to origin.
    - The same timing need applies to Hinata's "{1} less per target" and to Coin Flip's Fiery Gambit target.
    - The games that stayed slower at 4x/16x budget are listed in `build/scratch/claude-coin/classify_{smoke,regression}.log`: about 30 Stuffy games and 3 Hinata games.
 
+3. **Windows CI is RED on `wip/coin-refs` b49121dee (run 48527030080, ~11:38 UTC).** The build passed; unit tests failed: 5 cases, 15 assertions. The shared branch's CI at 25c36677a, the merge base, is green.
+   - `test/unit/test_beasts_cards.cpp`, all Nykthos payer cases:
+     - :1714 "the payer branches every colour with devotion": `TapForCostBacktrack(...)` returns false.
+     - :1741 "the mana cache keys every colour's devotion".
+     - :1874 "executor and rollout pay a red spell off the fed RED tap identically".
+     - :2034 "a red devotion made INSIDE the line opens the red pip": `REQUIRE(both != nullptr)` fails.
+   - `test/unit/test_merfolk_turns.cpp:1031` "A replaced Three Tree City can float mana before the legend rule": `TapForCostShared(...)` returns false.
+   - These same cases PASS with the old coin-rebase binary (0fced4070, on the older origin 7d1e9377e). Two explanations are open:
+     - The Coin Flip payer commits (`ManaPayment.cpp` in 7fee7a674, 9b6bb01d4 and 401d5b398, the Treasure-skip) interact with origin's newer payer work (line-keep, land-Aura walk, observer isolation).
+     - One of the later Coin Flip commits broke them.
+   - Diagnosis in progress: a coin-admit `mtg-test` build was started at ~11:45 UTC (log `build/scratch/claude-coin/coin_admit_unit_build.log`).
+   - **This must be fixed before landing.** Run the full unit target on the final branch (`./build.sh release -- --target mtg-test`, then `mtg-test`), not only the six-source regression target.
+
 ## Remaining steps, in order
 
 1. **Finish the pre-tap fix.**
