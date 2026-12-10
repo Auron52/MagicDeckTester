@@ -13061,6 +13061,35 @@ static bool SubsetPayableWithFiltersInPlace(GameState& scratch, const std::vecto
     return SubsetPayableWithFiltersImpl(scratch, cands, sel, /*tap_sources=*/false, &scratch);
 }
 
+// The prefix is a SET input of the automatic executor, not speculative mana: selected BankManaTap
+// faces are pinned and create real Spirits before casts. No board copy until a reader needs it;
+// callers hoist the candidate-presence scan out of their subset walk. Other decks never copy here.
+class SelectedOrchardPrefix
+{
+public:
+    SelectedOrchardPrefix(const GameState& state, const std::vector<Action>& cands,
+                           const std::vector<int>& sel, bool possible)
+        : m_state(state), m_cands(cands), m_sel(sel), m_selected(possible && !HumanPlayActive()
+              && std::any_of(sel.begin(), sel.end(), [&](int j)
+                  { return TurnSolver::IsOrchardPreCastTap(cands[static_cast<std::size_t>(j)]); })) {}
+    bool HasTaps() const { return m_selected; }
+    bool Prepare()
+    {
+        if (!m_selected || m_board.has_value()) { return m_valid; }
+        m_board.emplace(m_state);
+        m_valid = TurnSolver::ApplyOrchardPreCastTaps(*m_board, m_cands, &m_sel);
+        return m_valid;
+    }
+    const GameState& Board() const { return m_board.has_value() ? *m_board : m_state; }
+private:
+    const GameState& m_state;
+    const std::vector<Action>& m_cands;
+    const std::vector<int>& m_sel;
+    bool m_selected = false;
+    bool m_valid = true;
+    std::optional<GameState> m_board;
+};
+
 static bool SubsetPayableAsExecutedImpl(const GameState& state, const std::vector<Action>& cands,
                                         const std::vector<int>& sel)
 {
@@ -13068,7 +13097,32 @@ static bool SubsetPayableAsExecutedImpl(const GameState& state, const std::vecto
     std::vector<Action> acts;
     acts.reserve(sel.size());
     for (int j : sel) { acts.push_back(cands[j]); }
-    PayScratch _scratch(state);
+    SelectedOrchardPrefix prefix(state, cands, sel, true);
+    std::vector<int> prefix_sel;
+    if (prefix.HasTaps())
+    {
+        if (!prefix.Prepare()) { return false; }
+        // The tap actions have executed; retain only the remaining line and price the new Spirits
+        // once. The outer optimistic gate already credits them, but the real fallback pays a.cost.
+        acts.erase(std::remove_if(acts.begin(), acts.end(), TurnSolver::IsOrchardPreCastTap), acts.end());
+        for (Action& a : acts)
+        {
+            const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+            if (a.kind == Action::Kind::CastFromHand && d != nullptr
+                && d->params.cost_less_per_creature_on_battlefield && !a.free_cast && !a.alt_cost
+                && !a.evoke && !a.emerge && !a.awaken && a.face_down == 0)
+            {
+                const int before = EffectiveCost(*d, state, a.splice_count + 1).generic;
+                const int after = EffectiveCost(*d, prefix.Board(), a.splice_count + 1).generic;
+                a.cost.generic = std::max(0, a.cost.generic + after - before);
+            }
+            prefix_sel.push_back(static_cast<int>(prefix_sel.size()));
+        }
+    }
+    const GameState& pay_state = prefix.Board();
+    const std::vector<Action>& pay_cands = prefix.HasTaps() ? acts : cands;
+    const std::vector<int>& pay_sel = prefix.HasTaps() ? prefix_sel : sel;
+    PayScratch _scratch(pay_state);
     GameState& cp = _scratch.Board();
     LineUnpaidCostScope _luc(LineCastCostTotal(acts));
     const int _lrc_credit = LineReducerCredit(cp, acts);   // the apply's twin (MTG_LINE_REDUCER_KEEP)
@@ -13083,9 +13137,9 @@ static bool SubsetPayableAsExecutedImpl(const GameState& state, const std::vecto
     if (!TurnSolver::BatchPrepayMainCasts(cp, acts))
     {
         if (payprobe::On()) { payprobe::g_asexec_declined.fetch_add(1, std::memory_order_relaxed); }
-        r = SubsetPayableWithFilters(state, cands, sel);
+        r = SubsetPayableWithFilters(pay_state, pay_cands, pay_sel);
     }
-    else { r = SubsetPayableWithFiltersInPlace(cp, cands, sel); }
+    else { r = SubsetPayableWithFiltersInPlace(cp, pay_cands, pay_sel); }
     if (paycensus::On()) { paycensus::Record(paycensus::ASEXEC, state, cands, sel, r, _pc_t0); }
     return r;
 }
@@ -14124,6 +14178,12 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
     // this probe is the same shape -- a full GameState copy on entry, thrown away on return.
     PayScratch _pay_scratch(state);
     GameState& cp = _pay_scratch.Board();
+    const bool orchard_prefix = !HumanPlayActive()
+        && std::any_of(sel.begin(), sel.end(), [&](int j)
+            { return TurnSolver::IsOrchardPreCastTap(cands[static_cast<std::size_t>(j)]); });
+    if (orchard_prefix && !TurnSolver::ApplyOrchardPreCastTaps(cp, cands, &sel)) { return false; }
+    // EffectiveCost below reads this live board (including the Spirits), so Act's discount is
+    // locked before payment just as in both executors. No pre-subtracted cost is reused here.
     // MTG_LIB_SEAL: the memo's boards are all copies of this one (see LibSealOn). Sealed HERE, straight after the
     // copy-assignment above invalidated every reference into its libraries.
     if (dfs != nullptr && dfs->memo != nullptr && LibSealOn())
@@ -14142,8 +14202,9 @@ static bool SeqWalkFixedOrder(const GameState& state, const std::vector<Action>&
         return va.kind == Action::Kind::ActivateVial && va.rock_mana.Total() > 0 && va.def != nullptr
             && va.def->params.etb_creates_treasures > 0;
     });
-    paymemo::Scope* _ahm_scope = (dfs == nullptr && !_ahm_vial_tokens) ? paymemo::AuraHoldScopeFor(state, cands) : nullptr;
-    if ((dfs != nullptr || _ahm_vial_tokens) && paymemo::StatsOn()) { paymemo::g_aura_scope_why[4].fetch_add(1, std::memory_order_relaxed); }
+    paymemo::Scope* _ahm_scope = (dfs == nullptr && !_ahm_vial_tokens && !orchard_prefix)
+        ? paymemo::AuraHoldScopeFor(state, cands) : nullptr;
+    if ((dfs != nullptr || _ahm_vial_tokens || orchard_prefix) && paymemo::StatsOn()) { paymemo::g_aura_scope_why[4].fetch_add(1, std::memory_order_relaxed); }
     paymemo::AuraWalkKey _ahm_key;
     // Bind the walk's own remaining-cost hold, exactly as both apply paths do (LineUnpaidCostScope
     // at ApplyPlanDirect / the rollout apply), decremented below as each cast pays. Two human-play
@@ -14832,6 +14893,7 @@ static bool SubsetHasUnmodelledSeqKind(const GameState& state, const std::vector
     {
         const Action& a = cands[static_cast<std::size_t>(j)];
         if (a.kind == Action::Kind::ActivateVial) { continue; }
+        if (!HumanPlayActive() && TurnSolver::IsOrchardPreCastTap(a)) { continue; }
         if (SeqWalkUnlockEquip(state, a)) { continue; }
         if (SeqWalkSkipsFreeAttach(state, a)) { continue; }
         if (SeqWalkTrailingEquip(state, a)) { continue; }
@@ -15361,6 +15423,7 @@ static bool SubsetPayableSequentialImpl(const GameState& state, const std::vecto
     {
         const Action& a = cands[j];
         if (a.kind == Action::Kind::ActivateVial) { continue; }        // Vial deploys cost no mana
+        if (!HumanPlayActive() && TurnSolver::IsOrchardPreCastTap(a)) { continue; } // shared pre-pass
         if (SeqWalkUnlockEquip(state, a)) { continue; }               // the walk fires it (SeqWalkFixedOrder)
         if (SeqWalkSkipsFreeAttach(state, a)) { continue; }           // nor does a free attach
         if (SeqWalkTrailingEquip(state, a)) { continue; }             // paid at the walk's end
@@ -15409,6 +15472,8 @@ static bool SubsetPayableSequentialImpl(const GameState& state, const std::vecto
         && std::none_of(sel.begin(), sel.end(), [&](int j)
                         { const Action& a = cands[static_cast<std::size_t>(j)];
                           return a.kind == Action::Kind::ActivateVial || IsRevealCostCast(a)
+                                 // The memo key is casts only; selected pinned colours/Spirits are not in it.
+                                 || TurnSolver::IsOrchardPreCastTap(a)
                                  || SeqWalkUnlockEquip(state, a)
                                  || SeqWalkTrailingEquip(state, a); }))   // keyed on casts only
     {
@@ -15927,7 +15992,8 @@ static bool SubsetPayableSequentialTail(const GameState& state, const std::vecto
     // surcharge, this walk IS TurnSolver::OrderPaysSequentially(state, cands, ord): OrderPaysSequentiallyImpl
     // builds the same cast list (every member here is a hand cast with its def), recomputes the same empty
     // surcharge, and hands SeqWalkFixedOrder the same `ord`; the only other difference is the `sel` argument,
-    // which the walk reads solely for Vial puts. Routing it there lets the walk the EDF range projection
+    // which the walk also reads for automatic Orchard pre-cast taps (excluded below). Routing it there lets
+    // the walk the EDF range projection
     // (ApplyDeckCastArrangement above) has just run on this exact order -- the given order, or the candidate
     // it moved to -- be served from the order-probe memo instead of walked a second time.
     // docs/design/edf-slow-rollout-tail-2026-10-17.md. The memo's VERIFY mode re-walks every hit.
@@ -15936,6 +16002,8 @@ static bool SubsetPayableSequentialTail(const GameState& state, const std::vecto
         && std::none_of(sel.begin(), sel.end(), [&](int j)
                         { return cands[static_cast<std::size_t>(j)].kind == Action::Kind::ActivateVial
                                  || IsRevealCostCast(cands[static_cast<std::size_t>(j)])
+                                 // The order-only route would discard this selected tap's pinned face and Spirit.
+                                 || TurnSolver::IsOrchardPreCastTap(cands[static_cast<std::size_t>(j)])
                                  // OrderPaysSequentially is asked the casts only: it would not see the unlock
                                  || SeqWalkUnlockEquip(state, cands[static_cast<std::size_t>(j)])
                                  || SeqWalkTrailingEquip(state, cands[static_cast<std::size_t>(j)]); });
@@ -16193,6 +16261,7 @@ static bool OrderPaysSequentiallyImpl(const GameState& state, const std::vector<
     {
         const Action& a = (*use)[static_cast<std::size_t>(j)];
         if (a.kind == Action::Kind::ActivateVial) { continue; }        // Vial deploys cost no mana
+        if (!HumanPlayActive() && TurnSolver::IsOrchardPreCastTap(a)) { continue; } // shared pre-pass
         if (SeqWalkUnlockEquip(state, a)) { continue; }               // the walk fires it (SeqWalkFixedOrder)
         if (SeqWalkSkipsFreeAttach(state, a)) { continue; }           // nor does a free attach
         if (SeqWalkTrailingEquip(state, a)) { continue; }             // paid at the walk's end
@@ -69829,6 +69898,9 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     // cast list entirely, staying byte-identical to the old "all addends 0" path.
     const DecisionProvider& provider = ResolveProvider(state);
     const bool has_extra_lethal = provider.HasExtraLethalModel();
+    const bool selected_prefix_rule = !HumanPlayActive() && provider.RestrictsSelectedPrefixActions();
+    const bool any_orchard_precast = !HumanPlayActive()
+        && std::any_of(cands.begin(), cands.end(), TurnSolver::IsOrchardPreCastTap);
     std::vector<const CardDefinition*> casting;   // reused per subset (only when has_extra_lethal)
 
     // A TRIAL-VERIFIED WIN OUTRANKS A PROJECTED ONE (MTG_SOLVE_VERIFIED_WIN, DEFAULT ON; =0 restores
@@ -71201,12 +71273,19 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         }
         // Deck-specific extra reach toward lethal (Land's Edge ammo + clairvoyant Treasure Hunt),
         // provider-owned. Built only when the deck has such a model (byte-identical otherwise).
+        SelectedOrchardPrefix selected_prefix(state, cands, sel, any_orchard_precast);
         int extra_lethal = 0;
         if (has_extra_lethal)
         {
+            if (!selected_prefix.Prepare()) { return; }
             casting.clear();
-            for (int j : sel) { casting.push_back(cands[j].def); }
-            extra_lethal = provider.ExtraLethalDamage(state, casting);
+            for (int j : sel)
+            {
+                // Already applied to the prefix board; do not project the tap a second time.
+                if (!selected_prefix.HasTaps() || !TurnSolver::IsOrchardPreCastTap(cands[j]))
+                { casting.push_back(cands[j].def); }
+            }
+            extra_lethal = provider.ExtraLethalDamage(selected_prefix.Board(), casting);
         }
         // Mana Cannons' cast triggers (MTG_ATTACK_CANNONS_TRIGGER; 0 unless a Cannons is live).
         const int cannons_dmg = CannonsTriggerDamage(state, cannons_ctx, cands, sel);
@@ -71426,6 +71505,16 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         { better = CanonSubsetMaskLess(sel, best_sel, best_mask); }
         else                               { better = mask < best_mask; }        // tie -> smallest mask
         if (!better) { return; }
+        if (selected_prefix_rule)
+        {
+            if (!selected_prefix.Prepare()
+                || !provider.SelectedPrefixActionsAllowed(selected_prefix.Board(), cands, sel, is_pre_combat))
+            { return; }
+        }
+        // Only selected Orchard taps pin formerly flexible mana sources. Prove the would-be
+        // replacement payable AFTER those exact faces execute; leave every legal colour offered.
+        // Deferred to argmax replacement, so other decks/subsets gain no real-payer work.
+        if (selected_prefix.HasTaps() && !SubsetPayableAsExecuted(state, cands, sel)) { return; }
         // The deferred land-Aura payer (MTG_SOLVE_AURA_PAYER_DEFER): asked only now, of a subset that
         // would REPLACE the best. Same verdict, same subset, same order as the eager form -- see
         // aura_payer_defer for why the result is byte-identical.
@@ -75008,6 +75097,24 @@ bool TurnSolver::IsOrchardPreCastTap(const Action& a)
     if (!s_on || a.kind != Action::Kind::BankManaTap) { return false; }
     const CardDefinition* d = CardDatabase::Instance().LookupInterned(a.card_name);
     return d != nullptr && d->params.taps_spawn_opp_token;
+}
+
+bool TurnSolver::ApplyOrchardPreCastTaps(GameState& scratch, const std::vector<Action>& acts,
+                                         const std::vector<int>* selected)
+{
+    RevealLogPause quiet;   // real tap rules, without viewer prompts or reveal/log events
+    const auto apply = [&](const Action& a)
+    {
+        if (!IsOrchardPreCastTap(a)) { return true; }
+        return ApplyKruphixBankTap(scratch, a.sac_source_id,
+                                   a.chosen_float_color.empty() ? 'C' : a.chosen_float_color[0]);
+    };
+    if (selected != nullptr)
+    {
+        for (int j : *selected) { if (!apply(acts[static_cast<std::size_t>(j)])) { return false; } }
+    }
+    else { for (const Action& a : acts) { if (!apply(a)) { return false; } } }
+    return true;
 }
 
 bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action>& acts,
@@ -94768,6 +94875,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     { for (const Action& ra : cands) { if (ra.kind == Action::Kind::SacForMana) { sac_mana_held_scope = true; break; } } }
     // Dragonstorm go-off lethal model present? (mirrors Solve) Gates the storm go-off short-circuit below.
     const bool has_extra_lethal = ResolveProvider(state).HasExtraLethalModel();
+    const DecisionProvider& prefix_provider = ResolveProvider(state);
+    const bool selected_prefix_rule = !HumanPlayActive() && prefix_provider.RestrictsSelectedPrefixActions();
+    const bool any_orchard_precast = selected_prefix_rule
+        && std::any_of(cands.begin(), cands.end(), TurnSolver::IsOrchardPreCastTap);
     // Same-turn mana-rock ramp scan (mirrors Solve). Inert without a non-creature rock.
     bool any_rock = false;
     for (const Action& ra : cands) { if (ra.rock_mana.Total() > 0) { any_rock = true; break; } }
@@ -97979,6 +98090,13 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             SfmWaveLatent(state.turn_number);
             _ct.label = "sacfod-wave";
             return;
+        }
+        if (selected_prefix_rule)
+        {
+            SelectedOrchardPrefix prefix(state, cands, sel, any_orchard_precast);
+            if (!prefix.Prepare()
+                || !prefix_provider.SelectedPrefixActionsAllowed(prefix.Board(), cands, sel, is_pre_combat))
+            { _ct.label = "selected-prefix-rule"; return; }
         }
         _ct.label = "OFFERED";
         {

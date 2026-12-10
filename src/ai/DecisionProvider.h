@@ -3725,6 +3725,13 @@ public:
     virtual bool OffersLandDeferral(const GameState& s) const { (void)s; return true; }
     virtual bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const
     { (void)s; (void)a; (void)is_pre_combat; return true; }
+    // Recheck a collection restriction on the SELECTED automatic pre-cast prefix. Collection may
+    // admit a cast that a legal prefix could enable; admission must then use the prefix actually
+    // chosen by this subset. Defaults incur no board copy or per-subset virtual call.
+    virtual bool RestrictsSelectedPrefixActions() const { return false; }
+    virtual bool SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
+                                               const std::vector<int>& sel, bool is_pre_combat) const
+    { (void)prefix; (void)cands; (void)sel; (void)is_pre_combat; return true; }
 
     // Main1PlanFoldLive / Main1PlanAdmitted -- a provider's PLAN-level fold of the PRE-combat main (first user:
     // Shadowborn's USER main-1 rule, MTG_SB_MAIN1_RULE). Where CollectedActionAllowed judges one action, this

@@ -3752,6 +3752,11 @@ public:
     // casts. True only for a BankManaTap whose source is a taps_spawn_opp_token land (Kruphix banking keeps the
     // trailing pass). The single reader of the flag for both worlds.
     static bool IsOrchardPreCastTap(const Action& a);
+    // Scratch-board projection of the automatic pre-cast pass. Uses each selected tap's actual
+    // face and the real tap/Spirit pipeline; false means a selected tap cannot execute. Does not
+    // copy a board. Explicit human orders keep their existing ordered execution path.
+    static bool ApplyOrchardPreCastTaps(GameState& scratch, const std::vector<Action>& acts,
+                                        const std::vector<int>* selected = nullptr);
     // DOUBLER AFTER EXALTED (MTG_DOUBLER_AFTER_EXALTED, USER 2026-11-13; GameState::dbl_defer_* note):
     // the CR 500.4 half. Called by BOTH plan appliers (ApplyPlanDirect, the executor's TakeTurn) at the
     // same point, just before the whole-turn prepay: when the plan casts a power doubler and exalted is

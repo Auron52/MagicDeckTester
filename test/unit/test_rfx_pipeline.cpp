@@ -3448,3 +3448,111 @@ TEST_CASE("Forbidden Orchard: IsOrchardPreCastTap names an Orchard BankManaTap o
     cast.kind = Action::Kind::CastFromHand;
     CHECK_FALSE(TurnSolver::IsOrchardPreCastTap(cast));
 }
+
+
+namespace
+{
+Action OrchardTapRfx(int id, char face)
+{
+    Action a;
+    a.kind = Action::Kind::BankManaTap;
+    a.card_name = "Forbidden Orchard";
+    a.sac_source_id = id;
+    a.chosen_float_color = std::string(1, face);
+    return a;
+}
+Action HandCastRfx(const GameState& s, const char* name)
+{
+    Action a;
+    a.kind = Action::Kind::CastFromHand;
+    a.def = &DefRfx(name);
+    a.card_name = a.def->card.m_name;
+    a.hand_index = 0;
+    a.cost = EffectiveSpellCost(*a.def, s);
+    a.is_noncreature = !a.def->card.IsCreature();
+    return a;
+}
+bool CastsRfx(const TurnSolver::Plan& p, const char* name)
+{
+    return std::any_of(p.actions.begin(), p.actions.end(), [&](const Action& a)
+        { return a.kind == Action::Kind::CastFromHand && a.card_name.str() == name; });
+}
+GameState OrchardChainPrefixBoardRfx()
+{
+    GameState s = ArmedState();
+    s.m_provider = &StuffyP();
+    s.phase = Phase::PreCombatMain;
+    s.uses_second_main = true;
+    s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Forbidden Orchard", 1601);
+    PutRfx(s, "Forbidden Orchard", 1602);
+    PutRfx(s, "Mountain", 1603);
+    PutRfx(s, "Mountain", 1604);
+    PutRfx(s, "Mogg Maniac", 1605);
+    PutRfx(s, "Mogg Maniac", 1606);
+    for (int i = 0; i < 6; ++i) { TokenRfx(s, 1610 + i, 1, 1, 1, "Spirit"); }
+    HandRfx(s, "Chain Reaction", 1620);
+    for (int i = 0; i < 10; ++i)
+    { Card m = DefRfx("Mountain").card; m.m_number = 1630 + i; s.players[0].library.push_back(m); }
+    return s;
+}
+}   // namespace
+
+TEST_CASE("Forbidden Orchard: pinned colours must pay Mogg before a d0 plan replaces best")
+{
+    GameState s = ArmedState();
+    s.m_provider = &StuffyP();
+    s.phase = Phase::PreCombatMain;
+    s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Forbidden Orchard", 1701);
+    PutRfx(s, "Forbidden Orchard", 1702);
+    HandRfx(s, "Mogg Maniac", 1703);
+    const Action mogg = HandCastRfx(s, "Mogg Maniac");
+    std::vector<Action> acts{ mogg, OrchardTapRfx(1701, 'W'), OrchardTapRfx(1702, 'W') };
+    const std::vector<int> order{ 0, 1, 2 };
+    CHECK_FALSE(TurnSolver::OrderPaysSequentially(s, acts, order));
+    acts[2].chosen_float_color = "R";
+    CHECK(TurnSolver::OrderPaysSequentially(s, acts, order));
+    acts[1].chosen_float_color = "R";
+    CHECK(TurnSolver::OrderPaysSequentially(s, acts, order));
+    const auto p = TurnSolver::SolveUncached(s, true,
+        TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, 0));
+    REQUIRE(CastsRfx(p, "Mogg Maniac"));
+    GameState applied = s;
+    TurnSolver::ApplyPlan(applied, p, true);
+    CHECK(applied.players[0].hand.empty());
+    CHECK(std::any_of(applied.battlefield.begin(), applied.battlefield.end(), [](const Permanent& q)
+        { return q.controller_index == 0 && q.card.m_name.str() == "Mogg Maniac"; }));
+}
+
+TEST_CASE("Forbidden Orchard: selected Spirits enable Chain's main-1 lethal exception; unselected taps do not")
+{
+    const StuffyArm arm(1, 1);
+    const GameState s = OrchardChainPrefixBoardRfx();
+    const Action chain = HandCastRfx(s, "Chain Reaction");
+    const std::vector<Action> acts{ chain, OrchardTapRfx(1601, 'R'), OrchardTapRfx(1602, 'R') };
+    const std::vector<int> none{ 0 }, one{ 0, 1 }, both{ 0, 1, 2 };
+    REQUIRE(StuffyP().CollectedActionAllowed(s, chain, true));   // collection keeps the possible line
+    CHECK_FALSE(StuffyP().SelectedPrefixActionsAllowed(s, acts, none, true));
+    CHECK(StuffyP().ExtraLethalDamage(s, { chain.def }) == 16);   // 8 creatures, two reflectors
+    GameState p1 = s;
+    REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(p1, acts, &one));
+    CHECK_FALSE(StuffyP().SelectedPrefixActionsAllowed(p1, acts, one, true));
+    GameState p2 = s;
+    REQUIRE(TurnSolver::ApplyOrchardPreCastTaps(p2, acts, &both));
+    CHECK(StuffyP().SelectedPrefixActionsAllowed(p2, acts, both, true));
+    CHECK(StuffyP().ExtraLethalDamage(p2, { chain.def }) == 20);  // 10 creatures; actual selected prefix
+    for (const auto& p : TurnSolver::EnumerateMainPlans(s, true))
+    {
+        if (!CastsRfx(p, "Chain Reaction")) { continue; }
+        CHECK(std::count_if(p.actions.begin(), p.actions.end(), TurnSolver::IsOrchardPreCastTap) == 2);
+    }
+    const auto p = TurnSolver::SolveUncached(s, true,
+        TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, 0));
+    REQUIRE(CastsRfx(p, "Chain Reaction"));
+    CHECK(p.wins_this_turn);
+    CHECK(std::count_if(p.actions.begin(), p.actions.end(), TurnSolver::IsOrchardPreCastTap) == 2);
+    GameState applied = s;
+    TurnSolver::ApplyPlan(applied, p, true);
+    CHECK(applied.players[1].life <= 0);
+}

@@ -4729,6 +4729,9 @@ public:
     //     those plans stay searched but are move-ordered LAST (PlanMoveOrderBack). Definitions hold the USER rulings.
     bool RestrictsCollectedActions() const override;
     bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const override;
+    bool RestrictsSelectedPrefixActions() const override;
+    bool SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
+                                       const std::vector<int>& sel, bool is_pre_combat) const override;
     bool PlanMoveOrderBack(const GameState& s, const std::vector<Action>& cands,
                            const std::vector<int>& sel, bool projected_lethal) const override;
     std::optional<MainPhase> MainPhaseOverride(const GameState& s, const CardDefinition& def) const override;

@@ -3683,7 +3683,7 @@ bool StuffyDollProvider::RestrictsCollectedActions() const { return StuffyMainSp
 static int StuffyLethalProjection(const GameState& s, const std::vector<const CardDefinition*>& casting, bool credit_pulls,
                                   bool credit_combat);
 
-bool StuffyDollProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const
+static bool StuffyCollectedActionAllowedOnBoard(const GameState& s, const Action& a, bool is_pre_combat)
 {
     if (StuffyEscapeScryPruneOn() && StuffyEscapeCastIsScryOnly(s, a)) { return false; }   // arm P (DEFAULT OFF)
     if (!is_pre_combat || !StuffyMainSplitOn()) { return true; }
@@ -3713,6 +3713,51 @@ bool StuffyDollProvider::CollectedActionAllowed(const GameState& s, const Action
     const bool legacy = heurarm::Flag(heurarm::STUFFY_LETHAL_PULL_LEGACY, s_pull_legacy_env);
     return StuffyLethalProjection(s, { d }, legacy, !legacy)
         >= s.players[static_cast<std::size_t>(1 - s.active_player_index)].life;
+}
+
+bool StuffyDollProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const
+{
+    if (StuffyCollectedActionAllowedOnBoard(s, a, is_pre_combat)) { return true; }
+    // Optimistic COLLECTION only: keep a main-1 sweeper whose existing lethal exception could
+    // become true after legal pre-cast Orchard taps. The selected-prefix hook below rechecks the
+    // identical exception, so no unselected Spirit or same-line creature is credited to admission.
+    if (!is_pre_combat || !StuffyMainSplitOn() || !StuffySplitLethalM1On()
+        || a.kind != Action::Kind::CastFromHand) { return false; }
+    const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+    if (d == nullptr || !StuffyIsCreatureSweeper(*d)) { return false; }
+    std::vector<Action> taps;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index || p.tapped) { continue; }
+        const CardDefinition* pd = CardDatabase::Instance().LookupCached(p.card);
+        if (pd == nullptr || !pd->params.taps_spawn_opp_token) { continue; }
+        const HumanPreTapOffer offer = HumanPreTapOfferFor(s, p);
+        if (offer.free_faces.empty()) { continue; }
+        Action tap;
+        tap.kind = Action::Kind::BankManaTap;
+        tap.card_name = p.card.m_name;
+        tap.sac_source_id = p.card.m_number;
+        // Colour cannot affect the lethal projection. This is a legal face for the admission
+        // upper bound, never a replacement for the actual selected colour's payment check.
+        tap.chosen_float_color = std::string(1, offer.free_faces.front());
+        if (TurnSolver::IsOrchardPreCastTap(tap)) { taps.push_back(std::move(tap)); }
+    }
+    if (taps.empty()) { return false; }
+    GameState prefix = s;
+    return TurnSolver::ApplyOrchardPreCastTaps(prefix, taps)
+        && StuffyCollectedActionAllowedOnBoard(prefix, a, is_pre_combat);
+}
+
+bool StuffyDollProvider::RestrictsSelectedPrefixActions() const { return StuffyMainSplitOn(); }
+bool StuffyDollProvider::SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
+                                                      const std::vector<int>& sel, bool is_pre_combat) const
+{
+    for (int j : sel)
+    {
+        if (!StuffyCollectedActionAllowedOnBoard(prefix, cands[static_cast<std::size_t>(j)], is_pre_combat))
+        { return false; }
+    }
+    return true;
 }
 
 // The --cast-order-report's "main" column, and nothing in play: this deck opts into neither the classifier filter
