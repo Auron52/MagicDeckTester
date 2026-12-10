@@ -2,7 +2,7 @@
 
 **Your job:**
 1. Finish everything left for Coin Flip except artifact generation. That means: get it into the regression suite, land it on `phase-1-2-deck-analyzer`, and move the primary checkout up so the USER can record Coin Flip references in the play viewer.
-2. Then start on a new deck.
+2. Then start on a new deck: **Triple Triad** (see the last section).
 
 **Rules and history:**
 - Read `CLAUDE.md` first. Every hard rule in it applies.
@@ -108,12 +108,25 @@ All of these are pushed to origin.
     - Remove the scratch worktrees (see above).
     - Coin Flip's mulligan profile and value leaf belong to the artifact queue, not this handoff. Mulligan comes before value leaf. Never change bottoming before the mulligan profile.
 
-## Then: a new deck
+## Then: the new deck is Triple Triad
 
-- Follow `.claude/skills/analyze-deck.md`.
-- The USER chooses the deck. If they haven't named it, ask, and finish the Coin Flip steps meanwhile. "Which deck" is a genuine fork, but never let the box sit idle over it.
-- Two existing deck folders currently fail `scripts/suite_gate.py --require`: `Blood Sun` and `Enchanted Evening`. They are not necessarily the next deck.
-- A new deck must pass the 3x-Hinata cost gate and enter the suite before any mulligan profile or value leaf.
+The USER added `decks/Triple Triad/Triple Triad.cod` on 2026-12-10: *"I added Triple Triad to the repository which will be the deck for Codex to analyze."*
+
+**Where the decklist lives:**
+- It is an UNTRACKED file in the primary checkout.
+- A copy is committed on `wip/triple-triad` (26d1333cd, origin plus that one file).
+- Leave the primary's copy in place, untracked, until the deck lands on the shared branch. `reset --keep` does not touch untracked files.
+- Ride the deck along with a normal landing. Do not land it alone.
+
+**The list:** Triple Triad x4, One with the Multiverse x2, Emrakul the Aeons Torn x3, Kozilek Butcher of Truth, Ulamog the Ceaseless Hunger, Platinum Emperion, Terastodon. Ramp: Arbor Elf, Voyaging Satyr, Wild Growth, Utopia Sprawl, Overgrowth. Tutors: Enlightened Tutor, Worldly Tutor, Congregation at Dawn. Plus fetchlands, shocklands and Jetmir's Garden.
+
+**Steps:**
+- Follow `.claude/skills/analyze-deck.md`:
+  1. Coverage check: `scripts/analyze_deck.py --coverage-only`.
+  2. Implement and review the missing cards against `.claude/skills/mtg-rules.md`.
+  3. Run the external-play sweep. Its driver matches the parent agent, so it is a Codex sweep.
+- Then admission to the suite: it must pass the 3x-Hinata cost gate before any mulligan profile or value leaf.
+- Triple Triad exiles and casts cards from library tops without paying their costs. It is likely CLAIRVOYANT in a goldfish search, so screen it with a blind arm too. One with the Multiverse has the same exposure.
 
 ## Hazards that have already bitten this work
 
