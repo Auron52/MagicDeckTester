@@ -611,3 +611,11 @@ analysis):
   remaining gaps."* Specific tutors are assigned to open roles first (Efreet <- Recruiter, kill <- Muddle, Tavern <-
   either); Gamble then fills any role still open, at CORE 900 (specific tutors 920); a spare Gamble ranks 420 (spare
   tutor 450).
+- USER: *"Another good card is Stitch in Time, particularly if we are using it with Krark's thumb, but these go below
+  hitting 3 mana and the combo. Chance Encounter can be kept if we are missing key pieces like Scoundrel or
+  Braingeyser. In that case we would need 4 mana."* Buckets now: CORE roles 900+; lands to 3 mana 860; Chance
+  Encounter backup 840 (Tavern not in play/hand or Braingeyser not in hand) + its 4th land 830; Stitch 800 (810 with a
+  Thumb in play/hand), first Thumb beside a Stitch 790; then support/surplus as before.
+- Keep Mana value leaf DONE: not adopted, every arm a trade (staged -0.0229 t-25.5 at 1.21x units; nlesc -0.0060
+  1.17x; emul -0.0043 1.10x; nlfit -0.0011 1.10x); E.8 sparse not adopted. USER call.
+- Running: heavy.lock full-core build + `menu_ab/run.sh` (arms menu, both, disc).
