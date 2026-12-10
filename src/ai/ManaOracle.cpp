@@ -88,6 +88,8 @@ bool ScriptedUntapLands(GameState& state, std::vector<int>& eligible, int count)
     return true;
 }
 [[maybe_unused]] static const bool s_untap_choice_registered = (g_mana_untap_choice = &ScriptedUntapLands, true);
+[[maybe_unused]] static const bool s_untap_target_registered =
+    (g_mana_untap_target_ahead = &ScriptedUntapTargetAhead, true);
 
 void NoteTopFreeCast(const GameState& state, int card_number)
 {
@@ -264,6 +266,22 @@ void EngineStepSpan::End(bool ok, bool made)
     if (!made) { h->next = step; h->pay_steps.resize(step); }
     else if (!ok && h->first_fail < 0) { h->first_fail = static_cast<int>(step); }
     h = nullptr;
+}
+
+bool ScriptedUntapTargetAhead(GameState& state, int target_id)
+{
+    Hook* const h = t_hook;
+    if (h == nullptr || h->target != &state || h->ended || h->abandoned || h->next >= h->script.size())
+    { return false; }
+    const PayOption& opt = h->script[h->next];
+    if (opt.what != "tap-ahead" || opt.engine) { return false; }
+    if (target_id <= 0 || opt.fail || opt.taps.size() != 1 || opt.taps.front().num != target_id)
+    {
+        if (h->safe) { h->abandoned = true; }
+        else { h->tap_error = "activated untap pre-tap does not name its target"; h->ended = true; }
+        return false;
+    }
+    return ScriptedTapAhead(state, 1, false);
 }
 
 bool ScriptedTapAhead(GameState& state, int count, bool lands_only)

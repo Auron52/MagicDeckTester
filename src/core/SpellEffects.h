@@ -1671,6 +1671,7 @@ inline thread_local long long g_untap_choice_calls = 0;
 // A checked whole-line mana witness can name the lands its later taps require. The callback only reorders
 // legal tapped-land candidates; ordinary applies and oracle scripts without an untap entry keep their order.
 inline bool (*g_mana_untap_choice)(GameState&, std::vector<int>&, int) = nullptr;
+inline bool (*g_mana_untap_target_ahead)(GameState&, int) = nullptr;
 inline void NoteUntapChoice(const GameState& state, const std::vector<int>& candidate_bis, int count)
 {
     if (static_cast<int>(candidate_bis.size()) <= count) { return; }
@@ -53211,7 +53212,8 @@ inline int ApplyActivatedUntap(GameState& state, int ctrl, int shape, int source
             pretap_live = t.controller_index == ctrl && UntapTargetIsLiveManaCreature(state, t);
             if (!pretap_live && shape != kUntapPumpTarget) { break; }   // a pure untap of it is a no-op
         }
-        if (pretap_live)
+        if (pretap_live && !(g_mana_untap_target_ahead != nullptr
+                            && g_mana_untap_target_ahead(state, target_id)))
         {
             Permanent& t = state.battlefield[static_cast<std::size_t>(ti)];
             const CardDefinition* td = CardDatabase::Instance().LookupCached(t.card);

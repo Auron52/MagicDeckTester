@@ -13,6 +13,7 @@
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
+#include "core/SpellEffects.h"
 
 #include <algorithm>
 #include <memory>
@@ -431,6 +432,106 @@ TEST_CASE("resource solver: an Aura enlarged land is eligible for a later ETB un
     Action fertile = Cast(chain, "Fertile Ground"); fertile.enchant_target = 1;
     CHECK(Run(chain, { fertile, Cast(chain, "Cloud of Faeries"), Cast(chain, "Cloud of Faeries") }).kind
           == manasolve::Verdict::Payable);
+}
+
+TEST_CASE("resource solver: a repeated untap can fund its next activation")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    GameState s = Board({ "Forest", "Forest", "Island", "Accomplished Alchemist", "Galvanic Alchemist" }, {});
+    s.players[0].life_gained_this_turn = 6;
+    s.battlefield[3].tapped = true;
+    s.battlefield[3].paired_with = 5;
+    s.battlefield[4].paired_with = 4;
+    const auto unit = UntapUnitCost(s, 0, kUntapSoulbondSelf, s.battlefield[3], s.battlefield[3]);
+    REQUIRE(unit.has_value());
+    CHECK(unit->ToString() == "{2}{U}");
+    Action untap;
+    untap.kind = Action::Kind::ActivateUntap;
+    untap.card_name = "Accomplished Alchemist";
+    untap.def = CardDatabase::Instance().Lookup(untap.card_name);
+    untap.sac_source_id = 4;
+    untap.sac_victim_id = 4;
+    untap.gy_exile_mode = kUntapSoulbondSelf;
+    untap.chosen_x = 2;
+    untap.cost = *unit;
+    TurnSolver::Plan p;
+    p.land_decided = true; p.searched_order = true; p.actions = { untap };
+
+    auto solver = manasolve::MakeSolver("resource");
+    manasolve::ResourceMemoClear();
+    for (int count : { 1, 2, 3, 2 })
+    {
+        CAPTURE(count);
+        p.actions.front().chosen_x = count;
+        const int expected = 3 * (count - 1);
+        // Three lands pay the first untap. Each following invocation can use the
+        // previous untap's six mana, pay three, and leave the target untapped again.
+        GameState paid;
+        const auto engine = manasolve::CheckScript(s, p, true, {}, true, &paid);
+        REQUIRE_MESSAGE(engine.ok(), engine.why);
+        CHECK(paid.floating_mana.Total() == expected);
+        CHECK_FALSE(paid.battlefield[3].tapped);
+
+        auto q = manasolve::LineQueryFromPlan(s, p, true);
+        q.order = manasolve::OrderPolicy::Fixed;
+        const auto v = manasolve::SolveChecked(*solver, q);
+        REQUIRE(v.kind == manasolve::Verdict::Payable);
+        CHECK(manasolve::CheckCertificate(q, v.cert).ok());
+        REQUIRE(v.cert.script.size() == static_cast<std::size_t>(2 * count - 1));
+        for (std::size_t i = 1; i < v.cert.script.size(); i += 2)
+        {
+            CHECK(v.cert.script[i].what == "tap-ahead");
+            REQUIRE(v.cert.script[i].taps.size() == 1);
+            CHECK(v.cert.script[i].taps.front().num == 4);
+        }
+        GameState safe = s;
+        {
+            manaoracle::RealPayScope hook(safe, v.cert.script);
+            TurnSolver::ApplyPlan(safe, p, true);
+            CHECK_FALSE(hook.h.abandoned);
+            CHECK(hook.h.next == v.cert.script.size());
+        }
+        CHECK(safe.floating_mana.blue == expected);
+        CHECK(safe.floating_mana.Total() == expected);
+        CHECK(v.cert.floats_after.Total() == expected);
+        CHECK_FALSE(safe.battlefield[3].tapped);
+    }
+    // Exceeding the existing finite model capacity is explicit, never a truncated K.
+    p.actions.front().chosen_x = 251;
+    auto large = manasolve::LineQueryFromPlan(s, p, true);
+    large.order = manasolve::OrderPolicy::Fixed;
+    CHECK(manasolve::SolveChecked(*solver, large).kind == manasolve::Verdict::Unmodeled);
+
+    GameState staff = Board({ "Forest", "Forest", "Island", "Accomplished Alchemist", "Staff of Domination" }, {});
+    staff.players[0].life_gained_this_turn = 6;
+    staff.battlefield[3].tapped = true;
+    const auto staff_cost = UntapUnitCost(staff, 0, kUntapStaffTarget, staff.battlefield[4], staff.battlefield[3]);
+    REQUIRE(staff_cost.has_value());
+    Action compound = untap;
+    compound.card_name = "Staff of Domination";
+    compound.def = CardDatabase::Instance().Lookup(compound.card_name);
+    compound.sac_source_id = 5; compound.gy_exile_mode = kUntapStaffTarget;
+    compound.chosen_x = 2; compound.cost = *staff_cost;
+    CHECK(Run(staff, { compound }).kind == manasolve::Verdict::Unmodeled);
+}
+
+TEST_CASE("resource solver: an invalid untap pre-tap cannot mutate the board")
+{
+    EnsureCards();
+    GameState s = Board({ "Forest", "Accomplished Alchemist" }, {});
+    manaoracle::PayOption wrong;
+    wrong.what = "tap-ahead";
+    TurnSolver::PreTap tap;
+    tap.name = "Forest"; tap.num = 1; tap.color = static_cast<int>(Color::Green);
+    wrong.taps.push_back(tap);
+    manaoracle::RealPayScope hook(s, { wrong });
+    CHECK_FALSE(manaoracle::ScriptedUntapTargetAhead(s, 2));
+    CHECK(hook.h.abandoned);
+    CHECK(hook.h.next == 0);
+    CHECK_FALSE(s.battlefield[0].tapped);
+    CHECK_FALSE(s.battlefield[1].tapped);
+    CHECK(s.floating_mana.Total() == 0);
 }
 
 TEST_CASE("resource solver: a live outlet consumes old and newly cast sacrifice fodder")

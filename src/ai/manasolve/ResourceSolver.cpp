@@ -204,6 +204,10 @@ struct Group
 
 struct LineModel
 {
+    // Internal invocations retain their declared-action position. Public queries and
+    // certificates still execute that action once, with its original repeat count.
+    std::vector<Step> event_steps;
+    std::vector<int> event_outer_pos;
     std::vector<Source> srcs;    // board sources, then in-line ones
     std::vector<Demand> demands;
     std::vector<Choice> choices;
@@ -1355,8 +1359,7 @@ BoardModel BuildBoardPart(const LineQuery& q)
         if (!why.empty()) { bm.soft.push_back(why); why.clear(); }
         if (p.tapped)
         {
-            // A tapped LAND is supply only through an untap event: model it as if untapped, flagged.
-            if (!p.card.IsLand()) { continue; }
+            // An initially tapped source is inactive until a declared untap returns it.
             Permanent u = p; u.tapped = false;
             if (!BoardSourceOf(s, u, src, why) || src.kind != SrcKind::Plain || src.lanes.empty()) { continue; }
             src.tapped_now = true;
@@ -1642,7 +1645,7 @@ void ColourPickFor(LineModel& m, int i)
 // exists only after its bill, so the bound's groups carry Group::no_pos (never pay the bringing step's bills). ONE
 // relaxed flow, no branching: a direct computation (USER 2026-12-10: no order search; the bound is a prefilter only).
 // A subset-of-Auras DFS ("one tap per host") would be tighter but is search, so it is not built.
-LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<int>& ord, bool order_free = false)
+LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vector<int>& ord, bool order_free)
 {
     LineModel m;
     m.srcs = bm.srcs;
@@ -1981,6 +1984,51 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
     return m;
 }
 
+LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<int>& ord, bool order_free = false)
+{
+    auto count = [&](int si)
+    {
+        const Step& st = q.steps[static_cast<std::size_t>(si)];
+        // Pure enchanted / granted self-untaps have the same unit cost each time.
+        // Staff self-untaps and pump riders still need their compound event descriptors.
+        return st.action.kind == Action::Kind::ActivateUntap && st.action.chosen_x < kUntapLoopToNeed
+            && (st.action.gy_exile_mode == kUntapEnchanted || st.action.gy_exile_mode == kUntapSoulbondSelf)
+            ? std::max(1, st.pins.activations) : 1;
+    };
+    if (std::none_of(ord.begin(), ord.end(), [&](int si) { return count(si) > 1; }))
+    { return BuildLineCore(q, bm, ord, order_free); }
+    std::size_t total = 0;
+    for (int si : ord)
+    {
+        total += static_cast<std::size_t>(count(si));
+        // This is the model's existing finite-line capacity, not a truncated repeat.
+        if (total > 250)
+        { LineModel m; m.hard_unmodeled = "internal resource events exceed finite-line capacity"; return m; }
+    }
+    LineQuery events = q;
+    events.steps.clear(); events.steps.reserve(total);
+    std::vector<int> outer;
+    outer.reserve(total);
+    for (std::size_t p = 0; p < ord.size(); ++p)
+    {
+        const Step& st = q.steps[static_cast<std::size_t>(ord[p])];
+        const int n = count(ord[p]);
+        for (int k = 0; k < n; ++k)
+        {
+            Step event = st;
+            if (n > 1) { event.pins.activations = 1; event.action.chosen_x = 1; }
+            events.steps.push_back(std::move(event));
+            outer.push_back(static_cast<int>(p));
+        }
+    }
+    std::vector<int> event_order(events.steps.size());
+    std::iota(event_order.begin(), event_order.end(), 0);
+    LineModel m = BuildLineCore(events, bm, event_order, order_free);
+    m.event_steps = std::move(events.steps);
+    m.event_outer_pos = std::move(outer);
+    return m;
+}
+
 // The supply groups for an assignment of the choice points: `val[c]` is the chosen domain value, or INT_MIN for an
 // undecided choice (RELAXED: every variant at once, which only over-approximates supply and drops feeds).
 constexpr int kUndecided = std::numeric_limits<int>::min();
@@ -2203,7 +2251,7 @@ int UnitColour(const Lane& ln, const Demand& d)
     return LowestColour(ln.mask & d.mask);
 }
 
-void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<int>& ord, const std::vector<Group>& gs,
+void BuildCertificateCore(const LineQuery& q, const LineModel& m, const std::vector<int>& ord, const std::vector<Group>& gs,
                       const std::vector<Demand>& dem, const Solved& sol, Verdict& v)
 {
     constexpr int kNever = std::numeric_limits<int>::max();
@@ -2414,7 +2462,9 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
     for (std::size_t p = 0; p < n; ++p)
     {
         const Step& st = q.steps[static_cast<std::size_t>(ord[p])];
-        if (st.kind == StepKind::Cast && st.def != nullptr && (st.def->params.etb_untap_lands > 0 || st.def->params.untap_x_mana_sources))
+        if ((st.kind == StepKind::Cast && st.def != nullptr
+             && (st.def->params.etb_untap_lands > 0 || st.def->params.untap_x_mana_sources))
+            || st.action.kind == Action::Kind::ActivateUntap)
         { tap_ahead = true; }
     }
     auto payment_label = [&](std::size_t p)
@@ -2444,9 +2494,16 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
             const StepPayment& sp = cert.per_step[p];
             const bool ahead = st.kind == StepKind::Cast && st.def != nullptr
                 && (st.def->params.etb_untap_lands > 0 || st.def->params.untap_x_mana_sources);
+            const bool untap_target = st.action.kind == Action::Kind::ActivateUntap
+                && std::any_of(sp.taps.begin(), sp.taps.end(), [&](const Tap& t)
+                { return t.tap.num == st.pins.victim_id; });
             manaoracle::PayOption o;
-            for (const Tap& t : sp.taps) { o.taps.push_back(t.tap); o.creature_route.push_back(t.creature_route ? 1 : 0); }
-            if (ahead)
+            for (const Tap& t : sp.taps)
+            {
+                if (ahead || (untap_target && t.tap.num == st.pins.victim_id))
+                { o.taps.push_back(t.tap); o.creature_route.push_back(t.creature_route ? 1 : 0); }
+            }
+            if (ahead || untap_target)
             {
                 o.what = "tap-ahead";
                 cert.script.push_back(o);
@@ -2455,6 +2512,18 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
             {
                 manaoracle::PayOption pay = ordinary[next_ordinary++];
                 if (ahead) { pay.taps.clear(); pay.creature_route.clear(); }
+                else if (untap_target)
+                {
+                    std::vector<TurnSolver::PreTap> taps;
+                    std::vector<char> routes;
+                    for (std::size_t t = 0; t < pay.taps.size(); ++t)
+                    {
+                        if (pay.taps[t].num == st.pins.victim_id) { continue; }
+                        taps.push_back(pay.taps[t]);
+                        routes.push_back(t < pay.creature_route.size() ? pay.creature_route[t] : 0);
+                    }
+                    pay.taps = std::move(taps); pay.creature_route = std::move(routes);
+                }
                 pay.what = payment_label(p);
                 cert.script.push_back(std::move(pay));
             }
@@ -2499,6 +2568,37 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
     cert.floats_after.white = flt[0]; cert.floats_after.blue = flt[1]; cert.floats_after.black = flt[2];
     cert.floats_after.red = flt[3]; cert.floats_after.green = flt[4]; cert.floats_after.colorless = flt[5];
     cert.floats_after.wild = flt[7];
+}
+
+void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<int>& ord, const std::vector<Group>& gs,
+                      const std::vector<Demand>& dem, const Solved& sol, Verdict& v)
+{
+    if (m.event_steps.empty()) { BuildCertificateCore(q, m, ord, gs, dem, sol, v); return; }
+    LineQuery events = q;
+    events.steps = m.event_steps;
+    std::vector<int> event_order(events.steps.size());
+    std::iota(event_order.begin(), event_order.end(), 0);
+    BuildCertificateCore(events, m, event_order, gs, dem, sol, v);
+    Certificate expanded = std::move(v.cert);
+    if (expanded.script.empty())
+    {
+        std::vector<int> entry_step;
+        expanded.script = ScriptFromSteps(events, expanded, &entry_step);
+        for (std::size_t i = 0; i < expanded.script.size(); ++i)
+        { expanded.script[i].what = events.steps[static_cast<std::size_t>(entry_step[i])].pins.cost.ToString(); }
+    }
+    v.cert = Certificate{};
+    v.cert.order = ord;
+    v.cert.script = std::move(expanded.script);
+    v.cert.floats_after = expanded.floats_after;
+    v.cert.per_step.assign(ord.size(), StepPayment{});
+    for (std::size_t i = 0; i < expanded.per_step.size(); ++i)
+    {
+        StepPayment& out = v.cert.per_step[static_cast<std::size_t>(m.event_outer_pos[i])];
+        const StepPayment& in = expanded.per_step[i];
+        out.taps.insert(out.taps.end(), in.taps.begin(), in.taps.end());
+        out.stash = in.stash; out.stash_haste = in.stash_haste;
+    }
 }
 
 // ---- DIAGNOSTIC TRACE (MTG_RESOURCE_TRACE=1, default off; MTG_RESOURCE_TRACE_TURN=<n> limits it to one turn) -----

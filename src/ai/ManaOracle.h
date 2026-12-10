@@ -314,6 +314,9 @@ namespace manaoracle
     // False only for a SAFE hook (RealPayScope) whose entry did not fit: the board is put back, the hook
     // gives up its script, and the caller runs the engine's own tap-ahead -- as it does for every later step.
     bool ScriptedTapAhead(GameState& state, int count, bool lands_only);
+    // Witness-only pre-tap before an activated untap's automatic target tap.
+    // Does not open an oracle frontier. Validates the target before mutation.
+    bool ScriptedUntapTargetAhead(GameState& state, int target_id);
 
     // THE NON-MANA TAP CHOICE (g_oracle_tap_choice, SpellEffects.h; MTG_ORACLE_TAP_CHOICE, default ON, oracle-only):
     // Guild Summit's ETB taps / a "tap an untapped Gate" cost on the oracle's copy. `elig` = the eligible battlefield
