@@ -13064,6 +13064,8 @@ static bool SubsetPayableWithFiltersInPlace(GameState& scratch, const std::vecto
 // The prefix is a SET input of the automatic executor, not speculative mana: selected BankManaTap
 // faces are pinned and create real Spirits before casts. No board copy until a reader needs it;
 // callers hoist the candidate-presence scan out of their subset walk. Other decks never copy here.
+static ManaCost EffectiveCost(const CardDefinition& def, const GameState& state, int copies);
+
 class SelectedOrchardPrefix
 {
 public:
@@ -75107,7 +75109,7 @@ bool TurnSolver::ApplyOrchardPreCastTaps(GameState& scratch, const std::vector<A
     {
         if (!IsOrchardPreCastTap(a)) { return true; }
         return ApplyKruphixBankTap(scratch, a.sac_source_id,
-                                   a.chosen_float_color.empty() ? 'C' : a.chosen_float_color[0]);
+                                   a.chosen_float_color.empty() ? 'C' : a.chosen_float_color.c_str()[0]);
     };
     if (selected != nullptr)
     {
