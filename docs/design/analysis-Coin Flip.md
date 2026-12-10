@@ -557,3 +557,29 @@ The route builds. Replays use 1 thread per game, run concurrently on one box, so
   - With 2+ identical copies, the first offers self, the second offers the opponent, and later copies offer nothing.
   - Off when a Krark trigger is possible this turn: Krark in play, Krark in hand, or a tutor in hand with Krark in the library.
   - Lossy only because X+Y may fall outside the self X menu.
+
+### 2026-12-10 ~01:15 UTC — baseline gate 7.61x; Braingeyser split is a null; the ceiling holds 61% (Claude)
+
+- **Baseline gate, default bottoming: FAIL 7.61x.** Coin Flip 62,639 ms/game (worst case `coinflip_regression_d5_b20`) vs Hinata 8,230 ms/game in the same run (`costgate3.log`).
+- **`MTG_COIN_GEYSER_SPLIT` A/B** over the gate's searched rows (d3 15 games, d5 s2002 and s3003 at 60 each, 2HG 30; one binary, consecutive full-box batches, `build/scratch/claude-coin/split_ab/`):
+  - All four job digests are **identical**.
+  - Units 84.61M → 84.44M (−0.2%).
+  - The ON arm's wall doubled only because the value leaf's later phases started under it (its CPU time is well below its wall).
+  - Verdict: **no effect**. The flag stays OFF.
+- **Why menu prunes cannot buy cost here** (census of the OFF arm, 1,606 decisions):
+
+  | units as a multiple of the decision budget | decisions | share of units |
+  |---|---|---|
+  | < 1x | 1,053 | 4.7% |
+  | 1-5x | 336 | 12.1% |
+  | 5-20x | 88 | 16.8% |
+  | 20-24.9x | 13 | 5.3% |
+  | **≥ 24.9x (the overrun ceiling)** | **116** | **61.2%** |
+
+  - A pass the start gate admits on an under-estimate runs to the 25x ceiling, is rolled back, and its work is discarded. The exception is an anytime rescue, which keeps an aborted pass only when it proved a strictly better win.
+  - Narrowing the menu only lets that pass go deeper before it hits the same ceiling.
+  - Mulligan-trial (probe) games are **51%** of units in these rows.
+- **Next:** a per-pass trace (`MTG_P16_TRACE`, seed 3024/21) to measure estimate vs actual for each aborted pass, toward the engine-wide pass-cost-estimate fix.
+- **Built but not compiled yet** (they will go into `build/Profile` so the running discard analysis keeps one consistent `build/Release`):
+  - `MTG_COIN_DUP_THUMB`: no second Krark's Thumb while one is in play. A sound fold for this pool, default ON.
+  - `MTG_COIN_TAVERN_KEEP_ENGINE`: heuristic, default OFF.
