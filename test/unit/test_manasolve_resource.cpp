@@ -210,6 +210,143 @@ TEST_CASE("resource solver: a draw plan needs a certificate for its complete app
     CHECK_FALSE(manasolve::play::PlanCertificateScript(s, p, true, script));
 }
 
+TEST_CASE("resource solver: a live outlet consumes old and newly cast sacrifice fodder")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::SAC_OUTLET_PAY] = 1;
+    GameState s = Board({ "Skirk Prospector", "Muxus, Goblin Grandee", "Goblin Piledriver", "Goblin Lackey", "Mountain" },
+                        { "Lightning Bolt", "Stingscourger", "Twinshot Sniper" });
+    s.phase = Phase::PostCombatMain;
+    s.deck_has_sac_mana_outlet = true;
+    s.deck_has_endstep_reanimate = false; s.deck_has_upkeep_reanimate = false;
+    REQUIRE(LiveSacPayOutlet(s, 0).valid());
+    s.battlefield[3].tapped = true;
+    s.battlefield[4].tapped = true;
+    for (Permanent& p : s.battlefield) { p.entered_this_turn = true; }
+    // Real runner hand instances can be skeletal; the cast permanent gets its types from the definition.
+    const int sting_id = s.players[0].hand[1].m_number;
+    Card skeletal;
+    skeletal.m_name = s.players[0].hand[1].m_name; skeletal.m_number = sting_id;
+    s.players[0].hand[1] = skeletal;
+    Action channel = Cast(s, "Twinshot Sniper");
+    channel.kind = Action::Kind::Channel;
+    channel.cost = channel.def->params.channel_cost.value();
+    TurnSolver::Plan p;
+    p.land_decided = true; p.searched_order = true; p.mana_solver_added = true;
+    p.actions = { Cast(s, "Stingscourger"), Cast(s, "Lightning Bolt"), channel };
+    auto q = manasolve::LineQueryFromPlan(s, p, false);
+    q.order = manasolve::OrderPolicy::Fixed;
+    q.augment = true; q.augment_ext = false;
+    auto solver = manasolve::MakeSolver("resource");
+    manasolve::ResourceMemoClear();
+    const auto v = manasolve::SolveChecked(*solver, q);
+    REQUIRE(v.kind == manasolve::Verdict::Payable);
+    CHECK(manasolve::CheckCertificate(q, v.cert).ok());
+    bool saw_new_body = false;
+    for (const auto& step : v.cert.per_step)
+    { for (const auto& t : step.taps) { if (t.tap.name == "Stingscourger") { saw_new_body = t.tap.sac_fodder; } } }
+    CHECK(saw_new_body);
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+    heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 1;
+    std::vector<manaoracle::PayOption> script;
+    REQUIRE(manasolve::play::PlanCertificateScript(s, p, false, script));
+    {
+        manaoracle::RealPayScope pay(s, script);
+        TurnSolver::ApplyPlan(s, p, false);
+        CHECK_FALSE(pay.h.abandoned);
+        CHECK(pay.h.next == script.size());
+    }
+    CHECK(s.players[0].hand.empty());
+    CHECK(s.battlefield.size() == 1);
+    CHECK(s.battlefield.front().card.m_name.str() == "Mountain");
+}
+
+TEST_CASE("resource solver: outlet retirement can launch a ritual but cannot spend later bodies")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::SAC_OUTLET_PAY] = 1;
+    GameState s = Board({ "Skirk Prospector" }, { "Rite of Flame", "Lightning Bolt" });
+    s.deck_has_sac_mana_outlet = true;
+    s.deck_has_endstep_reanimate = false; s.deck_has_upkeep_reanimate = false;
+    REQUIRE(LiveSacPayOutlet(s, 0).valid());
+    TurnSolver::Plan p;
+    p.land_decided = true; p.searched_order = true;
+    p.actions = { Cast(s, "Rite of Flame"), Cast(s, "Lightning Bolt") };
+    auto q = manasolve::LineQueryFromPlan(s, p, true);
+    q.order = manasolve::OrderPolicy::Fixed;
+    q.augment = true; q.augment_ext = false;
+    auto solver = manasolve::MakeSolver("resource");
+    manasolve::ResourceMemoClear();
+    const auto v = manasolve::SolveChecked(*solver, q);
+    REQUIRE(v.kind == manasolve::Verdict::Payable);
+    CHECK(manasolve::CheckCertificate(q, v.cert).ok());
+    CHECK(std::any_of(v.stats.uses.begin(), v.stats.uses.end(), [](const manasolve::ChoiceUse& u)
+        { return u.kind == "outlet-retire" && u.leaves > 0; }));
+
+    GameState bad = Board({ "Skirk Prospector" }, { "Goblin Lackey", "Lightning Bolt" });
+    bad.deck_has_sac_mana_outlet = true;
+    bad.deck_has_endstep_reanimate = false; bad.deck_has_upkeep_reanimate = false;
+    p.actions = { Cast(bad, "Goblin Lackey"), Cast(bad, "Lightning Bolt") };
+    q = manasolve::LineQueryFromPlan(bad, p, true);
+    q.order = manasolve::OrderPolicy::Fixed;
+    q.augment = true; q.augment_ext = false;
+    CHECK(manasolve::SolveChecked(*solver, q).kind == manasolve::Verdict::Unpayable);
+    CHECK_FALSE(manasolve::CheckScript(bad, p, true, {}, true).ok());
+}
+
+TEST_CASE("resource solver: fodder memo follows reserved bodies and death-payoff gates")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::SAC_OUTLET_PAY] = 1;
+    GameState s = Board({ "Skirk Prospector" }, { "Lightning Bolt" });
+    s.deck_has_sac_mana_outlet = true;
+    s.deck_has_endstep_reanimate = false; s.deck_has_upkeep_reanimate = false;
+    TurnSolver::Plan p;
+    p.land_decided = true; p.actions = { Cast(s, "Lightning Bolt") };
+    auto q = manasolve::LineQueryFromPlan(s, p, true);
+    q.order = manasolve::OrderPolicy::Fixed;
+    auto solver = manasolve::MakeSolver("resource");
+    manasolve::ResourceMemoClear();
+    REQUIRE(manasolve::SolveChecked(*solver, q).kind == manasolve::Verdict::Payable);
+    {
+        PaySacSpareScope spare(1, 0);
+        const auto blocked = manasolve::SolveChecked(*solver, q);
+        CHECK_FALSE(blocked.stats.memo_hit);
+        CHECK(blocked.kind == manasolve::Verdict::Unpayable);
+    }
+    const auto restored = manasolve::SolveChecked(*solver, q);
+    CHECK(restored.kind == manasolve::Verdict::Payable);
+    CHECK(restored.stats.memo_hit);
+    s.deck_has_endstep_reanimate = true;
+    const auto payoff = manasolve::SolveChecked(*solver, q);
+    CHECK_FALSE(payoff.stats.memo_hit);
+    CHECK(payoff.kind == manasolve::Verdict::Unpayable);
+
+    // Unsupported interactions must not erase a proof that needs only ordinary lands.
+    GameState ordinary = Board({ "Skirk Prospector", "Forest", "Forest", "Mountain" },
+                               { "Priest of Titania", "Lightning Bolt" });
+    ordinary.deck_has_sac_mana_outlet = true;
+    ordinary.deck_has_endstep_reanimate = false; ordinary.deck_has_upkeep_reanimate = false;
+    CHECK(Run(ordinary, { Cast(ordinary, "Priest of Titania"), Cast(ordinary, "Lightning Bolt") }).kind
+          == manasolve::Verdict::Payable);
+
+    // A body whose own tap makes restricted mana still yields ordinary R when Skirk eats it.
+    GameState changed_type = Board({ "Skirk Prospector", "Somberwald Sage" },
+                                  { "Lightning Bolt", "Lightning Bolt" });
+    changed_type.deck_has_sac_mana_outlet = true;
+    changed_type.deck_has_endstep_reanimate = false; changed_type.deck_has_upkeep_reanimate = false;
+    changed_type.battlefield[1].card.m_subtypes.push_back("Goblin");
+    changed_type.battlefield[1].tapped = true;
+    CHECK(Run(changed_type, { Cast(changed_type, "Lightning Bolt"), Cast(changed_type, "Lightning Bolt") }).kind
+          == manasolve::Verdict::Payable);
+}
+
 TEST_CASE("resource solver: investigate has ordered composite bills and can still bank a Clue")
 {
     EnsureCards();

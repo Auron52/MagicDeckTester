@@ -14,10 +14,14 @@
 //   EffectOfReducer    -- a subtype / colour cost reducer, applied to later bills
 //   EffectOfTreasureMaker -- an ETB Treasure maker
 //   EffectOfSacForMana -- a declared SacForMana (Lotus Bloom, Generator Servant): the pinned float, source consumed
+//   FodderSourceOf    -- one body converted through the payer's live sacrifice outlet
 //   CastUnmodeled      -- the explicit list of in-line effects NOT modelled yet, each with its reason
-// and the two CHOICE KINDS (the only extra search), in GroupsFor:
+// and the CHOICE KINDS (extra search, reported separately), in GroupsFor:
 //   aura-window        -- which of a host's land-Aura windows it taps in (before / between / after its Auras)
 //   filter-mode        -- a conversion source's mode (free {C} or fed) and, if fed, the step it is activated at
+//   untap-select       -- which eligible lands receive another tap
+//   colour-pick        -- the colour of a whole single-colour bundle
+//   outlet-retire      -- when an outlet may sacrifice itself; earlier cuts only if the late cut fails
 #include "ResourceSolver.h"
 #include "Certificate.h"
 
@@ -129,6 +133,7 @@ struct Source
     bool prepass = false;        // a SacForMana float: the apply cracks every one BEFORE any cast (its pre-pass)
     int  any_auras_now = 0;      // any-colour land Auras already on it (cert: PreTap::aura_colors)
     bool land = false;
+    bool fodder = false, outlet_body = false; // a body consumed through the selected live sacrifice outlet
     bool tapped_now = false;     // a land tapped before the line: it yields only if an untap event returns it
     std::vector<Lane> lanes;     // Plain / Float: one tap's units. Filter: the free mode's lanes (+ Aura bonus)
     std::vector<AuraArrival> auras;   // land Auras arriving in the line (aura-window choice)
@@ -164,7 +169,7 @@ struct Demand
 struct Reducer { int from_time; std::string subtype; Mask colour = 0; int amount = 1; bool creature_only = false; };
 
 // A choice point (extra search) around the flow.
-enum class ChoiceKind : std::uint8_t { AuraWindow, FilterMode, UntapSelect, ColourPick };
+enum class ChoiceKind : std::uint8_t { AuraWindow, FilterMode, UntapSelect, ColourPick, OutletRetire };
 struct Choice
 {
     ChoiceKind kind;
@@ -190,6 +195,7 @@ struct Group
     std::vector<Lane> lanes;
     int fed_pos = -1, fed_k = -1;   // a fed filter's activation (cert)
     int until = std::numeric_limits<int>::max();
+    int tap_deadline = std::numeric_limits<int>::max(); // convert before the outlet disappears; mana can float on
     bool untap = false;             // an untap event's second tap
     bool pinned = false;            // ...of a pinned target (the certificate names it)
     int untap_pos = -1;             // the position after which this second tap exists (cert: the first tap precedes it)
@@ -721,6 +727,42 @@ bool BoardSourceOf(const GameState& s, const Permanent& p, Source& src, std::str
     for (Lane& l : lanes) { l.snow = snow; }
     src.lanes = lanes;
     for (const Lane& b : bonus) { src.lanes.push_back(b); }
+    return true;
+}
+
+// A sacrifice outlet turns each legal body into a one-use mana bundle. Use the payer's legality/gates,
+// including its rule that a live tap source is tapped instead of eaten. Tapped and summoning-sick bodies
+// remain legal fodder. A counted body cannot also support a scaled source at its pre-sacrifice yield.
+bool FodderSourceOf(const GameState& s, const Permanent& p, const SacPayOutlet& outlet, Source& src,
+                    std::string* why = nullptr)
+{
+    if (!outlet.valid() || p.controller_index != s.active_player_index) { return false; }
+    const int id = p.card.m_number;
+    if (id != 0 && (id == g_pay_sac_victim || id == g_pay_sac_spare[0] || id == g_pay_sac_spare[1])) { return false; }
+    const CardDefinition* d = p.def_absent ? nullptr : CardDatabase::Instance().LookupCached(p.card);
+    if (!IsSacPayFodder(p, d, outlet)) { return false; }
+    if (!p.tapped)
+    {
+        const auto offer = HumanPreTapOfferFor(s, p);
+        if (!offer.free_faces.empty() || !offer.fed_faces.empty()) { return false; }
+    }
+    for (const Permanent& other : s.battlefield)
+    {
+        if (other.controller_index != s.active_player_index) { continue; }
+        const CardDefinition* od = CardDatabase::Instance().LookupCached(other.card);
+        if (od != nullptr && IsScaledManaDork(*od) && ScaledDorkCountsCard(p.card, od->params))
+        { if (why != nullptr) { *why = "sacrifice fodder changes a counted mana source"; } return false; }
+    }
+    src.num = p.card.m_number; src.cert_num = src.num; src.name = p.card.m_name.str();
+    src.creature = true; src.one_shot = true; src.fodder = true;
+    src.outlet_body = p.card.m_number == outlet.source_id;
+    src.attacker = !p.entered_this_turn && s.phase == Phase::PreCombatMain;
+    Lane lane;
+    lane.mask = MaskOf(SacPayOutletColors(outlet.def->params));
+    lane.cap = std::max(1, outlet.def->params.sac_outlet_add_mana_amount);
+    // The mana comes from the outlet's ability, not the sacrificed body's own tap ability.
+    src.one_colour = lane.cap > 1 && std::popcount(lane.mask) > 1;
+    src.lanes.push_back(lane);
     return true;
 }
 
@@ -1283,6 +1325,7 @@ struct BoardModel
     std::string hard;
     std::vector<char> land_enters_tapped;   // per step (line facts read off the board: part of the key)
     bool wild_float = false;                // the floating pool holds wild units
+    SacPayOutlet fodder_outlet;
     std::string key;
 };
 
@@ -1299,6 +1342,7 @@ BoardModel BuildBoardPart(const LineQuery& q)
     BoardModel bm;
     const GameState& s = *q.board;
     const int a = s.active_player_index;
+    bm.fodder_outlet = LiveSacPayOutlet(s, a);
     if (a != q.controller) { bm.hard = "query controller is not the active player"; }
     for (const Permanent& p : s.battlefield)
     {
@@ -1306,6 +1350,9 @@ BoardModel BuildBoardPart(const LineQuery& q)
         if (std::find(q.keep_untapped.begin(), q.keep_untapped.end(), p.card.m_number) != q.keep_untapped.end()) { continue; }
         Source src;
         std::string why;
+        if (FodderSourceOf(s, p, bm.fodder_outlet, src, &why))
+        { bm.srcs.push_back(std::move(src)); continue; }
+        if (!why.empty()) { bm.soft.push_back(why); why.clear(); }
         if (p.tapped)
         {
             // A tapped LAND is supply only through an untap event: model it as if untapped, flagged.
@@ -1353,6 +1400,10 @@ BoardModel BuildBoardPart(const LineQuery& q)
     // The board part of the key.
     std::string& k = bm.key;
     KeyInt(k, static_cast<long long>(s.phase == Phase::PreCombatMain));
+    KeyInt(k, bm.fodder_outlet.source_id);
+    KeyStr(k, bm.fodder_outlet.valid() ? bm.fodder_outlet.def->card.m_name.str() : "");
+    if (bm.fodder_outlet.valid())
+    { KeyInt(k, g_pay_sac_victim); KeyInt(k, g_pay_sac_spare[0]); KeyInt(k, g_pay_sac_spare[1]); }
     KeyStr(k, bm.hard);
     KeyInt(k, static_cast<long long>(bm.soft.size()));
     for (const std::string& w : bm.soft) { KeyStr(k, w); }
@@ -1372,7 +1423,7 @@ BoardModel BuildBoardPart(const LineQuery& q)
     for (const Source& src : bm.srcs)
     {
         KeyInt(k, src.num); KeyStr(k, src.name);
-        KeyInt(k, static_cast<int>(src.kind) | (src.attacker << 4) | (src.one_shot << 5) | (src.creature << 6) | (src.free_c << 7) | (src.fixed_out << 8) | (src.land << 9) | (src.tapped_now << 10));
+        KeyInt(k, static_cast<int>(src.kind) | (src.attacker << 4) | (src.one_shot << 5) | (src.creature << 6) | (src.free_c << 7) | (src.fixed_out << 8) | (src.land << 9) | (src.tapped_now << 10) | (src.fodder << 11) | (src.outlet_body << 12));
         KeyInt(k, src.feed_mask | (src.feed_amt << 8) | (src.any_auras_now << 16));
         KeyLanes(k, src.lanes); KeyLanes(k, src.fed_out);
     }
@@ -1391,6 +1442,12 @@ std::string BoardFingerprint(const LineQuery& q)
     KeyInt(k, reinterpret_cast<long long>(&s));
     KeyInt(k, static_cast<int>(s.phase) | (s.active_player_index << 8) | (q.controller << 16));
     KeyInt(k, s.turn_number);
+    // Outlet legality also reads hand-held death payoffs and temporary payer gates, not just mana sources.
+    const SacPayOutlet outlet = LiveSacPayOutlet(s, s.active_player_index);
+    KeyInt(k, outlet.source_id);
+    KeyStr(k, outlet.valid() ? outlet.def->card.m_name.str() : "");
+    if (outlet.valid())
+    { KeyInt(k, g_pay_sac_victim); KeyInt(k, g_pay_sac_spare[0]); KeyInt(k, g_pay_sac_spare[1]); }
     KeyInt(k, static_cast<long long>(q.keep_untapped.size()));
     for (int n : q.keep_untapped) { KeyInt(k, n); }
     KeyInt(k, static_cast<long long>(s.battlefield.size()));
@@ -1492,7 +1549,8 @@ void StepKey(const GameState& s, const Step& st, char let, std::string& k)
     // Binding a later copy reads every same-named copy and its expiry, not just hand_index. Keep that data in the
     // per-candidate fragment too, so augment's fast memo and the full query agree without a full-hand key.
     if (st.kind == StepKind::Cast && st.def != nullptr
-        && (st.def->params.mana_rock || st.def->tmpl == CardTemplate::ManaDork))
+        && (st.def->params.mana_rock || st.def->tmpl == CardTemplate::ManaDork
+            || (s.deck_has_sac_mana_outlet && st.def->card.IsCreature())))
     {
         for (const Card& card : s.players[static_cast<std::size_t>(s.active_player_index)].hand)
         {
@@ -1590,6 +1648,18 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
     if (!bm.hard.empty()) { m.hard_unmodeled = bm.hard; return m; }
     m.soft_unmodeled = bm.soft;
     const GameState& s = *q.board;
+    const bool incoming_counted = bm.fodder_outlet.valid() && std::any_of(ord.begin(), ord.end(), [&](int si)
+    {
+        const Step& st = q.steps[static_cast<std::size_t>(si)];
+        return st.kind == StepKind::Cast && st.def != nullptr && IsScaledManaDork(*st.def);
+    });
+    if (incoming_counted)
+    {
+        // Do not let an unsupported new interaction erase the ordinary mana proof. Keep the old
+        // sources, but do not consume bodies whose deaths would change that incoming source's yield.
+        std::erase_if(m.srcs, [](const Source& src) { return src.fodder; });
+        m.soft_unmodeled.push_back("sacrifice fodder beside a newly entering counted mana source");
+    }
     m.energy = s.players[static_cast<std::size_t>(s.active_player_index)].energy_counters;
     std::vector<const Card*> declared_hand;
     for (const Card& card : s.players[static_cast<std::size_t>(s.active_player_index)].hand)
@@ -1660,6 +1730,27 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
             if (cp.is_land_aura && cp.land_aura_extra_mana > 0) { EffectOfLandAura(s, st, ip, m); }
             if ((cp.mana_rock || st.def->tmpl == CardTemplate::ManaDork) && !cp.is_land_aura)
             { EffectOfManaPermanent(s, st, ip, m, cast_card != nullptr ? cast_card->m_number : 0); }
+            if (bm.fodder_outlet.valid() && !incoming_counted && st.def->card.IsCreature()
+                && st.pins.alt != AltCost::Adventure && st.pins.alt != AltCost::Evoke
+                && st.pins.alt != AltCost::Bestow && st.pins.alt != AltCost::FaceDown)
+            {
+                Permanent born;
+                // Hand/library instances may carry only name and identity. The engine instantiates the
+                // permanent from its definition too: the hand copy must not erase its printed subtypes.
+                born.card = st.def->card;
+                born.card.m_number = cast_card != nullptr ? cast_card->m_number : 0;
+                born.controller_index = s.active_player_index; born.entered_this_turn = true;
+                Source food;
+                if (FindSrc(m, born.card.m_number) < 0 && FodderSourceOf(s, born, bm.fodder_outlet, food))
+                {
+                    food.num = -4000 - ip; food.avail = TAfter(ip);
+                    m.srcs.push_back(std::move(food)); m.enabler_effect[ip] = true;
+                }
+                if (cp.etb_self_creates_tokens > 0)
+                { m.soft_unmodeled.push_back("new sacrifice token identities not bound"); }
+            }
+            else if (!bm.fodder_outlet.valid() && IsSacManaOutlet(cp))
+            { m.soft_unmodeled.push_back("in-line sacrifice outlet not built"); }
             if (cp.ritual_floating_mana > 0) { EffectOfRitual(st, ip, m); }
             if ((!cp.reduces_spell_color.empty() || !cp.reduces_spell_subtype.empty()) && !order_free) { EffectOfReducer(st, ip, reds, m); }
             if (cp.etb_creates_treasures > 0 || cp.creates_treasures > 0) { EffectOfTreasureMaker(st, ip, m); }
@@ -1691,6 +1782,37 @@ LineModel BuildLine(const LineQuery& q, const BoardModel& bm, const std::vector<
         }
     }
     for (const ReserveDemand& r : q.reserve.demands) { AddBill(r.cost, kReserveTime, -1, r.for_creature, !r.for_creature, m.demands); }
+    if (bm.fodder_outlet.valid())
+    {
+        // An action's named source/victim is not available as an implicit mana sacrifice. Other mana
+        // effects on such bodies need their own lifetime model; the old action must still resolve.
+        for (Source& src : m.srcs)
+        {
+            if (!src.fodder) { continue; }
+            for (int si : ord)
+            {
+                const Step& st = q.steps[static_cast<std::size_t>(si)];
+                if (src.cert_num > 0 && (st.pins.source_id == src.cert_num || st.pins.victim_id == src.cert_num))
+                {
+                    src.until = -1;
+                    m.refusal_unknown = "a declared action claims sacrifice fodder";
+                }
+            }
+        }
+        if (!order_free)
+        {
+            const auto self = std::find_if(m.srcs.begin(), m.srcs.end(), [](const Source& src)
+                { return src.outlet_body && src.until >= 0; });
+            if (self != m.srcs.end())
+            {
+                Choice retire; retire.kind = ChoiceKind::OutletRetire;
+                retire.src = static_cast<int>(self - m.srcs.begin());
+                for (int p = static_cast<int>(ord.size()) - 1; p >= 0; --p)
+                { if (m.pays[static_cast<std::size_t>(p)] != 0) { retire.domain.push_back(p); } }
+                if (retire.domain.size() > 1) { m.choices.push_back(std::move(retire)); }
+            }
+        }
+    }
     if (order_free)
     {
         // Record which (anchor) step brings each supply before the times go: the cycle-breaking bound's facts.
@@ -1839,10 +1961,13 @@ constexpr int kUndecided = std::numeric_limits<int>::min();
 void GroupsFor(const LineModel& m, const std::vector<int>& val, std::vector<Group>& groups, std::vector<Demand>& extra)
 {
     groups.clear(); extra.clear();
+    int retire_time = kUndecided;
     std::vector<int> choice_of(m.srcs.size(), -1), window_of(m.srcs.size(), -1), colour_of(m.srcs.size(), -1);
     for (std::size_t c = 0; c < m.choices.size(); ++c)
     {
         const Choice& ch = m.choices[c];
+        if (ch.kind == ChoiceKind::OutletRetire)
+        { if (val[c] != kUndecided) { retire_time = val[c] * kSub; } continue; }
         if (ch.src >= 0)
         {
             (ch.kind == ChoiceKind::AuraWindow ? window_of : ch.kind == ChoiceKind::ColourPick ? colour_of
@@ -1956,7 +2081,17 @@ void GroupsFor(const LineModel& m, const std::vector<int>& val, std::vector<Grou
     }
     for (Group& g : groups)
     {
-        g.until = m.srcs[static_cast<std::size_t>(g.src)].until;
+        const Source& src = m.srcs[static_cast<std::size_t>(g.src)];
+        g.until = src.until;
+        if (src.fodder && retire_time != kUndecided)
+        {
+            if (g.avail > retire_time) { g.cap = 0; }
+            else
+            {
+                g.tap_deadline = retire_time;
+                if (src.outlet_body) { g.avail = std::max(g.avail, retire_time); }
+            }
+        }
         // Cycle-breaking bound: a source the line creates never pays the bill of the step that creates it.
         const int mp = m.srcs[static_cast<std::size_t>(g.src)].made_pos;
         if (m.cycle_break && mp >= 0 && mp < 64) { g.no_pos |= std::uint64_t{ 1 } << mp; }
@@ -1972,8 +2107,10 @@ struct SearchStats
     long long aura_ns = 0, filter_ns = 0;
     long long untap_fires = 0, untap_leaves = 0, untap_ns = 0;
     long long colour_fires = 0, colour_leaves = 0, colour_ns = 0;
+    long long retire_fires = 0, retire_leaves = 0, retire_ns = 0;
     bool capped = false;
 };
+thread_local long long t_retire_fires = 0, t_retire_tries = 0, t_retire_ns = 0;
 
 bool Feasible(const LineModel& m, const std::vector<int>& val)
 {
@@ -2000,7 +2137,7 @@ bool Search(const LineModel& m, std::vector<int>& val, std::size_t c, SearchBudg
     const Choice& ch = m.choices[c];
     const auto t0 = std::chrono::steady_clock::now();
     const long long leaves0 = ss.leaves;
-    (ch.kind == ChoiceKind::AuraWindow ? ss.aura_fires : ch.kind == ChoiceKind::FilterMode ? ss.filter_fires
+    (ch.kind == ChoiceKind::OutletRetire ? ss.retire_fires : ch.kind == ChoiceKind::AuraWindow ? ss.aura_fires : ch.kind == ChoiceKind::FilterMode ? ss.filter_fires
      : ch.kind == ChoiceKind::ColourPick ? ss.colour_fires : ss.untap_fires) += 1;
     bool found = false;
     // A filter host in its FED mode taps at its activation: its aura window is moot, so only one value is tried.
@@ -2016,7 +2153,12 @@ bool Search(const LineModel& m, std::vector<int>& val, std::size_t c, SearchBudg
     }
     if (!found) { val[c] = kUndecided; }
     const long long ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count();
-    if (ch.kind == ChoiceKind::AuraWindow) { ss.aura_leaves += ss.leaves - leaves0; ss.aura_ns += ns; }
+    if (ch.kind == ChoiceKind::OutletRetire)
+    {
+        ss.retire_leaves += ss.leaves - leaves0; ss.retire_ns += ns;
+        ++t_retire_fires; t_retire_tries += ss.leaves - leaves0; t_retire_ns += ns;
+    }
+    else if (ch.kind == ChoiceKind::AuraWindow) { ss.aura_leaves += ss.leaves - leaves0; ss.aura_ns += ns; }
     else if (ch.kind == ChoiceKind::FilterMode) { ss.filter_leaves += ss.leaves - leaves0; ss.filter_ns += ns; }
     else if (ch.kind == ChoiceKind::ColourPick) { ss.colour_leaves += ss.leaves - leaves0; ss.colour_ns += ns; }
     else { ss.untap_leaves += ss.leaves - leaves0; ss.untap_ns += ns; }
@@ -2065,6 +2207,7 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
         for (std::size_t l = 0; l < g.lanes.size(); ++l)
             for (const auto& [j, u] : sol.use[gi][l]) { (void)u; const int p = dem[static_cast<std::size_t>(j)].pos; if (p >= 0) { pos = std::min(pos, p); } }
         if (g.fed_pos >= 0) { pos = std::min(pos, g.fed_pos); }
+        if (pos != kNever && g.tap_deadline != kNever) { pos = std::min(pos, PosOfTime(g.tap_deadline)); }
         // A source that is untapped later in the line must be TAPPED by then (its units float), or the untap returns
         // nothing: its first tap goes no later than the untap's step.
         if (!g.untap)
@@ -2077,6 +2220,7 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
         if (is_float) { pos = src.avail == 0 || src.prepass ? -1 : PosOfTime(src.avail); }
         if (pos == kNever || pos >= static_cast<int>(n)) { continue; }
         TurnSolver::PreTap t; t.name = src.name; t.num = src.cert_num > 0 ? src.cert_num : 0; t.color = -1;
+        t.sac_fodder = src.fodder;
         std::vector<int> combo;
         int alt_used[kMaxAlt] = {}, alt_cap[kMaxAlt] = {}, alt_first[kMaxAlt];
         std::fill(std::begin(alt_first), std::end(alt_first), -1);
@@ -2154,7 +2298,8 @@ void BuildCertificate(const LineQuery& q, const LineModel& m, const std::vector<
         for (std::size_t l = 0; l < g.lanes.size(); ++l)   // a unit through a creature-only face: the restricted route
         { if (g.lanes[l].creature_only && !sol.use[gi][l].empty()) { tp.creature_route = true; } }
         cert.per_step[static_cast<std::size_t>(pos)].taps.push_back(tp);
-        tap_key[static_cast<std::size_t>(pos)].push_back(g.fed_k);
+        // Eat other bodies before the selected outlet itself; a fed converter may then spend that float.
+        tap_key[static_cast<std::size_t>(pos)].push_back(g.fed_k >= 0 ? g.fed_k + 2 : src.outlet_body ? 1 : 0);
         if (src.one_shot) { ++v.obj.one_shots; }
         if (src.attacker) { ++v.obj.attackers; }
     }
@@ -2524,22 +2669,55 @@ public:
 private:
     // One realised order, every choice at its FIRST domain value (the latest Aura window, the first filter mode, ...):
     // one flow, no branching. Payable carries the certificate.
-    Verdict DirectLeaf(const LineQuery& q, const LineModel& m, const std::vector<int>& ord, bool* ok)
+    Verdict DirectLeaf(const LineQuery& q, const LineModel& m, const std::vector<int>& ord, bool* ok, SearchStats& ss)
     {
         Verdict v;
         std::vector<int> val(m.choices.size(), kUndecided);
         for (std::size_t c = 0; c < m.choices.size(); ++c) { if (!m.choices[c].domain.empty()) { val[c] = m.choices[c].domain.front(); } }
         std::vector<Group> gs; std::vector<Demand> extra;
-        GroupsFor(m, val, gs, extra);
-        std::vector<Demand> dem = m.demands; dem.insert(dem.end(), extra.begin(), extra.end());
-        long long need = 0, cap = 0;
-        for (const Demand& x : dem) { need += x.amount; }
-        for (const Group& g : gs) { cap += g.cap; }
-        if (need > cap) { *ok = false; v.kind = Verdict::Unpayable; return v; }
-        const Solved sol = q.want_cert ? RunFlow(gs, dem, /*use_cost=*/true, /*want_use=*/true, m.energy)
-                                       : RunFlow(gs, dem, /*use_cost=*/false, /*want_use=*/false, m.energy);
-        *ok = sol.ok;
-        if (!sol.ok) { v.kind = Verdict::Unpayable; return v; }
+        std::vector<Demand> dem;
+        Solved sol;
+        bool short_total = false;
+        auto attempt = [&]()
+        {
+            GroupsFor(m, val, gs, extra);
+            dem = m.demands; dem.insert(dem.end(), extra.begin(), extra.end());
+            long long need = 0, cap = 0;
+            for (const Demand& x : dem) { need += x.amount; }
+            for (const Group& g : gs) { cap += g.cap; }
+            short_total = need > cap;
+            if (short_total) { return false; }
+            sol = q.want_cert ? RunFlow(gs, dem, /*use_cost=*/true, /*want_use=*/true, m.energy)
+                              : RunFlow(gs, dem, /*use_cost=*/false, /*want_use=*/false, m.energy);
+            return sol.ok;
+        };
+        *ok = attempt();
+        // Usually the outlet survives to the final bill: no extra flow. If that timing cannot pay,
+        // try earlier retirement cuts, keeping every other choice fixed. This can launch a ritual or
+        // convert the old bodies up front, but never spends bodies born after the outlet is gone.
+        if (!*ok && !short_total)
+        {
+            for (std::size_t c = 0; c < m.choices.size(); ++c)
+            {
+                const Choice& ch = m.choices[c];
+                if (ch.kind != ChoiceKind::OutletRetire) { continue; }
+                const auto t0 = std::chrono::steady_clock::now();
+                ++ss.retire_fires; ++t_retire_fires;
+                for (std::size_t k = 1; k < ch.domain.size(); ++k)
+                {
+                    if (q.budget != nullptr && !q.budget->Unlimited() && q.budget->Exhausted())
+                    { ss.capped = true; break; }
+                    if (q.budget != nullptr) { q.budget->Consume(1); }
+                    ++ss.nodes; ++ss.leaves; ++ss.retire_leaves; ++t_retire_tries;
+                    val[c] = ch.domain[k];
+                    if (attempt()) { *ok = true; break; }
+                }
+                const long long ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - t0).count();
+                ss.retire_ns += ns; t_retire_ns += ns;
+                break;
+            }
+        }
+        if (!*ok) { v.kind = ss.capped ? Verdict::Capped : Verdict::Unpayable; return v; }
         v.kind = Verdict::Payable;
         if (q.want_cert) { BuildCertificate(q, m, ord, gs, dem, sol, v); }
         v.stats.choice_points = static_cast<int>(m.choices.size());
@@ -2736,6 +2914,7 @@ private:
         if (ss.untap_fires > 0) { v.stats.uses.push_back(ChoiceUse{ "untap-select", static_cast<int>(ss.untap_fires), ss.untap_leaves, ss.untap_ns }); }
         if (ss.filter_fires > 0) { v.stats.uses.push_back(ChoiceUse{ "filter-mode", static_cast<int>(ss.filter_fires), ss.filter_leaves, ss.filter_ns }); }
         if (ss.colour_fires > 0) { v.stats.uses.push_back(ChoiceUse{ "colour-pick", static_cast<int>(ss.colour_fires), ss.colour_leaves, ss.colour_ns }); }
+        if (ss.retire_fires > 0) { v.stats.uses.push_back(ChoiceUse{ "outlet-retire", static_cast<int>(ss.retire_fires), ss.retire_leaves, ss.retire_ns }); }
         v.stats.leaves = ss.leaves;
         v.stats.units = ss.nodes;
     }
@@ -2828,8 +3007,8 @@ private:
             else
             {
                 bool ok = false;
-                Verdict t = DirectLeaf(q, m, orders[oi], &ok);
-                if (ok) { t.stats.route = oi == 0 ? 2 : 3; return t; }
+                Verdict t = DirectLeaf(q, m, orders[oi], &ok, ss);
+                if (ok || ss.capped) { t.stats.route = oi == 0 ? 2 : 3; FinishStats(t, ss); return t; }
                 if (unmodeled.empty() && !m.refusal_unknown.empty()) { unmodeled = m.refusal_unknown; }
             }
             if (oi == 0 && reorder && !rules_added)
@@ -3328,6 +3507,8 @@ void ResourceOrderStatsDump(const char* job, int gi)
 }
 void ResourceAugmentPrefilterStats(long long& asks, long long& refused, long long& rebuilds, long long& cand_builds)
 { asks = t_aug_asks; refused = t_aug_refused; rebuilds = t_aug_rebuilds; cand_builds = t_aug_cand_builds; }
+void ResourceOutletRetireStats(long long& fires, long long& tries, long long& ns)
+{ fires = t_retire_fires; tries = t_retire_tries; ns = t_retire_ns; }
 
 std::unique_ptr<IPaySolver> MakeResourceSolver() { return std::make_unique<ResourceSolver>(); }
 const std::string& ResourceLastModelKey() { return t_last_key; }

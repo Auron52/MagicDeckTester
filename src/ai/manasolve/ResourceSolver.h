@@ -64,6 +64,8 @@ void ResourceAugmentLandedClear();
 // MTG_RESOURCE_ORDER_SEARCH (diagnostic): print this thread's per-game ordering census ([resource-order-stats]) and clear it.
 void ResourceOrderStatsDump(const char* job, int gi);
 void ResourceAugmentPrefilterStats(long long& asks, long long& refused, long long& rebuilds, long long& cand_builds);
+// Physical work only (memo hits add nothing), including final-plan certificate verification queries.
+void ResourceOutletRetireStats(long long& fires, long long& tries, long long& ns);
 
 const std::string& ResourceLastModelKey();
 std::size_t ResourceMemoSize();

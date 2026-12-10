@@ -17,6 +17,7 @@ DECKS = {
     "sea": "Sea Creatures", "jumbo": "Jumbo Cactuar", "elves": "Elves", "niv": "NivMizzetCombo",
     "edf": "Eldrazi Displacer Flicker", "aa": "Accomplished Alchemist",
     "mirror": "Mirrorwing Dragon",
+    "goblins": "Goblins", "fungus": "Fungus",
 }
 # Keep the established six-deck comparison as the default; additional mechanism probes are opt-in.
 DEFAULT_DECKS = "sea,jumbo,elves,niv,edf,aa"
@@ -248,6 +249,28 @@ def main():
                "per game. play changed = final-state fingerprint or win turn differs from the off arm on the same game. "
                "slower = a later win or a lost win. Average turns and paired d(turn) include every game, with an "
                "unwon game scored as the job's max_turns+1 (default 9); paired change is arm minus off.\n\n")
+    retire_rows = []
+    for k in keys:
+        for arm in arms:
+            name = "%s-%s" % (slug(DECKS[k]), arm)
+            rows = [r for (jn, _), r in games.items() if jn == name]
+            counts = [site(r, "retire") for r in rows if "retire" in r]
+            if counts and sum(c[0] for c in counts):
+                fires, tries, ns = (sum(c[i] for c in counts) for i in range(3))
+                retire_rows.append((DECKS[k], arm, fires, tries, ns / 1e6, fires / len(rows)))
+    if retire_rows:
+        rep.append("Outlet retirement extra search: physical executions only (memo hits add nothing), including "
+                   "certificate verification; time is steady-clock elapsed, not isolated thread CPU. "
+                   "Counters are available in augment mode; unlisted augmented arms used no fallback.\n\n"
+                   "| deck | arm | fires | candidate attempts | elapsed ms | fires/game |\n"
+                   "|---|---|---:|---:|---:|---:|\n")
+        for row in retire_rows:
+            rep.append("| %s | %s | %d | %d | %.1f | %.2f |\n" % row)
+        rep.append("\n")
+    elif any("retire" in row for row in games.values()):
+        rep.append("Outlet retirement extra search: zero physical fallback executions across %d instrumented "
+                   "augmented games (memo hits add nothing).\n\n"
+                   % sum("retire" in row for row in games.values()))
     if counters:
         audit = any(len(t) > 6 for _, _, _, t, _ in counters)
         rep.append("| deck | arm | site | asks | pays | refuses | no verdict | memo hits | solver CPU s | share of arm CPU"
