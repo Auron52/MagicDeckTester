@@ -50,6 +50,11 @@ All of these are pushed to origin.
    - Log: `build/scratch/claude-coin/final_both.log`.
    - Run under `flock build/heavy.lock`, with `MTG_PGO=0 MTG_RSS_CAP_GB=20`.
    - Its main use: confirm the reference stage passes. Expect 0 failing references; the 8 Orchard references are repaired by the fallback.
+   - **RESULT (finished ~11:45 UTC):**
+     - References: 0 failing of 1,070 (`Viewer protocol: 457 ok, 612 repaired, 1 beaten, 0 play-drift, ...`).
+     - Smoke: 249 passed, 38 failed, 4 new. Regression: 406 passed, 61 failed, 9 new. Wall time 2,388 s.
+     - Failing rows: the Orchard decks (Stuffy 11, Creature Giving 10, Hinata 10) plus many non-Orchard rows. The non-Orchard failures are shared mana-payer changes, mostly d0 digest moves; the earlier full audit found those decks neutral or better.
+     - New rows: coinflip 11, coinflip2hg 2.
    - **Do NOT accept GT from this run.** Stuffy and Hinata will change again once the pre-tap fix is in.
 2. **Orchard pre-tap fix**, being done by a Claude subagent on `wip/orchard-pretap`.
    - If it hands off, its notes are in `logs/orchard-pretap/handoff.md` in that worktree. Otherwise read the branch's commits.
