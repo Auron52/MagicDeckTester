@@ -56,6 +56,39 @@ def mean_se(xs):
     return m, math.sqrt(var / n)
 
 
+def read_results(scratch):
+    # Only a job that finished in its own attempt contributes games. A killed job's partial stderr must not
+    # become a deceptively complete comparison when a later attempt reruns the deck.
+    indices = sorted(int(m.group(1)) for name in os.listdir(scratch)
+                     if (m := re.fullmatch(r"batch\.(\d+)\.out", name)))
+    stems = ["batch.%d" % i for i in indices] + ["batch"]
+    games, jobline = {}, {}
+    for stem in stems:
+        outp, errp = [os.path.join(scratch, stem + ext) for ext in (".out", ".err")]
+        if not os.path.exists(outp) or not os.path.exists(errp):
+            continue
+        finished = {}
+        for ln in open(outp, errors="replace"):
+            m = JOBLINE.match(ln.strip())
+            if m:
+                finished[m.group("job")] = m.groupdict()
+        jobline.update(finished)
+        for ln in open(errp, errors="replace"):
+            m = LINE.match(ln.strip())
+            if m:
+                kv = parse_kv(m.group(1))
+                if kv["job"] in finished:
+                    games[(kv["job"], int(kv["ggi"]))] = kv
+    return games, jobline
+
+
+def complete_job(job, games, jobline):
+    name = job["name"]
+    expected = set(range(job["game_index"], job["game_index"] + job["games"]))
+    actual = {gi for (jn, gi) in games if jn == name}
+    return actual == expected and int(jobline.get(name, {}).get("played", 0)) == job["games"]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--name", required=True)
@@ -68,6 +101,8 @@ def main():
     ap.add_argument("--arms", default="off,on")
     ap.add_argument("--env", action="append", default=[], help="KEY=VALUE for both arms")
     ap.add_argument("--report-only", action="store_true")
+    ap.add_argument("--resume", action="store_true",
+                    help="With the same binary/settings, rerun every arm of any incomplete deck; keep finished decks")
     args = ap.parse_args()
     keys = args.decks.split(",")
     scratch = os.path.join(PRIMARY_BUILD, "scratch", "mana-proto-a", "inplay", args.name)
@@ -85,30 +120,55 @@ def main():
                          "flags": ARM_FLAGS[arm]})
     mpath = os.path.join(scratch, "manifest.json")
     outp, errp = os.path.join(scratch, "batch.out"), os.path.join(scratch, "batch.err")
+    if args.resume and args.report_only:
+        ap.error("--resume and --report-only are mutually exclusive")
+    if args.resume or args.report_only:
+        if json.load(open(mpath))["jobs"] != jobs:
+            ap.error("arguments do not match the saved manifest; use the original games, decks, arms and seeds")
     if not args.report_only:
-        json.dump({"jobs": jobs}, open(mpath, "w"), indent=1)
+        run_jobs, run_manifest = jobs, mpath
+        if args.resume:
+            prior, finished = read_results(scratch)
+            incomplete = {j["deck"] for j in jobs if not complete_job(j, prior, finished)}
+            run_jobs = [j for j in jobs if j["deck"] in incomplete]
+            if run_jobs:
+                i = 0
+                while os.path.exists(os.path.join(scratch, "batch.%d.out" % i)):
+                    i += 1
+                for source, ext in ((outp, ".out"), (errp, ".err")):
+                    os.rename(source, os.path.join(scratch, "batch.%d%s" % (i, ext)))
+                run_manifest = os.path.join(scratch, "manifest.resume.json")
+            print("resume: %d jobs across %d incomplete decks" % (len(run_jobs), len(incomplete)))
+        else:
+            if os.path.exists(outp):
+                ap.error("run already exists; use --resume or choose a new --name")
+            json.dump({"jobs": jobs}, open(mpath, "w"), indent=1)
+        if run_jobs:
+            json.dump({"jobs": run_jobs}, open(run_manifest, "w"), indent=1)
         env = dict(os.environ, MTG_MANA_SOLVER_PLAY_STATS="1", MTG_PGO="0")
         if args.audit:
             env["MTG_MANA_SOLVER_PLAY_AUDIT"] = "1"
         for kv in args.env:
             a, b = kv.split("=", 1)
             env[a] = b
-        with open(outp, "w") as so, open(errp, "w") as se:
-            rc = subprocess.run([args.bin, "--batch", mpath, "--threads", str(args.threads)], cwd=ROOT, env=env,
-                                stdout=so, stderr=se).returncode
-        print("batch rc=%d" % rc)
+        if run_jobs:
+            with open(outp, "w") as so, open(errp, "w") as se:
+                rc = subprocess.run([args.bin, "--batch", run_manifest, "--threads", str(args.threads)], cwd=ROOT,
+                                    env=env, stdout=so, stderr=se).returncode
+            print("batch rc=%d" % rc)
+            if rc != 0:
+                open(os.path.join(out_dir, "report.md"), "w").write(
+                    "# INCOMPLETE: `%s`\n\nBatch exited %d; no quality or CPU conclusion. Resume with the same binary/settings.\n"
+                    % (args.name, rc))
+                raise SystemExit(rc if rc > 0 else 128 - rc)
     horizons = {j["name"]: int(j.get("max_turns", 8))
                 for j in json.load(open(mpath))["jobs"]}  # BatchRunner's default is eight turns.
-    games, jobline = {}, {}
-    for ln in open(errp, errors="replace"):
-        m = LINE.match(ln.strip())
-        if m:
-            kv = parse_kv(m.group(1))
-            games[(kv["job"], int(kv["ggi"]))] = kv
-    for ln in open(outp, errors="replace"):
-        m = JOBLINE.match(ln.strip())
-        if m:
-            jobline[m.group("job")] = m.groupdict()
+    games, jobline = read_results(scratch)
+    missing = [j["name"] for j in jobs if not complete_job(j, games, jobline)]
+    if missing:
+        open(os.path.join(out_dir, "report.md"), "w").write(
+            "# INCOMPLETE: `%s`\n\nUnfinished jobs: %s. No quality or CPU conclusion.\n" % (args.name, ", ".join(missing)))
+        raise SystemExit("incomplete measurement: " + ", ".join(missing))
 
     def site(kv, s):
         v = kv.get(s)
@@ -117,6 +177,9 @@ def main():
     rep = ["# Prototype A in play: `%s`\n\n" % args.name,
            "%d games per deck per arm, seeds/game indices from %d, play settings, binary `%s`%s.\n\n"
            % (args.games, args.gi0, args.bin, ", AUDIT on" if args.audit else "")]
+    if any(re.fullmatch(r"batch\.\d+\.out", name) for name in os.listdir(scratch)):
+        rep.append("Resumed measurement: only finished jobs contribute; every arm of an incomplete deck was rerun "
+                   "together, preserving per-deck CPU comparisons.\n\n")
     rep.append("| deck | arm | games | CPU s | CPU vs off | search units (M) | budget binds / game | won | avg turns +- se | "
                "play changed | slower / faster (win turn) | paired d(turn) +- se |\n|---|---|---|---|---|---|---|---|---|---|---|---|\n")
     counters, funnels = [], []
