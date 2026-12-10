@@ -123,6 +123,11 @@ public:
         return hit ? &it->second : nullptr;
     }
 
+    // Stores this thread refused for want of room (a full cap / tier-1 allocation). Observational only: nothing in the
+    // table reads it. MTG_XTURN_M2_FOLD (TurnSolver.cpp, namespace xtfold) serves a recorded rollout only where the
+    // fold-off re-roll would have been a table HIT, so a rollout under which a store was refused is never recorded.
+    inline static thread_local unsigned long long t_store_refusals = 0;
+
     // Records a win turn for a key. The same key always maps to the same value
     // (pure function), so a redundant store is a harmless no-op. A result-neutral cap
     // (MTG_TT_CAP) bounds memory: past the cap we simply stop storing (future lookups
@@ -132,11 +137,13 @@ public:
     {
         if (tier1::On())
         {   // TIER 1: the thread's fixed TT allocation (all live tables), not a RAM-derived per-table cap.
-            if (m_map.find(k) != m_map.end() || !tier1::Fits(tier1::kTT, kWinEntryBytes)) { return; }
+            if (m_map.find(k) != m_map.end()) { return; }
+            if (!tier1::Fits(tier1::kTT, kWinEntryBytes)) { ++t_store_refusals; return; }
         }
         else
         {
             static const std::size_t cap = Cap();
+            if (cap && m_map.size() >= cap && m_map.find(k) == m_map.end()) { ++t_store_refusals; return; }
             if (cap && m_map.size() >= cap) { return; }
         }
         if (m_map.emplace(k, win_turn).second) { Account(kWinEntryBytes); }
@@ -192,12 +199,13 @@ public:
     {
         if (tier1::On())
         {
-            if (m_nowin.find(k) == m_nowin.end() && !tier1::Fits(tier1::kTT, kNoWinEntryBytes)) { return; }
+            if (m_nowin.find(k) == m_nowin.end() && !tier1::Fits(tier1::kTT, kNoWinEntryBytes))
+            { ++t_store_refusals; return; }
         }
         else
         {
             static const std::size_t cap = Cap();
-            if (cap && m_nowin.size() >= cap) { return; }
+            if (cap && m_nowin.size() >= cap) { ++t_store_refusals; return; }
         }
         if (StatsOn()) { NoWinStores().fetch_add(1, std::memory_order_relaxed); }
         std::unordered_map<Key, NoWinEntry, KeyHash>::iterator it = m_nowin.find(k);

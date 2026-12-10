@@ -547,3 +547,42 @@ binary with the fold off reproduces the old lever-on units exactly (s2014 gi12 d
   level). A sound identity that removes CPU work and changes nothing else: DEFAULT ON per the collapse rule.
   OWED (successor): unit tests + scenarios on the serving form, the pooled cross-deck digest/units sample (expected
   identical everywhere since units are unchanged), then commit; second identity (task 4) unmeasured.
+
+## PERF, part 6 (perf agent #6, 2026-12-10 ~08:20-10:40 UTC; handed to Codex mid-task)
+
+Scratch: `build/scratch/claude-donate/{v3,cg,x2}`; binaries `mtg.xf2` (= 733ed98b6), `mtg.xf3` (733ed98b6 + clean-record
+rule + verify instrument). 4 threads max; box load 21-35 on 24 cores, so wall is noise and the CPU measure here is
+CALLGRIND INSTRUCTION COUNTS (exact, contention-free; `perf` has no HW counters under WSL).
+
+### Task 1 -- the serving form (733ed98b6) validated
+Unit tests: fold ON 4764/4764; fold OFF 4763/4764, the one failure (`test_keep_table.cpp:289`, keep-table loader) a
+collision of the two concurrently running `mtg-test` processes in one shared TmpDir -- rerun alone 8/8 pass. Scenarios
+722/722 both ways.
+
+### Task 2/3 -- what the fold actually removes (it removed nothing; it ADDED ~1-2% instructions)
+* **Every served duplicate was already a leaf-table HIT with the fold off.** New verify counters (`mtg.xf3`,
+  `MTG_XTURN_M2_FOLD_VERIFY=1`, the 6 part-5 games): 269,786 servable duplicates, their fold-off re-rolls cost
+  **0 units in total** and moved **no** watermark; 0 tuple mismatches. (The unservable duplicates' re-rolls cost 126,666
+  units, so serving those would NOT be an identity.) The earlier rollout STORED its clean result, so the duplicate's
+  rollout is one BuildSimKey (~5.4K instructions; 830K calls on g12) + one lookup. That is all a serve can save.
+* **Callgrind, fold OFF vs ON (733ed98b6 semantics, `mtg.xf3`), same units and digests:**
+  s5038 gi33 d3 b10 16.256G -> 16.434G Ir (**+1.10%**); s2014 gi12 d3 b10 100.398G -> 102.499G (**+2.09%**).
+  Attribution (g12, inclusive): `BuildDedupKey` 2.31G -> 4.42G -- the fold built the dedup key a SECOND time per armed
+  main-2 candidate (2.33M candidates for 270K serves) instead of reusing the within-list dedup's key.
+* **Not an exact identity by construction either.** `BuildSimKeyBase` bills one `workctr::kSimKey` to the PRICED meter
+  the armed decision ceiling reads (`MTG_DECISION_PRICED_X`, default 100) and bumps `combatpin::t_reads` (the put-bounce
+  fold's clean witness). The fold's extra key build added both per armed candidate, and a serve skipped the hit's key
+  build. Play/units were identical on every game measured, but only because no ceiling or witness happened to bind.
+* **Fix (WIP commit on top, built, NOT yet measured):** (1) the fold reuses the dedup key (built once; muted with the
+  combat-pin witness restored where the dedup is off); (2) a serve replays the hit's trace: `workctr::Inc(kSimKey)`,
+  `++combatpin::t_reads`, the TT lookup/hit telemetry; (3) only CLEAN records are served -- no truncation, bind,
+  condemnation drop, cut-win read, exceeded ceiling, or refused leaf-table store
+  (`TranspositionTable::t_store_refusals`, new observational counter) under the original rollout, and for a no-win the
+  no-win table armed + ungraded stores on -- i.e. exactly when the table holds the entry; `tt != nullptr` required.
+  Expected net: saves ~270K x ~5.4K = ~1.5G Ir on g12 minus ~2.3M map find/insert -- roughly -1%, to be measured.
+* **Task 4 (second identity: the main-1 candidate re-rolls the post-(X, pick) state its main-2 list just scored):** same
+  structure -- at matching sub_depth it is the same leaf-table key, so the re-roll is already a hit; it could save one
+  key build per main-1 candidate at most. Judged NOT worthwhile until the fixed fold's callgrind shows what one served
+  key build is worth in practice.
+* **Donate/Hinata ratio: not measured this session** (the pooled x2 batch was stopped by me after 48 min to rebuild
+  with the fix; its manifest is ready). Last same-run numbers remain parts 2-3 (wall, contended).
