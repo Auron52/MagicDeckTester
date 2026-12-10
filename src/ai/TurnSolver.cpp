@@ -139264,6 +139264,56 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
             return chain;
         }
     }
+    // Finite-budget A/B: try only the exact current round before paying for rollout leaves.
+    // A miss carries no refutation and no measured heuristic-pass cost. The shared budget still
+    // pays for every apply; the ordinary ladder measures its own passes after this spend.
+    // DEFAULT OFF. Unlike MTG_LAZY_LEAF_BUDGETED this never walks p2..depth on a miss.
+    static const bool s_p1_preflight = EnvOn("MTG_LAZY_LEAF_P1_BUDGETED");
+    // Diagnostic selector: 0 = every round, N > 0 = only round N. Real executor roots only, so
+    // selecting round 4 cannot alter an earlier keep/bottom trial's hypothetical fourth round.
+    static const int s_p1_turn = EnvInt("MTG_LAZY_LEAF_P1_TURN", 0);
+    if (s_p1_preflight && allow_chain_tape && depth > 0 && budget && !budget->Unlimited()
+        && g_cs_solver_nest == 0 && g_rollout_nest == 0 && g_fsline_nest == 0
+        && (s_p1_turn <= 0 || state.turn_number == s_p1_turn))
+    {
+        const int p1_old_cut = g_fsl_root_cut;
+        const int p1_old_miss = g_fsl_leafless_miss_depth;
+        const int p1_old_known_miss = g_lazy_known_miss_depth;
+        const bool p1_old_emul = g_fsl_emul_heuristic_commit;
+        const bool p1_old_noreplay = p18::t_noreplay;
+        TranspositionTable p1_tt;   // scalar rollout keys do not tag the forced leaf policy
+        SearchLine p1_line;
+        {
+            struct P1CutRestore
+            {
+                int cut;
+                ~P1CutRestore() { g_fsl_root_cut = cut; }
+            } _p1_cut{p1_old_cut};
+            g_fsl_root_cut = std::min(p1_old_cut > 0 ? p1_old_cut : max_turns + 1,
+                                     state.turn_number);
+            ForceConstantLeafGuard _p1_leaf(true);
+            ConstantLeafPassGuard _p1_stop(true);
+            // Keep the normal root-state scope, deviation passes and complete phase recorder.
+            // max_turns stays unchanged so the physical-turn backstop permits same-round extras.
+            p1_line = FullSearchLine(state, 1, max_turns, second_main, &p1_tt, budget, nullptr);
+        }
+        // The advisory probe must not hand a negative proof or a replay-policy arm to the ladder.
+        g_fsl_leafless_miss_depth = p1_old_miss;
+        g_lazy_known_miss_depth = p1_old_known_miss;
+        g_fsl_emul_heuristic_commit = p1_old_emul;
+        p18::t_noreplay = p1_old_noreplay;
+        if (!p1_line.truncated && p1_line.win_turn == state.turn_number
+            && !p1_line.phases.empty())
+        {
+            // Keep every pre/post phase and breakpoint record. A current-round win is the
+            // objective floor, including searched same-round extra turns (DepthAcrossTurn).
+            g_fsl_leafless_miss_depth = 0;
+            g_fsl_emul_heuristic_commit = false;
+            p18::t_noreplay = false;
+            if (out_committed_depth) { *out_committed_depth = 1; }
+            return p1_line;
+        }
+    }
     static const double s_esc_split   = []{ const char* e = std::getenv("MTG_ESC_SPLIT");
                                             return (e && *e) ? std::atof(e) : -1.0; }();
     SearchBudget  probe_cap_budget;
