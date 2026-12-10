@@ -903,3 +903,16 @@ A parent waiter is armed on the marker.
   Hexcatcher): Merfolk 150 flat +0.007 (se 0.031), 11/10. Reacts to a predicted-future Hexcatcher too early. Next:
   only an on-battlefield Hexcatcher; re-A/B. Default off.
 - Mill: counters paid only with lands untapped after Mill's own turn (OK).
+
+## 12-10 ~21:30 UTC: viewer-proc interim gate MET (wip/duel-viewer-proc-c11 97d3f270f; handoff-v3)
+
+- gate2_c (600 duels): peer == inproc 60/60 off + 60/60 on; fcd57 (scratch + Y's real hidden zones + Y's private pin)
+  == inproc 60/60 + 60/60. The only fcd25 residual (creature_giving e007_g18) is Y's scripted_upkeep_tutor, a private
+  plan pin that NC's ClearPrivatePins removes by construction.
+- Fixes: wished cards (Living Wish -> Vito/Tamanoa) return to the hidden pool; chosen_color/chosen_player in the
+  permanent codec (they sat in padding); extra-turn state + deck_has_islandize exported. Units 4650/4650.
+  CI 7cc02b0ee green; e2a454ddc pending.
+- Next: final gate split == inproc after NC lands on feature/control-mode; then WP10 window split; then human side.
+- Parent note (to the USER): the agent's default "the window split sends the active side's real hand to the
+  responder's process" conflicts with the non-clairvoyance rulings unless that hand is only used to drive the active
+  side's own (pinned) continuation. Surfaced; to be settled with the NC FoV-pin question before the window split.
