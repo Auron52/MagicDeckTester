@@ -95,6 +95,13 @@ def check_replay(path):
     for i, st in enumerate(steps):
         for s in 'AB':
             b = st['boards'][s]
+            # Replays recorded before the fix list a card exiled during the other side's turn twice once it is in the
+            # side's own exile too (own + projected exile overlap). The viewer dedupes it; count it once, as a note.
+            ex = [c['card'] for c in b.get('exile', [])]
+            if len(ex) != len(set(ex)):
+                seen = set()
+                b = dict(b, exile=[c for c in b['exile'] if not (c['card'] in seen or seen.add(c['card']))])
+                notes.append(f'step {i} {s}: exile lists a card twice (pre-fix recorder overlap)')
             cards = own_cards(b)
             nums = [c for _, c in cards]
             dup = {c for c in nums if nums.count(c) > 1}

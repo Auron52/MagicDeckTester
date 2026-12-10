@@ -219,6 +219,8 @@ function thumb(x,opts){ opts=opts||{}; const name=x.cardName||('#'+x.card);
     +`<img loading="lazy" src="${scryImg(name)}" alt="${esc(name)}" onerror="this.style.opacity=.15"/>`
     +(x.pt&&x.isCreature?`<span class="pt">${esc(x.pt)}</span>`:'')+counterBadges(x)+`<em>${esc(name)}</em></span>`; }
 function keyOf(x){ return x.card+'|'+x.cardName; }
+// A card exiled during the other side's turn can be listed twice by older replays (own + projected exile).
+function uniqCards(a){ const seen=new Set(); return (a||[]).filter(c=>!seen.has(c.card) && seen.add(c.card)); }
 function zoneRow(list,opts,prevKeys,hl){ if(!list||!list.length) return '<span class="hint">—</span>';
   return list.map(x=>{ const cls=[]; if(prevKeys && !prevKeys.has(keyOf(x))) cls.push('new'); if(hl&&hl.has(x.card)) cls.push('hl');
     return thumb(x,Object.assign({},opts,{cls:cls.join(' ')})); }).join(''); }
@@ -241,7 +243,7 @@ function sideHtml(side, b, prev, acting, hl){
   const landz = `<div class="zone"><h3>Lands</h3><div class="row">${zoneRow(lands,{sm:true},pk,hl)}</div></div>`;
   const handz = `<div class="zone"><h3>Hand</h3><div class="row">${hand}</div></div>`;
   const mini = `<div class="minizones"><div class="zone"><h3>Graveyard (${(b.graveyard||[]).length})</h3><div class="row">${zoneRow(b.graveyard,{sm:true})}</div></div>`
-    +`<div class="zone"><h3>Exile (${(b.exile||[]).length})</h3><div class="row">${zoneRow(b.exile,{sm:true})}</div></div></div>`;
+    +`<div class="zone"><h3>Exile (${uniqCards(b.exile).length})</h3><div class="row">${zoneRow(uniqCards(b.exile),{sm:true})}</div></div></div>`;
   const inner = side==='B' ? head+handz+mini+landz+perms : head+perms+landz+handz+mini;
   return `<div class="side ${side} ${acting?'acting':''}">${inner}</div>`;
 }
@@ -288,7 +290,11 @@ function renderRight(){
   h+=`<h2>Why (engine trace for this step)</h2>`;
   // An indented line continues the line above it (a [search] header's scored candidates): one box per group.
   const why=[];
-  for(const l of (s.why||[])){ if(/^\s/.test(l) && why.length) why[why.length-1]+='\n'+l; else why.push(l); }
+  for(let l of (s.why||[])){
+    if(/^\[search\]/.test(l)) l=l.replace(/chose  \(/,'chose no cast (');   // an empty PlanDesc = cast nothing
+    else if(/^\s/.test(l) && /  $/.test(l)) l+='(no cast)';
+    if(/^\s/.test(l) && why.length) why[why.length-1]+='\n'+l; else why.push(l);
+  }
   h+= why.length ? why.map(l=>`<div class="why">${esc(l.replace(/ job=\S+ gi=\d+/,''))}</div>`).join('')
                  : `<div class="hint">No engine line for this step. ${isDecision(s)?'A step after the first of a planned line carries none: the [search] lines sit on the first action after the solve.':''}</div>`;
   if(s.text && s.kind!=='TURN') h+=`<div class="why">${esc(s.text)}</div>`;
