@@ -5,6 +5,7 @@
 #include "ai/TurnSolver.h"
 #include "ai/Dominance.h"
 #include "core/EffectHandler.h"
+#include "core/DelayedGainResults.h"
 
 namespace
 {
@@ -489,4 +490,153 @@ TEST_CASE("Source death payload: executor and ApplyPlan register the physical re
         CHECK(n.amount == 3); CHECK(n.next == 0);
         CHECK(state->players[1].life == 20);
     }
+}
+
+TEST_CASE("Delayed gain results: a lock or gain prohibition prevents Remedy replacement")
+{
+    GameState s = LegacyBoard();
+    LegacyPut(s, "Tainted Remedy", 11, 0);
+    SUBCASE("controller-specific lock") { LegacyPut(s, kLegacyLock, 12, 1); }
+    SUBCASE("turn-wide gain prohibition") { s.players_cant_gain_life_this_turn = true; }
+    SUBCASE("player-specific lasting gain prohibition") { s.cant_gain_life_rest_of_game_mask |= 2u; }
+    SUBCASE("static gain prohibition") { LegacyPut(s, "Sunspine Lynx", 12); }
+    const auto prepared = delayedgain::Prepare(s, 1, 3);
+    const std::vector<delayedgain::Result> expected{{0, 0}};
+    REQUIRE(prepared.choices == expected);
+    const auto event = delayedgain::Commit(s, prepared, 0);
+    CHECK(event.gain == 0); CHECK(event.loss == 0);
+    CHECK(s.players[1].life == 20); CHECK_FALSE(s.opponent_lost_life_this_turn);
+}
+
+TEST_CASE("Delayed gain results: replacements and actual-loss flags follow the gaining controller")
+{
+    GameState s = LegacyBoard();
+    int gainer = 1;
+    SUBCASE("opposing gainer") { LegacyPut(s, "Tainted Remedy", 11, 0); }
+    SUBCASE("active gainer") { gainer = 0; LegacyPut(s, "Plague Drone", 11, 1); }
+    const auto prepared = delayedgain::Prepare(s, gainer, 3);
+    const std::vector<delayedgain::Result> expected{{0, 3}};
+    REQUIRE(prepared.choices == expected);
+    const auto event = delayedgain::Commit(s, prepared, 0);
+    CHECK(event.player == gainer); CHECK(event.gain == 0); CHECK(event.loss == 3);
+    CHECK(s.players[gainer].life == 17);
+    CHECK(s.players[gainer].life_gained_this_turn == 0);
+    CHECK(s.opponent_lost_life_this_turn == (gainer == 1));
+}
+
+TEST_CASE("Delayed gain results: every distinct Remedy Bilbo Rhox order is exposed")
+{
+    GameState s = LegacyBoard();
+    LegacyPut(s, "Tainted Remedy", 11, 0);
+    LegacyPut(s, "Bilbo, Birthday Celebrant", 12, 1);
+    LegacyPut(s, "Rhox Faithmender", 13, 1);
+    const auto prepared = delayedgain::Prepare(s, 1, 3);
+    const std::vector<delayedgain::Result> expected{{0, 3}, {0, 4}, {0, 6}, {0, 7}, {0, 8}};
+    REQUIRE(prepared.choices == expected);
+    // The test supplies each explicit legal choice. The primitive chooses none.
+    for (std::size_t i = 0; i < prepared.choices.size(); ++i)
+    {
+        GameState branch = s;
+        const auto event = delayedgain::Commit(branch, prepared, i);
+        CHECK(branch.players[1].life == 20 - expected[i].loss);
+        CHECK(event.loss == expected[i].loss); CHECK(event.gain == 0);
+    }
+    CHECK_THROWS_AS(delayedgain::Commit(s, prepared, prepared.choices.size()), std::logic_error);
+    CHECK(s.players[1].life == 20); // an unbound/stale result does not debit anything
+}
+
+TEST_CASE("Delayed gain results: ordinary gain replacement orders are also choices")
+{
+    GameState s = LegacyBoard();
+    LegacyPut(s, "Bilbo, Birthday Celebrant", 12);
+    LegacyPut(s, "Rhox Faithmender", 13);
+    const auto prepared = delayedgain::Prepare(s, 0, 3);
+    const std::vector<delayedgain::Result> expected{{7, 0}, {8, 0}};
+    REQUIRE(prepared.choices == expected);
+    const auto event = delayedgain::Commit(s, prepared, 0); // explicitly select double then plus
+    CHECK(event.gain == 7); CHECK(event.loss == 0);
+    CHECK(s.players[0].life == 27); CHECK(s.players[0].life_gained_this_turn == 7);
+}
+
+TEST_CASE("Delayed gain results: event snapshot differs from a later triggered gain")
+{
+    GameState s = LegacyBoard();
+    LegacyPut(s, kLegacyLock, 11, 1);
+    const auto event_locks = lifechange::Snapshot(s);
+    s.battlefield.clear(); // the event's own result removed the last lock
+    const auto simultaneous = delayedgain::Prepare(s, 1, 3, &event_locks);
+    const std::vector<delayedgain::Result> blocked{{0, 0}};
+    CHECK(simultaneous.choices == blocked);
+    const auto later = delayedgain::Prepare(s, 1, 3);
+    const std::vector<delayedgain::Result> permitted{{3, 0}};
+    CHECK(later.choices == permitted);
+}
+
+TEST_CASE("Delayed gain results: a lifelink result commits before the life SBA")
+{
+    GameState s = LegacyBoard(); s.own_death_live = true;
+    s.players[0].life = 2;
+    bool remedied = false;
+    SUBCASE("ordinary source lifelink saves lethal self damage") {}
+    SUBCASE("Remedy replaces source lifelink into additional loss")
+    { remedied = true; LegacyPut(s, "Tainted Remedy", 11, 1); }
+    const auto event_locks = lifechange::Snapshot(s);
+    const auto prepared = delayedgain::Prepare(s, 0, 3, &event_locks);
+    REQUIRE(prepared.choices.size() == 1);
+    lifechange::ChangeNoEvents(s, 0, -3, &event_locks); // the same event's damage result
+    const auto deferred = delayedgain::Commit(s, prepared, 0);
+    CHECK(deferred.gain == (remedied ? 0 : 3)); CHECK(deferred.loss == (remedied ? 3 : 0));
+    CHECK(dmgev::SbaCheckpoint(s) == remedied);
+    CHECK(s.players[0].life_gained_this_turn == (remedied ? 0 : 3));
+    CHECK_FALSE(s.opponent_lost_life_this_turn);
+    if (!remedied) { CHECK(s.players[0].life == 2); }
+}
+
+TEST_CASE("Delayed gain results: watcher delivery is deferred until the caller's checkpoint")
+{
+    GameState s = LegacyBoard();
+    SUBCASE("actual gain waits to fire Dina")
+    {
+        LegacyPut(s, "Dina, Soul Steeper", 11);
+        const auto prepared = delayedgain::Prepare(s, 0, 3);
+        const auto event = delayedgain::Commit(s, prepared, 0);
+        CHECK(s.players[0].life == 23); CHECK(s.players[1].life == 20);
+        CHECK_FALSE(s.opponent_lost_life_this_turn);
+        FireLifegainWatchers(s, event.player, event.gain);
+        CHECK(s.players[1].life == 19);
+    }
+    SUBCASE("converted loss waits to fire Exquisite Blood")
+    {
+        LegacyPut(s, "Tainted Remedy", 11); LegacyPut(s, "Exquisite Blood", 12);
+        const auto prepared = delayedgain::Prepare(s, 1, 3);
+        const auto event = delayedgain::Commit(s, prepared, 0);
+        CHECK(s.players[1].life == 17); CHECK(s.players[0].life == 20);
+        FireOppLifeLossWatchers(s, event.player, event.loss);
+        CHECK(s.players[0].life == 23);
+    }
+}
+
+TEST_CASE("Delayed gain results: more than 64 equal replacement instances are retained")
+{
+    GameState s = LegacyBoard();
+    for (int n = 0; n < 65; ++n) { LegacyPut(s, "Bilbo, Birthday Celebrant", 100 + n); }
+    const auto prepared = delayedgain::Prepare(s, 0, 1);
+    const std::vector<delayedgain::Result> expected{{66, 0}};
+    REQUIRE(prepared.choices == expected);
+    const auto event = delayedgain::Commit(s, prepared, 0);
+    CHECK(event.gain == 66); CHECK(s.players[0].life == 86);
+}
+
+TEST_CASE("Delayed gain results: logically paid sources do not replace or prohibit gain")
+{
+    GameState s = LegacyBoard();
+    const int remedy = LegacyPut(s, "Tainted Remedy", 11, 1);
+    const int rhox = LegacyPut(s, "Rhox Faithmender", 12);
+    const int lynx = LegacyPut(s, "Sunspine Lynx", 13);
+    s.battlefield[remedy].pay_sac_eaten = true;
+    s.battlefield[rhox].pay_sac_eaten = true;
+    s.battlefield[lynx].pay_sac_eaten = true;
+    const auto prepared = delayedgain::Prepare(s, 0, 3);
+    const std::vector<delayedgain::Result> expected{{3, 0}};
+    REQUIRE(prepared.choices == expected);
 }

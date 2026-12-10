@@ -99,3 +99,26 @@ still requires searched/viewer CR616 transport and deferred watcher grouping.
 Triple8d5209620 is pushed. CI48656904983 is being watched by session53146/cell33;
 the prior 327-case source-matched target passed after fixing the Mill fixtures to
 recognize the real fetch-entry/activation path. No engine policy was weakened.
+
+### Delayed gain-result primitive — 2026-12-10 22:28 UTC
+Root sole live-source integrator; goal active. Applied the reviewed inert primitive
+proposal2b8d95853bbffdadd14d38b81fc945b29a5998fa5b1e85a3194705d12dae4c94
+as new DelayedGainResults.h plus9cases in existing searing legacy test source.
+Root omits the unused global SpellEffects include and directly includes the helper
+in its tests; removes unused Effect.count. The helper exposes distinct CR616
+numeric outcomes, explicit selected-index commit and deferred actual gain/loss
+records, with pre-replacement life/gain locks. It is UNBUILT and UNWIRED until
+source-matched test completes; current route's Remedy defect stays OPEN. No first
+choice, heuristic, default-off capability or false scheduler closure is introduced.
+Next build regression target in2-slotlane; PRIMARY build/scratch/triple-gain-
+primitive-{build,test}.log/.exit/.pid. Same-type scratch reviewer
+triple_gain_transport audits the primitive and maps full first-live-menu, immediate
+life-result and trigger-lifetime transport. Its narrow timer and root backup apply;
+root owner3/two-hour4 and standby continuity_backup_v2/timer5 remain verified.
+Windows48660897541@ae1684 remains pending behind48656904983; no CI cancellation.
+
+Primitive source-matched build/test completed exit0:348/348cases and2,713,537
+assertions under MTG_RFX_VERIFY=1 and MTG_FAST_SIG_VERIFY=1. This validates the
+inert enumeration/explicit-commit slice only; all three production gain callers
+remain unchanged and Remedy/search/viewer/trigger-scheduler integration remains
+open. Root remains active; scratch transport reviewer continues independently.
