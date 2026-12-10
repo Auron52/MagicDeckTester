@@ -83,7 +83,7 @@ All of these are pushed to origin.
      - Fix: a fed scaled land turns the prune off at that node. Any other consumer keeps colour c open while the pool's surplus of c is below the number of untapped consumers that accept c.
      - Checks: full `mtg-test` 4750/4750 on Linux. The 300-Treasure game (seed 920184 gi 184, d3 b10) finishes in 28 s with no stack overflow.
      - This moves play for decks with float consumers relative to final_both; the step-4 full `--both` covers it.
-     - Windows CI on wip/coin-admit is being watched; confirm it went green.
+     - Windows CI on wip/coin-admit 8bb3bd7c7: run 48539943392. Confirm it went green (`gh run view 48539943392`); if it is red, fix that first.
    - **Before landing, run the full unit target on the final branch** (`./build.sh release -- --target mtg-test`, then `mtg-test`), not only the six-source regression target. The Orchard pre-tap fix must also pass it.
 
 ## Remaining steps, in order
@@ -99,11 +99,17 @@ All of these are pushed to origin.
      - stuffy_regression_d5_s2002 gi38 and hinata2hg gi45 still don't recover at d8 b0. In both the draws differ from T2: the old engine cast Loran's Escape and scried; Hinata 2HG reshuffled with Gamble or Ponder.
      - hinata gi26 was not slower on replay.
    - Coin Flip: seed 1011 gi10 is digest-identical. Seed 3003 gi0 is the same turn with 66,199 → 33,511 units.
-   - `9432537cd` `MTG_HINATA_ORCHARD_TAP_PRUNE` (default ON = unchanged; `=0` lifts Hinata's Orchard `BankManaTap` prune). Its A/B is being run by the Claude session; see the result below.
-     - Known gap: Hinata's per-target discount does not credit a same-plan Orchard Spirit. If the prune is lifted, add a credit like the Act one as a follow-up.
+   - `9432537cd` `MTG_HINATA_ORCHARD_TAP_PRUNE` (default ON = unchanged; `=0` lifts Hinata's Orchard `BankManaTap` prune). **A/B DONE (Claude, 12-10): KEEP THE PRUNE ON.** Same binary (orchard-pretap + 0b74cc568), unseen seeds, `MTG_PGO=0`:
+       | row | prune ON | prune OFF (`=0`) | ms ON / OFF |
+       |---|---|---|---|
+       | d5 s770001 ×200 | 5.48 | 5.51 | 0.96M / 6.82M |
+       | 2HG s771001 ×100 | 5.18 | 5.31 | 0.48M / 6.05M |
+       | d3 s772001 ×100 | 5.41 | 5.53 | 0.30M / 2.09M |
+       ON is faster on every row and 3.4-12.6x cheaper, so it costs no games. The USER ruling ("no cost to Hinata") is met with it ON. Results are in `build/scratch/orchard-pretap/hinab/{on,off}.{out,err}`.
+     - Known gap, moot while the prune is ON: Hinata's per-target discount does not credit a same-plan Orchard Spirit.
    - `0b74cc568` is 47eca971f (the payer CI fix), cherry-picked.
    - Still open: an Orchard tap inside a breakpoint CONTINUATION plan is not hoisted. It made no difference in these games.
-2. **Cherry-pick ea0060cbd and 9432537cd onto `wip/coin-admit`** (it already has 47eca971f). Apply the Hinata prune result below. Run the full `mtg-test` on the result.
+2. **Cherry-pick ea0060cbd and 9432537cd onto `wip/coin-admit`** (it already has 47eca971f). The Hinata prune stays ON (default; nothing to change). Run the full `mtg-test` on the result. orchard-pretap + 0b74cc568 already passed 4752/4752.
 3. **Cherry-pick `wip/km-mull`'s ad9c2513b and 63478edf5.**
    - Expect conflicts in `test/regression_gt.txt` and `test/gt_logs`. Do not hand-merge the numbers.
    - Take either side, rebuild, run `regression.sh --both --deck=keepmana,keepmana2hg`, accept it, then run `python3 test/check_gt_logs.py`.
