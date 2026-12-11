@@ -231,3 +231,22 @@ per-candidate work of nested post-combat lists while retaining that replan.
 The measured T1/bucket policy improves blind quality, but its standard PGO
 cost still fails the 3x gate; keep it default off until a cost-safe
 integration is demonstrated.
+
+## 2026-12-11 Brainstorm put-back cost screen
+
+A blind-resolution mismatch for provider single put-back rules was fixed in
+`6051e3995`: the real-reveal chooser now honors the provider's single choice.
+The Donate single-pair diagnostic was tested with both bucket and generic
+ranking, then removed after held-out slower games. The generic rank reduced
+normal seed-91008 units to 29%/32% and passed a Release same-run cost check
+at 2.54x/2.30x Hinata. Its seed-89008 blind sample improved 27/30 to 29/30
+wins with no slower salts, but a second seed's two ordinary slower hands
+replayed as six slower salts across d3/d5, including a T5 baseline win that
+the single choice missed through T8. Keeping the full fan on turn 1 did not
+repair this; later narrowed search changed the opening plan. The standard
+PGO cost gate and suite admission remain pending a quality-safe reduction.
+See `docs/design/analysis-Donate.md` for the manifests, numbers and traces.
+
+CMC Burn's ten references were replayed on the shared branch: 0/10 search
+shortfalls, three faster search wins. The three new files are already pushed
+in `71d5a305c`.

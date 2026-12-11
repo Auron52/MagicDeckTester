@@ -1213,3 +1213,73 @@ without Persecutor on the board, so mere Persecutor presence does not
 identify all valuable post-combat decisions. The experimental source was
 removed after this result; the deck's current full-second-main behavior is
 unchanged.
+
+### Brainstorm single put-back screen (2026-12-11)
+
+The blind resolution chooser now honors a provider's single Brainstorm
+put-back candidate, as the searched solver already did (`6051e3995`). The
+fix was committed separately from the experimental Donate prune. A default-off
+`MTG_DONATE_PUTBACK_SINGLE` diagnostic tests searching only the first pair in
+the active ranking; human and unpruned play retain the full menu.
+
+With T1 Island/Ponder and strict keep buckets on, the ten-hand seed-91008
+Release screen (`putback-single-screen.*`) compared the current generic
+put-back ranking (A), bucket ranking with the full pair fan (B), and bucket
+ranking with one pair (S). At d3 b10, A/B/S average win turns were
+5.40/5.50/5.50 and search units were 3,131,006/3,025,427/1,005,912.
+At d5 b20, the averages were 5.40/5.50/5.50 and units were
+4,180,440/4,298,849/1,685,053. The one-pair cut saves substantial work,
+but the bucket ranking already loses quality against A in this sample.
+
+The paired known-top-blind run (`putback-single-blind.*`, seed 89008, three
+salts per hand) was stopped after 78 of 180 jobs when the d5 evidence was
+decisive against the *bucket-ranked package*. The 24 completed d5 triples
+average A 5.167, B 5.750, S 5.708 turns, with an unwon game scored as turn
+9. B is slower than A on five salts and faster on one; S is slower on the
+same five and faster on one. Four of the slower salts are A turn 5 against
+an S no-win by turn 8. S uses 12.7% of A's search units on these triples.
+S itself is one salt faster than B and none slower, so these results do not
+isolate the single-candidate cut as the cause of the loss. The bucket-ranked
+single candidate is left OFF. The next screen isolates the cut under the
+existing generic ranking before any cost-gate claim.
+
+### Generic single put-back: fast but loses a held-out line (2026-12-11)
+
+The isolated generic-ranking single-choice arm (G) used only 837,529 and
+1,168,726 units on ten seed-91008 games at d3/d5, versus A's 3,131,006 and
+4,180,440, but averaged 5.60 rather than A's 5.40 turns at both depths.
+Its 120-game seed-89008 known-top-blind replay (`putback-generic-blind-full.*`)
+was better: 29/30 wins and 5.133 mean turns at each depth, versus A's 27/30
+and 5.400; two faster salts, zero slower, and 8.8%/7.4% of A's units.
+
+The full seed-91008 Release cost comparison (`putback-generic-cost.*`, six
+threads, 25 Donate games per arm/depth and 75 Hinata per depth) remained
+under the pinned same-run 3x gate: G averaged 5.32 at both depths versus A
+5.24/5.28, with 2,624,554/4,290,231 units versus A's
+9,194,635/13,398,151. G cost 256,282/427,075 CPU ms in 25 games; Hinata
+cost 303,248/557,448 CPU ms in 75 games, so G/H was **2.54x/2.30x**.
+Ordinary-play games 1 and 4 were each one turn slower at both depths; game
+11 was one turn faster at d5.
+
+The targeted known-top-blind replay of ordinary slower games 1 and 4
+(`putback-generic-slower-blind.*`, three salts, d3/d5) found six slower and
+one faster G salt across 12 pairs. In game 4/salt 2 at d5, A wins T5 and G
+does not win by T8. Their T1 Brainstorms return the same two cards in
+opposite orders: A puts Treasure Cruise on top and draws it T2, G puts a
+surplus Donate on top. A's T3 Brainstorm draws Illusions of Grandeur and
+the T4/T5 Illusions/Donate line wins; G does not find Illusions until T8.
+In game 1/salt 2, both return Donate then Treasure Cruise on T1, but G
+spends Gitaxian Probe T1 while A saves it; A wins T5, G T6. Thus the
+generic single pick can change both the put-back itself and the earlier
+search plan. Keep this arm DEFAULT OFF; the Release cost pass is insufficient
+without resolving these quality losses. A turn-1 full-fan exception is the
+next diagnostic, and no standard PGO gate or suite admission starts yet.
+
+The turn-1 exception (`putback-except-t1-screen.*` and
+`putback-except-t1-slower-blind.*`) left the ten-hand ordinary-play average
+at 5.60 at both depths while using 1,130,945/1,416,503 units. On the
+targeted blind salts it still missed the game-4/salt-2 T5 win at both depths
+and was slower on game 1/salt 2 too. The full turn-1 fan changes nothing
+about the later narrowed lookahead that guides the opening plan. This
+variant is rejected. The experimental single-choice source was removed;
+the required search-cost reduction remains open.
