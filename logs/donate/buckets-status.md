@@ -274,3 +274,10 @@ blind game; they are not caused by this option. The default stays exact.
 CMC Burn's ten references were replayed on the shared branch: 0/10 search
 shortfalls, three faster search wins. The three new files are already pushed
 in `71d5a305c`.
+
+A tied Probe/Brainstorm slot was tried inside the full Donate cast order.
+It recovered the traced hand-5 T5 win, but the current same-binary 20-game
+held-out set averaged 5.30 turns in all three arms (generic, strict order,
+tied cantrips) at both d3/d5. The tie used slightly more units than the
+strict order and abandoned the requested total order. Its source was removed;
+the full order remains DEFAULT OFF. Details: `analysis-Donate.md`.
