@@ -100,7 +100,7 @@ struct PlanCertAcc { long long asks = 0, payable = 0, pass = 0, order = 0, faile
 thread_local PlanCertAcc t_plan_cert;
 struct PlanRepairAcc { long long probes = 0, complete = 0, ns = 0; };
 thread_local PlanRepairAcc t_plan_repair;
-struct PolicyProofAcc { long long asks = 0, pass = 0, ns = 0; };
+struct PolicyProofAcc { long long asks = 0, pass = 0, ns = 0, native_asks = 0, native_pass = 0, native_ns = 0; };
 thread_local PolicyProofAcc t_policy_proof;
 thread_local int t_plan_cert_depth = 0;
 
@@ -129,14 +129,15 @@ namespace
 {
 bool NeedsPolicyProof(const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel)
 {
-    if (!FreshHoldActive() || FreshMintSpendableNow(st, st.active_player_index)) { return false; }
+    if (!FreshHoldActive()) { return false; }
     for (int i : sel)
     {
         const Action& action = acts[static_cast<std::size_t>(i)];
         const CardDefinition* def = action.def != nullptr ? action.def : CardDatabase::Instance().LookupInterned(action.card_name);
         if (def == nullptr || action.kind != Action::Kind::CastFromHand) { continue; }
         if (def->params.creates_treasures > 0
-            || (def->params.etb_creates_treasures > 0 && !EtbTreasureSpendOn())) { return true; }
+            || (def->params.etb_creates_treasures > 0 && !EtbTreasureSpendOn()))
+        { return !FreshMintSpendableNow(st, st.active_player_index); }
     }
     for (const Permanent& permanent : st.battlefield)
     {
@@ -279,7 +280,16 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
     {
         const long long start = NowNs();
         ++t_policy_proof.asks;
-        if (CheckCompleteCertificate(q, v.cert)) { ++t_policy_proof.pass; }
+        // Preserve the ordinary no-drop path, as the final-plan payer does.
+        // The resource model may omit a native source and choose a held mint
+        // even though the ordinary payer completes without spending that mint.
+        const auto ordered = PlanInOrder(q, v.cert.order);
+        ++t_policy_proof.native_asks;
+        const bool ordinary = CheckScript(*q.board, ordered, q.pre_combat, {}, true).ok()
+            && CheckScript(*q.board, ordered, q.pre_combat, {}, true, nullptr, true).ok();
+        t_policy_proof.native_ns += NowNs() - start;
+        if (ordinary) { ++t_policy_proof.native_pass; }
+        if (ordinary || CheckCompleteCertificate(q, v.cert)) { ++t_policy_proof.pass; }
         else { r = -1; }   // one rejected witness is not a proof of impossibility
         t_policy_proof.ns += NowNs() - start;
     }
@@ -610,6 +620,8 @@ void GameEnd(const char* job, int gi, unsigned long long seed)
               + "/" + std::to_string(t_plan_repair.ns);
         line += " policy=" + std::to_string(t_policy_proof.asks) + "/" + std::to_string(t_policy_proof.pass)
               + "/" + std::to_string(t_policy_proof.ns);
+        line += " policy_native=" + std::to_string(t_policy_proof.native_asks) + "/"
+              + std::to_string(t_policy_proof.native_pass) + "/" + std::to_string(t_policy_proof.native_ns);
         std::array<long long, 6> bill;
         ResourceConditionalBillStats(bill);
         line += " bill=";

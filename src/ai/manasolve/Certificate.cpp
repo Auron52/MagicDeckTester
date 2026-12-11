@@ -139,7 +139,8 @@ std::vector<manaoracle::PayOption> ScriptFromSteps(const LineQuery& q, const Cer
 }
 
 CertCheck CheckScript(const GameState& board, const TurnSolver::Plan& plan, bool pre_combat,
-                      const std::vector<manaoracle::PayOption>& script, bool engine_payments, GameState* end_board)
+                      const std::vector<manaoracle::PayOption>& script, bool engine_payments, GameState* end_board,
+                      bool record_continuations)
 {
     const auto t0 = std::chrono::steady_clock::now();
     CertCheck r;
@@ -156,7 +157,8 @@ CertCheck CheckScript(const GameState& board, const TurnSolver::Plan& plan, bool
     g_play_dropped_cast_sink = &r.cast_drops;
     g_act_drop_sink          = &r.act_drops;
     manaoracle::t_hook = r.engine_payments ? nullptr : &h;
-    TurnSolver::ApplyPlan(out, plan, pre_combat);
+    std::vector<Action> records;
+    TurnSolver::ApplyPlan(out, plan, pre_combat, record_continuations ? &records : nullptr);
     manaoracle::t_hook       = saved_hook;
     g_play_dropped_cast_sink = saved_cast;
     g_act_drop_sink          = saved_act;

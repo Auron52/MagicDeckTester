@@ -402,6 +402,31 @@ TEST_CASE("mana admission: copy engines and exempt Treasure preserve their exist
     }
 }
 
+TEST_CASE("mana admission: a rejected mint certificate does not discard a complete ordinary payment")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+    GameState s = Board({ "Forest", "Forest", "Nykthos, Shrine to Nyx" }, { "Gold Rush", "Ignoble Hierarch" });
+    s.players[0].lands_played_this_turn = 1;
+    TurnSolver::Plan p;
+    p.land_decided = true; p.searched_order = true;
+    p.actions = { Cast(s, "Gold Rush"), Cast(s, "Ignoble Hierarch") };
+    GameState ordinary;
+    REQUIRE(manasolve::CheckScript(s, p, true, {}, true, &ordinary).ok());
+    REQUIRE(ordinary.players[0].hand.empty());
+    REQUIRE(ordinary.spells_cast_this_turn - s.spells_cast_this_turn == 2);
+    auto q = manasolve::LineQueryFromPlan(s, p, true);
+    auto solver = manasolve::MakeSolver("resource");
+    auto payment = manasolve::SolveChecked(*solver, q);
+    REQUIRE(payment.kind == manasolve::Verdict::Payable);
+    // The resource model omits this scaled land's free {C} face and uses the
+    // mint instead. The ordinary payer uses that face and keeps the mint held.
+    REQUIRE_FALSE(manasolve::CheckCompleteCertificate(q, payment.cert));
+    CHECK(manasolve::play::AugmentAdmits(manasolve::shadow::Site::Gate, s, p.actions, { 0, 1 }, false));
+}
+
 TEST_CASE("resource solver: spending an untargeted Treasure on an already payable dork retains fewer resources")
 {
     EnsureCards();

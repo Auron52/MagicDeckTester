@@ -82,7 +82,7 @@ std::vector<manaoracle::PayOption> ScriptFromSteps(const LineQuery& q, const Cer
 // the apply ended on.
 CertCheck CheckScript(const GameState& board, const TurnSolver::Plan& plan, bool pre_combat,
                       const std::vector<manaoracle::PayOption>& script, bool engine_payments = false,
-                      GameState* end_board = nullptr);
+                      GameState* end_board = nullptr, bool record_continuations = false);
 
 // The live SAFE hook, on an isolated copy. Recording changes inline continuation behavior;
 // callers certifying a complete plan prove both contexts before installing the same script.
