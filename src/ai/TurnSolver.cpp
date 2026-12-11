@@ -53915,7 +53915,16 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 // WP10e: the whole Wave + Opalescence loop as ONE action (SpellEffects.h WaveLoopSweepOffered; duel only,
                 // loop live, an opponent's creature a target), enumerated FIRST of this Wave's actions. Not in human
                 // play (the viewer offers the single activations).
-                if (!HumanPlayActive() && WaveLoopSweepOffered(state, state.active_player_index, src))
+                // cand11-fix WP10e (MTG_DUEL_MACRO_SEARCH_ONLY, TEMPORARY A/B lever, default OFF = cand11): the macro is
+                // offered only in the ROOT search tree, not to the leaf estimator -- the rollout beyond the horizon
+                // (g_rollout_nest > 0, whose per-turn shallow searches otherwise take it) and the greedy picker
+                // (g_greedy_solve_nest > 0). Trace merfolkturns e014_g11 T2 (depth 1 searched, the rest rollout): the
+                // SAME plan (Plains + Wild Growth + Idyllic Tutor -> Opalescence) had a rollout tail of T9 with the
+                // macro and T7 without, so the root chose Tutor without the ramp (tail T8). Excluding it from the
+                // greedy picker alone left every tail unchanged. Every root-tree node still offers it.
+                static const bool s_macro_search_only = EnvOn("MTG_DUEL_MACRO_SEARCH_ONLY");
+                if (!HumanPlayActive() && !(s_macro_search_only && (g_greedy_solve_nest > 0 || g_rollout_nest > 0))
+                    && WaveLoopSweepOffered(state, state.active_player_index, src))
                 {
                     Action a;
                     a.kind = Action::Kind::ActivatePermAbility;
