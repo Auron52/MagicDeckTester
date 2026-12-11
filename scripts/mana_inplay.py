@@ -18,6 +18,7 @@ DECKS = {
     "edf": "Eldrazi Displacer Flicker", "aa": "Accomplished Alchemist",
     "mirror": "Mirrorwing Dragon",
     "goblins": "Goblins", "fungus": "Fungus",
+    "midburn": "Midrange Burn", "oneburn": "1 Drop Burn", "rwburn": "Modern RW Burn",
 }
 # Keep the established six-deck comparison as the default; additional mechanism probes are opt-in.
 DEFAULT_DECKS = "sea,jumbo,elves,niv,edf,aa"

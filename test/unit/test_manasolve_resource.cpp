@@ -135,6 +135,90 @@ void CheckCertificateTaps(const GameState& s0, const std::vector<Action>& acts, 
 }
 }  // namespace
 
+TEST_CASE("resource solver: earlier damage determines later canonical cast bills")
+{
+    EnsureCards();
+    GameState s = Board({ "Mountain", "Mountain", "Mountain" },
+                        { "Chain Lightning", "Skewer the Critics", "Chandra's Incinerator" });
+    s.players[0].life = s.players[1].life = 20;
+    s.players[0].lands_played_this_turn = 1;
+    s.deck_tracks_noncombat_damage = true;
+    TurnSolver::Plan p;
+    p.land_decided = true;
+    p.searched_order = true;
+    p.actions = { Cast(s, "Chain Lightning"), Cast(s, "Skewer the Critics"), Cast(s, "Chandra's Incinerator") };
+    p.actions[1].has_spectacle = true;
+    GameState ordinary;
+    REQUIRE(manasolve::CheckScript(s, p, true, {}, true, &ordinary).ok());
+    REQUIRE(ordinary.players[0].hand.empty());
+    CHECK(ordinary.noncombat_damage_received_this_turn[1] == 6);
+    auto solver = manasolve::MakeSolver("resource");
+    auto q = manasolve::LineQueryFromPlan(s, p, true);
+    q.order = manasolve::OrderPolicy::Fixed;
+    const auto v = manasolve::SolveChecked(*solver, q);
+    REQUIRE(v.kind == manasolve::Verdict::Payable);
+    CHECK(manasolve::CheckCertificate(q, v.cert).ok());
+    q.augment = true;
+    q.augment_ext = false;
+    q.want_cert = false;   // gates normally omit certificates; conditional bills still require one
+    const auto gate = manasolve::SolveChecked(*solver, q);
+    REQUIRE(gate.kind == manasolve::Verdict::Payable);
+    REQUIRE(gate.cert.script.size() == 3);
+    for (const auto& entry : gate.cert.script) { CHECK(entry.what == "{R}"); }
+    CHECK(manasolve::CheckSafeScript(s, p, true, gate.cert.script));
+    CHECK(manasolve::CheckSafeScript(s, p, true, gate.cert.script, nullptr, true));
+    CHECK(manasolve::ResourceAugmentMayPay(s, p.actions, { 0, 1, 2 }, false, true, 0x42696c6c));
+}
+
+TEST_CASE("resource solver: a conditional bill retains a complete nominal payment")
+{
+    EnsureCards();
+    GameState s = Board({ "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain" },
+                        { "Chandra's Incinerator" });
+    s.deck_tracks_noncombat_damage = true;
+    const auto v = Run(s, { Cast(s, "Chandra's Incinerator") });
+    REQUIRE(v.kind == manasolve::Verdict::Payable);
+    REQUIRE(v.cert.script.size() == 1);
+    CHECK(v.cert.script.front().what == "{5}{R}");
+    CHECK(std::none_of(v.stats.uses.begin(), v.stats.uses.end(), [](const auto& use)
+        { return use.kind == "bill-relaxation"; }));
+}
+
+TEST_CASE("resource solver: conditional bills are proved on the actual engine board")
+{
+    EnsureCards();
+    GameState s = Board({ "Mountain", "Mountain", "Mountain" },
+                        { "Skewer the Critics", "Chandra's Incinerator" });
+    s.players[0].life = 20; s.players[1].life = 16;
+    s.deck_tracks_noncombat_damage = true;
+    s.opponent_lost_life_this_turn = true;
+    s.noncombat_damage_received_this_turn[1] = 4;
+    TurnSolver::Plan p;
+    p.land_decided = true; p.searched_order = true;
+    p.actions = { Cast(s, "Skewer the Critics"), Cast(s, "Chandra's Incinerator") };
+    p.actions[0].has_spectacle = true;
+    SUBCASE("nominal pinned bills") {}
+    SUBCASE("optimistically discounted pinned bills")
+    {
+        for (Action& action : p.actions) { action.cost = ManaCost{}; action.cost.red = 1; }
+    }
+    auto q = manasolve::LineQueryFromPlan(s, p, true);
+    q.order = manasolve::OrderPolicy::Fixed;
+    q.augment = true; q.augment_ext = false; q.want_cert = false;
+    auto solver = manasolve::MakeSolver("resource");
+    REQUIRE(manasolve::SolveChecked(*solver, q).kind == manasolve::Verdict::Payable);
+    // The mana sources and pinned nominal bills are identical. These engine
+    // counters are beyond the resource memo key; the first proof must not be reused.
+    s.players[1].life = 20;
+    s.opponent_lost_life_this_turn = false;
+    s.noncombat_damage_received_this_turn[1] = 0;
+    const auto refused = manasolve::SolveChecked(*solver, q);
+    CHECK(refused.kind == manasolve::Verdict::Unmodeled);
+    CHECK_FALSE(refused.stats.memo_hit);
+    CHECK(refused.cert.Empty());
+    CHECK_FALSE(manasolve::CheckScript(s, p, true, {}, true).ok());
+}
+
 TEST_CASE("resource solver: plain lands, colours and a refusal")
 {
     EnsureCards();

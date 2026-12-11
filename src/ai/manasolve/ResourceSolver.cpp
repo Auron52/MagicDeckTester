@@ -1,5 +1,5 @@
 // PROTOTYPE A: the resource-time solver. See ResourceSolver.h and docs/design/unified-mana-payment-solver.md §6.
-// Reporting only (the mana-solver spike): no play reads anything here.
+// Used by the default-off mana-solver spike; ordinary admission still answers first.
 //
 // WHERE EACH MECHANIC LIVES (the flexibility record, §9.3 item 5). Every mechanic's mana knowledge is in ONE
 // function below; nothing else in the file names a card parameter:
@@ -1709,6 +1709,30 @@ void ColourPickFor(LineModel& m, int i, int event = -1)
     m.choices.push_back(ch);
 }
 
+// These are lower bounds, never independent cost verdicts. Spectacle uses the
+// canonical alternate bill when its coloured shape matches; damage reduction can
+// remove generic mana. The complete engine replay must realize the selected bill.
+std::optional<ManaCost> OptimisticCastBill(const Step& st, const GameState& state)
+{
+    if (st.kind != StepKind::Cast || st.action.kind != Action::Kind::CastFromHand
+        || st.def == nullptr || st.pins.alt != AltCost::None) { return std::nullopt; }
+    const CardParams& cp = st.def->params;
+    if (!cp.spectacle_cost.has_value() && !cp.cost_less_per_opponent_noncombat_damage)
+    { return std::nullopt; }
+    ManaCost bill = st.pins.cost;
+    if (cp.cost_less_per_opponent_noncombat_damage) { bill.generic = 0; }
+    if (cp.spectacle_cost.has_value())
+    {
+        const ManaCost spectacle = SpectacleLiveCost(*st.def, state);
+        ManaCost printed_shape = st.def->card.m_mana_cost, alternate_shape = *cp.spectacle_cost;
+        printed_shape.generic = alternate_shape.generic = 0;
+        if (printed_shape.ToString() == alternate_shape.ToString())
+        { bill.generic = std::min(bill.generic, spectacle.generic); }
+        else { bill = ManaCost{}; }   // different coloured modes have only the zero lower bound here
+    }
+    return bill;
+}
+
 // THE CYCLE-BREAKING ORDER-FREE BOUND (session 6; MTG_RESOURCE_CYCLE_BOUND, default ON). The order-free bound puts
 // every in-line supply at time 0, so supply a step brings could pay that step's own bill. In every order a step's
 // supply (an in-line source, an Aura's bonus, a scaled dork's growth, an untap event's second taps, a pinned re-tap)
@@ -2862,6 +2886,9 @@ struct MemoEntry { Verdict v; long long units = 0; };
 thread_local std::map<std::string, std::array<long long, 5>> t_order_census;   // MTG_RESOURCE_ORDER_SEARCH (OrderCensus)
 thread_local std::unordered_map<std::string, MemoEntry> t_memo;
 thread_local std::string t_last_key;
+thread_local int t_bill_proof_depth = 0;
+// Physical work, including failed lower-bound witnesses; no reset inside a proof.
+thread_local std::array<long long, 6> t_bill_work{}; // calls, relaxed calls, proofs, relaxed passes, proof ns, relaxed ns
 constexpr std::size_t kMemoMax = 200000;
 
 class ResourceSolver final : public IPaySolver
@@ -2874,6 +2901,8 @@ public:
     bool Relaxed(const LineQuery& q) override
     {
         if (q.steps.empty()) { return true; }
+        for (const Step& st : q.steps)
+        { if (OptimisticCastBill(st, *q.board).has_value()) { return true; } }
         const BoardModel bm = BuildBoard(q);
         if (!bm.hard.empty()) { return true; }
         std::vector<int> ord(q.steps.size());
@@ -2886,6 +2915,96 @@ public:
     }
 
     Verdict Solve(const LineQuery& q) override
+    {
+        const bool conditional = std::any_of(q.steps.begin(), q.steps.end(), [&](const Step& st)
+        { return OptimisticCastBill(st, *q.board).has_value(); });
+        if (!conditional) { return SolveModel(q, true); }
+        if (t_bill_proof_depth > 0)
+        {
+            Verdict v; v.kind = Verdict::Unmodeled;
+            v.unmodeled_reason = "nested conditional bill proof"; return v;
+        }
+        ++t_bill_work[0];
+        LineQuery lower = q;
+        bool cheaper = false;
+        for (Step& st : lower.steps)
+        {
+            if (const auto bill = OptimisticCastBill(st, *q.board))
+            { cheaper |= bill->ToString() != st.pins.cost.ToString(); st.pins.cost = *bill; }
+        }
+        // A proof reads the full engine board, beyond the resource model's key.
+        // Neither this result nor the nominal trial may populate its fast memo.
+        LineQuery nominal = q;
+        nominal.want_cert = lower.want_cert = true;
+        nominal.want_fail_step = false;
+        Verdict first = SolveModel(nominal, false);
+        int proofs = 0;
+        long long proof_ns = 0;
+        std::string why;
+        auto proven = [&](const LineQuery& query, Verdict& verdict)
+        {
+            const auto start = std::chrono::steady_clock::now();
+            ++proofs; ++t_bill_work[2];
+            ++t_bill_proof_depth;
+            const CertCheck strict = CheckCertificate(query, verdict.cert);
+            bool ok = strict.ok();
+            if (ok)
+            {
+                if (verdict.cert.script.empty())
+                {
+                    std::vector<int> entries;
+                    verdict.cert.script = ScriptFromSteps(query, verdict.cert, &entries);
+                    for (std::size_t i = 0; i < entries.size(); ++i)
+                    { verdict.cert.script[i].what = query.steps[static_cast<std::size_t>(entries[i])].pins.cost.ToString(); }
+                }
+                const auto plan = PlanInOrder(query, verdict.cert.order);
+                ok = CheckSafeScript(*query.board, plan, query.pre_combat, verdict.cert.script, &why)
+                    && CheckSafeScript(*query.board, plan, query.pre_combat, verdict.cert.script, &why, true);
+            }
+            else { why = strict.why; }
+            --t_bill_proof_depth;
+            const long long ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count();
+            proof_ns += ns; t_bill_work[4] += ns;
+            return ok;
+        };
+        if (first.kind == Verdict::Payable && proven(nominal, first))
+        { first.stats.uses.push_back({ "bill-proof", proofs, 0, proof_ns }); return first; }
+        if (first.kind == Verdict::Capped) { return first; }
+        if (!cheaper)
+        {
+            if (first.kind == Verdict::Payable)
+            {
+                first.kind = Verdict::Unmodeled;
+                first.unmodeled_reason = "conditional bill witness: " + why;
+                first.cert = Certificate{};
+            }
+            first.stats.uses.push_back({ "bill-proof", proofs, 0, proof_ns });
+            return first;
+        }
+        // One additional invocation of the configured order/choice route with
+        // fixed lower bills. No cost enumeration or retry after a failed witness.
+        ++t_bill_work[1];
+        const auto start = std::chrono::steady_clock::now();
+        Verdict result = SolveModel(lower, false);
+        const long long ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count();
+        t_bill_work[5] += ns;
+        if (result.kind == Verdict::Payable)
+        {
+            if (proven(lower, result)) { ++t_bill_work[3]; }
+            else
+            {
+                result.kind = Verdict::Unmodeled;
+                result.unmodeled_reason = "conditional bill witness: " + why;
+                result.cert = Certificate{};
+            }
+        }
+        result.stats.units += first.stats.units;
+        result.stats.uses.push_back({ "bill-relaxation", 1, 1, ns });
+        result.stats.uses.push_back({ "bill-proof", proofs, 0, proof_ns });
+        return result;
+    }
+
+    Verdict SolveModel(const LineQuery& q, bool memo)
     {
         Verdict v;
         t_last_key.clear();
@@ -2901,7 +3020,7 @@ public:
         if (q.augment && q.want_cert) { KeyInt(key, -3); }
         t_last_key = key;
         auto it = t_memo.find(key);
-        if (it != t_memo.end())
+        if (memo && it != t_memo.end())
         {
             Verdict hit = it->second.v;
             hit.stats.memo_hit = true;
@@ -2922,7 +3041,7 @@ public:
             v.stats.route = route;
         }
         if (TraceOn(*q.board)) { TraceQuery(q, bm, v); }
-        if (v.kind != Verdict::Capped)
+        if (memo && v.kind != Verdict::Capped)
         {
             if (t_memo.size() >= kMemoMax) { t_memo.clear(); }
             t_memo.emplace(bm.key, MemoEntry{ v, v.stats.units });
@@ -3606,6 +3725,8 @@ public:
 // most B + sum y_j, and Feasible refuses when the bills exceed the cap.
 struct AugCand
 {
+    bool cost_proof = false;   // final verdict depends on a fresh whole-engine cost proof
+
     char state = 0;   // 0 = not built yet, 1 = built, 2 = unsafe (disables the prefilter for a subset holding it)
     bool walk_finite = false; // known modeled gain, even if ignored extras keep the subset prefilter conservative
     bool grant = false, hasteable_dork = false;
@@ -3777,7 +3898,10 @@ void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::siz
     if (!b1.hard.empty()) { finish(); return; }
     b1.land_enters_tapped = let;
     const std::vector<int> ord{ 0 };
-    const LineModel m = BuildLine(q1, b1, ord, /*order_free=*/true);
+    LineQuery bounded = q1;
+    if (const auto bill = OptimisticCastBill(bounded.steps[0], st))
+    { bounded.steps[0].pins.cost = *bill; o.cost_proof = true; }
+    const LineModel m = BuildLine(bounded, b1, ord, /*order_free=*/true);
     const Step& st1 = q1.steps[0];
     if (!m.hard_unmodeled.empty() || m.soft_unmodeled.size() != m.omitted_supply_notes
         || (st1.def != nullptr && (!st1.def->params.reduces_spell_color.empty() || !st1.def->params.reduces_spell_subtype.empty())))
@@ -4068,7 +4192,7 @@ static int AugProbeWith(AugPre& P, const GameState& st, const std::vector<Action
             if (u >= P.c.size()) { k.clear(); return -2; }
             if (P.c[u].state == 0) { AugBuildCand(st, acts, u, P); }
             const AugCand& o = P.c[u];
-            if (o.cat < 0) { k.clear(); return -2; }
+            if (o.cat < 0 || o.cost_proof) { k.clear(); return -2; }
             if (o.cat == cat) { k += o.frag; }
         }
     }
@@ -4108,6 +4232,8 @@ void ResourceAugmentPrefilterStats(long long& asks, long long& refused, long lon
 { asks = t_aug_asks; refused = t_aug_refused; rebuilds = t_aug_rebuilds; cand_builds = t_aug_cand_builds; }
 void ResourceOutletRetireStats(long long& fires, long long& tries, long long& ns)
 { fires = t_retire_fires; tries = t_retire_tries; ns = t_retire_ns; }
+
+void ResourceConditionalBillStats(std::array<long long, 6>& out) { out = t_bill_work; }
 
 void ResourceAuraPriorityStats(long long& probes, long long& hits, long long& ns, long long& complete)
 { probes = t_priority_probes; hits = t_priority_hits; ns = t_priority_ns; complete = t_priority_complete; }

@@ -200,6 +200,43 @@ CertCheck CheckScript(const GameState& board, const TurnSolver::Plan& plan, bool
     return r;
 }
 
+// Both complete apply contexts must consume the SAFE script without abandoning it.
+bool CheckSafeScript(const GameState& st, const TurnSolver::Plan& plan, bool pre_combat,
+                     const std::vector<manaoracle::PayOption>& script, std::string* why,
+                     bool record_continuations)
+{
+    TurnSolver::ObserverIsolationScope isolate;
+    RevealLogPause quiet;
+    GameState copy = st;
+    std::vector<std::string> cast_drops, act_drops;
+    std::vector<std::string>* const saved_cast = g_play_dropped_cast_sink;
+    std::vector<std::string>* const saved_act = g_act_drop_sink;
+    g_play_dropped_cast_sink = &cast_drops;
+    g_act_drop_sink = &act_drops;
+    bool abandoned = false;
+    std::size_t served = 0;
+    {
+        manaoracle::RealPayScope pay(copy, script);
+        std::vector<Action> records;
+        TurnSolver::ApplyPlan(copy, plan, pre_combat, record_continuations ? &records : nullptr);
+        abandoned = pay.h.abandoned;
+        served = pay.h.next;
+    }
+    g_play_dropped_cast_sink = saved_cast;
+    g_act_drop_sink = saved_act;
+    const bool ok = !abandoned && served == script.size() && cast_drops.empty() && act_drops.empty()
+                 && copy.players[static_cast<std::size_t>(copy.active_player_index)].life > 0;
+    if (!ok && why != nullptr)
+    {
+        if (abandoned) { *why = "safe payment hook abandoned the certificate"; }
+        else if (served != script.size()) { *why = "safe payment hook served " + std::to_string(served) + "/" + std::to_string(script.size()); }
+        else if (!cast_drops.empty()) { *why = "safe payment dropped cast " + cast_drops.front(); }
+        else if (!act_drops.empty()) { *why = "safe payment dropped activation " + act_drops.front(); }
+        else { *why = "safe payment lost the game"; }
+    }
+    return ok;
+}
+
 CertCheck CheckCertificate(const LineQuery& q, const Certificate& c, GameState* end_board)
 {
     CertCheck r;

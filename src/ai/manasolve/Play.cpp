@@ -91,6 +91,7 @@ long long NowNs()
     return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 thread_local long long t_pf_asks0 = 0, t_pf_ref0 = 0, t_pf_rb0 = 0, t_pf_cb0 = 0;
+thread_local std::array<long long, 6> t_bill0{};
 thread_local long long t_retire_fires0 = 0, t_retire_tries0 = 0, t_retire_ns0 = 0;
 thread_local long long t_priority_probes0 = 0, t_priority_hits0 = 0, t_priority_ns0 = 0, t_priority_complete0 = 0;
 thread_local unsigned long long t_scope = 0, t_scope_next = 0;   // AugScope: the open scope's id (0 = none)
@@ -325,44 +326,6 @@ bool AugmentAdmits(shadow::Site s, const GameState& st, const std::vector<Action
     return AskImpl(s, st, acts, sel, plan_land, /*augment=*/true) == 1;
 }
 
-// A certificate's ordinary replay uses the oracle's strict hook. The live payer uses a SAFE hook that checks
-// each entry's cost label before serving it; prove that exact route on the original start board as well.
-bool SafePlanScriptPass(const GameState& st, const TurnSolver::Plan& plan, bool pre_combat,
-                        const std::vector<manaoracle::PayOption>& script, std::string* why,
-                        bool record_continuations = false)
-{
-    TurnSolver::ObserverIsolationScope isolate;
-    RevealLogPause quiet;
-    GameState copy = st;
-    std::vector<std::string> cast_drops, act_drops;
-    std::vector<std::string>* const saved_cast = g_play_dropped_cast_sink;
-    std::vector<std::string>* const saved_act = g_act_drop_sink;
-    g_play_dropped_cast_sink = &cast_drops;
-    g_act_drop_sink = &act_drops;
-    bool abandoned = false;
-    std::size_t served = 0;
-    {
-        manaoracle::RealPayScope pay(copy, script);
-        std::vector<Action> records;
-        TurnSolver::ApplyPlan(copy, plan, pre_combat, record_continuations ? &records : nullptr);
-        abandoned = pay.h.abandoned;
-        served = pay.h.next;
-    }
-    g_play_dropped_cast_sink = saved_cast;
-    g_act_drop_sink = saved_act;
-    const bool ok = !abandoned && served == script.size() && cast_drops.empty() && act_drops.empty()
-                 && copy.players[static_cast<std::size_t>(copy.active_player_index)].life > 0;
-    if (!ok && why != nullptr)
-    {
-        if (abandoned) { *why = "safe payment hook abandoned the certificate"; }
-        else if (served != script.size()) { *why = "safe payment hook served " + std::to_string(served) + "/" + std::to_string(script.size()); }
-        else if (!cast_drops.empty()) { *why = "safe payment dropped cast " + cast_drops.front(); }
-        else if (!act_drops.empty()) { *why = "safe payment dropped activation " + act_drops.front(); }
-        else { *why = "safe payment lost the game"; }
-    }
-    return ok;
-}
-
 bool PlanCertificateScript(const GameState& st, const TurnSolver::Plan& plan, bool pre_combat,
                            std::vector<manaoracle::PayOption>& script)
 {
@@ -425,13 +388,13 @@ bool PlanCertificateScript(const GameState& st, const TurnSolver::Plan& plan, bo
                 for (std::size_t i = 0; i < script.size() && i < entry_step.size(); ++i)
                 { script[i].what = q.steps[static_cast<std::size_t>(entry_step[i])].pins.cost.ToString(); }
                 std::string safe_why;
-                ok = !script.empty() && SafePlanScriptPass(st, final, pre_combat, script, &safe_why);
+                ok = !script.empty() && CheckSafeScript(st, final, pre_combat, script, &safe_why);
                 // Search records inline continuations; execution does not. Both must
                 // consume this complete script before either is allowed to install it.
                 // Otherwise the search can score the old payer's untapped attackers
                 // while execution taps them to preserve the certificate's Treasures.
                 if (ok)
-                { ok = SafePlanScriptPass(st, final, pre_combat, script, &safe_why, true); }
+                { ok = CheckSafeScript(st, final, pre_combat, script, &safe_why, true); }
                 if (ok) { ++t_plan_cert.pass; if (old_dropped) { ++t_plan_cert.rescued; } }
                 else
                 {
@@ -522,6 +485,7 @@ void GameBegin()
     t_game0 = shadow::ThreadCpuNs();
     t_binds0 = budgetbind::t_binds; t_reads0 = budgetbind::t_reads;
     ResourceAugmentPrefilterStats(t_pf_asks0, t_pf_ref0, t_pf_rb0, t_pf_cb0);
+    ResourceConditionalBillStats(t_bill0);
     ResourceOutletRetireStats(t_retire_fires0, t_retire_tries0, t_retire_ns0);
     ResourceAuraPriorityStats(t_priority_probes0, t_priority_hits0, t_priority_ns0, t_priority_complete0);
 }
@@ -594,6 +558,11 @@ void GameEnd(const char* job, int gi, unsigned long long seed)
               + std::to_string(t_plan_cert.old_drop) + "/" + std::to_string(t_plan_cert.rescued);
         line += " repair=" + std::to_string(t_plan_repair.probes) + "/" + std::to_string(t_plan_repair.complete)
               + "/" + std::to_string(t_plan_repair.ns);
+        std::array<long long, 6> bill;
+        ResourceConditionalBillStats(bill);
+        line += " bill=";
+        for (std::size_t i = 0; i < bill.size(); ++i)
+        { line += (i ? "/" : "") + std::to_string(bill[i] - t_bill0[i]); }
         long long rf = 0, rt = 0, rn = 0;
         ResourceOutletRetireStats(rf, rt, rn);
         line += " retire=" + std::to_string(rf - t_retire_fires0) + "/" + std::to_string(rt - t_retire_tries0)

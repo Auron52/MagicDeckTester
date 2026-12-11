@@ -84,6 +84,12 @@ CertCheck CheckScript(const GameState& board, const TurnSolver::Plan& plan, bool
                       const std::vector<manaoracle::PayOption>& script, bool engine_payments = false,
                       GameState* end_board = nullptr);
 
+// The live SAFE hook, on an isolated copy. Recording changes inline continuation behavior;
+// callers certifying a complete plan prove both contexts before installing the same script.
+bool CheckSafeScript(const GameState& board, const TurnSolver::Plan& plan, bool pre_combat,
+                     const std::vector<manaoracle::PayOption>& script, std::string* why = nullptr,
+                     bool record_continuations = false);
+
 // Check a Payable verdict's certificate against the query (the form is picked as described at the top).
 CertCheck CheckCertificate(const LineQuery& q, const Certificate& c, GameState* end_board = nullptr);
 

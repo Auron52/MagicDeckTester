@@ -2,8 +2,8 @@
 // PROTOTYPE A of the mana-payment redesign spike: the RESOURCE-TIME SOLVER
 // (docs/design/unified-mana-payment-solver.md §6, §9.2 row A). Registered as MTG_MANA_SHADOW=resource.
 //
-// NOTHING HERE CHANGES PLAY. The solver reads a const board and a LineQuery and returns a Verdict; no engine path
-// reads it. It never copies or mutates the board.
+// The default-off augment path reads these verdicts. The resource flow reads a const board; conditional bills
+// additionally require isolated strict and SAFE engine replays. The caller's board is never mutated.
 //
 // SHAPE (one sentence per part; the .cpp's section headers follow the same order):
 //   * BOARD MODEL   -- every untapped source the controller has, as a Source: lanes of units (colour mask, tags,
@@ -23,6 +23,7 @@
 //   * MEMO          -- one per thread; key = the serialized model + line, so whatever the solver reads is keyed.
 #include "LineQuery.h"
 
+#include <array>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -77,6 +78,9 @@ void ResourceOrderStatsDump(const char* job, int gi);
 void ResourceAugmentPrefilterStats(long long& asks, long long& refused, long long& rebuilds, long long& cand_builds);
 // Physical work only (memo hits add nothing), including final-plan certificate verification queries.
 void ResourceOutletRetireStats(long long& fires, long long& tries, long long& ns);
+// Engine-proved conditional bills: calls / extra solver calls / proofs / relaxed
+// passes / proof elapsed ns / extra-solver elapsed ns. Counts physical work only.
+void ResourceConditionalBillStats(std::array<long long, 6>& out);
 void ResourceAuraPriorityStats(long long& probes, long long& hits, long long& ns, long long& complete);
 
 const std::string& ResourceLastModelKey();
