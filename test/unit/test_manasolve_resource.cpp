@@ -1051,6 +1051,60 @@ TEST_CASE("resource solver: spending an untargeted Treasure on an already payabl
     // searching. Its payment remains expressible; no new policy or cast-order branch.
 }
 
+TEST_CASE("resource solver: reviewed literal Gold Rush orders use existing mint arrivals")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    GameState s;
+    std::vector<std::string> names;
+    std::string land;
+    int target = 2;
+    SUBCASE("Forest and Hierarch fund a mint before Mystic")
+    {
+        s = Board({ "Forest", "Ignoble Hierarch" }, { "Gold Rush", "Elvish Mystic" });
+        names = { "Gold Rush", "Elvish Mystic" };
+    }
+    SUBCASE("Forest and Mystic fund a mint before Hierarch")
+    {
+        s = Board({ "Forest", "Elvish Mystic" }, { "Gold Rush", "Ignoble Hierarch" });
+        names = { "Gold Rush", "Ignoble Hierarch" };
+    }
+    SUBCASE("the mint funds Heroism before its own token arrives")
+    {
+        s = Board({ "Gruul Turf", "Ignoble Hierarch", "Elvish Mystic" },
+                  { "Gold Rush", "Frontline Heroism" });
+        names = { "Gold Rush", "Frontline Heroism" };
+        target = 3;
+    }
+    SUBCASE("a declared land and consecutive mints fund Mystic")
+    {
+        s = Board({ "Game Trail", "Ignoble Hierarch" },
+                  { "Gold Rush", "Gold Rush", "Elvish Mystic", "Mountain" });
+        names = { "Gold Rush", "Gold Rush", "Elvish Mystic" };
+        land = "Mountain";
+    }
+    s.players[0].life = s.players[1].life = 20;
+    TurnSolver::Plan p;
+    p.land_decided = true;
+    p.land_to_play = land;
+    p.searched_order = true;
+    p.freshmode_choice = 1; // legal inspection, not a new autonomous order or spending rule
+    int mint = 0;
+    for (const std::string& name : names)
+    {
+        Action a = Cast(s, name.c_str());
+        if (name == "Gold Rush") { a.enchant_target = target; a.hand_index = mint++; }
+        p.actions.push_back(a);
+    }
+    auto q = manasolve::LineQueryFromPlan(s, p, true);
+    q.order = manasolve::OrderPolicy::Fixed;
+    manasolve::ResourceMemoClear();
+    auto solver = manasolve::MakeSolver("resource");
+    auto v = manasolve::SolveChecked(*solver, q);
+    REQUIRE_MESSAGE(v.kind == manasolve::Verdict::Payable, v.unmodeled_reason);
+    CHECK(manasolve::CheckCompleteCertificate(q, v.cert));
+}
+
 TEST_CASE("resource solver: ignored extra copies do not unbound the walk")
 {
     EnsureCards();
