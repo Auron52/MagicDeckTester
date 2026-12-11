@@ -7047,10 +7047,141 @@ static bool HinataOrchardJointEvalOn()
     return heurarm::Flag(heurarm::HINATA_ORCHARD_JOINT_EVAL, on);
 }
 
+static bool HinataPayoffOrchardPrepOn()
+{
+    static const bool on = EnvOn("MTG_HINATA_PAYOFF_ORCHARD_PREP"); // DEFAULT OFF; measured proposal
+    return heurarm::Flag(heurarm::HINATA_PAYOFF_ORCHARD_PREP, on)
+        && !HumanPlayActive() && !DecisionUnpruned();
+}
+
+bool HinataProvider::UsesAutomaticOrchardPreparations() const { return HinataPayoffOrchardPrepOn(); }
+
+bool HinataProvider::RestrictsSelectedPrefixActions() const { return HinataPayoffOrchardPrepOn(); }
+
+bool HinataProvider::SelectedPrefixActionsAllowed(const GameState& prefix, const std::vector<Action>& cands,
+    const std::vector<int>& sel, bool) const
+{
+    if (!HinataPayoffOrchardPrepOn() || HinataInPlay(prefix)) { return true; }
+    bool bank = false, soulfire = false;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        bank = bank || (a.kind == Action::Kind::BankManaTap && a.card_name == "Forbidden Orchard");
+        const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        soulfire = soulfire || (a.kind == Action::Kind::CastFromHand && d != nullptr
+                               && d->params.damage_equals_top_mv);
+    }
+    // Before Hinata, retain the legal pre-declaration Spirit for a selected
+    // Soulfire, rather than fanning idle banks merely because it is in hand.
+    return !bank || soulfire;
+}
+
+bool HinataProvider::CollectedOrchardTailAllowed(const GameState& prefix,
+    const std::vector<Action>& tail, bool) const
+{
+    if (!HinataPayoffOrchardPrepOn() || HinataInPlay(prefix)) { return true; }
+    for (const Action& a : tail)
+    {
+        const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (a.kind == Action::Kind::CastFromHand && d != nullptr
+            && d->params.damage_equals_top_mv) { return true; }
+    }
+    return false;
+}
+
+bool HinataProvider::AutomaticOrchardPreparations(const GameState& s, bool pre,
+    const Card& payoff, const std::vector<Action>& legal_taps,
+    std::vector<std::vector<Action>>& preparations) const
+{
+    preparations.clear();
+    if (!HinataPayoffOrchardPrepOn() || pre || !HinataInPlay(s)) { return false; }
+    const CardDefinition* pd = CardDatabase::Instance().LookupCached(payoff);
+    if (pd == nullptr
+        || !(pd->params.damage_equals_top_mv || IsCrackleCountSpell(*pd) || pd->params.damage_divided))
+    { return false; }
+    // Only the immutable coloured pips are known before target/X variants.
+    // They are a necessary admission test, not a selected-suffix payment proof.
+    // The prepared-board collector and actual payer validate the complete bill.
+    ManaCost bill = EffectiveSpellCost(*pd, s);
+    bill.generic = 0;
+    // The provider offers concrete colour-count allocations for every certified
+    // Orchard. A first-success payment query's used sources/faces are not forced
+    // choices: it can waste an Orchard on surplus W before paying RRR elsewhere.
+    // Keep actual U/R alternatives across unknown reveals, with no recolouring
+    // at spend time. Canonical physical order and tapping all supported sources
+    // are named provider prunes; their quality and cost remain measured gates.
+    std::vector<int> sources;
+    std::string colors;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index || p.tapped
+            || p.card.m_name != "Forbidden Orchard") { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || ManaProducedPerTap(*d) != 1 || LandAuraBonus(s, p) != 0) { continue; }
+        const HumanPreTapOffer offer = HumanPreTapOfferFor(s, p);
+        if (offer.route != HumanPreTapOffer::Route::Plain || offer.sacrifice) { continue; }
+        sources.push_back(p.card.m_number);
+    }
+    std::sort(sources.begin(), sources.end());
+    // legal_taps already carries CollectBankManaActions' demanded-colour fold.
+    // Four W/U/R sources have fifteen count allocations; an explicit full-face
+    // oracle may expose more, and each literal board needs its own collector.
+    for (char face : std::string("URWBG"))
+    {
+        bool all = !sources.empty();
+        for (int source : sources)
+        {
+            all = all && std::any_of(legal_taps.begin(), legal_taps.end(), [&](const Action& tap)
+                { return tap.sac_source_id == source && tap.chosen_float_color == std::string(1, face); });
+        }
+        if (all) { colors.push_back(face); }
+    }
+    std::vector<int> counts(colors.size(), 0);
+    std::function<void(std::size_t, int)> assign = [&](std::size_t slot, int left)
+    {
+        if (slot == colors.size())
+        {
+            if (left != 0) { return; }
+            std::vector<Action> taps;
+            std::size_t source_index = 0;
+            for (std::size_t c = 0; c < colors.size(); ++c)
+            {
+                for (int k = 0; k < counts[c]; ++k)
+                {
+                    const int source = sources[source_index++];
+                    for (const Action& tap : legal_taps)
+                    {
+                        if (tap.sac_source_id == source && tap.chosen_float_color == std::string(1, colors[c]))
+                        { taps.push_back(tap); taps.back().eval = -1; break; }
+                    }
+                }
+            }
+            if (taps.empty()) { return; }
+            std::sort(taps.begin(), taps.end(), [](const Action& a, const Action& b)
+                { return a.sac_source_id < b.sac_source_id; });
+            GameState prepared = s;
+            if (!TurnSolver::ApplyOrchardPreCastTaps(prepared, taps)) { return; }
+            // Query on a copy only. Its additional taps and flexible bookkeeping
+            // are discarded; the returned preparation owns literal Orchard faces.
+            GameState paid = prepared;
+            ManaPool leftover, produced;
+            BtFlexCollectScope collect(true);
+            if (!TapForCostBacktrack(paid, bill, false, prepared.floating_mana,
+                nullptr, nullptr, &leftover, 0, -1, 0, &produced)) { return; }
+            preparations.push_back(std::move(taps));
+            return;
+        }
+        for (int k = left; k >= 0; --k) { counts[slot] = k; assign(slot + 1, left - k); }
+    };
+    if (!colors.empty()) { assign(0, static_cast<int>(sources.size())); }
+    return !preparations.empty();
+}
+
 int HinataProvider::BankManaTapEval(const GameState& s, const Permanent& source,
                                    const CardDefinition* def, bool is_pre_combat) const
 {
-    if (HinataOrchardJointEvalOn() && def != nullptr && def->params.taps_spawn_opp_token)
+    if ((HinataOrchardJointEvalOn() || HinataPayoffOrchardPrepOn())
+        && def != nullptr && def->params.taps_spawn_opp_token)
     { return -1; }
     return DeckProvider::BankManaTapEval(s, source, def, is_pre_combat);
 }
@@ -7093,7 +7224,9 @@ bool HinataProvider::CollectedActionAllowed(const GameState& s, const Action& a,
     // MTG_HINATA_ORCHARD_TAP_PRUNE (DEFAULT ON; =0 lifts every part of this provider prune).
     static const bool s_prune = EnvOn("MTG_HINATA_ORCHARD_TAP_PRUNE", true);
     if (!s_prune) { return true; }
-    if (HinataOrchardJointEvalOn() && a.kind == Action::Kind::BankManaTap
+    if (HinataPayoffOrchardPrepOn() && HinataInPlay(s)
+        && a.kind == Action::Kind::BankManaTap && a.card_name == "Forbidden Orchard") { return false; }
+    if ((HinataOrchardJointEvalOn() || HinataPayoffOrchardPrepOn()) && a.kind == Action::Kind::BankManaTap
         && a.card_name == "Forbidden Orchard")
     {
         // Offer the joint line with a real Soulfire payoff in hand. An extra

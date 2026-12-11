@@ -3725,6 +3725,20 @@ public:
     // and before Needle Drop and Skewer the Critics").
     virtual bool HoistsFaceGraveyardDamage(const GameState& s) const { (void)s; return false; }
     virtual bool RestrictsCollectedActions() const { return false; }
+    // A provider-owned, concrete preparation for a particular physical payoff.
+    // The host replays these legal mana activations BEFORE collecting targets and
+    // prices; it never interprets a colour mask as floated mana. False defers the
+    // choice to the ordinary menu. No mutation of the entry board is permitted.
+    virtual bool UsesAutomaticOrchardPreparations() const { return false; }
+    // Judge a tail collected after an explicit Orchard prefix. Unlike the
+    // subset hook, these taps are already owned outside the tail's actions.
+    virtual bool CollectedOrchardTailAllowed(const GameState& prefix,
+        const std::vector<Action>& tail, bool is_pre_combat) const
+    { (void)prefix; (void)tail; (void)is_pre_combat; return true; }
+    virtual bool AutomaticOrchardPreparations(const GameState& s, bool is_pre_combat,
+        const Card& payoff, const std::vector<Action>& legal_taps,
+        std::vector<std::vector<Action>>& preparations) const
+    { (void)s; (void)is_pre_combat; (void)payoff; (void)legal_taps; (void)preparations; return false; }
     // OffersLandDeferral -- may the PRE-combat enumeration offer the plans that play NO land while the drop is
     // open and a land is in hand (defer to main 2 / hold it)? false drops them (EnumeratePlansWithLandUncached;
     // a restriction, never a pick: every land plan stays searched). Default true -> byte-identical.

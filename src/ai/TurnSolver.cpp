@@ -47420,10 +47420,108 @@ static bool TapTokenActivationOffered(const GameState& state, const Permanent& s
     return gate_ok;
 }
 
+// A transient collection request, never a game resource or a cached plan pin.
+// The provider requested a known physical payoff; its preparation must not be
+// attached to an unrelated draw. Nested boards do not inherit this request.
+struct AutomaticOrchardRequest
+{
+    const GameState* board = nullptr;
+    const std::vector<int>* payoffs = nullptr;
+    const std::vector<int>* replaced = nullptr;
+};
+static thread_local AutomaticOrchardRequest g_automatic_orchard_request;
+// The explicit collection prefix is outside the selected tail's action list.
+// Bind its provider tail rule to this exact board, including the d0 argmax.
+static thread_local const GameState* g_collected_orchard_tail_board = nullptr;
+struct CollectedOrchardTailScope
+{
+    const GameState* previous = g_collected_orchard_tail_board;
+    explicit CollectedOrchardTailScope(const GameState& board)
+    { g_collected_orchard_tail_board = ResolveProvider(board).RestrictsSelectedPrefixActions() ? &board : nullptr; }
+    ~CollectedOrchardTailScope() { g_collected_orchard_tail_board = previous; }
+};
+static bool CollectedOrchardTailSelectionAllowed(const GameState& board,
+    const std::vector<Action>& cands, const std::vector<int>& sel, bool pre)
+{
+    if (g_collected_orchard_tail_board != &board) { return true; }
+    std::vector<Action> tail;
+    tail.reserve(sel.size());
+    for (int j : sel) { tail.push_back(cands[static_cast<std::size_t>(j)]); }
+    return ResolveProvider(board).CollectedOrchardTailAllowed(board, tail, pre);
+}
+
+struct AutomaticOrchardScope
+{
+    AutomaticOrchardRequest previous;
+    AutomaticOrchardScope(const GameState& s, const std::vector<int>* payoffs, const std::vector<int>* replaced = nullptr)
+        : previous(g_automatic_orchard_request)
+    { g_automatic_orchard_request = {(payoffs == nullptr && (replaced == nullptr || replaced->empty()))
+        ? nullptr : &s, payoffs, replaced}; }
+    ~AutomaticOrchardScope() { g_automatic_orchard_request = previous; }
+};
+static int AutomaticOrchardCardNumber(const GameState& s, const Action& a)
+{
+    if (a.kind != Action::Kind::CastFromHand || a.hand_index < 0
+        || a.hand_index >= static_cast<int>(s.ActivePlayer().hand.size())) { return 0; }
+    return s.ActivePlayer().hand[static_cast<std::size_t>(a.hand_index)].m_number;
+}
+static void FilterAutomaticOrchardCandidates(const GameState& s, std::vector<Action>& cands)
+{
+    const auto& request = g_automatic_orchard_request;
+    if (request.board != &s || (request.payoffs == nullptr
+        && (request.replaced == nullptr || request.replaced->empty()))) { return; }
+    cands.erase(std::remove_if(cands.begin(), cands.end(), [&](const Action& a)
+    {
+        const int number = AutomaticOrchardCardNumber(s, a);
+        if (request.payoffs == nullptr
+            || std::find(request.payoffs->begin(), request.payoffs->end(), number) != request.payoffs->end()) { return false; }
+        // The provider's prepared space is a KNOWN prefix. Ordinary unprepared
+        // draws/tutors stay in the independent stream and re-collect afterwards.
+        const CardDefinition* d = a.def ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::CastFromGraveyard)
+        {
+            Action motivating;
+            for (std::size_t i = 0; i < s.ActivePlayer().hand.size(); ++i)
+            {
+                if (s.ActivePlayer().hand[i].m_number != request.payoffs->front()) { continue; }
+                motivating.kind = Action::Kind::CastFromHand;
+                motivating.card_name = s.ActivePlayer().hand[i].m_name;
+                motivating.def = CardDatabase::Instance().LookupCached(s.ActivePlayer().hand[i]);
+                break;
+            }
+            return CastOpensUnseen(s, a) || (d != nullptr && d->params.cast_draw > 0)
+                || CastOrderLess(s, a, motivating);
+        }
+        return a.kind != Action::Kind::BankManaTap && a.kind != Action::Kind::SacForMana;
+    }), cands.end());
+}
+static bool AutomaticOrchardSelectionAllowed(const GameState& s, const std::vector<Action>& cands,
+                                             const std::vector<int>& selected)
+{
+    const auto& request = g_automatic_orchard_request;
+    if (request.board != &s) { return true; }
+    if (request.payoffs == nullptr)
+    {
+        if (request.replaced == nullptr || request.replaced->empty()) { return true; }
+        int casts = 0, only = 0;
+        for (int index : selected)
+        {
+            const Action& a = cands[static_cast<std::size_t>(index)];
+            if (a.kind == Action::Kind::CastFromHand || a.kind == Action::Kind::CastFromGraveyard)
+            { ++casts; only = AutomaticOrchardCardNumber(s, a); }
+        }
+        return casts != 1 || std::find(request.replaced->begin(), request.replaced->end(), only) == request.replaced->end();
+    }
+    for (int index : selected)
+    { if (std::find(request.payoffs->begin(), request.payoffs->end(),
+        AutomaticOrchardCardNumber(s, cands[static_cast<std::size_t>(index)])) != request.payoffs->end()) { return true; } }
+    return false;
+}
+
 // The ordinary bank menu, shared by collection and pre-collection Orchard
 // discovery. Do not call the full hand/target collector merely to obtain taps.
 static std::vector<Action> CollectBankManaActions(const GameState& state, bool is_pre_combat,
-                                                  bool orchard_only)
+                                                  bool orchard_only, bool provider_restriction = true)
 {
     std::vector<Action> actions;
     bool has_kruphix = false;
@@ -47493,7 +47591,7 @@ static std::vector<Action> CollectBankManaActions(const GameState& state, bool i
     {
         actions.erase(std::remove_if(actions.begin(), actions.end(), [](const Action& action)
             { return !TurnSolver::IsOrchardPreCastTap(action); }), actions.end());
-        if (!HumanPlayActive() && ResolveProvider(state).RestrictsCollectedActions())
+        if (provider_restriction && !HumanPlayActive() && ResolveProvider(state).RestrictsCollectedActions())
         {
             const DecisionProvider& provider = ResolveProvider(state);
             actions.erase(std::remove_if(actions.begin(), actions.end(), [&](const Action& action)
@@ -69719,6 +69817,49 @@ static void ForEachOrchardCollectionPrefix(const GameState& entry, bool is_pre_c
     walk(entry);
 }
 
+struct AutomaticOrchardEntry
+{
+    GameState board;
+    std::vector<Action> taps;
+    std::vector<int> payoffs;
+};
+static std::vector<AutomaticOrchardEntry> AutomaticOrchardEntries(const GameState& state, bool pre)
+{
+    std::vector<AutomaticOrchardEntry> entries;
+    if (HumanPlayActive() || !ResolveProvider(state).UsesAutomaticOrchardPreparations()) { return entries; }
+    const auto legal = CollectBankManaActions(state, pre, true, false);
+    if (legal.empty()) { return entries; }
+    for (const Card& payoff : state.ActivePlayer().hand)
+    {
+        std::vector<std::vector<Action>> preparations;
+        if (!ResolveProvider(state).AutomaticOrchardPreparations(state, pre, payoff, legal, preparations)) { continue; }
+        for (auto& taps : preparations)
+        {
+        if (taps.empty()) { continue; }
+        GameState board = state;
+        if (!TurnSolver::ApplyOrchardPreCastTaps(board, taps)) { continue; }
+        bool shared = false;
+        for (auto& prior : entries)
+        {
+            const auto first = std::find_if(state.ActivePlayer().hand.begin(), state.ActivePlayer().hand.end(),
+                [&](const Card& c) { return c.m_number == prior.payoffs.front(); });
+            if (first == state.ActivePlayer().hand.end() || first->m_name != payoff.m_name
+                || prior.taps.size() != taps.size() || !boardid::BoardsEqual(prior.board, board)) { continue; }
+            bool same = true;
+            for (std::size_t i = 0; i < taps.size(); ++i)
+            {
+                if (prior.taps[i].sac_source_id != taps[i].sac_source_id
+                    || prior.taps[i].chosen_float_color != taps[i].chosen_float_color
+                    || prior.taps[i].eval != taps[i].eval) { same = false; break; }
+            }
+            if (same) { prior.payoffs.push_back(payoff.m_number); shared = true; break; }
+        }
+        if (!shared) { entries.push_back({std::move(board), std::move(taps), {payoff.m_number}}); }
+        }
+    }
+    return entries;
+}
+
 // Tail action metadata was collected only after the owned prefix finished. The
 // returned whole plan still enters ordinary application on the ORIGINAL board;
 // no observed/native phase entry or captured tail receipt is transplanted.
@@ -69765,12 +69906,37 @@ TurnSolver::Plan TurnSolver::SolveUncached(const GameState& state, bool is_pre_c
 TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre_combat, const GreedyPermit& permit,
                                              int floor_num)
 {
-    Plan best = SolveUncachedBody(state, is_pre_combat, permit);
+    Plan best;
+    bool prepared_best = false;
+    std::vector<int> replaced;
+    for (const auto& entry : AutomaticOrchardEntries(state, is_pre_combat))
+    {
+        AutomaticOrchardScope intent(entry.board, &entry.payoffs);
+        Plan tail = SolveUncachedBody(entry.board, is_pre_combat, permit, false, &state);
+        bool contains = false;
+        for (const Action& a : tail.actions)
+        { if (std::find(entry.payoffs.begin(), entry.payoffs.end(), AutomaticOrchardCardNumber(entry.board, a)) != entry.payoffs.end()) { contains = true; break; } }
+        if (!contains) { continue; }
+        replaced.insert(replaced.end(), entry.payoffs.begin(), entry.payoffs.end());
+        AttachCollectedOrchardPrefix(tail, MakeCollectedOrchardPrefix(entry.board, entry.taps));
+        if (!prepared_best || (tail.wins_this_turn && !best.wins_this_turn)
+            || (tail.wins_this_turn == best.wins_this_turn && tail.value > best.value)) { best = std::move(tail); }
+        prepared_best = true;
+    }
+    {
+        AutomaticOrchardScope ordinary(state, nullptr, &replaced);
+        Plan tail = SolveUncachedBody(state, is_pre_combat, permit);
+        if (!prepared_best || (tail.wins_this_turn && !best.wins_this_turn)
+            || (tail.wins_this_turn == best.wins_this_turn && tail.value > best.value)) { best = std::move(tail); }
+    }
     ForEachOrchardCollectionPrefix(state, is_pre_combat,
         [&](const GameState& prefix_board, const std::vector<Action>& prefix)
         {
+            CollectedOrchardTailScope tail_rule(prefix_board);
             Plan tail = SolveUncachedBody(prefix_board, is_pre_combat, permit,
                                            /*include_orchard_banks=*/false, &state);
+            if (!ResolveProvider(prefix_board).CollectedOrchardTailAllowed(prefix_board, tail.actions, is_pre_combat))
+            { return; }
             AttachCollectedOrchardPrefix(tail, MakeCollectedOrchardPrefix(prefix_board, prefix));
             if ((tail.wins_this_turn && !best.wins_this_turn)
                 || (tail.wins_this_turn == best.wins_this_turn && tail.value > best.value))
@@ -69924,6 +70090,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     const bool saved_sce = g_search_candidate_enum;
     g_search_candidate_enum = false;
     std::vector<Action> cands = CollectActions(state, is_pre_combat, include_orchard_banks);
+    FilterAutomaticOrchardCandidates(state, cands);
     g_search_candidate_enum = saved_sce;
     DropUnreachableSurgicalCandidates(state, cands);
     // MTG_GREEDY_SELF_HASTE: "cast Flinthoof, keep {R}, haste it" as a candidate (AppendGreedySelfHasteRiders).
@@ -70461,6 +70628,8 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         // Provenance for the fold's canonical-prefix rule, TAKEN (and cleared) at entry so a
         // constructed line evaluated inside a nested rollout cannot inherit this frame's value.
         const bool fold_from_odometer = foldsel::Take();
+        if (!AutomaticOrchardSelectionAllowed(state, cands, sel)) { return; }
+        if (!CollectedOrchardTailSelectionAllowed(state, cands, sel, is_pre_combat)) { return; }
         // MTG_SOLVE_AURA_PAYER_DEFER (DEFAULT ON; =0 asks the land-Aura payer eagerly, as before). The
         // greedy walk keeps ONE subset -- the best by (wins, rank, smallest mask) -- so a subset's
         // payability can change the result only when that subset would REPLACE the best: a subset the
@@ -95336,6 +95505,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
     // Shared enumeration of all action sources (hand casts + Vial + retrace; LE in a
     // later phase). The subset machinery below reads the per-Action valuation scalars.
     std::vector<Action> cands = CollectActions(state, is_pre_combat, include_orchard_banks);
+    FilterAutomaticOrchardCandidates(state, cands);
     considerstats::Record("enum", is_pre_combat, cands, state);
     const CycleSeedFoldCtx seed_fold = BuildCycleSeedFoldCtx(state, cands);   // see CycleSeedPinRedundant
     const CycleSeedAdmitCtx seed_admit = BuildCycleSeedAdmitCtx(state, cands);   // see CycleSeedAdmitted
@@ -96368,6 +96538,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         // Both provenance flags must be consumed even when pricing stops this walk.
         const bool dup_twin = dupactfold::Take();
         const bool fold_from_odometer = foldsel::Take();
+        if (!AutomaticOrchardSelectionAllowed(state, cands, sel)) { return; }
+        if (!CollectedOrchardTailSelectionAllowed(state, cands, sel, is_pre_combat)) { return; }
         if (enum_priced_stop || (g_bp_enum_depth == 0 && decisionwork::PricedExceeded()))
         {
             enum_priced_stop = true;
@@ -103005,13 +103177,38 @@ static bool CrackFirstCompose(TurnSolver::Plan& q, const Action& crack, int r)
 
 static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, bool is_pre_combat)
 {
-    std::vector<TurnSolver::Plan> plans = EnumeratePlansCoreOnBoard(state, is_pre_combat, true);
+    std::vector<TurnSolver::Plan> plans;
+    std::vector<int> replaced;
+    for (const auto& entry : AutomaticOrchardEntries(state, is_pre_combat))
+    {
+        AutomaticOrchardScope intent(entry.board, &entry.payoffs);
+        auto tails = EnumeratePlansCoreOnBoard(entry.board, is_pre_combat, false);
+        const auto owned = MakeCollectedOrchardPrefix(entry.board, entry.taps);
+        bool emitted = false;
+        for (auto& tail : tails)
+        {
+            bool contains = false;
+            for (const Action& a : tail.actions)
+            { if (std::find(entry.payoffs.begin(), entry.payoffs.end(), AutomaticOrchardCardNumber(entry.board, a)) != entry.payoffs.end()) { contains = true; break; } }
+            if (!contains) { continue; }
+            emitted = true;
+            AttachCollectedOrchardPrefix(tail, owned);
+            plans.push_back(std::move(tail));
+        }
+        if (emitted) { replaced.insert(replaced.end(), entry.payoffs.begin(), entry.payoffs.end()); }
+    }
+    {
+        AutomaticOrchardScope ordinary(state, nullptr, &replaced);
+        auto tails = EnumeratePlansCoreOnBoard(state, is_pre_combat, true);
+        plans.insert(plans.end(), std::make_move_iterator(tails.begin()), std::make_move_iterator(tails.end()));
+    }
     // DEFAULT OFF; print-only allocation census for the collected-prefix walk.
     static const bool census = EnvOn("MTG_ORCHARD_PREFIX_CENSUS");
     std::size_t prefixes = 0;
     ForEachOrchardCollectionPrefix(state, is_pre_combat,
         [&](const GameState& prefix_board, const std::vector<Action>& prefix)
         {
+            CollectedOrchardTailScope tail_rule(prefix_board);
             auto tails = EnumeratePlansCoreOnBoard(prefix_board, is_pre_combat, false);
             ++prefixes;
             if (census && (tails.size() > 10000 || plans.size() > 100000))
@@ -103027,6 +103224,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             const auto owned = MakeCollectedOrchardPrefix(prefix_board, prefix);
             for (TurnSolver::Plan& tail : tails)
             {
+                if (!ResolveProvider(prefix_board).CollectedOrchardTailAllowed(prefix_board, tail.actions, is_pre_combat))
+                { continue; }
                 AttachCollectedOrchardPrefix(tail, owned);
                 plans.push_back(std::move(tail));
             }
