@@ -1191,3 +1191,25 @@ Main-2-only cuts units by 35.5%/32.6%, but slows average play by
 Keep `MTG_DONATE_M2_ONLY` DEFAULT OFF. The earlier main-2-only losses and
 their blind replays are recorded above; the corrected opening policy does not
 repair its normal-play regression.
+
+### Persecutor-presence second-main gate rejected (2026-12-11)
+
+A default-off diagnostic kept the normal full main-1 search and opened a
+searched second main only while we still controlled Abyssal Persecutor after
+combat. It retained the post-combat kill/Donate opportunity even on a turn
+when Persecutor dealt no damage. The six-thread Release seed-91008 batch
+(`persecutor-m2-cost.*`, 25 games per Donate arm/depth plus 75 Hinata per
+depth) compared this gate against corrected T1 buckets:
+
+| Shape | Full second main avg / units | Persecutor gate avg / units | Gate CPU ms/game | Hinata CPU ms/game | Gate / Hinata |
+|---|---:|---:|---:|---:|---:|
+| d3 b10 | 5.24 / 9,194,635 | **5.64** / 7,604,940 | 11,982 | 2,294 | **5.22x** |
+| d5 b20 / Hinata b30 | 5.28 / 13,398,151 | **5.60** / 10,862,748 | 16,417 | 3,963 | **4.14x** |
+
+The control arm's digests and units matched the previous T1 batch. The gate
+saves only 17.3%/18.9% units and loses 0.40/0.32 average turns. A second-main
+search after a main-1 draw or top-card look can use the new information even
+without Persecutor on the board, so mere Persecutor presence does not
+identify all valuable post-combat decisions. The experimental source was
+removed after this result; the deck's current full-second-main behavior is
+unchanged.

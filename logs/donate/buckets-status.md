@@ -213,3 +213,10 @@ The joint main-2-only plus corrected T1/bucket PGO arm saves 35.5%/32.6%
 search units at d3/d5, but worsens average win turn by 0.36/0.32 and is still
 4.10x/3.72x Hinata in the seed-91008 same-run cells. Main-2-only remains
 DEFAULT OFF; the opening correction does not recover its play regression.
+
+A narrower second-main gate that opened main 2 whenever our Persecutor
+survived combat was also rejected. In a pooled seed-91008 Release check it
+saved 17.3%/18.9% units but worsened average win turn by 0.40/0.32 at d3/d5;
+its largest same-run ratio was 5.22x Hinata. Its diagnostic source was
+removed. The second main can replan after a main-1 cantrip reveals cards even
+on a turn with no Persecutor; presence alone is not a safe gate.
