@@ -69678,18 +69678,30 @@ static void ForEachOrchardCollectionPrefix(const GameState& entry, bool is_pre_c
 // returned whole plan still enters ordinary application on the ORIGINAL board;
 // no observed/native phase entry or captured tail receipt is transplanted.
 // Its normal full-plan traits and axes are derived by the existing outer hosts.
-static void AttachCollectedOrchardPrefix(TurnSolver::Plan& tail, const GameState& board, const std::vector<Action>& prefix)
+static std::shared_ptr<const TurnSolver::OrchardCollectionPrefix> MakeCollectedOrchardPrefix(
+    const GameState& board, const std::vector<Action>& prefix)
 {
-    int value = 0;
-    for (const Action& bank : prefix) { value += bank.eval; }
-    const bool idle_tail = tail.actions.empty() && tail.land_to_play.empty();
-    tail.value = idle_tail ? value : tail.value + value; // -1 is idle, not an action value
     auto owned = std::make_shared<TurnSolver::OrchardCollectionPrefix>();
     owned->taps = prefix;
     owned->hand_numbers = TurnSolver::HandCardNumbers(board);
     owned->next_token_number = board.next_token_number;
-    tail.orchard_collection_prefix = std::move(owned);
-    tail.actions.insert(tail.actions.begin(), prefix.begin(), prefix.end());
+    return owned;
+}
+
+static void AttachCollectedOrchardPrefix(TurnSolver::Plan& tail,
+    const std::shared_ptr<const TurnSolver::OrchardCollectionPrefix>& owned)
+{
+    int value = 0;
+    for (const Action& bank : owned->taps) { value += bank.eval; }
+    const bool idle_tail = tail.actions.empty() && tail.land_to_play.empty();
+    tail.value = idle_tail ? value : tail.value + value; // -1 is idle, not an action value
+    // Every tail on this same physical post-tap board owns the same immutable
+    // provenance. Axes already share it; recollected base tails can share it too.
+    tail.orchard_collection_prefix = owned;
+    // The complete prefix size is known. Avoid a geometrically grown action
+    // buffer for every tail when the range insert exceeds its old capacity.
+    tail.actions.reserve(tail.actions.size() + owned->taps.size());
+    tail.actions.insert(tail.actions.begin(), owned->taps.begin(), owned->taps.end());
 }
 
 TurnSolver::Plan TurnSolver::SolveUncached(const GameState& state, bool is_pre_combat, const GreedyPermit& permit)
@@ -69708,7 +69720,7 @@ TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre
         {
             Plan tail = SolveUncachedBody(prefix_board, is_pre_combat, permit,
                                            /*include_orchard_banks=*/false, &state);
-            AttachCollectedOrchardPrefix(tail, prefix_board, prefix);
+            AttachCollectedOrchardPrefix(tail, MakeCollectedOrchardPrefix(prefix_board, prefix));
             if ((tail.wins_this_turn && !best.wins_this_turn)
                 || (tail.wins_this_turn == best.wins_this_turn && tail.value > best.value))
             { best = std::move(tail); }
@@ -102933,9 +102945,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         [&](const GameState& prefix_board, const std::vector<Action>& prefix)
         {
             auto tails = EnumeratePlansCoreOnBoard(prefix_board, is_pre_combat, false);
+            const auto owned = MakeCollectedOrchardPrefix(prefix_board, prefix);
             for (TurnSolver::Plan& tail : tails)
             {
-                AttachCollectedOrchardPrefix(tail, prefix_board, prefix);
+                AttachCollectedOrchardPrefix(tail, owned);
                 plans.push_back(std::move(tail));
             }
         });
