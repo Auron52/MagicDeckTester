@@ -1,13 +1,13 @@
 # Prototype A (resource-time solver): spike report
 
-**Current checkpoint (2026-12-11):** source `306a362d6` / i46 remains default off.
-Autonomous admission now preserves the existing fresh-source policy while retaining
-ordinary payments; the walk avoids adding credits already in the old bound. The
-86sampled added Mirror payer drops disappear, without an oracle waiver. Full4,810
-tests pass. Independent Mirror remains4.098 versusoff4.097; no adoption claim.
-See§35 for controls, correction of an overrestrictive intermediate, CPU and limits;
-`mana-resource-coverage.md` retains the full completion criteria. No default,
-budget, GT, ledger or reference change.
+**Current checkpoint (2026-12-11):** source `432be7c13` / i47 remains an
+unadopted prototype. It adds exact mixed-unit conversion feed receipts; all
+4,812 tests and the 96-game identity control pass (§36). The preceding i46
+policy fix removes 86 sampled added Mirror payer drops and avoids duplicate
+walk credit (§35). Its 18,000-game control meets every deck mean, but independent
+Mirror remains 4.098 versus off 4.097 and broad ideal CPU is +39.5%. Those broad
+figures were measured on i46. Full coverage and adoption remain open; see
+`mana-resource-coverage.md`. No budget, default, GT, ledger or reference change.
 
 Status 2026-12-10 (session 5: IN-PLAY measurement, §8; session 4: per-fix table, extra-search table, R13 / R4b / R9 / R12 fixed). Branch `wip/mana-proto-a-20261210`, rebased on the harness `de86c2059` (site samples
 now compared with the engine's FINAL verdict). Code: `src/ai/manasolve/ResourceSolver.{h,cpp}`,
@@ -2906,3 +2906,64 @@ preserved native witness as its anchor. The original engine's semantics should
 be reused. Native proof needs actual action/payment receipts and segment closure
 before it can replace a missing source model; bareH6/no-drop remains insufficient.
 No ledger, oracle allowance, GT, reference or adoption change is made here.
+
+## 36. Scaled conversion sources: preserve the allocation receipt first
+
+The original engine already implements this family. In `SpellEffects.h`,
+`IsScaledManaLand`, `ScaledManaYieldFor` and `DevotionAllColors` supply its
+canonical classification and per-colour yield. Existing Beasts tests cover
+hybrid devotion, colour-specific cache keys, growth between casts, land Aura
+bonuses, and taking the fed mode before the ordinary payer strands a later bill.
+The native fixture in §34.1 preserves the measured Kaheera/Packleader word.
+A currently omits these sources in both board and land-drop compilation.
+
+The first missing execution contract is smaller than the source model:
+`PreTap::feed_color` names only a single feed unit. `ApplyPreTapImpl` deliberately
+uses it only for a one-mana generic fee. A flow allocation of red plus green for
+Nykthos's two-mana fee cannot be replayed while independently preserving blue.
+This needs an exact allocation receipt, not another search over feed payments.
+
+Source `432be7c13` / i47 adds an empty-by-default `feed_colors` receipt. Its
+consumer checks the actual generic fee, pays the named units through
+`PayCostFromFloat`, and retains the old path when the receipt is absent. Invalid
+lengths, colours, a free/hybrid mode, or conflicting legacy feed metadata are
+refused before payment. No oracle enumeration, source-model admission or cast
+order is changed by this prerequisite; no current producer emits the new field.
+
+Build207 and the finalized-test rebuild207b both exit0. Red207 exits1: two tests,
+36/54 assertions pass. The actual pool is U0/G4 instead of requested U1/G3;
+complete replay fails with a set-aside exceeding the pool. The fixture uses
+Nykthos plus existing Questing Beast/Thragtusk definitions (green devotion3).
+Build208 exits0 and the same tests pass2/55. A complete Clancaller/Banneret
+certificate now passes strict and both SAFE contexts; deleting its receipt
+still fails. Missing named units and malformed receipts leave the pool and tap
+unchanged. This is a missing certificate contract, not a claim that the native
+payer lacked these legal activations.
+
+Identity208 completes96games/sixjobs and matches ident_policy101 in mean, digest
+and search work. Full shared-executor tests208 exit0 in their own session96578:
+4,812 cases / 3,853,529 assertions pass. The broad quality/CPU figures in §35 belong to i46,
+not a new measurement of i47. Full source-model admission, its yield profiles
+and any additional choice costs remain unimplemented.
+
+The later source port must preserve these separate contracts:
+
+- Free and fed modes share one physical tap. Fed output depends on the selected
+  colour and the prefix at the activation, rather than the maximum devotion
+  applied to every colour.
+- Permanent arrivals change only later yield profiles. Ordinary and hybrid pips
+  must reuse canonical counting; a source cannot fund the cast that grows it.
+  Sacrifices, departed permanents and nonpermanent alternate modes cannot receive
+  an unconditional positive arrival credit.
+- The selected generic feed must be fully paid before output exists, using its
+  exact receipt. A land Aura adds independently on the chosen tap.
+- Memo keys distinguish every initial colour profile and later dependency.
+  Current plain-land untap groups do not represent a second fed activation;
+  that remains a separate explicit boundary, not implied support.
+- Mode, activation time and colour choices must be counted and measured before
+  adoption. Reuse the existing filter/whole-colour mechanisms where appropriate;
+  do not add cast permutations or search over activation costs.
+
+These are implementation obligations, not questions for the user or a claim of
+newly recovered analyzer lines. They prevent a contained Nykthos fixture from
+being reported as the full scaled-source family.

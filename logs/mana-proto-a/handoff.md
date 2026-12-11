@@ -1,5 +1,48 @@
 # Prototype A (resource-time solver) -- handoff 3, 2026-12-10
 
+## Session 30 checkpoint (2026-12-11) — exact conversion feed receipts validated
+
+- Goal ACTIVE. Local source432be7c13, src0dbd45b1c4f0557c9eef8fb065409df8bff12ddd,
+  frozeni47 SHA d1c63b522e5d16d46055ddc323465b2bdeacd5c73cc573f16e244baf5a9d73a3.
+  This source and the accompanying docs/data are ready for a batched WIP push.
+  Previous batch59a8391d6 PUSHED own78153rc0. No local engine/build jobs remain.
+- The original engine already handles generic-feed scaled sources. A omits them
+  at board/land-drop compilation. Canonical ScaledManaYieldFor/DevotionAllColors
+  and existing Beasts tests are the reference, not another scalar estimate.
+- Missing execution contract: feed_color names only a {1} feed. The new optional
+  feed_colors receipt names every unit of a generic feed, including mixed {2}.
+  ApplyPreTapImpl checks mode, fee length, colour validity and conflicting legacy
+  metadata before payment. Canonical PayCostFromFloat consumes the selected units.
+  Empty receipts retain the prior path. No current producer emits the new field.
+- Builds207own18442rc0,207bown92564rc0,208own18458rc0 through build.sh under
+  heavy.lock, freshnproc32/cap40. The finalized fixture uses existing Questing
+  Beast/Thragtusk definitions, devotion3; no missing-card failure is credited.
+  Red207 synchronous1:2cases,36/54assertions pass. Actual old replay spends blue,
+  leaving U0/G4 rather than requested U1/G3; complete replay fails set-aside.
+  Green208 synchronous0:2cases/55assertions pass. Complete Clancaller/Banneret
+  replay passes strict plus both SAFE contexts; deleting the receipt fails.
+- Full208 own96578rc0:4,812cases/3,853,529assertions pass. Identity208 own21979rc0:
+  original ident/manifest.json,96games/6jobs/2small-lane workers, all mean/digest/
+  work match ident_policy101. Metadata feed208.json preserves exact input/rows.
+  Broad quality/CPU from Session29 belongs to i46 and is not relabelled as i47.
+- Reference207 own78126rc0: all145trees safe, no later reference edits.
+- Windows:21f run48701478944 PASSED. Prior471 run48710021123 watcher16431 still
+  running. Exact59a run48718824997 watcher52692 pending before this push; it may
+  be superseded in the queue. After pushing, start a watch on the exact new HEAD,
+  capture the superseded watch's own exit, and do not wait idly for Windows.
+- NEXT: port the measured Beasts/Nykthos source family into existing resource
+  events using canonical per-colour yield and this exact feed receipt. Keep free
+  and fed modes on one physical tap; growth affects only later activations; use
+  whole-colour output, not a filter combo string. The current plain-land untap
+  groups do not represent a second fed activation. Keys need every colour and
+  subtype dependency; sacrifices/departures cannot get unconditional growth.
+  Report mode/time/colour work before adoption. No additional cast-order search.
+- This is an execution prerequisite, NOT an analyzer recovery or full scaled-
+  source support. Independent Mirror quality (4.098vs4.097), CPU, source/outlet
+  lifetimes, compound loops, guarded/shared resources, actual segments and
+  full69-deck convergence remain open. Oldc8 and stoppedc29/c30 tails stay stopped.
+  No default, budget, GT, ledger, oracle allowance or reference change.
+
 ## Session 29 checkpoint (2026-12-11) — policy proof and walk allowance validated
 
 - Goal ACTIVE, no adoption/default/GT/ledger/reference change. Source HEAD

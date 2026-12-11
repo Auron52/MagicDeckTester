@@ -1,0 +1,178 @@
+{
+  "source": "432be7c135867d93ed2a12c3eaf4bcb063ca9b11",
+  "source_tree": "0dbd45b1c4f0557c9eef8fb065409df8bff12ddd",
+  "snapshot": "s8/mtg-i47",
+  "sha256": "d1c63b522e5d16d46055ddc323465b2bdeacd5c73cc573f16e244baf5a9d73a3",
+  "builds": [
+    {
+      "label": "207",
+      "session": 18442,
+      "rc": 0
+    },
+    {
+      "label": "207b",
+      "session": 92564,
+      "rc": 0
+    },
+    {
+      "label": "208",
+      "session": 18458,
+      "rc": 0
+    }
+  ],
+  "build_workers": 32,
+  "rss_cap_gb": 40,
+  "red": {
+    "rc": 1,
+    "cases": 2,
+    "passed_assertions": 36,
+    "assertions": 54,
+    "actual_pool": "U0/G4, instead of requested U1/G3",
+    "complete_replay_error": "set-aside exceeds the floating pool"
+  },
+  "green": {
+    "rc": 0,
+    "cases": 2,
+    "assertions": 55,
+    "contexts": [
+      "strict",
+      "SAFE committed",
+      "SAFE recording"
+    ]
+  },
+  "full_units": {
+    "session": 96578,
+    "rc": 0,
+    "cases": 4812,
+    "assertions": 3853529
+  },
+  "identity": {
+    "session": 21979,
+    "rc": 0,
+    "games": 96,
+    "jobs": 6,
+    "workers": 2,
+    "reason_for_workers": "small lane identity beside shared executor units",
+    "baseline": "ident_policy101",
+    "same_mean_digest_work": true,
+    "manifest": {
+      "jobs": [
+        {
+          "name": "SeaCreatures",
+          "deck": "decks/Sea Creatures/Sea Creatures.cod",
+          "profile": "decks/Sea Creatures/Sea Creatures.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000
+        },
+        {
+          "name": "JumboCactuar",
+          "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+          "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000
+        },
+        {
+          "name": "Elves",
+          "deck": "decks/Elves/Elves.cod",
+          "profile": "decks/Elves/Elves.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000
+        },
+        {
+          "name": "NivMizzetCombo",
+          "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+          "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000
+        },
+        {
+          "name": "EldraziDisplacerFlicker",
+          "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+          "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000
+        },
+        {
+          "name": "AccomplishedAlchemist",
+          "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+          "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000
+        }
+      ]
+    },
+    "rows": {
+      "Elves": {
+        "job": "Elves",
+        "played": "16",
+        "avg": "4.0625",
+        "digest": "b2c65dbaf3ac5141",
+        "ms": "1260",
+        "units": "45303",
+        "cpu": "1200"
+      },
+      "JumboCactuar": {
+        "job": "JumboCactuar",
+        "played": "16",
+        "avg": "4.3750",
+        "digest": "f0715a35887ed71c",
+        "ms": "3784",
+        "units": "197624",
+        "cpu": "3593"
+      },
+      "AccomplishedAlchemist": {
+        "job": "AccomplishedAlchemist",
+        "played": "16",
+        "avg": "4.5625",
+        "digest": "71040a720bf1ea65",
+        "ms": "9496",
+        "units": "270996",
+        "cpu": "9006"
+      },
+      "EldraziDisplacerFlicker": {
+        "job": "EldraziDisplacerFlicker",
+        "played": "16",
+        "avg": "3.8125",
+        "digest": "533b35a05ab12f61",
+        "ms": "8649",
+        "units": "166237",
+        "cpu": "8207"
+      },
+      "NivMizzetCombo": {
+        "job": "NivMizzetCombo",
+        "played": "16",
+        "avg": "4.5625",
+        "digest": "eda33de82c2a39d4",
+        "ms": "13355",
+        "units": "433746",
+        "cpu": "12667"
+      },
+      "SeaCreatures": {
+        "job": "SeaCreatures",
+        "played": "16",
+        "avg": "5.6250",
+        "digest": "b5e6d017f7d74413",
+        "ms": "6402",
+        "units": "172269",
+        "cpu": "6078"
+      }
+    }
+  },
+  "limits": [
+    "Receipt execution prerequisite only: no current producer sets feed_colors.",
+    "No new source-model admission, payment search, cast order or oracle allowance.",
+    "Broad quality/CPU controls remain source306/i46; independent Mirror failure is open."
+  ],
+  "adoption": false,
+  "references": {
+    "session": 78126,
+    "rc": 0,
+    "safe_checkouts": 145
+  }
+}

@@ -36,7 +36,7 @@ legal choice. A sampled exclusion is not a general dominance theorem.
 | X, alternate costs, Phyrexian life choices and other pinned modes | chosen face/cost becomes the bill; coupled spectacle/damage-dependent bills can use one relaxed resource witness proved by strict and both SAFE complete engine applies | intermediate bills, other dynamic families and allocation-dependent feedback remain open; broad standalone spectacle trial still fails quality after native-order correction and is removed; those cases are not waived |
 | Restricted mana and shared energy | tagged lanes and a shared energy capacity; Hub fixtures; Sage one-colour repair | subtype/ability restrictions and reserve tags need explicit coverage for unsupported source classes |
 | One tap, one colour bundle | existing colour choice; Sage indivisibility; independent U then G on pinned Alchemist returns | nonpinned ETB returns still share source-level choices; default physical choices are incomplete with extension off |
-| Filters with an upfront payment | time slots for feeding and output, existing filter choice | new/scaled filters and all interacting activation fees need engine-proved fixtures |
+| Filters with an upfront payment | time slots for feeding and output, existing filter choice; i47 adds an exact mixed-unit generic feed receipt, proved through complete engine replay | scaled source yield/mode compilation is still absent; a receipt fixture does not establish Nykthos/Three Tree City/Baldur support |
 | Yield changes during a line | Aura/growth windows; canonical scaler growth; late-window colour priority | growth on later pinned retaps is incomplete; early windows can be necessary even when a later window yields more |
 | Finite repeated pure self-untaps | private invocation events; K1/2/3 strict+SAFE and exact remainders | compound Staff/pump invocations and loop-to-need are not equivalent to this finite expansion |
 | ETB land untaps | physical target receipts, Aura-grown hosts and consecutive deadlines | independent bundle choices, new host identities and interactions with later changes |
@@ -56,7 +56,7 @@ verdict with the engine's complete result before implementing a constraint or re
 
 ## Implementation sequence
 
-- Current source306/i46 proves potentially held-source policy and avoids duplicate walk credit.
+- Policy control source306/i46 proves potentially held-source policy and avoids duplicate walk credit.
   Final12-deck18,000-game control meets every off mean; independent1,000Mirror remains
   4.098 versus4.097. Whole ideal CPU is +39.5% in the broad control. Preserve the
   AA/burn recoveries and diagnose the remaining horizon choice before adoption.

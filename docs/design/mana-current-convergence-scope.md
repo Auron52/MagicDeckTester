@@ -6,7 +6,12 @@ several certificate execution gaps. Its completeness evidence needs a fresh meas
 
 ## Latest status (2026-12-11)
 
-Current source306a362d6/frozeni46 retains the native fresh-source hold at
+Receipt prerequisite source432be7c13/frozeni47 adds exact mixed-unit generic
+feed replay; all4,812tests and96identity games pass. No current producer emits
+that receipt. Scaled-source mode/yield compilation remains open. The broad
+quality and convergence measurements below were not rerun for this prerequisite.
+
+Policy control source306a362d6/frozeni46 retains the native fresh-source hold at
 autonomous admission, while preserving a completing ordinary payment. The
 previous86 added Mirror payer drops become0 on the same9seeds/arm;18 legal
 admission reports per arm remain visible. This is policy preservation, not an
