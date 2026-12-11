@@ -12,3 +12,6 @@ Read-only review found two key omissions in the first draft (marked physical ide
 
 
 The complete per-field audit also guards shared plain-permanent and target folds, human twin substitutions, the provider route-cache signature, and the payment-parity checker. Marked sources cannot be treated as interchangeable with another original trigger source. Diagnostic board/fungibility signatures carry their physical identity. Tests also verify shared target-fold distinctions and a copied second-trigger continuation retaining its own searched rank. These additions are gated on pending DotH state; no other deck's keys gain default-valued fields.
+
+
+The final source audit preserves the old definition-cache warming point for non-DotH games. The early eligibility scan uses read-only name lookup, never `LookupCached`, because Card's complete equality includes its mutable derived `m_def` pointer. Empty-trigger resolution retains the old late own-battlefield lookup scan. A focused control proves both a stamped no-DotH state and a conservative/unstamped trait leave their complete state unchanged at the new early snapshot, then warm definitions at the legacy point. This closes a memo-hit/work-budget channel in addition to the structure-size calibration.
