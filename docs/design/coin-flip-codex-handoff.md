@@ -1,3 +1,35 @@
+## Active owner checkpoint — 2026-12-11 22:31 UTC
+
+Owner continuity_backup_v3, SAME active unfinished Coin→PRIMARY viewer→Triple
+objective. Root is bounded read-only reviewer (timer2671175/session93555,
+next22:47), replacement v4 actual22:11 checked, next22:36. Owner actual22:11
+fire harvested336, rearmed next-fire2673477/session51247/cell375, next22:36:16;
+separate2h2664213 next23:46. Obsolete standby-only2338354 retired after actual
+22:03 fire returned331. Protected job waiters342/343 remain live.
+
+Retained45/26 phase-only diagnostic ACTUAL0 session14216/cell372; queue2673263,
+actualchild2673366 captured, complete source/input/binary beforeafterPASS. Strict
+diagnostic0 but quality.exit2: shipped+d8 retain45WIN6(vsold5),26WIN7(vsold6).
+d8units1,591,050/480,958,1,172,566signaturechecks0/noNCFD. Immutable complete
+receipt PRIMARY hinata-main2-retained-45-26-v1. Phase-only insufficient; freeze
+released. No quality waiver/adoption.
+
+Latest user requires automatic preparation for selected Soulfire/Crackle/Magma
+BEFORE targets/cost gates, actual colours retained across reveal until spent/
+phase end; automatic main2/liveHinata gate, explicit pre-Hinata Soulfire retained.
+No cost/cap waiver. New DIRTY defaultOFF prototype in hinata-early-float uses
+coloured-payment witness plus concrete colour-count frontiers on optional plain
+Orchards, real collector per literal board, no wildcard/library-order peek.
+Same-card/fullboard/taps share collection; canonical source order is a provider
+prune, not identity. Three fixtures cover actual target declaration, newly
+affordable discount and cumulative U4/RR funding. UNBUILT/UNADOPTED;537-file
+freeze for prepared one-slot4GiB runner PRIMARY hinata-payoff-prep-v1; read-only
+review before launch. Automatic reprepare after Spasm/new-source boundaries
+remains OPEN; ordinary multi-cast setup alternatives preserved meanwhile.
+
+Old1443 engine2553863 and defaultOFF2202 engine2660753 healthy/live22:31; f66/
+c934 source+inputs+scripts frozen. No default/cap/GT/shared/PRIMARY/viewer change.
+
 ## Active owner checkpoint — 2026-12-11 21:57 UTC
 
 Owner continuity_backup_v3; same ACTIVE unfinished Coin→PRIMARY viewer→Triple
