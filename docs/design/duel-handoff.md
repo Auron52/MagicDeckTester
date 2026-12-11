@@ -1038,3 +1038,6 @@ Cron a1b68fd0 (2-hourly :17, session-only). Later chain: viewer stage 1, WP12a, 
   gives no such evidence.
   Addendum (verbatim): *"Particularly if holding back puts their life total at risk by waiting."* -> the evidence
   scales with what the wait cost them (damage taken / life at risk).
+  Example (verbatim): *"i.e. If they have to risk lethal lines from your aggressive deck (say though lord pumps) that
+  makes it very unlikely they have another."* -> cost = lethal EXPOSURE during the wait (forecast max damage incl.
+  pumps), not only damage taken; lethal exposure => strong evidence.
