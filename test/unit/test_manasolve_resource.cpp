@@ -390,7 +390,7 @@ TEST_CASE("EDF untapper policy: actual collection holds neutral payloads and kee
         return;
     }
     CHECK(payloads(cloud) == 0);
-    if (EnvSet("MTG_HUMAN_PLAY"))
+    if (EnvOn("MTG_HUMAN_PLAY"))
     {
         g_human_play_suppressed = false;
         CHECK(HumanPlayActive());
@@ -818,6 +818,36 @@ TEST_CASE("mana payment: a conversion receipt survives complete certificate repl
         { receipt |= source.name == "Nykthos, Shrine to Nyx" && source.feed_colors.size() == 2; }
         CHECK(receipt);
     }
+}
+
+TEST_CASE("mana engine: global bonuses reach a Forest untapper without a land Aura")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    auto s = Board({ "Forest", "Arbor Elf", "Vernal Bloom" },
+                   { "Scavenging Ooze", "Melira, Sylvok Outcast" });
+    s.deck_has_land_tap_bonus = s.deck_has_land_aura = true;
+    UntapLandHosts hosts;
+    CHECK(UntapLandHostsOfUncached(s, s.battlefield[1], hosts) == 1);
+    if (hosts.n > 0) { CHECK(hosts.bonus[0].green == 1); }
+    CHECK(LandAuraBonus(s, s.battlefield[1]) == 1);
+    TurnSolver::Plan p;
+    p.land_decided = true; p.searched_order = true;
+    p.actions = { Cast(s, "Scavenging Ooze"), Cast(s, "Melira, Sylvok Outcast") };
+    const auto proof = manasolve::CheckScript(s, p, true, {}, true);
+    CHECK_MESSAGE(proof.ok(), proof.why);
+    s.battlefield[2].controller_index = 1; // Bloom is symmetric
+    CHECK(UntapLandHostsOfUncached(s, s.battlefield[1], hosts) == 1);
+    s.battlefield[2].card = CardDatabase::Instance().Lookup("Nissa, Who Shakes the World")->card;
+    s.battlefield[2].card.m_number = 3;
+    CHECK(UntapLandHostsOfUncached(s, s.battlefield[1], hosts) == 0); // opponent's Nissa is not ours
+
+    s = Board({ "Forest", "Arbor Elf", "Gauntlet of Power", "Forest", "Spreading Seas" }, {});
+    s.deck_has_land_tap_bonus = s.deck_has_land_aura = s.deck_has_islandize = true;
+    s.battlefield[2].chosen_color = static_cast<int>(Color::Blue);
+    s.battlefield[4].aura_attached_to = s.battlefield[4].islandize_target = 1;
+    CHECK_FALSE(LandHasSubtypeNow(s, s.battlefield[0], "Forest"));
+    CHECK(UntapLandHostsOfUncached(s, s.battlefield[1], hosts) == 0); // the enhanced Island is ineligible
 }
 
 TEST_CASE("resource solver: a hard board obstruction is a cached non-answer")

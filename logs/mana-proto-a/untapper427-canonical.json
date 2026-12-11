@@ -1,0 +1,48 @@
+{
+  "scope": "Canonical engine correction only: global bonuses must reach bare Forests through an untap-land source, with current subtype eligibility. Resource amplifier model NOT IMPLEMENTED. No new flag or GT/ledger/default adoption.",
+  "base_source": "d8a2e0a87e2a8411b62e7c9bb91e48c08fc28078",
+  "red422": {
+    "owner": 7975,
+    "own_exit": 1,
+    "cases": 1,
+    "assertions": 11,
+    "expected_failed": 3,
+    "failed_engine_line": "Forest + Arbor Elf + Vernal Bloom, then Scavenging Ooze / Melira; legacy drops Melira"
+  },
+  "green423": {
+    "owner": 53629,
+    "own_exit": 0,
+    "cases": 2,
+    "assertions": 58,
+    "includes": "EDF holding controls + canonical global-host/type/controller witness"
+  },
+  "full425": {
+    "owner": 93184,
+    "own_exit": 0,
+    "excluded": "Only the intentionally red resource-amplifier TC; no other excludes",
+    "cases": 4832,
+    "assertions": 3854108
+  },
+  "normal427": {
+    "owner": 64398,
+    "own_exit": 0,
+    "jobs": 48,
+    "games": 168,
+    "aggregate_or_work_changes": [],
+    "physical_wt_finalfp_changes": [],
+    "all_per_game_play_wins_exact": true
+  },
+  "resource_red426": {
+    "own_exit": 1,
+    "cases": 1,
+    "assertions": 82,
+    "expected_model_nonanswers": 11,
+    "all_positive_ordinary_engine_witnesses_pass": true
+  },
+  "binary_sha256": "eab1e3c899fd66acfdc74540ff98605fed5696ce183be1955a27454b0497396c",
+  "source_tree": "d5a368ad9b5e13425b0071f6f4fc75afde079414",
+  "unit_EnvOn_cleanup428": {
+    "unpruned_exit": 0,
+    "human_exit": 0
+  }
+}

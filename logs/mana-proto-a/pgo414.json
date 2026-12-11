@@ -1,0 +1,19 @@
+{
+  "source": "d8a2e0a87e2a8411b62e7c9bb91e48c08fc28078",
+  "source_tree": "f7467409c53d772170c38dd3f2a1e62de8abff01",
+  "build414": {
+    "owner": 36724,
+    "own_exit": 0,
+    "training_jobs": 360,
+    "training_games": 9526
+  },
+  "binary": "s8/mtg-i68-pgo",
+  "sha256": "c643a39abd53e7db17d690af58d6a2ff25cd83b15c563e3d19336c3fe37eda26",
+  "parity418": {
+    "owner": 80562,
+    "own_exit": 0,
+    "jobs": 48,
+    "games": 168,
+    "all_mean_digest_work_wt_finalfp_and_per_game_wins_exact_release412": true
+  }
+}

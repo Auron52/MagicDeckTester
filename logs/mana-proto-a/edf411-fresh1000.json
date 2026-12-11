@@ -1,0 +1,160 @@
+{
+  "scope": "Fresh complete EDF four-arm normal-profile quality/CPU. 1000 games per arm, gi1040000-1040999; one interleaved 160x25-job pool at affinity32/RSS40. PGOi68; default-off policy, no adoption or GT edit. Each expected job and physical index verified.",
+  "source": "d8a2e0a87e2a8411b62e7c9bb91e48c08fc28078",
+  "binary_sha256": "c643a39abd53e7db17d690af58d6a2ff25cd83b15c563e3d19336c3fe37eda26",
+  "owner": 86050,
+  "own_exit": 0,
+  "jobs": 160,
+  "games": 4000,
+  "arms": {
+    "old-plain": {
+      "games": 1000,
+      "mean": 4.092,
+      "cpu_seconds": 1551.175442049,
+      "units": 11361670
+    },
+    "old-hold": {
+      "games": 1000,
+      "mean": 4.091,
+      "cpu_seconds": 1550.43617566,
+      "units": 11310278
+    },
+    "native-plain": {
+      "games": 1000,
+      "mean": 4.091,
+      "cpu_seconds": 2543.709840849,
+      "units": 11930876
+    },
+    "native-hold": {
+      "games": 1000,
+      "mean": 4.09,
+      "cpu_seconds": 2528.326139419,
+      "units": 11900443
+    }
+  },
+  "pairs": {
+    "A_plain_vs_old_plain": {
+      "base": "old-plain",
+      "new": "native-plain",
+      "earlier": 2,
+      "later": 1,
+      "delta_sum": -1,
+      "cpu_ratio": 1.6398595361263122,
+      "moves": [
+        {
+          "gi": 1040640,
+          "old": -1,
+          "new": 8,
+          "delta": -1
+        },
+        {
+          "gi": 1040818,
+          "old": 7,
+          "new": 8,
+          "delta": 1
+        },
+        {
+          "gi": 1040833,
+          "old": 5,
+          "new": 4,
+          "delta": -1
+        }
+      ]
+    },
+    "holding_old": {
+      "base": "old-plain",
+      "new": "old-hold",
+      "earlier": 1,
+      "later": 0,
+      "delta_sum": -1,
+      "cpu_ratio": 0.9995234153604033,
+      "moves": [
+        {
+          "gi": 1040810,
+          "old": 7,
+          "new": 6,
+          "delta": -1
+        }
+      ]
+    },
+    "holding_A": {
+      "base": "native-plain",
+      "new": "native-hold",
+      "earlier": 1,
+      "later": 0,
+      "delta_sum": -1,
+      "cpu_ratio": 0.9939522577681794,
+      "moves": [
+        {
+          "gi": 1040810,
+          "old": 7,
+          "new": 6,
+          "delta": -1
+        }
+      ]
+    },
+    "A_under_hold": {
+      "base": "old-hold",
+      "new": "native-hold",
+      "earlier": 2,
+      "later": 1,
+      "delta_sum": -1,
+      "cpu_ratio": 1.6307192641081956,
+      "moves": [
+        {
+          "gi": 1040640,
+          "old": -1,
+          "new": 8,
+          "delta": -1
+        },
+        {
+          "gi": 1040818,
+          "old": 7,
+          "new": 8,
+          "delta": 1
+        },
+        {
+          "gi": 1040833,
+          "old": 5,
+          "new": 4,
+          "delta": -1
+        }
+      ]
+    },
+    "combined": {
+      "base": "old-plain",
+      "new": "native-hold",
+      "earlier": 3,
+      "later": 1,
+      "delta_sum": -2,
+      "cpu_ratio": 1.6299420883554272,
+      "moves": [
+        {
+          "gi": 1040640,
+          "old": -1,
+          "new": 8,
+          "delta": -1
+        },
+        {
+          "gi": 1040810,
+          "old": 7,
+          "new": 6,
+          "delta": -1
+        },
+        {
+          "gi": 1040818,
+          "old": 7,
+          "new": 8,
+          "delta": 1
+        },
+        {
+          "gi": 1040833,
+          "old": 5,
+          "new": 4,
+          "delta": -1
+        }
+      ]
+    }
+  },
+  "slower_diagnostic_pending": true
+}

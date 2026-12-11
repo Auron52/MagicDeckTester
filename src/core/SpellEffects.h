@@ -38716,8 +38716,8 @@ inline bool UntapLandBonusCovers(const ManaPool& a, const ManaPool& b)
 
 // The non-dominated Forest bonus classes `src` can re-tap, class 0 first (largest total, then
 // battlefield order). Returns the class count; 0 when `src` is not such a source or no controlled
-// Forest carries a land Aura (the Arbor then yields its plain {G}). Walks the land Auras first, so
-// only ENCHANTED Forests are ever examined.
+// Forest carries a bonus (the Arbor then yields its plain {G}). The Aura-host shortcut is valid
+// only without a global bonus: Vernal Bloom also improves bare Forests, on every re-tap.
 inline int UntapLandHostsOfUncached(const GameState& state, const Permanent& src, UntapLandHosts& out)
 {
     out.n = 0;
@@ -38725,6 +38725,7 @@ inline int UntapLandHostsOfUncached(const GameState& state, const Permanent& src
     if (sd == nullptr) { return 0; }
     const std::string& sub = sd->params.mana_requires_land_subtype;
     const int ctrl = src.controller_index;
+    const bool global_bonus = AnyLandTapBonusLive(state, ctrl);
     constexpr int kHostScan = 16;
     int hosts[kHostScan];
     int nh = 0;
@@ -38737,18 +38738,14 @@ inline int UntapLandHostsOfUncached(const GameState& state, const Permanent& src
         for (int k = 0; k < nh; ++k) { if (hosts[k] == a.aura_attached_to) { dup = true; break; } }
         if (!dup && nh < kHostScan) { hosts[nh++] = a.aura_attached_to; }
     }
-    if (nh == 0) { return 0; }
+    if (nh == 0 && !global_bonus) { return 0; }
     for (const Permanent& q : state.battlefield)
     {
         if (q.controller_index != ctrl || !q.card.IsLand()) { continue; }
-        bool hosted = false;
+        bool hosted = global_bonus;
         for (int k = 0; k < nh; ++k) { if (hosts[k] == q.card.m_number) { hosted = true; break; } }
         if (!hosted) { continue; }
-        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
-        const SubtypeSet& subs = qd ? qd->card.m_subtypes : q.card.m_subtypes;
-        bool is_sub = false;
-        for (const std::string& st : subs) { if (st == sub) { is_sub = true; break; } }
-        if (!is_sub) { continue; }
+        if (!LandHasSubtypeNow(state, q, sub)) { continue; }
         ManaPool b;
         LandAuraAddToPoolOfLand(b, state, q);
         if (b.Total() <= 0) { continue; }

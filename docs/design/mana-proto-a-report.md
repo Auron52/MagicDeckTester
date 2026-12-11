@@ -4520,3 +4520,69 @@ is 1040000–1040999, chunked 25 in one pool, with the ordinary play profile and
 budgets. Use current PGO, verify parity, and retain every slower game before
 judging the policy. Do not infer population quality from these two selected
 regressions or expand the implementation solely to force their recovery.
+
+
+## 63. Fresh EDF holding sample: a small gain, little CPU relief
+
+Frozen i68 PGO (`d8a2e0a87`, src `f7467409c53d772170c38dd3f2a1e62de8abff01`)
+passes compiler parity on all 48 jobs/168 games against Release: means, digests,
+work, win turns, final fingerprints and per-game wins are exact. PGO training
+completes 360 jobs/9,526 games. `pgo414.json` retains the owning exits and binary SHA.
+
+Fresh411 completes 160 interleaved 25-game jobs in one 32-worker/RSS40 pool:
+**1,000 games per arm**, gi1040000–1040999, ordinary play profile/budgets. Every
+expected job/index and all 4,000 physical outcomes are verified. No source or
+policy changes occurred in this frozen binary during the run.
+
+| arm | loss-penalized mean | thread CPU seconds |
+|---|---:|---:|
+| old / plain | 4.092 | 1551.175 |
+| old / hold | 4.091 | 1550.436 |
+| A / plain | 4.091 | 2543.710 |
+| A / hold | 4.090 | 2528.326 |
+
+Holding improves only 1040810 (T7→T6) in both payment arms, with no worse games.
+Its CPU change is −0.05% in old and −0.60% in A: little practical speed benefit.
+Under hold, A has two earlier games and one later game versus old, mean −0.001,
+at **+63.1% CPU**. Combined versus original defaults: three earlier, one later,
+mean −0.002, **+63.0% CPU**. This small sampled edge is insufficient evidence for
+adoption or a general claim of strategic dominance.
+
+Every changed win turn remains in `edf411-fresh1000.json`, including 1040818:
+old T7/A T8 in both policy states. Normal and d8/b0 four-arm diagnostics424 are
+running on frozen i68; their result is pending. The earlier selected Drake loss
+also remains open. The new sample does not erase the earlier whole 69-deck failures.
+No more expansion of this collector rule is justified solely by these selected
+cases. Continue resource coverage rather than tuning the hand-Aura escape to
+force their recovery. Defaults, ground truth and the mana-clean ledger remain
+unchanged.
+
+
+## 64. Canonical untap-land host correction, before A's amplifier model
+
+The new resource fixtures exposed a separate engine error. `UntapLandHostsOfUncached`
+looked only at lands with attached Auras, so a bare Forest under Vernal Bloom
+never improved Arbor Elf's output. With Forest, Arbor Elf and Bloom on the board,
+the ordinary engine dropped Melira after casting Scavenging Ooze despite four
+real mana being available. Isolated red422 has three intended failures in 11 assertions:
+no host class, no bonus and the dropped second cast.
+
+The canonical helper now scans eligible lands when a global bonus is live,
+retains its Aura-host shortcut otherwise, and tests the land's current subtype.
+The latter preserves Arbor's restriction when a printed Forest becomes an Island.
+The existing bonus credit determines amount, colour and controller eligibility;
+there is no new card-specific yield estimate or environment flag.
+
+Green423 passes both the canonical case and EDF policy checks (58 assertions).
+Controller and islandization negatives pass. The full suite passes **4,832 cases /
+3,854,108 assertions**, excluding only the deliberately red, unimplemented
+resource-amplifier test. All 48 jobs/168 normal games retain exact means, digests,
+work, win turns, final fingerprints and per-game play digests versus i68.
+The canonical source gets its own commit before A's representation changes.
+`untapper427-canonical.json` preserves every result; current Release is frozen i69.
+
+All 11 resource-amplifier expectations are now cleanly red: each positive
+ordinary engine witness passes, while A returns UNMODELED. These cover existing
+and declared amplifiers, later land drops, ETB returns, preserved Arbor growth,
+fixed colours, Gauntlet choices/basic restriction and Nissa's controller scope.
+No A amplifier model or new coverage claim is included in this correction.

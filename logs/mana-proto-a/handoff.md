@@ -1,3 +1,109 @@
+# Session48 canonical checkpoint — ready to commit isolated engine correction
+
+- Canonical423 owner53629 OWNexit0; focused2cases/58assertions PASS. Frozen Release
+  s8/mtg-i69 and mtg-test-i69. Global resource model remains unimplemented.
+- Full425 owner93184 OWNexit0:4832cases/3854108assertions PASS, ONLY the intentionally
+  red resource-amplifier TC excluded. This exactly covers the canonical commit's tests.
+- Normal427 owner64398 OWNexit0:48/168 ALL means/digests/work/wt/finalfp/wins EXACT i68.
+  Evidence untapper427-canonical.json. No sampled main game changes from this correction.
+- Global426 OWNexit1:1case/82assertions/11expected model-nonanswer failures. Every
+  positive ordinary engine witness now passes. This test must stay WIP until A is modeled.
+- Human cleanup428 both fresh processes exit0 (EnvOn convention change in unit test only).
+- Next: commit ONLY SpellEffects canonical helper + canonical TC/EnvOn cleanup via
+  partial index staging; leave global-resource TC in working file. Include new data/docs.
+  Then implement typed global bonus source/arrival model, memo dependencies and strict+
+  bothSAFE coverage. Keep engine correction separate for bisecting play changes.
+- EDF424 owner55185 still LIVE at last poll, 8normal/deep four-arm games. Do not restart.
+  Source frozeni68; no result yet in batch.out. Goal ACTIVE, no adoption/GT edits.
+
+# Session48 runtime — fresh EDF complete; canonical global-host correction building
+
+- Previous turn PROGRESS: d8a2e0a87 pushed. Goal remains ACTIVE. Current turn so far
+  PROGRESS: fresh411 complete/validated, plus isolated engine bug and correction.
+- PGO414 OWNexit0 captured by completion cell3983 (now terminal). 360/9526training.
+  Frozen s8/mtg-i68-pgo SHAc643a39abd53e7db17d690af58d6a2ff25cd83b15c563e3d19336c3fe37eda26,
+  srcf7467409. Parity418 owner80562 OWNexit0, all48/168 means/digests/work/wt/fp/wins
+  exactRelease412. Evidence pgo414.json. Do not re-run these completed jobs.
+- Fresh411 owner86050 OWNexit0, 160jobs/4000games/1000perarm complete and all expected
+  jobs/indices verified. Means old/plain4.092 old/hold4.091 A/plain4.091 A/hold4.090.
+  Holding improves only1040810 T7->T6 in BOTH payment arms, none worse. CPU oldhold
+  -0.05%, Ahold-0.60%. Aunderhold2earlier/1later, CPU+63.1%; combined3earlier/1later,
+  CPU+63.0%. Marginal policy benefit; no further collector expansion solely to force
+  selected cases. Every move in edf411-fresh1000.json; docs63. No adoption/GT edit.
+- Sole fresh A slowdown1040818 oldT7/nativeT8 in both policy states. Probe424 owner55185
+  LIVE on smalllane2/cap10GB, frozen i68PGO, 8jobs normal/d8b0 x4arms, full traces and
+  wins at s8/edf424*. Must capture OWNexit, match normal411 and inspect deep outcome.
+- Next actual coverage gap: global land-tap amplifiers. New unit test global bonuses
+  follow physical taps/arrivals is in WORKING test file, intentionally still RED while
+  A has no model. Do NOT commit that red test with unrelated source. It covers existing
+  symmetric Bloom, self-funding rejection, declared arrival, later land, ETB return,
+  Arbor growth, fixed-colour restriction, Gauntlet basic/choice and Nissa controller.
+- Setup419 owner30053 exit1 was compile-only missing CheckScript args. Corrected420
+  owner19072 exit1 found fixture RiverBoa absent from DB; replaced with existing
+  ScavengingOoze and Melira. Corrected421 owner2324 OWNexit1:1case/52assertions/6fail,
+  five model nonanswers plus REAL ordinary Arbor witness drop. Not a clean semantic
+  red for all fixture subcases yet; rerun after canonical correction.
+- Isolated canonical bug422 owner7975 OWNexit1:1case/11assertions/3expectedfailures.
+  UntapLandHostsOfUncached scans ONLY Aura hosts, so bare Bloom Forest gives Arbor
+  no bonus and ordinary [Ooze,Melira] drops Melira. Added separate canonical TC.
+- Current WIP src/core/SpellEffects.h fixes that single host accounting: allow every
+  eligible land when AnyLandTapBonusLive, retain Aura shortcut otherwise, and use
+  canonical CURRENT subtype qualification (global blue Gauntlet on an islandized
+  printed Forest cannot feed Arbor). Positive/negative controller/type tests added.
+  Source behavior change must get its OWN commit/digest check before A model work.
+- Build423 owner53629 LIVE on big lock, max32, s8/untapper423-build.log. Starts after
+  411 (now terminal), no C++ edits until done. Dependent green canonical+EDF tests in
+  s8/untapper423-green.log. Then run full suite EXCLUDING the one intentionally red
+  global-resource TC; rerun global-resource TC to get valid semantic-red after corefix.
+  Freeze canonical Release before implementing ResourceSolver. For commit, stage ONLY
+  canonical TC (and EnvOn human-test cleanup), not the entire working test file.
+- Resource model NOT IMPLEMENTED. Existing helpers: AuraBonusNow/BoardSourceOf lanes,
+  EffectOfLandAura arrivals/UntapperGrowth, EffectOfLandDrop, canonical
+  ForEachLandTapBonus/LandTapBonusQualifies. Need typed existing bonus lanes, declared
+  amplifier arrivals and later land bonuses, memo dependencies and complete strict+
+  bothSAFE witnesses. Existing hard nonanswer test uses Bloom; once modeled, move it
+  to a genuinely unresolved Gauntlet colour to preserve the cached-unknown test.
+- Provenance note for the resource model: do not mark triggered bonus mana as snow
+  merely because the land is snow. CR106.3/107.4h attribute it to the bonus ability's
+  source (official https://media.wizards.com/2026/downloads/MagicCompRules%2020260417.pdf).
+  ForEachLandTapBonus currently emits only colour/amount; an optional third callback
+  argument can expose the amplifier's Snow flag, and the land's flag for Liliana's
+  granted ability. Existing Aura lane snow tagging/legacy snow fast path need a
+  concrete fixture before broader claims; no snow repair implemented this turn.
+- Old exact WindowsCI48828220151 watcher45010 OWNexit0 PASS. New i68CI watcher79664
+  remains live; do not block on it.
+- Current global red source/tests are WIP; EDF source remains the published i68.
+  Current dirt includes new data/report/handoff and canonical source/test changes.
+  References415 OWNexit0 all145 SAFE. No references changed. CI watchers79664 and
+  45010 last live; don't block on WindowsCI. Need fresh session-end safety scan.
+
+# Session47 runtime — source committed; PGO running
+
+- Published d8a2e0a87e2a8411b62e7c9bb91e48c08fc28078, src f7467409c53d772170c38dd3f2a1e62de8abff01.
+  Push416 owner49979 OWNexit0. New exact WindowsCI48835035018 watcher79664 LIVE,
+  s8/ci417.log, interval60. Previous CI48828220151 watcher45010 also LIVE.
+  Default-off EDF policy and evidence are committed. This runtime pointer only is dirty.
+- PGO414 owner36724 LIVE, ./build.sh pgo on big lock, max32/RSS40. Log s8/pgo414.log.
+  Completion watcher functions cell3983 LIVE verified with functions.wait. It owns
+  write_stdin36724 polling and stores pgo414_watch status/OWN exit via load(); use
+  functions.wait(cell_id3983) / load instead of racing that watcher. It notifies
+  completion; automatic goal continuations also remain active/previously verified.
+  No C++ edits until it finishes. Need capture OWN exit; then freeze mtg-i68-pgo,
+  confirm SRC_TREE and compare PGO output to409/412 using s8/edf409.json (48/168).
+- Existing provider PlanListFilterLive / PlanListAdmit hooks (DecisionProvider.h:5569)
+  expose whole plans and already bypass human/unpruned. If actual measurements justify
+  refining the hand-Aura escape, inspect these first; do not invent a transaction
+  framework or live order search. Current collected-action rule is deliberately partial.
+- Fresh411 prepared but NOT RUN: s8/edf411-heldout.json, 160jobs/4000games, ordinary
+  profiles/budgets, old/native x plain/hold, gi1040000-1040999. Run only after parity.
+  Use stats1 to retain all arms' per-game CPU/wt/finalfp; dump units and game logs.
+- Reference415 owner3084 OWNexit0: all145 checkout/worktrees SAFE, s8/references415.log.
+  No references changed. Training414 last observed123/360jobs and1260/9526games.
+- After PGO ends, change the new human-test condition from EnvSet to EnvOn
+  (coding convention; test input only), rebuild mtg-test and repeat focused controls.
+  Do not edit C++ while PGO runs. Runtime source/PGO tree will be unchanged.
+- All405-413 build/engine/unit jobs terminal and exits captured below. Goal ACTIVE.
+
 # Session47 in progress — EDF provider holding experiment
 
 - Goal ACTIVE. No adoption/default/ground-truth/ledger change. Source base is
