@@ -1031,3 +1031,8 @@ Cron a1b68fd0 (2-hourly :17, session-only). Later chain: viewer stage 1, WP12a, 
   way they probably couldn't counter it."* -> wip/duel-nc-k part B: counter evidence only when the spell was important,
   the caster tapped out, the opponent had the mana for a specific counter and let it go unused; weight on the hand
   held at that time; sweeper evidence weaker; lands first.
+* **USER 12-11 ~12:20 (sweeper inference, correction, verbatim):** *"What I meant more was holding a sweeper to wait
+  for more creatures to drop is not usually a good idea if you have 2. So, if they held back it gives some evidence to
+  the one they cast being the only one they had."* -> a DELAYED sweep (castable against a real board earlier, held
+  while more creatures landed) down-weights a second sweeper among the cards held during the wait; an immediate sweep
+  gives no such evidence.
