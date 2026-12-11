@@ -1,13 +1,15 @@
 # Prototype A (resource-time solver): spike report
 
-**Current checkpoint (2026-12-11):** source `862dc2bf0` / i63 extends the
+**Current payment-model checkpoint (2026-12-11):** source `862dc2bf0` / i63 extends the
 provider-owned native forecast policy to direct horizon solves. All 4,826 unit
-cases pass and the 96-game off control is exact. A bounded probe restores four
-of eleven selected slowdowns; broader checks are running (§55). The preceding
+cases pass and the 96-game off control is exact. The selected diagnostic set now
+has seven slower games; the Alchemist four-arm measurement is complete (§55). The preceding
 i62 source fixes recorded land-tail certificate execution (§54), and i59 fixes
 breakpoint ordering (§52). The completed i54 whole69 comparison failed quality.
 Current focused recoveries do not establish whole-population quality or full
-mana coverage. The prototype remains unadopted with every lever default off.
+mana coverage. The prototype remains unadopted with every lever default off. Audit-only
+`2c487ea20` restores global-unpruned inspection; the fresh whole69 comparison
+is running on frozen i63 PGO (§55), with no whole-population verdict yet.
 
 Status 2026-12-10 (session 5: IN-PLAY measurement, §8; session 4: per-fix table, extra-search table, R13 / R4b / R9 / R12 fixed). Branch `wip/mana-proto-a-20261210`, rebased on the harness `de86c2059` (site samples
 now compared with the engine's FINAL verdict). Code: `src/ai/manasolve/ResourceSolver.{h,cpp}`,
@@ -4012,3 +4014,61 @@ and now ties the oldT7. All six earlier lost Gods wins still match old win turn,
 final fingerprint and work. Both-arm FD lines are unchanged (Gods leaf estimate,
 Cyclone leaf_est=none); there is no new native-only report in this selected set.
 This is not a fresh/full quality sample. AA346's four-arm sample is running.
+
+
+AA346 owner18265 own exit0 DONE8/5000. Four old controls match i59 mean,
+digest and work exactly. Known plain improves4.862->4.860 (6faster/4slower),
+fresh plain remains4.792->4.800 (1faster/3slower). Under hold, both means tie:
+known4.858 (4faster/4slower), fresh4.800 (2/2). Prototype CPU under hold is
++62.3%/+26.2%; holding cuts work about20%/15% in the prototype and21%/16% in
+old. Combined versus original defaults is known4.862->4.858 but fresh
+4.792->4.800. The policy and prototype remain unadopted. Exact metrics and every
+moved turn: tail346.json. The historically named fresh250cohort has now been
+reused diagnostically and is not a new untouched holdout for a future change.
+
+PGO347 owner56991 is building the frozen source using ./build.sh pgo, for the
+next whole-population quality/CPU check with both arms on the same compiler.
+Remaining-seven d8/b0 diagnostics349 owner27764 run separately in the two-slot
+lane. A larger diagnostic budget cannot replace the normal-settings failures.
+Push348 owner68432 own exit0 published4002d4cd38f37f1149802d41b9b0b693276a9c37;
+exact CI48791034624 watcher76914 is pending. Superseded0b53 CI48787345225 was
+cancelled; its watcher35315 own exit1 is captured (not a compiler failure).
+
+
+349 owner27764 own exit0 DONE14/14. All seven remaining selected cases recover
+the old normal-settings win turn at d8/b0 in BOTH arms, with identical old/native
+final fingerprints. No FD divergence line is printed. Exact pairs and work in
+tail349.json. This satisfies that specific unbounded diagnostic for these cases;
+it is not d5-unlimited equivalence and cannot excuse their normal-settings costs.
+Per-deck held-out means and useful missing-line coverage remain required.
+
+
+PGO347 owner56991 own exit0 trains360jobs/9526games and stamps src0ad71099.
+Frozeni63-PGO SHAb68d86366b63d4769f048feed27e798d504d4b2ec92be000784dd11652efdef5.
+Parity352 owner55681 own exit0 DONE30/120: all30job means/digests/work match
+Release345/342. Fresh whole351 owner73656 is now RUNNING on16workers/RSS40,
+with source862dc/i63; this worker exception follows the prior whole26432worker
+RSS40failure. The main69pairs use1,000games/arm from untouched1020000 at normal
+settings. Two extraAAholdjobs give a separate new four-arm policy comparison:
+140jobs/140,000games total. Both arms use the same frozen PGO binary. No partial
+quality verdict. Ref350 owner14314 own exit0: all145trees safe.
+
+The optional AA prune also needs a global-unpruned audit escape. Existing human
+collection already bypasses it, but DecisionUnpruned does not. Red353 owner32874
+own exit1 after successful build: exactly2/13assertions fail (fuel0 rather than3)
+in a fresh unpruned process, while ExecutorMenuScope's suppression works.
+The audit-only early-return fix and restoration test are building354 beside
+frozen351. No normal-play effect is intended; the full measurement retains its
+explicit i63source identity.
+
+
+Audit-only source2c487ea206f3ebfc52b590d8c4ccdd6aa58875a5,
+src32ec53f444394bcee59cf4ef5b02871c207e5305. Build354 owner13438 own exit0:
+unpruned1case/13assertions and normal60/1682 pass. It uses the existing
+DecisionUnpruned global escape, adds no flag/gate and restores ExecutorMenuScope's
+prune. Frozeni64 SHA3a4edc874f9442273df33597994d0309af040f79ae0213a48bcde09a47d1c099.
+Control355 owner21821 own exit0 DONE34/124: first30jobs/120games match i63
+mean/digest/work; four AA995587plain/hold old/native controls match346win turn
+and final fingerprint. Full4,826suite was run on i63; this audit-only delta has
+the targeted checks above. Exact evidence: fuel355.json. Main351 stays on frozen
+i63PGO; no partial whole-population verdict is made.

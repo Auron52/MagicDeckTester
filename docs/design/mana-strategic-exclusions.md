@@ -219,14 +219,18 @@ holds it and wins T7. The default-off provider prototype294 applies that rule to
 these three spells only. A tapped, tap-eligible Alchemist keeps them available
 because an untap can convert the life gained this turn. A summoning-sick one
 needs haste. Other cards and human legal inspection retain the existing paths.
+The global unpruned audit now bypasses this optional prune too; ExecutorMenuScope
+restores it, and leaving that scope restores the full legal collection. The
+audit-only repair is checked by the actual collection test, separately from play
+quality; see `logs/mana-proto-a/fuel355.json`.
 
 This is a deck strategy restriction, independent of the payment solver's legal
 verdict and its add-only contract. The policy preference is now explicit; quality
-and performance are measured separately. On i59, the native and old arms under
+and performance are measured separately. On i63, the native and old arms under
 the hold policy tie their means on 1,000 known and 250 fresh games, with
 individual slower games retained. Against original defaults, the fresh combined
 sample is worse. Holding cuts measured work by 15–21%, while A under hold still
-costs +59.9% / +23.7% CPU. The i63 scope fix is being remeasured independently;
+costs +62.3% / +26.2% CPU. These reused cohorts remain diagnostic;
 this policy remains unadopted. Re-derive the argument
 if this pool gains another payoff for early life or a way to spend that banked life.
 

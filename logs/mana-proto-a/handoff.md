@@ -1,3 +1,112 @@
+# Session43 final checkpoint: audit escape validated; fresh whole69 ACTIVE
+
+- Current source2c487ea206f3ebfc52b590d8c4ccdd6aa58875a5 (audit-only),
+  src32ec53f444394bcee59cf4ef5b02871c207e5305. Build354 owner13438 OWNrc0:
+  global-unpruned1/13 PASS, normal60/1682PASS. Red353 OWN32874rc1 exactly2/13fails.
+  Frozeni64 SHA3a4edc874f9442273df33597994d0309af040f79ae0213a48bcde09a47d1c099.
+- Control355 owner21821 OWNrc0 DONE34/124: all30PGO-parity jobs (120games)
+  mean/digest/work EXACTi63, fourAA995587plain/hold old/native wt/fp EXACT346.
+  fuel355.json. Full4826unit run was on i63; audit-only i64 has targeted checks.
+- MAIN351 owner73656 LIVE, heavylock16workers/RSS40; PRIMARY
+  build/scratch/mana-proto-a/inplay/whole351-fresh69-i63/{batch.out,batch.err}.
+  Source862dc/i63PGO frozen SHA b68d86366b63d4769f048feed27e798d504d4b2ec92be000784dd11652efdef5.
+  Fresh1020000+, normalsettings,69mainpairs1000/arm +2AAholdjobs =140jobs/140000games.
+  Manifest.run.json140 launched; manifest.json138 preserves existing main69 report.
+  Keep normal known7slowdowns and reusedAA250deficit visible; all7pairs recover
+  oldnormalwt/equalfinalfp atd8/b0 diagnostic349. No partial pass/adoption.
+- Next while351 runs: capture exact latest push/CI watch. Then WAIT/CONTINUE351
+  to OWN exit and DONE140/140; read_results/complete_job checks before reporting.
+  Existing main report command: scripts/mana_inplay.py --name whole351-fresh69-i63
+  --decks ledger --games1000 --gi01020000 --arms off,augnative --threads16
+  --bin <frozenPGO> --report-only (use spaces after option names in actual cmd).
+  ExtraAAhold jobs need separate four-arm summary from SAME completed batch.
+  Preserve EVERY changed wt and per-deck quality/CPU. No aggregate-only pass.
+- No builds or small tests live. CI4002run48791034624 watcher76914LIVE;
+  older4dc watcher97586LIVE. Ref350 OWN14314rc0 all145SAFE.
+- Ready to push this source with new346/349/352/355 evidence and docs. GoalACTIVE,
+  all defaultsOFF, no GT/ledger/reference edits. DO NOT mark complete or adopt.
+
+### Session43 update: fresh whole-population run ACTIVE; audit-only fix builds beside it
+
+- PGO347 owner56991 OWNrc0, suite training DONE360jobs/9526games; stamp0ad71099.
+  Frozen s8/mtg-i63-pgo SHA
+  b68d86366b63d4769f048feed27e798d504d4b2ec92be000784dd11652efdef5.
+- Parity352 owner55681 OWNrc0 DONE30/120:96off +24bounded old/native probe games,
+  EVERY job played/mean/digest/work EXACT Release345/342. pgo352.json.
+- MAIN351 owner73656 LIVE, heavy lock,16workers/RSS40 (prior32whole hit40GB;
+  memory exception). New untouched seed/gi1020000,1000/deck/arm,69mainpairs +
+  AAholdpair=140jobs/140000games. Botharms SAME frozenPGO. No depth/budget/profile
+  changes. PRIMARY build/scratch/mana-proto-a/inplay/whole351-fresh69-i63/
+  batch.out,batch.err,manifest.run.json140,supplemental scope.json;
+  manifest.json138 keeps the existing mana_inplay --report-only route.
+  Main69 keep holdOFF, extraAAholdjobs provide separate new4-arm holdout. DO NOT
+  interpret partial outputs as a pass, or erase known7normal slowdowns/AA250deficit.
+- Red353 owner32874 OWNrc1 after successful unit build: audit1case11/13assertions,
+  exactly2fails fuel0!=3, suppression check passes. No prototype semantic bug claim.
+- DIRTY audit-only productionfix: AA earlyreturn nowincludes DecisionUnpruned().
+  New unit branch under fresh MTG_UNPRUNED=1 checks3fuel, ExecutorMenuScope0,
+  restoration3; normalunit branch unchanged. Build354 owner13438 LIVE small2,
+  fuel354-build.log then fuel354-unpruned.log and fuel354-selected.log.
+  NO C++ edits until it finishes. Aftergreen fullunits and normalcontrol, commit
+  this audit-only fix; normal351 remains explicitly measured on source862dc/i63.
+- Ref350 owner14314 OWNrc0 all145SAFE. Source/validated evidence through343 is
+  pushed4002d4cd38f37f1149802d41b9b0b693276a9c37. New346/349/352 +docs DIRTY.
+  CI4002run48791034624 watcher76914LIVE/pending;4dc watcher97586LIVE.
+- GoalACTIVE. No default, GT, ledger, reference changes or adoption.
+
+### Session43 next active fix after PGO: fuel policy must respect global unpruned audit
+
+- Read-only review found AA CollectedActionAllowed calls AaHoldEarlyLifeOn without
+  DecisionUnpruned bypass. HumanPlayActive bypass already exists in CollectActions.
+  Fix after PGO347 finishes (NO C++ edits during build): add DecisionUnpruned() to
+  the optional policy early-return, preserving base provider filtering.
+- Extend existing fuel collection test with a separate-process MTG_UNPRUNED=1
+  path: policy1/noAA keeps3fuel; ExecutorMenuScope suppresses unpruned and keeps0;
+  scope return keeps3. Normal process keeps existing sickness/haste/tapped checks.
+  Read-only study confirmed HumanPlaySuppress alone leaves global unpruned active
+  in an autonomous audit, while ExecutorMenuScope sets g_unpruned_suppressed.
+  Use red build before source fix, then green. Existing static EnvOn requires
+  fresh child env1, not setenv after other tests. No new env flag or gate.
+- Frozeni63/PGO fresh-normal measurement remains valid at global-unpruned0;
+  the proposed change affects audits only. Keep exact source identities explicit.
+
+### Session43 update: all seven d8/b0 diagnostics recover
+
+- 349 owner27764 OWNrc0 DONE14/14. BOTH arms reach original old normal win turn
+  for all7cases, and each pair has identical finalfp. NoFDline printed.
+  tail349.json. This is d8/b0, NOT d5-unlimited or a normal-settings fix.
+- Ref350 owner14314 OWNrc0: all145trees SAFE, references350.log; no reference changes.
+- PGO347 owner56991 ACTIVE first instrumented build; no C++ edits. Once done,
+  freeze SHA/stamp and compare96off +24probe results with Release before quality.
+- Full69 fresh manifest PREPARED, NOT RUN:
+  build/scratch/mana-proto-a/inplay/whole351-fresh69-i63/{manifest,scope}.json
+  (PRIMARY build path),138mainjobs/138000games +2AAholdjobs/2000games,
+  manifest.run.json contains all140, manifest.json retains138 for the existing
+  report-only driver. Seed/gi1020000,16workers due measured
+  memory exception. Actual launch requires completed PGO and parity, then own
+  session/DONE/outcomes. Main69 arms keep independent holdpolicyOFF; the extra AA pair supplies a
+  separate untouched four-arm holdout. No depth/budget overrides. Existing known7slower and reusedAAfresh250deficit remain visible.
+
+### Session43 update: AA complete; PGO build active
+
+- AA346 owner18265 OWNrc0 DONE8/5000; all four old control jobs mean/digest/work
+  exact318. Known plain4.862->4.860, fresh plain4.792->4.800. Underhold both
+  engines tie means4.858known/4.800fresh, with4/4 and2/2faster/slower. Aunderhold
+  CPU+62.3%/+26.2%, work+2%/+4.4%. Combined vsdefaults fresh stillworse. tail346.json.
+- PGO347 owner56991 ACTIVE on heavy lock, pgo347-build.log, current src862dc/i63.
+  No C++ edits until done. Both future whole-deck arms use frozen samePGO binary.
+- LIVE349 owner27764: remaining7pairs at d8/b0/ignore_play_profile=true,
+  tail349-unbounded.json +.out/.err, smalllane2. This is diagnostic only,
+  normal-settings failures remain. No timeout/cancel/restart for slowness.
+- Push348 owner68432 OWNrc0:4002d4cd38f37f1149802d41b9b0b693276a9c37.
+  ExactCI48791034624 watcher76914LIVE/pending. Previous0b53 run48787345225
+  supersededCANCELLED, watcher35315 OWNrc1 captured;4dc watcher97586LIVE.
+- Next: capture PGO ownexit +SHA/srcstamp; prove compiler parity using96off+bounded
+  probe342 (both arms) before full quality. Next full69 sample should use untouched
+  1020000+1000/deck/arm at normalsettings, bothsamePGO,16workers due prior40GB
+  guard at32 (not budget/seed shopping; known995000 sample +7failures stay visible).
+  This new full sample is PLANNED, not launched. No GT/ledger/default adoption.
+
 ### Session43 update: selected set complete; AA measurement then PGO build queued
 
 - 343 owner45958 OWNrc0 DONE638/638: all319off wt/fp/work exact337.

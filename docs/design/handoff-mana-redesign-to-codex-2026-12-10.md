@@ -3,11 +3,11 @@
 Continuation pointer (2026-12-11): read the latest checkpoint at the top of
 `logs/mana-proto-a/handoff.md`, report §§54–55 and `mana-resource-coverage.md`.
 The original handoff below is historical. Prototype defaults remain off. The
-completed i54 whole69-deck measurement failed quality. Current committed i62
-repairs flashback, breakpoint ordering and recorded-land-tail execution; its
-selected diagnostic set still has eleven slower games. The i63 direct-horizon
-policy candidate recovers four of them in a bounded probe; broader checks run
-before it can be recommended. No whole-population quality closure is claimed.
+completed i54 whole69-deck measurement failed quality. Current committed i63
+repairs flashback, breakpoint ordering and recorded-land-tail execution, and
+extends the existing native forecast policy to direct horizon calls. The selected
+diagnostic set retains seven slower games. All 4,826 unit cases and the 96-game
+off identity pass. Whole-population quality and full mana coverage remain open.
 
 You are taking over the mana-payment redesign from a Claude session. This file gives the direction and the
 rules. The detailed engineering state is in the files listed under "Read next".

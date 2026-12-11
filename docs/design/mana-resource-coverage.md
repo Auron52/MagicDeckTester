@@ -22,19 +22,26 @@ restoring EDF995334 T6→T5. Full strict and both SAFE applies remain required.
 The selected 319 previously moved games now have 281 tied, 27 faster and 11
 slower results. This is diagnostic selection, not whole-population quality.
 
-The i63 candidate extends the existing provider-owned native forecast policy to
+Current committed i63 extends the existing provider-owned native forecast policy to
 direct Solve(HorizonLeaf) calls before their memo keys are built. Actual D0
 permits retain augment. A 12-case probe restores Bruna995659, Gods995463,
-Worldfire995541 and AA995587; all 12 off controls remain exact. Full unit,
-selected-case and Alchemist sample checks are in progress. No adoption.
+Worldfire995541 and AA995587; all 12 off controls remain exact. Full unit checks
+pass 4,826 cases; 96 off games remain exact. The full selected319 recheck has
+286 tied, 26 faster and 7 slower games; it gives back one previous Gods gain.
+All six earlier lost Gods wins still match old win turn, fingerprint and work.
+All seven slower pairs recover the old normal win turn and equal final
+fingerprints at d8/b0. That is a separate diagnostic, not a normal-settings fix
+or d5-unlimited equivalence. This set does not establish whole-deck quality.
+No adoption.
 
 The separate default-off Alchemist fuel policy holds Nourish/Feed/Weather until
-they can fuel mana, following the USER's goldfish doctrine. Its i59 four-arm
+they can fuel mana, following the USER's goldfish doctrine. Its i63 four-arm
 sample has native/old means tied under the hold policy on both 1,000 known and
-250 fresh games, while individual slower games remain. Against original defaults,
-the fresh combined sample is worse. Holding reduces measured work by 15–21%;
-prototype CPU under hold is still +59.9% known / +23.7% fresh. Those are i59
-results, not evidence for i63. Real 1v1 defensive life gain needs reassessment.
+250 previously fresh games, while individual slower games remain. Against original
+defaults, the fresh combined sample is worse. Holding reduces measured work by
+15–21%; prototype CPU under hold is still +62.3% known / +26.2% fresh. This
+reused sample is diagnostic, not a new untouched holdout. Real 1v1 defensive
+life gain needs reassessment.
 
 The five GoblinsT3chains and six Elves ordering/resource outcomes now have
 specific retained-lethal evidence. They do not warrant development solely to
