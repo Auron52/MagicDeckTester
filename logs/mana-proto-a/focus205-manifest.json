@@ -1,0 +1,259 @@
+{
+  "jobs": [
+    {
+      "name": "Mirror197-950363-off",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "seed": 950363,
+      "game_index": 950363,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "Mirror197-950363-augd",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "seed": 950363,
+      "game_index": 950363,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "Mirror197-950363-augpc",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "seed": 950363,
+      "game_index": 950363,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "Mirror197-950363-augideal",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "seed": 950363,
+      "game_index": 950363,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "Mirror197-955701-off",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "seed": 955701,
+      "game_index": 955701,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "Mirror197-955701-augd",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "seed": 955701,
+      "game_index": 955701,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "Mirror197-955701-augpc",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "seed": 955701,
+      "game_index": 955701,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "Mirror197-955701-augideal",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "seed": 955701,
+      "game_index": 955701,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "Mirror197-955926-off",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "seed": 955926,
+      "game_index": 955926,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "Mirror197-955926-augd",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "seed": 955926,
+      "game_index": 955926,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "Mirror197-955926-augpc",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "seed": 955926,
+      "game_index": 955926,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "Mirror197-955926-augideal",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "seed": 955926,
+      "game_index": 955926,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "Burn197-30105035-off",
+      "deck": "decks/Midrange Burn/Midrange Burn.cod",
+      "profile": "decks/Midrange Burn/Midrange Burn.profile.json",
+      "seed": 30105035,
+      "game_index": 105035,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "Burn197-30105035-augideal",
+      "deck": "decks/Midrange Burn/Midrange Burn.cod",
+      "profile": "decks/Midrange Burn/Midrange Burn.profile.json",
+      "seed": 30105035,
+      "game_index": 105035,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "Burn197-30105083-off",
+      "deck": "decks/Midrange Burn/Midrange Burn.cod",
+      "profile": "decks/Midrange Burn/Midrange Burn.profile.json",
+      "seed": 30105083,
+      "game_index": 105083,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "Burn197-30105083-augideal",
+      "deck": "decks/Midrange Burn/Midrange Burn.cod",
+      "profile": "decks/Midrange Burn/Midrange Burn.profile.json",
+      "seed": 30105083,
+      "game_index": 105083,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "Mirror197-955610-off",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "seed": 955610,
+      "game_index": 955610,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "Mirror197-955610-augideal",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "seed": 955610,
+      "game_index": 955610,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    }
+  ]
+}

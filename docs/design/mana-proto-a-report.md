@@ -1,12 +1,13 @@
 # Prototype A (resource-time solver): spike report
 
-**Current checkpoint (2026-12-11):** source `cd100e385` / i42 remains default off.
-Coupled cost proofs plus native query ordering recover both sampled burn admission
-witnesses. Final cost-family quality:4,500 games, every win turn matches off;
-full4,805 tests pass. A corrected broader spectacle trial still loses quality and
-is removed, with its patch/data retained. See§32 for extra-attempt cost and limits,
-`mana-resource-coverage.md` for completion criteria. Independent Mirror, broader
-coverage and CPU mitigation remain open. No default, budget, GT or ledger change.
+**Current checkpoint (2026-12-11):** source `306a362d6` / i46 remains default off.
+Autonomous admission now preserves the existing fresh-source policy while retaining
+ordinary payments; the walk avoids adding credits already in the old bound. The
+86sampled added Mirror payer drops disappear, without an oracle waiver. Full4,810
+tests pass. Independent Mirror remains4.098 versusoff4.097; no adoption claim.
+See§35 for controls, correction of an overrestrictive intermediate, CPU and limits;
+`mana-resource-coverage.md` retains the full completion criteria. No default,
+budget, GT, ledger or reference change.
 
 Status 2026-12-10 (session 5: IN-PLAY measurement, §8; session 4: per-fix table, extra-search table, R13 / R4b / R9 / R12 fixed). Branch `wip/mana-proto-a-20261210`, rebased on the harness `de86c2059` (site samples
 now compared with the engine's FINAL verdict). Code: `src/ai/manasolve/ResourceSolver.{h,cpp}`,
@@ -2777,3 +2778,131 @@ strict legal feasibility may admit a held fresh mint that final SAFE payment
 rejects. Reuse the existing canonical spending policy and preserve explicit
 release, copy-engine and ETB exemptions; do not add a card-name prune or reject a
 working combo-starting line. The current86reports make the waste measurable.
+
+## 35. Autonomous eligibility preserves the policy and ordinary payments
+
+### 35.1 The gate promised a legal spend that SAFE could refuse
+
+All86Mirrorwing APPLY-DROP reports in c30 group into19seed/turn/word groups;
+each witness spends newly created Treasure. Their starting boards contain no live
+copy magnet or Heroism. `policy196-groups.json` preserves every group and example.
+The resource solver answers legal payment; the autonomous payer additionally uses
+the existing fresh-source hold. A positive legal memo was bypassing that second
+contract, while the final SAFE certificate correctly refused the spend.
+
+Red196 uses Forest/Hierarch and GoldRush/Mystic. The legal resource certificate
+pays, but both cold and repeated autonomous admissions wrongly returntrue:
+12/14assertions pass. No new card rule or strategic doctrine is needed.
+
+Source543/i44 requests a witness for potentially held-source queries and validates
+strict replay plus SAFE committed and SAFE recording contexts before admission.
+A failed witness yields no verdict, not an impossibility theorem. Legal model
+memos remain legal; a positive fast memo cannot bypass this policy check. The
+gate passes its existing fresh_tag into queryfreshmode, preserving the existing
+FSLine host gate for explicit release. Live/prefix copy engines, ETB exemption,
+banked Treasure, explicitrelease and held/released memo reuse have positive tests.
+Direct legal resource questions retain their old answer. No process flag,
+payment-choice search, cast permutation or default changes.
+
+`CheckCompleteCertificate` centralizes the conditional-cost wrapper's unchanged
+strict/SAFE triple check. These are full applies and may invoke the engine's
+existing continuation machinery; they are not free. `policy=asks/pass/elapsedns`
+records composite checks and steady elapsed time, not unique lines, live choices
+or isolated gameCPU. No verdict is cached under a partial model key as a policy
+proof. i44 fullunits4808/3853188 pass; its4000-game independentMirror control
+remains4.098 versusoff4.097. Waste199 repeats exactly9c30 seeds/arm,18games:
+newpayerdrops86->0, withENUM18,orderingdrop1 andoracle-gap6 ineacharm. Botharms
+now matchoff's jobmean/digest/work. This preserves policy; it is not18recoveries
+or an oracle waiver. Failed198 assumed10seeds and produced no valid evidence.
+
+### 35.2 Remove duplicate walk credit with the same resource summaries
+
+The previous augmentation added all of A's optimistic gains to the old bound,
+which already credits board mana and some of those gains. The existing summary
+bounds A's absolute supply by `B + extra`, including its cost discounts. Sourcebee5
+keeps the entire old bound and adds only `max(0, B + extra - old_bound)`.
+Unsupported/unbounded bails remain. The caller's land-projected haste family
+already disables this bound. This narrows unreachable walk positions, not legal
+payment verdicts, and introduces no new mana approximation or heuristic.
+
+Property fixtures enumerate every model-payable subset across mint, ritual, rock,
+ETBuntap, Aura and lifegain boards under varying old credits; each remains within
+the resulting bound. The complete legal mint word also verifies that an already
+credited Treasure does not enlarge the walk twice. Build200 and selectedtests
+pass3cases/330assertions; full200 passes4809/3853460. These fixtures are scoped
+evidence, not a universal proof of every future source class.
+
+i45 preserves all4000win-turn/final-state pairs versus i44. Whole idealCPU falls
+from379.771s to316.316s, with off227.025s/227.671s in those runs: overhead about
+67%->39%. Search work falls too; no budget is raised. Identity200's96games match
+ident_policy101 inmean/digest/work. The18000-game12deck repeated500seed control202
+meets everyoff mean. Only Mirror has nonzero policyproof work. The separate
+1000Mirror control still fails4.098 versus4.097. Metadata: policy197.json,
+bound200.json andbound202-quality.json.
+
+### 35.3 A certificate failure must not discard a working ordinary payment
+
+The policy check needed a local revision. With twoForests and Nykthos, the native
+payer pays GoldRush/Hierarch using Nykthos's freeC face and leaves its mint held.
+A omits that source and chooses a legal certificate that spends the mint instead.
+Rejecting solely on that certificate loses an ordinary-completing candidate.
+Red204 passes13/14assertions: native casts/hand removal and certificate refusal
+are verified; only the autonomous admission fails.
+
+Source306/i46 first retains the ordinary no-drop path in both apply contexts,
+matching the final-plan payer's policy. If that path fails, the strict/SAFE witness
+can still admit the query. `CheckScript` gains an optional recording context with
+its prior default retained. Native checks have separate asks/pass/elapsedns
+(`policy_native`). This retains an existing resource admission; it does not infer
+a standalone native certificate, prove declared-action closure for arbitrary
+unknown continuations, or implement the proposed generalized native fallback.
+Those boundaries remain open. No new source math or allocation search is added.
+
+Build205 passes; selectedtests4cases/344assertions andfull4810/3853474 pass.
+The Nykthos counterexample now admits. Legal held-mint queries still pay, held
+autonomous queries refuse, and the release/exemption positives remain. This is
+one revised policy feature, not a third independent recovery. It extends the
+shared checker without changing existing call defaults; historical rework
+denominators are not silently reset. See native205.json for the failed trial,
+final source/binary and actual work.
+
+Independentquality205 completes4000games/fourarms: allprototype means4.098 versus
+off4.097;955701 alone losesT4->5. Native preservation does not restore955610's
+earlier gain. No causal connection between that game's changed path and the
+synthetic Nykthos fixture is claimed. Whole idealCPU331.212s versusoff231.781s,
+about+42.9%; composite validation is still substantial and needs mitigation.
+Only86of317710ideal checks fall through a successful resource certificate rather
+than a retained native no-drop path (28144native keeps,28230total passes);
+these repeated-query counts are not live fallback rates.
+
+### 35.4 Remaining quality question and final controls
+
+Trace201 replays955701: both T1choices forecastT5 at searcheddepth3 withverified0.
+Off deploys Mystic; Aholds it. Off later verifies/executesT4, while A later
+verifies/executesT5. There is no demonstrated failed verifiedT4 at that first
+decision. Trace203 independently records955610's lost gain: oldA'sT2 verifiedT4
+executesT4; the revised path forecastsT5 and executesT5. These are search/choice
+leads, not grounds for a fixed-seed exception, arbitrary prune or budget change.
+
+Identity206's96games match101 inmean/digest/work. Mirroraudit206 completes16games
+withkey/prefilter/unscoped checks0. Waste206 retains the86->0payer-drop result and
+the same18legal admission reports,1orderingdrop and6oracle gaps perarm. All145
+reference trees are safe (scanner202 exits0). Final control206 exits0 in its own
+session83480:18,000games/36jobs,12decks x500 xoff/augpc/augideal,32workers.
+Every deck mean meets off, and all18,000 win-turn/final-state pairs plus job
+means/digests/work match the intermediate i45 control202. Individual slower
+games remain in the per-deck report. Whole game CPU totals are4,393.097s off,
+5,891.299s augpc (+34.1%) and6,126.469s ideal (+39.5%). These are Release on
+both arms, not mixed PGO comparisons. Only Mirror incurs policy proof: ideal
+108,302checks/6,970passes,6,961 retained by ordinary payment. Composite elapsed
+10.285s includes native elapsed5.684s; do not sum nested timers or call these
+unique lines. Metadata native206-quality.json and inplay/ip500native206/report.md
+preserve the rows and counters. This repeated500-seed control does not erase
+the separate independent1,000Mirror failure.
+
+Full-gamut obligations and independent quality remain open. The next useful
+payment family is still the scaled generic-feed source (Beasts/Nykthos), with the
+preserved native witness as its anchor. The original engine's semantics should
+be reused. Native proof needs actual action/payment receipts and segment closure
+before it can replace a missing source model; bareH6/no-drop remains insufficient.
+No ledger, oracle allowance, GT, reference or adoption change is made here.

@@ -41,7 +41,7 @@ legal choice. A sampled exclusion is not a general dominance theorem.
 | Finite repeated pure self-untaps | private invocation events; K1/2/3 strict+SAFE and exact remainders | compound Staff/pump invocations and loop-to-need are not equivalent to this finite expansion |
 | ETB land untaps | physical target receipts, Aura-grown hosts and consecutive deadlines | independent bundle choices, new host identities and interactions with later changes |
 | New sources and consumption | declared hand-copy binding; guaranteed Treasure; live outlet and cast-fodder fixtures | source birth references for repeated tokens/blinks; new outlet lifetimes; no prediction of future physical card numbers |
-| Autonomous spending policy | safe pre-taps reuse canonical PaySacSpendableNow; held Gold Rush mint rejected with freshmode0, explicit freshmode1 accepted; strict legal inspection retained | gate/query eligibility can still expose a held-source candidate before complete validation; do not replace legal feasibility with a blanket policy refusal |
+| Autonomous spending policy | safe pre-taps reuse canonical PaySacSpendableNow; held Gold Rush mint rejected with freshmode0, explicit freshmode1 accepted; strict legal inspection retained | potentially held-source admissions now prove canonical policy, retaining a completing ordinary payment before requiring strict plus both SAFE certificate contexts; 86 sampled payer drops disappear; legal ENUM reports remain; other policy-source families still need explicit coverage |
 | Conditional internal payments | conservative fused-Clue handling, exact bill labels | a banked Clue or other optional branch needs an event guard reproduced by the witness |
 | Unknown/revealed cards | a whole draw plan may prove only when its complete apply is covered | new decisions need new segments on their actual resulting boards; no prefix presented as a whole-plan certificate |
 | Declared hand cycling | canonical ability bill, unstaged hand-copy binding, prefix Fluctuator reduction; zero/nonzero strict+SAFE proofs | life cycling, seed reserve splits, sacrifice-draw and multiple/unknown continuation seeds remain unsupported |
@@ -56,9 +56,14 @@ verdict with the engine's complete result before implementing a constraint or re
 
 ## Implementation sequence
 
-- Finish measuring the admission bridge. Retain the exact AA menu/execution fixture, current quality
-  control and explicit CPU accounting. Distinguish permanently omitted extra supply from a dependency
-  that may become modelled in a longer line.
+- Current source306/i46 proves potentially held-source policy and avoids duplicate walk credit.
+  Final12-deck18,000-game control meets every off mean; independent1,000Mirror remains
+  4.098 versus4.097. Whole ideal CPU is +39.5% in the broad control. Preserve the
+  AA/burn recoveries and diagnose the remaining horizon choice before adoption.
+- Port the measured scaled generic-feed source (Beasts/Nykthos) from canonical engine
+  semantics. Its native payment fixture already passes. A fixed ordinary proof is an
+  alternative only with actual action/payment receipts and complete segment closure;
+  H6/no-drop alone is insufficient.
 - Take the next uncapped analyzer case and compile its missing mechanic into the existing event/source
   representation. Likely interfaces are source-birth receipts, guarded internal events, then compound
   repeat/closed-form loop descriptors. Do not unroll a sentinel or truncate a declared count.

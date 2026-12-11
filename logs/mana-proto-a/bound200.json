@@ -1,0 +1,78 @@
+{
+  "source": "bee5c867b",
+  "snapshot": "s8/mtg-i45",
+  "sha256": "17c4d404715b6b561cf84e648e884b138a072b7dfeffa4cb40387c64a61d9195",
+  "build_session": 22464,
+  "build_rc": 0,
+  "new_tests": {
+    "rc": 0,
+    "cases": 3,
+    "assertions": 330
+  },
+  "quality": {
+    "session": 68044,
+    "rc": 0,
+    "games": 4000,
+    "jobs": 4,
+    "rows": {
+      "MirrorwingDragon-off": {
+        "job": "MirrorwingDragon-off",
+        "played": "1000",
+        "avg": "4.0970",
+        "digest": "18a64d404b7d4eb8",
+        "ms": "261718",
+        "units": "4051174",
+        "cpu": "227671"
+      },
+      "MirrorwingDragon-augd": {
+        "job": "MirrorwingDragon-augd",
+        "played": "1000",
+        "avg": "4.0980",
+        "digest": "0dd50b244b0919c9",
+        "ms": "366057",
+        "units": "4068504",
+        "cpu": "303510"
+      },
+      "MirrorwingDragon-augpc": {
+        "job": "MirrorwingDragon-augpc",
+        "played": "1000",
+        "avg": "4.0980",
+        "digest": "0dd50b244b0919c9",
+        "ms": "383803",
+        "units": "4068510",
+        "cpu": "323039"
+      },
+      "MirrorwingDragon-augideal": {
+        "job": "MirrorwingDragon-augideal",
+        "played": "1000",
+        "avg": "4.0980",
+        "digest": "c8f287309418ca74",
+        "ms": "370186",
+        "units": "4067848",
+        "cpu": "316316"
+      }
+    },
+    "all_wt_fp_match_i44": true
+  },
+  "identity": {
+    "session": 38139,
+    "rc": 0,
+    "games": 96,
+    "baseline": "ident_policy101",
+    "fields": "played/avg/digest/units allsame"
+  },
+  "focus": {
+    "session": 28598,
+    "rc": 0,
+    "games": 16
+  },
+  "full": {
+    "session": 72336,
+    "rc": 0,
+    "summary": [
+      "[doctest] test cases:    4809 |    4809 passed | 0 failed | 0 skipped",
+      "[doctest] assertions: 3853460 | 3853460 passed | 0 failed |"
+    ]
+  },
+  "status": "Bound lowerswork/CPU with noMirroroutcomechange. IndependentMirrorstill4.098vsoff4.097. Laternative204fixture exposes certificate-onlyguarddropping an ordinary-completing candidate; correction underway, not adoption."
+}

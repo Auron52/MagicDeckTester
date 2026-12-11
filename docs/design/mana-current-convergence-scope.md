@@ -6,6 +6,19 @@ several certificate execution gaps. Its completeness evidence needs a fresh meas
 
 ## Latest status (2026-12-11)
 
+Current source306a362d6/frozeni46 retains the native fresh-source hold at
+autonomous admission, while preserving a completing ordinary payment. The
+previous86 added Mirror payer drops become0 on the same9seeds/arm;18 legal
+admission reports per arm remain visible. This is policy preservation, not an
+oracle waiver or full-population convergence. Walk allowance now adds only
+resource supply beyond the existing bound. Full4,810tests pass. Final quality206
+finishes18,000games/36jobs/12decks; every mean meets off and every win-turn/final
+state matches i45. Whole ideal CPU is +39.5%. Independent1,000Mirror still fails
+4.098 versus4.097. See report35 and native206 metadata for exact controls.
+
+The wider discovery runs below used i42 and remain incomplete; they were not
+rerun under i46. Their unsupported mechanics are still open.
+
 Discovery stage `s8/c29-t4-two`: all69 ledger decks, two existing ledger
 seeds per deck per arm, off versus augideal; only turn4 is oracle-audited, while
 ordinary games complete. Frozeni42/current sourcecd100,32workers under the heavy
@@ -35,7 +48,7 @@ retained issue lines are in `logs/mana-proto-a/conv30/`; unfinished counters and
 pending manifests are separate. Existing oracle/search limits are unchanged.
 These results add real full-game discovery, not a full-population convergence claim.
 
-Current source `cd100e385` / frozeni42 adds an engine-proved coupled cost witness
+Earlier source `cd100e385` / frozeni42 adds an engine-proved coupled cost witness
 and compiles its existing provider order correctly. The same affordable full-game
 sample now reports admission gaps3off →1ideal; both MidrangeBurn Incinerator
 witnesses recover. CreatureGiving's CropRotation remains. Payer drops3, order
@@ -66,7 +79,11 @@ current seed30024008 T2 reports36 APPLY-DROP with certificate pass/rescue0; exis
 fresh-hold release makes the ordinary chain itself pay. Do not carry c12's28→0
 forward as current policy-compatible yield or waive all GoldRush/draw reports.
 
-Next trace the exact CropRotation30138040 T3 word and its source birth/gate contract.
+CropRotation30138040 T3 has now been compared with the retained T4 Defense/two-Wurm
+win: that specific missing Priest/two-Crop word cannot improve it. This is a
+state-specific objective comparison, not a general prune or source-birth waiver.
+Next port the measured Beasts/Nykthos scaled-feed family from its preserved native
+fixture, while keeping independent quality and CPU obligations open.
 A fixed ordinary-engine proof is an engineering option for unsupported effects,
 provided complete declared actions and both apply contexts are proved; H6's bare
 no-drop answer is insufficient. Source/outlet lifetimes, guarded bills, compound

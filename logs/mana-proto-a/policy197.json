@@ -1,0 +1,96 @@
+{
+  "source": "543392c78",
+  "src_tree": "4626889d243e7091238e1f02dee473d64b12ed16",
+  "snapshot": "s8/mtg-i44",
+  "sha256": "90392a6b064b0c6cae569377c586c68ab6648002ccaeb53bb860f22fec07d490",
+  "build_session": 16487,
+  "build_rc": 0,
+  "red_test": "red_policy196.log:12/14assertions,rc1; both cold/repeatedpolicyadmissionswrong",
+  "new_tests": {
+    "cases": 2,
+    "assertions": 58,
+    "rc": 0
+  },
+  "full": {
+    "session": 59853,
+    "rc": 0,
+    "cases": 4808,
+    "assertions": 3853188
+  },
+  "quality": {
+    "session": 29130,
+    "rc": 0,
+    "games": 4000,
+    "jobs": 4,
+    "rows": {
+      "MirrorwingDragon-off": {
+        "job": "MirrorwingDragon-off",
+        "played": "1000",
+        "avg": "4.0970",
+        "digest": "18a64d404b7d4eb8",
+        "ms": "263358",
+        "units": "4051174",
+        "cpu": "227025"
+      },
+      "MirrorwingDragon-augd": {
+        "job": "MirrorwingDragon-augd",
+        "played": "1000",
+        "avg": "4.0980",
+        "digest": "0dd50b244b0919c9",
+        "ms": "400749",
+        "units": "4119151",
+        "cpu": "346048"
+      },
+      "MirrorwingDragon-augpc": {
+        "job": "MirrorwingDragon-augpc",
+        "played": "1000",
+        "avg": "4.0980",
+        "digest": "0dd50b244b0919c9",
+        "ms": "427528",
+        "units": "4119157",
+        "cpu": "370660"
+      },
+      "MirrorwingDragon-augideal": {
+        "job": "MirrorwingDragon-augideal",
+        "played": "1000",
+        "avg": "4.0980",
+        "digest": "c8f287309418ca74",
+        "ms": "421560",
+        "units": "4118505",
+        "cpu": "379771"
+      }
+    },
+    "policy_work": {
+      "MirrorwingDragon-augd": [
+        260165,
+        28688,
+        15212787815
+      ],
+      "MirrorwingDragon-augpc": [
+        260165,
+        28688,
+        16440468590
+      ],
+      "MirrorwingDragon-augideal": [
+        259624,
+        28349,
+        15646865061
+      ]
+    },
+    "status": "Allthreeprototypearms4.098 vs off4.097; only955701T4->T5. 955926recovers but prior955610gain disappears. Quality stillfails."
+  },
+  "focus": {
+    "session": 31718,
+    "rc": 0,
+    "games": 16,
+    "note": "955701stillT5;955926recoversT6;950363keepsT6; bothburnfocuskeepT4."
+  },
+  "waste": {
+    "session": 33681,
+    "rc": 0,
+    "games": 18,
+    "jobs": 2,
+    "note": "Exactc30Mirror9seeds: idealAPPLY-DROP86->0, ENUM18both, ORDER1both, ORACLEGAP6both. Bothjobmean/digest/work matchoff. Failed198wrong10gameassertion/missingmanifest exits1, no evidence attributed."
+  },
+  "adoption": false
+}

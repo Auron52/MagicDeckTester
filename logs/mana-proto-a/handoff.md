@@ -1,5 +1,62 @@
 # Prototype A (resource-time solver) -- handoff 3, 2026-12-10
 
+## Session 29 checkpoint (2026-12-11) — policy proof and walk allowance validated
+
+- Goal ACTIVE, no adoption/default/GT/ledger/reference change. Source HEAD
+  306a362d6 (src7f77b51f3397e241a313566eae8c24a965a44113), frozeni46 SHA
+  f58a6883c5e28caf237a125f8f896a6a166680c267b2de914793aa18fbf89ef1.
+  Local source commits543392c78,bee5c867b,306a362d6 are ready for one batched push
+  with this checkpoint. Prior pushed HEAD471cb16ca. No local engine jobs remain.
+- All86c30 Mirror APPLY-DROP grouped into19seed/turn/word groups; each spends
+  newly created Treasure, unavailable under the existing autonomous hold. Red196
+ 12/14assertions; source543/i44 forces potentially held queries through canonical
+  strict plus both SAFE contexts. Legal model memos stay legal; autonomous policy
+  proof cannot be bypassed by the fast memo. Existing gate fresh_tag is preserved.
+  Release/copy-engine/ETB/banked positives and held/released memo reuse pass.
+- Rework: i44 could refuse a completing native payment when A's chosen certificate
+  spent held Treasure. Red20413/14assertions preserves twoForests/Nykthos plus
+  GoldRush/Hierarch. Source306/i46 first retains ordinary no-drop completion in
+  both apply contexts, then can admit via strict+SAFE certificate. This is not
+  the proposed standalone native fallback or proof of arbitrary action closure.
+- Sourcebee/i45 adds only max(0,B+extra-oldbound) to the old walk allowance.
+  Entire old bound and unsupported/unbounded bails remain. No new heuristic,
+  payment enumeration, cast permutation, flag, weight or search budget change.
+  Exhaustive-subset fixtures cover mint/ritual/rock/untap/Aura/lifegain credits.
+- Final build205 own83769rc0 via build.sh targetsmtg+mtg-test, heavy.lock,
+  freshnproc32/cap40. Selected2054cases/344assertions; full205 own50253rc0,
+  4,810cases/3,853,474assertions. Earlier full197/200 also pass. Red failures and
+  the corrected198/199 seed-count mistake are preserved in report35/metadata.
+- Independent quality205 own67171rc0,4,000games/fourarms: allprototype4.098 vs
+  off4.097. Only955701losesT4->5. Earlier955926loss recovers; prior955610gain
+  disappears. Native preservation does not restore610. IdealCPU331.212s vs
+  off231.781s (+42.9%). This remains a failed independent quality gate.
+- Trace201 shows955701 T1off deploysMystic/Aholds it, both forecastT5 atdepth3,
+  verified0. Off later verifies/executesT4; A laterT5. No demonstrated false
+  verifiedT4 at the first choice. Trace203 independently preserves955610's lost
+  oldA T4gain. No fixed-seed exception, budget change or arbitrary prune added.
+- Final broad quality206 own83480rc0,18,000games/36jobs/12decks,500/arm,
+  32workers under heavy.lock/cap40. ALL12means meetoff; ALL18,000win-turn/final-
+  state pairs and jobmean/digest/work matchi45/control202. Whole gameCPU:
+  off4393.097s,augpc5891.299s (+34.1%),ideal6126.469s (+39.5%). Releasebotharms.
+  Individual slowergames remain in report. This repeatedcontrol cannot erase
+  the independent1,000Mirrorfailure. native206-quality.json records counters.
+- Identity206 own1516rc0,96games/6jobs matchident_policy101mean/digest/work.
+  Waste206 own17310rc0 exact9seeds/arm,18games: addedpayerdrops86->0;
+  ENUM18,ORDER1,ORACLEGAP6remainperarm, both jobmean/digest/workmatchoff.
+  No18-recoveries/oracle-waiver claim. Auditmirror206 synchronous0,16games:
+  prefilter/key/unscoped0. Focus205own99639rc0,18games: AA950363and955926keepT6,
+  burnwitnesseskeepT4;955701/955610stillT5. Metadata and manifests retained.
+- References202 own89415rc0 all145trees safe; no later reference edits.
+  Windows21f run48701478944 PASSED (watcher28934own0, ghverified success).
+  Exact471 run48710021123 watcher16431pending before this push; source306
+  needs a new exact pushed-HEAD watch. Do not restart superseded queued runs.
+- NEXT: push this validated WIP batch and watch its exact Windows run without
+  idling. Then take Beasts/Nykthos scaled generic-feed family from native fixture
+  a2ed55151 and canonical engine semantics; native no-drop alone is insufficient
+  for a generalized proof. Keep independent quality, CPU, action/segment closure,
+  other unsupported families and full69-deck convergence open. Oldc8 and stopped
+  c29/c30 tails stay stopped; no broad rerun without a new diagnostic reason.
+
 ## Session 28 checkpoint (2026-12-11) — useful lines and a wider mechanic census
 
 - Production source remains cd100e385/frozeni42, no source/test edits. Session27

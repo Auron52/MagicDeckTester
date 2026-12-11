@@ -1,0 +1,140 @@
+{
+  "source": "cd100e385",
+  "kind": "Grouping of every86 complete-job Mirror APPLY-DROP report in c30. Legal witnesses all spend newly created Treasure. Counts are plan reports, not unique gameplay choices.",
+  "reports": 86,
+  "groups": [
+    {
+      "seed": 30024000,
+      "turn": 2,
+      "word": "land=Gruul Turf + cast:Gold Rush + cast:Elvish Mystic",
+      "reports": 2,
+      "example": "[mana-oracle] APPLY-DROP seed=30024000 job=mirrorwing_dragon@augideal__g24000 gi=0 T2 m1 plan={land=Gruul Turf + cast:Gold Rush + cast:Elvish Mystic} | engine dropped [cast Elvish Mystic]; every action pays with pay1[Forest#13:G Ignoble Hierarch#39:B] ; pay2[Treasure Token#1000:G] || ROLLBACK depth0: keep the engine's first 1 mana decision, re-make the rest (decision #2 is the payment that failed) and every action pays: pay1[(the engine's own)] ; pay2[Treasure Token#1000:G]; MTG_PAY_ROLLBACK (forced on) does not recover it | board=[Forest#13, Ignoble Hierarch#39] hand=[Gold Rush, Frontline Heroism, Gruul Turf, Elvish Mystic, Forest, Frontline Heroism] float=- life=20"
+    },
+    {
+      "seed": 30024000,
+      "turn": 2,
+      "word": "no land + cast:Gold Rush + cast:Elvish Mystic",
+      "reports": 2,
+      "example": "[mana-oracle] APPLY-DROP seed=30024000 job=mirrorwing_dragon@augideal__g24000 gi=0 T2 m1 plan={no land + cast:Gold Rush + cast:Elvish Mystic} | engine dropped [cast Elvish Mystic]; every action pays with pay1[Forest#13:G Ignoble Hierarch#39:B] ; pay2[Treasure Token#1000:G] || ROLLBACK depth0: keep the engine's first 1 mana decision, re-make the rest (decision #2 is the payment that failed) and every action pays: pay1[(the engine's own)] ; pay2[Treasure Token#1000:G]; MTG_PAY_ROLLBACK (forced on) does not recover it | board=[Forest#13, Ignoble Hierarch#39] hand=[Gold Rush, Frontline Heroism, Gruul Turf, Elvish Mystic, Forest, Frontline Heroism] float=- life=20"
+    },
+    {
+      "seed": 30024000,
+      "turn": 3,
+      "word": "no land + cast:Gold Rush + cast:Frontline Heroism",
+      "reports": 2,
+      "example": "[mana-oracle] APPLY-DROP seed=30024000 job=mirrorwing_dragon@augideal__g24000 gi=0 T3 m1 plan={no land + cast:Gold Rush + cast:Frontline Heroism} | engine dropped [cast Frontline Heroism]; every action pays with pay1[Gruul Turf#37:R] ; pay2[Ignoble Hierarch#39:B Elvish Mystic#5:G Treasure Token#1000:R] || ROLLBACK depth0: keep the engine's first 1 mana decision, re-make the rest (decision #2 is the payment that failed) and every action pays: pay1[(the engine's own)] ; pay2[Ignoble Hierarch#39:B Elvish Mystic#5:G Treasure Token#1000:R]; MTG_PAY_ROLLBACK (forced on) does not recover it | board=[Ignoble Hierarch#39, Elvish Mystic#5, Gruul Turf#37] hand=[Gold Rush, Frontline Heroism, Forest, Frontline Heroism, Forest, Mirrorwing Dragon] float=- life=20"
+    },
+    {
+      "seed": 30024001,
+      "turn": 2,
+      "word": "land=Forest + cast:Gold Rush + cast:Ignoble Hierarch",
+      "reports": 1,
+      "example": "[mana-oracle] APPLY-DROP seed=30024001 job=mirrorwing_dragon@augideal__g24000 gi=1 T2 m1 plan={land=Forest + cast:Gold Rush + cast:Ignoble Hierarch} | engine dropped [cast Ignoble Hierarch]; every action pays with pay1[Sandstone Needle#54:R Forest#13:G] ; pay2[Treasure Token#1000:G] || ROLLBACK depth0: keep the engine's first 1 mana decision, re-make the rest (decision #2 is the payment that failed) and every action pays: pay1[(the engine's own)] ; pay2[Treasure Token#1000:G]; MTG_PAY_ROLLBACK (forced on) does not recover it | board=[Sandstone Needle#54] hand=[Forest, Gold Rush, Frontline Heroism, Zada, Hedron Grinder, Sandstone Needle, Frontline Heroism, Fists of Flame, Ignoble Hierarch] float=- life=20"
+    },
+    {
+      "seed": 30024003,
+      "turn": 3,
+      "word": "land=Forest + cast:Fists of Flame + cast:Gold Rush",
+      "reports": 7,
+      "example": "[mana-oracle] APPLY-DROP seed=30024003 job=mirrorwing_dragon@augideal__g24000 gi=3 T3 m1 plan={land=Forest + cast:Fists of Flame + cast:Gold Rush} | engine dropped [cast Fists of Flame]; every action pays with pay1[Gruul Turf#38:R] ; pay2[Forest#15:G Treasure Token#1000:R] || ROLLBACK depth0: keep the engine's first 1 mana decision, re-make the rest (decision #2 is the payment that failed) and every action pays: pay1[(the engine's own)] ; pay2[Treasure Token#1000:W]; MTG_PAY_ROLLBACK (forced on) does not recover it | board=[Gruul Turf#38] hand=[Ancestral Anger, Frontline Heroism, Fists of Flame, Fists of Flame, Gold Rush, Forest, Oracle's Restoration] float=- life=20"
+    },
+    {
+      "seed": 30024003,
+      "turn": 3,
+      "word": "no land + cast:Ancestral Anger + cast:Gold Rush",
+      "reports": 7,
+      "example": "[mana-oracle] APPLY-DROP seed=30024003 job=mirrorwing_dragon@augideal__g24000 gi=3 T3 m1 plan={no land + cast:Ancestral Anger + cast:Gold Rush} | engine dropped [cast Ancestral Anger]; every action pays with pay1[Gruul Turf#38:R] ; pay2[Treasure Token#1000:R] || ROLLBACK depth0: keep the engine's first 1 mana decision, re-make the rest (decision #2 is the payment that failed) and every action pays: pay1[(the engine's own)] ; pay2[Treasure Token#1000:R]; MTG_PAY_ROLLBACK (forced on) does not recover it | board=[Gruul Turf#38] hand=[Ancestral Anger, Frontline Heroism, Fists of Flame, Fists of Flame, Gold Rush, Forest, Oracle's Restoration] float=- life=20"
+    },
+    {
+      "seed": 30024008,
+      "turn": 2,
+      "word": "land=Gruul Turf + cast:Ignoble Hierarch + cast:Gold Rush",
+      "reports": 2,
+      "example": "[mana-oracle] APPLY-DROP seed=30024008 job=mirrorwing_dragon@augideal__g24000 gi=8 T2 m1 plan={land=Gruul Turf + cast:Ignoble Hierarch + cast:Gold Rush} | engine dropped [cast Ignoble Hierarch]; every action pays with pay1[Forest#13:G Elvish Mystic#5:G] ; pay2[Treasure Token#1000:G] || ROLLBACK depth0: keep the engine's first 1 mana decision, re-make the rest (decision #2 is the payment that failed) and every action pays: pay1[(the engine's own)] ; pay2[Treasure Token#1000:G]; MTG_PAY_ROLLBACK (forced on) does not recover it | board=[Forest#13, Elvish Mystic#5] hand=[Frontline Heroism, Gruul Turf, Ancestral Anger, Fortifying Draught, Ignoble Hierarch, Gold Rush] float=- life=20"
+    },
+    {
+      "seed": 30024008,
+      "turn": 2,
+      "word": "no land + cast:Ignoble Hierarch + cast:Gold Rush",
+      "reports": 2,
+      "example": "[mana-oracle] APPLY-DROP seed=30024008 job=mirrorwing_dragon@augideal__g24000 gi=8 T2 m1 plan={no land + cast:Ignoble Hierarch + cast:Gold Rush} | engine dropped [cast Ignoble Hierarch]; every action pays with pay1[Forest#13:G Elvish Mystic#5:G] ; pay2[Treasure Token#1000:G] || ROLLBACK depth0: keep the engine's first 1 mana decision, re-make the rest (decision #2 is the payment that failed) and every action pays: pay1[(the engine's own)] ; pay2[Treasure Token#1000:G]; MTG_PAY_ROLLBACK (forced on) does not recover it | board=[Forest#13, Elvish Mystic#5] hand=[Frontline Heroism, Gruul Turf, Ancestral Anger, Fortifying Draught, Ignoble Hierarch, Gold Rush] float=- life=20"
+    },
+    {
+      "seed": 30024008,
+      "turn": 2,
+      "word": "land=Gruul Turf + cast:Ancestral Anger + cast:Gold Rush",
+      "reports": 14,
+      "example": "[mana-oracle] APPLY-DROP seed=30024008 job=mirrorwing_dragon@augideal__g24000 gi=8 T2 m1 plan={land=Gruul Turf + cast:Ancestral Anger + cast:Gold Rush} | engine dropped [cast Ancestral Anger]; every action pays with pay1[Forest#13:G Elvish Mystic#5:G] ; pay2[Treasure Token#1000:R] || ROLLBACK depth0: keep the engine's first 1 mana decision, re-make the rest (decision #2 is the payment that failed) and every action pays: pay1[(the engine's own)] ; pay2[Treasure Token#1000:R]; MTG_PAY_ROLLBACK (forced on) does not recover it | board=[Forest#13, Elvish Mystic#5] hand=[Frontline Heroism, Gruul Turf, Ancestral Anger, Fortifying Draught, Ignoble Hierarch, Gold Rush] float=- life=20"
+    },
+    {
+      "seed": 30024008,
+      "turn": 2,
+      "word": "land=Gruul Turf + cast:Fortifying Draught + cast:Gold Rush",
+      "reports": 2,
+      "example": "[mana-oracle] APPLY-DROP seed=30024008 job=mirrorwing_dragon@augideal__g24000 gi=8 T2 m1 plan={land=Gruul Turf + cast:Fortifying Draught + cast:Gold Rush} | engine dropped [cast Fortifying Draught]; every action pays with pay1[Forest#13:G Elvish Mystic#5:G] ; pay2[Treasure Token#1000:G] || ROLLBACK depth0: keep the engine's first 1 mana decision, re-make the rest (decision #2 is the payment that failed) and every action pays: pay1[(the engine's own)] ; pay2[Treasure Token#1000:G]; MTG_PAY_ROLLBACK (forced on) does not recover it | board=[Forest#13, Elvish Mystic#5] hand=[Frontline Heroism, Gruul Turf, Ancestral Anger, Fortifying Draught, Ignoble Hierarch, Gold Rush] float=- life=20"
+    },
+    {
+      "seed": 30024008,
+      "turn": 2,
+      "word": "no land + cast:Ancestral Anger + cast:Gold Rush",
+      "reports": 14,
+      "example": "[mana-oracle] APPLY-DROP seed=30024008 job=mirrorwing_dragon@augideal__g24000 gi=8 T2 m1 plan={no land + cast:Ancestral Anger + cast:Gold Rush} | engine dropped [cast Ancestral Anger]; every action pays with pay1[Forest#13:G Elvish Mystic#5:G] ; pay2[Treasure Token#1000:R] || ROLLBACK depth0: keep the engine's first 1 mana decision, re-make the rest (decision #2 is the payment that failed) and every action pays: pay1[(the engine's own)] ; pay2[Treasure Token#1000:R]; MTG_PAY_ROLLBACK (forced on) does not recover it | board=[Forest#13, Elvish Mystic#5] hand=[Frontline Heroism, Gruul Turf, Ancestral Anger, Fortifying Draught, Ignoble Hierarch, Gold Rush] float=- life=20"
+    },
+    {
+      "seed": 30024008,
+      "turn": 2,
+      "word": "no land + cast:Fortifying Draught + cast:Gold Rush",
+      "reports": 2,
+      "example": "[mana-oracle] APPLY-DROP seed=30024008 job=mirrorwing_dragon@augideal__g24000 gi=8 T2 m1 plan={no land + cast:Fortifying Draught + cast:Gold Rush} | engine dropped [cast Fortifying Draught]; every action pays with pay1[Forest#13:G Elvish Mystic#5:G] ; pay2[Treasure Token#1000:G] || ROLLBACK depth0: keep the engine's first 1 mana decision, re-make the rest (decision #2 is the payment that failed) and every action pays: pay1[(the engine's own)] ; pay2[Treasure Token#1000:G]; MTG_PAY_ROLLBACK (forced on) does not recover it | board=[Forest#13, Elvish Mystic#5] hand=[Frontline Heroism, Gruul Turf, Ancestral Anger, Fortifying Draught, Ignoble Hierarch, Gold Rush] float=- life=20"
+    },
+    {
+      "seed": 30024004,
+      "turn": 3,
+      "word": "land=Mountain + cast:Elvish Mystic + cast:Gold Rush + cast:Gold Rush",
+      "reports": 3,
+      "example": "[mana-oracle] APPLY-DROP seed=30024004 job=mirrorwing_dragon@augideal__g24000 gi=4 T3 m1 plan={land=Mountain + cast:Elvish Mystic + cast:Gold Rush + cast:Gold Rush} | engine dropped [cast Gold Rush]; every action pays with pay1[Ignoble Hierarch#39:G Mountain#47:R] ; pay2[Game Trail#29:R Treasure Token#1000:G] ; pay3[Treasure Token#1001:G] || ROLLBACK depth0: keep the engine's first 1 mana decision, re-make the rest (decision #2 is the payment that failed) and every action pays: pay1[(the engine's own)] ; pay2[Ignoble Hierarch#39:B Treasure Token#1000:G] ; pay3[Treasure Token#1001:G]; MTG_PAY_ROLLBACK (forced on) does not recover it | board=[Game Trail#29, Ignoble Hierarch#39] hand=[Elvish Mystic, Fortifying Draught, Gold Rush, Gold Rush, Frontline Heroism, Fists of Flame, Mountain] float=- life=20"
+    },
+    {
+      "seed": 30024004,
+      "turn": 3,
+      "word": "land=Mountain + cast:Fortifying Draught + cast:Gold Rush + cast:Gold Rush",
+      "reports": 3,
+      "example": "[mana-oracle] APPLY-DROP seed=30024004 job=mirrorwing_dragon@augideal__g24000 gi=4 T3 m1 plan={land=Mountain + cast:Fortifying Draught + cast:Gold Rush + cast:Gold Rush} | engine dropped [cast Gold Rush]; every action pays with pay1[Ignoble Hierarch#39:G Mountain#47:R] ; pay2[Game Trail#29:R Treasure Token#1000:G] ; pay3[Treasure Token#1001:G] || ROLLBACK depth0: keep the engine's first 1 mana decision, re-make the rest (decision #2 is the payment that failed) and every action pays: pay1[(the engine's own)] ; pay2[Ignoble Hierarch#39:B Treasure Token#1000:G] ; pay3[Treasure Token#1001:G]; MTG_PAY_ROLLBACK (forced on) does not recover it | board=[Game Trail#29, Ignoble Hierarch#39] hand=[Elvish Mystic, Fortifying Draught, Gold Rush, Gold Rush, Frontline Heroism, Fists of Flame, Mountain] float=- life=20"
+    },
+    {
+      "seed": 30024004,
+      "turn": 3,
+      "word": "land=Mountain + cast:Elvish Mystic + cast:Fortifying Draught + cast:Gold Rush",
+      "reports": 2,
+      "example": "[mana-oracle] APPLY-DROP seed=30024004 job=mirrorwing_dragon@augideal__g24000 gi=4 T3 m1 plan={land=Mountain + cast:Elvish Mystic + cast:Fortifying Draught + cast:Gold Rush} | engine dropped [cast Fortifying Draught]; every action pays with pay1[Ignoble Hierarch#39:G Mountain#47:R] ; pay2[Treasure Token#1000:G] ; pay3[Game Trail#29:G] || ROLLBACK depth0: keep the engine's first 2 mana decisions, re-make the rest (decision #3 is the payment that failed) and every action pays: pay1[(the engine's own)] ; pay2[(the engine's own)] ; pay3[Treasure Token#1000:G]; MTG_PAY_ROLLBACK (forced on) does not recover it | board=[Game Trail#29, Ignoble Hierarch#39] hand=[Elvish Mystic, Fortifying Draught, Gold Rush, Gold Rush, Frontline Heroism, Fists of Flame, Mountain] float=- life=20"
+    },
+    {
+      "seed": 30024004,
+      "turn": 3,
+      "word": "land=Mountain + cast:Gold Rush + cast:Gold Rush",
+      "reports": 3,
+      "example": "[mana-oracle] APPLY-DROP seed=30024004 job=mirrorwing_dragon@augideal__g24000 gi=4 T3 m1 plan={land=Mountain + cast:Gold Rush + cast:Gold Rush} | engine dropped [cast Gold Rush]; every action pays with pay1[Ignoble Hierarch#39:G Mountain#47:R] ; pay2[Game Trail#29:R Treasure Token#1000:G] || ROLLBACK depth0: keep the engine's first 1 mana decision, re-make the rest (decision #2 is the payment that failed) and every action pays: pay1[(the engine's own)] ; pay2[Ignoble Hierarch#39:B Treasure Token#1000:G]; MTG_PAY_ROLLBACK (forced on) does not recover it | board=[Game Trail#29, Ignoble Hierarch#39] hand=[Elvish Mystic, Fortifying Draught, Gold Rush, Gold Rush, Frontline Heroism, Fists of Flame, Mountain] float=- life=20"
+    },
+    {
+      "seed": 30024004,
+      "turn": 3,
+      "word": "land=Mountain + cast:Gold Rush + cast:Fists of Flame",
+      "reports": 14,
+      "example": "[mana-oracle] APPLY-DROP seed=30024004 job=mirrorwing_dragon@augideal__g24000 gi=4 T3 m1 plan={land=Mountain + cast:Gold Rush + cast:Fists of Flame} | engine dropped [cast Fists of Flame]; every action pays with pay1[Ignoble Hierarch#39:G Mountain#47:R] ; pay2[Game Trail#29:R Treasure Token#1000:W] || ROLLBACK depth0: keep the engine's first 1 mana decision, re-make the rest (decision #2 is the payment that failed) and every action pays: pay1[(the engine's own)] ; pay2[Ignoble Hierarch#39:B Treasure Token#1000:R]; MTG_PAY_ROLLBACK (forced on) does not recover it | board=[Game Trail#29, Ignoble Hierarch#39] hand=[Elvish Mystic, Fortifying Draught, Gold Rush, Gold Rush, Frontline Heroism, Fists of Flame, Mountain] float=- life=20"
+    },
+    {
+      "seed": 30024004,
+      "turn": 3,
+      "word": "no land + cast:Elvish Mystic + cast:Gold Rush",
+      "reports": 2,
+      "example": "[mana-oracle] APPLY-DROP seed=30024004 job=mirrorwing_dragon@augideal__g24000 gi=4 T3 m1 plan={no land + cast:Elvish Mystic + cast:Gold Rush} | engine dropped [cast Elvish Mystic]; every action pays with pay1[Game Trail#29:R Ignoble Hierarch#39:G] ; pay2[Treasure Token#1000:G] || ROLLBACK depth0: keep the engine's first 1 mana decision, re-make the rest (decision #2 is the payment that failed) and every action pays: pay1[(the engine's own)] ; pay2[Treasure Token#1000:G]; MTG_PAY_ROLLBACK (forced on) does not recover it | board=[Game Trail#29, Ignoble Hierarch#39] hand=[Elvish Mystic, Fortifying Draught, Gold Rush, Gold Rush, Frontline Heroism, Fists of Flame, Mountain] float=- life=20"
+    },
+    {
+      "seed": 30024004,
+      "turn": 3,
+      "word": "no land + cast:Fortifying Draught + cast:Gold Rush",
+      "reports": 2,
+      "example": "[mana-oracle] APPLY-DROP seed=30024004 job=mirrorwing_dragon@augideal__g24000 gi=4 T3 m1 plan={no land + cast:Fortifying Draught + cast:Gold Rush} | engine dropped [cast Fortifying Draught]; every action pays with pay1[Game Trail#29:R Ignoble Hierarch#39:G] ; pay2[Treasure Token#1000:G] || ROLLBACK depth0: keep the engine's first 1 mana decision, re-make the rest (decision #2 is the payment that failed) and every action pays: pay1[(the engine's own)] ; pay2[Treasure Token#1000:G]; MTG_PAY_ROLLBACK (forced on) does not recover it | board=[Game Trail#29, Ignoble Hierarch#39] hand=[Elvish Mystic, Fortifying Draught, Gold Rush, Gold Rush, Frontline Heroism, Fists of Flame, Mountain] float=- life=20"
+    }
+  ]
+}

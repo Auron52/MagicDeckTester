@@ -1,0 +1,121 @@
+{
+  "source": "306a362d6e2a1bdeb8231fe856ca90f8df91aebf",
+  "src_tree": "7f77b51f3397e241a313566eae8c24a965a44113",
+  "snapshot": "s8/mtg-i46",
+  "sha256": "f58a6883c5e28caf237a125f8f896a6a166680c267b2de914793aa18fbf89ef1",
+  "build": {
+    "session": 83769,
+    "rc": 0
+  },
+  "red_native_fixture": {
+    "build_session": 14382,
+    "build_rc": 0,
+    "test_rc": 1,
+    "assertions_passed": 13,
+    "assertions_total": 14,
+    "note": "OrdinarypayercompletesviaNykthosfreeC; resourcecertificateusesheldmint; onlygateadmissionfails."
+  },
+  "selected_tests": {
+    "rc": 0,
+    "cases": 4,
+    "assertions": 344
+  },
+  "full_tests": {
+    "session": 50253,
+    "rc": 0,
+    "cases": 4810,
+    "assertions": 3853474
+  },
+  "focus": {
+    "session": 99639,
+    "rc": 0,
+    "games": 18,
+    "note": "955701stillT5vsoldT4;955610stillT5vsoldprototypeT4;955926keepsT6;950363keepsT6;burnfocusbothT4."
+  },
+  "quality": {
+    "session": 67171,
+    "rc": 0,
+    "games": 4000,
+    "jobs": 4,
+    "threads": 32,
+    "rows": {
+      "MirrorwingDragon-off": {
+        "job": "MirrorwingDragon-off",
+        "played": "1000",
+        "avg": "4.0970",
+        "digest": "18a64d404b7d4eb8",
+        "ms": "264616",
+        "units": "4051174",
+        "cpu": "231781"
+      },
+      "MirrorwingDragon-augd": {
+        "job": "MirrorwingDragon-augd",
+        "played": "1000",
+        "avg": "4.0980",
+        "digest": "0dd50b244b0919c9",
+        "ms": "363804",
+        "units": "4068512",
+        "cpu": "315403"
+      },
+      "MirrorwingDragon-augpc": {
+        "job": "MirrorwingDragon-augpc",
+        "played": "1000",
+        "avg": "4.0980",
+        "digest": "0dd50b244b0919c9",
+        "ms": "394525",
+        "units": "4068518",
+        "cpu": "342376"
+      },
+      "MirrorwingDragon-augideal": {
+        "job": "MirrorwingDragon-augideal",
+        "played": "1000",
+        "avg": "4.0980",
+        "digest": "c8f287309418ca74",
+        "ms": "381404",
+        "units": "4067848",
+        "cpu": "331212"
+      }
+    },
+    "work": {
+      "MirrorwingDragon-augd": {
+        "policy": [
+          318297,
+          28528,
+          30570156959
+        ],
+        "policy_native": [
+          318297,
+          28491,
+          17019872854
+        ]
+      },
+      "MirrorwingDragon-augpc": {
+        "policy": [
+          318297,
+          28528,
+          32340846526
+        ],
+        "policy_native": [
+          318297,
+          28491,
+          18158004544
+        ]
+      },
+      "MirrorwingDragon-augideal": {
+        "policy": [
+          317710,
+          28230,
+          30763369709
+        ],
+        "policy_native": [
+          317710,
+          28144,
+          17201115050
+        ]
+      }
+    },
+    "note": "ALLprototypearms4.098vsoff4.097,only955701slower. Nativepreservationdoesnotrestore955610gain. No claimedcausalconnectionbetweenitsgamepathandthesyntheticguardfixture."
+  },
+  "adoption": false,
+  "scope": "Ordinary no-drop path is preserved as in the final-plan payer; it does not provide a standalone native payment certificate or establish declared-action closure for unknown segments."
+}
