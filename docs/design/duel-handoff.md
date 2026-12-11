@@ -988,3 +988,10 @@ Cron a1b68fd0 (2-hourly :17, session-only). Later chain: viewer stage 1, WP12a, 
   for x. Owner: the viewer-proc / window-split agent.
 * Q2 addendum: the rollout's sweep timing (b15500157 PRECOMBAT lever) follows the always-sweep ruling (sweep at combo
   availability vs creatures, not only at the opponent's end step); measured by NG, landed with the default, no lever.
+* **Q3 follow-up (12-11 ~11:20):** *"How does one potential future make sense for our decision making? Doesn't that
+  risk relying fully on one situation? So for example, if against a deck with sweepers you might sample a hand with
+  none and assume you can go wide, but the real hand has sweepers. Probably the reason this hasn't caused that much
+  trouble yet is because we knew the opponent's hand?"* -> K=1 is not the target. A new agent (wip/duel-nc-k,
+  worktree .claude/worktrees/duel-nc-k) builds expected-value decisions: every root plan scored on the SAME K joint
+  samples, best aggregate wins (not the old plurality vote), then a full 21-deck A/B at K=4 vs binland. K and the
+  per-sample budget go back to the USER with numbers.
