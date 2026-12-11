@@ -135955,6 +135955,7 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
 
     long long c_prev = 0, c_prev2 = 0;       // work units of passes k-1, k-2
     long long p18_ab_boot = 0;               // _pabb: a bounded pass 1's game-cache hits, priced at their stored cost
+    const bool p18_ab_carry = valuearm::t_deck_key.find("_pbc") != std::string::npos; // A/B: correct the bounded-pass gate
     bool      p18_ab_p1 = false;             // _pabk: this decision's pass 1 ran bounded and its bound held
     bool      p18_pck = false;               // _pck is on (set at the pass loop's _pab block; the gate runs before it)
     bool      have_prev = false, have_prev2 = false;
@@ -137541,6 +137542,15 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
             const double remaining = static_cast<double>(budget->Remaining()) + p18_credit;
             bool fits = g_reserve_value_pass ? (estimate + estimate <= gate_alpha * remaining)
                                              : (estimate <= gate_alpha * remaining);
+            // _pbc (A/B): a cache price can refuse pass 2 even though the ordinary ladder's raw
+            // pass-1 gate admits it and that pass finds an earlier win (Storage Lands 7775087/93).
+            // Keep the ladder's admission on a disagreement; the price still informs pass 3 below.
+            if (!fits && p18_ab_carry && pass_depth == 2 && p18_ab_boot > 0)
+            {
+                const double raw_estimate = static_cast<double>(c_prev) * ratio;
+                fits = g_reserve_value_pass ? (raw_estimate + raw_estimate <= gate_alpha * remaining)
+                                            : (raw_estimate <= gate_alpha * remaining);
+            }
             // PATH-TO-TRUST override (see kTrustPathSlack). Only when the value leaf is driving, a
             // trust depth is known, and this pass is still on the way to it: ask whether the WHOLE
             // path pass_depth..trust fits the remaining budget PLUS the escalation it would cancel.
@@ -137834,6 +137844,12 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
         { p16::Rec(vl_constant ? 'P' : 'H', pass_depth, cost, p16::t_leaf_units - p16_leaf0, 0, line.win_turn,
                    g_devseq_suppress > 0 ? 1 : (g_devseq_two_pass > 0 ? 2 : 0)); }
 
+        // _pbc (A/B): pass 1 can cost only 3-5 units when its bounded win is cache-answered.
+        // _pabc prices that hit for pass 2's bootstrap, but pass 3 divided c2 by raw c1 and stopped
+        // on fictitious 100x growth (Storage Lands 7715215 T2, 7745104 T2). After pass 2 runs,
+        // carry its pass-1 price into c_prev2 for the pass-3 ratio.
+        if (p18_ab_carry && pass_depth == 2 && p18_ab_boot > 0)
+        { c_prev += p18_ab_boot; p18_ab_boot = 0; }
         c_prev2 = c_prev;   have_prev2 = have_prev;
         c_prev  = cost;     have_prev  = true;
         if (s_pck && p18_pc_on && !p18_asp_fail
