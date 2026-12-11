@@ -6,6 +6,30 @@ map; measurements and rejected variants are in `mana-proto-a-report.md`, and liv
 
 ## Latest measured checkpoint
 
+The new i63 PGO comparison is complete: 69 decks × 1,000 games per arm, plus
+2,000 separately reported AA hold-policy games. All 140 jobs and 140,000 records
+are complete; parent exit is zero. Seven deck means improve, 60 tie, and EDF
+and Pirates get worse. Main paired games contain 41 earlier wins, six later
+wins and one lost win. Pooled CPU is +15.1%; Hydras is +109.2% with identical
+final fingerprints in all 1,000 games. This still fails per-deck quality.
+All seven slower/lost games reproduce at normal settings and recover their old
+win turn at d8/b0; those normal failures remain counted. Exact results and every
+move are in `logs/mana-proto-a/whole351-final.json`, report §58 and the full
+`logs/mana-proto-a/inplay/whole351-fresh69-i63/report.md` table.
+
+The complete new AA four-arm sample supports holding fuel: under A, holding
+gives nine earlier and three recovered wins with none worse, and reduces CPU
+12.4%. A under hold gives five earlier wins versus old under hold, none worse,
+but costs 78.5% more CPU. Combined versus original defaults gives thirteen
+earlier, three recovered and one later win, at +40.9% CPU. This is distinct
+from the older reused sample below. The default remains unchanged; 1v1 defensive
+life gain is outside this goldfish policy. Report §57 retains every comparison.
+
+A small exact color-mask filter experiment reduced some full queries without
+a useful total-runtime saving. It was rejected and reverted; its source patch
+and checks are retained in `logs/mana-proto-a/retap382.json`. No new live order,
+strategic prune or mechanic follows from that experiment.
+
 The earlier frozen i54 comparison is complete:69decks,1,000games/deck/arm,
 138,000games. It fails per-deck quality; the pooled CPU ratio is1.16359 with
 large per-deck variation. Every moved win turn is preserved in
@@ -36,9 +60,9 @@ No adoption.
 
 The separate default-off Alchemist fuel policy holds Nourish/Feed/Weather until
 they can fuel mana, following the USER's goldfish doctrine. Its i63 four-arm
-sample has native/old means tied under the hold policy on both 1,000 known and
+earlier sample has native/old means tied under the hold policy on both 1,000 known and
 250 previously fresh games, while individual slower games remain. Against original
-defaults, the fresh combined sample is worse. Holding reduces measured work by
+defaults, that earlier combined sample is worse. Holding reduces measured work by
 15–21%; prototype CPU under hold is still +62.3% known / +26.2% fresh. This
 reused sample is diagnostic, not a new untouched holdout. Real 1v1 defensive
 life gain needs reassessment.

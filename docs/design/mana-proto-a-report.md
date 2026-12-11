@@ -4156,3 +4156,155 @@ fingerprint and 20,709 work units. No FD-diverge line is printed. The normal
 slowdown remains in the quality report; the diagnostic does not change shipped
 budgets or prove depth-5 unlimited equivalence. Exact controls and scope are in
 `logs/mana-proto-a/landfall367.json`.
+
+## 57. Fresh Alchemist policy evidence and the cost of refusing a line
+
+### 57.1 Complete four-arm sample
+
+All four Alchemist jobs in run 351 have completed: 1,000 paired games per arm,
+seed and game index 1020000–1020999, frozen i63 PGO, normal shipped settings.
+The parent whole-deck run is still incomplete. The policy is the user's goldfish
+rule: hold Nourish, Feed the Clan and Weather the Storm until they can fuel mana.
+An opposing aggressive deck could justify defensive life gain in real 1v1;
+this experiment does not model that use.
+
+| arm | average turn, losses scored 9 | thread CPU s | search units |
+|---|---:|---:|---:|
+| Old engine, ordinary policy | 4.889 | 664.971 | 19,079,989 |
+| Prototype, ordinary policy | 4.886 | 1,070.044 | 19,481,931 |
+| Old engine, hold fuel | 4.876 | 524.832 | 15,148,560 |
+| Prototype, hold fuel | 4.871 | 937.067 | 15,553,373 |
+
+Holding fuel under the prototype gives nine earlier wins and three recovered
+wins, with no later or lost wins. Under the old engine it gives eight earlier
+wins and three recovered wins, but one later win. Comparing mana engines with
+holding enabled gives five earlier wins and no later wins. Comparing the
+combined change against original defaults gives thirteen earlier wins, three
+recovered wins and one later win. Every moved game is retained in
+`logs/mana-proto-a/aa374-fresh1000.json`.
+
+Holding reduces CPU by 21.1% under the old engine and 12.4% under the prototype.
+The mana prototype itself still costs 60.9% more CPU with ordinary policy and
+78.5% more with holding. The combined change costs 40.9% more than original
+defaults. This supports the fuel rule while leaving a substantial payment cost
+to address. It does not establish whole-deck readiness or adopt a default.
+
+### 57.2 Slower games remain visible
+
+Probe 375 completes ten exact replays covering both Alchemist mana slowdowns
+and the old-engine policy slowdown. Normal win turns and final fingerprints
+match run 351. At d8/b0 both mana arms recover T6 for 1020263 and T5 for
+1020709, with equal final fingerprints within each pair. The old-engine hold
+policy also recovers T6 for 1020263, with a different final fingerprint.
+No FD-diverge report appears. The traces show changed early development;
+they do not establish a new dropped-payment defect. The normal losses remain
+counted. See `logs/mana-proto-a/aa375.json`.
+
+The later incomplete 58-of-69 deck-pair snapshot also contains EDF1020480
+(old T7, prototype unwon by the eight-turn limit) and EDF1020669 (T4→T5).
+Probe 377 completes eight exact controls: both normal pairs reproduce win
+turns and fingerprints; d8/b0 reaches T7 and T4 in both arms, respectively,
+with pair-equal final fingerprints. No FD-diverge report appears. Average 9
+for the normal unwon job is its loss penalty, not a turn-nine win. These
+failures remain part of the normal quality result. See
+`logs/mana-proto-a/edf377.json`.
+
+### 57.3 Measure refusals before adding alternatives
+
+The complete AA subset's timers identify the largest measured paths:
+
+| prototype policy | gate elapsed s | route-1 bound path s | ordinary apply probes s | certificate construction s |
+|---|---:|---:|---:|---:|
+| Ordinary | 240.756 | 146.989 | 69.222 | 0.940 |
+| Hold fuel | 230.881 | 139.808 | 79.905 | 0.676 |
+
+These are steady-clock elapsed timers, while the earlier CPU table uses thread
+CPU. They can overlap and must not be summed as disjoint CPU attribution.
+Route 1 includes query construction and the full refusal path, not only flow.
+The data are in `logs/mana-proto-a/aa374-timing.json`.
+
+A single-game trace, probe 376, reproduces AA1020709's normal turn, digest and
+work. Its 403 full bound refusals have twelve printed summaries; every summary
+includes a pinned Seedcradle Witch retap. The scalar filter treats extra taps
+as any color. The summaries do not identify which full-flow constraint fails.
+An initial reduction was unsuitable: the original filter already rejected its
+missing color, and its positive control could not realize the declared order.
+Corrected test 379 uses a blue-funded Galvanic untap of a green Elf beside a
+white bill. The full solver refuses it, but the scalar filter passes it. Its
+Plains control and the existing multi-color repeat-tap control pass. Retaining
+the pinned source's original color mask is therefore a soundness and performance
+candidate, subject to unchanged-play and measured-cost checks. It adds no cast
+permutations or strategic prune. Raw runtime summaries and scope are in
+`logs/mana-proto-a/aa376-bound.json`.
+
+The color-mask candidate passes its corrected focused checks (2 cases / 51
+assertions) and the combined suite (111 cases / 70,080 assertions). Probe 382
+then runs the same 48 games on i65 Release and the candidate Release, including
+old-engine controls. All per-game win turns/fingerprints and job means/digests/
+work match. It reduces full bound misses from 112,163 to 109,836, but native
+total CPU is 1.0230 times baseline while its off control is 1.0247 times baseline.
+That is no useful measured total saving. The sequential old-hold windows also
+have substantial timing variation. The candidate is rejected and its source
+and test changes are reverted exactly; no additional repeat is warranted.
+`retap382.json` retains the data, exits, hashes and rejected patch. This is an
+example of declining additional maintenance without an observed benefit.
+
+## 58. Complete fresh 69-deck quality and CPU comparison
+
+Run 351 has completed with its own exit 0 and DONE140/140 jobs. All 140,000
+per-game records and every expected game index pass `complete_job`. The main
+comparison is 69 decks × 1,000 games × two arms; the extra 2,000 AA hold games
+remain the separate four-arm policy analysis in §57. Source is i63
+`862dc2bf09ddd383e4583bb8ac5b6758a9918858`, PGO binary SHA
+`b68d86366b63d4769f048feed27e798d504d4b2ec92be000784dd11652efdef5`.
+Seed and game index start at 1020000. Shipped profiles and budgets are unchanged.
+The original 16-worker / RSS40 settings were retained because the preceding
+32-worker population run had exhausted its cap.
+
+**This prototype still fails the per-deck quality requirement.** Seven deck
+means improve, 60 tie, and two get worse. There are 41 earlier wins, six later
+wins and one lost win among 69,000 paired games. All individual changes remain
+in `logs/mana-proto-a/whole351-final.json`; the complete per-deck quality, CPU
+and query table is in `logs/mana-proto-a/inplay/whole351-fresh69-i63/report.md`.
+
+| deck with changed mean | old | prototype | earlier / later / lost wins | CPU change |
+|---|---:|---:|---:|---:|
+| Accomplished Alchemist | 4.889 | 4.886 | 5 / 2 / 0 | +60.9% |
+| Bruna | 4.853 | 4.851 | 2 / 0 / 0 | +45.1% |
+| Eldrazi Displacer Flicker | 4.039 | 4.040 | 2 / 1 / 1 | +50.6% |
+| Elves | 4.184 | 4.160 | 24 / 0 / 0 | +23.8% |
+| Fungus | 4.531 | 4.528 | 3 / 0 / 0 | +19.6% |
+| Merfolk Turns | 5.446 | 5.445 | 1 / 0 / 0 | +7.3% |
+| NivMizzetCombo | 4.506 | 4.505 | 1 / 0 / 0 | +14.2% |
+| Pirates | 4.319 | 4.321 | 0 / 2 / 0 | +29.6% |
+| Treasure Hunt | 4.038 | 4.036 | 2 / 0 / 0 | +10.9% |
+
+All seven slower/lost cases have exact normal replays and paired d8/b0 checks:
+Landfall1020479 (367), AA1020263/1020709 (375), EDF1020480/1020669 (377), and
+Pirates1020433/1020691 (385). Every normal win turn and final fingerprint
+matches the main run. Both Pirates pairs recover T4 with equal fingerprints
+and work at d8/b0; all other pairs also recover the old normal win turn, with
+pair-equal final fingerprints. No FD-diverge report appears in these probes.
+These diagnostics do not repair the normal losses or prove d5-unlimited
+equivalence. `pirates385.json` retains the final eight controls.
+
+Pooled thread CPU increases **15.1%**, with substantial variation. Hydras costs
+109.2% more, AA 60.9%, EDF 50.6%, Merfolk 49.1%, and Bruna 45.1%. Gods adds
+813 CPU seconds and Blood Sun 597 seconds in this sample. A single pooled
+ratio cannot justify these deck costs. The result argues for measuring and
+removing repeated refusal work, while retaining the requirement to prove any
+proposed filter sound. The rejected color-mask candidate in §57 is not a
+solution to that overall cost.
+
+Complete per-deck elapsed-timer counters are retained in `whole351-timing.json`.
+Hydras has 33,979,564 route-5 queries taking 405.49 elapsed seconds, versus
+12,951 route-1 queries taking 0.28 seconds. It accepts no added line and has
+identical final fingerprints in all 1,000 pairs. The next performance diagnosis
+should establish why those repeated queries reach route 5; the AA color-bound
+experiment addresses a different path. Route 5 alone does not distinguish an
+ordinary refusal from an unsupported dependency.
+
+No default, ground truth, ledger allowance or adoption changes follow. The
+fresh sample is now diagnostic if used to change the design; a later tuned
+design needs a new held-out quality measurement. Remaining mechanic coverage
+and the omitted heavy oracle populations are independent requirements.

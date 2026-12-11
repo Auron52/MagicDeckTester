@@ -1,0 +1,109 @@
+{
+  "session": 97374,
+  "own_exit": 0,
+  "source": "862dc2bf09ddd383e4583bb8ac5b6758a9918858",
+  "manifest": {
+    "jobs": [
+      {
+        "name": "aa376-1020709-augnative-bound-trace",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 1020709,
+        "game_index": 1020709,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      }
+    ]
+  },
+  "diagnostic_env": {
+    "MTG_AUGMENT_BOUND_TRACE": 1
+  },
+  "row": {
+    "job": "aa376-1020709-augnative-bound-trace",
+    "gi": "0",
+    "seed": "1020709",
+    "lever": "2",
+    "binds": "7",
+    "reads": "102322",
+    "game_ns": "845385463",
+    "ggi": "1020709",
+    "wt": "6",
+    "fp": "5710281622861657609",
+    "gate": "6913/4/6909/0/541/14666994",
+    "rgate": "0/403/4/0/0/0/0/5965/0",
+    "tgate": "0/12009503/133827/0/0/0/0/1120699/1402965",
+    "consider": "0/0/0/0/0/0",
+    "rconsider": "0/0/0/0/0/0/0/0/0",
+    "tconsider": "0/0/0/0/0/0/0/0/0",
+    "pfu": "0",
+    "unscoped": "0",
+    "kcx": "0",
+    "pf": "6913/5965/2058/3464",
+    "pc": "0/0/0/0/0/0/0/0",
+    "repair": "20/20/1596710",
+    "policy": "0/0/0",
+    "policy_native": "0/0/0",
+    "bill": "0/0/0/0/0/0",
+    "scaled": "0/0/0/0",
+    "retire": "0/0/0",
+    "priority": "0/0/0/0"
+  },
+  "bound_refusals": [
+    {
+      "count": 143,
+      "trace": "[augment-bound-refusal] site=gate gi=0 T5 need=8 have=8 B=7 land=0 ys=1 | Accomplished Alchemist bill=4 news=0 bonus=0 untap=0 retap=0 | Seedcradle Witch bill=4 news=0 bonus=0 untap=0 retap=1"
+    },
+    {
+      "count": 51,
+      "trace": "[augment-bound-refusal] site=gate gi=0 T5 need=6 have=6 B=5 land=0 ys=1 | Feed the Clan bill=2 news=0 bonus=0 untap=0 retap=0 | Seedcradle Witch bill=4 news=0 bonus=0 untap=0 retap=1"
+    },
+    {
+      "count": 36,
+      "trace": "[augment-bound-refusal] site=gate gi=0 T4 need=7 have=7 B=6 land=0 ys=1 | Elvish Harbinger bill=3 news=0 bonus=0 untap=0 retap=0 | Seedcradle Witch bill=4 news=0 bonus=0 untap=0 retap=1"
+    },
+    {
+      "count": 32,
+      "trace": "[augment-bound-refusal] site=gate gi=0 T5 need=7 have=7 B=6 land=0 ys=1 | Elvish Harbinger bill=3 news=0 bonus=0 untap=0 retap=0 | Seedcradle Witch bill=4 news=0 bonus=0 untap=0 retap=1"
+    },
+    {
+      "count": 31,
+      "trace": "[augment-bound-refusal] site=gate gi=0 T5 need=7 have=7 B=6 land=0 ys=1 | Arbor Elf bill=1 news=0 bonus=0 untap=0 retap=0 | Feed the Clan bill=2 news=0 bonus=0 untap=0 retap=0 | Seedcradle Witch bill=4 news=0 bonus=0 untap=0 retap=1"
+    },
+    {
+      "count": 29,
+      "trace": "[augment-bound-refusal] site=gate gi=0 T4 need=5 have=5 B=4 land=0 ys=1 | Arbor Elf bill=1 news=0 bonus=0 untap=0 retap=0 | Seedcradle Witch bill=4 news=0 bonus=0 untap=0 retap=1"
+    },
+    {
+      "count": 24,
+      "trace": "[augment-bound-refusal] site=gate gi=0 T5 need=9 have=9 B=8 land=0 ys=1 | Elvish Harbinger bill=3 news=0 bonus=0 untap=0 retap=0 | Feed the Clan bill=2 news=0 bonus=0 untap=0 retap=0 | Seedcradle Witch bill=4 news=0 bonus=0 untap=0 retap=1"
+    },
+    {
+      "count": 21,
+      "trace": "[augment-bound-refusal] site=gate gi=0 T5 need=5 have=5 B=4 land=0 ys=1 | Arbor Elf bill=1 news=0 bonus=0 untap=0 retap=0 | Seedcradle Witch bill=4 news=0 bonus=0 untap=0 retap=1"
+    },
+    {
+      "count": 12,
+      "trace": "[augment-bound-refusal] site=gate gi=0 T5 need=9 have=9 B=8 land=0 ys=1 | Arbor Elf bill=1 news=0 bonus=0 untap=0 retap=0 | Accomplished Alchemist bill=4 news=0 bonus=0 untap=0 retap=0 | Seedcradle Witch bill=4 news=0 bonus=0 untap=0 retap=1"
+    },
+    {
+      "count": 10,
+      "trace": "[augment-bound-refusal] site=gate gi=0 T4 need=6 have=6 B=5 land=0 ys=1 | Arbor Elf bill=1 news=0 bonus=0 untap=0 retap=0 | Arbor Elf bill=1 news=0 bonus=0 untap=0 retap=0 | Seedcradle Witch bill=4 news=0 bonus=0 untap=0 retap=1"
+    },
+    {
+      "count": 9,
+      "trace": "[augment-bound-refusal] site=gate gi=0 T5 need=8 have=8 B=7 land=0 ys=1 | Elvish Harbinger bill=3 news=0 bonus=0 untap=0 retap=0 | Arbor Elf bill=1 news=0 bonus=0 untap=0 retap=0 | Seedcradle Witch bill=4 news=0 bonus=0 untap=0 retap=1"
+    },
+    {
+      "count": 5,
+      "trace": "[augment-bound-refusal] site=gate gi=0 T4 need=8 have=8 B=7 land=0 ys=1 | Accomplished Alchemist bill=4 news=0 bonus=0 untap=0 retap=0 | Seedcradle Witch bill=4 news=0 bonus=0 untap=0 retap=1"
+    }
+  ],
+  "scope": "Single normal AA1020709 query-cost diagnostic. Same mean/digest/work as probe375. Repeated summaries motivate investigation but do not expose source pins or establish which full-flow constraint fails. No soundness, strategic-prune or specific color-shortfall proof follows from this trace."
+}

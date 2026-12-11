@@ -1,0 +1,542 @@
+{
+  "source": "862dc2bf09ddd383e4583bb8ac5b6758a9918858",
+  "binary": "s8/mtg-i63-pgo",
+  "session": 35999,
+  "own_exit": 0,
+  "manifest": {
+    "jobs": [
+      {
+        "name": "aa375-1020263-off-normal",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 1020263,
+        "game_index": 1020263,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "aa375-1020263-off-unbounded",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 1020263,
+        "game_index": 1020263,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        },
+        "depth": 8,
+        "budget_ms": 0,
+        "ignore_play_profile": true
+      },
+      {
+        "name": "aa375-1020263-augnative-normal",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 1020263,
+        "game_index": 1020263,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "aa375-1020263-augnative-unbounded",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 1020263,
+        "game_index": 1020263,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        },
+        "depth": 8,
+        "budget_ms": 0,
+        "ignore_play_profile": true
+      },
+      {
+        "name": "aa375-1020709-off-normal",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 1020709,
+        "game_index": 1020709,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "aa375-1020709-off-unbounded",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 1020709,
+        "game_index": 1020709,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        },
+        "depth": 8,
+        "budget_ms": 0,
+        "ignore_play_profile": true
+      },
+      {
+        "name": "aa375-1020709-augnative-normal",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 1020709,
+        "game_index": 1020709,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "aa375-1020709-augnative-unbounded",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 1020709,
+        "game_index": 1020709,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        },
+        "depth": 8,
+        "budget_ms": 0,
+        "ignore_play_profile": true
+      },
+      {
+        "name": "aa375-1020263-offhold-normal",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 1020263,
+        "game_index": 1020263,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false,
+          "MTG_AA_HOLD_EARLY_LIFE": true
+        }
+      },
+      {
+        "name": "aa375-1020263-offhold-unbounded",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1,
+        "seed": 1020263,
+        "game_index": 1020263,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false,
+          "MTG_AA_HOLD_EARLY_LIFE": true
+        },
+        "depth": 8,
+        "budget_ms": 0,
+        "ignore_play_profile": true
+      }
+    ]
+  },
+  "scope": {
+    "scope": "All slower AA-main-plain and old-policy cases in complete fresh1000 AA subset; normal and d8/b0 diagnostic controls, sourcei63PGO. No shipped settings change.",
+    "comparisons": [
+      {
+        "comparison": "mana_plain",
+        "gi": 1020263,
+        "base": "off",
+        "candidate": "augnative",
+        "normal_reference": {
+          "gi": 1020263,
+          "off_wt": 6,
+          "candidate_wt": 7,
+          "kind": "slower",
+          "off_fp": "12337642290724875946",
+          "candidate_fp": "2044854238593661364"
+        }
+      },
+      {
+        "comparison": "mana_plain",
+        "gi": 1020709,
+        "base": "off",
+        "candidate": "augnative",
+        "normal_reference": {
+          "gi": 1020709,
+          "off_wt": 5,
+          "candidate_wt": 6,
+          "kind": "slower",
+          "off_fp": "6649411593239896545",
+          "candidate_fp": "5710281622861657609"
+        }
+      },
+      {
+        "comparison": "old_policy",
+        "gi": 1020263,
+        "base": "off",
+        "candidate": "offhold",
+        "normal_reference": {
+          "gi": 1020263,
+          "off_wt": 6,
+          "candidate_wt": 7,
+          "kind": "slower",
+          "off_fp": "12337642290724875946",
+          "candidate_fp": "16187655665696980964"
+        }
+      }
+    ]
+  },
+  "jobs": {
+    "aa375-1020263-off-unbounded": {
+      "job": "aa375-1020263-off-unbounded",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "e7e681d64240a149",
+      "ms": "146400",
+      "units": "2033960",
+      "cpu": "134026"
+    },
+    "aa375-1020709-off-unbounded": {
+      "job": "aa375-1020709-off-unbounded",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "a628cae0a43b0c59",
+      "ms": "810",
+      "units": "23217",
+      "cpu": "753"
+    },
+    "aa375-1020709-augnative-unbounded": {
+      "job": "aa375-1020709-augnative-unbounded",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "a628cae0a43b0c59",
+      "ms": "749",
+      "units": "23237",
+      "cpu": "696"
+    },
+    "aa375-1020263-offhold-unbounded": {
+      "job": "aa375-1020263-offhold-unbounded",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "0d50cccc2093f069",
+      "ms": "33115",
+      "units": "590019",
+      "cpu": "30421"
+    },
+    "aa375-1020263-off-normal": {
+      "job": "aa375-1020263-off-normal",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "83dfd8861bab525c",
+      "ms": "17481",
+      "units": "233196",
+      "cpu": "16035"
+    },
+    "aa375-1020263-augnative-normal": {
+      "job": "aa375-1020263-augnative-normal",
+      "played": "1",
+      "avg": "7.0000",
+      "digest": "1a862869b16c89d0",
+      "ms": "18994",
+      "units": "196464",
+      "cpu": "17433"
+    },
+    "aa375-1020709-off-normal": {
+      "job": "aa375-1020709-off-normal",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "a628cae0a43b0c59",
+      "ms": "817",
+      "units": "24200",
+      "cpu": "758"
+    },
+    "aa375-1020709-augnative-normal": {
+      "job": "aa375-1020709-augnative-normal",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "460fd519522b9a95",
+      "ms": "714",
+      "units": "25347",
+      "cpu": "654"
+    },
+    "aa375-1020263-offhold-normal": {
+      "job": "aa375-1020263-offhold-normal",
+      "played": "1",
+      "avg": "7.0000",
+      "digest": "e6068abeabee6c31",
+      "ms": "10764",
+      "units": "161307",
+      "cpu": "9813"
+    },
+    "aa375-1020263-augnative-unbounded": {
+      "job": "aa375-1020263-augnative-unbounded",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "e7e681d64240a149",
+      "ms": "242231",
+      "units": "2420877",
+      "cpu": "221989"
+    }
+  },
+  "rows": {
+    "aa375-1020263-off-unbounded": {
+      "job": "aa375-1020263-off-unbounded",
+      "gi": "0",
+      "seed": "1020263",
+      "lever": "0",
+      "binds": "0",
+      "reads": "16555637",
+      "game_ns": "134026197137",
+      "ggi": "1020263",
+      "wt": "6",
+      "fp": "8838681432579602651",
+      "gate": "0/0/0/0/0/0",
+      "rgate": "0/0/0/0/0/0/0/0/0",
+      "tgate": "0/0/0/0/0/0/0/0/0",
+      "consider": "0/0/0/0/0/0",
+      "rconsider": "0/0/0/0/0/0/0/0/0",
+      "tconsider": "0/0/0/0/0/0/0/0/0"
+    },
+    "aa375-1020709-off-unbounded": {
+      "job": "aa375-1020709-off-unbounded",
+      "gi": "0",
+      "seed": "1020709",
+      "lever": "0",
+      "binds": "0",
+      "reads": "57805",
+      "game_ns": "753734732",
+      "ggi": "1020709",
+      "wt": "5",
+      "fp": "6649411593239896545",
+      "gate": "0/0/0/0/0/0",
+      "rgate": "0/0/0/0/0/0/0/0/0",
+      "tgate": "0/0/0/0/0/0/0/0/0",
+      "consider": "0/0/0/0/0/0",
+      "rconsider": "0/0/0/0/0/0/0/0/0",
+      "tconsider": "0/0/0/0/0/0/0/0/0"
+    },
+    "aa375-1020709-augnative-unbounded": {
+      "job": "aa375-1020709-augnative-unbounded",
+      "gi": "0",
+      "seed": "1020709",
+      "lever": "2",
+      "binds": "0",
+      "reads": "64079",
+      "game_ns": "696315448",
+      "ggi": "1020709",
+      "wt": "5",
+      "fp": "6649411593239896545",
+      "gate": "7186/4/7182/0/562/8029531",
+      "rgate": "0/408/4/0/0/0/0/6212/0",
+      "tgate": "0/6192291/119560/0/0/0/0/980059/737621",
+      "consider": "0/0/0/0/0/0",
+      "rconsider": "0/0/0/0/0/0/0/0/0",
+      "tconsider": "0/0/0/0/0/0/0/0/0",
+      "pfu": "0",
+      "unscoped": "0",
+      "kcx": "0",
+      "pf": "7186/6212/2075/3559",
+      "pc": "0/0/0/0/0/0/0/0",
+      "repair": "20/20/1414246",
+      "policy": "0/0/0",
+      "policy_native": "0/0/0",
+      "bill": "0/0/0/0/0/0",
+      "scaled": "0/0/0/0",
+      "retire": "0/0/0",
+      "priority": "0/0/0/0"
+    },
+    "aa375-1020263-offhold-unbounded": {
+      "job": "aa375-1020263-offhold-unbounded",
+      "gi": "0",
+      "seed": "1020263",
+      "lever": "0",
+      "binds": "0",
+      "reads": "3028481",
+      "game_ns": "30421397103",
+      "ggi": "1020263",
+      "wt": "6",
+      "fp": "13124429228150695331",
+      "gate": "0/0/0/0/0/0",
+      "rgate": "0/0/0/0/0/0/0/0/0",
+      "tgate": "0/0/0/0/0/0/0/0/0",
+      "consider": "0/0/0/0/0/0",
+      "rconsider": "0/0/0/0/0/0/0/0/0",
+      "tconsider": "0/0/0/0/0/0/0/0/0"
+    },
+    "aa375-1020263-off-normal": {
+      "job": "aa375-1020263-off-normal",
+      "gi": "0",
+      "seed": "1020263",
+      "lever": "0",
+      "binds": "427",
+      "reads": "1394133",
+      "game_ns": "16035625269",
+      "ggi": "1020263",
+      "wt": "6",
+      "fp": "12337642290724875946",
+      "gate": "0/0/0/0/0/0",
+      "rgate": "0/0/0/0/0/0/0/0/0",
+      "tgate": "0/0/0/0/0/0/0/0/0",
+      "consider": "0/0/0/0/0/0",
+      "rconsider": "0/0/0/0/0/0/0/0/0",
+      "tconsider": "0/0/0/0/0/0/0/0/0"
+    },
+    "aa375-1020263-augnative-normal": {
+      "job": "aa375-1020263-augnative-normal",
+      "gi": "0",
+      "seed": "1020263",
+      "lever": "2",
+      "binds": "293",
+      "reads": "1837727",
+      "game_ns": "17433931346",
+      "ggi": "1020263",
+      "wt": "7",
+      "fp": "2044854238593661364",
+      "gate": "1031780/30561/939461/61758/331115/2218471169",
+      "rgate": "0/85111/4437/0/0/26031/0/585086/0",
+      "tgate": "0/1129210834/83913945/0/0/403360112/0/81113211/520873067",
+      "consider": "0/0/0/0/0/0",
+      "rconsider": "0/0/0/0/0/0/0/0/0",
+      "tconsider": "0/0/0/0/0/0/0/0/0",
+      "pfu": "0",
+      "unscoped": "0",
+      "kcx": "0",
+      "pf": "1031780/585086/17384/8338",
+      "pc": "175/151/0/0/151/21051024/0/0",
+      "repair": "3439/3264/874283437",
+      "policy": "0/0/0",
+      "policy_native": "0/0/0",
+      "bill": "0/0/0/0/0/0",
+      "scaled": "0/0/0/0",
+      "retire": "0/0/0",
+      "priority": "0/0/0/0"
+    },
+    "aa375-1020709-off-normal": {
+      "job": "aa375-1020709-off-normal",
+      "gi": "0",
+      "seed": "1020709",
+      "lever": "0",
+      "binds": "38",
+      "reads": "95667",
+      "game_ns": "758630509",
+      "ggi": "1020709",
+      "wt": "5",
+      "fp": "6649411593239896545",
+      "gate": "0/0/0/0/0/0",
+      "rgate": "0/0/0/0/0/0/0/0/0",
+      "tgate": "0/0/0/0/0/0/0/0/0",
+      "consider": "0/0/0/0/0/0",
+      "rconsider": "0/0/0/0/0/0/0/0/0",
+      "tconsider": "0/0/0/0/0/0/0/0/0"
+    },
+    "aa375-1020709-augnative-normal": {
+      "job": "aa375-1020709-augnative-normal",
+      "gi": "0",
+      "seed": "1020709",
+      "lever": "2",
+      "binds": "7",
+      "reads": "102322",
+      "game_ns": "654929489",
+      "ggi": "1020709",
+      "wt": "6",
+      "fp": "5710281622861657609",
+      "gate": "6913/4/6909/0/948/2824727",
+      "rgate": "0/0/0/0/0/0/0/5965/0",
+      "tgate": "0/0/0/0/0/0/0/857089/1967638",
+      "consider": "0/0/0/0/0/0",
+      "rconsider": "0/0/0/0/0/0/0/0/0",
+      "tconsider": "0/0/0/0/0/0/0/0/0",
+      "pfu": "0",
+      "unscoped": "0",
+      "kcx": "0",
+      "pf": "6913/5965/2058/1",
+      "pc": "0/0/0/0/0/0/0/0",
+      "repair": "20/20/1557023",
+      "policy": "0/0/0",
+      "policy_native": "0/0/0",
+      "bill": "0/0/0/0/0/0",
+      "scaled": "0/0/0/0",
+      "retire": "0/0/0",
+      "priority": "0/0/0/0"
+    },
+    "aa375-1020263-offhold-normal": {
+      "job": "aa375-1020263-offhold-normal",
+      "gi": "0",
+      "seed": "1020263",
+      "lever": "0",
+      "binds": "384",
+      "reads": "1089305",
+      "game_ns": "9813793106",
+      "ggi": "1020263",
+      "wt": "7",
+      "fp": "16187655665696980964",
+      "gate": "0/0/0/0/0/0",
+      "rgate": "0/0/0/0/0/0/0/0/0",
+      "tgate": "0/0/0/0/0/0/0/0/0",
+      "consider": "0/0/0/0/0/0",
+      "rconsider": "0/0/0/0/0/0/0/0/0",
+      "tconsider": "0/0/0/0/0/0/0/0/0"
+    },
+    "aa375-1020263-augnative-unbounded": {
+      "job": "aa375-1020263-augnative-unbounded",
+      "gi": "0",
+      "seed": "1020263",
+      "lever": "2",
+      "binds": "0",
+      "reads": "34902120",
+      "game_ns": "221989703857",
+      "ggi": "1020263",
+      "wt": "6",
+      "fp": "8838681432579602651",
+      "gate": "27701176/734855/24941533/2024788/9819066/38311693801",
+      "rgate": "0/1093233/41279/0/0/282933/0/16464665/0",
+      "tgate": "0/14165521450/789072126/0/0/4248866539/0/2142434987/16965798699",
+      "consider": "0/0/0/0/0/0",
+      "rconsider": "0/0/0/0/0/0/0/0/0",
+      "tconsider": "0/0/0/0/0/0/0/0/0",
+      "pfu": "0",
+      "unscoped": "0",
+      "kcx": "0",
+      "pf": "27701176/16464665/450563/43457",
+      "pc": "389/176/0/0/176/16042105/0/0",
+      "repair": "57202/56813/15655969397",
+      "policy": "0/0/0",
+      "policy_native": "0/0/0",
+      "bill": "0/0/0/0/0/0",
+      "scaled": "0/0/0/0",
+      "retire": "0/0/0",
+      "priority": "0/0/0/0"
+    }
+  },
+  "trace_dir": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/aa375-traces",
+  "result": "Normal AA slower cases remain counted. At d8/b0 both mana arms recover T6 for1020263 with equal final fingerprint and T5 for1020709 with equal fingerprint. Old-policy hold recovers T6 for1020263 but has a different final fingerprint from no-hold. This is a diagnostic, not a normal budget change or proof of d5 unlimited equivalence.",
+  "all_normal_win_turns_and_fingerprints_exact_main351": true,
+  "fd_diverge_lines": []
+}

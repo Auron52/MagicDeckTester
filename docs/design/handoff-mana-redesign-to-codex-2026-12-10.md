@@ -1,13 +1,20 @@
 # Handoff: mana-payment redesign (prototype A) to Codex, 2026-12-10
 
 Continuation pointer (2026-12-11): read the latest checkpoint at the top of
-`logs/mana-proto-a/handoff.md`, report §§54–56 and `mana-resource-coverage.md`.
+`logs/mana-proto-a/handoff.md`, report §§57–58 and `mana-resource-coverage.md`.
 The original handoff below is historical. Prototype defaults remain off. The
 completed i54 whole69-deck measurement failed quality. Current committed i63
 repairs flashback, breakpoint ordering and recorded-land-tail execution, and
 extends the existing native forecast policy to direct horizon calls. The selected
 diagnostic set retains seven slower games. All 4,826 unit cases and the 96-game
-off identity pass. Whole-population quality and full mana coverage remain open.
+off identity pass. The fresh i63 PGO whole69 measurement is now complete:
+41 earlier wins, six later wins and one lost win; seven deck means improve,
+60 tie, EDF and Pirates get worse. Pooled CPU is +15.1%, with Hydras +109.2%.
+All seven slower/lost games recover at d8/b0; normal failures remain counted.
+The separate fresh AA hold-fuel sample improves outcomes and reduces work,
+while A remains expensive. A small color-filter experiment was rejected for
+insufficient measured benefit and reverted. Current source i65 also repairs
+oracle observation counters; full mana coverage and per-deck quality remain open.
 
 You are taking over the mana-payment redesign from a Claude session. This file gives the direction and the
 rules. The detailed engineering state is in the files listed under "Read next".

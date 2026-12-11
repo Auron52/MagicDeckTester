@@ -1,0 +1,644 @@
+{
+  "scope": "Complete AA four-arm subset,4000games/4jobs, extracted while parent351 was still running. Parent now COMPLETE with own exit0 and all140jobs/140000games verified. Sourcei63PGO,base1020000,normal settings,16workers due priorRSS40failureat32. Main69 uses plain policy; supplementalhold arms separately reported. CPU within SAME pooled batch. Not adoption.",
+  "source": "862dc2bf09ddd383e4583bb8ac5b6758a9918858",
+  "binary": "s8/mtg-i63-pgo",
+  "parent_session": 73656,
+  "parent_own_exit": 0,
+  "subset_complete": true,
+  "manifest": {
+    "jobs": [
+      {
+        "name": "AccomplishedAlchemist-off",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1000,
+        "seed": 1020000,
+        "game_index": 1020000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "AccomplishedAlchemist-augnative",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1000,
+        "seed": 1020000,
+        "game_index": 1020000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "AccomplishedAlchemist-offhold",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1000,
+        "seed": 1020000,
+        "game_index": 1020000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false,
+          "MTG_AA_HOLD_EARLY_LIFE": true
+        }
+      },
+      {
+        "name": "AccomplishedAlchemist-augnativehold",
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+        "games": 1000,
+        "seed": 1020000,
+        "game_index": 1020000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true,
+          "MTG_AA_HOLD_EARLY_LIFE": true
+        }
+      }
+    ]
+  },
+  "comparisons": {
+    "old_policy": {
+      "base": {
+        "job": "AccomplishedAlchemist-off",
+        "played": "1000",
+        "avg": "4.8890",
+        "digest": "e975f0e6eb9ddf61",
+        "ms": "723881",
+        "units": "19079989",
+        "cpu": "664971"
+      },
+      "candidate": {
+        "job": "AccomplishedAlchemist-offhold",
+        "played": "1000",
+        "avg": "4.8760",
+        "digest": "5b8787581260c197",
+        "ms": "572260",
+        "units": "15148560",
+        "cpu": "524832"
+      },
+      "cpu_ratio": 0.7892554712912292,
+      "units_ratio": 0.7939501432626612,
+      "counts": {
+        "same_wt": 988,
+        "faster": 8,
+        "from-unwon": 3,
+        "slower": 1
+      },
+      "moved_win_turns": [
+        {
+          "gi": 1020033,
+          "off_wt": 6,
+          "candidate_wt": 5,
+          "kind": "faster",
+          "off_fp": "6141659263827830689",
+          "candidate_fp": "2203204540816602629"
+        },
+        {
+          "gi": 1020049,
+          "off_wt": -1,
+          "candidate_wt": 7,
+          "kind": "from-unwon",
+          "off_fp": "14595596179611338087",
+          "candidate_fp": "14463361589241279403"
+        },
+        {
+          "gi": 1020263,
+          "off_wt": 6,
+          "candidate_wt": 7,
+          "kind": "slower",
+          "off_fp": "12337642290724875946",
+          "candidate_fp": "16187655665696980964"
+        },
+        {
+          "gi": 1020349,
+          "off_wt": -1,
+          "candidate_wt": 8,
+          "kind": "from-unwon",
+          "off_fp": "10016271217029551664",
+          "candidate_fp": "15091555001269934765"
+        },
+        {
+          "gi": 1020427,
+          "off_wt": 8,
+          "candidate_wt": 6,
+          "kind": "faster",
+          "off_fp": "6251792580331333722",
+          "candidate_fp": "4047628227289581795"
+        },
+        {
+          "gi": 1020497,
+          "off_wt": 7,
+          "candidate_wt": 6,
+          "kind": "faster",
+          "off_fp": "3533090049797078412",
+          "candidate_fp": "16824126896325118786"
+        },
+        {
+          "gi": 1020579,
+          "off_wt": 5,
+          "candidate_wt": 4,
+          "kind": "faster",
+          "off_fp": "17324632317948345025",
+          "candidate_fp": "3404201239833020965"
+        },
+        {
+          "gi": 1020612,
+          "off_wt": -1,
+          "candidate_wt": 8,
+          "kind": "from-unwon",
+          "off_fp": "6857246346903181007",
+          "candidate_fp": "3419323654104240968"
+        },
+        {
+          "gi": 1020684,
+          "off_wt": 8,
+          "candidate_wt": 7,
+          "kind": "faster",
+          "off_fp": "18260804094250114575",
+          "candidate_fp": "12995496806691712879"
+        },
+        {
+          "gi": 1020806,
+          "off_wt": 8,
+          "candidate_wt": 7,
+          "kind": "faster",
+          "off_fp": "14642586137432831243",
+          "candidate_fp": "6339128225995011764"
+        },
+        {
+          "gi": 1020818,
+          "off_wt": 8,
+          "candidate_wt": 7,
+          "kind": "faster",
+          "off_fp": "9269658543625495793",
+          "candidate_fp": "4082070514230034776"
+        },
+        {
+          "gi": 1020869,
+          "off_wt": 7,
+          "candidate_wt": 5,
+          "kind": "faster",
+          "off_fp": "12150111589964454350",
+          "candidate_fp": "13390764812239318506"
+        }
+      ]
+    },
+    "new_policy": {
+      "base": {
+        "job": "AccomplishedAlchemist-augnative",
+        "played": "1000",
+        "avg": "4.8860",
+        "digest": "6ab0ad44148ce354",
+        "ms": "1166723",
+        "units": "19481931",
+        "cpu": "1070044"
+      },
+      "candidate": {
+        "job": "AccomplishedAlchemist-augnativehold",
+        "played": "1000",
+        "avg": "4.8710",
+        "digest": "f7fd43b483ac6c68",
+        "ms": "1019712",
+        "units": "15553373",
+        "cpu": "937067"
+      },
+      "cpu_ratio": 0.875727540175918,
+      "units_ratio": 0.79834863392135,
+      "counts": {
+        "same_wt": 988,
+        "faster": 9,
+        "from-unwon": 3
+      },
+      "moved_win_turns": [
+        {
+          "gi": 1020033,
+          "off_wt": 6,
+          "candidate_wt": 5,
+          "kind": "faster",
+          "off_fp": "6141659263827830689",
+          "candidate_fp": "2203204540816602629"
+        },
+        {
+          "gi": 1020049,
+          "off_wt": -1,
+          "candidate_wt": 7,
+          "kind": "from-unwon",
+          "off_fp": "14595596179611338087",
+          "candidate_fp": "14463361589241279403"
+        },
+        {
+          "gi": 1020349,
+          "off_wt": -1,
+          "candidate_wt": 8,
+          "kind": "from-unwon",
+          "off_fp": "10016271217029551664",
+          "candidate_fp": "15091555001269934765"
+        },
+        {
+          "gi": 1020427,
+          "off_wt": 8,
+          "candidate_wt": 6,
+          "kind": "faster",
+          "off_fp": "6251792580331333722",
+          "candidate_fp": "4047628227289581795"
+        },
+        {
+          "gi": 1020497,
+          "off_wt": 7,
+          "candidate_wt": 6,
+          "kind": "faster",
+          "off_fp": "3533090049797078412",
+          "candidate_fp": "16824126896325118786"
+        },
+        {
+          "gi": 1020579,
+          "off_wt": 5,
+          "candidate_wt": 4,
+          "kind": "faster",
+          "off_fp": "17324632317948345025",
+          "candidate_fp": "3404201239833020965"
+        },
+        {
+          "gi": 1020612,
+          "off_wt": -1,
+          "candidate_wt": 8,
+          "kind": "from-unwon",
+          "off_fp": "6857246346903181007",
+          "candidate_fp": "3419323654104240968"
+        },
+        {
+          "gi": 1020684,
+          "off_wt": 8,
+          "candidate_wt": 7,
+          "kind": "faster",
+          "off_fp": "18260804094250114575",
+          "candidate_fp": "6268389732003412394"
+        },
+        {
+          "gi": 1020709,
+          "off_wt": 6,
+          "candidate_wt": 5,
+          "kind": "faster",
+          "off_fp": "5710281622861657609",
+          "candidate_fp": "6649411593239896545"
+        },
+        {
+          "gi": 1020806,
+          "off_wt": 8,
+          "candidate_wt": 7,
+          "kind": "faster",
+          "off_fp": "14642586137432831243",
+          "candidate_fp": "6339128225995011764"
+        },
+        {
+          "gi": 1020818,
+          "off_wt": 8,
+          "candidate_wt": 7,
+          "kind": "faster",
+          "off_fp": "9269658543625495793",
+          "candidate_fp": "4082070514230034776"
+        },
+        {
+          "gi": 1020869,
+          "off_wt": 7,
+          "candidate_wt": 5,
+          "kind": "faster",
+          "off_fp": "12150111589964454350",
+          "candidate_fp": "13390764812239318506"
+        }
+      ]
+    },
+    "mana_plain": {
+      "base": {
+        "job": "AccomplishedAlchemist-off",
+        "played": "1000",
+        "avg": "4.8890",
+        "digest": "e975f0e6eb9ddf61",
+        "ms": "723881",
+        "units": "19079989",
+        "cpu": "664971"
+      },
+      "candidate": {
+        "job": "AccomplishedAlchemist-augnative",
+        "played": "1000",
+        "avg": "4.8860",
+        "digest": "6ab0ad44148ce354",
+        "ms": "1166723",
+        "units": "19481931",
+        "cpu": "1070044"
+      },
+      "cpu_ratio": 1.6091588956510885,
+      "units_ratio": 1.0210661547027098,
+      "counts": {
+        "same_wt": 993,
+        "faster": 5,
+        "slower": 2
+      },
+      "moved_win_turns": [
+        {
+          "gi": 1020002,
+          "off_wt": 6,
+          "candidate_wt": 5,
+          "kind": "faster",
+          "off_fp": "9883476381038641330",
+          "candidate_fp": "15618420471807292720"
+        },
+        {
+          "gi": 1020079,
+          "off_wt": 5,
+          "candidate_wt": 4,
+          "kind": "faster",
+          "off_fp": "12846961937065516770",
+          "candidate_fp": "12608500978648195941"
+        },
+        {
+          "gi": 1020263,
+          "off_wt": 6,
+          "candidate_wt": 7,
+          "kind": "slower",
+          "off_fp": "12337642290724875946",
+          "candidate_fp": "2044854238593661364"
+        },
+        {
+          "gi": 1020574,
+          "off_wt": 5,
+          "candidate_wt": 4,
+          "kind": "faster",
+          "off_fp": "16602787029648003685",
+          "candidate_fp": "10303360119122425353"
+        },
+        {
+          "gi": 1020709,
+          "off_wt": 5,
+          "candidate_wt": 6,
+          "kind": "slower",
+          "off_fp": "6649411593239896545",
+          "candidate_fp": "5710281622861657609"
+        },
+        {
+          "gi": 1020715,
+          "off_wt": 6,
+          "candidate_wt": 5,
+          "kind": "faster",
+          "off_fp": "2243971694645141969",
+          "candidate_fp": "5781235040702062455"
+        },
+        {
+          "gi": 1020752,
+          "off_wt": 5,
+          "candidate_wt": 4,
+          "kind": "faster",
+          "off_fp": "8815068434648708096",
+          "candidate_fp": "14743332174096875152"
+        }
+      ]
+    },
+    "mana_hold": {
+      "base": {
+        "job": "AccomplishedAlchemist-offhold",
+        "played": "1000",
+        "avg": "4.8760",
+        "digest": "5b8787581260c197",
+        "ms": "572260",
+        "units": "15148560",
+        "cpu": "524832"
+      },
+      "candidate": {
+        "job": "AccomplishedAlchemist-augnativehold",
+        "played": "1000",
+        "avg": "4.8710",
+        "digest": "f7fd43b483ac6c68",
+        "ms": "1019712",
+        "units": "15553373",
+        "cpu": "937067"
+      },
+      "cpu_ratio": 1.785460871288336,
+      "units_ratio": 1.0267228700285704,
+      "counts": {
+        "same_wt": 995,
+        "faster": 5
+      },
+      "moved_win_turns": [
+        {
+          "gi": 1020002,
+          "off_wt": 6,
+          "candidate_wt": 5,
+          "kind": "faster",
+          "off_fp": "16372170055908735468",
+          "candidate_fp": "15618420471807292720"
+        },
+        {
+          "gi": 1020079,
+          "off_wt": 5,
+          "candidate_wt": 4,
+          "kind": "faster",
+          "off_fp": "10567550331797790821",
+          "candidate_fp": "12608500978648195941"
+        },
+        {
+          "gi": 1020574,
+          "off_wt": 5,
+          "candidate_wt": 4,
+          "kind": "faster",
+          "off_fp": "8641319500494714020",
+          "candidate_fp": "10303360119122425353"
+        },
+        {
+          "gi": 1020715,
+          "off_wt": 6,
+          "candidate_wt": 5,
+          "kind": "faster",
+          "off_fp": "2243971694645141969",
+          "candidate_fp": "5781235040702062455"
+        },
+        {
+          "gi": 1020752,
+          "off_wt": 5,
+          "candidate_wt": 4,
+          "kind": "faster",
+          "off_fp": "8815068434648708096",
+          "candidate_fp": "14743332174096875152"
+        }
+      ]
+    },
+    "combined": {
+      "base": {
+        "job": "AccomplishedAlchemist-off",
+        "played": "1000",
+        "avg": "4.8890",
+        "digest": "e975f0e6eb9ddf61",
+        "ms": "723881",
+        "units": "19079989",
+        "cpu": "664971"
+      },
+      "candidate": {
+        "job": "AccomplishedAlchemist-augnativehold",
+        "played": "1000",
+        "avg": "4.8710",
+        "digest": "f7fd43b483ac6c68",
+        "ms": "1019712",
+        "units": "15553373",
+        "cpu": "937067"
+      },
+      "cpu_ratio": 1.4091847614407245,
+      "units_ratio": 0.8151667697502342,
+      "counts": {
+        "same_wt": 983,
+        "faster": 13,
+        "from-unwon": 3,
+        "slower": 1
+      },
+      "moved_win_turns": [
+        {
+          "gi": 1020002,
+          "off_wt": 6,
+          "candidate_wt": 5,
+          "kind": "faster",
+          "off_fp": "9883476381038641330",
+          "candidate_fp": "15618420471807292720"
+        },
+        {
+          "gi": 1020033,
+          "off_wt": 6,
+          "candidate_wt": 5,
+          "kind": "faster",
+          "off_fp": "6141659263827830689",
+          "candidate_fp": "2203204540816602629"
+        },
+        {
+          "gi": 1020049,
+          "off_wt": -1,
+          "candidate_wt": 7,
+          "kind": "from-unwon",
+          "off_fp": "14595596179611338087",
+          "candidate_fp": "14463361589241279403"
+        },
+        {
+          "gi": 1020079,
+          "off_wt": 5,
+          "candidate_wt": 4,
+          "kind": "faster",
+          "off_fp": "12846961937065516770",
+          "candidate_fp": "12608500978648195941"
+        },
+        {
+          "gi": 1020263,
+          "off_wt": 6,
+          "candidate_wt": 7,
+          "kind": "slower",
+          "off_fp": "12337642290724875946",
+          "candidate_fp": "16187655665696980964"
+        },
+        {
+          "gi": 1020349,
+          "off_wt": -1,
+          "candidate_wt": 8,
+          "kind": "from-unwon",
+          "off_fp": "10016271217029551664",
+          "candidate_fp": "15091555001269934765"
+        },
+        {
+          "gi": 1020427,
+          "off_wt": 8,
+          "candidate_wt": 6,
+          "kind": "faster",
+          "off_fp": "6251792580331333722",
+          "candidate_fp": "4047628227289581795"
+        },
+        {
+          "gi": 1020497,
+          "off_wt": 7,
+          "candidate_wt": 6,
+          "kind": "faster",
+          "off_fp": "3533090049797078412",
+          "candidate_fp": "16824126896325118786"
+        },
+        {
+          "gi": 1020574,
+          "off_wt": 5,
+          "candidate_wt": 4,
+          "kind": "faster",
+          "off_fp": "16602787029648003685",
+          "candidate_fp": "10303360119122425353"
+        },
+        {
+          "gi": 1020579,
+          "off_wt": 5,
+          "candidate_wt": 4,
+          "kind": "faster",
+          "off_fp": "17324632317948345025",
+          "candidate_fp": "3404201239833020965"
+        },
+        {
+          "gi": 1020612,
+          "off_wt": -1,
+          "candidate_wt": 8,
+          "kind": "from-unwon",
+          "off_fp": "6857246346903181007",
+          "candidate_fp": "3419323654104240968"
+        },
+        {
+          "gi": 1020684,
+          "off_wt": 8,
+          "candidate_wt": 7,
+          "kind": "faster",
+          "off_fp": "18260804094250114575",
+          "candidate_fp": "6268389732003412394"
+        },
+        {
+          "gi": 1020715,
+          "off_wt": 6,
+          "candidate_wt": 5,
+          "kind": "faster",
+          "off_fp": "2243971694645141969",
+          "candidate_fp": "5781235040702062455"
+        },
+        {
+          "gi": 1020752,
+          "off_wt": 5,
+          "candidate_wt": 4,
+          "kind": "faster",
+          "off_fp": "8815068434648708096",
+          "candidate_fp": "14743332174096875152"
+        },
+        {
+          "gi": 1020806,
+          "off_wt": 8,
+          "candidate_wt": 7,
+          "kind": "faster",
+          "off_fp": "14642586137432831243",
+          "candidate_fp": "6339128225995011764"
+        },
+        {
+          "gi": 1020818,
+          "off_wt": 8,
+          "candidate_wt": 7,
+          "kind": "faster",
+          "off_fp": "9269658543625495793",
+          "candidate_fp": "4082070514230034776"
+        },
+        {
+          "gi": 1020869,
+          "off_wt": 7,
+          "candidate_wt": 5,
+          "kind": "faster",
+          "off_fp": "12150111589964454350",
+          "candidate_fp": "13390764812239318506"
+        }
+      ]
+    }
+  }
+}

@@ -1,3 +1,133 @@
+# Session45 completion checkpoint — fresh quality fails two decks; weak CPU experiment rejected
+
+- PROGRESS this goal turn: main351 owner73656 OWN exit0, DONE140/140 jobs and
+  140000games verified with `complete_job` for every job. Main69pairs:41earlier,
+  6later,1lost win; seven deck means improve,60tie, EDF and Pirates get worse.
+  Pooled thread CPU+15.1%; Hydras+109.2% with all1000final fingerprints identical.
+  Full table `logs/mana-proto-a/inplay/whole351-fresh69-i63/report.md`, all moves
+  `whole351-final.json`; all69timing counters `whole351-timing.json`. Main source
+  remains i63PGO, not relabeled as current i65. AAholdextra separately reported.
+- 385 owner50254 OWN exit0: eight Pirates controls complete, all normal wt/fp
+  exactmain351; both oldT4/nativeT5 cases recoverT4 at d8/b0 with pair-equal fp
+  and work. No FD-diverge. Together367/375/377/385 cover ALL7newslower/lost cases.
+  Normal losses remain counted; no new budget/default/GT/ledger/adoption change.
+- 382 owner42835 OWN exit0:96totalgames oldRelease/candidateRelease complete;
+  all means/digests/work and per-game wt/fp EXACT. Bound misses112163->109836,
+  native CPUratio1.0230 versus offcontrol1.0247: no useful measured total saving.
+  Candidate REJECTED, source and test patch reverted exactly to HEAD. Evidence
+  `retap382.json` +`retap382-rejected.json` retains failed first fixture378,
+  intended red379, correctedgreen380(2/51), suite381(111/70080), hashes and data.
+- WARNING: current build/Release/mtg and mtg-test still contain the rejected
+  candidate until a rebuild. Do NOT cite/use them as current source. Frozen
+  s8/mtg-i65 is the validated current Release engine. No src/test dirt remains.
+  After PGO386 finishes, rebuild Release mtg+mtg-test via build.sh to restore
+  local build outputs, then stop redundant tests once the necessary gate passes.
+- NEW BIG build386 owner39912 LIVE under primary build/.heavy.lock: ./build.sh
+  pgo, normal maximum affinity32, RSS40, log s8/pgo386-build.log. Current source
+  35cb/src9f40. NO C++ edits or second build while active. Need own exit, training
+  job/game completion, final stamp/hash, freeze i65PGO, then compiler parity
+  against frozen i65 Release using existing fuel355-control.json +hinata365
+  result controls. All source bytes match published0165, docs/data only dirty.
+- conv387 is PREPARED ONLY in s8/conv387: exact conv31manifest/meta unchanged
+  seeds/counts/flags (66decks,140jobs,1126games), scope.json. Purpose: current
+  full-game census after real source and observer changes since i53. Run only
+  after386 success and parity, one big lock/affinity32/RSS40. Use existingconv.py
+  driver, preserve ALL class counts plus separate MISS summary; placeholders
+  for non-selected raw examples are not proof those classes are absent. No
+  blanket waivers. AA/EDF/Galadriel omitted here, remain independent open373.
+- Heavy373 owner39325 LIVE small2, current i65, AAholdON both arms; no completed
+  jobs yet. Preserve AA-route replay warnings for later review. No restart for
+  slow observation. Do not confuse discovery6games with full heavy populations.
+- Latest published0165 WindowsCI48805137200 watcher95375LIVE in build. Prior
+  3a85 CI48795925574 PASS; watcher62881 OWN exit0 captured. Ref383 owner24164LIVE
+  scanning all trees; need its own exit and result before ending session.
+- Report57/58 and coverage-map updated. New data not yet pushed at this checkpoint.
+  Goal ACTIVE. Next publish this evidence, watch exact new HEAD, finish386/parity/
+  currentRelease restoration and launch387. For CPU diagnosis, Hydras route5 is
+  the measured lead:33,979,564queries/405.49elapsedseconds, no added accept. Its
+  actual unsupported/refusal reason must be established before another filter.
+
+# Session45 live checkpoint — completed AA/EDF diagnostics, candidate CPU filter
+
+- Goal remains ACTIVE. Main351 still uses frozen i63 PGO and its original
+  16-worker / RSS40 settings. Last observation: 132 of 140 jobs complete.
+  Do not publish a final 69-deck verdict before its own exit and all jobs pass
+  `complete_job`. The new AA four-arm subset is complete; parent is not.
+- 375 owner35999 OWN exit0: ten games complete. All normal AA win turns and
+  final fingerprints match main351. Both mana slowdowns recover at d8/b0 with
+  pair-equal fingerprints; old-policy hold recovers its win turn too. No
+  FD-diverge lines. `logs/mana-proto-a/aa375.json` retains normal failures.
+- 377 owner16821 OWN exit0: eight EDF games complete. Normal1020480 is oldT7 /
+  native unwon by the default eight-turn limit (job average9 is a loss penalty).
+  Normal1020669 is T4/T5. All four normal wt/fp match main351. d8/b0 reaches T7
+  and T4 in both arms, with pair-equal fingerprints. No FD-diverge lines.
+- New metadata: aa374-fresh1000.json (complete4000games), aa374-timing.json
+  (thread CPU versus overlapping elapsed timers), aa375.json, aa376-bound.json,
+  edf377.json. Report57 documents scope, per-game losses and substantial CPU cost.
+- 376 owner97374 OWN exit0, one existing bound-trace game reproduces normal
+  mean/digest/work. 403 full bound refusals / 12 printed summaries, all with a
+  Witch retap. Summaries alone do NOT prove a specific color failure.
+- Uncommitted candidate source: pinned retap original color masks in the scalar
+  Hall filter; leave all new growth any-color. Its own-step cycle check adds back
+  the removed color deficit to avoid subtracting its yield twice. No new flag,
+  ordering, strategic prune or search. Candidate mtg-i66-candidate in s8, NOT
+  published/adopted; full351 stays i63. Decide on measured CPU benefit first.
+- 378 owner49702 OWN exit1: unsuitable first reduction (old filter already rejects
+  it; positive order also unpayable). Replaced with a valid reduction. 379
+  owner40078 OWN exit1: intended single failure, old scalar filter passes the
+  white bill beside a blue-funded green retap. 380 owner80866 OWN exit0:
+  corrected cases and positive controls pass2cases/51assertions. 381 suite
+  passes111cases/70080assertions in live wrapper382.
+- 382 owner42835 LIVE small2: s8/aa382.json, old i65 Release then candidate i66
+  Release, 48games each / normal settings; AA16 plain old/native plus oldhold.
+  Compare all mean/digest/work and query timings; only retain CPU change with
+  useful measured benefit and soundness checks. No C++ edits/builds active.
+- Heavy discovery373 owner39325 LIVE small2, six current i65 games with oracle2,
+  AA holdON in both arms. No completed results yet. Preserve diagnostic warnings;
+  do not cancel or restart for slow observation. Remaining heavy populations open.
+- Exact latest CI48805137200 / watcher95375 pending behind earlier3a85 CI
+  48795925574 / watcher62881 in progress. Both own exits still needed. Current
+  remote is0165; new report/data and candidate source are not pushed yet.
+
+# Session45 checkpoint — heavy discovery and complete fresh AA subset
+
+- Previousgoalturn PROGRESS: observerfix35cb andmintproof40d20c published0165.
+  Revalidatedmain351 LIVE73656; CI latest95375LIVE and3a85watch62881LIVE.
+- NEW373 owner39325 LIVE small2, s8/heavy373.json +.out/.err +heavy373-traces.
+  Currentfrozeni65 Release/counterfix;6games=firstlatestledger input ofAA5000,
+  EDF5000,Galadriel71000 xoff/native, normalprofiles+existingoracle2limits.
+  AAholdONinBOTHarms perusergoldfishdoctrine. No shadow yet: discovery first.
+  Originalomittedheavy3 remainopen; doNOTcall6games broadconvergence. No timeout/
+  restartforobservationdelay. No C++ build/liveedits.
+- COMPLETEnewAA subset374:4jobs/4000gamesverifiedcomplete fromlive351 viaexisting
+  read_results/complete_job. Fresh1020000-1020999, i63PGO, samepooledbatchCPU.
+  plainold4.889->native4.886 (5faster/2slower); holdold4.876->native4.871
+  (5faster/0slower). HoldingunderA improves9+3fromunwon/0slower; oldhold8+3fromunwon/
+  1slower. Combinedoldplain->nativehold13faster+3fromunwon/1slower.
+  CPUA/plain+60.9%, A/hold+78.5%; combined+40.9%. aa374-fresh1000.json everymove.
+  Main69stillincomplete; subsetisnotadoption.
+- NEW375 owner35999 small2: ALL2slowerplain +1slowerold-policy cases, normal+
+  d8/b0 pairedcontrols onfrozeni63PGO, FDoracle/traceon. aa375.json,aa375-scope.json,
+  aa375.out/.err,aa375-traces. Goal: establishrecovery andclassifyanyactualexecution
+  mismatch; leaf_est=nonealoneisnotproof acrosscachedforecasts. No budgets changed.
+- CurrentpublishedsourceCPP35cb/src9f40; no outstandingcodechanges. Allprevious
+  validator/normaltracecontrols inreport56. Mainwhole351normalplain+extraAAhold,
+  sourcei63PGO/16/RSS40 stillrunning. Don'tlaunchanotherbigjob or re-run finished
+  case groups withoutconcreterisk. GoalACTIVE/noadoption/default/GT/ledgerchanges.
+
+### Post-push runtime pointer (Session44, 14:43UTC)
+
+- Push372 owner6860 OWNrc0 published0165f735a82676fb6470800c539028ca557bac99.
+  Validated35cb counterfix, 40d20c testfixtures and all362-370metadata are onorigin.
+- EXACTlatestCI48805137200 watcher95375LIVE, s8/ci372.log. Previous3a85 CI48795925574
+  watcher62881LIVE/inprogress. Older4dc48780098242 watcher97586 OWNrc0/PASS captured.
+- Main351 owner73656 revalidatedLIVE; samefrozeni63PGO/16workers/RSS40/140jobs.
+  Full report awaits ownexit and every completed job. ExtraAAholdpair remains
+  separatelyreported; snapshot35pairs is not afinalverdict.
+- Ref371 owner62186 OWNrc0:all145treesSAFE. No builds/smalljobs live. Onlythis
+  runtimepointer becomesdirtyafterpush. GoalACTIVE; continueauthoritative351
+  monitoring and per-deck analysis, keepallknownslowcases visible.
+
 # Session44 checkpoint — oracle observation fixed, mint mechanics proved, whole69 still ACTIVE
 
 - New validated CPP source35cb882f63bf78bea43af9acb9959f6f13c2e0fb,
