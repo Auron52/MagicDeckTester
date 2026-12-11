@@ -15,3 +15,5 @@ The complete per-field audit also guards shared plain-permanent and target folds
 
 
 The final source audit preserves the old definition-cache warming point for non-DotH games. The early eligibility scan uses read-only name lookup, never `LookupCached`, because Card's complete equality includes its mutable derived `m_def` pointer. Empty-trigger resolution retains the old late own-battlefield lookup scan. A focused control proves both a stamped no-DotH state and a conservative/unstamped trait leave their complete state unchanged at the new early snapshot, then warm definitions at the legacy point. This closes a memo-hit/work-budget channel in addition to the structure-size calibration.
+
+Windows build review: the first queue placement split the two existing int32 pins, adding alignment padding and failing the unchanged 1912-byte guard. The queue now follows both pins, preserving their existing eight-byte packing. This correction is made before any local build admission; the size assertion remains in force on both platforms.

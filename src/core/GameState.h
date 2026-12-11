@@ -1010,6 +1010,14 @@ struct GameState
     // dominance::Build(), BuildDedupKey's pending pins and BuildBreakpointKey. An int32 in the 4-byte hole
     // before floating_bigspell_pp (gdb ptype /o: 772; sizeof(GameState) unchanged).
     std::int32_t             scripted_doth_put = -1;
+    // THE SEARCHED THUNDERKIN AWAKENER RETURN (Plan::attack_reanimate_choice, Red Elementals 2026-11-14):
+    // PACKED per attack-trigger ordinal (kAttackReanimatePinBits each, ordinal 0 lowest; -1 = unpinned =
+    // every trigger takes its option list's front), each a RANK into that trigger's resolution-time list
+    // (AttackReanimateOptions, SpellEffects.h). Decided in a main phase, consumed + cleared at THIS turn's
+    // declare-attackers by the shared FireAttackReanimate (both worlds), cleared at both turn starts.
+    // FUTURE-DETERMINING: folded value-gated in dominance::Build(), BuildDedupKey's combat pins and the
+    // sim keys. Placed in the 4-byte hole after scripted_doth_put (sizeof(GameState) unchanged).
+    std::int32_t             scripted_attack_reanimate = -1;
     // CR 603.4: only sources eligible when upkeep BEGINS create triggers. This queue and
     // its cursor survive searched Vial/suspend continuations and GameState copies. An empty
     // queue is authoritative; the resolution helper never discovers new triggers.
@@ -1022,14 +1030,6 @@ struct GameState
     };
     std::vector<UpkeepSacTutorTrigger> upkeep_sac_tutor_triggers;
     std::size_t next_upkeep_sac_tutor = 0;
-    // THE SEARCHED THUNDERKIN AWAKENER RETURN (Plan::attack_reanimate_choice, Red Elementals 2026-11-14):
-    // PACKED per attack-trigger ordinal (kAttackReanimatePinBits each, ordinal 0 lowest; -1 = unpinned =
-    // every trigger takes its option list's front), each a RANK into that trigger's resolution-time list
-    // (AttackReanimateOptions, SpellEffects.h). Decided in a main phase, consumed + cleared at THIS turn's
-    // declare-attackers by the shared FireAttackReanimate (both worlds), cleared at both turn starts.
-    // FUTURE-DETERMINING: folded value-gated in dominance::Build(), BuildDedupKey's combat pins and the
-    // sim keys. Placed in the 4-byte hole after scripted_doth_put (sizeof(GameState) unchanged).
-    std::int32_t             scripted_attack_reanimate = -1;
     const struct CardParams* floating_bigspell_pp = nullptr;
     // STORM counter: number of spells cast THIS TURN (by the active player -- the only caster in
     // the goldfish). Incremented by exactly 1 at every shared cast site (AIEngine::CastSpellFromHand,
