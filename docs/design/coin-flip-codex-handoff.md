@@ -1,3 +1,41 @@
+## Active owner checkpoint — 2026-12-11 22:37 UTC
+
+Owner actual22:36:16 timer fire harvested375, protected jobs/timers inspected;
+next23:01:16,2h23:46. Replacement v4 actual22:36:26 checked. Rearmed owner
+next-fire session58963/cell431 (PID in PRIMARY codex-owner-v3-next-fire.pid).
+Root is bounded read-only reviewer, next22:47; no source ownership change.
+
+Automatic payoff prototype v1 build deliberately SIGINT stopped exact verified
+Ninja2677181 before runtime to correct Soulfire safe-self target fixture; actual2
+cell417, controlled-stop.json, sourceafterproofPASS retained. No OOM/runtime
+verdict. Distinct v2 now ACTIVE queue2677339/body2677375/session25700/cell421,
+PRIMARY hinata-payoff-prep-v2, onecompiler4GiB memory exception. Source DIRTY/
+FROZEN through build+threefocusedfixtures+allregressionunits.537-file closure
+freezePASS. New lever MTG_HINATA_PAYOFF_ORCHARD_PREP defaultOFF, perjob available.
+Required pips use actual payer booked face; optional sources offer CONCRETE
+colour-count frontiers (default demandedW/U/R gives<=15 for4sources), not Hall
+visible-hand proof across unknown reveal. Each literal board gets real prices/
+targets; same-card/fullboard/taps groups share collector. Staged cards supported,
+OFF ordinary metadata preserved. No production/performance/adoption result yet.
+
+Dependent16-game runtime pool queue2678111/session76323/cell429 is WAITING exact
+build wrapper2677339/start47914564 and actualbuild/focus/regression0, then one
+small4GiB slot. PRIMARY hinata-payoff-prep-v2-runtime; tenOFF exact controls plus
+canonical/heldoutphasejoint0 two and45/26 shipped+d8 four. Queuescripts frozen
+before wait; source/runtime/binary closure at admission, true childcodes, exact
+IDs/FNV/horizon/counters/NCFD/units required. quality.exit remains distinct from
+diagnostic completion. Frozen source extends through this dependent queue.
+
+OPEN implementation: no general main2 no-reveal continuation exists for a same-
+head Spasm/Hinata/new-source boundary. Ordinary setup alternatives stay intact;
+current prototype does not claim complete reprepare-after-untap. Root reviews
+minimal owned known setup→payoff section transport; old pending ordered-segment
+scratch is UNCOMPILED/incomplete and is not being applied wholesale.
+
+Old1443 engine2553863 and defaultOFF2202 engine2660753 remain protected/frozen.
+At22:37 memory12GiBavailable, all3timers+wrappers live; no cap/default/GT/shared/
+PRIMARY/viewer changes. Goal remains active and unfinished.
+
 ## Active owner checkpoint — 2026-12-11 22:31 UTC
 
 Owner continuity_backup_v3, SAME active unfinished Coin→PRIMARY viewer→Triple
