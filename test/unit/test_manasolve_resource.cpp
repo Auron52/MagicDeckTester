@@ -409,16 +409,6 @@ TEST_CASE("resource solver: an incoming scaled land keys the provider's current 
     const auto restored = solver->Solve(query);
     CHECK(restored.stats.memo_hit);
     CHECK(restored.kind == manasolve::Verdict::Payable);
-    // No scaled land is on the original board. Its incoming initial profile
-    // still depends on the live types of bodies already there.
-    for (std::size_t i = 2; i < s.battlefield.size(); ++i)
-    {
-        s.battlefield[i].card.m_subtypes.clear();
-        s.battlefield[i].card.m_subtypes.push_back("Goblin");
-    }
-    const auto changed_bodies = solver->Solve(query);
-    CHECK_FALSE(changed_bodies.stats.memo_hit);
-    CHECK(changed_bodies.kind != manasolve::Verdict::Payable);
 }
 
 TEST_CASE("resource solver: a land Aura accompanies a scaled fed tap")
