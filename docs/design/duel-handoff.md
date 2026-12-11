@@ -1018,3 +1018,16 @@ Cron a1b68fd0 (2-hourly :17, session-only). Later chain: viewer stage 1, WP12a, 
   Wave / the only white source. EE duel keep policy = USER decision (asked 12-11).
 * M4 mana/colour sequencing (fetch Forest stranding Wave). Burn: dies R3-R4; ~2/3 of damage is uncounterable burn;
   own shock/fetch life exceeded the overkill in 10/13 set2 losses.
+* **USER 12-11 ~12:10 (counter / sweeper inference, verbatim):** *"The didn't counter case would be more often for if
+  you played something important (rather than insignificant) and they could have payed a certain counterspell (say a
+  2-mana one) and chose to waste the mana instead. You don't know so much when they spend it on something else and
+  even then it would only apply to the cards they held at the time. I agree, even then, that it should be a weighting
+  against certain cards rather than a full dismissal of them. There is a similar case for sweepers. It wouldn't be
+  expected to hold them back in the face of a large board, particularly with multiple. If they held it back, it
+  usually means they don't have another for after. This inspires less confidence than the counterspell case, though.
+  Usually wasting your counterspell mana (rather than casting the counterspell) is only worth it if you prevent them
+  from casting something important. (i.e. they hold back their spell to avoid your counterspell) So what that means
+  if that if you tapped out for something relevant and they didn't counter and didn't spend their mana in some other
+  way they probably couldn't counter it."* -> wip/duel-nc-k part B: counter evidence only when the spell was important,
+  the caster tapped out, the opponent had the mana for a specific counter and let it go unused; weight on the hand
+  held at that time; sweeper evidence weaker; lands first.
