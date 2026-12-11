@@ -1,3 +1,45 @@
+### Session43 update: selected set complete; AA measurement then PGO build queued
+
+- 343 owner45958 OWNrc0 DONE638/638: all319off wt/fp/work exact337.
+  286same/26better/7worse. Five changes vs i62: four repairs from342, plus
+  Gods995105 gives backT6->T7 (oldT7). All six earlier lost Gods wins still
+  exactold wt/fp/work. Both-arm FD4lines unchanged. tail343.json.
+- LIVE AA346 owner18265 (tail346-aa.out/.err), normal settings/fuel302manifest,
+  known1000+fresh250 x4arms. PGO347 owner56991 queued on same heavy lock,
+  pgo347-build.log; ./build.sh pgo (default suite training, no tier/GT accept).
+  No C++ edits until build done.
+- Plan: use frozen current-source PGO for the next required whole-population
+  quality/CPU measurement; both arms use same compiler. Previous whole264 at32
+  hitRSS40; the full138k repeat should use16 as that measured memory exception.
+  This is planned, NOT launched; first capture AA result and PGO identity.
+
+# Current checkpoint — Session43: direct-horizon native forecast policy
+
+- Latest PUSHED0b53235486f9210e3012d284e9145c11ce76a4ab; source6d2/i62.
+  CI48787345225 watcher35315 LIVE; previous48780098242 watcher97586 LIVE.
+  Earlier8e2 run48768084425 PASS, watcher58204 own exit0 captured.
+- COMMITTED862dc2bf09ddd383e4583bb8ac5b6758a9918858,
+  src0ad71099499224572a0da5e6deab7380a5e3eaa7: provider NativeManaTailScope
+  at Solve entry before memo keys, excluding actual D0 permit extent. No new
+  flag/search/permit site. Build339 owner80760 OWNrc0, selected60/1682PASS.
+  Frozeni63 SHAfa36fddcb5c6d46ad33783b0b9c5b06b4b271b788132a8ada0a6b78f866c6e55.
+- Goblins341 owner57554 OWNrc0: native remainsT4/58525units; oldT3. Prior
+  native also consider0; do not confuse fullA's105accepts with native control.
+- Probe342 owner14776 OWNrc0 DONE24/24: all12off wt/fp/work exacti62.
+  Bruna9956596->5, Gods9954636->5, Worldfire9955416->5, AA995587unwon->7.
+  Remaining7slower unchanged, repairedEDF remains5. No holdpolicy enabled.
+  Exact rows tail342.json. NOT full-deck quality/adoption.
+- Full344 owner27812 OWNrc0:4826/3853976 PASS. Identity345 owner98274
+  OWNrc0:96/6 mean/digest/work EXACT101.
+- LIVE343 selected319x2 owner45958 (tail343-changed.out/.err); AA346
+  owner18265 queued on the heavy lock, fuel302-aa.json four-arm manifest,
+  tail346-aa.out/.err.
+  All frozeni63. No builds active. Next capture OWN exits, summarize against337;
+  then AA4arm fuel302 manifest as separate full sample; six Gods/Beasts recoveries
+  must remain. Fullunits/offidentity before committing source. GoalACTIVE.
+- User life doctrine is goldfish-scoped; optional MTG_AA_HOLD_EARLY_LIFE remains
+  defaultOFF, unadopted. No GT/ledger/default/reference changes.
+
 # Prototype A (resource-time solver) -- handoff 3, 2026-12-10
 
 ### Session42 later update (12:54UTC)

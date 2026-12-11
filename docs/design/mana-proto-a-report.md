@@ -1,13 +1,13 @@
 # Prototype A (resource-time solver): spike report
 
-**Current checkpoint (2026-12-11):** retained source `d9ae2cf26` has the exact
-`src` tree of `6820a89dc` / i48. Canonical scaled-source profiles recover two
-Beasts menu gaps; that tree passes 4,818 units and the 96-game off identity (§37).
-A 12,000-game comparison gains one Beasts turn, ties Goblins/Merfolk and loses
-net two Maze turns. Quiet timing still shows substantial overhead. Candidate
-memo trials are reverted after small mixed cost gains. The Maze quality failure,
-previous independent Mirror deficit, and full coverage remain open. This is an
-unadopted prototype; no budget, default, GT, ledger or reference change.
+**Current checkpoint (2026-12-11):** source `862dc2bf0` / i63 extends the
+provider-owned native forecast policy to direct horizon solves. All 4,826 unit
+cases pass and the 96-game off control is exact. A bounded probe restores four
+of eleven selected slowdowns; broader checks are running (§55). The preceding
+i62 source fixes recorded land-tail certificate execution (§54), and i59 fixes
+breakpoint ordering (§52). The completed i54 whole69 comparison failed quality.
+Current focused recoveries do not establish whole-population quality or full
+mana coverage. The prototype remains unadopted with every lever default off.
 
 Status 2026-12-10 (session 5: IN-PLAY measurement, §8; session 4: per-fix table, extra-search table, R13 / R4b / R9 / R12 fixed). Branch `wip/mana-proto-a-20261210`, rebased on the harness `de86c2059` (site samples
 now compared with the engine's FINAL verdict). Code: `src/ai/manasolve/ResourceSolver.{h,cpp}`,
@@ -3978,3 +3978,37 @@ puts the provider policy scope at Solve entry before memo keys, excluding the
 whole actual-D0 permit extent. Existing nested scopes preserve an inherited
 forecast context. No new permit/search site, runtime flag or in-window prune.
 This is a default-off policy-scope experiment; build and measurement are pending.
+
+
+339 owner80760 own exit0: selected60cases/1,682assertions pass. Frozeni63
+SHAfa36fddcb5c6d46ad33783b0b9c5b06b4b271b788132a8ada0a6b78f866c6e55.
+Goblins341 owner57554 own exit0 DONE3/3 does not improve: oldT3, fullAT4,
+nativeT4. Native58525units matches the prior native control exactly; prior native
+consider counts were already0. FullA's105 accepts must not be attributed to the
+native-policy arm.
+
+Bounded342 owner14776 own exit0 DONE24/24 covers the eleven selected slowdowns
+and EDF's repaired case. All12off controls match i62 win turn/fingerprint/work.
+Four native results recover: Bruna995659T6->5, Gods995463T6->5,
+Worldfire995541T6->5, AA995587unwon->7. The last now matches the old final
+fingerprint without the independent hold policy. Goblins and the other seven
+results are unchanged; EDF retainsT5. This warrants broader checking, not adoption.
+Exact rows: logs/mana-proto-a/tail342.json. Selected319 recheck343 (45958),
+full unit344 (27812), off identity345 (98274) are running on frozeni63.
+
+
+Source862dc2bf09ddd383e4583bb8ac5b6758a9918858,
+src0ad71099499224572a0da5e6deab7380a5e3eaa7 committed after full344
+owner27812 own exit0:4,826cases/3,853,976assertions pass. Identity345
+owner98274 own exit0:96games/6jobs mean/digest/work exact101. Frozeni63
+matches this source. Selected343 and AA346 remain in progress; neither is a
+completed quality result yet.
+
+
+Selected343 owner45958 own exit0 DONE638/638 verifies all319off controls
+against i62 win turn/fingerprint/work. Results:286tied/26faster/7slower.
+The four repairs above remain, while Gods995105 gives back a previousT6gain
+and now ties the oldT7. All six earlier lost Gods wins still match old win turn,
+final fingerprint and work. Both-arm FD lines are unchanged (Gods leaf estimate,
+Cyclone leaf_est=none); there is no new native-only report in this selected set.
+This is not a fresh/full quality sample. AA346's four-arm sample is running.

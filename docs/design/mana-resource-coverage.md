@@ -12,22 +12,29 @@ large per-deck variation. Every moved win turn is preserved in
 `logs/mana-proto-a/whole264-final.json`; the full table is in
 `logs/mana-proto-a/inplay/whole264-quality69/report.md`.
 
-Current frozen i59 retains ordinary nonpermanent flashback, canonical graveyard
+Current committed i62 includes ordinary nonpermanent flashback, canonical graveyard
 costs, physical starting copies and pending arrivals from ordinary hand casts.
-All4,824unit cases pass; the96-game off control matches baseline exactly. Focused
-replays restore all six old-to-unwon Gods games with exact old win turn, final
-fingerprint and work. This does not establish whole-population quality. Shared
-native forecast policy now covers all providers. The ordering boundary now keeps the captured ideal prefix for child ranks and
-recorded continuations: cold/resumed state equality passes, AA995915T8->T5,
-and the selected319-case set improves from20to12remaining slowdowns. Explicit
-FD diagnostics leave an EDF simulated/live mismatch open. This selected set is
-not whole-population closure; no adoption is recommended.
+All 4,825 unit cases pass; the 96-game off control matches baseline exactly.
+Focused replays restore all six old-to-unwon Gods games. The ordering boundary
+preserves the captured ideal prefix for child ranks and recorded continuations.
+A narrowly supported recorded land tail retains its main payment certificate,
+restoring EDF995334 T6→T5. Full strict and both SAFE applies remain required.
+The selected 319 previously moved games now have 281 tied, 27 faster and 11
+slower results. This is diagnostic selection, not whole-population quality.
 
-Alchemist995587 is restored toT7 by a SEPARATE default-off provider fuel policy
-on linked i58. USER doctrine holds Nourish/Feed/Weather until they can fuel
-mana, scoped to goldfishing; real1v1 defensive life gain needs reassessment.
-Four-arm controls reproduce the old/native plain results exactly and both hold
-arms reach the sameT7final state. Unit and broader policy checks remain pending.
+The i63 candidate extends the existing provider-owned native forecast policy to
+direct Solve(HorizonLeaf) calls before their memo keys are built. Actual D0
+permits retain augment. A 12-case probe restores Bruna995659, Gods995463,
+Worldfire995541 and AA995587; all 12 off controls remain exact. Full unit,
+selected-case and Alchemist sample checks are in progress. No adoption.
+
+The separate default-off Alchemist fuel policy holds Nourish/Feed/Weather until
+they can fuel mana, following the USER's goldfish doctrine. Its i59 four-arm
+sample has native/old means tied under the hold policy on both 1,000 known and
+250 fresh games, while individual slower games remain. Against original defaults,
+the fresh combined sample is worse. Holding reduces measured work by 15–21%;
+prototype CPU under hold is still +59.9% known / +23.7% fresh. Those are i59
+results, not evidence for i63. Real 1v1 defensive life gain needs reassessment.
 
 The five GoblinsT3chains and six Elves ordering/resource outcomes now have
 specific retained-lethal evidence. They do not warrant development solely to

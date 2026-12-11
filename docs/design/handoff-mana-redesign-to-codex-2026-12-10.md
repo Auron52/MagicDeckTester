@@ -1,10 +1,13 @@
 # Handoff: mana-payment redesign (prototype A) to Codex, 2026-12-10
 
 Continuation pointer (2026-12-11): read the latest checkpoint at the top of
-`logs/mana-proto-a/handoff.md`, report38–48 and `mana-resource-coverage.md`.
-The original handoff below is historical. Prototype defaults remain off; the
-earlier whole69-deck quality measurement is complete and fails quality. Current
-i57 restores all six lost Gods wins in focused replays; other gaps remain.
+`logs/mana-proto-a/handoff.md`, report §§54–55 and `mana-resource-coverage.md`.
+The original handoff below is historical. Prototype defaults remain off. The
+completed i54 whole69-deck measurement failed quality. Current committed i62
+repairs flashback, breakpoint ordering and recorded-land-tail execution; its
+selected diagnostic set still has eleven slower games. The i63 direct-horizon
+policy candidate recovers four of them in a bounded probe; broader checks run
+before it can be recommended. No whole-population quality closure is claimed.
 
 You are taking over the mana-payment redesign from a Claude session. This file gives the direction and the
 rules. The detailed engineering state is in the files listed under "Read next".
