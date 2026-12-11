@@ -1173,3 +1173,21 @@ to the game sample. The largest observed T1 ratio is **7.56x**, well above the
 repository's 3x admission rule. Keep the T1 and bucket restrictions DEFAULT
 OFF; do not add Donate to the suite or start its profile and value-leaf
 artifacts. Search-cost reduction remains the first integration task.
+
+### Main-2-only with corrected T1 buckets (2026-12-11)
+
+The same standard PGO binary tested the user's main-2-only proposal jointly
+with strict buckets and T1 Island/Ponder. One six-thread seed-91008 pooled
+batch (`pgo-m2-t1-cost.*`, 25 games per Donate arm/depth plus 75 Hinata games
+per depth) compared the T1 arm with and without `MTG_DONATE_M2_ONLY=1`:
+
+| Shape | T1 avg / CPU ms per game | Main-2-only T1 avg / CPU ms per game | T1 / M2-T1 units | Hinata CPU ms per game | M2-T1 / Hinata |
+|---|---:|---:|---:|---:|---:|
+| d3 b10 | 5.24 / 15,707 | **5.60** / 8,647 | 9,194,635 / 5,929,262 | 2,111 | **4.10x** |
+| d5 b20 / Hinata b30 | 5.28 / 22,872 | **5.60** / 13,401 | 13,398,151 / 9,029,635 | 3,598 | **3.72x** |
+
+Main-2-only cuts units by 35.5%/32.6%, but slows average play by
+0.36/0.32 turns at d3/d5, and the largest same-run ratio still exceeds 3x.
+Keep `MTG_DONATE_M2_ONLY` DEFAULT OFF. The earlier main-2-only losses and
+their blind replays are recorded above; the corrected opening policy does not
+repair its normal-play regression.
