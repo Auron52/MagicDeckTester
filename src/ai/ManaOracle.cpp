@@ -1560,7 +1560,7 @@ struct SelfTapSrcTableScope
 };
 
 // Do the first two Aura colour picks on `land` commute? They do when the first two Auras LandAuraAddToPoolOfLand
-// credits a pick to (attached, controlled alike, adding one mana of any colour on this board) add the same amount.
+// credits a pick to (attached, live, adding one mana of any colour on this board) add the same amount.
 bool AuraPicksSymmetric(const GameState& s, const Permanent& land)
 {
     if (!land.card.IsLand() || !s.deck_has_land_aura) { return false; }
@@ -1568,7 +1568,7 @@ bool AuraPicksSymmetric(const GameState& s, const Permanent& land)
     int n = 0;
     for (const Permanent& a : s.battlefield)
     {
-        if (a.aura_attached_to != land.card.m_number || a.controller_index != land.controller_index) { continue; }
+        if (a.aura_attached_to != land.card.m_number || a.pay_sac_eaten) { continue; }
         const CardDefinition* ad = CardDatabase::Instance().LookupCached(a.card);
         if (ad == nullptr || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
         if (!LandAuraProducesFor(*ad, a).empty()) { continue; }
@@ -6611,7 +6611,7 @@ TurnSolver::Plan PerformedPlan(const GameState& root, bool pre, const TurnSolver
 // would play Wild Growth first ... I see no need to change the order for that case".
 bool IsManaLandAura(const Permanent& q)
 {
-    if (q.aura_attached_to <= 0) { return false; }
+    if (q.aura_attached_to <= 0 || q.pay_sac_eaten) { return false; }
     const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
     return d != nullptr && d->params.is_land_aura && d->params.land_aura_extra_mana > 0;
 }
@@ -6620,9 +6620,20 @@ bool HasManaLandAura(const GameState& s)
     // Host blindness is not lossless with a delayed death effect: losing one host
     // can kill its animated Aura, while moving the Aura to another can preserve it.
     for (const Permanent& p : s.battlefield) { if (p.delayed_death_head != 0) { return false; } }
+    bool found = false;
     for (const Permanent& q : s.battlefield)
-    { if (q.controller_index == s.active_player_index && IsManaLandAura(q)) { return true; } }
-    return false;
+    {
+        if (!IsManaLandAura(q)) { continue; }
+        // HostBlindRes accounts for own Aura resources only. Forgetting foreign wiring would
+        // equate boards whose land controllers receive different mana; keep the exact core key.
+        if (q.controller_index != s.active_player_index) { return false; }
+        const Permanent* host = nullptr;
+        for (const Permanent& p : s.battlefield)
+        { if (p.card.m_number == q.aura_attached_to) { host = &p; break; } }
+        if (host == nullptr || host->controller_index != s.active_player_index) { return false; }
+        found = true;
+    }
+    return found;
 }
 // CoreKey with every mana land Aura's host forgotten.
 std::uint64_t HostBlindCore(const GameState& s)
@@ -7891,7 +7902,10 @@ GapVerdict JudgeHit(const GameState& state, bool pre, const TurnSolver::Plan& t,
         if (!mv.hb_built)
         {
             for (std::size_t i = 0; i < mv.boards.size(); ++i)
-            { mv.hb_cores.emplace(HostBlindCore(*mv.boards[i]), std::make_pair(HostBlindRes(*mv.boards[i]), i)); }
+            {
+                if (!HasManaLandAura(*mv.boards[i])) { continue; }
+                mv.hb_cores.emplace(HostBlindCore(*mv.boards[i]), std::make_pair(HostBlindRes(*mv.boards[i]), i));
+            }
             mv.hb_built = true;
         }
         const auto hb = mv.hb_cores.equal_range(HostBlindCore(o.St()));

@@ -39092,6 +39092,8 @@ inline bool AnyLandTapBonusLive(const GameState& state, int controller)
         && state.players[static_cast<std::size_t>(controller)].swamp_bbbb_emblem;
 }
 
+// The land's controller receives its attached Auras' mana, regardless of who controls the Auras.
+// Payment-sacrificed Auras are already absent even while the payer retains their battlefield slots.
 inline int LandAuraBonusOfLandUncached(const GameState& state, const Permanent& land)
 {
     if (!land.card.IsLand()) { return 0; }
@@ -39099,8 +39101,7 @@ inline int LandAuraBonusOfLandUncached(const GameState& state, const Permanent& 
     int bonus = LandTapBonusOfLand(state, land);   // global land-tap bonuses (0 unless such a deck)
     for (const Permanent& a : state.battlefield)
     {
-        if (a.aura_attached_to != land.card.m_number) { continue; }
-        if (a.controller_index != land.controller_index) { continue; }
+        if (a.aura_attached_to != land.card.m_number || a.pay_sac_eaten) { continue; }
         const CardDefinition* ad = CardDatabase::Instance().LookupCached(a.card);
         if (ad && ad->params.is_land_aura) { bonus += ad->params.land_aura_extra_mana; }
     }
@@ -39132,8 +39133,7 @@ inline std::vector<const Permanent*> AnyColorLandAurasOfLand(const GameState& st
     if (!state.deck_has_land_aura) { return out; }   // no land Aura in this game (StampDeckTraits)
     for (const Permanent& a : state.battlefield)
     {
-        if (a.aura_attached_to != land.card.m_number) { continue; }
-        if (a.controller_index != land.controller_index) { continue; }
+        if (a.aura_attached_to != land.card.m_number || a.pay_sac_eaten) { continue; }
         const CardDefinition* ad = CardDatabase::Instance().LookupCached(a.card);
         if (ad && IsAnyColorLandAura(*ad)) { out.push_back(&a); }
     }
@@ -39160,8 +39160,7 @@ inline void LandAuraAddToPoolOfLand(ManaPool& pool, const GameState& state, cons
     std::size_t next_choice = 0;
     for (const Permanent& a : state.battlefield)
     {
-        if (a.aura_attached_to != land.card.m_number) { continue; }
-        if (a.controller_index != land.controller_index) { continue; }
+        if (a.aura_attached_to != land.card.m_number || a.pay_sac_eaten) { continue; }
         const CardDefinition* ad = CardDatabase::Instance().LookupCached(a.card);
         if (!ad || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
         const std::vector<Color>& prod = LandAuraProducesFor(*ad, a);
@@ -39204,8 +39203,7 @@ inline int LandAuraColorMaskOfLand(const GameState& state, const Permanent& land
     int mask = 0;
     for (const Permanent& a : state.battlefield)
     {
-        if (a.aura_attached_to != land.card.m_number) { continue; }
-        if (a.controller_index != land.controller_index) { continue; }
+        if (a.aura_attached_to != land.card.m_number || a.pay_sac_eaten) { continue; }
         const CardDefinition* ad = CardDatabase::Instance().LookupCached(a.card);
         if (!ad || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
         const std::vector<Color>& prod = LandAuraProducesFor(*ad, a);
@@ -39292,7 +39290,7 @@ inline int UntapLandHostsOfUncached(const GameState& state, const Permanent& src
     int nh = 0;
     for (const Permanent& a : state.battlefield)
     {
-        if (a.aura_attached_to == 0 || a.controller_index != ctrl) { continue; }
+        if (a.aura_attached_to == 0 || a.pay_sac_eaten) { continue; }
         const CardDefinition* ad = CardDatabase::Instance().LookupCached(a.card);
         if (!ad || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
         bool dup = false;
@@ -39302,7 +39300,7 @@ inline int UntapLandHostsOfUncached(const GameState& state, const Permanent& src
     if (nh == 0) { return 0; }
     for (const Permanent& q : state.battlefield)
     {
-        if (q.controller_index != ctrl || !q.card.IsLand()) { continue; }
+        if (q.controller_index != ctrl || !q.card.IsLand() || q.pay_sac_eaten) { continue; }
         bool hosted = false;
         for (int k = 0; k < nh; ++k) { if (hosts[k] == q.card.m_number) { hosted = true; break; } }
         if (!hosted) { continue; }
@@ -41581,20 +41579,17 @@ inline bool BoardCanProduceColor(const GameState& state, int controller, Color w
 {
     for (const Permanent& p : state.battlefield)
     {
-        if (p.controller_index != controller) { continue; }
+        if (p.controller_index != controller || p.pay_sac_eaten) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d == nullptr) { continue; }
+        if (d == nullptr || d->params.is_land_aura) { continue; }
         for (Color c : EffectiveProduces(state, controller, *d, /*in_hand=*/false))
         { if (c == want) { return true; } }
-        // A wild land Aura ("one mana of any color") makes any COLOUR -- never {C}.
-        if (want != Color::Colorless && d->params.is_land_aura
-            && d->params.land_aura_extra_mana > 0 && d->params.land_aura_produces.empty())
+        // The bonus belongs to the controlled HOST, including a foreign Aura on it. An own Aura
+        // enchanting the opponent's land supplies us nothing. Fetch proxies cannot tap for mana.
+        if (want != Color::Colorless && p.card.IsLand()
+            && (d->params.fetch_land_types.empty() || LandTypeChangedToIsland(state, p))
+            && (LandAuraColorMaskOfLand(state, p) & (1 << static_cast<int>(want))))
         { return true; }
-        if (want != Color::Colorless && d->params.is_land_aura)
-        {
-            // Per PERMANENT: a colour-locked land Aura (Utopia Sprawl) makes only its chosen colour.
-            for (Color c : LandAuraProducesFor(*d, p)) { if (c == want) { return true; } }
-        }
     }
     return false;
 }
@@ -65622,7 +65617,7 @@ inline int SourceMaxNet(const Permanent& perm, const CardDefinition& def)
     return SourceMaxNet(def);
 }
 
-// LAND-AURA FOLD: (host card number -> summed land_aura_extra_mana) over `controller`'s land auras,
+// LAND-AURA FOLD: (host card number -> summed land_aura_extra_mana) over every live land Aura,
 // collected in ONE pass. LandAuraBonus is itself a full battlefield scan, so calling it per source
 // turns a bound over k sources into an O(n*k) walk -- which is exactly what EldraziDisplacerFlicker
 // is (four Wild Growth, four Overgrowth, four Fertile Ground, four Trace of Abundance), and what
@@ -65633,9 +65628,11 @@ inline void CollectLandAuraFold(const GameState& state, int controller,
                                 std::vector<std::pair<int, int>>& out)
 {
     out.clear();
+    // Source readers still require their own controlled physical host. Keeping all attachment keys
+    // here preserves the single pass; an Aura on another player's land cannot match an own source.
     for (const Permanent& a : state.battlefield)
     {
-        if (a.aura_attached_to == 0 || a.controller_index != controller) { continue; }
+        if (a.aura_attached_to == 0 || a.pay_sac_eaten) { continue; }
         const CardDefinition* ad = CardDatabase::Instance().LookupCached(a.card);
         if (!ad || !ad->params.is_land_aura) { continue; }
         bool merged = false;
@@ -65664,7 +65661,7 @@ inline void CollectLandAuraFold(const GameState& state, int controller,
 }
 
 // LandAuraBonus read out of a fold instead of by rescanning the battlefield. Identical value: the
-// fold sums exactly the (attached, same-controller, is_land_aura) permanents LandAuraBonus sums,
+// fold sums exactly the (attached, live, is_land_aura) permanents LandAuraBonus sums,
 // and the host test is the same m_number match. An EMPTY fold therefore also means "credit no aura"
 // -- which the fail-fast's cheap first arm uses deliberately (see PaymentManaCovers).
 inline int LandAuraBonusFolded(const std::vector<std::pair<int, int>>& fold, const Permanent& land)

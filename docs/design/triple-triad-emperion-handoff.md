@@ -1,6 +1,6 @@
 # Platinum Emperion implementation handoff
 
-Root Codex owns active integration in `.claude/worktrees/triple-triad-codex`, branch `wip/triple-triad-codex`. Active objective: finish Coin landing (no mulligan/value artifacts), then full Triple convergence. Owner25min timer234, separate2h timer4 and verified same-type standby continuity_backup_v2/timer5 cover the active turn; no guarantee survives extension-host/session death. Root alone writes live source. Same-type researcher triple_multiverse owns a scratch-only One With the Multiverse card permission/state draft; root is its backup. Prior drain and land-mode researchers completed their focused assignments.
+Root Codex owns active integration in `.claude/worktrees/triple-triad-codex`, branch `wip/triple-triad-codex`. Active objective: finish Coin landing (no mulligan/value artifacts), then full Triple convergence. Owner25min timer404 (next00:41:35UTC), separate2h timer4 and verified same-type standby continuity_backup_v2/timer5 cover the active turn; no guarantee survives extension-host/session death. Root alone writes live source. Fresh same-type researcher triple_top_cast_review_v2 owns the scratch-only paid-top source/adapters audit at PRIMARY build/scratch/codex-triple-top-review-v2/handoff.md (verified25-minute timer4, root acknowledged backup). Prior triple_multiverse is wrapping its final reference scan and must not be resumed; its paid-top.patch remains UNAPPLIED/UNBUILT. Foreign-Aura researcher completed its bounded proposal.
 
 Current foundation source6136ae25d full Release target PASSED4829/4829cases,3,853,490assertions with RFX/fast-signature verification. Current drain-unwind prerequisite then PASSED357/357cases,2,713,653assertions after correcting the Keranos fixture's required damage-event stamp. PRIMARY build/scratch/triple-drain-safety-retry-{build,test}.log/.exit/.pid; session21631/completion244, exit0. Nine callback-owning destructors now restore context/counters and skip effect drains during active unwinding, while normal exit may propagate the first owned test request. No production suspension throw or replacement-menu choice is enabled. Source is unfrozen after verification.
 
@@ -209,3 +209,52 @@ Retry372 compiled but one new fixture incorrectly asserted battlefield permissio
 Multiverse foundation final384 PASSED398/398cases,2,715,510assertions with both verifiers. PRIMARY triple-multiverse-foundation-final-{build,test}.log/.exit/.pid,exit0. Root corrected only test language binding and the fixture's mistaken global-vs-permanent dominance field expectation; the final test checks real Covers in both directions and exact per-permanent identity. Source unfrozen for next reviewed slice. Source-lifetime fixes and event-result proposal remain scratch-only until review.
 
 Same-type triple_foreign_land_auras owns the narrow attached-Aura controller production audit/proposal, scratch PRIMARY build/scratch/codex-triple-foreign-auras/HANDOFF.md,25min timer4 on that child, root active backup. No live writes/builds/commits there. Existing primitive correctly describes foreign Aura outputs; actual shared projection/payment/cache/manual readers still need correction. Multiverse researcher continues complete cast-host variants in scratch.
+
+
+### Reviewed bounded damage-source capture — 2026-12-11 00:14 UTC
+
+Root selected only the live DamageEvents.h slice and actual Well-callback case from researcher proposal7b2c16e35176016243e0541777b0fbb36cd84b4ac76f2ed21cc126d7c5f162ef. DealDamageEvent captures Tamanoa source/controller before immediate Purity gain can invoke existing callbacks; source departure/control change cannot delete or transfer that already-triggered gain. Replacements/locks remain live when the queued gain resolves. Legacy sweeper integer multiplicity still lacks complete source LKI and remains OPEN. This is UNBUILT pending the next source-matched batch.
+
+The proposed standalone ManaTapEventResults.h and eight helper-only fixture families remain UNAPPLIED in PRIMARY build/scratch/codex-triple-mana-gain/. No production payer currently owns typed CR616 choice, pending trigger queue and complete-cost checkpoint. Adopting a standalone prepared-result API would not fix those runtime paths. The exact field/snapshot/cache/undo census and event-local incarnation-link design are retained in scratch notes/payment-field-census.txt/handoff.md. No live Deluge/cost fix or full APNAP scheduler is claimed. Root will batch this bounded slice with the reviewed foreign attached-Aura correction before the next header-wide rebuild.
+
+### Foreign Aura and live trigger capture integration — 2026-12-11 00:24 UTC
+Root reviewed/applied foreign-land-auras.patch SHA256
+ea43f26b871e6d3279ffade2ac31ffaaa79e48f544b1845728039054ecb086aa
+from PRIMARY build/scratch/codex-triple-foreign-auras/. Actual taps, shared/DFS
+payment, projections, cache keys, viewer choices and provider board censuses now
+credit attached live mana Auras to their controlled physical land, regardless
+of Aura controller; logical sacrifices are excluded. Eight drafted production
+cases are UNBUILT until this batch passes. Full untapper migration, snow and
+global same-color mana remain OPEN.
+
+The separate DamageEvents.h capture slice now snapshots eligible Tamanoa
+source/controller before Purity's immediate gain callback. It retains already
+triggered gain when that callback removes or transfers the source. The integer
+sweeper LKI boundary and general APNAP/trigger scheduler remain OPEN. One actual
+callback test with departure/control-transfer subcases is added; no dead
+ManaTapEventResults helper is integrated.
+
+Source is FROZEN for a two-slot3GiB-per-slot build and the full small target:
+`bash scripts/box_lane.sh --slots 2 --cap-gb 3 -- bash -c './build.sh release -- --target mtg-regression-test --parallel 2 && MTG_RFX_VERIFY=1 MTG_FAST_SIG_VERIFY=1 build/Release/mtg-regression-test'`.
+PRIMARY build/scratch/triple-foreign-capture-{build,test}.log and
+triple-foreign-capture.{pid,exit} preserve commands/results. Root owns the
+completion waiter and active goal; timer404/two-hour4/standbyv2timer5 remain.
+No Triple deck simulation/card admission/profile/value run is approved as
+complete by this correction. Coin final PGO/full both remain independent.
+
+Verified completion waiter417/session89050 owns wrapper2224132 for the foreign-Aura/live-capture build. No passed result yet. Source stays frozen.
+
+Fresh same-type untapper continuation triple_untapper_payer_v2 is scratch-only,
+root acknowledged backup, verified30-minute timer2, active concrete goal. It
+owns PRIMARY build/scratch/codex-triple-untapper-v2/handoff.md and audits/migrates
+real untapper host/payment consumers; no Satyr any-land card entry before the
+whole payer/projection/viewer migration is verified. Root remains sole live
+writer. Retired triple_multiverse completed188-tree reference scan exit0 and
+was explicitly interrupted to prevent repeated long-context goal continuations.
+
+Foreign-Aura/live-capture source-matched check completed exit0:407/407cases,
+2,715,925assertions under MTG_RFX_VERIFY=1 and MTG_FAST_SIG_VERIFY=1. Verified
+completion417/session89050 harvested. This validates the bounded live correction
+only; full cast host/CR616/atomic payment/APNAP/full untapper work stays OPEN.
+Earlier6136 Windows run48667417004 also completedSUCCESS (all steps), not a
+substitute for newer source. Source unfrozen for the next reviewed prerequisite.

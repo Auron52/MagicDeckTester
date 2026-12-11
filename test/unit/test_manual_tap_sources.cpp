@@ -1086,3 +1086,269 @@ TEST_CASE("land mana mode recipes: manual policy keeps original face order dedup
     CHECK(ziggurat_offer.fed_faces.empty());
     CHECK(ziggurat_offer.why_not.find("only on creature spells") != std::string::npos);
 }
+
+// A land Aura's mana belongs to its HOST's controller, including after a control change.
+// Pin the real tap beside the projections and both payment routes: agreement between only
+// LandManaModeRecipesFor and another description would leave the original rules bug invisible.
+TEST_CASE("foreign land Auras: fixed bonuses agree across recipes manual tap shared and DFS payment")
+{
+    for (const std::string aura_name : { "Wild Growth", "Overgrowth", "Utopia Sprawl" })
+    {
+        INFO(aura_name);
+        GameState s = FreshMt();
+        s.deck_has_land_aura = true;
+        const int land = PutMt(s, "Forest", 2401);
+        const int aura = PutMt(s, aura_name, 2402);
+        s.battlefield[aura].aura_attached_to = 2401;
+        s.battlefield[aura].controller_index = 1;
+        s.battlefield[aura].chosen_color = static_cast<int>(Color::Blue);
+        const int extra = DefMt(aura_name).params.land_aura_extra_mana;
+        const bool sprawl = aura_name == "Utopia Sprawl";
+        const auto catalog = LandManaModeRecipesFor(s, s.battlefield[land]);
+        REQUIRE(catalog.Complete());
+        REQUIRE(catalog.modes.size() == 1);
+        const ManaPool expected = FixedLandOutputMt(catalog.modes.front());
+        CHECK(expected.Total() == 1 + extra);
+        CHECK(expected.green == (sprawl ? 1 : 1 + extra));
+        CHECK(expected.blue == (sprawl ? 1 : 0));
+        CHECK(AvailableManaPool(s) == expected);
+        CHECK(LandAuraBonus(s, s.battlefield[land]) == extra);
+        CHECK(PaymentManaCovers(s, false, expected.Total()));
+        std::vector<std::pair<int, int>> fold;
+        CollectLandAuraFold(s, 0, fold);
+        CHECK(LandAuraBonusFolded(fold, s.battlefield[land]) == extra);
+        ManaCost cost;
+        cost.green = expected.green;
+        cost.blue = expected.blue;
+        GameState manual = s;
+        REQUIRE(Tap(manual, "tap=Forest#2401:G").empty());
+        CHECK(manual.floating_mana == expected);
+        GameState greedy = s;
+        CHECK(TapForCostSharedOnce(greedy, cost, false, 0, nullptr, false));
+        CHECK(greedy.battlefield[land].tapped);
+        CHECK(greedy.floating_mana.Total() == 0);
+        GameState shared = s;
+        CHECK(TapForCostShared(shared, cost, false, nullptr, false));
+        CHECK(shared.battlefield[land].tapped);
+        GameState exact = s;
+        ManaPool leftover;
+        CHECK(TapForCostBacktrack(exact, cost, false, ManaPool{}, nullptr, nullptr, &leftover));
+        CHECK(exact.battlefield[land].tapped);
+        CHECK(leftover.Total() == 0);
+        // Reserving the physical host still reserves ALL of its output.
+        GameState held = s;
+        CHECK_FALSE(TapForCostSharedOnce(held, cost, false, 1ull << land, nullptr, false));
+        CHECK_FALSE(held.battlefield[land].tapped);
+    }
+}
+
+TEST_CASE("foreign land Auras: any-color viewer choices retain battlefield order through parser and real tap")
+{
+    GameState s = FreshMt();
+    s.deck_has_land_aura = true;
+    const int land = PutMt(s, "Forest", 2411);
+    for (const auto& entry : std::vector<std::pair<std::string, int>>{
+             { "Fertile Ground", 2412 }, { "Overgrowth", 2413 }, { "Trace of Abundance", 2414 } })
+    {
+        const int a = PutMt(s, entry.first, entry.second);
+        s.battlefield[a].aura_attached_to = 2411;
+        s.battlefield[a].controller_index = 1;
+    }
+    const auto faces = HumanPreTapAuraFaces(s, s.battlefield[land]);
+    REQUIRE(faces.size() == 2);
+    CHECK(faces[0].num == 2412);
+    CHECK(faces[1].num == 2414);
+    CHECK(faces[0].faces == "WUBRG");
+    CHECK(faces[1].faces == "WUBRG");
+    CHECK(LandAuraColorMask(s, s.battlefield[land]) == 0x1f);
+    const ManaPool projected = AvailableManaPool(s);
+    CHECK(projected.green == 3);
+    CHECK(projected.wild == 2);
+    CHECK(projected.Total() == 5);
+    const int demand[5] = { 1, 1, 0, 0, 3 };
+    const auto feasible = BuildColorFeasibility(s, false, nullptr, false);
+    CHECK(feasible.total == 5);
+    CHECK(feasible.PayablePips(demand, ManaPool{}));
+    ManaCost cost;
+    cost.white = 1; cost.blue = 1; cost.green = 3;
+    GameState shared = s;
+    CHECK(TapForCostShared(shared, cost, false, nullptr, false));
+    GameState exact = s;
+    CHECK(TapForCostBacktrack(exact, cost, false, ManaPool{}));
+    CHECK(BoardCanProduceColor(s, 0, Color::Blue));
+    CHECK_FALSE(BoardCanProduceColor(s, 1, Color::Blue));
+    GameState bad = s;
+    CHECK_FALSE(Tap(bad, "tap=Forest#2411:G+C+U").empty());
+    CHECK_FALSE(bad.battlefield[land].tapped);
+    CHECK(bad.floating_mana.Total() == 0);
+    REQUIRE(Tap(s, "tap=Forest#2411:G+U+W").empty());
+    CHECK(s.floating_mana.green == 3);
+    CHECK(s.floating_mana.blue == 1);
+    CHECK(s.floating_mana.white == 1);
+    CHECK(s.floating_mana.wild == 0);
+    CHECK(s.floating_mana.Total() == 5);
+}
+
+TEST_CASE("foreign land Auras: cached DFS answers distinguish attachment locked color and logical sacrifice")
+{
+    GameState s = FreshMt();
+    s.deck_has_land_aura = true;
+    PutMt(s, "Forest", 2421);
+    const int aura = PutMt(s, "Utopia Sprawl", 2422);
+    s.battlefield[aura].controller_index = 1;
+    s.battlefield[aura].aura_attached_to = 2421;
+    s.battlefield[aura].chosen_color = static_cast<int>(Color::Blue);
+    ManaCost cost; cost.blue = 1;
+    const auto probe = [&](const GameState& board)
+    {
+        GameState paid = board;
+        ManaPool leftover;
+        return TapForCostBacktrack(paid, cost, false, ManaPool{}, nullptr, nullptr, &leftover);
+    };
+    GameState detached = s; detached.battlefield[aura].aura_attached_to = 0;
+    GameState red = s; red.battlefield[aura].chosen_color = static_cast<int>(Color::Red);
+    GameState eaten = s; eaten.battlefield[aura].pay_sac_eaten = true;
+    GameState own = s; own.battlefield[aura].controller_index = 0;
+    for (bool positive_first : { false, true })
+    {
+        INFO("positive first: " << positive_first);
+        ManaCacheClearPerGame();
+        if (positive_first) { REQUIRE(probe(s)); }
+        CHECK_FALSE(probe(detached));
+        CHECK_FALSE(probe(red));
+        CHECK_FALSE(probe(eaten));
+        CHECK(probe(s));
+        CHECK(probe(own));       // Aura control alone does not change the result
+        CHECK(probe(s));         // warm repeated answer
+        CHECK(ManaCacheSizeForTest() > 0);
+    }
+    ManaCacheClearPerGame();
+}
+
+TEST_CASE("foreign land Auras: controller changes move the entire host output without moving Aura control")
+{
+    GameState s = FreshMt();
+    s.deck_has_land_aura = true;
+    const int land = PutMt(s, "Forest", 2431);
+    const int aura = PutMt(s, "Fertile Ground", 2432);
+    s.battlefield[aura].aura_attached_to = 2431;
+    CHECK(AvailableManaPool(s).Total() == 2);
+    s.battlefield[land].controller_index = 1;
+    CHECK(AvailableManaPool(s).Total() == 0);
+    CHECK_FALSE(PaymentManaCovers(s, false, 1));
+    CHECK(BuildColorFeasibility(s, false, nullptr, false).total == 0);
+    ManaCost blue; blue.blue = 1;
+    GameState cannot_pay = s;
+    CHECK_FALSE(TapForCostShared(cannot_pay, blue, false, nullptr, false));
+    CHECK_FALSE(TapForCostBacktrack(cannot_pay, blue, false, ManaPool{}));
+    CHECK_FALSE(BoardCanProduceColor(s, 0, Color::Blue));
+    CHECK(BoardCanProduceColor(s, 1, Color::Blue));
+    CHECK_FALSE(Tap(s, "tap=Forest#2431:G+U").empty());
+    s.active_player_index = 1;
+    CHECK(AvailableManaPool(s).Total() == 2);
+    GameState can_pay = s;
+    CHECK(TapForCostShared(can_pay, blue, false, nullptr, false));
+    can_pay = s;
+    CHECK(TapForCostBacktrack(can_pay, blue, false, ManaPool{}));
+    REQUIRE(HumanPreTapAuraFaces(s, s.battlefield[land]).size() == 1);
+    REQUIRE(Tap(s, "tap=Forest#2431:G+U").empty());
+    CHECK(s.floating_mana.green == 1);
+    CHECK(s.floating_mana.blue == 1);
+    CHECK(s.battlefield[aura].controller_index == 0);
+    CHECK(s.battlefield[land].controller_index == 1);
+}
+
+TEST_CASE("foreign land Auras: logically sacrificed attachments disappear from every live mana reader")
+{
+    GameState s = FreshMt();
+    s.deck_has_land_aura = true;
+    const int land = PutMt(s, "Mountain", 2441);
+    for (const std::string name : { "Fertile Ground", "Overgrowth" })
+    {
+        const int aura = PutMt(s, name, 2442 + static_cast<int>(s.battlefield.size()));
+        s.battlefield[aura].aura_attached_to = 2441;
+        s.battlefield[aura].controller_index = 1;
+        s.battlefield[aura].pay_sac_eaten = true;
+    }
+    CHECK(LandAuraBonus(s, s.battlefield[land]) == 0);
+    CHECK(LandAuraColorMask(s, s.battlefield[land]) == 0);
+    CHECK(AnyColorLandAuras(s, s.battlefield[land]).empty());
+    CHECK(HumanPreTapAuraFaces(s, s.battlefield[land]).empty());
+    CHECK_FALSE(BoardCanProduceColor(s, 0, Color::Blue));
+    CHECK(AvailableManaPool(s).Total() == 1);
+    CHECK_FALSE(PaymentManaCovers(s, false, 2));
+    std::vector<std::pair<int, int>> fold;
+    CollectLandAuraFold(s, 0, fold);
+    CHECK(LandAuraBonusFolded(fold, s.battlefield[land]) == 0);
+    const auto modes = LandManaModeRecipesFor(s, s.battlefield[land]);
+    REQUIRE(modes.Complete());
+    REQUIRE(modes.modes.size() == 1);
+    CHECK(modes.modes.front().Total() == 1);
+    REQUIRE(Tap(s, "tap=Mountain#2441:R").empty());
+    CHECK(s.floating_mana.red == 1);
+    CHECK(s.floating_mana.Total() == 1);
+}
+
+TEST_CASE("foreign land Auras: untapper discovery sees foreign bonuses but keeps own host requirement")
+{
+    GameState s = FreshMt();
+    s.deck_has_land_aura = true;
+    const int forest = PutMt(s, "Forest", 2451);
+    const int elf = PutMt(s, "Arbor Elf", 2452);
+    const int aura = PutMt(s, "Overgrowth", 2453);
+    s.battlefield[aura].controller_index = 1;
+    s.battlefield[aura].aura_attached_to = 2451;
+    CHECK(LandAuraBonus(s, s.battlefield[elf]) == 2);
+    UntapLandHosts hosts;
+    REQUIRE(UntapLandHostsOfUncached(s, s.battlefield[elf], hosts) == 1);
+    CHECK(hosts.host[0]->card.m_number == 2451);
+    s.battlefield[aura].pay_sac_eaten = true;
+    CHECK(LandAuraBonus(s, s.battlefield[elf]) == 0);
+    s.battlefield[aura].pay_sac_eaten = false;
+    s.battlefield[forest].controller_index = 1;
+    CHECK(UntapLandHostsOfUncached(s, s.battlefield[elf], hosts) == 0);
+}
+
+TEST_CASE("foreign land Auras: host energy cost is still paid by the land controller")
+{
+    GameState s = FreshMt();
+    s.deck_has_land_aura = true;
+    const int hub = PutMt(s, "Aether Hub", 2461);
+    const int aura = PutMt(s, "Wild Growth", 2462);
+    s.battlefield[aura].aura_attached_to = 2461;
+    s.battlefield[aura].controller_index = 1;
+    s.players[0].energy_counters = 1;
+    s.players[1].energy_counters = 7;
+    REQUIRE(Tap(s, "tap=Aether Hub#2461:U").empty());
+    CHECK(s.battlefield[hub].tapped);
+    CHECK(s.floating_mana.blue == 1);
+    CHECK(s.floating_mana.green == 1);
+    CHECK(s.players[0].energy_counters == 0);
+    CHECK(s.players[1].energy_counters == 7);
+}
+
+TEST_CASE("foreign land Auras: a cast enabled only by the foreign bonus works in rollout and executor")
+{
+    GameState s = FreshMt();
+    s.deck_has_land_aura = true;
+    PutMt(s, "Forest", 2471);
+    const int aura = PutMt(s, "Fertile Ground", 2472);
+    s.battlefield[aura].controller_index = 1;
+    s.battlefield[aura].aura_attached_to = 2471;
+    HandMt(s, "Lightning Bolt", 2473);
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    const auto* plan = OnlyCastMt(plans, "Lightning Bolt");
+    REQUIRE(plan != nullptr);
+    GameState roll = s;
+    TurnSolver::ApplyPlan(roll, *plan, true);
+    GameState exec = RunExecutorMt(s, *plan);
+    for (const GameState* g : { &roll, &exec })
+    {
+        CHECK(g->players[1].life == 17);
+        CHECK(std::none_of(g->players[0].hand.begin(), g->players[0].hand.end(),
+                           [](const Card& c) { return c.m_number == 2473; }));
+        REQUIRE(FindMt(*g, 2471) != nullptr);
+        CHECK(FindMt(*g, 2471)->tapped);
+        CHECK(FindMt(*g, 2472)->controller_index == 1);
+    }
+}

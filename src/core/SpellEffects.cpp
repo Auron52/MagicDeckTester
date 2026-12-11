@@ -6643,7 +6643,7 @@ inline bool ManaCacheKey(const GameState& state, const ManaCost& cost, bool for_
     {
         const Permanent& ap = state.battlefield[i];
         if (!ap.lens_imprinted_land.empty()) { any_lens = true; }
-        if (ap.aura_attached_to == 0 || ap.controller_index != active) { continue; }
+        if (ap.aura_attached_to == 0 || ap.pay_sac_eaten) { continue; }
         const CardDefinition* ad = CardDatabase::Instance().LookupCached(ap.card);
         if (!ad || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
         std::uint64_t ah = 0xA02A'11ull

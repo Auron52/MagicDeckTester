@@ -41719,8 +41719,17 @@ static BrunaCensus BrunaTakeCensus(const GameState& s, int me)
             if (y > 0) { (p.creature_mana_only ? cen.supply_cre : cen.supply_any) += y; }
             ((p.creature_mana_only || p.mana_only_spell_min_mv > 0) ? cen.col_cre : cen.col_any) |= WishColourBits(p.produces);
         }
-        if (p.is_land_aura)   // Wild Growth: its extra mana (an empty list = any colour)
-        { cen.col_any |= p.land_aura_produces.empty() ? 0x1fu : WishColourBits(p.land_aura_produces); }
+        if (q.card.IsLand())
+        {
+            for (const Permanent& aura : s.battlefield)
+            {
+                if (aura.aura_attached_to != q.card.m_number || aura.pay_sac_eaten) { continue; }
+                const CardDefinition* ad = db.LookupCached(aura.card);
+                if (ad == nullptr || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
+                const auto& prod = LandAuraProducesFor(*ad, aura);
+                cen.col_any |= prod.empty() ? 0x1fu : WishColourBits(prod);
+            }
+        }
         if (q.card.IsCreature())
         {
             cen.creature_bf = true;
@@ -43243,21 +43252,25 @@ Census CensusOf(const GameState& s, int controller)
             if (LandHasSubtypeNow(s, p, "Forest")) { ++c.forests; }
             continue;
         }
-        if (IsManaAura(d) && p.aura_attached_to != 0)
+    }
+    // The host's controller receives this mana even when another player controls the Aura.
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.aura_attached_to == 0 || p.pay_sac_eaten) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (!IsManaAura(d)) { continue; }
+        bool on_our_land = false;
+        for (const Permanent& h : s.battlefield)
         {
-            bool on_our_land = false;
-            for (const Permanent& h : s.battlefield)
-            {
-                if (h.card.m_number == p.aura_attached_to)
-                { on_our_land = h.controller_index == controller && h.card.IsLand(); break; }
-            }
-            if (!on_our_land) { continue; }
-            const std::vector<Color>& prod = LandAuraProducesFor(*d, p);
-            bool w = prod.empty();
-            for (Color col : prod) { w = w || col == Color::White; }
-            c.total += d->params.land_aura_extra_mana;
-            if (w) { c.white += d->params.land_aura_extra_mana; }
+            if (h.card.m_number == p.aura_attached_to)
+            { on_our_land = h.controller_index == controller && h.card.IsLand() && !h.pay_sac_eaten; break; }
         }
+        if (!on_our_land) { continue; }
+        const std::vector<Color>& prod = LandAuraProducesFor(*d, p);
+        bool w = prod.empty();
+        for (Color col : prod) { w = w || col == Color::White; }
+        c.total += d->params.land_aura_extra_mana;
+        if (w) { c.white += d->params.land_aura_extra_mana; }
     }
     for (const Card& lc : pl.library)
     {
@@ -47877,10 +47890,19 @@ std::vector<int> SeaCreaturesProvider::CleanupDiscardCandidates(
         if (p.controller_index != me) { continue; }
         const CardDefinition* d = def_of(p.card);
         if (p.card.IsLand())
-        { board_mana += d ? std::max(1, d->params.produces_amount) : 1; own_lands.push_back(&p); }
+        {
+            board_mana += d ? std::max(1, d->params.produces_amount) : 1;
+            own_lands.push_back(&p);
+            for (const Permanent& aura : s.battlefield)
+            {
+                if (aura.aura_attached_to != p.card.m_number || aura.pay_sac_eaten) { continue; }
+                const CardDefinition* ad = def_of(aura.card);
+                if (ad != nullptr && ad->params.is_land_aura)
+                { board_mana += std::max(0, ad->params.land_aura_extra_mana); }
+            }
+        }
         else if (d != nullptr && (d->params.mana_rock || d->tmpl == CardTemplate::ManaDork))
         { board_mana += std::max(1, d->params.produces_amount); }
-        else if (d != nullptr && d->params.is_land_aura) { board_mana += std::max(0, d->params.land_aura_extra_mana); }
         if (d != nullptr && d->params.saga_chapters > 0) { own_sagas.push_back(&p); }
         if (p.card.IsCreature() || p.is_animated) { board_power += std::max(0, p.EffectivePower()); }
     }
@@ -52914,11 +52936,12 @@ static void TapLand(Ctx& cx, int bf_idx)
     ManaPool eff = cx.s.floating_mana;
     for (const Permanent& a : cx.s.battlefield)
     {
-        if (a.aura_attached_to != p.card.m_number || a.controller_index != cx.me) { continue; }
+        if (a.aura_attached_to != p.card.m_number || a.pay_sac_eaten) { continue; }
         const CardDefinition* ad = DefOf(a.card);
         if (!ad || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
-        if (ad->params.land_aura_produces.size() == 1)
-        { eff.Add(ad->params.land_aura_produces[0], ad->params.land_aura_extra_mana); }
+        const std::vector<Color>& aura_prod = LandAuraProducesFor(*ad, a);
+        if (aura_prod.size() == 1)
+        { eff.Add(aura_prod[0], ad->params.land_aura_extra_mana); }
     }
     auto want = [&](Color c) -> int
     {
@@ -55023,6 +55046,18 @@ static std::uint64_t BoardKey(const GameState& s, int me)
                        ? 1315423911ULL * static_cast<std::uint64_t>(p.equipped_to) + 17
                        : 0);
         }
+    }
+    // The trial taps our lands, so foreign attached mana Auras are inputs too. Color locks and
+    // logical sacrifices must split a certificate even when the Aura's physical slot stays put.
+    for (const Permanent& aura : s.battlefield)
+    {
+        if (aura.aura_attached_to == 0) { continue; }
+        const CardDefinition* ad = CardDatabase::Instance().LookupCached(aura.card);
+        if (ad == nullptr || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
+        Mix(h, 0xA02A11ull + static_cast<std::uint64_t>(aura.card.m_number));
+        Mix(h, static_cast<std::uint64_t>(aura.aura_attached_to));
+        Mix(h, static_cast<std::uint64_t>(aura.chosen_color + 1));
+        Mix(h, aura.pay_sac_eaten ? 1ull : 0ull);
     }
     const ManaPool& f = s.floating_mana;
     Mix(h, static_cast<std::uint64_t>(f.white + 31 * f.blue + 961 * f.black));
@@ -61581,7 +61616,7 @@ AaWishCensus AaTakeWishCensus(const GameState& s, int controller)
             int bonus = 0;
             for (const Permanent& a : s.battlefield)
             {
-                if (a.aura_attached_to != p.card.m_number || a.controller_index != controller) { continue; }
+                if (a.aura_attached_to != p.card.m_number || a.pay_sac_eaten) { continue; }
                 const CardDefinition* ad = CardDatabase::Instance().LookupCached(a.card);
                 if (ad == nullptr || !ad->params.is_land_aura) { continue; }
                 c.land_aura = true;
@@ -62139,7 +62174,8 @@ std::vector<int> AccomplishedAlchemistProvider::CleanupDiscardShedOrder(
             || (witch_win && AaIsWitch(pp))) { filled[kWin] = true; }
         if (pp.sac_outlet_lifegain > 0) { filled[kGain] = true; }
         if (d->card.IsLand() && AaHasColour(pp.produces, Color::Blue)) { board_blue = true; }
-        if (pp.is_land_aura && AaHasColour(LandAuraProducesFor(*d, p), Color::Blue))
+        if (p.card.IsLand() && !p.pay_sac_eaten
+            && (LandAuraColorMaskOfLand(s, p) & (1 << static_cast<int>(Color::Blue))))
         { board_blue = true; }
         if (d->card.IsCreature() && !AaIsAlchemist(pp) && AaHasColour(pp.produces, Color::Blue)) { board_blue = true; }
     }
@@ -66886,7 +66922,20 @@ inline bool HasColorSource(const GameState& s, int c, const Color* want, int n_w
         if (d == nullptr) { continue; }
         for (Color col : EffectiveProduces(s, c, *d, /*in_hand=*/false))
         { for (int i = 0; i < n_want; ++i) { if (col == want[i]) { return true; } } }
-        if (aura_wild_counts && LandAuraMakesAnyColor(*d)) { return true; }
+    }
+    if (aura_wild_counts)
+    {
+        for (const Permanent& aura : s.battlefield)
+        {
+            if (aura.aura_attached_to == 0 || aura.pay_sac_eaten) { continue; }
+            const CardDefinition* ad = CardDatabase::Instance().LookupCached(aura.card);
+            if (ad == nullptr || !LandAuraMakesAnyColor(*ad)) { continue; }
+            for (const Permanent& host : s.battlefield)
+            {
+                if (host.card.m_number == aura.aura_attached_to && host.controller_index == c
+                    && host.card.IsLand() && !host.pay_sac_eaten) { return true; }
+            }
+        }
     }
     return false;
 }
@@ -68428,12 +68477,27 @@ std::vector<int> EldraziFlickerProvider::CleanupDiscardCandidates(
             if (comboroute::IsGorge(d)) { board_gorge = true; }
             continue;
         }
-        board_bits |= aura_bits(d);
-        if (aura_bits(d) & kW) { ++board_w; }
         if (comboroute::IsOutlet(d))   { board_outlet = true;   board_outlets.push_back(d); }
         if (comboroute::IsUntapper(d)) { board_untapper = true; board_untappers.push_back(d); }
         if (comboroute::IsReducer(d))
         { board_reducer = true; board_reducer_amt = std::max(board_reducer_amt, d->params.reduces_creature_activation); }
+    }
+    for (const Permanent& aura : s.battlefield)
+    {
+        if (aura.aura_attached_to == 0 || aura.pay_sac_eaten) { continue; }
+        const CardDefinition* ad = def_of(aura.card);
+        if (ad == nullptr || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
+        bool own_host = false;
+        for (const Permanent& host : s.battlefield)
+        {
+            if (host.card.m_number == aura.aura_attached_to)
+            { own_host = host.controller_index == me && host.card.IsLand() && !host.pay_sac_eaten; break; }
+        }
+        if (!own_host) { continue; }
+        const auto& prod = LandAuraProducesFor(*ad, aura);
+        const unsigned bits = prod.empty() ? kWUBRG : bits_of(prod);
+        board_bits |= bits;
+        if (bits & kW) { ++board_w; }
     }
     auto on_our_board = [&](const Card& hc)
     {
