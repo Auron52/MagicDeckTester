@@ -1,3 +1,32 @@
+## Active owner checkpoint — 2026-12-11 21:35 UTC
+
+Prototype r2 completed failedvalidation: build52/52PASS, routine323/321passed/2
+failed/sixassertions,18,297signaturechecks0mismatch. Controls/phase NOT RUN.
+Two new fixtureboards mistakenly provided fourmana for CrackleX=1 costingfive;
+root adds oneMountain to both testboards. Source7815 unchanged; test-only
+wip/hinata-early-float@d64becfcc PUSHED. Originalfailurelogs/inputprovenance and
+exactstatus preserved+archived; queue2641660/body2652397 dead. Completion2170
+harvested without terminalpayload and session40195 alreadyreaped: marker1 and
+actualtestfailure established, NO fabricated independentlycapturedtoolcode.
+
+Fresh corrected r3: root inputfreezeACTUAL0 chunk2e4039, prelaunchverifyACTUAL0
+5cdc4c, launched b2f983/session10046/completion2254, queuePID2661860/start47563354.
+Command bash build/scratch/codex-coin/hinata-main2-release-e0fc66fe4-r3/run.sh,
+RUNNING, sameonecompiler4GiB/freshmemoryadmission/./build.sh, routine+kill-switch,
+tenexactOFFcontrols+fourphaseprobes, actualchildenvargv andbeforeafterproofs.
+Scripts/source/tests/runtimeinputs nowFROZEN. Completion2254 explicitlypersists
+actualtoolresult.json to avoid losing terminalpayload. No earlytapfoldimplemented
+or adoptionclaimed. Newinputsandoldfailurearchive tracked.
+
+Final2018 still826/827 soleHinata2015gi13d8pending; completeCoin26/11484and
+ENTRY13/9237 preservedindependently withoutglobalclaims. DefaultOFF2202/2652209
+WAITINGFINAL. Old1443 now871/872, soleCGd5seed30006gi5pending; CGd3gi5 finished
+WIN5/190097803units/~4h10m. No tailcancel/omission-as-loss. Root2hfire21:23:24.892115
+checked,next23:23:24; rootnextfire2237/session50841live, owner+backupnext21:38.
+Goalactive/rootsolewriter/backupACK. Nextactualr3/final/requireddefaultOFFdiagnosis,
+main2earlytapcostquality/CGcausalclosure, properland/PRIMARYbuildviewerthenTriple.
+No cap/GT/default/PRIMARY/viewer/artifact change; dirtysuitecostexcluded.
+
 ## Active owner checkpoint — 2026-12-11 21:22 UTC
 
 Final2018 now826/827 completed; ALL Coin26jobs/11484physicalgames complete,
