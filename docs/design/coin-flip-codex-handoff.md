@@ -1,3 +1,38 @@
+## Active owner checkpoint — 2026-12-11 20:50 UTC
+
+Windows aac86 run48854901547 SUCCESS, completion1982 ACTUAL0; gh run view confirms
+completed success. Current final827 pool2018 reached808 summaries20:49; remaining
+mainly Coin production/ENTRY jobs and Hinata retained d8 seed2015 gi13, still no
+whole-run verdict. Fullunits1985 compiling392/406; strictrefs2032 waits fullunits0.
+Oldmain1443 unchanged two CG diagnostic tails. Actual14GiB available, final~3GiB,
+old~2GiB, cgroupOOM all0. Combined current-source successor2089 remains waiting,
+all scripts/source frozen. No cap/default/GT/PRIMARY/viewer/artifact adoption.
+
+Prototype test-onlycfe6ecbf3 PUSHED, SRC7815 unchanged. Root caught missing real
+stack resolver callback in new live fixtures before any build; now uses existing
+MtgTestSeam::GeResolveStack. Prior zero-admission queue2640407 stopped ACTUAL143
+(completion2153), no build/engine markers; original scripts/proofs retained. Its
+EXIT trap wrote marker0 on TERM while waiting: raw marker is NOT runtime success;
+authoritative actual143+before proof in zero-admission-actual-tool-result.json.
+
+Fresh corrected development queue: PID2641660/session40195/completion2170,
+`bash build/scratch/codex-coin/hinata-main2-release-e0fc66fe4-r2/run.sh`, output same
+r2 directory, WAITING_FULL_UNITS_AND_REFERENCES. Source/tests/runtime/scripts/
+controls frozen and independently verified2164 ACTUAL0. Explicit TERM143 trap,
+kill-switch-only unit gate has no bogus signature-count requirement. Same one-
+compiler4GiB admission after BOTH fullunits0+strictrefs0; ten exact OFF controls,
+four canonical/heldout ON probes, real child argv/env and binary/source beforeafter.
+No new compiler or simulator yet. Source FROZEN until check completes; actual
+Hinata main2 early-Orchard literal-float fold still NOT IMPLEMENTED.
+
+Owner2338368 fire20:48:24.998696 CHECKED, next21:13:25; fresh next-fire session28002
+and prototype session40195 have shared live completion2170 (notify events separate).
+Backup2338354 fire20:48:20 expected/backup checks, separate2h next21:23:25. Root
+solewriter remains active; standbycontinuity_backup_v3 read-only. Active-turn
+notifications only, no verified crash/closed-host wakeup. Next: actual final and
+prototype/runtime/fullunit/ref outcomes, full slower/cost/causal closure and actual
+early-tap implementation, proper scoped landing/PRIMARY build+viewer, then Triple.
+
 ## Active owner checkpoint — 2026-12-11 20:41 UTC
 
 Phase-only prototype source fixes PUSHED: wip/hinata-early-float@644b25b08,
