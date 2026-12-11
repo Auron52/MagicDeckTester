@@ -6,6 +6,17 @@ map; measurements and rejected variants are in `mana-proto-a-report.md`, and liv
 
 ## Latest measured checkpoint
 
+I78 adds a guarded live life-payment refinement for complete certificates.
+Only a potentially exhausting witness that actually dies or refuses a tap is
+refined; repaired payments prove strict and both SAFE contexts and are never
+model-memoed. Registered-solver and final-plan tests recover the Canyon/Mystic
+payment, with order, life-gain, prevention and budget controls. All 4,841 unit
+cases pass; all 176 control games keep exact play/work, including the useful
+d8/b0 witnesses. A balanced three-case Release screen shows no observed
+overhead. The separate Staff internal-payment frontier remains unresolved;
+certificate-less gates, reserves, continuations and unmarked old plans retain
+their boundaries. Report §85 / `life536.json`, `life535.json`, `cost534.json`.
+
 I77 removes repeated flashback CardDefinition copies while preserving the old
 pricing calculation. All 4,840 unit cases pass and all 176 control games retain
 exact digests/outcomes/work, including the four useful d8/b0 improvements.
@@ -45,7 +56,8 @@ I75 corrects effective activation fees for an Island-replaced Tomb and City's
 suppressed trigger. Both canonical controls pass and both red prototype cases
 are reproduced before the fix. All 4,838 unit cases / 3,854,467 assertions pass;
 all 168 control games retain exact outcomes, fingerprints and charged work.
-Life refinement remains offline. Report §78 / `effective512.json`. The user's
+Life refinement was still offline at that checkpoint. Report §78 /
+`effective512.json`. The user's
 cost/completeness criteria and the measured unchanged-result CPU partition are
 recorded in §79; payment alternatives may proceed under those criteria.
 
@@ -53,10 +65,11 @@ Offline i74 prototypes physical activation fees and life-prefix refinement,
 with complete strict/both-SAFE positive witnesses. All 4,838 unit cases pass;
 the 168-game live-path control retains exact play, outcomes and work. Funded
 ordinary witnesses use one flow; repaired fixture witnesses use three or four.
-The prototype has no live caller or solver registration, returns Unmodeled on
-incomplete exhaustion and was reviewed with the user: payment alternatives are ordinary payment
-solving, distinct from adding strategic game-search lines. Thus
-the demonstrated live life-budget gap remains open. Report §72 / `life491.json`.
+At that checkpoint the prototype had no live caller or solver registration,
+returned Unmodeled on incomplete exhaustion and was reviewed with the user: payment alternatives are ordinary payment
+solving, distinct from adding strategic game-search lines. The first guarded
+live integration is now measured in i78 above; complete life-event and internal
+payment coverage remain open. Report §72 / `life491.json`.
 
 Current i73 PGO passes exact compiler parity for all 48 jobs / 168 games.
 The refreshed census475 completes 140 jobs / 1,126 games over 66 decks, with
@@ -256,7 +269,7 @@ legal choice. A sampled exclusion is not a general dominance theorem.
 | Conditional internal payments | conservative fused-Clue handling, exact bill labels; Merfolk shadow254 preserves a failing whole certificate with an extra internal payment | explicitly pinned Mihail/Visionary guard events can use the existing extra-bill stream, but ordinal/source lifetime, zero-base bills, token growth and memo dependencies need proof; changing the old-plan hook alone is insufficient |
 | Unknown/revealed cards | a whole draw plan may prove only when its complete apply is covered | new decisions need new segments on their actual resulting boards; no prefix presented as a whole-plan certificate |
 | Declared hand cycling | canonical ability bill, unstaged hand-copy binding, prefix Fluctuator reduction; zero/nonzero strict+SAFE proofs | life cycling, seed reserve splits, sacrifice-draw and multiple/unknown continuation seeds remain unsupported |
-| Other resources and fixed costs per tap | energy is shared; pain is currently represented mainly as an objective; six authored-board audits now establish the life boundary | three Canyons at two life get a Payable verdict but refused certificate; two Tombs at three life get Payable but die. Funded and prior-life-gain controls pass. Live shared-budget enforcement remains unimplemented; the painless-alternative case also exposes an extra internal payment |
+| Other resources and fixed costs per tap | energy is shared; i78 refines a conflicting complete life-payment witness with physical activation fees and prefix gains, retaining strict/both-SAFE proofs | low-life Canyon/Tomb failures become Unmodeled; registered complete Canyon/Mystic lines recover. Exhaustion is not a complete negative proof. The authored optional Staff draw frontier remains ScriptShort; certificate-less gates stay optimistic, and reserve/continuation life coverage remains open |
 | Reaching the gate | narrow haste admission; resource-summary walk widening recovers the recorded AA subset; Cyclone T2's purported extra-land gap resolves through actual oracle land-entry provenance | i48 bypasses the current-supply selection index only on an actual ready scaled-source board; other early filters and the separate Solve rollout ceiling remain; preserve decided no-land versus undecided contracts; no broad projection justified by Cyclone or Nykthos witnesses |
 | Paying an old accepted plan | preserve complete ordinary payments; marked A-added repairs prove ordinary recording and committed applies; complete node-capable calls use the canonical hosted-site guard; live casts serve certified tap-ahead and query only the remaining plan after a successful land drop | node capture/resume and post-combat tails stay outside this path; an unmarked old-admitted plan can still drop and needs recovery from its original board |
 | Selecting order | one general ideal plus user-approved A–E constraints, only on A-added plans | C/E plus preserved-tap priority port; prefix and complete fixed-assignment proofs select at most one stronger-first candidate; B reviewed witness intentionally excluded; arbitrary order recovery remains outside scope |

@@ -1,0 +1,94 @@
+{
+  "status": "VALIDATED_GUARDED_LIVE_INTEGRATION",
+  "source_commit": "f255733acbb4696d571a3b7ffeb0a4fdbd937310",
+  "source_tree": "cf2b6f27c43b3e1a7792861617914500901ede29",
+  "build525": {
+    "owner": 78836,
+    "exit": 1,
+    "reason": "New test passed const Certificate to the mutating complete-proof helper; corrected after build stopped"
+  },
+  "build526": {
+    "owner": 58264,
+    "exit": 0
+  },
+  "red526": {
+    "exit": 1,
+    "assertions": 9,
+    "intended_failure": "Registered solver chose a Canyon-only certificate that cannot complete"
+  },
+  "build527": {
+    "owner": 98690,
+    "exit": 0
+  },
+  "focus527": {
+    "exit": 0,
+    "cases": 1,
+    "assertions": 52
+  },
+  "build528": {
+    "owner": 8665,
+    "exit": 0
+  },
+  "focus528": {
+    "exit": 0,
+    "cases": 1,
+    "assertions": 76
+  },
+  "build529": {
+    "owner": 51669,
+    "exit": 0
+  },
+  "focus529": {
+    "exit": 0,
+    "cases": 1,
+    "assertions": 90
+  },
+  "build531": {
+    "owner": 63723,
+    "exit": 0
+  },
+  "full532": {
+    "owner": 73436,
+    "exit": 0,
+    "cases": 4841,
+    "assertions": 3857482,
+    "skipped": 0,
+    "resource_board_check": true,
+    "board_or_enabler_mismatches": 0
+  },
+  "control533": {
+    "owner": 47461,
+    "exit": 0,
+    "jobs": 56,
+    "games": 176,
+    "threads": 32,
+    "nproc": 32,
+    "rss_cap_gb": 32,
+    "all_means_digests_outcomes_units_exact_control522": true,
+    "all_eight_useful_d8_b0_sides_exact": true,
+    "useful_witness_budget_binds": 0,
+    "life_checks_repairs_and_flows": 0,
+    "pfu_kcx_unscoped": 0
+  },
+  "binaries": {
+    "mtg-i78-life-repair": "72605b14308a01ef563578ebe54891484a2f03c357884b1e6c8ee761e8d6ccab",
+    "mtg-test-i78-life-repair": "638c5c7d6d62304972d6c53f194afa085f9eb79538f42de7e070aa7736b65dcc"
+  },
+  "limits": [
+    "Certificate-less gates remain optimistic",
+    "Unmarked old accepted-plan recovery is separate",
+    "Reserve and unresolved continuation queries are not refined",
+    "Script-shape frontiers remain explicit",
+    "Exhaustion is Unmodeled; no complete negative life-event model or clean-deck claim"
+  ],
+  "source_push": {
+    "owner": 4583,
+    "own_exit": 0
+  },
+  "references530": {
+    "owner": 68467,
+    "own_exit": 0,
+    "worktrees": 145,
+    "all_safe": true
+  }
+}

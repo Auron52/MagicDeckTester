@@ -5362,3 +5362,69 @@ blue hand cost), while Card::ColorCount still reads the original colour mask.
 This performance change deliberately preserves that calculation. Check the
 shared spell-colour reduction contract separately before changing it; do not
 mix a potentially play-changing correction into this equivalence result.
+
+## 85. Guarded live life-payment repair; no new strategic branches
+
+I78 connects the existing fixed-order life refinement to certificate-bearing
+resource queries. A conservative bound counts each scripted tap once, plus
+pinned Phyrexian payments; it includes paid Aura hosts even when their bonus
+supplies the spent units. It is cached with the ordinary resource witness.
+When that bound is below current life, the ordinary path returns immediately.
+Otherwise strict replay checks the actual witness first, so prevented damage,
+suppressed abilities and earlier life gains do not cause a speculative reject.
+Only a dying or refused-tap witness reaches refinement. Unrelated script-shape
+failures retain their existing diagnostics.
+
+The refinement keeps the already selected cast order and fixed bills, including
+conditional prices carried in Pins. It tries alternative payments using the
+existing life-prefix prototype. A positive result proves both its fixed query
+and its step-index mapping back to the original complete query with strict and
+both SAFE applies. No repaired verdict is stored in the model-only memo. Every
+memo hit rechecks the bound against current life; the original resource entry
+is retained so an exhausted refinement cannot poison a later funded query.
+Queries without certificates remain optimistic. Reserve, unresolved
+continuation and unmarked-old-plan recovery boundaries are unchanged.
+
+The new registered-solver test fails on i77's unexecutable Canyon-only witness
+and passes on i78 using two Canyons plus Mystic. Seven subcases cover that
+repair and repeat, changing life around a model memo hit, life gain before a
+later tap, Purity's prevention, existing ideal-order mapping, budget exhaustion
+and retry, and actual final-plan script installation in both apply contexts.
+Build525 failed on constness in the new test; corrected build526 gives the
+intended red result. Builds527–529 and focused checks pass; final build531
+also preserves conditional Pins bills. Full532 passes all **4,841 cases /
+3,857,482 assertions**, no skips, with RESOURCE_BOARD_CHECK enabled and zero
+board/enabler mismatches. `life536.json` retains statuses and binary hashes.
+
+Control533 completes all **56 jobs / 176 games**, 32 workers (current nproc),
+RSS cap32. Every mean, digest, per-game outcome and charged unit matches i77's
+control522; the eight sides of the useful d8/b0 witnesses retain exact play,
+actual settings and zero binds. No life check or retry fires in that sample.
+The new per-game `life=` counters record checks, repairs, additional flows,
+proved repairs, check ns and repair ns, including physical work on memo hits.
+
+Cost534 uses i77/i78 Release in serial old/new/new/old order, one worker, on
+three cases with frequent certificate calls (two EDF and one FiveColour).
+Old CPU totals are 8.041/7.436s, new 6.539/6.087s; every per-game digest and
+unit is exact. This screen shows no observed overhead. Its apparent speedup
+is not evidence of an algorithmic saving and is not an all-deck PGO estimate.
+No big job overlaps timing; the old EDF deep pair occupies the other small
+slots. `cost534.json`, input and runner retain the scope.
+
+Life535 repeats the six existing authored scenario audits in both binaries.
+The low-life Canyon and Tomb cases change from invalid Payable certificates
+to Unmodeled exhaustion; funded Canyon, funded Tomb and gain-first controls
+retain valid witnesses. The separate Canyon/Mystic Staff **ScriptShort**
+frontier remains unchanged and unresolved. It asks for an additional internal
+payment; it is not relabelled as a solved life-budget case. These are authored
+mechanic checks, not additional game wins, a clean-deck census or an
+Unpayable proof. `life535.json` retains scenarios and representative records.
+
+| contained change | measured recovery | existing-case rework | remaining limit |
+|---|---|---|---|
+| guarded life-certificate repair | registered solver and actual final-plan caller produce a completing Canyon/Mystic payment; reordered and gain-first proofs pass | one shared memo-entry bound and post-model wrapper; source/order compilers unchanged, 176-game exact control | incomplete life events return Unmodeled; internal payments, reserves, continuations and old unmarked plans remain open |
+
+Source f255733ac (src cf2b6f27c43b3e1a7792861617914500901ede29) stays on
+the private prototype branch. No new strategic order/plan branches, default,
+ground truth, mana-clean ledger or adoption change. The broader quality and
+coverage requirements remain unmet.

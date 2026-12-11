@@ -1,3 +1,51 @@
+# Current: i78 guarded live life repair validated and pushed
+
+- This goal turn PROGRESS. Source f255733ac/src cf2b6f27c43b3e1a7792861617914500901ede29.
+  Registered resource solver now refines a potentially exhausting complete
+  witness after strict replay finds Died/TapRefused. Cache only originalmodel
+  witness+per-activation upperbound; NEVER memo repaired/proof-derived verdict.
+  Read actual life on every hit. No new order/strategic branches/defaults/GT.
+- Live guard preserves ordinary funded/prevented-damage witnesses. Refinement
+  fixes selected order and Pins bills (including conditional lower prices),
+  then proves fixed query and original step-index mapping strict+bothSAFE.
+  New life= checks/repairs/additionalflows/proved/checkns/repairns, physicalwork.
+  Certificate-less gates remain optimistic; unmarked old accepted-plan
+  recovery, reserves and unresolved continuations remain separate/open.
+- Build52578836 exit1 test constness typo; fixed afterstop. Build52658264 exit0;
+  red526 ownexit1 intendedCanyoncertificatefails. Build52798690 exit0/focus52;
+  build5288665 exit0/focus76; build52951669 exit0/focus90 assertions. Build531
+  owner63723 OWNexit0 finalsource. Full532 owner73436 OWNexit0 ALL4841cases /
+  3857482assertions,0skips,RESOURCE_BOARD_CHECK1,zero board/enabler mismatches.
+- Seven subcases registeredsolver + actual final-plan caller; repeated repair,
+  modelmemo life5->3->5, prior gain, Purity, idealorder mapping, capped retry,
+  bothSAFE contexts. Wholeplan remains unchanged. Metadata life536/report85.
+- Frozen s8/mtg-i78-life-repair SHA72605b14308a01ef563578ebe54891484a2f03c357884b1e6c8ee761e8d6ccab;
+  test SHA638c5c7d6d62304972d6c53f194afa085f9eb79538f42de7e070aa7736b65dcc.
+- Control533 owner47461 OWNexit0 ALL56/176 EXACT control522 means,digests,
+  pergamewins/units. Includes all8useful515sides actuald8/b0/zero binds. All
+  life counters0, pfu/kcx/unscoped0. nproc32,32workers,RSS32. No CPUcrossbatch.
+- Cost534 owner19373 OWNexit0 balanced Release old/new/new/old threecert-heavy
+  cases (EDF1020669plain+hold,FiveColour995356),serial1worker/small2/RSS6.
+  CPUold8.041/7.436s,new6.539/6.087s; exactpergamewins/digests/units. NO observed
+  overhead; apparent speedup NOT attributed to algorithm or all-deck PGO.
+  Biglaneidle duringtiming,oldEDFpair onother2slots. Inputs/runner/resultskept.
+- Life535 owner62945 OWNexit0 ALL12scenarioarms. LowCanyon/Tomb invalidPayable
+  becomeUnmodeledexhaustion. Funded andgainfirst proofs stayvalid. Important:
+  Canyon/Mystic optionalStaffdraw remainsScriptShort, NOT SOLVED bythisfix.
+  Actualcomplete authored no-draw line nowrecovers throughregistered+finalpayer.
+  Sixauthoredaudits, NOT newgamewins/clean-deck/completeUnpayableproof. Compact
+  representatives+inputs archived, fullraw s8/life535.json +perarmerrkept.
+- Reference530 owner68467 OWNexit0 ALL145SAFE; no refs touched afterward.
+  Source push4583 OWNexit0 (f255733ac pushed to privateprototypebranch).
+  BiglaneFREE. EDF424 PID2199286 verifiedlive thisturn~5h38,2CPU/~8GB; only
+  functions4088 owns55185 completion. No cancel/restart/recoveryclaim.
+- NEXT publish85/data/checkpoint. Then finish evaluating/trialling EDF early
+  profitable untapper pruning against useful combo/TrainingGrounds/Drake-start
+  controls, and revisit remaining measured oracle classes. Completeness and
+  allfivefreshworsedeckmeans/EDF1060398persistentd8loss remain unresolved.
+  Don't relabel authored fixtures as fullgame recoveries or fullcoverage.
+  Ordinary payment work needs no furtherpermission. Goal ACTIVE,no adoption.
+
 # Current: i77 flashback-copy optimization validated and pushed
 
 - This goal turn PROGRESS. Source cdbe3dd6a, src00645ef180d1151829b4a84df6e0fd3c5299d1a9,
