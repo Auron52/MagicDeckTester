@@ -1,3 +1,59 @@
+# Session47 in progress — EDF provider holding experiment
+
+- Goal ACTIVE. No adoption/default/ground-truth/ledger change. Source base is
+  fdbed9595 / i67; published HEAD6d6252a3f. Implementation now exists, default-off
+  MTG_EDF_HOLD_EARLY_UNTAPPERS, in EDF RestrictsCollectedActions / CollectedActionAllowed.
+  It uses resolved Action.cost, canonical tapped/enhanced-land refund and possible
+  blink economics, with conservative hand enabler/drop/tutor/unknown escapes.
+- Red405 owner87534 OWNexit1: 1 case/33 assertions/2 intended failures. Frozen
+  i67 baseline406 owner61153 OWNexit0: all4 exact377 controls. First lane launch
+  exit126 (script lacks exec bit); retry through bash ran all4 successfully.
+- Green408 owner84402 OWNexit0: ordinary37, global-unpruned10, human39 assertions.
+  Full410 owner66547 OWNexit0: all4831cases/3854087assertions PASS.
+- Batch409 owner32335 OWNexit0: 48 jobs/168 games, Release32/RSS40. All40 baseline
+  jobs/160games retain means/digests/work. Repeated412 owner88383 OWNexit0 with
+  full off-arm stats verifies every160 baseline wt/finalfp exact396; all168 per-game
+  wins and work exact409. Four plain diagnostics exact frozeni67. Missing off-arm
+  stats in409 motivated412; no caps/default/settings changed.
+- Selected two-case result: native Cloud1020669 T5->T4 under hold, old remainsT4,
+  finalfp equals old. Native Drake1020480 STILL UNWON, old remainsT7. Filter removes
+  T4 neutral Drakes but its hand-Aura escape allows Drake->Drake->Overgrowth onT5;
+  work rises. This is partial doctrine, not universal line usefulness or payment
+  coverage. Do not tune solely to force the selected result. Evidence405/409JSON.
+- Release413 owner39944 OWNexit0 after ONLY restoring the cast-rank comment beside
+  CastOrderRank. Ordinary37/unpruned10/human39 pass again. Frozen s8/mtg-i68 and
+  mtg-test-i68; exact SHA in edf409-policy.json. No local job currently live.
+- NEXT: commit default-off source/evidence, build current PGO with ./build.sh pgo,
+  check compiler parity against409 (48/168 includes both flag states), then execute
+  prepared s8/edf411-heldout.json: 160 interleaved25-game jobs /4000games, 1000 per
+  old/native x plain/hold arm, gi1040000-1040999, ordinary profile/budgets. Fresh
+  cohort search found no earlier usage. Keep every loss and measure pair deltas/CPU.
+- Latest WindowsCI48828220151 exact published HEAD still in progress; watcher45010 /
+  s8/ci404.log. Do not block on CI. Previous reference400 SAFE145trees; session-end
+  scan still needed. Goal remains active; full mana coverage/per-deck quality open.
+
+# Session46 post-push runtime pointer
+
+- Published6d6252a3fb326114fd1a87f9c30dd253d6c48c02. Sourcefdbed9595/srcd80d5ee
+  and report59–61/allnewJSON are onorigin. Commit37842 OWNexit0, push404
+  owner54348 OWNexit0. Only this runtime pointer is dirty after push.
+- Exact new WindowsCI48828220151 for HEAD6d6252a3f is inprogress; watcher45010
+  LIVE, s8/ci404.log, interval60/exit-status. Previous0165CI48805137200 PASS /
+  watcher95375 OWNexit0 captured. Do not cancel or block independent work on CI.
+- All builds and engine jobs in this checkpoint are terminal and their own
+  exits captured. No live big job or small lane job remains. Ref400 owner47123
+  OWNexit0/all145treesSAFE. No source/test dirt. Current Release and PGO both
+  match sourcei67; both binaries frozen and compiler-parity verified below.
+- NEXT: implement/test separate EDFprovider untapper-hold prototype from
+  edf402-doctrine.json. It is NOT implemented. OffersCastNow already exists.
+  Start with exact neutralCloudT2 and twoDrakesT4, then profitable payload,
+  potential land/Aura improvements, zero-initial-gain Drake loop, Cloud+TG,
+  human and global-unpruned controls. This is a bounded provider heuristic,
+  not a universal dominance theorem or new payer/refusal. Preserve uncertain
+  mana enablers/unknown contexts rather than invent a live order search.
+  Measure the policy separately in old/A arms before claiming a quality fix.
+  Goal ACTIVE; complete scope and next steps below. No adoption or rebaseline.
+
 # Session46 checkpoint — cached non-answer validated; full Hydras and census complete
 
 - Previous goal turn was PROGRESS (fresh69 evidence published). This turn is

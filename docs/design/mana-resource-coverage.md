@@ -6,6 +6,15 @@ map; measurements and rejected variants are in `mana-proto-a-report.md`, and liv
 
 ## Latest measured checkpoint
 
+The independent default-off EDF holding experiment passes actual collection,
+human/unpruned and all 4,831 unit cases. All 160 baseline games retain exact physical
+outcomes and search work. It recovers the selected Cloud loss but not the Drake
+loss: the hand-Aura escape allows neutral Drakes before Overgrowth on the next
+turn. This is partial strategic selection, not new mana-model coverage. Fresh
+four-arm quality/CPU remains pending; report §62 and `edf409-policy.json` give
+the boundaries. Prototype defaults and convergence criteria remain unchanged.
+
+
 Current source i67 (`fdbed9595`, src `d80d5ee54d006827e737784e85ac233cf5fbdd73`)
 reuses an existing hard board-model non-answer instead of rebuilding the same
 unsupported query. Empty queries still pay, and unsupported is not Unpayable.

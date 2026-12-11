@@ -49,6 +49,17 @@ against a three-mana blink; Cloud returning two against that blink does not work
 Training Grounds can make Cloud profitable with no initial cast gain too. Cost reductions and enchanted yields must be included in the same calculation.
 The user's clarification does not authorize pruning a combo-starting zero-gain cast.
 
+### Current EDF experiment
+
+The default-off `MTG_EDF_HOLD_EARLY_UNTAPPERS` collected-action restriction
+implements a conservative subset of this doctrine. Actual collection, human,
+global-unpruned and the full unit suite pass. The selected Cloud loss recovers
+T4, while the Drake loss remains unwon: a hand Aura keeps the casts available,
+and the selected T5 plan spends both neutral Drakes before Overgrowth. This is
+not a general exclusion of all body-only plans. Fresh population measurement
+remains pending; report §62 and `edf409-policy.json` retain both results. No
+oracle waiver or adoption follows.
+
 ## Other reviewed cases
 
 - **Stronger Aura before a preserved tap: implemented prototype port.** Ring can fund

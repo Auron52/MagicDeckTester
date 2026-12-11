@@ -354,6 +354,100 @@ TEST_CASE("Alchemist fuel policy: actual collection holds early life and keeps u
     CHECK(fuel() == 3);
 }
 
+TEST_CASE("EDF untapper policy: actual collection holds neutral payloads and keeps mana or loop uses")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    EldraziFlickerProvider provider;
+    auto payloads = [&](GameState& s)
+    {
+        s.m_provider = &provider;
+        const auto actions = TurnSolver::CollectActionsForTest(s, true);
+        return std::count_if(actions.begin(), actions.end(), [](const Action& a)
+        { return a.kind == Action::Kind::CastFromHand && a.def && a.def->params.etb_untap_lands > 0; });
+    };
+    auto aura = [](GameState& s, const char* name, int id, int host)
+    {
+        Permanent p;
+        p.card = CardDatabase::Instance().Lookup(name)->card;
+        p.card.m_number = id;
+        p.controller_index = p.owner_index = 0;
+        p.aura_attached_to = host;
+        s.battlefield.push_back(p);
+    };
+    GameState cloud = Board({ "Yavimaya Coast", "Conservatory" },
+                            { "Cloud of Faeries", "Emiel the Blessed", "Eladamri's Call" });
+    cloud.players[0].lands_played_this_turn = 1;
+    heurarm::t_arm[heurarm::EDF_HOLD_EARLY_UNTAPPERS] = 0;
+    REQUIRE(payloads(cloud) > 0);
+    heurarm::t_arm[heurarm::EDF_HOLD_EARLY_UNTAPPERS] = 1;
+    if (DecisionUnpruned())
+    {
+        CHECK(payloads(cloud) > 0);
+        { ExecutorMenuScope shipped; CHECK(payloads(cloud) == 0); }
+        CHECK(payloads(cloud) > 0);
+        return;
+    }
+    CHECK(payloads(cloud) == 0);
+    if (EnvSet("MTG_HUMAN_PLAY"))
+    {
+        g_human_play_suppressed = false;
+        CHECK(HumanPlayActive());
+        CHECK(payloads(cloud) > 0);
+        g_human_play_suppressed = true;
+    }
+    Action discounted = Cast(cloud, "Cloud of Faeries");
+    discounted.cost.generic = 0;
+    CHECK(provider.CollectedActionAllowed(cloud, discounted, true));
+    GameState unknown = cloud;
+    unknown.players[0].hand.push_back(CardDatabase::Instance().Lookup("Sol Ring")->card);
+    CHECK(payloads(unknown) > 0);
+    GameState drakes = Board({ "Yavimaya Coast", "Conservatory" },
+                             { "Peregrine Drake", "Peregrine Drake" });
+    drakes.players[0].lands_played_this_turn = 1;
+    aura(drakes, "Wild Growth", 10, 1);
+    aura(drakes, "Fertile Ground", 11, 1);
+    aura(drakes, "Trace of Abundance", 12, 2);
+    heurarm::t_arm[heurarm::EDF_HOLD_EARLY_UNTAPPERS] = 0;
+    REQUIRE(payloads(drakes) > 0);
+    heurarm::t_arm[heurarm::EDF_HOLD_EARLY_UNTAPPERS] = 1;
+    CHECK(payloads(drakes) == 0);
+    drakes.players[0].hand.push_back(CardDatabase::Instance().Lookup("Emiel the Blessed")->card);
+    CHECK(payloads(drakes) > 0); // zero initial profit can still start a profitable blink loop
+    Permanent outlet;
+    outlet.card = drakes.players[0].hand.back();
+    outlet.card.m_number = 20;
+    outlet.controller_index = outlet.owner_index = 0;
+    drakes.players[0].hand.pop_back();
+    drakes.battlefield.push_back(outlet);
+    CHECK(payloads(drakes) > 0);
+
+    GameState profit = Board({ "Yavimaya Coast", "Conservatory" }, { "Cloud of Faeries" });
+    profit.players[0].lands_played_this_turn = 1;
+    aura(profit, "Wild Growth", 10, 1);
+    CHECK(payloads(profit) > 0);
+    profit.battlefield.back().card = CardDatabase::Instance().Lookup("Overgrowth")->card;
+    profit.battlefield[0].tapped = profit.battlefield[1].tapped = true;
+    profit.floating_mana.blue = 1;
+    profit.floating_mana.colorless = 1;
+    CHECK(payloads(profit) > 0); // initial tappedness does not erase the refund
+
+    GameState improve = Board({ "Yavimaya Coast", "Conservatory" }, { "Cloud of Faeries", "Overgrowth" });
+    improve.players[0].lands_played_this_turn = 1;
+    CHECK(payloads(improve) > 0);
+    improve.players[0].hand.back() = CardDatabase::Instance().Lookup("Training Grounds")->card;
+    CHECK(payloads(improve) > 0);
+    improve.players[0].hand.back() = CardDatabase::Instance().Lookup("Yavimaya Coast")->card;
+    improve.players[0].lands_played_this_turn = 0;
+    CHECK(payloads(improve) > 0);
+
+    GameState reduced = Board({ "Yavimaya Coast", "Conservatory", "Emiel the Blessed", "Training Grounds" },
+                              { "Cloud of Faeries" });
+    reduced.players[0].lands_played_this_turn = 1;
+    CHECK(payloads(reduced) > 0);
+}
+
 TEST_CASE("resource solver: declared flashback uses the graveyard bill and physical copies")
 {
     EnsureCards();

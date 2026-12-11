@@ -1,0 +1,898 @@
+{
+  "scope": "Default-off EDF provider prototype only. No adoption/ground truth or resource verdict changes. Selected regression diagnostics, not fresh population quality.",
+  "base_source": "fdbed9595b605de7ac36661799ac90d2705b6032",
+  "green408": {
+    "owner": 84402,
+    "exit": 0,
+    "ordinary_assertions": 37,
+    "global_unpruned_assertions": 10,
+    "human_assertions": 39
+  },
+  "fullunit410": {
+    "owner": 66547,
+    "exit": 0,
+    "cases": 4831,
+    "assertions": 3854087
+  },
+  "batch409": {
+    "owner": 32335,
+    "exit": 0,
+    "jobs": 48,
+    "games": 168,
+    "threads": 32,
+    "rss_cap_gb": 40,
+    "compiler": "Release",
+    "baseline_jobs": 40,
+    "baseline_games": 160,
+    "all_mean_digest_work_wt_fp_exact": true,
+    "four_plain_controls_exact_frozen_i67": true,
+    "physical_fp_check": "confirmed in diagnostic412 replay; first409 did not enable off-arm stats"
+  },
+  "stats412": {
+    "owner": 88383,
+    "exit": 0,
+    "jobs": 48,
+    "games": 168,
+    "all_mean_digest_work_and_per_game_wins_exact409": true,
+    "all160_baseline_wt_final_fp_exact396": true
+  },
+  "diagnostic_rows": {
+    "edf407-1020669-off-normal-hold": {
+      "played": "1",
+      "mean": "4.0000",
+      "digest": "039195028a05bc0d",
+      "wall_ms": "1174",
+      "units": "11371",
+      "cpu_ms": "1028",
+      "win_turn": "4",
+      "final_fp": "5427048882941626013"
+    },
+    "edf407-1020669-off-normal-plain": {
+      "played": "1",
+      "mean": "4.0000",
+      "digest": "039195028a05bc0d",
+      "wall_ms": "1695",
+      "units": "15652",
+      "cpu_ms": "1465",
+      "win_turn": "4",
+      "final_fp": "5427048882941626013"
+    },
+    "edf407-1020669-augnative-normal-hold": {
+      "played": "1",
+      "mean": "4.0000",
+      "digest": "039195028a05bc0d",
+      "wall_ms": "4031",
+      "units": "16941",
+      "cpu_ms": "3641",
+      "win_turn": "4",
+      "final_fp": "5427048882941626013"
+    },
+    "edf407-1020480-off-normal-hold": {
+      "played": "1",
+      "mean": "7.0000",
+      "digest": "3320200084756a2f",
+      "wall_ms": "5944",
+      "units": "63229",
+      "cpu_ms": "5183",
+      "win_turn": "7",
+      "final_fp": "8662500436650001986"
+    },
+    "edf407-1020480-augnative-normal-plain": {
+      "played": "1",
+      "mean": "9.0000",
+      "digest": "dfee1b5195835df9",
+      "wall_ms": "5959",
+      "units": "59237",
+      "cpu_ms": "4854",
+      "win_turn": "-1",
+      "final_fp": "9852962198161331318"
+    },
+    "edf407-1020669-augnative-normal-plain": {
+      "played": "1",
+      "mean": "5.0000",
+      "digest": "08f9904f91855201",
+      "wall_ms": "5671",
+      "units": "39843",
+      "cpu_ms": "5080",
+      "win_turn": "5",
+      "final_fp": "2879800713741397253"
+    },
+    "edf407-1020480-off-normal-plain": {
+      "played": "1",
+      "mean": "7.0000",
+      "digest": "3320200084756a2f",
+      "wall_ms": "6383",
+      "units": "63807",
+      "cpu_ms": "5322",
+      "win_turn": "7",
+      "final_fp": "8662500436650001986"
+    },
+    "edf407-1020480-augnative-normal-hold": {
+      "played": "1",
+      "mean": "9.0000",
+      "digest": "185068a783686214",
+      "wall_ms": "7472",
+      "units": "85402",
+      "cpu_ms": "6529",
+      "win_turn": "-1",
+      "final_fp": "3073333229027581802"
+    }
+  },
+  "drake_t4_t5_frames": {
+    "augnative-normal-plain": [
+      {
+        "actions": [
+          {
+            "card": 42,
+            "cardName": "Peregrine Drake",
+            "type": "DRAW"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 3,
+              "cardName": "Aether Hub",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 35,
+              "cardName": "Mariposa Military Base",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "attachedTo": 35,
+              "card": 55,
+              "cardName": "Wild Growth",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "attachedTo": 3,
+              "card": 26,
+              "cardName": "Fertile Ground",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "attachedTo": 3,
+              "card": 49,
+              "cardName": "Trace of Abundance",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [],
+          "hand": [
+            43,
+            42
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100026,
+              "cardName": "Blooming Marsh",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100029,
+              "cardName": "Blooming Marsh",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100057,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "DRAW",
+        "turn": 4
+      },
+      {
+        "actions": [
+          {
+            "card": 43,
+            "cardName": "Peregrine Drake",
+            "manaPaid": "{4}{U}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "cards": [
+              {
+                "card": 3,
+                "cardName": "Aether Hub"
+              },
+              {
+                "card": 35,
+                "cardName": "Mariposa Military Base"
+              }
+            ],
+            "type": "UNTAP_SOURCES"
+          },
+          {
+            "card": 42,
+            "cardName": "Peregrine Drake",
+            "manaPaid": "{4}{U}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "cards": [
+              {
+                "card": 3,
+                "cardName": "Aether Hub"
+              },
+              {
+                "card": 35,
+                "cardName": "Mariposa Military Base"
+              }
+            ],
+            "type": "UNTAP_SOURCES"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 3,
+              "cardName": "Aether Hub",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 35,
+              "cardName": "Mariposa Military Base",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "attachedTo": 35,
+              "card": 55,
+              "cardName": "Wild Growth",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "attachedTo": 3,
+              "card": 26,
+              "cardName": "Fertile Ground",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "attachedTo": 3,
+              "card": 49,
+              "cardName": "Trace of Abundance",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 43,
+              "cardName": "Peregrine Drake",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 42,
+              "cardName": "Peregrine Drake",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [],
+          "hand": [],
+          "opponentBattlefield": [
+            {
+              "card": 100026,
+              "cardName": "Blooming Marsh",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100029,
+              "cardName": "Blooming Marsh",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100057,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "MAIN_1",
+        "turn": 4
+      },
+      {
+        "actions": [
+          {
+            "card": 38,
+            "cardName": "Overgrowth",
+            "type": "DRAW"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 3,
+              "cardName": "Aether Hub",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 35,
+              "cardName": "Mariposa Military Base",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "attachedTo": 35,
+              "card": 55,
+              "cardName": "Wild Growth",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "attachedTo": 3,
+              "card": 26,
+              "cardName": "Fertile Ground",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "attachedTo": 3,
+              "card": 49,
+              "cardName": "Trace of Abundance",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 43,
+              "cardName": "Peregrine Drake",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 42,
+              "cardName": "Peregrine Drake",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [],
+          "hand": [
+            38
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100026,
+              "cardName": "Blooming Marsh",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100029,
+              "cardName": "Blooming Marsh",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100057,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100031,
+              "cardName": "Razorverge Thicket",
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "DRAW",
+        "turn": 5
+      },
+      {
+        "actions": [
+          {
+            "card": 38,
+            "cardName": "Overgrowth",
+            "manaPaid": "{2}{G}",
+            "type": "CAST_SPELL"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 3,
+              "cardName": "Aether Hub",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 35,
+              "cardName": "Mariposa Military Base",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "attachedTo": 35,
+              "card": 55,
+              "cardName": "Wild Growth",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "attachedTo": 3,
+              "card": 26,
+              "cardName": "Fertile Ground",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "attachedTo": 3,
+              "card": 49,
+              "cardName": "Trace of Abundance",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 43,
+              "cardName": "Peregrine Drake",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 42,
+              "cardName": "Peregrine Drake",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "attachedTo": 35,
+              "card": 38,
+              "cardName": "Overgrowth",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [],
+          "hand": [],
+          "opponentBattlefield": [
+            {
+              "card": 100026,
+              "cardName": "Blooming Marsh",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100029,
+              "cardName": "Blooming Marsh",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100057,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100031,
+              "cardName": "Razorverge Thicket",
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "MAIN_1",
+        "turn": 5
+      }
+    ],
+    "augnative-normal-hold": [
+      {
+        "actions": [
+          {
+            "card": 42,
+            "cardName": "Peregrine Drake",
+            "type": "DRAW"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 3,
+              "cardName": "Aether Hub",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 35,
+              "cardName": "Mariposa Military Base",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "attachedTo": 35,
+              "card": 55,
+              "cardName": "Wild Growth",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "attachedTo": 3,
+              "card": 26,
+              "cardName": "Fertile Ground",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "attachedTo": 3,
+              "card": 49,
+              "cardName": "Trace of Abundance",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [],
+          "hand": [
+            43,
+            42
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100026,
+              "cardName": "Blooming Marsh",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100029,
+              "cardName": "Blooming Marsh",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100057,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "DRAW",
+        "turn": 4
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 3,
+              "cardName": "Aether Hub",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 35,
+              "cardName": "Mariposa Military Base",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "attachedTo": 35,
+              "card": 55,
+              "cardName": "Wild Growth",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "attachedTo": 3,
+              "card": 26,
+              "cardName": "Fertile Ground",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "attachedTo": 3,
+              "card": 49,
+              "cardName": "Trace of Abundance",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [],
+          "hand": [
+            43,
+            42
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100026,
+              "cardName": "Blooming Marsh",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100029,
+              "cardName": "Blooming Marsh",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100057,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "MAIN_1",
+        "turn": 4
+      },
+      {
+        "actions": [
+          {
+            "card": 38,
+            "cardName": "Overgrowth",
+            "type": "DRAW"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 3,
+              "cardName": "Aether Hub",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 35,
+              "cardName": "Mariposa Military Base",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "attachedTo": 35,
+              "card": 55,
+              "cardName": "Wild Growth",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "attachedTo": 3,
+              "card": 26,
+              "cardName": "Fertile Ground",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "attachedTo": 3,
+              "card": 49,
+              "cardName": "Trace of Abundance",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [],
+          "hand": [
+            43,
+            42,
+            38
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100026,
+              "cardName": "Blooming Marsh",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100029,
+              "cardName": "Blooming Marsh",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100057,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100031,
+              "cardName": "Razorverge Thicket",
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "DRAW",
+        "turn": 5
+      },
+      {
+        "actions": [
+          {
+            "card": 43,
+            "cardName": "Peregrine Drake",
+            "manaPaid": "{4}{U}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "cards": [
+              {
+                "card": 3,
+                "cardName": "Aether Hub"
+              },
+              {
+                "card": 35,
+                "cardName": "Mariposa Military Base"
+              }
+            ],
+            "type": "UNTAP_SOURCES"
+          },
+          {
+            "card": 42,
+            "cardName": "Peregrine Drake",
+            "manaPaid": "{4}{U}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "cards": [
+              {
+                "card": 3,
+                "cardName": "Aether Hub"
+              },
+              {
+                "card": 35,
+                "cardName": "Mariposa Military Base"
+              }
+            ],
+            "type": "UNTAP_SOURCES"
+          },
+          {
+            "card": 38,
+            "cardName": "Overgrowth",
+            "manaPaid": "{2}{G}",
+            "type": "CAST_SPELL"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 3,
+              "cardName": "Aether Hub",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 35,
+              "cardName": "Mariposa Military Base",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "attachedTo": 35,
+              "card": 55,
+              "cardName": "Wild Growth",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "attachedTo": 3,
+              "card": 26,
+              "cardName": "Fertile Ground",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "attachedTo": 3,
+              "card": 49,
+              "cardName": "Trace of Abundance",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 43,
+              "cardName": "Peregrine Drake",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 42,
+              "cardName": "Peregrine Drake",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "attachedTo": 35,
+              "card": 38,
+              "cardName": "Overgrowth",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [],
+          "hand": [],
+          "opponentBattlefield": [
+            {
+              "card": 100026,
+              "cardName": "Blooming Marsh",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100029,
+              "cardName": "Blooming Marsh",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100057,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100031,
+              "cardName": "Razorverge Thicket",
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "MAIN_1",
+        "turn": 5
+      }
+    ]
+  },
+  "findings": [
+    "Cloud1020669 native holding recovers T4 from T5; final fingerprint equals old, old holding remains T4.",
+    "Drake1020480 native holding remains unwon by T8, while old holds T7. Holding removes the T4 neutral casts, but the conservative hand-Aura escape permits both Drakes before Overgrowth on T5. Work increases.",
+    "This collector rule preserves possible future improvements without knowing which improvement the selected plan actually uses. It is not a full line-level usefulness rule. Do not expand the rule solely to force this selected result."
+  ],
+  "pending": "Independent held-out four-arm quality/CPU on current PGO; current policy remains off.",
+  "binary_sha256": "8002e2c42d53db9c46d563a76f28c3dc2bed56520bb5124ad956c903deec84f9",
+  "comment_only_rebuild413": {
+    "owner": 39944,
+    "exit": 0,
+    "ordinary_assertions": 37,
+    "unpruned_assertions": 10,
+    "human_assertions": 39,
+    "change": "only restored the existing rank comment beside CastOrderRank after full410"
+  },
+  "current_frozen_release": {
+    "path": "s8/mtg-i68",
+    "sha256": "8002e2c42d53db9c46d563a76f28c3dc2bed56520bb5124ad956c903deec84f9"
+  }
+}

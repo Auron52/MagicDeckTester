@@ -1,0 +1,29 @@
+{
+  "scope": "Default-off EDF untapper provider prototype; red tests before implementation. Not adoption or mana solver refusal.",
+  "source_base": "fdbed9595b605de7ac36661799ac90d2705b6032",
+  "red": {
+    "owner": 87534,
+    "exit": 1,
+    "cases": 1,
+    "assertions": 33,
+    "failed": 2,
+    "failures": [
+      "neutral Cloud still collected:1 expected0",
+      "two neutral Drakes still collected:2 expected0"
+    ],
+    "log": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/edf405-red.log"
+  },
+  "baseline": {
+    "owner": 61153,
+    "exit": 0,
+    "jobs": 4,
+    "games": 4,
+    "all_mean_digest_work_equal_to_377": true,
+    "binary": "mtg-i67",
+    "compiler": "Release",
+    "threads": 2,
+    "reason": "small lane beside build long tail; no cross-run CPU claim",
+    "initial_launch_126": "box_lane.sh lacks executable bit; retried through bash before engine launch"
+  },
+  "pending": "green checks408 and exact normal four-arm407"
+}

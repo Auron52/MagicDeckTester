@@ -6575,6 +6575,9 @@ public:
     { return { CertState::Implemented, "ProvenWinlessThisTurn is overridden below" }; }
     const char* Name() const override { return "EldraziFlicker"; }
 
+    bool RestrictsCollectedActions() const override;
+    bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const override;
+
     std::vector<int> BlinkActivationCounts(const GameState& s, const Permanent& source,
                                            const Permanent& target,
                                            int max_affordable) const override;

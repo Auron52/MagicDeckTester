@@ -66309,6 +66309,62 @@ bool EldraziFlickerProvider::ComboOffPossible(const GameState& s, int controller
     return false;
 }
 
+static bool EdfHoldEarlyUntappersOn()
+{
+    static const bool on = EnvOn("MTG_EDF_HOLD_EARLY_UNTAPPERS"); // DEFAULT OFF; independent strategy experiment
+    return heurarm::Flag(heurarm::EDF_HOLD_EARLY_UNTAPPERS, on);
+}
+
+bool EldraziFlickerProvider::RestrictsCollectedActions() const
+{ return EdfHoldEarlyUntappersOn() || DeckProvider::RestrictsCollectedActions(); }
+
+bool EldraziFlickerProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool pre) const
+{
+    if (!DeckProvider::CollectedActionAllowed(s, a, pre)) { return false; }
+    if (!EdfHoldEarlyUntappersOn() || DecisionUnpruned() || a.kind != Action::Kind::CastFromHand
+        || !DefIsUntapPayload(a.def)) { return true; }
+
+    // USER: save these bodies for their mana or the go-off turn. This is a provider doctrine,
+    // not a payment refusal or universal dominance proof. Price the resolved cast, and include
+    // tapped/enhanced lands in the refund: an Overgrowth on a tapped host can fund an untap.
+    const int me = s.active_player_index;
+    const int refund = FlickerTopLandYields(s, me, a.def->params.etb_untap_lands);
+    if (refund > a.cost.ManaValue()) { return true; }
+    const auto banks = [&](const CardDefinition* d)
+    {
+        return DefIsBlinkOutlet(d)
+            && refund > EffectiveActivationCost(s, me, d->card, d->params.blink_cost.value()).ManaValue();
+    };
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != me || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (!EdfCertKnownDef(d) || banks(d)) { return true; }
+    }
+    const auto& pl = s.players[static_cast<std::size_t>(me)];
+    const bool drop = pl.lands_played_this_turn < pl.LandDropsAvailable();
+    for (const Card& c : pl.hand)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+        if (!EdfCertKnownDef(d)) { return true; }
+        // Retain possible improvements in this same line rather than searching their order here.
+        if ((drop && c.IsLand()) || d->params.is_land_aura || d->params.reduces_creature_activation
+            || banks(d)) { return true; }
+        if (DefIsUntapPayload(d)
+            && FlickerTopLandYields(s, me, d->params.etb_untap_lands) > EffectiveSpellCost(*d, s).ManaValue())
+        { return true; }
+        if (d->params.tutor_to_hand)
+        {
+            // Wish may improve the land drop; either tutor may supply a blink outlet. In this
+            // pool both outlets cost three before Training Grounds, whose canonical discount
+            // also preserves a neutral Cloud's combo start. Colour/startup are left conservative.
+            if (drop || banks(CardDatabase::Instance().Lookup("Emiel the Blessed"))
+                || banks(CardDatabase::Instance().Lookup("Eldrazi Displacer"))) { return true; }
+        }
+    }
+    return false;
+}
+
 // Deploy the combo before anything else: an outlet or a payload on the battlefield is what every
 // other card in the deck is for, and a land Aura cast before them raises the refund they collect.
 // Ranks are inside the generic bands (creatures 10, noncreature 20) so nothing else reorders.

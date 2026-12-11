@@ -4471,10 +4471,52 @@ second adds bodies without increasing available mana or assembling a visible
 loop. Existing provider ordering does not itself exclude those setup plays.
 `edf402-doctrine.json` retains the exact trace frames and checked card data.
 
-The next prototype should apply this as a separate provider restriction through
-the existing `OffersCastNow` hook, independently measurable in old/A arms.
+The initial proposal was a separate `OffersCastNow` restriction. The implemented
+experiment below uses the collected-action hook, which receives the resolved bill
+and is shared by search, rollout, depth zero and execution.
 It must preserve profitable untaps, potential land/Aura improvements, zero-
 initial-gain Drake combo starts, Cloud with Training Grounds, and human/global
 unpruned inspection. Positive-mana noncombo plays remain allowed for now, per
 the user's qualification. This is a candidate strategy restriction, not a new
 payment verdict or proof that these normal losses are already fixed.
+
+
+## 62. EDF holding experiment: collection checks pass, one selected loss recovers
+
+`MTG_EDF_HOLD_EARLY_UNTAPPERS` is a default-off per-job provider experiment,
+independent of A. `RestrictsCollectedActions` / `CollectedActionAllowed` hold a
+neutral or negative hand-cast untapper unless it can profit through a visible
+blink outlet or a conservative same-turn improvement remains possible. The
+refund includes tapped and enchanted lands; the bill is the collected action's
+resolved cost. Unknown hand/board cards, hand Auras/reducers, possible land drops,
+profitable other payloads and reachable tutor outlets preserve the option. Human
+and global-unpruned inspection keep every legal cast. No new order search,
+payment verdict, default or ground truth changes.
+
+The actual collector test first fails on the two intended neutral cases (33
+assertions, two failures). After implementation it passes 37 assertions; fresh
+unpruned and human processes pass 10 and 39 respectively. The full unit suite
+passes **4,831 cases / 3,854,087 assertions**. Forty baseline jobs / 160 games
+retain exact means, digests, work, win turns and final fingerprints. Four new
+plain controls also match frozen i67. Diagnostic412 repeats all 168 games with
+full off-arm statistics: every result and work count matches409. See
+`edf405-red.json` and `edf409-policy.json`.
+
+| selected game | old plain / hold | A plain / hold |
+|---|---|---|
+| Cloud1020669 | T4 / T4 | T5 / T4 |
+| Drake1020480 | T7 / T7 | unwon / unwon |
+
+Cloud's held result has the old final fingerprint. Drake's neutral T4 casts are
+removed, but on T5 the hand-Aura escape allows **Drake → Drake → Overgrowth**;
+both cards are still spent before any yield improvement and search work rises.
+This exposes the experiment's boundary: collection preserves *possible*
+improvements without knowing what the selected plan uses. It is not a full
+line-level usefulness restriction. The failed normal result remains counted;
+no extra order is justified by this experiment.
+
+Fresh four-arm quality and CPU measurement remains pending. The planned cohort
+is 1040000–1040999, chunked 25 in one pool, with the ordinary play profile and
+budgets. Use current PGO, verify parity, and retain every slower game before
+judging the policy. Do not infer population quality from these two selected
+regressions or expand the implementation solely to force their recovery.
