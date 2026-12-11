@@ -63,7 +63,9 @@ const std::string& ResourceAugmentLastRefusal();   // MTG_AUGMENT_PREFILTER_CHEC
 // AUGMENT'S FAST MEMO PROBE (session 7): the solver memo's verdict for `sel` (in the plan's order, on `st`), its key
 // assembled from per-candidate pieces cached with the prefilter's (same `tag`) instead of building the query. 1 / 0 /
 // -1 = Payable / Unpayable / other; -2 = not answered here (a miss; `plan_land` boards, whose land drop depends on the
-// subset). Call after ResourceAugmentMayPay for the same tag. ResourceAugmentFastKey: the key it built (diagnostic).
+// subset). A cached hard board obstruction also returns -1, without a line key;
+// it cannot answer any nonempty line, while the empty line remains payable.
+// Call after ResourceAugmentMayPay for the same tag. ResourceAugmentFastKey: the key it built (diagnostic).
 int ResourceAugmentMemoProbe(const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel, bool plan_land,
                              std::uint64_t tag, bool ext);
 const std::string& ResourceAugmentFastKey();

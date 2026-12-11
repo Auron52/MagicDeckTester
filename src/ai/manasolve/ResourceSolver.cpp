@@ -4380,13 +4380,14 @@ bool ResourceAugmentMayPay(const GameState& st, const std::vector<Action>& acts,
     ++t_aug_asks;
     if (tag != t_augpre.tag || t_augpre.c.size() != acts.size()) { AugBuild(st, acts, plan_land, pre_combat, t_augpre); t_augpre.tag = tag; }
     AugPre& P = t_augpre;
+    if (P.b.unsafe) { return true; } // No bound verdict; the fast probe retains the known non-answer.
     for (int j : sel)
     {
         const std::size_t u = static_cast<std::size_t>(j);
         if (u >= P.c.size()) { return true; }
         if (P.c[u].state == 0) { AugBuildCand(st, acts, u, P); }
     }
-    if (P.b.unsafe || P.scaled) { return true; }
+    if (P.scaled) { return true; }
     long long need = 0, K = 1 + P.b.untappers, A = 0;
     bool grant = false, dork = false;
     for (int j : sel)
@@ -4553,6 +4554,10 @@ int ResourceAugmentMemoProbe(const GameState& st, const std::vector<Action>& act
 static int AugProbeWith(AugPre& P, const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel, bool ext)
 {
     std::string& k = t_aug_fast_key;
+    // BuildLine cannot answer any nonempty line when its board model is hard
+    // unsupported. Reuse that fact without constructing candidates or a line key.
+    // This is still a non-answer, not an infeasibility proof; the idle line pays.
+    if (P.b.unsafe && !sel.empty()) { k.clear(); return -1; }
     if (P.scaled) { k.clear(); return -2; }
     k = P.part;
     LineQuery head;

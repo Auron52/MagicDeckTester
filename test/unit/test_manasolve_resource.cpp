@@ -726,6 +726,37 @@ TEST_CASE("mana payment: a conversion receipt survives complete certificate repl
     }
 }
 
+TEST_CASE("resource solver: a hard board obstruction is a cached non-answer")
+{
+    EnsureCards();
+    GameState s = Board({ "Forest", "Vernal Bloom" }, { "Elvish Mystic" });
+    s.deck_has_land_tap_bonus = true;
+    const std::vector<Action> actions{ Cast(s, "Elvish Mystic") };
+    TurnSolver::Plan plan;
+    plan.land_decided = true; plan.searched_order = true; plan.actions = actions;
+    auto q = manasolve::LineQueryFromPlan(s, plan, true);
+    q.order = manasolve::OrderPolicy::NearestPayable;
+    q.augment = true; q.augment_ext = false; q.want_cert = false;
+    auto solver = manasolve::MakeSolver("resource");
+    const auto full = manasolve::SolveChecked(*solver, q);
+    REQUIRE(full.kind == manasolve::Verdict::Unmodeled);
+    REQUIRE(full.unmodeled_reason.find("land-tap amplifier") != std::string::npos);
+    manasolve::ResourceMemoClear(); // A board fact must not require a whole-line memo entry.
+    constexpr std::uint64_t tag = 0x48617264426f6172;
+    REQUIRE(manasolve::ResourceAugmentMayPay(s, actions, { 0 }, false, true, tag));
+    CHECK(manasolve::ResourceAugmentMemoProbe(s, actions, { 0 }, false, tag, false) == -1);
+    CHECK(manasolve::ResourceAugmentFastKey().empty());
+    CHECK(manasolve::ResourceAugmentMemoProbeOn(s, actions, { 0 }, tag + 1, true, false) == -1);
+    // An empty line is always payable, even on an unsupported board.
+    CHECK(manasolve::ResourceAugmentMemoProbe(s, actions, {}, false, tag, false) != -1);
+    q.steps.clear();
+    CHECK(manasolve::SolveChecked(*solver, q).kind == manasolve::Verdict::Payable);
+
+    GameState plain = Board({ "Forest" }, { "Elvish Mystic" });
+    REQUIRE(manasolve::ResourceAugmentMayPay(plain, actions, { 0 }, false, true, tag + 2));
+    CHECK(manasolve::ResourceAugmentMemoProbe(plain, actions, { 0 }, false, tag + 2, false) != -1);
+}
+
 TEST_CASE("resource solver: earlier damage determines later canonical cast bills")
 {
     EnsureCards();

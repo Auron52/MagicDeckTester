@@ -328,7 +328,10 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
         --t_depth;
         return 0;
     }
-    if (augment && s_key_check && fast != -2 && (ResourceAugmentFastKey() != ResourceLastModelKey() || fast != r))
+    // A hard-board non-answer has no line key. Check its verdict against the
+    // full solver; memo-backed answers must also retain identical keys.
+    if (augment && s_key_check && fast != -2
+        && ((!ResourceAugmentFastKey().empty() && ResourceAugmentFastKey() != ResourceLastModelKey()) || fast != r))
     {
         ++t_acc[static_cast<int>(s)].key_mismatch;
         std::fprintf(stderr, "[augment-key-mismatch] site=%s gi=%d T%d fast=%d full=%d keys_equal=%d\n", shadow::SiteName(s),
