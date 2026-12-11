@@ -70,3 +70,12 @@ and four canonical/heldout phase-ON cases. No cap change or policy adoption. Roo
 owner/standby/timers and completion waiter cover this queue. At this checkpoint
 no compiler/new engine has started; current fullunits~350/406 and references
 still waiting. Next is actual runtime evidence, then separate early-tap design.
+
+Pre-build fixture correction at20:45: live AIEngine.TakeTurn needs the real stack
+resolver callback to apply damage/permanents; focused fixtures now use GameEngine
+through existing MtgTestSeam::GeResolveStack. Test-only change, SRC7815 unchanged.
+Root stopped ONLY zero-admission waiting queue2640407, actual tool2153 exit143,
+no build/engine markers. Original scripts/proofs retained unchanged. Its EXIT
+trap incorrectly wrote marker0 on TERM while waiting; actual143 is authoritative,
+not a successful runtime. Explicit proof in zero-admission-actual-tool-result.json.
+Prepare fresh r2 directory with explicit TERM143 trap and new test input hashes.

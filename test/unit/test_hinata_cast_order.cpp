@@ -34,6 +34,8 @@
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
+#include "core/GameEngine.h"
+#include "mtg_test_seam.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
 
@@ -197,6 +199,13 @@ TurnSolver::Plan GreedyHo(const GameState& s)
     return TurnSolver::Solve(s, true, TurnSolver::GreedyPermit(TurnSolver::GreedySite::HorizonLeaf, 0));
 }
 
+
+void TakePhaseHo(AIEngine& ai, GameState& state, bool pre)
+{
+    GameEngine game(ai);
+    ai.TakeTurn(state, pre, [&](GameState& current) { MtgTestSeam::GeResolveStack(game, current); });
+}
+
 TEST_CASE("Hinata main2-only arm passes the first main at search and horizon, including the land")
 {
     HoArms arms(true);
@@ -253,10 +262,10 @@ TEST_CASE("Hinata main2-only d0 executor plays its initial land after combat")
     s.players[0].lands_played_this_turn = 0;
     AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
     ai.SetSearchPostCombat(true);
-    ai.TakeTurn(s, true);
+    TakePhaseHo(ai, s, true);
     CHECK(s.players[0].lands_played_this_turn == 0);
     CHECK(s.spells_cast_this_turn == 0);
-    ai.TakeTurn(s, false);
+    TakePhaseHo(ai, s, false);
     CHECK(s.players[0].lands_played_this_turn == 1);
     CHECK(s.spells_cast_this_turn == 1);
 }
@@ -275,11 +284,11 @@ TEST_CASE("Hinata main2-only searched executor retains the committed hybrid cont
         AIEngine ai(MulliganProfile::DefaultProfile(), 2, budget_ms);
         ai.SetMaxTurns(8);
         ai.SetSearchPostCombat(true);
-        ai.TakeTurn(s, true);
+        TakePhaseHo(ai, s, true);
         CHECK(s.spells_cast_this_turn == 0);
         CHECK(s.Opponent().life == 5);
         REQUIRE(ai.HasCommittedPhasePlan(false));
-        ai.TakeTurn(s, false);
+        TakePhaseHo(ai, s, false);
         CHECK(s.Opponent().life <= 0);
         CHECK(s.spells_cast_this_turn == 1);
     }
@@ -308,9 +317,9 @@ TEST_CASE("Hinata main2-only horizon funds its spells with the moved land before
         GameState real = s;
         AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
         ai.SetSearchPostCombat(true);
-        ai.TakeTurn(real, true);
+        TakePhaseHo(ai, real, true);
         CHECK(real.players[0].lands_played_this_turn == s.players[0].lands_played_this_turn);
-        ai.TakeTurn(real, false);
+        TakePhaseHo(ai, real, false);
         const bool wins = kind == 0;
         CHECK((real.Opponent().life <= 0) == wins);
         CHECK(horizon == s.turn_number + (wins ? 0 : 1));
