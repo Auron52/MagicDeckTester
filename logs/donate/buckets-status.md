@@ -300,3 +300,13 @@ the ordinary ten-game mean from 5.40 to 5.50 at both depths. All diagnostic
 source was removed; none justifies PGO gate testing or adoption. Current
 Donate coverage recheck is clean (zero missing/partial cards). Details are
 in `analysis-Donate.md`.
+
+A main-1 card-selection / main-2 other-spells diagnostic looked promising on
+ordinary seed-81010 hands: 5.30 -> 5.25 average turns at d3/d5 and
+25.6%/19.6% fewer units. Its first paired blind loss was decisive: seed-91008
+game 0/salt 2 went from control T5 to no win by T8. Allowing Dig and Cruise
+in main 1 rescued only T6. The T2 Brainstorm put-back order changed before
+the T3 line; the restriction changed lookahead valuation even though the
+relevant T3 selection spells remained legal in main 1. The broad blind
+batch was stopped, source removed, and no PGO cost gate was run. Full menus
+in both mains remain the default. Details: `analysis-Donate.md`.
