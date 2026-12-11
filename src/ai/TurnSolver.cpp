@@ -33522,7 +33522,9 @@ static int LookTakeAxisWidth(const GameState& state, const TurnSolver::Plan& p, 
         { exact = false; }
     }
     if (exact) { return std::max(1, LookTakeCandidateCount(state, state.active_player_index, d.params)); }
-    return take == 1 ? n : n * (n - 1) / 2;
+    const int upper = take == 1 ? n : n * (n - 1) / 2;
+    const int search_cap = ResolveProvider(state).LookTakeSearchCap(state);
+    return search_cap > 0 ? std::min(upper, search_cap) : upper;
 }
 
 // How many legal dig matches the top `pp.etb_dig_count` of the library holds RIGHT NOW. Used only to

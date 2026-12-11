@@ -81810,6 +81810,11 @@ bool BrainstormStageIllusionsOn()
     static const bool e = EnvOn("MTG_DONATE_BRAINSTORM_STAGE_ILLUSIONS"); // DEFAULT OFF; time an Illusions draw after the land drop
     return heurarm::Flag(heurarm::DONATE_BRAINSTORM_STAGE_ILLUSIONS, e);
 }
+bool DigTwoPairsOn()
+{
+    static const bool e = EnvOn("MTG_DONATE_DIG_TWO_PAIRS"); // DEFAULT OFF; searched Dig take menu has two bucket pairs
+    return heurarm::Flag(heurarm::DONATE_DIG_TWO_PAIRS, e);
+}
 bool PonderCantripFirstOn()
 {
     static const bool e = EnvOn("MTG_DONATE_PONDER_CANTRIP_FIRST"); // DEFAULT OFF; test a held-land look ordering
@@ -82451,9 +82456,13 @@ bool DonateProvider::PutBackSingleCandidate(const GameState& s) const
 // Ordering only: ResolveLookTakeN still offers every distinct pair.
 std::vector<int> DonateProvider::LookTakeRanking(const GameState& s, const std::vector<Card>& looked) const
 {
-    if (!donatebuckets::PutBackOn()) { return DeckProvider::LookTakeRanking(s, looked); }
+    if (!donatebuckets::PutBackOn() && !donatebuckets::DigTwoPairsOn())
+    { return DeckProvider::LookTakeRanking(s, looked); }
     return donatebuckets::LookedOrder(donatebuckets::DonateBucketRank(s, s.active_player_index, &looked), false);
 }
+
+int DonateProvider::LookTakeSearchCap(const GameState&) const
+{ return donatebuckets::DigTwoPairsOn() && !HumanPlayActive() && !DecisionUnpruned() ? 2 : -1; }
 
 // THE CLEANUP DISCARD (MTG_DONATE_KEEP_BUCKETS): fodder first, then the lowest bucket; one candidate under the
 // restriction (the executor's searched shed is then the bucket pick alone), the full order otherwise.

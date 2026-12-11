@@ -2166,3 +2166,41 @@ This is not evidence that the Brainstorm return menu removed a visible winning p
 The paired 20-hand held-out sample, the repaired fixed-bottom index-0 blind win, and
 these blind replays favor BSK overall. The standard full-suite-trained PGO cost gate
 is still required; BSK remains default off pending that gate and user review.
+
+The standard full-suite-trained PGO gate (`brainstorm-stage-cost-gate.*`) used source tree
+`c98ca501f3718fd760e9bfcdb3370a04b710274b`, matching `0726d9f78:src`, with six workers.
+For each depth, 25 Donate games per arm and 75 Hinata games ran in one process:
+
+| Depth | Arm | Avg win turn | Search units | CPU ms/game | Donate/Hinata |
+|---|---|---:|---:|---:|---:|
+| d3 b10 | A | 5.40 | 9,272,754 | 15,781 | 5.23× |
+| d3 b10 | BSK | 5.40 | 4,088,889 | 9,575 | **3.17×** |
+| d5 b20 | A | 5.36 | 12,982,331 | 20,139 | 3.29× |
+| d5 b20 | BSK | 5.32 | 5,946,513 | 12,670 | 2.07× |
+
+Hinata was 3,017/6,127 CPU ms/game at d3/d5. BSK passes d5 but misses the <=3× d3 gate
+by 5.8%; it remains default off and Donate still cannot enter the suite. The next cost
+candidate is the provider-owned two-pair Dig Through Time cap. Its earlier blind loss was a
+fetch shuffle of a known Dig; the amended known-top rule may repair that line.
+
+The two-pair Dig cap has been restored under default-off `MTG_DONATE_DIG_TWO_PAIRS`, with
+the bucket-ranked first two distinct take pairs and matching resolution/axis widths.
+The exact old blind pin (seed 91008, game index 1, salt 0, d5 b20) reproduces A T8 versus
+Dig-only no win by T8 (`dig-bsk-pinned.*`). BSK without and with the cap both win T6,
+with units 265,116→188,963. This proves the repaired Brainstorm/fetch setup removes the
+old cap's decisive loss on that hand; it does not establish broader quality. In a paired
+25-hand ordinary screen (`dig-bsk-qual.*`), BSK and BSKD have identical win turns in all
+25 games at both d3 and d5; d5 search units fall from 5,946,513 to 4,470,818. A disjoint
+screen (`dig-bsk-heldout.*`) adds 20 hands at seed 81010 and 10 at seed 91008 at both
+depths. All 60 additional per-game comparisons also tie in win turn. On the 20-hand set,
+search units fall 3,037,118→2,031,092 at d3 and 4,296,507→3,073,523 at d5; on the
+10-hand set they fall 2,063,208→1,129,048 and 2,716,726→1,644,370. Thus all 55
+ordinary hands per depth tie BSK on win turn, while the cap removes substantial work.
+The next check is the standard full-suite-trained PGO cost gate.
+
+Ponder's two-choice keep/shuffle cut still fixes the order of a kept three-card group. The
+user's next-draw observation applies here too: the best *set* of cards to keep can have
+multiple useful orders, depending on which card needs to be drawn immediately. The
+cantrip-first amendment covers one observed land-versus-cantrip case, but does not prove
+that the remaining order choices are interchangeable. A Ponder quality check should
+compare the earliest kept draw against the full fan before adopting its cost saving.

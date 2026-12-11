@@ -1531,6 +1531,7 @@ std::vector<std::vector<int>> LookTakeCandidates(const GameState& state, const s
     std::vector<std::vector<int>> out;
     if (take <= 0 || looked.empty()) { return out; }
     const std::vector<int> rank = ResolveProvider(state).LookTakeRanking(state, looked);
+    const int search_cap = ResolveProvider(state).LookTakeSearchCap(state);
     std::vector<std::pair<std::size_t, std::size_t>> seen;   // sorted class-key pairs already emitted
     auto key = [&](int i) { return static_cast<std::size_t>(looked[static_cast<std::size_t>(i)].m_name_hash); };
     if (take == 1 || looked.size() == 1)
@@ -1542,6 +1543,7 @@ std::vector<std::vector<int>> LookTakeCandidates(const GameState& state, const s
             seen.push_back(k);
             out.push_back({ a });
         }
+        if (search_cap > 0 && static_cast<int>(out.size()) > search_cap) { out.resize(search_cap); }
         return out;
     }
     for (std::size_t x = 0; x < rank.size(); ++x)
@@ -1555,6 +1557,7 @@ std::vector<std::vector<int>> LookTakeCandidates(const GameState& state, const s
             out.push_back({ rank[x], rank[y] });
         }
     }
+    if (search_cap > 0 && static_cast<int>(out.size()) > search_cap) { out.resize(search_cap); }
     return out;
 }
 
@@ -1571,10 +1574,12 @@ int LookTakeCandidateCount(const GameState& state, int controller, const CardPar
     for (std::size_t i = 0; i < keys.size(); ++i)
     { if (i == 0 || keys[i] != keys[i - 1]) { mult.push_back(1); } else { ++mult.back(); } }
     const int c = static_cast<int>(mult.size());
-    if (take == 1) { return c; }
+    const int search_cap = ResolveProvider(state).LookTakeSearchCap(state);
+    if (take == 1) { return search_cap > 0 ? std::min(c, search_cap) : c; }
     int dup = 0;
     for (int m : mult) { if (m >= 2) { ++dup; } }
-    return c * (c - 1) / 2 + dup;
+    const int count = c * (c - 1) / 2 + dup;
+    return search_cap > 0 ? std::min(count, search_cap) : count;
 }
 
 void ResolveLookTakeN(GameState& state, int controller, const CardDefinition& def)

@@ -5821,6 +5821,7 @@ public:
     bool PutBackRankingPerCard(const GameState& s) const override;
     bool PutBackSingleCandidate(const GameState& s) const override;
     std::vector<int> LookTakeRanking(const GameState& s, const std::vector<Card>& looked) const override;
+    int LookTakeSearchCap(const GameState& s) const override;
     std::vector<int> CleanupDiscardCandidates(
         const GameState& s, const std::vector<std::string>* required_pieces) const override;
     std::vector<int> CleanupDiscardShedOrder(

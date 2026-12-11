@@ -322,6 +322,8 @@ public:
                                                                            > score[static_cast<std::size_t>(b)]; });
         return idx;
     }
+    // A provider may bound its own searched look/take menu. Human and unpruned play retain every legal choice.
+    virtual int LookTakeSearchCap(const GameState&) const { return -1; }
     // The provider chooses a creature type for an entering permanent. The shared enter
     // cascade applies the choice; deck-specific preferences belong in provider overrides.
     virtual uint16_t ChosenCreatureSubtypeId(const GameState& state, int controller,
