@@ -751,6 +751,7 @@ add_executable(mtg-regression-test EXCLUDE_FROM_ALL
     test/unit/test_bloodsun_nestedbp.cpp
     test/unit/test_combat_entry_markers.cpp
     test/unit/test_doth_axis.cpp
+    test/unit/test_hinata_cast_order.cpp
     test/unit/test_rfx_pipeline.cpp
 )
 target_link_libraries(mtg-regression-test PRIVATE mtg-core doctest::doctest)
