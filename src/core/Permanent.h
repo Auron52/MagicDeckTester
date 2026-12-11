@@ -993,7 +993,7 @@ struct Permanent
     int       time_counters        = 0;
     // Isochron Scepter: the physical instant exiled from hand by this copy's imprint trigger.
     // Zero means no imprint. The card remains in GameState::exile even if Scepter leaves.
-    // Occupies the remaining 4-byte pad before lens_imprinted_land.
+    // This field raises sizeof(Permanent) from 336 to 344 bytes; the dominance key folds it.
     int       scepter_imprinted_card_number = 0;
     // Extraplanar Lens: the name of the land exiled by this copy's optional imprint trigger.
     // Empty means the trigger was declined or its target was no longer legal.

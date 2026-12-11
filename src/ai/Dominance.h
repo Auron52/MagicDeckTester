@@ -230,7 +230,11 @@
 // BoardSignature, FungibilityKey, FoldPhysicalCards, the legend interchangeability check and RouteSig.
 // Beasts E perf moved oil_counters into padding as an int16 and packed two activation flags. With
 // Creature Burn's time_counters also present, Permanent is 336 bytes; both counters are folded below.
-static_assert(sizeof(Permanent) == 336,
+// 336 -> 344 (2026-12-11, Creatureless Burn): Isochron Scepter gained
+// `scepter_imprinted_card_number`. Classification: EXACT-MATCH per-object state; the physical
+// imprinted instant determines what this Scepter may cast, and two Scepters can hold different
+// cards. Fold it below only when nonzero so decks without Scepter retain their prior key.
+static_assert(sizeof(Permanent) == 344,
               "Permanent changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
 // The point of CounterList: this is what makes the erase path a memmove. If a future field breaks
@@ -1682,6 +1686,8 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         // Stuffy Doll's chosen player (who its reflection hits): per-object, exact-match. >= 0-gated.
         if (p.chosen_player >= 0) { mfold(0xD011ull); mfold(static_cast<std::uint64_t>(p.chosen_player)); }
         if (p.linked_exile_number != 0) { mfold(0x11E7Eull); mfold(static_cast<std::uint64_t>(p.linked_exile_number)); }
+        if (p.scepter_imprinted_card_number != 0)
+        { mfold(0x5CE971Eull); mfold(static_cast<std::uint64_t>(p.scepter_imprinted_card_number)); }
         if (!p.lens_imprinted_land.empty())
         { mfold(0x1E45ull); mfold(std::hash<std::string>{}(p.lens_imprinted_land.str())); }
         // Fresh-hold exemption (MTG_ETB_TREASURE_SPEND): an exempt fresh Treasure pays THIS turn and
