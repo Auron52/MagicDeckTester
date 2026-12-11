@@ -580,3 +580,29 @@ TEST_CASE("DotH pending resume: the saved cursor uses the second trigger's searc
     CHECK(resumed.next_upkeep_sac_tutor == 0);
     CHECK(resumed.upkeep_sac_tutor_triggers.empty());
 }
+
+
+TEST_CASE("DotH snapshot: non-DotH games retain empty state and late definition-cache warming")
+{
+    EnsureCardsDh();
+    GameState s;
+    s.deck_has_sac_tutor = false;
+    PutDh(s, "Forest", 1);
+    s.battlefield[0].card.m_def = nullptr;   // a valid uncached physical card
+    const GameState before = s;
+    BeginUpkeepSacTutor(s);
+    CHECK(s == before);
+    CHECK(s.upkeep_sac_tutor_triggers.capacity() == 0);
+    PerformUpkeepSacTutor(s);
+    CHECK(s.battlefield[0].card.m_def != nullptr);
+    CHECK(s.upkeep_sac_tutor_triggers.capacity() == 0);
+    CHECK(s.next_upkeep_sac_tutor == 0);
+    CHECK(s.scripted_doth_put == -1);
+    // A conservative trait (Garth/unstamped state) may scan eligibility, but its
+    // new early snapshot must still leave the old mutable definition cache alone.
+    s.deck_has_sac_tutor = true;
+    s.battlefield[0].card.m_def = nullptr;
+    const GameState conservative_before = s;
+    BeginUpkeepSacTutor(s);
+    CHECK(s == conservative_before);
+}

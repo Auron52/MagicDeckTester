@@ -34322,13 +34322,16 @@ inline void BeginUpkeepSacTutor(GameState& state)
 {
     state.upkeep_sac_tutor_triggers.clear();
     state.next_upkeep_sac_tutor = 0;
+    if (!state.deck_has_sac_tutor) { return; }   // fresh non-DotH games keep this queue unallocated
     const int active = state.active_player_index;
     const int opposing_creatures = CreatureCount(state, 1 - active);
     for (Permanent& p : state.battlefield)
     {
         p.upkeep_sac_tutor_source = false;
         if (p.controller_index != active || p.def_absent) { continue; }
-        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        // Eligibility must not warm mutable Card::m_def earlier than the legacy
+        // upkeep path: complete-board memo equality includes that derived pointer.
+        const CardDefinition* d = CardDatabase::Instance().Lookup(p.card.m_name);
         if (!d || d->params.upkeep_sac_tutor_creatures <= 0
             || opposing_creatures < d->params.upkeep_sac_tutor_opp_min) { continue; }
         p.upkeep_sac_tutor_source = true;
@@ -34348,6 +34351,19 @@ inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note =
     // CR 603.3: a put permanent's draw triggers wait for this search's "then shuffle" (SearchPutTriggerScope).
     SearchPutTriggerScope trigger_scope(state);
     const int active = state.active_player_index;
+    if (state.upkeep_sac_tutor_triggers.empty())
+    {
+        // Preserve the old no-source scan's late definition-cache warming. This is
+        // read-only game logic, but LookupCached fills Card::m_def, which participates
+        // in complete-board equality and can affect memo hits/work budgets.
+        for (const Permanent& p : state.battlefield)
+        {
+            if (p.controller_index == active) { (void)CardDatabase::Instance().LookupCached(p.card); }
+        }
+        state.next_upkeep_sac_tutor = 0;
+        state.scripted_doth_put = -1;
+        return;
+    }
     // Keep the queue, cursor and pin on STATE until all triggers finish: a searched
     // continuation inside an entry cascade must retain the remaining triggers.
     const int doth_pin = state.scripted_doth_put;
