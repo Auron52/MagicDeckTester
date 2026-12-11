@@ -333,3 +333,25 @@ The two-request shape above (`window` -> y, then `window_answer`) became ONE `wi
   `NcPublicHandStamps` (Determinise, canon mode) keeps only the counts. `top_stacked_*` was already cleared there;
   `first_draw_card_number_this_turn` matters only as zero / nonzero outside hash keys (left); `pending_miracle_card_number`
   (Temporal Mastery only) is transient between a draw and its trigger (left, noted).
+
+### Status 2026-12-11 (thirteenth agent): split == peer_fb == in-process on the cyclone gate; the scorer's deck-out fixed
+
+* **The cyclone residual was LOG-ONLY.** After 65b61afe1 every trace line (MTG_FOV_DUMP included) matched; only
+  `a_digest` (the active side's game log) differed. In-process, three builders run on COPIES of the responder's state
+  on the ACTIVE side's thread, whose real logger was live: `BuildWindowMenu` (the Remand option's `o.pay(after)` draws),
+  `build_answers` (`payer_can_pay`), and `GameOverCheck` (Y's response-applied copy: a taken Remand's draw). Their draws
+  went into X's real log; the split builds them in the responder's process on a scratch and never logged them. Each now
+  runs under `RevealLogPause` (b0e3ed1b5, 62439a172). Gate (S/c13/gate2, binary mtg_c13b): split == peer_fb ==
+  in-process 5/5, 0 gaps, 0 failures.
+* **The Force / window scorer decked a library reader's projection (E8 in the scorer, 62439a172; a play change, both
+  paths alike).** `FovForecast`'s views were `Snapshot`s without a library; `Project` empties the projected library of a
+  view without one while `opponent_library_dealt` stays set, so a READER's first end-of-turn opponent draw set
+  `opponent_decked`: Cyclone's scorer ply "won" on turn 3 (`y1 turn=3 ... flags=10101`). Now each scorer view carries
+  `HiddenLibrary` of the owner's state (window + ply seed) exactly when the receiver reads libraries
+  (`RespCtx::x_reads_lib` / `y_reads_lib`, set in both Briefs), as the real exchange does. After the fix the cyclone gate's
+  FOV dump has no decked flag at all; e000_g09 flips B7 -> A8 (both arms alike). Diagnostic manifest key
+  `"scorer_lib": "off"` (in-process RunDuel only) restores the old views for the A/B.
+* **Same defect class, NOT fixed (noted):** the end-step sync (`end_step_sync` / `EndStepSyncP`) projects a view with no
+  library, so a reader's REAL state loses the projected library for the rest of that end step; on its OWN end step the
+  end-of-turn opponent draw then sets `opponent_decked` (cleared again for the win check, E8). Rare (a reader acting in a
+  sweep window); a fix should keep the projected library and its Given numbers across that Project.
