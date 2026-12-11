@@ -1,0 +1,900 @@
+{
+  "scope": "Tighten the existing scalar/walk capacity bound by removing life-growth slack from fixed land arrivals. Retains the entire legacy credited bound. No new order, strategic prune, default or unsupported-case waiver.",
+  "parent_source_commit": "d24249a4dfcd0d1670b4d3936c81ea773e823a47",
+  "source_tree": "5ffacb55b2185403441259f1170ec94eb0938c96",
+  "binary_sha256": "71d3fd40644ba306f99c82ef476239583853db48402bf89e15f6a881fb77c5b2",
+  "setup465": {
+    "build_exit": 1,
+    "reason": "fixture made the certificate const although CheckCompleteCertificate updates its copy"
+  },
+  "red466": {
+    "build_owner": 25134,
+    "build_exit": 0,
+    "test_exit": 1,
+    "cases": 1,
+    "assertions": 18,
+    "intended_failures": 2,
+    "reported_extra": 8,
+    "fixed_arrival_capacity": 4,
+    "positive_complete_certificate_passes": true,
+    "negative_full_solver_unpayable": true
+  },
+  "build467": {
+    "owner": 32379,
+    "exit": 0,
+    "workers": 32,
+    "rss_cap_gb": 40,
+    "command": "./build.sh release -- --target mtg mtg-test"
+  },
+  "green467": {
+    "exit": 0,
+    "cases": 2,
+    "assertions": 290,
+    "flags": [
+      "MTG_RESOURCE_BOARD_CHECK=1"
+    ]
+  },
+  "full470": {
+    "owner": 65913,
+    "exit": 0,
+    "cases": 4836,
+    "assertions": 3854322,
+    "excludes": [],
+    "flags": [
+      "MTG_RESOURCE_BOARD_CHECK=1"
+    ],
+    "board_enabler_mismatches": 0
+  },
+  "normal468_469": {
+    "owner": 5187,
+    "exit": 0,
+    "jobs": 48,
+    "games": 168,
+    "all_means_digests_and_per_game_wins_exact_i72": true,
+    "all_other_work_exact": true,
+    "work_reductions": [
+      {
+        "job": "Bruna-augnative-995659",
+        "old": 53313,
+        "new": 53238
+      },
+      {
+        "job": "edf407-1020669-augnative-normal-hold",
+        "old": 16941,
+        "new": 16896
+      },
+      {
+        "job": "EldraziDisplacerFlicker-augnative-995334",
+        "old": 27911,
+        "new": 27857
+      },
+      {
+        "job": "edf407-1020480-augnative-normal-plain",
+        "old": 59237,
+        "new": 58854
+      },
+      {
+        "job": "edf407-1020669-augnative-normal-plain",
+        "old": 39843,
+        "new": 39827
+      },
+      {
+        "job": "edf407-1020480-augnative-normal-hold",
+        "old": 85402,
+        "new": 85187
+      },
+      {
+        "job": "hydras390-augnative",
+        "old": 257135,
+        "new": 256978
+      }
+    ],
+    "rows_old": {
+      "Minotaur-off-995601": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "6bc242858d13d2e4",
+        "units": 10629,
+        "cpu_ms": 446
+      },
+      "Minotaur-augnative-995601": {
+        "played": 1,
+        "avg": "6.0000",
+        "digest": "330469076a4b8e66",
+        "units": 16198,
+        "cpu_ms": 656
+      },
+      "AccomplishedAlchemist-off-995591": {
+        "played": 1,
+        "avg": "4.0000",
+        "digest": "ca3bfbccbde79bda",
+        "units": 6940,
+        "cpu_ms": 193
+      },
+      "AccomplishedAlchemist-augnative-995591": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "2ff63057914e72c7",
+        "units": 18126,
+        "cpu_ms": 415
+      },
+      "Elves": {
+        "played": 16,
+        "avg": "4.0625",
+        "digest": "b2c65dbaf3ac5141",
+        "units": 45303,
+        "cpu_ms": 2499
+      },
+      "AccomplishedAlchemist-off-995951": {
+        "played": 1,
+        "avg": "3.0000",
+        "digest": "84a60ae5665da22e",
+        "units": 35240,
+        "cpu_ms": 1056
+      },
+      "Worldfire-augnative-995541": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "59c1c94368238fd0",
+        "units": 32054,
+        "cpu_ms": 1874
+      },
+      "edf407-1020669-off-normal-hold": {
+        "played": 1,
+        "avg": "4.0000",
+        "digest": "039195028a05bc0d",
+        "units": 11371,
+        "cpu_ms": 1055
+      },
+      "Worldfire-off-995541": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "59c1c94368238fd0",
+        "units": 32054,
+        "cpu_ms": 1716
+      },
+      "AccomplishedAlchemist-off-995463": {
+        "played": 1,
+        "avg": "4.0000",
+        "digest": "666b74348e658633",
+        "units": 37239,
+        "cpu_ms": 2103
+      },
+      "Goblins-off-995403": {
+        "played": 1,
+        "avg": "3.0000",
+        "digest": "91c67f733999593d",
+        "units": 52215,
+        "cpu_ms": 2768
+      },
+      "edf407-1020669-off-normal-plain": {
+        "played": 1,
+        "avg": "4.0000",
+        "digest": "039195028a05bc0d",
+        "units": 15652,
+        "cpu_ms": 1460
+      },
+      "Goblins-augnative-995403": {
+        "played": 1,
+        "avg": "4.0000",
+        "digest": "329ae3bbe0f45c93",
+        "units": 58525,
+        "cpu_ms": 3226
+      },
+      "AccomplishedAlchemist-augnative-995463": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "94a12ab8915c141f",
+        "units": 38817,
+        "cpu_ms": 2813
+      },
+      "JumboCactuar": {
+        "played": 16,
+        "avg": "4.3750",
+        "digest": "f0715a35887ed71c",
+        "units": 197624,
+        "cpu_ms": 7885
+      },
+      "Bruna-off-995659": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "fe8ec03772023c02",
+        "units": 53044,
+        "cpu_ms": 3740
+      },
+      "Bruna-augnative-995659": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "fe8ec03772023c02",
+        "units": 53313,
+        "cpu_ms": 4342
+      },
+      "AA-known-off-plain-single": {
+        "played": 1,
+        "avg": "7.0000",
+        "digest": "3d2fbd3aab061046",
+        "units": 86933,
+        "cpu_ms": 4378
+      },
+      "AccomplishedAlchemist-off-995587": {
+        "played": 1,
+        "avg": "7.0000",
+        "digest": "3d2fbd3aab061046",
+        "units": 86933,
+        "cpu_ms": 4630
+      },
+      "FiveColour-augnative-995356": {
+        "played": 1,
+        "avg": "6.0000",
+        "digest": "7bde8c5393ae21ba",
+        "units": 58141,
+        "cpu_ms": 5360
+      },
+      "AA-known-off-hold-single": {
+        "played": 1,
+        "avg": "7.0000",
+        "digest": "2d69abef4c7a64ff",
+        "units": 81526,
+        "cpu_ms": 4288
+      },
+      "EldraziDisplacerFlicker-augnative-995334": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "e2a4748cb6f12496",
+        "units": 27911,
+        "cpu_ms": 2770
+      },
+      "EldraziDisplacerFlicker-off-995334": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "6976775c080a29dc",
+        "units": 24153,
+        "cpu_ms": 1970
+      },
+      "AccomplishedAlchemist-augnative-995951": {
+        "played": 1,
+        "avg": "4.0000",
+        "digest": "d580775984aeba29",
+        "units": 37136,
+        "cpu_ms": 5158
+      },
+      "edf407-1020669-augnative-normal-hold": {
+        "played": 1,
+        "avg": "4.0000",
+        "digest": "039195028a05bc0d",
+        "units": 16941,
+        "cpu_ms": 3691
+      },
+      "edf407-1020480-off-normal-hold": {
+        "played": 1,
+        "avg": "7.0000",
+        "digest": "3320200084756a2f",
+        "units": 63229,
+        "cpu_ms": 5597
+      },
+      "FiveColour-off-995356": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "3c8d99e94d3ec94e",
+        "units": 85950,
+        "cpu_ms": 6457
+      },
+      "edf407-1020669-augnative-normal-plain": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "08f9904f91855201",
+        "units": 39843,
+        "cpu_ms": 5219
+      },
+      "edf407-1020480-augnative-normal-plain": {
+        "played": 1,
+        "avg": "9.0000",
+        "digest": "dfee1b5195835df9",
+        "units": 59237,
+        "cpu_ms": 4669
+      },
+      "hydras390-off": {
+        "played": 16,
+        "avg": "5.3125",
+        "digest": "0a331a08bce24e6b",
+        "units": 256543,
+        "cpu_ms": 13020
+      },
+      "edf407-1020480-off-normal-plain": {
+        "played": 1,
+        "avg": "7.0000",
+        "digest": "3320200084756a2f",
+        "units": 63807,
+        "cpu_ms": 5469
+      },
+      "hydras392-1020858-off": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "5c8bdfb7b07114ca",
+        "units": 17814,
+        "cpu_ms": 1861
+      },
+      "edf407-1020480-augnative-normal-hold": {
+        "played": 1,
+        "avg": "9.0000",
+        "digest": "185068a783686214",
+        "units": 85402,
+        "cpu_ms": 6505
+      },
+      "Spirits-off-995757": {
+        "played": 1,
+        "avg": "4.0000",
+        "digest": "6791d32d2ea86d61",
+        "units": 17832,
+        "cpu_ms": 652
+      },
+      "EldraziDisplacerFlicker": {
+        "played": 16,
+        "avg": "3.8125",
+        "digest": "533b35a05ab12f61",
+        "units": 166237,
+        "cpu_ms": 16908
+      },
+      "Spirits-augnative-995757": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "a5a81e2ec6c4484a",
+        "units": 38745,
+        "cpu_ms": 949
+      },
+      "hydras390-augnative": {
+        "played": 16,
+        "avg": "5.3125",
+        "digest": "0a331a08bce24e6b",
+        "units": 257135,
+        "cpu_ms": 15608
+      },
+      "AccomplishedAlchemist": {
+        "played": 16,
+        "avg": "4.5625",
+        "digest": "71040a720bf1ea65",
+        "units": 270996,
+        "cpu_ms": 19566
+      },
+      "AccomplishedAlchemist-augnative-995587": {
+        "played": 1,
+        "avg": "7.0000",
+        "digest": "3d2fbd3aab061046",
+        "units": 86996,
+        "cpu_ms": 8569
+      },
+      "SeaCreatures": {
+        "played": 16,
+        "avg": "5.6250",
+        "digest": "b5e6d017f7d74413",
+        "units": 172269,
+        "cpu_ms": 11688
+      },
+      "NivMizzetCombo": {
+        "played": 16,
+        "avg": "4.5625",
+        "digest": "eda33de82c2a39d4",
+        "units": 433746,
+        "cpu_ms": 24412
+      },
+      "AA-known-augnative-plain-single": {
+        "played": 1,
+        "avg": "7.0000",
+        "digest": "3d2fbd3aab061046",
+        "units": 86996,
+        "cpu_ms": 8032
+      },
+      "AA-known-augnative-hold-single": {
+        "played": 1,
+        "avg": "7.0000",
+        "digest": "2d69abef4c7a64ff",
+        "units": 74493,
+        "cpu_ms": 9084
+      },
+      "hydras392-1020621-off": {
+        "played": 1,
+        "avg": "7.0000",
+        "digest": "ff13901522a7ae9c",
+        "units": 109196,
+        "cpu_ms": 5383
+      },
+      "hydras392-1020621-augnative": {
+        "played": 1,
+        "avg": "7.0000",
+        "digest": "ff13901522a7ae9c",
+        "units": 109196,
+        "cpu_ms": 6303
+      },
+      "Gods-off-995463": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "5b6360747ab33fb4",
+        "units": 20709,
+        "cpu_ms": 22503
+      },
+      "Gods-augnative-995463": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "5b6360747ab33fb4",
+        "units": 20709,
+        "cpu_ms": 22432
+      },
+      "hydras392-1020858-augnative": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "5c8bdfb7b07114ca",
+        "units": 17814,
+        "cpu_ms": 18970
+      }
+    },
+    "rows_new": {
+      "Minotaur-off-995601": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "6bc242858d13d2e4",
+        "units": 10629,
+        "cpu_ms": 426
+      },
+      "AccomplishedAlchemist-off-995591": {
+        "played": 1,
+        "avg": "4.0000",
+        "digest": "ca3bfbccbde79bda",
+        "units": 6940,
+        "cpu_ms": 173
+      },
+      "Minotaur-augnative-995601": {
+        "played": 1,
+        "avg": "6.0000",
+        "digest": "330469076a4b8e66",
+        "units": 16198,
+        "cpu_ms": 672
+      },
+      "AccomplishedAlchemist-augnative-995591": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "2ff63057914e72c7",
+        "units": 18126,
+        "cpu_ms": 476
+      },
+      "Elves": {
+        "played": 16,
+        "avg": "4.0625",
+        "digest": "b2c65dbaf3ac5141",
+        "units": 45303,
+        "cpu_ms": 2718
+      },
+      "AccomplishedAlchemist-off-995951": {
+        "played": 1,
+        "avg": "3.0000",
+        "digest": "84a60ae5665da22e",
+        "units": 35240,
+        "cpu_ms": 1128
+      },
+      "Worldfire-augnative-995541": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "59c1c94368238fd0",
+        "units": 32054,
+        "cpu_ms": 1998
+      },
+      "edf407-1020669-off-normal-hold": {
+        "played": 1,
+        "avg": "4.0000",
+        "digest": "039195028a05bc0d",
+        "units": 11371,
+        "cpu_ms": 1109
+      },
+      "Worldfire-off-995541": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "59c1c94368238fd0",
+        "units": 32054,
+        "cpu_ms": 1839
+      },
+      "edf407-1020669-off-normal-plain": {
+        "played": 1,
+        "avg": "4.0000",
+        "digest": "039195028a05bc0d",
+        "units": 15652,
+        "cpu_ms": 1484
+      },
+      "Goblins-off-995403": {
+        "played": 1,
+        "avg": "3.0000",
+        "digest": "91c67f733999593d",
+        "units": 52215,
+        "cpu_ms": 3017
+      },
+      "Goblins-augnative-995403": {
+        "played": 1,
+        "avg": "4.0000",
+        "digest": "329ae3bbe0f45c93",
+        "units": 58525,
+        "cpu_ms": 3457
+      },
+      "AccomplishedAlchemist-augnative-995463": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "94a12ab8915c141f",
+        "units": 38817,
+        "cpu_ms": 2926
+      },
+      "AccomplishedAlchemist-off-995463": {
+        "played": 1,
+        "avg": "4.0000",
+        "digest": "666b74348e658633",
+        "units": 37239,
+        "cpu_ms": 2562
+      },
+      "JumboCactuar": {
+        "played": 16,
+        "avg": "4.3750",
+        "digest": "f0715a35887ed71c",
+        "units": 197624,
+        "cpu_ms": 8372
+      },
+      "Bruna-off-995659": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "fe8ec03772023c02",
+        "units": 53044,
+        "cpu_ms": 4721
+      },
+      "Bruna-augnative-995659": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "fe8ec03772023c02",
+        "units": 53238,
+        "cpu_ms": 4568
+      },
+      "AA-known-off-hold-single": {
+        "played": 1,
+        "avg": "7.0000",
+        "digest": "2d69abef4c7a64ff",
+        "units": 81526,
+        "cpu_ms": 4697
+      },
+      "AccomplishedAlchemist-off-995587": {
+        "played": 1,
+        "avg": "7.0000",
+        "digest": "3d2fbd3aab061046",
+        "units": 86933,
+        "cpu_ms": 4652
+      },
+      "FiveColour-augnative-995356": {
+        "played": 1,
+        "avg": "6.0000",
+        "digest": "7bde8c5393ae21ba",
+        "units": 58141,
+        "cpu_ms": 5485
+      },
+      "EldraziDisplacerFlicker-off-995334": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "6976775c080a29dc",
+        "units": 24153,
+        "cpu_ms": 2232
+      },
+      "edf407-1020669-augnative-normal-hold": {
+        "played": 1,
+        "avg": "4.0000",
+        "digest": "039195028a05bc0d",
+        "units": 16896,
+        "cpu_ms": 4038
+      },
+      "AA-known-off-plain-single": {
+        "played": 1,
+        "avg": "7.0000",
+        "digest": "3d2fbd3aab061046",
+        "units": 86933,
+        "cpu_ms": 4789
+      },
+      "AccomplishedAlchemist-augnative-995951": {
+        "played": 1,
+        "avg": "4.0000",
+        "digest": "d580775984aeba29",
+        "units": 37136,
+        "cpu_ms": 5458
+      },
+      "EldraziDisplacerFlicker-augnative-995334": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "e2a4748cb6f12496",
+        "units": 27857,
+        "cpu_ms": 3379
+      },
+      "edf407-1020480-augnative-normal-plain": {
+        "played": 1,
+        "avg": "9.0000",
+        "digest": "dfee1b5195835df9",
+        "units": 58854,
+        "cpu_ms": 5466
+      },
+      "edf407-1020480-off-normal-plain": {
+        "played": 1,
+        "avg": "7.0000",
+        "digest": "3320200084756a2f",
+        "units": 63807,
+        "cpu_ms": 6403
+      },
+      "FiveColour-off-995356": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "3c8d99e94d3ec94e",
+        "units": 85950,
+        "cpu_ms": 7141
+      },
+      "edf407-1020480-off-normal-hold": {
+        "played": 1,
+        "avg": "7.0000",
+        "digest": "3320200084756a2f",
+        "units": 63229,
+        "cpu_ms": 6247
+      },
+      "edf407-1020669-augnative-normal-plain": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "08f9904f91855201",
+        "units": 39827,
+        "cpu_ms": 6177
+      },
+      "hydras392-1020858-off": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "5c8bdfb7b07114ca",
+        "units": 17814,
+        "cpu_ms": 2052
+      },
+      "hydras390-off": {
+        "played": 16,
+        "avg": "5.3125",
+        "digest": "0a331a08bce24e6b",
+        "units": 256543,
+        "cpu_ms": 16520
+      },
+      "EldraziDisplacerFlicker": {
+        "played": 16,
+        "avg": "3.8125",
+        "digest": "533b35a05ab12f61",
+        "units": 166237,
+        "cpu_ms": 19559
+      },
+      "Spirits-off-995757": {
+        "played": 1,
+        "avg": "4.0000",
+        "digest": "6791d32d2ea86d61",
+        "units": 17832,
+        "cpu_ms": 778
+      },
+      "edf407-1020480-augnative-normal-hold": {
+        "played": 1,
+        "avg": "9.0000",
+        "digest": "185068a783686214",
+        "units": 85187,
+        "cpu_ms": 8113
+      },
+      "hydras390-augnative": {
+        "played": 16,
+        "avg": "5.3125",
+        "digest": "0a331a08bce24e6b",
+        "units": 256978,
+        "cpu_ms": 18742
+      },
+      "Spirits-augnative-995757": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "a5a81e2ec6c4484a",
+        "units": 38745,
+        "cpu_ms": 1155
+      },
+      "SeaCreatures": {
+        "played": 16,
+        "avg": "5.6250",
+        "digest": "b5e6d017f7d74413",
+        "units": 172269,
+        "cpu_ms": 14526
+      },
+      "AccomplishedAlchemist": {
+        "played": 16,
+        "avg": "4.5625",
+        "digest": "71040a720bf1ea65",
+        "units": 270996,
+        "cpu_ms": 22325
+      },
+      "AccomplishedAlchemist-augnative-995587": {
+        "played": 1,
+        "avg": "7.0000",
+        "digest": "3d2fbd3aab061046",
+        "units": 86996,
+        "cpu_ms": 10055
+      },
+      "AA-known-augnative-plain-single": {
+        "played": 1,
+        "avg": "7.0000",
+        "digest": "3d2fbd3aab061046",
+        "units": 86996,
+        "cpu_ms": 9662
+      },
+      "NivMizzetCombo": {
+        "played": 16,
+        "avg": "4.5625",
+        "digest": "eda33de82c2a39d4",
+        "units": 433746,
+        "cpu_ms": 29223
+      },
+      "hydras392-1020621-off": {
+        "played": 1,
+        "avg": "7.0000",
+        "digest": "ff13901522a7ae9c",
+        "units": 109196,
+        "cpu_ms": 5829
+      },
+      "AA-known-augnative-hold-single": {
+        "played": 1,
+        "avg": "7.0000",
+        "digest": "2d69abef4c7a64ff",
+        "units": 74493,
+        "cpu_ms": 10178
+      },
+      "hydras392-1020621-augnative": {
+        "played": 1,
+        "avg": "7.0000",
+        "digest": "ff13901522a7ae9c",
+        "units": 109196,
+        "cpu_ms": 7694
+      },
+      "hydras392-1020858-augnative": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "5c8bdfb7b07114ca",
+        "units": 17814,
+        "cpu_ms": 8121
+      },
+      "Gods-augnative-995463": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "5b6360747ab33fb4",
+        "units": 20709,
+        "cpu_ms": 23938
+      },
+      "Gods-off-995463": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "5b6360747ab33fb4",
+        "units": 20709,
+        "cpu_ms": 24972
+      }
+    }
+  },
+  "verify471": {
+    "owner": 69161,
+    "exit": 0,
+    "jobs": 4,
+    "games": 4,
+    "flags": [
+      "MTG_AUGMENT_PREFILTER_CHECK=1",
+      "MTG_AUGMENT_KEY_CHECK=1",
+      "MTG_RESOURCE_BOARD_CHECK=1"
+    ],
+    "pfu": 0,
+    "kcx": 0,
+    "board_enabler_mismatches": 0,
+    "all_physical_and_work_exact_normal": true,
+    "rows": {
+      "hydras392-1020858-off": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "5c8bdfb7b07114ca",
+        "units": 17814,
+        "cpu_ms": 832
+      },
+      "hydras392-1020621-off": {
+        "played": 1,
+        "avg": "7.0000",
+        "digest": "ff13901522a7ae9c",
+        "units": 109196,
+        "cpu_ms": 3588
+      },
+      "hydras392-1020621-augnative": {
+        "played": 1,
+        "avg": "7.0000",
+        "digest": "ff13901522a7ae9c",
+        "units": 109196,
+        "cpu_ms": 4975
+      },
+      "hydras392-1020858-augnative": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "5c8bdfb7b07114ca",
+        "units": 17814,
+        "cpu_ms": 14787
+      }
+    }
+  },
+  "cpu468": {
+    "owner": 5187,
+    "exit": 0,
+    "same_release_compiler_on_both_arms": true,
+    "all_physical_and_work_exact": true,
+    "rows_old": {
+      "hydras392-1020858-off": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "5c8bdfb7b07114ca",
+        "units": 17814,
+        "cpu_ms": 832
+      },
+      "hydras392-1020621-off": {
+        "played": 1,
+        "avg": "7.0000",
+        "digest": "ff13901522a7ae9c",
+        "units": 109196,
+        "cpu_ms": 3547
+      },
+      "hydras392-1020621-augnative": {
+        "played": 1,
+        "avg": "7.0000",
+        "digest": "ff13901522a7ae9c",
+        "units": 109196,
+        "cpu_ms": 5268
+      },
+      "hydras392-1020858-augnative": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "5c8bdfb7b07114ca",
+        "units": 17814,
+        "cpu_ms": 16744
+      }
+    },
+    "rows_new": {
+      "hydras392-1020858-off": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "5c8bdfb7b07114ca",
+        "units": 17814,
+        "cpu_ms": 832
+      },
+      "hydras392-1020621-off": {
+        "played": 1,
+        "avg": "7.0000",
+        "digest": "ff13901522a7ae9c",
+        "units": 109196,
+        "cpu_ms": 3571
+      },
+      "hydras392-1020621-augnative": {
+        "played": 1,
+        "avg": "7.0000",
+        "digest": "ff13901522a7ae9c",
+        "units": 109196,
+        "cpu_ms": 4221
+      },
+      "hydras392-1020858-augnative": {
+        "played": 1,
+        "avg": "5.0000",
+        "digest": "5c8bdfb7b07114ca",
+        "units": 17814,
+        "cpu_ms": 5630
+      }
+    },
+    "ratios": {
+      "hydras392-1020858-off": 1.0,
+      "hydras392-1020621-off": 1.0067662813645335,
+      "hydras392-1020621-augnative": 0.80125284738041,
+      "hydras392-1020858-augnative": 0.33623984710941235
+    },
+    "costly_game_gates_old": 1876072,
+    "costly_game_gates_new": 1059873
+  },
+  "references463": {
+    "owner": 87812,
+    "exit": 0,
+    "safe_trees": 145
+  },
+  "boundaries": [
+    "Selected development CPU measurements, not whole-deck convergence.",
+    "Normal work reductions are charged-search changes and require fresh held-out quality measurement before adoption.",
+    "No representation or order was removed. Life-scaled creature slack remains conservative.",
+    "PGO remains stale until a fresh build.",
+    "EDF424 deep diagnostic remains running."
+  ]
+}

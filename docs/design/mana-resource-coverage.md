@@ -6,6 +6,16 @@ map; measurements and rejected variants are in `mana-proto-a-report.md`, and liv
 
 ## Latest measured checkpoint
 
+Validated i73 tightens the existing capacity bound for fixed land-bonus arrivals:
+the life-growth +1 allowance no longer applies to lands. All 4,836 unit cases
+pass, all 168 comparison games retain outcomes/digests, and seven native jobs
+use less charged work. Selected Hydras 1020858 CPU drops 16.744→5.630 seconds
+with an unchanged off control. Every selected prefilter refusal and cache answer
+is recomputed with zero mismatches. Report §68 / `land472.json` retain the proof
+fixtures, all work changes and measurement scope. Fresh held-out quality and
+whole-deck CPU are still required; this does not close mechanic coverage.
+
+
 The validated i72 optimization reuses compiled one-step enabler effects without
 changing whole-line haste relationships. All 4,835 unit cases pass with cache
 verification on; all 168 comparison games retain exact play, outcomes and work.

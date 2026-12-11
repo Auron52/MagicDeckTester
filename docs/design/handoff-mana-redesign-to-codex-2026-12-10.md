@@ -1,12 +1,14 @@
 # Handoff: mana-payment redesign (prototype A) to Codex, 2026-12-10
 
 Continuation pointer (2026-12-11): read the latest checkpoint at the top of
-`logs/mana-proto-a/handoff.md`, report §§63–67 and `mana-resource-coverage.md`.
+`logs/mana-proto-a/handoff.md`, report §§63–68 and `mana-resource-coverage.md`.
 The original handoff below is historical. The current global amplifier model
 covers existing and declared fixed bonuses, later lands and untapper growth,
 with explicit replacement/host-profile boundaries. The i72 CPU optimization
-reuses compiled enabler effects; 4,835 unit cases and 168 comparison games pass,
-with exact outcomes, digests and work. The static-pool shortcut was measured and
+reuses compiled enabler effects. i73 also removes life-growth slack from fixed
+land arrivals: 4,836 unit cases pass; all 168 comparison games retain outcomes
+and digests, with seven native jobs using less work. A selected expensive game
+uses 66.4% less CPU than i72. Fresh broad quality/CPU measurement is still needed. The static-pool shortcut was measured and
 removed. EDF holding helps one fresh game per 1,000 without worsening one, but
 A still has a later game and substantial overhead. Its deep diagnostic remains
 running. Full mana recoverability and per-deck quality remain open; no adoption.

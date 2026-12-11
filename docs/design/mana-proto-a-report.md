@@ -4721,3 +4721,49 @@ exact identity checks are retained in `logs/mana-proto-a/enabler462.json`.
 This is a selected development diagnostic,
 not a whole-deck CPU or quality claim. Full mana convergence and adoption remain
 open, and the fresh EDF later-game deep diagnostic remains running.
+
+
+## 68. Fixed land arrivals no longer receive life-growth slack
+
+The scalar candidate summary added `CapOf(arrival) + 1` for **every** yield arrival.
+The extra unit covers a life-scaled creature's `max(1, life)` floor after a prior
+life gain. Fixed land bonuses have no such floor. Counting a declared Bloom's
+four +G land arrivals as eight units widened both the prefilter and the walk.
+
+The separate i73 change removes that extra unit only for land arrivals. Other
+creature-growth slack stays conservative, and the walk still retains the entire
+legacy credited bound. This is a tighter upper bound on represented supply;
+no order, source shape or strategically disfavored line is removed.
+
+Red466 confirms both intended failures: four arrivals were counted as eight,
+and the scalar prefilter passed Bloom + Jumbo even though the full model already
+proves its eleven-unit bill unpayable against at most ten units. In the same
+state Bloom + Ooze completes its strict/both-SAFE certificate. Green467 passes
+both the new fixture and the existing payable-subset walk-credit tests (290
+assertions, including life growth, untaps, rituals, Treasures and land Auras).
+Setup465 only corrected a const certificate in the new fixture before red466.
+
+Full470 passes **4,836 cases / 3,854,322 assertions**, with no exclusions and board/
+enabler-cache checking on. Normal469 retains every outcome and play digest in all
+48 jobs / 168 games. Seven native jobs use slightly less charged work; every
+other job's work is exact. Bruna, EDF and Hydras remain represented in those
+reductions; they are retained explicitly in `land472.json`. This requires a fresh
+held-out quality comparison before adoption, despite the unchanged selected play.
+
+Verify471 recomputes every selected prefilter refusal, every fast verdict and
+every enabler-cache hit: four games finish with pfu=0, kcx=0 and no board/enabler
+mismatch. All outcomes, digests and work match their normal runs.
+
+| Selected Release game | i72 CPU seconds | i73 CPU seconds |
+|---|---:|---:|
+| Hydras 1020858 off | 0.832 | 0.832 |
+| Hydras 1020858 native | 16.744 | 5.630 |
+| Hydras 1020621 off | 3.547 | 3.571 |
+| Hydras 1020621 native | 5.268 | 4.221 |
+
+The costly native case uses 66.4% less CPU and asks 1,059,873 gates instead of
+1,876,072. All four selected physical results and charged work are exact. This
+identifies substantial avoidable work from a loose bound, without restoring the
+old blanket unsupported amplifier answer. These are isolated development
+measurements, not whole-deck CPU or full-gamut quality convergence. Current PGO
+must be regenerated and checked before the next long population measurement.

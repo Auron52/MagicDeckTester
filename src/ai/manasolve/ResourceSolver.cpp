@@ -4476,9 +4476,11 @@ void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::siz
     for (const Source& src : m.srcs)
     {
         if (src.made_pos == 0) { o.news += std::max(CapOf(src.lanes), CapOf(src.fed_out)); }
-        // +1 per arrival: a life-scaled growth is floored at 1 (max(1, life)), so after an earlier gain in a longer
-        // line the same gain can grow the dork by one unit more than it does alone.
-        for (const AuraArrival& a : src.auras) { if (a.made_pos == 0) { o.bonus += CapOf(a.bonus) + 1; } }
+        // A floored life-scaled dork can grow one unit more after an earlier gain.
+        // Land arrivals are fixed bonuses and need no such slack; counting it per
+        // land needlessly widens both the subset bound and the enumerator's walk.
+        for (const AuraArrival& a : src.auras)
+        { if (a.made_pos == 0) { o.bonus += CapOf(a.bonus) + (src.land ? 0 : 1); } }
     }
     for (std::size_t i = 0; i < b1.srcs.size() && i < m.srcs.size(); ++i)
     {

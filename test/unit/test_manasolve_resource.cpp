@@ -1502,6 +1502,36 @@ TEST_CASE("resource solver: ignored extra copies do not unbound the walk")
     CHECK(extra < std::numeric_limits<int>::max());
 }
 
+TEST_CASE("resource solver: fixed land arrivals do not need life-growth slack")
+{
+    EnsureCards();
+    GameState s = Board({ "Forest", "Forest", "Forest", "Forest", "Sol Ring" },
+                        { "Vernal Bloom", "Scavenging Ooze", "Jumbo Cactuar" });
+    s.deck_has_land_tap_bonus = true;
+    s.players[0].lands_played_this_turn = 1;
+    const auto bloom = Cast(s, "Vernal Bloom");
+    const auto ooze = Cast(s, "Scavenging Ooze");
+    const auto jumbo = Cast(s, "Jumbo Cactuar");
+    // Four fixed +G arrivals add at most four units across the four land taps.
+    // They cannot acquire the +1 slack needed by a floored life-scaled creature.
+    CHECK(manasolve::ResourceAugmentWalkExtra(s, { bloom, ooze }, true, 0x46697865644c616e, 6) == 4);
+    TurnSolver::Plan p;
+    p.land_decided = p.searched_order = true; p.actions = { bloom, ooze };
+    auto q = manasolve::LineQueryFromPlan(s, p, true);
+    auto solver = manasolve::MakeSolver("resource");
+    auto witness = manasolve::SolveChecked(*solver, q);
+    REQUIRE(witness.kind == manasolve::Verdict::Payable);
+    CHECK(manasolve::CheckCompleteCertificate(q, witness.cert));
+    CHECK(manasolve::ResourceAugmentMayPay(s, p.actions, { 0, 1 }, false, true, 0x46697865644c616f));
+    // Even the relaxed total is only ten: Bloom + Jumbo asks for eleven.
+    p.actions = { bloom, jumbo };
+    q = manasolve::LineQueryFromPlan(s, p, true);
+    q.order = manasolve::OrderPolicy::NearestPayable;
+    q.augment = true; q.augment_ext = false; q.want_cert = false;
+    CHECK(manasolve::SolveChecked(*solver, q).kind == manasolve::Verdict::Unpayable);
+    CHECK_FALSE(manasolve::ResourceAugmentMayPay(s, p.actions, { 0, 1 }, false, true, 0x46697865644c6170));
+}
+
 TEST_CASE("resource solver: walk credits retain payable subsets without duplicating the old bound")
 {
     EnsureCards();

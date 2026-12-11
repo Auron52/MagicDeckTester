@@ -1,3 +1,59 @@
+# Session49 i73 validated — publish bound fix, then refresh PGO
+
+- i72 cache d24249a4dfcd0d1670b4d3936c81ea773e823a47 PUSHED (67700 OWNexit0), source29db.
+  Independent i73 bound change is now GREEN; source tree5ffacb55b2185403441259f1170ec94eb0938c96.
+  i73 engine/test frozen, engineSHA71d3fd40644ba306f99c82ef476239583853db48402bf89e15f6a881fb77c5b2.
+- i73 removes the +1 life-floor slack ONLY from fixed land arrivals in AugBuildCand.
+  It retains conservative nonland slack and the entire original credited walk bound.
+  No new order, strategy, source omission, flag or cap. This is lossless supply bounding.
+- Red466 build25134 OWNexit0; testexit1 exactly2 intended failures/18assertions:
+  fixed4arrivals counted8; scalarpassesBloom+Jumbo thoughfullsaysUNPAYABLE. Positive
+  Bloom+Ooze strict/bothSAFE certificate already passes. Setup465 constfixturecompileerror.
+- Build467 owner32379 OWNexit0,32/cap40/heavylock/build.sh mtg+mtg-test. Green467 2/290
+  includes existing payable-subset walk credits (life/ritual/Treasure/untap/Aura).
+- Full470 owner65913 OWNexit0 ALL4836/3854322, NOexcludes, BOARD_CHECK on, no mismatch.
+- Normal468/469 owner5187 OWNexit0 includes fresh4old/new and48jobs168games. ALLphysical
+  outcomes/playdigests/per-gamewins EXACTi72. Seven native jobs use LESS chargedwork:
+  Bruna99565953313->53238; EDF99533427911->27857; EDF1020480plain59237->58854 andhold
+  85402->85187; EDF1020669plain39843->39827 andhold16941->16896; Hydras16games257135->256978.
+  Every other workrecord exact. All retained in logs/mana-proto-a/land472.json.
+- Verify471 owner69161 OWNexit0 ALL4 exactnormalwork/play. PREFILTER_CHECK+KEY_CHECK+
+  BOARD_CHECK: EVERYselectedrefusal,fastverdict,cachehitrecomputed. ALLpfu0/kcx0 and
+  noENABLER/BOARD mismatch. Normal4units/digests/wt exacti72.
+- Matched Release CPU1020858native16.744->5.630sec(-66.4%), off0.832->0.832.
+  Other1020621native5.268->4.221, off3.547->3.571. Gateasks1,876,072->1,059,873.
+  Selecteddevelopmentdiagnostic, notwhole-deckCPU/qualityconvergence/adoption.
+- refs463 owner87812 OWNexit0 ALL145SAFE, no reference edits. This session-close scan
+  completed after the bound change/tests; no additional reference scan needed now.
+- NEXT: commit/push the separate bound fix with data472/report68/coverage/pointer;
+  then ./build.sh pgo under heavylock, max current nproc and cap40. Verify sourceclean
+  first; no C++ edits during build. Freeze i73PGO; parity48/168 vsRelease before long
+  population. Update live handles below when launched. No adoption/default/GT edits.
+- EDF424 cell4088 LIVE owns55185. Use functions.wait4088, no race/cancel/recoveryclaim.
+  CI i72 d242 run48859818533 watcher95417 LIVE; earlierf51CIautomaticallycancelled,
+  watcher54400 OWNexit1. Don't wait on WindowsCI. No agents used.
+
+# Post-push source checkpoint — d24249a4d
+
+- Published d24249a4dfcd0d1670b4d3936c81ea773e823a47, src29db5c98d0ffa0b6735b3f2ad3aac826d133a1d8.
+  Commit34072 OWNexit0 and push67700 OWNexit0. Current source/tests CLEAN; only this
+  runtime pointer is dirty. i72 engine/test frozen in s8; current Release matches.
+- Full459 OWNexit0 all4835/3854304, normal458 OWNexit0 all48/168 exact physical play,
+  work and ALL per-game wins/units. Key460 OWNexit0 all4/kcx0/zero cache mismatches.
+  Three-trial costly-game median CPU -4.7%; other native game and off controls show
+  small variation. All source/quality/performance scope is in enabler462.json/report67.
+- Final reference463 owner87812 LIVE, s8/references463.log. Collect OWNexit before
+  ending. Earlier447 owner68252 OWNexit0 all145SAFE. No reference edits by this work.
+- New exact-source WindowsCI48859818533 pending; watcher95417 LIVE interval60,
+  s8/ci464.log. Previous sourcef51 run48854273064 automatically CANCELLED when newer
+  push arrived; watcher54400 OWNexit1 collected. Not a test failure or agent cancellation.
+- EDF424 completion cell4088 LIVE, owns55185; functions.wait(4088) only. No recoveryclaim.
+- NEXT is the bounded land-arrival slack experiment described immediately below:
+  current +1 per AuraArrival was for floored LIFE dork growth, not fixed land bonuses.
+  Profile puts old sequential/candidate work ahead of a flow-only optimization.
+  Keep changes separate, prove bound soundness with real certificates + diagnostic,
+  measure selectedCPU and all48/168 before retaining. No longPGO until this is resolved.
+
 # Session49 validated i72 — profile-guided cache; publication in progress
 
 - Goal ACTIVE. Worktree remains mana-proto-a, branch wip/mana-proto-a-20261210.
