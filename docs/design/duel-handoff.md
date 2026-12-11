@@ -1041,3 +1041,36 @@ Cron a1b68fd0 (2-hourly :17, session-only). Later chain: viewer stage 1, WP12a, 
   Example (verbatim): *"i.e. If they have to risk lethal lines from your aggressive deck (say though lord pumps) that
   makes it very unlikely they have another."* -> cost = lethal EXPOSURE during the wait (forecast max damage incl.
   pumps), not only damage taken; lethal exposure => strong evidence.
+
+## PRE-COMPACT checkpoint 12-11 ~11:50 UTC (read this first; parent session 9343bb0f)
+**USER is HOLDING replay viewing** until true-play changes land (see "viewing on hold" above); then set3 (same 105 seed
+pairs, identity-checked) and tell the USER. All 12-11 USER rulings are verbatim in the sections above.
+
+**Landed today on feature/control-mode:** [fd] why recorder d79d80f9c (= wip/duel-replay-fd efae17a85/5c8e277b6/
+a57efbced; src tree == binfd2's; set2fd identity differences=0). Viewer set2 now = the [fd] set (old copy in
+build/scratch/duel/replays_old/set2_nofd). CI 48774370067 watched in background.
+
+**In flight (no agent alive; each chain unattended, parent waiters armed):**
+1. Always-sweep default vs creatures + lookahead sweep before attack + M2 Wave-refresh fix: wip/duel-cand11-fix-as
+   6c48ff549 (code 32f7641f5, b4bba2e3b; WM2 reverted). Chain PID 3442916, build/scratch/duel/c11fix5/ (lane build ->
+   units -> identity 23/23 -> A/B 1257 duels under BOX.lock + e153_g06 memory probes). Markers ALL.DONE / STOPPED;
+   table `python3 build/scratch/duel/c11fix5/pair5.py`. Handoff .claude/worktrees/duel-cand11-fix/logs/duel/
+   duel-cand11-fix-handoff.md (item 0 = forensics M1/M2). NEXT: fresh agent from that handoff at ALL.DONE (root-cause
+   net-negative decks, stompy gi72/gi2 recheck, counter value if gi72 still picks Presence, push
+   wip/duel-cand11-fix-land; parent lands by ff).
+2. NC multi-sample (K joint samples, every root plan scored on all samples; stratified hands; known hand cards
+   nc_known; inference = design only, doc duel-nc.md s.7): wip/duel-nc-k a4007c066 (code f13f76fa1, NEVER COMPILED
+   yet). build/scratch/duel/nck/: build1.sh PID 3446241 (lane) -> gates1 (units, identity, smokes K=1 off == binland
+   21/21, K=1 on, K=4) -> ab_chain.sh PID 3446768 (2398 duels under BOX.lock, 11-14 h; ab/DONE | ab/STOPPED);
+   syncheck PID 3447320. Handoff .claude/worktrees/duel-nc-k/logs/duel/duel-nc-k-handoff.md. NEXT: fresh agent on
+   syntax/build/gate failure or at gates1.DONE / ab/DONE.
+3. viewer-proc gate3_g (chain2.sh PID 3337177, holds BOX.lock since 10:47): build/scratch/duel/viewer_proc/p3/
+   gate3_g.DONE. NEXT: fresh agent from .claude/worktrees/duel-viewer-proc/logs/duel/duel-viewer-proc-handoff-v4.md:
+   verdict, landing, then WP10 two-stage window (no hand reads; human asked for its own answer, USER Q5) + FoV probes
+   drop the active side's private plan pins (Q6 default).
+4. Forensics DONE: wip/duel-ee-forensics ac63cc918 (doc duel-ee-creature-loss-forensics.md, watch list).
+
+**Open USER questions:** (a) EE duel keep policy + bottomer that never drops the last Wave/Opalescence/white source
+(~+1.5 pp est.; recommend after fixes M1/M2); (b) Q6 FoV probes stop following EE's private plan (default: do it);
+(c) K and per-sample budget (after the nck A/B). Q7 settled: WM2 failed on NC, reverted.
+**Cron** a1b68fd0 (2-hourly :17, session-only); its prompt text is stale (mentions set1 ident etc.).
