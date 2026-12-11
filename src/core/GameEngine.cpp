@@ -576,6 +576,7 @@ void GameEngine::UntapStep(GameState& state)
     }
     // Maelstrom Archangel: an unspent banked free cast expires with the turn (lockstep with the
     // rollout's per-turn reset).
+    ResetFreeHandOrTopCastPermissions(state);
     state.free_casts_available = 0;
 
     // Materialise any passive opponent creatures scheduled for this turn.

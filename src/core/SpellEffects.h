@@ -14,6 +14,7 @@
 #include "GameState.h"
 #include "LifeChanges.h"
 #include "CreatureTypeCatalog.h"
+#include "TopLibraryPermissions.h"
 #include "HandEntry.h"                 // EnterHand: THE choke point every hand entry routes through
 #include "ManaPool.h"
 #include "GameLogger.h"                // g_reveal_logger: capture scry/dig reveals (real play only)
@@ -2883,17 +2884,16 @@ inline int PlayableTopLandNumber(const GameState& s)
     return top.m_number;
 }
 // VIEWER ONLY: should the board show the active player's library top face-up? True while they
-// control a permanent that reveals it ("play with the top card of your library revealed") or lets
-// them play from it (a permission over a hidden card is meaningless -- every such card in print
-// also reveals). Not deck-constant gated on purpose: the viewer is not a hot path, and a revealer
-// that is not a land-player (a future Future Sight) must still show.
+// control a permanent that publicly reveals it. Private look/play permission is
+// LibraryTopLookable (TopLibraryPermissions.h).
+// Not deck-constant gated: the viewer is not a hot path.
 inline bool LibraryTopVisible(const GameState& s)
 {
     for (const Permanent& p : s.battlefield)
     {
         if (p.controller_index != s.active_player_index || p.def_absent) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d != nullptr && (d->params.library_top_revealed || d->params.play_lands_from_library_top))
+        if (d != nullptr && d->params.library_top_revealed)
         { return true; }
     }
     return false;
@@ -2908,6 +2908,46 @@ inline bool MayCastTopMerfolk(const GameState& s)
         if (d && d->params.cast_merfolk_from_library_top) { return true; }
     }
     return false;
+}
+
+// Source selection is a cast variant, never a global charge. No identity fold:
+// two otherwise-identical enchantments may leave separately later this turn.
+// This checks the permission only; normal timing, legal spell source, X=0 and
+// mandatory/additional-cost legality are the casting host's responsibility.
+inline bool FreeHandOrTopCastSourceLive(const GameState& s, const Permanent& p)
+{
+    if (p.card.m_number <= 0 || p.controller_index != s.active_player_index
+        || p.def_absent || p.pay_sac_eaten || p.multiverse_free_cast_used) { return false; }
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+    return d && d->params.free_hand_or_top_cast_once_own_turn;
+}
+inline int FreeHandOrTopCastSourceIndex(const GameState& s, int source_number)
+{
+    if (source_number <= 0) { return -1; }
+    for (std::size_t i = 0; i < s.battlefield.size(); ++i)
+    {
+        const Permanent& p = s.battlefield[i];
+        if (p.card.m_number == source_number && FreeHandOrTopCastSourceLive(s, p))
+        { return static_cast<int>(i); }
+    }
+    return -1;
+}
+inline std::vector<int> FreeHandOrTopCastSourceNumbers(const GameState& s)
+{
+    std::vector<int> sources;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (FreeHandOrTopCastSourceLive(s, p))
+        { sources.push_back(p.card.m_number); }
+    }
+    return sources;
+}
+inline void ResetFreeHandOrTopCastPermissions(GameState& s)
+{
+    // Every object resets, even if controlled by the other player at this
+    // instant; it can change controllers later in this new turn.
+    for (Permanent& p : s.battlefield) { p.multiverse_free_cast_used = false; }
+    for (Permanent& p : s.phased_out_permanents) { p.multiverse_free_cast_used = false; }
 }
 
 inline int PlayableTopMerfolkNumber(const GameState& s)
@@ -2929,7 +2969,7 @@ inline int PlayableTopMerfolkNumber(const GameState& s)
 inline void NoteVisibleLibraryTop(GameState& s)
 {
     Library& lib = s.ActivePlayer().library;
-    if (!lib.empty() && (LibraryTopVisible(s) || MayCastTopMerfolk(s))) { lib.NoteKnownAt(0); }
+    if (!lib.empty() && LibraryTopLookable(s)) { lib.NoteKnownAt(0); }
 }
 inline void ShuffleUnseenFuture(GameState& s, uint64_t seed)
 {
@@ -11677,7 +11717,7 @@ inline bool LegendCopiesInterchangeable(const GameState& state, const std::vecto
             || !static_cast<const std::string&>(p.copy_printed_name).empty() || p.chosen_color != -1
             || p.chosen_subtype_id != 0 || p.chosen_keyword_mask != 0 || p.linked_exile_number != 0
             || p.chosen_player >= 0
-            || p.once_per_turn_used || p.skip_next_untap || p.paired_with != 0)
+            || p.once_per_turn_used || p.multiverse_free_cast_used || p.skip_next_untap || p.paired_with != 0)
         { return false; }
         if (p.tapped != a.tapped || p.entered_this_turn != a.entered_this_turn
             || p.gained_control_this_turn != a.gained_control_this_turn || p.is_token != a.is_token
@@ -13463,7 +13503,7 @@ inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, st
         || p.quest_counters != 0 || p.hone_counters != 0 || p.time_counters != 0 || p.oil_counters != 0) { return false; }
     if (p.storage_hold_this_turn || p.loyalty_activated_this_turn
         || p.colored_cast_lifegain_used_this_turn || p.storied_draw_used_this_turn
-        || p.lifegain_counters_used_this_turn || p.once_per_turn_used
+        || p.lifegain_counters_used_this_turn || p.once_per_turn_used || p.multiverse_free_cast_used
         || p.landfall_resolved_once || p.landfall_resolved_twice
         || (!mix_doom && p.AttacksThisTurn() != 0) || p.enduring_noncreature)     { return false; }
     if (p.chosen_color != -1 || p.garth_chosen_mask != 0 || p.chosen_keyword_mask != 0
@@ -67844,6 +67884,7 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
         | (p.unearthed ? 134217728 : 0)                     // unearth's end-step / leave exile
         | (p.temp_base_set ? 268435456 : 0));               // Allosaurus Shepherd's until-EOT base set
     if (p.AttacksThisTurn() != 0) { k += "|atk"; add(p.AttacksThisTurn()); }   // Moraug's attack count (gated)
+    if (p.multiverse_free_cast_used) { k += "|multiverse-used"; }
     if (p.return_at_end_step) { k += "|ret"; }   // Ilharg put body: returns to hand at end step (gated)
     if (p.enduring_noncreature) { k += "|encr"; }   // Enduring Innocence's noncreature return (gated)
     if (p.chosen_player >= 0) { k += "|cp"; add(p.chosen_player); }   // Stuffy Doll's chosen player (gated)

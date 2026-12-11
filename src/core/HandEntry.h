@@ -1,6 +1,7 @@
 #pragma once
 #include "GameState.h"
 #include "LifeChanges.h"
+#include "TopLibraryPermissions.h"
 #include "../cards/CardDatabase.h"
 #include "DrawCap.h"
 #include "EnvFlags.h"
@@ -475,18 +476,8 @@ inline DrawAttemptResult AttemptOneDrawIntoHand(GameState& state, int player_ind
     if (p.library.empty()) { return {}; }
     if (p.library.WatchingActualDraw())
     {
-        // A continuous top-card reveal is known to the player even though the REAL library
-        // mask tracks only placed cards; ShuffleUnseenFuture marks it on its search copy.
-        bool top_visible = false;
-        for (const Permanent& perm : state.battlefield)
-        {
-            if (perm.controller_index != player_index || perm.def_absent) { continue; }
-            const CardDefinition* pd = CardDatabase::Instance().LookupCached(perm.card);
-            if (pd != nullptr && (pd->params.library_top_revealed
-                                  || pd->params.play_lands_from_library_top))
-            { top_visible = true; break; }
-        }
-        p.library.NoteActualDraw(top_visible);
+        // A private look is just as known to its controller as a public reveal.
+        p.library.NoteActualDraw(LibraryTopLookableFor(state, player_index));
     }
     Card drawn = p.library.DrawTop();
     const int number = drawn.m_number;

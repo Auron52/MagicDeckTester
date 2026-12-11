@@ -819,6 +819,12 @@ struct Permanent
     // second byte (sizeof unchanged). FLIPS MID-TURN: folded wherever unearthed is. Never set for any other
     // card -> byte-identical elsewhere.
     bool      temp_base_set        : 1 = false;
+    // One with the Multiverse: this OBJECT's alternative casting permission has
+    // been used this turn. Control changes and phasing retain it; a zone change
+    // constructs a new Permanent with it clear. Reset for ALL objects at each
+    // turn start, including phased-out objects, so a later control change does
+    // not inherit the previous turn's use. Exact-match in every key/fold.
+    bool      multiverse_free_cast_used : 1 = false;
     // "As this permanent enters, choose a color" (Coldsteel Heart), CardParams::etb_choose_color.
     // The colour is LOCKED FOR THE PERMANENT'S LIFETIME -- it is a per-OBJECT property, which is
     // exactly why it cannot live on the CardDefinition like every other `produces`: four Coldsteel

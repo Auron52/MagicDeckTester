@@ -453,6 +453,11 @@ struct CardParams
     // (Radha / Augur) and a "revealed" one (Future Sight / Oracle of Mul Daya) stay distinguishable
     // when an opponent that reads public information arrives (phase 2).
     bool                     library_top_revealed           = false;
+    // Private continuous permission to look; distinct from revealing the top publicly.
+    bool                     library_top_look               = false;
+    // One permission per physical object, usable only during its controller's turn.
+    // Casting/alternative-cost transport must name which source it spends.
+    bool                     free_hand_or_top_cast_once_own_turn = false;
     // "You may play lands from the top of your library." A STATIC permission on the battlefield
     // (TopLandPlayStaticSource, SpellEffects.h): while its controller is the active player, the
     // library TOP is a second source for the turn's land drop -- the SAME drop, not an extra one

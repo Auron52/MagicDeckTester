@@ -724,6 +724,7 @@ inline uint64_t FungibilityKey(const GameState& state, const Permanent& p)
          | (p.temp_attack_despite_defender ? 134217728ull : 0ull)); // Assault Formation's until-EOT grant (1<<27)
     // Fresh-hold exemption (MTG_ETB_TREASURE_SPEND): an exempt fresh Treasure pays this turn, a
     // held one does not, so they are not fungible. Mixed only when set -> every other key unchanged.
+    if (p.multiverse_free_cast_used) { Mix(h, 0x4D554C5449564552ull); }
     if (p.fresh_hold_exempt) { Mix(h, 0xF4E5F4E5ull); }
     // Soulstoke's delayed sacrifice (Permanent::sac_at_end_step): a body that dies at this turn's end
     // step is not the same body as one that stays. Mixed only when set -> every other key unchanged.
@@ -3768,6 +3769,7 @@ static std::string BoardSignature(const GameState& s)
         std::string e = p.card.m_name;
         e += p.tapped ? "/T" : "/U";
         e += p.entered_this_turn ? "/S" : "/R";     // summoning sickness
+        if (p.multiverse_free_cast_used) { e += "/multiverse-used"; }
         e += "/c" + p.counters.KeyFragment();
         e += "/ch" + std::to_string(p.charge_counters) + "," + std::to_string(p.storage_counters);
         if (p.age_counters > 0) { e += "/g" + std::to_string(p.age_counters); }   // cumulative upkeep
@@ -23810,7 +23812,7 @@ static bool PermIsPlainForFoldImpl(const GameState& state, const Permanent& p, i
     if (p.storied_draw_used_this_turn)      { return false; }
     if (p.enduring_noncreature)             { return false; }   // Enduring Innocence (noncreature return)
     // Stromkirk Condemned: a used copy cannot pump again this turn, an unused one can (Vampires A2).
-    if (p.once_per_turn_used)               { return false; }
+    if (p.once_per_turn_used || p.multiverse_free_cast_used) { return false; }
     // Scythecat Cub: its next landfall puts a counter, doubles, or puts again by how often it resolved.
     if (p.landfall_resolved_once || p.landfall_resolved_twice) { return false; }
     // Moraug: a creature that attacked this turn hits harder in the next combat than one that did not.
@@ -32790,7 +32792,7 @@ struct EnumUnseenBlindScope
 static bool LibraryTopSeen(const GameState& state, int look)
 {
     const Library& lib = state.ActivePlayer().library;
-    const bool top_shown = LibraryTopVisible(state) || MayCastTopMerfolk(state);
+    const bool top_shown = LibraryTopLookable(state);
     for (int i = 0; i < look; ++i)
     {
         if (lib.KnownAt(static_cast<std::size_t>(i))) { continue; }
@@ -46991,7 +46993,7 @@ static bool LegendKeepOldDominates(const GameState& state, int me, const CardDef
         || q.destroy_at_end_if_attacked || q.return_at_end_step || q.AttacksThisTurn() != 0 || q.is_animated
         || !static_cast<const std::string&>(q.copy_printed_name).empty() || q.chosen_color != -1
         || q.chosen_subtype_id != 0 || q.chosen_keyword_mask != 0 || q.linked_exile_number != 0
-        || q.chosen_player >= 0 || q.once_per_turn_used || q.skip_next_untap || q.paired_with != 0)
+        || q.chosen_player >= 0 || q.once_per_turn_used || q.multiverse_free_cast_used || q.skip_next_untap || q.paired_with != 0)
     { return false; }
     for (const Permanent& o : state.battlefield)
     { if (o.aura_attached_to == q.card.m_number || o.equipped_to == q.card.m_number) { return false; } }
@@ -79068,6 +79070,7 @@ static bool HumanTwinPermanents(const GameState* state, int x, int y)
         && a.colored_cast_lifegain_used_this_turn == b.colored_cast_lifegain_used_this_turn
         && a.storied_draw_used_this_turn == b.storied_draw_used_this_turn
         && a.enduring_noncreature == b.enduring_noncreature
+        && a.multiverse_free_cast_used == b.multiverse_free_cast_used
         && a.once_per_turn_used == b.once_per_turn_used && a.cond_haste == b.cond_haste
         && a.landfall_resolved_once == b.landfall_resolved_once
         && a.landfall_resolved_twice == b.landfall_resolved_twice
@@ -91477,6 +91480,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     }
     // Maelstrom Archangel: an unspent banked free cast expires with the turn (lockstep with
     // GameEngine::UntapStep).
+    ResetFreeHandOrTopCastPermissions(state);
     state.free_casts_available = 0;
     // Materialise any passive opponent creatures scheduled for this turn, mirroring
     // GameEngine::StartTurnStep. Without this the rollout never sees the opponent's
@@ -119368,6 +119372,7 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
             | (static_cast<std::uint64_t>(pm.temp_base_set) << 49));    // Allosaurus Shepherd (0 elsewhere)
         mix(static_cast<std::uint64_t>(static_cast<std::uint8_t>(pm.chosen_color)) | (static_cast<std::uint64_t>(pm.garth_chosen_mask) << 8)
             | (static_cast<std::uint64_t>(pm.chosen_keyword_mask) << 16) | (static_cast<std::uint64_t>(pm.chosen_subtype_id) << 24));
+        if (pm.multiverse_free_cast_used) { mix(0x4D554C5449564552ull); }
         if (pm.chosen_player >= 0) { mix(0xD011ull ^ (static_cast<std::uint64_t>(pm.chosen_player) << 20)); }   // Stuffy Doll
         if (pm.mana_tap_life_loss != 0) { mix(0x11FEC055ull); mix(static_cast<std::uint64_t>(pm.mana_tap_life_loss)); }
         mix(static_cast<std::uint64_t>(pm.paired_with));
@@ -121261,6 +121266,7 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
                 if (held.delayed_death_head != 0)
                 { delayeddeath::FoldContent(state, held.delayed_death_head, [&](std::uint64_t v) { Fold(k, v); }); }
                 Fold(k, static_cast<uint64_t>(held.controller_index));
+                if (held.multiverse_free_cast_used) { Fold(k, 0x4D554C5449564552ull); }
                 for (const Counter& c : held.counters)
                 { Fold(k, static_cast<uint64_t>(c.type)); Fold(k, static_cast<uint64_t>(c.count)); }
             }
@@ -121856,6 +121862,7 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         if (perm.lifegain_counters_used_this_turn) { Fold(tk, 0x9A8A6); }
         if (perm.storied_draw_used_this_turn)      { Fold(tk, 0x57091); }
         if (perm.enduring_noncreature)             { Fold(tk, 0xE1DC0); }   // Enduring Innocence returned as an enchantment
+        if (perm.multiverse_free_cast_used) { Fold(tk, 0x4D554C5449564552ull); }
         if (perm.once_per_turn_used)               { Fold(tk, 0x0CE7A); }   // Stromkirk Condemned (Vampires A2)
         if (perm.landfall_resolved_once)           { Fold(tk, 0x5C7C1); }   // Scythecat Cub (resolved once)
         if (perm.landfall_resolved_twice)          { Fold(tk, 0x5C7C2); }   // ... and twice

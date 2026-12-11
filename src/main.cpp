@@ -1960,7 +1960,7 @@ static void WriteBoardContext(std::ostream& os, const GameState& s, int reveal_c
     // played as the land drop right now as far as its source goes (PlayableTopLandNumber -- a land
     // under a play-from-top permanent); whether a drop is left is land_drops_left, as for a hand land.
     // RawAt, not front(): the viewer reading a revealed card is not a decision reading the library.
-    if (!me.library.empty() && (LibraryTopVisible(s) || MayCastTopMerfolk(s)))
+    if (!me.library.empty() && LibraryTopLookable(s))
     {
         const Card& top = me.library.RawAt(0);
         const CardDefinition* td = CardDatabase::Instance().LookupCached(top);

@@ -237,6 +237,8 @@
 // 352 -> 360: delayed_death_head replaces the scalar with an arena coordinate.
 // BOUNDARY ASSERTION: all heads (including phased-out objects) and arena contents
 // must have expired before Build can compare states. Arena capacity is storage only.
+// One with the Multiverse adds one packed bit: EXACT-MATCH, set-gated in Build,
+// including phased-out objects. Both turn hosts clear it for every object.
 static_assert(sizeof(Permanent) == 360,
               "Permanent changed size -- fold any new field into dominance::Build() (see the "
               "MAINTENANCE HAZARD note at the top of Dominance.h) before updating this number.");
@@ -1505,6 +1507,7 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
                 fold(static_cast<std::uint64_t>(held.card.m_number));
                 fold(held.card.m_name_hash);
                 fold(static_cast<std::uint64_t>(held.controller_index));
+                if (held.multiverse_free_cast_used) { fold(0x4D554C5449564552ull); }
                 for (const Counter& c : held.counters)
                 { fold(static_cast<std::uint64_t>(c.type)); fold(static_cast<std::uint64_t>(c.count)); }
             }
@@ -1762,6 +1765,7 @@ inline DomSnap Build(const GameState& s, const DecisionProvider& prov,
         if (p.storied_draw_used_this_turn)      { mfold(0x57091ull); }
         if (p.enduring_noncreature)             { mfold(0xE1DC0ull); }   // Enduring Innocence (noncreature return)
         // Stromkirk Condemned's "activate only once each turn" (Vampires A2): exact-match, gated on SET.
+        if (p.multiverse_free_cast_used) { mfold(0x4D554C5449564552ull); }
         if (p.once_per_turn_used)               { mfold(0x0CE7Aull); }
         // Scythecat Cub's "second time this turn" bits: exact-match, gated on SET (the same shape).
         if (p.landfall_resolved_once)           { mfold(0x5C7C1ull); }

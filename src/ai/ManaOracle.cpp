@@ -6320,7 +6320,7 @@ bool TapsHiddenCard(const GameState& root, const Outcome& o, std::string* what)
     // Mountain and pay the second cast, but the first plan cannot know that.
     for (int n : o.top_free_casts)
     {
-        if (LibraryTopVisible(root) && lib0.size() > 0 && n == lib0.RawAt(0).m_number) { continue; }
+        if (LibraryTopLookable(root) && lib0.size() > 0 && n == lib0.RawAt(0).m_number) { continue; }
         for (const PayOption& p : o.script)
         {
             for (const TurnSolver::PreTap& t : p.taps)
@@ -6393,7 +6393,7 @@ bool TapsHiddenCard(const GameState& root, const Outcome& o, std::string* what)
             { if (still.count(lib0.RawAt(i).m_number) == 0) { top.insert(lib0.RawAt(i).m_number); } }
         }
     }
-    if (!top.empty() && LibraryTopVisible(root)) { top.erase(lib0.RawAt(0).m_number); }
+    if (!top.empty() && LibraryTopLookable(root)) { top.erase(lib0.RawAt(0).m_number); }
     if (top.empty()) { return false; }
     for (const PayOption& p : o.script)
     {

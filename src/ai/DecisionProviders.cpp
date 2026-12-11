@@ -52725,6 +52725,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
         v.push_back(p.skip_next_untap); v.push_back(p.etb_tap_pending);
         v.push_back(p.exile_at_end); v.push_back(p.pay_sac_eaten); v.push_back(p.mana_tap_mark); v.push_back(p.echo_resolved);
         if (p.mana_tap_life_loss != 0) { v.push_back(0x11FEC055); v.push_back(p.mana_tap_life_loss); }
+        if (p.multiverse_free_cast_used) { v.push_back(0x4D554C5449564552LL); }
         v.push_back(p.storage_hold_this_turn); v.push_back(p.loyalty_activated_this_turn);
         v.push_back(p.colored_cast_lifegain_used_this_turn); v.push_back(p.storied_draw_used_this_turn);
         v.push_back(p.lifegain_counters_used_this_turn); v.push_back(p.chosen_color); v.push_back(p.garth_chosen_mask);

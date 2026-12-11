@@ -26,6 +26,9 @@
 #include <doctest/doctest.h>
 
 #include "ai/LandPlay.h"
+#include "ai/DecisionProviders.h"
+#include "ai/Dominance.h"
+#include "mtg_test_seam.h"
 #include "ai/TurnSolver.h"
 #include "cards/CardDatabase.h"
 #include "core/GameState.h"
@@ -327,4 +330,200 @@ TEST_CASE("Main 2: a top that was already a playable land as main 1 began is 'he
     GameState t = s;
     t.StampMain1Hand(0);                                         // no playable top at main 1
     CHECK_FALSE(t.HeldSinceMain1(t.players[0].library.front()));
+}
+
+
+// The full card intentionally remains absent from cards.json until the casting
+// host emits/transports every spell variant. This fixture exercises its shared
+// static permission foundation, never pretends a helper is an executed cast.
+namespace
+{
+constexpr const char* kMultiversePermissionFixture = "Multiverse permission fixture";
+Card MultiversePermissionCard(int number)
+{
+    EnsureCardsLoadedCk();
+    static const bool registered = []
+    {
+        const CardDefinition base = DefCk("Defense of the Heart");
+        CardDatabase::Instance().Register(kMultiversePermissionFixture, [base]
+        {
+            CardDefinition d = base;
+            d.card.m_name = kMultiversePermissionFixture;
+            d.card.RehashName();
+            d.params = CardParams{};
+            d.params.library_top_look = true;
+            d.params.play_lands_from_library_top = true;
+            d.params.free_hand_or_top_cast_once_own_turn = true;
+            return d;
+        });
+        return true;
+    }();
+    REQUIRE(registered);
+    Card c = CardDatabase::Instance().Lookup(kMultiversePermissionFixture)->card;
+    c.m_number = number;
+    return c;
+}
+GameState MultiversePermissionBoard()
+{
+    GameState s = FreshCk();
+    s.phase = Phase::PreCombatMain;
+    s.step = Step::MainPhase;
+    Permanent p;
+    p.card = MultiversePermissionCard(70);
+    p.entered_this_turn = false;
+    s.battlefield.push_back(p);
+    LibraryCk(s, {{"Forest", 40}, {"Island", 41}, {"Mountain", 42}});
+    return s;
+}
+}
+
+TEST_CASE("Multiverse permission: private top look is known to its controller without a public reveal")
+{
+    GameState s = MultiversePermissionBoard();
+    CHECK(LibraryTopLookable(s));
+    CHECK_FALSE(LibraryTopVisible(s));
+    CHECK(s.players[0].library.KnownTopMask() == 0u);
+    NoteVisibleLibraryTop(s);
+    CHECK((s.players[0].library.KnownTopMask() & 1u) != 0u);
+    CHECK(s.players[0].hand.empty());
+    CHECK(s.players[0].cards_drawn_this_turn == 0);
+    GameState actual = MultiversePermissionBoard();
+    int unknown_draws = 0;
+    {
+        Library::UnknownDrawScope watch(actual.players[0].library, unknown_draws);
+        REQUIRE(AttemptDrawIntoHand(actual, 0, HandEntryReason::Draw).drew);
+    }
+    CHECK(unknown_draws == 0); // continuously lookable is known without a placed-card mask
+
+    s.battlefield[0].controller_index = 1;
+    CHECK_FALSE(LibraryTopLookable(s));
+    CHECK(PlayableTopLandNumber(s) == 0);
+    s.phased_out_permanents = s.battlefield;
+    s.battlefield.clear();
+    s.phased_out_permanents[0].controller_index = 0;
+    CHECK_FALSE(LibraryTopLookable(s));
+}
+
+TEST_CASE("Multiverse permission: every physical source remains selectable and carries its own use through control changes")
+{
+    GameState s = MultiversePermissionBoard();
+    Permanent second = s.battlefield[0];
+    second.card.m_number = 71;
+    s.battlefield.push_back(second);
+    const std::vector<int> both{70, 71};
+    CHECK(FreeHandOrTopCastSourceNumbers(s) == both);
+    s.battlefield[0].multiverse_free_cast_used = true; // model a successfully completed cast, not a payment API
+    CHECK(FreeHandOrTopCastSourceNumbers(s) == std::vector<int>{71});
+    s.battlefield[0].controller_index = 1;
+    s.battlefield[0].controller_index = 0;
+    CHECK(FreeHandOrTopCastSourceIndex(s, 70) == -1);
+    s.battlefield[1].pay_sac_eaten = true;
+    CHECK(FreeHandOrTopCastSourceNumbers(s).empty());
+    s.battlefield[1].pay_sac_eaten = false;
+    s.battlefield[1].controller_index = 1;
+    CHECK(FreeHandOrTopCastSourceNumbers(s).empty());
+    s.active_player_index = 1; // now that controller's turn: still one unused physical source
+    CHECK(FreeHandOrTopCastSourceNumbers(s) == std::vector<int>{71});
+
+    // Copying a state retains the used flag; a real zone transition constructs a
+    // fresh Permanent, whose default is unused even for the same physical Card.
+    const GameState copy = s;
+    CHECK(static_cast<bool>(copy.battlefield[0].multiverse_free_cast_used));
+    Permanent reentered;
+    reentered.card = s.battlefield[0].card;
+    CHECK_FALSE(static_cast<bool>(reentered.multiverse_free_cast_used));
+}
+
+TEST_CASE("Multiverse permission: used state separates exact search keys, physical removal choices and dominance")
+{
+    GameState available = MultiversePermissionBoard();
+    GameState used = available;
+    used.battlefield[0].multiverse_free_cast_used = true;
+    CHECK(available.battlefield[0] != used.battlefield[0]);
+    CHECK(TurnSolver::DedupKeyOf(available) != TurnSolver::DedupKeyOf(used));
+    CHECK(TurnSolver::MidTurnStateKeyOf(available) != TurnSolver::MidTurnStateKeyOf(used));
+    CHECK(RemovalSelfTargetFoldKey(available, available.battlefield[0])
+        != RemovalSelfTargetFoldKey(used, used.battlefield[0]));
+    std::uint64_t fold = 0;
+    CHECK_FALSE(LandfallTargetFoldKey(used, used.battlefield[0], fold));
+    available.phase = used.phase = Phase::Beginning;
+    available.step = used.step = Step::Untap;
+    const auto a = dominance::Build(available, DefaultProvider());
+    const auto b = dominance::Build(used, DefaultProvider());
+    REQUIRE(a.comparable);
+    REQUIRE(b.comparable);
+    REQUIRE(a.ours.size() == 1);
+    REQUIRE(b.ours.size() == 1);
+    CHECK(a.ours[0].match != b.ours[0].match);
+    CHECK_FALSE(dominance::Covers(a, b));
+    CHECK_FALSE(dominance::Covers(b, a));
+
+    available.phased_out_permanents = available.battlefield;
+    used.phased_out_permanents = used.battlefield;
+    available.battlefield.clear();
+    used.battlefield.clear();
+    CHECK(TurnSolver::DedupKeyOf(available) != TurnSolver::DedupKeyOf(used));
+    CHECK(dominance::Build(available, DefaultProvider()).exact
+        != dominance::Build(used, DefaultProvider()).exact);
+}
+
+TEST_CASE("Multiverse permission: private top lands use the ordinary searched and executor land drop")
+{
+    GameState base = MultiversePermissionBoard();
+    base.players[0].hand.push_back(CardCk("Forest", 43));
+    const auto plans = TurnSolver::EnumerateMainPlans(base, true);
+    auto top = std::find_if(plans.begin(), plans.end(), [](const TurnSolver::Plan& p)
+    { return p.land_from_top && p.land_to_play == "Forest" && p.actions.empty(); });
+    REQUIRE(top != plans.end());
+    GameState roll = base;
+    TurnSolver::ApplyPlan(roll, *top, true);
+    CHECK(roll.players[0].lands_played_this_turn == 1);
+    CHECK(roll.players[0].hand.size() == 1u);
+    CHECK(roll.players[0].hand[0].m_number == 43);
+    CHECK(roll.players[0].library.front().m_number == 41);
+    CHECK(roll.players[0].cards_drawn_this_turn == 0);
+    CHECK(roll.players[0].life == 20);
+    CHECK_FALSE(static_cast<bool>(roll.battlefield[0].multiverse_free_cast_used));
+
+    // With no hand land the real executor must use exactly the same private top.
+    GameState exec = base;
+    exec.players[0].hand.clear();
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
+    REQUIRE(MtgTestSeam::TryPlayLand(ai, exec));
+    CHECK(exec.players[0].lands_played_this_turn == 1);
+    CHECK(exec.players[0].library.front().m_number == 41);
+    CHECK(exec.players[0].cards_drawn_this_turn == 0);
+    CHECK_FALSE(static_cast<bool>(exec.battlefield[0].multiverse_free_cast_used));
+    CHECK_FALSE(MtgTestSeam::TryPlayLand(ai, exec));
+}
+
+TEST_CASE("Multiverse permission: both turn hosts reset all physical and phased-out objects")
+{
+    GameState base = MultiversePermissionBoard();
+    base.battlefield[0].multiverse_free_cast_used = true;
+    Permanent opponent = base.battlefield[0];
+    opponent.card.m_number = 71;
+    opponent.controller_index = 1;
+    base.battlefield.push_back(opponent);
+    Permanent phased = base.battlefield[0];
+    phased.card.m_number = 72;
+    base.phased_out_permanents.push_back(phased);
+    for (int i = 0; i < 12; ++i)
+    {
+        base.players[0].library.push_back(CardCk("Island", 100 + i));
+        base.players[1].library.push_back(CardCk("Island", 200 + i));
+    }
+    base.phase = Phase::Ending;
+    base.step = Step::End;
+    GameState roll = base;
+    REQUIRE(TurnSolver::SimulateEndAndStartNextTurnForTest(roll));
+    GameState exec = base;
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
+    GameEngine ge(ai);
+    MtgTestSeam::GeUntapStep(ge, exec);
+    for (const GameState* s : {&roll, &exec})
+    {
+        for (const Permanent& p : s->battlefield) { CHECK_FALSE(static_cast<bool>(p.multiverse_free_cast_used)); }
+        for (const Permanent& p : s->phased_out_permanents) { CHECK_FALSE(static_cast<bool>(p.multiverse_free_cast_used)); }
+    }
 }
