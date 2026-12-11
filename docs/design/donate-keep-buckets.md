@@ -19,10 +19,10 @@ Deck: `decks/Donate/Donate.cod`. Ledger: `docs/design/analysis-Donate.md`.
 
 | Card | Copies | Cast offered when |
 |---|---|---|
-| Thoughtseize | 2 | never (pruned) |
+| Thoughtseize | 4 | never (pruned) |
 | Memory Lapse | 1 | never (pruned) |
-| Innocent Blood | 3 | only while we control an Abyssal Persecutor |
-| Toxic Deluge | 1 | only while we control an Abyssal Persecutor (already the Q5 default) |
+| Innocent Blood | 2 | only while we control an Abyssal Persecutor |
+| Toxic Deluge | 3 | only while we control an Abyssal Persecutor (already the Q5 default) |
 
 ## 2. Keep buckets (role slots, caps count the battlefield; fodder = anything that fills no bucket)
 
