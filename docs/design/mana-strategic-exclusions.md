@@ -112,6 +112,58 @@ it early. Search claimedT4 and execution wonT6. Allowing the complete no-hosted-
 apply to use the certificate restoresT4. This does not establish that every early
 Crab is good or bad, and provides no basis for a blanket prune.
 
+## Goblins30145005T3: retained lethal makes five sample additions unnecessary
+
+The full-game census reports five missing token/fodder chains at this T3main1
+board: Cavern3, Mountain24, Prospector56, Hordemaster49, Chieftain5 and Warchief19.
+Ordinary-engine replay245, all redesign flags off, reproduces those exact six
+physical permanents at T3 before main. It exits0 and winsT3. The retained line
+plays Mountain29, casts the already available GoblinKing8 and Prospector57 for
+RR and R, then deals24combatdamage from opponent life17, ending at-7. The
+original hand's SiegeGang52, Matron13 and Muxus47 remain unspent; the latter is
+staged by the existing Hordemaster effect. This replay uses the shipped profile
+and1small-lane worker. The physical board, actions and all five raw reports are
+preserved in `logs/mana-proto-a/goblin245-retained.json`.
+
+**Disposition:** no additional source-birth development is warranted solely to
+remove these five reports. From this T3 decision, none can win on an earlier turn
+than the already retained T3 kill. This is an objective comparison for this
+specific board and turn, not resource dominance or a theorem about token chains.
+No provider choice is removed and no oracle/ledger allowance is installed. Legal
+inspection remains truthful; source-birth and new-outlet families remain open on
+other boards where they can improve the result. The earlier30145054T2 case was separately recovered by the declared-fodder port
+(report16); this later game's lethal is not that mechanism proof.
+
+## Elves30000001: retained T4 lethal before adding order-retry machinery
+
+ThreeT3ordering reports ask for Warcaller/Archdruid/Llanowar, both Clancallers/
+Llanowar/Warcaller, or Clancaller/Archdruid in a different order. A already returns
+strictly replaying certificates for all three (oracle shadow261). That does not
+make a general old-plan retry worthwhile for these particular outcomes.
+
+Ordinary replay262, all redesign flags off and the shipped profile, starts with
+the exact reportedT3board: Forest27, Shepherd1, Forest17 and Priest58. It casts
+Clancaller10, Llanowar53 and Clancaller11, attacks for3, and winsT4. The new native
+fixture263 independently finds that shorter line in the old menu and proves its
+ordinary payment. After the normal untap, with NO draw or land drop and the
+opponent still at20, the old menu's Shepherd activation pays and combat wins.
+The three reported alternatives add summoning-sick bodies, no haste and no
+immediate damage. Their two original potential attackers cannot deal20onT3.
+They therefore cannot beat the retainedT4win from this decision.
+
+The same game's threeT4creature-resource dominance reports are on the already
+winning turn. The retained complete ordinary game winsT4 with19combatdamage from
+17life. Preserving more mana or an attacker in those otherT4plans cannot produce
+an earlier turn-to-win from thatT4decision. This compares the objective; it does
+not claim the engine's payment dominates those resource outcomes.
+
+**Disposition:** these six exact reports do not justify additional order/payment
+retry machinery solely for this sample. No legal choice or resource witness is
+removed, and no provider prune, allowance or ledger edit follows. A's truthful
+legal answers and a general old-admitted repair path remain relevant to other
+boards. Raw reports, actual actions and the three positive shadow records are in
+`logs/mana-proto-a/elves263-retained.json`; the native test is in the resource suite.
+
 ## Reporting rule
 
 Keep payment repair, intentional exclusion, unsupported model and capped diagnostic

@@ -124,6 +124,29 @@ whole issue lines up to the existing per-class cap and compact counter lines the
 completion, use `conv.py tally c11-t2` and `conv.py sigs c11-t2`, then group surviving admission/payment/order/
 oracle limitations. No ledger or ground truth edit.
 
+## Latest checkpoint (Session 34)
+
+The chronological checkpoints below describe earlier sources. Current
+prototype enginei54 retains the original engine's accepted plans and adds
+only fully proved A witnesses. The stronger-Aura funding and preserved-untap
+cases marked open in the older checkpoint were subsequently implemented and
+validated (report27); they are not new rules missing from the original engine.
+Cyclone's land provenance was separately resolved through its actual oracle
+receipt (report28). The fresh-Treasure policy and four apply/executor boundaries
+were corrected in reports29–30 and35. Scaled-source support now recovers both
+recorded Beasts menu gaps (reports36–37).
+
+Current open quality examples are Maze955612 and Mirror955701. The default-off
+provider-owned native-tail trial recovers those focused games while giving back
+Beasts955409's gain. The completed five-deck fresh and Treefolk comparisons have no losses, but the
+whole69-deck comparison on995000inputs is RUNNING and finds Goblins995403T3->4.
+No adoption or clean-deck claim follows. Full-game census31 completes66deck
+samples with57having no observed on-arm issue; the three omitted heavy oracle
+populations remain unresolved. Scoped Goblins/Elves retained-lethal evidence is
+recorded separately from raw oracle counts. Current
+scope and outstanding source/loop/segment families are listed in
+`mana-resource-coverage.md`; exact jobs and own exits are in the latest handoff.
+
 ## Remaining coverage
 
 ### Completed first-stage results

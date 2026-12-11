@@ -1,0 +1,2836 @@
+{
+  "snapshot": "s8/mtg-i52",
+  "seed": 975456,
+  "game_index": 975456,
+  "depth_budget": "shipped profile, unchanged",
+  "nonconv": 0,
+  "fd_diverge": 0,
+  "arms": {
+    "old": {
+      "session": 64932,
+      "rc": 0,
+      "result": {
+        "turn": 5,
+        "winner": "player"
+      },
+      "source_log": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/beasts252-old-logs/20261211_082007_975456_game_0.json",
+      "turns": [
+        {
+          "actions": [
+            {
+              "card": 38,
+              "cardName": "Stomping Ground",
+              "type": "PLAY_LAND"
+            },
+            {
+              "card": 45,
+              "cardName": "Utopia Sprawl",
+              "manaPaid": "{G}",
+              "type": "CAST_SPELL"
+            }
+          ],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [],
+            "hand": [
+              28,
+              35,
+              19,
+              29,
+              46
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "opponentLife": 20,
+            "playerLife": 18,
+            "staged": []
+          },
+          "phase": "MAIN_1",
+          "turn": 1
+        },
+        {
+          "actions": [],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [],
+            "hand": [
+              28,
+              35,
+              19,
+              29,
+              46
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "opponentLife": 20,
+            "playerLife": 18,
+            "staged": []
+          },
+          "phase": "COMBAT",
+          "turn": 1
+        },
+        {
+          "actions": [],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [],
+            "hand": [
+              28,
+              35,
+              19,
+              29,
+              46
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "opponentLife": 20,
+            "playerLife": 18,
+            "staged": []
+          },
+          "phase": "MAIN_2",
+          "turn": 1
+        },
+        {
+          "actions": [
+            {
+              "card": 53,
+              "cardName": "Windswept Heath",
+              "type": "DRAW"
+            }
+          ],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [],
+            "hand": [
+              28,
+              35,
+              19,
+              29,
+              46,
+              53
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 100035,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": true
+              }
+            ],
+            "opponentLife": 20,
+            "playerLife": 18,
+            "staged": []
+          },
+          "phase": "DRAW",
+          "turn": 2
+        },
+        {
+          "actions": [
+            {
+              "card": 53,
+              "cardName": "Windswept Heath",
+              "type": "PLAY_LAND"
+            },
+            {
+              "card": 46,
+              "cardName": "Utopia Sprawl",
+              "manaPaid": "{G}",
+              "type": "CAST_SPELL"
+            }
+          ],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 12,
+                "cardName": "Forest",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 46,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [
+              53
+            ],
+            "hand": [
+              28,
+              35,
+              19,
+              29,
+              300000
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 100035,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": true
+              }
+            ],
+            "opponentLife": 20,
+            "playerLife": 17,
+            "staged": []
+          },
+          "phase": "MAIN_1",
+          "turn": 2
+        },
+        {
+          "actions": [],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 12,
+                "cardName": "Forest",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 46,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [
+              53
+            ],
+            "hand": [
+              28,
+              35,
+              19,
+              29,
+              300000
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 100035,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": true
+              }
+            ],
+            "opponentLife": 20,
+            "playerLife": 17,
+            "staged": []
+          },
+          "phase": "COMBAT",
+          "turn": 2
+        },
+        {
+          "actions": [],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 12,
+                "cardName": "Forest",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 46,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [
+              53
+            ],
+            "hand": [
+              28,
+              35,
+              19,
+              29,
+              300000
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 100035,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": true
+              }
+            ],
+            "opponentLife": 20,
+            "playerLife": 17,
+            "staged": []
+          },
+          "phase": "MAIN_2",
+          "turn": 2
+        },
+        {
+          "actions": [
+            {
+              "card": 18,
+              "cardName": "Garruk's Harbinger",
+              "type": "DRAW"
+            }
+          ],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 12,
+                "cardName": "Forest",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "attachedTo": 38,
+                "card": 46,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [
+              53
+            ],
+            "hand": [
+              28,
+              35,
+              19,
+              29,
+              300000,
+              18
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 100035,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100036,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": true
+              }
+            ],
+            "opponentLife": 20,
+            "playerLife": 17,
+            "staged": []
+          },
+          "phase": "DRAW",
+          "turn": 3
+        },
+        {
+          "actions": [
+            {
+              "card": 35,
+              "cardName": "Nykthos, Shrine to Nyx",
+              "type": "PLAY_LAND"
+            },
+            {
+              "card": 28,
+              "cardName": "Krosan Warchief",
+              "manaPaid": "{2}{G}",
+              "type": "CAST_SPELL"
+            },
+            {
+              "card": 18,
+              "cardName": "Garruk's Harbinger",
+              "manaPaid": "{G}{G}",
+              "type": "CAST_SPELL"
+            }
+          ],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 12,
+                "cardName": "Forest",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 46,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 35,
+                "cardName": "Nykthos, Shrine to Nyx",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "card": 28,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 18,
+                "cardName": "Garruk's Harbinger",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [
+              53
+            ],
+            "hand": [
+              19,
+              29,
+              300000
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 100035,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100036,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": true
+              }
+            ],
+            "opponentLife": 20,
+            "playerLife": 17,
+            "staged": []
+          },
+          "phase": "MAIN_1",
+          "turn": 3
+        },
+        {
+          "actions": [],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 12,
+                "cardName": "Forest",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 46,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 35,
+                "cardName": "Nykthos, Shrine to Nyx",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "card": 28,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 18,
+                "cardName": "Garruk's Harbinger",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [
+              53
+            ],
+            "hand": [
+              19,
+              29,
+              300000
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 100035,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100036,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": true
+              }
+            ],
+            "opponentLife": 20,
+            "playerLife": 17,
+            "staged": []
+          },
+          "phase": "COMBAT",
+          "turn": 3
+        },
+        {
+          "actions": [],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 12,
+                "cardName": "Forest",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 46,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 35,
+                "cardName": "Nykthos, Shrine to Nyx",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "card": 28,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 18,
+                "cardName": "Garruk's Harbinger",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [
+              53
+            ],
+            "hand": [
+              19,
+              29,
+              300000
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 100035,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100036,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": true
+              }
+            ],
+            "opponentLife": 20,
+            "playerLife": 17,
+            "staged": []
+          },
+          "phase": "MAIN_2",
+          "turn": 3
+        },
+        {
+          "actions": [
+            {
+              "card": 37,
+              "cardName": "Questing Beast",
+              "type": "DRAW"
+            }
+          ],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 12,
+                "cardName": "Forest",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "attachedTo": 38,
+                "card": 46,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 35,
+                "cardName": "Nykthos, Shrine to Nyx",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 28,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 18,
+                "cardName": "Garruk's Harbinger",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [
+              53
+            ],
+            "hand": [
+              19,
+              29,
+              300000,
+              37
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 100035,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100036,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100042,
+                "cardName": "Mountain",
+                "isLand": true,
+                "tapped": false
+              }
+            ],
+            "opponentLife": 20,
+            "playerLife": 17,
+            "staged": []
+          },
+          "phase": "DRAW",
+          "turn": 4
+        },
+        {
+          "actions": [
+            {
+              "card": 29,
+              "cardName": "Krosan Warchief",
+              "manaPaid": "{1}{G}",
+              "type": "CAST_SPELL"
+            },
+            {
+              "card": 19,
+              "cardName": "Garruk's Packleader",
+              "manaPaid": "{2}{G}",
+              "type": "CAST_SPELL"
+            },
+            {
+              "card": 37,
+              "cardName": "Questing Beast",
+              "manaPaid": "{G}{G}",
+              "type": "CAST_SPELL"
+            }
+          ],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 12,
+                "cardName": "Forest",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 46,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 35,
+                "cardName": "Nykthos, Shrine to Nyx",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "card": 28,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 18,
+                "cardName": "Garruk's Harbinger",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 29,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 19,
+                "cardName": "Garruk's Packleader",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 37,
+                "cardName": "Questing Beast",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [
+              53
+            ],
+            "hand": [
+              300000,
+              60
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 100035,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100036,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100042,
+                "cardName": "Mountain",
+                "isLand": true,
+                "tapped": false
+              }
+            ],
+            "opponentLife": 20,
+            "playerLife": 17,
+            "staged": []
+          },
+          "phase": "MAIN_1",
+          "turn": 4
+        },
+        {
+          "actions": [
+            {
+              "damage": 10,
+              "oppLife": 10,
+              "type": "ATTACK"
+            }
+          ],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 12,
+                "cardName": "Forest",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 46,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 35,
+                "cardName": "Nykthos, Shrine to Nyx",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "card": 28,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": true
+              },
+              {
+                "card": 18,
+                "cardName": "Garruk's Harbinger",
+                "isLand": false,
+                "tapped": true
+              },
+              {
+                "card": 29,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 19,
+                "cardName": "Garruk's Packleader",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 37,
+                "cardName": "Questing Beast",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [
+              53
+            ],
+            "hand": [
+              300000,
+              60,
+              20
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 100035,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100036,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100042,
+                "cardName": "Mountain",
+                "isLand": true,
+                "tapped": false
+              }
+            ],
+            "opponentLife": 10,
+            "playerLife": 17,
+            "staged": []
+          },
+          "phase": "COMBAT",
+          "turn": 4
+        },
+        {
+          "actions": [],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 12,
+                "cardName": "Forest",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 46,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 35,
+                "cardName": "Nykthos, Shrine to Nyx",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "card": 28,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": true
+              },
+              {
+                "card": 18,
+                "cardName": "Garruk's Harbinger",
+                "isLand": false,
+                "tapped": true
+              },
+              {
+                "card": 29,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 19,
+                "cardName": "Garruk's Packleader",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 37,
+                "cardName": "Questing Beast",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [
+              53
+            ],
+            "hand": [
+              300000,
+              60,
+              20
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 100035,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100036,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100042,
+                "cardName": "Mountain",
+                "isLand": true,
+                "tapped": false
+              }
+            ],
+            "opponentLife": 10,
+            "playerLife": 17,
+            "staged": []
+          },
+          "phase": "MAIN_2",
+          "turn": 4
+        },
+        {
+          "actions": [
+            {
+              "card": 27,
+              "cardName": "Kaheera, the Orphanguard",
+              "type": "DRAW"
+            }
+          ],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 12,
+                "cardName": "Forest",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "attachedTo": 38,
+                "card": 46,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 35,
+                "cardName": "Nykthos, Shrine to Nyx",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 28,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 18,
+                "cardName": "Garruk's Harbinger",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 29,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 19,
+                "cardName": "Garruk's Packleader",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 37,
+                "cardName": "Questing Beast",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [
+              53
+            ],
+            "hand": [
+              300000,
+              60,
+              20,
+              27
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 100035,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100036,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100042,
+                "cardName": "Mountain",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100046,
+                "cardName": "Mountain",
+                "isLand": true,
+                "tapped": false
+              }
+            ],
+            "opponentLife": 10,
+            "playerLife": 17,
+            "staged": []
+          },
+          "phase": "DRAW",
+          "turn": 5
+        },
+        {
+          "actions": [
+            {
+              "card": 300000,
+              "cardName": "Kaheera, the Orphanguard",
+              "manaPaid": "{G}{G}",
+              "type": "CAST_SPELL"
+            },
+            {
+              "card": 27,
+              "cardName": "Kaheera, the Orphanguard",
+              "manaPaid": "{G}{G}",
+              "type": "CAST_SPELL"
+            },
+            {
+              "card": 60,
+              "cardName": "Woodland Bellower",
+              "manaPaid": "{2}{G}{G}",
+              "type": "CAST_SPELL"
+            },
+            {
+              "card": 20,
+              "cardName": "Garruk's Packleader",
+              "manaPaid": "{2}{G}",
+              "type": "CAST_SPELL"
+            },
+            {
+              "card": 22,
+              "cardName": "Gruul Turf",
+              "type": "PLAY_LAND"
+            }
+          ],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "attachedTo": 38,
+                "card": 46,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 35,
+                "cardName": "Nykthos, Shrine to Nyx",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "card": 28,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 18,
+                "cardName": "Garruk's Harbinger",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 29,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 19,
+                "cardName": "Garruk's Packleader",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 37,
+                "cardName": "Questing Beast",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 300000,
+                "cardName": "Kaheera, the Orphanguard",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 60,
+                "cardName": "Woodland Bellower",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 1,
+                "cardName": "Bloated Contaminator",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 20,
+                "cardName": "Garruk's Packleader",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 22,
+                "cardName": "Gruul Turf",
+                "isLand": true,
+                "tapped": true
+              }
+            ],
+            "graveyard": [
+              53,
+              27
+            ],
+            "hand": [
+              33,
+              8,
+              6,
+              15,
+              12
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 100035,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100036,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100042,
+                "cardName": "Mountain",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100046,
+                "cardName": "Mountain",
+                "isLand": true,
+                "tapped": false
+              }
+            ],
+            "opponentLife": 10,
+            "playerLife": 17,
+            "staged": []
+          },
+          "phase": "MAIN_1",
+          "turn": 5
+        },
+        {
+          "actions": [
+            {
+              "damage": 21,
+              "oppLife": -11,
+              "type": "ATTACK"
+            }
+          ],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "attachedTo": 38,
+                "card": 46,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 35,
+                "cardName": "Nykthos, Shrine to Nyx",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "card": 28,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 18,
+                "cardName": "Garruk's Harbinger",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 29,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 19,
+                "cardName": "Garruk's Packleader",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 37,
+                "cardName": "Questing Beast",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 300000,
+                "cardName": "Kaheera, the Orphanguard",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 60,
+                "cardName": "Woodland Bellower",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 1,
+                "cardName": "Bloated Contaminator",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 20,
+                "cardName": "Garruk's Packleader",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 22,
+                "cardName": "Gruul Turf",
+                "isLand": true,
+                "tapped": true
+              }
+            ],
+            "graveyard": [
+              53,
+              27
+            ],
+            "hand": [
+              33,
+              8,
+              6,
+              15,
+              12
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 100035,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100036,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100042,
+                "cardName": "Mountain",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100046,
+                "cardName": "Mountain",
+                "isLand": true,
+                "tapped": false
+              }
+            ],
+            "opponentLife": -11,
+            "playerLife": 17,
+            "staged": []
+          },
+          "phase": "COMBAT",
+          "turn": 5
+        }
+      ]
+    },
+    "native": {
+      "session": 45297,
+      "rc": 0,
+      "result": {
+        "turn": 4,
+        "winner": "player"
+      },
+      "source_log": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/beasts252-native-logs/20261211_082008_975456_game_0.json",
+      "turns": [
+        {
+          "actions": [
+            {
+              "card": 38,
+              "cardName": "Stomping Ground",
+              "type": "PLAY_LAND"
+            },
+            {
+              "card": 45,
+              "cardName": "Utopia Sprawl",
+              "manaPaid": "{G}",
+              "type": "CAST_SPELL"
+            }
+          ],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [],
+            "hand": [
+              28,
+              35,
+              19,
+              29,
+              46
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "opponentLife": 20,
+            "playerLife": 18,
+            "staged": []
+          },
+          "phase": "MAIN_1",
+          "turn": 1
+        },
+        {
+          "actions": [],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [],
+            "hand": [
+              28,
+              35,
+              19,
+              29,
+              46
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "opponentLife": 20,
+            "playerLife": 18,
+            "staged": []
+          },
+          "phase": "COMBAT",
+          "turn": 1
+        },
+        {
+          "actions": [],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [],
+            "hand": [
+              28,
+              35,
+              19,
+              29,
+              46
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "opponentLife": 20,
+            "playerLife": 18,
+            "staged": []
+          },
+          "phase": "MAIN_2",
+          "turn": 1
+        },
+        {
+          "actions": [
+            {
+              "card": 53,
+              "cardName": "Windswept Heath",
+              "type": "DRAW"
+            }
+          ],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [],
+            "hand": [
+              28,
+              35,
+              19,
+              29,
+              46,
+              53
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 100035,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": true
+              }
+            ],
+            "opponentLife": 20,
+            "playerLife": 18,
+            "staged": []
+          },
+          "phase": "DRAW",
+          "turn": 2
+        },
+        {
+          "actions": [
+            {
+              "card": 53,
+              "cardName": "Windswept Heath",
+              "type": "PLAY_LAND"
+            },
+            {
+              "card": 46,
+              "cardName": "Utopia Sprawl",
+              "manaPaid": "{G}",
+              "type": "CAST_SPELL"
+            },
+            {
+              "card": 28,
+              "cardName": "Krosan Warchief",
+              "manaPaid": "{2}{G}",
+              "type": "CAST_SPELL"
+            }
+          ],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 12,
+                "cardName": "Forest",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 46,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 28,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [
+              53
+            ],
+            "hand": [
+              35,
+              19,
+              29
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 100035,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": true
+              }
+            ],
+            "opponentLife": 20,
+            "playerLife": 17,
+            "staged": []
+          },
+          "phase": "MAIN_1",
+          "turn": 2
+        },
+        {
+          "actions": [],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 12,
+                "cardName": "Forest",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 46,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 28,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [
+              53
+            ],
+            "hand": [
+              35,
+              19,
+              29
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 100035,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": true
+              }
+            ],
+            "opponentLife": 20,
+            "playerLife": 17,
+            "staged": []
+          },
+          "phase": "COMBAT",
+          "turn": 2
+        },
+        {
+          "actions": [],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 12,
+                "cardName": "Forest",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 46,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 28,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [
+              53
+            ],
+            "hand": [
+              35,
+              19,
+              29
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 100035,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": true
+              }
+            ],
+            "opponentLife": 20,
+            "playerLife": 17,
+            "staged": []
+          },
+          "phase": "MAIN_2",
+          "turn": 2
+        },
+        {
+          "actions": [
+            {
+              "card": 18,
+              "cardName": "Garruk's Harbinger",
+              "type": "DRAW"
+            }
+          ],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 12,
+                "cardName": "Forest",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "attachedTo": 38,
+                "card": 46,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 28,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [
+              53
+            ],
+            "hand": [
+              35,
+              19,
+              29,
+              18
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 100035,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100036,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": true
+              }
+            ],
+            "opponentLife": 20,
+            "playerLife": 17,
+            "staged": []
+          },
+          "phase": "DRAW",
+          "turn": 3
+        },
+        {
+          "actions": [
+            {
+              "card": 35,
+              "cardName": "Nykthos, Shrine to Nyx",
+              "type": "PLAY_LAND"
+            },
+            {
+              "card": 18,
+              "cardName": "Garruk's Harbinger",
+              "manaPaid": "{G}{G}",
+              "type": "CAST_SPELL"
+            },
+            {
+              "card": 29,
+              "cardName": "Krosan Warchief",
+              "manaPaid": "{1}{G}",
+              "type": "CAST_SPELL"
+            },
+            {
+              "card": 19,
+              "cardName": "Garruk's Packleader",
+              "manaPaid": "{2}{G}",
+              "type": "CAST_SPELL"
+            }
+          ],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 12,
+                "cardName": "Forest",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 46,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 28,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 35,
+                "cardName": "Nykthos, Shrine to Nyx",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "card": 18,
+                "cardName": "Garruk's Harbinger",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 29,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 19,
+                "cardName": "Garruk's Packleader",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [
+              53
+            ],
+            "hand": [],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 100035,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100036,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": true
+              }
+            ],
+            "opponentLife": 20,
+            "playerLife": 17,
+            "staged": []
+          },
+          "phase": "MAIN_1",
+          "turn": 3
+        },
+        {
+          "actions": [
+            {
+              "damage": 2,
+              "oppLife": 18,
+              "type": "ATTACK"
+            }
+          ],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 12,
+                "cardName": "Forest",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 46,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 28,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": true
+              },
+              {
+                "card": 35,
+                "cardName": "Nykthos, Shrine to Nyx",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "card": 18,
+                "cardName": "Garruk's Harbinger",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 29,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 19,
+                "cardName": "Garruk's Packleader",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [
+              53
+            ],
+            "hand": [],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 100035,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100036,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": true
+              }
+            ],
+            "opponentLife": 18,
+            "playerLife": 17,
+            "staged": []
+          },
+          "phase": "COMBAT",
+          "turn": 3
+        },
+        {
+          "actions": [],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 12,
+                "cardName": "Forest",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 46,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 28,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": true
+              },
+              {
+                "card": 35,
+                "cardName": "Nykthos, Shrine to Nyx",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "card": 18,
+                "cardName": "Garruk's Harbinger",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 29,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 19,
+                "cardName": "Garruk's Packleader",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [
+              53
+            ],
+            "hand": [],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 100035,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100036,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": true
+              }
+            ],
+            "opponentLife": 18,
+            "playerLife": 17,
+            "staged": []
+          },
+          "phase": "MAIN_2",
+          "turn": 3
+        },
+        {
+          "actions": [
+            {
+              "card": 37,
+              "cardName": "Questing Beast",
+              "type": "DRAW"
+            }
+          ],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 12,
+                "cardName": "Forest",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "attachedTo": 38,
+                "card": 46,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 28,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 35,
+                "cardName": "Nykthos, Shrine to Nyx",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 18,
+                "cardName": "Garruk's Harbinger",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 29,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 19,
+                "cardName": "Garruk's Packleader",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [
+              53
+            ],
+            "hand": [
+              37
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 100035,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100036,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100042,
+                "cardName": "Mountain",
+                "isLand": true,
+                "tapped": false
+              }
+            ],
+            "opponentLife": 18,
+            "playerLife": 17,
+            "staged": []
+          },
+          "phase": "DRAW",
+          "turn": 4
+        },
+        {
+          "actions": [
+            {
+              "card": 37,
+              "cardName": "Questing Beast",
+              "manaPaid": "{G}{G}",
+              "type": "CAST_SPELL"
+            },
+            {
+              "card": 300000,
+              "cardName": "Kaheera, the Orphanguard",
+              "manaPaid": "{G}{G}",
+              "type": "CAST_SPELL"
+            },
+            {
+              "card": 14,
+              "cardName": "Forest",
+              "type": "PLAY_LAND"
+            },
+            {
+              "card": 60,
+              "cardName": "Woodland Bellower",
+              "manaPaid": "{2}{G}{G}",
+              "type": "CAST_SPELL"
+            }
+          ],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 12,
+                "cardName": "Forest",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 46,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 28,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 35,
+                "cardName": "Nykthos, Shrine to Nyx",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "card": 18,
+                "cardName": "Garruk's Harbinger",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 29,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 19,
+                "cardName": "Garruk's Packleader",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 37,
+                "cardName": "Questing Beast",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 300000,
+                "cardName": "Kaheera, the Orphanguard",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 14,
+                "cardName": "Forest",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 60,
+                "cardName": "Woodland Bellower",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 1,
+                "cardName": "Bloated Contaminator",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [
+              53
+            ],
+            "hand": [
+              20,
+              44
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 100035,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100036,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100042,
+                "cardName": "Mountain",
+                "isLand": true,
+                "tapped": false
+              }
+            ],
+            "opponentLife": 18,
+            "playerLife": 17,
+            "staged": []
+          },
+          "phase": "MAIN_1",
+          "turn": 4
+        },
+        {
+          "actions": [
+            {
+              "damage": 21,
+              "oppLife": -3,
+              "type": "ATTACK"
+            }
+          ],
+          "boardAfter": {
+            "battlefield": [
+              {
+                "card": 38,
+                "cardName": "Stomping Ground",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 45,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 12,
+                "cardName": "Forest",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "attachedTo": 38,
+                "card": 46,
+                "cardName": "Utopia Sprawl",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 28,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 35,
+                "cardName": "Nykthos, Shrine to Nyx",
+                "isLand": true,
+                "tapped": true
+              },
+              {
+                "card": 18,
+                "cardName": "Garruk's Harbinger",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 29,
+                "cardName": "Krosan Warchief",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 19,
+                "cardName": "Garruk's Packleader",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 37,
+                "cardName": "Questing Beast",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 300000,
+                "cardName": "Kaheera, the Orphanguard",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 14,
+                "cardName": "Forest",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 60,
+                "cardName": "Woodland Bellower",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 1,
+                "cardName": "Bloated Contaminator",
+                "isLand": false,
+                "tapped": false
+              }
+            ],
+            "graveyard": [
+              53
+            ],
+            "hand": [
+              20,
+              44
+            ],
+            "opponentBattlefield": [
+              {
+                "card": 500000,
+                "cardName": "3/3 Creature",
+                "isLand": false,
+                "tapped": false
+              },
+              {
+                "card": 100035,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100036,
+                "cardName": "Clifftop Retreat",
+                "isLand": true,
+                "tapped": false
+              },
+              {
+                "card": 100042,
+                "cardName": "Mountain",
+                "isLand": true,
+                "tapped": false
+              }
+            ],
+            "opponentLife": -3,
+            "playerLife": 17,
+            "staged": []
+          },
+          "phase": "COMBAT",
+          "turn": 4
+        }
+      ]
+    }
+  }
+}

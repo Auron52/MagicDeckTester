@@ -1,0 +1,20 @@
+{
+  "source": "f3a8f762428326d4ce34ab102296844d82fd7713",
+  "src": "767c0f58ef8922087e6327301921a24e7ead2062",
+  "snapshot": "s8/mtg-i53",
+  "input": "conv30 exact seeds/counts excluding whole AA/Galadriel populations; EDF already absent in conv30",
+  "decks": 66,
+  "jobs": 140,
+  "games": 1126,
+  "arms": "off vs augmented certificate/ideal with native tails in the five supported providers",
+  "native_only_five_providers": true,
+  "oracle": "full game, same limits,2",
+  "workers": 32,
+  "rss_cap_gb": 40,
+  "unresolved_heavy_populations": [
+    "Accomplished Alchemist",
+    "Eldrazi Displacer Flicker",
+    "Galadriel"
+  ],
+  "scope_limit": "A completed sample is not full69deck convergence or independent play quality; caps/unmodeled remain unresolved."
+}

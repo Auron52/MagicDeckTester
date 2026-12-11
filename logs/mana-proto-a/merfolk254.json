@@ -1,0 +1,77 @@
+{
+  "source": "f3a8f762428326d4ce34ab102296844d82fd7713",
+  "snapshot": "s8/mtg-i53",
+  "rc": 0,
+  "workers": 1,
+  "manifest": {
+    "jobs": [
+      {
+        "name": "merfolk-drop-shadow",
+        "deck": "decks/Merfolk Turns/Merfolk Turns.cod",
+        "profile": "decks/Merfolk Turns/Merfolk Turns.profile.json",
+        "games": 1,
+        "seed": 30005001,
+        "game_index": 5001,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      }
+    ]
+  },
+  "shadow_records": 78,
+  "target": [
+    {
+      "k": "oracle",
+      "site": "menu",
+      "solver": "resource",
+      "job": "merfolk-drop-shadow",
+      "gi": 0,
+      "seed": 30005001,
+      "T": 4,
+      "m": 1,
+      "on_menu": 1,
+      "engine": 0,
+      "oracle": "pays",
+      "ocls": "APPLY-DROP",
+      "n": 4,
+      "steps": "land:Rogue's Passage|Stonybrook Banneret|Tidal Warrior|Deeproot Pilgrimage",
+      "approx": 0,
+      "cont": 0,
+      "v": "unmodeled",
+      "fail_step": -1,
+      "fail_card": "",
+      "why": "scaled-source witness: a payment of {1}{U} past the script's end",
+      "ns": 71564,
+      "leaves": 2,
+      "cp": 1,
+      "units": 3,
+      "memo": 0,
+      "uses": [
+        {
+          "kind": "filter-mode",
+          "fires": 1,
+          "leaves": 2,
+          "ns": 3602
+        },
+        {
+          "kind": "scaled-proof",
+          "fires": 1,
+          "leaves": 0,
+          "ns": 24649
+        }
+      ],
+      "cert": "-",
+      "ocert": "pass",
+      "ocert_shape": 0,
+      "ocert_step": -1,
+      "ocert_ns": 12570,
+      "ocert_why": ""
+    }
+  ],
+  "conclusion": "Not only an unmarked repair-path gap: model complete proof still fails on an extra internal payment. Guarded events must be understood before claiming a whole-plan certificate."
+}

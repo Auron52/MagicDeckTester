@@ -1,0 +1,393 @@
+{
+  "source": "9242eca3e2c7c4d18945d72ae96fa4e8f255cca5",
+  "source_tree": "0667e56c7ab3484875e87708729220993f667372",
+  "snapshot": "s8/mtg-i52",
+  "seed": 30145005,
+  "game_index": 145005,
+  "session": 51211,
+  "rc": 0,
+  "workers": 1,
+  "redesign_flags": "all off",
+  "original_log": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/goblin245-logs/20261211_080722_30145005_game_0.json",
+  "log_sha256": "ee91363857d3aa9b7ac2d95e4797a3381ed9dd1589936e7d75c2a10289b7b25a",
+  "result": {
+    "turn": 3,
+    "winner": "player"
+  },
+  "retained_turn3": [
+    {
+      "actions": [
+        {
+          "card": 29,
+          "cardName": "Mountain",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 3,
+            "cardName": "Cavern of Souls",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 24,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 56,
+            "cardName": "Skirk Prospector",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 49,
+            "cardName": "Rundvelt Hordemaster",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 5,
+            "cardName": "Goblin Chieftain",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 19,
+            "cardName": "Goblin Warchief",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          1000,
+          1001,
+          1002,
+          9,
+          10,
+          14,
+          53,
+          60,
+          45,
+          50,
+          58
+        ],
+        "hand": [
+          52,
+          13,
+          47,
+          29,
+          8,
+          57,
+          54,
+          7,
+          48,
+          4,
+          46
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100026,
+            "cardName": "Seaside Citadel",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100048,
+            "cardName": "Botanical Sanctum",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 17,
+        "playerLife": 20,
+        "staged": [
+          47,
+          8,
+          57,
+          54,
+          7,
+          48,
+          4,
+          46
+        ]
+      },
+      "phase": "DRAW",
+      "turn": 3
+    },
+    {
+      "actions": [
+        {
+          "card": 29,
+          "cardName": "Mountain",
+          "type": "PLAY_LAND"
+        },
+        {
+          "card": 8,
+          "cardName": "Goblin King",
+          "manaPaid": "{R}{R}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 57,
+          "cardName": "Skirk Prospector",
+          "manaPaid": "{R}",
+          "type": "CAST_SPELL"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 3,
+            "cardName": "Cavern of Souls",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 24,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 56,
+            "cardName": "Skirk Prospector",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 49,
+            "cardName": "Rundvelt Hordemaster",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 5,
+            "cardName": "Goblin Chieftain",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 19,
+            "cardName": "Goblin Warchief",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 29,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 8,
+            "cardName": "Goblin King",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 57,
+            "cardName": "Skirk Prospector",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          1000,
+          1001,
+          1002,
+          9,
+          10,
+          14,
+          53,
+          60,
+          45,
+          50,
+          58
+        ],
+        "hand": [
+          52,
+          13,
+          47,
+          54,
+          7,
+          48,
+          4,
+          46
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100026,
+            "cardName": "Seaside Citadel",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100048,
+            "cardName": "Botanical Sanctum",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 17,
+        "playerLife": 20,
+        "staged": [
+          47,
+          54,
+          7,
+          48,
+          4,
+          46
+        ]
+      },
+      "phase": "MAIN_1",
+      "turn": 3
+    },
+    {
+      "actions": [
+        {
+          "damage": 24,
+          "oppLife": -7,
+          "type": "ATTACK"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 3,
+            "cardName": "Cavern of Souls",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 24,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 56,
+            "cardName": "Skirk Prospector",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 49,
+            "cardName": "Rundvelt Hordemaster",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 5,
+            "cardName": "Goblin Chieftain",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 19,
+            "cardName": "Goblin Warchief",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 29,
+            "cardName": "Mountain",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 8,
+            "cardName": "Goblin King",
+            "isLand": false,
+            "tapped": true
+          },
+          {
+            "card": 57,
+            "cardName": "Skirk Prospector",
+            "isLand": false,
+            "tapped": true
+          }
+        ],
+        "graveyard": [
+          1000,
+          1001,
+          1002,
+          9,
+          10,
+          14,
+          53,
+          60,
+          45,
+          50,
+          58
+        ],
+        "hand": [
+          52,
+          13,
+          47,
+          54,
+          7,
+          48,
+          4,
+          46
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 100026,
+            "cardName": "Seaside Citadel",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 500000,
+            "cardName": "2/2 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100048,
+            "cardName": "Botanical Sanctum",
+            "isLand": true,
+            "tapped": false
+          }
+        ],
+        "opponentLife": -7,
+        "playerLife": 20,
+        "staged": [
+          47,
+          54,
+          7,
+          48,
+          4,
+          46
+        ]
+      },
+      "phase": "COMBAT",
+      "turn": 3
+    }
+  ],
+  "reported_missing_lines": [
+    "[mana-oracle] ENUM-GAP seed=30145005 job=goblins@off__g145000 gi=5 T3 m1 plan={land=Mountain + cast:Siege-Gang Commander + cast:Goblin Matron + cast:Muxus, Goblin Grandee + sac:Skirk Prospector} | a mana gate kept this plan off the menu, but it pays every action with pay1[Cavern of Souls#3:C Mountain#24:R Mountain#29:R] ; pay2[1/1 Goblin Token#1003:R(eat) 1/1 Goblin Token#1004:R(eat)] ; pay3[Goblin Warchief#19:R(eat) Siege-Gang Commander#52:R(eat) 1/1 Goblin Token#1005:R(eat) Goblin Matron#13:R(eat) Skirk Prospector#56:R(eat)] | board=[Cavern of Souls#3, Mountain#24, Skirk Prospector#56, Rundvelt Hordemaster#49, Goblin Chieftain#5, Goblin Warchief#19] hand=[Siege-Gang Commander, Goblin Matron, Muxus, Goblin Grandee, Mountain] float=- life=20",
+    "[mana-oracle] ENUM-GAP seed=30145005 job=goblins@off__g145000 gi=5 T3 m1 plan={no land + cast:Siege-Gang Commander + cast:Goblin Matron + cast:Muxus, Goblin Grandee + sac:Skirk Prospector} | a mana gate kept this plan off the menu, but it pays every action with pay1[Cavern of Souls#3:C Mountain#24:R Goblin Chieftain#5:R(eat)] ; pay2[1/1 Goblin Token#1003:R(eat) 1/1 Goblin Token#1004:R(eat)] ; pay3[Goblin Warchief#19:R(eat) Siege-Gang Commander#52:R(eat) 1/1 Goblin Token#1005:R(eat) Goblin Matron#13:R(eat) Skirk Prospector#56:R(eat)] | board=[Cavern of Souls#3, Mountain#24, Skirk Prospector#56, Rundvelt Hordemaster#49, Goblin Chieftain#5, Goblin Warchief#19] hand=[Siege-Gang Commander, Goblin Matron, Muxus, Goblin Grandee, Mountain] float=- life=20",
+    "[mana-oracle] ENUM-GAP seed=30145005 job=goblins@off__g145000 gi=5 T3 m1 plan={land=Mountain + cast:Siege-Gang Commander + cast:Muxus, Goblin Grandee + sac:Skirk Prospector} | a mana gate kept this plan off the menu, but it pays every action with pay1[Cavern of Souls#3:C Mountain#24:R Mountain#29:R] ; pay2[Siege-Gang Commander#52:R(eat) 1/1 Goblin Token#1003:R(eat) 1/1 Goblin Token#1004:R(eat) 1/1 Goblin Token#1005:R(eat) Skirk Prospector#56:R(eat)] | board=[Cavern of Souls#3, Mountain#24, Skirk Prospector#56, Rundvelt Hordemaster#49, Goblin Chieftain#5, Goblin Warchief#19] hand=[Siege-Gang Commander, Goblin Matron, Muxus, Goblin Grandee, Mountain] float=- life=20",
+    "[mana-oracle] ENUM-GAP seed=30145005 job=goblins@off__g145000 gi=5 T3 m1 plan={land=Mountain + cast:Goblin Matron + cast:Muxus, Goblin Grandee + sac:Skirk Prospector} | a mana gate kept this plan off the menu, but it pays every action with pay1[Mountain#29:R] ; pay2[Mountain#24:R Goblin Chieftain#5:R(eat) Goblin Warchief#19:R(eat) Goblin Matron#13:R(eat) Skirk Prospector#56:R(eat)] | board=[Cavern of Souls#3, Mountain#24, Skirk Prospector#56, Rundvelt Hordemaster#49, Goblin Chieftain#5, Goblin Warchief#19] hand=[Siege-Gang Commander, Goblin Matron, Muxus, Goblin Grandee, Mountain] float=- life=20",
+    "[mana-oracle] ENUM-GAP seed=30145005 job=goblins@off__g145000 gi=5 T3 m1 plan={no land + cast:Goblin Matron + cast:Muxus, Goblin Grandee + sac:Skirk Prospector} | a mana gate kept this plan off the menu, but it pays every action with pay1[Mountain#24:R] ; pay2[Cavern of Souls#3:C Goblin Chieftain#5:R(eat) Goblin Warchief#19:R(eat) Goblin Matron#13:R(eat) Skirk Prospector#56:R(eat)] | board=[Cavern of Souls#3, Mountain#24, Skirk Prospector#56, Rundvelt Hordemaster#49, Goblin Chieftain#5, Goblin Warchief#19] hand=[Siege-Gang Commander, Goblin Matron, Muxus, Goblin Grandee, Mountain] float=- life=20"
+  ],
+  "scope": "These five T3 main1 alternatives cannot improve the earliest winning turn from this T3 board: the retained line already wins T3. No general token-chain dominance, source-birth support, provider prune or oracle waiver follows.",
+  "earlier_case": "30145054T2 was separately recovered by the declared-fodder port; no new closure is inferred here."
+}

@@ -1,0 +1,487 @@
+{
+  "source": "f3a8f762428326d4ce34ab102296844d82fd7713",
+  "source_tree": "767c0f58ef8922087e6327301921a24e7ead2062",
+  "binary": "s8/mtg-i53",
+  "session": 17956,
+  "rc": 0,
+  "workers": 32,
+  "rss_cap_gb": 40,
+  "games": 96,
+  "jobs": 15,
+  "done": true,
+  "manifest": {
+    "jobs": [
+      {
+        "name": "maze_s_end@off__g5000",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 30005000,
+        "game_index": 5000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": false,
+          "MTG_MANA_IDEAL_ORDER": false,
+          "MTG_MANA_NATIVE_TAIL": false
+        }
+      },
+      {
+        "name": "maze_s_end@augideal__g5000",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 30005000,
+        "game_index": 5000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": false
+        }
+      },
+      {
+        "name": "maze_s_end@augnative__g5000",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 30005000,
+        "game_index": 5000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "maze_s_end@off__g5001",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 30005001,
+        "game_index": 5001,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": false,
+          "MTG_MANA_IDEAL_ORDER": false,
+          "MTG_MANA_NATIVE_TAIL": false
+        }
+      },
+      {
+        "name": "maze_s_end@augideal__g5001",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 30005001,
+        "game_index": 5001,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": false
+        }
+      },
+      {
+        "name": "maze_s_end@augnative__g5001",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 30005001,
+        "game_index": 5001,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "beasts@off__g12000",
+        "deck": "decks/Beasts/Beasts.cod",
+        "profile": "decks/Beasts/Beasts.profile.json",
+        "games": 10,
+        "seed": 30012000,
+        "game_index": 12000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": false,
+          "MTG_MANA_IDEAL_ORDER": false,
+          "MTG_MANA_NATIVE_TAIL": false
+        }
+      },
+      {
+        "name": "beasts@augideal__g12000",
+        "deck": "decks/Beasts/Beasts.cod",
+        "profile": "decks/Beasts/Beasts.profile.json",
+        "games": 10,
+        "seed": 30012000,
+        "game_index": 12000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": false
+        }
+      },
+      {
+        "name": "beasts@augnative__g12000",
+        "deck": "decks/Beasts/Beasts.cod",
+        "profile": "decks/Beasts/Beasts.profile.json",
+        "games": 10,
+        "seed": 30012000,
+        "game_index": 12000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "goblins@off__g145000",
+        "deck": "decks/Goblins/Goblins.cod",
+        "profile": "decks/Goblins/Goblins.profile.json",
+        "games": 10,
+        "seed": 30145000,
+        "game_index": 145000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": false,
+          "MTG_MANA_IDEAL_ORDER": false,
+          "MTG_MANA_NATIVE_TAIL": false
+        }
+      },
+      {
+        "name": "goblins@augideal__g145000",
+        "deck": "decks/Goblins/Goblins.cod",
+        "profile": "decks/Goblins/Goblins.profile.json",
+        "games": 10,
+        "seed": 30145000,
+        "game_index": 145000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": false
+        }
+      },
+      {
+        "name": "goblins@augnative__g145000",
+        "deck": "decks/Goblins/Goblins.cod",
+        "profile": "decks/Goblins/Goblins.profile.json",
+        "games": 10,
+        "seed": 30145000,
+        "game_index": 145000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "merfolk_turns@off__g5000",
+        "deck": "decks/Merfolk Turns/Merfolk Turns.cod",
+        "profile": "decks/Merfolk Turns/Merfolk Turns.profile.json",
+        "games": 10,
+        "seed": 30005000,
+        "game_index": 5000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": false,
+          "MTG_MANA_IDEAL_ORDER": false,
+          "MTG_MANA_NATIVE_TAIL": false
+        }
+      },
+      {
+        "name": "merfolk_turns@augideal__g5000",
+        "deck": "decks/Merfolk Turns/Merfolk Turns.cod",
+        "profile": "decks/Merfolk Turns/Merfolk Turns.profile.json",
+        "games": 10,
+        "seed": 30005000,
+        "game_index": 5000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": false
+        }
+      },
+      {
+        "name": "merfolk_turns@augnative__g5000",
+        "deck": "decks/Merfolk Turns/Merfolk Turns.cod",
+        "profile": "decks/Merfolk Turns/Merfolk Turns.profile.json",
+        "games": 10,
+        "seed": 30005000,
+        "game_index": 5000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      }
+    ]
+  },
+  "rows": {
+    "maze_s_end@off__g5000": {
+      "job": "maze_s_end@off__g5000",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "f8755fa55d5c65e4",
+      "ms": "2112",
+      "units": "25909",
+      "cpu": "1966"
+    },
+    "maze_s_end@augnative__g5000": {
+      "job": "maze_s_end@augnative__g5000",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "f8755fa55d5c65e4",
+      "ms": "2315",
+      "units": "26920",
+      "cpu": "2164"
+    },
+    "maze_s_end@augideal__g5000": {
+      "job": "maze_s_end@augideal__g5000",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "440c80a5aa2137f1",
+      "ms": "5576",
+      "units": "43955",
+      "cpu": "5046"
+    },
+    "merfolk_turns@off__g5000": {
+      "job": "merfolk_turns@off__g5000",
+      "played": "10",
+      "avg": "5.4000",
+      "digest": "3dcfed96e9dcde56",
+      "ms": "28567",
+      "units": "218194",
+      "cpu": "25684"
+    },
+    "beasts@off__g12000": {
+      "job": "beasts@off__g12000",
+      "played": "10",
+      "avg": "5.0000",
+      "digest": "a78eb3576537a589",
+      "ms": "32845",
+      "units": "307545",
+      "cpu": "29988"
+    },
+    "merfolk_turns@augideal__g5000": {
+      "job": "merfolk_turns@augideal__g5000",
+      "played": "10",
+      "avg": "5.4000",
+      "digest": "3dcfed96e9dcde56",
+      "ms": "32282",
+      "units": "218199",
+      "cpu": "29643"
+    },
+    "merfolk_turns@augnative__g5000": {
+      "job": "merfolk_turns@augnative__g5000",
+      "played": "10",
+      "avg": "5.4000",
+      "digest": "3dcfed96e9dcde56",
+      "ms": "24958",
+      "units": "218194",
+      "cpu": "23197"
+    },
+    "beasts@augnative__g12000": {
+      "job": "beasts@augnative__g12000",
+      "played": "10",
+      "avg": "5.0000",
+      "digest": "b841d995968a832d",
+      "ms": "38819",
+      "units": "310881",
+      "cpu": "35570"
+    },
+    "goblins@off__g145000": {
+      "job": "goblins@off__g145000",
+      "played": "10",
+      "avg": "3.3000",
+      "digest": "f94c0b63cf67c5c2",
+      "ms": "15036",
+      "units": "176871",
+      "cpu": "13541"
+    },
+    "goblins@augideal__g145000": {
+      "job": "goblins@augideal__g145000",
+      "played": "10",
+      "avg": "3.3000",
+      "digest": "f94c0b63cf67c5c2",
+      "ms": "21286",
+      "units": "177420",
+      "cpu": "19722"
+    },
+    "goblins@augnative__g145000": {
+      "job": "goblins@augnative__g145000",
+      "played": "10",
+      "avg": "3.3000",
+      "digest": "f94c0b63cf67c5c2",
+      "ms": "21247",
+      "units": "177420",
+      "cpu": "19494"
+    },
+    "beasts@augideal__g12000": {
+      "job": "beasts@augideal__g12000",
+      "played": "10",
+      "avg": "5.0000",
+      "digest": "b841d995968a832d",
+      "ms": "61577",
+      "units": "313306",
+      "cpu": "56160"
+    },
+    "maze_s_end@augideal__g5001": {
+      "job": "maze_s_end@augideal__g5001",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "a84d40716d66df83",
+      "ms": "51988",
+      "units": "21705",
+      "cpu": "48600"
+    },
+    "maze_s_end@off__g5001": {
+      "job": "maze_s_end@off__g5001",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "a84d40716d66df83",
+      "ms": "52204",
+      "units": "21797",
+      "cpu": "48625"
+    },
+    "maze_s_end@augnative__g5001": {
+      "job": "maze_s_end@augnative__g5001",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "a84d40716d66df83",
+      "ms": "52205",
+      "units": "21797",
+      "cpu": "48796"
+    }
+  },
+  "printed_issue_counts": {
+    "beasts@off__g12000": {
+      "ORACLE-GAP": 25,
+      "ENUM-GAP": 2
+    },
+    "merfolk_turns@off__g5000": {
+      "APPLY-DROP": 1
+    },
+    "merfolk_turns@augideal__g5000": {
+      "APPLY-DROP": 1
+    },
+    "merfolk_turns@augnative__g5000": {
+      "APPLY-DROP": 1
+    },
+    "goblins@off__g145000": {
+      "ENUM-GAP": 5
+    },
+    "goblins@augnative__g145000": {
+      "ENUM-GAP": 5
+    },
+    "goblins@augideal__g145000": {
+      "ENUM-GAP": 5
+    },
+    "maze_s_end@off__g5001": {
+      "CAPPED": 1
+    },
+    "maze_s_end@augnative__g5001": {
+      "CAPPED": 1
+    },
+    "maze_s_end@augideal__g5001": {
+      "CAPPED": 1
+    }
+  },
+  "checks": {
+    "pfu": 0,
+    "kcx": 0,
+    "unscoped": 0
+  },
+  "raw_issues": [
+    "[mana-oracle] ENUM-GAP seed=30012002 job=beasts@off__g12000 gi=2 T4 m1 plan={land=Nykthos, Shrine to Nyx + cast:Kaheera, the Orphanguard + cast:Garruk's Packleader} | a mana gate kept this plan off the menu, but it pays every action with pay1[Stomping Ground#38:R] ; pay2[Forest#13:G Forest#12:G Nykthos, Shrine to Nyx#35:G] | board=[Stomping Ground#38, Utopia Sprawl#45@38, Forest#13, Wild Growth#49@38, Forest#12, Thragtusk#41] hand=[Krosan Warchief, Nykthos, Shrine to Nyx, Kaheera, the Orphanguard, Contested Cliffs, Garruk's Packleader] float=- life=22",
+    "[mana-oracle] ENUM-GAP seed=30012002 job=beasts@off__g12000 gi=2 T4 m1 plan={land=Nykthos, Shrine to Nyx + cast:Krosan Warchief + cast:Garruk's Packleader} | a mana gate kept this plan off the menu, but it pays every action with pay1[Stomping Ground#38:R] ; pay2[Forest#13:G Forest#12:G Nykthos, Shrine to Nyx#35:G] | board=[Stomping Ground#38, Utopia Sprawl#45@38, Forest#13, Wild Growth#49@38, Forest#12, Thragtusk#41] hand=[Krosan Warchief, Nykthos, Shrine to Nyx, Kaheera, the Orphanguard, Contested Cliffs, Garruk's Packleader] float=- life=22",
+    "[mana-oracle] ORACLE-GAP seed=30012008 job=beasts@off__g12000 gi=8 T5 m1 plan={no land + cast:Herald of Ilharg + companion:Kaheera, the Orphanguard(x1)} | 4 oracle outcomes, none covers the engine's -- nearest pay1[Forest#12:G Nykthos, Shrine to Nyx#35:C Forest#13:G Cavern of Souls#2:R(creature-only) keep-floating {C}] ; pay2[(no payment exists)]: Forest#13 tapped by oracle only; same core; float engine - oracle {C}; engine ended board=[Forest#12(T), Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35(T), Questing Beast#36, Cavern of Souls#2(T), Elder Gargaroth#8, Herald of Ilharg#24(new)] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Forest] float=- life=20 | board=[Forest#12, Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35, Questing Beast#36, Cavern of Souls#2, Elder Gargaroth#8] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Herald of Ilharg, Forest] float=- life=20",
+    "[mana-oracle] ORACLE-GAP seed=30012008 job=beasts@off__g12000 gi=8 T5 m1 plan={land=Forest + cast:Herald of Ilharg + companion:Kaheera, the Orphanguard} | 13 oracle outcomes, none covers the engine's -- nearest pay1[Forest#13:G Forest#15:G Cavern of Souls#2:R(creature-only) Nykthos, Shrine to Nyx#35:G] ; pay2[(float only)]: Forest#12 tapped by engine only; Forest#13 tapped by oracle only; Forest#15 tapped by oracle only; hand size differs; sideboard size differs; float engine - oracle {G}; engine ended board=[Forest#12(T), Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35(T), Questing Beast#36, Cavern of Souls#2(T), Elder Gargaroth#8, Forest#15(new), Herald of Ilharg#24(new)] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth] float=- life=20 | board=[Forest#12, Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35, Questing Beast#36, Cavern of Souls#2, Elder Gargaroth#8] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Herald of Ilharg, Forest] float=- life=20",
+    "[mana-oracle] ORACLE-GAP seed=30012008 job=beasts@off__g12000 gi=8 T5 m1 plan={no land + cast:Herald of Ilharg + companion:Kaheera, the Orphanguard} | 5 oracle outcomes, none covers the engine's -- nearest pay1[Forest#12:G Nykthos, Shrine to Nyx#35:C Forest#13:G Cavern of Souls#2:R(creature-only) keep-floating {C}] ; pay2[(no payment exists)]: Forest#13 tapped by oracle only; same core; float engine - oracle {C}; engine ended board=[Forest#12(T), Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35(T), Questing Beast#36, Cavern of Souls#2(T), Elder Gargaroth#8, Herald of Ilharg#24(new)] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Forest] float=- life=20 | board=[Forest#12, Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35, Questing Beast#36, Cavern of Souls#2, Elder Gargaroth#8] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Herald of Ilharg, Forest] float=- life=20",
+    "[mana-oracle] ORACLE-GAP seed=30012008 job=beasts@off__g12000 gi=8 T5 m1 plan={land=Forest + cast:Herald of Ilharg + companion:Kaheera, the Orphanguard} | 13 oracle outcomes, none covers the engine's -- nearest pay1[Forest#13:G Forest#15:G Cavern of Souls#2:R(creature-only) Nykthos, Shrine to Nyx#35:G] ; pay2[(float only)]: Forest#12 tapped by engine only; Forest#13 tapped by oracle only; Forest#15 tapped by oracle only; hand size differs; sideboard size differs; float engine - oracle {G}; engine ended board=[Forest#12(T), Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35(T), Questing Beast#36, Cavern of Souls#2(T), Elder Gargaroth#8, Forest#15(new), Herald of Ilharg#24(new)] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth] float=- life=20 | board=[Forest#12, Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35, Questing Beast#36, Cavern of Souls#2, Elder Gargaroth#8] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Herald of Ilharg, Forest] float=- life=20",
+    "[mana-oracle] ORACLE-GAP seed=30012008 job=beasts@off__g12000 gi=8 T5 m1 plan={land=Forest + cast:Herald of Ilharg + companion:Kaheera, the Orphanguard} | 13 oracle outcomes, none covers the engine's -- nearest pay1[Forest#13:G Forest#15:G Cavern of Souls#2:R(creature-only) Nykthos, Shrine to Nyx#35:G] ; pay2[(float only)]: Forest#12 tapped by engine only; Forest#13 tapped by oracle only; Forest#15 tapped by oracle only; hand size differs; sideboard size differs; float engine - oracle {G}; engine ended board=[Forest#12(T), Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35(T), Questing Beast#36, Cavern of Souls#2(T), Elder Gargaroth#8, Forest#15(new), Herald of Ilharg#24(new)] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth] float=- life=20 | board=[Forest#12, Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35, Questing Beast#36, Cavern of Souls#2, Elder Gargaroth#8] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Herald of Ilharg, Forest] float=- life=20",
+    "[mana-oracle] ORACLE-GAP seed=30012008 job=beasts@off__g12000 gi=8 T5 m1 plan={land=Forest + cast:Herald of Ilharg + companion:Kaheera, the Orphanguard} | 13 oracle outcomes, none covers the engine's -- nearest pay1[Forest#13:G Forest#15:G Cavern of Souls#2:R(creature-only) Nykthos, Shrine to Nyx#35:G] ; pay2[(float only)]: Forest#12 tapped by engine only; Forest#13 tapped by oracle only; Forest#15 tapped by oracle only; hand size differs; sideboard size differs; float engine - oracle {G}; engine ended board=[Forest#12(T), Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35(T), Questing Beast#36, Cavern of Souls#2(T), Elder Gargaroth#8, Forest#15(new), Herald of Ilharg#24(new)] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth] float=- life=20 | board=[Forest#12, Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35, Questing Beast#36, Cavern of Souls#2, Elder Gargaroth#8] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Herald of Ilharg, Forest] float=- life=20",
+    "[mana-oracle] ORACLE-GAP seed=30012008 job=beasts@off__g12000 gi=8 T5 m1 plan={land=Forest + cast:Herald of Ilharg + companion:Kaheera, the Orphanguard} | 13 oracle outcomes, none covers the engine's -- nearest pay1[Forest#13:G Forest#15:G Cavern of Souls#2:R(creature-only) Nykthos, Shrine to Nyx#35:G] ; pay2[(float only)]: Forest#12 tapped by engine only; Forest#13 tapped by oracle only; Forest#15 tapped by oracle only; hand size differs; sideboard size differs; float engine - oracle {G}; engine ended board=[Forest#12(T), Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35(T), Questing Beast#36, Cavern of Souls#2(T), Elder Gargaroth#8, Forest#15(new), Herald of Ilharg#24(new)] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth] float=- life=20 | board=[Forest#12, Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35, Questing Beast#36, Cavern of Souls#2, Elder Gargaroth#8] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Herald of Ilharg, Forest] float=- life=20",
+    "[mana-oracle] ORACLE-GAP seed=30012008 job=beasts@off__g12000 gi=8 T5 m1 plan={no land + cast:Herald of Ilharg + companion:Kaheera, the Orphanguard} | 5 oracle outcomes, none covers the engine's -- nearest pay1[Forest#12:G Nykthos, Shrine to Nyx#35:C Forest#13:G Cavern of Souls#2:R(creature-only) keep-floating {C}] ; pay2[(no payment exists)]: Forest#13 tapped by oracle only; same core; float engine - oracle {C}; engine ended board=[Forest#12(T), Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35(T), Questing Beast#36, Cavern of Souls#2(T), Elder Gargaroth#8, Herald of Ilharg#24(new)] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Forest] float=- life=20 | board=[Forest#12, Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35, Questing Beast#36, Cavern of Souls#2, Elder Gargaroth#8] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Herald of Ilharg, Forest] float=- life=20",
+    "[mana-oracle] ORACLE-GAP seed=30012008 job=beasts@off__g12000 gi=8 T5 m1 plan={no land + cast:Herald of Ilharg + companion:Kaheera, the Orphanguard} | 5 oracle outcomes, none covers the engine's -- nearest pay1[Forest#12:G Nykthos, Shrine to Nyx#35:C Forest#13:G Cavern of Souls#2:R(creature-only) keep-floating {C}] ; pay2[(no payment exists)]: Forest#13 tapped by oracle only; same core; float engine - oracle {C}; engine ended board=[Forest#12(T), Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35(T), Questing Beast#36, Cavern of Souls#2(T), Elder Gargaroth#8, Herald of Ilharg#24(new)] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Forest] float=- life=20 | board=[Forest#12, Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35, Questing Beast#36, Cavern of Souls#2, Elder Gargaroth#8] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Herald of Ilharg, Forest] float=- life=20",
+    "[mana-oracle] ORACLE-GAP seed=30012008 job=beasts@off__g12000 gi=8 T5 m1 plan={no land + cast:Herald of Ilharg + companion:Kaheera, the Orphanguard(x1)} | 4 oracle outcomes, none covers the engine's -- nearest pay1[Forest#12:G Nykthos, Shrine to Nyx#35:C Forest#13:G Cavern of Souls#2:R(creature-only) keep-floating {C}] ; pay2[(no payment exists)]: Forest#13 tapped by oracle only; same core; float engine - oracle {C}; engine ended board=[Forest#12(T), Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35(T), Questing Beast#36, Cavern of Souls#2(T), Elder Gargaroth#8, Herald of Ilharg#24(new)] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Forest] float=- life=20 | board=[Forest#12, Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35, Questing Beast#36, Cavern of Souls#2, Elder Gargaroth#8] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Herald of Ilharg, Forest] float=- life=20",
+    "[mana-oracle] ORACLE-GAP seed=30012008 job=beasts@off__g12000 gi=8 T5 m1 plan={no land + cast:Herald of Ilharg + companion:Kaheera, the Orphanguard(x1)} | 4 oracle outcomes, none covers the engine's -- nearest pay1[Forest#12:G Nykthos, Shrine to Nyx#35:C Forest#13:G Cavern of Souls#2:R(creature-only) keep-floating {C}] ; pay2[(no payment exists)]: Forest#13 tapped by oracle only; same core; float engine - oracle {C}; engine ended board=[Forest#12(T), Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35(T), Questing Beast#36, Cavern of Souls#2(T), Elder Gargaroth#8, Herald of Ilharg#24(new)] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Forest] float=- life=20 | board=[Forest#12, Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35, Questing Beast#36, Cavern of Souls#2, Elder Gargaroth#8] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Herald of Ilharg, Forest] float=- life=20",
+    "[mana-oracle] ORACLE-GAP seed=30012008 job=beasts@off__g12000 gi=8 T5 m1 plan={land=Forest + cast:Herald of Ilharg + companion:Kaheera, the Orphanguard} | 13 oracle outcomes, none covers the engine's -- nearest pay1[Forest#13:G Forest#15:G Cavern of Souls#2:R(creature-only) Nykthos, Shrine to Nyx#35:G] ; pay2[(float only)]: Forest#12 tapped by engine only; Forest#13 tapped by oracle only; Forest#15 tapped by oracle only; hand size differs; sideboard size differs; float engine - oracle {G}; engine ended board=[Forest#12(T), Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35(T), Questing Beast#36, Cavern of Souls#2(T), Elder Gargaroth#8, Forest#15(new), Herald of Ilharg#24(new)] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth] float=- life=20 | board=[Forest#12, Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35, Questing Beast#36, Cavern of Souls#2, Elder Gargaroth#8] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Herald of Ilharg, Forest] float=- life=20",
+    "[mana-oracle] ORACLE-GAP seed=30012008 job=beasts@off__g12000 gi=8 T5 m1 plan={land=Forest + cast:Herald of Ilharg + companion:Kaheera, the Orphanguard} | 13 oracle outcomes, none covers the engine's -- nearest pay1[Forest#13:G Forest#15:G Cavern of Souls#2:R(creature-only) Nykthos, Shrine to Nyx#35:G] ; pay2[(float only)]: Forest#12 tapped by engine only; Forest#13 tapped by oracle only; Forest#15 tapped by oracle only; hand size differs; sideboard size differs; float engine - oracle {G}; engine ended board=[Forest#12(T), Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35(T), Questing Beast#36, Cavern of Souls#2(T), Elder Gargaroth#8, Forest#15(new), Herald of Ilharg#24(new)] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth] float=- life=20 | board=[Forest#12, Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35, Questing Beast#36, Cavern of Souls#2, Elder Gargaroth#8] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Herald of Ilharg, Forest] float=- life=20",
+    "[mana-oracle] ORACLE-GAP seed=30012008 job=beasts@off__g12000 gi=8 T5 m1 plan={no land + cast:Herald of Ilharg + companion:Kaheera, the Orphanguard} | 5 oracle outcomes, none covers the engine's -- nearest pay1[Forest#12:G Nykthos, Shrine to Nyx#35:C Forest#13:G Cavern of Souls#2:R(creature-only) keep-floating {C}] ; pay2[(no payment exists)]: Forest#13 tapped by oracle only; same core; float engine - oracle {C}; engine ended board=[Forest#12(T), Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35(T), Questing Beast#36, Cavern of Souls#2(T), Elder Gargaroth#8, Herald of Ilharg#24(new)] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Forest] float=- life=20 | board=[Forest#12, Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35, Questing Beast#36, Cavern of Souls#2, Elder Gargaroth#8] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Herald of Ilharg, Forest] float=- life=20",
+    "[mana-oracle] ORACLE-GAP seed=30012008 job=beasts@off__g12000 gi=8 T5 m1 plan={no land + cast:Herald of Ilharg + companion:Kaheera, the Orphanguard} | 5 oracle outcomes, none covers the engine's -- nearest pay1[Forest#12:G Nykthos, Shrine to Nyx#35:C Forest#13:G Cavern of Souls#2:R(creature-only) keep-floating {C}] ; pay2[(no payment exists)]: Forest#13 tapped by oracle only; same core; float engine - oracle {C}; engine ended board=[Forest#12(T), Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35(T), Questing Beast#36, Cavern of Souls#2(T), Elder Gargaroth#8, Herald of Ilharg#24(new)] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Forest] float=- life=20 | board=[Forest#12, Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35, Questing Beast#36, Cavern of Souls#2, Elder Gargaroth#8] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Herald of Ilharg, Forest] float=- life=20",
+    "[mana-oracle] ORACLE-GAP seed=30012008 job=beasts@off__g12000 gi=8 T5 m1 plan={no land + cast:Herald of Ilharg + companion:Kaheera, the Orphanguard(x1)} | 4 oracle outcomes, none covers the engine's -- nearest pay1[Forest#12:G Nykthos, Shrine to Nyx#35:C Forest#13:G Cavern of Souls#2:R(creature-only) keep-floating {C}] ; pay2[(no payment exists)]: Forest#13 tapped by oracle only; same core; float engine - oracle {C}; engine ended board=[Forest#12(T), Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35(T), Questing Beast#36, Cavern of Souls#2(T), Elder Gargaroth#8, Herald of Ilharg#24(new)] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Forest] float=- life=20 | board=[Forest#12, Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35, Questing Beast#36, Cavern of Souls#2, Elder Gargaroth#8] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Herald of Ilharg, Forest] float=- life=20",
+    "[mana-oracle] ORACLE-GAP seed=30012008 job=beasts@off__g12000 gi=8 T5 m1 plan={no land + cast:Herald of Ilharg + companion:Kaheera, the Orphanguard(x1)} | 4 oracle outcomes, none covers the engine's -- nearest pay1[Forest#12:G Nykthos, Shrine to Nyx#35:C Forest#13:G Cavern of Souls#2:R(creature-only) keep-floating {C}] ; pay2[(no payment exists)]: Forest#13 tapped by oracle only; same core; float engine - oracle {C}; engine ended board=[Forest#12(T), Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35(T), Questing Beast#36, Cavern of Souls#2(T), Elder Gargaroth#8, Herald of Ilharg#24(new)] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Forest] float=- life=20 | board=[Forest#12, Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35, Questing Beast#36, Cavern of Souls#2, Elder Gargaroth#8] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Herald of Ilharg, Forest] float=- life=20",
+    "[mana-oracle] ORACLE-GAP seed=30012008 job=beasts@off__g12000 gi=8 T5 m1 plan={no land + cast:Herald of Ilharg + companion:Kaheera, the Orphanguard(x1)} | 4 oracle outcomes, none covers the engine's -- nearest pay1[Forest#12:G Nykthos, Shrine to Nyx#35:C Forest#13:G Cavern of Souls#2:R(creature-only) keep-floating {C}] ; pay2[(no payment exists)]: Forest#13 tapped by oracle only; same core; float engine - oracle {C}; engine ended board=[Forest#12(T), Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35(T), Questing Beast#36, Cavern of Souls#2(T), Elder Gargaroth#8, Herald of Ilharg#24(new)] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Forest] float=- life=20 | board=[Forest#12, Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35, Questing Beast#36, Cavern of Souls#2, Elder Gargaroth#8] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Herald of Ilharg, Forest] float=- life=20",
+    "[mana-oracle] ORACLE-GAP seed=30012008 job=beasts@off__g12000 gi=8 T5 m1 plan={no land + cast:Herald of Ilharg + companion:Kaheera, the Orphanguard(x1)} | 4 oracle outcomes, none covers the engine's -- nearest pay1[Forest#12:G Nykthos, Shrine to Nyx#35:C Forest#13:G Cavern of Souls#2:R(creature-only) keep-floating {C}] ; pay2[(no payment exists)]: Forest#13 tapped by oracle only; same core; float engine - oracle {C}; engine ended board=[Forest#12(T), Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35(T), Questing Beast#36, Cavern of Souls#2(T), Elder Gargaroth#8, Herald of Ilharg#24(new)] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Forest] float=- life=20 | board=[Forest#12, Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35, Questing Beast#36, Cavern of Souls#2, Elder Gargaroth#8] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Herald of Ilharg, Forest] float=- life=20",
+    "[mana-oracle] ORACLE-GAP seed=30012008 job=beasts@off__g12000 gi=8 T5 m1 plan={no land + cast:Herald of Ilharg + companion:Kaheera, the Orphanguard(x1)} | 4 oracle outcomes, none covers the engine's -- nearest pay1[Forest#12:G Nykthos, Shrine to Nyx#35:C Forest#13:G Cavern of Souls#2:R(creature-only) keep-floating {C}] ; pay2[(no payment exists)]: Forest#13 tapped by oracle only; same core; float engine - oracle {C}; engine ended board=[Forest#12(T), Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35(T), Questing Beast#36, Cavern of Souls#2(T), Elder Gargaroth#8, Herald of Ilharg#24(new)] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Forest] float=- life=20 | board=[Forest#12, Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35, Questing Beast#36, Cavern of Souls#2, Elder Gargaroth#8] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Herald of Ilharg, Forest] float=- life=20",
+    "[mana-oracle] ORACLE-GAP seed=30012008 job=beasts@off__g12000 gi=8 T5 m1 plan={land=Forest + cast:Herald of Ilharg + companion:Kaheera, the Orphanguard} | 13 oracle outcomes, none covers the engine's -- nearest pay1[Forest#13:G Forest#15:G Cavern of Souls#2:R(creature-only) Nykthos, Shrine to Nyx#35:G] ; pay2[(float only)]: Forest#12 tapped by engine only; Forest#13 tapped by oracle only; Forest#15 tapped by oracle only; hand size differs; sideboard size differs; float engine - oracle {G}; engine ended board=[Forest#12(T), Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35(T), Questing Beast#36, Cavern of Souls#2(T), Elder Gargaroth#8, Forest#15(new), Herald of Ilharg#24(new)] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth] float=- life=20 | board=[Forest#12, Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35, Questing Beast#36, Cavern of Souls#2, Elder Gargaroth#8] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Herald of Ilharg, Forest] float=- life=20",
+    "[mana-oracle] ORACLE-GAP seed=30012008 job=beasts@off__g12000 gi=8 T5 m1 plan={land=Forest + cast:Herald of Ilharg + companion:Kaheera, the Orphanguard} | 13 oracle outcomes, none covers the engine's -- nearest pay1[Forest#13:G Forest#15:G Cavern of Souls#2:R(creature-only) Nykthos, Shrine to Nyx#35:G] ; pay2[(float only)]: Forest#12 tapped by engine only; Forest#13 tapped by oracle only; Forest#15 tapped by oracle only; hand size differs; sideboard size differs; float engine - oracle {G}; engine ended board=[Forest#12(T), Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35(T), Questing Beast#36, Cavern of Souls#2(T), Elder Gargaroth#8, Forest#15(new), Herald of Ilharg#24(new)] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth] float=- life=20 | board=[Forest#12, Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35, Questing Beast#36, Cavern of Souls#2, Elder Gargaroth#8] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Herald of Ilharg, Forest] float=- life=20",
+    "[mana-oracle] ORACLE-GAP seed=30012008 job=beasts@off__g12000 gi=8 T5 m1 plan={land=Forest + cast:Herald of Ilharg + companion:Kaheera, the Orphanguard} | 13 oracle outcomes, none covers the engine's -- nearest pay1[Forest#13:G Forest#15:G Cavern of Souls#2:R(creature-only) Nykthos, Shrine to Nyx#35:G] ; pay2[(float only)]: Forest#12 tapped by engine only; Forest#13 tapped by oracle only; Forest#15 tapped by oracle only; hand size differs; sideboard size differs; float engine - oracle {G}; engine ended board=[Forest#12(T), Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35(T), Questing Beast#36, Cavern of Souls#2(T), Elder Gargaroth#8, Forest#15(new), Herald of Ilharg#24(new)] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth] float=- life=20 | board=[Forest#12, Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35, Questing Beast#36, Cavern of Souls#2, Elder Gargaroth#8] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Herald of Ilharg, Forest] float=- life=20",
+    "[mana-oracle] ORACLE-GAP seed=30012008 job=beasts@off__g12000 gi=8 T5 m1 plan={land=Forest + cast:Herald of Ilharg + companion:Kaheera, the Orphanguard} | 13 oracle outcomes, none covers the engine's -- nearest pay1[Forest#13:G Forest#15:G Cavern of Souls#2:R(creature-only) Nykthos, Shrine to Nyx#35:G] ; pay2[(float only)]: Forest#12 tapped by engine only; Forest#13 tapped by oracle only; Forest#15 tapped by oracle only; hand size differs; sideboard size differs; float engine - oracle {G}; engine ended board=[Forest#12(T), Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35(T), Questing Beast#36, Cavern of Souls#2(T), Elder Gargaroth#8, Forest#15(new), Herald of Ilharg#24(new)] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth] float=- life=20 | board=[Forest#12, Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35, Questing Beast#36, Cavern of Souls#2, Elder Gargaroth#8] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Herald of Ilharg, Forest] float=- life=20",
+    "[mana-oracle] ORACLE-GAP seed=30012008 job=beasts@off__g12000 gi=8 T5 m1 plan={land=Forest + cast:Herald of Ilharg + companion:Kaheera, the Orphanguard} | 13 oracle outcomes, none covers the engine's -- nearest pay1[Forest#13:G Forest#15:G Cavern of Souls#2:R(creature-only) Nykthos, Shrine to Nyx#35:G] ; pay2[(float only)]: Forest#12 tapped by engine only; Forest#13 tapped by oracle only; Forest#15 tapped by oracle only; hand size differs; sideboard size differs; float engine - oracle {G}; engine ended board=[Forest#12(T), Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35(T), Questing Beast#36, Cavern of Souls#2(T), Elder Gargaroth#8, Forest#15(new), Herald of Ilharg#24(new)] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth] float=- life=20 | board=[Forest#12, Utopia Sprawl#45@12, Forest#13, Garruk's Harbinger#18, Nykthos, Shrine to Nyx#35, Questing Beast#36, Cavern of Souls#2, Elder Gargaroth#8] hand=[Craterhoof Behemoth, Garruk's Packleader, Elder Gargaroth, Herald of Ilharg, Forest] float=- life=20",
+    "[mana-oracle] APPLY-DROP seed=30005001 job=merfolk_turns@off__g5000 gi=1 T4 m1 plan={land=Rogue's Passage + cast:Deeproot Pilgrimage + cast:Tidal Warrior + cast:Stonybrook Banneret} | engine dropped [cast Deeproot Pilgrimage]; every action pays with pay1[Island#24:U] ; pay2[Island#23:U Rogue's Passage#35:C Three Tree City#52:U] ; pay3[(float only)] ; pay4[(float only)], reaching a board the menu's other order of these actions does not (1/1 Merfolk Token#1000 only in oracle; float engine - oracle -) || ROLLBACK depth3+: keep the engine's first 0 mana decisions, re-make the rest (decision #5 is the payment that failed) and every action pays: pay1[Island#24:U] ; pay2[Island#23:U Rogue's Passage#35:C Three Tree City#52:U] ; pay3[(float only)] ; pay4[(float only)]; MTG_PAY_ROLLBACK (forced on) does not recover it | board=[Island#24, Rishadan Dockhand#31, Three Tree City#52, Stonybrook Banneret#49, Island#23, Emperor Mihail II#9] hand=[Deeproot Pilgrimage, Merfolk Sovereign, Tidal Warrior, Rogue's Passage] float=- life=20",
+    "[mana-oracle] APPLY-DROP seed=30005001 job=merfolk_turns@augideal__g5000 gi=1 T4 m1 plan={land=Rogue's Passage + cast:Deeproot Pilgrimage + cast:Tidal Warrior + cast:Stonybrook Banneret} | engine dropped [cast Deeproot Pilgrimage]; every action pays with pay1[Island#24:U] ; pay2[Island#23:U Rogue's Passage#35:C Three Tree City#52:U] ; pay3[(float only)] ; pay4[(float only)], reaching a board the menu's other order of these actions does not (1/1 Merfolk Token#1000 only in oracle; float engine - oracle -) || ROLLBACK depth3+: keep the engine's first 0 mana decisions, re-make the rest (decision #5 is the payment that failed) and every action pays: pay1[Island#24:U] ; pay2[Island#23:U Rogue's Passage#35:C Three Tree City#52:U] ; pay3[(float only)] ; pay4[(float only)]; MTG_PAY_ROLLBACK (forced on) does not recover it | board=[Island#24, Rishadan Dockhand#31, Three Tree City#52, Stonybrook Banneret#49, Island#23, Emperor Mihail II#9] hand=[Deeproot Pilgrimage, Merfolk Sovereign, Tidal Warrior, Rogue's Passage] float=- life=20",
+    "[mana-oracle] APPLY-DROP seed=30005001 job=merfolk_turns@augnative__g5000 gi=1 T4 m1 plan={land=Rogue's Passage + cast:Deeproot Pilgrimage + cast:Tidal Warrior + cast:Stonybrook Banneret} | engine dropped [cast Deeproot Pilgrimage]; every action pays with pay1[Island#24:U] ; pay2[Island#23:U Rogue's Passage#35:C Three Tree City#52:U] ; pay3[(float only)] ; pay4[(float only)], reaching a board the menu's other order of these actions does not (1/1 Merfolk Token#1000 only in oracle; float engine - oracle -) || ROLLBACK depth3+: keep the engine's first 0 mana decisions, re-make the rest (decision #5 is the payment that failed) and every action pays: pay1[Island#24:U] ; pay2[Island#23:U Rogue's Passage#35:C Three Tree City#52:U] ; pay3[(float only)] ; pay4[(float only)]; MTG_PAY_ROLLBACK (forced on) does not recover it | board=[Island#24, Rishadan Dockhand#31, Three Tree City#52, Stonybrook Banneret#49, Island#23, Emperor Mihail II#9] hand=[Deeproot Pilgrimage, Merfolk Sovereign, Tidal Warrior, Rogue's Passage] float=- life=20",
+    "[mana-oracle] ENUM-GAP seed=30145005 job=goblins@off__g145000 gi=5 T3 m1 plan={land=Mountain + cast:Siege-Gang Commander + cast:Goblin Matron + cast:Muxus, Goblin Grandee + sac:Skirk Prospector} | a mana gate kept this plan off the menu, but it pays every action with pay1[Cavern of Souls#3:C Mountain#24:R Mountain#29:R] ; pay2[1/1 Goblin Token#1003:R(eat) 1/1 Goblin Token#1004:R(eat)] ; pay3[Goblin Warchief#19:R(eat) Siege-Gang Commander#52:R(eat) 1/1 Goblin Token#1005:R(eat) Goblin Matron#13:R(eat) Skirk Prospector#56:R(eat)] | board=[Cavern of Souls#3, Mountain#24, Skirk Prospector#56, Rundvelt Hordemaster#49, Goblin Chieftain#5, Goblin Warchief#19] hand=[Siege-Gang Commander, Goblin Matron, Muxus, Goblin Grandee, Mountain] float=- life=20",
+    "[mana-oracle] ENUM-GAP seed=30145005 job=goblins@off__g145000 gi=5 T3 m1 plan={no land + cast:Siege-Gang Commander + cast:Goblin Matron + cast:Muxus, Goblin Grandee + sac:Skirk Prospector} | a mana gate kept this plan off the menu, but it pays every action with pay1[Cavern of Souls#3:C Mountain#24:R Goblin Chieftain#5:R(eat)] ; pay2[1/1 Goblin Token#1003:R(eat) 1/1 Goblin Token#1004:R(eat)] ; pay3[Goblin Warchief#19:R(eat) Siege-Gang Commander#52:R(eat) 1/1 Goblin Token#1005:R(eat) Goblin Matron#13:R(eat) Skirk Prospector#56:R(eat)] | board=[Cavern of Souls#3, Mountain#24, Skirk Prospector#56, Rundvelt Hordemaster#49, Goblin Chieftain#5, Goblin Warchief#19] hand=[Siege-Gang Commander, Goblin Matron, Muxus, Goblin Grandee, Mountain] float=- life=20",
+    "[mana-oracle] ENUM-GAP seed=30145005 job=goblins@off__g145000 gi=5 T3 m1 plan={land=Mountain + cast:Siege-Gang Commander + cast:Muxus, Goblin Grandee + sac:Skirk Prospector} | a mana gate kept this plan off the menu, but it pays every action with pay1[Cavern of Souls#3:C Mountain#24:R Mountain#29:R] ; pay2[Siege-Gang Commander#52:R(eat) 1/1 Goblin Token#1003:R(eat) 1/1 Goblin Token#1004:R(eat) 1/1 Goblin Token#1005:R(eat) Skirk Prospector#56:R(eat)] | board=[Cavern of Souls#3, Mountain#24, Skirk Prospector#56, Rundvelt Hordemaster#49, Goblin Chieftain#5, Goblin Warchief#19] hand=[Siege-Gang Commander, Goblin Matron, Muxus, Goblin Grandee, Mountain] float=- life=20",
+    "[mana-oracle] ENUM-GAP seed=30145005 job=goblins@off__g145000 gi=5 T3 m1 plan={land=Mountain + cast:Goblin Matron + cast:Muxus, Goblin Grandee + sac:Skirk Prospector} | a mana gate kept this plan off the menu, but it pays every action with pay1[Mountain#29:R] ; pay2[Mountain#24:R Goblin Chieftain#5:R(eat) Goblin Warchief#19:R(eat) Goblin Matron#13:R(eat) Skirk Prospector#56:R(eat)] | board=[Cavern of Souls#3, Mountain#24, Skirk Prospector#56, Rundvelt Hordemaster#49, Goblin Chieftain#5, Goblin Warchief#19] hand=[Siege-Gang Commander, Goblin Matron, Muxus, Goblin Grandee, Mountain] float=- life=20",
+    "[mana-oracle] ENUM-GAP seed=30145005 job=goblins@off__g145000 gi=5 T3 m1 plan={no land + cast:Goblin Matron + cast:Muxus, Goblin Grandee + sac:Skirk Prospector} | a mana gate kept this plan off the menu, but it pays every action with pay1[Mountain#24:R] ; pay2[Cavern of Souls#3:C Goblin Chieftain#5:R(eat) Goblin Warchief#19:R(eat) Goblin Matron#13:R(eat) Skirk Prospector#56:R(eat)] | board=[Cavern of Souls#3, Mountain#24, Skirk Prospector#56, Rundvelt Hordemaster#49, Goblin Chieftain#5, Goblin Warchief#19] hand=[Siege-Gang Commander, Goblin Matron, Muxus, Goblin Grandee, Mountain] float=- life=20",
+    "[mana-oracle] ENUM-GAP seed=30145005 job=goblins@augideal__g145000 gi=5 T3 m1 plan={land=Mountain + cast:Siege-Gang Commander + cast:Goblin Matron + cast:Muxus, Goblin Grandee + sac:Skirk Prospector} | a mana gate kept this plan off the menu, but it pays every action with pay1[Cavern of Souls#3:C Mountain#24:R Mountain#29:R] ; pay2[1/1 Goblin Token#1003:R(eat) 1/1 Goblin Token#1004:R(eat)] ; pay3[Goblin Warchief#19:R(eat) Siege-Gang Commander#52:R(eat) 1/1 Goblin Token#1005:R(eat) Goblin Matron#13:R(eat) Skirk Prospector#56:R(eat)] | board=[Cavern of Souls#3, Mountain#24, Skirk Prospector#56, Rundvelt Hordemaster#49, Goblin Chieftain#5, Goblin Warchief#19] hand=[Siege-Gang Commander, Goblin Matron, Muxus, Goblin Grandee, Mountain] float=- life=20",
+    "[mana-oracle] ENUM-GAP seed=30145005 job=goblins@augideal__g145000 gi=5 T3 m1 plan={no land + cast:Siege-Gang Commander + cast:Goblin Matron + cast:Muxus, Goblin Grandee + sac:Skirk Prospector} | a mana gate kept this plan off the menu, but it pays every action with pay1[Cavern of Souls#3:C Mountain#24:R Goblin Chieftain#5:R(eat)] ; pay2[1/1 Goblin Token#1003:R(eat) 1/1 Goblin Token#1004:R(eat)] ; pay3[Goblin Warchief#19:R(eat) Siege-Gang Commander#52:R(eat) 1/1 Goblin Token#1005:R(eat) Goblin Matron#13:R(eat) Skirk Prospector#56:R(eat)] | board=[Cavern of Souls#3, Mountain#24, Skirk Prospector#56, Rundvelt Hordemaster#49, Goblin Chieftain#5, Goblin Warchief#19] hand=[Siege-Gang Commander, Goblin Matron, Muxus, Goblin Grandee, Mountain] float=- life=20",
+    "[mana-oracle] ENUM-GAP seed=30145005 job=goblins@augideal__g145000 gi=5 T3 m1 plan={land=Mountain + cast:Siege-Gang Commander + cast:Muxus, Goblin Grandee + sac:Skirk Prospector} | a mana gate kept this plan off the menu, but it pays every action with pay1[Cavern of Souls#3:C Mountain#24:R Mountain#29:R] ; pay2[Siege-Gang Commander#52:R(eat) 1/1 Goblin Token#1003:R(eat) 1/1 Goblin Token#1004:R(eat) 1/1 Goblin Token#1005:R(eat) Skirk Prospector#56:R(eat)] | board=[Cavern of Souls#3, Mountain#24, Skirk Prospector#56, Rundvelt Hordemaster#49, Goblin Chieftain#5, Goblin Warchief#19] hand=[Siege-Gang Commander, Goblin Matron, Muxus, Goblin Grandee, Mountain] float=- life=20",
+    "[mana-oracle] ENUM-GAP seed=30145005 job=goblins@augideal__g145000 gi=5 T3 m1 plan={land=Mountain + cast:Goblin Matron + cast:Muxus, Goblin Grandee + sac:Skirk Prospector} | a mana gate kept this plan off the menu, but it pays every action with pay1[Mountain#29:R] ; pay2[Mountain#24:R Goblin Chieftain#5:R(eat) Goblin Warchief#19:R(eat) Goblin Matron#13:R(eat) Skirk Prospector#56:R(eat)] | board=[Cavern of Souls#3, Mountain#24, Skirk Prospector#56, Rundvelt Hordemaster#49, Goblin Chieftain#5, Goblin Warchief#19] hand=[Siege-Gang Commander, Goblin Matron, Muxus, Goblin Grandee, Mountain] float=- life=20",
+    "[mana-oracle] ENUM-GAP seed=30145005 job=goblins@augideal__g145000 gi=5 T3 m1 plan={no land + cast:Goblin Matron + cast:Muxus, Goblin Grandee + sac:Skirk Prospector} | a mana gate kept this plan off the menu, but it pays every action with pay1[Mountain#24:R] ; pay2[Cavern of Souls#3:C Goblin Chieftain#5:R(eat) Goblin Warchief#19:R(eat) Goblin Matron#13:R(eat) Skirk Prospector#56:R(eat)] | board=[Cavern of Souls#3, Mountain#24, Skirk Prospector#56, Rundvelt Hordemaster#49, Goblin Chieftain#5, Goblin Warchief#19] hand=[Siege-Gang Commander, Goblin Matron, Muxus, Goblin Grandee, Mountain] float=- life=20",
+    "[mana-oracle] ENUM-GAP seed=30145005 job=goblins@augnative__g145000 gi=5 T3 m1 plan={land=Mountain + cast:Siege-Gang Commander + cast:Goblin Matron + cast:Muxus, Goblin Grandee + sac:Skirk Prospector} | a mana gate kept this plan off the menu, but it pays every action with pay1[Cavern of Souls#3:C Mountain#24:R Mountain#29:R] ; pay2[1/1 Goblin Token#1003:R(eat) 1/1 Goblin Token#1004:R(eat)] ; pay3[Goblin Warchief#19:R(eat) Siege-Gang Commander#52:R(eat) 1/1 Goblin Token#1005:R(eat) Goblin Matron#13:R(eat) Skirk Prospector#56:R(eat)] | board=[Cavern of Souls#3, Mountain#24, Skirk Prospector#56, Rundvelt Hordemaster#49, Goblin Chieftain#5, Goblin Warchief#19] hand=[Siege-Gang Commander, Goblin Matron, Muxus, Goblin Grandee, Mountain] float=- life=20",
+    "[mana-oracle] ENUM-GAP seed=30145005 job=goblins@augnative__g145000 gi=5 T3 m1 plan={no land + cast:Siege-Gang Commander + cast:Goblin Matron + cast:Muxus, Goblin Grandee + sac:Skirk Prospector} | a mana gate kept this plan off the menu, but it pays every action with pay1[Cavern of Souls#3:C Mountain#24:R Goblin Chieftain#5:R(eat)] ; pay2[1/1 Goblin Token#1003:R(eat) 1/1 Goblin Token#1004:R(eat)] ; pay3[Goblin Warchief#19:R(eat) Siege-Gang Commander#52:R(eat) 1/1 Goblin Token#1005:R(eat) Goblin Matron#13:R(eat) Skirk Prospector#56:R(eat)] | board=[Cavern of Souls#3, Mountain#24, Skirk Prospector#56, Rundvelt Hordemaster#49, Goblin Chieftain#5, Goblin Warchief#19] hand=[Siege-Gang Commander, Goblin Matron, Muxus, Goblin Grandee, Mountain] float=- life=20",
+    "[mana-oracle] ENUM-GAP seed=30145005 job=goblins@augnative__g145000 gi=5 T3 m1 plan={land=Mountain + cast:Siege-Gang Commander + cast:Muxus, Goblin Grandee + sac:Skirk Prospector} | a mana gate kept this plan off the menu, but it pays every action with pay1[Cavern of Souls#3:C Mountain#24:R Mountain#29:R] ; pay2[Siege-Gang Commander#52:R(eat) 1/1 Goblin Token#1003:R(eat) 1/1 Goblin Token#1004:R(eat) 1/1 Goblin Token#1005:R(eat) Skirk Prospector#56:R(eat)] | board=[Cavern of Souls#3, Mountain#24, Skirk Prospector#56, Rundvelt Hordemaster#49, Goblin Chieftain#5, Goblin Warchief#19] hand=[Siege-Gang Commander, Goblin Matron, Muxus, Goblin Grandee, Mountain] float=- life=20",
+    "[mana-oracle] ENUM-GAP seed=30145005 job=goblins@augnative__g145000 gi=5 T3 m1 plan={land=Mountain + cast:Goblin Matron + cast:Muxus, Goblin Grandee + sac:Skirk Prospector} | a mana gate kept this plan off the menu, but it pays every action with pay1[Mountain#29:R] ; pay2[Mountain#24:R Goblin Chieftain#5:R(eat) Goblin Warchief#19:R(eat) Goblin Matron#13:R(eat) Skirk Prospector#56:R(eat)] | board=[Cavern of Souls#3, Mountain#24, Skirk Prospector#56, Rundvelt Hordemaster#49, Goblin Chieftain#5, Goblin Warchief#19] hand=[Siege-Gang Commander, Goblin Matron, Muxus, Goblin Grandee, Mountain] float=- life=20",
+    "[mana-oracle] ENUM-GAP seed=30145005 job=goblins@augnative__g145000 gi=5 T3 m1 plan={no land + cast:Goblin Matron + cast:Muxus, Goblin Grandee + sac:Skirk Prospector} | a mana gate kept this plan off the menu, but it pays every action with pay1[Mountain#24:R] ; pay2[Cavern of Souls#3:C Goblin Chieftain#5:R(eat) Goblin Warchief#19:R(eat) Goblin Matron#13:R(eat) Skirk Prospector#56:R(eat)] | board=[Cavern of Souls#3, Mountain#24, Skirk Prospector#56, Rundvelt Hordemaster#49, Goblin Chieftain#5, Goblin Warchief#19] hand=[Siege-Gang Commander, Goblin Matron, Muxus, Goblin Grandee, Mountain] float=- life=20",
+    "[mana-oracle] CAPPED seed=30005001 job=maze_s_end@off__g5001 gi=0 T6 m1 plan={no land + cast:Amulet of Vigor + act:Maze's End(x5)} | payment search hit the oracle's board memory budget (MTG_MANA_ORACLE_BOARD_MB=768); the complete side is partial for this plan | board=[Sea Gate#50, Cliffgate#16, Manabond#39, Gond Gate#28, The Black Gate#59, Basilisk Gate#8, Gond Gate#29, Baldur's Gate#7, Sea Gate#51, Citadel Gate#15, Maze's End#43, Planar Nexus#48] hand=[Amulet of Vigor] float=- life=20",
+    "[mana-oracle] CAPPED seed=30005001 job=maze_s_end@augideal__g5001 gi=0 T6 m1 plan={no land + cast:Amulet of Vigor + act:Maze's End(x5)} | payment search hit the oracle's board memory budget (MTG_MANA_ORACLE_BOARD_MB=768); the complete side is partial for this plan | board=[Sea Gate#50, Cliffgate#16, Manabond#39, Gond Gate#28, The Black Gate#59, Basilisk Gate#8, Gond Gate#29, Baldur's Gate#7, Sea Gate#51, Citadel Gate#15, Maze's End#43, Planar Nexus#48] hand=[Amulet of Vigor] float=- life=20",
+    "[mana-oracle] CAPPED seed=30005001 job=maze_s_end@augnative__g5001 gi=0 T6 m1 plan={no land + cast:Amulet of Vigor + act:Maze's End(x5)} | payment search hit the oracle's board memory budget (MTG_MANA_ORACLE_BOARD_MB=768); the complete side is partial for this plan | board=[Sea Gate#50, Cliffgate#16, Manabond#39, Gond Gate#28, The Black Gate#59, Basilisk Gate#8, Gond Gate#29, Baldur's Gate#7, Sea Gate#51, Citadel Gate#15, Maze's End#43, Planar Nexus#48] hand=[Amulet of Vigor] float=- life=20"
+  ],
+  "global_summary": [
+    "=== MANA ORACLE: decisions=801 plans=18023 skipped=0 applies=1849628 frontiers=674105 pruned=166660 options=2057081 engine_drops=2491 gate_rejects=22327(checked 22327, skipped 0) MISS=20 ORACLE-GAP=285 UNMODELED=0 CAPPED=3 ms=211549 ===",
+    "=== MANA ORACLE classes: ORACLE-GAP=285 ENUM-GAP=17 APPLY-DROP=3 PHANTOM=1055 DOMINATED-LAND=1297 CONTINUATION-DIFFERS=1310 DROP-COVERED=381 CAPPED=3 ==="
+  ],
+  "per_job_oracle_gap_caveat": "Level1 prints only first25 flags per class globally: unprinted per-job ORACLE-GAP counts are unknown, not zero. All17 ENUM,3 APPLY and3 CAPPED flags are printed and match global totals.",
+  "same_global_class_counts_as243": true
+}

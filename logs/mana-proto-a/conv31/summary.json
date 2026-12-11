@@ -1,0 +1,412 @@
+{
+  "session": 91316,
+  "driver_rc": 0,
+  "engine_rc": 0,
+  "jobs": 140,
+  "games": 1126,
+  "no_observed_issue": {
+    "off": 56,
+    "augideal": 57
+  },
+  "totals": {
+    "off": {
+      "ORACLE-GAP": 109,
+      "ENUM-GAP": 25,
+      "APPLY-DROP-ORDER": 4,
+      "DOMINATED-CREATURE": 3,
+      "UNMODELED": 68,
+      "CAPPED": 1,
+      "APPLY-DROP": 7,
+      "DOMINATED-HASTE": 4
+    },
+    "augideal": {
+      "ORACLE-GAP": 109,
+      "APPLY-DROP-ORDER": 4,
+      "DOMINATED-CREATURE": 3,
+      "ENUM-GAP": 23,
+      "UNMODELED": 68,
+      "CAPPED": 1,
+      "APPLY-DROP": 1,
+      "DOMINATED-HASTE": 4
+    }
+  },
+  "decks": {
+    "1_drop_burn": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "angels": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "anti_lifegain": {
+      "games": 10,
+      "off": {
+        "ORACLE-GAP": 8
+      },
+      "augideal": {
+        "ORACLE-GAP": 8
+      }
+    },
+    "auras": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "beasts": {
+      "games": 10,
+      "off": {
+        "ENUM-GAP": 2,
+        "ORACLE-GAP": 43
+      },
+      "augideal": {
+        "ORACLE-GAP": 43
+      }
+    },
+    "black_drain": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "blood_sun": {
+      "games": 2,
+      "off": {},
+      "augideal": {}
+    },
+    "boars": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "breaching_dragonstorm": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "bruna": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "burn": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "clerics": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "colossus_hammer": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "creature_burn": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "creature_giving": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "critter_lifegain": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "dragons": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "dragonstorm": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "elves": {
+      "games": 2,
+      "off": {
+        "APPLY-DROP-ORDER": 3,
+        "DOMINATED-CREATURE": 3
+      },
+      "augideal": {
+        "APPLY-DROP-ORDER": 3,
+        "DOMINATED-CREATURE": 3
+      }
+    },
+    "five_colour": {
+      "games": 2,
+      "off": {},
+      "augideal": {}
+    },
+    "fluctuator": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "fungus": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "giants": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "goblins": {
+      "games": 10,
+      "off": {
+        "ENUM-GAP": 5
+      },
+      "augideal": {
+        "ENUM-GAP": 5
+      }
+    },
+    "gods": {
+      "games": 2,
+      "off": {},
+      "augideal": {}
+    },
+    "hinata": {
+      "games": 2,
+      "off": {
+        "UNMODELED": 68
+      },
+      "augideal": {
+        "UNMODELED": 68
+      }
+    },
+    "hydras": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "jumbo_cactuar": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "kithkin": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "kitty_equipment": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "knights": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "landfall": {
+      "games": 6,
+      "off": {},
+      "augideal": {}
+    },
+    "landfall_elementals": {
+      "games": 4,
+      "off": {},
+      "augideal": {}
+    },
+    "lifegain_heliod_combo": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "martyr_lifegain": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "maze_s_end": {
+      "games": 2,
+      "off": {
+        "CAPPED": 1
+      },
+      "augideal": {
+        "CAPPED": 1
+      }
+    },
+    "melira_pod": {
+      "games": 6,
+      "off": {},
+      "augideal": {}
+    },
+    "merfolk": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "merfolk_turns": {
+      "games": 10,
+      "off": {
+        "ORACLE-GAP": 52,
+        "APPLY-DROP": 1
+      },
+      "augideal": {
+        "ORACLE-GAP": 52,
+        "APPLY-DROP": 1
+      }
+    },
+    "midrange_burn": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "mill": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "minotaur": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "mirrorwing_dragon": {
+      "games": 9,
+      "off": {
+        "ENUM-GAP": 18,
+        "ORACLE-GAP": 6,
+        "APPLY-DROP-ORDER": 1
+      },
+      "augideal": {
+        "ENUM-GAP": 18,
+        "ORACLE-GAP": 6,
+        "APPLY-DROP-ORDER": 1
+      }
+    },
+    "modern_rw_burn": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "morph": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "nivmizzetcombo": {
+      "games": 2,
+      "off": {
+        "DOMINATED-HASTE": 4
+      },
+      "augideal": {
+        "DOMINATED-HASTE": 4
+      }
+    },
+    "pirates": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "prevent_damage": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "red_elementals": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "sea_creatures": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "selesnya_lifegain": {
+      "games": 4,
+      "off": {},
+      "augideal": {}
+    },
+    "shadowborn_apostle": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "slivers": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "snow": {
+      "games": 2,
+      "off": {},
+      "augideal": {}
+    },
+    "soldiers": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "spirits": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "stompy_surprise": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "storage_lands": {
+      "games": 5,
+      "off": {},
+      "augideal": {}
+    },
+    "stuffy_doll": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "treasure_hunt": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "treefolk": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "unpredictable_cyclone": {
+      "games": 3,
+      "off": {
+        "APPLY-DROP": 6
+      },
+      "augideal": {}
+    },
+    "vampires": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "white_knights": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "worldfire": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    },
+    "zombies": {
+      "games": 10,
+      "off": {},
+      "augideal": {}
+    }
+  }
+}

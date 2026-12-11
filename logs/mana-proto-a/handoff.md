@@ -1,5 +1,97 @@
 # Prototype A (resource-time solver) -- handoff 3, 2026-12-10
 
+## Session 34 validated checkpoint — whole69 quality active, not ready for adoption
+
+- Goal ACTIVE. No adoption/default/budget/GT/ledger/reference edits. Current source
+  e17abf3a804e44dd8079d5d103b26f06c0ea4236, src12160f3d422f375d24a25e07ef8078a3997ddf0d.
+  Engine source matchesb723/i54; e17 adds only native Elves fixture + optional
+  canonical-registry `--decks ledger` driver population. Prior source commits:
+  9242native5providers, f3a8OR-subtype reducer, b723Treefolk sixthprovider.
+- Frozen s8/mtg-i54 SHA b933d62dc76fd8fb356da428ef58902a93ec6d9ef2994d989bc8c676e480a7ca.
+  i52/i53 and their metadata remain preserved. Build255 own62597rc0 at32/cap40/
+  heavylock/build.sh. Selected56/1559 passes. Full255 own46636rc0 passes4820/
+  3853811. Build263 own54168rc0 unit-only, native strategy19asserts pass; final
+  full263 own95506rc0 passes4821/3853830. No engine source change since255.
+  Identity259 own7374rc0:96games6jobs allmean/digest/work match101. Script pycompile
+  and oldreport240 replay byte-identical; ledger69 paths/names verified unique.
+- Native-tail DEFAULT OFF is provider-owned in Beasts/Goblins/Mirror/Merfolk/Maze/
+  Treefolk. Four actual beyond-horizon scopes suppress A generation ONLY. Current
+  search, actuald0runner and certificate payment retain A. CommonBuildSimKeyBase
+  tags activecontext; nestedrestore and strict/bothSAFE current witness tested.
+  Initial237helper compilefailure fixed/rebuilt; all controls in tail237.json.
+- Quality240 own67840rc0 DONE15k/15jobs: native EVERYoldengine win turn in all5000
+  pairs, though31fp move. 8000off/fullA fourdeckcontrols match217wt/fp. Ideal/native
+  CPUoverhead%:Beasts74.7/15.6,Goblins46.3/51.0,Merfolk29.9/3.2,Maze17.8/8.8,
+  Mirror33.0/23.9. Native givesbackBeasts955409gain, fixesMaze955612/Mirror955701.
+  Fresh244 own21695rc0 DONE10k/10jobs/975000: ONLYBeasts975456T5->4, no losses;
+  off/native meansBeasts4.965/4.964,othersidentical. CPU+13.8/28.7/3.3/4.7/23.7%.
+- Treefolk257 own78169rc0 DONE3k: off/fullA controls matchi53, native EXACTLYoff
+  wt/fp/work on1000seeds975000, restoring3losses andgivingback3gains. CPU+11.5%
+  versusfullA39.7%. Fresh258 own50451rc0 DONE2k/985000: everywt/fp sameoff5.216,
+  work-4/11.9M,CPU+1.2%. These samples do NOT establish69deckquality.
+- OR-reducer f3 port: native engine matches either subtype ONCE; A previously
+  rejected. Red246rc1:66/74asserts,all5nativeoutcomescorrect. Positive Merfolk-only/
+  Wizard-only/both, negative double-discount/neither. Selected/full pass. No new
+  choices/DFS/cast permutation. Treefolk/Merfolk only lists affected. Quality250
+  own67692rc0 DONE6k: Merfolkoff/native5.489,fullA5.487(twofaster), native everywt/fp
+  samei52native. NewTreefolkfullA3faster/3slower(net0), resolved bynative policy in257.
+  PriorTreefolk248 own30382rc0 DONE3k wasidenticalacrossarms. reducer247.json.
+- Final checked260 own49494rc0 DONE18jobs/126games,32/cap40,oracle2+allchecks.
+  Board/key/prefilter0. ENUM17=offBeasts2+Goblins5each,APPLY3=Merfolk1each,
+  CAPPED3=Maze1each; Beasts43/Merfolk52ORACLEeacharm. Treefolknoneall3arms.
+  BothBeastsactualmenu recoveries retained. Earlier243/249sameknowncounts; level1
+  onlyfirst25globalflags there, missingperjobORACLEcountsUNKNOWN, not0. tail260.json.
+- Retained-alternative evidence: Goblin245 own51211rc0 exactT3board, redesignoff,
+  winsT3 viaMountain29/stagedKing8/Prospector57,24damage17->-7. FiveT3chains cannot
+  improveearliestturn; no sourcebirthdevelopment solelyforthem. Earlier30145054T2
+  separatelyrecoveredbyfodderport. Elves261 shadowrc0 givesstrictpassingcertsfor
+  all3orderingreports. Ordinary262rc0 alreadywinsT4, actualT3twoClancallers+Llanowar.
+  Native263 independently proves oldmenu/ordinarypayment/nextturnShepherdlethal
+  from20 withoutdraw/land. ThreeT3alternativeorders cannotkillT3(sickbodies/nohaste);
+  samegame's3T4dominance reports cannotbeatretainedT4kill. No prune/allowance/ledger
+  waiver; rawlegalwitnesses remain. See strategicexclusions/report39,42 andmetadata.
+- Beasts freshgain252 old64932/new45297rc0: shippedprofile5->4, no nonconv/FDflags.
+  T2Sprawl+Warchief insteadholding. Oracle253 own39212rc0 haszeroissuesbotharms,
+  so NOTcreditedasnewT2mana omission. Currentmechanicrecoveries are separateBeasts
+  census/menu witnesses. Traces/frames/provenance are retained.
+- Merfolk254 shadowrc0,78records: its old-admitted target remainsUnmodeled afterOR
+  port,scaledproof asks extra{1}{U} pastscriptend;oraclecertpasses. It's BOTH missing
+  internal-event proof and unmarkedrepair path. Candidate nextmodel is pinned
+  guardbills usingexistingextra_bills and canonicalMihailPayChoices.Paid ordinal;
+  testsourcearrival/order/zero-basebill/memodeps andstrict/bothSAFE positives,
+  unknownnegativeswhiletoken/hiddenyield omitted. Do not forceoptionaldeclines.
+- FULLGAMEc31 own91316rc0 +engineDONE0:66decks140jobs1126games,exactconv30inputs
+  excludingwholeAA/Galadriel;EDFalreadyabsent. 56off/57on noobservedissue samples,
+  NOT69closure. Rawoff/on ENUM25/23,APPLY7/1,ORDER4/4,DOM-CREATURE3/3,DOM-HASTE4/4,
+  ORACLE109/109,UNMODELED68/68,CAPPED1/1. RemainingENUM5GoblinsT3+18Mirrorfreshmint;
+  noadded86Mirrorpayerdrops. Genericguard/source/loop/segments andheavy3stayopen.
+  Completeinputs/scope/rawreports inlogs/mana-proto-a/conv31. Nooldtailresume.
+- RUNNING WHOLE264 own19386: frozeni54,69ledgerdecks1000games/deck/arm/off/native,
+  138jobs/138kgames,gi995000fresh,32/cap40/heavylock,quietReleasebotharms,shipped
+  profiles. All3heavyoraclepopulations INCLUDED fornormalquality. Driver s8/
+  whole264-driver.log; results inplay/whole264-quality69. Scope+manifest committed.
+  EngineDONE/all138jobs/metrics still required. Never summarize incompletejobs.
+- NEW QUALITYFAIL: completedGoblins3.660off->3.661native,995403T3->4 ONLY. Native
+  gate18505asks/0pays,pc0,consider0. Don'tinfermenuidentity: widenedwalks can expose
+  old-checkaccepts. Replays265 old11284/new72955rc0 sameopening; oldT1Lackey/newVial,
+  nonconv/FDoracle0. Invalid MTG_FD_LINE_TRACE in265 hasnoeffect. Correct266 FD_TRACE
+  old13142/new38396rc0 finalT1oldverified3/depth3/52215units, nativeunverified4/
+  depth3/58436. Diagnostic267 own11087rc0 depth7/budget960(ignoreplayprofileonlyfor
+  settings) BOTHverifiedT3/samedigest,31913/35977units. Supportsbudgetpressure;
+  NOshippedbudgetfix/causeclaim. Sourceq.budgetnullptr; ResourceSolverdoesnotdirectly
+  chargegamework, so inspectwidenedodometervisits/contextkeys beforeanynewcut.
+- Placebo268 own28258rc0:4redesign-OFFflagvariants, allT3/same
+  digest/work52215. Rulesouttheseinactiveflagnamespacevariants forthiscase, not
+  activeNativecontexttags. Metadata recorded ingoblin265-quality.json. Whole264completedproviders
+  OUTSIDEthe6native-policyproviders also losequality underfullA tails(Gods notable).
+  NEXT minimal experiment: common provider defaultnative-tail policy insteadof6
+  duplicateoverrides, sameflag/defaultOFF/currentwindowintact. Notimplementedyet.
+  Measurefullpopulationagain; do not makearbitrary/seed-specificstartupprune.
+- References256 own69625rc0 ALL145safe; no laterreference edits. Previous241safe.
+  Exactlastpushed1ea Windows48735861528 watcher34615 OWNrc0PASS capturedthisturn;
+  earlier829watch96912alsoPASS. NoCIwatchrunningnow. Batchsource/docs/data WIPpush,
+  theninspect/watch EXACTnewhead(runID,ownwatchrc). GoalstaysACTIVE; noadoption.
+
 ## Session 33 retained checkpoint — source recovery kept; cache trials rejected
 
 - Source/docs/data PUSHED at1ea0915fe6de28cd26bf82a5b92c326c08a9ad91,

@@ -4,6 +4,22 @@ Prototype A remains an additive payment model on `wip/mana-proto-a-20261210`. Th
 map; measurements and rejected variants are in `mana-proto-a-report.md`, and live jobs in
 `logs/mana-proto-a/handoff.md`. A passing small fixture is a mechanic recovery, not a clean-deck claim.
 
+## Latest measured checkpoint
+
+Enginei54/src12160f3d422f375d24a25e07ef8078a3997ddf0d retains canonical scaled
+profiles and now supports a prefix reducer matching either subtype once. All4,821
+unit cases pass, and the final126-game checked census preserves both Beasts menu
+recoveries. Default-off native forecast policy is measured in six providers;
+current searched candidates and execution keep A. Initial five-deck fresh
+quality has no losses; Treefolk matches the old engine on2,000paired games.
+The full69-deck fresh comparison is RUNNING and has already found a new Goblins
+loss (995403T3->4), so quality is not established and adoption is not recommended.
+
+The five GoblinsT3chains and six Elves ordering/resource outcomes now have
+specific retained-lethal evidence. They do not warrant development solely to
+remove those sample reports. No provider prune, oracle allowance or ledger edit
+is added; other useful cases in those families remain open.
+
 ## Representation to keep
 
 One declared line is compiled into ordered resource events. Sources have identity, availability, expiry,
@@ -33,6 +49,7 @@ legal choice. A sampled exclusion is not a general dominance theorem.
 | payment feature | current mechanism and evidence | boundary still open / next proof |
 |---|---|---|
 | Generic, coloured, true colourless, snow and hybrid bills | demand masks/tags; canonical plan cost pins | exercise mixed restrictions and every cost variant against engine witnesses; do not infer support from parsing alone |
+| Prefix cost reducers | existing subtype/colour reductions; either-subtype OR is one reduction, matching the canonical payer; strict and both SAFE fixtures | colourless-only and other unsupported reducer variants remain explicit; actual unmarked old-plan drops still need their execution path |
 | X, alternate costs, Phyrexian life choices and other pinned modes | chosen face/cost becomes the bill; coupled spectacle/damage-dependent bills can use one relaxed resource witness proved by strict and both SAFE complete engine applies | intermediate bills, other dynamic families and allocation-dependent feedback remain open; broad standalone spectacle trial still fails quality after native-order correction and is removed; those cases are not waived |
 | Restricted mana and shared energy | tagged lanes and a shared energy capacity; Hub fixtures; Sage one-colour repair | subtype/ability restrictions and reserve tags need explicit coverage for unsupported source classes |
 | One tap, one colour bundle | existing colour choice; Sage indivisibility; independent U then G on pinned Alchemist returns | nonpinned ETB returns still share source-level choices; default physical choices are incomplete with extension off |
@@ -42,7 +59,7 @@ legal choice. A sampled exclusion is not a general dominance theorem.
 | ETB land untaps | physical target receipts, Aura-grown hosts and consecutive deadlines | independent bundle choices, new host identities and interactions with later changes |
 | New sources and consumption | declared hand-copy binding; guaranteed Treasure; live outlet and cast-fodder fixtures | source birth references for repeated tokens/blinks; new outlet lifetimes; no prediction of future physical card numbers |
 | Autonomous spending policy | safe pre-taps reuse canonical PaySacSpendableNow; held Gold Rush mint rejected with freshmode0, explicit freshmode1 accepted; strict legal inspection retained | potentially held-source admissions now prove canonical policy, retaining a completing ordinary payment before requiring strict plus both SAFE certificate contexts; 86 sampled payer drops disappear; legal ENUM reports remain; other policy-source families still need explicit coverage |
-| Conditional internal payments | conservative fused-Clue handling, exact bill labels | a banked Clue or other optional branch needs an event guard reproduced by the witness |
+| Conditional internal payments | conservative fused-Clue handling, exact bill labels; Merfolk shadow254 preserves a failing whole certificate with an extra internal payment | explicitly pinned Mihail/Visionary guard events can use the existing extra-bill stream, but ordinal/source lifetime, zero-base bills, token growth and memo dependencies need proof; changing the old-plan hook alone is insufficient |
 | Unknown/revealed cards | a whole draw plan may prove only when its complete apply is covered | new decisions need new segments on their actual resulting boards; no prefix presented as a whole-plan certificate |
 | Declared hand cycling | canonical ability bill, unstaged hand-copy binding, prefix Fluctuator reduction; zero/nonzero strict+SAFE proofs | life cycling, seed reserve splits, sacrifice-draw and multiple/unknown continuation seeds remain unsupported |
 | Other resources and fixed costs per tap | energy is shared; pain is currently represented mainly as an objective | establish low-life multi-source fixtures; per-unit objective costs alone do not establish a legal shared budget for fixed activation fees |
@@ -77,12 +94,11 @@ verdict with the engine's complete result before implementing a constraint or re
 - Add the global-resource and interacting-restriction fixtures. A hard feasibility limit must be part of
   the model or explicitly unsupported; an objective preference and a failing final certificate are not
   equivalent to exact feasibility.
-- A proposed quality/CPU experiment is to retain the native playout policy beyond the search
+- The current quality/CPU experiment retains the native playout policy beyond the search
   horizon while keeping A in the actual searched window and executor. Existing `RolloutNarrowScope`
-  marks that tail and is already separated by the major search caches. This is NOT implemented.
-  It needs a provider-owned playout policy and an explicit context in all affected caches; do not
-  use `g_greedy_solve_nest` alone, which also marks the actual depth-zero runner. Compare all current
-  mechanic recoveries, the independent Mirror sample, and Maze955612, without changing budgets.
+  marks that tail and is already separated by the major search caches. Default-off trial9242/i52 is implemented and under measurement.
+  It uses provider-owned playout policy and an explicit context in the common cache key; do not
+  use `g_greedy_solve_nest` alone, which also marks the actual depth-zero runner. Focused tests recover Mirror955701 and Maze955612 but give back Beasts955409; broader quality and current mechanic recoveries are still being measured, without changing budgets.
   The motivation is the traced unverified horizon choices and query volume, not a theorem that
   additional legal lines are bad. Current source/certificate modeling must stay truthful.
 - Tighten CPU only against measured waste. Reuse the canonical resource summaries/keys; do not add a

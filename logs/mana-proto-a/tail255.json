@@ -1,0 +1,192 @@
+{
+  "head": "b723b4c894a533812fc4f0b8ff9dc0471d254258",
+  "current_head": "e17abf3a804e44dd8079d5d103b26f06c0ea4236",
+  "src": "12160f3d422f375d24a25e07ef8078a3997ddf0d",
+  "snapshot": "s8/mtg-i54",
+  "sha256": "b933d62dc76fd8fb356da428ef58902a93ec6d9ef2994d989bc8c676e480a7ca",
+  "build": {
+    "session": 62597,
+    "rc": 0,
+    "workers": 32,
+    "rss_cap_gb": 40
+  },
+  "selected": {
+    "rc": 0,
+    "cases": 56,
+    "assertions": 1559
+  },
+  "full255": {
+    "session": 46636,
+    "rc": 0,
+    "cases": 4820,
+    "assertions": 3853811
+  },
+  "strategy263": {
+    "build_session": 54168,
+    "build_rc": 0,
+    "selected_rc": 0,
+    "selected_cases": 1,
+    "selected_assertions": 19,
+    "full_session": 95506,
+    "full_rc": 0,
+    "full_cases": 4821,
+    "full_assertions": 3853830
+  },
+  "identity259": {
+    "session": 7374,
+    "rc": 0,
+    "games": 96,
+    "jobs": 6,
+    "same_mean_digest_work101": true
+  },
+  "ref256": {
+    "session": 69625,
+    "rc": 0,
+    "trees": 145
+  },
+  "tail257-tree": {
+    "session": 78169,
+    "rc": 0,
+    "done": true,
+    "manifest": {
+      "jobs": [
+        {
+          "name": "Treefolk-off",
+          "deck": "decks/Treefolk/Treefolk.cod",
+          "profile": "decks/Treefolk/Treefolk.profile.json",
+          "games": 1000,
+          "seed": 975000,
+          "game_index": 975000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": false,
+            "MTG_MANA_IDEAL_ORDER": false
+          }
+        },
+        {
+          "name": "Treefolk-augideal",
+          "deck": "decks/Treefolk/Treefolk.cod",
+          "profile": "decks/Treefolk/Treefolk.profile.json",
+          "games": 1000,
+          "seed": 975000,
+          "game_index": 975000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true
+          }
+        },
+        {
+          "name": "Treefolk-augnative",
+          "deck": "decks/Treefolk/Treefolk.cod",
+          "profile": "decks/Treefolk/Treefolk.profile.json",
+          "games": 1000,
+          "seed": 975000,
+          "game_index": 975000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true,
+            "MTG_MANA_NATIVE_TAIL": true
+          }
+        }
+      ]
+    },
+    "rows": {
+      "Treefolk-off": {
+        "job": "Treefolk-off",
+        "played": "1000",
+        "avg": "5.2310",
+        "digest": "025e9baf9bfb2e28",
+        "ms": "413803",
+        "units": "11745735",
+        "cpu": "369468"
+      },
+      "Treefolk-augideal": {
+        "job": "Treefolk-augideal",
+        "played": "1000",
+        "avg": "5.2310",
+        "digest": "1dcdd1d37cc543dc",
+        "ms": "607994",
+        "units": "12069865",
+        "cpu": "516119"
+      },
+      "Treefolk-augnative": {
+        "job": "Treefolk-augnative",
+        "played": "1000",
+        "avg": "5.2310",
+        "digest": "025e9baf9bfb2e28",
+        "ms": "488875",
+        "units": "11745735",
+        "cpu": "412038"
+      }
+    },
+    "native_all_win_turns_and_fingerprints_match_off": true,
+    "native_vs_off_job_work": 0,
+    "off_fullA_controls_match_i53_wt_fp": true
+  },
+  "tail258-tree-fresh": {
+    "session": 50451,
+    "rc": 0,
+    "done": true,
+    "manifest": {
+      "jobs": [
+        {
+          "name": "Treefolk-off",
+          "deck": "decks/Treefolk/Treefolk.cod",
+          "profile": "decks/Treefolk/Treefolk.profile.json",
+          "games": 1000,
+          "seed": 985000,
+          "game_index": 985000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": false,
+            "MTG_MANA_IDEAL_ORDER": false
+          }
+        },
+        {
+          "name": "Treefolk-augnative",
+          "deck": "decks/Treefolk/Treefolk.cod",
+          "profile": "decks/Treefolk/Treefolk.profile.json",
+          "games": 1000,
+          "seed": 985000,
+          "game_index": 985000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true,
+            "MTG_MANA_NATIVE_TAIL": true
+          }
+        }
+      ]
+    },
+    "rows": {
+      "Treefolk-off": {
+        "job": "Treefolk-off",
+        "played": "1000",
+        "avg": "5.2160",
+        "digest": "d43bf9569481af62",
+        "ms": "497037",
+        "units": "11911093",
+        "cpu": "417522"
+      },
+      "Treefolk-augnative": {
+        "job": "Treefolk-augnative",
+        "played": "1000",
+        "avg": "5.2160",
+        "digest": "d43bf9569481af62",
+        "ms": "502000",
+        "units": "11911089",
+        "cpu": "422426"
+      }
+    },
+    "native_all_win_turns_and_fingerprints_match_off": true,
+    "native_vs_off_job_work": -4
+  }
+}

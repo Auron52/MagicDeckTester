@@ -3261,3 +3261,334 @@ The source and resource test diff against6820 is empty. Focused234 passes24cases
 means/digests/work. Full216's4,818cases remain evidence for the exact retained
 source/test tree and executable. Reference232 own31128rc0 scans145trees safe.
 No engine jobs remain; Windows validation of the batched WIPpush is separate.
+
+
+## 38. Provider-owned native mana generation beyond the horizon
+
+### 38.1 Scope and cache boundary
+
+Default-off trial `MTG_MANA_NATIVE_TAIL` asks the Beasts, Goblins, Mirrorwing,
+Merfolk Turns and Maze's End providers to use the existing native mana menu in
+forecast tails. Other providers return false. Actual searched nodes, the actual
+depth-zero runner and committed execution retain A. This is a playout policy
+experiment, not a dominance theorem about additional legal lines or an adoption.
+It adds no cast-order search, beam, source approximation or search-budget change.
+
+`NativeManaTailScope` is entered at the four existing beyond-horizon rollout
+sites. Its context is independent of `MTG_ROLLOUT_FAN_NARROW`. The common
+`BuildSimKeyBase` folds the active context, separating greedy, menu, full-line,
+rollout and depth-free cache entries even when rollout narrowing is disabled.
+The diagnostic plan context appends a bit without shifting old bits. An inactive
+scope leaves old state keys unchanged. Nested scopes preserve the outer policy.
+
+Generation and execution are separate: `AugmentGenerationOn` suppresses new
+A-only candidates in this tail; `AugmentOn` remains the configured certificate
+payment guard. An already admitted searched plan can still execute its complete
+certificate inside a forecast scope. Suppression does not activate mode 1.
+The actual ready-scaled-source menu test retains the two Beasts witnesses outside
+the scope, removes them inside it, successfully proves the explicit searched
+witness there in strict and both SAFE contexts, then recovers the menu after scope
+exit on the warm board.
+
+### 38.2 Build, controls and initial quality tradeoff
+
+Source9242eca3e / src0667e56c7ab3484875e87708729220993f667372, frozeni52 SHA
+83081d9746cd07631dc79914792cb17251a19e6948a9cabf0d2f56c66b474b76.
+Build237c exits0 (own80922), build.sh,32workers/cap40/heavy lock. Focused units
+pass25cases/663assertions; the full unit log reports4,819cases/3,853,734assertions
+with zero failures. The full unit process was observed complete at the previous
+context boundary; its now-expired handle cannot be used to independently recapture
+its own exit. The earlier237compile error (helper before Fold's declaration) is
+not runtime evidence. The final cache wiring was rebuilt before these tests.
+
+Identity239 own7005rc0 covers288games/18jobs: six original decks,16seeds each,
+new flag unset/off/on while A is off. Every job mean, digest and deterministic
+work count matches101. Focus238 own42181rc0 adds24games on eight focused seeds;
+all16off/ideal controls exactly match frozeni51's prior-source run238
+(own88769rc0) in mean/digest/work. This is a focused inactive-policy check, not
+a universal identity claim for changed arm namespaces.
+
+| focused game | native engine | full A | A with native tails |
+|---|---:|---:|---:|
+| Maze955612 |5|6|5|
+| Mirror955701 |4|5|4|
+| Beasts955409 |5|4|5|
+
+The other five focused games keep their win turns. Recovering both known losses
+also loses the Beasts gain. Every native-tail consider counter is zero in this
+sample while current gate queries remain active. These observations support
+measuring the proposal, not calling it a quality improvement. The larger quiet
+comparison240 uses the existing in-play driver, five decks,1,000games per arm,
+off/ideal/native, original955000inputs and shipped budgets. Current recovered
+analyzer witnesses must also remain available. Fresh inputs are needed before
+judging a policy chosen with knowledge of these seeds.
+
+
+The independent-context risk check242 initially exits1 because rollout narrowing
+is not a per-job lever. Retry242b sets it via the environment, uses the same six
+focused augmented games on two small-lane workers, and exits0 with six DONE rows.
+Native-tail consider queries remain zero while current gate queries remain active;
+Maze955612 and Beasts955409 retain the same win turns as their normal-context
+focused runs. No claim that disabling the separate narrowing policy preserves
+all forecasts is needed. The retry and rejected invocation are recorded in
+`logs/mana-proto-a/tail237.json`.
+
+
+### 38.3 Completed same-input quality and checked mechanic census
+
+Quality240 own67840rc0 completes15jobs/15,000games,5decks,1,000perarm,32workers,
+cap40,quiet Release. All8,000 off/full-A control win turns and final fingerprints
+for the four earlier decks match audited217. This validates the inactive policy
+and audit transparency on these inputs; it does not make them fresh validation.
+Native tails match EVERY one of the old engine's5,000win turns, including nonwins.
+Some final fingerprints differ (22Beasts,5Maze,4Mirror), so play identity is not
+claimed. Full A retains its Beasts gain and the previously identified losses.
+
+| deck | old engine | full A | native-tail A | full / native CPU overhead |
+|---|---:|---:|---:|---:|
+| Beasts |4.959|4.958|4.959|+74.7% /+15.6%|
+| Goblins |3.731|3.731|3.731|+46.3% /+51.0%|
+| Merfolk Turns |5.459|5.459|5.459|+29.9% /+3.2%|
+| Maze's End |5.331|5.333|5.331|+17.8% /+8.8%|
+| Mirrorwing Dragon |4.097|4.098|4.097|+33.0% /+23.9%|
+
+CPU is per-game thread CPU in the same pool; limited small-lane checks also ran.
+The reductions are substantial on three decks, while Goblins remains a major
+cost and Mirror still costs about24%. The proposal trades away Beasts' one gain
+while removing all sampled win-turn losses. No default, adoption, shipped budget
+or source feasibility rule is changed. Fresh244 uses unused975000inputs,
+1,000games/arm on the same five decks with off/native arms:10,000games.
+
+Census243 own51907rc0 completes15jobs/96games,32workers/cap40 with board,
+key and prefilter checks. All checks are zero. Its17admission reports are exactly
+the two old-engine Beasts omissions and five Goblins reports in each arm: both
+Beasts menu recoveries remain available with native tails. The existing Merfolk
+payer drop remains in all three arms; Maze's known memory cap remains in all
+three. Global ORACLE-GAP285 equals three copies of the prior two-family totals,
+but level1 prints only the first25perclass globally: individual unprinted
+per-job oracle-gap counts are UNKNOWN, not zero. All17ENUM,3APPLY and3CAPPED
+flags are printed and match the global totals. Detailed manifests, rows, checks,
+raw printed flags and exact exits are in tail240.json and tail243.json.
+
+
+### 38.4 Fresh validation and its one improved game
+
+Fresh244 own21695rc0 completes10jobs/10,000games on unused975000inputs,1,000
+perdeck/arm,32workers/cap40,quiet Release. Beasts improves4.965->4.964; Goblins
+3.771,Merfolk5.489,Maze5.334 andMirror4.149 all tie. There are no slower win turns
+in any deck. OnlyBeasts975456 changes a win turn,T5->4. Per-deck CPU overhead is
++13.8%,+28.7%,+3.3%,+4.7%,+23.7% respectively. These are sample measurements,
+not a universal quality/CPU guarantee or a full69-deck adoption gate.
+
+Single-game replays252 oldown64932/new45297 bothrc0 reproduceT5/T4 with the
+shipped profile, nonconvergence and full-depth oracles enabled. Neither flags.
+The first visible action difference isT2: native tails deploy KrosanWarchief
+with the second Sprawl, while off holds it. TwoSprawls are stacked on Stomping38;
+Forest12 pays the new Sprawl and that three-mana host pays Warchief. The new arm
+winsT4 with21combatdamage from18opponentlife. Trace metadata is in beasts252-gain.json.
+
+Turn2oracle253 exits0 on two small-lane workers,2jobs/2games,4decisions. It finds
+zeroMISS,zeroORACLE-GAP,zeroUNMODELED andzeroCAPPED in both arms. Consequently the
+observed game gain is not credited as a newly recoveredT2mana omission: the old
+menu already covers the paying alternatives. Current mechanic recoverability
+comes from the separately checked Beasts census/menu witnesses. This distinction
+avoids attributing every better forecast to a missing payment repair.
+
+## 39. Check the next token-chain gap against its retained lethal
+
+Goblins30145005T3 accounts for all five admission reports in the current
+four-family census. Replay245 own51211rc0,1small-lane worker, frozeni52 with
+all redesign flags off, matches the exact six physical permanents printed by
+the oracle at T3. The retained line plays Mountain29, casts staged GoblinKing8
+and Prospector57, then deals24combatdamage from17opponentlife and winsT3.
+The five omitted Siege/Matron/Muxus/sacrifice chains cannot improve the earliest
+winning turn from this same T3 decision. The retained complete win is stronger
+objective evidence than merely observing another paying sequence.
+
+The sample is recorded as needing no extra source-birth development solely for
+these reports. No blanket card exclusion, provider prune, oracle allowance or
+ledger closure follows. Other useful token/outlet examples remain open; the earlier30145054T2 example
+was separately recovered by the declared-fodder port in report16. This applies the user's useful-line criterion before
+adding source identities, token-generation modeling and new receipt binding.
+Exact board/action evidence and the five raw reports are in goblin245-retained.json.
+
+
+## 40. Port the original either-subtype reducer rule
+
+Stonybrook Banneret's Merfolk-or-Wizard reduction is already supported by the
+canonical payer. A's inline reducer compiler explicitly rejected it. Reduced
+fixture246 first checks the native engine, then A, on Merfolk-only Sovereign,
+Wizard-only Magus and dual-type Wanderwine Prophets. It also checks that a dual
+match cannot discount twice and a Beast receives no reduction. Native results
+match the intended payable/unpayable split in all five subcases; old A returns
+Unmodeled throughout. Red246 exits1 with66/74assertions passing. Its extra SAFE
+failures follow from attempting to prove the empty unmodeled certificate, not
+from a failing ordinary payment.
+
+Sourcef3a8f7624 / src767c0f58ef8922087e6327301921a24e7ead2062 adds the second
+subtype to the existing reducer event and calls the same `CardHasSubtype` OR
+predicate as the canonical payer. It remains one reducer/one subtraction even
+when both types match. Availability, amount, creature-only restrictions and
+existing bill labels remain in their existing mechanisms. Colourless-only
+reducer variants stay explicitly unsupported. There is no new source model,
+choice/search site, cast-order trial, runtime flag or generic cost approximation.
+
+Build247 own44512rc0 uses build.sh,2small-lane workers beside frozeni52's fresh
+quality run. Selected247 exits0 with56cases/1,559assertions, including complete
+strict and both SAFE proofs for each positive fixture. Frozeni53 SHA
+9edaaa41cbf7f824a41aee869558c997bb1b1bb59adb53fbb1e49df7c21f20a0.
+Only Merfolk Turns and Treefolk lists contain these two-type reducers. The existing
+in-play driver's opt-in deck map now includes Treefolk; its defaults stay unchanged.
+Full units,96-game off identity, checked census and a paired1,000-game quality
+sample for both affected decks are pending. No actual Merfolk APPLY-DROP recovery
+is credited before those measurements: an unmarked old-admitted plan can still
+bypass the prototype's repair path even when its resource model becomes supported.
+This is a contained missing-mechanic port; no previously passing case has required
+rework so far. The existing cumulative rework accounting in §1.1 is retained.
+
+
+### 40.1 Completed controls and an internal-payment boundary
+
+Full247 own85674rc0 passes4,820cases/3,853,811assertions. Identity251 own5697rc0
+matches101on all96games/6jobs in mean,digest and deterministicwork. Census249
+own17956rc0 completes the same96games as243, with every global class count
+identical and all board/key/prefilter checkszero. Merfolk's raw payer drop remains.
+
+Quality250 own67692rc0 completes6jobs/6,000games,Merfolk+Treefolk1,000perarm,
+975000,32workers/cap40,quiet Release. Merfolk off/native5.489 and fullA5.487;
+fullA has twoT6->5games975418/975899 and no losses. The native arm's every win
+turn/fingerprint matches priori52native. PriorTreefolk248 own30382rc0 completes
+3,000games and is entirely identical across its arms. NewTreefolk stays5.231,
+but both A arms gain975133/975346/975495T6->5 and lose975479/975882/975902T5->6;
+27fingerprints move. These are new losses with a neutral aggregate, not play
+identity. Native policy was not yet implemented in Treefolk, so both arms used
+full-A tails. A further default-off trial applies the same policy to that provider;
+it must be measured before claiming those losses are repaired. No loss is waived.
+
+Shadow254 exits0 on one small-lane worker, frozeni53, Merfolk30005001T4 only:
+78oracle-shadowrecords. The target old-admitted plan is still Unmodeled even
+with the reducer port: its scaled witness hits an extra{1}{U} payment beyond the
+script. The oracle's own complete witness passes. Thus changing the unmarked-plan
+hook alone cannot recover it. Compile the actual pinned internal event stream
+before promising a whole certificate. Emperor Mihail's token and Visionary's draw
+payments already share the engine's `MihailPayChoices` ordinal stream. A proposed
+next port can use existing `extra_bills` for explicitly paid guard events and
+canonical `Paid(ordinal)` pins, with complete strict/bothSAFE proof for positives
+and unknown negatives while token growth/hidden events are omitted. It adds no
+choice search, but source lifetime, trigger order, zero-base bills, prefix arrivals
+and memo dependencies need tests. Do not silently change those pins or synthesize
+an optional decline to make a script fit. Exact target data is in merfolk254.json.
+
+### 40.2 Treefolk uses the same default-off native-tail experiment
+
+Sourceb723/i54 (src12160f3d422f375d24a25e07ef8078a3997ddf0d) adds Treefolk's
+provider override to the same policy. Build255 own62597rc0,32workers/cap40,
+build.sh; frozen SHA b933d62dc76fd8fb356da428ef58902a93ec6d9ef2994d989bc8c676e480a7ca.
+Selected56/1559 and full255 own46636rc0,4,820/3,853,811pass. Off identity259
+own7374rc0 again matches101on96games/6jobs in mean,digest/work.
+
+Quality257 own78169rc0 repeats975000on1,000Treefolk games perarm. Off/full-A
+controls match i53 in every win turn and fingerprint. Native tails match off in
+EVERYwin turn,fingerprint and jobwork, recovering all three losses while giving
+back all three gains. Its CPU overhead is11.5%,versus39.7%fullA. Fresh258
+own50451rc0 uses1,000new985000pairs: off/native5.216both, everywin/fingerprint
+identical; work differs by-4out of11.9M,so perfect work identity is not claimed.
+CPU overhead is1.2%. This is a sixth measured provider, not a blanket adoption.
+
+Finalchecked260 own49494rc0 completes18jobs/126games, adding Treefolk's three
+arms to the prior four-family manifest. Oraclelevel2prints all43Beasts and52
+Merfolk oracle gaps perarm; current cache/key/prefilter checks arezero. Existing
+17ENUM,3APPLY,3CAPPED totals remain; allTreefolk samplearms report no issue and
+bothBeasts recoveries remain available. Full provenance is in tail255/tail260.json.
+
+## 41. Refresh the completed full-game population
+
+Census31 runs the existing convergence driver on frozeni53,32workers/cap40,
+full-gameoracle2, exact conv30counts/seeds for66decks. Whole AA andGaladriel
+populations are omitted because of their recorded diagnostic tails; EDF was
+already absent from conv30. All three remain unresolved work. Driverown91316rc0
+and engineDONErc0; every140jobcount matches the manifest,1,126games total.
+
+| raw class | off | A with native tails in five providers |
+|---|---:|---:|
+| ENUM-GAP |25|23|
+| APPLY-DROP |7|1|
+| APPLY-DROP-ORDER |4|4|
+| DOMINATED-CREATURE |3|3|
+| DOMINATED-HASTE |4|4|
+| ORACLE-GAP |109|109|
+| UNMODELED |68|68|
+| CAPPED |1|1|
+
+No issue is observed on56/66off and57/66on samples. This is neither69-deck
+convergence nor a clean ledger claim. Beasts' two admission gaps and Cyclone's six
+payer reports disappear. The remaining23admission reports are five GoblinsT3
+chains (retained lethal documented in §39) and18Mirror GoldRush/fresh-mint words.
+Mirror now has the same raw18admission reports as off and no added86payer drops;
+those earlier unsafe admissions are not recoveries. Individual fresh-mint words
+still require the existing canonical policy/retained-alternative evidence; no
+blanket GoldRush allowance is installed. Elves'3ordering reports, Mirror's1,
+Merfolk's1payer drop and the source/guard/segment families remain open. All raw
+reports, scope, completed counts and manifests are in logs/mana-proto-a/conv31.
+
+
+## 42. Elves' retained lethal avoids three extra ordering repairs
+
+Shadow261 exits0 on one small-lane worker: A has strict passing certificates for
+all three old-admitted T3ordering reports at30000001. Ordinary replay262 exits0
+with all redesign flags off and winsT4 using Clancaller/Llanowar/Clancaller atT3.
+The actual initial physical board matches every report. Native fixture263 proves
+that shorter plan is already in the old menu, pays completely, and after the
+normal untap can pay Shepherd and win from20without any draw or land drop.
+None of the three reported alternatives can killT3 with those sick bodies and
+no haste. No general order-retry machinery is warranted solely for them. The
+same game's threeT4resource-dominance reports also cannot improve the earliest
+winning turn over the already retainedT4lethal. This is objective evidence, not
+payment-resource dominance or a blanket Elf exclusion.
+
+Build263 own54168rc0 builds the unit target; the native fixture exits0,19asserts.
+Full263 own95506rc0 passes4,821cases/3,853,830assertions. Sourcee17 adds only
+this test and the driver's opt-in `--decks ledger`, using the canonical registry
+for the exact mana-ledger population. Default aliases and the six-deck default
+remain unchanged; replaying report240 is byte-identical. No engine source changes
+from b723/i54. Exact actions/flags are in elves263-retained.json.
+
+## 43. Whole-population quality remains a required test
+
+Whole264 is RUNNING on i54,69ledger decks,1,000games/deck/arm,off/native:
+138jobs/138,000games,unused995000inputs,32workers/cap40,quiet Release both arms,
+shipped profiles and unchanged budgets/horizon. Its scope/manifest are retained.
+The two heavily censored oracle populations and EDF are INCLUDED here: ordinary
+play quality is a separate measurement from the expensive completeness oracle.
+
+The first completed Goblins pair FAILS quality:3.660off versus3.661native,only
+995403T3->4. A admitsZEROplans across that native game; there is no certificate
+execution. Same-opening single replays265 oldown11284/new72955 bothrc0 reproduce
+the loss with zero nonconv/fd-diverge. Old startsLackey, newstartsVial. The265
+`MTG_FD_LINE_TRACE` setting is an invalid diagnostic flag and has no effect;
+correct266 uses `MTG_FD_TRACE`, oldown13142/new38396rc0. The final root is old
+verifiedT3/depth3/52,215units versus newunverifiedT4/depth3/58,436units.
+
+This exposes a quality issue with zero A-specific gate admissions. Broader walks
+can still expose old-check accepts, so the counters do not establish menu identity. Widened
+candidate enumeration, its deterministic work charge and cache namespaces need
+investigation; no cause is declared proved. The current walk widener returns an
+unbounded allowance when a one-step candidate is a reducer/unsupported effect.
+An unreachable expensive enabler is a plausible source of waste, but any startup
+bound must use canonical cost invariants and guard dynamic/coloured reductions;
+an arbitrary bound or seed-specific prune is not justified. A paired960ms
+(depth7) diagnostic267 is running to test budget pressure, not to change shipped
+settings. Do not recommend adoption from the earlier smaller samples or hide
+this slower game behind a better result on another deck.
+
+
+Diagnostic267 own11087rc0 completes2jobs/2games at explicitdepth7/budget960ms,
+with the same profiles and a diagnostic `ignore_play_profile` setting override.
+Both arms winT3 with identical digest and verifieddepth3roots (31,913/35,977units).
+This supports a finite-budget pressure cause; it does not isolate widened walks
+from cache namespace effects. No shipped setting changes. The full69-deck run
+continues. Several completed providers outside the six-policy scope also lose
+quality under full-A tails, including Gods. The next minimal policy experiment
+is a common provider default for native tails, retaining the same virtual hook,
+current-window generation and payment execution. It would remove per-deck
+boilerplate and must face the full population measurement before adoption.

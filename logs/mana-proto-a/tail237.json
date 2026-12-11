@@ -1,0 +1,1272 @@
+{
+  "head": "9242eca3e2c7c4d18945d72ae96fa4e8f255cca5",
+  "src": "0667e56c7ab3484875e87708729220993f667372",
+  "snapshot": "s8/mtg-i52",
+  "sha256": "83081d9746cd07631dc79914792cb17251a19e6948a9cabf0d2f56c66b474b76",
+  "default_off": true,
+  "build": {
+    "session": 80922,
+    "rc": 0,
+    "workers": 32,
+    "rss_cap_gb": 40
+  },
+  "selected": {
+    "rc": 0,
+    "cases": 25,
+    "assertions": 663
+  },
+  "full_units": {
+    "cases": 4819,
+    "assertions": 3853734,
+    "failed": 0,
+    "log": "s8/unit_tail237c.log",
+    "own_exit": "not independently recaptured after handle expired"
+  },
+  "identity": {
+    "rc": 0,
+    "session": 7005,
+    "jobs": 18,
+    "games": 288,
+    "rows": {
+      "unset-Elves": {
+        "job": "unset-Elves",
+        "played": "16",
+        "avg": "4.0625",
+        "digest": "b2c65dbaf3ac5141",
+        "ms": "1251",
+        "units": "45303",
+        "cpu": "1181"
+      },
+      "off-Elves": {
+        "job": "off-Elves",
+        "played": "16",
+        "avg": "4.0625",
+        "digest": "b2c65dbaf3ac5141",
+        "ms": "1221",
+        "units": "45303",
+        "cpu": "1152"
+      },
+      "on-Elves": {
+        "job": "on-Elves",
+        "played": "16",
+        "avg": "4.0625",
+        "digest": "b2c65dbaf3ac5141",
+        "ms": "1198",
+        "units": "45303",
+        "cpu": "1132"
+      },
+      "unset-JumboCactuar": {
+        "job": "unset-JumboCactuar",
+        "played": "16",
+        "avg": "4.3750",
+        "digest": "f0715a35887ed71c",
+        "ms": "3757",
+        "units": "197624",
+        "cpu": "3532"
+      },
+      "off-JumboCactuar": {
+        "job": "off-JumboCactuar",
+        "played": "16",
+        "avg": "4.3750",
+        "digest": "f0715a35887ed71c",
+        "ms": "3735",
+        "units": "197624",
+        "cpu": "3506"
+      },
+      "on-JumboCactuar": {
+        "job": "on-JumboCactuar",
+        "played": "16",
+        "avg": "4.3750",
+        "digest": "f0715a35887ed71c",
+        "ms": "4717",
+        "units": "197624",
+        "cpu": "4415"
+      },
+      "unset-AccomplishedAlchemist": {
+        "job": "unset-AccomplishedAlchemist",
+        "played": "16",
+        "avg": "4.5625",
+        "digest": "71040a720bf1ea65",
+        "ms": "10712",
+        "units": "270996",
+        "cpu": "10016"
+      },
+      "off-AccomplishedAlchemist": {
+        "job": "off-AccomplishedAlchemist",
+        "played": "16",
+        "avg": "4.5625",
+        "digest": "71040a720bf1ea65",
+        "ms": "9509",
+        "units": "270996",
+        "cpu": "8898"
+      },
+      "on-AccomplishedAlchemist": {
+        "job": "on-AccomplishedAlchemist",
+        "played": "16",
+        "avg": "4.5625",
+        "digest": "71040a720bf1ea65",
+        "ms": "9405",
+        "units": "270996",
+        "cpu": "8809"
+      },
+      "unset-EldraziDisplacerFlicker": {
+        "job": "unset-EldraziDisplacerFlicker",
+        "played": "16",
+        "avg": "3.8125",
+        "digest": "533b35a05ab12f61",
+        "ms": "8220",
+        "units": "166237",
+        "cpu": "7712"
+      },
+      "off-EldraziDisplacerFlicker": {
+        "job": "off-EldraziDisplacerFlicker",
+        "played": "16",
+        "avg": "3.8125",
+        "digest": "533b35a05ab12f61",
+        "ms": "8172",
+        "units": "166237",
+        "cpu": "7666"
+      },
+      "on-EldraziDisplacerFlicker": {
+        "job": "on-EldraziDisplacerFlicker",
+        "played": "16",
+        "avg": "3.8125",
+        "digest": "533b35a05ab12f61",
+        "ms": "8631",
+        "units": "166237",
+        "cpu": "8095"
+      },
+      "unset-NivMizzetCombo": {
+        "job": "unset-NivMizzetCombo",
+        "played": "16",
+        "avg": "4.5625",
+        "digest": "eda33de82c2a39d4",
+        "ms": "12972",
+        "units": "433746",
+        "cpu": "12172"
+      },
+      "off-NivMizzetCombo": {
+        "job": "off-NivMizzetCombo",
+        "played": "16",
+        "avg": "4.5625",
+        "digest": "eda33de82c2a39d4",
+        "ms": "13291",
+        "units": "433746",
+        "cpu": "12472"
+      },
+      "on-NivMizzetCombo": {
+        "job": "on-NivMizzetCombo",
+        "played": "16",
+        "avg": "4.5625",
+        "digest": "eda33de82c2a39d4",
+        "ms": "13522",
+        "units": "433746",
+        "cpu": "12686"
+      },
+      "unset-SeaCreatures": {
+        "job": "unset-SeaCreatures",
+        "played": "16",
+        "avg": "5.6250",
+        "digest": "b5e6d017f7d74413",
+        "ms": "6065",
+        "units": "172269",
+        "cpu": "5697"
+      },
+      "off-SeaCreatures": {
+        "job": "off-SeaCreatures",
+        "played": "16",
+        "avg": "5.6250",
+        "digest": "b5e6d017f7d74413",
+        "ms": "6112",
+        "units": "172269",
+        "cpu": "5744"
+      },
+      "on-SeaCreatures": {
+        "job": "on-SeaCreatures",
+        "played": "16",
+        "avg": "5.6250",
+        "digest": "b5e6d017f7d74413",
+        "ms": "6093",
+        "units": "172269",
+        "cpu": "5722"
+      }
+    },
+    "manifest": {
+      "jobs": [
+        {
+          "name": "unset-SeaCreatures",
+          "deck": "decks/Sea Creatures/Sea Creatures.cod",
+          "profile": "decks/Sea Creatures/Sea Creatures.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000
+        },
+        {
+          "name": "unset-JumboCactuar",
+          "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+          "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000
+        },
+        {
+          "name": "unset-Elves",
+          "deck": "decks/Elves/Elves.cod",
+          "profile": "decks/Elves/Elves.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000
+        },
+        {
+          "name": "unset-NivMizzetCombo",
+          "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+          "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000
+        },
+        {
+          "name": "unset-EldraziDisplacerFlicker",
+          "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+          "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000
+        },
+        {
+          "name": "unset-AccomplishedAlchemist",
+          "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+          "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000
+        },
+        {
+          "name": "off-SeaCreatures",
+          "deck": "decks/Sea Creatures/Sea Creatures.cod",
+          "profile": "decks/Sea Creatures/Sea Creatures.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000,
+          "flags": {
+            "MTG_MANA_NATIVE_TAIL": false
+          }
+        },
+        {
+          "name": "off-JumboCactuar",
+          "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+          "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000,
+          "flags": {
+            "MTG_MANA_NATIVE_TAIL": false
+          }
+        },
+        {
+          "name": "off-Elves",
+          "deck": "decks/Elves/Elves.cod",
+          "profile": "decks/Elves/Elves.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000,
+          "flags": {
+            "MTG_MANA_NATIVE_TAIL": false
+          }
+        },
+        {
+          "name": "off-NivMizzetCombo",
+          "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+          "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000,
+          "flags": {
+            "MTG_MANA_NATIVE_TAIL": false
+          }
+        },
+        {
+          "name": "off-EldraziDisplacerFlicker",
+          "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+          "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000,
+          "flags": {
+            "MTG_MANA_NATIVE_TAIL": false
+          }
+        },
+        {
+          "name": "off-AccomplishedAlchemist",
+          "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+          "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000,
+          "flags": {
+            "MTG_MANA_NATIVE_TAIL": false
+          }
+        },
+        {
+          "name": "on-SeaCreatures",
+          "deck": "decks/Sea Creatures/Sea Creatures.cod",
+          "profile": "decks/Sea Creatures/Sea Creatures.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000,
+          "flags": {
+            "MTG_MANA_NATIVE_TAIL": true
+          }
+        },
+        {
+          "name": "on-JumboCactuar",
+          "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+          "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000,
+          "flags": {
+            "MTG_MANA_NATIVE_TAIL": true
+          }
+        },
+        {
+          "name": "on-Elves",
+          "deck": "decks/Elves/Elves.cod",
+          "profile": "decks/Elves/Elves.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000,
+          "flags": {
+            "MTG_MANA_NATIVE_TAIL": true
+          }
+        },
+        {
+          "name": "on-NivMizzetCombo",
+          "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+          "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000,
+          "flags": {
+            "MTG_MANA_NATIVE_TAIL": true
+          }
+        },
+        {
+          "name": "on-EldraziDisplacerFlicker",
+          "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+          "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000,
+          "flags": {
+            "MTG_MANA_NATIVE_TAIL": true
+          }
+        },
+        {
+          "name": "on-AccomplishedAlchemist",
+          "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+          "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000,
+          "flags": {
+            "MTG_MANA_NATIVE_TAIL": true
+          }
+        }
+      ]
+    },
+    "same_mean_digest_work101": true
+  },
+  "focused": {
+    "rc": 0,
+    "session": 42181,
+    "jobs": 24,
+    "games": 24,
+    "rows": {
+      "Beasts-off__g12002": {
+        "job": "Beasts-off__g12002",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "c36ed1c4307d8562",
+        "ms": "848",
+        "units": "10540",
+        "cpu": "791"
+      },
+      "Beasts-augnative__g12002": {
+        "job": "Beasts-augnative__g12002",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "043a29c86d21a13a",
+        "ms": "925",
+        "units": "10549",
+        "cpu": "864"
+      },
+      "MerfolkTurns-off__g5001": {
+        "job": "MerfolkTurns-off__g5001",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "9e6a9b1380d962b2",
+        "ms": "974",
+        "units": "15276",
+        "cpu": "910"
+      },
+      "MerfolkTurns-augnative__g5001": {
+        "job": "MerfolkTurns-augnative__g5001",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "9e6a9b1380d962b2",
+        "ms": "1052",
+        "units": "15276",
+        "cpu": "983"
+      },
+      "MazesEnd-augideal__g955612": {
+        "job": "MazesEnd-augideal__g955612",
+        "played": "1",
+        "avg": "6.0000",
+        "digest": "bd29435ead2a03f9",
+        "ms": "1151",
+        "units": "18345",
+        "cpu": "1075"
+      },
+      "MerfolkTurns-augideal__g5001": {
+        "job": "MerfolkTurns-augideal__g5001",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "9e6a9b1380d962b2",
+        "ms": "1450",
+        "units": "15228",
+        "cpu": "1354"
+      },
+      "Beasts-augideal__g12002": {
+        "job": "Beasts-augideal__g12002",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "043a29c86d21a13a",
+        "ms": "1779",
+        "units": "10181",
+        "cpu": "1662"
+      },
+      "MirrorwingDragon-off__g955926": {
+        "job": "MirrorwingDragon-off__g955926",
+        "played": "1",
+        "avg": "6.0000",
+        "digest": "171e282299d5f0e0",
+        "ms": "2180",
+        "units": "50746",
+        "cpu": "2037"
+      },
+      "MirrorwingDragon-off__g955610": {
+        "job": "MirrorwingDragon-off__g955610",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "a98767e697f1e6e9",
+        "ms": "2205",
+        "units": "35125",
+        "cpu": "2059"
+      },
+      "MirrorwingDragon-off__g955701": {
+        "job": "MirrorwingDragon-off__g955701",
+        "played": "1",
+        "avg": "4.0000",
+        "digest": "e321e2950cee1c86",
+        "ms": "2468",
+        "units": "54645",
+        "cpu": "2306"
+      },
+      "MirrorwingDragon-augnative__g955926": {
+        "job": "MirrorwingDragon-augnative__g955926",
+        "played": "1",
+        "avg": "6.0000",
+        "digest": "171e282299d5f0e0",
+        "ms": "2488",
+        "units": "50746",
+        "cpu": "2323"
+      },
+      "Beasts-off__g955409": {
+        "job": "Beasts-off__g955409",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "f92f70414ce730db",
+        "ms": "2785",
+        "units": "27539",
+        "cpu": "2601"
+      },
+      "MirrorwingDragon-augideal__g955926": {
+        "job": "MirrorwingDragon-augideal__g955926",
+        "played": "1",
+        "avg": "6.0000",
+        "digest": "171e282299d5f0e0",
+        "ms": "2891",
+        "units": "50787",
+        "cpu": "2700"
+      },
+      "MazesEnd-off__g955612": {
+        "job": "MazesEnd-off__g955612",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "e5c0b58d69c997f7",
+        "ms": "2869",
+        "units": "47583",
+        "cpu": "2678"
+      },
+      "Beasts-augnative__g955409": {
+        "job": "Beasts-augnative__g955409",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "f92f70414ce730db",
+        "ms": "2950",
+        "units": "27539",
+        "cpu": "2756"
+      },
+      "MazesEnd-augnative__g955612": {
+        "job": "MazesEnd-augnative__g955612",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "e5c0b58d69c997f7",
+        "ms": "2962",
+        "units": "48335",
+        "cpu": "2767"
+      },
+      "MirrorwingDragon-augnative__g955701": {
+        "job": "MirrorwingDragon-augnative__g955701",
+        "played": "1",
+        "avg": "4.0000",
+        "digest": "e321e2950cee1c86",
+        "ms": "3030",
+        "units": "54645",
+        "cpu": "2830"
+      },
+      "MirrorwingDragon-augideal__g955610": {
+        "job": "MirrorwingDragon-augideal__g955610",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "a98767e697f1e6e9",
+        "ms": "3222",
+        "units": "35333",
+        "cpu": "3009"
+      },
+      "MirrorwingDragon-augnative__g955610": {
+        "job": "MirrorwingDragon-augnative__g955610",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "a98767e697f1e6e9",
+        "ms": "3326",
+        "units": "35114",
+        "cpu": "3104"
+      },
+      "MirrorwingDragon-augideal__g955701": {
+        "job": "MirrorwingDragon-augideal__g955701",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "d9c1a3ae46c302e3",
+        "ms": "4310",
+        "units": "62956",
+        "cpu": "4024"
+      },
+      "Beasts-augideal__g955409": {
+        "job": "Beasts-augideal__g955409",
+        "played": "1",
+        "avg": "4.0000",
+        "digest": "f407fff309526aa9",
+        "ms": "5774",
+        "units": "33063",
+        "cpu": "5305"
+      },
+      "Goblins-off__g145005": {
+        "job": "Goblins-off__g145005",
+        "played": "1",
+        "avg": "3.0000",
+        "digest": "e3da1a4d32152b26",
+        "ms": "7064",
+        "units": "137230",
+        "cpu": "6597"
+      },
+      "Goblins-augnative__g145005": {
+        "job": "Goblins-augnative__g145005",
+        "played": "1",
+        "avg": "3.0000",
+        "digest": "e3da1a4d32152b26",
+        "ms": "8646",
+        "units": "137230",
+        "cpu": "8076"
+      },
+      "Goblins-augideal__g145005": {
+        "job": "Goblins-augideal__g145005",
+        "played": "1",
+        "avg": "3.0000",
+        "digest": "e3da1a4d32152b26",
+        "ms": "8675",
+        "units": "137230",
+        "cpu": "8105"
+      }
+    },
+    "manifest": {
+      "jobs": [
+        {
+          "name": "MazesEnd-off__g955612",
+          "deck": "decks/Maze's End/Maze's End.cod",
+          "profile": "decks/Maze's End/Maze's End.profile.json",
+          "games": 1,
+          "seed": 955612,
+          "game_index": 955612,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": false,
+            "MTG_MANA_IDEAL_ORDER": false
+          }
+        },
+        {
+          "name": "MazesEnd-augideal__g955612",
+          "deck": "decks/Maze's End/Maze's End.cod",
+          "profile": "decks/Maze's End/Maze's End.profile.json",
+          "games": 1,
+          "seed": 955612,
+          "game_index": 955612,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true
+          }
+        },
+        {
+          "name": "MazesEnd-augnative__g955612",
+          "deck": "decks/Maze's End/Maze's End.cod",
+          "profile": "decks/Maze's End/Maze's End.profile.json",
+          "games": 1,
+          "seed": 955612,
+          "game_index": 955612,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true,
+            "MTG_MANA_NATIVE_TAIL": true
+          }
+        },
+        {
+          "name": "Beasts-off__g955409",
+          "deck": "decks/Beasts/Beasts.cod",
+          "profile": "decks/Beasts/Beasts.profile.json",
+          "games": 1,
+          "seed": 955409,
+          "game_index": 955409,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": false,
+            "MTG_MANA_IDEAL_ORDER": false
+          }
+        },
+        {
+          "name": "Beasts-augideal__g955409",
+          "deck": "decks/Beasts/Beasts.cod",
+          "profile": "decks/Beasts/Beasts.profile.json",
+          "games": 1,
+          "seed": 955409,
+          "game_index": 955409,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true
+          }
+        },
+        {
+          "name": "Beasts-augnative__g955409",
+          "deck": "decks/Beasts/Beasts.cod",
+          "profile": "decks/Beasts/Beasts.profile.json",
+          "games": 1,
+          "seed": 955409,
+          "game_index": 955409,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true,
+            "MTG_MANA_NATIVE_TAIL": true
+          }
+        },
+        {
+          "name": "MirrorwingDragon-off__g955701",
+          "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+          "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+          "games": 1,
+          "seed": 955701,
+          "game_index": 955701,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": false,
+            "MTG_MANA_IDEAL_ORDER": false
+          }
+        },
+        {
+          "name": "MirrorwingDragon-augideal__g955701",
+          "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+          "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+          "games": 1,
+          "seed": 955701,
+          "game_index": 955701,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true
+          }
+        },
+        {
+          "name": "MirrorwingDragon-augnative__g955701",
+          "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+          "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+          "games": 1,
+          "seed": 955701,
+          "game_index": 955701,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true,
+            "MTG_MANA_NATIVE_TAIL": true
+          }
+        },
+        {
+          "name": "MirrorwingDragon-off__g955610",
+          "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+          "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+          "games": 1,
+          "seed": 955610,
+          "game_index": 955610,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": false,
+            "MTG_MANA_IDEAL_ORDER": false
+          }
+        },
+        {
+          "name": "MirrorwingDragon-augideal__g955610",
+          "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+          "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+          "games": 1,
+          "seed": 955610,
+          "game_index": 955610,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true
+          }
+        },
+        {
+          "name": "MirrorwingDragon-augnative__g955610",
+          "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+          "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+          "games": 1,
+          "seed": 955610,
+          "game_index": 955610,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true,
+            "MTG_MANA_NATIVE_TAIL": true
+          }
+        },
+        {
+          "name": "MirrorwingDragon-off__g955926",
+          "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+          "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+          "games": 1,
+          "seed": 955926,
+          "game_index": 955926,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": false,
+            "MTG_MANA_IDEAL_ORDER": false
+          }
+        },
+        {
+          "name": "MirrorwingDragon-augideal__g955926",
+          "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+          "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+          "games": 1,
+          "seed": 955926,
+          "game_index": 955926,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true
+          }
+        },
+        {
+          "name": "MirrorwingDragon-augnative__g955926",
+          "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+          "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+          "games": 1,
+          "seed": 955926,
+          "game_index": 955926,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true,
+            "MTG_MANA_NATIVE_TAIL": true
+          }
+        },
+        {
+          "name": "Beasts-off__g12002",
+          "deck": "decks/Beasts/Beasts.cod",
+          "profile": "decks/Beasts/Beasts.profile.json",
+          "games": 1,
+          "seed": 30012002,
+          "game_index": 12002,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": false,
+            "MTG_MANA_IDEAL_ORDER": false
+          }
+        },
+        {
+          "name": "Beasts-augideal__g12002",
+          "deck": "decks/Beasts/Beasts.cod",
+          "profile": "decks/Beasts/Beasts.profile.json",
+          "games": 1,
+          "seed": 30012002,
+          "game_index": 12002,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true
+          }
+        },
+        {
+          "name": "Beasts-augnative__g12002",
+          "deck": "decks/Beasts/Beasts.cod",
+          "profile": "decks/Beasts/Beasts.profile.json",
+          "games": 1,
+          "seed": 30012002,
+          "game_index": 12002,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true,
+            "MTG_MANA_NATIVE_TAIL": true
+          }
+        },
+        {
+          "name": "Goblins-off__g145005",
+          "deck": "decks/Goblins/Goblins.cod",
+          "profile": "decks/Goblins/Goblins.profile.json",
+          "games": 1,
+          "seed": 30145005,
+          "game_index": 145005,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": false,
+            "MTG_MANA_IDEAL_ORDER": false
+          }
+        },
+        {
+          "name": "Goblins-augideal__g145005",
+          "deck": "decks/Goblins/Goblins.cod",
+          "profile": "decks/Goblins/Goblins.profile.json",
+          "games": 1,
+          "seed": 30145005,
+          "game_index": 145005,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true
+          }
+        },
+        {
+          "name": "Goblins-augnative__g145005",
+          "deck": "decks/Goblins/Goblins.cod",
+          "profile": "decks/Goblins/Goblins.profile.json",
+          "games": 1,
+          "seed": 30145005,
+          "game_index": 145005,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true,
+            "MTG_MANA_NATIVE_TAIL": true
+          }
+        },
+        {
+          "name": "MerfolkTurns-off__g5001",
+          "deck": "decks/Merfolk Turns/Merfolk Turns.cod",
+          "profile": "decks/Merfolk Turns/Merfolk Turns.profile.json",
+          "games": 1,
+          "seed": 30005001,
+          "game_index": 5001,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": false,
+            "MTG_MANA_IDEAL_ORDER": false
+          }
+        },
+        {
+          "name": "MerfolkTurns-augideal__g5001",
+          "deck": "decks/Merfolk Turns/Merfolk Turns.cod",
+          "profile": "decks/Merfolk Turns/Merfolk Turns.profile.json",
+          "games": 1,
+          "seed": 30005001,
+          "game_index": 5001,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true
+          }
+        },
+        {
+          "name": "MerfolkTurns-augnative__g5001",
+          "deck": "decks/Merfolk Turns/Merfolk Turns.cod",
+          "profile": "decks/Merfolk Turns/Merfolk Turns.profile.json",
+          "games": 1,
+          "seed": 30005001,
+          "game_index": 5001,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true,
+            "MTG_MANA_NATIVE_TAIL": true
+          }
+        }
+      ]
+    },
+    "old_rc": 0,
+    "old_session": 88769,
+    "old_rows": {
+      "Goblins-off__g145005": {
+        "job": "Goblins-off__g145005",
+        "played": "1",
+        "avg": "3.0000",
+        "digest": "e3da1a4d32152b26",
+        "ms": "6302",
+        "units": "137230",
+        "cpu": "5922"
+      },
+      "Goblins-augideal__g145005": {
+        "job": "Goblins-augideal__g145005",
+        "played": "1",
+        "avg": "3.0000",
+        "digest": "e3da1a4d32152b26",
+        "ms": "7391",
+        "units": "137230",
+        "cpu": "6944"
+      },
+      "MirrorwingDragon-off__g955701": {
+        "job": "MirrorwingDragon-off__g955701",
+        "played": "1",
+        "avg": "4.0000",
+        "digest": "e321e2950cee1c86",
+        "ms": "1487",
+        "units": "54645",
+        "cpu": "1394"
+      },
+      "MirrorwingDragon-off__g955610": {
+        "job": "MirrorwingDragon-off__g955610",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "a98767e697f1e6e9",
+        "ms": "1153",
+        "units": "35125",
+        "cpu": "1080"
+      },
+      "MirrorwingDragon-augideal__g955701": {
+        "job": "MirrorwingDragon-augideal__g955701",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "d9c1a3ae46c302e3",
+        "ms": "3355",
+        "units": "62956",
+        "cpu": "3152"
+      },
+      "MirrorwingDragon-augideal__g955610": {
+        "job": "MirrorwingDragon-augideal__g955610",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "a98767e697f1e6e9",
+        "ms": "2148",
+        "units": "35333",
+        "cpu": "2017"
+      },
+      "MirrorwingDragon-off__g955926": {
+        "job": "MirrorwingDragon-off__g955926",
+        "played": "1",
+        "avg": "6.0000",
+        "digest": "171e282299d5f0e0",
+        "ms": "1342",
+        "units": "50746",
+        "cpu": "1257"
+      },
+      "MirrorwingDragon-augideal__g955926": {
+        "job": "MirrorwingDragon-augideal__g955926",
+        "played": "1",
+        "avg": "6.0000",
+        "digest": "171e282299d5f0e0",
+        "ms": "1673",
+        "units": "50787",
+        "cpu": "1572"
+      },
+      "Beasts-off__g955409": {
+        "job": "Beasts-off__g955409",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "f92f70414ce730db",
+        "ms": "1869",
+        "units": "27539",
+        "cpu": "1755"
+      },
+      "Beasts-off__g12002": {
+        "job": "Beasts-off__g12002",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "c36ed1c4307d8562",
+        "ms": "536",
+        "units": "10540",
+        "cpu": "502"
+      },
+      "Beasts-augideal__g12002": {
+        "job": "Beasts-augideal__g12002",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "043a29c86d21a13a",
+        "ms": "1041",
+        "units": "10181",
+        "cpu": "975"
+      },
+      "Beasts-augideal__g955409": {
+        "job": "Beasts-augideal__g955409",
+        "played": "1",
+        "avg": "4.0000",
+        "digest": "f407fff309526aa9",
+        "ms": "4378",
+        "units": "33063",
+        "cpu": "4103"
+      },
+      "MazesEnd-off__g955612": {
+        "job": "MazesEnd-off__g955612",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "e5c0b58d69c997f7",
+        "ms": "1716",
+        "units": "47583",
+        "cpu": "1608"
+      },
+      "MazesEnd-augideal__g955612": {
+        "job": "MazesEnd-augideal__g955612",
+        "played": "1",
+        "avg": "6.0000",
+        "digest": "bd29435ead2a03f9",
+        "ms": "618",
+        "units": "18345",
+        "cpu": "579"
+      },
+      "MerfolkTurns-off__g5001": {
+        "job": "MerfolkTurns-off__g5001",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "9e6a9b1380d962b2",
+        "ms": "540",
+        "units": "15276",
+        "cpu": "506"
+      },
+      "MerfolkTurns-augideal__g5001": {
+        "job": "MerfolkTurns-augideal__g5001",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "9e6a9b1380d962b2",
+        "ms": "858",
+        "units": "15228",
+        "cpu": "804"
+      }
+    },
+    "old_policy_mean_digest_work_identical": true
+  },
+  "fan_narrow_off": {
+    "initial_rc": 1,
+    "reason": "narrowing flag not per-job overridable",
+    "retry_session": 45261,
+    "retry_rc": 0,
+    "rows": {
+      "Beasts-augnative__g955409": {
+        "job": "Beasts-augnative__g955409",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "f92f70414ce730db",
+        "ms": "5314",
+        "units": "27539",
+        "cpu": "4559"
+      },
+      "Beasts-augideal__g12002": {
+        "job": "Beasts-augideal__g12002",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "043a29c86d21a13a",
+        "ms": "2598",
+        "units": "10181",
+        "cpu": "2343"
+      },
+      "Beasts-augnative__g12002": {
+        "job": "Beasts-augnative__g12002",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "043a29c86d21a13a",
+        "ms": "1347",
+        "units": "10549",
+        "cpu": "1219"
+      },
+      "Beasts-augideal__g955409": {
+        "job": "Beasts-augideal__g955409",
+        "played": "1",
+        "avg": "4.0000",
+        "digest": "f407fff309526aa9",
+        "ms": "11666",
+        "units": "33063",
+        "cpu": "10050"
+      },
+      "MazesEnd-augideal__g955612": {
+        "job": "MazesEnd-augideal__g955612",
+        "played": "1",
+        "avg": "6.0000",
+        "digest": "bd29435ead2a03f9",
+        "ms": "2669",
+        "units": "30920",
+        "cpu": "2130"
+      },
+      "MazesEnd-augnative__g955612": {
+        "job": "MazesEnd-augnative__g955612",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "e5c0b58d69c997f7",
+        "ms": "6372",
+        "units": "71284",
+        "cpu": "5655"
+      }
+    },
+    "manifest": {
+      "jobs": [
+        {
+          "name": "MazesEnd-augideal__g955612",
+          "deck": "decks/Maze's End/Maze's End.cod",
+          "profile": "decks/Maze's End/Maze's End.profile.json",
+          "games": 1,
+          "seed": 955612,
+          "game_index": 955612,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true
+          }
+        },
+        {
+          "name": "MazesEnd-augnative__g955612",
+          "deck": "decks/Maze's End/Maze's End.cod",
+          "profile": "decks/Maze's End/Maze's End.profile.json",
+          "games": 1,
+          "seed": 955612,
+          "game_index": 955612,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true,
+            "MTG_MANA_NATIVE_TAIL": true
+          }
+        },
+        {
+          "name": "Beasts-augideal__g955409",
+          "deck": "decks/Beasts/Beasts.cod",
+          "profile": "decks/Beasts/Beasts.profile.json",
+          "games": 1,
+          "seed": 955409,
+          "game_index": 955409,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true
+          }
+        },
+        {
+          "name": "Beasts-augnative__g955409",
+          "deck": "decks/Beasts/Beasts.cod",
+          "profile": "decks/Beasts/Beasts.profile.json",
+          "games": 1,
+          "seed": 955409,
+          "game_index": 955409,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true,
+            "MTG_MANA_NATIVE_TAIL": true
+          }
+        },
+        {
+          "name": "Beasts-augideal__g12002",
+          "deck": "decks/Beasts/Beasts.cod",
+          "profile": "decks/Beasts/Beasts.profile.json",
+          "games": 1,
+          "seed": 30012002,
+          "game_index": 12002,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true
+          }
+        },
+        {
+          "name": "Beasts-augnative__g12002",
+          "deck": "decks/Beasts/Beasts.cod",
+          "profile": "decks/Beasts/Beasts.profile.json",
+          "games": 1,
+          "seed": 30012002,
+          "game_index": 12002,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true,
+            "MTG_MANA_NATIVE_TAIL": true
+          }
+        }
+      ]
+    },
+    "env": {
+      "MTG_ROLLOUT_FAN_NARROW": "0"
+    },
+    "native_consider_all_zero": true
+  }
+}

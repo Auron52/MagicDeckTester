@@ -1,0 +1,480 @@
+{
+  "head": "f3a8f762428326d4ce34ab102296844d82fd7713",
+  "src": "767c0f58ef8922087e6327301921a24e7ead2062",
+  "snapshot": "s8/mtg-i53",
+  "sha256": "9edaaa41cbf7f824a41aee869558c997bb1b1bb59adb53fbb1e49df7c21f20a0",
+  "build": {
+    "session": 44512,
+    "rc": 0,
+    "workers": 2,
+    "small_lane": true
+  },
+  "red246": {
+    "build_session": 1579,
+    "build_rc": 0,
+    "rc": 1,
+    "assertions": 74,
+    "passed": 66,
+    "all_five_native_outcomes_correct": true,
+    "old_model_unmodeled": true
+  },
+  "selected247": {
+    "rc": 0,
+    "cases": 56,
+    "assertions": 1559
+  },
+  "full247": {
+    "session": 85674,
+    "rc": 0,
+    "cases": 4820,
+    "assertions": 3853811
+  },
+  "identity251": {
+    "session": 5697,
+    "rc": 0,
+    "games": 96,
+    "jobs": 6,
+    "same_mean_digest_work101": true,
+    "manifest": {
+      "jobs": [
+        {
+          "name": "SeaCreatures",
+          "deck": "decks/Sea Creatures/Sea Creatures.cod",
+          "profile": "decks/Sea Creatures/Sea Creatures.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000
+        },
+        {
+          "name": "JumboCactuar",
+          "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+          "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000
+        },
+        {
+          "name": "Elves",
+          "deck": "decks/Elves/Elves.cod",
+          "profile": "decks/Elves/Elves.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000
+        },
+        {
+          "name": "NivMizzetCombo",
+          "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+          "profile": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000
+        },
+        {
+          "name": "EldraziDisplacerFlicker",
+          "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+          "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000
+        },
+        {
+          "name": "AccomplishedAlchemist",
+          "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+          "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+          "games": 16,
+          "seed": 960000,
+          "game_index": 960000
+        }
+      ]
+    }
+  },
+  "quality250": {
+    "session": 67692,
+    "rc": 0,
+    "done": true,
+    "workers": 32,
+    "rss_cap_gb": 40,
+    "games": 6000,
+    "jobs": 6,
+    "audit": false,
+    "rows": {
+      "MerfolkTurns-off": {
+        "job": "MerfolkTurns-off",
+        "played": "1000",
+        "avg": "5.4890",
+        "digest": "5e25c7f492b4d78f",
+        "ms": "1620903",
+        "units": "28911279",
+        "cpu": "1500114"
+      },
+      "MerfolkTurns-augideal": {
+        "job": "MerfolkTurns-augideal",
+        "played": "1000",
+        "avg": "5.4870",
+        "digest": "6981c50bfa7d3f7e",
+        "ms": "2307237",
+        "units": "28695800",
+        "cpu": "2135484"
+      },
+      "MerfolkTurns-augnative": {
+        "job": "MerfolkTurns-augnative",
+        "played": "1000",
+        "avg": "5.4890",
+        "digest": "bc3d4f75b6155735",
+        "ms": "1869834",
+        "units": "28941343",
+        "cpu": "1734294"
+      },
+      "Treefolk-off": {
+        "job": "Treefolk-off",
+        "played": "1000",
+        "avg": "5.2310",
+        "digest": "025e9baf9bfb2e28",
+        "ms": "436237",
+        "units": "11745735",
+        "cpu": "405800"
+      },
+      "Treefolk-augideal": {
+        "job": "Treefolk-augideal",
+        "played": "1000",
+        "avg": "5.2310",
+        "digest": "1dcdd1d37cc543dc",
+        "ms": "547662",
+        "units": "12069865",
+        "cpu": "507103"
+      },
+      "Treefolk-augnative": {
+        "job": "Treefolk-augnative",
+        "played": "1000",
+        "avg": "5.2310",
+        "digest": "1dcdd1d37cc543dc",
+        "ms": "551168",
+        "units": "12069865",
+        "cpu": "511041"
+      }
+    },
+    "manifest": {
+      "jobs": [
+        {
+          "name": "MerfolkTurns-off",
+          "deck": "decks/Merfolk Turns/Merfolk Turns.cod",
+          "profile": "decks/Merfolk Turns/Merfolk Turns.profile.json",
+          "games": 1000,
+          "seed": 975000,
+          "game_index": 975000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": false,
+            "MTG_MANA_IDEAL_ORDER": false
+          }
+        },
+        {
+          "name": "MerfolkTurns-augideal",
+          "deck": "decks/Merfolk Turns/Merfolk Turns.cod",
+          "profile": "decks/Merfolk Turns/Merfolk Turns.profile.json",
+          "games": 1000,
+          "seed": 975000,
+          "game_index": 975000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true
+          }
+        },
+        {
+          "name": "MerfolkTurns-augnative",
+          "deck": "decks/Merfolk Turns/Merfolk Turns.cod",
+          "profile": "decks/Merfolk Turns/Merfolk Turns.profile.json",
+          "games": 1000,
+          "seed": 975000,
+          "game_index": 975000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true,
+            "MTG_MANA_NATIVE_TAIL": true
+          }
+        },
+        {
+          "name": "Treefolk-off",
+          "deck": "decks/Treefolk/Treefolk.cod",
+          "profile": "decks/Treefolk/Treefolk.profile.json",
+          "games": 1000,
+          "seed": 975000,
+          "game_index": 975000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": false,
+            "MTG_MANA_IDEAL_ORDER": false
+          }
+        },
+        {
+          "name": "Treefolk-augideal",
+          "deck": "decks/Treefolk/Treefolk.cod",
+          "profile": "decks/Treefolk/Treefolk.profile.json",
+          "games": 1000,
+          "seed": 975000,
+          "game_index": 975000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true
+          }
+        },
+        {
+          "name": "Treefolk-augnative",
+          "deck": "decks/Treefolk/Treefolk.cod",
+          "profile": "decks/Treefolk/Treefolk.profile.json",
+          "games": 1000,
+          "seed": 975000,
+          "game_index": 975000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true,
+            "MTG_MANA_NATIVE_TAIL": true
+          }
+        }
+      ]
+    },
+    "changed_win_turns_vs_off": {
+      "MerfolkTurns-augideal": [
+        [
+          975418,
+          6,
+          5
+        ],
+        [
+          975899,
+          6,
+          5
+        ]
+      ],
+      "MerfolkTurns-augnative": [],
+      "Treefolk-augideal": [
+        [
+          975133,
+          6,
+          5
+        ],
+        [
+          975346,
+          6,
+          5
+        ],
+        [
+          975495,
+          6,
+          5
+        ],
+        [
+          975479,
+          5,
+          6
+        ],
+        [
+          975882,
+          5,
+          6
+        ],
+        [
+          975902,
+          5,
+          6
+        ]
+      ],
+      "Treefolk-augnative": [
+        [
+          975133,
+          6,
+          5
+        ],
+        [
+          975346,
+          6,
+          5
+        ],
+        [
+          975495,
+          6,
+          5
+        ],
+        [
+          975479,
+          5,
+          6
+        ],
+        [
+          975882,
+          5,
+          6
+        ],
+        [
+          975902,
+          5,
+          6
+        ]
+      ]
+    },
+    "changed_win_turns_vs_i52_same_arm": {
+      "MerfolkTurns-off": [],
+      "MerfolkTurns-augnative": [],
+      "Treefolk-off": [],
+      "Treefolk-augideal": [
+        [
+          975133,
+          6,
+          5
+        ],
+        [
+          975346,
+          6,
+          5
+        ],
+        [
+          975495,
+          6,
+          5
+        ],
+        [
+          975479,
+          5,
+          6
+        ],
+        [
+          975882,
+          5,
+          6
+        ],
+        [
+          975902,
+          5,
+          6
+        ]
+      ],
+      "Treefolk-augnative": [
+        [
+          975133,
+          6,
+          5
+        ],
+        [
+          975346,
+          6,
+          5
+        ],
+        [
+          975495,
+          6,
+          5
+        ],
+        [
+          975479,
+          5,
+          6
+        ],
+        [
+          975882,
+          5,
+          6
+        ],
+        [
+          975902,
+          5,
+          6
+        ]
+      ]
+    }
+  },
+  "prior_tree248": {
+    "session": 30382,
+    "rc": 0,
+    "games": 3000,
+    "jobs": 3,
+    "rows": {
+      "Treefolk-off": {
+        "job": "Treefolk-off",
+        "played": "1000",
+        "avg": "5.2310",
+        "digest": "025e9baf9bfb2e28",
+        "ms": "478102",
+        "units": "11745735",
+        "cpu": "403424"
+      },
+      "Treefolk-augideal": {
+        "job": "Treefolk-augideal",
+        "played": "1000",
+        "avg": "5.2310",
+        "digest": "025e9baf9bfb2e28",
+        "ms": "586120",
+        "units": "11745735",
+        "cpu": "499024"
+      },
+      "Treefolk-augnative": {
+        "job": "Treefolk-augnative",
+        "played": "1000",
+        "avg": "5.2310",
+        "digest": "025e9baf9bfb2e28",
+        "ms": "566912",
+        "units": "11745735",
+        "cpu": "497605"
+      }
+    },
+    "manifest": {
+      "jobs": [
+        {
+          "name": "Treefolk-off",
+          "deck": "decks/Treefolk/Treefolk.cod",
+          "profile": "decks/Treefolk/Treefolk.profile.json",
+          "games": 1000,
+          "seed": 975000,
+          "game_index": 975000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": false,
+            "MTG_MANA_IDEAL_ORDER": false
+          }
+        },
+        {
+          "name": "Treefolk-augideal",
+          "deck": "decks/Treefolk/Treefolk.cod",
+          "profile": "decks/Treefolk/Treefolk.profile.json",
+          "games": 1000,
+          "seed": 975000,
+          "game_index": 975000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true
+          }
+        },
+        {
+          "name": "Treefolk-augnative",
+          "deck": "decks/Treefolk/Treefolk.cod",
+          "profile": "decks/Treefolk/Treefolk.profile.json",
+          "games": 1000,
+          "seed": 975000,
+          "game_index": 975000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true,
+            "MTG_MANA_NATIVE_TAIL": true
+          }
+        }
+      ]
+    }
+  }
+}

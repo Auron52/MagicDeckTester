@@ -1,0 +1,46 @@
+{
+  "snapshot": "s8/mtg-i52",
+  "rc": 0,
+  "session": 39212,
+  "workers": 2,
+  "seed": 975456,
+  "game_index": 975456,
+  "only_turn": 2,
+  "manifest": {
+    "jobs": [
+      {
+        "name": "Beasts-off__g975456",
+        "deck": "decks/Beasts/Beasts.cod",
+        "profile": "decks/Beasts/Beasts.profile.json",
+        "games": 1,
+        "seed": 975456,
+        "game_index": 975456,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "Beasts-augnative__g975456",
+        "deck": "decks/Beasts/Beasts.cod",
+        "profile": "decks/Beasts/Beasts.profile.json",
+        "games": 1,
+        "seed": 975456,
+        "game_index": 975456,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      }
+    ]
+  },
+  "summary": [
+    "=== MANA ORACLE: decisions=4 plans=90 skipped=0 applies=743 frontiers=473 pruned=0 options=360 engine_drops=8 gate_rejects=304(checked 304, skipped 0) MISS=0 ORACLE-GAP=0 UNMODELED=0 CAPPED=0 ms=49 ==="
+  ],
+  "interpretation": "No T2 completeness omission observed in either arm; the better game is not credited as a new mana-line recovery."
+}

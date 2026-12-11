@@ -1,0 +1,268 @@
+{
+  "source": "9242eca3e2c7c4d18945d72ae96fa4e8f255cca5",
+  "src": "0667e56c7ab3484875e87708729220993f667372",
+  "snapshot": "s8/mtg-i52",
+  "session": 21695,
+  "rc": 0,
+  "workers": 32,
+  "rss_cap_gb": 40,
+  "games": 10000,
+  "jobs": 10,
+  "done": true,
+  "audit": false,
+  "fresh_gi0": 975000,
+  "rows": {
+    "Goblins-off": {
+      "job": "Goblins-off",
+      "played": "1000",
+      "avg": "3.7710",
+      "digest": "49f4cfeb5060e9ad",
+      "ms": "594130",
+      "units": "15468068",
+      "cpu": "549952"
+    },
+    "MirrorwingDragon-off": {
+      "job": "MirrorwingDragon-off",
+      "played": "1000",
+      "avg": "4.1490",
+      "digest": "586283f40c272499",
+      "ms": "295874",
+      "units": "4040276",
+      "cpu": "265294"
+    },
+    "MirrorwingDragon-augnative": {
+      "job": "MirrorwingDragon-augnative",
+      "played": "1000",
+      "avg": "4.1490",
+      "digest": "e3c8ca939f48e611",
+      "ms": "363558",
+      "units": "4041221",
+      "cpu": "328119"
+    },
+    "Goblins-augnative": {
+      "job": "Goblins-augnative",
+      "played": "1000",
+      "avg": "3.7710",
+      "digest": "5e2f6019cd39045e",
+      "ms": "775261",
+      "units": "16047178",
+      "cpu": "707721"
+    },
+    "Beasts-off": {
+      "job": "Beasts-off",
+      "played": "1000",
+      "avg": "4.9650",
+      "digest": "d43138d471c7617c",
+      "ms": "1772348",
+      "units": "23235317",
+      "cpu": "1641145"
+    },
+    "Beasts-augnative": {
+      "job": "Beasts-augnative",
+      "played": "1000",
+      "avg": "4.9640",
+      "digest": "51f937bfbbec7339",
+      "ms": "2035622",
+      "units": "23453101",
+      "cpu": "1867886"
+    },
+    "MazesEnd-off": {
+      "job": "MazesEnd-off",
+      "played": "1000",
+      "avg": "5.3340",
+      "digest": "34470a24f06b1d53",
+      "ms": "2118550",
+      "units": "31486427",
+      "cpu": "1929963"
+    },
+    "MazesEnd-augnative": {
+      "job": "MazesEnd-augnative",
+      "played": "1000",
+      "avg": "5.3340",
+      "digest": "b8a71dc2e163b289",
+      "ms": "2185370",
+      "units": "31900446",
+      "cpu": "2020273"
+    },
+    "MerfolkTurns-off": {
+      "job": "MerfolkTurns-off",
+      "played": "1000",
+      "avg": "5.4890",
+      "digest": "5e25c7f492b4d78f",
+      "ms": "1839414",
+      "units": "28911279",
+      "cpu": "1666392"
+    },
+    "MerfolkTurns-augnative": {
+      "job": "MerfolkTurns-augnative",
+      "played": "1000",
+      "avg": "5.4890",
+      "digest": "bc3d4f75b6155735",
+      "ms": "1921591",
+      "units": "28940199",
+      "cpu": "1721280"
+    }
+  },
+  "manifest": {
+    "jobs": [
+      {
+        "name": "Beasts-off",
+        "deck": "decks/Beasts/Beasts.cod",
+        "profile": "decks/Beasts/Beasts.profile.json",
+        "games": 1000,
+        "seed": 975000,
+        "game_index": 975000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "Beasts-augnative",
+        "deck": "decks/Beasts/Beasts.cod",
+        "profile": "decks/Beasts/Beasts.profile.json",
+        "games": 1000,
+        "seed": 975000,
+        "game_index": 975000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "Goblins-off",
+        "deck": "decks/Goblins/Goblins.cod",
+        "profile": "decks/Goblins/Goblins.profile.json",
+        "games": 1000,
+        "seed": 975000,
+        "game_index": 975000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "Goblins-augnative",
+        "deck": "decks/Goblins/Goblins.cod",
+        "profile": "decks/Goblins/Goblins.profile.json",
+        "games": 1000,
+        "seed": 975000,
+        "game_index": 975000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "MerfolkTurns-off",
+        "deck": "decks/Merfolk Turns/Merfolk Turns.cod",
+        "profile": "decks/Merfolk Turns/Merfolk Turns.profile.json",
+        "games": 1000,
+        "seed": 975000,
+        "game_index": 975000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "MerfolkTurns-augnative",
+        "deck": "decks/Merfolk Turns/Merfolk Turns.cod",
+        "profile": "decks/Merfolk Turns/Merfolk Turns.profile.json",
+        "games": 1000,
+        "seed": 975000,
+        "game_index": 975000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "MazesEnd-off",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1000,
+        "seed": 975000,
+        "game_index": 975000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "MazesEnd-augnative",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1000,
+        "seed": 975000,
+        "game_index": 975000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "MirrorwingDragon-off",
+        "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+        "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+        "games": 1000,
+        "seed": 975000,
+        "game_index": 975000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "MirrorwingDragon-augnative",
+        "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+        "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+        "games": 1000,
+        "seed": 975000,
+        "game_index": 975000,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      }
+    ]
+  },
+  "changed_win_turns": {
+    "MirrorwingDragon-augnative": [],
+    "Goblins-augnative": [],
+    "Beasts-augnative": [
+      [
+        975456,
+        5,
+        4
+      ]
+    ],
+    "MazesEnd-augnative": [],
+    "MerfolkTurns-augnative": []
+  }
+}
