@@ -218,6 +218,58 @@ TEST_CASE("mana tail policy: nested forecast scopes retain configuration and res
     CHECK(TurnSolver::MidTurnStateKeyOf(state) == disabled_key);
 }
 
+TEST_CASE("resource solver: added ideal order survives breakpoint ranks and recorded continuations")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+    heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 1;
+    heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = 1;
+    AccomplishedAlchemistProvider provider;
+    GameState s = Board({ "Forest", "Forest", "Forest", "Arbor Elf", "Elvish Harbinger", "Accomplished Alchemist" },
+                        { "Stroke of Genius", "Feed the Clan", "Weather the Storm", "Living Wish", "Nourish" });
+    s.m_provider = &provider;
+    TurnSolver::Plan original;
+    original.land_decided = true;
+    original.mana_solver_added = true;
+    original.actions = { Cast(s, "Stroke of Genius"), Cast(s, "Feed the Clan"),
+                         Cast(s, "Weather the Storm"), Cast(s, "Living Wish") };
+    original.actions[0].chosen_x = 3;
+    TurnSolver::Plan base = original;
+    REQUIRE(manasolve::RealiseAddedManaOrder(s, base, true));
+    // A captured prefix's continuation ranks and a committed record refer to this same
+    // main cast order. Adding either piece of continuation metadata must preserve it.
+    for (bool recorded : { false, true })
+    {
+        TurnSolver::Plan child = original;
+        child.bp_choice = 0;
+        if (recorded) { child.breakpoint_actions = { Cast(s, "Nourish") }; }
+        CHECK(manasolve::RealiseAddedManaOrder(s, child, true));
+        REQUIRE(child.actions.size() == base.actions.size());
+        CHECK(child.searched_order == base.searched_order);
+        for (std::size_t i = 0; i < base.actions.size(); ++i)
+        { CHECK(child.actions[i].card_name == base.actions[i].card_name); }
+    }
+    s.deck_reads_lifegain_in_play = true;
+    int number = 200;
+    for (const char* name : { "Wild Growth", "Forest", "Living Wish", "Nourish", "Forest", "Forest", "Forest" })
+    {
+        Card c = CardDatabase::Instance().Lookup(name)->card;
+        c.m_number = number++;
+        s.players[0].library.push_back(c);
+    }
+    Card side = CardDatabase::Instance().Lookup("Galvanic Alchemist")->card;
+    side.m_number = 300;
+    s.players[0].sideboard.push_back(side);
+    ManaCost captured_hold, resumed_hold;
+    GameState whole, resumed;
+    REQUIRE(TurnSolver::BpResumeLineHoldForTest(s, original, true, captured_hold, resumed_hold,
+                                               &whole, &resumed));
+    CHECK(whole.players[0].life_gained_this_turn == resumed.players[0].life_gained_this_turn);
+    CHECK(TurnSolver::MidTurnStateKeyOf(whole) == TurnSolver::MidTurnStateKeyOf(resumed));
+}
+
 TEST_CASE("Alchemist fuel policy: actual collection holds early life and keeps untap-ready fuel")
 {
     EnsureCards();

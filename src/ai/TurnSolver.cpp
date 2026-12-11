@@ -80462,7 +80462,9 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
                             int caller_line)
 {
     std::unique_ptr<TurnSolver::Plan> ordered;
-    if (plan_in.mana_solver_added && !plan_in.searched_order && ManaIdealOrderEnabled())
+    // A resumed node already executed its main prefix. Normalize only a complete entry,
+    // on the original board, so child ranks and committed records use the captured order.
+    if (bp_resume == nullptr && plan_in.mana_solver_added && !plan_in.searched_order && ManaIdealOrderEnabled())
     {
         auto candidate = std::make_unique<TurnSolver::Plan>(plan_in);
         if (manasolve::RealiseAddedManaOrder(state, *candidate, is_pre_combat)) { ordered = std::move(candidate); }

@@ -428,8 +428,12 @@ bool RealiseAddedManaOrder(const GameState& state, TurnSolver::Plan& plan, bool 
 {
     if (!plan.mana_solver_added || plan.searched_order || !ManaIdealOrderEnabled()
         || !play::AugmentOn() || !play::PlanCertificateOn() || HumanPlayActive()
-        || plan.human_sequence || plan.human_action_order || plan.bp_choice != -1 || !plan.breakpoint_actions.empty()
+        || plan.human_sequence || plan.human_action_order
         || (pre_combat && ResolveProvider(state).MayDeferToPostCombat())) { return false; }
+    // Continuation ranks and recorded actions refer to the prefix the base plan actually
+    // executed. They must retain that same ideal main order on a complete apply; refusing
+    // to normalize a child makes a resumed node score a different prefix than live play.
+    // This changes only the main actions, leaving the continuation and its pins intact.
     // A static breakpoint marker also covers ordinary resource changes. It cannot reject a
     // complete plan here: the strict and SAFE certificate preflights verify the full apply.
     GameState landed;
