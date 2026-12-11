@@ -466,3 +466,23 @@ TEST_CASE("Terastodon cast targets: human count includes opponent legal permanen
     if (HumanPlayActive()) { CHECK(counts == std::vector<int>{0, 1, 2, 3}); }
     else { CHECK(counts == std::vector<int>{kEtbKxHeuristic}); }
 }
+
+
+TEST_CASE("Terastodon legal targets: temporary indestructibility permits a failed destruction")
+{
+    EnsureCardsLoadedTK();
+    FixedKProvider none(0);
+    GameState s = TerastodonBoard(&none);
+    s.battlefield[0].temp_indestructible = true;
+    s.battlefield[1].card.AddKeyword(Keyword::Shroud);
+    s.battlefield[2].card.AddKeyword(Keyword::Shroud);
+    CHECK(CountTerastodonLegalTargets(s, 0) == 1);
+    CHECK(CountEtbDestroyTargets(s, 0) == 1);
+    ScopedLoyaltyChooser targets([](const GameState&, int, const std::string&, const std::string&,
+                                    const std::vector<int>&, int def) { return def; });
+    FireOwnEtbTriggers(s, 0, 3, std::string(), 1);
+    CHECK(s.players[0].graveyard.empty());
+    CHECK(s.players[1].graveyard.empty());
+    CHECK(Elephants(s, 0) == 0);
+    CHECK(Elephants(s, 1) == 0);
+}

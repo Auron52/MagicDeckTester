@@ -90,3 +90,10 @@ CrackFirstSources and AppendHeldFetchCrackFirstPlans explicitly decline all brea
 Full source6136ae25d foundation units PASS4829cases/3,853,490assertions, exit0
 (23:11UTC). Details and remaining unclosed production gaps are in current
 Emperion handoff. The full build is finished and source is unfrozen.
+
+
+### 2026-12-11 05:40 UTC — interrupted target verification recovered
+
+The03:13 extension-host heap OOM interrupted the old build; its missing exit marker was not success. Root resumed current source under the shared heavy lock, using eight compiler jobs as a23GiBmemory exception. Compilation exposed an invalid draft fixture using nonexistent Permanent::temp_hexproof. Permanent::HasKeyword currently adds only temporary indestructibility, so changing the Terastodon hexproof read to that method would be a no-op. Removed that uncommitted no-op and replaced the invalid fixture with the real rules distinction: a temporarily indestructible noncreature permanent is a legal target, failed destruction puts no card in a graveyard, and no Elephant is created. This is a test of existing engine behavior, not a temporary-hexproof implementation.
+
+Corrected recovery PASS596cases/2,733,597assertions with RFX/FAST_SIG/PLAN_SIG verification and9,143signature comparisons0mismatch. Fresh MTG_HUMAN_PLAY Terastodon filter PASS11cases/211assertions. PRIMARY build/scratch/triple-temporary-hexproof-recovery-{build,test,human}.log, exit0 (historical filename retained). Three missing card entries, full atomic casting/payment/ordered continuation/trigger ownership, all remaining analysis and admission gates stay OPEN; no Triple simulation or artifacts were run.
