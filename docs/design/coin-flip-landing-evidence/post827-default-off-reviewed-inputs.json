@@ -1,0 +1,16 @@
+{
+  "utc": "2026-12-11T21:09:26.531876+00:00",
+  "files": {
+    "build/scratch/codex-coin/post827-default-off/admission-policy.json": "3cb310db4ca03b5831fd11a5ab184fce246f3f4f9374186166e12546256f023f",
+    "build/scratch/codex-coin/post827-default-off/prior-legacy-actual-tool-result.json": "4348038ffbe2aeb3ed045a1101e99d36f77f247068395a162a7ae023beec63d4",
+    "build/scratch/codex-coin/post827-default-off/prior-legacy-original-hashes.json": "bd0f35ece663dc542988d08bc0449610400378ae61d29382a0dae5301894c5c0",
+    "build/scratch/codex-coin/post827-default-off/prior-legacy-queue-before.json": "954388fb3c8b707d516c12d7c97653930177ca9fb8cf1514bf62120cdf2daef1",
+    "build/scratch/codex-coin/post827-default-off/prior-legacy-queue-transition.json": "abe098bf05b6b7549fa11eada405263231221ee916923b91f951008b6952d062",
+    "build/scratch/codex-coin/post827-default-off/rejected-cost-controls.json": "8c98d002d454dd9709788769e2c3dd7de531f7211673fc560ed434307c55de32",
+    "build/scratch/codex-coin/post827-default-off/rejected-joint1-decision.json": "3afe433cb3325399d55705842ecdf7796a2d85c7dcca31b76496e5a2bdaca5f8",
+    "build/scratch/codex-coin/post827-default-off/run.py": "6d9bc1dc875ca585cebe7dcc792a70ba8241a1ef16f754777a0af7170e7b88b9",
+    "build/scratch/codex-coin/post827-default-off/stage.py": "d06dd3a6dc842e01b9674cb19a08fdc1afe77483360cb283bd50eb6e3abe1d18",
+    "build/scratch/codex-coin/post827-default-off/superseded-original-hashes.json": "d322a7dd014c3404ad3f96fb2d8bf20e124bb25799703e7f2822e89a6e4f54c8",
+    "build/scratch/codex-coin/post827-default-off/superseded-queue-before.json": "90374b8f59d551baab24be45592be97fc3358b354e066af083c527ce37de5850"
+  }
+}

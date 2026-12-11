@@ -1,3 +1,40 @@
+## Active owner checkpoint — 2026-12-11 21:10 UTC
+
+User context limit question answered from actual trackedfile: root .codex/config.toml:3
+model_auto_compact_token_limit=350000. Shared9aba5f1f contains it; PRIMARY old
+checkout still lacks the file. No session threshold/capacity inference made.
+
+Prescribed Stage5 scope review and hash-specific code review PASS preparation for
+post827-default-off (archived reports/inputs/transition bundle). Explicitly reject
+old joint1 arm: unchanged2M backstop, no cost waiver. Retain all767 obligations as
+756 actual nonHinata jobs +11 explicit defaultOFF Hinata/Hinata2HG clones; all
+finite4x16x slower classifiers, zero-budget/production/baseline omissions and NEW
+keys retained. Keep old complete quality metrics/all57searchedslowers/ON missing
+IDs and actualcost evidence, but omit adoption-only paired uncappedquality work
+for the rejectedarm. New Hinata policy/Coin/defaultOFF gates remain required.
+Rejected qualityexit2 always (including no-runtime edge); diagnostic0 is no
+adoption. Reviewer syntheticnegativefixtures and actual767/11 mapping PASS.
+
+Controlled zero-admission transition ACTUAL143: old combined2627749/start47083812,
+exact python3.12/argv, WAITING_FINAL827, nochildren/noadmission/runtime markers;
+original scripts/policy/proofs unchanged. Completion2089 actual143 chunkf9336e,
+old files retained. Newqueue2652209/start47412257/session62644/completion2202,
+python3 build/scratch/codex-coin/post827-default-off/run.py, WAITING_FINAL827.
+Reviewed stage d06dd3a6dc842e01b9674cb19a08fdc1afe77483360cb283bd50eb6e3abe1d18,
+runner6d9bc1dc875ca585cebe7dcc792a70ba8241a1ef16f754777a0af7170e7b88b9,
+policy unchanged. Actual143/identity proof closure and full prelaunch hash freeze
+verified root; all queued files now FROZEN. Fresh memory/lock admission and actual
+final827 strictsuccess required before any preparation/engine. No games/builds
+were cancelled by this transition.
+
+Current final2018 actual815/827; remaining mostlyCoin plus Hinata2015gi13d8.
+Strictrefs2032 stillRUNNING, prototype2170 stillwaitingrefs. Fullunits1985 actual0
+4819 and currentWindowsSUCCESS retained. Old1443 twoCG tails stilllive. No new
+GT/cap/default/adoption/PRIMARY/viewer/artifact change. Rootbackup2338354 and owner
+2338368 timersnext21:13, 2h2338369 next21:23; active-turn notifications only.
+Next strictrefs/final outcomes, developmentphasechecks, defaultOFF/slower/cost/
+case-linked closure, properland/PRIMARYbuild+viewer, thenTriple.
+
 ## Active owner checkpoint — 2026-12-11 21:00 UTC
 
 Full current c934 Linux units1985 ACTUAL0:4819cases/3,856,040assertions,
