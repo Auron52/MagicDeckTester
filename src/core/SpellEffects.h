@@ -15256,6 +15256,25 @@ void PerformReplenish(GameState& state, int controller, const std::string& sourc
 // K is the provider's (DecisionProvider::EtbDestroyK, default ProjectEtbDestroyK below); the
 // MTG_TERA_K lever that could restore the v1 shape is DELETED (no levers, USER 2026-09-30).
 
+// Rules-legal targets are independent of the provider's own-permanent ordering.
+// Indestructible remains legal: destruction may fail and then creates no token.
+inline bool TerastodonDestroyTargetLegal(const GameState& state, int controller, const Permanent& q)
+{
+    if (q.is_animated || q.card.IsCreature() || q.pay_sac_eaten
+        || q.card.HasKeyword(Keyword::Shroud) || PermanentHasShroud(q, state)
+        || (q.controller_index != controller && q.card.HasKeyword(Keyword::Hexproof))) { return false; }
+    const CardDefinition* d = q.def_absent ? nullptr : CardDatabase::Instance().LookupCached(q.card);
+    return d == nullptr || !d->params.protection_from_everything;
+}
+
+inline int CountTerastodonLegalTargets(const GameState& state, int controller)
+{
+    int n = 0;
+    for (const Permanent& q : state.battlefield)
+    { if (TerastodonDestroyTargetLegal(state, controller, q)) { ++n; } }
+    return n;
+}
+
 // Victim ordering class for the ETB self-destroy (lower = eaten first), or -1 = not a valid
 // victim. USER: "widen the choice to all valid targets, but only if we run out of forests."
 //   0  Forests -- the fungible resource the deck floods (the v1 pool, order preserved)
@@ -15283,6 +15302,7 @@ inline int DefaultEtbDestroyVictimClass(const GameState& state, int controller, 
 
 inline int EtbDestroyVictimClass(const GameState& state, int controller, const Permanent& q)
 {
+    if (!TerastodonDestroyTargetLegal(state, controller, q)) { return -1; }
     return ResolveProvider(state).EtbDestroyVictimClass(state, controller, q);
 }
 
@@ -15337,7 +15357,7 @@ inline void AskHumanEtbDestroyVictims(GameState& state, int controller, const Ca
         for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
         {
             const Permanent& q = state.battlefield[static_cast<std::size_t>(i)];
-            if (q.is_animated || q.card.IsCreature()) { continue; }
+            if (!TerastodonDestroyTargetLegal(state, controller, q)) { continue; }
             if (std::find(targets.begin(), targets.end(), q.card.m_number) != targets.end()) { continue; }
             legal.push_back(i);
         }
@@ -15350,9 +15370,10 @@ inline void AskHumanEtbDestroyVictims(GameState& state, int controller, const Ca
             if (state.battlefield[static_cast<std::size_t>(legal[li])].card.m_number == rule_num)
             { pick = static_cast<int>(li); break; }
         }
-        // The rule has no victim left (the human already aimed elsewhere): "up to" -- stop, as the
-        // autonomous loop would.
-        if (pick < 0) { break; }
+        if (legal.empty()) { break; }
+        // A human may target the opponent even when the provider has no own
+        // victim. K was already chosen; a missing policy default cannot end it.
+        if (pick < 0) { pick = 0; }
         if (static_cast<int>(legal.size()) > k - n)
         {
             // Same-named targets (four Forests) read alike in the option labels; the option's board
@@ -15372,7 +15393,8 @@ inline void AskHumanEtbDestroyVictims(GameState& state, int controller, const Ca
         {
             Permanent& q = state.battlefield[i];
             if (q.card.m_number != num) { continue; }
-            if (q.HasKeyword(Keyword::Indestructible)) { break; }
+            if (!TerastodonDestroyTargetLegal(state, controller, q)
+                || q.HasKeyword(Keyword::Indestructible)) { break; }
             const int ctrl = q.controller_index;
             if (g_play_event_sink && !g_tap_speculating)
             {
@@ -16749,10 +16771,8 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
         // must still choose how many of the optional targets to destroy, including 0.
         if (g_play_x_value_chooser != nullptr && !g_tap_speculating)
         {
-            int legal = 0;
-            for (const Permanent& q : state.battlefield)
-            { if (!q.is_animated && !q.card.IsCreature()) { ++legal; } }
-            const int max_k = std::min(p.etb_destroy_own_noncreature_max, legal);
+            const int max_k = std::min(p.etb_destroy_own_noncreature_max,
+                                       CountTerastodonLegalTargets(state, controller));
             if (max_k > 0)
             {
                 etb_kx = (*g_play_x_value_chooser)(state, controller, def->card.m_name.str(),
@@ -16819,7 +16839,8 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                 for (std::size_t i = 0; i < state.battlefield.size(); ++i)
                 {
                     if (state.battlefield[i].card.m_number != num) { continue; }
-                    if (state.battlefield[i].HasKeyword(Keyword::Indestructible)) { break; }
+                    if (!TerastodonDestroyTargetLegal(state, controller, state.battlefield[i])
+                        || state.battlefield[i].HasKeyword(Keyword::Indestructible)) { break; }
                     if (!UnearthExileDeferred(state, i, "destroyed", unearth_left))
                     {
                         CollectPendingDeathDamage(death_damage, state.battlefield[i]);

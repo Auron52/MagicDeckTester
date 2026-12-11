@@ -51902,8 +51902,10 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
         {
             if (HumanPlayActive() || DecisionUnpruned(UnprunedGate::TeraK))
             {
-                const int kcap = std::min(def.params.etb_destroy_own_noncreature_max,
-                                          CountEtbDestroyTargets(state, state.active_player_index));
+                const int target_count = HumanPlayActive()
+                    ? CountTerastodonLegalTargets(state, state.active_player_index)
+                    : CountEtbDestroyTargets(state, state.active_player_index);
+                const int kcap = std::min(def.params.etb_destroy_own_noncreature_max, target_count);
                 for (int k = 0; k <= kcap; ++k)
                 {
                     Action v   = a;
