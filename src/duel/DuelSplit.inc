@@ -369,15 +369,42 @@ template <class T> T PatchScalarFromJson(const json& j)
     else if constexpr (std::is_integral_v<T> && sizeof(T) == 8) { return static_cast<T>(wire::FromHex64(j.get<std::string>())); }
     else { return j.get<T>(); }
 }
-// Per member (templates, so a non-scalar member's branch is discarded rather than compiled): put b's value when it
-// differs from a's; get the value into `set` when the patch names it.
-template <class T> void PatchPut(json& j, const char* name, const T& a, const T& b)
+// Plain-data members that are not scalars travel as their raw bytes (hex): arrays of scalars, and the POD structs listed
+// here (no pointers inside, so the bytes mean the same in the other process).
+template <class T> constexpr bool kPatchRaw =
+    (std::is_array_v<T> && std::is_arithmetic_v<std::remove_all_extents_t<T>>) || std::is_same_v<T, GameState::PrepayWildTrue>;
+std::string RawHex(const void* p, std::size_t n)
 {
-    if constexpr (kPatchScalar<T>) { if (!(a == b)) { j[name] = PatchScalarToJson<T>(b); } }
+    static const char* const kHex = "0123456789abcdef";
+    std::string out;
+    const unsigned char* b = static_cast<const unsigned char*>(p);
+    for (std::size_t i = 0; i < n; ++i) { out += kHex[b[i] >> 4]; out += kHex[b[i] & 15]; }
+    return out;
 }
-template <class T, class Set> void PatchGet(const json& j, const char* name, Set&& set)
+void RawFromHex(const std::string& h, void* p, std::size_t n)
+{
+    if (h.size() != 2 * n) { throw wire::ProtocolGap("patch: a raw member of " + std::to_string(n) + " bytes has " + std::to_string(h.size() / 2)); }
+    unsigned char* b = static_cast<unsigned char*>(p);
+    for (std::size_t i = 0; i < n; ++i) { b[i] = static_cast<unsigned char>(std::stoi(h.substr(2 * i, 2), nullptr, 16)); }
+}
+template <class T> bool RawEqual(const T& a, const T& b)
+{
+    if constexpr (std::is_array_v<T>) { return std::memcmp(&a, &b, sizeof(T)) == 0; }
+    else { return a == b; }
+}
+// Per member (templates, so a member's other branches are discarded rather than compiled): put b's value when it differs
+// from a's (or always, `all`); get the value into `set` (a scalar) or through `ptr(state)` (a raw member) when the patch
+// names it. `ptr` is a generic lambda so taking a member's address is only compiled for the raw ones (bit-fields).
+template <class T> void PatchPut(json& j, const char* name, const T& a, const T& b, bool all = false)
+{
+    if constexpr (kPatchScalar<T>) { if (all || !(a == b)) { j[name] = PatchScalarToJson<T>(b); } }
+    else if constexpr (kPatchRaw<T>) { if (all || !RawEqual(a, b)) { j[name] = RawHex(&b, sizeof(T)); } }
+}
+template <class T, class Set, class Ptr, class G> void PatchGet(const json& j, const char* name, Set&& set, Ptr&& ptr, G& g)
 {
     if constexpr (kPatchScalar<T>) { if (const auto it = j.find(name); it != j.end()) { set(PatchScalarFromJson<T>(*it)); } }
+    else if constexpr (kPatchRaw<T>)
+    { if (const auto it = j.find(name); it != j.end()) { RawFromHex(it->get<std::string>(), ptr(g), sizeof(T)); } }
 }
 json CardsToJson(const std::vector<Card>& cs)
 {
@@ -411,7 +438,7 @@ void ApplyStatePatch(GameState& s, const json& p)
     if (p.contains("gs"))
     {
         const json& gs = p["gs"];
-#define MTG_X(m) PatchGet<std::remove_cv_t<decltype(s.m)>>(gs, #m, [&](auto v) { s.m = v; });
+#define MTG_X(m) PatchGet<std::remove_cv_t<decltype(s.m)>>(gs, #m, [&](auto v) { s.m = v; }, [](auto& g) { return &g.m; }, s);
         MTG_FCD_GS(MTG_X)
 #undef MTG_X
     }
@@ -421,7 +448,7 @@ void ApplyStatePatch(GameState& s, const json& p)
         if (!p.contains(key)) { continue; }
         const json& pj = p[key];
         Player& x = s.players[static_cast<std::size_t>(i)];
-#define MTG_X(m) PatchGet<std::remove_cv_t<decltype(x.m)>>(pj, #m, [&](auto v) { x.m = v; });
+#define MTG_X(m) PatchGet<std::remove_cv_t<decltype(x.m)>>(pj, #m, [&](auto v) { x.m = v; }, [](auto& g) { return &g.m; }, x);
         MTG_FCD_PL(MTG_X)
 #undef MTG_X
     }
@@ -554,6 +581,27 @@ json StatePatchOf(const GameState& a, const GameState& b, bool hand_known)
     }
     catch (const wire::ProtocolGap& e) { gap += std::string("apply(") + e.what() + "),"; }
     if (!gap.empty()) { p["gap"] = gap; }
+    return p;
+}
+// EVERY scalar and plain-data member of `g` and both its players (the patch's "gs" / "p0" / "p1" form): the turn state the
+// public export does not otherwise carry (this turn's casts, a land entered, the revolt flag, the prepaid mana...). The
+// split's scratch imports apply it (LocalPeer::ScratchX), so the responder decides on X's state as in-process.
+json AllScalarsOf(const GameState& g)
+{
+    json p = json::object(), gs = json::object();
+#define MTG_X(m) PatchPut<std::remove_cv_t<decltype(g.m)>>(gs, #m, g.m, g.m, true);
+    MTG_FCD_GS(MTG_X)
+#undef MTG_X
+    p["gs"] = std::move(gs);
+    for (int i = 0; i < 2; ++i)
+    {
+        const Player& x = g.players[static_cast<std::size_t>(i)];
+        json pj = json::object();
+#define MTG_X(m) PatchPut<std::remove_cv_t<decltype(x.m)>>(pj, #m, x.m, x.m, true);
+        MTG_FCD_PL(MTG_X)
+#undef MTG_X
+        p["p" + std::to_string(i)] = std::move(pj);
+    }
     return p;
 }
 std::string StatePatchText(const GameState& pre, const GameState& post, bool hand_known)
@@ -746,7 +794,11 @@ void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideCon
 }
 
 json ExportJsonOf(const Side& s)
-{ return wire::ExportToJson(wire::ExportOf(s.st, s.cfg->deck->mainboard, s.cfg->name, &s.universe)); }
+{
+    json j = wire::ExportToJson(wire::ExportOf(s.st, s.cfg->deck->mainboard, s.cfg->name, &s.universe));
+    j["scalars"] = AllScalarsOf(s.st);   // the turn state (AllScalarsOf), applied by the split's scratch imports
+    return j;
+}
 
 // A `blocks` reply's plan: per attacker (atk_idx order) the blockers' card numbers, exactly ctrlblock::Plan's form.
 ctrlblock::Plan PlanOfReply(const json& r, const std::vector<int>& atk_idx)
@@ -1649,6 +1701,30 @@ private:
         if (!(rp != nullptr && &s == rp->real && rp->y_menu != nullptr && rp->owner != nullptr && !duelhook::TurnOver()
               && (rp->win_mask & duelhook::WindowBit(site.window)) != 0))
         { return GenericWindow(s, site); }   // declines, as in-process
+        // DIAGNOSTIC (MTG_DUEL_WINDOW_DIAG=1; log only): which members of X's real state the scratch import lacks at this
+        // window (the hidden zones set equal first), i.e. what the responder's window search reads differently.
+        static const bool s_wdiag = EnvOn("MTG_DUEL_WINDOW_DIAG");
+        if (s_wdiag)
+        {
+            GameState xs = p.ScratchX(ExportJsonOf(*p.emu_x_), 0x57494Eull);
+            xs.players[0].hand = s.players[0].hand;
+            xs.players[0].library = s.players[0].library;
+            GameState rs = s;
+            ResolveDefs(xs);
+            ResolveDefs(rs);
+            std::string bd;
+            if (!(xs.battlefield == rs.battlefield) && xs.battlefield.size() == rs.battlefield.size())
+            {
+                for (std::size_t i = 0; i < xs.battlefield.size(); ++i)
+                {
+                    if (xs.battlefield[i] == rs.battlefield[i]) { continue; }
+                    const json a = wire::PermToJson(xs.battlefield[i]), b = wire::PermToJson(rs.battlefield[i]);
+                    bd += " bf[" + std::to_string(i) + "] " + (a == b ? std::string("codec-equal") : a.dump() + " vs " + b.dump());
+                }
+            }
+            std::fprintf(stderr, "[duel-wdiag] job=%s gi=%d window=%s diff=%s%s\n", p.cfg_.job, p.cfg_.game_index,
+                         duelhook::WindowName(site.window), FcStateDiff(xs, rs).c_str(), bd.substr(0, 1200).c_str());
+        }
         const json r = p.Window(json{ { "active", ExportJsonOf(*p.emu_x_) }, { "site", SiteToJson(s, site) },
                                       { "given", wire::GivenToJson(p.emu_x_->given) } });
         auto after_fn = [&p](int id) -> std::function<void(GameState&)>
@@ -1705,6 +1781,7 @@ private:
         GameState xs = proc::ImportScratch(e, *xmodel_->deck, xmodel_->seed, sgi,
                                            Y.resp.seed ^ salt ^ (static_cast<std::uint64_t>(e.turn) << 16),
                                            Y.cfg->deck->mainboard, &fid);
+        if (exp.contains("scalars")) { ApplyStatePatch(xs, exp["scalars"]); }   // X's turn state (AllScalarsOf)
         AttachProfile(xs, *xmodel_->profile);
         if (xmodel_->provider != nullptr) { xs.m_provider = xmodel_->provider; }
         return xs;
