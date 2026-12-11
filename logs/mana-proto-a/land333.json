@@ -1,0 +1,96 @@
+{
+  "scope": "Fixed recorded land tail retains declared-main-prefix certificate; all exact SAFE-generated records required. No unresolved ranks/compound/nonland tails; no new flags/search.",
+  "snapshot": "i62",
+  "sha256": "9530f0343171116009edcf434275c2026f8c5471a0d0382e28c584e04eda3f9f",
+  "red332": {
+    "session": 87812,
+    "own_exit": 1,
+    "assertions": 22,
+    "failed": 3
+  },
+  "build333": {
+    "session": 74479,
+    "own_exit": 0,
+    "build_jobs": 32,
+    "selected_assertions": 22,
+    "selected_failed": 0
+  },
+  "critical334": {
+    "session": 45059,
+    "own_exit": 0,
+    "jobs": 4,
+    "games": 4,
+    "result": "EDFnative6->5 noFD; old controls exact; AA995915nativeT5/fp/work21680 unchanged",
+    "joblines": {
+      "AccomplishedAlchemist-995915-augnative-hold": {
+        "job": "AccomplishedAlchemist-995915-augnative-hold",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "844e0d3f9fdbe2c1",
+        "ms": "1137",
+        "units": "21680",
+        "cpu": "1043"
+      },
+      "EldraziDisplacerFlicker-off-995334": {
+        "job": "EldraziDisplacerFlicker-off-995334",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "6976775c080a29dc",
+        "ms": "929",
+        "units": "24153",
+        "cpu": "852"
+      },
+      "AccomplishedAlchemist-995915-off-hold": {
+        "job": "AccomplishedAlchemist-995915-off-hold",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "b09d2caf0238110d",
+        "ms": "2388",
+        "units": "18000",
+        "cpu": "2192"
+      },
+      "EldraziDisplacerFlicker-augnative-995334": {
+        "job": "EldraziDisplacerFlicker-augnative-995334",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "e2a4748cb6f12496",
+        "ms": "1370",
+        "units": "27911",
+        "cpu": "1258"
+      }
+    }
+  },
+  "pending": {
+    "full335": 96457,
+    "identity336": 87062,
+    "changed337": 29217
+  },
+  "full335": {
+    "session": 96457,
+    "own_exit": 0,
+    "cases": 4825,
+    "assertions": 3853964
+  },
+  "identity336": {
+    "session": 87062,
+    "own_exit": 0,
+    "jobs": 6,
+    "games": 96,
+    "mean_digest_work_exact101": true
+  },
+  "head": "6d2a4e12dde68c186969c230b7b6fb868f2a60b6",
+  "src": "f553773dd9e8dd1b9a36e5f4b8d8dd3e34486552",
+  "changed337": {
+    "session": 29217,
+    "own_exit": 0,
+    "jobs": 638,
+    "games": 638,
+    "controls_all319_wt_fp_work_exact316": true,
+    "counts": {
+      "same_wt": 281,
+      "better": 27,
+      "worse": 11
+    },
+    "scope": "Previously moved319cases only, not full69quality; EDF6->5 is the sole win-turn change fromi59."
+  }
+}

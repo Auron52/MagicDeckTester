@@ -1,5 +1,74 @@
 # Prototype A (resource-time solver) -- handoff 3, 2026-12-10
 
+### Session42 later update (12:54UTC)
+
+- Landtail sourceCOMMITTED6d2a4e12dde68c186969c230b7b6fb868f2a60b6,
+  srcf553773dd9e8dd1b9a36e5f4b8d8dd3e34486552. Full33596457OWNrc0:4825/3853964;
+  identity33687062OWNrc0:96/6 exact101. 33729217OWNrc0 DONE638/638;319offwt/fp/work
+  exact316.281same/27better/11worse. ONLYEDF6->5 changesvsI59. land337.json.
+- NEWDIRTYtest338 owner61068OWNrc1:1/12 fails; directSolve(HorizonLeaf) still
+  seesAgenON despiteNativeTailpolicy, whileactualD0+nestedHorizonunderD0stayAon.
+- NEWDIRTYproductioncandidate atTurnSolver::Solve entry: NativeManaTailScope
+  (!InD0Runner && AugmentOn && provider.NativeManaTailPolicy), beforememo keys.
+  Currentbuild339owner80760ACTIVE32heavylock, tail339-build.log +selectedfollows
+  tail339-selected.log. NoC++editsuntilbuildfinishes. No newflag/site/DFS.
+  ActualD0scope intentionally preservesA; inheritedNativeTailScope OR keeps
+  simulatedD0nestedunderanexistingforecastnative.
+- Nextfreezei63aftergreen; measureGG995403old/native/full controls, critical
+  11remaining +2Beastsactualrecoveries. Broadenonlyifscopecontract+qualityhelp.
+  Ifnoop/harmful, retainhonestdataanddoNOTsettlecacheframeworkhypotheses.
+- Main337complete; only339build+twoCIwatchers(97586/58204) live.
+  LatestPUSH4dc;6d2source+new54/55docs/data notpushedyet. Needstageexplicit
+  validatedlandtailcheckpoint (excludeDIRTYscopeunittest/TurnSolver.cpp), push
+  exactHEADCIwatch. GoalACTIVE/unadopted, sameconstraints.
+
+## Session 42 current checkpoint — recorded land tail port is green; full checks active
+
+- Latest PUSHED4dc221dac615665a0b44f6ace96440f6436e6d47 (push323 owner87245OWNrc0).
+  Source3353110d1 (i59) still latestcommittedsource; source3e80da0f52b669037c079f4978e4f74e2bada858.
+  CI EXACT48780098242 watcher97586LIVE/pending behind8e2 run48768084425/watcher58204LIVE.
+  Ref32031238OWNrc0 all145SAFE. No references modified.
+- All321/322/324/325/326/327/328/329/330/331/332 jobs completed OWNexits captured.
+ 321EDF off1819/native46596rc0T5/T6;322AA1010189hold off46625/native89673rc0T5/T6.
+ 32480563rc0 DONE2: PC0ideal0T5;PC1ideal0T6 ->certificatepath,notidealorder.
+ 32523639rc0 cachechecksAA: no material/solve mismatches, stillT6.
+  **DoNOTassume leaf_est=none provesrealexecutionbug across cachedforecasts.**
+  AA1010189T3"verified"5 hasONLY1phase; laterT4plansT6. Diagnostic provenance
+  isper-decision, SearchLine hasno leaf-origin metadata. Cause stillopen.
+- **PROVED EDF cause:** trace326AIEngine addsFDmana_added and[bp-cert] installed.
+  32742233/32818410rc0 preserveEXACT allopening/mulligan/phaseboards/actions/results
+  vs321/322. EDFT4main hasAmarker1 butcertinstalled0; Callunpaid.
+  Trace330 Play.cpp printsordinaryprobe/verdictbehindexistingAUDIT_TRACE flag.
+ 33180587rc0 exposesT4mainCloud/Wish/Call payablewhenrecords0, but withrecorded
+  AzoriusChanceryland (records1) resource returnsUNMODELED: breakpoint continuation
+  (listedstepspayable). Thus recordedland causeslivecertlost, originalsearchfunded
+  Callbeforeaddingrecords. Full prooftraces inS8edf331.err. Flagsboard/key/prefilter
+  armed,no mismatchreported. No cachealias/key/prefixcompatibilityfiximplemented!
+- NEW DIRTY landtailport inCertificate.h/.cpp+Play.cpp. PredicateHasRecordedLandTail:
+  bp_choice=-1,bp_preempty,!bp_all,nonemptyrecordsALLPlayLand,no nestedcasts.
+  Paymenthelperclearsq.has_continuation ONLYthere; standardstrict+bothSAFEchecks
+  run. SAFErecordingmustmatchgivenlandrecords EXACTLY (Action==, normalizeonly
+  equal land-scry/bounce ContPins withnootheractivepins, equal LandFloatDemand
+  unpaidcost). Unknownranks/wrongland/nonlandtail stayunsupported. Noflags/DFS.
+- Newactualtwo-worldunit red33287812OWNrc1:3/22fails (livekeepsCall/library4
+  vssearchfetch/library3). Green33374479OWNrc0:22/22PASS includesrank/wronglandnegatives.
+- Frozeni62 SHa9530f0343171116009edcf434275c2026f8c5471a0d0382e28c584e04eda3f9f
+  and mtg-test-i62 inS8. SourceDIRTY includesdiagnosticonlyAIEngine/Playprintfields.
+ 33445059OWNrc0 DONE4/4: EDFnativeT6->T5 noFD; botholdcontrolsunchanged;
+  AA995915nativeT5/digest/21680units EXACTi59.
+- LIVE: full335owner96457 (land335-full.log), identity336owner87062 (land336-ident),
+  changed337owner29217 (land337-changed.out/.err),638games/638jobs32workers.
+  AllinsharedS8. NoC++buildactive. Needownexits+DONE+fullmetrics; old96exact101,
+  all319offcontrolswt/fp/workexact300/316. Parse337byadaptingsummarize316.py.
+  Currentstage hasnotbeencommitted/pushed. logs execution321-325.json ignorednew.
+- Allscope/caching/metadata hypotheses BEFOREedf331 are unproved/discarded;
+  doNOTbuildacacheframework or changeSearchLinejustbecauseofFDflags.
+  DirectHorizonLeaf policy coverage remainsunimplementedlead (Session41); prioritize
+  measuredactualgaps. RemainingAAforecastsneedclassification, notblanketwaivers.
+- Next: finish335/336/337; ifcleancommitcontainedlandtailport+evidence, sourceFP,
+  pushbranch/exactCI. Measurenewqualityonlytoconcreteremainingrisks. GoalACTIVE;
+  defaultOFF/unadopted, noGT/ledger/referenceedits. Reports53/54 up-to-date.
+
 ## Session 41 current checkpoint — i59 ordering repair validated; remaining real mismatches traced
 
 - Latest LOCAL source3353110d1c65a2aa3d7e4932c542272d4910b4c1,

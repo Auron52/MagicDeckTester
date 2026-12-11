@@ -3905,11 +3905,76 @@ Holding reduces search work about15–21%. A/native versus old with hold costs
 +59.9%threadCPU known and+23.7%fresh; search work rises2.0% and4.4%. These are
 within-run Release comparisons, not cross-run timing against264. CPU overhead
 remains substantial. Full metrics, every moved turn and explicit FD reports:
-order318.json. Real simulated/live mismatches remain for native AA995948plain,
-AA1010189plain/hold and AA995713hold. No adoption/default/GT/ledger changes.
+order318.json. The oracle reports leaf_est=none for native AA995948plain,
+AA1010189plain/hold and AA995713hold. Their prediction provenance still needs
+checking: the diagnostic resets per decision and SearchLine carries no leaf
+provenance. A short cached/forecast line is not by itself an execution proof. No adoption/default/GT/ledger changes.
 
 Focused321 (EDF995334old/native) and322 (AA1010189hold old/native) are collecting
 normal-settings breakpoint/payment traces to diagnose the remaining execution
 boundaries. The source audit also notes direct HorizonLeaf Solve paths outside
 RolloutNarrowScope; their native-policy coverage is an investigation lead, not
 an implemented scope change or a demonstrated cause of the remaining losses.
+
+
+## 54. A recorded land tail must not discard its main payment witness
+
+321 old/native EDF995334 (owners1819/46596) and322 AA1010189hold
+(46625/89673) all own exit0. EDF324 owner80563 own exit0 DONE2/2 isolates
+certificate execution: PC0/ideal0T5 versus PC1/ideal0T6. AA325 owner23639 own
+exit0 with game-line/in-window/solve memo verification remainsT6; reported
+material disagreements0 and solve mismatches0. It does not establish the origin
+of the single-phaseT3forecast flagged as a predictedT5win.
+
+Diagnostic-only builds326/330 own59960/26678 exit0 add marker/installation and
+certificate-reason traces behind existing flags.327/328 own42233/18410 exit0
+retain EXACT opening, mulligan, every phase/action/board and result versus321/322.
+The EDF plan retains mana_added=1 but installs no live certificate.331 owner80587
+own exit0 shows why: without recorded actions, the main query is payable; once
+the same plan carries its recorded Azorius Chancery drop, it becomes
+"breakpoint continuation (listed steps payable)". Board/key/prefilter checks
+were enabled; no mismatch was reported. Full retained evidence execution321-325.json
+and the S8traces; do not implement the speculative cache-alias/marker-key fixes.
+
+New land-tail port333 allows solving the MAIN prefix only for fixed recorded
+land plays, without an unresolved rank/compound selector. The existing strict
+and both SAFE full applies still run. SAFE recording must reproduce the exact
+land actions, including source/face/mode/segment and land scry/bounce pins;
+other continuation pins are excluded. LandFloatDemand is compared by its actual
+unpaid bill. Every other action field remains an exact equality check. A wrong
+land or any unlisted cast/activation/rank remains unsupported. No extra search
+or new flag. Public resource queries retain the general continuation boundary.
+
+Red332 owner87812 own exit1:3/22 assertions fail; the search pays the tutor but
+the live game retains it and does not fetch. Green333 owner74479 own exit0:
+22/22pass, including negative unresolved-rank and different-land checks.
+Frozeni62 SHA9530f0343171116009edcf434275c2026f8c5471a0d0382e28c584e04eda3f9f.
+334 owner45059 own exit0 DONE4/4 restores EDF nativeT6->T5 with no FD flag.
+Both old controls remain exact; AA995915native retains its repairedT5, final
+digest and21680units. Full335, identity336 and changed-case337 are running.
+This is an execution-boundary port, not adoption or full-deck quality closure.
+
+References320 owner31238 own exit0: all145trees safe. Push323 owner87245 own
+exit0 published4dc221dac615665a0b44f6ace96440f6436e6d47. ExactWindows48780098242
+watcher97586 is pending behind earlier8e2 run48768084425/watcher58204.
+
+
+Land-tail source6d2a4e12dde68c186969c230b7b6fb868f2a60b6,
+srcf553773dd9e8dd1b9a36e5f4b8d8dd3e34486552. Full335 owner96457 own exit0
+passes4825cases/3,853,964assertions. Identity336 owner87062 own exit0 matches
+96games/6jobs exact101 mean/digest/work. Changed337 owner29217 own exit0
+DONE638/638 verifies all319off win-turn/fingerprint/work controls against316.
+Its selected set is281same/27better/11worse. EDF995334T6->T5 is the sole
+win-turn change from i59. Both-arm Gods leaf-estimate and Cyclone reports remain;
+the EDF-only FD report is gone. All exact remaining cases: land337.json.
+
+## 55. Direct horizon policy coverage is being tested separately
+
+The native forecast policy previously scoped only SimulateToEnd tails. A direct
+Solve(HorizonLeaf) bypasses that scope. Test338 owner61068 own exit1 fails1/12
+assertions: the horizon still collects with A enabled, while the actual D0 turn
+and a nested helper inside its permit correctly keep A. The new candidate339
+puts the provider policy scope at Solve entry before memo keys, excluding the
+whole actual-D0 permit extent. Existing nested scopes preserve an inherited
+forecast context. No new permit/search site, runtime flag or in-window prune.
+This is a default-off policy-scope experiment; build and measurement are pending.
