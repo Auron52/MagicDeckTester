@@ -463,7 +463,7 @@ TEST_CASE("DotH intervening-if: resolution checks again and consumes the searche
 TEST_CASE("DotH snapshot: a new source cannot join this upkeep's already queued triggers")
 {
     GameState s = BoardDh(1, 100);
-    s.players[0].library.clear();
+    s.players[0].library = Library{};
     s.players[0].library.push_back(PhDh("Birds of Paradise", 40));
     s.players[0].library.push_back(PhDh("Birds of Paradise", 41));
     BeginUpkeepSacTutor(s);
@@ -491,7 +491,7 @@ TEST_CASE("DotH snapshot: an empty beginning condition stays empty after later g
 TEST_CASE("DotH snapshot: a departed source's trigger survives without sacrificing a returned object")
 {
     GameState s = BoardDh(1, 100);
-    s.players[0].library.clear();
+    s.players[0].library = Library{};
     s.players[0].library.push_back(PhDh("Birds of Paradise", 40));
     s.players[0].library.push_back(PhDh("Birds of Paradise", 41));
     BeginUpkeepSacTutor(s);
