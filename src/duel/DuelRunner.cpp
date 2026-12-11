@@ -483,19 +483,32 @@ struct ReplayRec
             }
             const int cp = r.committed_pass >= 0 ? r.committed_pass : static_cast<int>(r.passes.size()) - 1;
             if (cp < 0) { continue; }
-            const roottrace::FdPass& q = r.passes[static_cast<std::size_t>(cp)];
-            if (q.opts.empty())
+            int show = cp;   // a pass answered from the line memo scored nothing itself: show the pass that scored that line
+            while (show >= 0 && r.passes[static_cast<std::size_t>(show)].opts.empty()) { --show; }
+            if (show >= 0 && show != cp)
+            {
+                const roottrace::FdPass& a = r.passes[static_cast<std::size_t>(show)];
+                const roottrace::FdPass& c = r.passes[static_cast<std::size_t>(cp)];
+                if (a.win != c.win || a.first != c.first) { show = -1; }
+            }
+            if (show < 0)
             {
                 why.push_back("    (pass " + std::to_string(cp + 1) + " scored no root option itself: answered from its line memo"
                               " or a this-turn kill on the first option)");
                 continue;
             }
+            if (show != cp)
+            {
+                why.push_back("    (pass " + std::to_string(cp + 1) + " answered from its line memo; the options below are pass "
+                              + std::to_string(show + 1) + "'s, which returned the same line)");
+            }
+            const roottrace::FdPass& q = r.passes[static_cast<std::size_t>(show)];
             std::vector<const roottrace::FdOpt*> o;
             for (const roottrace::FdOpt& c : q.opts) { o.push_back(&c); }
             auto eff = [&](const roottrace::FdOpt* c) { return c->win <= r.max_turns ? c->win : r.max_turns + 1; };
             std::stable_sort(o.begin(), o.end(), [&](const roottrace::FdOpt* a, const roottrace::FdOpt* b)
             { return eff(a) < eff(b); });
-            std::snprintf(buf, sizeof buf, "    pass %d (d%d) root options, best line first:", cp + 1, q.depth);
+            std::snprintf(buf, sizeof buf, "    pass %d (d%d) root options, best line first:", show + 1, q.depth);
             why.push_back(buf);
             for (std::size_t k = 0; k < o.size() && k < kShow; ++k)
             {
