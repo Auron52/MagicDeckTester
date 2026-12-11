@@ -1,5 +1,14 @@
 # Platinum Emperion implementation handoff
 
+## Active full-unit validation — 2026-12-11 06:11 UTC
+
+Root remains sole owner of the unchanged Coin-then-Triple goal; only required read-only continuity_backup_v3 is active. Triple source is FROZEN at96fe0550e. Fresh full mtg-test build session72312/completion157, PID2348432, PRIMARY codex-triple-full-recovery/run.sh; ./build.sh release -- --target mtg-test --parallel8 under heavy.lock, then MTG_RFX_VERIFY/FAST_SIG_VERIFY/PLAN_SIG_FAST_VERIFY full test. Eight compiler jobs are a23GiB memory-investigation exception. PRIMARY codex-triple-full-recovery/{build.log,test.log,pid,exit}. No full-suite PASS yet. Source matched small tests596/2,733,597 and human11/211 previously PASS.
+
+Coin native-prefix adapter build runs separately in small lane2slots/6GiB, session45658/completion169, PID2349542. Exact paired trace proves new Orchard+Recruiter root was rejected by the previously lone-Recruiter native adapter despite retaining a complete turn4 suffix. Root added bounded adapter coverage and two actual-menu/live-main fixtures; UNRUN. No duplicate-fold remains, no GT accepted.
+
+Owner timer2338368/session95822 next06:13:28, separate2h2338369/session37624 next07:23:28; standby2338354/session49562 next06:13:23, verified current active host. No crash-surviving continuation guarantee. Tool/event orphan errors correlate with the old heap crash; causation/extension attribution unproved. Keep output/fan-out reduced.
+
+
 ## Recovery checkpoint — 2026-12-11 05:26 UTC
 
 **The previous active-owner block below is historical after a verified extension-host crash03:13:15UTC.** All its old owner/backup/researcher/task PIDs were absent05:21; missing exit markers do not mean success. Root resumed the unchanged full goal and remains sole live integrator. New owner25min timer2338368/session95822 next05:48:28; separate2h2338369/session37624 next07:23:28; same-type continuity_backup_v3 ACK with verified timer2338354/session49562 next05:48:23. Active-host guarantees only, no verified crash-surviving continuation.
