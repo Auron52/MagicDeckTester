@@ -1442,10 +1442,69 @@ WaveChoice SearchWaveBlocks(const GameState& s, const std::vector<int>& atk_idx,
     return out;
 }
 
+// NC: THE ACTIVE PLAYER'S PRIVATE HAND STAMPS, made public (docs/design/duel-nc.md section 2.8; USER: "we shouldn't read
+// the opponent's hand"). Three per-turn stamps name hand cards by NUMBER: m1start_hand_mask (held since main 1: the main-2
+// land drop), m1_hand (the main-1 cards declined: order condemnation) and combat_hand (the cards a combat dig put in
+// hand). On a determinised copy whose hand is a sample, a stamp naming a hidden card would tell the model WHICH sampled
+// cards the real hand holds. What the other side may know is only the counts, so after the sample (`hidden` = the
+// numbers of the hidden pool, sorted): the held-since-main-1 bits on hidden cards move to the first that many sampled
+// hand cards, the combat arrivals to the last that many, and a declined hidden card is no longer named (which hidden
+// cards were declined is not known). Entries naming a public card (cast, played, discarded) stay. A function of the
+// stamps and the hidden SET only, so the in-process model and the split's scratch (X's stamps carried, its hand a
+// sample) restamp alike. Only `player`'s own turn's stamps (they describe the active hand).
+static void NcPublicHandStamps(GameState& s, int player, const std::vector<int>& hidden)
+{
+    if (player != s.active_player_index) { return; }
+    const std::vector<Card>& hand = s.players[static_cast<std::size_t>(player)].hand;
+    auto is_hidden = [&hidden](int n) { return n > 0 && std::binary_search(hidden.begin(), hidden.end(), n); };
+    const int seq = s.TurnSeq();
+    if (s.m1start_hand_turn == seq)
+    {
+        std::size_t held = 0;
+        for (int n : hidden)
+        {
+            if (n < 0 || n >= 128) { continue; }
+            std::uint64_t& w = s.m1start_hand_mask[n >> 6];
+            const std::uint64_t bit = 1ULL << (n & 63);
+            if ((w & bit) != 0) { ++held; w &= ~bit; }
+        }
+        for (std::size_t i = 0; i < hand.size() && i < held; ++i)
+        {
+            const int n = hand[i].m_number;
+            if (n >= 0 && n < 128) { s.m1start_hand_mask[n >> 6] |= 1ULL << (n & 63); }
+        }
+    }
+    if (s.m1_hand_turn == seq)
+    {
+        std::uint8_t k = 0;
+        for (std::uint8_t i = 0; i < s.m1_hand_n && i < GameState::kM1HandCap; ++i)
+        {
+            if (!is_hidden(s.m1_hand[i])) { s.m1_hand[k++] = s.m1_hand[i]; }
+        }
+        for (std::uint8_t i = k; i < s.m1_hand_n && i < GameState::kM1HandCap; ++i) { s.m1_hand[i] = 0; }
+        s.m1_hand_n = k;
+    }
+    if (s.combat_hand_turn == static_cast<std::int16_t>(seq))
+    {
+        std::size_t from = hand.size();
+        for (std::uint8_t& c : s.combat_hand)
+        {
+            if (!is_hidden(c)) { continue; }
+            c = 0;
+            while (from > 0)
+            {
+                const int n = hand[--from].m_number;
+                if (n > 0 && n < 256) { c = static_cast<std::uint8_t>(n); break; }
+            }
+        }
+    }
+}
+
 void Determinise(GameState& s, int player, std::uint64_t seed)
 {
     Player& p = s.players[static_cast<std::size_t>(player)];
     const std::size_t h = p.hand.size();
+    std::vector<int> hidden_nums;   // NC: the hidden pool's numbers (NcPublicHandStamps)
     if (t_nc_canon)
     {
         // NC: the hidden MULTISET in a canonical order, then the seeded shuffle (see the header).
@@ -1462,6 +1521,8 @@ void Determinise(GameState& s, int player, std::uint64_t seed)
         p.library.assign(pool.begin(), pool.end());
         s.top_stacked_turn        = -1;   // the owner's private knowledge of a stacked top
         s.top_stacked_card_number = -1;
+        hidden_nums.reserve(pool.size());
+        for (const Card& c : pool) { hidden_nums.push_back(c.m_number); }   // (sorted: the canonical order)
     }
     else
     {
@@ -1470,6 +1531,7 @@ void Determinise(GameState& s, int player, std::uint64_t seed)
     }
     p.library.Shuffle(seed);
     for (std::size_t i = 0; i < h && !p.library.empty(); ++i) { p.hand.push_back(p.library.DrawTop()); }
+    if (t_nc_canon) { NcPublicHandStamps(s, player, hidden_nums); }
 }
 
 FovScore FovScoreOf(const GameState& s)

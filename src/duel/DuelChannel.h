@@ -653,7 +653,8 @@ struct Forecast
 // NON-CLAIRVOYANT DUELS (t_nc_canon, docs/design/duel-nc.md section 2.8): the pooled hidden cards are first put in a
 // CANONICAL order (card number), so the sample depends only on WHICH cards are hidden and the seed, never on their real
 // order, and the deliberate-stack knowledge (top_stacked_turn / _card_number, private to the library's owner) is
-// cleared. Off = the pool in its real order (cand11's determinisation, byte-identical).
+// cleared, and the active player's per-turn hand stamps keep only their public counts (NcPublicHandStamps). Off = the
+// pool in its real order (cand11's determinisation, byte-identical).
 void Determinise(GameState& s, int player, std::uint64_t seed);
 // Per thread: set by the duel's InstallThreadSettings from SideConfig::nc on every thread a duel side runs on (its own
 // thread, its mulligan helper, its scratch scorers). False elsewhere (goldfish, control, unit tests by default).

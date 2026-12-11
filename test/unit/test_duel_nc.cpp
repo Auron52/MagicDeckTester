@@ -227,6 +227,59 @@ TEST_CASE("duel NC: the responder's model of the active side reads only its hidd
     CHECK(duel::t_nc_canon == canon);
 }
 
+// THE ACTIVE SIDE'S PER-TURN HAND STAMPS (NcPublicHandStamps): held since main 1 (m1start_hand_mask), the main-1 cards
+// declined (m1_hand) and the combat arrivals (combat_hand) name hand cards by number. Two real sides whose hands differ
+// but whose stamps say the same COUNTS give the same model, stamps included; a stamp naming a public card is kept.
+TEST_CASE("duel NC: the model of the active side keeps only the counts of its hand stamps")
+{
+    const auto make = [](std::uint64_t perm)
+    {
+        EnsureCardsNc();
+        GameState s = StateNc({}, 0);
+        std::vector<Card> pool;
+        static const char* kNames[] = { "Forest", "Island", "Elvish Mystic", "Lightning Bolt" };
+        for (int i = 0; i < 20; ++i) { pool.push_back(CardNc(kNames[i % 4], 10 + i)); }   // numbers 10..29
+        std::uint64_t x = perm;
+        for (int i = 19; i > 0 && perm != 0; --i)
+        {
+            x = x * 6364136223846793005ull + 1442695040888963407ull;
+            std::swap(pool[static_cast<std::size_t>(i)], pool[static_cast<std::size_t>((x >> 33) % (i + 1))]);
+        }
+        Player& p = s.players[0];
+        p.hand.assign(pool.begin(), pool.begin() + 5);
+        p.library.assign(pool.begin() + 5, pool.end());
+        // Held since main 1: the first four hand cards and public card 3 (since played); the fifth arrived in combat.
+        s.m1start_hand_mask[0] = s.m1start_hand_mask[1] = 0;
+        for (int i = 0; i < 4; ++i) { s.m1start_hand_mask[0] |= 1ULL << p.hand[static_cast<std::size_t>(i)].m_number; }
+        s.m1start_hand_mask[0] |= 1ULL << 3;
+        s.m1start_hand_turn = s.TurnSeq();
+        s.m1_hand[0] = p.hand[1].m_number;   // a hidden card declined at main 1
+        s.m1_hand[1] = 3;                      // a public one
+        s.m1_hand_n = 2;
+        s.m1_hand_turn = s.TurnSeq();
+        s.combat_hand = { static_cast<std::uint8_t>(p.hand[4].m_number), 0 };
+        s.combat_hand_turn = static_cast<std::int16_t>(s.TurnSeq());
+        return s;
+    };
+    const GameState a = make(0), b = make(0x9E3779B9ull);
+    REQUIRE(a.players[0].hand[0].m_number != b.players[0].hand[0].m_number);   // the real hands differ
+    REQUIRE(a.m1start_hand_mask[0] != b.m1start_hand_mask[0]);
+    const GameState ma = duel::NcModelOfPlayer(a, 0, 4711), mb = duel::NcModelOfPlayer(b, 0, 4711);
+    CHECK(ma.m1start_hand_mask[0] == mb.m1start_hand_mask[0]);
+    CHECK(ma.m1_hand == mb.m1_hand);
+    CHECK(ma.combat_hand == mb.combat_hand);
+    const std::vector<Card>& h = ma.players[0].hand;
+    REQUIRE(h.size() == 5u);
+    int held = 0;
+    for (const Card& c : h) { held += ma.HeldSinceMain1(c) ? 1 : 0; }
+    CHECK(held == 4);                                             // the count is kept, on the model's own cards
+    CHECK((ma.m1start_hand_mask[0] >> 3 & 1ULL) == 1ULL);         // the public bit stays
+    CHECK(ma.m1_hand_n == 1);                                     // which hidden card was declined is not known
+    CHECK(ma.m1_hand[0] == 3);
+    CHECK(ma.combat_hand[0] == h.back().m_number);                // one combat arrival, named on the model's hand
+    CHECK(ma.combat_hand[1] == 0);
+}
+
 TEST_CASE("duel NC: Ponder's kept-on-top cards stay known, and the draw consumes the known top")
 {
     auto ponder_keep = [](GameState& s)
