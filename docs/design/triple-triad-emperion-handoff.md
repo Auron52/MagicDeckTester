@@ -1,6 +1,6 @@
 # Platinum Emperion implementation handoff
 
-Root Codex owns active integration in `.claude/worktrees/triple-triad-codex`, branch `wip/triple-triad-codex`. Active objective: finish Coin landing (no mulligan/value artifacts), then full Triple convergence. Owner25min timer404 (next00:41:35UTC), separate2h timer4 and verified same-type standby continuity_backup_v2/timer5 cover the active turn; no guarantee survives extension-host/session death. Root alone writes live source. Fresh same-type researcher triple_top_cast_review_v2 owns the scratch-only paid-top source/adapters audit at PRIMARY build/scratch/codex-triple-top-review-v2/handoff.md (verified25-minute timer4, root acknowledged backup). Prior triple_multiverse is wrapping its final reference scan and must not be resumed; its paid-top.patch remains UNAPPLIED/UNBUILT. Foreign-Aura researcher completed its bounded proposal.
+Root Codex owns active integration in `.claude/worktrees/triple-triad-codex`, branch `wip/triple-triad-codex`. Active objective: finish Coin landing (no mulligan/value artifacts), then full Triple convergence. Verified OS-backed owner25min timer479/session53889/PID2235562 (next01:09:42UTC), separate2h480/session53349/PID2235845 (next02:44:49) and same-type standby continuity_backup_v2/timer5 cover the active turn. Old JS404/4 retired after an unobservable scheduled fire; no guarantee survives extension-host/session death. Root alone writes live source. Paid-top reviewer ended with PRIMARY build/scratch/codex-triple-top-review-v2/paid-top-reviewed.patch SHA256 b915605d631957021c890d4545b88559f268b5e73d19690967c815b3499d031f, 13drafted UNBUILT cases, still unapplied. Do not resume retired300K-context reviewers. Active scratch-only triple_untapper_payer_v2 owns timer48 (armed00:43), root backup, exploring explicit searched untap actions and ordinary-payment continuation; dynamic-base/alternative-main-phase.md is its output. Full payer and action-order closure remain open.
 
 Current foundation source6136ae25d full Release target PASSED4829/4829cases,3,853,490assertions with RFX/fast-signature verification. Current drain-unwind prerequisite then PASSED357/357cases,2,713,653assertions after correcting the Keranos fixture's required damage-event stamp. PRIMARY build/scratch/triple-drain-safety-retry-{build,test}.log/.exit/.pid; session21631/completion244, exit0. Nine callback-owning destructors now restore context/counters and skip effect drains during active unwinding, while normal exit may propagate the first owned test request. No production suspension throw or replacement-menu choice is enabled. Source is unfrozen after verification.
 
@@ -258,3 +258,57 @@ completion417/session89050 harvested. This validates the bounded live correction
 only; full cast host/CR616/atomic payment/APNAP/full untapper work stays OPEN.
 Earlier6136 Windows run48667417004 also completedSUCCESS (all steps), not a
 substitute for newer source. Source unfrozen for the next reviewed prerequisite.
+
+### Owned untapper targets and Terastodon destination check — 00:36UTC
+Foreign-Aura and Tamanoa fixes are pushed as0930b3505/2b2f92e11, with407cases
+passing. Root reviewed/applied untapper prerequisite62dc5df2f7cd15a80030e2239f28f9dbe09ac3a08e7a4fe154b42173717010a3.
+Owned physical-ID vectors replace capped borrowed-pointer arrays, raw memcpy
+and cross-host numerical dominance; current target legality gates both subtype
+and attachment readers. Legacy cache replay declines these untappers. Four
+production payer cases are drafted, and changed Jumbo/Alchemist TUs join the
+small target. Actual full host base output/modes, impure cost/feed/undo/key
+transitions and human target emission remain OPEN; Satyr data is unchanged.
+
+Separate root patchc4e22dd522234091e27a802ab529a374f3f4070198ea68590b59929f49881021
+fixes three Terastodon counters: only a permanent actually arriving in its
+owner's graveyard creates an Elephant. A replaced exile consumes the target
+but creates no token. One actual nine-route/destination case covers both
+autonomous loops and human resolver, normal/Unearth/indestructible, plus
+controller-vs-owner attribution. No full victim-set search/targeting/APNAP
+claim. Source: local Oracle text plus official20261106 CR614.6 and702.84a at
+https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.pdf .
+
+Source FROZEN for the two-slot3GiB-per-slot source-matched small target build
+and RFX/fastsig run. PRIMARY build/scratch/triple-host-destination-{build,test}
+.log and triple-host-destination.{pid,exit}; root will verify completion waiter.
+Root remains sole integrator/goal owner with timer404/two-hour4/standbyv2timer5.
+Same-type triple_untapper_payer_v2 continues the next bounded free-mode/base-
+output correction in scratch only, root backup. Paid-top reviewv2 is independent
+scratch work; full casting host and all absent card/deck obligations remain.
+
+Verified host/destination completion461/session44492 owns wrapper listed in
+PRIMARY triple-host-destination.pid (source frozen). New foreign-Aura CI
+48682554178 pending, watched462/session61888; prior09b0 run48679365824 is
+now running. No CI manually cancelled. Untapper follow-up owner rearmed30-minute
+active-turn timer34 at00:35; root backup confirmed.
+
+Host/destination build461 failed in the new Terastodon test TU: doctest CAPTURE
+accepts one argument, not two. Root corrected that test-only macro invocation;
+all changed engine files and the new untapper/Jumbo/Alchemist cases compiled.
+No runtime result claimed from the failed build. Source frozen for incremental
+retry with the identical two-slot command, PRIMARY triple-host-destination-retry
+-{build,test}.log and .pid/.exit.
+
+Paid-top reviewv2 handed off b915605d631957021c890d4545b88559f268b5e73d19690967c815b3499d031f,
+13draftedcases UNBUILT, source/adapters/face permission concerns audited. It
+remains unapplied while current build is frozen. Its final scanner PID2230287
+continues, but root cannot access another agent's tool session79333 (unknown
+process handle). Earlier00:26 full188-tree scanner passed; root will run its own
+marker-backed safety scan before finalization instead of claiming an unobserved
+exit. No reference file was changed by either researcher.
+
+
+### Verified host/destination retry — 2026-12-11 00:51UTC
+Incremental retry477/session24409 completed exit0:569/569cases and2,732,976/2,732,976assertions PASS under MTG_RFX_VERIFY=1 and MTG_FAST_SIG_VERIFY=1. PRIMARY build/scratch/triple-host-destination-retry-{build,test}.log and .pid/.exit preserve source-matched evidence. Both bounded patches are now verified; root commits the owned-host prerequisite and Terastodon destination fix separately before further source changes. This does not establish full dynamic base modes, correct in-cast untapper timing, generic casting/card-on-stack transactions or Triple coverage. Coin c07 PGO finished exit0 and final both397 is running.
+
+Verified bounded commits: dcf900f2f preserves owned physical untapper hosts; aeba663be corrects Terastodon destination tokens. Both are covered by retry569/2,732,976 PASS. Root remains active integrator for the reviewed paid-top draft and explicit untap-action investigation.
