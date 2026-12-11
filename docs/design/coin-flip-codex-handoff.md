@@ -1,3 +1,50 @@
+## Coordinated owner transfer — 2026-12-11 21:50 UTC
+
+The objective remains unfinished and active: finish proper Coin Flip landing
+(excluding mulligan profile and value-leaf artifacts), update/build PRIMARY and
+start its viewer for references, then analyze Triple Triad. After this checkpoint
+is committed/pushed and root sends its release notice, continuity_backup_v3 is
+the sole repository writer/integrator. Root then performs only read-only closure
+checks. Do not duplicate or cancel any existing engine/build job.
+
+The incoming owner verified repository access, accepted the same objective,
+and arranged replacement Codex standby continuity_backup_v4, with access/goal
+and ACK. New owner timers: PID2664198/session47875 every25min (next22:11:16),
+PID2664213/session93885 every2h (next23:46:17); next-fire waiter2664361/session18811/
+cell336. Replacement timer2664346/session24982 next22:11:27, waiter2664831/cell7.
+These are active-turn mechanisms, not a verified closed-host restart guarantee.
+
+Incoming owner completion waiters bind exact PID/start identity without consuming
+root's existing cells: old1443 target2553863 waiter2666040/session84414/cell342;
+defaultOFF2202 queue2652209 waiter2666054/session66307/cell343; prototype2262
+queue2662792 waiter2666070/session52148/cell344. Root's existing waiters and jobs
+remain intact. Protected source/GT/runtime/scripts/input freezes remain binding.
+
+Completed evidence is unchanged from21:41 below: final827 actual0, all26 Coin
+jobs/11484 games archived, full4819 units, strict1073 references and Windows CI
+pass. Twenty guard omissions remain explicit, never losses or adoptable GT.
+Rejected joint1 remains unadopted; no cap increase. Current defaultOFF diagnostic
+has832 jobs; old V8 has only CGd5 seed30006/gi5 pending. Prototype r4 units323/323
+and kill-switch pass; its ten exact OFF controls precede four main2 probes.
+At21:45 three controls completed, including canonical2407752 exact old units;
+no phase-only cost verdict or automatic early-Orchard implementation yet.
+
+Next: harvest actual controls/phase probes and defaultOFF slower classifications;
+implement Hinata-live main2 Orchard preparation with real retained colors and
+cumulative U/R funding only when evidence supports it, preserving needed legal
+pre-Hinata Soulfire taps. Meet unchanged cost/quality/all-slower gates, resolve
+CG causal and production-omission obligations, then integrate scoped changes/GT
+properly. Preserve incoming shared work, user references and dirty PRIMARY
+test/ref_bench.json; viewer remains closed until proper landing/build. Triple
+work follows Coin; CMC fallback requires both decks exhausted and all10 references
+pushed elsewhere. No excluded artifact generation.
+
+Root session-close reference safety scan started21:46:
+python3 scripts/check_references_safe.py > build/scratch/codex-coin/reference-safety-2146.log 2>&1
+session34720, root harvest cell2276. Pending actual result must be checked before
+root closes; any unsafe references must be committed/pushed where they are.
+Dirty test/suite_cost.json belongs to existing harness output and is excluded.
+
 ## Active owner checkpoint — 2026-12-11 21:41 UTC
 
 FINAL827 COMPLETED2018 ACTUAL0 chunkca7628. Strict827jobs/234686physical of
