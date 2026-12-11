@@ -162,6 +162,13 @@ http://localhost:8080/duel-replay
   group-wave variant, which only replaces the best on a strictly earlier win). Ordering is by win turn, then leaf,
   then value, an approximation of the search's own tie rules; the `chose` field is authoritative. A solve that later
   stages override (a committed multi-turn line, an escalation re-solve, the blind view) shows each solve it ran.
+  A deck that decides through the full-line search (`FullSearchLine*`, the `[fd]` path: Enchanted Evening) shows
+  `[fd]` instead: one header per decision (turn, depth, hybrid or not, the committed pass, the first plan of the line
+  it chose and the line's win turn), a `passes:` line (each pass's depth, leaf -- value / no-leaf / rollout --,
+  root options scored, result; `*` = the committed pass, the last one that returned the chosen line), then the
+  committed pass's root options, best line first (`[bp child]` / `[bp wave]` / `[tranche]` / `[package]` mark the
+  breakpoint and wave variants). Branch and bound: an option whose line did not beat the incumbent it was scored
+  against reads `no better than T<n>` -- it was cut there, not proved winless. Only budgeted decisions are shown.
 - **Feedback** (USER work): on any step pick a verdict for the acting side — `good` / `misplay` / `rules-bug` /
   `unsure` (keys 1-4) — and/or a note, then **Save verdict** (Ctrl+Enter); plus an **overall note** per duel. Saved to
   `references/duel/review/replay_feedback/vs-<Opp>/<job>_gi<n>.json`, APPEND-ONLY (a later verdict on the same step is

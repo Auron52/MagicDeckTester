@@ -36,4 +36,45 @@ struct Solve
     std::vector<Cand> cands;   // the committed pass's scored candidates, in the order they were scored
 };
 extern thread_local std::vector<Solve>* t_sink;
+
+// THE FULL-LINE DECISION RECORDER (same contract: LOG ONLY, copies values, gates nothing). A deck that decides through
+// the full-depth line search (TurnSolver::FullSearchLine / FullSearchLineHybrid, AIEngine's [fd] path -- Enchanted
+// Evening) never reaches SolveWithLookahead's root, so it gets this record instead: when `t_fd_sink` is non-null, the
+// OUTERMOST FullSearchLine* on the thread (not inside another full-line search or a rollout) appends one FdSolve. Each
+// iterative-deepening pass root it runs (a nest-0 FSLineWin) is one FdPass: every root option it scored (the
+// pre-combat plan, a breakpoint child, a wave / tranche variant) with the win turn its line reached, and the
+// incumbent's win turn when it was scored (branch and bound: an option cut by the incumbent reads "no better", not
+// "no win"). The decision's returned line names the committed pass (the last pass that returned that line).
+// Off (null sink) the cost is one thread-local load per FullSearchLine* call and per FSLineWin node.
+struct FdOpt
+{
+    std::string desc;          // PlanDesc of the root option
+    long long value = 0;       // Plan::value (the static move-order value; the loop scores in that order)
+    int win = 0;               // the option's line win turn (> max_turns = no win found, or cut by the incumbent)
+    int incumbent = 0;         // the pass's best win turn when this option was scored (> max_turns = none yet)
+    char kind = 'p';           // 'p' plan, 'c' breakpoint child, 'w' breakpoint wave, 't' group-wave tranche, 'r' package wave
+};
+struct FdPass
+{
+    int depth = 0;             // complete turns this pass searches
+    int cutoff = 0;            // the pass's root cut (a win must be at or before it)
+    char leaf = 'h';           // 'v' learned value leaf, 'c' constant (leafless), 'h' heuristic rollout
+    int win = 0;               // the pass's returned win turn
+    std::string first;         // the pass's returned first plan (PlanDesc; empty = no plan)
+    std::vector<FdOpt> opts;   // in the order scored
+};
+struct FdSolve
+{
+    int turn = 0;
+    int depth = 0;             // requested depth
+    int max_turns = 0;
+    bool budgeted = false;     // a finite decision budget
+    bool hybrid = false;       // the outermost call was FullSearchLineHybrid (value-leaf probe + heuristic escalation)
+    int committed_depth = -1;  // the depth the caller was told was searched (-1 unknown)
+    int win = 0;               // the decision's line win turn
+    std::string chosen;        // its first plan (PlanDesc; empty = no plan)
+    int committed_pass = -1;   // index into passes of the last pass that returned the decision's line (-1 none)
+    std::vector<FdPass> passes;
+};
+extern thread_local std::vector<FdSolve>* t_fd_sink;
 }   // namespace roottrace

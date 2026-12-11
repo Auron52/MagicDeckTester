@@ -8247,6 +8247,7 @@ inline constexpr long long kOwnDeath = kInvalid - 1;
 static_assert(kInvalid == roottrace::kInvalidTb && kOwnDeath == roottrace::kOwnDeathTb, "RootTrace.h mirrors leafeval");
 }   // namespace leafeval
 thread_local std::vector<roottrace::Solve>* roottrace::t_sink = nullptr;   // RootTrace.h (log only)
+thread_local std::vector<roottrace::FdSolve>* roottrace::t_fd_sink = nullptr;   // RootTrace.h (log only)
 namespace leafeval
 {
 
@@ -125541,9 +125542,60 @@ static bool RevContWaves(const GameState& state, const CandSeq& plans, std::size
     return false;
 }
 
+// THE FULL-LINE DECISION RECORDER (RootTrace.h, FdSolve; LOG ONLY -- the duel replay's "why" for a deck that decides
+// through FullSearchLine*). t_cur: the outermost full-line decision being recorded on this thread (armed in
+// FullSearchLine / FullSearchLineHybrid); t_pass: the index of its pass root that is scanning now (a nest-0 FSLineWin,
+// set by the FSLineWin wrapper below), -1 between passes. The hooks in FSLineWinBody's root loops copy each scored
+// option's line win turn; nothing is read back.
+namespace fdtrace
+{
+static thread_local roottrace::FdSolve* t_cur = nullptr;
+static thread_local int t_pass = -1;
+static void Opt(const TurnSolver::Plan& p, int win, int incumbent, char kind)
+{
+    roottrace::FdOpt o;
+    o.desc = PlanDesc(p);
+    o.value = p.value;
+    o.win = win;
+    o.incumbent = incumbent;
+    o.kind = kind;
+    t_cur->passes[static_cast<std::size_t>(t_pass)].opts.push_back(std::move(o));
+}
+}   // namespace fdtrace
+// A root option was scored (bp_root = this node is a pass root, g_fsline_nest == 0 at entry).
+#define FDTRACE_OPT(plan, win, incumbent, kind) \
+    do { if (bp_root && fdtrace::t_pass >= 0) { fdtrace::Opt((plan), (win), (incumbent), (kind)); } } while (0)
+
+static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, int max_turns,
+                                            int cutoff, bool second_main, TranspositionTable* tt,
+                                            FSLineCache* lc, SearchBudget* budget);
+// FSLineWin = the body, plus the recorder's pass bracket at a pass root of a recorded decision (log only: the body runs
+// with the same arguments and its line is returned unchanged).
 static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int max_turns,
                                         int cutoff, bool second_main, TranspositionTable* tt,
                                         FSLineCache* lc, SearchBudget* budget)
+{
+    if (fdtrace::t_cur == nullptr || fdtrace::t_pass >= 0 || g_fsline_nest != 0 || g_rollout_nest != 0)
+    { return FSLineWinBody(state, depth, max_turns, cutoff, second_main, tt, lc, budget); }
+    roottrace::FdPass ps;
+    ps.depth = depth;
+    ps.cutoff = cutoff;
+    ps.leaf = FsNextLeafConstant(state) ? 'c'
+            : (!g_force_heuristic_leaf && (UseValueModel() || g_force_value_leaf)
+               && state.m_value_model && !state.m_value_model->empty()) ? 'v' : 'h';
+    fdtrace::t_cur->passes.push_back(std::move(ps));
+    const int idx = static_cast<int>(fdtrace::t_cur->passes.size()) - 1;
+    struct PassScope { explicit PassScope(int i) { fdtrace::t_pass = i; } ~PassScope() { fdtrace::t_pass = -1; } } _ps(idx);
+    TurnSolver::SearchLine r = FSLineWinBody(state, depth, max_turns, cutoff, second_main, tt, lc, budget);
+    roottrace::FdPass& q = fdtrace::t_cur->passes[static_cast<std::size_t>(idx)];
+    q.win = r.win_turn;
+    if (!r.phases.empty()) { q.first = PlanDesc(r.phases.front().plan); }
+    return r;
+}
+
+static TurnSolver::SearchLine FSLineWinBody(const GameState& state, int depth, int max_turns,
+                                            int cutoff, bool second_main, TranspositionTable* tt,
+                                            FSLineCache* lc, SearchBudget* budget)
 {
     const heavyfangate::Frame _hfg(state);
     if (state.turn_number > max_turns) { return { max_turns + 1, {} }; }
@@ -127810,6 +127862,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                     bp_twins.Close(!tail.truncated, tail.win_turn);   // P5b-3: this node child's evaluation ends here
                     if (bp_root && FsRootDumpTurn() == state.turn_number)
                     { FsDumpPlan("bp-child", v, tail.win_turn); }
+                    FDTRACE_OPT(v, tail.win_turn, best.win_turn, 'c');
                     FswDeclinedTrace(state, depth, v, "node-child", bp3, s3, tail.win_turn, best.win_turn);
                     if (tail.win_turn < node_best_val) { node_best_val = tail.win_turn; }
                     if (tail.win_turn < best.win_turn || idh_tie_wins(tail.win_turn))
@@ -128252,6 +128305,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         if (rec_vals) { node_vals.push_back(tail.win_turn); }   // value-rank for the beam reorder
         if (tie_scan_here) { tie_scan.emplace_back(tail.win_turn, PlanActionKeys(p)); }
         if (bp_root && FsRootDumpTurn() == state.turn_number) { FsDumpPlan("tail", p, tail.win_turn); }
+        FDTRACE_OPT(p, tail.win_turn, best.win_turn, 'p');
         if (tail.win_turn < best.win_turn || idh_tie_wins(tail.win_turn))
         {
             if (p_pos > 0) { idh_pending = false; }   // a lower-index plan takes the held end over
@@ -128522,6 +128576,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                     }
                 }
                 bp_twins.Close(!tail.truncated, tail.win_turn);   // P5b-3: this wave variant's evaluation ends here
+                FDTRACE_OPT(v, tail.win_turn, best.win_turn, 'w');
                 // ...and the tail half of the [fsw-wave] line above (same gate).
                 {
                     static const bool s_fsw_w  = EnvOn("MTG_FSW_TRACE");
@@ -128674,6 +128729,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                     }
                 }
                 bp_twins.Close(!tail.truncated, tail.win_turn);   // P5b-3: this tranche plan's evaluation ends here
+                FDTRACE_OPT(v, tail.win_turn, best.win_turn, 't');
                 // FRESH-SPEND admissibility (mirror of wave 0's check): a freshmode variant is
                 // admitted only when its line realizes a WIN within the horizon; a this-turn kill
                 // took the won_now return above. See the wave-0 comment for the doctrine.
@@ -128777,6 +128833,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                     dvs_g.Done(tail, dvs_cut);
                 }
             }
+            FDTRACE_OPT(v, tail.win_turn, best.win_turn, 'r');
             if (v.freshmode_choice == 1 && tail.win_turn > max_turns) { return true; }
             if (tail.win_turn < best.win_turn)
             {
@@ -129771,11 +129828,51 @@ struct DevSeqDeferredP2
 };
 static thread_local DevSeqDeferredP2* g_devseq_cd_defer = nullptr;   // set by FullSearchLineHybrid around its probe only
 
+// THE FULL-LINE DECISION RECORDER's arming (RootTrace.h FdSolve; LOG ONLY). True for the OUTERMOST FullSearchLine* call on
+// a thread whose sink is armed (the duel replay): no full-line search, FSLineWin frame or rollout is open around it.
+static bool FdTraceArm()
+{
+    return roottrace::t_fd_sink != nullptr && fdtrace::t_cur == nullptr && g_current_full_search_root_state == nullptr
+        && g_fsline_nest == 0 && g_rollout_nest == 0;
+}
+// Records one decision around `run` (which re-enters the same FullSearchLine* with the same arguments; t_cur is set,
+// so the inner call runs the search exactly as an unrecorded one would and returns its line unchanged).
+template <class Run>
+static TurnSolver::SearchLine FdTraceRecord(const GameState& state, int depth, int max_turns, SearchBudget* budget,
+                                            bool hybrid, int* out_committed_depth, Run&& run)
+{
+    roottrace::FdSolve rec;
+    rec.turn = state.turn_number;
+    rec.depth = depth;
+    rec.max_turns = max_turns;
+    rec.budgeted = budget != nullptr && !budget->Unlimited();
+    rec.hybrid = hybrid;
+    roottrace::t_fd_sink->push_back(std::move(rec));
+    roottrace::FdSolve* const cur = &roottrace::t_fd_sink->back();
+    struct Scope { explicit Scope(roottrace::FdSolve* c) { fdtrace::t_cur = c; } ~Scope() { fdtrace::t_cur = nullptr; fdtrace::t_pass = -1; } }
+        _scope(cur);
+    TurnSolver::SearchLine line = run();
+    cur->win = line.win_turn;
+    if (!line.phases.empty()) { cur->chosen = PlanDesc(line.phases.front().plan); }
+    if (out_committed_depth != nullptr) { cur->committed_depth = *out_committed_depth; }
+    for (int i = static_cast<int>(cur->passes.size()) - 1; i >= 0; --i)
+    {
+        const roottrace::FdPass& q = cur->passes[static_cast<std::size_t>(i)];
+        if (q.win == cur->win && q.first == cur->chosen) { cur->committed_pass = i; break; }
+    }
+    return line;
+}
+
 TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int depth,
                                                   int max_turns, bool second_main,
                                                   TranspositionTable* tt, SearchBudget* budget,
                                                   int* out_committed_depth)
 {
+    if (FdTraceArm())   // the duel replay's decision recorder (log only): the same call, recorded
+    {
+        return FdTraceRecord(state, depth, max_turns, budget, false, out_committed_depth, [&]()
+        { return FullSearchLine(state, depth, max_turns, second_main, tt, budget, out_committed_depth); });
+    }
     struct FullSearchRootScope
     {
         const GameState* old;
@@ -131937,6 +132034,15 @@ TurnSolver::SearchLine TurnSolver::FullSearchLineHybrid(const GameState& state, 
                                                         double escalation_r,
                                                         bool allow_chain_tape)
 {
+    if (FdTraceArm())   // the duel replay's decision recorder (log only): the same call, recorded
+    {
+        return FdTraceRecord(state, depth, max_turns, budget, true, out_committed_depth, [&]()
+        {
+            return FullSearchLineHybrid(state, depth, max_turns, second_main, tt, budget, out_committed_depth,
+                                        value_min_depth, budget_ms, value_no_fallback, value_fallback_take_at,
+                                        beam_width, beam_leafdepth, escalation_cap, escalation_r, allow_chain_tape);
+        });
+    }
     const treereuse::Decision _treereuse_decision(state.turn_number);   // MTG_TREE_REUSE_PROBE (read-only)
     // MTG_P16_TRACE (print-only): one line per top-level decision, its passes and their rollout units.
     struct P16Decision
