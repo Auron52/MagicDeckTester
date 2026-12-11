@@ -1,5 +1,17 @@
 # Triple Triad analysis — Codex
 
+## Active recovery checkpoint — 2026-12-11 07:17 UTC
+
+Root Codex remains the sole writer of the active objective: finish Coin Flip landing without mulligan/value-leaf artifacts, then complete Triple Triad analysis. Triple source HEAD815fc219e is clean and pushed. Actual Platinum Emperion entry passed its production-menu/live fixture (1case/48assertions), routine597cases/2,733,645assertions and fresh full4,885cases/3,856,056assertions. Coverage now lacks exactly Triple Triad and One with the Multiverse. No Triple simulation, profile, value artifact or deck admission is claimed. Detailed evidence: [Emperion handoff](triple-triad-emperion-handoff.md). Windows run48729551308 remains watched by session45156/completion300.
+
+Coin frozen-source full suite has passed4,800cases/3,855,179assertions; PGO training is running as session9039/completion303 under PRIMARY build/heavy.lock. Prepared fresh unlimited quality checks must finish before deciding whether Hinata joint-v2 is needed. Only root and the required read-only continuity_backup_v3 are active. Owner25minute timer2338368/session95822 and standby2338354/session49562 actually fired07:03, next07:28; separate two-hour2338369/session37624 next07:23. Final-only next-fire waiter340/session50346/PID2368310 is live. These mechanisms do not survive extension-host death.
+
+The two observed interruptions are extension-host V8 heap OOMs, latest03:13. Root-owned repeated notifier outputs are proven to match orphan-output warnings before the crash; causation of the OOM remains unproved. Repeated notifiers were replaced, output/fan-out reduced, current host measured312.1MiB JS heap06:59. No heap setting, reload, history deletion or extension change was applied.
+
+Triple scratch transaction-v6, four payer entrances, SAFE receipt and untap/ordered-segment packages remain UNBUILT/UNRUN. Do not apply them wholesale: global/replacement certificate stability, universal remaining costs, event-time LKI/APNAP, mask0 cache context and compound ownership remain open. A fresh [official Wizards article](https://magic.wizards.com/en/news/feature/metagame-mentor-pioneer-metagame-roundup-october-2022) confirms Worldspine can be discarded and then returns to the library. This supports that route only; exact full ability text/trigger scheduling is still not verified from an accessible primary card image. Gatherer and direct official-image retrieval failed; the bounded curl attempt ended exit28/session53069. No Worldspine draft adopted.
+
+Next Triple stage: review and close the remaining-cost/certificate and trigger-ownership seams in the preserved scratch packages, then integrate only a coherent source-matched implementation and run actual fixtures. Coin still lands first; preserve the user's PRIMARY deck/reference/benchmark/PID files. Older checkpoints below are historical.
+
 ## Current owner checkpoint — 2026-12-10 23:08 UTC
 Root Codex is the sole live-source integrator on wip/triple-triad-codex at6136ae25d. Coin Flip still lands first; Triple implementation proceeds in isolation while its final correctness work continues. Root active goal spans both decks. Owner30min timer3, separate2h timer4 and verified standby continuity_backup_v2/timer5 cover the active session; no host-failure survival guarantee. Older checkpoints below retain historical evidence and timer IDs, not current ownership.
 
