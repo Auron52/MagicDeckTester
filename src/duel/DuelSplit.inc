@@ -1538,7 +1538,7 @@ public:
     // choice), run when X's spell has resolved: on a scratch import of X's export then, its change sent as a patch.
     json WindowAfter(const json& req)
     {
-        const int id = req.at("id").get<int>();
+        const int id = req.at("after").get<int>();   // ("id" is the wire request number)
         if (id < 0 || id >= static_cast<int>(after_fns_.size()) || !after_fns_[static_cast<std::size_t>(id)])
         { throw wire::ProtocolGap("window_after: no after-resolve part " + std::to_string(id)); }
         json out;
@@ -1656,7 +1656,7 @@ private:
             LocalPeer* pp = &p;
             return [pp, id](GameState& g)
             {
-                const json a = pp->WindowAfter(json{ { "id", id }, { "active", ExportJsonOf(*pp->emu_x_) } });
+                const json a = pp->WindowAfter(json{ { "after", id }, { "active", ExportJsonOf(*pp->emu_x_) } });
                 ApplyPatchNoting(g, a.at("patch"), "window_after");
             };
         };
@@ -1942,7 +1942,7 @@ private:
             RemotePeer* pp = &p;
             return [pp, id](GameState& g)
             {
-                const json a = pp->s_.Call("window_after", json{ { "id", id }, { "active", pp->ExportX() } });
+                const json a = pp->s_.Call("window_after", json{ { "after", id }, { "active", pp->ExportX() } });
                 ApplyPatchNoting(g, a.at("patch"), "window_after");
             };
         };
