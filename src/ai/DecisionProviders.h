@@ -2178,6 +2178,8 @@ public:
     //
     // DEFAULT OFF -> byte-identical.
     bool ClassifiesMainPhases() const override;
+    bool PlaysOnlySecondMain() const override;
+    bool Main1LandDropFolded(const GameState&) const override { return PlaysOnlySecondMain(); }
     // ...and the per-card doctrine that makes "everything" literal, rather than leaving it to the
     // base template classifier (which sends Draw* to Both and Tier-3 `None` to Main1-by-doubt).
     std::optional<MainPhase> MainPhaseOverride(const GameState&,
@@ -6875,6 +6877,8 @@ bool TopResolveActive(const GameState& s);
 // (pooled sweeps), then an EXPLICITLY SET env value (nonzero = that mode, "0" = hard off --
 // the =0-means-off convention, and the A/B control over an opt-in), then the provider's
 // adopted opt-in. Env unset + no heurarm + no opt-in = 0, byte-identical off.
+bool ProviderMain2Only(const GameState& s);
+
 inline int M2FixModeFor(const GameState& s)
 {
     if (heurarm::Flag(heurarm::M2_FIX_RESOLVE, false)) { return 2; }

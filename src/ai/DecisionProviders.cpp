@@ -18772,6 +18772,21 @@ bool HinataProvider::ClassifiesMainPhases() const
     return heurarm::Flag(heurarm::HINATA_ALL_MAIN2, s_env);
 }
 
+bool HinataProvider::PlaysOnlySecondMain() const
+{
+    // USER 2026-12-11: Hinata needs only main 2. Keep this measurement arm OFF
+    // until the early-Orchard fold and its quality/cost checks are complete.
+    return ClassifiesMainPhases();
+}
+
+bool ProviderMain2Only(const GameState& s)
+{
+    static const bool disabled = EnvOn("MTG_NO_PHASE_CLASSIFY");
+    return s.uses_second_main && !HumanPlayActive() && !disabled
+        && !DecisionUnpruned(UnprunedGate::MainPhase)
+        && ResolveProvider(s).PlaysOnlySecondMain();
+}
+
 std::optional<DecisionProvider::MainPhase>
 HinataProvider::MainPhaseOverride(const GameState& s, const CardDefinition& def) const
 {

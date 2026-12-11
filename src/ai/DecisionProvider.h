@@ -3596,6 +3596,12 @@ public:
     // MTG_UNPRUNE=mainphase keep the full pre-combat set.
     virtual bool ClassifiesMainPhases() const { return false; }
 
+    // A provider-owned single-main policy, including d0 and horizon play. The
+    // first main passes without collecting plans; its land drop moves with the
+    // casts. Human/unpruned policy and the second-main availability gate belong
+    // to ProviderMain2Only, shared by executor and rollout hosts.
+    virtual bool PlaysOnlySecondMain() const { return false; }
+
 
     // SkipsUnproductiveSecondMain -- opt IN to the post-combat PRODUCTIVITY gate
     // (SolveSecondMainInSearch): inside the SEARCH, do not solve the post-combat main on a turn

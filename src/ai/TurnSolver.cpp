@@ -3485,6 +3485,7 @@ static bool HeldLandBarredFromMain2(const GameState& s, const Card& c)
 }
 static bool M2DropLive(const GameState& s)
 {
+    if (ProviderMain2Only(s)) { return true; }
     if (Main2DropEnabled()) { return true; }
     if (ExtraCombatMain2Exempt(s)) { return true; }   // Moraug (see ExtraCombatMain2Exempt)
     if (!M2ReconsiderEnabled()) { return false; }
@@ -69750,6 +69751,12 @@ static void AttachCollectedOrchardPrefix(TurnSolver::Plan& tail,
 
 TurnSolver::Plan TurnSolver::SolveUncached(const GameState& state, bool is_pre_combat, const GreedyPermit& permit)
 {
+    if (is_pre_combat && ProviderMain2Only(state))
+    {
+        Plan idle;
+        idle.land_decided = true;   // pass the drop too; ApplyPlan must not play its main-1 fallback
+        return idle;
+    }
     Plan p = SolveCrackFirst(state, is_pre_combat, permit, 0);
     MarkPlayoutPayDraw(state, is_pre_combat, p);
     return p;
@@ -81952,7 +81959,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
     // gi=141 lockstep lesson. Flag off => post-combat plans carry no land, block no-op, byte-identical.
     // bp_resume: the whole prefix (this land block through the Karoo deferral) is INSIDE the
     // snapshot's state -- skipped.
-    if (bp_resume == nullptr && (is_pre_combat || s_human_play || Main2DropEnabled()
+    if (bp_resume == nullptr && (is_pre_combat || s_human_play || Main2DropEnabled() || ProviderMain2Only(state)
                                  // Reconsider mode: the executor follows any land the SEARCH
                                  // decided (it only decides one where M2DropLive held); the
                                  // greedy fallback stays pre-combat-only either way.
@@ -82068,7 +82075,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 }
             }
         }
-        else if (is_pre_combat)
+        else if (is_pre_combat || ProviderMain2Only(state))
         {
             // THE AA ROUTE OWNS ITS LAND DROP (with the tape, MTG_AA_ROUTE_TAPE). An unsearched (greedy) plan is
             // chosen on the board BEFORE this fallback plays a land, and a ComboRoute in it was proven there -- on
@@ -117523,6 +117530,12 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLandUncached(const GameSt
                                                                     bool is_pre_combat,
                                                                     PbLazyLayout* pb_lazy = nullptr)
 {
+    if (is_pre_combat && ProviderMain2Only(state))
+    {
+        TurnSolver::Plan idle;
+        idle.land_decided = true;
+        return {std::move(idle)};
+    }
     std::vector<TurnSolver::Plan> all = EnumeratePlansWithLandUncachedBody(state, is_pre_combat, pb_lazy);
     // THE PLAN-LIST PRICE (DecisionProvider::PlanListPricePer; Blood Sun MTG_BLOODSUN_PLAN_PRICE, DEFAULT OFF). Building a
     // plan list is real work no unit ever billed: a list of tens of thousands of entries cost seconds while the budget
@@ -143304,6 +143317,14 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
         if (out_committed_win)       { *out_committed_win = win; }
         if (out_committed_sub_depth) { *out_committed_sub_depth = sub_depth; }
     };
+
+    if (is_pre_combat && ProviderMain2Only(state))
+    {
+        report(-1, 0);
+        Plan idle;
+        idle.land_decided = true;
+        return idle;
+    }
 
     // MTG_CONSIDER_STATS site tagging: everything under this frame is solver-interior, so a
     // CollectActions harvest without any frame on the stack is an executor-level ("live") call.

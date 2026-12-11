@@ -28,6 +28,7 @@
 #include <doctest/doctest.h>
 
 #include "ai/DecisionProviders.h"
+#include "ai/AIEngine.h"
 #include "ai/HeuristicArm.h"
 #include "ai/ManaPayment.h"
 #include "ai/TurnSolver.h"
@@ -194,6 +195,70 @@ bool OffersAnyWithHo(const GameState& s, const std::string& name)
 TurnSolver::Plan GreedyHo(const GameState& s)
 {
     return TurnSolver::Solve(s, true, TurnSolver::GreedyPermit(TurnSolver::GreedySite::HorizonLeaf, 0));
+}
+
+TEST_CASE("Hinata main2-only arm passes the first main at search and horizon, including the land")
+{
+    HoArms arms(true);
+    arms.Set(heurarm::HINATA_ALL_MAIN2, true);
+    GameState s = BoardHo({"Mountain"}, {"Sol Ring", "Island"}, 20, 701);
+    s.uses_second_main = true;
+    s.players[0].lands_played_this_turn = 0;
+    s.StampMain1Hand();
+    REQUIRE(ProviderMain2Only(s));
+    const auto menu = TurnSolver::EnumerateMainPlans(s, true);
+    REQUIRE(menu.size() == 1);
+    CHECK(menu.front().actions.empty());
+    CHECK(menu.front().land_to_play.empty());
+    CHECK(menu.front().land_decided);
+    CHECK(GreedyHo(s).actions.empty());
+    CHECK(GreedyHo(s).land_decided);
+    int committed = 999;
+    const auto searched = TurnSolver::SolveWithLookahead(s, true, 2, 8, nullptr, false,
+                                                        true, nullptr, &committed);
+    CHECK(searched.actions.empty());
+    CHECK(searched.land_decided);
+    CHECK(committed == -1);
+    GameState after = s;
+    TurnSolver::ApplyPlan(after, menu.front(), true);
+    CHECK(after.players[0].lands_played_this_turn == 0);
+    CHECK(after.battlefield.size() == s.battlefield.size());
+    CHECK(after.players[0].hand.size() == s.players[0].hand.size());
+    const auto post = TurnSolver::EnumerateMainPlans(after, false);
+    CHECK(std::any_of(post.begin(), post.end(), [](const TurnSolver::Plan& p)
+          { return p.land_to_play == "Island"; }));
+    CHECK(std::any_of(post.begin(), post.end(), [](const TurnSolver::Plan& p)
+          { return std::any_of(p.actions.begin(),p.actions.end(),[](const Action& a)
+                   { return a.card_name == "Sol Ring"; }); }));
+}
+
+TEST_CASE("Hinata main2-only arm cannot delete a first main when the second main is unavailable")
+{
+    HoArms arms(true);
+    arms.Set(heurarm::HINATA_ALL_MAIN2, true);
+    GameState s = BoardHo({"Mountain"}, {"Sol Ring"}, 20, 702);
+    s.uses_second_main = false;
+    CHECK_FALSE(ProviderMain2Only(s));
+    const auto menu = TurnSolver::EnumerateMainPlans(s, true);
+    CHECK(std::any_of(menu.begin(),menu.end(),[](const TurnSolver::Plan& p)
+          { return !p.actions.empty(); }));
+}
+
+TEST_CASE("Hinata main2-only d0 executor plays its initial land after combat")
+{
+    HoArms arms(true);
+    arms.Set(heurarm::HINATA_ALL_MAIN2, true);
+    GameState s = BoardHo({}, {"Mountain", "Sol Ring"}, 20, 703);
+    s.uses_second_main = true;
+    s.players[0].lands_played_this_turn = 0;
+    AIEngine ai(MulliganProfile::DefaultProfile(), 0, 0);
+    ai.SetSearchPostCombat(true);
+    ai.TakeTurn(s, true);
+    CHECK(s.players[0].lands_played_this_turn == 0);
+    CHECK(s.spells_cast_this_turn == 0);
+    ai.TakeTurn(s, false);
+    CHECK(s.players[0].lands_played_this_turn == 1);
+    CHECK(s.spells_cast_this_turn == 1);
 }
 
 int InHandHo(const GameState& s, const std::string& name)

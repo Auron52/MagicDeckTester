@@ -4192,6 +4192,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     if (is_pre_combat_main && t_tail_m2_owner == this) { t_tail_m2_owner = nullptr; t_tail_m2_turn = -1; }
     const bool tail_m2_reentry = !is_pre_combat_main && t_tail_m2_owner == this && t_tail_m2_turn == state.TurnSeq();
     if (!is_pre_combat_main && state.m2_tail) { t_tail_m2_owner = this; t_tail_m2_turn = state.TurnSeq(); }
+    if (is_pre_combat_main && ProviderMain2Only(state)) { return false; }
     bool play_this_phase =
         observed_native.has_value() || is_pre_combat_main || m_search_post_combat || UntapSecondMainLive(state)
         || DigSecondMainLive(state) || ProviderSecondMainLive(state) || use_external || tail_m2_reentry;
@@ -4933,7 +4934,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // so the executor follows the plan's land exactly like the first main (the greedy
         // suppression note below remains true for the flag-off world it describes).
         const bool fold_land = observed_native.has_value() || (m_lookahead_depth > 0
-                                && (is_pre_combat_main || Main2DropEnabled()
+                                && (is_pre_combat_main || Main2DropEnabled() || ProviderMain2Only(state)
                                     // Reconsider mode (MTG_M2_RECONSIDER): m2 land handling is
                                     // plan-driven -- the solver's M2DropLive opens the land
                                     // dimension per-state and the executor follows the plan's
@@ -4943,7 +4944,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
 
         if (!fold_land)
         {
-            if (is_pre_combat_main && ap_ref.lands_played_this_turn == 0)
+            if ((is_pre_combat_main || ProviderMain2Only(state)) && ap_ref.lands_played_this_turn == 0)
             {
                 // The deck's "hold the drop for the draw" rule (DecisionProvider::
                 // LandDropAfterDrawEngine): TreasureHuntProvider defers the drop to the second
