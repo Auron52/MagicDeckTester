@@ -5805,6 +5805,7 @@ public:
     bool ScryKeptOrder(const GameState& s, const std::vector<Card>& looked, std::vector<int>& kept) const override;
     std::vector<int> PutBackRanking(const GameState& s, int controller) const override;
     bool PutBackRankingPerCard(const GameState& s) const override;
+    bool PutBackSingleCandidate(const GameState& s) const override;
     std::vector<int> LookTakeRanking(const GameState& s, const std::vector<Card>& looked) const override;
     std::vector<int> CleanupDiscardCandidates(
         const GameState& s, const std::vector<std::string>* required_pieces) const override;

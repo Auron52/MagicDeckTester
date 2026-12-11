@@ -1792,21 +1792,227 @@ dependent and recovers with more search, while the blind checks favor N.
 It does not identify a visible Ponder ordering error like the forced-bottom
 game-4 replay. No cost gate has passed for the deck.
 
-### Brainstorm blind replay caveat (2026-12-11)
+### Brainstorm blind replay diagnosis (2026-12-11)
 
 The earlier discard-ranked single-pair Brainstorm arm lost a known-respecting
 blind seed-91008/index-4/salt-2 game: control won T5, while the single-pair
 arm did not win by T8 (`brainstorm-discard-g4-trace.{json,out,err}` and
 traces, using the saved `mtg-cantrip-v1` binary). Both kept the same seven
-cards and played Watery Grave then Brainstorm on T1. They drew the same
-three cards, but the first two arrived in opposite orders: control drew
-Watery Grave, Preordain, Donate; the pruned arm drew Preordain, Watery
-Grave, Donate. The control put Treasure Cruise back on top, while the
-pruned arm put Watery Grave there. The different draw order occurs before
-the put-back choice and before any in-game shuffle. Running each job in
-its own process reproduced both orders and outcomes. The comparison
-therefore does not isolate the put-back heuristic on a shared revealed
-state; the T5 loss cannot yet be attributed to a bad discard ranking.
+cards and played Watery Grave then Brainstorm on T1. The trace's `DRAW`
+rows *look* differently ordered: control lists Watery Grave, Preordain,
+Donate; the pruned arm lists Preordain, Watery Grave, Donate. This is a
+logger presentation rule, not different physical draws. For a draw spell,
+`GameEngine::ResolveStack` logs newly retained hand cards first in hand
+order; `GameLogger::FlushPutBack` then appends any drawn cards that were
+immediately returned, in put-back order. Setup and actual-resolution top
+traces proved that both arms saw Donate, Watery Grave, Preordain in that
+order. No library shuffle preceded the cast. The control put Treasure
+Cruise back on top, while the pruned arm put Watery Grave there. The
+blind batch therefore does compare the same revealed cards; its T5 loss
+is a real choice loss. A freshly trained PGO control and Ponder-amendment
+replay showed the same actual top order.
+
+A controlled viewer-prefix hand-off did isolate it. The prefix keeps the
+same seven cards, plays untapped Watery Grave, and casts Brainstorm; both
+arms actually draw Donate, Watery Grave, Preordain in that order. The
+hand-off then runs the ordinary d5/b20 search with blind salt 2. The
+unrestricted *default* returns Donate on top and Treasure Cruise beneath
+and misses the T8 cutoff. The discard-ranked single-pair *default* returns
+Watery Grave on top and Donate beneath and wins T6. Forcing Treasure
+Cruise on top and Donate beneath wins T5 under **both** arms
+(`brainstorm-prefix-{A,S}-forced-log/`), proving the faster pair is legal
+and the later single-pair prune does not itself block the continuation.
+The pinned loss is a real put-back *choice* issue after a shared reveal:
+the discard rank treats the land as the second expendable card, while the
+T5 line keeps the ready land in hand and uses the currently uncastable
+Cruise as its next draw. The unrestricted search found that pair, but its
+own default did not. A narrowly gated next-draw amendment restores that
+specific blind T5 line: A/S/N at d5/b20 are T5/no win by T8/T5, with
+1,816,139/192,763/90,132 search units (`brainstorm-next-blind-g4.*`).
+
+The six-worker paired Release screen (`brainstorm-next-screen.*`, seed
+91008, ten hands at each depth) compared the full fan A, discard-ranked
+single pair S, and next-draw amendment N. All three arms enabled the
+strict keep buckets and T1 Island/Ponder rule. Earlier Ponder screens
+used a different control configuration, so compare these arms only
+within this batch:
+
+| Depth | Arm | Avg win turn | Search units | CPU ms / 10 games |
+|---|---|---:|---:|---:|
+| d3 b10 | A | 5.40 | 3,131,006 | 198,982 |
+| d3 b10 | S | 5.50 | 1,194,972 | 90,009 |
+| d3 b10 | N | 5.50 | 1,194,997 | 94,151 |
+| d5 b20 | A | 5.40 | 4,180,440 | 288,575 |
+| d5 b20 | S | 5.50 | 1,660,553 | 116,175 |
+| d5 b20 | N | 5.50 | 1,660,578 | 138,359 |
+
+At both depths S and N are identical on all ten win turns and play
+digests: games 1 and 4 move T5→T6, while game 6 moves T6→T5. N's narrow
+condition was not encountered in those ordinary plays. The search-unit
+saving is 61.8% at d3 and 60.3% at d5, but the quality losses prevent
+adoption. On game 1 (replay seed 91009, index 1), the first divergence
+is the T1 fetch/Probe sequence before either Brainstorm: A draws another
+Probe from an unknown top card, N draws Donate after a different fetch.
+At d5/b100 both arms win T6, so A's T5 at b20 is not stable under more
+search. A discard-ranked **full-fan** replay D also wins T6, with N's
+play digest, so the ranking/default priority, not the one-pair cap, drives
+this ordinary loss. A missed the T8 cutoff on all three known-top-blind
+salts tested; N wins T8 on salts 0 and 1 and also misses on salt 2. On game 4 (replay seed 91012, index 4),
+the arms first bottom different cards at the mulligan. Forcing both to
+bottom Island still gives A T5 and N T6 at b20, with the first play
+divergence being Probe-before-Ponder versus Ponder-before-Probe on T1.
+At d5/b100, both forced-bottom arms win T5 with the **same play digest**;
+the narrower menu has not removed that line. D wins T5 with the same
+digest already at b20. The three known-top-blind game-4 salts give A/N
+T6/T6, T8/no win by T8, and no win by T8/T6. The salt-1 loss is being
+traced to distinguish a visible put-back mistake from a hidden-order
+choice. That trace has the same mulligan bottom, T1 play, and T2 draw in
+both arms. A then casts Ponder **before** cracking Polluted Delta and
+reveals Illusions, Puca's Mischief, and Preordain; N cracks the fetch
+**before** Ponder and reveals a different three cards. No top card was
+known to the player before that choice. This one-salt loss is a
+hidden-order-dependent fetch/Ponder choice made before any Brainstorm,
+not a visible put-back error. The blind sample is mixed (one tie, one
+loss, one gain), so it does not by itself settle the quality gate. No
+Brainstorm cut is adopted.
+
+The disjoint seed-81010 20-hand screen (`brainstorm-next-heldout.*`) found
+one N loss at each depth, the same index 14: A wins T6 and N wins T7.
+All other 19 individual win turns match; there is no faster game. At
+d3, A/N use 5,270,428/1,874,056 search units and 418,234/165,856 CPU ms;
+at d5 they use 7,634,016/3,323,491 units and 570,850/308,623 CPU ms.
+The screen saves 64.4%/56.5% of units, but is 0.05 turns worse at both
+depths. On game 14 both arms keep the same seven, play the
+same T1 Watery Grave, and cast Brainstorm. A's first put-back is Puca's
+Mischief on top of Treasure Cruise; N puts Thoughtseize on top of Memory
+Lapse. No fetch is in hand or on the battlefield. N then redraws the
+two inert spells on T2/T3 and even stacks them again on later Brainstorms,
+while A redraws cards that become useful as mana grows. A discard-ranked
+**full-fan** replay D restores T6 on this hand, so the one-pair cap is
+the lost choice. This is a visible and fixable next-draw error in the
+discard analogy: without a shuffle, put-back cards are upcoming draws.
+A new default-off `MTG_DONATE_BRAINSTORM_NO_SHUFFLE_FULL` diagnostic keeps
+the full fan when no fetch is available. On the pinned index-14 replay,
+A/N/the exception R win T6/T7/T6, respectively. R takes the same
+discard-ranked full-fan route as D, proving the condition is reached and
+repairs this visible loss. It costs 308,910 units on that hand versus
+A's 106,035 and N's 23,597, so the broader paired screen must show
+whether enough cost saving remains.
+
+The completed six-worker 20-hand R screen (`brainstorm-noshuffle-heldout.*`)
+matches A's individual win turns at both depths (including index 14).
+At d3, A/N/R use 5,270,428/1,874,056/4,096,563 units and
+286,571/124,416/220,439 CPU ms. At d5, they use
+7,634,016/3,323,491/6,033,920 units and
+397,623/240,170/342,186 CPU ms. R saves only 22.3%/21.0% of units and
+23.1%/13.9% of CPU at d3/d5. A second default-off experiment expands
+`MTG_DONATE_BRAINSTORM_NEXT_DRAW`: with no fetch in hand or on the board,
+rank two distinct spells that are still uncastable after the next land
+drop as delayed draws, putting the more useful one on top. It keeps the
+one-pair cap and was first tested on the pinned hand before a batch.
+The first version staged Puca's Mischief and Treasure Cruise on T1 but
+still won T7: on T2 it staged the **only** Abyssal Persecutor ahead of
+those cards, changing the draw path. Its targeted A/N/R result was
+T6/T7/T6 (`brainstorm-nextdraw-g14.*`). Restricting the rule to delve
+spells or duplicated cards still gave T7: this hand has only one Puca's
+Mischief, so it kept the old junk pair (`brainstorm-nextdraw2-g14.*`).
+The third default-off version admits Puca's Mischief and delve spells as
+deferred draws, while keeping the sole Persecutor in hand. It staged the
+desired Puca/Cruise pair on T1 and T2 but still won T7
+(`brainstorm-nextdraw3-g14.*`). The first divergence from A is now on T3:
+N plays Watery Grave **before** Brainstorm and cannot play the Flooded
+Strand it then draws until T4; A Brainstorms first, plays the fetch, and
+shuffles away the put-backs before its next draw. The same default-off
+`NEXT_DRAW` probe is being extended to defer a nonfetch land drop while
+Brainstorm can be cast from an existing blue source. The fetch remains
+offered. On the pinned hand, A/N/R now all win T6; N uses 44,764 units,
+versus A's 106,035 and R's 264,599 (`brainstorm-nextdraw-land-g14.*`).
+N casts Brainstorm before the T3 land, then finds a different successful
+continuation; it does not need to crack the fetch immediately. A six-worker
+20-hand paired screen (`brainstorm-nextdraw-land-heldout.*`) finds all 20
+individual win turns identical across A/N/R at both depths:
+
+| Depth | Arm | Avg win turn | Search units | CPU ms / 20 games |
+|---|---|---:|---:|---:|
+| d3 b10 | A | 5.30 | 5,270,428 | 177,724 |
+| d3 b10 | N | 5.30 | 1,639,671 | 70,515 |
+| d3 b10 | R | 5.30 | 3,841,892 | 130,369 |
+| d5 b20 | A | 5.30 | 7,634,016 | 244,988 |
+| d5 b20 | N | 5.30 | 2,777,035 | 123,451 |
+| d5 b20 | R | 5.30 | 5,927,967 | 199,241 |
+
+N saves 68.9%/63.6% of units and 60.3%/49.6% of CPU at d3/d5 in
+this paired run; R saves 27.1%/22.4% of units. The separate seed-91008
+ten-hand screen (`brainstorm-nextdraw-screen.*`) conflicts with that
+quality result: at both depths A averages 5.40 and N 5.60. N delays
+indices 0, 1 and 4 from T5 to T6, and advances index 3 from T6 to T5,
+while cutting units from 3,131,006 to 934,640 at d3 and 4,180,440 to
+1,642,339 at d5. The pinned known-top-blind seed-91008/index-4/salt-2
+hand remains T5 in both arms (N 108,107 units versus A 1,816,139).
+The ordinary losses are being traced and tested at larger budget/blind
+orders; the probe is not adopted.
+
+The first trace pass (`brainstorm-nextdraw-{g0,g1g4}-traces/`) finds every
+loss diverges **before** the first Brainstorm put-back. Game 0 keeps the
+same seven; A fetches and Brainstorms on T1, N plays Watery Grave and
+waits. At d5/b100 both win T5 (A/N 347,152/83,853 units), so this is a
+bounded-search opening choice. Game 1 keeps the same seven and casts
+Gitaxian Probe twice on T1, but A plays Polluted Delta and N plays Flooded
+Strand between Probes; the shuffled unknown library then differs. Game 4
+bottoms Island under A but Thoughtseize under N from the same six-card
+keep. With both forced to bottom Island, N recovers A's exact T5 play
+digest at d5/b100; at b20 A/N are T5/T6. None of these
+three traces yet identifies a directly pruned Brainstorm put-back pair.
+
+On the **current default bucket settings** (no strict keep buckets or T1
+Island/Ponder flag), a disjoint seed-81010 20-hand Release batch
+(`brainstorm-nextdraw-default-heldout.*`) compares the full fan A with N:
+
+| Depth | Arm | Avg win turn | Search units | CPU ms / 20 games |
+|---|---|---:|---:|---:|
+| d3 b10 | A | 5.30 | 9,215,491 | 253,094 |
+| d3 b10 | N | 5.25 | 2,586,142 | 79,108 |
+| d5 b20 | A | 5.30 | 11,717,086 | 317,561 |
+| d5 b20 | N | 5.25 | 3,713,952 | 116,953 |
+
+N improves index 0 from T7 to T6 at both depths, loses no individual
+win turn, and saves 71.9%/68.3% of units. This favorable default-setting
+sample does not override the strict-bucket blind losses. In the latter's
+seed-91008/index-0 blind salts, A/N are no win by T8/no win by T8,
+T5/T6, and T5/no win by T8. The salt-2 trace shows A playing Polluted
+Delta then Brainstorm, while N plays Watery Grave then Brainstorm; the
+unknown cards drawn differ. The arm
+remains default off.
+
+The original ten default-setting hands (`brainstorm-nextdraw-default-screen.*`)
+give A/N 5.60/5.70 average at both depths. N delays indices 1 and 4
+T5→T6 and advances index 8 T6→T5, saving 61.2%/67.3% of d3/d5 search
+units (A/N 5,228,879/2,029,987 and 8,173,201/2,674,092). Across
+these ten and the disjoint twenty, total win turns tie at both depths.
+The candidate remains default off pending the blind and PGO verdicts.
+
+Those default-setting blind checks (`brainstorm-nextdraw-default-g1g4-blind.*`)
+finished with **no N loss** at d5/b20 through T8. For game 1, A misses
+the T8 cutoff on all three salts; N misses on salts 0 and 1 and wins T8
+on salt 2. For game 4, A misses on salts 0 and 1 and wins T8 on salt 2;
+N wins T8 on salts 0 and 2 and misses on salt 1. The two faster N salts
+and four ties contrast with the strict-bucket blind regressions, which
+are conditional on unadopted bucket/T1 flags. Across the 30 ordinary
+default-setting hands, N has equal total win turns and far less work.
+The standard PGO/Hinata cost gate is the next test; no adoption yet.
+
+The completed strict-bucket blind set (`brainstorm-nextdraw-loss-blind.*`)
+also gives game 1 A/N no win by T8/T8, no win/no win, and no win/T7;
+game 4 gives T6/no win, T8/no win, and no win/no win. The game-0 salt-2
+trace has the same opening hand and both arms cast T1 Brainstorm. A first
+plays Polluted Delta, N first plays Watery Grave, so their unknown top
+cards differ before the put-back. The game-4 salt-0 trace diverges at the
+mulligan bottom: A sheds Innocent Blood and keeps two Ponders, while N
+sheds a Ponder. Forcing N to bottom Innocent Blood instead restores T6
+on the same blind library (`brainstorm-nextdraw-blind-g4s0-bottom28.*`).
+This is a visible mulligan-policy loss. No blind trace
+so far shows an unavailable Brainstorm put-back pair, but the ordinary
+and blind quality losses prevent adoption.
 
 ### Dig Through Time two-pair cut rejected (2026-12-11)
 

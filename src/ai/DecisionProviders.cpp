@@ -81577,6 +81577,12 @@ static bool DonateKnownTopFetchOn()
     return heurarm::Flag(heurarm::DONATE_KNOWN_TOP_FETCH, e);
 }
 
+static bool DonateBrainstormNextDrawOn()
+{
+    static const bool e = EnvOn("MTG_DONATE_BRAINSTORM_NEXT_DRAW"); // DEFAULT OFF; shared with the put-back ranking probe
+    return heurarm::Flag(heurarm::DONATE_BRAINSTORM_NEXT_DRAW, e);
+}
+
 bool DonateProvider::LandPlayOffered(const GameState& s, int controller, const CardDefinition& def) const
 {
     // When a known, missing piece is on top, a suitable UB dual already in hand supplies fetch colours without
@@ -81597,6 +81603,26 @@ bool DonateProvider::LandPlayOffered(const GameState& s, int controller, const C
             { can_change_top = true; break; }
         }
         if (!can_change_top && DonateHasSuitableNonfetchLand(s)) { return false; }
+    }
+    // In the next-draw probe, spend an existing blue source on Brainstorm before a nonfetch land drop. A T3 land
+    // played first in the pinned seed-81024/index-14 hand left no drop for the fetch Brainstorm found, so its junk
+    // put-backs became the next draws. A fetch land stays offered, as it may need to be cracked before Brainstorm.
+    if (DonateBrainstormNextDrawOn() && !HumanPlayActive() && !DecisionUnpruned()
+        && controller == s.active_player_index && def.card.IsLand()
+        && !def.params.land_search_activation_sacrifice_self
+        && s.ActivePlayer().lands_played_this_turn < s.ActivePlayer().LandDropsAvailable())
+    {
+        bool brainstorm = false, blue = false;
+        for (const Card& c : s.ActivePlayer().hand)
+        { if (!c.m_is_staged && c.m_name == "Brainstorm") { brainstorm = true; break; } }
+        for (const Permanent& q : s.battlefield)
+        {
+            if (q.controller_index != controller || q.tapped || q.def_absent) { continue; }
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+            if (d != nullptr && std::find(d->params.produces.begin(), d->params.produces.end(), Color::Blue)
+                                != d->params.produces.end()) { blue = true; break; }
+        }
+        if (brainstorm && blue) { return false; }
     }
     if (!DonateT1IslandPonderOn() || s.turn_number != 1 || controller != s.active_player_index)
     { return true; }
@@ -81732,6 +81758,26 @@ bool PutBackOn()
 {
     static const bool e = EnvOn("MTG_DONATE_PUTBACK_BUCKETS");  // DEFAULT OFF (proposed, pending the USER)
     return heurarm::Flag(heurarm::DONATE_PUTBACK_BUCKETS, e);
+}
+bool BrainstormDiscardOn()
+{
+    static const bool e = EnvOn("MTG_DONATE_BRAINSTORM_DISCARD"); // DEFAULT OFF; keep Dig's ranking separate
+    return heurarm::Flag(heurarm::DONATE_BRAINSTORM_DISCARD, e);
+}
+bool BrainstormSingleOn()
+{
+    static const bool e = EnvOn("MTG_DONATE_BRAINSTORM_SINGLE"); // DEFAULT OFF; one ranked pair in searched play
+    return heurarm::Flag(heurarm::DONATE_BRAINSTORM_SINGLE, e);
+}
+bool BrainstormNextDrawOn()
+{
+    static const bool e = EnvOn("MTG_DONATE_BRAINSTORM_NEXT_DRAW"); // DEFAULT OFF; defer a currently uncastable delve spell
+    return heurarm::Flag(heurarm::DONATE_BRAINSTORM_NEXT_DRAW, e);
+}
+bool BrainstormNoShuffleFullOn()
+{
+    static const bool e = EnvOn("MTG_DONATE_BRAINSTORM_NO_SHUFFLE_FULL"); // DEFAULT OFF; no fetch means put-backs become draws
+    return heurarm::Flag(heurarm::DONATE_BRAINSTORM_NO_SHUFFLE_FULL, e);
 }
 bool PonderCantripFirstOn()
 {
@@ -82166,16 +82212,109 @@ bool DonateProvider::ScryKeptOrder(const GameState& s, const std::vector<Card>& 
     return true;
 }
 
-// BRAINSTORM'S PUT-BACK (MTG_DONATE_PUTBACK_BUCKETS, proposed): the two most expendable by the buckets, read per card.
+// BRAINSTORM'S PUT-BACK (MTG_DONATE_PUTBACK_BUCKETS / MTG_DONATE_BRAINSTORM_DISCARD, proposed): the two most
+// expendable by the buckets, read per card. The isolated Brainstorm lever does not change Dig's take ranking.
 // With the buckets on and this lever off, the put-back stays on the GENERIC shed order (the base PutBackRanking reads
 // the virtual shed order, which would hand it the buckets), so each lever moves its own consumer only.
 std::vector<int> DonateProvider::PutBackRanking(const GameState& s, int controller) const
 {
-    if (donatebuckets::PutBackOn() && controller == s.active_player_index)
+    if ((donatebuckets::PutBackOn() || donatebuckets::BrainstormDiscardOn())
+        && controller == s.active_player_index)
     {
         const Player& pl = s.players[static_cast<std::size_t>(controller)];
+        const donatebuckets::Rank rank = donatebuckets::DonateBucketRank(s, controller);
+        std::vector<int> ranked = donatebuckets::ShedOrder(rank);
+        // A put-back is a delayed draw when no shuffle intervenes. If a duplicate Donate is already the first
+        // expendable and a land would be the second, a fuelled delve spell that cannot be cast with the current
+        // tapped board can be put on top instead: draw it next turn while retaining the ready land. The pinned
+        // seed-91008 blind hand wins T5 with Cruise on top and T6 with Watery Grave on top. Keep this amendment
+        // separate and default off until its paired and blind screens finish.
+        bool next_draw_ranked = false;
+        if (donatebuckets::BrainstormNextDrawOn() && ranked.size() >= 2 && s.floating_mana.Total() == 0)
+        {
+            bool untapped_land = false;
+            for (const Permanent& q : s.battlefield)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+                if (q.controller_index == controller && !q.tapped && !q.def_absent
+                    && d != nullptr && d->card.IsLand()) { untapped_land = true; break; }
+            }
+            int delve = -1;
+            for (const donatebuckets::Entry& e : rank.entries)
+            { if (e.hand_index >= 0 && e.bucket == donatebuckets::kDelve) { delve = e.hand_index; break; } }
+            const int first = ranked[0], second = ranked[1];
+            const CardDefinition* a = CardDatabase::Instance().LookupCached(pl.hand[static_cast<std::size_t>(first)]);
+            const CardDefinition* b = CardDatabase::Instance().LookupCached(pl.hand[static_cast<std::size_t>(second)]);
+            if (!untapped_land && delve >= 0 && a != nullptr && b != nullptr
+                && a->params.donate_own_permanent && b->card.IsLand())
+            {
+                ranked.erase(std::remove(ranked.begin(), ranked.end(), delve), ranked.end());
+                ranked.insert(ranked.begin() + 1, delve);   // the less expendable Cruise is drawn first
+                next_draw_ranked = true;
+            }
+        }
+        if (donatebuckets::BrainstormNextDrawOn() && !next_draw_ranked)
+        {
+            // With no fetch available, Brainstorm's two put-backs will be our next draws. Prefer Puca or a delve
+            // spell that cannot be cast even after the next land drop: leave the immediately usable cards and
+            // the sole Persecutor in hand, and draw the more valuable deferred spell first. T1 on seed
+            // 81024/index 14 otherwise repeatedly redraws Thoughtseize and Memory Lapse instead of Puca's
+            // Mischief and Treasure Cruise.
+            bool fetch = false, held_land = false;
+            for (const Card& c : pl.hand)
+            {
+                const CardDefinition* d = donatebuckets::DefOf(c);
+                if (c.m_is_staged || d == nullptr) { continue; }
+                if (d->params.land_search_activation_sacrifice_self) { fetch = true; }
+                if (d->card.IsLand()) { held_land = true; }
+            }
+            int next_mana = held_land ? 1 : 0;
+            for (const Permanent& q : s.battlefield)
+            {
+                if (q.controller_index != controller) { continue; }
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+                if (d == nullptr) { continue; }
+                if (d->params.land_search_activation_sacrifice_self) { fetch = true; }
+                if (d->card.IsLand()) { ++next_mana; }
+            }
+            if (!fetch)
+            {
+                std::vector<const donatebuckets::Entry*> future;
+                for (const donatebuckets::Entry& e : rank.entries)
+                {
+                    if (e.hand_index < 0) { continue; }
+                    const Card& c = pl.hand[static_cast<std::size_t>(e.hand_index)];
+                    const CardDefinition* d = donatebuckets::DefOf(c);
+                    if (d == nullptr || d->card.IsLand() || d->params.goldfish_inert
+                        || !PutBackEligible(c) || d->card.m_mana_cost.ManaValue() <= next_mana) { continue; }
+                    const donatebuckets::Role role = donatebuckets::RoleOf(d);
+                    if (role != donatebuckets::kRolePuca && role != donatebuckets::kRoleDelve) { continue; }
+                    future.push_back(&e);
+                }
+                std::stable_sort(future.begin(), future.end(), [](const auto* a, const auto* b)
+                { return a->key > b->key; });
+                if (future.size() >= 2)
+                {
+                    const int top = future[0]->hand_index;
+                    int deep = -1;
+                    for (std::size_t i = 1; i < future.size(); ++i)
+                    {
+                        const int hi = future[i]->hand_index;
+                        if (pl.hand[static_cast<std::size_t>(hi)].m_name != pl.hand[static_cast<std::size_t>(top)].m_name)
+                        { deep = hi; break; }
+                    }
+                    if (deep >= 0)
+                    {
+                        ranked.erase(std::remove(ranked.begin(), ranked.end(), top), ranked.end());
+                        ranked.erase(std::remove(ranked.begin(), ranked.end(), deep), ranked.end());
+                        ranked.insert(ranked.begin(), deep);
+                        ranked.insert(ranked.begin() + 1, top);
+                    }
+                }
+            }
+        }
         std::vector<int> out;
-        for (int i : donatebuckets::ShedOrder(donatebuckets::DonateBucketRank(s, controller)))
+        for (int i : ranked)
         { if (PutBackEligible(pl.hand[static_cast<std::size_t>(i)])) { out.push_back(i); } }
         return out;   // ineligible cards are omitted: they rank last, in hand order
     }
@@ -82198,7 +82337,37 @@ std::vector<int> DonateProvider::PutBackRanking(const GameState& s, int controll
     return out;
 }
 
-bool DonateProvider::PutBackRankingPerCard(const GameState&) const { return donatebuckets::PutBackOn(); }
+bool DonateProvider::PutBackRankingPerCard(const GameState&) const
+{ return donatebuckets::PutBackOn() || donatebuckets::BrainstormDiscardOn(); }
+
+bool DonateProvider::PutBackSingleCandidate(const GameState& s) const
+{
+    if (!donatebuckets::BrainstormDiscardOn() || !donatebuckets::BrainstormSingleOn()
+        || HumanPlayActive() || DecisionUnpruned()) { return false; }
+    if (donatebuckets::BrainstormNoShuffleFullOn())
+    {
+        const int controller = s.active_player_index;
+        bool fetch_available = false;
+        for (const Card& c : s.players[static_cast<std::size_t>(controller)].hand)
+        {
+            const CardDefinition* d = donatebuckets::DefOf(c);
+            if (!c.m_is_staged && d != nullptr && d->params.land_search_activation_sacrifice_self)
+            { fetch_available = true; break; }
+        }
+        if (!fetch_available)
+        {
+            for (const Permanent& q : s.battlefield)
+            {
+                const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+                if (q.controller_index == controller && d != nullptr
+                    && d->params.land_search_activation_sacrifice_self)
+                { fetch_available = true; break; }
+            }
+        }
+        if (!fetch_available) { return false; }
+    }
+    return true;
+}
 
 // DIG THROUGH TIME's take (MTG_DONATE_PUTBACK_BUCKETS): the seven ranked by the buckets over hand + look, best first.
 // Ordering only: ResolveLookTakeN still offers every distinct pair.

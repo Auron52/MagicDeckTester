@@ -65,7 +65,28 @@ duplicate physical-card permutations. The full dump is saved in
 
 1. **Use the discard buckets for cantrip pruning.** The discard-ranked
    Brainstorm single pair still missed a known blind T5 win; its full ranked
-   fan increased work, so both arms were removed. Ponder keep/shuffle saved
+   fan increased work, so neither arm was adopted. A controlled Brainstorm
+   hand-off showed the missed line keeps the ready land and puts a currently
+   uncastable Treasure Cruise on top for the next draw. The apparent
+   difference in drawn-card order in the old traces was only the logger's
+   presentation order: both arms revealed the same three physical cards.
+   A default-off next-draw amendment restores that T5 blind win. Its ten-hand
+   ordinary screen saves about 60% of search units at both depths, but still
+   delays two T5 wins and advances one T6 win. One delayed game recovers
+   the exact T5 line at a larger budget; the other depends on a hidden
+   library order and is faster under two blind salts. A disjoint 20-hand
+   sample has one slower T6→T7 game at both depths: Brainstorm repeatedly
+   stacks Thoughtseize and Memory Lapse with no fetch to shuffle them.
+   The full fan stages Puca's Mischief and Treasure Cruise for useful next
+   draws and wins T6. A default-off no-fetch exception to the one-pair
+   cap restores all 20 held-out win turns at both depths, but saves only
+   21–22% of search units; the d3 cost gate still looks difficult.
+   A second default-off ranking probe keeps the one-pair cap, stages
+   Puca's Mischief and delve spells as future draws, and lets an affordable
+   Brainstorm precede a nonfetch land. It matches every win turn in a
+   disjoint 20-hand d3/d5 screen while saving 68.9%/63.6% of search
+   units; the original ten-hand and blind checks are running. The rule
+   remains unadopted. Ponder keep/shuffle saved
    work but delayed an ordinary T5 win to T6 in a paired run. The correct
    replay showed that the bottoming trial first chose a different mulligan
    bottom. With heuristic bottoming, both arms bottomed Thoughtseize and won
