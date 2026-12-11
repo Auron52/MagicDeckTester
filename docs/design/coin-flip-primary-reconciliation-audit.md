@@ -36,3 +36,21 @@ After this source audit, shared advanced through71d5a305c (three CMC Burn
 references) and9aba5f1f4 (the independently landed350K Codex configuration).
 Those additions do not replace Coin source. Recheck the then-current shared tip
 before primary reconciliation; the counts above intentionally name a fixed tip.
+
+At 2026-12-11 09:53 UTC, PRIMARY still has its original HEAD and user-owned
+files. A read-only comparison against Coin checkpoint `9794b74b7` confirms
+the preserved `test/ref_bench.json` SHA remains unchanged and every reference
+already present in PRIMARY has identical bytes in the candidate. The incoming
+reference delta only adds paths. Detailed counts and current status are in
+PRIMARY `build/scratch/codex-coin/primary-reconcile-9794-readonly.json`.
+
+The preserving `switch` / `reset --keep` routes were separately tested and
+refuse the overlapping local ref-bench edit. No PRIMARY update was performed.
+An eventual reviewed index/HEAD update must leave that file's bytes untouched
+and exclude **both** `test/ref_bench.json` and the whole `references/` tree from
+any worktree restore. Create missing incoming reference paths without
+overwriting existing originals. Repeat the safety scanner, dirty-file checks,
+reference byte comparison, and backup verification against the actual landed
+shared tip before applying any update. The earlier private WIP preview setup
+was cancelled before mutation and must not be run; the user requests a proper
+shared landing first.

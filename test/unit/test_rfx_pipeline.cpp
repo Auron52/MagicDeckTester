@@ -10,6 +10,7 @@
 #include <doctest/doctest.h>
 
 #include "ai/AIEngine.h"
+#include "ai/BoardIdentity.h"
 #include "ai/Combat.h"
 #include "ai/DecisionProviders.h"
 #include "ai/ManaPayment.h"
@@ -4083,4 +4084,84 @@ TEST_CASE("Soulfire target declaration: Krark's winning copy inherits the paid s
     MtgTestSeam::CastSpellFromHand(eng, actual, actual.players[0].hand.front(), available, 0);
     ResolveStackRfx(actual);
     check(actual);
+}
+
+
+TEST_CASE("Orchard prefix state fold preserves every physical outcome and prefix value")
+{
+    GameState initial = ArmedState();
+    initial.phase = Phase::PostCombatMain;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Forbidden Orchard", 24001);
+    PutRfx(initial, "Forbidden Orchard", 24002);
+    // A real post-prefix target and cost dependency, besides the bank-only plans.
+    HandRfx(initial, "Loran's Escape", 24003);
+    for (int i = 0; i < 6; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 24100 + i; initial.players[0].library.push_back(c); }
+    struct Arm
+    {
+        std::int8_t saved = heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD];
+        ~Arm() { heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD] = saved; }
+    } restore;
+    heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD] = 0;
+    const auto old = TurnSolver::EnumerateMainPlans(initial, false);
+    heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD] = 1;
+    const auto folded = TurnSolver::EnumerateMainPlans(initial, false);
+    REQUIRE(folded.size() < old.size());
+    struct Outcome { GameState board; int value; bool wins; };
+    const auto apply = [&](const auto& plans)
+    {
+        std::vector<Outcome> out;
+        for (const auto& plan : plans)
+        {
+            GameState board = initial;
+            TurnSolver::ApplyPlan(board, plan, false);
+            out.push_back({std::move(board), plan.value, plan.wins_this_turn});
+        }
+        return out;
+    };
+    const auto before = apply(old), after = apply(folded);
+    const auto covers = [](const auto& a, const auto& b)
+    {
+        for (const auto& outcome : a)
+        {
+            CHECK(std::any_of(b.begin(), b.end(), [&](const auto& candidate)
+            { return outcome.value == candidate.value && outcome.wins == candidate.wins
+                  && boardid::BoardsEqual(outcome.board, candidate.board); }));
+        }
+    };
+    covers(before, after);
+    covers(after, before);
+}
+
+
+TEST_CASE("Orchard prefix state fold leaves speculative-payment trigger observers intact")
+{
+    GameState initial = ArmedState();
+    initial.phase = Phase::PostCombatMain;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Forbidden Orchard", 25001);
+    PutRfx(initial, "Forbidden Orchard", 25002);
+    HandRfx(initial, "Loran's Escape", 25003);
+    struct Observer
+    {
+        std::int8_t saved = heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD];
+        int* prior = g_deferred_orchard_spirits;
+        int count = 0;
+        Observer() { g_deferred_orchard_spirits = &count; }
+        ~Observer()
+        {
+            g_deferred_orchard_spirits = prior;
+            heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD] = saved;
+        }
+    } observer;
+    heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD] = 0;
+    const auto before = TurnSolver::EnumerateMainPlans(initial, false);
+    const int old_count = observer.count;
+    observer.count = 0;
+    heurarm::t_arm[heurarm::ORCHARD_PREFIX_STATE_FOLD] = 1;
+    const auto after = TurnSolver::EnumerateMainPlans(initial, false);
+    CHECK(old_count > 0);
+    CHECK(observer.count == old_count);
+    CHECK(after.size() == before.size());
 }

@@ -69649,9 +69649,42 @@ static void ForEachOrchardCollectionPrefix(const GameState& entry, bool is_pre_c
     RevealLogPause quiet;
     std::vector<Action> prefix;
     std::vector<int> used;
+    static const bool state_fold_env = EnvOn("MTG_ORCHARD_PREFIX_STATE_FOLD"); // DEFAULT OFF; A/B only
+    const bool state_fold = heurarm::Flag(heurarm::ORCHARD_PREFIX_STATE_FOLD, state_fold_env)
+                         && manaoracle::t_hook == nullptr && g_deferred_orchard_spirits == nullptr;
+    struct PrefixState
+    {
+        GameState board;
+        std::vector<int> used;
+        int value;
+    };
+    std::unordered_map<std::uint64_t, std::vector<PrefixState>> seen;
     std::function<void(const GameState&)> walk;
     walk = [&](const GameState& board)
     {
+        if (state_fold && !prefix.empty())
+        {
+            // A hash is only a bucket. Complete GameState equality preserves every
+            // trigger result, physical ID, resource and target. The used-source
+            // set preserves this segment's future offers; the summed evaluation
+            // preserves the prefix's only history-dependent tail score. Retain
+            // the first DFS representative, never assume taps commute merely
+            // because their names match. Oracle observers retain every route.
+            std::vector<int> sorted_used = used;
+            std::sort(sorted_used.begin(), sorted_used.end());
+            int value = 0;
+            for (const Action& bank : prefix) { value += bank.eval; }
+            auto hash = boardid::BoardHash(board);
+            for (int source : sorted_used) { hash = boardid::Mix(hash, static_cast<std::uint32_t>(source)); }
+            hash = boardid::Mix(hash, static_cast<std::uint32_t>(value));
+            auto& bucket = seen[hash];
+            for (const PrefixState& prior : bucket)
+            {
+                if (prior.value == value && prior.used == sorted_used
+                    && boardid::BoardsEqual(prior.board, board)) { return; }
+            }
+            bucket.push_back(PrefixState{board, std::move(sorted_used), value});
+        }
         if (!prefix.empty()) { visit(board, prefix); }
         if (OpponentHasLost(board) || (board.own_death_live && SelfHasLost(board))) { return; }
         // No commutativity assumption: enumerate each actual remaining source
@@ -102941,10 +102974,24 @@ static bool CrackFirstCompose(TurnSolver::Plan& q, const Action& crack, int r)
 static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, bool is_pre_combat)
 {
     std::vector<TurnSolver::Plan> plans = EnumeratePlansCoreOnBoard(state, is_pre_combat, true);
+    // DEFAULT OFF; print-only allocation census for the collected-prefix walk.
+    static const bool census = EnvOn("MTG_ORCHARD_PREFIX_CENSUS");
+    std::size_t prefixes = 0;
     ForEachOrchardCollectionPrefix(state, is_pre_combat,
         [&](const GameState& prefix_board, const std::vector<Action>& prefix)
         {
             auto tails = EnumeratePlansCoreOnBoard(prefix_board, is_pre_combat, false);
+            ++prefixes;
+            if (census && (tails.size() > 10000 || plans.size() > 100000))
+            {
+                std::fprintf(stderr, "[orchard-prefix-census] turn=%d pre=%d bp=%d prefixes=%zu taps=%zu tails=%zu retained=%zu hand=", state.turn_number, int(is_pre_combat), g_bp_enum_depth, prefixes, prefix.size(), tails.size(), plans.size());
+                for (const Card& card : prefix_board.ActivePlayer().hand)
+                { std::fprintf(stderr, "%s#%d;", card.m_name.str().c_str(), card.m_number); }
+                std::fprintf(stderr, " banks=");
+                for (const Action& bank : prefix)
+                { std::fprintf(stderr, "%d:%d;", bank.sac_source_id, bank.chosen_x); }
+                std::fprintf(stderr, "\n");
+            }
             const auto owned = MakeCollectedOrchardPrefix(prefix_board, prefix);
             for (TurnSolver::Plan& tail : tails)
             {
