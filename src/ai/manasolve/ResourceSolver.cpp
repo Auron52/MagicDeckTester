@@ -3359,7 +3359,7 @@ bool OrderRuleOn() { static const bool v = EnvOn("MTG_RESOURCE_ORDER_RULE", true
 bool OrderSearchDiagOn() { static const bool v = EnvOn("MTG_RESOURCE_ORDER_SEARCH"); return v; }
 
 // ---- the memo ----------------------------------------------------------------------------------------
-struct MemoEntry { Verdict v; long long units = 0; };
+struct MemoEntry { Verdict v; long long units = 0, life_bound = 0; };
 thread_local std::map<std::string, std::array<long long, 5>> t_order_census;   // MTG_RESOURCE_ORDER_SEARCH (OrderCensus)
 thread_local std::unordered_map<std::string, MemoEntry> t_memo;
 thread_local std::string t_last_key;
@@ -3368,7 +3368,101 @@ thread_local int t_bill_proof_depth = 0;
 thread_local std::array<long long, 6> t_bill_work{}; // calls, relaxed calls, proofs, relaxed passes, proof ns, relaxed ns
 thread_local std::array<long long, 4> t_scaled_work{}; // queries, accepted, extra complete proofs, proof elapsed ns
 thread_local int t_scaled_proof_depth = 0;
+thread_local int t_life_proof_depth = 0;
+// Physical work only: checks, repairs, additional flows, repairs proved, check ns, repair ns.
+thread_local std::array<long long, 6> t_life_work{};
 constexpr std::size_t kMemoMax = 200000;
+
+// A conservative bound, not a price: count each scripted activation once,
+// including a paid host whose Aura supplies the units. Suppressed abilities
+// and prevented damage may make it too high; the engine check below decides.
+// Cache this with the original witness, never the life-dependent repair.
+long long CertificateLifeBound(const LineQuery& q, const Certificate& cert)
+{
+    if (cert.Empty()) { return 0; }
+    long long bound = 0;
+    for (const Step& step : q.steps) { bound += std::max(0, step.pins.phyrexian_life); }
+    auto tap_fee = [&](const TurnSolver::PreTap& tap)
+    {
+        const auto* def = CardDatabase::Instance().Lookup(tap.name);
+        if (def != nullptr) { bound += std::max(0, def->params.tap_self_damage); }
+    };
+    if (!cert.script.empty())
+    { for (const auto& payment : cert.script) { for (const auto& tap : payment.taps) { tap_fee(tap); } } }
+    else
+    { for (const auto& payment : cert.per_step) { for (const Tap& tap : payment.taps) { tap_fee(tap.tap); } } }
+    return bound;
+}
+
+Verdict RepairLifeWitness(const LineQuery& q, Verdict original, long long life_bound)
+{
+    if (original.kind != Verdict::Payable || !q.want_cert || original.cert.Empty()
+        || q.plan == nullptr || q.has_continuation || !q.reserve.Empty() || t_life_proof_depth > 0
+        || life_bound < q.board->players[static_cast<std::size_t>(q.controller)].life) { return original; }
+    struct Guard { Guard() { ++t_life_proof_depth; } ~Guard() { --t_life_proof_depth; } } guard;
+    const auto check_start = std::chrono::steady_clock::now();
+    ++t_life_work[0];
+    const CertCheck checked = CheckCertificate(q, original.cert);
+    const auto check_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+        std::chrono::steady_clock::now() - check_start).count();
+    t_life_work[4] += check_ns;
+    original.stats.uses.push_back({ "life-check", 1, checked.ok() ? 1 : 0, check_ns });
+    // An underfunded tap or lethal payment is a reason to refine the payment.
+    // Script shape/order failures retain their existing diagnostics instead.
+    if (checked.ok() || (checked.result != CertCheck::Died && checked.result != CertCheck::TapRefused))
+    { return original; }
+    bool approximate = false;
+    const auto plan = PlanInOrder(q, original.cert.order, &approximate);
+    if (approximate) { return original; }
+    LineQuery fixed = LineQueryFromPlan(*q.board, plan, q.pre_combat);
+    if (fixed.steps.size() != q.steps.size()) { return original; }
+    for (std::size_t p = 0; p < fixed.steps.size(); ++p)
+    {
+        const int i = original.cert.order.empty() ? static_cast<int>(p) : original.cert.order[p];
+        // Conditional-bill witnesses can carry an optimistic price in Pins
+        // without rewriting the owned Action. Preserve that same fixed bill;
+        // the complete proof still prices the actual cast on its actual board.
+        fixed.steps[p].pins.cost = q.steps[static_cast<std::size_t>(i)].pins.cost;
+    }
+    fixed.order = OrderPolicy::Fixed;
+    fixed.keep_untapped = q.keep_untapped;
+    fixed.augment = q.augment;
+    fixed.augment_ext = q.augment_ext;
+    fixed.budget = q.budget;
+    fixed.want_fail_step = false;
+    fixed.has_continuation = q.has_continuation;
+    const auto repair_start = std::chrono::steady_clock::now();
+    ++t_life_work[1];
+    Verdict repaired = ResourceLifeBudgetPrototype(fixed);
+    t_life_work[2] += repaired.stats.units;
+    if (repaired.kind == Verdict::Payable)
+    {
+        // Its per-step payments are in the realised order. Restore the original
+        // query's step indices, then prove that mapping against the full plan.
+        repaired.cert.order = original.cert.order;
+        std::string why;
+        if (CheckCompleteCertificate(q, repaired.cert, &why)) { ++t_life_work[3]; }
+        else
+        {
+            repaired.kind = Verdict::Unmodeled;
+            repaired.cert = Certificate{};
+            repaired.unmodeled_reason = "life-budget order mapping: " + why;
+        }
+    }
+    const auto repair_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+        std::chrono::steady_clock::now() - repair_start).count();
+    t_life_work[5] += repair_ns;
+    repaired.stats.uses.insert(repaired.stats.uses.begin(), original.stats.uses.begin(), original.stats.uses.end());
+    repaired.stats.uses.push_back({ "life-repair", 1, repaired.kind == Verdict::Payable ? 1 : 0, repair_ns });
+    repaired.stats.units += original.stats.units;
+    repaired.stats.leaves += original.stats.leaves;
+    repaired.stats.route = original.stats.route;
+    repaired.stats.ext_ns = original.stats.ext_ns;
+    // No repaired result enters the model memo: its strict/SAFE proof reads
+    // the actual life total and complete board on every invocation, even hits.
+    repaired.stats.memo_hit = false;
+    return repaired;
+}
 
 class ResourceSolver final : public IPaySolver
 {
@@ -3538,7 +3632,7 @@ public:
             hit.stats.memo_hit = true;
             hit.stats.ext_ns = 0;
             if (q.budget != nullptr && it->second.units > 0) { q.budget->Consume(it->second.units); }   // replay the charge
-            return hit;
+            return RepairLifeWitness(q, std::move(hit), it->second.life_bound);
         }
         BoardModel bm = BoardPart(q);
         bm.land_enters_tapped = std::move(let);
@@ -3552,12 +3646,14 @@ public:
             v = Verdict{}; v.kind = Verdict::Unmodeled; v.unmodeled_reason = "breakpoint continuation (listed steps payable)";
             v.stats.route = route;
         }
-        if (TraceOn(*q.board)) { TraceQuery(q, bm, v); }
+        const long long life_bound = v.kind == Verdict::Payable ? CertificateLifeBound(q, v.cert) : 0;
         if (memo && v.kind != Verdict::Capped)
         {
             if (t_memo.size() >= kMemoMax) { t_memo.clear(); }
-            t_memo.emplace(bm.key, MemoEntry{ v, v.stats.units });
+            t_memo.emplace(bm.key, MemoEntry{ v, v.stats.units, life_bound });
         }
+        v = RepairLifeWitness(q, std::move(v), life_bound);
+        if (TraceOn(*q.board)) { TraceQuery(q, bm, v); }
         return v;
     }
 
@@ -4530,8 +4626,8 @@ long long AugYieldBound(const AugCand& o, long long K, long long A, long long lm
 
 Verdict ResourceLifeBudgetPrototype(const LineQuery& q)
 {
-    // Offline only. No caller in admission/execution, no new order trials and
-    // no memo: complete proofs read more than the resource-model key.
+    // Fixed order and choices; live use is guarded by an actual failed
+    // certificate. No memo: complete proofs read beyond the resource key.
     Verdict out;
     out.kind = Verdict::Unmodeled;
     if (q.board == nullptr || q.plan == nullptr || q.order != OrderPolicy::Fixed || !q.reserve.Empty())
@@ -5013,6 +5109,7 @@ void ResourceOutletRetireStats(long long& fires, long long& tries, long long& ns
 { fires = t_retire_fires; tries = t_retire_tries; ns = t_retire_ns; }
 
 void ResourceConditionalBillStats(std::array<long long, 6>& out) { out = t_bill_work; }
+void ResourceLifeBudgetStats(std::array<long long, 6>& out) { out = t_life_work; }
 void ResourceScaledStats(std::array<long long, 4>& out) { out = t_scaled_work; }
 
 void ResourceAuraPriorityStats(long long& probes, long long& hits, long long& ns, long long& complete)

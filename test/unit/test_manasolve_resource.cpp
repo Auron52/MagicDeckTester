@@ -343,6 +343,137 @@ TEST_CASE("mana prototype life: prefix gains, repeated taps and budget exhaustio
     }
 }
 
+TEST_CASE("mana live life: repair a conflicting certificate without changing cast order")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    auto solve = [](const manasolve::LineQuery& query)
+    {
+        auto solver = manasolve::MakeSolver("resource");
+        return manasolve::SolveChecked(*solver, query);
+    };
+    SUBCASE("use the creature when the preferred land payment spends too much life")
+    {
+        GameState state = Board({ "Sunbaked Canyon", "Sunbaked Canyon", "Sunbaked Canyon", "Elvish Mystic" },
+                                { "Staff of Domination" });
+        state.players[0].life = 3;
+        const auto query = LifeQuery(state, { Cast(state, "Staff of Domination") });
+        manasolve::ResourceMemoClear();
+        for (int trial = 0; trial < 2; ++trial)
+        {
+            auto result = solve(query);
+            REQUIRE(result.kind == manasolve::Verdict::Payable);
+            GameState end;
+            REQUIRE(manasolve::CheckCertificate(query, result.cert, &end).ok());
+            CHECK(end.players[0].life == 1);
+            CHECK(end.battlefield[3].tapped);
+            CHECK(manasolve::CheckCompleteCertificate(query, result.cert));
+        }
+        CHECK(state.players[0].life == 3);
+        CHECK_FALSE(state.battlefield[3].tapped);
+    }
+    SUBCASE("a model memo hit is rechecked against the actual life total")
+    {
+        GameState state = Board({ "Ancient Tomb", "Ancient Tomb" }, { "Staff of Domination" });
+        state.players[0].life = 5;
+        auto query = LifeQuery(state, { Cast(state, "Staff of Domination") });
+        manasolve::ResourceMemoClear();
+        const auto funded = solve(query);
+        REQUIRE(funded.kind == manasolve::Verdict::Payable);
+        REQUIRE(manasolve::CheckCertificate(query, funded.cert).ok());
+        state.players[0].life = 3;
+        const auto low = solve(query);
+        CHECK(low.kind == manasolve::Verdict::Unmodeled);
+        state.players[0].life = 5;
+        const auto restored = solve(query);
+        CHECK(restored.kind == manasolve::Verdict::Payable);
+        CHECK(manasolve::CheckCertificate(query, restored.cert).ok());
+    }
+    SUBCASE("life gain funds a later tap rather than an earlier payment")
+    {
+        GameState state = Board({ "Ancient Tomb", "Forest", "Forest", "Elvish Mystic" },
+                                { "Sol Ring", "Nourish", "Staff of Domination" });
+        state.players[0].life = 2;
+        const auto query = LifeQuery(state, { Cast(state, "Sol Ring"), Cast(state, "Nourish"),
+                                              Cast(state, "Staff of Domination") });
+        manasolve::ResourceMemoClear();
+        auto result = solve(query);
+        REQUIRE(result.kind == manasolve::Verdict::Payable);
+        GameState end;
+        REQUIRE(manasolve::CheckCertificate(query, result.cert, &end).ok());
+        CHECK(end.players[0].life == 6);
+        CHECK(manasolve::CheckCompleteCertificate(query, result.cert));
+    }
+    SUBCASE("a conservative damage bound does not reject a prevented-damage witness")
+    {
+        GameState state = Board({ "Ancient Tomb", "Ancient Tomb", "Purity" }, { "Staff of Domination" });
+        state.dmg_events_armed = true;
+        state.players[0].life = 3;
+        const auto query = LifeQuery(state, { Cast(state, "Staff of Domination") });
+        manasolve::ResourceMemoClear();
+        auto result = solve(query);
+        REQUIRE(result.kind == manasolve::Verdict::Payable);
+        CHECK(manasolve::CheckCertificate(query, result.cert).ok());
+    }
+    SUBCASE("a repaired witness maps the existing ideal order back to the query")
+    {
+        struct RestoreArm { heurarm::Arm old = heurarm::t_arm; ~RestoreArm() { heurarm::t_arm = old; } } restore;
+        heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = 1;
+        GameState state = Board({ "Ancient Tomb", "Elvish Mystic" }, { "Mind Stone", "Sol Ring" });
+        state.players[0].life = 2;
+        auto query = LifeQuery(state, { Cast(state, "Mind Stone"), Cast(state, "Sol Ring") });
+        query.order = manasolve::OrderPolicy::NearestPayable;
+        manasolve::ResourceMemoClear();
+        auto result = solve(query);
+        REQUIRE_MESSAGE(result.kind == manasolve::Verdict::Payable, result.unmodeled_reason);
+        CHECK(result.cert.order == std::vector<int>{1, 0});
+        GameState end;
+        REQUIRE(manasolve::CheckCertificate(query, result.cert, &end).ok());
+        CHECK(end.players[0].life == 2);
+        CHECK(end.players[0].hand.empty());
+        CHECK(manasolve::CheckCompleteCertificate(query, result.cert));
+    }
+    SUBCASE("a limited refinement is capped and does not poison the model memo")
+    {
+        GameState state = Board({ "Sunbaked Canyon", "Sunbaked Canyon", "Sunbaked Canyon", "Elvish Mystic" },
+                                { "Staff of Domination" });
+        state.players[0].life = 3;
+        auto query = LifeQuery(state, { Cast(state, "Staff of Domination") });
+        query.augment = true;
+        SearchBudget budget(1);
+        query.budget = &budget;
+        manasolve::ResourceMemoClear();
+        const auto capped = solve(query);
+        CHECK(capped.kind == manasolve::Verdict::Capped);
+        CHECK(capped.stats.units == 1);
+        query.budget = nullptr;
+        auto repaired = solve(query);
+        REQUIRE(repaired.kind == manasolve::Verdict::Payable);
+        CHECK(manasolve::CheckCompleteCertificate(query, repaired.cert));
+    }
+    SUBCASE("the final-plan caller installs the repaired payment in both apply contexts")
+    {
+        struct RestoreArm { heurarm::Arm old = heurarm::t_arm; ~RestoreArm() { heurarm::t_arm = old; } } restore;
+        heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+        heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 1;
+        GameState state = Board({ "Sunbaked Canyon", "Sunbaked Canyon", "Sunbaked Canyon", "Elvish Mystic" },
+                                { "Staff of Domination" });
+        state.players[0].life = 3;
+        auto plan = *LifeQuery(state, { Cast(state, "Staff of Domination") }).plan;
+        plan.mana_solver_added = true;
+        manasolve::ResourceMemoClear();
+        std::vector<manaoracle::PayOption> script;
+        REQUIRE(manasolve::play::PlanCertificateScript(state, plan, true, script));
+        CHECK_FALSE(script.empty());
+        CHECK(manasolve::CheckSafeScript(state, plan, true, script));
+        CHECK(manasolve::CheckSafeScript(state, plan, true, script, nullptr, true));
+        GameState end;
+        REQUIRE(manasolve::CheckScript(state, plan, true, script, false, &end).ok());
+        CHECK(end.players[0].life == 1);
+        CHECK(end.battlefield[3].tapped);
+    }
+}
+
 TEST_CASE("mana payment: the native payer funds Nykthos after a devotion-growing cast")
 {
     EnsureCards();

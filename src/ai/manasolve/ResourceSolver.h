@@ -33,11 +33,14 @@ namespace manasolve
 
 std::unique_ptr<IPaySolver> MakeResourceSolver();
 
-// Offline experiment, not registered or used by live admission. Fixes the
+// Fixed-order refinement, also used after a conflicting live certificate. Fixes the
 // existing resource choices and cast order, then refines a flow's physical
 // activation fees against prefix life. A completing strict/SAFE witness is
 // required; exhaustion remains Unmodeled until life-event coverage is complete.
 Verdict ResourceLifeBudgetPrototype(const LineQuery& q);
+// Complete-witness life checks / repairs / additional flows / proved repairs /
+// check ns / repair ns. Physical work; repaired verdicts are never model-memoed.
+void ResourceLifeBudgetStats(std::array<long long, 6>& out);
 
 // One deterministic default order: inexpensive resource enablers first, haste grants
 // before affected dorks, then the approved A-E constraints. Noncast steps are barriers.
