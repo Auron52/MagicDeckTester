@@ -1875,6 +1875,62 @@ TEST_CASE("resource solver: the recorded late Alchemist subset reaches the menu"
     CHECK(realised.players[0].life == 26);
 }
 
+TEST_CASE("mana strategy: the retained three-Elf line already wins the following turn")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_SOLVER_PLAY] = 0;
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 0;
+    heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 0;
+    heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = 0;
+    ElvesProvider provider;
+    GameState s = Board({ "Forest", "Allosaurus Shepherd", "Forest", "Priest of Titania" },
+                        { "Elvish Archdruid", "Elvish Clancaller", "Llanowar Elves", "Elvish Clancaller", "Joraga Warcaller" });
+    s.m_provider = &provider;
+    s.players[0].lands_played_this_turn = 1;
+    const int ids[] = {27, 1, 17, 58};
+    for (std::size_t k = 0; k < s.battlefield.size(); ++k) { s.battlefield[k].card.m_number = ids[k]; }
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    const auto retained = std::find_if(plans.begin(), plans.end(), [](const auto& p)
+    {
+        if (!p.land_to_play.empty() || p.actions.size() != 3) { return false; }
+        std::vector<std::string> names;
+        for (const auto& a : p.actions)
+        {
+            if (a.kind != Action::Kind::CastFromHand) { return false; }
+            names.push_back(a.card_name.str());
+        }
+        std::sort(names.begin(), names.end());
+        return names == std::vector<std::string>{ "Elvish Clancaller", "Elvish Clancaller", "Llanowar Elves" };
+    });
+    REQUIRE(retained != plans.end());
+    GameState developed;
+    REQUIRE(manasolve::CheckScript(s, *retained, true, {}, true, &developed).ok());
+    CHECK(developed.battlefield.size() == 7);
+    CHECK(developed.players[0].hand.size() == 2);
+    GameState same_turn = developed;
+    RolloutSimulateCombat(same_turn);
+    CHECK(same_turn.players[1].life > 0);
+    // No draw or land drop: the same five Elves and two Forests after the normal untap.
+    developed.turn_number = 4;
+    developed.phase = Phase::PreCombatMain;
+    for (Permanent& p : developed.battlefield) { p.tapped = false; p.entered_this_turn = false; }
+    const auto next = TurnSolver::EnumerateMainPlans(developed, true);
+    const auto pump = std::find_if(next.begin(), next.end(), [](const auto& p)
+    {
+        return p.land_to_play.empty() && p.actions.size() == 1
+            && p.actions.front().kind == Action::Kind::ActivatePermAbility
+            && p.actions.front().ability_mode == Action::AbilityMode::TeamBasePT;
+    });
+    REQUIRE(pump != next.end());
+    GameState lethal;
+    REQUIRE(manasolve::CheckScript(developed, *pump, true, {}, true, &lethal).ok());
+    CHECK(lethal.players[0].hand.size() == 2);
+    RolloutSimulateCombat(lethal);
+    CHECK(lethal.players[1].life <= 0);
+}
+
 TEST_CASE("resource solver: a live outlet consumes old and newly cast sacrifice fodder")
 {
     EnsureCards();

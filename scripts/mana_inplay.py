@@ -103,11 +103,29 @@ def complete_job(job, games, jobline):
     return actual == expected and int(jobline.get(name, {}).get("played", 0)) == job["games"]
 
 
+def resolve_decks(selection):
+    """Keep existing aliases; ledger selects the canonical measured population through the registry."""
+    if selection != "ledger":
+        return selection.split(","), {}
+    import deck_registry
+    registry = deck_registry.discover(os.path.join(ROOT, "decks"))
+    keys = sorted(json.load(open(os.path.join(ROOT, "test", "mana_clean.json")))["decks"])
+    missing = [k for k in keys if k not in registry]
+    if missing:
+        raise ValueError("ledger decks missing from registry: " + ", ".join(missing))
+    paths = {}
+    for k in keys:
+        d = registry[k]
+        DECKS[k] = os.path.basename(d.dir)
+        paths[k] = (os.path.relpath(d.deck_file, ROOT), os.path.relpath(d.profile, ROOT))
+    return keys, paths
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--name", required=True)
     ap.add_argument("--games", type=int, default=300)
-    ap.add_argument("--decks", default=DEFAULT_DECKS)
+    ap.add_argument("--decks", default=DEFAULT_DECKS, help="comma-separated aliases, or ledger for every mana-ledger deck")
     ap.add_argument("--gi0", type=int, default=950000)
     ap.add_argument("--threads", type=int, default=os.cpu_count())
     ap.add_argument("--bin", default=os.path.join(ROOT, "build", "Release", "mtg"))
@@ -118,7 +136,10 @@ def main():
     ap.add_argument("--resume", action="store_true",
                     help="With the same binary/settings, rerun every arm of any incomplete deck; keep finished decks")
     args = ap.parse_args()
-    keys = args.decks.split(",")
+    try:
+        keys, paths = resolve_decks(args.decks)
+    except ValueError as e:
+        ap.error(str(e))
     scratch = os.path.join(PRIMARY_BUILD, "scratch", "mana-proto-a", "inplay", args.name)
     out_dir = os.path.join(ROOT, "logs", "mana-proto-a", "inplay", args.name)
     os.makedirs(scratch, exist_ok=True)
@@ -127,9 +148,10 @@ def main():
     jobs = []
     for k in keys:
         d = DECKS[k]
+        deck_path, profile_path = paths.get(k, ("decks/%s/%s.cod" % (d, d), "decks/%s/%s.profile.json" % (d, d)))
         for arm in arms:
-            jobs.append({"name": "%s-%s" % (slug(d), arm), "deck": "decks/%s/%s.cod" % (d, d),
-                         "profile": "decks/%s/%s.profile.json" % (d, d), "games": args.games,
+            jobs.append({"name": "%s-%s" % (slug(d), arm), "deck": deck_path,
+                         "profile": profile_path, "games": args.games,
                          "seed": args.gi0, "game_index": args.gi0,
                          "flags": ARM_FLAGS[arm]})
     mpath = os.path.join(scratch, "manifest.json")
