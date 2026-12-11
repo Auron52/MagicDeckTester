@@ -52,6 +52,15 @@ E0 subsequently calibrated `emul_r=[232.53, 94.26, 55.41, 887.28]`; the chain en
 40,000-game A/B and shape/trust batch at 21:06 UTC. That batch is live under PID 1035163. Do not treat the
 phase-D staged metadata as an adoption decision; wait for the phase-E decision report.
 
+**Codex status 2026-12-10 23:58 UTC:** Phase E finished all 40,000 games. Across 8,000 paired games, the
+staged leaf improved average win turn from 6.24087 to 6.23038 (delta -0.01050, paired t -3.38), but used
+1.380x the live work units, so E.5 left it staged as a cost/quality trade for the user. The emulated-ladder
+arm improved by -0.01825 turns at 1.256x units (8/8 seed blocks better); leafless escalation improved by
+-0.01125 at 1.243x units; leafless single-pass by -0.01213 at 1.487x units. All were dearer than live,
+so none met the automatic adoption rule. E.7 play settings and E.6 escalation skip were skipped because
+no leaf was installed. E.8 sparse-ladder comparison started at 23:58 UTC (16 jobs, 8,000 games) under the
+same live chain; await its result and the outer `valueleaf rc=` / `DONE` markers before starting builds.
+
 **Codex check 2026-12-10 ~22:00 UTC:** The phase-E manifest supplies a `Storage Lands.profile.json` path for
 each arm. `make_variant_deck` links the adopted `.keepmodel.exhaustive.profile.json.gz` into every variant
 directory, and the batch process has no `MTG_EXHAUSTIVE_PROFILE` override. `BatchRunner` calls
