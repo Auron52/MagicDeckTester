@@ -78,7 +78,12 @@ duplicate physical-card permutations. The full dump is saved in
    both depths and three blind salts of the pinned opening, while cutting
    search units by 19.6%/26.3%. On a disjoint 20-hand seed it has one
    faster game and no slower games at both depths, cutting units by
-   37.1%/32.5%. The standard PGO cost gate and user review remain.
+   37.1%/32.5%. The full-suite-trained PGO cost batch puts N at 4.54×
+   Hinata for d3 and 2.67× for d5, against the 3× gate; the d3 gate still
+   fails. One of 25 ordinary d3 games slows T5→T6, but recovers T5 at a
+   larger same-depth budget and wins earlier than control on all three
+   known-respecting blind salts. All 25 d5 turns match. The Ponder rule
+   remains default off pending user review and a full cost solution.
    Preordain's two-choice keep/skip menu
    was tried with three default orders. The rejected Q5 arm kept
    a crucial looked card first, or skipped both first while a combo role was

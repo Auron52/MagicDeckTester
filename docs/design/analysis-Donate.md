@@ -1764,6 +1764,50 @@ The held-out saving is 37.1%/32.5% of units and 31.9%/27.3% of CPU at
 d3/d5. The rule remains default off pending the standard PGO cost gate
 and the user review of this heuristic amendment.
 
+The standard full-suite-trained PGO build (`build/PGO/SRC_TREE` matching
+`94417903b:src`) ran 25 Donate games per arm/depth and 75 Hinata games per
+depth in one six-worker batch (`ponder-next-cost-gate.{json,out,err}`). Each
+ratio divides the Donate CPU per game by Hinata CPU per game in that same
+depth cell:
+
+| Depth | Arm | Donate avg | Donate CPU ms/game | Hinata CPU ms/game | Ratio |
+|---|---|---:|---:|---:|---:|
+| d3 b10 | Control | 5.40 | 7,213 | 1,372 | 5.26× |
+| d3 b10 | Next-draw amendment | 5.44 | 6,226 | 1,372 | 4.54× |
+| d5 b20 / Hinata b30 | Control | 5.36 | 9,155 | 2,787 | 3.29× |
+| d5 b20 / Hinata b30 | Next-draw amendment | 5.36 | 7,432 | 2,787 | 2.67× |
+
+The amendment cuts d3/d5 CPU by 13.7%/18.8% on this seed and brings d5
+under the 3× gate. D3 still exceeds the gate by 51% (4.54× versus 3×).
+The d3 average is worse by 0.04 because game index 9, seed 86017, moves
+from T5 to T6; all 25 d5 win turns match. At d3 budget 100 ms, both arms
+win this exact game on T5, with N using 350,754 search units versus the
+control's 516,048 (`ponder-next-g9-classify.{json,out,err}`). With budget
+10 ms and known-respecting blind library orders, N wins T8/T5/T5 at salts
+0/1/2; control reaches no win by T8/no win by T8/T6. The first ordinary
+decision divergence is T1: control plays Island and Brainstorms into two
+Donates that were unknown before casting; N fetches first and Brainstorms
+into another set. The ordinary T5-to-T6 loss is thus library-order
+dependent and recovers with more search, while the blind checks favor N.
+It does not identify a visible Ponder ordering error like the forced-bottom
+game-4 replay. No cost gate has passed for the deck.
+
+### Brainstorm blind replay caveat (2026-12-11)
+
+The earlier discard-ranked single-pair Brainstorm arm lost a known-respecting
+blind seed-91008/index-4/salt-2 game: control won T5, while the single-pair
+arm did not win by T8 (`brainstorm-discard-g4-trace.{json,out,err}` and
+traces, using the saved `mtg-cantrip-v1` binary). Both kept the same seven
+cards and played Watery Grave then Brainstorm on T1. They drew the same
+three cards, but the first two arrived in opposite orders: control drew
+Watery Grave, Preordain, Donate; the pruned arm drew Preordain, Watery
+Grave, Donate. The control put Treasure Cruise back on top, while the
+pruned arm put Watery Grave there. The different draw order occurs before
+the put-back choice and before any in-game shuffle. Running each job in
+its own process reproduced both orders and outcomes. The comparison
+therefore does not isolate the put-back heuristic on a shared revealed
+state; the T5 loss cannot yet be attributed to a bad discard ranking.
+
 ### Dig Through Time two-pair cut rejected (2026-12-11)
 
 The next isolated default-off probe ranked Dig's seven looked cards by the
