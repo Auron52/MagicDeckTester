@@ -1,0 +1,214 @@
+{
+  "source": "cd100e385f7e7b71c1abdca3ef8fb5ca233e8f83",
+  "src_tree": "ac64d81a2f392cb6cd17620c67df5f98ddf43ee0",
+  "snapshot": "s8/mtg-i42",
+  "sha256": "0bcc9554ec2c861f49b1433968b18ef1aa3dbf1dfe209e4cabed9af030a0d16b",
+  "run": "ip500order184",
+  "baseline": "ip500coupled178",
+  "own_session": 83350,
+  "rc": 0,
+  "games": 4500,
+  "jobs": 9,
+  "threads": 32,
+  "rows": {
+    "1DropBurn-off": {
+      "job": "1DropBurn-off",
+      "played": "500",
+      "avg": "3.6680",
+      "digest": "c574cab3ad31f90c",
+      "ms": "61238",
+      "units": "1881272",
+      "cpu": "55189"
+    },
+    "1DropBurn-augpc": {
+      "job": "1DropBurn-augpc",
+      "played": "500",
+      "avg": "3.6680",
+      "digest": "c574cab3ad31f90c",
+      "ms": "64622",
+      "units": "1880097",
+      "cpu": "59842"
+    },
+    "1DropBurn-augideal": {
+      "job": "1DropBurn-augideal",
+      "played": "500",
+      "avg": "3.6680",
+      "digest": "c574cab3ad31f90c",
+      "ms": "64599",
+      "units": "1880097",
+      "cpu": "59714"
+    },
+    "MidrangeBurn-off": {
+      "job": "MidrangeBurn-off",
+      "played": "500",
+      "avg": "4.3580",
+      "digest": "5e69ba40eda9b108",
+      "ms": "232520",
+      "units": "6163436",
+      "cpu": "214738"
+    },
+    "MidrangeBurn-augpc": {
+      "job": "MidrangeBurn-augpc",
+      "played": "500",
+      "avg": "4.3580",
+      "digest": "1503b87606286343",
+      "ms": "309158",
+      "units": "6169772",
+      "cpu": "286538"
+    },
+    "MidrangeBurn-augideal": {
+      "job": "MidrangeBurn-augideal",
+      "played": "500",
+      "avg": "4.3580",
+      "digest": "1503b87606286343",
+      "ms": "325775",
+      "units": "6169772",
+      "cpu": "299147"
+    },
+    "ModernRWBurn-off": {
+      "job": "ModernRWBurn-off",
+      "played": "500",
+      "avg": "3.7840",
+      "digest": "98c2bd140e7f89b7",
+      "ms": "171810",
+      "units": "4281322",
+      "cpu": "157701"
+    },
+    "ModernRWBurn-augpc": {
+      "job": "ModernRWBurn-augpc",
+      "played": "500",
+      "avg": "3.7840",
+      "digest": "98c2bd140e7f89b7",
+      "ms": "195721",
+      "units": "4281542",
+      "cpu": "180153"
+    },
+    "ModernRWBurn-augideal": {
+      "job": "ModernRWBurn-augideal",
+      "played": "500",
+      "avg": "3.7840",
+      "digest": "98c2bd140e7f89b7",
+      "ms": "189216",
+      "units": "4281542",
+      "cpu": "175188"
+    }
+  },
+  "changes": [
+    {
+      "job": "MidrangeBurn-augideal",
+      "gi": 950130,
+      "before": {
+        "wt": "4",
+        "fp": "6209574341047015585"
+      },
+      "after": {
+        "wt": "4",
+        "fp": "1733690310813317454"
+      }
+    },
+    {
+      "job": "MidrangeBurn-augideal",
+      "gi": 950373,
+      "before": {
+        "wt": "3",
+        "fp": "5135547980006839518"
+      },
+      "after": {
+        "wt": "3",
+        "fp": "8522739169842881099"
+      }
+    },
+    {
+      "job": "MidrangeBurn-augideal",
+      "gi": 950393,
+      "before": {
+        "wt": "5",
+        "fp": "17694649520756712017"
+      },
+      "after": {
+        "wt": "5",
+        "fp": "3258230528720007425"
+      }
+    },
+    {
+      "job": "MidrangeBurn-augideal",
+      "gi": 950469,
+      "before": {
+        "wt": "4",
+        "fp": "10458742609765460574"
+      },
+      "after": {
+        "wt": "4",
+        "fp": "17058295206220462766"
+      }
+    },
+    {
+      "job": "MidrangeBurn-augpc",
+      "gi": 950130,
+      "before": {
+        "wt": "4",
+        "fp": "6209574341047015585"
+      },
+      "after": {
+        "wt": "4",
+        "fp": "1733690310813317454"
+      }
+    },
+    {
+      "job": "MidrangeBurn-augpc",
+      "gi": 950373,
+      "before": {
+        "wt": "3",
+        "fp": "5135547980006839518"
+      },
+      "after": {
+        "wt": "3",
+        "fp": "8522739169842881099"
+      }
+    },
+    {
+      "job": "MidrangeBurn-augpc",
+      "gi": 950393,
+      "before": {
+        "wt": "5",
+        "fp": "17694649520756712017"
+      },
+      "after": {
+        "wt": "5",
+        "fp": "3258230528720007425"
+      }
+    },
+    {
+      "job": "MidrangeBurn-augpc",
+      "gi": 950469,
+      "before": {
+        "wt": "4",
+        "fp": "10458742609765460574"
+      },
+      "after": {
+        "wt": "4",
+        "fp": "17058295206220462766"
+      }
+    }
+  ],
+  "bill_totals": {
+    "augpc": [
+      525056,
+      522494,
+      496959,
+      9697,
+      13684420135,
+      5536520365
+    ],
+    "augideal": [
+      525056,
+      522494,
+      496959,
+      9697,
+      14837360890,
+      6567895275
+    ]
+  },
+  "result": "All three means match off; every win turn matches off. Literal Fixed order remains fixed; new coupled subset queries use existing provider order.",
+  "adoption": false
+}

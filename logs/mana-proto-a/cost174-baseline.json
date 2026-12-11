@@ -1,0 +1,100 @@
+{
+  "source": "0bb84fed8b33d6f19f3855b565e717dfd9b5259c",
+  "src_tree": "72abec7111a8634fb3560779ef030cb62734144d",
+  "snapshot": "s8/mtg-i39",
+  "sha256": "73f07785f436828a5cf7a82ea91996cdef4884924aecb9d753a5a982726f4a4e",
+  "run": "ip500costbase174",
+  "own_session": 53475,
+  "rc": 0,
+  "games": 4500,
+  "jobs": 9,
+  "threads": 32,
+  "rows": {
+    "1DropBurn-off": {
+      "job": "1DropBurn-off",
+      "played": "500",
+      "avg": "3.6680",
+      "digest": "c574cab3ad31f90c",
+      "ms": "61363",
+      "units": "1881272",
+      "cpu": "56336"
+    },
+    "1DropBurn-augpc": {
+      "job": "1DropBurn-augpc",
+      "played": "500",
+      "avg": "3.6680",
+      "digest": "c574cab3ad31f90c",
+      "ms": "65477",
+      "units": "1880097",
+      "cpu": "60686"
+    },
+    "1DropBurn-augideal": {
+      "job": "1DropBurn-augideal",
+      "played": "500",
+      "avg": "3.6680",
+      "digest": "c574cab3ad31f90c",
+      "ms": "66087",
+      "units": "1880097",
+      "cpu": "61293"
+    },
+    "MidrangeBurn-off": {
+      "job": "MidrangeBurn-off",
+      "played": "500",
+      "avg": "4.3580",
+      "digest": "5e69ba40eda9b108",
+      "ms": "239105",
+      "units": "6163436",
+      "cpu": "220986"
+    },
+    "MidrangeBurn-augpc": {
+      "job": "MidrangeBurn-augpc",
+      "played": "500",
+      "avg": "4.3580",
+      "digest": "1ec9191cfdfef6b1",
+      "ms": "289485",
+      "units": "6170046",
+      "cpu": "266918"
+    },
+    "MidrangeBurn-augideal": {
+      "job": "MidrangeBurn-augideal",
+      "played": "500",
+      "avg": "4.3580",
+      "digest": "1ec9191cfdfef6b1",
+      "ms": "291070",
+      "units": "6170046",
+      "cpu": "268258"
+    },
+    "ModernRWBurn-off": {
+      "job": "ModernRWBurn-off",
+      "played": "500",
+      "avg": "3.7840",
+      "digest": "98c2bd140e7f89b7",
+      "ms": "174502",
+      "units": "4281322",
+      "cpu": "161378"
+    },
+    "ModernRWBurn-augpc": {
+      "job": "ModernRWBurn-augpc",
+      "played": "500",
+      "avg": "3.7840",
+      "digest": "98c2bd140e7f89b7",
+      "ms": "196023",
+      "units": "4281542",
+      "cpu": "180529"
+    },
+    "ModernRWBurn-augideal": {
+      "job": "ModernRWBurn-augideal",
+      "played": "500",
+      "avg": "3.7840",
+      "digest": "98c2bd140e7f89b7",
+      "ms": "195176",
+      "units": "4281542",
+      "cpu": "180818"
+    }
+  },
+  "win_turn_changes_vs_off": [],
+  "bill_totals": {},
+  "clock_note": "bill counters: calls/extra solver calls/proofs/relaxed passes/proof elapsed ns/extra solver elapsed ns. Timers are steady elapsed; job cpu is whole game thread CPU.",
+  "status": "Previous-prototype comparison, all means match off.",
+  "adoption": false
+}

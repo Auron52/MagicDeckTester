@@ -1,0 +1,14 @@
+{
+  "source": "21f9bdcae7933567c9f981ac242f94e9649fbc31",
+  "src_tree": "319932d71ad5dbc246998fd3e52c6c5c2ed24d9c",
+  "snapshot": "s8/mtg-i41",
+  "sha256": "35856bb8b7d395a61b901512b1d870fd55d82401733b3eedfcf88186ae8a27bc",
+  "driver": "s8/conv.py run",
+  "scope": "Full-game oracle at existing defaults; ten historical issue decks with historical cost below1.1s/game,100seeds/deck/arm. Heavy EDF/AA and other expensive decks excluded. This is not a69deck clean verdict.",
+  "historical_estimate_core_s_per_arm": 496.15108,
+  "games": 2000,
+  "jobs": 80,
+  "threads": 32,
+  "flags": "MTG_PGO=0; oracle2, no turn-only restriction; off vs augideal. No cap or budget edits.",
+  "reason": "Repeat identical affordable full-game oracle inputs after coupled damage-cost proof. Compare with c27-cheapfull/i39. No ledger/default/cap/budget change."
+}

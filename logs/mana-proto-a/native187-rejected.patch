@@ -1,0 +1,130 @@
+diff --git a/src/ai/manasolve/Play.cpp b/src/ai/manasolve/Play.cpp
+index 07883c4ac..517c4a80a 100644
+--- a/src/ai/manasolve/Play.cpp
++++ b/src/ai/manasolve/Play.cpp
+@@ -194,7 +194,7 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
+     const bool pre = st.phase != Phase::PostCombatMain;
+     TurnSolver::Plan p;
+     p.land_decided   = true;
+-    // A coupled cost query describes an ordinary subset, not a declared cast
++    // A conditional cost query describes an ordinary subset, not a declared cast
+     // order. Compile its provider order as execution does; literal Fixed queries
+     // retain their own order. This family already bypasses the fast model memo.
+     p.searched_order = !augment || !ResourceSubsetNeedsBillProof(acts, sel);
+diff --git a/src/ai/manasolve/ResourceSolver.cpp b/src/ai/manasolve/ResourceSolver.cpp
+index 2b104178f..4e022330c 100644
+--- a/src/ai/manasolve/ResourceSolver.cpp
++++ b/src/ai/manasolve/ResourceSolver.cpp
+@@ -1709,8 +1709,9 @@ void ColourPickFor(LineModel& m, int i, int event = -1)
+     m.choices.push_back(ch);
+ }
+ 
+-bool NoncombatCostDef(const CardDefinition* def)
+-{ return def != nullptr && def->params.cost_less_per_opponent_noncombat_damage; }
++bool ConditionalCostDef(const CardDefinition* def)
++{ return def != nullptr && (def->params.cost_less_per_opponent_noncombat_damage
++    || def->params.spectacle_cost.has_value()); }
+ 
+ // These are lower bounds, never independent cost verdicts. Spectacle uses the
+ // canonical alternate bill when its coloured shape matches; damage reduction can
+@@ -1736,14 +1737,13 @@ std::optional<ManaCost> OptimisticCastBill(const Step& st, const GameState& stat
+     return bill;
+ }
+ 
+-// Scope this prototype to the measured coupled damage-discount family. Standalone
+-// spectacle discovery is another menu expansion; the broad trial failed quality.
+-// This experiment separates the scopes. It is not a legal-line waiver.
+-bool CoupledDamageCostLine(const LineQuery& q)
++// Both cost families require a fresh engine proof, including already-cheap pins.
++// The broad trial is remeasured with the corrected canonical query order.
++bool ConditionalCostLine(const LineQuery& q)
+ {
+     return std::any_of(q.steps.begin(), q.steps.end(), [](const Step& st)
+     { return st.kind == StepKind::Cast && st.def != nullptr
+-        && NoncombatCostDef(st.def); });
++        && ConditionalCostDef(st.def); });
+ }
+ 
+ // THE CYCLE-BREAKING ORDER-FREE BOUND (session 6; MTG_RESOURCE_CYCLE_BOUND, default ON). The order-free bound puts
+@@ -2914,7 +2914,7 @@ public:
+     bool Relaxed(const LineQuery& q) override
+     {
+         if (q.steps.empty()) { return true; }
+-        if (CoupledDamageCostLine(q)) { return true; }
++        if (ConditionalCostLine(q)) { return true; }
+         const BoardModel bm = BuildBoard(q);
+         if (!bm.hard.empty()) { return true; }
+         std::vector<int> ord(q.steps.size());
+@@ -2928,7 +2928,7 @@ public:
+ 
+     Verdict Solve(const LineQuery& q) override
+     {
+-        const bool conditional = CoupledDamageCostLine(q);
++        const bool conditional = ConditionalCostLine(q);
+         if (!conditional) { return SolveModel(q, true); }
+         if (t_bill_proof_depth > 0)
+         {
+@@ -3813,7 +3813,7 @@ void AugBuild(const GameState& st, const std::vector<Action>& acts, bool plan_la
+     {
+         if (a.kind != Action::Kind::CastFromHand) { return false; }
+         const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+-        return NoncombatCostDef(d);
++        return ConditionalCostDef(d);
+     });
+     TurnSolver::Plan empty; empty.land_decided = true; empty.searched_order = true;
+     P.q0 = LineQueryFromPlan(st, empty, pre);
+@@ -3918,7 +3918,7 @@ void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::siz
+     LineQuery bounded = q1;
+     if (P.cost_context)
+     { if (const auto bill = OptimisticCastBill(bounded.steps[0], st)) { bounded.steps[0].pins.cost = *bill; } }
+-    o.cost_proof = NoncombatCostDef(bounded.steps[0].def);
++    o.cost_proof = ConditionalCostDef(bounded.steps[0].def);
+     const LineModel m = BuildLine(bounded, b1, ord, /*order_free=*/true);
+     const Step& st1 = q1.steps[0];
+     if (!m.hard_unmodeled.empty() || m.soft_unmodeled.size() != m.omitted_supply_notes
+@@ -3992,7 +3992,7 @@ bool ResourceSubsetNeedsBillProof(const std::vector<Action>& acts, const std::ve
+         const Action& a = acts[static_cast<std::size_t>(i)];
+         if (a.kind != Action::Kind::CastFromHand) { continue; }
+         const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+-        if (NoncombatCostDef(d)) { return true; }
++        if (ConditionalCostDef(d)) { return true; }
+     }
+     return false;
+ }
+diff --git a/src/ai/manasolve/ResourceSolver.h b/src/ai/manasolve/ResourceSolver.h
+index 681608e86..4923a2005 100644
+--- a/src/ai/manasolve/ResourceSolver.h
++++ b/src/ai/manasolve/ResourceSolver.h
+@@ -51,7 +51,7 @@ std::vector<int> ResourceIdealOrder(const LineQuery& q, int* conflicts = nullptr
+ // `tag` identifies the (board, cands) the per-candidate data are cached for (Play.cpp: the open AugScope's id).
+ bool ResourceAugmentMayPay(const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel, bool plan_land,
+                            bool pre_combat, std::uint64_t tag);
+-// The coupled cost family needs a fresh engine proof and the ordinary plan's
++// Conditional cost queries need a fresh engine proof and the ordinary plan's
+ // existing provider order. This classifies a query; it is not a payability test.
+ bool ResourceSubsetNeedsBillProof(const std::vector<Action>& acts, const std::vector<int>& sel);
+ // Extra capacity for the enumerator's scalar ceiling, using the SAME one-step resource summaries as the
+diff --git a/test/unit/test_manasolve_resource.cpp b/test/unit/test_manasolve_resource.cpp
+index 69c2661a9..230355971 100644
+--- a/test/unit/test_manasolve_resource.cpp
++++ b/test/unit/test_manasolve_resource.cpp
+@@ -210,7 +210,7 @@ TEST_CASE("resource solver: the subset gate compiles the existing provider cast
+     CHECK(manasolve::play::AugmentAdmits(manasolve::shadow::Site::Consider, s, p.actions, { 0, 1, 2 }, true));
+ }
+ 
+-TEST_CASE("resource solver: an already priced spectacle cast keeps the ordinary route")
++TEST_CASE("resource solver: an already priced spectacle cast retains its nominal bill")
+ {
+     EnsureCards();
+     GameState s = Board({ "Mountain" }, { "Skewer the Critics" });
+@@ -221,7 +221,9 @@ TEST_CASE("resource solver: an already priced spectacle cast keeps the ordinary
+     const auto v = Run(s, { skewer });
+     REQUIRE(v.kind == manasolve::Verdict::Payable);
+     CHECK(std::none_of(v.stats.uses.begin(), v.stats.uses.end(), [](const auto& use)
+-        { return use.kind == "bill-proof" || use.kind == "bill-relaxation"; }));
++        { return use.kind == "bill-relaxation"; }));
++    REQUIRE(v.cert.script.size() == 1);
++    CHECK(v.cert.script.front().what == "{R}");
+ }
+ 
+ TEST_CASE("resource solver: a conditional bill retains a complete nominal payment")

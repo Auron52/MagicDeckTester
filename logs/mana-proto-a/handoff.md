@@ -1,5 +1,101 @@
 # Prototype A (resource-time solver) -- handoff 3, 2026-12-10
 
+## Session 27 checkpoint (2026-12-11) — engine-proved costs and native subset order
+
+- Goal ACTIVE. Source **cd100e385 PUSHED**, own99862rc0, tree
+  `ac64d81a2f392cb6cd17620c67df5f98ddf43ee0`. Frozen `s8/mtg-i42`, SHA256
+  `0bcc9554ec2c861f49b1433968b18ef1aa3dbf1dfe209e4cabed9af030a0d16b`.
+  Source commits cd41c30b9 (broad intermediate),21f9bdcae (scope experiment),
+  cd100e385 (native query order). No adoption/default/budget/GT/ledger/reference change.
+  Report32 and metadata preserve failures, scope limits and CPU; do not call fullgamut complete.
+- Two MidrangeBurn witnesses,30105035/30105083 T3, pay three red spells using
+  spectacle and Incinerator damage reduction. Ordinary engine already handles them.
+  Red166 three-Mountain fixture: engine complete, resourceUnpayable,13/14assertions.
+  New wrapper tries nominal bills, then one additional existing configured solver
+  invocation with fixed optimistic bills. A payment must pass strict AND both SAFE
+  complete engine contexts. No new damage formula, cost-amount enumeration or cast
+  permutations. Failed selected witness isUnmodeled, not proof of impossibility.
+- Current scope requires a noncombat-discount cast; spectacle bills can be relaxed
+  inside that coupled line. Standalone spectacle uses its prior route. This scope
+  is an experiment supported by the controls below, not an oracle waiver or a
+  proof that every new spectacle line is strategically bad. Other dynamic families
+  and intermediate/nonminimum feasible bills remain open.
+- Proofs read more than the resource key: full+fast model memos bypass them, even
+  on already-cheap pins. Tests change actual damage counters while retaining the
+  nominal source/bill data; no stale proof is reused. Nested proof is refused.
+  Ordinary queries avoid a LineQuery copy. Candidate summaries use the same lower
+  bills and key their candidate-list cost context. Names-only defs resolve throughDB.
+- Shared CheckSafeScript moves the old SafePlanScriptPass body unchanged into
+  Certificate.cpp; final-plan payment uses it too. New bill= calls/extra solver
+  calls/proofs/relaxed passes/proof elapsedns/extra-solver elapsedns records physical
+  work. ChoiceUse bill-proof/bill-relaxation expose the added attempt for USER review.
+  These timers are steady elapsed, not isolated CPU. Repeated queries are not unique
+  lines or selected live casts.
+- Broad i40 sourcecd41 SHA f23c1837c1fcee46c3b4a07a5588efd1e17d9c1416edee7346abbe3452e9dd1e.
+  Build172own22515rc0; resource48/1129; FULL173own99226rc0 4803/3853085. New3deck
+  quality173own55822rc0:4500/9, Midrange4.358off vs4.362both, losses950361/950446
+  each+1, no faster game. Oldi39base174own53475rc0 same4500inputs allmeanslevel.
+  Trace175own57043rc0 shows earlier different choices under budget, not another
+  verifiedT5 that executesT6. Prototype timers alone are not blamed for work budgets.
+- Scoped i41 source21f SHA35856bb8b7d395a61b901512b1d870fd55d82401733b3eedfcf88186ae8a27bc.
+  Build177own52158rc0; resource49/1138. Full179own67112rc0 4804/3853094; identity179
+  own55754rc0 all96games mean/digest/work match101. Quality178own77957rc0:4500/9,
+  everywt matchesoff, Midrange4.358 allarms. Audit179own81252rc0:192/24, allwt/fp
+  same9deckaudit160+3deckbase174, key/prefilter/scope0. Bill work onlyMidrange.
+  Nine-deck quality180own1933rc0:13500/27, ALLwt/fp/digest/work same161/i39, bill0.
+  That is i41 evidence, distinct from the final i42 three-deck control.
+- Second witness remained due to an artificial query order: the gate set
+  searched_order=true on an ordinary subset. Red182 build49413rc0/test1:14/15
+  assertions. Real Midrange provider plan pays, compiler startsBolt andresourcepays;
+  literalFixedInc-first staysUnmodeled; onlyAugmentAdmitsgate fails. Shared
+  ResourceSubsetNeedsBillProof now lets that family compile the ordinary provider
+  order in AskImpl. Other queries unchanged; literalFixed remainsfixed. Test covers
+  consider too. No new rank/rule/search.
+- Final i42 build183own41175rc0; resource50/1154; FULL184own14278rc0
+  **4805cases/3853110assertions pass**. Focus184own41445rc0:4games/1worker, both
+  witnesses ENUM1off->0ideal; actualT4/fp unchanged; allchecks0. Quality184own83350rc0:
+  4500games/9jobs/32workers, everywt matchesoff; Midrange4.358,1DropBurn3.668,
+  ModernRW3.784 allarms. Midrangeideal wholeCPU+39.3%off; priori39+21.4% in its run.
+  Bill525056/522494/496959/9697/14837360890/6567895275. Many extra attempts fail;
+  cost remains significant. No cost-amount or new order search is hidden.
+- Audit185own60181rc0:192games/24jobs/12decks, allwt/fp same179 and allchecks0.
+  Identity185own96330rc0:96games/sixjobs, allplayed/mean/digest/work same101.
+  References179own85588rc0:ALL145trees safe; no laterreference edits.
+- Full affordable censuses: c28-cost181own5564rc0+DONE0 and c28-order186own22784rc0
+  +DONE0, each80/80jobs/2000games,100seeds/arm/10decks. Validated counts matchmanifest.
+  Admission gaps3off->2i41->1i42; bothburn gapsgone, CropRotation remains. Drops3,
+  orderreports26, oraclegap1 perarm unchanged; caps/unmodeled0. Six sampleddecks
+  have no issue, not69deck clean. Exactinputs/counters/allissues inconv28-cost/order.
+- Corrected broad retest i43 includes standalone spectacle AND canonical queryorder.
+  SHA0c5cad250be9236e38a1dc1c79b641bbc2fab5a04bef096e8bdf4b3b50f9b048.
+  Build187own32706rc0; resource50/1156; focus188own80894rc0 retainsbothrecoveries.
+  Quality188own43875rc0:4500/9, Midrange4.362 vs4.358, losses9501807->8 and9504465->6
+  botharms, no faster game. Different lostpair fromi40; earlierFDtrace does not
+  explain950180. REJECTED edits saved as native187-rejected.patch againstcd100,
+  native188-rejected.json andfrozeni43. Only owned source/test edits restored.
+  Build_restore189own47026rc0; selectedrestore resources synchronous0 50/1154.
+  Current src/test exactlycd100; no uncommitted production edits.
+- Windows previous source0bb run48695023050 PASSED, watcher93341ownrc0. Source21f
+  run48701478944 watcher28934 stillIN_PROGRESS; latestcd100 run48703682533 watcher
+  61393 pending. Both handles live lastpoll; logs ci_coupled179.log/ci_order186.log.
+  Capture own terminal exits; don't idle on CI. New cost source not yetWindowsvalidated.
+- NEXT full-gamut work: CreatureGiving30138040 T3 CropRotation/SuturePriest/CropRotation.
+  First compare its actual payoff with retained alternatives (including holding one
+  Crop and playing the land/Defense line). These are hypotheses, not proven prunes:
+  a second Orchard can add useful mana or opponent tokens. Preserve exact hand,
+  source, token, life and continuation evidence before calling a violation resolved.
+  Only a useful missing line warrants new source-birth machinery. Reproduce exact
+  ordinary full apply, scalar/gate contract and source birth. Consider
+  fixed native-engine proof for unsupported effects before implementing a parallel
+  approximation. H6 exists but bare no-drop/itsDied verdict is insufficient: finite
+  payment receipts, declared action closure, both contexts and unknown segments need
+  proof. This option is NOTimplemented. It is different from D's payment-choice search.
+- Keep remaining obligations: source/outlet births, guarded internal bills, compound
+  loops, shared life/fixedfees, nonpinned retaps, true captured/resumed prefixes and
+  tails, unmarkedoldpayer original-board retry, earlier filters, independentquality
+  (Mirror latestcontrol remains+0.001), fullconvergence and exactCPUmitigation.
+  Leave stoppedc8 obsolete tails stopped. No blanket card/provider/oracle waiver.
+
 ## Session 26 checkpoint (2026-12-11) — complete payment across execution contexts
 
 - Goal ACTIVE. Source **0bb84fed8 PUSHED**, own64228rc0. Source tree

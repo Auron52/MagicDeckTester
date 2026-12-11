@@ -33,7 +33,7 @@ legal choice. A sampled exclusion is not a general dominance theorem.
 | payment feature | current mechanism and evidence | boundary still open / next proof |
 |---|---|---|
 | Generic, coloured, true colourless, snow and hybrid bills | demand masks/tags; canonical plan cost pins | exercise mixed restrictions and every cost variant against engine witnesses; do not infer support from parsing alone |
-| X, alternate costs, Phyrexian life choices and other pinned modes | chosen plan face/cost becomes the bill | dynamic costs after earlier events remain conservatively unsupported in some combinations |
+| X, alternate costs, Phyrexian life choices and other pinned modes | chosen face/cost becomes the bill; coupled spectacle/damage-dependent bills can use one relaxed resource witness proved by strict and both SAFE complete engine applies | intermediate bills, other dynamic families and allocation-dependent feedback remain open; broad standalone spectacle trial still fails quality after native-order correction and is removed; those cases are not waived |
 | Restricted mana and shared energy | tagged lanes and a shared energy capacity; Hub fixtures; Sage one-colour repair | subtype/ability restrictions and reserve tags need explicit coverage for unsupported source classes |
 | One tap, one colour bundle | existing colour choice; Sage indivisibility; independent U then G on pinned Alchemist returns | nonpinned ETB returns still share source-level choices; default physical choices are incomplete with extension off |
 | Filters with an upfront payment | time slots for feeding and output, existing filter choice | new/scaled filters and all interacting activation fees need engine-proved fixtures |

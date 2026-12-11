@@ -1,0 +1,64 @@
+{
+  "jobs": [
+    {
+      "name": "midrange_burn-off-30105035",
+      "deck": "decks/Midrange Burn/Midrange Burn.cod",
+      "profile": "decks/Midrange Burn/Midrange Burn.profile.json",
+      "games": 1,
+      "seed": 30105035,
+      "game_index": 105035,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "midrange_burn-augideal-30105035",
+      "deck": "decks/Midrange Burn/Midrange Burn.cod",
+      "profile": "decks/Midrange Burn/Midrange Burn.profile.json",
+      "games": 1,
+      "seed": 30105035,
+      "game_index": 105035,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "midrange_burn-off-30105083",
+      "deck": "decks/Midrange Burn/Midrange Burn.cod",
+      "profile": "decks/Midrange Burn/Midrange Burn.profile.json",
+      "games": 1,
+      "seed": 30105083,
+      "game_index": 105083,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "midrange_burn-augideal-30105083",
+      "deck": "decks/Midrange Burn/Midrange Burn.cod",
+      "profile": "decks/Midrange Burn/Midrange Burn.profile.json",
+      "games": 1,
+      "seed": 30105083,
+      "game_index": 105083,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    }
+  ]
+}

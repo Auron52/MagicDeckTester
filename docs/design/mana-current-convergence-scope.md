@@ -1,4 +1,4 @@
-# Current mana convergence measurement (2026-12-10)
+# Current mana convergence measurement (2026-12-11)
 
 The coordinator stopped the old-binary `c8` tail after a further 12 hours was projected; see the updated original
 handoff. That run must not be resumed. Current source has since fixed Treasure supply, haste admission, and
@@ -6,41 +6,43 @@ several certificate execution gaps. Its completeness evidence needs a fresh meas
 
 ## Latest status (2026-12-11)
 
-The sections below preserve the scope and results of earlier checkpoints. They
-are not a current completeness verdict. Current source0bb84fed8 / frozeni39 has
-since recovered the recorded Goblins fodder line, finite repeated untaps, independent
-pinned-tap colours, the AA admission bridge and Cyclone's oracle land-provenance
-case. It also ports stronger-Aura outside funding and preserved untaps into the
-single approved ideal order; these are original-engine capabilities to preserve.
-The reviewed Cloud-before-Trace example remains an intentional strategic exclusion,
-with a retained-line proof, rather than another fallback branch.
+Current source `cd100e385` / frozeni42 adds an engine-proved coupled cost witness
+and compiles its existing provider order correctly. The same affordable full-game
+sample now reports admission gaps3off →1ideal; both MidrangeBurn Incinerator
+witnesses recover. CreatureGiving's CropRotation remains. Payer drops3, order
+reports26 and oracle gap1 per arm are unchanged. No cap report occurs. Inputs and
+all issue lines are in `logs/mana-proto-a/conv28-order/`; report32 preserves the
+intermediate cost-only result and the failed broader trials.
 
-Report30 records four certificate execution mismatches and their repairs: recording
-sinks, live tap-ahead events, an already-played land in the remaining query, and
-complete plans in a node-capable caller. Focused AA/EDF/Sea/Mirror games recover;
-full units pass4800cases/3853021assertions. The latest13,500-game control meets off on every per-deck mean; independent
-Mirror remains off4.097 versus ideal4.098. A small audit or a focused recovered
-line does not establish full-game convergence.
-
-The fresh-Treasure policy repair changes interpretation of the earlier draw result:
-current seed30024008 T2 reports36 APPLY-DROP with certificate pass/rescue0. Diagnostic
-release of the existing fresh-hold policy makes the ordinary chain itself pay.
-Do not carry the historical c12 count28->0 forward as current policy-compatible
-certificate yield or waive all draw/Gold Rush reports. Separate held-source eligibility
-from missing resource events and preserve useful colour-fixing cases for review.
-
-A current full-game sample now covers100seeds on ten inexpensive historical issue
-decks, off/ideal:2,000games,80jobs, both exits0. Inputs/results are in
-`logs/mana-proto-a/conv27/` and report31. Its residuals are unchanged in both arms:
-CreatureGiving admission1;MidrangeBurn admission2/order26;StompySurprise drop3;
-Morph oracle-gap1. No cap report occurs; six sampled decks have no issue. This
-is not a69-deck clean verdict. Next trace the preserved CropRotation and
-ChainLightning/Skewer/Incinerator witnesses. Keep heavy AA/EDF oracle games separate. Remaining model
-families include source-birth/outlet identities, guarded internal bills, compound
-loops, shared resources and nonpinned retap choices. Remaining execution boundaries
-include genuine captured/resumed prefixes, post-combat tails and unmarked old-admitted
-payer drops. No ledger, ground truth or reference changes have been made. Leave the
+This covers100 full games per arm on each of ten inexpensive historical issue
+decks:2,000games/80jobs, both exits0. Six sampled decks have no issue; this is not
+a69-deck clean verdict. Heavy AA/EDF oracle tails remain separate. Leave the
 obsolete c8 tail stopped.
+
+The final coupled cost-family control has4,500games on MidrangeBurn,1DropBurn and
+ModernRWBurn: every win turn matches off. The preceding nine-deck13,500game control
+is unchanged in all win turns, final states, digests and work versus i39. Final
+full units pass4,805cases/3,853,110assertions;192checked games preserve all win turns
+and final states with key/prefilter/scope checks0. Independent Mirror's earlier
++0.001turn deficit remains open. Exact source/version limits are in report32.
+
+A broader spectacle+damage family still loses two Midrange turns after the query
+order correction. Its patch and outcomes are retained, and the validated coupled
+implementation is restored. This is no oracle allowance or strategic resolution
+of standalone spectacle. The original engine's supported lines remain available.
+
+Historical sections below are not current completeness claims. In particular,
+the fresh-Treasure policy repair changes interpretation of the old draw result:
+current seed30024008 T2 reports36 APPLY-DROP with certificate pass/rescue0; existing
+fresh-hold release makes the ordinary chain itself pay. Do not carry c12's28→0
+forward as current policy-compatible yield or waive all GoldRush/draw reports.
+
+Next trace the exact CropRotation30138040 T3 word and its source birth/gate contract.
+A fixed ordinary-engine proof is an engineering option for unsupported effects,
+provided complete declared actions and both apply contexts are proved; H6's bare
+no-drop answer is insufficient. Source/outlet lifetimes, guarded bills, compound
+loops, shared resources, nonpinned choices, real captured/resumed segments and
+unmarked old-admitted payer drops remain open. No ledger, GT or reference edits.
 
 ## First stage: opening mana decisions
 

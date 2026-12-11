@@ -1,0 +1,60 @@
+{
+  "source": "21f9bdcae7933567c9f981ac242f94e9649fbc31",
+  "src_tree": "319932d71ad5dbc246998fd3e52c6c5c2ed24d9c",
+  "snapshot": "s8/mtg-i41",
+  "sha256": "35856bb8b7d395a61b901512b1d870fd55d82401733b3eedfcf88186ae8a27bc",
+  "kind": "Nominal resource solve, then one optimistic coupled damage-cost solve; strict+both SAFE complete engine proofs. Scalar summaries share lower bounds. Conditional proofs bypass model-only keys. Standalone spectacle trial separated for measurement, not waived.",
+  "red": {
+    "run": "red_cost166",
+    "rc": 1,
+    "passed_assertions": 13,
+    "assertions": 14,
+    "result": "Ordinary full engine apply pays3spells/3red; resource refuses."
+  },
+  "build": {
+    "run": "build_cost177",
+    "own_session": 52158,
+    "rc": 0
+  },
+  "resource": {
+    "rc": 0,
+    "cases": 49,
+    "assertions": 1138
+  },
+  "full": {
+    "run": "full179",
+    "own_session": 67112,
+    "rc": 0,
+    "cases": 4804,
+    "assertions": 3853094
+  },
+  "audit": {
+    "run": "pc8coupled179",
+    "own_session": 81252,
+    "rc": 0,
+    "games": 192,
+    "jobs": 24,
+    "threads": 32,
+    "baseline": "old9pc8capture160+new3ip500costbase174",
+    "result": "Allwt/fp identical; key/prefilter/scope0. Bill work only on Midrange."
+  },
+  "identity": {
+    "run": "ident179",
+    "own_session": 55754,
+    "rc": 0,
+    "games": 96,
+    "jobs": 6,
+    "threads": 2,
+    "baseline": "ident_policy101",
+    "result": "All played/mean/digest/work identical; final185 repeats same proof."
+  },
+  "broader_control": "coupled180-quality.json",
+  "cost_control": "coupled178-quality.json",
+  "references": {
+    "own_session": 85588,
+    "rc": 0,
+    "trees": 145
+  },
+  "remaining": "Second witness required native provider query order, fixed later in cd100e385. Other dynamic costs, source births/guards/loops, true pending segments, unmarked old-payer recovery, independent quality and CPU remain open.",
+  "adoption": false
+}

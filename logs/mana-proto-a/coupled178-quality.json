@@ -1,0 +1,117 @@
+{
+  "source": "21f9bdcae7933567c9f981ac242f94e9649fbc31",
+  "src_tree": "319932d71ad5dbc246998fd3e52c6c5c2ed24d9c",
+  "snapshot": "s8/mtg-i41",
+  "sha256": "35856bb8b7d395a61b901512b1d870fd55d82401733b3eedfcf88186ae8a27bc",
+  "run": "ip500coupled178",
+  "own_session": 77957,
+  "rc": 0,
+  "games": 4500,
+  "jobs": 9,
+  "threads": 32,
+  "rows": {
+    "1DropBurn-off": {
+      "job": "1DropBurn-off",
+      "played": "500",
+      "avg": "3.6680",
+      "digest": "c574cab3ad31f90c",
+      "ms": "61458",
+      "units": "1881272",
+      "cpu": "57281"
+    },
+    "1DropBurn-augpc": {
+      "job": "1DropBurn-augpc",
+      "played": "500",
+      "avg": "3.6680",
+      "digest": "c574cab3ad31f90c",
+      "ms": "62196",
+      "units": "1880097",
+      "cpu": "59408"
+    },
+    "1DropBurn-augideal": {
+      "job": "1DropBurn-augideal",
+      "played": "500",
+      "avg": "3.6680",
+      "digest": "c574cab3ad31f90c",
+      "ms": "62605",
+      "units": "1880097",
+      "cpu": "59857"
+    },
+    "MidrangeBurn-off": {
+      "job": "MidrangeBurn-off",
+      "played": "500",
+      "avg": "4.3580",
+      "digest": "5e69ba40eda9b108",
+      "ms": "222402",
+      "units": "6163436",
+      "cpu": "211819"
+    },
+    "MidrangeBurn-augpc": {
+      "job": "MidrangeBurn-augpc",
+      "played": "500",
+      "avg": "4.3580",
+      "digest": "980cc8f2d8b8b8f7",
+      "ms": "295252",
+      "units": "6169560",
+      "cpu": "280756"
+    },
+    "MidrangeBurn-augideal": {
+      "job": "MidrangeBurn-augideal",
+      "played": "500",
+      "avg": "4.3580",
+      "digest": "980cc8f2d8b8b8f7",
+      "ms": "305733",
+      "units": "6169560",
+      "cpu": "291384"
+    },
+    "ModernRWBurn-off": {
+      "job": "ModernRWBurn-off",
+      "played": "500",
+      "avg": "3.7840",
+      "digest": "98c2bd140e7f89b7",
+      "ms": "166394",
+      "units": "4281322",
+      "cpu": "157911"
+    },
+    "ModernRWBurn-augpc": {
+      "job": "ModernRWBurn-augpc",
+      "played": "500",
+      "avg": "3.7840",
+      "digest": "98c2bd140e7f89b7",
+      "ms": "191021",
+      "units": "4281542",
+      "cpu": "180823"
+    },
+    "ModernRWBurn-augideal": {
+      "job": "ModernRWBurn-augideal",
+      "played": "500",
+      "avg": "3.7840",
+      "digest": "98c2bd140e7f89b7",
+      "ms": "182701",
+      "units": "4281542",
+      "cpu": "173678"
+    }
+  },
+  "win_turn_changes_vs_off": [],
+  "bill_totals": {
+    "augpc": [
+      529229,
+      526607,
+      501048,
+      1516,
+      11019095920,
+      5425653738
+    ],
+    "augideal": [
+      529229,
+      526607,
+      501048,
+      1516,
+      11385149113,
+      6180458325
+    ]
+  },
+  "clock_note": "bill counters: calls/extra solver calls/proofs/relaxed passes/proof elapsed ns/extra solver elapsed ns. Timers are steady elapsed; job cpu is whole game thread CPU.",
+  "status": "All three per-deck means meet off; standalone spectacle expansion remains outside coupled scope.",
+  "adoption": false
+}

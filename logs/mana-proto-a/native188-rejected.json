@@ -1,0 +1,132 @@
+{
+  "base_source": "cd100e385f7e7b71c1abdca3ef8fb5ca233e8f83",
+  "patch": "logs/mana-proto-a/native187-rejected.patch",
+  "patch_sha256": "5d591870e1e39e08c20d71be49e082839b679ceb57b4419b433ca4ba02bff374",
+  "snapshot": "s8/mtg-i43",
+  "sha256": "0c5cad250be9236e38a1dc1c79b641bbc2fab5a04bef096e8bdf4b3b50f9b048",
+  "build_own_session": 32706,
+  "build_rc": 0,
+  "resource_cases": 50,
+  "resource_assertions": 1156,
+  "run": "ip500native188",
+  "own_session": 43875,
+  "rc": 0,
+  "games": 4500,
+  "jobs": 9,
+  "threads": 32,
+  "rows": {
+    "1DropBurn-off": {
+      "job": "1DropBurn-off",
+      "played": "500",
+      "avg": "3.6680",
+      "digest": "c574cab3ad31f90c",
+      "ms": "58204",
+      "units": "1881272",
+      "cpu": "53967"
+    },
+    "1DropBurn-augpc": {
+      "job": "1DropBurn-augpc",
+      "played": "500",
+      "avg": "3.6680",
+      "digest": "c574cab3ad31f90c",
+      "ms": "64687",
+      "units": "1880083",
+      "cpu": "61546"
+    },
+    "1DropBurn-augideal": {
+      "job": "1DropBurn-augideal",
+      "played": "500",
+      "avg": "3.6680",
+      "digest": "c574cab3ad31f90c",
+      "ms": "64598",
+      "units": "1880083",
+      "cpu": "61611"
+    },
+    "MidrangeBurn-off": {
+      "job": "MidrangeBurn-off",
+      "played": "500",
+      "avg": "4.3580",
+      "digest": "5e69ba40eda9b108",
+      "ms": "219763",
+      "units": "6163436",
+      "cpu": "208937"
+    },
+    "MidrangeBurn-augpc": {
+      "job": "MidrangeBurn-augpc",
+      "played": "500",
+      "avg": "4.3620",
+      "digest": "03610c2d1e4ba573",
+      "ms": "307240",
+      "units": "6258085",
+      "cpu": "292269"
+    },
+    "MidrangeBurn-augideal": {
+      "job": "MidrangeBurn-augideal",
+      "played": "500",
+      "avg": "4.3620",
+      "digest": "03610c2d1e4ba573",
+      "ms": "326516",
+      "units": "6258085",
+      "cpu": "309677"
+    },
+    "ModernRWBurn-off": {
+      "job": "ModernRWBurn-off",
+      "played": "500",
+      "avg": "3.7840",
+      "digest": "98c2bd140e7f89b7",
+      "ms": "163643",
+      "units": "4281322",
+      "cpu": "155310"
+    },
+    "ModernRWBurn-augpc": {
+      "job": "ModernRWBurn-augpc",
+      "played": "500",
+      "avg": "3.7840",
+      "digest": "98c2bd140e7f89b7",
+      "ms": "195280",
+      "units": "4282007",
+      "cpu": "185643"
+    },
+    "ModernRWBurn-augideal": {
+      "job": "ModernRWBurn-augideal",
+      "played": "500",
+      "avg": "3.7840",
+      "digest": "98c2bd140e7f89b7",
+      "ms": "187756",
+      "units": "4282007",
+      "cpu": "178537"
+    }
+  },
+  "win_turn_changes_vs_off": [
+    {
+      "job": "MidrangeBurn-augideal",
+      "gi": 950180,
+      "off": "7",
+      "after": "8",
+      "binds": "55"
+    },
+    {
+      "job": "MidrangeBurn-augideal",
+      "gi": 950446,
+      "off": "5",
+      "after": "6",
+      "binds": "3850"
+    },
+    {
+      "job": "MidrangeBurn-augpc",
+      "gi": 950180,
+      "off": "7",
+      "after": "8",
+      "binds": "55"
+    },
+    {
+      "job": "MidrangeBurn-augpc",
+      "gi": 950446,
+      "off": "5",
+      "after": "6",
+      "binds": "3850"
+    }
+  ],
+  "status": "Broad spectacle+damage family still fails Midrange quality after canonical-order fix. Restored exact coupled source cd100e385; standalone expansion remains unresolved, not waived.",
+  "adoption": false
+}

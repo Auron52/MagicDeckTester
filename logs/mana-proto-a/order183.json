@@ -1,0 +1,71 @@
+{
+  "source": "cd100e385f7e7b71c1abdca3ef8fb5ca233e8f83",
+  "src_tree": "ac64d81a2f392cb6cd17620c67df5f98ddf43ee0",
+  "snapshot": "s8/mtg-i42",
+  "sha256": "0bcc9554ec2c861f49b1433968b18ef1aa3dbf1dfe209e4cabed9af030a0d16b",
+  "build": {
+    "run": "build_order183",
+    "own_session": 41175,
+    "rc": 0
+  },
+  "red": {
+    "run": "red_order182",
+    "rc": 1,
+    "passed_assertions": 14,
+    "assertions": 15,
+    "failed": "Ordinary provider plan and its compiled query pay; literal Inc-first refuses; only the subset gate fails."
+  },
+  "resource": {
+    "rc": 0,
+    "cases": 50,
+    "assertions": 1154
+  },
+  "full": {
+    "own_session": 14278,
+    "rc": 0,
+    "cases": 4805,
+    "assertions": 3853110
+  },
+  "focus": {
+    "own_session": 41445,
+    "rc": 0,
+    "games": 4,
+    "jobs": 4,
+    "threads": 1,
+    "manifest": "focus-order184-manifest.json",
+    "result": "Both Midrange30105035/30105083 ENUM1off->0ideal, actualT4/fp sameoff; allkey/prefilter/scope checks0."
+  },
+  "audit": {
+    "run": "pc8order185",
+    "own_session": 60181,
+    "rc": 0,
+    "games": 192,
+    "jobs": 24,
+    "threads": 32,
+    "baseline": "pc8coupled179",
+    "result": "Allwt/fp identical; key/prefilter/scope0."
+  },
+  "identity": {
+    "own_session": 96330,
+    "rc": 0,
+    "games": 96,
+    "jobs": 6,
+    "threads": 2,
+    "baseline": "ident_policy101",
+    "result": "All96games: played/mean/digest/work identical101."
+  },
+  "references": {
+    "own_session": 85588,
+    "rc": 0,
+    "trees": 145
+  },
+  "adoption": false,
+  "restored_after_broad_trial": {
+    "build_own_session": 47026,
+    "build_rc": 0,
+    "resource_rc": 0,
+    "cases": 50,
+    "assertions": 1154,
+    "source": "exact cd100e385 content restored"
+  }
+}

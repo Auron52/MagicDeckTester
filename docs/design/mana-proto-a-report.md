@@ -1,13 +1,12 @@
 # Prototype A (resource-time solver): spike report
 
-**Current checkpoint (2026-12-11):** source0bb84fed8 / i39. Four certificate
-execution mismatches repaired; full4,800tests pass. The repeated nine-deck quality
-control meets off on every mean, but independent Mirror remains+0.001turn.
-Whole ideal CPU is+8.5% to+49.0% across the nine-deck control. See§30 for exact
-results and failed intermediates,§31 for the new full-game residual sample, and
-`mana-resource-coverage.md` for remaining completion criteria. Prototype only;
-defaults, budgets, ground truth and the mana-clean ledger are unchanged.
-
+**Current checkpoint (2026-12-11):** source `cd100e385` / i42 remains default off.
+Coupled cost proofs plus native query ordering recover both sampled burn admission
+witnesses. Final cost-family quality:4,500 games, every win turn matches off;
+full4,805 tests pass. A corrected broader spectacle trial still loses quality and
+is removed, with its patch/data retained. See§32 for extra-attempt cost and limits,
+`mana-resource-coverage.md` for completion criteria. Independent Mirror, broader
+coverage and CPU mitigation remain open. No default, budget, GT or ledger change.
 
 Status 2026-12-10 (session 5: IN-PLAY measurement, §8; session 4: per-fix table, extra-search table, R13 / R4b / R9 / R12 fixed). Branch `wip/mana-proto-a-20261210`, rebased on the harness `de86c2059` (site samples
 now compared with the engine's FINAL verdict). Code: `src/ai/manasolve/ResourceSolver.{h,cpp}`,
@@ -2497,3 +2496,180 @@ resource trace; this is an early-admission lead, not proof that adding a birth o
 a cost event alone will recover it. Next inspect the scalar walk and exact candidate
 query before choosing the model change. Existing duplicate-card/partial-apply
 trace passes are not treated as complete engine witnesses.
+
+
+## 32. Conditional bills proved by the engine (2026-12-11)
+
+### 32.1 Recover the original engine's cost behavior
+
+The affordable census exposes two Midrange Burn lines that the engine already
+pays: Chain Lightning → Skewer the Critics → Chandra's Incinerator, and Lightning
+Bolt → Skewer → Incinerator, each from three red sources. Their initial nominal
+bills exceed that supply. Spectacle and damage reduction change the later bills.
+These are existing engine capabilities to preserve, not newly implemented rules.
+
+The reduced first fixture proves that distinction. Ordinary complete apply pays
+all three cards and records six noncombat damage; A answers Unpayable. Red166
+passes13/14 assertions, failing only A's payable requirement. This gives a small
+engine witness before changing admission or introducing another cost formula.
+
+### 32.2 One relaxed witness, with complete engine proof
+
+The prototype first tries the nominal resource model. Its complete witness must
+pass strict engine replay and both SAFE apply contexts (recording and committed).
+When that cannot prove payment, one further invocation of the existing solver
+route uses fixed optimistic bills: the canonical spectacle bill for a matching
+coloured shape, and zero generic for damage reduction. Different coloured modes
+have only the zero lower bound here. These are optimistic demands, not predictions
+of actual damage or unconditional payable verdicts.
+
+A relaxed payment is admitted only after the actual engine realizes it through
+all three checks. A failed witness returns Unmodeled; it does not claim that the
+legal line is impossible. There is no enumeration of cost amounts or new cast
+permutation search. The extra invocation can still use the solver's existing
+configured order/choice route, so its work is reported separately. Keeping a
+complete nominal witness first preserves already working payments.
+
+This avoids another damage/spectacle approximation. It also has clear limits:
+an intermediate actual bill can differ from both tested bills; a failed selected
+allocation does not exhaust all legal allocations; other dynamic cost families
+and genuine continuation segments remain open. This is not full cost completeness.
+
+The engine proof reads more of the board than A's resource key. Such queries
+therefore bypass both full and fast model memos, even when the input bill is
+already cheap. Tests change the engine's damage history while holding source and
+nominal-bill data fixed, including pre-credited cheap pins; the former proof cannot
+be reused. Candidate summaries and odometer credits use the same lower bills.
+Their cache also keys the candidate-list cost context.
+
+The former SAFE helper is moved unchanged from Play.cpp to shared
+`CheckSafeScript` in Certificate.cpp. Both the final-plan installer and this
+prototype use it. No new environment flag, default, provider ranking, search
+budget, ledger or ground-truth change is introduced.
+
+### 32.3 Extra attempt and cost for user review
+
+`bill=` reports physical calls / extra solver calls / engine proofs / relaxed
+passes / proof elapsed ns / extra-solver elapsed ns. The `bill-proof` and
+`bill-relaxation` ChoiceUse rows expose the added attempt. These timers use the
+steady clock; whole-game CPU is measured separately. Counters include repeated
+queries and diagnostic work, not unique lines or selected live plays.
+
+Broad trial i40 (`cd41c30b9`) recovers the first oracle witness but fails quality:
+500 games on each of Midrange Burn,1DropBurn and ModernRWBurn, off/pc/ideal,
+4,500 games total. Midrange is off4.358 versus4.362 in both prototype arms, with
+950361 and950446 each one turn slower and no faster game. The other two deck
+means stay3.668 and3.784. Its Midrange ideal arm makes749,333 extra solver calls,
+731,783 engine proofs and4,719 relaxed passes. Prior-source i39 repeats the same
+inputs with every mean matching off. Source-specific metadata preserves both.
+
+FD/RP trace175 confirms that the two losses start with different earlier choices
+under the existing search budget. They are not another verified-T5 claim that
+executesT6. Pure replay time is not asserted to explain deterministic budget work.
+
+A second experiment separates coupled damage-discount lines from standalone
+spectacle discovery. It restores all three means and every win turn against off,
+while retaining the first recovery. This does not establish a general strategic
+prune or resolve standalone spectacle. No allowance or card-name waiver is added.
+In that i41 control, Midrange ideal CPU is+37.6% versus off, compared with+21.4%
+for prior i39. Its526,607 extra calls yield1,516 relaxed passes. This substantial
+waste remains a concrete engineering cost to mitigate, below quality in priority.
+
+### 32.4 Correct the query's order before judging the broader family
+
+The second census witness remains after that scope experiment. A reduced fixture
+with the real Midrange provider shows why: the ordinary plan pays; its compiled
+query starts with Bolt and A proves payment; a literal Incinerator-first query
+correctly stays Unmodeled. Only the subset gate fails (red18214/15 assertions).
+The gate was fabricating a searched-order plan from an unordered candidate list.
+That changed the question relative to actual execution.
+
+For the conditional family, the subset query now uses an ordinary plan so the
+existing compiler applies the provider's established order. The same family
+already bypasses the fast model memo. A shared structural classifier supplies the
+caller; no new ranking rule or fallback permutation is added. Literal Fixed
+queries retain their order. The reduced test also covers the consider caller.
+
+Coupled source `cd100e385` / frozeni42 builds successfully (183 own41175rc0), with
+50 resource cases/1154 assertions passing. Full184 own14278rc0 passes4,805 cases /
+3,853,110 assertions. Focus184 own41445rc0 runs both witnesses in both arms: each
+ENUM-GAP falls1off →0ideal, with actual T4 and final state unchanged. Key,
+prefilter and scope checks remain zero. All repair probes on these games find a
+complete ordinary payment; this recovers admission without replacing that payer.
+
+Final coupled quality184 own83350rc0 completes4,500 games/9 jobs at32 workers:
+Midrange4.358,1DropBurn3.668 and ModernRWBurn3.784 in every arm, with every win turn
+matching off. Midrange ideal CPU is+39.3%;522,494 extra calls yield9,697 relaxed
+passes. This is more useful recovery than the misordered query, with eight final
+fingerprint changes versus i41 and no win-turn change. Audit185 own60181rc0 covers
+192 games/24 jobs across all12 decks; all win turns/final states match179 and
+key/prefilter/unscoped checks are zero.
+
+The preceding i41 nine-deck control180 own1933rc0 completes13,500 games/27 jobs:
+every win turn, final state, job digest and work total matches i39/control161.
+Bill work is zero on all nine decks. This is distinct from the final three-deck
+cost-family control, not an18,000-game run on one binary. Independent Mirror's
+previous+0.001-turn deficit remains open; this feature does not clear it.
+
+Before retaining the narrower scope, a broader trial was repeated with
+the corrected native query order (results below). The earlier broad failure combined capability
+expansion with the query-order defect. It is not sufficient evidence by itself
+that standalone spectacle recovery is undesirable. The coupled checkpoint remains
+available if the corrected broad trial fails. No adoption decision follows.
+
+
+### 32.5 Completed full-game sample and corrected broad trial
+
+The same full-game inputs are repeated after each contained change. Both runs
+finish80/80 jobs and2,000 games, with driver and engine exits0,32 workers and
+40GB cap. Their exact inputs, counts and issue lines are committed under
+`conv28-cost/` and `conv28-order/`.
+
+| sample | admission gaps off / ideal | payer drops off / ideal | order reports off / ideal | oracle gaps off / ideal |
+|---|---:|---:|---:|---:|
+| prior i39 / conv27 |3 /3|3 /3|26 /26|1 /1|
+| cost proof i41 /181 |3 /2|3 /3|26 /26|1 /1|
+| native query order i42 /186 |3 /1|3 /3|26 /26|1 /1|
+
+The remaining admission gap is CreatureGiving's CropRotation line. Stompy's three
+drops, Midrange's26 order reports and Morph's oracle gap remain. There are no cap
+or unmodeled reports in these inputs; six of the ten sampled decks have no issue.
+That is not a69-deck clean verdict, and the current prototype is not adopted.
+
+The corrected broad family is also tested rather than assumed bad. Frozeni43
+uses the canonical query order for spectacle-only as well as damage-discount
+queries. It retains both focused recoveries and passes50 resource cases /
+1,156 assertions. But quality188 (own43875rc0,4,500 games/9 jobs) still loses two
+Midrange turns per arm:950180 T7→8 and950446 T5→6. Its mean remains4.362 versus
+off4.358, with no faster game. Those differ from the first trial's lost pair;
+we do not claim the earlier trace explains the new950180 choice.
+
+The broad edits are therefore removed, preserving their exact patch against
+`cd100e385`, frozen binary hash and per-game results in `native188-rejected.json`
+and `native187-rejected.patch`. The worktree returns to the validated coupled
+implementation. Build189 own47026rc0 rebuilds that exact source after restoration.
+Standalone discovery remains unresolved, not strategically waived. A future
+extension needs its own useful-line and quality evidence.
+
+### 32.6 Remaining design work
+
+This approach improves recoverability without implementing a second damage or
+spectacle engine, but minimum-bill witnesses are not a universal dynamic-cost
+model. Better proof reuse or stronger canonical bills are needed to avoid the
+many failed extra attempts. A resource-key cache is insufficient for an engine
+proof; exact board/context and full plan semantics must be accounted for.
+
+For unsupported source births, a separate option is a fixed ordinary-engine
+witness before adding a parallel event approximation. H6's existing engine wrapper
+already makes an unsearched apply, unlike the rejected payment-search prototype D.
+It is not yet a production fallback: finite payment receipts, declared-action
+closure, both apply contexts and unknown-continuation boundaries need explicit
+proof. In particular, H6's no-drop result alone is not enough, and its treatment
+of a line that dies must not be carried into an autonomous payment proof.
+
+The next concrete witness is still CreatureGiving30138040 T3. First reproduce its
+complete ordinary apply and determine which gate/bound and birth identity prevent
+A from seeing the same line. Then measure a contained fix or native-proof option.
+Keep the stopped c8 tail stopped. Other source/outlet lifetimes, guarded bills,
+compound loops, shared life/fees, genuine captured/resumed segments, old-admitted
+payer recovery and independent quality remain completion obligations.
