@@ -2083,9 +2083,10 @@ int AIEngine::BlindChooseDrawSpell(const GameState& state, const StackEntry& ent
 {
     if (m_lookahead_depth <= 0 || m_in_rollout) { return -1; }
     const bool pb = def.params.put_back_from_hand > 0;
-    // Keep the provider's single-disposition restriction when the blind chooser sees the real reveal.
+    // Keep the provider's single-choice restriction when the blind chooser sees the real reveal.
     // Otherwise resolution can execute an option the searched plan deliberately removed.
-    if (!pb && ResolveProvider(state).ReorderSingleCandidate(state)) { return -1; }
+    const DecisionProvider& provider = ResolveProvider(state);
+    if (pb ? provider.PutBackSingleCandidate(state) : provider.ReorderSingleCandidate(state)) { return -1; }
     // ONE blind sample for every candidate (common random numbers: the keyed refill keeps the unknown cards'
     // relative order, so candidates differ by what they place, not by sample noise).
     const std::uint64_t key = blindsearch::Key(state, pb ? 0xB7ull : 0xB9ull, true);
