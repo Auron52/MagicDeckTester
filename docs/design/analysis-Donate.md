@@ -1314,3 +1314,15 @@ restriction, not a solver/resolution width discrepancy. The experimental
 provider hooks and heuristic-arm slot were removed. No standard PGO cost
 claim or suite admission follows; a quality-safe cut of the nested postcombat
 search remains the open gate.
+
+An ordered-role-pair refinement kept the first candidate for each combination
+of top-card and deeper-card role (combo piece, delve spell, other), at most
+nine Brainstorm choices (`pb-role-pairs-slower-blind.*`). This explicitly
+retained the Treasure Cruise-on-top, Donate-beneath class from the game-4
+trace. Game 1/salt 2 won T5 at 306,012 units, but game 4/salt 2 still won
+only T8 at 738,516 units; the full fan wins both on T5 at 1,804,414 and
+1,816,139 units. `MTG_PB_EXACT_WIDTH_VERIFY=1` checked 85,572 resolutions
+with zero mismatches. Retaining that early role pair is insufficient because
+the narrower later search changes the selected opening line. The role-pair
+flag and hooks were removed. No further fixed Brainstorm grouping is queued
+without a new explanation of the game-4 loss.
