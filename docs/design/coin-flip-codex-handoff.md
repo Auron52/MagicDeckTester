@@ -1,3 +1,22 @@
+## Active owner checkpoint — 2026-12-11 21:22 UTC
+
+Final2018 now826/827 completed; ALL Coin26jobs/11484physicalgames complete,
+includingrequired13ENTRY9237/9237. Root saved immutable complete-Coin snapshot
+outside livepool: build/scratch/codex-coin/coin-complete-c9341c59. Independent
+verify.py actual0 chunk731928 checks everyexpected26job/config, exactphysicalIDs,
+counts/turn<=horizon/FNV/avg/win+loss-penalizedsums, source/binary actualreceipt,
+sourcefiles unchanged acrosssnapshot and againverifier. Receipt+fullsnapshot/
+verifier/actualengine+provenance archive tracked. NO poolglobal detector/subset
+signaturecounts/after-runproof/GT approval claimed. Fullpoolstillonepending
+Hinata2015gi13d8b0; allscripts/sourcesfrozen. DefaultOFFsuccessor2652209/2202
+waits genuinefinal0, no preparation/engineyet. Main2development2170 compiling
+largeTurnSolver completed3/52, still1compiler4GiB, no runtimeclaim. Old1443 twoCG
+tails. Root solewriter/backup/timers verified; next2h21:23,owner+standby21:38.
+
+Next actualprototype/final closure, requireddefaultOFF/slower/cost andmain2earlytap
+quality/causal closure, proper scopedland/PRIMARYbuild+viewer, thenTriple. No cap,
+GT/default/artifact/PRIMARY/viewer action; stale suite_cost.json stays excluded.
+
 ## Active owner checkpoint — 2026-12-11 21:14 UTC
 
 Strict all-reference2032 ACTUAL0 chunk470c80;1073refs=461ok/611repaired/1beaten,

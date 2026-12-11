@@ -1,0 +1,788 @@
+{
+  "status": "PASS complete Coin cohort physical outcomes, NOT whole-run or GT approval",
+  "observed_utc": "2026-12-11T21:20:44.778758+00:00",
+  "source_tree": "c9341c5972c6b74a4d669363dd4b2d8360b70bdf",
+  "binary_sha256": "ac7043dc99f0ee2ccd8edb019ec9ed378622f9c877fcffc694efee10cbde24f4",
+  "jobs": 26,
+  "physical_games": 11484,
+  "entry_jobs": 13,
+  "entry_physical_games": 9237,
+  "rows": [
+    {
+      "job": {
+        "name": "coinflip_smoke_d0_s1001",
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "profile": "decks/Coin Flip/Coin Flip.profile.json",
+        "games": 1000,
+        "seed": 1001,
+        "depth": 0,
+        "budget_ms": 0,
+        "ignore_play_profile": true,
+        "weight": 0,
+        "flags": {
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": true
+        }
+      },
+      "summary": {
+        "games": 1000,
+        "avg": 5.823,
+        "digest": "0871d07f84abff3d",
+        "ms": 715,
+        "units": 0,
+        "cpu_ms": 1257,
+        "line": "coinflip_smoke_d0_s1001: played=1000 avg=5.8230 digest=0871d07f84abff3d ms=715 units=0 cpu=1257 free_avg=0.0000 extra_avg=0.2470"
+      },
+      "physical_games": 1000,
+      "sum_loss_penalized_turns": 5823,
+      "wins": 849,
+      "physical_sha256": "b64692b9ca245c792cc4912cb532a0aae606c6d04ea56687cab81fa510ef763a"
+    },
+    {
+      "job": {
+        "name": "coinflip_smoke_d3_s1001",
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "profile": "decks/Coin Flip/Coin Flip.profile.json",
+        "games": 10,
+        "seed": 1001,
+        "depth": 3,
+        "budget_ms": 10,
+        "ignore_play_profile": true,
+        "weight": 0,
+        "flags": {
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": true
+        }
+      },
+      "summary": {
+        "games": 10,
+        "avg": 4.0,
+        "digest": "8d7cca698a71a893",
+        "ms": 20482,
+        "units": 395211,
+        "cpu_ms": 20485,
+        "line": "coinflip_smoke_d3_s1001: played=10 avg=4.0000 digest=8d7cca698a71a893 ms=20482 units=395211 cpu=20485 free_avg=0.0000 extra_avg=0.5000"
+      },
+      "physical_games": 10,
+      "sum_loss_penalized_turns": 40,
+      "wins": 10,
+      "physical_sha256": "aa8a7f088cde1927b7d67a906b021c99b753a3696a5fee334b719b251bbd090f"
+    },
+    {
+      "job": {
+        "name": "coinflip_smoke_d5_s1001",
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "profile": "decks/Coin Flip/Coin Flip.profile.json",
+        "games": 40,
+        "seed": 1001,
+        "budget_ms": 20,
+        "weight": 0,
+        "flags": {
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": true
+        }
+      },
+      "summary": {
+        "games": 40,
+        "avg": 4.075,
+        "digest": "fd7781be34f34389",
+        "ms": 408756,
+        "units": 6111126,
+        "cpu_ms": 408735,
+        "line": "coinflip_smoke_d5_s1001: played=40 avg=4.0750 digest=fd7781be34f34389 ms=408756 units=6111126 cpu=408735 free_avg=0.0000 extra_avg=0.5250"
+      },
+      "physical_games": 40,
+      "sum_loss_penalized_turns": 163,
+      "wins": 39,
+      "physical_sha256": "dab0aed8a6bc2eb9bd7f9a39831cce8ffeb8fe82ac94c5f7246058cb0f48b722"
+    },
+    {
+      "job": {
+        "name": "coinflip2hg_smoke_d5_s1001",
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "profile": "decks/Coin Flip/Coin Flip.profile.json",
+        "starting_life": 30,
+        "opponent_heads": 2,
+        "games": 20,
+        "seed": 1001,
+        "budget_ms": 20,
+        "weight": 0,
+        "flags": {
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": true
+        }
+      },
+      "summary": {
+        "games": 20,
+        "avg": 4.1,
+        "digest": "786c20b11737dbb8",
+        "ms": 162004,
+        "units": 3074910,
+        "cpu_ms": 162004,
+        "line": "coinflip2hg_smoke_d5_s1001: played=20 avg=4.1000 digest=786c20b11737dbb8 ms=162004 units=3074910 cpu=162004 free_avg=0.0000 extra_avg=0.5000"
+      },
+      "physical_games": 20,
+      "sum_loss_penalized_turns": 82,
+      "wins": 20,
+      "physical_sha256": "bdd85e2ae47e6c94ced6d676e9dcd728f37539446f37525b3003f1537b501caf"
+    },
+    {
+      "job": {
+        "name": "coinflip_regression_d0_s2002",
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "profile": "decks/Coin Flip/Coin Flip.profile.json",
+        "games": 1000,
+        "seed": 2002,
+        "depth": 0,
+        "budget_ms": 0,
+        "ignore_play_profile": true,
+        "weight": 0,
+        "flags": {
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": true
+        }
+      },
+      "summary": {
+        "games": 1000,
+        "avg": 5.798,
+        "digest": "34c5a34d4bfb7e08",
+        "ms": 559,
+        "units": 0,
+        "cpu_ms": 1120,
+        "line": "coinflip_regression_d0_s2002: played=1000 avg=5.7980 digest=34c5a34d4bfb7e08 ms=559 units=0 cpu=1120 free_avg=0.0000 extra_avg=0.2440"
+      },
+      "physical_games": 1000,
+      "sum_loss_penalized_turns": 5798,
+      "wins": 871,
+      "physical_sha256": "9891c800ba966b64d93be615b6e31a158809c9c70210c6044d96f0fed03d8772"
+    },
+    {
+      "job": {
+        "name": "coinflip_regression_d3_s2002",
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "profile": "decks/Coin Flip/Coin Flip.profile.json",
+        "games": 15,
+        "seed": 2002,
+        "depth": 3,
+        "budget_ms": 10,
+        "ignore_play_profile": true,
+        "weight": 0,
+        "flags": {
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": true
+        }
+      },
+      "summary": {
+        "games": 15,
+        "avg": 4.0667,
+        "digest": "2d0b360b0ce2e68b",
+        "ms": 17221,
+        "units": 425180,
+        "cpu_ms": 17225,
+        "line": "coinflip_regression_d3_s2002: played=15 avg=4.0667 digest=2d0b360b0ce2e68b ms=17221 units=425180 cpu=17225 free_avg=0.0000 extra_avg=0.4000"
+      },
+      "physical_games": 15,
+      "sum_loss_penalized_turns": 61,
+      "wins": 15,
+      "physical_sha256": "53cc8cf2eec6f454cd51062850124745384e5d079c8d82ef47eede901b34fdf0"
+    },
+    {
+      "job": {
+        "name": "coinflip_regression_d5_s2002",
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "profile": "decks/Coin Flip/Coin Flip.profile.json",
+        "games": 60,
+        "seed": 2002,
+        "budget_ms": 20,
+        "weight": 0,
+        "flags": {
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": true
+        }
+      },
+      "summary": {
+        "games": 60,
+        "avg": 4.0667,
+        "digest": "5cffde7c57f9d9b0",
+        "ms": 503575,
+        "units": 8120851,
+        "cpu_ms": 503551,
+        "line": "coinflip_regression_d5_s2002: played=60 avg=4.0667 digest=5cffde7c57f9d9b0 ms=503575 units=8120851 cpu=503551 free_avg=0.0000 extra_avg=0.4500"
+      },
+      "physical_games": 60,
+      "sum_loss_penalized_turns": 244,
+      "wins": 60,
+      "physical_sha256": "3a82ec8cf4d5480b6a43e17119d8c7755ea4ba56058085ea5a512ca88ec4a574"
+    },
+    {
+      "job": {
+        "name": "coinflip_regression_d5_s3003",
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "profile": "decks/Coin Flip/Coin Flip.profile.json",
+        "games": 60,
+        "seed": 3003,
+        "budget_ms": 20,
+        "weight": 0,
+        "flags": {
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": true
+        }
+      },
+      "summary": {
+        "games": 60,
+        "avg": 4.3,
+        "digest": "acd2dbc522148917",
+        "ms": 722428,
+        "units": 14203908,
+        "cpu_ms": 722335,
+        "line": "coinflip_regression_d5_s3003: played=60 avg=4.3000 digest=acd2dbc522148917 ms=722428 units=14203908 cpu=722335 free_avg=0.0000 extra_avg=0.5333"
+      },
+      "physical_games": 60,
+      "sum_loss_penalized_turns": 258,
+      "wins": 60,
+      "physical_sha256": "fab610c2126c10f71fe887f850128751587776c8c2e1b2849172b400afc6e0ea"
+    },
+    {
+      "job": {
+        "name": "coinflip2hg_regression_d5_s2002",
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "profile": "decks/Coin Flip/Coin Flip.profile.json",
+        "starting_life": 30,
+        "opponent_heads": 2,
+        "games": 30,
+        "seed": 2002,
+        "budget_ms": 20,
+        "weight": 0,
+        "flags": {
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": true
+        }
+      },
+      "summary": {
+        "games": 30,
+        "avg": 4.1333,
+        "digest": "8310dc14bcd94868",
+        "ms": 267010,
+        "units": 5140415,
+        "cpu_ms": 267005,
+        "line": "coinflip2hg_regression_d5_s2002: played=30 avg=4.1333 digest=8310dc14bcd94868 ms=267010 units=5140415 cpu=267005 free_avg=0.0000 extra_avg=0.5667"
+      },
+      "physical_games": 30,
+      "sum_loss_penalized_turns": 124,
+      "wins": 30,
+      "physical_sha256": "d17f6b76ad1648eb770043b25e44eb016df5b2843af22604798e9ba724a26639"
+    },
+    {
+      "job": {
+        "name": "coinflip_regression_d3_s30341",
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "profile": "decks/Coin Flip/Coin Flip.profile.json",
+        "abandon_units": 2000000,
+        "games": 3,
+        "seed": 30341,
+        "depth": 3,
+        "budget_ms": 0,
+        "ignore_play_profile": true,
+        "weight": 1,
+        "flags": {
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": true
+        }
+      },
+      "summary": {
+        "games": 3,
+        "avg": 4.3333,
+        "digest": "2cd7b62f6a80d48e",
+        "ms": 1240,
+        "units": 54510,
+        "cpu_ms": 1242,
+        "line": "coinflip_regression_d3_s30341: played=3 avg=4.3333 digest=2cd7b62f6a80d48e ms=1240 units=54510 cpu=1242 free_avg=0.0000 extra_avg=0.3333"
+      },
+      "physical_games": 3,
+      "sum_loss_penalized_turns": 13,
+      "wins": 3,
+      "physical_sha256": "26d3fc68efdaa71d576d22525ce9c70a7183b88d55b9ea9bfba6f5cf91edbe92"
+    },
+    {
+      "job": {
+        "name": "coinflip_regression_d5_s30341",
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "profile": "decks/Coin Flip/Coin Flip.profile.json",
+        "abandon_units": 2000000,
+        "games": 3,
+        "seed": 30341,
+        "budget_ms": 0,
+        "weight": 1,
+        "flags": {
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": true
+        }
+      },
+      "summary": {
+        "games": 3,
+        "avg": 4.3333,
+        "digest": "2cd7b62f6a80d48e",
+        "ms": 395,
+        "units": 23250,
+        "cpu_ms": 397,
+        "line": "coinflip_regression_d5_s30341: played=3 avg=4.3333 digest=2cd7b62f6a80d48e ms=395 units=23250 cpu=397 free_avg=0.0000 extra_avg=0.3333"
+      },
+      "physical_games": 3,
+      "sum_loss_penalized_turns": 13,
+      "wins": 3,
+      "physical_sha256": "26d3fc68efdaa71d576d22525ce9c70a7183b88d55b9ea9bfba6f5cf91edbe92"
+    },
+    {
+      "job": {
+        "name": "coinflip_regression_d3_s30001",
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "profile": "decks/Coin Flip/Coin Flip.profile.json",
+        "abandon_units": 2000000,
+        "games": 3,
+        "seed": 30001,
+        "depth": 3,
+        "budget_ms": 0,
+        "ignore_play_profile": true,
+        "weight": 1,
+        "flags": {
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": true
+        }
+      },
+      "summary": {
+        "games": 3,
+        "avg": 3.6667,
+        "digest": "e7426880817c08de",
+        "ms": 2869,
+        "units": 91812,
+        "cpu_ms": 2869,
+        "line": "coinflip_regression_d3_s30001: played=3 avg=3.6667 digest=e7426880817c08de ms=2869 units=91812 cpu=2869 free_avg=0.0000 extra_avg=1.3333"
+      },
+      "physical_games": 3,
+      "sum_loss_penalized_turns": 11,
+      "wins": 3,
+      "physical_sha256": "a2b7c71aec824e68a5bf4a27a8ca1ee64519bc95d95b140a605a3fdeb0fc4016"
+    },
+    {
+      "job": {
+        "name": "coinflip_regression_d5_s30001",
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "profile": "decks/Coin Flip/Coin Flip.profile.json",
+        "abandon_units": 2000000,
+        "games": 3,
+        "seed": 30001,
+        "budget_ms": 0,
+        "weight": 1,
+        "flags": {
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": true
+        }
+      },
+      "summary": {
+        "games": 3,
+        "avg": 3.6667,
+        "digest": "e7426880817c08de",
+        "ms": 1658,
+        "units": 61359,
+        "cpu_ms": 1658,
+        "line": "coinflip_regression_d5_s30001: played=3 avg=3.6667 digest=e7426880817c08de ms=1658 units=61359 cpu=1658 free_avg=0.0000 extra_avg=1.3333"
+      },
+      "physical_games": 3,
+      "sum_loss_penalized_turns": 11,
+      "wins": 3,
+      "physical_sha256": "a2b7c71aec824e68a5bf4a27a8ca1ee64519bc95d95b140a605a3fdeb0fc4016"
+    },
+    {
+      "job": {
+        "name": "coinflip_overnight_d0_s4004",
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "profile": "decks/Coin Flip/Coin Flip.profile.json",
+        "games": 2000,
+        "seed": 4004,
+        "depth": 0,
+        "budget_ms": 0,
+        "ignore_play_profile": true,
+        "weight": 0,
+        "flags": {
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": true
+        }
+      },
+      "summary": {
+        "games": 2000,
+        "avg": 5.85,
+        "digest": "2fee62e34f8f308d",
+        "ms": 1349,
+        "units": 0,
+        "cpu_ms": 2439,
+        "line": "coinflip_overnight_d0_s4004: played=2000 avg=5.8500 digest=2fee62e34f8f308d ms=1349 units=0 cpu=2439 free_avg=0.0000 extra_avg=0.2490"
+      },
+      "physical_games": 2000,
+      "sum_loss_penalized_turns": 11700,
+      "wins": 1699,
+      "physical_sha256": "214cfa9d8b50460ed648d39c1b46c49d90738845992cfa371bb483013420583a"
+    },
+    {
+      "job": {
+        "name": "coinflip_overnight_d0_s6006",
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "profile": "decks/Coin Flip/Coin Flip.profile.json",
+        "games": 2000,
+        "seed": 6006,
+        "depth": 0,
+        "budget_ms": 0,
+        "ignore_play_profile": true,
+        "weight": 0,
+        "flags": {
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": true
+        }
+      },
+      "summary": {
+        "games": 2000,
+        "avg": 5.88,
+        "digest": "2176e0c7d63281a3",
+        "ms": 1533,
+        "units": 0,
+        "cpu_ms": 2597,
+        "line": "coinflip_overnight_d0_s6006: played=2000 avg=5.8800 digest=2176e0c7d63281a3 ms=1533 units=0 cpu=2597 free_avg=0.0000 extra_avg=0.2735"
+      },
+      "physical_games": 2000,
+      "sum_loss_penalized_turns": 11760,
+      "wins": 1687,
+      "physical_sha256": "16eea531f399861b7d6d85ad10e1ef6a8a856a833f2223b6615d3e457f2c8e98"
+    },
+    {
+      "job": {
+        "name": "coinflip_overnight_d0_s8008",
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "profile": "decks/Coin Flip/Coin Flip.profile.json",
+        "games": 2000,
+        "seed": 8008,
+        "depth": 0,
+        "budget_ms": 0,
+        "ignore_play_profile": true,
+        "weight": 0,
+        "flags": {
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": true
+        }
+      },
+      "summary": {
+        "games": 2000,
+        "avg": 5.88,
+        "digest": "258ef26e184f8290",
+        "ms": 1146,
+        "units": 0,
+        "cpu_ms": 2256,
+        "line": "coinflip_overnight_d0_s8008: played=2000 avg=5.8800 digest=258ef26e184f8290 ms=1146 units=0 cpu=2256 free_avg=0.0000 extra_avg=0.2840"
+      },
+      "physical_games": 2000,
+      "sum_loss_penalized_turns": 11760,
+      "wins": 1707,
+      "physical_sha256": "d43fa9f6c0443d8be5ceaf6478f81e7d3183301468cfd75ff9edc3d3baa8c2e9"
+    },
+    {
+      "job": {
+        "name": "coinflip_overnight_d0_s10010",
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "profile": "decks/Coin Flip/Coin Flip.profile.json",
+        "games": 2000,
+        "seed": 10010,
+        "depth": 0,
+        "budget_ms": 0,
+        "ignore_play_profile": true,
+        "weight": 0,
+        "flags": {
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": true
+        }
+      },
+      "summary": {
+        "games": 2000,
+        "avg": 5.8515,
+        "digest": "7964e1d5d93da777",
+        "ms": 3019,
+        "units": 0,
+        "cpu_ms": 4124,
+        "line": "coinflip_overnight_d0_s10010: played=2000 avg=5.8515 digest=7964e1d5d93da777 ms=3019 units=0 cpu=4124 free_avg=0.0000 extra_avg=0.2735"
+      },
+      "physical_games": 2000,
+      "sum_loss_penalized_turns": 11703,
+      "wins": 1713,
+      "physical_sha256": "d0b4a3f2c0cc83ca5282f7b05d9994540ea0ef53707367973e97969432071448"
+    },
+    {
+      "job": {
+        "name": "coinflip_overnight_d3_s4004",
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "profile": "decks/Coin Flip/Coin Flip.profile.json",
+        "games": 25,
+        "seed": 4004,
+        "depth": 3,
+        "budget_ms": 10,
+        "ignore_play_profile": true,
+        "weight": 0,
+        "flags": {
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": true
+        }
+      },
+      "summary": {
+        "games": 25,
+        "avg": 4.12,
+        "digest": "aff41d8d39dadf86",
+        "ms": 49477,
+        "units": 1076804,
+        "cpu_ms": 49483,
+        "line": "coinflip_overnight_d3_s4004: played=25 avg=4.1200 digest=aff41d8d39dadf86 ms=49477 units=1076804 cpu=49483 free_avg=0.0000 extra_avg=0.2000"
+      },
+      "physical_games": 25,
+      "sum_loss_penalized_turns": 103,
+      "wins": 25,
+      "physical_sha256": "dfc2d5767a89930c61ad558ef9e31ebba0d392d33c05bcc6261339704a5a6c89"
+    },
+    {
+      "job": {
+        "name": "coinflip_overnight_d5_s4004",
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "profile": "decks/Coin Flip/Coin Flip.profile.json",
+        "games": 300,
+        "seed": 4004,
+        "budget_ms": 20,
+        "weight": 0,
+        "flags": {
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": true
+        }
+      },
+      "summary": {
+        "games": 300,
+        "avg": 4.2767,
+        "digest": "07f77c5ab27a0b3f",
+        "ms": 3669770,
+        "units": 70578613,
+        "cpu_ms": 3669212,
+        "line": "coinflip_overnight_d5_s4004: played=300 avg=4.2767 digest=07f77c5ab27a0b3f ms=3669770 units=70578613 cpu=3669212 free_avg=0.0000 extra_avg=0.4433"
+      },
+      "physical_games": 300,
+      "sum_loss_penalized_turns": 1283,
+      "wins": 298,
+      "physical_sha256": "d6100fbb66b5eb8f91e39198f231d1b237c440c5c6f38d320571213cabcfdab6"
+    },
+    {
+      "job": {
+        "name": "coinflip_overnight_d5_s5005",
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "profile": "decks/Coin Flip/Coin Flip.profile.json",
+        "games": 300,
+        "seed": 5005,
+        "budget_ms": 20,
+        "weight": 0,
+        "flags": {
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": true
+        }
+      },
+      "summary": {
+        "games": 300,
+        "avg": 4.32,
+        "digest": "654ee04f0d963120",
+        "ms": 2859098,
+        "units": 59516917,
+        "cpu_ms": 2858770,
+        "line": "coinflip_overnight_d5_s5005: played=300 avg=4.3200 digest=654ee04f0d963120 ms=2859098 units=59516917 cpu=2858770 free_avg=0.0000 extra_avg=0.4800"
+      },
+      "physical_games": 300,
+      "sum_loss_penalized_turns": 1296,
+      "wins": 298,
+      "physical_sha256": "57f049748f969737c773d488ca7a9b0ec234bfa78ebab568951952c992e3142a"
+    },
+    {
+      "job": {
+        "name": "coinflip_overnight_d5_s6006",
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "profile": "decks/Coin Flip/Coin Flip.profile.json",
+        "games": 300,
+        "seed": 6006,
+        "budget_ms": 20,
+        "weight": 0,
+        "flags": {
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": true
+        }
+      },
+      "summary": {
+        "games": 300,
+        "avg": 4.3933,
+        "digest": "3a3d791722d6efee",
+        "ms": 4245086,
+        "units": 82701446,
+        "cpu_ms": 4244741,
+        "line": "coinflip_overnight_d5_s6006: played=300 avg=4.3933 digest=3a3d791722d6efee ms=4245086 units=82701446 cpu=4244741 free_avg=0.0000 extra_avg=0.4933"
+      },
+      "physical_games": 300,
+      "sum_loss_penalized_turns": 1318,
+      "wins": 296,
+      "physical_sha256": "0d95a58f418c96243d9841391528757576bc99eb125e5f0de0189ff86e330da2"
+    },
+    {
+      "job": {
+        "name": "coinflip_overnight_d5_s7007",
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "profile": "decks/Coin Flip/Coin Flip.profile.json",
+        "games": 300,
+        "seed": 7007,
+        "budget_ms": 20,
+        "weight": 0,
+        "flags": {
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": true
+        }
+      },
+      "summary": {
+        "games": 300,
+        "avg": 4.33,
+        "digest": "20b59ea95c33060a",
+        "ms": 4269851,
+        "units": 77159255,
+        "cpu_ms": 4269262,
+        "line": "coinflip_overnight_d5_s7007: played=300 avg=4.3300 digest=20b59ea95c33060a ms=4269851 units=77159255 cpu=4269262 free_avg=0.0000 extra_avg=0.4567"
+      },
+      "physical_games": 300,
+      "sum_loss_penalized_turns": 1299,
+      "wins": 297,
+      "physical_sha256": "cd8ff512065bb8726063359aa355e37b492d124e8618e3a3b7f8aeb25157f74a"
+    },
+    {
+      "job": {
+        "name": "coinflip_overnight_d3_s30381",
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "profile": "decks/Coin Flip/Coin Flip.profile.json",
+        "abandon_units": 2000000,
+        "games": 3,
+        "seed": 30381,
+        "depth": 3,
+        "budget_ms": 0,
+        "ignore_play_profile": true,
+        "weight": 1,
+        "flags": {
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": true
+        }
+      },
+      "summary": {
+        "games": 3,
+        "avg": 4.3333,
+        "digest": "19e21ee67fafba83",
+        "ms": 1588,
+        "units": 42163,
+        "cpu_ms": 1588,
+        "line": "coinflip_overnight_d3_s30381: played=3 avg=4.3333 digest=19e21ee67fafba83 ms=1588 units=42163 cpu=1588 free_avg=0.0000 extra_avg=0.6667"
+      },
+      "physical_games": 3,
+      "sum_loss_penalized_turns": 13,
+      "wins": 3,
+      "physical_sha256": "3b93ac2ab32e919034fbcff634e1fdc847b2d989bf6705a49f665312f30b6143"
+    },
+    {
+      "job": {
+        "name": "coinflip_overnight_d5_s30381",
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "profile": "decks/Coin Flip/Coin Flip.profile.json",
+        "abandon_units": 2000000,
+        "games": 3,
+        "seed": 30381,
+        "budget_ms": 0,
+        "weight": 1,
+        "flags": {
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": true
+        }
+      },
+      "summary": {
+        "games": 3,
+        "avg": 4.3333,
+        "digest": "19e21ee67fafba83",
+        "ms": 1250,
+        "units": 32069,
+        "cpu_ms": 1251,
+        "line": "coinflip_overnight_d5_s30381: played=3 avg=4.3333 digest=19e21ee67fafba83 ms=1250 units=32069 cpu=1251 free_avg=0.0000 extra_avg=0.6667"
+      },
+      "physical_games": 3,
+      "sum_loss_penalized_turns": 13,
+      "wins": 3,
+      "physical_sha256": "3b93ac2ab32e919034fbcff634e1fdc847b2d989bf6705a49f665312f30b6143"
+    },
+    {
+      "job": {
+        "name": "coinflip_overnight_d3_s30101",
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "profile": "decks/Coin Flip/Coin Flip.profile.json",
+        "abandon_units": 2000000,
+        "games": 3,
+        "seed": 30101,
+        "depth": 3,
+        "budget_ms": 0,
+        "ignore_play_profile": true,
+        "weight": 1,
+        "flags": {
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": true
+        }
+      },
+      "summary": {
+        "games": 3,
+        "avg": 3.3333,
+        "digest": "9c6a49db3a289f65",
+        "ms": 3490,
+        "units": 123074,
+        "cpu_ms": 3491,
+        "line": "coinflip_overnight_d3_s30101: played=3 avg=3.3333 digest=9c6a49db3a289f65 ms=3490 units=123074 cpu=3491 free_avg=0.0000 extra_avg=0.3333"
+      },
+      "physical_games": 3,
+      "sum_loss_penalized_turns": 10,
+      "wins": 3,
+      "physical_sha256": "7a2785d76d16506abcb811b86d5ef310293b903ff0b17d53879af74ed55ef423"
+    },
+    {
+      "job": {
+        "name": "coinflip_overnight_d5_s30101",
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "profile": "decks/Coin Flip/Coin Flip.profile.json",
+        "abandon_units": 2000000,
+        "games": 3,
+        "seed": 30101,
+        "budget_ms": 0,
+        "weight": 1,
+        "flags": {
+          "MTG_HINATA_ORCHARD_JOINT_EVAL": true
+        }
+      },
+      "summary": {
+        "games": 3,
+        "avg": 3.3333,
+        "digest": "9c6a49db3a289f65",
+        "ms": 1889,
+        "units": 77025,
+        "cpu_ms": 1890,
+        "line": "coinflip_overnight_d5_s30101: played=3 avg=3.3333 digest=9c6a49db3a289f65 ms=1889 units=77025 cpu=1890 free_avg=0.0000 extra_avg=0.3333"
+      },
+      "physical_games": 3,
+      "sum_loss_penalized_turns": 10,
+      "wins": 3,
+      "physical_sha256": "7a2785d76d16506abcb811b86d5ef310293b903ff0b17d53879af74ed55ef423"
+    }
+  ],
+  "original_files": {
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/wins/coinflip_smoke_d0_s1001.wins": "b64692b9ca245c792cc4912cb532a0aae606c6d04ea56687cab81fa510ef763a",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/wins/coinflip_smoke_d3_s1001.wins": "aa8a7f088cde1927b7d67a906b021c99b753a3696a5fee334b719b251bbd090f",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/wins/coinflip_smoke_d5_s1001.wins": "dab0aed8a6bc2eb9bd7f9a39831cce8ffeb8fe82ac94c5f7246058cb0f48b722",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/wins/coinflip2hg_smoke_d5_s1001.wins": "bdd85e2ae47e6c94ced6d676e9dcd728f37539446f37525b3003f1537b501caf",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/wins/coinflip_regression_d0_s2002.wins": "9891c800ba966b64d93be615b6e31a158809c9c70210c6044d96f0fed03d8772",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/wins/coinflip_regression_d3_s2002.wins": "53cc8cf2eec6f454cd51062850124745384e5d079c8d82ef47eede901b34fdf0",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/wins/coinflip_regression_d5_s2002.wins": "3a82ec8cf4d5480b6a43e17119d8c7755ea4ba56058085ea5a512ca88ec4a574",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/wins/coinflip_regression_d5_s3003.wins": "fab610c2126c10f71fe887f850128751587776c8c2e1b2849172b400afc6e0ea",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/wins/coinflip2hg_regression_d5_s2002.wins": "d17f6b76ad1648eb770043b25e44eb016df5b2843af22604798e9ba724a26639",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/wins/coinflip_regression_d3_s30341.wins": "26d3fc68efdaa71d576d22525ce9c70a7183b88d55b9ea9bfba6f5cf91edbe92",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/wins/coinflip_regression_d5_s30341.wins": "26d3fc68efdaa71d576d22525ce9c70a7183b88d55b9ea9bfba6f5cf91edbe92",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/wins/coinflip_regression_d3_s30001.wins": "a2b7c71aec824e68a5bf4a27a8ca1ee64519bc95d95b140a605a3fdeb0fc4016",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/wins/coinflip_regression_d5_s30001.wins": "a2b7c71aec824e68a5bf4a27a8ca1ee64519bc95d95b140a605a3fdeb0fc4016",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/wins/coinflip_overnight_d0_s4004.wins": "214cfa9d8b50460ed648d39c1b46c49d90738845992cfa371bb483013420583a",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/wins/coinflip_overnight_d0_s6006.wins": "16eea531f399861b7d6d85ad10e1ef6a8a856a833f2223b6615d3e457f2c8e98",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/wins/coinflip_overnight_d0_s8008.wins": "d43fa9f6c0443d8be5ceaf6478f81e7d3183301468cfd75ff9edc3d3baa8c2e9",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/wins/coinflip_overnight_d0_s10010.wins": "d0b4a3f2c0cc83ca5282f7b05d9994540ea0ef53707367973e97969432071448",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/wins/coinflip_overnight_d3_s4004.wins": "dfc2d5767a89930c61ad558ef9e31ebba0d392d33c05bcc6261339704a5a6c89",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/wins/coinflip_overnight_d5_s4004.wins": "d6100fbb66b5eb8f91e39198f231d1b237c440c5c6f38d320571213cabcfdab6",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/wins/coinflip_overnight_d5_s5005.wins": "57f049748f969737c773d488ca7a9b0ec234bfa78ebab568951952c992e3142a",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/wins/coinflip_overnight_d5_s6006.wins": "0d95a58f418c96243d9841391528757576bc99eb125e5f0de0189ff86e330da2",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/wins/coinflip_overnight_d5_s7007.wins": "cd8ff512065bb8726063359aa355e37b492d124e8618e3a3b7f8aeb25157f74a",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/wins/coinflip_overnight_d3_s30381.wins": "3b93ac2ab32e919034fbcff634e1fdc847b2d989bf6705a49f665312f30b6143",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/wins/coinflip_overnight_d5_s30381.wins": "3b93ac2ab32e919034fbcff634e1fdc847b2d989bf6705a49f665312f30b6143",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/wins/coinflip_overnight_d3_s30101.wins": "7a2785d76d16506abcb811b86d5ef310293b903ff0b17d53879af74ed55ef423",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/wins/coinflip_overnight_d5_s30101.wins": "7a2785d76d16506abcb811b86d5ef310293b903ff0b17d53879af74ed55ef423"
+  },
+  "source_provenance_file_sha256": "3d3cf311bb379fee0eeb6be09aadf3e303d7df16f556dba1ad1f2149472cbd0b",
+  "actual_engine_receipt_sha256": "b3ab17bd1221412a97c2dd7ee57f4231325ae116ae7ec6fbfc2f7a7dbdb3356d",
+  "boundaries": [
+    "All26 per-job summaries complete and unique; all physicalIDs/counts/horizons/FNV/averages exact",
+    "Original cohort files rehashed unchanged after snapshot",
+    "Final827 stillRUNNING, one Hinata d8 job pending; global signature count/after-source proof pending",
+    "No global or subset signature comparison count claimed; no GT accepted; current source and incoming integration gates remain required"
+  ]
+}
