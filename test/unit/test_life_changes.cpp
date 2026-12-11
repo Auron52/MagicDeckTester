@@ -1049,3 +1049,38 @@ TEST_CASE("Resolution exit: unwind restores batch counters without shuffling")
     CHECK(s.players[0].graveyard.size() == 1);
     CHECK(g_concrete_defer == concrete);
 }
+
+
+TEST_CASE("life lock: Athreos payment respects the paying controller after an actual sacrifice")
+{
+    auto& db = CardDatabase::Instance();
+    if (db.Lookup("Platinum Emperion") == nullptr)
+    { db.LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json")); }
+    for (int owner : {0, 1})
+    {
+        for (int locked : {-1, owner, 1 - owner})
+        {
+            CAPTURE(owner);
+            CAPTURE(locked);
+            GameState s;
+            s.active_player_index = 0;
+            s.players[0].life = 20;
+            s.players[1].life = 20;
+            s.deck_has_opp_loss_lifegain = true;
+            AddPermanent(s, "Athreos, God of Passage", 19101, owner);
+            AddPermanent(s, "Exquisite Blood", 19102, owner);
+            if (locked >= 0) { AddPermanent(s, "Platinum Emperion", 19103, locked); }
+            AddPermanent(s, "Ornithopter of Paradise", 19104, owner);
+            SacrificePermanentAt(s, owner, static_cast<int>(s.battlefield.size()) - 1);
+            const bool can_pay = locked != 1 - owner;
+            CHECK(s.players[1 - owner].life == (can_pay ? 17 : 20));
+            CHECK(s.players[owner].life == (can_pay && locked != owner ? 23 : 20));
+            const auto count_copy = [](const std::vector<Card>& cards)
+            { return std::count_if(cards.begin(), cards.end(), [](const Card& c) { return c.m_number == 19104; }); };
+            CHECK(count_copy(s.players[owner].hand) == (can_pay ? 0 : 1));
+            CHECK(count_copy(s.players[owner].graveyard) == (can_pay ? 1 : 0));
+            CHECK(std::none_of(s.battlefield.begin(), s.battlefield.end(),
+                [](const Permanent& p) { return p.card.m_number == 19104; }));
+        }
+    }
+}

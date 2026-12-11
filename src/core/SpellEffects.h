@@ -18598,9 +18598,8 @@ inline void ResolveAthreosDeath(GameState& state, const Card& dead_card, bool de
         const CardDefinition* d = CardDatabase::Instance().LookupCached(source.card);
         if (!d || !d->params.athreos_passage) { continue; }
         const int opponent = 1 - owner;
-        if (state.players[opponent].life > 3)
+        if (state.players[opponent].life > 3 && lifechange::PayNoEvents(state, opponent, 3))
         {
-            state.players[opponent].life -= 3;
             FireOppLifeLossWatchers(state, opponent, 3);   // Exquisite Blood: paying life is losing it
         }
         else
