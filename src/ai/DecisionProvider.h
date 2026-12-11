@@ -5786,6 +5786,13 @@ public:
     // most combat damage first (CombatDamageOf x double strike), then bodies with NO {T} ability of their own (a
     // Battlement's mana, a Tree's exchange stay available), then the lowest m_number.
     virtual void OrderDefenderAttackGrantTargets(const GameState& s, int controller, std::vector<int>& idx) const;
+    // D0/horizon ranking: price a selected, actually applied prefix with its
+    // casts. Opt-in avoids per-subset work for every other provider.
+    virtual bool HasGreedyPrefixValueAdjustment() const { return false; }
+    virtual int GreedyPrefixValueAdjustment(const GameState&, const GameState&,
+                                             const std::vector<Action>&,
+                                             const std::vector<int>&, bool) const { return 0; }
+
     // Candidate value of a committed mana tap. The default preserves the
     // existing bank/Orchard ranking; archetypes may price the phase's spent tap.
     virtual int BankManaTapEval(const GameState&, const Permanent& source,

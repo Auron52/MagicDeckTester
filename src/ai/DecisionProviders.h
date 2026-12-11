@@ -2085,6 +2085,12 @@ public:
 class HinataProvider : public DeckProvider
 {
 public:
+    int BankManaTapEval(const GameState& s, const Permanent& source,
+                       const CardDefinition* def, bool is_pre_combat) const override;
+    bool HasGreedyPrefixValueAdjustment() const override;
+    int GreedyPrefixValueAdjustment(const GameState& before, const GameState& prefix,
+                                     const std::vector<Action>& cands,
+                                     const std::vector<int>& sel, bool is_pre_combat) const override;
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. Test: is combat the ONLY route to the opponent's life, and does nothing in the pool grant haste or untap? See SnowProvider/FungusProvider for the worked shape." }; }
     const char* Name() const override { return "Hinata"; }

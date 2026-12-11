@@ -2505,7 +2505,8 @@ public:
     // fetch whose untapped land pays this main's casts -- see "CRACK-FIRST ROOTS" in TurnSolver.cpp).
     // `floor_num`: only sources numbered above it (one canonical order per set of cracks).
     static Plan SolveUncachedBody(const GameState& state, bool is_pre_combat, const GreedyPermit& permit,
-                                   bool include_orchard_banks = true);
+                                   bool include_orchard_banks = true,
+                                   const GameState* prefix_value_entry = nullptr);
     static Plan SolveCrackFirst(const GameState& state, bool is_pre_combat, const GreedyPermit& permit,
                                 int floor_num);
     // The rollout / d0 Arcanum Wings combat-swap pin (MTG_ROLLOUT_AURA_SWAP, Bruna sweep E): applied

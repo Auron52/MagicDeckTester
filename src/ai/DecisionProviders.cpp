@@ -7037,13 +7037,58 @@ static bool BounceReplayEntersUntapped(const GameState& s, int controller, int i
 
 bool DecisionProvider::BounceUserRuleActive() const { return BounceUserRuleOn(); }
 
+// Temporary measurement arm. Price an Orchard tap with the payoff it discounts:
+// bare taps lose to idle, while a real saved generic mana can justify one. This
+// does not infer savings from mana paid later during the spell's own costs.
+static bool HinataOrchardJointEvalOn()
+{
+    static const bool on = EnvOn("MTG_HINATA_ORCHARD_JOINT_EVAL"); // DEFAULT OFF; A/B only
+    return heurarm::Flag(heurarm::HINATA_ORCHARD_JOINT_EVAL, on);
+}
+
+int HinataProvider::BankManaTapEval(const GameState& s, const Permanent& source,
+                                   const CardDefinition* def, bool is_pre_combat) const
+{
+    if (HinataOrchardJointEvalOn() && def != nullptr && def->params.taps_spawn_opp_token)
+    { return -1; }
+    return DeckProvider::BankManaTapEval(s, source, def, is_pre_combat);
+}
+
+bool HinataProvider::HasGreedyPrefixValueAdjustment() const { return HinataOrchardJointEvalOn(); }
+
+int HinataProvider::GreedyPrefixValueAdjustment(const GameState& before, const GameState& prefix,
+                                                const std::vector<Action>& cands,
+                                                const std::vector<int>& sel, bool) const
+{
+    if (!HinataOrchardJointEvalOn() || !HinataInPlay(before)) { return 0; }
+    int saved = 0;
+    for (int j : sel)
+    {
+        const Action& a = cands[static_cast<std::size_t>(j)];
+        const CardDefinition* d = a.def;
+        if (a.kind != Action::Kind::CastFromHand || d == nullptr || !d->params.damage_equals_top_mv
+            || a.free_cast || a.alt_cost || a.evoke || a.emerge || a.awaken || a.face_down != 0)
+        { continue; }
+        // Actual locked-cost readers, including this variant's declared own
+        // targets. Once generic reaches zero a second tap earns no credit.
+        const auto generic = [&](const GameState& board)
+        {
+            const ManaCost cost = EffectiveSpellCost(*d, board, a.splice_count + 1);
+            return std::max(0, cost.generic
+                - SoulfireOwnTargetDiscount(*d, board, board.active_player_index, a.soulfire_own_targets));
+        };
+        saved += std::max(0, generic(before) - generic(prefix));
+    }
+    return 2 * saved;
+}
+
 // Hinata carries its own rule (MTG_HINATA_BOUNCE_RULE), so it is live here whatever the base default.
 bool HinataProvider::CollectedActionAllowed(const GameState&, const Action& a, bool) const
 {
     // This deck normally taps Orchard while paying for its X spells. An empty
     // pre-tap for a Spirit crowds out the searched cantrip/payoff plans at its
     // shipped budget. The viewer and unpruned search retain every legal face.
-    if (DecisionUnpruned()) { return true; }
+    if (DecisionUnpruned() || HinataOrchardJointEvalOn()) { return true; }
     // MTG_HINATA_ORCHARD_TAP_PRUNE (DEFAULT ON; =0 lifts the prune, measurement arm). A provider prune, the USER's
     // call: since MTG_ORCHARD_PRECAST_TAP the offered tap runs BEFORE the plan's casts, so its Spirit is a target
     // when they are cast (one more {1} of Hinata's discount), which the pre-cast-tap-less prune was measured without.

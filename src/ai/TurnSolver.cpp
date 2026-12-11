@@ -69707,7 +69707,7 @@ TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre
         [&](const GameState& prefix_board, const std::vector<Action>& prefix)
         {
             Plan tail = SolveUncachedBody(prefix_board, is_pre_combat, permit,
-                                           /*include_orchard_banks=*/false);
+                                           /*include_orchard_banks=*/false, &state);
             AttachCollectedOrchardPrefix(tail, prefix_board, prefix);
             if ((tail.wins_this_turn && !best.wins_this_turn)
                 || (tail.wins_this_turn == best.wins_this_turn && tail.value > best.value))
@@ -69745,7 +69745,8 @@ TurnSolver::Plan TurnSolver::SolveCrackFirst(const GameState& state, bool is_pre
 }
 
 TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_pre_combat,
-                                            const GreedyPermit& permit, bool include_orchard_banks)
+                                            const GreedyPermit& permit, bool include_orchard_banks,
+                                            const GameState* prefix_value_entry)
 {
     (void)permit;   // the permit's constructor already enforced the claim
     struct GreedyNest { GreedyNest() { ++g_greedy_solve_nest; } ~GreedyNest() { --g_greedy_solve_nest; } } _gn;
@@ -70082,6 +70083,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
     // cast list entirely, staying byte-identical to the old "all addends 0" path.
     const DecisionProvider& provider = ResolveProvider(state);
     const bool has_extra_lethal = provider.HasExtraLethalModel();
+    const bool has_greedy_prefix_value = provider.HasGreedyPrefixValueAdjustment();
     const bool selected_prefix_rule = !HumanPlayActive() && provider.RestrictsSelectedPrefixActions();
     const bool any_orchard_precast = !HumanPlayActive()
         && std::any_of(cands.begin(), cands.end(), TurnSolver::IsOrchardPreCastTap);
@@ -71641,6 +71643,15 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                 const int nb = static_cast<int>(sac_victim_prefix.size()) - 1;
                 total_eval -= sac_victim_prefix[static_cast<std::size_t>(std::min(nb, sacs))];
             }
+        }
+        if (!wins && has_greedy_prefix_value && (prefix_value_entry != nullptr || selected_prefix.HasTaps()))
+        {
+            if (!selected_prefix.Prepare()) { return; }
+            // An owned prefix is already in state, so its origin must survive
+            // the tail collector. Flat legacy subsets instead prepare it here.
+            total_eval += provider.GreedyPrefixValueAdjustment(
+                prefix_value_entry != nullptr ? *prefix_value_entry : state,
+                selected_prefix.Board(), cands, sel, is_pre_combat);
         }
         int rank_value = total_eval;
         if (ev && !wins)

@@ -3792,3 +3792,123 @@ TEST_CASE("Orchard prefix admission: a required fetch remains before the bank an
     }
     CHECK(found);
 }
+
+
+namespace
+{
+struct HinataOrchardJointArm
+{
+    std::int8_t saved = heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL];
+    HinataOrchardJointArm() { heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL] = 1; }
+    ~HinataOrchardJointArm() { heurarm::t_arm[heurarm::HINATA_ORCHARD_JOINT_EVAL] = saved; }
+};
+GameState HinataOrchardJointBoard()
+{
+    static const HinataProvider provider;
+    GameState s = ArmedState();
+    s.m_provider = &provider;
+    s.phase = Phase::PreCombatMain;
+    s.uses_second_main = true;
+    s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Reflecting Pool", 19001);
+    PutRfx(s, "Forbidden Orchard", 19002);
+    PutRfx(s, "Ornithopter of Paradise", 19003);
+    PutRfx(s, "Reflecting Pool", 19004);
+    PutRfx(s, "Hinata, Dawn-Crowned", 19005);
+    PutRfx(s, "Forbidden Orchard", 19006);
+    TokenRfx(s, 19010, 1, 3, 3, "Creature");
+    TokenRfx(s, 19011, 1, 1, 1, "Spirit");
+    TokenRfx(s, 19012, 1, 1, 1, "Spirit");
+    for (int i = 0; i < 16; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 19100 + i; s.players[0].library.push_back(c); }
+    return s;
+}
+int JointOrchardBanks(const TurnSolver::Plan& p)
+{
+    return static_cast<int>(std::count_if(p.actions.begin(), p.actions.end(), TurnSolver::IsOrchardPreCastTap));
+}
+}
+
+TEST_CASE("Hinata Orchard joint ranking: actual discounted Soulfire retains two continuation mana")
+{
+    const HinataOrchardJointArm arm;
+    const GameState initial = []
+    {
+        GameState s = HinataOrchardJointBoard();
+        HandRfx(s, "Soulfire Eruption", 19020);
+        return s;
+    }();
+    REQUIRE(EffectiveSpellCost(DefRfx("Soulfire Eruption"), initial).generic == 1);
+    const auto p = TurnSolver::SolveUncached(initial, true,
+        TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, 0));
+    REQUIRE(CastsRfx(p, "Soulfire Eruption"));
+    CHECK(JointOrchardBanks(p) == 1); // another tap cannot reduce below RRR
+    GameState roll = initial;
+    TurnSolver::ApplyPlan(roll, p, true);
+    CHECK(GyCount(roll, 0, "Soulfire Eruption") == 1);
+    CHECK(AvailableManaPool(roll).Total() >= 2);
+    GameState actual = initial;
+    AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+    MtgTestSeam::CommitPhasePlan(eng, p, true);
+    eng.TakeTurn(actual, true, ResolveStackRfx);
+    CHECK(GyCount(actual, 0, "Soulfire Eruption") == 1);
+    CHECK(AvailableManaPool(actual).Total() >= 2);
+    CHECK(actual.players[1].life == roll.players[1].life);
+}
+
+TEST_CASE("Hinata Orchard joint ranking: bare taps do not spend next-phase mana")
+{
+    const HinataOrchardJointArm arm;
+    GameState s = HinataOrchardJointBoard();
+    const auto p = TurnSolver::SolveUncached(s, true,
+        TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, 0));
+    CHECK(JointOrchardBanks(p) == 0);
+    TurnSolver::ApplyPlan(s, p, true);
+    CHECK(AvailableManaPool(s).Total() == 5);
+}
+
+TEST_CASE("Hinata Orchard joint ranking: no redundant prefix after the discount is saturated")
+{
+    const HinataOrchardJointArm arm;
+    GameState s = HinataOrchardJointBoard();
+    TokenRfx(s, 19013, 1, 1, 1, "Spirit");
+    HandRfx(s, "Soulfire Eruption", 19020);
+    REQUIRE(EffectiveSpellCost(DefRfx("Soulfire Eruption"), s).generic == 0);
+    const auto p = TurnSolver::SolveUncached(s, true,
+        TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, 0));
+    REQUIRE(CastsRfx(p, "Soulfire Eruption"));
+    CHECK(JointOrchardBanks(p) == 0);
+}
+
+TEST_CASE("Hinata Orchard prefix affordability: new Spirit enables pinned own-target-zero Soulfire")
+{
+    const HinataOrchardJointArm arm;
+    GameState initial = HinataOrchardJointBoard();
+    initial.battlefield.erase(std::remove_if(initial.battlefield.begin(), initial.battlefield.end(),
+        [](const Permanent& q) { return q.card.m_number == 19001 || q.card.m_number == 19003; }),
+        initial.battlefield.end()); // two Orchards and one Reflecting Pool: three actual mana
+    HandRfx(initial, "Soulfire Eruption", 19020);
+    REQUIRE(AvailableManaPool(initial).Total() == 3);
+    REQUIRE(EffectiveSpellCost(DefRfx("Soulfire Eruption"), initial).generic == 1);
+    bool found = false;
+    for (const auto& p : TurnSolver::EnumerateMainPlans(initial, true))
+    {
+        if (JointOrchardBanks(p) != 1) { continue; }
+        const auto cast = std::find_if(p.actions.begin(), p.actions.end(), [](const Action& a)
+            { return a.kind == Action::Kind::CastFromHand && a.card_name == "Soulfire Eruption"
+                  && a.soulfire_own_targets == 0; });
+        if (cast == p.actions.end()) { continue; }
+        GameState roll = initial;
+        TurnSolver::ApplyPlan(roll, p, true);
+        if (GyCount(roll, 0, "Soulfire Eruption") != 1) { continue; }
+        GameState actual = initial;
+        AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+        MtgTestSeam::CommitPhasePlan(eng, p, true);
+        eng.TakeTurn(actual, true, ResolveStackRfx);
+        REQUIRE(GyCount(actual, 0, "Soulfire Eruption") == 1);
+        CHECK(Find(actual, 19005) != nullptr); // the declared variant did not target Hinata
+        found = true;
+        break;
+    }
+    CHECK(found);
+}
