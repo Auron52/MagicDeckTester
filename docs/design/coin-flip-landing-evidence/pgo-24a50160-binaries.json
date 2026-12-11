@@ -1,0 +1,10 @@
+{
+  "source_tree": "24a50160031bf80ac78a1d76aec496159cbafc8e",
+  "commit": "350a4e24514de4c30d13e1e4a8c2c1cd5e99b456",
+  "files": {
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/hinata-final-pgo-24a50160/frozen-pgo/mtg": "3d71bcccf6bf177e2d6bffadd10e3279b9e000a80e06248e5a554ed564f7ed01",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/hinata-final-pgo-24a50160/frozen-pgo/TRAINED_ON": "b6a97e21a79e74f0dcb89886c8424b0d996d09bf79eb8308df2f7db222c5379f",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/hinata-final-pgo-24a50160/frozen-pgo/mtg-analyze": "9ee408fa6a636b25753bdd0640bc5d9197f32d4c3944a771ee6342f02692da67",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/hinata-final-pgo-24a50160/frozen-pgo/SRC_TREE": "f961aefb0ac5ec6114b88791787f4fa1d9705d521cf24018358db94de276e879"
+  }
+}

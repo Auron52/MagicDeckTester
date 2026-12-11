@@ -37,7 +37,7 @@ for name in git('ls-tree', '-r', '--name-only', 'dd89a4a10', '--', 'decks/Hinata
     inputs[name] = sha(expected)
 profile = json.loads((w / 'decks/Hinata/Hinata.profile.json').read_text())
 value = json.loads((w / 'decks/Hinata/Hinata.value.json').read_text())
-assert not profile.get('keep_table_alias')
+assert not profile.get('keep_table_alias') and not profile.get('mulligan',{}).get('keep_table_alias')
 assert value['value_play']['ladder'] == 'emulated'
 assert value['value_play'].get('sampled_gate', 0) == 0
 assert 'sparse_aspiration' not in value['value_play']
@@ -81,9 +81,9 @@ assert possible == len(seen) == 431144
 assert table['max_mull'] == 6 and table['bottoming_enabled'] is True
 capture = json.loads((p / 'baseline-runtime-environment.json').read_text())
 env = capture['environment']
-assert not {'MTG_EXHAUSTIVE_PROFILE', 'MTG_EXHAUSTIVE_BOTTOM', 'MTG_BP_SCRATCH_KEEP'} & set(env)
+assert not {'MTG_EXHAUSTIVE_PROFILE', 'MTG_EXHAUSTIVE_BOTTOM', 'MTG_BP_SCRATCH_KEEP', 'MTG_VALUE_PROFILE'} & set(env)
 defaults = (w / 'src/ai/data/heuristic_defaults.env').read_text()
-assert not any(line.startswith(k + '=') for k in ('MTG_EXHAUSTIVE_PROFILE', 'MTG_EXHAUSTIVE_BOTTOM', 'MTG_BP_SCRATCH_KEEP') for line in defaults.splitlines())
+assert not any(line.startswith(k + '=') for k in ('MTG_EXHAUSTIVE_PROFILE', 'MTG_EXHAUSTIVE_BOTTOM', 'MTG_BP_SCRATCH_KEEP', 'MTG_VALUE_PROFILE') for line in defaults.splitlines())
 paired = json.loads((study / 'grouped-manifest.json').read_text())['jobs']
 assert len(paired) == 52
 for job in paired:

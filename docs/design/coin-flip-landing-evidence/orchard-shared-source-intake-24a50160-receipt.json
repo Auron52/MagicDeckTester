@@ -1,0 +1,99 @@
+{
+  "status": "PASS narrowly conditioned normal complete-table Orchard deck source/input equivalence; not new runtime",
+  "baseline_source": "f66eeff4c60ce409358aa0d96ffb418ef6df233b",
+  "new_source": "24a50160031bf80ac78a1d76aec496159cbafc8e",
+  "decks": [
+    {
+      "deck": "Creature Giving",
+      "possible_compositions": 445044,
+      "valid_bottom_rows": 6230616,
+      "table_sha256": "ee36f85ac80fa9eb67aff04010cb0670d2b3fd4bd3c38a65551b5f0362e719ec",
+      "job_count": 752,
+      "jobs_sha256": "efe9bbeeca5c9944d610f0067ea3a25cff83da3bdc6d2e945f3f1e5bedf865b4",
+      "inputs": {
+        "decks/Creature Giving/Creature Giving.cod": "8408efb7318bed99fbccc06fdcfa75f95fd24777348f8410c36aa50b429b903b",
+        "decks/Creature Giving/Creature Giving.keepmodel.exhaustive.profile.json.gz": "ee36f85ac80fa9eb67aff04010cb0670d2b3fd4bd3c38a65551b5f0362e719ec",
+        "decks/Creature Giving/Creature Giving.keepmodel.exhaustive.raw.json.gz": "bd4a944f496e9210910c3a8e0138df14045f483357f5037e4ad7ea1823611884",
+        "decks/Creature Giving/Creature Giving.profile.json": "452efee5b48a0cacf943880e0761fb9a2232133ff0aaf6369c074c14f053da6a",
+        "decks/Creature Giving/Creature Giving.value.DISABLED.json": "1e76167c94a2cef83b140d076f2736d0798c32989a9f29c2cd0b0c4eeac95de2",
+        "decks/Creature Giving/Creature Giving.value.json": "17998c3fcd91858c821910c291cd530389a1aa5b65a184a9c828550f6501392b"
+      },
+      "ladder": "escalation"
+    },
+    {
+      "deck": "Stuffy Doll",
+      "possible_compositions": 202082,
+      "valid_bottom_rows": 2829148,
+      "table_sha256": "541e082420ee6967927b9116e524f52fc2f497f741d49e8dc9f0bbcda0e655b7",
+      "job_count": 26,
+      "jobs_sha256": "10b1b99d731ddf34550221143bcbcccb32dc70b1b752b83bc5795210f7825755",
+      "inputs": {
+        "decks/Stuffy Doll/Stuffy Doll.buckets.json": "7a5f497f8a6b28d49ff717d38041eff0327c7cdfc0461c45ae83882362bdb019",
+        "decks/Stuffy Doll/Stuffy Doll.cod": "f8d3869a33814ce0c7677a2335bf1b877476dd81bbf8690fe7df071fea28a48d",
+        "decks/Stuffy Doll/Stuffy Doll.keepmodel.exhaustive.profile.json.gz": "541e082420ee6967927b9116e524f52fc2f497f741d49e8dc9f0bbcda0e655b7",
+        "decks/Stuffy Doll/Stuffy Doll.keepmodel.exhaustive.raw.json.gz": "df5774e88bdc5130193914cbb7e26fd07f23b317c75749d90783f06d2a4f04f3",
+        "decks/Stuffy Doll/Stuffy Doll.profile.json": "7c6ba907f18ebc2df60c43279a45c56abdd2f613ce03a57b0da57a423bfde03d",
+        "decks/Stuffy Doll/Stuffy Doll.value.json": "e80ca3a9094368933bc10293f85e171016276717418dbf01cce69449d7d97e08"
+      },
+      "ladder": "single"
+    },
+    {
+      "deck": "Maze's End",
+      "possible_compositions": 471964,
+      "valid_bottom_rows": 6607496,
+      "table_sha256": "02347902addf6b9fc8add8266571a6458f40fb51e3743acef94c265f469caeb4",
+      "job_count": 4,
+      "jobs_sha256": "e929d5a48d89c75d033bfb6945715dcd204f99c1aeb61f08b471e6343ca5e6b3",
+      "inputs": {
+        "decks/Maze's End/Maze's End.buckets.json": "15335612293f5525683e2a6e5a7c165ec15875d29f46441d005203714f4cad70",
+        "decks/Maze's End/Maze's End.cod": "e0fc6e919b8cf9dcf6fee620df87b34141ef41c1f3cd8e773721312d176a92cd",
+        "decks/Maze's End/Maze's End.keepmodel.exhaustive.profile.json.gz": "02347902addf6b9fc8add8266571a6458f40fb51e3743acef94c265f469caeb4",
+        "decks/Maze's End/Maze's End.keepmodel.exhaustive.raw.json.gz": "d4e45c7f189ed67f6bfbb2284f50efc819374c2fa792576af96452c16fe7b513",
+        "decks/Maze's End/Maze's End.profile.json": "3db052d1d6dc98832d1755d936b3495c51a2d28b8629f67f059c988e4180a79d",
+        "decks/Maze's End/Maze's End.value.DISABLED.json": "61c8f58854734cad37531d702a005277cf123e163b97961841e6ae3a6015d282",
+        "decks/Maze's End/Maze's End.value.json": "2ee0ec5e9c05eb0f6bfe4691722f867e49d848069cf0b84bb60287295cc13820"
+      },
+      "ladder": "sparse"
+    }
+  ],
+  "unchanged_files": {
+    "src/ai/DecisionProvider.h": "992e8e4b78dc323fbb72f3eab82ffa46c0592e545cb65b06b93e660eb4969198",
+    "src/ai/DecisionProviders.h": "2cba33ee60b0962d9cf8e759bbd7a51e742b253917517bcabe0bb5ba145d0936",
+    "src/ai/ExhaustiveKeepPolicy.h": "ed36d31e5f6b7f9a6450b641bc33ce6aa8759c11ee6e35528205d14b8a022326",
+    "src/ai/KeepTable.h": "34bbf8e9ed48df3551be7774ef07d96d02aac6bed48f3c3bcc673f6cba0d03fe",
+    "src/runner/BatchRunner.cpp": "ad01b318580d1ad4ab1dc9f9391a05275c92b7b2f7ed38da329b9b77cf88a09e"
+  },
+  "unchanged_functions": {
+    "bool AIEngine::KeepHand(": "c01325c59f9742b9ee6cf7e2270abfb0c7198a7623a2b6f2366d93e9314a9a63",
+    "void AIEngine::BottomCards(": "e8a7e18510b0b22cae0c96405b24ce42c2f00e0c621a5460d9430f8f1520c393",
+    "inline void AttachExhaustiveSidecar(": "72884a82bb5f57ff08125380ca12d3d5c4749effcd8c005571738b2a020d68d9"
+  },
+  "environment": {
+    "captured_utc": "2026-12-11T17:04:58.898728+00:00",
+    "pid": 2553863,
+    "environment": {
+      "MTG_PLAN_SIG_FAST_VERIFY": "1",
+      "MTG_RFX_VERIFY": "1",
+      "MTG_FLAG_NONCONV": "1",
+      "MTG_FD_ORACLE": "1",
+      "MTG_RSS_CAP_GB": "16",
+      "MTG_HINATA_ORCHARD_JOINT_EVAL": "0"
+    },
+    "limits": "Only MTG variables captured; validates no exhaustive-disable override in this actual main process."
+  },
+  "reasoning": [
+    "All three providers inherit pure default Undecided KeepFloor. Complete tables return from BottomCards before trial rollouts, so added postclear sees empty caches; generation stamps scope caches, not ordering/keys, scratchkeep OFF.",
+    "Sparse aspiration new field defaults true in struct/loader; no override. Maze sparse gate4 previously hard-enabled aspiration; other ladders not sparse. Reinit comparison true-to-true cannot change path.",
+    "value_source is actual base profile path, contains no _pbc; the opt-in sparse cache-price diagnostic cannot execute.",
+    "Provider delta is confined to Hinata; legacy-only signature mirror changes are closed-card-pool unreachable."
+  ],
+  "allowed": "Only complete actual f66 normal autonomous same-job CGDotH/Stuffy/Maze outcome/digest/unit streams, preserving actual old source/binary metadata. Every carried output still requires physical-ID and summary/FNV checks. Timing remains historical.",
+  "limits": "No Coin carry, no candidate1 quality carry, no external chooser carry, no profile path/override changes, no CPU/wall equivalence, no detector/global/GT/guard-waiver/adoption claim.",
+  "dependency_sha256": {
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/orchard-shared-source-intake-24a50160/verify.py": "f71a40e8218f6791103872c448eee22c1148e6f1f53777c51c6498c7496ae42d",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/orchard-shared-source-intake-24a50160/table.py": "c96422f942119370fc16220e38729d55b02aea5fefc1e3a45413d6f34f722eb8",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/hinata-shared-source-intake-24a50160/receipt.json": "7328aa881bf1cde513f15058a0b3eb08041abed0c19e1a2b929fa727e1c98291",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/hinata-nonhinata-equivalence-d98ed1f3/receipt.json": "db15c1b0fe3686c7a95efd0f4f692a86bef24f0942bec5be09f047fa6766c216",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/hinata-red-quality-v8/manifest.json": "86ddce7d591f4c3ff53f660194ae18814819499b53019ddbe7bbc0feb5ab9f0d"
+  }
+}
