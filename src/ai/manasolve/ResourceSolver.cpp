@@ -1819,7 +1819,15 @@ void LineFacts(const LineQuery& q, std::vector<char>& let)
         const Step& st = q.steps[i];
         if (st.kind != StepKind::Land || st.def == nullptr) { continue; }
         const CardDefinition* ld = st.pins.fetch_target.empty() ? st.def : CardDatabase::Instance().Lookup(st.pins.fetch_target);
-        if (ld != nullptr) { let[i] = LandWouldEnterTapped(s, *ld) ? 1 : 0; }
+        if (ld != nullptr)
+        {
+            // The generic predicate prices the ordinary entry. A declared rad
+            // mode additionally chooses to enter tapped; it cannot supply mana
+            // until an untap. Blood Sun removes that optional replacement.
+            const bool chosen_tapped = st.pins.rad_mode > 0 && ld->params.etb_optional_tapped_rad > 0
+                && !LandNonManaAbilitiesSuppressed(s);
+            let[i] = chosen_tapped || LandWouldEnterTapped(s, *ld) ? 1 : 0;
+        }
     }
 }
 // The line half of the key, in three parts so augment's fast probe (ResourceAugmentMemoProbe) can assemble the same
@@ -1872,6 +1880,8 @@ void StepKey(const GameState& s, const Step& st, char let, std::string& k)
         KeyInt(k, -13);
     }
     KeyStr(k, p.fetch_target); KeyStr(k, p.land_face); KeyInt(k, let);
+    if (st.kind == StepKind::Land && st.def != nullptr && st.def->params.etb_optional_tapped_rad > 0)
+    { KeyInt(k, p.rad_mode); }
     KeyInt(k, HandNumber(s, st));   // the certificate names in-line cards by number: part of the answer
     if (st.action.kind == Action::Kind::CastFromGraveyard)
     {

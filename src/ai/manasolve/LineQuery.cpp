@@ -227,6 +227,7 @@ Step MakeStep(const GameState& state, const Action& a, int index)
     p.source_id       = a.sac_source_id;
     p.victim_id       = a.sac_victim_id;
     p.sacrifice_land  = a.sacrifice_land;
+    if (st.kind == StepKind::Land) { p.rad_mode = a.land_rad_mode; }
     if      (a.free_cast)      { p.alt = AltCost::FreeCast; }
     else if (a.evoke)          { p.alt = AltCost::Evoke; }
     else if (a.emerge)         { p.alt = AltCost::Emerge; }
@@ -271,6 +272,7 @@ Step MakeLandStep(const TurnSolver::Plan& plan)
     p.land_from_top      = plan.land_from_top;
     p.land_slot          = plan.land_slot;
     p.bounce_choice      = plan.bounce_choice;
+    p.rad_mode           = plan.rad_mode;
     p.karoo              = st.def != nullptr && st.def->params.etb_bounce_land;
     return st;
 }

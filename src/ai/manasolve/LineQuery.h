@@ -87,6 +87,7 @@ struct Pins
     bool land_from_top  = false;
     int  land_slot      = 0;       // Plan::land_slot (0 first, -1 after the casts, k >= 1 after the k-th watcher, <= -2 Karoo)
     int  bounce_choice  = -1;      // Plan::bounce_choice (a Karoo's returned land)
+    int  rad_mode       = -1;      // chosen optional entry mode, from Plan or an explicit PlayLand action
     bool karoo          = false;   // etb_bounce_land
 };
 

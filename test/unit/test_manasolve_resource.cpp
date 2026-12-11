@@ -343,6 +343,67 @@ TEST_CASE("mana prototype life: prefix gains, repeated taps and budget exhaustio
     }
 }
 
+TEST_CASE("resource solver: a chosen rad entry mode controls the land's first tap")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    auto query = [](const GameState& state, int mode)
+    {
+        TurnSolver::Plan plan;
+        plan.land_decided = plan.searched_order = true;
+        plan.dig_choice = 0;
+        plan.land_to_play = "Mariposa Military Base";
+        plan.rad_mode = mode;
+        plan.actions.push_back(Cast(state, "Sol Ring"));
+        auto q = manasolve::LineQueryFromPlan(state, plan, true);
+        q.order = manasolve::OrderPolicy::Fixed;
+        return q;
+    };
+    auto solver = manasolve::MakeSolver("resource");
+    {
+        GameState state = Board({}, { "Mariposa Military Base", "Sol Ring" });
+        manasolve::ResourceMemoClear();
+        const auto open = query(state, 0);
+        auto funded = manasolve::SolveChecked(*solver, open);
+        REQUIRE(funded.kind == manasolve::Verdict::Payable);
+        CHECK(manasolve::CheckCompleteCertificate(open, funded.cert));
+        const std::string open_key = manasolve::ResourceLastModelKey();
+        const auto tapped = query(state, 1);
+        const auto refused = manasolve::SolveChecked(*solver, tapped);
+        CHECK(refused.kind != manasolve::Verdict::Payable);
+        CHECK(manasolve::ResourceLastModelKey() != open_key);
+        auto again = manasolve::SolveChecked(*solver, open);
+        CHECK(again.kind == manasolve::Verdict::Payable);
+        CHECK(manasolve::CheckCertificate(open, again.cert).ok());
+    }
+    SUBCASE("ability loss removes the optional entry replacement")
+    {
+        GameState state = Board({ "Blood Sun" }, { "Mariposa Military Base", "Sol Ring" });
+        state.deck_has_land_ability_loss = true;
+        const auto q = query(state, 1);
+        auto funded = manasolve::SolveChecked(*solver, q);
+        REQUIRE(funded.kind == manasolve::Verdict::Payable);
+        CHECK(manasolve::CheckCompleteCertificate(q, funded.cert));
+    }
+    SUBCASE("a declared untap can return the tapped entrant later in the line")
+    {
+        GameState state = Board({ "Yavimaya Coast", "Wild Growth" },
+                                { "Mariposa Military Base", "Cloud of Faeries", "Sol Ring" });
+        state.battlefield[1].aura_attached_to = 1;
+        TurnSolver::Plan plan;
+        plan.land_decided = plan.searched_order = true;
+        plan.land_to_play = "Mariposa Military Base";
+        plan.rad_mode = 1;
+        plan.dig_choice = 0;
+        plan.actions = { Cast(state, "Cloud of Faeries"), Cast(state, "Sol Ring") };
+        auto q = manasolve::LineQueryFromPlan(state, plan, true);
+        q.order = manasolve::OrderPolicy::Fixed;
+        auto funded = manasolve::SolveChecked(*solver, q);
+        REQUIRE(funded.kind == manasolve::Verdict::Payable);
+        CHECK(manasolve::CheckCompleteCertificate(q, funded.cert));
+    }
+}
+
 TEST_CASE("mana live life: repair a conflicting certificate without changing cast order")
 {
     EnsureCards();
