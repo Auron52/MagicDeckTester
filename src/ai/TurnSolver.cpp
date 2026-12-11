@@ -91724,14 +91724,15 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
         if (edef->params.cumulative_upkeep_cost.has_value()) { ++p.age_counters; }
         // Pay-vs-decline: the provider's judgement (PayEchoToKeep) inverted where the searched pin says so
         // -- the SAME function the executor (AIEngine::ResolveEchoUpkeep) uses on the same ordinal, so
-        // autonomous play and this rollout stay in lockstep. TapForCostDirect still gates on real
+        // autonomous play and this rollout stay in lockstep. The shared payer still gates on real
         // affordability (returns false if it cannot pay), so an unaffordable keep sacrifices.
         bool kept = false;
         NoteEchoUncoveredSearch(state, p, echo_ord, echo_pin);
         if (EchoUpkeepWantsPay(state, p, echo_ord++, echo_pin))
         {
             // Pay the echo to keep the body (taps real lands -> unavailable for this turn's plays).
-            kept = TapForCostDirect(state, UpkeepSacUnlessPayCost(state, *edef, p), /*for_creature=*/false);
+            kept = TapForExpiringUpkeepCost(state, UpkeepSacUnlessPayCost(state, *edef, p),
+                                            nullptr, /*honor_legacy_cco=*/true);
         }
         if (kept) { ++i; continue; }
         // Declined or unaffordable -> sacrifice; fire OnCreatureDies (Mogg's death token, etc.).

@@ -18833,6 +18833,92 @@ static bool TapForCostSharedImpl(GameState& state, const ManaCost& cost_in, bool
                                 honor_legacy_cco);
 }
 
+// An upkeep payment's float expires before the draw/main phase. The generic payer can tap a basic
+// land before a Karoo for {2}, leaving one Karoo mana floating; at the upkeep boundary that float
+// vanishes and the extra basic tap can strand a same-turn spell (Donate s650004 T5). Trial the
+// ordinary payment and replace it only when the Karoo is ALREADY among its taps, its own bundle
+// pays the entire bill, and every tap saved is a basic land. After the boundary this is a strict
+// subset of the ordinary taps, with no lost float or colour option. Both executor and rollout call
+// this shared entry for the upkeep obligation, preserving their payment lockstep.
+bool TapForExpiringUpkeepCost(GameState& state, const ManaCost& cost,
+                             ManaPool* available, bool honor_legacy_cco)
+{
+    static const bool exact = EnvOn("MTG_UPKEEP_KAROO_EXACT", true)
+                           && !EnvOn("MTG_LEGACY_UPKEEP_KAROO_EXACT"); // DEFAULT ON; =0 disables
+    if (!exact || std::strcmp(ResolveProvider(state).Name(), "Donate") != 0
+        || !UpkeepFloatClearEnabled() || cost.generic != 2 || cost.ManaValue() != 2
+        || state.floating_mana.Total() != 0)
+    { return TapForCostShared(state, cost, /*for_creature=*/false, available, honor_legacy_cco); }
+
+    int karoo = -1;
+    for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
+    {
+        const Permanent& p = state.battlefield[static_cast<std::size_t>(i)];
+        if (p.controller_index != state.active_player_index || p.tapped || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.etb_bounce_land && d->params.produces_amount == 2
+            && d->params.produces.size() == 2 && EffectiveTapSelfDamage(state, *d) == 0
+            && d->params.tap_opponent_lifegain == 0 && !LandTypeChangedToIsland(state, p))
+        { karoo = i; break; }
+    }
+    if (karoo < 0)
+    { return TapForCostShared(state, cost, /*for_creature=*/false, available, honor_legacy_cco); }
+
+    GameState ordinary = state;
+    ManaPool ordinary_av = available != nullptr ? *available : ManaPool{};
+    bool ordinary_paid;
+    {
+        const RevealLogPause quiet;
+        ordinary_paid = TapForCostShared(ordinary, cost, /*for_creature=*/false,
+                                        available != nullptr ? &ordinary_av : nullptr, honor_legacy_cco);
+    }
+    if (!ordinary_paid || ordinary.battlefield.size() != state.battlefield.size()
+        || !ordinary.battlefield[static_cast<std::size_t>(karoo)].tapped)
+    { return TapForCostShared(state, cost, /*for_creature=*/false, available, honor_legacy_cco); }
+    int saved = 0;
+    for (std::size_t i = 0; i < state.battlefield.size(); ++i)
+    {
+        if (static_cast<int>(i) == karoo || state.battlefield[i].tapped || !ordinary.battlefield[i].tapped)
+        { continue; }
+        if (!state.battlefield[i].card.HasSupertype(Supertype::Basic))
+        { return TapForCostShared(state, cost, /*for_creature=*/false, available, honor_legacy_cco); }
+        ++saved;
+    }
+    if (saved == 0)
+    { return TapForCostShared(state, cost, /*for_creature=*/false, available, honor_legacy_cco); }
+
+    const Permanent& source = state.battlefield[static_cast<std::size_t>(karoo)];
+    TurnSolver::PreTap tap;
+    tap.name = source.card.m_name.str();
+    tap.num = source.card.m_number;
+    const CardDefinition* source_def = CardDatabase::Instance().LookupCached(source.card);
+    tap.color = static_cast<int>(source_def->params.produces.front());
+    GameState trial = state;
+    ManaPool trial_av = available != nullptr ? *available : ManaPool{};
+    bool trial_paid = false;
+    {
+        const RevealLogPause quiet;
+        trial_paid = ApplyEnginePreTap(trial, tap).empty()
+                  && TapForCostShared(trial, cost, /*for_creature=*/false,
+                                      available != nullptr ? &trial_av : nullptr, honor_legacy_cco);
+    }
+    if (!trial_paid || trial.battlefield.size() != state.battlefield.size())
+    { return TapForCostShared(state, cost, /*for_creature=*/false, available, honor_legacy_cco); }
+    for (std::size_t i = 0; i < state.battlefield.size(); ++i)
+    {
+        if (static_cast<int>(i) != karoo && !state.battlefield[i].tapped && trial.battlefield[i].tapped)
+        { return TapForCostShared(state, cost, /*for_creature=*/false, available, honor_legacy_cco); }
+    }
+    GameState before = state;
+    const ManaPool before_av = available != nullptr ? *available : ManaPool{};
+    if (ApplyEnginePreTap(state, tap).empty()
+        && TapForCostShared(state, cost, /*for_creature=*/false, available, honor_legacy_cco))
+    { return true; }
+    state = before;
+    if (available != nullptr) { *available = before_av; }
+    return TapForCostShared(state, cost, /*for_creature=*/false, available, honor_legacy_cco);
+}
+
 // (AnimateLandsShared / ActivateTapTokensShared -- the greedy post-cast mana sinks -- DELETED
 // 2026-09-30, USER HARD RULE docs/design/no-greedy-in-search-window.md. Mutavault's animate and the
 // tap-token abilities are enumerated plan actions (Action::Kind::AnimateLand / TapForTokenPay) for

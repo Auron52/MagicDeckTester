@@ -1466,6 +1466,10 @@ bool OracleOptionConsumesEarlyCrackPin(const GameState& state, const std::vector
 // through ApplyHumanPreTap made a commit with no pre-taps print hundreds of them once MTG_PAY_REFINE went
 // default ON (c1d71aab0). Same legality, same taps, same return value: only the stderr line differs.
 std::string ApplyEnginePreTap(GameState& state, const TurnSolver::PreTap& t);
+// Upkeep mana expires before the main phase. Prefer a single Karoo tap for an exact {2}
+// obligation when the ordinary payer taps that Karoo plus a basic land.
+bool TapForExpiringUpkeepCost(GameState& state, const ManaCost& cost,
+                             ManaPool* available, bool honor_legacy_cco);
 // Searched Worldfire Brainstorm payment mode 2: bank Steam Vents's blue before the draw.
 bool ApplyWorldfireBrainstormBlueBank(GameState& state);
 // Searched Worldfire Ponder payment mode 3: burst Mercadian Bazaar's red before the draw.

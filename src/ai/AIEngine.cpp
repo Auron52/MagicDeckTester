@@ -1868,7 +1868,8 @@ void AIEngine::ResolveEchoUpkeep(GameState& state)
         if (m_external_echo_chooser && !m_in_rollout && affordable)
         { pay = m_external_echo_chooser(state, p, pay); }
         bool kept = false;
-        if (pay) { kept = TapForCost(state, upkeep_cost, avail, /*for_creature=*/false); }
+        if (pay)
+        { kept = TapForExpiringUpkeepCost(state, upkeep_cost, &avail, /*honor_legacy_cco=*/false); }
         if (kept) { ++i; continue; }
         // Declined or unaffordable -> sacrifice; fire OnCreatureDies (Mogg's death token, etc.).
         const Card dead = p.card;

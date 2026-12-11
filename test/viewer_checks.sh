@@ -260,6 +260,13 @@ fi
 #     that matters is SILENT REPAIR (the engine quietly re-allocating around an awkward forced tap),
 #     which is invisible to every outcome-based test there is.
 #     SKIPS itself (exit 0) when the board shape it drives is not reachable.
+if [ "$MODE" != line ] && [ -f "$BIN" ]; then
+  echo "--- Donate upkeep payment (same-turn Donate remains payable) ---"
+  if MTG_BIN="$BIN" python3 "$HERE/donate_upkeep_payment_check.py"; then :; else
+    echo "FAIL: Donate upkeep payment spent an extra land or missed its turn-five kill."
+    rc=1
+  fi
+fi
 if [ "$MODE" != line ]; then
   if command -v python3 >/dev/null 2>&1 && [ -f "$HERE/manual_tap_check.py" ]; then
     if [ ! -f "$BIN" ]; then
