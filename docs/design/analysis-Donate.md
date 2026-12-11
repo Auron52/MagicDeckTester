@@ -1151,3 +1151,25 @@ still over the 3x rule. Absolute Release CPU varied substantially from
 earlier runs; same-run ratios and search units are the meaningful comparison.
 The T1 lever remains DEFAULT OFF, strict buckets remain DEFAULT OFF, and no
 suite or artifact work follows while quality and cost gates fail.
+
+### Standard PGO cost of the corrected T1 arm (2026-12-11)
+
+The `donate-fetch-timing` worktree built the standard PGO+LTO binary after
+the chooser fix and T1 diagnostic (`./build.sh pgo`, 360 pooled training jobs /
+9,526 games; six workers). Its six-thread seed-91008 pooled batch
+(`pgo-standard-normal-cost-ab.*`, 25 Donate games per arm/depth and 75 Hinata
+games per depth) gave byte-identical digests and search-unit totals to the
+earlier Release batch:
+
+| Shape | Default Donate CPU ms/game | Strict buckets | T1 Island/Ponder buckets | Hinata CPU ms/game | T1 / Hinata |
+|---|---:|---:|---:|---:|---:|
+| d3 b10 | 24,820 | 19,883 | **19,550** | 2,587 | **7.56x** |
+| d5 b20 / Hinata b30 | 29,868 | 24,213 | **27,214** | 4,465 | **6.10x** |
+
+The T1 arm lowers strict-bucket search units by 3.7% at d3 and 2.7% at d5,
+but its d5 PGO CPU time is higher. This seed's same-run ratios are much larger
+than the earlier seed-86008 direct baseline (3.62x), so the gate is not robust
+to the game sample. The largest observed T1 ratio is **7.56x**, well above the
+repository's 3x admission rule. Keep the T1 and bucket restrictions DEFAULT
+OFF; do not add Donate to the suite or start its profile and value-leaf
+artifacts. Search-cost reduction remains the first integration task.
