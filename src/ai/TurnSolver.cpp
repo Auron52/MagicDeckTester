@@ -53915,19 +53915,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 // WP10e: the whole Wave + Opalescence loop as ONE action (SpellEffects.h WaveLoopSweepOffered; duel only,
                 // loop live, an opponent's creature a target), enumerated FIRST of this Wave's actions. Not in human
                 // play (the viewer offers the single activations).
-                // cand11-fix WP10e: the macro is offered only in the ROOT search tree, never to the leaf estimator --
-                // the rollout beyond the horizon (g_rollout_nest > 0, whose per-turn shallow searches otherwise take
-                // it) and the greedy picker (g_greedy_solve_nest > 0). A restriction of the beyond-horizon playout
-                // policy only: every searched node still offers the macro (and the single activations, and pass), so
-                // nothing is unfindable at any budget. Trace merfolkturns e014_g11 T2 (depth 1 searched, the rest
-                // rollout): the SAME plan (Plains + Wild Growth + Idyllic Tutor -> Opalescence) had a rollout tail of
-                // T9 with the macro and T7 without (the rollout's loop re-made the Wave and its Grove summoning-sick
-                // and lost its attacks), so the root chose Tutor without the ramp (tail T8). Excluding it from the
-                // greedy picker alone left every tail unchanged. A/B vs cand11 (2026-12-11, 850 duels): +0.009, 14 ->EE,
-                // 6 ->opp (docs/design/duel-handoff.md cand11-fix); the temporary lever MTG_DUEL_MACRO_SEARCH_ONLY is
-                // deleted (delete, don't lever).
-                if (!HumanPlayActive() && g_greedy_solve_nest == 0 && g_rollout_nest == 0
-                    && WaveLoopSweepOffered(state, state.active_player_index, src))
+                if (!HumanPlayActive() && WaveLoopSweepOffered(state, state.active_player_index, src))
                 {
                     Action a;
                     a.kind = Action::Kind::ActivatePermAbility;
@@ -87344,18 +87332,6 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
         opponentdeck::EndOfTurnDraw(state);
         if (!state.opponent_decked) { DrawHowlingMineCards(state, 1 - state.active_player_index); }
         if (!state.opponent_decked) { ResolvePassiveOpponentLandTurn(state); }
-        // MTG_DUEL_ROLLOUT_PRECOMBAT_SWEEP (TEMPORARY A/B lever, default OFF; cand11-fix agent #4, 2026-12-11): in a duel
-        // side's lookahead, the Wave + Opalescence sweep also runs BEFORE the projected opponent's attack (the real
-        // duel offers it at the opponent's begin-combat and after-cast windows). With the WP10e own-turn macro out
-        // of the leaf estimator, the lookahead's only sweep was this turn's end step, AFTER the attack, so a line
-        // assembling Wave + Opalescence against a creature deck was charged one attack the real game need not take
-        // (WM2 ->opp flips landfall e016_g15 / e124_g01, snow e144_g05: Grove / Idyllic Tutor fetched Enchanted
-        // Evening instead of Opalescence). A fixed opponent-turn model like the end-step sweep (USER ruling 7), in the
-        // searched lookahead and the rollout alike; it touches the USER's always-sweep area, so default OFF.
-        {
-            static const bool s_precombat_sweep = EnvOn("MTG_DUEL_ROLLOUT_PRECOMBAT_SWEEP");
-            if (s_precombat_sweep && duelhook::t_opp_combat != nullptr) { PerformWaveOpalSweep(state); }
-        }
         // DUEL (docs/design/duel-s1-plan.md 6.1): the projected opponent attacks in a duel side's lookahead; false =
         // we died there. Null outside a duel side thread. Executor twin: RunTurnFrom's opponent_turn (rollouts only).
         if (duelhook::t_opp_combat != nullptr && !duelhook::t_opp_combat(state)) { return false; }

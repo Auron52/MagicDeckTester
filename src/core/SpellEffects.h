@@ -24667,6 +24667,19 @@ inline int PerformWaveOpalSweep(GameState& state, const char* when)
     return cycles;
 }
 
+// THE ALWAYS-SWEEP TRIGGER (USER 2026-12-11 Q2: "Always sweep makes sense for any opponent creatures."; the policy is the
+// deck provider's DuelAlwaysSweepsCreatures): does a player other than `sweeper` control a creature that `sweeper`'s
+// Parallax Wave may target in `state` (FadeExileTargetLegal: a creature or animated permanent, no shroud, no hexproof)?
+// A creature the Wave cannot target is not one the sweep removes, so it never forces a sweep.
+inline bool OpponentHasWaveTargetCreature(const GameState& state, int sweeper)
+{
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != sweeper && FadeExileTargetLegal(state, q, sweeper)) { return true; }
+    }
+    return false;
+}
+
 // WP10e: THE OWN-TURN LOOP SWEEP (USER 2026-12-09: *"So yeah, it actually might make sense to immediately sweep once the
 // combo is active and prepare to do it again every time a creature enters."*). In our own main phase the Wave's
 // activations are already searched one at a time (a loop is a sequence of them); the whole loop is offered as ONE more

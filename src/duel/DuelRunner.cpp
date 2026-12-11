@@ -1889,6 +1889,24 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
     r.fc_n = leaves;
     r.resolve_stack_first = site.window == duelhook::Window::AfterCast || site.window == duelhook::Window::EtbTrigger;
     const FovScorer scorer = ScorerFor(r);
+    // ALWAYS-SWEEP (USER 2026-12-11 Q2: "Always sweep makes sense for any opponent creatures."; 2026-12-09: "always
+    // sweeping creatures immediately upon combo availability and when new creatures enter is possibly the best option."):
+    // a USER-owned PRUNE of the hold, read from the RESPONDER's duel provider (DuelAlwaysSweepsCreatures; Enchanted
+    // Evening). While the active side controls a creature the responder's Wave can target (checked here, on the active
+    // side's real state: the responder is its non-active player), a window whose menu holds the loop sweep
+    // (Option::wins_ties, EE's WP10e Parallax Wave + Opalescence loop) takes it UNSEARCHED: the hold is pruned. Without
+    // such a creature the window stays searched (pass offered). Never for a human responder: the person decides. The
+    // other side's answer to it is not searched here (no deck answers the loop's ability today; x = 0 = no answer).
+    int force_y = 0;
+    if (HumanResponder(&r) == nullptr && ResolveProvider(own).DuelAlwaysSweepsCreatures()
+        && OpponentHasWaveTargetCreature(s, 1 - s.active_player_index))
+    {
+        for (std::size_t y = 0; y < menu.size(); ++y)
+        {
+            if (menu[y].wins_ties) { force_y = static_cast<int>(y) + 1; break; }
+        }
+    }
+    const bool forced_sweep = force_y > 0;
     RespSearchResult res;
     if (HumanSide* const human = HumanResponder(&r))
     {
@@ -1937,6 +1955,7 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
             res.scored = ax.scored;
         }
     }
+    else if (forced_sweep) { res.y = force_y; res.x = 0; }
     else res = SearchResponse(
         s, static_cast<int>(menu.size()),
         [&](int y) { return static_cast<int>(answers[static_cast<std::size_t>(y - 1)].size()); },
@@ -1968,21 +1987,6 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
         },
         r.win_seed, RaceTies(r), FovK(r),
         [&menu](int y) { return y > 0 && menu[static_cast<std::size_t>(y - 1)].wins_ties; });
-    // ALWAYS-SWEEP ARM (MTG_DUEL_LOOP_ALWAYS_SWEEP, default OFF; an A/B lever for the USER's decision, never a default
-    // without the USER). USER 2026-12-09: "always sweeping creatures immediately upon combo availability and when new
-    // creatures enter is possibly the best option." With the lever on, a window whose menu holds a wins_ties option
-    // (EE's WP10e Parallax Wave + Opalescence loop sweep) takes that option instead of a searched pass. This REMOVES the
-    // hold, which the pass-always-offered rule otherwise forbids; that is why it is off and goes to the USER. The other
-    // side's answer to it is not searched here (no deck answers the loop's ability today; x = 0 = no answer).
-    static const bool s_always_sweep = EnvOn("MTG_DUEL_LOOP_ALWAYS_SWEEP");
-    bool forced_sweep = false;
-    if (s_always_sweep && res.y == 0 && HumanResponder(&r) == nullptr)
-    {
-        for (std::size_t y = 0; y < menu.size(); ++y)
-        {
-            if (menu[y].wins_ties) { res.y = static_cast<int>(y) + 1; res.x = 0; forced_sweep = true; break; }
-        }
-    }
     r.resolve_stack_first = false;
     r.probe_added_perms.clear();
     ++r.gw_windows;
@@ -3279,15 +3283,20 @@ bool SweepWindow(Side& X, bool own_end, int round, const DuelConfig& cfg, int gi
     }
     else
     {
-        pick = SearchBoundary(X, X.st, cands.size(), apply, seed, cfg.abandon_units, gi, c, between,
-                              cfg.log ? &keys : nullptr);
-        // ALWAYS-SWEEP ARM (MTG_DUEL_LOOP_ALWAYS_SWEEP, default OFF, the USER's A/B lever; GenericWindow's comment):
-        // the end-step windows sweep too, replacing a searched hold.
-        static const bool s_always_sweep_end = EnvOn("MTG_DUEL_LOOP_ALWAYS_SWEEP");
-        if (s_always_sweep_end && !cands[static_cast<std::size_t>(pick)])
+        // ALWAYS-SWEEP (USER 2026-12-11 Q2; GenericWindow's comment): both end-step windows sweep, unsearched (the hold
+        // is pruned), while the opponent controls a creature our Wave can target (X.st: our state, the opponent's board
+        // projected in; the sweeper is PerformWaveOpalSweep's, our active_player_index). The provider's prune; a human
+        // side is asked above instead. Without such a creature the window is searched as before.
+        if (ResolveProvider(X.st).DuelAlwaysSweepsCreatures()
+            && OpponentHasWaveTargetCreature(X.st, X.st.active_player_index))
         {
             pick = static_cast<int>(std::find(cands.begin(), cands.end(), true) - cands.begin());
-            keys += " always-sweep forced";
+            keys = "always-sweep: hold pruned";
+        }
+        else
+        {
+            pick = SearchBoundary(X, X.st, cands.size(), apply, seed, cfg.abandon_units, gi, c, between,
+                                  cfg.log ? &keys : nullptr);
         }
     }
     X.sw_cpu_us += c;
