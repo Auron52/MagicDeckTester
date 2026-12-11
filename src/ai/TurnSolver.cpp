@@ -119695,6 +119695,17 @@ static std::vector<TurnSolver::Plan> EnumeratePlansWithLand(const GameState& sta
                                                             bool is_pre_combat,
                                                             PbLazyLayout* pb_lazy)
 {
+    // Candidate generation discards its trial boards, including complete applies used to
+    // derive subdecision axes. Their untaps are not choices in the oracle's observed plan.
+    // Isolate only these diagnostic counters; an actual apply outside enumeration still
+    // reports every unsupported tap-ahead/untap choice. Nested menu generation composes.
+    struct ProbeCounters
+    {
+        long long tap = g_tap_ahead_calls, untap = g_untap_choice_calls;
+        ~ProbeCounters() { g_tap_ahead_calls = tap; g_untap_choice_calls = untap; }
+    };
+    std::optional<ProbeCounters> probe_counters;
+    if (manaoracle::t_hook != nullptr) { probe_counters.emplace(); }
     routetape::Suspend _rts;   // see EnumeratePlans
     // The memo's own verifier compares whole lists: it keeps every list it sees whole.
     if (enummemo::VerifyOn()) { pb_lazy = nullptr; }

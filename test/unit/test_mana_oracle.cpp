@@ -1305,6 +1305,53 @@ TEST_CASE("mana oracle: a replicate drop whose board a same-actions sibling reac
     CHECK(Has(v, "DROP-COVERED"));
 }
 
+TEST_CASE("mana oracle: a Hinata cantrip plan does not inherit speculative untap counters")
+{
+    EnsureOracleCards();
+    HumanPlaySuppress autonomous;
+    static const HinataProvider provider;
+    GameState s = Board({ "Reflecting Pool", "Mountain", "Ornithopter of Paradise",
+                          "Forbidden Orchard", "Hinata, Dawn-Crowned" });
+    s.m_provider = &provider;
+    s.players[0].life = s.players[1].life = 20;
+    Hand(s, { "Reality Spasm", "Distorting Wake", "Distorting Wake", "Icy Blast", "Ponder", "Preordain" });
+    SetLibrary(s, std::vector<std::string>(20, "Island"));
+    const auto plan = PlanOf({ CastAction(s, "Ponder"), CastAction(s, "Preordain") });
+    GameState paid = s;
+    TurnSolver::ApplyPlan(paid, plan, true);
+    CHECK(paid.spells_cast_this_turn - s.spells_cast_this_turn == 2);
+    CHECK(std::any_of(paid.players[0].hand.begin(), paid.players[0].hand.end(),
+                      [](const Card& c) { return c.m_name == "Reality Spasm"; }));
+    const auto verdict = manaoracle::PlanVerdict(s, true, plan, { plan });
+    INFO("cantrip-only verdict: ", Joined(verdict));
+    CHECK_FALSE(Has(verdict, "UNMODELED"));
+}
+
+TEST_CASE("mana oracle: a real untap choice remains unmodeled after probe isolation")
+{
+    EnsureOracleCards();
+    HumanPlaySuppress autonomous;
+    static const HinataProvider provider;
+    GameState s = Board({ "Hinata, Dawn-Crowned", "Island", "Mountain" });
+    s.m_provider = &provider;
+    s.players[0].life = s.players[1].life = 20;
+    s.battlefield[1].tapped = s.battlefield[2].tapped = true;
+    s.floating_mana.blue = 2;
+    Hand(s, { "Reality Spasm" });
+    Action spasm = CastAction(s, "Reality Spasm");
+    spasm.chosen_x = 1;
+    const auto plan = PlanOf({ spasm });
+    GameState paid = s;
+    const long long choices_before = g_untap_choice_calls;
+    TurnSolver::ApplyPlan(paid, plan, true);
+    CHECK(paid.spells_cast_this_turn - s.spells_cast_this_turn == 1);
+    CHECK(static_cast<int>(!paid.battlefield[1].tapped) + static_cast<int>(!paid.battlefield[2].tapped) == 1);
+    CHECK(g_untap_choice_calls > choices_before);
+    const auto verdict = manaoracle::PlanVerdict(s, true, plan, { plan });
+    INFO("real untap-choice verdict: ", Joined(verdict));
+    CHECK(Has(verdict, "UNMODELED"));
+}
+
 TEST_CASE("mana oracle: repeated casts admit exactly bounded six-action order proofs")
 {
     EnsureOracleCards();
