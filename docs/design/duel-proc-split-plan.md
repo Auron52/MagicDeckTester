@@ -118,6 +118,60 @@ SearchResponse; then it applies the chosen pair to X's real state. Closures cann
 6. **Gates**: units (a codec + recorder test per stage), then a cand11 respond-ON comparison where windows fire
    (EE's loop sweep, WP10c opponents): split == peer_fb on gap-free duels with `window` / `fov_counter` gaps 0.
 
+### The window split under NC (2026-12-11; SUPERSEDES item 1's "X's real hand" default above)
+
+The USER's non-clairvoyance rulings (2026-12-10, verbatim): *"Hmm... We do need the duel-viewer to act the same as normal
+play."* / *"Okay, we need to fix that. You can't play fairly vs the opponent unless you hide your library."* / *"Beyond
+any cards you actually know like those that were revealed by Ponder or other effects and those that we put back with
+Brainstorm etc."* Item 1's default (the scratch's hand = X's REAL hand) would hand Y's process the one hidden zone the
+in-process joint search already leaks: today `GenericWindow` builds X's answers with `DuelCounterMenu` on X's real
+state, and the joint `SearchResponse` picks Y's option KNOWING which counters X really holds. That is Y reading X's
+hand, inside Y's own decision. So the window is redesigned as TWO decisions, each by its owner, each on what its owner
+can know (open question for the USER below; this is the default taken):
+
+1. **Y's option (Y's process).** Y builds its menu on a scratch import of X whose hidden zones are the usual
+   canonical-order determinisation (ImportScratch, `t_nc_canon`): X's hand is a SAMPLE from X's hidden pool, never the
+   real one. Y's model of X (`xmodel_`: X's provider class, X's public settings) builds X's possible answers on that
+   sampled hand, and the joint search runs exactly as today. Only `res.y` is used; the model's `res.x` is discarded
+   (it was Y's belief about X, not X's choice). Y's stage-1 effect (`pay_active` on the active side) goes back as a
+   patch with the option's index + label.
+2. **X's answer, searched with X's real hand but only AFTER y is fixed.** Y's closures (`resolve`, the counter move,
+   Y's `pay`) cannot cross the wire, so X's answer search runs in Y's process, but as a separate request that can only
+   come after Y's choice is final: `window` (X's export, no hand) -> reply `y` + stage-1 patch; THEN `window_answer`
+   (y, X's real hand) -> X's answer search -> reply `x` + label + the stage-2/3 patches. Pass is always one of X's
+   answers. The search's scorer reads a DETERMINISED copy of Y (Y's hidden zones canonical-sampled, Y's pins cleared),
+   because this search is X's decision and X does not know Y's hand.
+
+**Exactly how the responder's decisions cannot read X's real hand:** (a) ORDER: the hand travels only in
+`window_answer`, which X sends after Y's reply to `window` has fixed `y`; Y's process has no route from
+`window_answer` back into a Y decision of the same window (the y index is an input of that request, not an output);
+(b) ISOLATION: `window_answer` runs on the X-model thread (`xai_thread_`, X's settings, `TurnSolver::ClearPerGameCaches`
+before and after), on a scratch GameState built for that request and destroyed with it; it writes nothing into Y's
+`RespCtx`, `BlockCtx`, engine, transposition tables or Y's thread-locals except the two applied options' public
+records (`owner_ops` for y's and x's `pay`, which Y applies to its own state), and the reply holds only the answer
+index + label; (c) PUBLIC RESIDUE ONLY: what Y can learn afterwards is the answer X actually plays (a cast counter is
+public); (d) a unit test runs a window twice with two different real X hands that share the same answers-played and
+asserts byte-identical Y state, Y engine digest and Y log after the window. In-process the same roles apply:
+`GenericWindow` under `SideConfig::nc` runs stage 1 on a determinised copy of X (canonical sample, X's pins cleared)
+and stage 2 on X's real state with the scorer on a determinised Y, so `inproc == split` holds and the in-process duel
+stops reading X's hand in Y's decision. `"nc": "off"` keeps cand11's joint search byte-identical.
+
+**Alternative (not the default): no hand ever crosses.** X runs its answer search in its own process and asks Y's
+process for each leaf's effect (`window_eval`: the probe export after X's answer -> Y applies `resolve` on a scratch and
+returns the public patch). Stronger by construction, but one round trip per answer leaf.
+
+**This is a play change to the in-process duel** (the in-process window stops reading X's hand), so it is validated
+as one: units, the 23/23 goldfish/control identity (untouched: no window outside duels), the nc-off 300-duel identity,
+then a held-out A/B (nc two-stage vs nc joint) on the decks whose windows fire (EE loop sweep, WP10c opponents), and
+`split == inproc` on gap-free duels with `window` gaps 0.
+
+**OPEN QUESTION for the USER (default taken: the two-stage design above).** Does the non-clairvoyance ruling cover the
+RESPONDER reading the ACTIVE side's hand inside a response window (today's in-process joint search does), and the
+active side's answer reading the responder's real hand through the scorer? The default treats both as clairvoyance
+and removes them. The alternative (keep the joint search, send X's real hand to Y's process for the window only)
+would keep in-process play unchanged but contradicts "you can't play fairly vs the opponent unless you hide your
+library" applied to hands.
+
 ## 3. The forecast (design 3.2 item 4a)
 
 `MakeForecast(Y, pv, xv, ...)` copies `Y.st` and `Y.ai` today. In the split, the forecaster X asks Y for `export`,
