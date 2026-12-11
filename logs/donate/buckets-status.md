@@ -220,3 +220,14 @@ saved 17.3%/18.9% units but worsened average win turn by 0.40/0.32 at d3/d5;
 its largest same-run ratio was 5.22x Hinata. Its diagnostic source was
 removed. The second main can replan after a main-1 cantrip reveals cards even
 on a turn with no Persecutor; presence alone is not a safe gate.
+
+## Next cost task
+
+Retain the searched second-main replan after main-1 card selection. Both
+main-2-only and the Persecutor-presence gate lose about a third of a turn in
+normal play; the latter shows that Persecutor combat is not the only reason
+the second main helps. The remaining cost work should reduce the width or
+per-candidate work of nested post-combat lists while retaining that replan.
+The measured T1/bucket policy improves blind quality, but its standard PGO
+cost still fails the 3x gate; keep it default off until a cost-safe
+integration is demonstrated.
