@@ -1,3 +1,36 @@
+## Active owner checkpoint — 2026-12-11 20:41 UTC
+
+Phase-only prototype source fixes PUSHED: wip/hinata-early-float@644b25b08,
+behavior5c5f8d9a9 + no-proof sentinel e0fc66fe4, SRC7815e15ed448fc35d4cda265affdf03d3c328d5e.
+Independent source re-review clears prior three gameplay defects: keep original
+main1 hybrid planning host/consume idle phase before execution; horizon M2 land
+before solve only at depth<=0; effective held-land policy gate. Additional
+telemetry -1 sentinel corrected to max_turns+1. New focused searched committed-
+continuation and horizon/live lethal funding/kill-switch fixtures UNRUN. Follow-up
+report copied byte-for-byte to evidence. Actual early Orchard fold still absent.
+
+One-compiler4GiB Release development validation prepared at
+build/scratch/codex-coin/hinata-main2-release-e0fc66fe4: run.sh waits current full
+units0 and strict allrefs0, then fresh memory/nproc admission (old HWM + reserved
+successor9 + compiler4 + host3). Builds only through ./build.sh; routine tests,
+separate kill-switch test, ten exact arm-OFF controls + four canonical/heldout
+main2-ON probes, actual child env/argv/exe and before/after binaries/source/input
+proof. Source/input freezing RUNNING PID2639775 (parent2639772); root additional
+prelaunch-proof session53190/completion2148 waits that shell then independently
+verifies. The original freeze tool's session metadata was accidentally omitted
+from output; do not claim its actual terminal code. New queue NOT LAUNCHED yet,
+no new compiler/engine; source frozen pending proof/build. Future runtime results
+are development evidence, not adoption/quality waiver. Source reviewer completed
+goal/disarmed timer; root owns remaining source/verification, standby still active.
+
+Current final827 pool2018 actually322/827 summaries at20:41; not yet a verdict.
+Fullunits1985 compiling363/406; refs2032 waits it. Existing jobs unchanged. Owner
+next20:48:25/backup20:48:20/two-hour21:23:25; active-turn guarantee only. No new cap,
+GT/default/artifact/PRIMARY/viewer action. New reviewed combined successor2089
+still WAITING_FINAL827, all scope/scripts frozen. Next actual development source
+checks + final/fullunit/refs/CI and complete quality/cost/causal closure, landing,
+PRIMARY build/viewer, then Triple. Stale suite_cost.json remains excluded.
+
 ## Active owner checkpoint — 2026-12-11 20:30 UTC
 
 Root remains sole writer on active Coin landing → Triple Triad goal; continuity_backup_v3 ACK read-only backup. PRIMARY unchanged/viewer closed. No cap increase, GT/default adoption or excluded artifact generation. User refinement: tap Orchard early only with actual Hinata live, in main2; before Hinata leave its color flexible for a newly drawn Hinata. Preserve literal chosen colors and cumulative U/R funding beyond unknown breakpoints; no recoloring, arbitrary wildcard or 2U reserve. Early Orchard fold itself remains NOT IMPLEMENTED.
