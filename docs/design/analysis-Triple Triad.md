@@ -10,6 +10,8 @@ The two observed interruptions are extension-host V8 heap OOMs, latest03:13. Roo
 
 Triple scratch transaction-v6, four payer entrances, SAFE receipt and untap/ordered-segment packages remain UNBUILT/UNRUN. Do not apply them wholesale: global/replacement certificate stability, universal remaining costs, event-time LKI/APNAP, mask0 cache context and compound ownership remain open. A fresh [official Wizards article](https://magic.wizards.com/en/news/feature/metagame-mentor-pioneer-metagame-roundup-october-2022) confirms Worldspine can be discarded and then returns to the library. This supports that route only; exact full ability text/trigger scheduling is still not verified from an accessible primary card image. Gatherer and direct official-image retrieval failed; the bounded curl attempt ended exit28/session53069. No Worldspine draft adopted.
 
+Root prepared mask-free cost-context follow-up at PRIMARY build/scratch/codex-triple-mask0-context-v1/ (persistent copy logs/codex-triple-mask0-context-v1/), patch554e9d9da0433d6f884186df5bb20b175efd35dfadea3a3689ba21ae33431789. It preserves inherited provenance independent of the library mask and bypasses two numerical memos, with three real shared-payer fixtures. UNAPPLIED/UNCOMPILED/UNRUN; successful scratch-state callback transfer and universal legality/cache certification remain OPEN.
+
 Next Triple stage: review and close the remaining-cost/certificate and trigger-ownership seams in the preserved scratch packages, then integrate only a coherent source-matched implementation and run actual fixtures. Coin still lands first; preserve the user's PRIMARY deck/reference/benchmark/PID files. Older checkpoints below are historical.
 
 ## Current owner checkpoint — 2026-12-10 23:08 UTC
