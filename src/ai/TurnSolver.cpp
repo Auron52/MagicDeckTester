@@ -100920,6 +100920,10 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
                         if (act.trick_redirect != 0) { k += "#RD"; k += std::to_string(act.trick_redirect); }
                         // A trick's own searched scry (Loran's Escape, step 9d): another line. Set-gated.
                         if (act.scry_pin >= 0) { k += "#SC"; k += std::to_string(act.scry_pin); }
+                        // Walk the Aeons' normal cast and each buyback sacrifice
+                        // set are distinct plans, as in PlanSignatureFast.
+                        if (cd && cd->params.buyback_sacrifice_islands > 0)
+                        { k += "#BB"; k += act.tutor_target.str(); }
                         // TARGET PLAYER ("target player gains N life": Heroes' Reunion / Rest for the
                         // Weary). The kicker case once more -- both targets share one card name, so
                         // without a marker the dedup would keep one of them and the opponent variant
@@ -101464,7 +101468,8 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCoreOnBoard(const GameState& 
         if (TopTutorDrawOrderOn()) { AppendTopTutorDrawOrderSignature(sig, p.actions); }
         if (WfPonderOvermasterOrderOn() || WfPonderOvermasterHalberdierOrderOn())
         { AppendWfPonderOvermasterSignature(sig, p.actions); }
-        if (WfBrainstormPonderOrderOn() || WfPonderBeforeBrainstormTwoSourceOrderOn()
+        if (WfBrainstormPonderOrderOn() || WfPonderBeforeBrainstormSkerryOrderOn()
+            || WfPonderBeforeBrainstormTwoSourceOrderOn()
             || (p.searched_order && p.actions.size() == 2
                 && p.actions[0].card_name == "Preordain" && WfPreordainBrainstormOrderOn()))
         { AppendWfBrainstormPonderSignature(sig, p); }

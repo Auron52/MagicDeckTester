@@ -22,7 +22,7 @@ def body(start_pat, end_pat):
     return src[i:j]
 
 
-fast = body("static std::string PlanSignatureFast", "static std::vector<TurnSolver::Plan> EnumeratePlans(")
+fast = body("static std::string PlanSignatureFast", "// MTG_ENUM_DEDUP_STREAM_VERIFY counters")
 legacy = body("auto plan_signature_legacy", "const bool sig_fast")
 
 
@@ -42,6 +42,14 @@ def fields(t):
     return set(re.findall(r"\bact\.(\w+)", strip_comments(t)))
 
 
+def params(t):
+    return set(re.findall(r"->params\.(\w+)", strip_comments(t)))
+
+
+def flag_readers(t):
+    return set(re.findall(r"\b(\w+On)\(", strip_comments(t)))
+
+
 # A tag built by a HELPER (MadnessSigTag, StealSpecText, ...) carries no literal "#XX" for markers() to see,
 # so the marker check alone missed the Vampires branch's discard / madness / steal / convoke-cover pins
 # (2026-10-21: nine unit tests failed after its rebase onto the fast builder). Every Action field the
@@ -52,10 +60,14 @@ def fields(t):
 # legacy side only made that shared read show as fast-only.
 HUMAN_PLAY_ONLY = {"crackle_targets", "splice_count"}
 
+# A shared marker can hide a missing decision: Walk the Aeons and Browbeat
+# both use #BB. Compare parameter guards and flag readers as well as tokens.
 bad = False
 for name, a, b in (("markers", markers(fast), markers(legacy)), ("Action::Kind cases", kinds(fast), kinds(legacy)),
                    ("act.<field> reads", fields(fast) - HUMAN_PLAY_ONLY,
-                    fields(legacy) - HUMAN_PLAY_ONLY)):
+                    fields(legacy) - HUMAN_PLAY_ONLY),
+                   ("CardParams reads", params(fast), params(legacy)),
+                   ("flag readers", flag_readers(fast), flag_readers(legacy))):
     if a != b:
         bad = True
         print(f"{name}: legacy-only {sorted(b - a)}  fast-only {sorted(a - b)}")
