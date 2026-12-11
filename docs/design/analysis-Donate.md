@@ -2049,3 +2049,120 @@ Dig fan still in place, both arms chose the same lines: no win at d3, T8 at
 d5, identical play digests. The rule added 1.9% / 2.5% search units at d3/d5.
 It is not yet evidence that the rule repairs the two-pair cap; that requires
 replaying the cap and measuring the *combined* arm.
+
+### PGO Ponder plus Brainstorm cost gate and next-draw loss (2026-12-11)
+
+The full-suite-trained PGO binary has source tree `d312575b2b7db210d9cec5a98585c0ed5083d3f0`, matching
+`a65657fdc:src`. One six-worker batch (`brainstorm-ponder-cost-gate.{json,out,err}`) paired 25 Donate games per
+arm/depth against 75 Hinata games per depth. P is the two-choice Ponder keep/shuffle menu with the cantrip-first
+amendment; B is the discard-ranked, single-pair Brainstorm menu with the next-draw amendment; PB combines them.
+All three remain default off. CPU ratios divide each Donate arm by Hinata in the same batch cell.
+
+| Depth | Arm | Avg win turn | Search units | CPU ms/game | Donate/Hinata |
+|---|---|---:|---:|---:|---:|
+| d3 b10 | A | 5.40 | 9,272,754 | 16,980 | 6.09× |
+| d3 b10 | P | 5.44 | 7,165,078 | 14,524 | 5.21× |
+| d3 b10 | B | 5.44 | 3,743,747 | 8,346 | 2.99× |
+| d3 b10 | PB | 5.36 | 2,599,632 | 5,456 | 1.96× |
+| d5 b20 | A | 5.36 | 12,982,331 | 20,889 | 3.52× |
+| d5 b20 | P | 5.36 | 9,329,833 | 16,180 | 2.72× |
+| d5 b20 | B | 5.36 | 5,534,249 | 10,236 | 1.72× |
+| d5 b20 | PB | 5.36 | 3,696,144 | 7,662 | 1.29× |
+
+Hinata used 2,790/5,940 CPU ms/game at d3/d5 in this run. PB passes the 3× cost gate at both depths, with
+72.0%/71.5% fewer search units than A. The per-game `.wins` files reveal quality risk hidden by averages: at d3
+PB has one faster game (index 11 T7→T6) and none slower; at d5 PB has index 18 T7→T6 and index 0 T5→T6.
+B alone has three slower and two faster d3 games, and two slower and two faster d5 games. P alone has the
+previously classified d3 index-9 T5→T6 budget loss and matches every d5 win turn.
+
+Index 0 at d5 does **not** recover under a 100 ms budget: A wins T5, PB T6 (`pb-cost-g0-classify.*`). The
+ordinary A and PB traces start from the same five-card hand. A uses one T1 Probe, then Preordain; PB casts the
+second Probe before Preordain and pays its only blue mana, delaying Preordain to T2. That change puts different
+unknown cards under the two cantrips. Three unforced known-top-blind salts are mixed: A/PB T6/T7, no win by
+T8/T7, and T7/T7. The first blind salt also differs at the mulligan bottom. Forcing the same two-card bottom
+(`2:24,5`) leaves the salt-0 loss intact: A T6, PB no win by T8 at b20 and T8 at b100. Both isolated P and B
+also miss T8 on that fixed-bottom salt; the combined loss cannot be assigned to only one prune.
+
+The B trace exposes a specific next-draw decision. Both A and B cast T4 Brainstorm on the fixed-bottom salt.
+A returns Illusions of Grandeur above Abyssal Persecutor, plays Island, draws the *known* Illusions on T5,
+then uses a fetch to shuffle the deeper put-back away. B's single discard pair returns Island above
+Thoughtseize, then cracks a fetch and shuffles those cards away. B draws Ponder on T5; its T6 Ponder consumes
+mana needed to Donate, so it misses the T6 win. The full-fan line is a timing choice about the next draw,
+similar to the user's Ponder point. It is visible information, so PB is **not adopted** on cost alone.
+A default-off `MTG_DONATE_BRAINSTORM_PIECES_FULL` diagnostic left the full Brainstorm fan when Donate and
+Illusions were held with at least two lands (`pb-pieces-full-g0.*`). It restored the ordinary index-0 T5
+win, from PB's T6, but increased units 1.63M→2.02M. On forced-bottom blind salt 0 it still missed T8,
+and units rose 211k→784k; salt 1 tied T5 at 38k→220k units; salt 2 worsened T6→T7 at 55k→2.41M
+units. This broad exception was removed without advancing to a new cost gate. A replay of the existing
+Donate cast order is the next diagnostic, because the decisive fixed-bottom divergence precedes any
+Ponder and starts with Probe consuming T1 blue mana before Preordain.
+
+The existing full Donate cast order (`MTG_DONATE_CAST_ORDER=1`) also restores the ordinary index-0 T5 win
+with PB (`pb-cast-g0.*`, 1.73M units), but on the forced-bottom blind salt 0 it follows the same paid-Probe
+opening and still misses T8. Salts 1 and 2 tie PB at T5/T6. This is an ordering improvement on the ordinary
+library, not a repair for the visible blind loss; cast order remains default off. A separate default-off
+Probe payment diagnostic was tested: when another one-mana cantrip was held and life exceeded 6, it offered
+only Probe's two-life cost (`pb-probe-life-g0.*`). It restored the ordinary T5 win with PB at 1.70M units,
+and kept blind salts 1/2 at T5/T6, but fixed-bottom salt 0 still missed T8 (248k units against PB's 211k).
+The second Probe now costs life, but the search still waits until T2 to cast Preordain despite having T1 blue
+mana. This is a search-order choice rather than a missing life-paid option, so the diagnostic was removed.
+Removing Brainstorm's single-pair cap while retaining its discard ranking also missed T8 on this salt at
+b20 and b100 (`b-full-g0-s0*`); units rose from 140k to 745k and 2.56M. The full fan alone does not
+repair the ranking's priority. A new default-off `MTG_DONATE_BRAINSTORM_STAGE_ILLUSIONS` ranking diagnostic
+puts an uncastable Illusions on top when the current second put-back would be a land, preserving that land
+for this turn. The next pinned replay will test whether this specific next-draw choice can be found early.
+
+The first stage-only replay (`brainstorm-stage-g0.*`) moved Illusions onto the known top in the B-only
+fixed-bottom salt, but the search played and cracked Flooded Strand that turn, shuffling the staged draw
+away. PB's earlier T1 divergence meant the stage condition never fired there. Combining stage with the
+existing known-top fetch hold (`brainstorm-stage-fetch-g0.*`) still missed T8: the old suitability check
+treated only a UB dual in hand as a suitable nonfetch land, so Island was ignored even with untapped
+Watery Graves supplying black. The check was amended, behind the same default-off known-top flag, to
+accept Island with an untapped black-producing land already on the battlefield (and Swamp with blue).
+The paired replay (`brainstorm-stage-fetch-g0-v2.*`) now has **B+stage+known-top T6 in 75,347 units**,
+matching full-fan A's T6 on the fixed-bottom blind salt; B alone misses T8 in 139,814 units. PB plus both
+amendments still misses T8, because its first divergent action is before this Brainstorm. Adding the
+existing Donate cast order restores PB's ordinary index-0 T5, but does not repair this blind salt
+(`pb-stage-cast-g0.*`). The B+stage+known-top combination is being screened on 25 ordinary hands at d3/d5
+before any adoption or new PGO cost gate.
+
+The first 25-hand paired Release screen (`brainstorm-stage-qual.*`, seed 86008) used BSK = B plus
+stage-Illusions and the amended known-top fetch flag. At d3 b10, A and BSK both averaged 5.40;
+BSK used 4.09M versus A's 9.27M search units (55.9% less). At d5 b20, BSK averaged 5.32
+versus A's 5.36 and used 5.95M versus 12.98M units (54.2% less). D3 has two slower games
+(indices 10 and 17, each T5→T6) and two faster (3 T6→T5, 11 T7→T6). D5 has one slower
+(10 T5→T6) and two faster (3 T6→T5, 18 T7→T6). Index 10 recovers to T5 under a 100 ms
+budget at both depths; its three d5 known-top-blind salts give A/BSK no win by T8 / no win,
+no win / no win, and T6/T5 (`brainstorm-stage-g10-classify.*`). Its ordinary first divergence
+is T1 Flooded Strand versus Watery Grave, before a Brainstorm; the different unknown cantrip
+draws explain the budget sensitivity. Index 17 also recovers T5 at d3 b100; its three blind
+salts give A no win by T8 each time, while BSK wins T7/T8/no win
+(`brainstorm-stage-g17-classify.*`). The two ordinary slower games are budget-sensitive and
+do not reproduce as blind losses. A disjoint 20-hand held-out sample and the earlier 10-hand
+screen are running before BSK advances to a PGO gate. BSK is not adopted yet.
+
+The paired held-out Release screen (`brainstorm-stage-heldout.*`) completed. On seed 81010's 20
+hands, BSK improved index 0 T7→T6 at both depths with no slower games: d3 A/BSK average
+5.30/5.25 and units 9.22M/3.04M; d5 average 5.30/5.25 and units 11.72M/4.30M.
+On seed 91008's 10 hands, BSK has two slower (indices 1 and 4, T5→T6) and one faster
+(index 8, T6→T5) at both depths: averages 5.60/5.70, d3 units 5.23M/2.06M,
+d5 units 8.17M/2.72M. The two slower games are being checked at a larger budget and
+under three blind salts each. The current quality evidence is positive on 20 held-out
+hands but not sufficient to adopt the prune.
+
+The seed-91008 indices 1 and 4 were replayed at b100 and with three blind salts each
+(`brainstorm-stage-g1g4-classify.*`). Index 1 remains T5/T6 at b100, but its ordinary
+first divergence is T1 Probe before versus after a fetch, which reveals different unknown
+cards. All three blind salts miss T8 with A; BSK wins T8 in one and misses in two.
+Index 4 also remains T5/T6 at b100, but the ordinary arms choose different mulligan
+bottoms before any play (A sheds Innocent Blood, BSK sheds Thoughtseize). The unforced
+blind salts are A/BSK: no win/T8, no win/no win, T8/T8. Forcing the same Innocent Blood
+bottom (`brainstorm-stage-g4-fixedbottom-v2.*`) retains the ordinary T5/T6 gap and
+reveals one blind salt A T6 versus BSK no win, alongside two salts A no win versus
+BSK T8/T7. In that losing salt both arms have the same actions through T2; the first
+divergence is T3 fetch-before-Preordain versus Preordain-before-fetch after a Ponder
+shuffle, with no known useful top. The different unseen order determines the draws.
+This is not evidence that the Brainstorm return menu removed a visible winning pair.
+The paired 20-hand held-out sample, the repaired fixed-bottom index-0 blind win, and
+these blind replays favor BSK overall. The standard full-suite-trained PGO cost gate
+is still required; BSK remains default off pending that gate and user review.

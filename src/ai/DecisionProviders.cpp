@@ -81517,6 +81517,7 @@ int DonateProvider::CastOrderRank(const GameState& s, const CardDefinition& def)
 bool DonateProvider::CastOrderTotalByName() const { return DonateCastOrderOn(); }
 bool DonateProvider::OrderOpaqueCastsByRank() const { return DonateCastOrderOn(); }
 
+
 const char* DonateProvider::CastOrderTierName(int rank) const
 {
     if (!DonateCastOrderOn()) { return nullptr; }
@@ -81778,6 +81779,11 @@ bool BrainstormNoShuffleFullOn()
 {
     static const bool e = EnvOn("MTG_DONATE_BRAINSTORM_NO_SHUFFLE_FULL"); // DEFAULT OFF; no fetch means put-backs become draws
     return heurarm::Flag(heurarm::DONATE_BRAINSTORM_NO_SHUFFLE_FULL, e);
+}
+bool BrainstormStageIllusionsOn()
+{
+    static const bool e = EnvOn("MTG_DONATE_BRAINSTORM_STAGE_ILLUSIONS"); // DEFAULT OFF; time an Illusions draw after the land drop
+    return heurarm::Flag(heurarm::DONATE_BRAINSTORM_STAGE_ILLUSIONS, e);
 }
 bool PonderCantripFirstOn()
 {
@@ -82128,8 +82134,20 @@ static bool DonateKnownTopWorthPreserving(const GameState& s)
 
 static bool DonateHasSuitableNonfetchLand(const GameState& s)
 {
-    // In Donate, an untapped UB dual replaces any fetch target for the immediate mana decision. A basic only covers
-    // one colour, and Dimir Aqueduct enters tapped, so neither is assumed to replace a fetch on the current turn.
+    // A nonfetch land can replace the fetch's immediate colours when untapped lands already cover the other colour.
+    // This lets Island preserve a known Illusions on top when the board's Watery Graves cover black (seed-86008
+    // blind salt 0), while a lone Island still cannot stand in for an untapped UB fetch target.
+    bool blue = false, black = false;
+    for (const Permanent& q : s.battlefield)
+    {
+        if (q.controller_index != s.active_player_index || q.tapped || q.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(q.card);
+        if (d == nullptr || !d->card.IsLand()) { continue; }
+        blue = blue || std::find(d->params.produces.begin(), d->params.produces.end(), Color::Blue)
+                         != d->params.produces.end();
+        black = black || std::find(d->params.produces.begin(), d->params.produces.end(), Color::Black)
+                           != d->params.produces.end();
+    }
     for (const Card& c : s.ActivePlayer().hand)
     {
         const std::string& name = c.m_name.str();
@@ -82139,6 +82157,7 @@ static bool DonateHasSuitableNonfetchLand(const GameState& s)
             const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
             if (d != nullptr && !LandWouldEnterTapped(s, *d)) { return true; }
         }
+        if ((name == "Island" && black) || (name == "Swamp" && blue)) { return true; }
     }
     return false;
 }
@@ -82311,6 +82330,40 @@ std::vector<int> DonateProvider::PutBackRanking(const GameState& s, int controll
                         ranked.insert(ranked.begin() + 1, top);
                     }
                 }
+            }
+        }
+        if (donatebuckets::BrainstormStageIllusionsOn() && ranked.size() >= 2)
+        {
+            int lands = 0, untapped_lands = 0;
+            for (const Permanent& q : s.battlefield)
+            {
+                if (q.controller_index != controller || !q.card.IsLand()) { continue; }
+                ++lands;
+                if (!q.tapped) { ++untapped_lands; }
+            }
+            const bool drop_open = pl.lands_played_this_turn < pl.LandDropsAvailable();
+            const CardDefinition* would_return = donatebuckets::DefOf(pl.hand[static_cast<std::size_t>(ranked[1])]);
+            int illusions = -1;
+            bool donate_held = false;
+            for (const donatebuckets::Entry& e : rank.entries)
+            {
+                if (e.hand_index < 0) { continue; }
+                const Card& c = pl.hand[static_cast<std::size_t>(e.hand_index)];
+                if (c.m_is_staged || !PutBackEligible(c)) { continue; }
+                const CardDefinition* d = donatebuckets::DefOf(c);
+                if (d == nullptr) { continue; }
+                if (e.bucket == donatebuckets::kWin && donatebuckets::IsIllusions(*d)) { illusions = e.hand_index; }
+                if (d->params.donate_own_permanent) { donate_held = true; }
+            }
+            // A Brainstorm return can be a planned next draw. On the seed-86008 blind hand, returning Illusions
+            // keeps Island for the land drop and lets a later fetch shuffle away the deeper return. The cast is
+            // unavailable this turn even after that land drop, so keeping Illusions in hand buys nothing now.
+            if (illusions >= 0 && donate_held && lands >= 2 && lands <= 3
+                && untapped_lands + (drop_open ? 1 : 0) < 4
+                && would_return != nullptr && would_return->card.IsLand())
+            {
+                ranked.erase(std::remove(ranked.begin(), ranked.end(), illusions), ranked.end());
+                ranked.insert(ranked.begin() + 1, illusions); // second returned card is the known next draw
             }
         }
         std::vector<int> out;
