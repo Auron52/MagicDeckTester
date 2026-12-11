@@ -9050,13 +9050,8 @@
   {
    "name": "Hollow One",
    "mana_cost": "{5}",
-   "types": [
-    "Artifact",
-    "Creature"
-   ],
-   "subtypes": [
-    "Golem"
-   ],
+   "types": ["Artifact", "Creature"],
+   "subtypes": ["Golem"],
    "keywords": [],
    "power": 4,
    "toughness": 4,
@@ -21530,6 +21525,20 @@
    "template": "custom",
    "parameters": {
     "each_upkeep_untap_all": true
+   }
+  },
+  {
+   "name": "Platinum Emperion",
+   "mana_cost": "{8}",
+   "types": ["Artifact", "Creature"],
+   "subtypes": ["Golem"],
+   "keywords": [],
+   "power": 8,
+   "toughness": 8,
+   "oracle_text": "Your life total can't change.",
+   "template": "vanilla_creature",
+   "parameters": {
+    "controller_life_cant_change": true
    }
   }
 ]

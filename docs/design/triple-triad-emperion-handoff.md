@@ -1,5 +1,16 @@
 # Platinum Emperion implementation handoff
 
+## Actual Emperion entry validated — 2026-12-11 06:35 UTC
+
+Root added the actual Platinum Emperion definition: artifact creature, Golem,8/8,{8}, existing controller_life_cant_change static parameter. Primary rules/card source verified from [Wizards Ultimate Masters release notes](https://magic.wizards.com/en/news/feature/ultimate-masters-release-notes-2018-11-29): damage still occurs, while the controller's life result is locked. Gatherer was inaccessible; no claim of a successful Gatherer lookup.
+
+The new production-menu fixture casts Emperion through both TurnSolver and live AIEngine, pays all eight mana, retains damage dealt without life loss, then transfers control and verifies protection follows control. Focused1case/48assertions PASS; fresh routine597/2,733,645 PASS; fresh full4,885cases/3,856,056assertions PASS. Before-entry full4,884/3,856,005 evidence preserved at PRIMARY codex-triple-full-recovery/before-emperion-card/. Card-entry logs/coverage at PRIMARY codex-triple-emperion-card/; updated full logs at codex-triple-full-recovery/. Sessions59727/completion207 and81279/completion223 both DONE exit0. Source no longer frozen by those jobs.
+
+Coverage-only on the untouched PRIMARY deck file now lists exactly two missing entries: Triple Triad and One with the Multiverse. This is bounded card-entry progress, not deck convergence or complete general payment/replacement/APNAP/admission closure. No Triple game/profile/artifact was run. Generic creature casting has no new activated/targeting viewer decision to wire; the broader viewer gate remains open.
+
+Coin native-prefix control cycle also passes turn4 in both arms; per-game digest changed to2d81db89ba8e97ba due to the extra actual bank in the saved future root. Dedicated after-native diagnostic confirms all five exact phase completions, native node exact=1 at index3, terminal exact=1. Coin owner is now reviewing prefix execution ordering and queued-tail identity; no adoption or GT acceptance yet. Fresh global reference scan2351537/completion197 DONE exit0:188trees SAFE.
+
+
 ## Active full-unit validation — 2026-12-11 06:11 UTC
 
 Root remains sole owner of the unchanged Coin-then-Triple goal; only required read-only continuity_backup_v3 is active. Triple source is FROZEN at96fe0550e. Fresh full mtg-test build session72312/completion157, PID2348432, PRIMARY codex-triple-full-recovery/run.sh; ./build.sh release -- --target mtg-test --parallel8 under heavy.lock, then MTG_RFX_VERIFY/FAST_SIG_VERIFY/PLAN_SIG_FAST_VERIFY full test. Eight compiler jobs are a23GiB memory-investigation exception. PRIMARY codex-triple-full-recovery/{build.log,test.log,pid,exit}. No full-suite PASS yet. Source matched small tests596/2,733,597 and human11/211 previously PASS.

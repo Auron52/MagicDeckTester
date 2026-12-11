@@ -3448,3 +3448,50 @@ TEST_CASE("Forbidden Orchard: IsOrchardPreCastTap names an Orchard BankManaTap o
     cast.kind = Action::Kind::CastFromHand;
     CHECK_FALSE(TurnSolver::IsOrchardPreCastTap(cast));
 }
+
+
+TEST_CASE("Platinum Emperion: actual menu casts the artifact and its live controller owns the life lock")
+{
+    GameState initial = ArmedState();
+    initial.phase = Phase::PreCombatMain;
+    initial.players[0].lands_played_this_turn = 1;
+    for (int i = 0; i < 8; ++i) { PutRfx(initial, "Mountain", 25000 + i); }
+    HandRfx(initial, "Platinum Emperion", 25020);
+    bool found = false;
+    for (const auto& plan : TurnSolver::EnumerateMainPlans(initial, true))
+    {
+        if (std::none_of(plan.actions.begin(), plan.actions.end(), [](const Action& a)
+            { return a.kind == Action::Kind::CastFromHand && a.card_name == "Platinum Emperion"; })) { continue; }
+        GameState roll = initial;
+        TurnSolver::ApplyPlan(roll, plan, true);
+        GameState actual = initial;
+        AIEngine engine(MulliganProfile::DefaultProfile(), 1, 20);
+        MtgTestSeam::CommitPhasePlan(engine, plan, true);
+        engine.TakeTurn(actual, true, ResolveStackRfx);
+        for (GameState* state : {&roll, &actual})
+        {
+            const Permanent* emperor = Find(*state, 25020);
+            REQUIRE(emperor != nullptr);
+            CHECK(emperor->card.HasType(CardType::Artifact));
+            CHECK(emperor->card.m_power == 8);
+            CHECK(emperor->card.m_toughness == 8);
+            CHECK(state->players[0].hand.empty());
+            CHECK(AvailableManaPool(*state).Total() == 0);
+            const dmgrx::SourceRef bolt{DefRfx("Lightning Bolt").card, 1, false};
+            const int life0 = state->players[0].life;
+            CHECK(dmgrx::ApplyDamageToPlayer(*state, bolt, 0, 3, false) == 3);
+            CHECK(state->players[0].life == life0);
+            // The effect follows current control, independently of ownership.
+            for (Permanent& p : state->battlefield)
+            { if (p.card.m_number == 25020) { p.controller_index = 1; } }
+            const int life1 = state->players[1].life;
+            CHECK(dmgrx::ApplyDamageToPlayer(*state, bolt, 0, 3, false) == 3);
+            CHECK(state->players[0].life == life0 - 3);
+            CHECK(dmgrx::ApplyDamageToPlayer(*state, bolt, 1, 3, false) == 3);
+            CHECK(state->players[1].life == life1);
+        }
+        found = true;
+        break;
+    }
+    CHECK(found);
+}
