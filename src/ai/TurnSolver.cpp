@@ -80477,7 +80477,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
         && (!is_pre_combat || !ResolveProvider(state).MayDeferToPostCombat()))
     {
         std::vector<manaoracle::PayOption> script;
-        if (manasolve::play::PlanCertificateScript(state, executable, is_pre_combat, script))
+        if (manasolve::play::AddedPlanPaymentScript(state, executable, is_pre_combat, script))
         { plan_cert_pay.emplace(state, std::move(script)); }
     }
     const int m2_seen0 = std::exchange(t_m2_tail_seen0_in, 0);

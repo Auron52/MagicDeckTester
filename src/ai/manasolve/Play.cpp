@@ -96,6 +96,8 @@ thread_local long long t_priority_probes0 = 0, t_priority_hits0 = 0, t_priority_
 thread_local unsigned long long t_scope = 0, t_scope_next = 0;   // AugScope: the open scope's id (0 = none)
 struct PlanCertAcc { long long asks = 0, payable = 0, pass = 0, order = 0, failed = 0, ns = 0, old_drop = 0, rescued = 0; };
 thread_local PlanCertAcc t_plan_cert;
+struct PlanRepairAcc { long long probes = 0, complete = 0, ns = 0; };
+thread_local PlanRepairAcc t_plan_repair;
 thread_local int t_plan_cert_depth = 0;
 
 IPaySolver* Solver()
@@ -476,6 +478,24 @@ bool PlanCertificateScript(const GameState& st, const TurnSolver::Plan& plan, bo
     return ok;
 }
 
+bool AddedPlanPaymentScript(const GameState& st, const TurnSolver::Plan& plan, bool pre_combat,
+                            std::vector<manaoracle::PayOption>& script)
+{
+    script.clear();
+    if (!PlanCertificateOn() || !AugmentOn() || !plan.mana_solver_added || plan.actions.empty()
+        || manaoracle::t_hook != nullptr || t_depth > 0 || t_plan_cert_depth > 0 || shadow::InShadow()) { return false; }
+    // Probe the ordinary whole apply before changing its payment. CheckScript isolates
+    // observations and starts on a copy; the depth scope suppresses recursive certificates.
+    const long long start = NowNs();
+    ++t_plan_repair.probes;
+    ++t_plan_cert_depth;
+    const bool complete = CheckScript(st, plan, pre_combat, {}, /*engine_payments=*/true).ok();
+    --t_plan_cert_depth;
+    t_plan_repair.ns += NowNs() - start;
+    if (complete) { ++t_plan_repair.complete; return false; }
+    return PlanCertificateScript(st, plan, pre_combat, script);
+}
+
 AugScope::AugScope()
 {
     if (!AugmentOn()) { return; }
@@ -498,6 +518,7 @@ void GameBegin()
     if (!On() && !AugmentOn() && !StatsOn()) { return; }
     for (Acc& a : t_acc) { a = Acc{}; }
     t_plan_cert = PlanCertAcc{};
+    t_plan_repair = PlanRepairAcc{};
     t_game0 = shadow::ThreadCpuNs();
     t_binds0 = budgetbind::t_binds; t_reads0 = budgetbind::t_reads;
     ResourceAugmentPrefilterStats(t_pf_asks0, t_pf_ref0, t_pf_rb0, t_pf_cb0);
@@ -571,6 +592,8 @@ void GameEnd(const char* job, int gi, unsigned long long seed)
               + std::to_string(t_plan_cert.pass) + "/" + std::to_string(t_plan_cert.order) + "/"
               + std::to_string(t_plan_cert.failed) + "/" + std::to_string(t_plan_cert.ns) + "/"
               + std::to_string(t_plan_cert.old_drop) + "/" + std::to_string(t_plan_cert.rescued);
+        line += " repair=" + std::to_string(t_plan_repair.probes) + "/" + std::to_string(t_plan_repair.complete)
+              + "/" + std::to_string(t_plan_repair.ns);
         long long rf = 0, rt = 0, rn = 0;
         ResourceOutletRetireStats(rf, rt, rn);
         line += " retire=" + std::to_string(rf - t_retire_fires0) + "/" + std::to_string(rt - t_retire_tries0)

@@ -2,6 +2,7 @@
 // docs/design/unified-mana-payment-solver.md §6, §9.2. Reporting only: nothing here touches play.
 #include <doctest/doctest.h>
 
+#include "ai/AIEngine.h"
 #include "ai/ManaPayment.h"
 #include "ai/ManaOracle.h"
 #include "ai/HeuristicArm.h"
@@ -11,9 +12,11 @@
 #include "ai/manasolve/Play.h"
 #include "ai/manasolve/ResourceSolver.h"
 #include "cards/CardDatabase.h"
+#include "core/EffectHandler.h"
 #include "core/GameState.h"
 #include "core/HeuristicDefaults.h"
 #include "core/SpellEffects.h"
+#include "mtg_test_seam.h"
 
 #include <algorithm>
 #include <limits>
@@ -255,13 +258,13 @@ TEST_CASE("resource solver: a verified Treasure certificate is served by the liv
     CHECK(out.players[0].hand.empty());
 }
 
-TEST_CASE("resource solver: recorded search applies the same certificate as a committed plan")
+TEST_CASE("resource solver: recorded search preserves the same complete payment as a committed plan")
 {
     EnsureCards();
     HumanPlaySuppress autonomous;
     // Mirror955118: the old payer spends the copied Treasures and leaves the dorks
     // ready. A's certificate preserves more Treasures, tapping those attackers.
-    // Both payments are legal; search must score the one the executor will use.
+    // Both payments are legal; preserve the complete old payment in both applies.
     GameState start = Board({ "Forest", "Forest", "Mountain", "Ignoble Hierarch",
                               "Elvish Mystic", "Zada, Hedron Grinder" },
                             { "Gold Rush", "Zada, Hedron Grinder" });
@@ -281,6 +284,8 @@ TEST_CASE("resource solver: recorded search applies the same certificate as a co
     heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 1;
     std::vector<manaoracle::PayOption> script;
     REQUIRE(manasolve::play::PlanCertificateScript(start, plan, true, script));
+    CHECK_FALSE(manasolve::play::AddedPlanPaymentScript(start, plan, true, script));
+    CHECK(script.empty());
     GameState committed = start;
     TurnSolver::ApplyPlan(committed, plan, true);
     GameState recorded = start;
@@ -297,6 +302,46 @@ TEST_CASE("resource solver: recorded search applies the same certificate as a co
         CHECK(a.tapped == b.tapped);
         CHECK(a.temp_power_bonus == b.temp_power_bonus);
     }
+}
+
+TEST_CASE("resource solver: the live executor serves a certified tap ahead before an untapper")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    GameState start = Board({ "Yavimaya Coast", "Mariposa Military Base", "Fertile Ground" },
+                            { "Cloud of Faeries", "Emiel the Blessed" });
+    start.players[0].life = start.players[1].life = 20;
+    start.players[0].lands_played_this_turn = 1;
+    start.battlefield[2].aura_attached_to = 2;
+    TurnSolver::Plan plan;
+    plan.land_decided = true; plan.searched_order = true; plan.mana_solver_added = true;
+    plan.actions = { Cast(start, "Cloud of Faeries"), Cast(start, "Emiel the Blessed") };
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+    heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 1;
+    std::vector<manaoracle::PayOption> script;
+    REQUIRE(manasolve::play::AddedPlanPaymentScript(start, plan, true, script));
+    REQUIRE_FALSE(script.empty());
+    CHECK(script.front().what == "tap-ahead");
+    GameState recorded = start;
+    std::vector<Action> records;
+    TurnSolver::ApplyPlan(recorded, plan, true, &records);
+    REQUIRE(recorded.players[0].hand.empty());
+    GameState live = start;
+    AIEngine engine(MulliganProfile::DefaultProfile(), 3, 20);
+    MtgTestSeam::CommitPhasePlan(engine, plan, true);
+    engine.TakeTurn(live, true, [](GameState& st)
+    {
+        while (!st.stack.empty())
+        {
+            const StackEntry entry = st.stack.back(); st.stack.pop_back();
+            const CardDefinition* def = CardDatabase::Instance().LookupCached(entry.source);
+            if (def != nullptr) { EffectHandler::Resolve(st, entry, *def); }
+        }
+    });
+    CHECK(live.players[0].hand.empty());
+    CHECK(std::count_if(live.battlefield.begin(), live.battlefield.end(), [](const Permanent& p)
+        { return p.card.m_name == "Emiel the Blessed"; }) == 1);
 }
 
 TEST_CASE("resource solver: a draw plan needs a certificate for its complete apply")

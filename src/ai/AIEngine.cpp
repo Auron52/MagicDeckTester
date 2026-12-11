@@ -5609,7 +5609,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     std::vector<manaoracle::PayOption> a_plan_script;
     const bool a_plan_cert = plan.mana_solver_added && manasolve::play::PlanCertificateOn()
         && (!is_pre_combat_main || !ResolveProvider(state).MayDeferToPostCombat())
-        && manasolve::play::PlanCertificateScript(state, plan, is_pre_combat_main, a_plan_script);
+        && manasolve::play::AddedPlanPaymentScript(state, plan, is_pre_combat_main, a_plan_script);
     PlanPaymentPinScope _pay_exec(plan);
     if (plan.tapmode_choice == 2) { ApplyWorldfireBrainstormBlueBank(state); }
     if (plan.tapmode_choice == 3) { ApplyWorldfirePonderBazaarBank(state); }
@@ -11756,9 +11756,16 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         // just-tapped sources for the remainder of this one payment; re-derive it.
         // A failed untap-ritual payment rolls its tap-ahead back (TapAheadUndo; rollout twin: apply_one).
         TapAheadUndo _tau;
+        const bool oracle_owns = manaoracle::t_hook != nullptr && manaoracle::t_hook->target == &state;
         if (def->params.untap_x_mana_sources && SpasmUntapLiteralOn())
         {
-            _tau.Run(state, state.active_player_index, [&] { RitualTapAheadIntoFloat(state, chosen_x); });
+            _tau.Run(state, state.active_player_index, [&]
+            {
+                if (oracle_owns && !manaoracle::TakeEngineStep(state, chosen_x)
+                    && manaoracle::ScriptedTapAhead(state, chosen_x, /*lands_only=*/false)) {}
+                else
+                { manaoracle::EngineStepScope step(state, oracle_owns); RitualTapAheadIntoFloat(state, chosen_x); }
+            });
             {   // MTG_EXEC_TAP_TRACE: the tap-ahead's float (diagnosis only, default off)
                 static const bool s_tr = EnvOn("MTG_EXEC_TAP_TRACE");
                 if (s_tr)
@@ -11779,9 +11786,17 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
         if (def->params.etb_untap_lands > 0)
         {
             _tau.Run(state, state.active_player_index, [&] {
-                EtbUntapTapAheadIntoFloat(state, state.active_player_index, def->params.etb_untap_lands,
-                                          ColoredPipReserveMask(def->card.m_mana_cost),
-                                          &def->card.m_mana_cost, &g_line_unpaid_cost);
+                // Serve the same tap-ahead event as ApplyPlanDirect before the cast's bill.
+                // Banking its chosen colour can be necessary for the later cast after the refund.
+                if (oracle_owns && !manaoracle::TakeEngineStep(state, def->params.etb_untap_lands)
+                    && manaoracle::ScriptedTapAhead(state, def->params.etb_untap_lands, /*lands_only=*/true)) {}
+                else
+                {
+                    manaoracle::EngineStepScope step(state, oracle_owns);
+                    EtbUntapTapAheadIntoFloat(state, state.active_player_index, def->params.etb_untap_lands,
+                                              ColoredPipReserveMask(def->card.m_mana_cost),
+                                              &def->card.m_mana_cost, &g_line_unpaid_cost);
+                }
             });
             available = AvailableManaPool(state);
         }

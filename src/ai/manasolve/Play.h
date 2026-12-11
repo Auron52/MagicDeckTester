@@ -46,9 +46,13 @@ int AugmentWalkExtra(const GameState& st, const std::vector<Action>& acts);
 
 // MTG_MANA_PLAN_CERT=1 (default OFF): re-price a final A-admitted plan, verify its whole-line certificate on a copy,
 // and return the engine-native payment script. The first prototype serves only the plan's existing action order.
-// Both the search apply and the committed executor call this same function before touching the board.
+// This proves a witness independently of whether the ordinary payer already completes the plan.
 bool PlanCertificateScript(const GameState& st, const TurnSolver::Plan& plan, bool pre_combat,
                            std::vector<manaoracle::PayOption>& script);
+// Shared execution policy: preserve a complete ordinary payment; repair a failed whole apply
+// from its original board with a certificate. No payment choice is changed merely for being A-added.
+bool AddedPlanPaymentScript(const GameState& st, const TurnSolver::Plan& plan, bool pre_combat,
+                            std::vector<manaoracle::PayOption>& script);
 
 // AUGMENT'S CACHE SCOPE (session 7). One per enumeration of a fixed (state, cands) -- EnumeratePlansCore's gate and
 // Solve's consider open one beside their paymemo::Scope. Augment's prefilter data (and the fast probe's pieces) are keyed by the
