@@ -1,0 +1,7 @@
+# Soulfire target value before Hinata
+
+This is an unadopted provider proposal; `MTG_HINATA_ORCHARD_JOINT_EVAL` remains default OFF. It retains the measured red-only candidate and removes its requirement that Hinata already be on the battlefield before offering an Orchard bank with Soulfire Eruption in hand. Another Spirit is another Soulfire exile target even when it gives no mana discount. Human and unpruned menus retain all legal colours.
+
+The exact solo Hinata seed2028 / physical gi26 reaches WIN6 under genuine old25c unlimited search, but WIN7 under both retained joint0 and red candidate joint1 unlimited search. Lifting the complete provider tap prune restores a legal WIN6 at10,827,681units/148.324CPU-s, with explicit Orchard taps onT2/T3 and immediately before Soulfire onT5. It does not need Hinata untilT6. This is a root-cause witness, not a justification to adopt the expensive unrestricted policy. A new narrow-proposal runtime witness is still required.
+
+This checkout completed its retained full-tier before/after proof before being reused for this isolated development branch. Its old PGO binaries, run logs, results, sidecars and receipts remain unchanged and identify their actual de914 source. No active V8 or candidate source-freeze record includes this checkout's source. The active f66 study and original e694 checkout remain untouched. The new Release build must identify its own committed source and cannot be used as a PGO cost comparison or a full quality verdict.
