@@ -1052,6 +1052,9 @@ struct Action
     // ran after the FIRST Hunt, the base plan's second Hunt then could not pay, T4 kill -> T5).
     // Nested records (breakpoint_casts) keep 0 -- they replay under their own recorded cast.
     int rec_bp_ord = 0;
+    // Realized owned admission tap, recorded before this continuation's casts.
+    // Ordinary trailing BankManaTap records retain their existing placement.
+    bool rec_orchard_collection_prefix = false;
     // A SITE-9-AFTER-DEFERRED SEGMENT (MTG_SITE9_AFTER_DEFERRED): the top-level records one site-9 continuation that
     // followed a deferred continuation appended to the deferred continuation's sink, stamped with the continuation
     // traits that continuation was applied under (one shared object per continuation, so pointer identity is the
@@ -1481,12 +1484,37 @@ public:
         bool operator==(const PreTap&) const = default;
     };
 
+    // Owned admission segment. This is neither an observed-phase entry nor a
+    // captured tail: the whole plan still executes from its real original entry.
+    // Immutable values survive copies, canon continuation tagging and cache hits.
+    struct OrchardCollectionPrefix
+    {
+        std::vector<Action> taps;
+        std::vector<int> hand_numbers; // physical post-trigger hand used by tail collection
+        int next_token_number = 0;
+        bool operator==(const OrchardCollectionPrefix&) const = default;
+    };
+    struct OrchardCollectionPrefixRef
+    {
+        std::shared_ptr<const OrchardCollectionPrefix> value;
+        explicit operator bool() const { return static_cast<bool>(value); }
+        const OrchardCollectionPrefix* operator->() const { return value.get(); }
+        const OrchardCollectionPrefix& operator*() const { return *value; }
+        OrchardCollectionPrefixRef& operator=(std::shared_ptr<const OrchardCollectionPrefix> v)
+        { value = std::move(v); return *this; }
+        bool operator==(const OrchardCollectionPrefixRef& other) const
+        {
+            return value == other.value || (value && other.value && *value == *other.value);
+        }
+    };
+
     struct Plan
     {
         // The set of plays to execute this main phase. Execution order is canonical
         // (ActivateVial -> hand casts -> sacrifice-land casts -> graveyard casts ->
         // Land's Edge discards), applied by ApplyPlanDirect / AIEngine::TakeTurn.
         std::vector<Action> actions;
+        OrchardCollectionPrefixRef orchard_collection_prefix;
         int  value          = -1;   // -1 = nothing castable
         // EnumeratePlansWithLand scratch: the provider's land-drop key among equal plans
         // (DecisionProvider::LandPlanTieKey), stamped just before that function's final sort and read
@@ -2476,7 +2504,8 @@ public:
     // ...whose greedy walk is SolveUncachedBody; SolveUncached adds the crack-first comparison (a battlefield
     // fetch whose untapped land pays this main's casts -- see "CRACK-FIRST ROOTS" in TurnSolver.cpp).
     // `floor_num`: only sources numbered above it (one canonical order per set of cracks).
-    static Plan SolveUncachedBody(const GameState& state, bool is_pre_combat, const GreedyPermit& permit);
+    static Plan SolveUncachedBody(const GameState& state, bool is_pre_combat, const GreedyPermit& permit,
+                                   bool include_orchard_banks = true);
     static Plan SolveCrackFirst(const GameState& state, bool is_pre_combat, const GreedyPermit& permit,
                                 int floor_num);
     // The rollout / d0 Arcanum Wings combat-swap pin (MTG_ROLLOUT_AURA_SWAP, Bruna sweep E): applied
@@ -2573,6 +2602,10 @@ public:
     // Card numbers in the active player's hand, for the breakpoint snapshot above. Cheap (one
     // small vector per armed breakpoint) and taken BEFORE the draw resolves.
     static std::vector<int> HandCardNumbers(const GameState& state);
+    static bool IsCollectedOrchardPrefixAction(const Plan& plan, const Action& action);
+    static int CollectedOrchardPreludeMask(const Plan& plan);
+    static void RebindCollectedOrchardHand(const GameState& state, Plan& plan);
+
 
     // ...and the AUTOMATIC "this cast put a card in hand" test built on it (MTG_BP_PUT_IN_HAND; see
     // EngineFlags.h for why the whitelists it replaces are the defect). Shared by both worlds --

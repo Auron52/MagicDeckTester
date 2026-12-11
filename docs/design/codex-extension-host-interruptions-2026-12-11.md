@@ -1,5 +1,12 @@
 # Repeated Codex IDE interruption: 2026-12-11
 
+## Watcher output attribution — 2026-12-11 06:53 UTC
+
+Repeated current orphan-output call_cb50d5c5ef8a4eedaf155307fcf43365 is the root agent's05:46 timer notifier (old cell74, sessions95822/37624), confirmed in the local session record. Last pre-crash minute03:12 also repeats root-owned notifier calls: call_f7c8f762323844c0a1efc97daefba813 (02:27 Triple build watcher,4warnings that minute) and call_49643659f39a4733bea1ede08e394e74 (02:05 Coin build watcher,1warning); a third call had2warnings and is not attributed here. These scripts use yield_control plus repeated notify outputs. Thus the tool warnings are demonstrably connected to the agent's own workflow. This establishes neither retained heap size nor that these warnings caused the V8 OOM. Current timer notifier was created after the crash; it illustrates the same pattern, not a pre-crash cause by itself.
+
+Root terminated old JS notifier cells74/249/276; OS timer processes and engine/CI jobs remained live. Replacement completion waiter286 and next-fire waiter288 use one final result without notify or explicit yield_control. No extension code/settings/history changes. The OS timer watcher exits on the next change in either owner or2h timer JSONL; rearm after each fire. Mandatory read-only standby continues25minute checks. Verify notifications and heap behavior before claiming the intervention fixed anything. Host RSS~1.58GiB still includes snapshot overhead; JavaScript heap was not resampled.
+
+
 Status: investigating; no cause attributed to an individual extension and no heap-limit change applied.
 
 The user challenged whether agent activity caused repeated interruptions. That remains a valid hypothesis. A JavaScript heap OOM in the extension host does not exonerate the agent workflow. Root earlier emphasized the process boundary too strongly; container RAM remaining is not proof that the workflow is safe.

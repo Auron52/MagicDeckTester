@@ -6595,11 +6595,32 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // END of main 1). After that pass they apply at once.
     std::vector<Action> pending_cont_acts;
     bool                main_trailing_done = false;
+    auto exec_collected_orchard_prefix = [&](TurnSolver::Plan& cp)
+    {
+        if (!cp.orchard_collection_prefix) { return; }
+        for (const Action& tap : cp.orchard_collection_prefix->taps)
+        { exec_trailing_activations(std::vector<Action>{tap}); }
+        TurnSolver::RebindCollectedOrchardHand(state, cp);
+    };
     auto exec_continuation_activations = [&](const std::vector<Action>& acts)
     {
         if (main_trailing_done) { exec_trailing_activations(acts); return; }
         for (const Action& a : acts)
         { if (TurnSolver::IsTrailingActivation(a.kind)) { pending_cont_acts.push_back(a); } }
+    };
+    auto exec_continuation_trailing = [&](const TurnSolver::Plan& cp, bool inline_now)
+    {
+        if (!cp.orchard_collection_prefix)
+        {
+            if (inline_now) { exec_trailing_activations(cp.actions); }
+            else { exec_continuation_activations(cp.actions); }
+            return;
+        }
+        std::vector<Action> remaining;
+        for (const Action& a : cp.actions)
+        { if (!TurnSolver::IsCollectedOrchardPrefixAction(cp, a)) { remaining.push_back(a); } }
+        if (inline_now) { exec_trailing_activations(remaining); }
+        else { exec_continuation_activations(remaining); }
     };
     // A live continuation's reveal outlets PINNED BEFORE ITS CASTS (position 0; LifegainHeliodCombo's Martyr
     // of Sands -- its site-9 continuation starts right after its own cast): run right before the cast loop,
@@ -6898,6 +6919,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             }
             // A reveal outlet pinned BEFORE its continuation's casts (position 0): recorded ahead of them by
             // apply_continuation_plan, so it is dispatched here, where it stands.
+            else if (a.rec_orchard_collection_prefix)
+            { exec_trailing_activations(std::vector<Action>{a}); }
             else if (TurnSolver::RevealOutletSlot(a) == 0) { exec_trailing_activations(std::vector<Action>{ a }); }
             // A continuation's board activation: the rollout applied it AFTER the continuation's
             // casts, so it is dispatched as one trailing pass once the casts are replayed.
@@ -7414,6 +7437,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         const ContPins rdb_pins = ContPinsOf(extra);
         std::optional<ContPinScope> rdb_scope;
         if (rdb_pins.Any()) { rdb_scope.emplace(&rdb_pins, state); }
+        exec_collected_orchard_prefix(extra);
         // Lockstep trace (MTG_BP_TRACE): the EXECUTOR's breakpoint sequence, to be diffed against
         // ApplyPlanDirect's [bp-apply] lines for the same committed line. Diagnosis only.
         if (BpTraceEnabled())
@@ -7670,8 +7694,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // unrun when that same pass ends. MTG_EXEC_SITE8_CONT_INLINE (EngineFlags.h).
         if (!extra.cont_canon)   // Plan::cont_canon (lockstep)
         {
-            if (rdb_acts_inline) { exec_trailing_activations(extra.actions); }
-            else                 { exec_continuation_activations(extra.actions); }
+            exec_continuation_trailing(extra, rdb_acts_inline);
         }
         // SITE 9 AFTER THE DEFERRED CONTINUATION (MTG_SITE9_AFTER_DEFERRED), the rollout's chain test for test:
         // the first follow-up needs the snapshot taken at entry, a non-empty continuation as occurrence 0 and nothing
@@ -8158,6 +8181,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     const ContPins ca_pins = ContPinsOf(extra);   // the continuation's during-cast pins (ContPins)
                     std::optional<ContPinScope> ca_scope;
                     if (ca_pins.Any()) { ca_scope.emplace(&ca_pins, state); }
+                    exec_collected_orchard_prefix(extra);
                     for (const Action& ca : extra.actions)
                     {
                         if (ca.kind == Action::Kind::SacForMana)
@@ -8245,7 +8269,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     pod_lrc.reset();      // MTG_CONT_LINE_KEEP: the rung's seed before the hold it follows
                     pod_lou.reset();      // ...and with it the continuation's line
                     pod_luc.reset();
-                    exec_trailing_activations(extra.actions);
+                    exec_continuation_trailing(extra, true);
                 }
             }
         }
@@ -9453,7 +9477,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         if (acts_pending && watcher && ++exec_ls_act_seen == plan.land_search_act_slot)
         {
             const bool top_new_before = TurnSolver::TopLandNewlyPlayable(rdb_top, state, karoo_deferred);
-            TurnSolver::ApplyLandSearchActs(state, plan.actions, m_logger);
+            TurnSolver::ApplyLandSearchActs(state, TurnSolver::LandSearchActsMasked(plan.actions, exec_ls_act_first_mask, false), m_logger);
             exec_ls_act_done = true;
             rdb_top_verdict  = top_new_before ? 1 : 0;
         }
@@ -9503,6 +9527,20 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // Lotus Bloom: apply SacForMana (float the chosen colour) and Suspend BEFORE the batch pre-pay /
     // casts, exactly as the rollout's ApplyPlanDirect does at this same logical point -> lockstep. Both
     // loops are empty for every deck without a Lotus (no SacForMana/Suspend action) -> byte-identical.
+    // Lockstep with ApplyPlanDirect: restore the board used to collect the
+    // tail before any of that tail's preparation can spend the selected float.
+    const bool exec_orchard_pre = !(plan.human_action_order && plan.searched_order && HumanPlayActive());
+    if (exec_orchard_pre && plan.orchard_collection_prefix)
+    {
+        const int required = TurnSolver::CollectedOrchardPreludeMask(plan);
+        if (!exec_ls_act_done && required != 0)
+        {
+            TurnSolver::ApplyLandSearchActs(state,
+                TurnSolver::LandSearchActsMasked(plan.actions, required & ~exec_ls_act_first_mask, true), m_logger);
+            exec_ls_act_first_mask |= required;
+        }
+        exec_collected_orchard_prefix(plan);
+    }
     for (const Action& a : plan.actions)
     {
         if (a.kind == Action::Kind::SacForMana)
@@ -9533,15 +9571,15 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     }
     if (plan.land_search_act_slot == 0 && !exec_ls_act_done)
     {
-        TurnSolver::ApplyLandSearchActs(state, plan.actions, m_logger);
+        TurnSolver::ApplyLandSearchActs(state, TurnSolver::LandSearchActsMasked(plan.actions, exec_ls_act_first_mask, false), m_logger);
         exec_ls_act_done = true;
     }
     // ...the PRE-CAST SUBSET (slot <= -2) -- lockstep twin of ApplyPlanDirect's: only the masked
     // activations run now, the rest keep the trailing pass.
     else if (const int fm = TurnSolver::LandSearchActFirstMask(plan.land_search_act_slot); fm != 0)
     {
-        TurnSolver::ApplyLandSearchActs(state, TurnSolver::LandSearchActsMasked(plan.actions, fm, true), m_logger);
-        exec_ls_act_first_mask = fm;
+        TurnSolver::ApplyLandSearchActs(state, TurnSolver::LandSearchActsMasked(plan.actions, fm & ~exec_ls_act_first_mask, true), m_logger);
+        exec_ls_act_first_mask |= fm;
     }
     // The plan's reveal outlets at position 0 (Martyr of Sands) -- twin of ApplyPlanDirect's pre-cast
     // dispatch, at the same point (after the land-search pass, before the plan traits / batch prepay).
@@ -9592,11 +9630,13 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     });
     for (const Action& a : plan.actions)
     { if (TurnSolver::IsPreTrickPut(plan.actions, a)) { exec_trailing_activations({a}); } }
-    // Forbidden Orchard's tap BEFORE the casts (TurnSolver::IsOrchardPreCastTap; rollout twin at the same point in
-    // ApplyPlanDirect, which skips it under the human's own order -- the same condition here).
-    const bool exec_orchard_pre = !(plan.human_action_order && plan.searched_order && HumanPlayActive());
-    if (exec_orchard_pre)
-    { for (const Action& a : plan.actions) { if (TurnSolver::IsOrchardPreCastTap(a)) { exec_trailing_activations({a}); } } }
+    // Owned prefixes already ran before tail preparation. Legacy plans retain
+    // their previous pre-cast tap position.
+    if (exec_orchard_pre && !plan.orchard_collection_prefix)
+    {
+        for (const Action& a : plan.actions)
+        { if (TurnSolver::IsOrchardPreCastTap(a)) { exec_trailing_activations({a}); } }
+    }
     if (!loam_target_plan)
     {
         // MTG_OWED_ACTS_JOINT_PAY (Maze's End F5; lockstep twin of ApplyPlanDirect's): when the usual payment
@@ -10330,6 +10370,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 const ContPins ca_pins = ContPinsOf(extra);   // the continuation's during-cast pins (ContPins)
                 std::optional<ContPinScope> ca_scope;
                 if (ca_pins.Any()) { ca_scope.emplace(&ca_pins, state); }
+                exec_collected_orchard_prefix(extra);
                 for (const Action& ca : extra.actions)
                 {
                     if (ca.kind == Action::Kind::SacForMana)
@@ -10463,7 +10504,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                 pe_lrc.reset();      // MTG_CONT_LINE_KEEP: the rung's seed before the hold it follows
                 pe_lou.reset();      // ...and with it the continuation's line
                 pe_luc.reset();
-                exec_trailing_activations(extra.actions);
+                exec_continuation_trailing(extra, true);
             }
             if (!pe_searched || !s9_reopen || reopen >= kSite9ReopenCeiling || extra.actions.empty()
                 || OpponentHasLost(state)

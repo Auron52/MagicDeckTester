@@ -3557,6 +3557,7 @@ TEST_CASE("Forbidden Orchard: selected Spirits enable Chain's main-1 lethal exce
     CHECK(applied.players[1].life <= 0);
 }
 
+
 namespace
 {
 struct StuffyOrchardEvalArm
@@ -3639,4 +3640,155 @@ TEST_CASE("Stuffy Orchard greedy: retain the fourth main-2 mana when main-1 has 
     CHECK_FALSE(Find(s, 18001)->tapped);
     RolloutSimulateCombat(s);
     CHECK(AvailableManaPool(s).Total() == 4);
+}
+
+
+TEST_CASE("Orchard prefix admission: Escape can target the Spirit a real selected tap creates")
+{
+    GameState initial = ArmedState();
+    initial.m_provider = &StuffyP();
+    initial.phase = Phase::PostCombatMain;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Forbidden Orchard", 20001);
+    HandRfx(initial, "Loran's Escape", 20002);
+    for (int i = 0; i < 6; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 20100 + i; initial.players[0].library.push_back(c); }
+    REQUIRE(initial.battlefield.size() == 1);
+    REQUIRE_FALSE(initial.battlefield.front().card.IsCreature());
+    REQUIRE_FALSE(initial.battlefield.front().card.HasType(CardType::Artifact));
+    bool found = false;
+    for (const auto& p : TurnSolver::EnumerateMainPlans(initial, false))
+    {
+        if (!CastsRfx(p, "Loran's Escape")) { continue; }
+        const auto bank_count = std::count_if(p.actions.begin(), p.actions.end(), TurnSolver::IsOrchardPreCastTap);
+        REQUIRE(bank_count == 1);
+        GameState roll = initial;
+        TurnSolver::ApplyPlan(roll, p, false);
+        REQUIRE(GyCount(roll, 0, "Loran's Escape") == 1);
+        const auto spirit = std::find_if(roll.battlefield.begin(), roll.battlefield.end(), [](const Permanent& q)
+            { return q.controller_index == 1 && q.is_token && q.card.IsCreature(); });
+        REQUIRE(spirit != roll.battlefield.end());
+        CHECK(spirit->HasKeyword(Keyword::Indestructible));
+        const int actual_spirit_id = spirit->card.m_number;
+        GameState actual = initial;
+        AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+        eng.SetSearchPostCombat(true);
+        MtgTestSeam::CommitPhasePlan(eng, p, false);
+        eng.TakeTurn(actual, false, ResolveStackRfx);
+        REQUIRE(GyCount(actual, 0, "Loran's Escape") == 1);
+        const Permanent* committed_spirit = Find(actual, actual_spirit_id);
+        REQUIRE(committed_spirit != nullptr);
+        CHECK(committed_spirit->HasKeyword(Keyword::Indestructible));
+        CHECK(actual.next_token_number == roll.next_token_number);
+        found = true;
+        break;
+    }
+    CHECK(found);
+}
+
+TEST_CASE("Orchard prefix admission: a later Soulstoke put preserves the selected Orchard payment")
+{
+    GameState initial = ArmedState();
+    const GenericProvider provider;
+    initial.m_provider = &provider;
+    initial.phase = Phase::PostCombatMain;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Forbidden Orchard", 21001);
+    PutRfx(initial, "Mountain", 21002);
+    PutRfx(initial, "Plains", 21003);
+    PutRfx(initial, "Forest", 21004);
+    PutRfx(initial, "Incandescent Soulstoke", 21005);
+    HandRfx(initial, "Avenger of Zendikar", 21010);
+    HandRfx(initial, "Loran's Escape", 21011);
+    HandRfx(initial, "Might of Old Krosa", 21012);
+    for (int i = 0; i < 6; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 21100 + i; initial.players[0].library.push_back(c); }
+    const int spirit_number = initial.next_token_number;
+    bool found = false;
+    for (const auto& p : TurnSolver::EnumerateMainPlans(initial, false))
+    {
+        if (!p.orchard_collection_prefix) { continue; }
+        const bool spirit_trick = std::any_of(p.actions.begin(), p.actions.end(), [&](const Action& a)
+            { return a.kind == Action::Kind::CastFromHand && a.card_name == "Loran's Escape"
+                && a.enchant_target == spirit_number; });
+        const bool put_trick = std::any_of(p.actions.begin(), p.actions.end(), [](const Action& a)
+            { return a.kind == Action::Kind::CastFromHand && a.trick_put_target
+                && a.trick_hand_target == "Avenger of Zendikar"; });
+        const bool put = std::any_of(p.actions.begin(), p.actions.end(), [&](const Action& a)
+            { return TurnSolver::IsPreTrickPut(p.actions, a); });
+        if (!spirit_trick || !put_trick || !put) { continue; }
+        GameState roll = initial;
+        TurnSolver::ApplyPlan(roll, p, false);
+        const Permanent* spirit = Find(roll, spirit_number);
+        REQUIRE(spirit != nullptr);
+        CHECK(spirit->controller_index == 1);
+        CHECK(spirit->HasKeyword(Keyword::Indestructible));
+        CHECK(GyCount(roll, 0, "Loran's Escape") == 1);
+        CHECK(GyCount(roll, 0, "Might of Old Krosa") == 1);
+        CHECK(Find(roll, 21010) != nullptr);
+        GameState actual = initial;
+        AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+        eng.SetSearchPostCombat(true);
+        MtgTestSeam::CommitPhasePlan(eng, p, false);
+        eng.TakeTurn(actual, false, ResolveStackRfx);
+        const Permanent* committed = Find(actual, spirit_number);
+        REQUIRE(committed != nullptr);
+        CHECK(committed->controller_index == 1);
+        CHECK(committed->HasKeyword(Keyword::Indestructible));
+        CHECK(GyCount(actual, 0, "Loran's Escape") == 1);
+        CHECK(GyCount(actual, 0, "Might of Old Krosa") == 1);
+        CHECK(Find(actual, 21010) != nullptr);
+        CHECK(actual.next_token_number == roll.next_token_number);
+        found = true;
+        break;
+    }
+    CHECK(found);
+}
+
+TEST_CASE("Orchard prefix admission: a required fetch remains before the bank and consumes its pin once")
+{
+    GameState initial = ArmedState();
+    const GenericProvider provider;
+    initial.m_provider = &provider;
+    initial.phase = Phase::PostCombatMain;
+    initial.players[0].lands_played_this_turn = 1;
+    initial.deck_has_land_search = true;
+    PutRfx(initial, "Forbidden Orchard", 22001);
+    PutRfx(initial, "Arid Mesa", 22002);
+    HandRfx(initial, "Loran's Escape", 22010);
+    HandRfx(initial, "Lightning Bolt", 22011);
+    for (int i = 0; i < 6; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 22100 + i; initial.players[0].library.push_back(c); }
+    const int spirit_number = initial.next_token_number;
+    bool found = false;
+    for (const auto& p : TurnSolver::EnumerateMainPlans(initial, false))
+    {
+        if (!p.orchard_collection_prefix || TurnSolver::CollectedOrchardPreludeMask(p) == 0) { continue; }
+        if (!CastsRfx(p, "Loran's Escape") || !CastsRfx(p, "Lightning Bolt")) { continue; }
+        const auto check = [&](const GameState& s)
+        {
+            CHECK(Find(s, 22002) == nullptr);
+            CHECK(GyCount(s, 0, "Arid Mesa") == 1);
+            CHECK(GyCount(s, 0, "Loran's Escape") == 1);
+            CHECK(GyCount(s, 0, "Lightning Bolt") == 1);
+            REQUIRE(Find(s, spirit_number) != nullptr);
+            CHECK(Find(s, spirit_number)->controller_index == 1);
+            CHECK(Find(s, spirit_number)->HasKeyword(Keyword::Indestructible));
+            CHECK(s.players[0].life == initial.players[0].life - 1);
+            CHECK(s.players[1].life == initial.players[1].life - 3);
+        };
+        GameState roll = initial;
+        TurnSolver::ApplyPlan(roll, p, false);
+        check(roll);
+        GameState actual = initial;
+        AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+        eng.SetSearchPostCombat(true);
+        MtgTestSeam::CommitPhasePlan(eng, p, false);
+        eng.TakeTurn(actual, false, ResolveStackRfx);
+        check(actual);
+        CHECK(actual.next_token_number == roll.next_token_number);
+        found = true;
+        break;
+    }
+    CHECK(found);
 }

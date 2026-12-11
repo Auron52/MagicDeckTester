@@ -414,13 +414,38 @@ TurnSolver::Plan NativeRecruiterPlan(bool empty, int recruiters = 1)
     }
     return plan;
 }
-void CheckNativeRecruiter(bool empty, bool base_empty = false, bool explicit_order = false)
+void CheckNativeRecruiter(bool empty, bool base_empty = false, bool explicit_order = false,
+                          bool orchard = false)
 {
-    GameState source = NativeRecruiterBoard();
+    GameState source = NativeRecruiterBoard(1, !orchard);
+    if (orchard)
+    {
+        source.battlefield[0].card = ObservedCard("Forbidden Orchard", 100);
+        NativeBeginMain(source);
+    }
     // The ordinary unpinned resolver is free to cast a payable Scoundrel.
     // Leave exactly the Recruiter's three mana to exercise a real base EMPTY.
     if (base_empty) { source.battlefield[0].tapped = source.battlefield[1].tapped = true; }
     auto plan = NativeRecruiterPlan(empty);
+    if (orchard)
+    {
+        bool found = false;
+        for (const auto& offered : TurnSolver::EnumerateMainPlans(source, true))
+        {
+            if (!offered.orchard_collection_prefix || offered.actions.size() != 2) { continue; }
+            int recruiters = 0;
+            for (const Action& a : offered.actions)
+            { recruiters += a.kind == Action::Kind::CastFromHand && a.card_name == "Imperial Recruiter"; }
+            if (recruiters != 1) { continue; }
+            plan = offered;
+            plan.land_decided = true;
+            plan.bp_choice = empty ? TurnSolver::kBpEmptyChoice : 0;
+            plan.dig_choice = 0;
+            found = true;
+            break;
+        }
+        REQUIRE(found);
+    }
     plan.searched_order = explicit_order;
     if (base_empty) { plan.bp_choice = -1; }
     TurnSolver::ClearPerGameCaches();
@@ -463,6 +488,7 @@ void CheckNativeRecruiter(bool empty, bool base_empty = false, bool explicit_ord
     CHECK(real.shuffle_salt == scored.shuffle_salt);
     CHECK(real.spells_cast_this_turn == (empty ? 1 : 2));
     CHECK(real.stack.empty());
+    if (orchard) { CHECK(real.next_token_number == source.next_token_number + 1); }
     bool recruited = false;
     for (const Permanent& p : real.battlefield)
     { recruited |= p.card.m_name == "Imperial Recruiter"; }
@@ -732,3 +758,9 @@ TEST_CASE("observed suffix owner: finite same-main phases finish beyond the lega
 
 TEST_CASE("observed native event: explicit cast order and clean set reach the same native host")
 { CheckNativeRecruiter(false, false, true); }
+
+TEST_CASE("observed native event: production Orchard prefix survives Recruiter continuation replay")
+{ CheckNativeRecruiter(false, false, false, true); }
+
+TEST_CASE("observed native event: production Orchard prefix survives explicit empty Recruiter replay")
+{ CheckNativeRecruiter(true, false, false, true); }
