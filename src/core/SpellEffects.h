@@ -34361,7 +34361,7 @@ inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note =
             Permanent& p = state.battlefield[i];
             if (p.card.m_number != trigger.source_number || !p.upkeep_sac_tutor_source) { continue; }
             p.upkeep_sac_tutor_source = false;
-            if (p.controller_index == trigger.controller && !p.def_absent) { src_index = i; }
+            if (p.controller_index == trigger.controller) { src_index = i; }
             break;
         }
         const CardParams& pp = trigger.source_def->params;
