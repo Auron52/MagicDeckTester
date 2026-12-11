@@ -50,3 +50,7 @@ fold derives from ProviderMain2Only so kill switch/no-second-main stand down.
 New meaningful fixtures check finite+unlimited searched committed M2 execution,
 horizon-vs-live lethal funding (held, used, tapped and absent land), and effective
 gate equality. Review/build/runtime verification remains required.
+
+Re-review identified that the idle lookahead report(-1,0) could be read as a
+verified past win by non-convergence telemetry. Corrected to ordinary max_turns+1
+no-proof sentinel and adjusted focused assertion. Still UNBUILT/UNRUN.

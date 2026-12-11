@@ -143325,7 +143325,9 @@ TurnSolver::Plan TurnSolver::SolveWithLookahead(const GameState& state, bool is_
 
     if (is_pre_combat && ProviderMain2Only(state))
     {
-        report(-1, 0);
+        // This pass proves no win. The ordinary no-proof sentinel also keeps
+        // executor non-convergence telemetry from treating -1 as a past win.
+        report(max_turns + 1, 0);
         Plan idle;
         idle.land_decided = true;
         return idle;

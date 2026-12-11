@@ -218,7 +218,7 @@ TEST_CASE("Hinata main2-only arm passes the first main at search and horizon, in
                                                         true, nullptr, &committed);
     CHECK(searched.actions.empty());
     CHECK(searched.land_decided);
-    CHECK(committed == -1);
+    CHECK(committed == 9);   // max_turns + 1: this idle pass proves no win
     GameState after = s;
     TurnSolver::ApplyPlan(after, menu.front(), true);
     CHECK(after.players[0].lands_played_this_turn == 0);
