@@ -1326,3 +1326,21 @@ with zero mismatches. Retaining that early role pair is insufficient because
 the narrower later search changes the selected opening line. The role-pair
 flag and hooks were removed. No further fixed Brainstorm grouping is queued
 without a new explanation of the game-4 loss.
+
+### Existing second-main coarse memo key has negligible Donate effect (2026-12-11)
+
+`MTG_M2_KEY_COARSE=2` was checked as a full-choice cost lever. On one
+seed-89008/game-0/salt-0 d5 blind game, `MTG_SOLVE_MEMO_VERIFY=1` reported
+84 searched-second-main plan mismatches with the exact key and the same 84
+with coarse mode 2; both runs had the same T5 digest and 248,205 units.
+These verifier findings predate the coarse key on this state, so they cannot
+be attributed to this lever. The verifier itself adds work versus the
+245,250-unit non-verifying control.
+
+The non-verifying seed-91008 ten-game d3/d5 sample (`m2-exact-sample.*` and
+`m2-coarse-sample.*`, six workers) was byte-identical in play digest and
+search units: 3,131,006 at d3 and 4,180,440 at d5 in each arm. The exact
+key had 312,877 memo hits and 723,894 misses; coarse mode 2 had 312,890
+hits and 723,878 misses. Thirteen extra hits among more than 700,000 misses
+cannot close Donate's 3x cost gap. Keep the existing exact-key default; no
+source change or PGO build is warranted for this lever.
