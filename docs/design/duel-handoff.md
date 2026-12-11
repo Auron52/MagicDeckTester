@@ -1036,3 +1036,5 @@ Cron a1b68fd0 (2-hourly :17, session-only). Later chain: viewer stage 1, WP12a, 
   the one they cast being the only one they had."* -> a DELAYED sweep (castable against a real board earlier, held
   while more creatures landed) down-weights a second sweeper among the cards held during the wait; an immediate sweep
   gives no such evidence.
+  Addendum (verbatim): *"Particularly if holding back puts their life total at risk by waiting."* -> the evidence
+  scales with what the wait cost them (damage taken / life at risk).
