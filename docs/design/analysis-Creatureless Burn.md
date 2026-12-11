@@ -1,5 +1,11 @@
 # Creatureless Burn analysis ledger
 
+**Update (2026-12-11):** Storage Lands' value-leaf and rebased deck-scoped verification are complete.
+This branch was rebased onto the current Storage code (base `969eb8207`'s parent), with no conflicts.
+Static coverage still reports 16/16 cards and zero missing; the viewer `--no-sweep` audit still
+passes. The shared Storage full-smoke landing gate is running, so the first Burn build and dynamic
+checks remain queued behind it. The older status below records the initial implementation hold.
+
 ## Status (2026-12-10)
 
 The 60-card deck has 16 names and no sideboard. All 16 names now pass the Stage 1 static coverage check in the isolated `wip/creatureless-burn` worktree. The new implementations are **unbuilt** while the Storage Lands value-leaf phase-E batch owns the machine. The user chose to wait for the entire Storage chain before any Burn build or unit test; static coverage does not establish runtime correctness. The viewer parameter audit passes with `--no-sweep`, and the 15 costed cards pass the deck-scoped Scryfall cost audit. The full 1,020-entry Scryfall field snapshot refresh completed and the offline audit passed (1,014 fetched cards, zero mismatches); the mandatory full mana-cost audit passed (803/803 costed entries compared, zero mismatches). No dynamic viewer sweep or simulation has run.
