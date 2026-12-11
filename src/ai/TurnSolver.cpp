@@ -95419,6 +95419,21 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             if (augment_haste_chain) { break; }
         }
     }
+    // The old selection index prices current supply, while a scaled source can
+    // grow during the line. A's candidate model and complete proof decide these
+    // subsets on the actual land-folded board. In particular an already infinite
+    // scalar bound is not a reason to re-enable that narrower index.
+    bool augment_scaled_source = false;
+    if (manasolve::play::AugmentOn())
+    {
+        for (const Permanent& permanent : state.battlefield)
+        {
+            if (permanent.controller_index != state.active_player_index || permanent.tapped || !permanent.card.IsLand()) { continue; }
+            const auto* def = CardDatabase::Instance().LookupCached(permanent.card);
+            if (def != nullptr && IsScaledManaLand(*def) && !LandTypeChangedToIsland(state, permanent))
+            { augment_scaled_source = true; break; }
+        }
+    }
     auto eval_and_push = [&](const std::vector<int>& sel) { eval_and_push_body(sel); };
     // FreshMintSpendableNow, asked once per walk (Maze's End P1): a predicate of the const board alone, lazily
     // memoised -- the lockstep twin of SolveUncachedBody's fresh_mint_now. Byte-identical by construction.
@@ -98741,6 +98756,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     // generic, so the waived equip would be charged in full -- the same bail, to the waiver-aware
     // scalar bound (waiver_bound above). The haste-dork precedent; the gate is default OFF.
     if (SelectionExactManaGateEnabled() && gate_relevant && !any_haste_dork && !augment_haste_chain && !augment_walk_widened
+        && !augment_scaled_source
         && enter_haste_unlock.empty() && growth_bound == 0 && land_growth_bound == 0
         && !any_hinata_credit && !spec_ctx.live && !any_storied && !manaoracle::t_gate_observe
         && !sacfod.live)   // MTG_SAC_FODDER_MENU: its terms cannot see plan-made fodder -- the same bail

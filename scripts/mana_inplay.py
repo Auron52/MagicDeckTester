@@ -19,6 +19,7 @@ DECKS = {
     "mirror": "Mirrorwing Dragon",
     "goblins": "Goblins", "fungus": "Fungus",
     "midburn": "Midrange Burn", "oneburn": "1 Drop Burn", "rwburn": "Modern RW Burn",
+    "beasts": "Beasts", "merturns": "Merfolk Turns", "mazes": "Maze's End",
 }
 # Keep the established six-deck comparison as the default; additional mechanism probes are opt-in.
 DEFAULT_DECKS = "sea,jumbo,elves,niv,edf,aa"
@@ -282,6 +283,23 @@ def main():
         rep.append("Outlet retirement extra search: zero physical fallback executions across %d instrumented "
                    "augmented games (memo hits add nothing).\n\n"
                    % sum("retire" in row for row in games.values()))
+    scaled_rows = []
+    for k in keys:
+        for arm in arms:
+            name = "%s-%s" % (slug(DECKS[k]), arm)
+            counts = [site(row, "scaled") for (job, _), row in games.items() if job == name and "scaled" in row]
+            if counts and sum(c[0] for c in counts):
+                totals = [sum(c[i] for c in counts) for i in range(4)]
+                scaled_rows.append((DECKS[k], arm, *totals[:3], totals[3] / 1e6))
+    if scaled_rows:
+        rep.append("Scaled-source witness validation: repeated queries, accepted witnesses and additional complete "
+                   "engine proofs. An existing conditional-bill proof is reused. Time is steady elapsed for the "
+                   "additional proofs, not isolated game CPU; these are not distinct lines or live success rates.\n\n"
+                   "| deck | arm | queries | accepted | additional proofs | proof elapsed ms |\n"
+                   "|---|---|---:|---:|---:|---:|\n")
+        for row in scaled_rows:
+            rep.append("| %s | %s | %d | %d | %d | %.1f |\n" % row)
+        rep.append("\n")
     if counters:
         audit = any(len(t) > 6 for _, _, _, t, _ in counters)
         rep.append("| deck | arm | site | asks | pays | refuses | no verdict | memo hits | solver CPU s | share of arm CPU"

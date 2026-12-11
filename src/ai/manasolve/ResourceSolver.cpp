@@ -120,6 +120,12 @@ struct AuraArrival
 };
 
 enum class SrcKind : std::uint8_t { Plain, Filter, Float };
+struct ScaledProfile
+{
+    int time = 0;
+    std::array<int, 5> yield{};
+    int made_pos = -1;
+};
 
 struct Source
 {
@@ -142,6 +148,9 @@ struct Source
     Mask feed_mask = 0; int feed_amt = 0;
     std::vector<Lane> fed_out;   // the fed mode's output lanes (+ Aura bonus)
     bool fixed_out = false;      // ramp filter: outputs one of EACH colour
+    bool scaled = false;
+    std::uint16_t scaled_type = 0;
+    std::vector<ScaledProfile> profiles; // canonical per-colour fed yields, replaced at each prefix arrival
     bool one_colour = false;     // "X mana of any ONE colour" (Accomplished Alchemist, Somberwald Sage): every unit of a
                                  // tap is one colour -- the colour-pick choice, or one colour fixed when one serves
     int made_pos = -1;           // order-free model only: the (anchor) position of the step that creates it (-1: board)
@@ -559,6 +568,46 @@ void FilterShape(const CardParams& q, bool snow, Source& src)
     if (src.free_c) { Lane l; l.mask = kColourless; l.cap = 1; l.snow = snow; src.lanes.push_back(l); }
 }
 
+std::array<int, 5> ScaledProfileOf(const GameState& state, const Permanent& source)
+{
+    std::array<int, 5> result{};
+    const CardDefinition* def = CardDatabase::Instance().LookupCached(source.card);
+    if (def != nullptr && IsDevotionManaLand(*def))
+    { DevotionAllColors(state, source.controller_index, result.data()); }
+    else { result.fill(ScaledManaYieldFor(state, &source, Color::Green)); }
+    return result;
+}
+
+int ProfileCap(const std::array<int, 5>& profile)
+{ return *std::max_element(profile.begin(), profile.end()); }
+
+const std::array<int, 5>& ProfileAt(const Source& source, int time)
+{
+    const ScaledProfile* result = &source.profiles.front();
+    for (const ScaledProfile& profile : source.profiles)
+    { if (profile.time <= time) { result = &profile; } }
+    return result->yield;
+}
+
+void ScaledShape(const GameState& state, const Permanent& permanent, Source& source)
+{
+    source.kind = SrcKind::Filter;
+    source.scaled = true;
+    source.scaled_type = permanent.chosen_subtype_id;
+    source.free_c = true;
+    source.feed_mask = kAllMana;
+    source.feed_amt = source.land_def->params.mana_per_creature_feeder_generic;
+    const bool snow = permanent.card.HasSupertype(Supertype::Snow);
+    Lane free; free.mask = kColourless; free.cap = 1; free.snow = snow;
+    source.lanes.push_back(free);
+    const auto profile = ScaledProfileOf(state, permanent);
+    source.profiles.push_back({ source.avail, profile });
+    Lane fed; fed.mask = kAnyColour; fed.cap = ProfileCap(profile); fed.snow = snow;
+    source.fed_out.push_back(fed); // relaxation only; a selected mode installs its exact colour and yield
+}
+
+int FeedPosition(const Source& source, int mode) { return source.scaled && mode >= 0 ? mode / 5 : mode; }
+
 // THE PAIN mechanic (painlands, City of Brass): a coloured face that deals damage is a life cost per unit (objective
 // tier 3). A painland's {C} is painless, so its tap is TWO ALTERNATIVE FACES (one shared cap): {C} free, or a colour.
 void PainFaces(const CardParams& q, std::vector<Lane>& lanes)
@@ -708,8 +757,17 @@ bool BoardSourceOf(const GameState& s, const Permanent& p, Source& src, std::str
         }
         return true;
     }
-    if (q.storage_land || q.domain_mana || q.mana_per_creature_feeder_generic > 0)
+    if (q.storage_land || q.domain_mana
+        || (q.mana_per_creature_feeder_generic > 0 && !IsScaledManaLand(*d)))
     { why = "source shape not built: " + src.name; return false; }
+    if (src.land && IsScaledManaLand(*d) && !LandTypeChangedToIsland(s, p))
+    {
+        if (!IsDevotionManaLand(*d) && ScaledEntrantCreditArmed())
+        { why = "scaled source with armed future-entrant credit"; return false; }
+        ScaledShape(s, p, src);
+        for (const Lane& b : bonus) { src.lanes.push_back(b); src.fed_out.push_back(b); }
+        return true;
+    }
     if (o.route == R::PaySac)   // Treasure: one-shot, any colour it offers
     {
         Lane l; l.mask = MaskOfLetters(o.free_faces); l.cap = std::max(1, o.sac_amount); l.snow = snow;
@@ -862,7 +920,8 @@ const Card* TakeDeclaredHandCard(std::vector<const Card*>& hand, const InternedN
 }
 
 // A land played at `pos`.
-void EffectOfLandDrop(const GameState& s, const Step& st, int pos, bool enters_tapped, LineModel& m)
+void EffectOfLandDrop(const GameState& s, const Step& st, int pos, bool enters_tapped, LineModel& m,
+                      const GameState* counts = nullptr)
 {
     const CardDefinition* d = st.def;
     if (d == nullptr) { m.hard_unmodeled = "land with no definition"; return; }
@@ -883,7 +942,19 @@ void EffectOfLandDrop(const GameState& s, const Step& st, int pos, bool enters_t
     src.land = true;
     src.land_def = d;
     const bool snow = d->card.HasSupertype(Supertype::Snow);
-    if (q.is_filter || q.ramp_filter || q.any_color_filter)
+    if (IsScaledManaLand(*d))
+    {
+        if (!IsDevotionManaLand(*d) && ScaledEntrantCreditArmed())
+        { m.soft_unmodeled.push_back("in-line scaled source with armed future-entrant credit"); return; }
+        Permanent born;
+        born.card = d->card;
+        born.card.m_number = src.cert_num > 0 ? src.cert_num : src.num;
+        born.controller_index = s.active_player_index;
+        if (q.choose_type_on_enter)
+        { born.chosen_subtype_id = ResolveProvider(s).ChosenCreatureSubtypeId(s, s.active_player_index, *d); }
+        ScaledShape(counts != nullptr ? *counts : s, born, src);
+    }
+    else if (q.is_filter || q.ramp_filter || q.any_color_filter)
     {
         FilterShape(q, snow, src);
     }
@@ -1468,6 +1539,11 @@ BoardModel BuildBoardPart(const LineQuery& q)
         KeyInt(k, static_cast<int>(src.kind) | (src.attacker << 4) | (src.one_shot << 5) | (src.creature << 6) | (src.free_c << 7) | (src.fixed_out << 8) | (src.land << 9) | (src.tapped_now << 10) | (src.fodder << 11) | (src.outlet_body << 12));
         KeyInt(k, src.feed_mask | (src.feed_amt << 8) | (src.any_auras_now << 16));
         KeyLanes(k, src.lanes); KeyLanes(k, src.fed_out);
+        if (src.scaled)
+        {
+            KeyInt(k, src.scaled_type);
+            for (int yield : src.profiles.front().yield) { KeyInt(k, yield); }
+        }
     }
     return bm;
 }
@@ -1484,6 +1560,7 @@ std::string BoardFingerprint(const LineQuery& q)
     KeyInt(k, reinterpret_cast<long long>(&s));
     KeyInt(k, static_cast<int>(s.phase) | (s.active_player_index << 8) | (q.controller << 16));
     KeyInt(k, s.turn_number);
+    KeyInt(k, s.deck_has_islandize);
     // Outlet legality also reads hand-held death payoffs and temporary payer gates, not just mana sources.
     const SacPayOutlet outlet = LiveSacPayOutlet(s, s.active_player_index);
     KeyInt(k, outlet.source_id);
@@ -1498,10 +1575,25 @@ std::string BoardFingerprint(const LineQuery& q)
         KeyInt(k, p.card.m_number);
         KeyInt(k, reinterpret_cast<long long>(&p.card.m_name.str()));   // the interned name (a test board reuses numbers)
         KeyInt(k, p.temp_haste | (p.is_animated << 1) | (p.pay_sac_eaten << 2) | (p.is_token << 3) | (p.def_absent << 4)
-                  | (p.gained_control_this_turn << 5) | (p.mana_tap_mark << 8) | (p.mana_flex << 16));
+                  | (p.gained_control_this_turn << 5) | (p.card.IsLand() << 6) | (p.mana_tap_mark << 8) | (p.mana_flex << 16));
         KeyInt(k, p.controller_index | (p.tapped << 4) | (p.entered_this_turn << 5) | ((p.chosen_color + 1) << 8) | (static_cast<long long>(p.aura_attached_to) << 16));
         KeyInt(k, static_cast<long long>(p.counters.size()) | (static_cast<long long>(p.chosen_subtype_id) << 32));
         for (const auto& c : p.counters) { KeyInt(k, static_cast<int>(c.type) | (c.count << 8)); }
+        if (s.deck_has_islandize) { KeyInt(k, p.islandize_target); }
+        if (p.card.IsLand())
+        {
+            const auto* def = CardDatabase::Instance().LookupCached(p.card);
+            const bool scaled = def != nullptr && IsScaledManaLand(*def);
+            KeyInt(k, scaled);
+            if (scaled)
+            {
+                // Counter inputs include live card types/costs, linked Island
+                // effects, and temporary entrant credit. Reuse the canonical
+                // profile instead of maintaining another list of those inputs.
+                KeyInt(k, ScaledEntrantCreditArmed());
+                for (int yield : ScaledProfileOf(s, p)) { KeyInt(k, yield); }
+            }
+        }
     }
     const ManaPool& f = s.floating_mana;
     KeyInt(k, f.white | (f.blue << 8) | (f.black << 16) | (static_cast<long long>(f.red) << 24) | (static_cast<long long>(f.green) << 32) | (static_cast<long long>(f.colorless) << 40) | (static_cast<long long>(f.wild) << 48));
@@ -1746,6 +1838,65 @@ bool CoupledDamageCostLine(const LineQuery& q)
         && NoncombatCostDef(st.def); });
 }
 
+bool ScaledBoard(const GameState& state)
+{
+    for (const Permanent& permanent : state.battlefield)
+    {
+        if (permanent.controller_index != state.active_player_index || !permanent.card.IsLand()) { continue; }
+        const auto* def = CardDatabase::Instance().LookupCached(permanent.card);
+        if (def != nullptr && IsScaledManaLand(*def) && !LandTypeChangedToIsland(state, permanent)) { return true; }
+    }
+    return false;
+}
+
+bool ScaledLine(const LineQuery& q)
+{
+    if (q.board == nullptr) { return false; }
+    if (ScaledBoard(*q.board)) { return true; }
+    return std::any_of(q.steps.begin(), q.steps.end(), [](const Step& step)
+    { return step.def != nullptr && IsScaledManaLand(*step.def); });
+}
+
+// Candidate profiles reuse the engine's counters on the declared permanent
+// prefix. They are witness generation, not a substitute for running enter/death
+// effects: every positive scaled-family answer is proved by the complete engine,
+// and failure is no verdict. Hidden/triggered entrants and transformed bodies
+// remain explicit recovery work rather than an impossibility theorem.
+void AdvanceScaledPrefix(const GameState& original, const Step& step, int pos, GameState& prefix, LineModel& model)
+{
+    const CardDefinition* def = step.def;
+    if (step.kind == StepKind::Land && !step.pins.fetch_target.empty())
+    { def = CardDatabase::Instance().Lookup(step.pins.fetch_target); }
+    const bool countered = def != nullptr && !step.action.remand_by.empty()
+        && step.action.remand_chain_by.empty() && !def->params.cant_be_countered;
+    if (def != nullptr && (step.kind == StepKind::Land
+        || (step.kind == StepKind::Cast && !countered && def->card.IsPermanentCard()
+            && step.pins.alt != AltCost::Adventure && step.pins.alt != AltCost::Evoke
+            && step.pins.alt != AltCost::Bestow && step.pins.alt != AltCost::FaceDown)))
+    {
+        Permanent born;
+        born.card = def->card;
+        born.card.m_number = HandNumber(original, step);
+        if (born.card.m_number == 0 && step.kind == StepKind::Land) { born.card.m_number = -1000 - pos; }
+        born.controller_index = original.active_player_index;
+        prefix.battlefield.push_back(std::move(born));
+    }
+    if (step.kind == StepKind::ManaAction && step.action.kind == Action::Kind::SacForMana)
+    { std::erase_if(prefix.battlefield, [&](const Permanent& p) { return p.card.m_number == step.pins.source_id; }); }
+    for (Source& source : model.srcs)
+    {
+        if (!source.scaled) { continue; }
+        Permanent counting;
+        counting.card = source.land_def->card;
+        counting.card.m_number = source.cert_num > 0 ? source.cert_num : source.num;
+        counting.controller_index = original.active_player_index;
+        counting.chosen_subtype_id = source.scaled_type;
+        const auto now = ScaledProfileOf(prefix, counting);
+        if (now != source.profiles.back().yield)
+        { source.profiles.push_back({ TAfter(pos), now }); model.enabler_effect[pos] = true; }
+    }
+}
+
 // THE CYCLE-BREAKING ORDER-FREE BOUND (session 6; MTG_RESOURCE_CYCLE_BOUND, default ON). The order-free bound puts
 // every in-line supply at time 0, so supply a step brings could pay that step's own bill. In every order a step's
 // supply (an in-line source, an Aura's bonus, a scaled dork's growth, an untap event's second taps, a pinned re-tap)
@@ -1759,6 +1910,13 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
     if (!bm.hard.empty()) { m.hard_unmodeled = bm.hard; return m; }
     m.soft_unmodeled = bm.soft;
     const GameState& s = *q.board;
+    std::unique_ptr<GameState> scaled_prefix;
+    if (ScaledLine(q))
+    {
+        scaled_prefix = std::make_unique<GameState>();
+        scaled_prefix->active_player_index = s.active_player_index;
+        scaled_prefix->battlefield = s.battlefield;
+    }
     const bool incoming_counted = bm.fodder_outlet.valid() && std::any_of(ord.begin(), ord.end(), [&](int si)
     {
         const Step& st = q.steps[static_cast<std::size_t>(si)];
@@ -1810,7 +1968,8 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
         switch (st.kind)
         {
         case StepKind::Land:
-            EffectOfLandDrop(s, st, ip, bm.land_enters_tapped[static_cast<std::size_t>(ord[pos])] != 0, m);
+            EffectOfLandDrop(s, st, ip, bm.land_enters_tapped[static_cast<std::size_t>(ord[pos])] != 0, m,
+                             scaled_prefix.get());
             if (!st.pins.land_from_top) { (void)TakeDeclaredHandCard(declared_hand, st.action.card_name); }
             break;
         case StepKind::Cast:
@@ -1903,6 +2062,7 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
             else { m.hard_unmodeled = "special step not built"; }
             break;
         }
+        if (scaled_prefix != nullptr) { AdvanceScaledPrefix(s, st, ip, *scaled_prefix, m); }
     }
     for (const ReserveDemand& r : q.reserve.demands) { AddBill(r.cost, kReserveTime, -1, r.for_creature, !r.for_creature, m.demands); }
     if (bm.fodder_outlet.valid())
@@ -1944,6 +2104,8 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
         {
             src.made_pos = made(src.avail); src.avail = 0;
             for (AuraArrival& a : src.auras) { a.made_pos = made(a.time); a.time = 0; }
+            for (std::size_t p = 1; p < src.profiles.size(); ++p)
+            { src.profiles[p].made_pos = made(src.profiles[p].time); src.profiles[p].time = 0; }
         }
         for (UntapEvent& e : m.untaps) { e.made_pos = made(e.time); e.time = 0; }
         for (Retap& r : m.retaps) { r.made_pos = made(r.time); }
@@ -1956,6 +2118,7 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
     {
         if (src.avail > 0) { m.change_pos.push_back(PosOfTime(src.avail)); }
         for (const AuraArrival& a : src.auras) { m.change_pos.push_back(PosOfTime(a.time)); }   // a host's tap grows
+        for (const ScaledProfile& profile : src.profiles) { m.change_pos.push_back(PosOfTime(profile.time)); }
     }
     for (const UntapEvent& e : m.untaps) { m.change_pos.push_back(PosOfTime(e.time)); }      // lands tap again
     std::sort(m.change_pos.begin(), m.change_pos.end());
@@ -1981,11 +2144,42 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
                 int p = std::max(p0, first);
                 while (p < static_cast<int>(ord.size()) && m.pays[static_cast<std::size_t>(p)] == 0) { ++p; }   // taps ride a payment
                 if (p >= static_cast<int>(ord.size())) { continue; }
-                if (std::find(c.domain.begin(), c.domain.end(), p) != c.domain.end()) { continue; }
-                c.domain.push_back(p);
+                if (src.scaled)
+                {
+                    const auto& profile = ProfileAt(src, TPay(p));
+                    for (int colour = 0; colour < 5; ++colour)
+                    {
+                        const int mode = p * 5 + colour;
+                        if (profile[static_cast<std::size_t>(colour)] > 0
+                            && std::find(c.domain.begin(), c.domain.end(), mode) == c.domain.end()) { c.domain.push_back(mode); }
+                    }
+                }
+                else
+                {
+                    if (std::find(c.domain.begin(), c.domain.end(), p) != c.domain.end()) { continue; }
+                    c.domain.push_back(p);
+                }
                 if (!first_done) { first_done = true; if (src.free_c) { c.domain.push_back(-1); } }
             }
             if (!first_done && src.free_c) { c.domain.push_back(-1); }
+            if (src.scaled)
+            {
+                int needed[5] = {};
+                for (const Demand& bill : m.demands)
+                {
+                    if (Popcount(bill.mask & kAnyColour) >= 5) { continue; }
+                    for (int colour = 0; colour < 5; ++colour)
+                    { if ((bill.mask & Bit(colour)) != 0) { needed[colour] += bill.amount; } }
+                }
+                auto score = [&](int mode)
+                {
+                    if (mode < 0) { return std::pair{ 0, 1 }; }
+                    const int colour = mode % 5;
+                    return std::pair{ needed[colour], ProfileAt(src, TPay(mode / 5))[static_cast<std::size_t>(colour)] - src.feed_amt };
+                };
+                std::stable_sort(c.domain.begin(), c.domain.end(), [&](int a, int b) { return score(a) > score(b); });
+                c.domain.erase(std::unique(c.domain.begin(), c.domain.end()), c.domain.end());
+            }
             if (c.domain.empty()) { c.domain.push_back(-2); }   // never usable
             if (fed_k >= kMaxFed) { m.hard_unmodeled = "more fed filters than the time slots"; }
             m.fed_k_of[i] = fed_k++;
@@ -2077,7 +2271,7 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
     {
         std::vector<int> feed_pos;   // every position a fed filter could take its feed at (any mode)
         for (const Choice& c : m.choices)
-        { if (c.kind == ChoiceKind::FilterMode) { for (int v : c.domain) { if (v >= 0) { feed_pos.push_back(v); } } } }
+        { if (c.kind == ChoiceKind::FilterMode) { for (int v : c.domain) { if (v >= 0) { feed_pos.push_back(FeedPosition(m.srcs[static_cast<std::size_t>(c.src)], v)); } } } }
         for (Choice& c : m.choices)
         {
             if (c.kind != ChoiceKind::AuraWindow || c.domain.size() < 2) { continue; }
@@ -2215,6 +2409,19 @@ void GroupsFor(const LineModel& m, const std::vector<int>& val, std::vector<Grou
                 groups.push_back(g);
                 for (const AuraArrival& a : src.auras)
                 { Group b; b.src = static_cast<int>(i); b.avail = a.time; b.lanes = a.bonus; b.cap = CapOf(b.lanes); b.cost = gcost; groups.push_back(b); }
+                for (std::size_t p = 1; p < src.profiles.size(); ++p)
+                {
+                    int growth = 0;
+                    for (int colour = 0; colour < 5; ++colour)
+                    { growth = std::max(growth, src.profiles[p].yield[colour] - src.profiles[p - 1].yield[colour]); }
+                    if (growth <= 0) { continue; }
+                    Group b; b.src = static_cast<int>(i); b.avail = src.profiles[p].time; b.cost = gcost;
+                    Lane lane; lane.mask = kAnyColour; lane.cap = growth;
+                    b.lanes.push_back(lane); b.cap = growth;
+                    const int made = src.profiles[p].made_pos;
+                    if (m.cycle_break && made >= 0 && made < 64) { b.no_pos = std::uint64_t{1} << made; }
+                    groups.push_back(std::move(b));
+                }
             }
             else if (v == -1)
             {
@@ -2227,12 +2434,18 @@ void GroupsFor(const LineModel& m, const std::vector<int>& val, std::vector<Grou
             else if (v >= 0)
             {
                 const int k = m.fed_k_of[i];
-                Group g; g.src = static_cast<int>(i); g.avail = TFedOut(v, k); g.cost = gcost; g.lanes = src.fed_out;
-                bonus_upto(TFeed(v, k), g.lanes);
+                const int position = FeedPosition(src, v);
+                Group g; g.src = static_cast<int>(i); g.avail = TFedOut(position, k); g.cost = gcost; g.lanes = src.fed_out;
+                if (src.scaled)
+                {
+                    g.lanes[0].mask = Bit(v % 5);
+                    g.lanes[0].cap = ProfileAt(src, TFeed(position, k))[static_cast<std::size_t>(v % 5)];
+                }
+                bonus_upto(TFeed(position, k), g.lanes);
                 g.cap = CapOf(g.lanes);
-                g.fed_pos = v; g.fed_k = k;
+                g.fed_pos = position; g.fed_k = k;
                 groups.push_back(g);
-                Demand d; d.time = TFeed(v, k); d.mask = src.feed_mask; d.amount = src.feed_amt; d.pos = v; d.feed_src = static_cast<int>(i);
+                Demand d; d.time = TFeed(position, k); d.mask = src.feed_mask; d.amount = src.feed_amt; d.pos = position; d.feed_src = static_cast<int>(i);
                 extra.push_back(d);
             }
             continue;
@@ -2436,12 +2649,19 @@ void BuildCertificateCore(const LineQuery& q, const LineModel& m, const std::vec
     std::vector<std::vector<int>> tap_key(n);   // per position, per tap: its fed-filter ordinal (-1 = a plain tap)
     // The colour of the unit that feeds each fed filter (PreTap::feed_color), from the flow into its feed demand.
     std::vector<int> feed_colour(m.srcs.size(), -1);
+    std::vector<std::vector<int>> feed_colours(m.srcs.size());
     for (std::size_t gi = 0; gi < gs.size(); ++gi)
         for (std::size_t l = 0; l < gs[gi].lanes.size(); ++l)
             for (const auto& [j, u] : sol.use[gi][l])
             {
                 const Demand& d = dem[static_cast<std::size_t>(j)];
-                if (d.feed_src >= 0 && u > 0) { feed_colour[static_cast<std::size_t>(d.feed_src)] = UnitColour(gs[gi].lanes[l], d); }
+                if (d.feed_src >= 0 && u > 0)
+                {
+                    const int colour = UnitColour(gs[gi].lanes[l], d);
+                    feed_colour[static_cast<std::size_t>(d.feed_src)] = colour;
+                    feed_colours[static_cast<std::size_t>(d.feed_src)].insert(
+                        feed_colours[static_cast<std::size_t>(d.feed_src)].end(), static_cast<std::size_t>(u), colour);
+                }
             }
     for (std::size_t gi = 0; gi < gs.size(); ++gi)
     {
@@ -2523,7 +2743,7 @@ void BuildCertificateCore(const LineQuery& q, const LineModel& m, const std::vec
             if (ln.role == 0 && t.color < 0) { t.color = LowestColour(ln.mask); }
         }
         if (is_float) { continue; }   // floating already / made by its own step: nothing to tap
-        if (g.fed_k >= 0)
+        if (g.fed_k >= 0 && !src.scaled)
         {
             std::sort(combo.begin(), combo.end());
             if (combo.size() >= 2) { t.combo = combo; t.color = -1; }
@@ -2531,7 +2751,11 @@ void BuildCertificateCore(const LineQuery& q, const LineModel& m, const std::vec
         }
         else if (g.lanes.size() >= 2 && std::all_of(g.lanes.begin(), g.lanes.end(), [](const Lane& x) { return x.role == 0 && x.alt == 0 && Popcount(x.mask) == 1 && x.cap == 1; }))
         { t.color = LowestColour(g.lanes[0].mask); }   // a fixed bundle (Karoo): any one of its letters yields all of it
-        if (g.fed_k >= 0) { t.feed_color = feed_colour[static_cast<std::size_t>(g.src)]; }
+        if (g.fed_k >= 0)
+        {
+            if (src.feed_amt > 1) { t.feed_colors = feed_colours[static_cast<std::size_t>(g.src)]; }
+            else { t.feed_color = feed_colour[static_cast<std::size_t>(g.src)]; }
+        }
         // Cast ETB untaps carry their selected physical lands in the script below; retain those ids for the second
         // taps too. Activation untaps still use the older name/class replay until their repeated events are modelled.
         if (g.untap && !g.pinned)
@@ -2861,6 +3085,12 @@ void TraceQuery(const LineQuery& q, const BoardModel& bm, const Verdict& v)
         o += "   src " + src.name + "#" + std::to_string(src.num) + " k" + std::to_string(static_cast<int>(src.kind))
            + " avail=" + std::to_string(src.avail) + (src.tapped_now ? " TAPPED" : "") + " lanes:" + LanesText(src.lanes);
         if (!src.fed_out.empty()) { o += " fed(" + MaskText(src.feed_mask) + "):" + LanesText(src.fed_out); }
+        for (const ScaledProfile& profile : src.profiles)
+        {
+            o += " profile@" + std::to_string(profile.time) + "=";
+            for (int colour = 0; colour < 5; ++colour)
+            { o += (colour ? "," : "") + std::to_string(profile.yield[static_cast<std::size_t>(colour)]); }
+        }
         o += "\n";
     }
     for (const std::string& w : lm.soft_unmodeled) { o += "   soft: " + w + "\n"; }
@@ -2875,6 +3105,8 @@ void TraceQuery(const LineQuery& q, const BoardModel& bm, const Verdict& v)
             else if (t.tap.color >= 0) { o.push_back("WUBRGC"[t.tap.color]); }
             for (int c : t.tap.aura_colors) { o += "+"; o.push_back("WUBRGC"[c]); }
             if (t.tap.feed_color >= 0) { o += "<"; o.push_back("WUBRGC"[t.tap.feed_color]); }
+            if (!t.tap.feed_colors.empty())
+            { o += "<"; for (int colour : t.tap.feed_colors) { o.push_back("WUBRGC"[colour]); } }
         }
         const ManaPool& sh = v.cert.per_step[p].stash;
         o += " stash=w" + std::to_string(sh.white) + "u" + std::to_string(sh.blue) + "b" + std::to_string(sh.black)
@@ -2902,6 +3134,8 @@ thread_local std::string t_last_key;
 thread_local int t_bill_proof_depth = 0;
 // Physical work, including failed lower-bound witnesses; no reset inside a proof.
 thread_local std::array<long long, 6> t_bill_work{}; // calls, relaxed calls, proofs, relaxed passes, proof ns, relaxed ns
+thread_local std::array<long long, 4> t_scaled_work{}; // queries, accepted, extra complete proofs, proof elapsed ns
+thread_local int t_scaled_proof_depth = 0;
 constexpr std::size_t kMemoMax = 200000;
 
 class ResourceSolver final : public IPaySolver
@@ -2913,6 +3147,7 @@ public:
 
     bool Relaxed(const LineQuery& q) override
     {
+        if (ScaledLine(q)) { return true; } // prefix witness generation does not exhaust enter/death effects
         if (q.steps.empty()) { return true; }
         if (CoupledDamageCostLine(q)) { return true; }
         const BoardModel bm = BuildBoard(q);
@@ -2928,8 +3163,57 @@ public:
 
     Verdict Solve(const LineQuery& q) override
     {
+        if (!ScaledLine(q) || q.steps.empty()) { return SolveBills(q); }
+        ++t_scaled_work[0];
+        if (t_scaled_proof_depth > 0)
+        {
+            Verdict v; v.kind = Verdict::Unmodeled;
+            v.unmodeled_reason = "nested scaled-source proof"; return v;
+        }
+        struct Guard { Guard() { ++t_scaled_proof_depth; } ~Guard() { --t_scaled_proof_depth; } } guard;
+        LineQuery witness = q;
+        witness.want_cert = true;
+        // Complete replay reads beyond the model key. Neither the candidate nor
+        // its proof may populate a model-only memo, including the fast probe.
+        Verdict result = SolveBills(witness, false);
+        if (result.kind == Verdict::Payable)
+        {
+            std::string why;
+            bool complete = CoupledDamageCostLine(q); // SolveBills already proved that complete witness
+            if (!complete)
+            {
+                ++t_scaled_work[2];
+                const auto start = std::chrono::steady_clock::now();
+                if (q.augment) { complete = CheckCompleteCertificate(witness, result.cert, &why); }
+                else
+                {
+                    // Legal inspection may spend a held fresh source. Autonomous
+                    // augmentation additionally promises the existing SAFE policy.
+                    const CertCheck strict = CheckCertificate(witness, result.cert);
+                    complete = strict.ok(); why = strict.why;
+                }
+                const auto ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                    std::chrono::steady_clock::now() - start).count();
+                t_scaled_work[3] += ns;
+                result.stats.uses.push_back({ "scaled-proof", 1, complete ? 1 : 0, ns });
+            }
+            if (complete) { ++t_scaled_work[1]; return result; }
+            result.cert = Certificate{};
+            result.kind = Verdict::Unmodeled;
+            result.unmodeled_reason = "scaled-source witness: " + why;
+        }
+        else if (result.kind == Verdict::Unpayable)
+        {
+            result.kind = Verdict::Unmodeled;
+            result.unmodeled_reason = "scaled-source prefix witness unavailable (enter/death effects not exhausted)";
+        }
+        return result;
+    }
+
+    Verdict SolveBills(const LineQuery& q, bool model_memo = true)
+    {
         const bool conditional = CoupledDamageCostLine(q);
-        if (!conditional) { return SolveModel(q, true); }
+        if (!conditional) { return SolveModel(q, model_memo); }
         if (t_bill_proof_depth > 0)
         {
             Verdict v; v.kind = Verdict::Unmodeled;
@@ -3755,7 +4039,7 @@ struct AugPre
     std::uint64_t tag = 0;
     AugBoard b;
     long long land_bonus = 0, lmax = 0;
-    bool pre = true, cost_context = false;
+    bool pre = true, cost_context = false, scaled = false;
     LineQuery q0;          // the empty line on this board (its keeps / controller: the board part's identity)
     std::string part;      // the board part's key
     std::vector<AugCand> c;
@@ -3794,6 +4078,20 @@ void AugBuild(const GameState& st, const std::vector<Action>& acts, bool plan_la
     ++t_aug_rebuilds;
     P.c.assign(acts.size(), AugCand{});
     P.land_bonus = 0; P.pre = pre;
+    P.scaled = ScaledBoard(st);
+    for (const Action& action : acts)
+    {
+        const auto* def = action.def != nullptr ? action.def : CardDatabase::Instance().LookupInterned(action.card_name);
+        if (def != nullptr && IsScaledManaLand(*def)) { P.scaled = true; break; }
+    }
+    if (plan_land)
+    {
+        for (const Card& card : st.players[static_cast<std::size_t>(st.active_player_index)].hand)
+        {
+            const auto* def = CardDatabase::Instance().LookupCached(card);
+            if (def != nullptr && def->card.IsLand() && IsScaledManaLand(*def)) { P.scaled = true; break; }
+        }
+    }
     P.cost_context = std::any_of(acts.begin(), acts.end(), [](const Action& a)
     {
         if (a.kind != Action::Kind::CastFromHand) { return false; }
@@ -3988,7 +4286,7 @@ int ResourceAugmentWalkExtra(const GameState& st, const std::vector<Action>& act
     if (tag == 0 || tag != t_augpre.tag || t_augpre.c.size() != acts.size())
     { AugBuild(st, acts, false, pre_combat, t_augpre); t_augpre.tag = tag; }
     AugPre& P = t_augpre;
-    if (P.b.unsafe) { return std::numeric_limits<int>::max(); }
+    if (P.b.unsafe || P.scaled) { return std::numeric_limits<int>::max(); }
     long long K = 1 + P.b.untappers, A = 0;
     bool grant = false, dork = false;
     for (std::size_t j = 0; j < acts.size(); ++j)
@@ -4033,7 +4331,7 @@ bool ResourceAugmentMayPay(const GameState& st, const std::vector<Action>& acts,
         if (u >= P.c.size()) { return true; }
         if (P.c[u].state == 0) { AugBuildCand(st, acts, u, P); }
     }
-    if (P.b.unsafe) { return true; }
+    if (P.b.unsafe || P.scaled) { return true; }
     long long need = 0, K = 1 + P.b.untappers, A = 0;
     bool grant = false, dork = false;
     for (int j : sel)
@@ -4200,6 +4498,7 @@ int ResourceAugmentMemoProbe(const GameState& st, const std::vector<Action>& act
 static int AugProbeWith(AugPre& P, const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel, bool ext)
 {
     std::string& k = t_aug_fast_key;
+    if (P.scaled) { k.clear(); return -2; }
     k = P.part;
     LineQuery head;
     head.order = OrderPolicy::NearestPayable;
@@ -4255,6 +4554,7 @@ void ResourceOutletRetireStats(long long& fires, long long& tries, long long& ns
 { fires = t_retire_fires; tries = t_retire_tries; ns = t_retire_ns; }
 
 void ResourceConditionalBillStats(std::array<long long, 6>& out) { out = t_bill_work; }
+void ResourceScaledStats(std::array<long long, 4>& out) { out = t_scaled_work; }
 
 void ResourceAuraPriorityStats(long long& probes, long long& hits, long long& ns, long long& complete)
 { probes = t_priority_probes; hits = t_priority_hits; ns = t_priority_ns; complete = t_priority_complete; }

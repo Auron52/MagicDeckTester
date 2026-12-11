@@ -767,6 +767,12 @@ std::string TapsText(const PayOption& o)
         if (t.sac_crack) { s += "(crack)"; }
         if (t.sac_fodder) { s += "(eat)"; }
         if (t.feed_color >= 0 && t.feed_color < 6) { s += "(feed "; s.push_back(kLetters[t.feed_color]); s += ")"; }
+        if (!t.feed_colors.empty())
+        {
+            s += "(feed ";
+            for (int colour : t.feed_colors) { s.push_back(colour >= 0 && colour < 6 ? kLetters[colour] : '?'); }
+            s += ")";
+        }
         for (int ac : t.aura_colors) { s += "+"; s.push_back(kLetters[ac]); }
         if (i < o.creature_route.size() && o.creature_route[i])
         {

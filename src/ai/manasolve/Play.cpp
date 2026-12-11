@@ -93,6 +93,7 @@ long long NowNs()
 }
 thread_local long long t_pf_asks0 = 0, t_pf_ref0 = 0, t_pf_rb0 = 0, t_pf_cb0 = 0;
 thread_local std::array<long long, 6> t_bill0{};
+thread_local std::array<long long, 4> t_scaled0{};
 thread_local long long t_retire_fires0 = 0, t_retire_tries0 = 0, t_retire_ns0 = 0;
 thread_local long long t_priority_probes0 = 0, t_priority_hits0 = 0, t_priority_ns0 = 0, t_priority_complete0 = 0;
 thread_local unsigned long long t_scope = 0, t_scope_next = 0;   // AugScope: the open scope's id (0 = none)
@@ -546,6 +547,7 @@ void GameBegin()
     t_binds0 = budgetbind::t_binds; t_reads0 = budgetbind::t_reads;
     ResourceAugmentPrefilterStats(t_pf_asks0, t_pf_ref0, t_pf_rb0, t_pf_cb0);
     ResourceConditionalBillStats(t_bill0);
+    ResourceScaledStats(t_scaled0);
     ResourceOutletRetireStats(t_retire_fires0, t_retire_tries0, t_retire_ns0);
     ResourceAuraPriorityStats(t_priority_probes0, t_priority_hits0, t_priority_ns0, t_priority_complete0);
 }
@@ -627,6 +629,11 @@ void GameEnd(const char* job, int gi, unsigned long long seed)
         line += " bill=";
         for (std::size_t i = 0; i < bill.size(); ++i)
         { line += (i ? "/" : "") + std::to_string(bill[i] - t_bill0[i]); }
+        std::array<long long, 4> scaled;
+        ResourceScaledStats(scaled);
+        line += " scaled=";
+        for (std::size_t i = 0; i < scaled.size(); ++i)
+        { line += (i ? "/" : "") + std::to_string(scaled[i] - t_scaled0[i]); }
         long long rf = 0, rt = 0, rn = 0;
         ResourceOutletRetireStats(rf, rt, rn);
         line += " retire=" + std::to_string(rf - t_retire_fires0) + "/" + std::to_string(rt - t_retire_tries0)

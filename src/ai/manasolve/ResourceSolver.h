@@ -85,6 +85,9 @@ void ResourceOutletRetireStats(long long& fires, long long& tries, long long& ns
 // Engine-proved conditional bills: calls / extra solver calls / proofs / relaxed
 // passes / proof elapsed ns / extra-solver elapsed ns. Counts physical work only.
 void ResourceConditionalBillStats(std::array<long long, 6>& out);
+// Scaled-family queries / accepted witnesses / additional complete engine proofs /
+// proof elapsed ns. A conditional-bill proof is reused, not run or timed twice.
+void ResourceScaledStats(std::array<long long, 4>& out);
 void ResourceAuraPriorityStats(long long& probes, long long& hits, long long& ns, long long& complete);
 
 const std::string& ResourceLastModelKey();

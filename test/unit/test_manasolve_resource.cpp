@@ -169,6 +169,54 @@ TEST_CASE("mana payment: the native payer funds Nykthos after a devotion-growing
     CHECK(paid.floating_mana.Total() == 0);
     CHECK(std::count_if(paid.battlefield.begin(), paid.battlefield.end(), [](const Permanent& permanent)
           { return permanent.controller_index == 0 && permanent.card.IsLand() && permanent.tapped; }) == 4);
+    for (bool augment : { false, true })
+    {
+        auto q = manasolve::LineQueryFromPlan(s, p, true);
+        q.order = manasolve::OrderPolicy::Fixed;
+        q.augment = augment;
+        q.augment_ext = false;
+        manasolve::ResourceMemoClear();
+        auto solver = manasolve::MakeSolver("resource");
+        auto result = manasolve::SolveChecked(*solver, q);
+        CHECK_MESSAGE(result.kind == manasolve::Verdict::Payable,
+                      "augment=", augment, " ", result.unmodeled_reason);
+        if (result.kind == manasolve::Verdict::Payable)
+        { CHECK(manasolve::CheckCompleteCertificate(q, result.cert)); }
+    }
+}
+
+TEST_CASE("resource solver: the devotion-growing land line reaches the real menu")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+    heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 1;
+    heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = 1;
+    BeastsProvider provider;
+    GameState s = Board({ "Stomping Ground", "Forest", "Forest", "Utopia Sprawl", "Wild Growth", "Thragtusk" },
+                        { "Krosan Warchief", "Nykthos, Shrine to Nyx", "Kaheera, the Orphanguard", "Contested Cliffs", "Garruk's Packleader" });
+    s.m_provider = &provider;
+    s.battlefield[3].aura_attached_to = 1;
+    s.battlefield[3].chosen_color = static_cast<int>(Color::Green);
+    s.battlefield[4].aura_attached_to = 1;
+    const auto plans = TurnSolver::EnumerateMainPlans(s, true);
+    const auto found = std::find_if(plans.begin(), plans.end(), [](const auto& plan)
+    {
+        if (plan.land_to_play != "Nykthos, Shrine to Nyx" || plan.actions.size() != 2) { return false; }
+        bool kaheera = false, packleader = false;
+        for (const auto& action : plan.actions)
+        {
+            if (action.kind != Action::Kind::CastFromHand) { return false; }
+            kaheera |= action.card_name == "Kaheera, the Orphanguard";
+            packleader |= action.card_name == "Garruk's Packleader";
+        }
+        return kaheera && packleader;
+    });
+    REQUIRE(found != plans.end());
+    GameState end;
+    REQUIRE(manasolve::CheckScript(s, *found, true, {}, true, &end).ok());
+    CHECK(end.spells_cast_this_turn - s.spells_cast_this_turn == 2);
 }
 
 TEST_CASE("mana payment: a conversion receipt preserves the other floating colours")
@@ -226,16 +274,139 @@ TEST_CASE("mana payment: a conversion receipt preserves the other floating colou
     }
 }
 
+TEST_CASE("resource solver: scaled generic feeds retain colour profiles and subtype choices")
+{
+    EnsureCards();
+    SUBCASE("a smaller red devotion cannot borrow the largest green yield")
+    {
+        GameState red = Board({ "Nykthos, Shrine to Nyx", "Forest", "Forest", "Questing Beast", "Herald of Ilharg" },
+                              { "Lightning Bolt" });
+        REQUIRE(DevotionTo(red, 0, "G") == 3);
+        REQUIRE(DevotionTo(red, 0, "R") == 1);
+        auto result = Run(red, { Cast(red, "Lightning Bolt") });
+        REQUIRE(result.kind == manasolve::Verdict::Payable);
+        CHECK(manasolve::ResourceMemoSize() == 0); // a complete-engine proof is not a model-key memo
+        GameState green = Board({ "Nykthos, Shrine to Nyx", "Forest", "Forest", "Questing Beast", "Thragtusk" },
+                                { "Lightning Bolt" });
+        REQUIRE(DevotionTo(green, 0, "G") == 3);
+        REQUIRE(DevotionTo(green, 0, "R") == 0);
+        CHECK(Run(green, { Cast(green, "Lightning Bolt") }).kind != manasolve::Verdict::Payable);
+    }
+    SUBCASE("Baldur counts the other Gates even when they are tapped")
+    {
+        GameState s = Board({ "Baldur's Gate", "Forest", "Forest", "Boros Guildgate", "Boros Guildgate", "Boros Guildgate" },
+                            { "Lightning Bolt" });
+        for (std::size_t i = 3; i < s.battlefield.size(); ++i) { s.battlefield[i].tapped = true; }
+        REQUIRE(ScaledManaYieldFor(s, &s.battlefield[0], Color::Red) == 3);
+        CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind == manasolve::Verdict::Payable);
+    }
+    SUBCASE("Three Tree City reads the stored type instead of the definition fallback")
+    {
+        GameState s = Board({ "Three Tree City", "Forest", "Forest", "Tidal Warrior", "Tidal Warrior", "Tidal Warrior" },
+                            { "Lightning Bolt" });
+        s.battlefield[0].chosen_subtype_id = SubtypeRegistry::Instance().Id("Merfolk");
+        REQUIRE(ScaledManaYieldFor(s, &s.battlefield[0], Color::Red) == 3);
+        CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind == manasolve::Verdict::Payable);
+        s.battlefield[0].chosen_subtype_id = SubtypeRegistry::Instance().Id("Goblin");
+        REQUIRE(ScaledManaYieldFor(s, &s.battlefield[0], Color::Red) == 0);
+        CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind != manasolve::Verdict::Payable);
+    }
+}
+
+TEST_CASE("resource solver: scaled board cache follows temporary credit and linked Island effects")
+{
+    EnsureCards();
+    struct RestoreCredit
+    {
+        bool old = ScaledEntrantCreditArmed();
+        ~RestoreCredit() { ScaledEntrantCreditArmed() = old; }
+    } restore;
+    ScaledEntrantCreditArmed() = false;
+    GameState s = Board({ "Three Tree City", "Forest", "Forest", "Tide Shaper", "Tidal Warrior", "Tidal Warrior" },
+                        { "Lightning Bolt" });
+    s.battlefield[0].chosen_subtype_id = SubtypeRegistry::Instance().Id("Merfolk");
+    REQUIRE(ScaledManaYieldFor(s, &s.battlefield[0], Color::Red) == 3);
+    // Run clears the line memo, but intentionally retains the board-part cache.
+    REQUIRE(Run(s, { Cast(s, "Lightning Bolt") }).kind == manasolve::Verdict::Payable);
+    SUBCASE("temporary future-entrant credit makes the source unmodeled")
+    {
+        ScaledEntrantCreditArmed() = true;
+        CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind != manasolve::Verdict::Payable);
+        ScaledEntrantCreditArmed() = false;
+    }
+    SUBCASE("a linked Tide Shaper replaces the source's mana abilities")
+    {
+        s.battlefield[3].islandize_target = 1;
+        REQUIRE(LandTypeChangedToIsland(s, s.battlefield[0]));
+        CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind != manasolve::Verdict::Payable);
+        s.battlefield[3].islandize_target = -1;
+        REQUIRE_FALSE(LandTypeChangedToIsland(s, s.battlefield[0]));
+    }
+    CHECK(Run(s, { Cast(s, "Lightning Bolt") }).kind == manasolve::Verdict::Payable);
+}
+
+TEST_CASE("resource solver: scaled yields arrive after the growing permanent")
+{
+    EnsureCards();
+    GameState s = Board({ "Three Tree City", "Island", "Forest", "Forest" }, { "Tidal Warrior", "Lightning Bolt" });
+    s.battlefield[0].chosen_subtype_id = SubtypeRegistry::Instance().Id("Merfolk");
+    REQUIRE(ScaledManaYieldFor(s, &s.battlefield[0], Color::Red) == 0);
+    CHECK(Run(s, { Cast(s, "Tidal Warrior"), Cast(s, "Lightning Bolt") }).kind == manasolve::Verdict::Payable);
+    CHECK(Run(s, { Cast(s, "Lightning Bolt"), Cast(s, "Tidal Warrior") }).kind != manasolve::Verdict::Payable);
+}
+
+TEST_CASE("resource solver: a land Aura accompanies a scaled fed tap")
+{
+    EnsureCards();
+    GameState s = Board({ "Nykthos, Shrine to Nyx", "Forest", "Forest", "Questing Beast", "Wild Growth" },
+                        { "Tree of Redemption" });
+    s.battlefield[4].aura_attached_to = 1;
+    REQUIRE(DevotionTo(s, 0, "G") == 3);
+    auto result = Run(s, { Cast(s, "Tree of Redemption") });
+    REQUIRE(result.kind == manasolve::Verdict::Payable);
+    TurnSolver::Plan plan;
+    plan.land_decided = true; plan.searched_order = true;
+    plan.actions = { Cast(s, "Tree of Redemption") };
+    auto q = manasolve::LineQueryFromPlan(s, plan, true);
+    GameState end;
+    REQUIRE(manasolve::CheckCertificate(q, result.cert, &end).ok());
+    CHECK(end.players[0].hand.empty());
+    CHECK(end.floating_mana.Total() == 0);
+}
+
+TEST_CASE("resource solver: a scaled board keeps legal fresh-mint inspection separate from autonomous admission")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    GameState s = Board({ "Nykthos, Shrine to Nyx", "Forest", "Forest", "Questing Beast", "Thragtusk" },
+                        { "Gold Rush", "Elvish Mystic", "Elvish Mystic" });
+    TurnSolver::Plan plan;
+    plan.land_decided = true; plan.searched_order = true;
+    plan.actions = { Cast(s, "Gold Rush"), Cast(s, "Elvish Mystic"), Cast(s, "Elvish Mystic") };
+    auto q = manasolve::LineQueryFromPlan(s, plan, true);
+    q.order = manasolve::OrderPolicy::Fixed;
+    auto solver = manasolve::MakeSolver("resource");
+    auto legal = manasolve::SolveChecked(*solver, q);
+    CHECK(legal.kind == manasolve::Verdict::Payable);
+    if (legal.kind == manasolve::Verdict::Payable)
+    {
+        CHECK(manasolve::CheckCertificate(q, legal.cert).ok());
+        CHECK_FALSE(manasolve::CheckCompleteCertificate(q, legal.cert));
+    }
+    q.augment = true; q.augment_ext = false;
+    CHECK(manasolve::SolveChecked(*solver, q).kind != manasolve::Verdict::Payable);
+}
+
 TEST_CASE("mana payment: a conversion receipt survives complete certificate replay")
 {
     EnsureCards();
     GameState s = Board({ "Nykthos, Shrine to Nyx", "Questing Beast", "Thragtusk" },
-                        { "Elvish Clancaller", "Stonybrook Banneret" });
+                        { "Elvish Clancaller", "Supreme Phantom" });
     s.floating_mana.blue = s.floating_mana.red = s.floating_mana.green = 1;
     TurnSolver::Plan p;
     p.land_decided = true;
     p.searched_order = true;
-    p.actions = { Cast(s, "Elvish Clancaller"), Cast(s, "Stonybrook Banneret") };
+    p.actions = { Cast(s, "Elvish Clancaller"), Cast(s, "Supreme Phantom") };
     const auto q = manasolve::LineQueryFromPlan(s, p, true);
     manasolve::Certificate cert;
     cert.order = { 0, 1 };
@@ -257,6 +428,20 @@ TEST_CASE("mana payment: a conversion receipt survives complete certificate repl
     missing.script.clear();
     missing.per_step[0].taps[0].tap.feed_colors.clear();
     CHECK_FALSE(manasolve::CheckCompleteCertificate(q, missing));
+
+    manasolve::ResourceMemoClear();
+    auto solver = manasolve::MakeSolver("resource");
+    auto result = manasolve::SolveChecked(*solver, q);
+    CHECK_MESSAGE(result.kind == manasolve::Verdict::Payable, result.unmodeled_reason);
+    if (result.kind == manasolve::Verdict::Payable)
+    {
+        CHECK(manasolve::CheckCompleteCertificate(q, result.cert));
+        bool receipt = false;
+        for (const auto& payment : manasolve::ScriptFromSteps(q, result.cert))
+        for (const auto& source : payment.taps)
+        { receipt |= source.name == "Nykthos, Shrine to Nyx" && source.feed_colors.size() == 2; }
+        CHECK(receipt);
+    }
 }
 
 TEST_CASE("resource solver: earlier damage determines later canonical cast bills")
@@ -496,7 +681,12 @@ TEST_CASE("mana admission: a rejected mint certificate does not discard a comple
     HumanPlaySuppress autonomous;
     struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
     heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
-    GameState s = Board({ "Forest", "Forest", "Nykthos, Shrine to Nyx" }, { "Gold Rush", "Ignoble Hierarch" });
+    std::string native_source = "Nykthos, Shrine to Nyx";
+    bool modeled = true;
+    SUBCASE("the new model preserves the native colourless face") {}
+    SUBCASE("an omitted domain source still preserves the native payment")
+    { native_source = "Bloom Tender"; modeled = false; }
+    GameState s = Board({ "Forest", "Forest", native_source }, { "Gold Rush", "Ignoble Hierarch" });
     s.players[0].lands_played_this_turn = 1;
     TurnSolver::Plan p;
     p.land_decided = true; p.searched_order = true;
@@ -509,9 +699,10 @@ TEST_CASE("mana admission: a rejected mint certificate does not discard a comple
     auto solver = manasolve::MakeSolver("resource");
     auto payment = manasolve::SolveChecked(*solver, q);
     REQUIRE(payment.kind == manasolve::Verdict::Payable);
-    // The resource model omits this scaled land's free {C} face and uses the
-    // mint instead. The ordinary payer uses that face and keeps the mint held.
-    REQUIRE_FALSE(manasolve::CheckCompleteCertificate(q, payment.cert));
+    // Nykthos's free face is now modeled. Bloom Tender remains a native-only
+    // source: the candidate uses the mint, while the ordinary payer retains it.
+    if (modeled) { REQUIRE(manasolve::CheckCompleteCertificate(q, payment.cert)); }
+    else { REQUIRE_FALSE(manasolve::CheckCompleteCertificate(q, payment.cert)); }
     CHECK(manasolve::play::AugmentAdmits(manasolve::shadow::Site::Gate, s, p.actions, { 0, 1 }, false));
 }
 
