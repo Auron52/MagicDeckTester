@@ -38,3 +38,7 @@ After diagnostics were established, root resumed only the three missing historic
 ## 05:54 UTC continuation
 
 All732 historical classifier outputs recovered; final210/156 classification saved. Triple corrected fresh tests596/2,733,597 and human11/211 PASS, commit96fe0550e pushed. Root resumed Orchard development with one active writer. Initial new acceptance passed enumeration and rollout but failed live execution because the fixture did not enable postcombat execution; corrected fixture is rebuilding, not yet a passing claim. No additional researcher agents were started. Owner/standby05:48 actual fires verified; next06:13.
+
+## 06:03 UTC: tool/event error correlation
+
+The local Codex extension log (exthost2/openai.chatgpt/Codex.log) records repeated `Orphan custom tool call output` errors before the03:13 heap crash, including repeated call IDs. Between02:50 and03:13, 662 occurrences were logged (multiple errors can share one line). There are also388 occurrences after05:21 recovery through the latest05:49 entry. This is correlation with the tool/event path, not evidence of a particular retained-memory owner or proof of causation. Counts are preserved locally in codex-host-diagnostics/orphan-output-counts.json. Root has closed completed current waiters90/94; only the build completion122 and required status waiter74 remain active at this checkpoint. No extension or history mutation was performed.
