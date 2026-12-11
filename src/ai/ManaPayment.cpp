@@ -5009,8 +5009,14 @@ static int NoncreatureSpellTax(const CardDefinition& def, const GameState& state
 // part once X is chosen -- see XSpellUnabsorbedReduction. Summing each floored step's own excess is
 // exact: for a, b >= 0, max(0, a - g) + max(0, b - max(0, g - a)) == max(0, a + b - g).
 static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameState& state, int copies,
-                                       const ManaCost* alternate_base, int* x_excess = nullptr)
+                                       const ManaCost* alternate_base, int* x_excess = nullptr,
+                                       const ManaCost* printed_override = nullptr)
 {
+    // Graveyard pricing previously copied the whole definition just to replace this cost.
+    // Keep that replacement distinct from alternate_base: it also supplies default splice,
+    // printed-pip reducer matching and the X guard, without suppressing spectacle or surge.
+    // The helpers below read the definition's types/name/params, never its mana cost.
+    const ManaCost& printed = printed_override ? *printed_override : def.card.m_mana_cost;
     // One floored generic reduction, recording what the floor discarded (the X-site excess).
     auto reduce_generic = [&](ManaCost& c, int r) {
         if (x_excess != nullptr && r > c.generic) { *x_excess += r - c.generic; }
@@ -5027,7 +5033,7 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
     // apply to (CR 601.2f). Strictly cheaper and riderless, so it is always the one paid. Inert without surge_cost.
     if (alternate_base == nullptr && def.params.surge_cost.has_value() && state.spells_cast_this_turn > 0)
     { alternate_base = &*def.params.surge_cost; }
-    ManaCost cost = alternate_base ? *alternate_base : def.card.m_mana_cost;
+    ManaCost cost = alternate_base ? *alternate_base : printed;
     // Splice onto Arcane: casting ONE base while splicing k = copies-1 OTHER copies adds each spliced
     // copy's SPLICE cost (params.splice_cost; unset -> the card's own printed cost) to the base's RAW
     // cost FIRST, so the Medallion/affinity/Hinata reductions below apply ONCE to the combined total
@@ -5039,7 +5045,7 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
     {
         const ManaCost& sc = def.params.splice_cost.has_value()
                            ? def.params.splice_cost.value()
-                           : def.card.m_mana_cost;
+                           : printed;
         const int k = copies - 1;
         cost.generic   += k * sc.generic;
         cost.white     += k * sc.white;
@@ -5183,7 +5189,7 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
             if (!pp.reduces_spell_color.empty())
             {
                 const std::string& rc = pp.reduces_spell_color;
-                const ManaCost&    mc = def.card.m_mana_cost;   // printed pips (colour unchanged by discounts)
+                const ManaCost&    mc = printed;   // printed pips (colour unchanged by discounts)
                 const bool spell_has_color =
                       (rc == "W" && mc.white > 0) || (rc == "U" && mc.blue  > 0)
                     || (rc == "B" && mc.black > 0) || (rc == "R" && mc.red   > 0)
@@ -5252,7 +5258,7 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
     }
     // Hinata's per-target cost reduction (fixed-cost spells; {X} spells apply it at the X-cost
     // sites where the whole generic, incl. X, is known -- CastSpellFromHand / apply_one).
-    if (!def.card.m_mana_cost.has_x)
+    if (!printed.has_x)
     {
         cost.generic = std::max(0, cost.generic - HinataGenericDiscount(def, state, 0));
     }
@@ -5309,14 +5315,8 @@ int GraveyardCastGenericDiscount(const GameState& state, int controller)
 
 ManaCost GraveyardCastSpellCost(const CardDefinition& def, const GameState& state, int copies)
 {
-    ManaCost cost;
-    if (!def.params.flashback_cost.has_value()) { cost = EffectiveSpellCostImpl(def, state, copies, nullptr); }
-    else
-    {
-        CardDefinition pay_def = def;
-        pay_def.card.m_mana_cost = *def.params.flashback_cost;
-        cost = EffectiveSpellCostImpl(pay_def, state, copies, nullptr);
-    }
+    ManaCost cost = EffectiveSpellCostImpl(def, state, copies, nullptr, nullptr,
+                                         def.params.flashback_cost ? &*def.params.flashback_cost : nullptr);
     // Patrician Geist: "Spells you cast from your graveyard cost {1} less" -- per Geist the CASTER
     // controls, generic only, one more floored reduction (max(0, max(0, g - a) - b) == max(0, g - a - b),
     // so applying it after EffectiveSpellCost's own reductions is CR 601.2f's single floor). The walk

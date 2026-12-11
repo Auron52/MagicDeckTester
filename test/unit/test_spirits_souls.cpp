@@ -191,6 +191,91 @@ TEST_CASE("Lingering Souls: the graveyard cast is priced at {1}{B} by the shared
     CHECK(p.ToString() == EffectiveSpellCost(LsDef("Supreme Phantom"), s).ToString());
 }
 
+TEST_CASE("Graveyard pricing: cost override preserves the definition-copy calculation")
+{
+    // Differential oracle for removing the expensive per-price CardDefinition copy. Keep
+    // real flashback costs whose colours differ from the hand cost (Souls/Retrieval).
+    LsDef(kSouls);
+    int flashback_defs = 0;
+    for (const std::string& name : CardDatabase::Instance().AllNames())
+    {
+        const CardDefinition& def = LsDef(name);
+        if (!def.params.flashback_cost) { continue; }
+        ++flashback_defs;
+        for (int board = 0; board < 3; ++board)
+        {
+            GameState s = LsBoard({});
+            if (board > 0)
+            {
+                LsPut(s, "Ruby Medallion", 201);
+                LsPut(s, "Thalia, Guardian of Thraben", 202);
+                LsPut(s, "Patrician Geist", 203);
+                LsPut(s, "Hinata, Dawn-Crowned", 204);
+            }
+            if (board == 2) { s.active_player_index = 1; }
+            for (int copies : {1, 3})
+            {
+                CAPTURE(name);
+                CAPTURE(board);
+                CAPTURE(copies);
+                CardDefinition projected = def;
+                projected.card.m_mana_cost = *def.params.flashback_cost;
+                ManaCost expected = EffectiveSpellCost(projected, s, copies);
+                expected.generic = std::max(0, expected.generic
+                    - GraveyardCastGenericDiscount(s, s.active_player_index));
+                CHECK(GraveyardCastSpellCost(def, s, copies) == expected);
+            }
+        }
+    }
+    CHECK(flashback_defs >= 4);
+}
+
+TEST_CASE("Graveyard pricing: replacement cost keeps splice alternatives and X semantics")
+{
+    GameState s = LsBoard({});
+    LsPut(s, "Ruby Medallion", 201);
+    LsPut(s, "Hinata, Dawn-Crowned", 202);
+    CardDefinition d = LsDef("Mystic Retrieval");
+    d.params.discount_max_targets = 1;
+    auto price = [&](int copies)
+    {
+        CardDefinition projected = d;
+        projected.card.m_mana_cost = *d.params.flashback_cost;
+        const ManaCost got = GraveyardCastSpellCost(d, s, copies);
+        CHECK(got == EffectiveSpellCost(projected, s, copies));
+        return got;
+    };
+    // Red flashback {2}{R}, blue hand cost {3}{U}: Medallion and Hinata each
+    // remove one generic. Default splice must add flashback pips, too.
+    CHECK(price(1).generic == 0);
+    const ManaCost spliced = price(3);
+    CHECK(spliced.generic == 4);
+    CHECK(spliced.red == 3);
+    CHECK(spliced.blue == 0);
+
+    d.params.flashback_cost->has_x = true;
+    d.params.flashback_cost->x_pips = 1;
+    CHECK(price(1).generic == 1); // the X guard defers Hinata's discount
+    d.params.flashback_cost->has_x = false;
+    d.params.flashback_cost->x_pips = 0;
+
+    ManaCost other;
+    other.generic = 5; other.green = 1;
+    d.params.splice_cost = other;
+    CHECK(price(3).green == 2);
+    CHECK(price(3).generic == 10);
+
+    d.params.surge_cost = other;
+    s.spells_cast_this_turn = 1;
+    // Surge still selects its base; printed-pip matching stays on flashback.
+    CHECK(price(1).generic == 3);
+    CHECK(price(1).green == 1);
+    d.params.spectacle_cost = other;
+    s.opponent_lost_life_this_turn = true;
+    LsPut(s, "Thalia, Guardian of Thraben", 203);
+    CHECK(price(1).generic == 6); // spectacle's existing early return + tax
+}
+
 // ---- HOLE A: the keys see a flashback card in the graveyard -----------------------------------------
 
 TEST_CASE("Flashback HOLE A: the deck stamp marks a flashback card as castable from the graveyard")
