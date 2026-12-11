@@ -155,6 +155,69 @@ TEST_CASE("resource solver: a spell-created Treasure pays a later cast")
     CHECK(v.kind == manasolve::Verdict::Payable);
 }
 
+TEST_CASE("resource solver: spending an untargeted Treasure on an already payable dork retains fewer resources")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    // Mirrorwing950363's turn-two branch after holding the dork on turn one.
+    // Gold Rush allows zero targets; this is legal, rather than a target defect.
+    GameState s = Board({ "Forest", "Rootbound Crag" }, { "Gold Rush", "Ignoble Hierarch" });
+    s.players[0].life = s.players[1].life = 20;
+    s.players[0].lands_played_this_turn = 1;
+    auto paid = [&](const std::vector<Action>& actions)
+    {
+        TurnSolver::Plan p;
+        p.land_decided = true; p.searched_order = true; p.actions = actions;
+        auto q = manasolve::LineQueryFromPlan(s, p, true);
+        q.order = manasolve::OrderPolicy::Fixed; q.want_cert = true;
+        manasolve::ResourceMemoClear();
+        auto solver = manasolve::MakeSolver("resource");
+        const auto v = manasolve::SolveChecked(*solver, q);
+        REQUIRE(v.kind == manasolve::Verdict::Payable);
+        GameState out;
+        const auto proof = manasolve::CheckCertificate(q, v.cert, &out);
+        REQUIRE_MESSAGE(proof.ok(), proof.why);
+        return out;
+    };
+    const GameState spent = paid({ Cast(s, "Gold Rush"), Cast(s, "Ignoble Hierarch") });
+    const GameState held = paid({ Cast(s, "Ignoble Hierarch") });
+    auto count = [](const GameState& b, const char* name, bool untapped)
+    {
+        return std::count_if(b.battlefield.begin(), b.battlefield.end(), [&](const Permanent& p)
+        { return p.controller_index == 0 && p.card.m_name == name && (!untapped || !p.tapped); });
+    };
+    CHECK(count(spent, "Ignoble Hierarch", false) == 1);
+    CHECK(count(held, "Ignoble Hierarch", false) == 1);
+    CHECK(count(spent, "Treasure Token", false) == 0);
+    CHECK(count(held, "Treasure Token", false) == 0);
+    CHECK(spent.players[0].hand.empty());
+    REQUIRE(held.players[0].hand.size() == 1);
+    CHECK(held.players[0].hand.front().m_name == "Gold Rush");
+    const auto ready_lands = [](const GameState& b)
+    { return std::count_if(b.battlefield.begin(), b.battlefield.end(), [](const Permanent& p)
+      { return p.controller_index == 0 && p.card.IsLand() && !p.tapped; }); };
+    CHECK(ready_lands(spent) == 0);
+    CHECK(ready_lands(held) == 1);
+    CHECK(spent.players[0].life == held.players[0].life);
+    // Legal resource payment and the autonomous source policy are different contracts.
+    // The existing hold banks a spell-minted Treasure on this board; a certificate
+    // must not silently release it while this plan's freshmode pin is zero.
+    REQUIRE(FreshHoldActive());
+    CHECK_FALSE(FreshMintSpendableNow(s, 0));
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+    heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 1;
+    TurnSolver::Plan p;
+    p.land_decided = true; p.searched_order = true; p.mana_solver_added = true;
+    p.actions = { Cast(s, "Gold Rush"), Cast(s, "Ignoble Hierarch") };
+    std::vector<manaoracle::PayOption> script;
+    CHECK_FALSE(manasolve::play::PlanCertificateScript(s, p, true, script));
+    p.freshmode_choice = 1;
+    CHECK(manasolve::play::PlanCertificateScript(s, p, true, script));
+    // The host's existing realized-win check decides whether a released plan is worth
+    // searching. Its payment remains expressible; no new policy or cast-order branch.
+}
+
 TEST_CASE("resource solver: ignored extra copies do not unbound the walk")
 {
     EnsureCards();
@@ -174,6 +237,7 @@ TEST_CASE("resource solver: a verified Treasure certificate is served by the liv
     TurnSolver::Plan p;
     p.land_decided = true;
     p.mana_solver_added = true;
+    p.freshmode_choice = 1;   // this payment test explicitly releases the spell's fresh mint
     p.actions = { Cast(s, "Gold Rush"), Cast(s, "Elvish Mystic") };
     struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
     heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
@@ -208,6 +272,7 @@ TEST_CASE("resource solver: a draw plan needs a certificate for its complete app
     // A payable reordered certificate cannot silently reorder this generic plan's actual cast walk.
     CHECK_FALSE(manasolve::play::PlanCertificateScript(s, p, true, script));
     p.searched_order = true;
+    p.freshmode_choice = 1;   // the declared colour-fixing payment spends this spell's fresh mint
     p.actions = { Cast(s, "Gold Rush"), Cast(s, "Ancestral Anger") };
     REQUIRE(manasolve::play::PlanCertificateScript(s, p, true, script));
     REQUIRE(script.size() == 2);

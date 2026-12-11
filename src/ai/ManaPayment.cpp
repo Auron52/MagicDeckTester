@@ -19554,6 +19554,13 @@ static std::string ApplyPreTapImpl(GameState& state, const TurnSolver::PreTap& t
     // callers which ask NON-mana questions of the result; this is not one of them.
     const CardDefinition* def = ManaDefOf(state, *found, LiveManaGrant(state, active));
     if (def == nullptr) { return reject("'" + t.name + "' has no card definition"); }
+    // A SAFE plan certificate must preserve the autonomous source policy too.
+    // The strict oracle and human manual taps still inspect every legal payment;
+    // neither is permission for a certificate to release a banked fresh mint.
+    const manaoracle::Hook* const hook = manaoracle::t_hook;
+    if (!trace && hook != nullptr && hook->safe && hook->target == &state
+        && IsPaySacSource(*def) && !PaySacSpendableNow(state, *found, *def))
+    { return reject("'" + t.name + "' is held by the plan's fresh-mana policy"); }
     // ---- the land Aura's colour, when the human stated one ------------------------------------
     // "Whenever enchanted land is tapped for mana, its controller adds an additional one mana of
     // any color" is a CHOICE the rules make at resolution (CR 106.1b), and before this the engine
