@@ -252,12 +252,14 @@ struct Job
         bool             a_vexing = true, b_vexing = true;         // "vexing" / "a_" / "b_": "defender" | "rule"
         bool             a_block_prune = false, b_block_prune = false;   // "block_prune" / "a_" / "b_": "on" | "off"
         bool             a_respond = true, b_respond = true;     // "respond" / "a_" / "b_": "on" | "off" (default on)
+        bool             a_nc_known = true, b_nc_known = true;   // "nc_known" / "a_" / "b_": "on" | "off" (default on)
         bool             a_nc = true, b_nc = true;               // "nc" / "a_" / "b_": "on" | "off" (default MTG_DUEL_NC, on)
         bool             a_develop = true, b_develop = true;   // "develop" / "a_" / "b_": "on" | "off" (default on)
         int              develop_turns = 3;                      // "develop_turns"
         int              fov_window_turns = duel::kFovTurnsDefault;   // "fov_window_turns" (the FoV window forecast)
         bool             fov_close_opp = false;                  // "fov_window_close": "ee" (default) | "opp"
         int              fov_window_k = 1;                       // "fov_window_k" (determinisations per candidate)
+        int              nc_k = 1;                               // "nc_k": joint samples per NC decision (NcK.h; default MTG_DUEL_NC_K, 1)
         bool             a_develop_alt = true, b_develop_alt = true;   // "develop_alt" / "a_" / "b_" (default on)
         bool             a_pitch_res = false, b_pitch_res = false;     // "pitch_res" / "a_" / "b_" (default off)
         bool             a_fov_race = true, b_fov_race = true;         // "fov_ties" race (default) / full / "a_" / "b_"
@@ -1270,6 +1272,7 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
         // NON-CLAIRVOYANT DUELS (USER 2026-12-10, docs/design/duel-nc.md): each side's decisions never read its own
         // library order. Default ON; MTG_DUEL_NC=0 flips the default (the clairvoyant A/B arm is "nc": "off").
         two("nc", "on", "off", EnvOn("MTG_DUEL_NC", true) ? "on" : "off", ds.a_nc, ds.b_nc);
+        two("nc_known", "on", "off", "on", ds.a_nc_known, ds.b_nc_known);   // duel-nc.md 7.5 (the A/B control arm: "off")
         two("develop", "on", "off", "on", ds.a_develop, ds.b_develop);
         two("develop_alt", "on", "off", "on", ds.a_develop_alt, ds.b_develop_alt);
         two("pitch_res", "on", "off", "off", ds.a_pitch_res, ds.b_pitch_res);
@@ -1333,7 +1336,14 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
             { throw std::runtime_error("manifest job \"" + j.name + "\": duel fov_window_close must be ee / opp, not \"" + close + "\""); }
             ds.fov_close_opp = close == "opp";
         }
-        ds.fov_window_k = dj.value("fov_window_k", 1);
+        // K JOINT SAMPLES PER NC DECISION (src/ai/NcK.h, docs/design/duel-nc.md section 7): both sides decide their
+        // main-phase root plan on the expected outcome over K joint samples of everything hidden. Default 1 (one sample,
+        // byte-identical); MTG_DUEL_NC_K sets the default. A response window's determinisations follow it unless the
+        // manifest names "fov_window_k": both sides' engines use the same K everywhere they sample.
+        ds.nc_k = dj.value("nc_k", std::max(1, EnvInt("MTG_DUEL_NC_K", 1)));
+        if (ds.nc_k < 1 || ds.nc_k > 16)
+        { throw std::runtime_error("manifest job \"" + j.name + "\": duel nc_k must be 1..16"); }
+        ds.fov_window_k = dj.value("fov_window_k", std::min(ds.nc_k, duel::kFovKMax));
         if (ds.fov_window_k < 1 || ds.fov_window_k > duel::kFovKMax)
         { throw std::runtime_error("manifest job \"" + j.name + "\": duel fov_window_k must be 1.." + std::to_string(duel::kFovKMax)); }
         if (j.max_turns == 8 && !jspec.contains("max_turns")) { j.max_turns = 15; }   // the duel's horizon (plan 3.7)
@@ -2996,11 +3006,13 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.a.block_prune = ds.a_block_prune;
                     dc.a.respond = ds.a_respond;
                     dc.a.nc = ds.a_nc;
+                    dc.a.nc_known = ds.a_nc_known;
                     dc.a.develop = ds.a_develop;
                     dc.a.develop_turns = ds.develop_turns;
                     dc.a.fov_turns = ds.fov_window_turns;
                     dc.a.fov_close_opp = ds.fov_close_opp;
                     dc.a.fov_k = ds.fov_window_k;
+                    dc.a.nc_k = ds.nc_k;
                     dc.a.develop_alt = ds.a_develop_alt;
                     dc.a.pitch_res = ds.a_pitch_res;
                     dc.a.fov_race_ties = ds.a_fov_race;
@@ -3037,11 +3049,13 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.b.block_prune = ds.b_block_prune;
                     dc.b.respond = ds.b_respond;
                     dc.b.nc = ds.b_nc;
+                    dc.b.nc_known = ds.b_nc_known;
                     dc.b.develop = ds.b_develop;
                     dc.b.develop_turns = ds.develop_turns;
                     dc.b.fov_turns = ds.fov_window_turns;
                     dc.b.fov_close_opp = ds.fov_close_opp;
                     dc.b.fov_k = ds.fov_window_k;
+                    dc.b.nc_k = ds.nc_k;
                     dc.b.develop_alt = ds.b_develop_alt;
                     dc.b.pitch_res = ds.b_pitch_res;
                     dc.b.fov_race_ties = ds.b_fov_race;

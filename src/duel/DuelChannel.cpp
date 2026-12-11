@@ -1448,11 +1448,11 @@ WaveChoice SearchWaveBlocks(const GameState& s, const std::vector<int>& atk_idx,
 // hand). On a determinised copy whose hand is a sample, a stamp naming a hidden card would tell the model WHICH sampled
 // cards the real hand holds. What the other side may know is only the counts, so after the sample (`hidden` = the
 // numbers of the hidden pool, sorted): the held-since-main-1 bits on hidden cards move to the first that many sampled
-// hand cards, the combat arrivals to the last that many, and a declined hidden card is no longer named (which hidden
+// hand cards (after the known ones, nc_known), the combat arrivals to the last that many, and a declined hidden card is no longer named (which hidden
 // cards were declined is not known). Entries naming a public card (cast, played, discarded) stay. A function of the
 // stamps and the hidden SET only, so the in-process model and the split's scratch (X's stamps carried, its hand a
 // sample) restamp alike. Only `player`'s own turn's stamps (they describe the active hand).
-static void NcPublicHandStamps(GameState& s, int player, const std::vector<int>& hidden)
+static void NcPublicHandStamps(GameState& s, int player, const std::vector<int>& hidden, std::size_t first_sampled)
 {
     if (player != s.active_player_index) { return; }
     const std::vector<Card>& hand = s.players[static_cast<std::size_t>(player)].hand;
@@ -1468,7 +1468,7 @@ static void NcPublicHandStamps(GameState& s, int player, const std::vector<int>&
             const std::uint64_t bit = 1ULL << (n & 63);
             if ((w & bit) != 0) { ++held; w &= ~bit; }
         }
-        for (std::size_t i = 0; i < hand.size() && i < held; ++i)
+        for (std::size_t i = first_sampled; i < hand.size() && i < first_sampled + held; ++i)
         {
             const int n = hand[i].m_number;
             if (n >= 0 && n < 128) { s.m1start_hand_mask[n >> 6] |= 1ULL << (n & 63); }
@@ -1500,38 +1500,92 @@ static void NcPublicHandStamps(GameState& s, int player, const std::vector<int>&
     }
 }
 
-void Determinise(GameState& s, int player, std::uint64_t seed)
+void Determinise(GameState& s, int player, std::uint64_t seed) { DeterminiseSample(s, player, seed, 0); }
+
+void DeterminiseSample(GameState& s, int player, std::uint64_t seed, int sample)
 {
     Player& p = s.players[static_cast<std::size_t>(player)];
     const std::size_t h = p.hand.size();
     std::vector<int> hidden_nums;   // NC: the hidden pool's numbers (NcPublicHandStamps)
-    if (t_nc_canon)
+    if (!t_nc_canon)
     {
-        // NC: the hidden MULTISET in a canonical order, then the seeded shuffle (see the header).
-        std::vector<Card> pool;
-        pool.reserve(p.library.size() + h);
-        for (std::size_t i = 0; i < p.library.size(); ++i) { pool.push_back(p.library.RawAt(i)); }
-        for (Card& c : p.hand) { pool.push_back(std::move(c)); }
-        std::stable_sort(pool.begin(), pool.end(), [](const Card& a, const Card& b)
-        {
-            if (a.m_number != b.m_number) { return a.m_number < b.m_number; }
-            return a.m_name.str() < b.m_name.str();
-        });
+        // cand11's determinisation (the clairvoyant arm): one shuffle of hand + library in their real order.
+        for (Card& c : p.hand) { p.library.push_back(std::move(c)); }
         p.hand.clear();
-        p.library.assign(pool.begin(), pool.end());
-        s.top_stacked_turn        = -1;   // the owner's private knowledge of a stacked top
-        s.top_stacked_card_number = -1;
-        hidden_nums.reserve(pool.size());
-        for (const Card& c : pool) { hidden_nums.push_back(c.m_number); }   // (sorted: the canonical order)
+        p.library.Shuffle(seed);
+        for (std::size_t i = 0; i < h && !p.library.empty(); ++i) { p.hand.push_back(p.library.DrawTop()); }
+        return;
+    }
+    // NC: what the other side KNOWS stays (t_nc_known, docs/design/duel-nc.md 7.5): a hand card that entered publicly or
+    // is staged face up, and a card revealed onto the top that the owner still knows is there.
+    std::vector<Card> keep;
+    std::vector<Card> hidden_hand;
+    for (Card& c : p.hand)
+    {
+        if (t_nc_known && (c.m_public_known || c.m_is_staged)) { keep.push_back(std::move(c)); }
+        else { hidden_hand.push_back(std::move(c)); }
+    }
+    const bool top_known = t_nc_known && !p.library.empty() && p.library.KnownTopRun() >= 1
+                        && p.library.RawAt(0).m_public_known;
+    std::optional<Card> top;
+    if (top_known) { top = p.library.RawAt(0); }
+    // The hidden MULTISET in a canonical order, then the seeded shuffle (see the header).
+    std::vector<Card> pool;
+    pool.reserve(p.library.size() + h);
+    for (std::size_t i = top_known ? 1 : 0; i < p.library.size(); ++i) { pool.push_back(p.library.RawAt(i)); }
+    for (Card& c : hidden_hand) { pool.push_back(std::move(c)); }
+    std::stable_sort(pool.begin(), pool.end(), [](const Card& a, const Card& b)
+    {
+        if (a.m_number != b.m_number) { return a.m_number < b.m_number; }
+        return a.m_name.str() < b.m_name.str();
+    });
+    p.hand.clear();
+    p.library.assign(pool.begin(), pool.end());
+    s.top_stacked_turn        = -1;   // the owner's private knowledge of a stacked top
+    s.top_stacked_card_number = -1;
+    hidden_nums.reserve(pool.size());
+    for (const Card& c : pool) { hidden_nums.push_back(c.m_number); }   // (sorted: the canonical order)
+    p.library.Shuffle(seed);
+    const std::size_t hu = h - std::min(h, keep.size());   // the hand cards to sample
+    const std::size_t first_sampled = keep.size();
+    for (Card& c : keep) { p.hand.push_back(std::move(c)); }
+    if (sample <= 0)
+    {
+        for (std::size_t i = 0; i < hu && !p.library.empty(); ++i) { p.hand.push_back(p.library.DrawTop()); }
     }
     else
     {
-        for (Card& c : p.hand) { p.library.push_back(std::move(c)); }
-        p.hand.clear();
+        // K JOINT SAMPLES (src/ai/NcK.h): sample k's unknown hand is the k-th disjoint hu-sized segment of sample 0's
+        // permutation (wrapping when K hands exceed the pool): each sample's hand is uniformly random (unbiased, the true
+        // hypergeometric odds) and the K hands share as few cards as the pool allows, so a card likely to be in hand is
+        // in some sample's hand far more often than with K independent hands. Its library is the rest, shuffled with its
+        // own seed (sampled, never fixed).
+        std::vector<Card> perm;
+        perm.reserve(p.library.size());
+        for (std::size_t i = 0; i < p.library.size(); ++i) { perm.push_back(p.library.RawAt(i)); }
+        const std::size_t n = perm.size();
+        if (n > 0)
+        {
+            const std::size_t off = (static_cast<std::size_t>(sample) * hu) % n;
+            std::vector<bool> in_hand(n, false);
+            for (std::size_t i = 0; i < hu && i < n; ++i)
+            {
+                in_hand[(off + i) % n] = true;
+                p.hand.push_back(perm[(off + i) % n]);
+            }
+            std::vector<Card> rest;
+            rest.reserve(n);
+            for (std::size_t i = 0; i < n; ++i) { if (!in_hand[i]) { rest.push_back(std::move(perm[i])); } }
+            p.library.assign(rest.begin(), rest.end());
+            std::uint64_t z = seed + static_cast<std::uint64_t>(sample) * 0x9E3779B97F4A7C15ull;   // splitmix64(seed, k)
+            z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+            z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+            p.library.Shuffle(z ^ (z >> 31));
+        }
     }
-    p.library.Shuffle(seed);
-    for (std::size_t i = 0; i < h && !p.library.empty(); ++i) { p.hand.push_back(p.library.DrawTop()); }
-    if (t_nc_canon) { NcPublicHandStamps(s, player, hidden_nums); }
+    // The revealed top goes back on top, still known to its owner (the modelled player put it there).
+    if (top) { p.library.insert(p.library.begin(), std::move(*top)); }
+    NcPublicHandStamps(s, player, hidden_nums, first_sampled);
 }
 
 FovScore FovScoreOf(const GameState& s)

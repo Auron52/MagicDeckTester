@@ -24,6 +24,7 @@
 #include <nlohmann/json.hpp>
 #include <atomic>
 #include <condition_variable>
+#include "../ai/NcK.h"
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
@@ -2493,6 +2494,8 @@ void InstallThreadSettings(const SideConfig& c, bool own_side = false)
     // NC about the OTHER side's hidden zones too (every duel thread, scratch included): a determinisation of hidden cards
     // reads only which cards are hidden, never their real order (Determinise; docs/design/duel-nc.md section 2.8).
     t_nc_canon = c.nc;
+    t_nc_known = c.nc && c.nc_known;             // keep what the other side knows (docs/design/duel-nc.md 7.5)
+    duelhook::t_track_public = c.nc;             // ...and mark it as it happens (Card::m_public_known)
     decknumbering::Clear();
 }
 
@@ -2698,7 +2701,7 @@ static void ClearPrivatePins(GameState& s)
 // prepared as MakeForecast prepares one (InstallThreadSettings + the goldfish setup's side effects); its per-game
 // caches are cleared first, as at any game start. The copy's opponent (X) is passive: X's board as it stands.
 static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEngine& yai, GameState st, int turns,
-                                              std::uint64_t seed, long long abandon_units)
+                                              std::uint64_t seed, long long abandon_units, int sample = 0)
 {
     std::vector<ForecastTurn> out;
     AIEngine ai(yai);
@@ -2707,7 +2710,7 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     // TURN BUDGET (SideConfig::turn_budget_ms) is Y's OWN in-duel budget; the other side's model of Y keeps
     // Y's budget_ms, so a turn-budget pair isolates Y's own decisions.
     if (ycfg.turn_budget_ms >= 0) { ai.SetSearchSettings(ycfg.depth, ycfg.budget_ms); }
-    Determinise(st, 0, seed);
+    DeterminiseSample(st, 0, seed, sample);   // sample 0 = Determinise(seed); k > 0 = joint sample k (NcK.h)
     // NC (SideConfig::nc of the forecast side; an A/B arm sets both sides alike): re-key the salts, so a fetch or tutor in the
     // forecast does not land on Y's real post-shuffle order.
     if (ycfg.nc) { nclib::RekeySalts(st, nclib::Mix(seed, 0x46435354ull)); ClearPrivatePins(st); }
@@ -2739,6 +2742,19 @@ static std::vector<ForecastTurn> PlayForecast(const SideConfig& ycfg, const AIEn
     return out;
 }
 
+// K JOINT SAMPLES (NcK.h): the forecasts of one real turn, by sample (null = no forecast: only the own library is sampled).
+struct NcKSamples { std::vector<const Forecast*> f; };
+static void InstallNcKSample(void* ctx, int k)
+{
+    const NcKSamples& c = *static_cast<const NcKSamples*>(ctx);
+    const std::size_t i = static_cast<std::size_t>(k);
+    const Forecast* f = (i < c.f.size()) ? c.f[i] : (c.f.empty() ? nullptr : c.f[0]);
+    // A forecast changes what the lookahead's opponent turns do without changing the state: no per-game cache entry
+    // made under another sample's forecast (or another sample's library) may be read under this one.
+    TurnSolver::ClearPerGameCaches();
+    t_lookahead.forecast = f;
+}
+
 // A forecast scratch thread's preparation: Y's thread settings, and the goldfish setup's thread-local side effects
 // (deck numbering, ...) as on Y's own thread; the state it builds is discarded.
 static void PrepareForecastThread(const SideConfig& ycfg, int gi)
@@ -2758,7 +2774,7 @@ static bool AltLazyOn() { static const bool v = EnvOn("MTG_DUEL_ALT_LAZY", true)
 // `lazy_cpu_us` receives the CPU of the counterfactuals computed later, on first read (X's thread adds it there).
 Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv, int base_turn, int turns,
                       std::uint64_t seed, long long abandon_units, int gi, bool with_alt, long long& cpu_us,
-                      long long* lazy_cpu_us)
+                      long long* lazy_cpu_us, int sample = 0)
 {
     Forecast fc;
     fc.base_turn = base_turn;
@@ -2772,7 +2788,7 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
         Project(st0, xv);   // X's board and life as they stand now (Y.st still holds X as of Y's last turn)
         // One forecast: Y's next `turns` turns from `st`, the hidden zones determinised with `seed` (the same seed for
         // the counterfactuals below: common random numbers, so they differ from the main one only by the removal).
-        fc.turns = PlayForecast(*Y.cfg, *Y.ai, st0, turns, seed, abandon_units);
+        fc.turns = PlayForecast(*Y.cfg, *Y.ai, st0, turns, seed, abandon_units, sample);
         if (with_alt)
         {
             // COUNTERFACTUALS (DuelChannel.h ForecastAlt): without each noncreature nonland permanent of Y's, and when
@@ -2801,7 +2817,7 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                     auto alt_st = std::make_shared<const GameState>(std::move(alt));
                     const SideConfig* ycfg = Y.cfg;
                     fa.ready = false;
-                    fa.make = [ycfg, yai, alt_st, turns, seed, abandon_units, gi, lazy_cpu_us]()
+                    fa.make = [ycfg, yai, alt_st, turns, seed, abandon_units, gi, lazy_cpu_us, sample]()
                     {
                         std::vector<ForecastTurn> out;
                         PooledThread t;
@@ -2809,14 +2825,14 @@ Forecast MakeForecast(const Side& Y, const PublicView& yv, const PublicView& xv,
                         {
                             const long long l0 = ThisThreadCpuUs();
                             PrepareForecastThread(*ycfg, gi);
-                            out = PlayForecast(*ycfg, *yai, *alt_st, turns, seed, abandon_units);
+                            out = PlayForecast(*ycfg, *yai, *alt_st, turns, seed, abandon_units, sample);
                             TurnSolver::ClearPerGameCaches();
                             if (lazy_cpu_us != nullptr) { *lazy_cpu_us += ThisThreadCpuUs() - l0; }
                         });
                         return out;
                     };
                 }
-                else { fa.turns = PlayForecast(*Y.cfg, *Y.ai, std::move(alt), turns, seed, abandon_units); }
+                else { fa.turns = PlayForecast(*Y.cfg, *Y.ai, std::move(alt), turns, seed, abandon_units, sample); }
                 fc.alt.push_back(std::move(fa));
             }
         }
@@ -4049,6 +4065,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             if (X.cfg->land_life && round > 1 && !extra_turn) { EndOfTurnFetchCracks(X, round, cfg, gi); }
             // DEVELOPMENT FORECAST of Y for X's lookahead (before pv's life is replaced: the forecast reads Y's state).
             std::optional<Forecast> fc;
+            std::vector<Forecast> fck;   // K JOINT SAMPLES: forecasts 1..K-1 (fc is sample 0)
             if (X.cfg->race && X.cfg->develop)
             {
                 const std::uint64_t fseed = (Y.cfg->seed * 0x9E3779B97F4A7C15ull) ^ (static_cast<std::uint64_t>(round) << 32)
@@ -4061,6 +4078,15 @@ DuelResult RunDuel(const DuelConfig& cfg)
                                         gi, X.cfg->develop_alt, fcpu, &X.dev_cpu_us));
                 ++X.dev_n;
                 X.dev_cpu_us += fcpu;
+                // K JOINT SAMPLES (NcK.h): one forecast per joint sample, the same seed, determinisation k (stratified hands).
+                for (int k = 1; X.cfg->nc && X.cfg->human == nullptr && k < X.cfg->nc_k; ++k)
+                {
+                    long long kcpu = 0;
+                    fck.push_back(MakeForecast(Y, pv, xv, X.st.turn_number + 1, X.cfg->develop_turns, fseed, cfg.abandon_units,
+                                               gi, X.cfg->develop_alt, kcpu, &X.dev_cpu_us, k));
+                    ++X.dev_n;
+                    X.dev_cpu_us += kcpu;
+                }
                 if (cfg.log)
                 {
                     std::string fl;
@@ -4197,7 +4223,18 @@ DuelResult RunDuel(const DuelConfig& cfg)
                     t_human_devil = Y.cfg->human;
                     duelhook::t_devil.human_choice = &HumanDevilChoice;
                 }
+                // K JOINT SAMPLES (NcK.h): this side's K for its real turn, and the hook that installs joint sample k's
+                // forecast (and clears the per-game caches filled under another forecast, as above).
+                NcKSamples nck_ctx;
+                nck_ctx.f.push_back(fc ? &*fc : nullptr);
+                for (Forecast& f : fck) { nck_ctx.f.push_back(&f); }
+                nck::t_k = (X.cfg->nc && X.cfg->human == nullptr) ? std::max(1, X.cfg->nc_k) : 1;
+                nck::t_sample = &InstallNcKSample;
+                nck::t_sample_ctx = &nck_ctx;
                 X.engine->RunDuelTurn(X.st);
+                nck::t_k = 1;
+                nck::t_sample = nullptr;
+                nck::t_sample_ctx = nullptr;
                 duelhook::t_devil = duelhook::DevilDefender{};
                 t_human_devil = nullptr;
                 // A response ended the game (GameOverCheck, CR 704.5a): X's state is the one at that moment; whatever the

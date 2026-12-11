@@ -523,6 +523,8 @@ void PerformTutor(GameState& state, int controller_index, const CardParams& pp,
                                                  : HandEntryReason::Tutor); }
     else if (pp.tutor_to_top)
     {
+        // Revealed onto the top (Enlightened / Worldly Tutor, Sterling Grove, the Harbingers): public in a duel NC game.
+        if (duelhook::t_track_public) { c.m_public_known = true; }
         ap.library.insert(ap.library.begin(), std::move(c));
         // Intentional top-stack marker (see GameState::top_stacked_turn): the USER's gate for
         // every top-consumer model -- deliberate stacks only, never a coincidental known top.

@@ -9,6 +9,9 @@ class DecisionProvider;
 
 namespace duelhook
 {
+// PUBLIC CARD KNOWLEDGE (duel NC, docs/design/duel-nc.md 7.5): on a non-clairvoyant duel side's threads, EnterHand and a
+// revealed tutor-to-top mark the card Card::m_public_known. False everywhere else (goldfish, control, unit tests): no mark.
+inline thread_local bool t_track_public = false;
 // The opponent's notional combat inside a LOOKAHEAD (never the real game: the real opponent attacks in its own state
 // and its combat crosses the channel). Returns false iff player 0 (the searching side) lost in it.
 using OppCombatFn = bool (*)(GameState& s);

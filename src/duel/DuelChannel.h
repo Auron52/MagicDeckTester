@@ -656,9 +656,18 @@ struct Forecast
 // cleared, and the active player's per-turn hand stamps keep only their public counts (NcPublicHandStamps). Off = the
 // pool in its real order (cand11's determinisation, byte-identical).
 void Determinise(GameState& s, int player, std::uint64_t seed);
+// K JOINT SAMPLES (src/ai/NcK.h): joint sample `sample` of player's hidden zones. Sample 0 = Determinise(seed). Sample k > 0
+// takes the k-th disjoint segment of sample 0's permutation as the unknown part of the hand (stratified: unbiased per
+// sample, the K hands as disjoint as the pool allows) and an independently shuffled library of the rest. Under t_nc_known
+// the publicly known hand cards and a revealed top stay where they are in every sample.
+void DeterminiseSample(GameState& s, int player, std::uint64_t seed, int sample);
 // Per thread: set by the duel's InstallThreadSettings from SideConfig::nc on every thread a duel side runs on (its own
 // thread, its mulligan helper, its scratch scorers). False elsewhere (goldfish, control, unit tests by default).
 inline thread_local bool t_nc_canon = false;
+// PUBLIC CARD KNOWLEDGE (docs/design/duel-nc.md 7.5; SideConfig::nc_known, manifest "nc_known", default on): with
+// t_nc_canon, a determinisation keeps the cards the other side knows (Card::m_public_known in hand, staged cards, a
+// revealed top). Off = the NC determinisation of 996f4817c (the A/B control arm).
+inline thread_local bool t_nc_known = false;
 
 // RACE-AWARE LOOKAHEAD (plan 6.1; the duel's "race" option, default off). A side's own search keeps its objective (the
 // earliest win, own death = no win), but inside its LOOKAHEAD the projected opponent now attacks at each of its
