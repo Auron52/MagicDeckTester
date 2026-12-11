@@ -81408,7 +81408,7 @@ bool KeepManaProvider::CastTriggerTargetFixedPick() const { return keepmanaprune
 
 
 // MTG_MANA_NATIVE_TAIL: DEFAULT OFF, measurement only. Keep the native forecast
-// policy in these five providers while the actual search/executor still uses A.
+// policy in these providers while the actual search/executor still uses A.
 namespace
 {
 bool NativeManaTailVariant()
@@ -81422,3 +81422,5 @@ bool GoblinsProvider::NativeManaTailPolicy(const GameState&) const { return Nati
 bool MirrorwingProvider::NativeManaTailPolicy(const GameState&) const { return NativeManaTailVariant(); }
 bool MerfolkTurnsProvider::NativeManaTailPolicy(const GameState&) const { return NativeManaTailVariant(); }
 bool MazesEndProvider::NativeManaTailPolicy(const GameState&) const { return NativeManaTailVariant(); }
+
+bool TreefolkProvider::NativeManaTailPolicy(const GameState&) const { return NativeManaTailVariant(); }

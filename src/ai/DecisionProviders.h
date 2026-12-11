@@ -480,6 +480,7 @@ class TreefolkProvider : public DeckProvider
 {
 public:
     const char* Name() const override { return "Treefolk"; }
+    bool NativeManaTailPolicy(const GameState&) const override;
     bool CyclesAreSearched() const override { return true; }
     std::vector<std::string> SearchedCycleSources(const GameState& s) const override;
     CertStance Certificate() const override
