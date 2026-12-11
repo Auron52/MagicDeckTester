@@ -186,8 +186,9 @@ other sites (fallback / breakpoint re-solves, reveal choosers) stay at one sampl
 decision how many samples agreed with sample 0. Numbers in section 6.
 
 ## 6. Status / measurements
-Binary under test: `build/scratch/duel/nc/bin3/mtg` (src = a698202c3 before the rebase; the rebased tree adds only the
-log-only duel replay writer, checked play-identical in 6.4).
+Binary under test: `build/scratch/duel/nc/bin5/mtg` (src 989df2116, the sampled-copy shuffle; 6.7-6.8). 6.1-6.6 measured
+bin3 (src = a698202c3 before the rebase; the rebased tree adds only the log-only duel replay writer, checked
+play-identical in 6.4).
 
 ### 6.1 Gates
 Units 4648/4648 (bin3). Goldfish/control identity vs cand11 23/23 byte-identical (NC is duel-only).
@@ -321,3 +322,56 @@ A/B game). EE's real T1 root, hand Enchanted Evening, Wooded Foothills, Explorat
   the Foothills lines 10, the land-only plans and the idle pass cut at the incumbent; the search reached depth 2 (win 7).
   Snow e065_g15n: the London bottom now keeps Windswept Heath (the bottomer's trial games shuffle in sampled copies too),
   and T1 plays the Heath; the pass ties it at 7 at depths 2-4 and the Heath, scanned first, keeps the line.
+
+### 6.8 bin5 (the sampled-copy shuffle): gates and the paired A/B (2026-12-11)
+**Gates.** units5 4649/4649 cases pass; identity5 goldfish/control 23/23 identical to cand11; smoke5 21/21 rc=0 (EE 9/21
+vs smoke3's 8/21: +1 cyclone, +1 mill, -1 stompy; 2 parity=forced as in smoke3; CPU 0.68x smoke3); Windows CI
+48633853808 green.
+
+**A/B ab4** (bin5, NC both sides, the ab3 screen manifest; FINAL at 1195/1199: the parent stopped a 2-worker tail after
+>1 h with the box idle, `ab4/STOPPED_BY_PARENT.txt`; the four missing duels are excluded from every arm). Report:
+`build/scratch/duel/nc/rep/ab3way.py ab4/batch.err ab3/batch.err cand11/ab/batch.err` (common set of all three arms,
+1195 duels). Groups: burn = burn, modernrwburn, onedropburn; creature13 = boars, creature_giving, critter, dragons,
+elementals, giants, hydras, landfall, merfolk, merfolkturns, snow, spirits, stompy; creature11 = summary7.py's set.
+```
+                       vs ab3 (NC bin3)                       vs cand11 (clairvoyant)
+group           n     ab3    ab4   d pp   se  ->EE ->op cpu | cand11  ab4   d pp   se  ->EE ->op cpu
+ALL          1195   41.3%  41.2%  -0.2  1.1   82   84 1.04 | 45.0%  41.2%  -3.8  1.5  131  177 1.20
+non-burn     1015   46.9%  46.9%  +0.0  1.2   78   78 1.05 | 52.1%  46.9%  -5.2  1.7  122  175 1.21
+burn (3)      180   10.0%   8.9%  -1.1  1.8    4    6 0.89 |  5.0%   8.9%  +3.9  1.8    9    2 0.96
+creature13    775   49.5%  48.3%  -1.3  1.4   53   63 1.05 | 56.5%  48.3%  -8.3  1.9   82  146 1.21
+creature11    659   45.1%  44.8%  -0.3  1.5   49   51 1.01 | 47.6%  44.8%  -2.9  2.1   90  109 1.15
+```
+Per deck (EE win %, cand11 / ab3 / ab4): antilife 21.7/15.0/18.3, boars 68.3/50.0/51.7, burn 10.0/23.3/16.7,
+creature_giving 73.3/80.0/75.0, critter 25.4/23.7/28.8, cyclone 56.7/60.0/80.0, dragons 70.0/53.3/45.0, elementals
+45.0/53.3/45.0, galadriel 16.7/20.0/13.3, giants 68.3/63.3/61.7, hydras 71.7/61.7/60.0, landfall 76.3/59.3/64.4, merfolk
+38.3/28.3/25.0, merfolkturns 54.2/55.9/52.5, modernrwburn 1.7/1.7/5.0, onedropburn 3.3/5.0/5.0, pd 56.7/58.3/58.3, snow
+75.9/55.2/63.8, spirits 43.3/35.0/33.3, stompy 25.0/25.0/21.7 (full tables with se, flips and CPU in
+`build/scratch/duel/nc/rep/ab4_report.txt`).
+* The shuffle fix is quality-neutral in aggregate (-0.2 pp, se 1.1; 82 vs 84 flips); no deck moves beyond ~3 se
+  (cyclone +20.0, se 6.6, is the largest). The NC cost vs cand11 is unchanged: -3.8 pp overall, -8.3 pp vs the
+  13 creature decks. EE stays below the anchor (41.2% overall, 48.3% vs creature13; goal >50% / ~60%).
+* CPU: 1.04x ab3 (per-duel median ratio 1.03), 1.20x cand11.
+
+**Turn-1 land drop (EE, common set).** `lands=` records a fetch only when it is CRACKED, and a fetch played on T1 and
+cracked at the opponent's end step is logged as `2:x<code>`; the raw "no T1 entry" count (ab4 176, ab3 201, cand11 150)
+is mostly that. Counting the held fetch (`rep/t1land.py`): EE made NO T1 land drop in ab4 14, ab3 27 (+22 that could be
+either), cand11 37 duels; T1 fetch held and cracked at the opponent's end step: 161 / 152 / 113. NC bin5 skips T1 less
+often than the clairvoyant arm; the residual skips are hands that recur across opponents (e034, e053) and occur in
+cand11 too.
+
+**Perf outliers (2026-12-11).** Per duel, ab4/ab3 CPU median 1.03 and total 1.04; bin5 is not generally slower. The
+tail is EE's own fresh-turn search on a few boards, already present in bin3: EE ms per fresh-search unit, median 0.10 in
+every arm, reaches 10.0 (Giants e003_g02, 6407 s of EE CPU over 7 turns), 4.1 (Elementals e054_g03), 2.7 / 2.3 (Landfall
+e058_g13 / e026_g13) in ab4; 6.4 / 5.9 / 4.8 / 4.0 in ab3 (the same duels plus Snow e067_g10); cand11's worst is 2.0. The
+seven ab4 duels above 1 ms/unit hold 23% of EE's fresh-search CPU (ab3 20%, cand11 6%). Giants e003_g02 is the same
+heavy duel in ab3 (3424 s, 6.4 ms/unit; cand11 21 s on a different trajectory); bin5's 6407 s is that duel on a
+different line, not a new cost. Profiles of single-duel repros on bin5 (`build/scratch/duel/nc/perf/`, `perf record`
+on the lane; Giants e003_g02 in EE's round-5 turn, Critter e081_g16n in EE's round-6 turn): 85% / 70% of samples
+under `EnumeratePlansWithLandUncached` -> `EnumeratePlansCore` (the odometer DFS over castable subsets, with
+`SubsetPayableWithFilters` / `TapForCostShared` / `UntappedManaUpperBound` underneath; reached mostly from
+`BpEnumEntryFor` / `BpDeriveContinuationList` and `ApplyPlanDirect`), i.e. plan enumeration on EE's mana-aura boards
+(Utopia Sprawl, Wild Growth, fetches) that the unit price does not reflect, so the 100 ms turn budget (a unit budget)
+does not bound it. `Library::ShuffleKnownIntoUnseen` is 0.01-0.19% of samples: the sampled-copy shuffle is not the cost.
+No fix in this change: it is the existing plan-enumeration pricing/enumeration-cost class, deeper under NC because NC
+lines reach these boards more often (open item).
