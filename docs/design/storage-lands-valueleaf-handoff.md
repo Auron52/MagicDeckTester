@@ -67,10 +67,125 @@ but lost four net win turns, with six slower games. Depth-8 recovery was skipped
 quality gate had already failed; the original report incorrectly called the six games "unrecovered".
 Its repro IDs are in `logs/vlq_storage_lands/sparse/report.txt`; root-cause investigation remains. No value sidecar was
 installed. The user has been asked which of the dearer-but-better phase-E arms, if any, to adopt.
-The approved overnight FULL-set baseline is now running with the seven `*.keepmodel.exhaustive.*`
+The approved overnight FULL-set baseline was then running with the seven `*.keepmodel.exhaustive.*`
 artifacts saved in `logs/storage-lands/overnight_fullset_20261211/backup` and moved to its `aside`
 directory. Both machine-scaling preparation commits have been cherry-picked into root (`1a5767ec6`,
 `a6f47993d`); a 32-core reference measurement and local comparison are still needed.
+
+**Codex status 2026-12-11 ~02:00 UTC:** The no-table FULL-set overnight baseline finished all 11 jobs / 9,827
+games and was accepted with a recorded no-table attribution note. All seven exhaustive artifacts were restored
+from `aside` and compared byte-for-byte to `backup`; the current GT therefore temporarily describes the no-table
+arm until the table-on FULL-set run is accepted. The original sparse stage's six one-turn losses replayed exactly
+with the adopted table. Its second, disjoint 8-seed x 500-game comparison at seeds 25,705,000..25,775,000 gave
+**2 earlier / 0 later** (net -2), 0.9565x units; the original +4 net loss did not reproduce on these seeds.
+Turning off sparse aspiration (`_xab`) recovered all six original losses, but used 0.9953x units on the fresh set
+and produced no turn moves. Decision traces locate the failure in bounded pass 1's cache-cheap cost: the default
+cache price can refuse pass 2, and the subsequent growth ratio can divide pass 2's cost by pass 1's raw 3-5
+units and refuse pass 3. A gated `_pbc` correction in `src/ai/TurnSolver.cpp` recovered all six original losses
+in focused Release replays. Its full original-plus-fresh 8,000-game validation is running under the heavy lock
+(`logs/vlq_storage_lands/sparse/pbc_validation/`); no sparse sidecar has been installed. The two 500-game Release
+ladder controls matched the archived PGO results exactly in digests and units. The table-on overnight run, machine
+benchmark/reference, and Burn build remain pending.
+
+**Codex sparse verdict 2026-12-11 ~02:40 UTC:** The `_pbc` corrected arm completed both 4,000-game sets. Against
+the bare ladder, original seeds gave 8 earlier / 1 later, net -7 turns at **1.00618x units**; independent fresh
+seeds gave 7 earlier / 0 later, net -7 at **1.00339x units**. It recovered the original six slower games but
+created a new later game at seed 7,755,000 index 72 (T6 -> T7). Therefore it fails the sparse adoption bar on
+both work and the original set's new slower game. Current sparse was 0.96059x units but +4 net turns on original
+seeds, and 0.95652x units / -2 net turns on fresh seeds. The original aggregate loss did not reproduce, but its
+six individual undersearch cases were deterministic. `_pbc` remains an opt-in diagnostic code path only; no
+Storage value sidecar was installed. Depth-8 recovery for those seven cases is queued after a matched Hinata
+cost probe. Keep the shipped bare ladder while deciding whether to accept a dearer phase-E alternative.
+
+**Matched Hinata cost probe (2026-12-11):** `logs/storage-lands/hinata_matched_cost/` finished 8 jobs / 800
+games: four common 100-game seed blocks, depth 5 / budget 20 / max turn 8, both decks on the same Release
+binary with `ignore_play_profile=true` (their adopted mulligan tables and value sidecars still attach). Storage's
+staged learned leaf used 29,020.7 units and 5,056.9 CPU-ms per game; Hinata used 52,452.2 units and 16,403.7
+CPU-ms. Storage/Hinata = **0.5533x units, 0.3083x CPU** at these matched settings. This answers the user's
+speed question more directly than the accepted Hinata suite rows, which use budget 30.
+
+**Depth-8 recovery:** `logs/vlq_storage_lands/sparse/pbc_recovery.log` completed seven one-game replays at
+depth 8 / unlimited budget with the suite's 2M-unit backstop. Each of the six original sparse slower games
+recovered the ladder win turn, as did `_pbc`'s new seed 7,755,000 index 72 loser; none was abandoned. This
+confirms the losses arise from budgeted search-depth choices, not an unreachable win at greater depth.
+
+**Approved overnight FULL-set table-on run:** The second 11-job / 9,827-game batch completed in 9m39s,
+against the accepted no-table baseline. Its four 425-game depth-5 rows average **6.233525** win turn and
+**21,236.6 units/game**, versus baseline **6.453525** and **79,002.9 units/game**. All eleven row digests
+changed with the restored exhaustive profile, including the d3/d5 one-game canaries. The required
+`python3 test/keep_adoption_attribution.py overnight storagelands` is now replaying both sides with per-game
+traces; its final zero-unexplained verdict is required before accepting the table-on GT. The no-table off
+replay has reproduced the s7007 and s4004 depth-5 blocks exactly in digest and units so far.
+
+**Attribution investigation 2026-12-11:** Both full 9,827-game replays reproduced their respective
+recorded results, but `keep_adoption_attribution.py` exited 1 with five same-kept-hand play divergences
+(s4004 gi55 at d3 and d5; s5005 gi30, 112, 268 at d5). No table-on GT was accepted. All five have
+identical mulligan decisions, physical bottomed card, and opening hand. A separate ten-job forced-mulligan
+batch with the same five seeds and recorded bottom cards makes table-on and table-off identical in win,
+digest, and units. This localizes the divergence to work done by the no-table lookahead bottomer before
+real play. An opt-in `MTG_BOTTOM_POST_CLEAR` experiment now clears game-level search caches at that boundary
+without resetting work counters; it is unbuilt, and must be tested before any adoption or GT promotion.
+The original-seed 4,000-pair `_xab` aspiration-off sparse comparison is running under the heavy lock; its
+fresh-seed control was quality-even at 0.9953x units and its focused replays recovered all six original losers.
+
+**Aspiration-off verdict:** The original-seed 8,000-game batch completed (`logs/vlq_storage_lands/sparse/xab_original/`):
+against the ordinary ladder, 1 earlier / 0 later over 4,000 pairs, **0.99487x work units**, **0.9860x CPU**,
+3,991/4,000 play digests identical. The disjoint fresh set was 0 earlier / 0 later, 0.99531x units; its CPU
+measurement was contended. Thus disabling aspiration recovers the six deterministic sparse losses while still
+saving about 0.5% of the ladder's work on BOTH held-out sets. The engine now has an unbuilt per-deck
+`value_play.sparse_aspiration=false` setting (default true for the five shipping sparse decks); verify that
+setting reproduces the `_xab` diagnostic arm before installing any Storage play sidecar.
+
+**Shipping-path and cache checks (2026-12-11):** The new `sparse_aspiration=false` sidecar path
+reproduced all seven decisive `_xab` games exactly in win and per-game play digest. The post-mulligan
+cache clear, first at `MTG_BOTTOM_POST_CLEAR=1` and then as the default, made all five same-hand
+table-on/off attribution pairs identical in win and play digest. The `=0` legacy control reproduced
+the five original divergences exactly. Release builds passed. The cache clear is now default-on with
+`=0` as a temporary A/B hatch. The fresh 11-job / 9,827-game no-table overnight run under this binary
+completed. Its four depth-5 rows had three games one turn later and one one turn earlier than the old
+no-table baseline; all three slower games recovered the baseline turn at 4x or 16x budget, and two
+found an even faster win. The depth-0 rows were unchanged. The temporary no-table ground truth was
+re-accepted with that classification recorded. The table-on replay then matched all eleven rows of
+the earlier table-on run exactly in digest and work units. A fresh, separate full off/on attribution
+is now running under `logs/keep_attr/overnight_storagelands_postclear/`.
+The Storage sparse sidecar is not installed yet; other shipping sparse decks retain their default
+aspiration setting.
+
+**User decision, 2026-12-11:** Do not choose the ordinary heuristic ladder for Storage on the current
+results. A ladder-like choice would require the sparse ladder's undersearch defect fixed and measured.
+The aspiration-off variant fixes the six deterministic cases but yields only a small measured work
+saving versus the ordinary ladder, so it is not an adoption decision by itself. A direct matched-cost
+comparison of emulated Storage against Hinata is queued before choosing the play shape.
+The user also requested a fixed-sparse quality comparison at approximately emulated cost: calibrate
+sparse at higher virtual budgets on matched seeds, then compare it with emulated play on fresh paired
+seeds at a budget that matches measured work. Track both work units and CPU because equal units may
+not mean equal wall cost. Do not select a play sidecar from the 20 ms sparse result alone.
+
+**Direct emulated/Hinata matched-cost probe:** Four 100-game common seed blocks at depth 5, budget 20,
+max turn 8, using the current Release binary: emulated Storage averaged 29,223.1 units and 3,866.1
+CPU-ms per game; Hinata averaged 52,452.2 units and 16,919.7 CPU-ms. Emulated/Hinata = **0.5571x
+units, 0.2285x CPU**. The Hinata play digests and units matched the earlier learned-leaf/Hinata probe;
+the CPU estimate differs slightly with machine load. This is a cost comparison between different decks,
+not a win-quality comparison. Higher-budget fixed-sparse calibration on these same four 100-game blocks
+measured: sparse 20 ms = 21,196.6 units / 3,329.2 CPU-ms / 6.2375 average win turn; 30 ms = 28,385.6
+units / 4,612.0 CPU-ms / 6.2225; 40 ms = 33,355.0 units / 4,374.3 CPU-ms / 6.2225. Emulated 20 ms
+was 29,223.1 units / 3,866.1 CPU-ms / 6.2300. The 400-game quality deltas are too small to select a
+winner. A fresh 8-block x 500-game paired comparison is running with emulated 20 ms, fixed sparse 25 ms
+(near CPU parity) and fixed sparse 30 ms (near work-unit parity); its 12,000 games are a direct test of
+the user's equal-cost quality question.
+
+**Equal-cost verdict (fresh 2026-12-11 run):** `logs/storage-lands/sparse_emul_cost_quality/`
+completed 24 jobs / 12,000 games on eight disjoint 500-game seed blocks (28,800,000..28,870,000),
+all with the adopted exhaustive mulligan sidecar. At depth 5, max turn 8: emulated 20 ms averaged
+6.23200 turns / 29,075.9 units / 4,142.8 CPU-ms per game; fixed sparse 25 ms averaged 6.24025 /
+25,984.6 / 3,302.7; fixed sparse 30 ms averaged **6.23150 / 29,053.9 / 3,796.9**. Against
+emulated on identical games, sparse 30 ms was two scored turns faster across 4,000 pairs (46 earlier,
+47 later; delta -0.00050, 0.99924x units, 0.91649x CPU, eight-block t=-0.135). Sparse 25 ms was
+33 turns slower (32 earlier, 63 later; delta +0.00825, 0.89368x units, 0.79721x CPU). Thus a
+**30 ms fixed-sparse** setting is quality-even with emulated in this held-out sample at virtually
+identical search work and about 8.4% less CPU; 25 ms loses quality. This is an empirical comparison,
+not a proof of equality. The 30 ms setting is not installed; table-on attribution and the shipping
+choice remain pending. `report.py` in that log directory reproduces the per-game and cost totals.
 
 **Codex check 2026-12-10 ~22:00 UTC:** The phase-E manifest supplies a `Storage Lands.profile.json` path for
 each arm. `make_variant_deck` links the adopted `.keepmodel.exhaustive.profile.json.gz` into every variant
