@@ -248,6 +248,11 @@ bool SweepChanges(const GameState& st);
 // pin cleared. A response window's responder searches its choice on this model of the active side.
 GameState NcModelOfPlayer(const GameState& g, int p, std::uint64_t seed);
 
+// THE WINDOW SPLIT's state patch (DuelSplit.inc), for the unit tests: `post` encoded as a patch over `pre`, through JSON
+// text, applied to a copy of `pre` and compared member for member with `post`. Returns "" when they match, else the
+// members the patch did not carry (the "gap" a split reply would report). `hand_known`: player 0's hand is real.
+std::string WindowPatchCheck(const GameState& pre, const GameState& post, bool hand_known);
+
 // Join every pooled side thread the CALLING thread keeps (MTG_DUEL_THREAD_POOL). A thread that ran duels calls this
 // before it exits: otherwise its thread_local pool joins them during thread exit, which on Windows runs under the loader
 // lock and deadlocks (the joined thread cannot exit without the lock). The main thread's pool is released by exit()

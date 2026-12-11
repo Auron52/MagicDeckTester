@@ -238,8 +238,18 @@ struct RespCtx
     // every change a response makes to the active side's state is appended in the order it is made -- a Wave exile
     // {exiled attacker's number, paying Wave's number in Y's state (0 = a plain exile)}, or a Force of Vigor's Destroy
     // of `destroy` -- so the scratch run's effect can be replayed on the real state. Null in-process.
-    struct XOp { int n = 0; int wave = 0; std::vector<int> destroy; };
+    // `patch` (the window split): a state patch (DuelSplit.inc StatePatchOf, JSON text) of a change no other op form
+    // carries -- the active side's counter-answer to a Force (CastFov), its closures applied on the scratch.
+    struct XOp { int n = 0; int wave = 0; std::vector<int> destroy; std::string patch; };
     std::vector<XOp>* x_ops = nullptr;
+    // THE WINDOW SPLIT (DuelSplit.inc; docs/design/duel-proc-split-plan.md "The window split under NC"): set only while
+    // the responder's process runs a window or response on its SCRATCH import of the active side (whose hand there is
+    // a sample). The active side's own ANSWERS come from its real hand, so `x_hand` fetches that hand from the active
+    // side's process and puts it into the scratch (x_hand_known); GenericWindow / FovCounterStep call it only once the
+    // responder's choice is fixed (non-clairvoyant: nc on), or before the joint search (nc off: the legacy joint search
+    // reads the hand by design). Null in-process, where the real hand is already in the state.
+    std::function<void(GameState&)> x_hand;
+    bool x_hand_known = false;
     int x_unsplit = 0;   // changes to the active state the patch record cannot carry (the split counts them as gaps)
     int pending_pitch = 0;   // alternative-cost casts this window, whose exiled card is chosen on Y's thread
     // pitched = the alternative cost (ApplyResponses chooses); window = 0 a cycle, 1 declare attackers, 2 end step.
@@ -889,6 +899,10 @@ std::string KeysOf(const FovScore& f)
          + std::to_string(f.leaf.life);
 }
 
+// The window split's state patch (DuelSplit.inc): `post` as a patch over `pre` (JSON text; a "gap" member names what the
+// patch cannot carry). `hand_known`: the active side's hand in both is its REAL hand (RespCtx::x_hand_known).
+std::string StatePatchText(const GameState& pre, const GameState& post, bool hand_known);
+
 // Y casts the Force: X's targets destroyed in X's real state (dies triggers fire), Y's resources updated.
 // WP10d: `answer` = X's counter that the counter step (FovCounterStep) chose: the Force is countered (its costs stand,
 // CR 601.2h; nothing is destroyed), X's answer is paid and resolves in X's real state, and its part in Y's state (a
@@ -906,11 +920,15 @@ void CastFov(GameState& s, RespCtx& r, const FovSearchResult& fr, bool pitched, 
     }
     else
     {
+        // The split: X's answer is applied on the scratch (its real hand fetched, RespCtx::x_hand) and crosses as a
+        // state patch, replayed in order with the other ops on X's real state.
+        std::optional<GameState> pre;
+        if (r.x_ops != nullptr) { pre.emplace(s); }
         if (answer->pay_active) { answer->pay_active(s); }
         if (answer->resolve) { answer->resolve(s); }
         (void)SbaKillDeadCreatures(s, "a duel response");
         if (answer->pay) { r.owner_ops.push_back(answer->pay); }
-        if (r.x_ops != nullptr) { ++r.x_unsplit; }   // X's counter-answer: not split yet (a counted gap)
+        if (r.x_ops != nullptr) { r.x_ops->push_back(RespCtx::XOp{ 0, 0, {}, StatePatchText(*pre, s, r.x_hand_known) }); }
         if (r.log) { r.lines.push_back("force of vigor on " + names + " countered by " + answer->label); }
     }
     r.fov.pop_back();
@@ -1018,13 +1036,23 @@ FovCounterResult FovCounterStep(GameState& s, RespCtx& r, const FovSearchResult&
         c.generic += n;
         return LiveCanPay(*rp->real, *rp->pre, c);
     };
-    r.x_menu->DuelCounterMenu(cc, out.answers);   // X's REAL answers (X's real hand)
     // NC, the RESPONDER's side (SideConfig::nc of Y), and always against a HUMAN active side: Y's cast-or-hold choice is
     // searched on Y's MODEL of X (NcModelOf: X's hidden zones sampled, pins cleared) with the answers that model holds,
     // so whether X really has an answer never reaches Y's choice; X's real answer is X's own decision afterwards (a
     // search under X's nc, or the human's pick). Off: the joint search on X's real answers, unchanged.
     HumanSide* const human_x = HumanActive(&r);
     const bool y_blind = (r.y_cfg != nullptr && r.y_cfg->nc) || human_x != nullptr;
+    // X's REAL answers (X's real hand). In-process they are built here, as always; in the split (RespCtx::x_hand) the
+    // real hand reaches the scratch only once Y's choice is fixed (nc on), so they are built then.
+    bool have_answers = false;
+    auto real_answers = [&]
+    {
+        if (have_answers) { return; }
+        have_answers = true;
+        if (r.x_hand) { r.x_hand(s); }
+        r.x_menu->DuelCounterMenu(cc, out.answers);
+    };
+    if (!y_blind || !r.x_hand) { real_answers(); }
     GameState xd;
     std::vector<duelresp::Option> model;
     if (y_blind)
@@ -1034,6 +1062,8 @@ FovCounterResult FovCounterStep(GameState& s, RespCtx& r, const FovSearchResult&
         mc.active = &xd;
         r.x_menu->DuelCounterMenu(mc, model);
     }
+    // (The split, nc on: with no answer in Y's model Y casts the Force, so the real hand may be fetched here.)
+    if (y_blind && model.empty()) { real_answers(); }
     if ((y_blind ? model : out.answers).empty() && out.answers.empty()) { return out; }
     const std::vector<int> targets = fr.cands[static_cast<std::size_t>(fr.best)];
     // The exchange over `ans` on `base`: n_y = 1 (the Force); `x_only` = X's decision (Y's Force fixed; hold scores
@@ -1083,6 +1113,7 @@ FovCounterResult FovCounterStep(GameState& s, RespCtx& r, const FovSearchResult&
         if (!model.empty()) { res = exchange(xd, model, false); }
         else { res.y = 1; }
         res.x = 0;
+        real_answers();   // Y's choice is fixed: X's real hand may be read now (the split fetches it here)
         // Stage 2: X's real answer to the Force Y fixed.
         if (res.y == 1 && !out.answers.empty())
         {
@@ -1875,7 +1906,7 @@ static void GameOverCheck(RespCtx& r, const GameState& s, const duelhook::Window
 // at its start after the stack (as the cycle window does).
 // GenericWindow's MENU: the responder's options at `site` against the active state `s`, built on the responder's own state
 // with this turn's earlier responses paid (`own` receives that state; the options' closures read it). Shared with the
-// split's `window` request (DuelSplit.inc LocalPeer::WindowMenu), which builds it on a scratch import of the active side.
+// split's `window` request (DuelSplit.inc LocalPeer::Window), which builds it on a scratch import of the active side.
 void BuildWindowMenu(RespCtx& r, const GameState& s, const duelhook::WindowSite& site, GameState& own,
                      std::vector<duelresp::Option>& menu)
 {
@@ -1966,8 +1997,18 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
             answers[y].push_back(std::move(pay));
         }
     };
-    std::vector<std::vector<Option>> answers;   // X's REAL answers (X's real hand)
-    build_answers(s, answers);
+    // X's REAL answers (X's real hand). In-process they are built here, as always; in the split (RespCtx::x_hand, the
+    // responder's scratch of X) the real hand is fetched first, and under nc only once Y's choice is fixed.
+    std::vector<std::vector<Option>> answers;
+    bool have_answers = false;
+    auto real_answers = [&]
+    {
+        if (have_answers) { return; }
+        have_answers = true;
+        if (r.x_hand) { r.x_hand(s); }
+        build_answers(s, answers);
+    };
+    if (!r.x_hand) { real_answers(); }
     // NC, the RESPONDER's side (SideConfig::nc of Y): Y's choice is searched on Y's MODEL of X -- X's hidden zones a
     // canonical-order sample, X's plan pins cleared -- with the answers X could give from that sampled hand. Y never
     // reads X's real hand: the real answers are searched afterwards, as X's own decision, for the option Y fixed.
@@ -2105,6 +2146,7 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
     {
         // The window's forecast price (FovForecastMs) counts the leaves Y's search scores: under NC those of Y's model
         // of X, so X's real answers (its hand) do not reach Y's budget split either.
+        if (!y_blind) { real_answers(); }   // the joint search reads X's real answers (nc off)
         const std::vector<std::vector<Option>>& la = y_blind ? model_answers : answers;
         for (std::size_t y = 0; y < menu.size(); ++y) { leaves += 1 + static_cast<int>(la[y].size()); }
     }
@@ -2198,6 +2240,7 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
         a.options.push_back(HumanOption{ "Pass", {} });
         for (const Option& o : menu) { a.options.push_back(HumanOption{ o.label, {} }); }
         res.y = human->Ask(a);
+        if (res.y > 0) { real_answers(); }
         if (res.y > 0 && !answers[static_cast<std::size_t>(res.y - 1)].empty())
         {
             const RespSearchResult ax = answer_search(res.y);
@@ -2210,6 +2253,7 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
         // Stage 1: Y's choice on its model of X (the model's answer is Y's belief, discarded). Stage 2: X's real answer.
         res = joint_search(xd, model_answers);
         res.x = 0;
+        if (res.y > 0) { real_answers(); }   // Y's choice is fixed: X's real hand may be read now
         if (res.y > 0 && !answers[static_cast<std::size_t>(res.y - 1)].empty())
         {
             if (human_x != nullptr)
@@ -2344,6 +2388,9 @@ struct Side
     std::optional<GameEngine> engine;
     GameLogger log{ /*digest_only=*/true };
     GameState st;
+    // The split's export (DuelSplit.inc): every card number of this side's list as the setup numbered it (the hand,
+    // library and sideboard right after SetupGame), so an export can name the cards in NO zone (ExportOf's `limbo`).
+    std::vector<int> universe;
     Given given;
     BlockCtx block;   // used when the OTHER side attacks into this one -- registered on the attacker's thread
     TrickList tricks;   // this deck's possible combat tricks (its decklist; the block prune's public information)

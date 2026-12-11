@@ -275,3 +275,42 @@ state (bisect). "fcd25" (1+8+16) isolates everything BUT the hidden order, which
   anonymous-pipe port later.
 * The export's `turn_flags` (spec 3.4) carry only the fields listed in `ExportOf`; each split-vs-in-process difference
   that traces to a missing GameState field adds that field (append-only).
+
+### Status 2026-12-11 (eleventh agent): the window split is BUILT (one request + a nested hand fetch)
+
+The two-request shape above (`window` -> y, then `window_answer`) became ONE `window` request with a NESTED
+`window_hand` callback, which keeps GenericWindow itself unchanged and gives the same order guarantee:
+
+* **Y's process runs GenericWindow unchanged on the scratch import** (`LocalPeer::Window`): X's `given` and a fresh
+  engine for its model of X feed the scorer, as for the Force responses. Stage 1 (Y's choice on `NcModelOf(scratch)`,
+  the in-process seed) runs on the sampled hand. **Only once `y` is fixed** does GenericWindow call `RespCtx::x_hand`,
+  which sends `window_hand` back to X's process (answered from the state X's stub is waiting in) and puts the real hand
+  into the scratch (`HandSwap`: hand = the real one, library = the rest of the pool). X's answers are then built and
+  searched exactly as in-process. With nc OFF the legacy joint search fetches the hand first (it reads X's hand by
+  design). In-process `x_hand` is null and every call happens where it did before (byte-identical).
+* **The effect crosses as a STATE PATCH** (`StatePatchOf` / `ApplyStatePatch`, DuelSplit.inc): every scalar member
+  of GameState / Player by name, the battlefield in order (unchanged permanents by number, others as records), exile,
+  graveyards, stack, and the hand when it is the real one. The responder CHECKS its patch (applied to its copy of the
+  state before, compared member for member with the state after, `FcStateDiff`); anything uncovered (a change to X's
+  sampled library above all) is reported as `gap` and counted on X's side (`[duel-split] GAP window_patch:<members>`).
+  So the patch is self-verifying and a new kind of closure effect shows up as a named gap, never silently.
+* **Out-parameters:** `taken`, `countered`, the remapped spell targets (as card numbers), the EtbTrigger after-resolve
+  part (kept in Y's process, `window_after` runs it on a fresh scratch when the spell has resolved and returns a
+  patch), the projections put onto X's battlefield and the damage dealt to X (RemotePeer::AfterXTurn), and the game
+  over (X's stub does GameOverCheck's thread-local part and records X's own real state as the dead state).
+* **The Force counter step** (`FovCounterStep`) uses the same `x_hand` fetch after Y's cast-or-hold choice; X's answer
+  is applied on the scratch by CastFov and crosses as an op `{"op":"patch",...}` (the `fov_counter` gap is gone).
+* **Export fidelity (the Light Up the Stage note, and a bigger one it exposed):** the export now carries `limbo`
+  (card numbers of the list in NO zone) and the `stack`. An AfterCast / EtbTrigger window's spell is held OFF the stack
+  by the engine while the window is open, so EVERY such window's import counted it hidden (pool one card too big, a
+  real hidden card dropped). That would have broken split == inproc at stage 1. The same mechanism covers the expired
+  Light Up the Stage card. Play-neutral for goldfish / control / in-process duels (export only). The alternative fix
+  (expiry moves the card to exile) is a goldfish play change and is only DESCRIBED here: in the real-state turn-start
+  merge and `ExpireStagedCards` (TurnSolver.cpp), push the expired `StagedCard::card` into `exile` instead of dropping
+  it; it changes what exile-reading cards see and so needs the normal play-change validation. Not done.
+* **Remembered reveals (the nck branch, `nc_known`):** stage 1's model of X is `NcModelOf` = Determinise under
+  `t_nc_canon`, which pools hand + library. When nck lands, the model should keep X's KNOWN hand cards (revealed by a
+  discard or a reveal effect) in every sample: the one place to pass that set is `NcModelOf` (in-process) and its split
+  twin in `LocalPeer::Window` (the same function, on the scratch), so both stay equal if the known set is exported
+  with the state (it is public).
+* **Still open:** a human side over the split (item 3 above). `peer_b` / `peer_fb` emulate the window the split way (`EmuWindow` -> `LocalPeer::Window`, the hand read from X's own state), so split == peer_fb still isolates the wire.

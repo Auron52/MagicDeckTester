@@ -17,10 +17,10 @@
 // import: ApplyAnnihReply).
 // A Force of Vigor in hand crosses too (combat / cycle / end-step responses: the request carries X's Given, the scorer's
 // X engine is a fresh one for Y's model of X: ScratchResponse).
-// A WP10 window asks Y's process for its MENU (`window`: Y's menu built on a scratch import of X, LocalPeer::WindowMenu);
-// an EMPTY menu is exact -- GenericWindow returns false at once -- and costs one round trip.
-// NOT YET SPLIT (a GAP: logged, counted in DuelResult::proc_gaps, never approximated): a WP10 window whose menu is not
-// empty. A duel with a gap is reported but is not comparable.
+// A WP10 window runs in Y's process (`window`: GenericWindow on a scratch import of X, LocalPeer::Window); X's real hand
+// reaches it only through a nested `window_hand` once Y's choice is fixed, and the effect comes back as a self-checked
+// state patch (StatePatchOf). A change the patch cannot carry is a GAP (logged, counted in DuelResult::proc_gaps, never
+// approximated); a duel with a gap is reported but is not comparable.
 
 // DIAGNOSTIC: the batch job's "fc_diag" (ScratchForecast), read by LocalPeer at construction on the job's thread.
 thread_local int t_fc_diag = 0;
@@ -39,6 +39,10 @@ void SplitSetup(Side& x, int force_play, const DuelConfig& cfg)
         InstallThreadSettings(c, /*own_side=*/true);   // the side's own thread (NC: its real decisions run blind)
         const int sgi = c.game_index >= 0 ? c.game_index : gi;
         x.st = GoldFishRunner::SetupGame(*c.deck, c.seed, sgi);
+        x.universe.clear();
+        for (const Card& h : x.st.players[0].hand) { x.universe.push_back(h.m_number); }
+        for (const Card& h : x.st.players[0].library) { x.universe.push_back(h.m_number); }
+        for (const Card& h : x.st.players[0].sideboard) { x.universe.push_back(h.m_number); }
         GoldFishRunner::PopulateOpponentSpawns(x.st, sgi);
         if (force_play >= 0) { x.st.on_the_play = force_play != 0; }
         if (c.provider != nullptr) { x.st.m_provider = c.provider; }
@@ -340,6 +344,246 @@ std::string FcStateDiff(const GameState& a, const GameState& b)
     return out;
 }
 
+// ---- THE STATE PATCH (the window split; docs/design/duel-proc-split-plan.md "The window split under NC") --------------
+// A window's choice (Y's option, X's answer, Y's action resolving, the creature SBA, the countered spell's move) and a
+// Force's counter-answer are closures that live in the responder's process, so the responder applies them to its
+// SCRATCH import of the active side and sends the difference as a patch, which the active side applies to its REAL
+// state. Carried: every GameState / Player member of scalar type (by name, MTG_FCD_GS / MTG_FCD_PL), the battlefield
+// (in order: an unchanged permanent by card number, every other one as a whole record), the exile, the stack, both
+// graveyards, and the active side's hand when it is its REAL hand (fetched with `window_hand`). Anything else the
+// closures changed -- the active side's library above all, which the scratch only samples -- is named in "gap": the
+// responder checks the patch by applying it to its own copy of the state before and comparing every member with the
+// state after (FcStateDiff), so a change the patch misses is never silent.
+template <class T> constexpr bool kPatchScalar = std::is_arithmetic_v<T> || std::is_enum_v<T>;
+template <class T> json PatchScalarToJson(const T& v)
+{
+    if constexpr (std::is_enum_v<T>) { return PatchScalarToJson(static_cast<std::underlying_type_t<T>>(v)); }
+    else if constexpr (std::is_same_v<T, bool>) { return v; }
+    else if constexpr (std::is_integral_v<T> && sizeof(T) == 8) { return wire::Hex64(static_cast<std::uint64_t>(v)); }
+    else { return v; }
+}
+template <class T> T PatchScalarFromJson(const json& j)
+{
+    if constexpr (std::is_enum_v<T>) { return static_cast<T>(PatchScalarFromJson<std::underlying_type_t<T>>(j)); }
+    else if constexpr (std::is_same_v<T, bool>) { return j.get<bool>(); }
+    else if constexpr (std::is_integral_v<T> && sizeof(T) == 8) { return static_cast<T>(wire::FromHex64(j.get<std::string>())); }
+    else { return j.get<T>(); }
+}
+// Per member (templates, so a non-scalar member's branch is discarded rather than compiled): put b's value when it
+// differs from a's; get the value into `set` when the patch names it.
+template <class T> void PatchPut(json& j, const char* name, const T& a, const T& b)
+{
+    if constexpr (kPatchScalar<T>) { if (!(a == b)) { j[name] = PatchScalarToJson<T>(b); } }
+}
+template <class T, class Set> void PatchGet(const json& j, const char* name, Set&& set)
+{
+    if constexpr (kPatchScalar<T>) { if (const auto it = j.find(name); it != j.end()) { set(PatchScalarFromJson<T>(*it)); } }
+}
+json CardsToJson(const std::vector<Card>& cs)
+{
+    json a = json::array();
+    for (const Card& c : cs) { a.push_back(wire::CardToJson(c)); }
+    return a;
+}
+std::vector<Card> CardsFromJson(const json& a)
+{
+    std::vector<Card> out;
+    for (const json& c : a) { out.push_back(wire::CardFromJson(c)); }
+    return out;
+}
+// Card::m_def is a lazily resolved memo inside the defaulted operator==: resolve it everywhere before comparing.
+void ResolveDefs(GameState& g)
+{
+    CardDatabase& db = CardDatabase::Instance();
+    for (Permanent& q : g.battlefield) { (void)db.LookupCached(q.card); }
+    for (Card& c : g.exile) { (void)db.LookupCached(c); }
+    for (StackEntry& e : g.stack) { (void)db.LookupCached(e.source); }
+    for (Player& pl : g.players)
+    {
+        for (Card& c : pl.graveyard) { (void)db.LookupCached(c); }
+        for (Card& c : pl.hand) { (void)db.LookupCached(c); }
+        for (std::size_t i = 0; i < pl.library.size(); ++i) { (void)db.LookupCached(pl.library.RawAt(i)); }
+        for (StagedCard& c : pl.staged_cards) { (void)db.LookupCached(c.card); }
+    }
+}
+void ApplyStatePatch(GameState& s, const json& p)
+{
+    if (p.contains("gs"))
+    {
+        const json& gs = p["gs"];
+#define MTG_X(m) PatchGet<std::remove_cv_t<decltype(s.m)>>(gs, #m, [&](auto v) { s.m = v; });
+        MTG_FCD_GS(MTG_X)
+#undef MTG_X
+    }
+    for (int i = 0; i < 2; ++i)
+    {
+        const std::string key = "p" + std::to_string(i);
+        if (!p.contains(key)) { continue; }
+        const json& pj = p[key];
+        Player& x = s.players[static_cast<std::size_t>(i)];
+#define MTG_X(m) PatchGet<std::remove_cv_t<decltype(x.m)>>(pj, #m, [&](auto v) { x.m = v; });
+        MTG_FCD_PL(MTG_X)
+#undef MTG_X
+    }
+    if (p.contains("bf"))
+    {
+        std::vector<Permanent> bf;
+        for (const json& e : p["bf"])
+        {
+            if (e.is_object()) { bf.push_back(wire::PermFromJson(e.at("perm"))); continue; }
+            const int n = e.get<int>();
+            const auto it = std::find_if(s.battlefield.begin(), s.battlefield.end(),
+                                         [n](const Permanent& q) { return q.card.m_number == n; });
+            if (it == s.battlefield.end())
+            { throw wire::ProtocolGap("patch: permanent " + std::to_string(n) + " is not on the battlefield"); }
+            bf.push_back(*it);
+        }
+        s.battlefield = std::move(bf);
+    }
+    if (p.contains("exile")) { s.exile = CardsFromJson(p["exile"]); }
+    if (p.contains("p0.gy")) { s.players[0].graveyard = CardsFromJson(p["p0.gy"]); }
+    if (p.contains("p1.gy")) { s.players[1].graveyard = CardsFromJson(p["p1.gy"]); }
+    if (p.contains("p0.hand")) { s.players[0].hand = CardsFromJson(p["p0.hand"]); }
+    if (p.contains("duel_leaves_add"))
+    {
+        for (const json& e : p["duel_leaves_add"])
+        { s.duel_leaves.emplace_back(e.at(0).get<int>(), static_cast<GameState::DuelLeave>(e.at(1).get<int>())); }
+    }
+    if (p.contains("duel_life_add"))
+    {
+        for (const json& e : p["duel_life_add"])
+        {
+            DuelLifeEv ev;
+            ev.kind = static_cast<std::uint8_t>(e.at(0).get<int>());
+            ev.flags = static_cast<std::uint8_t>(e.at(1).get<int>());
+            ev.amount = e.at(2).get<std::int32_t>();
+            s.duel_life.push_back(ev);
+        }
+    }
+    if (p.contains("stack"))
+    {
+        std::vector<StackEntry> st;
+        for (const json& e : p["stack"]) { st.push_back(wire::StackEntryFromJson(s, e)); }
+        s.stack = std::move(st);
+    }
+}
+json StatePatchOf(const GameState& a, const GameState& b, bool hand_known)
+{
+    json p = json::object();
+    json gs = json::object();
+#define MTG_X(m) PatchPut<std::remove_cv_t<decltype(a.m)>>(gs, #m, a.m, b.m);
+    MTG_FCD_GS(MTG_X)
+#undef MTG_X
+    if (!gs.empty()) { p["gs"] = std::move(gs); }
+    for (int i = 0; i < 2; ++i)
+    {
+        const Player& x = a.players[static_cast<std::size_t>(i)];
+        const Player& y = b.players[static_cast<std::size_t>(i)];
+        json pj = json::object();
+#define MTG_X(m) PatchPut<std::remove_cv_t<decltype(x.m)>>(pj, #m, x.m, y.m);
+        MTG_FCD_PL(MTG_X)
+#undef MTG_X
+        if (!pj.empty()) { p["p" + std::to_string(i)] = std::move(pj); }
+    }
+    GameState ra = a, rb = b;
+    ResolveDefs(ra);
+    ResolveDefs(rb);
+    if (!(ra.battlefield == rb.battlefield))
+    {
+        json bf = json::array();
+        for (const Permanent& q : rb.battlefield)
+        {
+            const auto it = std::find_if(ra.battlefield.begin(), ra.battlefield.end(),
+                                         [&q](const Permanent& o) { return o.card.m_number == q.card.m_number; });
+            if (it != ra.battlefield.end() && *it == q) { bf.push_back(q.card.m_number); }
+            else { bf.push_back(json{ { "perm", wire::PermToJson(q) } }); }
+        }
+        p["bf"] = std::move(bf);
+    }
+    if (!(ra.exile == rb.exile)) { p["exile"] = CardsToJson(rb.exile); }
+    if (!(ra.players[0].graveyard == rb.players[0].graveyard)) { p["p0.gy"] = CardsToJson(rb.players[0].graveyard); }
+    if (!(ra.players[1].graveyard == rb.players[1].graveyard)) { p["p1.gy"] = CardsToJson(rb.players[1].graveyard); }
+    if (hand_known && !(ra.players[0].hand == rb.players[0].hand)) { p["p0.hand"] = CardsToJson(rb.players[0].hand); }
+    std::string gap;
+    // The duel's per-turn logs (the projections' departures, the life events): APPENDED to, so the patch carries the new
+    // tail (the real state holds this turn's earlier entries, the scratch import starts empty).
+    auto is_prefix = [](const auto& x, const auto& y)
+    { return x.size() <= y.size() && std::equal(x.begin(), x.end(), y.begin()); };
+    if (!(ra.duel_leaves == rb.duel_leaves))
+    {
+        if (!is_prefix(ra.duel_leaves, rb.duel_leaves)) { gap += "duel_leaves(not appended),"; }
+        else
+        {
+            json t = json::array();
+            for (std::size_t i = ra.duel_leaves.size(); i < rb.duel_leaves.size(); ++i)
+            { t.push_back(json::array({ rb.duel_leaves[i].first, static_cast<int>(rb.duel_leaves[i].second) })); }
+            p["duel_leaves_add"] = std::move(t);
+        }
+    }
+    if (!(ra.duel_life == rb.duel_life))
+    {
+        if (!is_prefix(ra.duel_life, rb.duel_life)) { gap += "duel_life(not appended),"; }
+        else
+        {
+            json t = json::array();
+            for (std::size_t i = ra.duel_life.size(); i < rb.duel_life.size(); ++i)
+            {
+                const DuelLifeEv& e = rb.duel_life[i];
+                t.push_back(json::array({ static_cast<int>(e.kind), static_cast<int>(e.flags), e.amount }));
+            }
+            p["duel_life_add"] = std::move(t);
+        }
+    }
+    if (!(ra.stack == rb.stack))
+    {
+        try
+        {
+            json st = json::array();
+            for (const StackEntry& e : rb.stack) { st.push_back(wire::StackEntryToJson(rb, e)); }
+            p["stack"] = std::move(st);
+        }
+        catch (const wire::ProtocolGap& e) { gap += std::string("stack(") + e.what() + "),"; }
+    }
+    // The check: the patch applied to the state before must be the state after, member for member.
+    try
+    {
+        GameState chk = ra;
+        ApplyStatePatch(chk, p);
+        ResolveDefs(chk);
+        gap += FcStateDiff(chk, rb);
+    }
+    catch (const wire::ProtocolGap& e) { gap += std::string("apply(") + e.what() + "),"; }
+    if (!gap.empty()) { p["gap"] = gap; }
+    return p;
+}
+std::string StatePatchText(const GameState& pre, const GameState& post, bool hand_known)
+{
+    return StatePatchOf(pre, post, hand_known).dump();
+}
+// THE ACTIVE SIDE'S REAL HAND in the responder's scratch (RespCtx::x_hand): the hand is the real one and the library
+// is the rest of the scratch's hidden pool (library then hand, in order, less the real hand's cards by number). Returns
+// how many real cards the pool lacked (an import fidelity gap: the pool must hold the hand).
+int HandSwap(GameState& g, const std::vector<Card>& real)
+{
+    Player& p = g.players[0];
+    std::vector<Card> pool;
+    for (std::size_t i = 0; i < p.library.size(); ++i) { pool.push_back(p.library.RawAt(i)); }
+    for (const Card& c : p.hand) { pool.push_back(c); }
+    int miss = 0;
+    for (const Card& c : real)
+    {
+        const auto it = std::find_if(pool.begin(), pool.end(), [&c](const Card& o) { return o.m_number == c.m_number; });
+        if (it == pool.end()) { ++miss; continue; }
+        pool.erase(it);
+    }
+    p.hand = real;
+    p.library.assign(pool.begin(), pool.end());
+    return miss;
+}
+// The active side's process answers `window_hand` (the responder's nested request, sent only once the responder's
+// choice is fixed) from the state its window stub is waiting in; null outside one.
+thread_local const GameState* t_window_hand_src = nullptr;
+
 // The forecaster's model of Y on a scratch state rebuilt from Y's export (Y's hidden hand and library determinised with
 // the forecast seed), never Y's real state or engine (design 3.2 item 4a). `model`: the forecaster's SideConfig of Y.
 void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideConfig& model, const Side& X,
@@ -501,7 +745,8 @@ void ScratchForecast(std::optional<Forecast>& fc, const json& exp, const SideCon
     tmp.thread.Run([&] { tmp.ai.reset(); tmp.st = GameState{}; });
 }
 
-json ExportJsonOf(const Side& s) { return wire::ExportToJson(wire::ExportOf(s.st, s.cfg->deck->mainboard, s.cfg->name)); }
+json ExportJsonOf(const Side& s)
+{ return wire::ExportToJson(wire::ExportOf(s.st, s.cfg->deck->mainboard, s.cfg->name, &s.universe)); }
 
 // A `blocks` reply's plan: per attacker (atk_idx order) the blockers' card numbers, exactly ctrlblock::Plan's form.
 ctrlblock::Plan PlanOfReply(const json& r, const std::vector<int>& atk_idx)
@@ -522,7 +767,8 @@ json OpsToJson(const std::vector<RespCtx::XOp>& ops)
     json o = json::array();
     for (const RespCtx::XOp& op : ops)
     {
-        if (!op.destroy.empty()) { o.push_back(json{ { "op", "destroy" }, { "targets", op.destroy } }); }
+        if (!op.patch.empty()) { o.push_back(json{ { "op", "patch" }, { "patch", json::parse(op.patch) } }); }
+        else if (!op.destroy.empty()) { o.push_back(json{ { "op", "destroy" }, { "targets", op.destroy } }); }
         else { o.push_back(json::array({ op.n, op.wave })); }
     }
     return o;
@@ -532,6 +778,14 @@ json OpsToJson(const std::vector<RespCtx::XOp>& ops)
 // re-found by number (RebuildAttackers, from the numbers read before the ops). One rebuild after every op equals the
 // in-process rebuild after the Force and again after the Wave exiles (the survivors keep their order, so the declared
 // count is the same either way, declared_n < 0 included).
+void NoteGap(const char* what);
+// A patch applied to the active side's real state; a member it could not carry is a counted gap ("<what>_patch:...").
+void ApplyPatchNoting(GameState& s, const json& patch, const char* what)
+{
+    ApplyStatePatch(s, patch);
+    if (patch.contains("gap"))
+    { NoteGap((std::string(what) + "_patch:" + patch["gap"].get<std::string>()).c_str()); }
+}
 void ApplyXOps(GameState& s, const json& ops, bool rebuild, std::vector<int>* atk_idx, int* declared_n)
 {
     std::vector<int> nums;
@@ -539,6 +793,12 @@ void ApplyXOps(GameState& s, const json& ops, bool rebuild, std::vector<int>* at
     { for (int i : *atk_idx) { nums.push_back(s.battlefield[static_cast<std::size_t>(i)].card.m_number); } }
     for (const json& o : ops)
     {
+        if (o.is_object() && o.at("op").get<std::string>() == "patch")
+        {
+            // The active side's counter-answer to a Force (CastFov), applied on the responder's scratch.
+            ApplyPatchNoting(s, o.at("patch"), "fov_counter");
+            continue;
+        }
         if (o.is_object())
         {
             if (o.at("op").get<std::string>() != "destroy")
@@ -558,8 +818,10 @@ void ApplyXOps(GameState& s, const json& ops, bool rebuild, std::vector<int>* at
 // counted on the peer that asked (the split's RemotePeer, or the emulating LocalPeer: so split and peer_fb agree).
 thread_local int* t_gap_count = nullptr;
 thread_local const DuelConfig* t_gap_cfg = nullptr;
+void NoteGap(const char* what);
 void NoteUnsplit(const json& r)
 {
+    if (r.value("hand_pool_miss", 0) > 0) { NoteGap("window_hand_pool"); }
     const int u = r.value("unsplit", 0);
     if (u <= 0 || t_gap_count == nullptr) { return; }
     *t_gap_count += u;
@@ -641,6 +903,46 @@ bool ApplyWindowReply(GameState& s, const json& r)
     NoteUnsplit(r);
     ApplyXOps(s, r.at("ops"), false, nullptr, nullptr);
     return r.at("changed").get<bool>();
+}
+// A `window` reply on the active side's REAL state (RemotePeer, and the emulating LocalPeer): the scratch's change as a
+// patch, the spell's countered flag and remapped targets, the after-resolve part (`after_fn(id)` builds X's closure for
+// it), and a game over -- GameOverCheck's effects on X's thread: the turn stops, every other duel hook is uninstalled,
+// and `dead` receives X's state as of now (the spell an after-cast window did not counter back on the stack).
+bool ApplyWindowResult(GameState& s, duelhook::WindowSite& site, const json& r,
+                       const std::function<std::function<void(GameState&)>(int)>& after_fn,
+                       std::shared_ptr<const GameState>& dead)
+{
+    if (r.value("hand_pool_miss", 0) > 0) { NoteGap("window_hand_pool"); }
+    ApplyPatchNoting(s, r.at("patch"), "window");
+    if (r.at("countered").get<bool>()) { site.countered = true; }
+    if (r.contains("spell_targets") && site.spell != nullptr)
+    {
+        StackEntry& e = *const_cast<StackEntry*>(site.spell);
+        const std::vector<int> nums = r["spell_targets"].get<std::vector<int>>();
+        for (std::size_t k = 0; k < e.targets.size() && k < nums.size(); ++k)
+        {
+            if (nums[k] == 0) { continue; }
+            for (std::size_t i = 0; i < s.battlefield.size(); ++i)
+            {
+                if (s.battlefield[i].card.m_number == nums[k]) { e.targets[k].permanent_index = static_cast<int>(i); break; }
+            }
+        }
+    }
+    if (r.contains("after")) { site.after_resolve = after_fn(r["after"].get<int>()); }
+    if (r.value("turn_over", false))
+    {
+        duelhook::t_turn_over = true;
+        duelhook::t_window = nullptr;
+        duelhook::t_combat_response = nullptr;
+        duelhook::t_cycle_response = nullptr;
+        duelhook::t_end_step_response = nullptr;
+        duelhook::t_annihilator = nullptr;
+        GameState snap = s;
+        if (site.window == duelhook::Window::AfterCast && !site.countered && site.spell != nullptr)
+        { snap.stack.push_back(*site.spell); }
+        dead = std::make_shared<const GameState>(std::move(snap));
+    }
+    return r.at("taken").get<bool>();
 }
 // An `annihilator` reply replayed on the active side's REAL state, exactly as AnnihilatorHook changed the scratch: the
 // Wave exiles it spent first (R2-8), the attackers re-found when the hook re-found them (`rebuilt`: RebuildAttackers is
@@ -1060,7 +1362,21 @@ public:
             if (xg) { Y.resp.x_given = &*xg; Y.resp.x_ai = xai; }
             t_resp = &Y.resp;
             const int u0 = Y.resp.x_unsplit;
+            // The Force counter step's real answers (FovCounterStep): X's real hand, fetched once Y's choice is fixed.
+            std::function<void(GameState&)> saved_hand = std::move(Y.resp.x_hand);
+            const bool saved_known = Y.resp.x_hand_known;
+            int miss = 0;
+            Y.resp.x_hand_known = false;
+            Y.resp.x_hand = [&](GameState& g)
+            {
+                miss += HandSwap(g, CardsFromJson(FetchXHand().at("hand")));
+                Y.resp.x_hand_known = true;
+            };
+            const DuelLifeScope life_rec(xs);   // the counter-answer patch carries X's life events (CastFov)
             const bool changed = hook(xs);
+            Y.resp.x_hand = std::move(saved_hand);
+            Y.resp.x_hand_known = saved_known;
+            if (miss > 0) { out["hand_pool_miss"] = miss; }
             if (Y.resp.x_unsplit > u0) { out["unsplit"] = Y.resp.x_unsplit - u0; }
             t_resp = saved;
             Y.resp.x_ai = std::move(saved_ai);
@@ -1096,12 +1412,21 @@ public:
     {
         return ScratchResponse(req, 0x454E44ull, "end_step_response", [&](GameState& xs) { return EndStepResponse(xs); });
     }
-    // window (WP10, first step): Y's MENU at the site, built by GenericWindow's own builder (BuildWindowMenu) on a scratch
-    // import of X's export. The reply is the option count (and labels, for the log); X declines on an empty menu, which
-    // is exact, and counts a gap otherwise. Nothing of Y's changes (the menu reads Y's state through a copy).
-    json WindowMenu(const json& req)
+    // THE WINDOW (WP10; docs/design/duel-proc-split-plan.md "The window split under NC"): GenericWindow itself, unchanged,
+    // on a scratch import of X's export (X's hidden zones sampled), with X's Given and a fresh engine for this process's
+    // model of X (the scorer's inputs, as the Force responses). X's REAL hand reaches the scratch only through
+    // RespCtx::x_hand, a nested `window_hand` request that GenericWindow makes once Y's choice is fixed (nc on; with nc
+    // off the legacy joint search reads it first). The reply: the scratch's change as a state patch (the Wave sync, Y's
+    // option, X's answer, the resolution and SBA, the countered spell), whether the choice was taken, the spell's
+    // countered flag and remapped targets, the after-resolve part (kept here, run by `window_after`), the projections
+    // put onto X's battlefield and the damage dealt to X (X's Given / dmg_in), and the game-over verdict. What Y did
+    // stays in Y.resp (owner_ops, gw counters, log lines) exactly as in-process.
+    json Window(const json& req)
     {
-        json out;
+        if (!req.contains("given")) { throw wire::ProtocolGap("window: the request needs the active side's given"); }
+        const Given xg = wire::GivenFromJson(req.at("given"));
+        // An EMPTY menu (the common case) declines at once, as GenericWindow does, without the scorer's engine.
+        bool empty = false;
         Y.thread.Run([&]
         {
             GameState xs = ScratchX(req.at("active"), 0x57494Eull);
@@ -1115,13 +1440,127 @@ public:
             BuildWindowMenu(Y.resp, xs, h.site, own, menu);
             t_resp = saved;
             Y.resp.real = saved_real;
-            json labels = json::array();
-            for (const duelresp::Option& o : menu) { labels.push_back(o.label); }
-            out["options"] = static_cast<int>(menu.size());
-            out["labels"] = std::move(labels);
+            empty = menu.empty();
+        });
+        if (empty)
+        {
+            return json{ { "patch", json::object() }, { "taken", false }, { "countered", false }, { "added", json::array() },
+                         { "x_dmg", 0 } };
+        }
+        std::shared_ptr<const AIEngine> xai = FreshXAi();
+        json out;
+        Y.thread.Run([&]
+        {
+            GameState xs = ScratchX(req.at("active"), 0x57494Eull);
+            SiteHold h(req.at("site"), xs);
+            duelhook::WindowSite& site = h.site;
+            const GameState pristine = xs;
+            std::vector<Target> tg0;
+            if (site.spell != nullptr) { tg0 = site.spell->targets; }
+            std::vector<Card> real_hand;
+            bool fetched = false;
+            int miss = 0;
+            const GameState* const saved_real = Y.resp.real;
+            const Given* const saved_given = Y.resp.x_given;
+            std::shared_ptr<const AIEngine> saved_ai = Y.resp.x_ai;
+            RespCtx* const saved = t_resp;
+            std::function<void(GameState&)> saved_hand = std::move(Y.resp.x_hand);
+            const bool saved_known = Y.resp.x_hand_known;
+            const bool tt0 = duelhook::t_turn_over;
+            const duelhook::WindowFn w0 = duelhook::t_window;
+            const auto c0 = duelhook::t_combat_response;
+            const auto y0 = duelhook::t_cycle_response;
+            const auto e0 = duelhook::t_end_step_response;
+            const auto a0 = duelhook::t_annihilator;
+            Y.resp.real = &xs;
+            Y.resp.x_given = &xg;
+            Y.resp.x_ai = xai;
+            Y.resp.x_hand_known = false;
+            Y.resp.x_hand = [&](GameState& g)
+            {
+                real_hand = CardsFromJson(FetchXHand().at("hand"));
+                miss += HandSwap(g, real_hand);
+                fetched = true;
+                Y.resp.x_hand_known = true;
+            };
+            t_resp = &Y.resp;
+            // X's life events (DuelLifeEv) are recorded on X's REAL state only; here the scratch stands in for it.
+            const DuelLifeScope life_rec(xs);
+            const std::size_t added0 = Y.resp.added_perms.size();
+            const int dmg0 = Y.resp.x_window_dmg;
+            const bool over0 = Y.resp.turn_over;
+            const bool taken = GenericWindow(xs, site);
+            t_resp = saved;
+            Y.resp.x_hand = std::move(saved_hand);
+            Y.resp.x_hand_known = saved_known;
+            Y.resp.x_ai = std::move(saved_ai);
+            Y.resp.x_given = saved_given;
+            Y.resp.real = saved_real;
+            duelhook::t_turn_over = tt0;   // GameOverCheck's thread-local effects belong to X's thread (the stub's)
+            duelhook::t_window = w0;
+            duelhook::t_combat_response = c0;
+            duelhook::t_cycle_response = y0;
+            duelhook::t_end_step_response = e0;
+            duelhook::t_annihilator = a0;
+            GameState pre = pristine;
+            if (fetched) { (void)HandSwap(pre, real_hand); }
+            out["patch"] = StatePatchOf(pre, xs, fetched);
+            out["taken"] = taken;
+            out["countered"] = site.countered;
+            if (site.spell != nullptr && !(site.spell->targets == tg0))
+            {
+                json nums = json::array();
+                for (const Target& t : site.spell->targets)
+                {
+                    const bool perm = t.type == Target::Type::Permanent && t.permanent_index >= 0
+                                   && t.permanent_index < static_cast<int>(xs.battlefield.size());
+                    nums.push_back(perm ? xs.battlefield[static_cast<std::size_t>(t.permanent_index)].card.m_number : 0);
+                }
+                out["spell_targets"] = std::move(nums);
+            }
+            if (site.after_resolve)
+            {
+                out["after"] = static_cast<int>(after_fns_.size());
+                after_fns_.push_back(std::move(site.after_resolve));
+            }
+            json added = json::array();
+            for (std::size_t i = added0; i < Y.resp.added_perms.size(); ++i)
+            { added.push_back(json::array({ Y.resp.added_perms[i].first, Y.resp.added_perms[i].second })); }
+            out["added"] = std::move(added);
+            out["x_dmg"] = Y.resp.x_window_dmg - dmg0;
+            if (Y.resp.turn_over && !over0) { out["turn_over"] = true; out["x_dead"] = Y.resp.x_dead; }
+            if (miss > 0) { out["hand_pool_miss"] = miss; }
+        });
+        if (xai) { xai_thread_.Run([&] { xai.reset(); }); }   // destroyed on the thread that built it
+        return out;
+    }
+    // window_after: the after-resolve part of a taken EtbTrigger option (WindowSite::after_resolve, a closure over Y's
+    // choice), run when X's spell has resolved: on a scratch import of X's export then, its change sent as a patch.
+    json WindowAfter(const json& req)
+    {
+        const int id = req.at("id").get<int>();
+        if (id < 0 || id >= static_cast<int>(after_fns_.size()) || !after_fns_[static_cast<std::size_t>(id)])
+        { throw wire::ProtocolGap("window_after: no after-resolve part " + std::to_string(id)); }
+        json out;
+        Y.thread.Run([&]
+        {
+            GameState xs = ScratchX(req.at("active"), 0x574146ull);
+            const GameState pre = xs;
+            const DuelLifeScope life_rec(xs);
+            after_fns_[static_cast<std::size_t>(id)](xs);
+            out["patch"] = StatePatchOf(pre, xs, false);
         });
         return out;
     }
+    // X's real hand for RespCtx::x_hand: from X's own state when X is in this process (the emulating peer), else the
+    // nested `window_hand` request to X's process.
+    json FetchXHand()
+    {
+        if (emu_x_ != nullptr) { return json{ { "hand", CardsToJson(emu_x_->st.players[0].hand) } }; }
+        if (ws_ == nullptr) { throw wire::ProtocolGap("window_hand: no session to the active side"); }
+        return ws_->Call("window_hand", json::object());
+    }
+    proc::WireSession* ws_ = nullptr;   // the session to the active side's process (scratch mode)
     // annihilator (R2-7 / R2-8): Y's UNCHANGED AnnihilatorHook on a scratch import of X's export, with Y's own blocking
     // and response contexts as in-process; the Wave exiles it spends first are recorded (RespCtx::x_ops) for X to replay,
     // what Y did with them stays in Y.resp (wave_ex, wave_spent, the sacrificed Waves' counters).
@@ -1156,7 +1595,7 @@ public:
     json Export()
     {
         json out;
-        Y.thread.Run([&] { out["export"] = wire::ExportToJson(wire::ExportOf(Y.st, Y.cfg->deck->mainboard, Y.cfg->name)); });
+        Y.thread.Run([&] { out["export"] = ExportJsonOf(Y); });
         return out;
     }
     Side& Y;
@@ -1200,25 +1639,31 @@ private:
         if (p.Y.resp.fov.empty()) { return EndStepResponse(s); }
         return ApplyWindowReply(s, p.EndStepResp(p.EmuReq(json::object())));
     }
-    // The split's window request, emulated: the scratch menu's size is checked against the REAL menu's (a mismatch is a
-    // `window_probe` gap: the scratch would decide differently); a non-empty menu is a `window` gap as in the split. The
-    // window itself then runs in-process (GenericWindow), so peer_fb == split on every gap-free duel.
+    // The split's window request, emulated: GenericWindow on a scratch import of X's export in Y's thread (LocalPeer::
+    // Window, X's real hand fetched from X's state once Y's choice is fixed), its reply applied to X's real state, so
+    // peer_fb == split on every gap-free duel.
     static bool EmuWindow(GameState& s, duelhook::WindowSite& site)
     {
         LocalPeer& p = *t_emu;
         RespCtx* rp = t_resp;
-        if (rp != nullptr && &s == rp->real && rp->y_menu != nullptr && rp->owner != nullptr && !duelhook::TurnOver()
-            && (rp->win_mask & duelhook::WindowBit(site.window)) != 0)
+        if (!(rp != nullptr && &s == rp->real && rp->y_menu != nullptr && rp->owner != nullptr && !duelhook::TurnOver()
+              && (rp->win_mask & duelhook::WindowBit(site.window)) != 0))
+        { return GenericWindow(s, site); }   // declines, as in-process
+        const json r = p.Window(json{ { "active", ExportJsonOf(*p.emu_x_) }, { "site", SiteToJson(s, site) },
+                                      { "given", wire::GivenToJson(p.emu_x_->given) } });
+        auto after_fn = [&p](int id) -> std::function<void(GameState&)>
         {
-            const json r = p.WindowMenu(json{ { "active", ExportJsonOf(*p.emu_x_) }, { "site", SiteToJson(s, site) } });
-            GameState own;
-            std::vector<duelresp::Option> real_menu;
-            BuildWindowMenu(*rp, s, site, own, real_menu);
-            const int n = r.at("options").get<int>();
-            if ((n == 0) != real_menu.empty()) { NoteGap("window_probe"); }
-            else if (n != 0) { NoteGap("window"); }
-        }
-        return GenericWindow(s, site);
+            LocalPeer* pp = &p;
+            return [pp, id](GameState& g)
+            {
+                const json a = pp->WindowAfter(json{ { "id", id }, { "active", ExportJsonOf(*pp->emu_x_) } });
+                ApplyPatchNoting(g, a.at("patch"), "window_after");
+            };
+        };
+        std::shared_ptr<const GameState> dead;
+        const bool taken = ApplyWindowResult(s, site, r, after_fn, dead);
+        if (dead) { rp->dead_state = std::move(dead); }   // X's REAL state (GameOverCheck recorded the scratch's)
+        return taken;
     }
     static bool EmuAnnihilator(GameState& s, int defender, int n, std::vector<int>& atk_idx, int& declared_n,
                                std::vector<int>& victims)
@@ -1269,6 +1714,9 @@ private:
     AnnihCtx annih_{};
     Side* emu_x_ = nullptr;
     PooledThread xai_thread_;
+    // The taken windows' after-resolve parts, by id, for the whole duel: X's engine keeps an after-resolve part until a
+    // spell with that number resolves (duelhook::t_after_resolve), possibly on a later turn, as in-process.
+    std::vector<std::function<void(GameState&)>> after_fns_;
 };
 thread_local LocalPeer* LocalPeer::t_emu = nullptr;
 
@@ -1339,6 +1787,11 @@ public:
         deviated_ = false;
         x_ = &X;
         t_remote = this;
+        t_window_hand_src = &X.st;   // `window_hand` (nested in a window / response request) reads X's real hand
+        added_.clear();
+        x_dmg_ = 0;
+        x_dead_ = false;
+        dead_.reset();
         t_gap_count = &gaps;
         t_gap_cfg = &cfg_;
         ctrlblock::SetDuelBlockHook(&X.st, &RemoteBlocks, this);
@@ -1354,10 +1807,11 @@ public:
         if (brief_.human) { duelhook::t_devil.human_choice = &RemoteDevil; }   // the human is asked in its own process
     }
     long long BlockCpu() const override { return 0; }   // the defender's CPU is the other process's
-    const GameState* DeadState() const override { return nullptr; }
+    const GameState* DeadState() const override { return dead_.get(); }
     void Uninstall(Side&) override
     {
         t_remote = nullptr;
+        t_window_hand_src = nullptr;
         t_gap_count = nullptr;
         t_gap_cfg = nullptr;
         x_ = nullptr;
@@ -1369,7 +1823,7 @@ public:
         ctrlblock::SetDuelBlockHook(nullptr, nullptr, nullptr);
     }
     bool Deviated() const override { return deviated_; }
-    bool XDead() const override { return false; }
+    bool XDead() const override { return x_dead_; }
     bool AfterTurn(const std::vector<Msg>& msgs, int x_life, std::vector<Msg>& reply, std::vector<std::string>* applied) override
     {
         const json r = s_.Call("apply_turn", json{ { "msgs", wire::MsgsToJson(msgs) }, { "from_life", x_life }, { "log", applied != nullptr } });
@@ -1381,7 +1835,11 @@ public:
     int Life() const override { return life_; }
     bool IsLost() override { return lost_; }
     int ViewLifeOf() override { return view_life_; }
-    void AfterXTurn(Side&) override {}
+    void AfterXTurn(Side& X) override
+    {
+        X.given.perms.insert(X.given.perms.end(), added_.begin(), added_.end());
+        if (X.cfg->life_taken_only) { X.dmg_in += x_dmg_; }
+    }
     const GameState* LocalState() const override { return nullptr; }
     std::vector<std::string> EndHalf() override
     {
@@ -1467,17 +1925,28 @@ private:
         if (brief_.fov) { req["given"] = wire::GivenToJson(x_->given); }
         return req;
     }
-    // GenericWindow's guards, then Y's menu from Y's process: empty = decline (exact); otherwise a gap (not split yet).
+    // GenericWindow's guards, then the window in Y's process (LocalPeer::Window): its reply applied to X's real state.
     static bool RemoteWindow(GameState& s, duelhook::WindowSite& site)
     {
         RemotePeer& p = *t_remote;
         if (&s != &p.x_->st) { return false; }   // the real state only (the in-process hook's `&s != real` guard)
         if (duelhook::TurnOver()) { return false; }
         if ((p.brief_.win_mask & duelhook::WindowBit(site.window)) == 0) { return false; }
-        const json r = p.s_.Call("window", json{ { "active", p.ExportX() }, { "site", SiteToJson(s, site) } });
-        if (r.at("options").get<int>() == 0) { return false; }
-        p.Gap("window");
-        return false;
+        const json r = p.s_.Call("window", json{ { "active", p.ExportX() }, { "site", SiteToJson(s, site) },
+                                                 { "given", wire::GivenToJson(p.x_->given) } });
+        for (const json& a : r.at("added")) { p.added_.emplace_back(a.at(0).get<int>(), a.at(1).get<bool>()); }
+        p.x_dmg_ += r.at("x_dmg").get<int>();
+        if (r.value("turn_over", false)) { p.x_dead_ = r.at("x_dead").get<bool>(); }
+        auto after_fn = [&p](int id) -> std::function<void(GameState&)>
+        {
+            RemotePeer* pp = &p;
+            return [pp, id](GameState& g)
+            {
+                const json a = pp->s_.Call("window_after", json{ { "id", id }, { "active", pp->ExportX() } });
+                ApplyPatchNoting(g, a.at("patch"), "window_after");
+            };
+        };
+        return ApplyWindowResult(s, site, r, after_fn, p.dead_);
     }
     proc::WireSession& s_;
     const SideConfig& model_;
@@ -1485,6 +1954,11 @@ private:
     YBrief brief_;
     Side* x_ = nullptr;
     bool deviated_ = false;
+    // The windows' effects on X's side this turn (RespCtx::added_perms / x_window_dmg / the game over, in-process).
+    std::vector<std::pair<int, bool>> added_;
+    int x_dmg_ = 0;
+    bool x_dead_ = false;
+    std::shared_ptr<const GameState> dead_;
     int life_ = 20, view_life_ = 20;
     bool lost_ = false;
 };
@@ -1541,7 +2015,15 @@ json ServeYOp(LocalPeer& p, const XInfo& x, const DuelConfig& cfg, const std::st
     else if (t == "annihilator") { return p.Annih(req); }
     else if (t == "cycle_response") { return p.CycleResp(req); }
     else if (t == "end_step_response") { return p.EndStepResp(req); }
-    else if (t == "window") { return p.WindowMenu(req); }
+    else if (t == "window") { return p.Window(req); }
+    else if (t == "window_after") { return p.WindowAfter(req); }
+    else if (t == "window_hand")
+    {
+        // Nested in this process's own window / response request: the responder's choice is fixed (GenericWindow /
+        // FovCounterStep ask only then), so the active side's real hand may go.
+        if (t_window_hand_src == nullptr) { throw wire::ProtocolGap("window_hand outside a window request"); }
+        return json{ { "hand", CardsToJson(t_window_hand_src->players[0].hand) } };
+    }
     else if (t == "devil") { return p.Devil(req); }
     else { throw wire::ProtocolGap("unknown request '" + t + "'"); }
     Facts(p, out);
@@ -2000,6 +2482,7 @@ DuelResult RunDuelSplit(const DuelConfig& cfg, const SplitPaths& paths, proc::Fr
     A.cfg = &cfg.a;
     LocalPeer pa(A, cfg);
     pa.SetXModel(&cfg.b);
+    pa.ws_ = &ws;
     const TrickList b_tricks = TricksOf(cfg.b.deck->mainboard);
     // The driver's answers to the server's Y operations (A responds while B is active).
     const XInfo bx{ &cfg.b, &b_tricks, nullptr, ReadsOpponentLibrary(cfg.b.deck->mainboard), cfg.b.name.c_str() };
@@ -2132,6 +2615,7 @@ void ServeOpponent(proc::FrameChannel& ch, const SideBuilder& build)
                     d.B->cfg = &d.cfg.b;
                     d.a_tricks = TricksOf(d.cfg.a.deck->mainboard);
                     d.peer = std::make_unique<LocalPeer>(*d.B, d.cfg);
+                    d.peer->ws_ = &ws;
                     d.peer->SetXModel(&d.cfg.a);
                     d.remote = std::make_unique<RemotePeer>(ws, d.cfg.a, d.cfg);
                     SplitSetup(*d.B, req.at("force_play").get<int>(), d.cfg);
@@ -2177,4 +2661,15 @@ void ServeOpponent(proc::FrameChannel& ch, const SideBuilder& build)
     }
     for (std::thread& t : threads) { t.join(); }
     hello_thread.join();
+}
+
+std::string WindowPatchCheck(const GameState& pre, const GameState& post, bool hand_known)
+{
+    const json p = json::parse(StatePatchOf(pre, post, hand_known).dump());
+    std::string out = p.value("gap", std::string());
+    GameState chk = pre, b = post;
+    ApplyStatePatch(chk, p);
+    ResolveDefs(chk);
+    ResolveDefs(b);
+    return out + FcStateDiff(chk, b);
 }

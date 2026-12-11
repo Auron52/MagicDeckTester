@@ -9,8 +9,10 @@
 #include "deck/DeckLoader.h"
 #include "duel/DuelChannel.h"
 #include "duel/DuelProc.h"
+#include "duel/DuelRunner.h"
 #include "runner/GoldFishRunner.h"
 
+#include <algorithm>
 #include <thread>
 
 #ifndef _WIN32
@@ -168,3 +170,77 @@ TEST_CASE("Duel proc: a card a wish took from the sideboard is in the rebuilt hi
     { found += r.players[0].library.RawAt(i).m_number == wished ? 1 : 0; }
     CHECK(found == 1);
 }
+
+TEST_CASE("Duel proc: a card in no zone (the spell being cast, an expired staged card) is limbo, not hidden")
+{
+    CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+    const Decklist pd = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Prevent Damage/Prevent Damage.cod"));
+    GameState s = GoldFishRunner::SetupGame(pd, 21, 4);
+    // The split's universe (SplitSetup): every number of the list right after the setup.
+    std::vector<int> universe;
+    for (const Card& c : s.players[0].hand) { universe.push_back(c.m_number); }
+    for (const Card& c : s.players[0].library) { universe.push_back(c.m_number); }
+    for (const Card& c : s.players[0].sideboard) { universe.push_back(c.m_number); }
+    duel::PrepareDuelState(s);
+    REQUIRE(s.players[0].library.DrawN(7, s.players[0].hand) == 7);
+    // The spell being cast is off the stack while its window is open; an expired staged card was dropped.
+    const int in_flight = s.players[0].hand.back().m_number;
+    s.players[0].hand.pop_back();
+    const int expired = s.players[0].library.DrawTop().m_number;
+    const duel::wire::PublicExport e = duel::wire::ExportFromJson(
+        duel::wire::ExportToJson(duel::wire::ExportOf(s, pd.mainboard, "pd", &universe)));
+    std::vector<int> limbo = e.limbo;
+    std::sort(limbo.begin(), limbo.end());
+    std::vector<int> want{ in_flight, expired };
+    std::sort(want.begin(), want.end());
+    CHECK(limbo == want);
+    std::vector<std::string> fid;
+    const GameState r = duel::proc::ImportScratch(e, pd, 21, 4, 99, std::vector<Card>{}, &fid);
+    CHECK(fid.empty());
+    // The rebuilt hidden pool is exactly the real one (by number).
+    auto hidden = [](const GameState& g)
+    {
+        std::vector<int> v;
+        for (const Card& c : g.players[0].hand) { v.push_back(c.m_number); }
+        for (const Card& c : g.players[0].library) { v.push_back(c.m_number); }
+        std::sort(v.begin(), v.end());
+        return v;
+    };
+    CHECK(hidden(r) == hidden(s));
+}
+
+TEST_CASE("Duel split: a window's state patch carries its change, and names what it cannot carry")
+{
+    CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+    const Decklist ee = DeckLoader::LoadFromFile(ResolveHeuristicDefaultsPath("decks/Enchanted Evening/Enchanted Evening.cod"));
+    GameState pre = GoldFishRunner::SetupGame(ee, 21, 4);
+    duel::PrepareDuelState(pre);
+    REQUIRE(pre.players[0].library.DrawN(7, pre.players[0].hand) == 7);
+    for (int i = 0; i < 3; ++i)
+    {
+        Permanent p;
+        p.card = pre.players[0].hand.back();
+        pre.players[0].hand.pop_back();
+        pre.battlefield.push_back(p);
+    }
+    GameState post = pre;
+    // A closure's typical work: a permanent tapped, one destroyed, a counter paid from the hand, life, a flag.
+    post.battlefield[0].tapped = true;
+    post.players[0].graveyard.push_back(post.battlefield[1].card);
+    post.battlefield.erase(post.battlefield.begin() + 1);
+    post.players[0].graveyard.push_back(post.players[0].hand.front());
+    post.players[0].hand.erase(post.players[0].hand.begin());
+    post.exile.push_back(post.players[0].graveyard.front());
+    post.players[0].graveyard.erase(post.players[0].graveyard.begin());
+    post.players[0].life -= 3;
+    post.players[1].life = 17;
+    post.spells_cast_this_turn = 2;
+    CHECK(duel::WindowPatchCheck(pre, post, /*hand_known=*/true).empty());
+    // The scratch's hand is a sample unless the real one was fetched: a hand change is then a gap, never carried.
+    CHECK(duel::WindowPatchCheck(pre, post, /*hand_known=*/false).find("p0.hand") != std::string::npos);
+    // The library is only ever sampled there: any change to it is a gap.
+    GameState drew = post;
+    drew.players[0].hand.push_back(drew.players[0].library.DrawTop());
+    CHECK(duel::WindowPatchCheck(pre, drew, true).find("p0.library") != std::string::npos);
+}
+

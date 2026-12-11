@@ -52,6 +52,7 @@ GameState ImportScratch(const wire::PublicExport& e, const Decklist& deck, std::
     for (const Card& c : e.exile) { pub.insert(c.m_number); }
     for (const StagedCard& c : e.seat[0].staged) { pub.insert(c.card.m_number); }
     for (const SuspendedCard& c : e.seat[0].suspended) { pub.insert(c.card.m_number); }
+    for (int n : e.limbo) { pub.insert(n); }   // in no zone (the spell being cast, an expired staged card): not hidden
     std::vector<Card> hidden;
     for (Card& c : all) { if (pub.count(c.m_number) == 0) { hidden.push_back(std::move(c)); } }
     Player& me = s.players[0];
@@ -70,6 +71,8 @@ GameState ImportScratch(const wire::PublicExport& e, const Decklist& deck, std::
     Determinise(s, 0, det_seed);
     s.battlefield = e.perms;
     s.exile = e.exile;
+    s.stack.clear();
+    for (const wire::json& se : e.stack) { s.stack.push_back(wire::StackEntryFromJson(s, se)); }
     for (int i = 0; i < 2; ++i)
     {
         Player& pl = s.players[static_cast<std::size_t>(i)];
