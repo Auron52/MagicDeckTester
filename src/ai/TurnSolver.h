@@ -73,6 +73,7 @@ struct ContPins
     }
 };
 
+struct ObservedBreakpointFrame;
 struct PlanTrailFlips;   // SpellEffects.h (Morph INT-6: the plan's trail flips, TurnSolver::PlanTrailFlipsFor)
 
 // The line hold a recorded continuation cast was paid under (Action::rec_line_hold).
@@ -3217,6 +3218,12 @@ public:
         std::size_t action_end = 0;           // [begin,end), including an explicitly empty interval
         bool decision_returned = false;
         bool closed = false;                 // ordinary continuation extent reached its explicit end
+        // Actual decision, independent of the legacy action-only playback script.
+        std::shared_ptr<const Plan> selected_plan;
+        std::shared_ptr<const GameState> entry;
+        std::shared_ptr<const GameState> exit;
+        std::shared_ptr<const ObservedBreakpointFrame> frame;
+        std::optional<std::vector<std::int64_t>> native_context;
     };
     struct PassiveBreakpointRecords
     {
@@ -4809,6 +4816,9 @@ public:
         std::vector<PassiveBreakpointEvent> breakpoint_events;
         bool all_bp_events_closed = false;   // never inferred from PhasePlan::verified or action counts
         unsigned breakpoint_closure_limits = PassiveBreakpointRecords::ExecutorTimingNotVerified;
+        std::shared_ptr<const Plan> original_plan;   // root context before legacy BP actions were attached
+        std::shared_ptr<const GameState> exit;   // actual ApplyPlanDirect completion, after its scope drains
+        std::vector<std::int64_t> exit_resolution_context;
     };
     struct ObservedContinuation
     {
@@ -4822,10 +4832,17 @@ public:
     };
     // The future replay owner must pass its NEXT saved-phase cursor. This guards
     // trail order, not executor checkpoint/reentry parity (not wired in this slice).
+    // Semantic context at an ordinary DEFERRED native node. Local apply depth is
+    // structural; payer frames are owned/rebound separately. All external choices
+    // and arming watermarks retain exact values; unsupported effect frames reject.
+    static std::optional<std::vector<std::int64_t>> ObservedNativeBreakpointContext(const GameState& state);
+    static bool ObservedCoinNativePhaseSupported(const ObservedPhase& phase);
+    static bool PlainCantripBreakpointClassOn();
     static bool ObservedPhaseMatches(const ObservedPhase& phase, const GameState& state, bool pre,
                                      std::size_t next_phase_index);
     // Read-only diagnostics; no plan derivation, state normalization or replay authority.
     static std::string DescribeObservedPhaseMismatch(const ObservedPhase& phase, const GameState& state);
+    static std::optional<ObservedPhase> ObserveNativePhaseForTest(GameState& state, const Plan& plan, bool pre);
     static void ObserveAppliedPlanForTest(GameState& state, const Plan& plan, bool pre,
                                          ObservedContinuation* out);
     static void ObserveAppliedPhasesForTest(GameState& state, const std::vector<PhasePlan>& phases,

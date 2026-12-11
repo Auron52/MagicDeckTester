@@ -892,3 +892,18 @@ gate from source defaults, then admission (regression rows + GT accept) -> mulli
   essentially all Orchard decks; the one non-Orchard persist (Maze d5 s2002 gi127) diverges in draws (variance; the
   row is net -2). So Creature Giving ~+0.55 turn/game at d5 and Stuffy ~+0.07 are the cost of the rules correction.
 - Reference repair: legacy Orchard-tap fallback continuing on wip/coin-refs (re-measured on top of 186d9c613).
+
+## Actual observed continuation recovery — 2026-12-10 23:49 UTC
+
+The guarded native continuation now realizes seed3015's simulated win on turn4 (game index12, budget20, normal deck/profile and unchanged input manifest). The frozen Release v4 executable5a8a020656c761e82905226469d2697718105c671a219fb55aa5eafef6304f9a produces digest036c939d3305a6b4. Both prior v3 and v4 use MTG_PGO=0. The paired trace metadata and first changed actual phase are recorded in coin-flip-observed-3015-proof.json. This is one selected diagnostic, not an aggregate quality estimate.
+
+All five phase entry and post-TakeTurn+ResolveStack completion guards match the saved full state. The native Deferred3 Recruiter node also matches exactly, including owned payer frame, semantic context and selected Tavern Scoundrel plan. Execution follows the same raw turn sequence through Stitch's extra turn and matches the saved terminal board at the final main-phase boundary. Phase verified bits and global BP closure remain false: this is the conditional suffix actually simulated, not a promoted searched-horizon certificate.
+
+The last missing host was the clean cast-set branch. It did not arm the deferred acquisition that explicit-order/opaque execution already armed. Draft unit fixtures inherited explicit order and missed it; clean-order fixtures now cover the actual route, alongside an explicit-order control. A supported observed native acquisition now reaches its ordinary deferred host. Unobserved legacy policy is unchanged. A finite saved same-main suffix also runs beyond the legacy reentry count; a ten-phase real-executor test ends in the correct Bolt win. Targeted source-matched171cases /2,706,167assertions pass. Full source-matched units are running. A redundant OnGameEnd terminal recheck after phase bookkeeping will be removed before final-source validation; the exact successful main-boundary comparison is already recorded.
+
+Remaining admission work: final-source unit checks, seven inherited FD reproductions, full both-tier and changed-game/slower classification, same-run Hinata cost gate, Coin ENTRY overnight rows, justified GT, runtime viewer decision surface, push-queue landing, Windows CI and safe primary update/restart. Mulligan/value artifacts remain excluded.
+
+
+### Final native source verification — 2026-12-11 00:01 UTC
+
+The final-main terminal capability guard now declines suffixes whose terminal lies beyond the last captured main exit. OnGameEnd no longer rechecks that earlier boundary after phase bookkeeping; a real-main test verifies that the exact successful receipt survives. Final rebuilt full target passes4,792cases /3,854,756assertions and small target171cases /2,706,172assertions, with both RFX and fast-signature verification. PRIMARY coin-full-native-v5-{build,test,targeted}.log/.exit. Frozen Release e6520ea0e6f6a0602625637ba8e8ace60a1390165c592b26a9c40c7000a60b51 is repeating exact3015 before broad gates. No aggregate/GT/admission claim yet.

@@ -1,0 +1,106 @@
+{
+  "seed": 3015,
+  "game_index": 12,
+  "compiler": "Release; MTG_PGO=0 both arms",
+  "manifest_sha256": "a5521c0b31f7e505d0dc68183a63494216e0fdfc0f0c480fc18fffbb96d02620",
+  "v3": {
+    "binary_sha256": "887dfda27d540b1e5a596b86dbf44b078ec38bcfed86d029cc19ae79c75cb68b",
+    "result": {
+      "turn": 5,
+      "winner": "player"
+    }
+  },
+  "v4": {
+    "binary_sha256": "5a8a020656c761e82905226469d2697718105c671a219fb55aa5eafef6304f9a",
+    "result": {
+      "turn": 4,
+      "winner": "player"
+    }
+  },
+  "opening_equal": true,
+  "mulligan_sequence_equal": true,
+  "equal_prefix_phases": 17,
+  "first_changed_phase": {
+    "v3": {
+      "actions": [
+        {
+          "card": 37,
+          "cardName": "Mountain",
+          "type": "PLAY_LAND"
+        },
+        {
+          "card": 21,
+          "cardName": "Imperial Recruiter",
+          "manaPaid": "{2}{R}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "bottomed": [],
+          "kept": [
+            56
+          ],
+          "lookedAt": [
+            {
+              "card": 56,
+              "cardName": "Tavern Scoundrel",
+              "to": "to hand"
+            }
+          ],
+          "source": "Imperial Recruiter (searched)",
+          "type": "REVEAL"
+        }
+      ],
+      "extraTurn": 1,
+      "phase": "MAIN_1",
+      "turn": 4
+    },
+    "v4": {
+      "actions": [
+        {
+          "card": 37,
+          "cardName": "Mountain",
+          "type": "PLAY_LAND"
+        },
+        {
+          "card": 21,
+          "cardName": "Imperial Recruiter",
+          "manaPaid": "{2}{R}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "bottomed": [],
+          "kept": [
+            56
+          ],
+          "lookedAt": [
+            {
+              "card": 56,
+              "cardName": "Tavern Scoundrel",
+              "to": "to hand"
+            }
+          ],
+          "source": "Imperial Recruiter (searched)",
+          "type": "REVEAL"
+        },
+        {
+          "card": 56,
+          "cardName": "Tavern Scoundrel",
+          "manaPaid": "{1}{R}",
+          "type": "CAST_SPELL"
+        }
+      ],
+      "extraTurn": 1,
+      "phase": "MAIN_1",
+      "turn": 4
+    }
+  },
+  "guards": {
+    "phase_entry_matches": 5,
+    "phase_completion_matches": 5,
+    "native_deferred3_node_matches": 1,
+    "main_phase_terminal_equal": true,
+    "verified_promoted": false,
+    "global_bp_closure_promoted": false
+  },
+  "limits": "One selected diagnostic game, not an aggregate quality estimate. A redundant game-end terminal recheck occurs after boundary bookkeeping and is being removed before final-source validation."
+}

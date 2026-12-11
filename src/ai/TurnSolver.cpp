@@ -9,6 +9,7 @@
 #include "TurnSolver.h"
 #include "EscStats.h"               // per-thread escalation taken/discarded tallies (diagnostic)
 #include "ContPinScope.h"
+#include "ObservedBreakpointFrame.h"
 #include "ManaPayment.h"
 #include "ManaOracle.h"             // MTG_MANA_ORACLE: the batch prepay stands down on the oracle's copy
 #include "PayLedger.h"   // MTG_PAY_ROLLBACK_AUDIT: the dig-gate half of the count-only instrument
@@ -80778,12 +80779,13 @@ struct PassiveBpEventScope
         records->events.push_back(std::move(event));
         active.push_back(index);
     }
-    void Finish()
+    void Finish(const GameState& state)
     {
         if (records == nullptr) { return; }
         auto& event = records->events[index];
         event.action_end = sink != nullptr ? sink->size() : 0;
         event.closed = event.decision_returned;
+        event.exit = std::make_shared<const GameState>(state);
     }
     ~PassiveBpEventScope()
     { if (records != nullptr) { active.pop_back(); } }
@@ -82256,6 +82258,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             event.seen_before = seen_before;
             event.class_on = class_on;
             event.eligible = eligible;
+            event.entry = std::make_shared<const GameState>(state);
+            event.frame = std::make_shared<const ObservedBreakpointFrame>();
+            event.native_context = TurnSolver::ObservedNativeBreakpointContext(state);
             for (std::size_t i = 0; i < passive_event_index; ++i)
             { if (passive_events->events[i].site == site) { ++event.site_occurrence; } }
         }
@@ -82803,6 +82808,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             auto& event = passive_events->events[passive_event_index];
             event.resolved_by_plan = resolved_by_plan;
             event.decision_returned = true;
+            event.selected_plan = std::make_shared<const TurnSolver::Plan>(out);
         }
         return resolved_by_plan;
     };
@@ -84558,7 +84564,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 apply_continuation_plan(extra);
                 apply_continuation_activations(extra, out_breakpoint && my_bp_sink);
                 if (out_breakpoint && my_bp_sink) { bp_sink_pop(); }
-                bp_event_0.Finish();
+                bp_event_0.Finish(state);
             }
         };
 
@@ -85555,7 +85561,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 apply_continuation_plan(extra);
                 apply_continuation_activations(extra, out_breakpoint && my_bp_sink);
                 if (out_breakpoint && my_bp_sink) { bp_sink_pop(); }
-                bp_event_1.Finish();
+                bp_event_1.Finish(state);
             }
             // Human play: Treasure Hunt's reveal is now in hand; the chooser re-fires so the
             // human plays a land / Land's Edge / another Treasure Hunt with the revealed cards.
@@ -86095,7 +86101,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 apply_continuation_activations(extra, out_breakpoint && my_bp_sink);
                 if (out_breakpoint && my_bp_sink) { bp_sink_pop(); }
                 if (lo_taken) { bp_truncate = true; }   // the rest of the interrupted list is handled
-                bp_event_2.Finish();
+                bp_event_2.Finish(state);
             }
         }
         else if (def.params.destroy_all_enchantments)
@@ -86174,7 +86180,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     apply_continuation_plan(extra);
                     apply_continuation_activations(extra, out_breakpoint && my_bp_sink);
                     if (out_breakpoint && my_bp_sink) { bp_sink_pop(); }
-                    bp_event_3.Finish();
+                    bp_event_3.Finish(state);
                 }
             }
         }
@@ -86415,7 +86421,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                         apply_section = "cont6";   // route-apply trace only
                         apply_continuation_plan(extra);
                         apply_continuation_activations(extra, out_breakpoint && my_bp_sink);
-                        bp_event_4.Finish();
+                        bp_event_4.Finish(state);
                     }
                     if (out_breakpoint && my_bp_sink) { bp_sink_pop(); }
                     // Set AFTER the continuation's own apply, so its section runs in full.
@@ -87062,7 +87068,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         }
         if (out_breakpoint != nullptr && sink != nullptr) { bp_sink_pop(); }
         --cycle_chain_depth;
-        bp_event_5.Finish();
+        bp_event_5.Finish(state);
     };
 
     // Canonical execution order, applied within each kind:
@@ -88403,7 +88409,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                     apply_continuation_precasts(extra);
                     apply_continuation_plan(extra);
                     apply_trailing_activations(extra.actions);
-                    bp_event_6.Finish();
+                    bp_event_6.Finish(state);
                 }
             }
         }
@@ -88865,7 +88871,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                                 bp_play_searched_land(mini, nullptr);
                             }
                         }
-                        bp_event_7.Finish();
+                        bp_event_7.Finish(state);
                     }
                 }
                 else
@@ -89898,7 +89904,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
         bool s9_applied = bp_searched_plan(9, extra);
         for (int reopen = 0; ; ++reopen)
         {
-            if (!s9_applied) { bp_event_8->Finish(); break; }
+            if (!s9_applied) { bp_event_8->Finish(state); break; }
             {
                 ContPinFrame _cpf(extra, nullptr, state);   // the continuation's own during-cast pins (ContPins)
                 bp_play_searched_land(extra, nullptr);
@@ -89906,7 +89912,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 apply_continuation_plan(extra);
                 apply_trailing_activations(extra.actions);
             }
-            bp_event_8->Finish();
+            bp_event_8->Finish(state);
             // Lockstep with the executor twin's re-open loop: same tests, same order, same counting.
             // ...and only an occurrence the plan's choice TARGETS (bp_all, or bp_at == the next index) is
             // opened at all: an untargeted re-open would apply nothing, yet counting it would still run
@@ -90292,7 +90298,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 TurnSolver::Site9Trace(reopen == 0 ? "rod" : "rod+", state, plan, is_pre_combat);
                 PassiveBpEventScope bp_event_11(passive_events, passive_event_path, TurnSolver::PassiveBreakpointOrigin::DeferredPostEntry, main_seg_open ? main_bp_ord : -1, out_breakpoint, (sink_stack.empty() ? nullptr : sink_stack.back()));
                 TurnSolver::Plan s9x;
-                if (!bp_searched_plan(9, s9x)) { bp_event_11.Finish(); break; }
+                if (!bp_searched_plan(9, s9x)) { bp_event_11.Finish(state); break; }
                 {
                     // Its own continuation traits, as the executor twin computes them per applied continuation.
                     PlanTraits t9;
@@ -90321,7 +90327,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                         for (std::size_t ri = s9_rec0; ri < s9_sink->size(); ++ri) { (*s9_sink)[ri].rec_s9d_seg = seg; }
                     }
                 }
-                bp_event_11.Finish();
+                bp_event_11.Finish(state);
                 if (!s9_reopen || s9x.actions.empty() || OpponentHasLost(state)
                     || (s9_cyc && TurnSolver::Site9ChainRepeats(s9_chain, state)))
                 { break; }
@@ -90356,7 +90362,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
             deferred_cantrip_site    = nullptr; // armed by no cast: the section route
             deferred_hand_before     = hand_at_section;
         }
-        bp_event_10.Finish();
+        bp_event_10.Finish(state);
     }
 
     // Dig when stuck (cycling / sacrifice-to-draw lands, e.g. Lonely Sandbar, Forgotten
@@ -90680,7 +90686,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 // Legacy stops here ("once we have action we are no longer stuck"). A deck whose
                 // cycling IS the wincon must keep going: the re-solve just DEPLOYED a payoff (a
                 // free Hollow One), which is a reason to continue the chain, not to end the turn.
-                bp_event_12.Finish();
+                bp_event_12.Finish(state);
                 if (!dig_continue) { break; }
             }
         }
@@ -90733,7 +90739,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                 apply_continuation_plan(extra);
                 apply_continuation_activations(extra, out_breakpoint != nullptr && end_sink != nullptr);
                 if (out_breakpoint) { bp_sink_pop(); }
-                bp_event_13.Finish();
+                bp_event_13.Finish(state);
             }
             const bool changed = ap.lands_played_this_turn != lands_before
                               || ap.hand.size() != hand_before;
@@ -122904,6 +122910,148 @@ static std::optional<std::vector<std::int64_t>> ObservedResolutionContext(const 
     return out;
 }
 
+std::optional<std::vector<std::int64_t>> TurnSolver::ObservedNativeBreakpointContext(const GameState& state)
+{
+    // A deferred node is between resolutions: no active effect/callback frame is
+    // allowed. CantripOrderScope's exact semantic values are appended below;
+    // ObservedBreakpointFrame explicitly owns the payer and line scopes. The
+    // ordinary phase-entry guard above is unchanged.
+    if (HumanPlayActive() || g_honest_teacher || routetape::Playing() || routetape::Recording()
+        || g_loam_probe_offer != nullptr || g_harvest_probe_offer != nullptr
+        || CurrentPlanContext() != nullptr
+        || g_keranos_probe_offer != nullptr
+        // These are active effect/payment frames, not phase-entry state. No callback,
+        // pending local event, or source-bound pin is allowed to escape its scope.
+        || g_madness_payer != nullptr || g_madness_pin.choice != -1
+        || g_etb_optional_payer != nullptr || g_paid_exile_cast != nullptr
+        || g_triggered_draw_deferral != nullptr || g_actual_draw_observer != nullptr
+        || g_dredge_chooser != g_scripted_dredge || g_dredge_draw_step_probe != nullptr
+        || g_dredge_boundary_first_offer != nullptr || g_incinerator_target_probe != nullptr
+        || dmgrx::t_probe != nullptr || g_cycle_discard_scope != 0
+        || g_in_blink_loop || g_gy_batch_scope_active || g_enter_from_graveyard
+        || g_tutor_at_resolution || g_end_step_window || g_own_etb_depth != 0
+        || g_lifegain_watch_depth != 0 || g_draw_ping_depth != 0
+        || !g_pending_look_top.empty() || !g_pending_self_bounces.empty()
+        || !g_pending_etb_bounces.empty() || !g_pending_etb_free_casts.empty()
+        || !g_pending_saga_enters.empty() || !g_pending_zero_toughness.empty()
+        || !g_draw_ping_stack.empty() || !g_opp_loss_gains.empty()
+        || g_champion_pin.entrant != 0 || g_counter_harvest_pin.pin != nullptr
+        || g_legend_keep_pin.v != 0 || g_face_up_regrow_pin != nullptr
+        || g_activation_discard_pin != nullptr || g_enters_with_preapplied != nullptr
+        || g_soulbond_partner_pin != 0 || g_plan_soulbond_decline
+        || g_etb_counter_pin != -1 || g_land_entry_pin != -1
+        || LandfallTargetPinFor(state) != -1 || CastTriggerTargetPinFor(state) != -1
+        || g_lifegain_counter_target_pin != 0 || g_counter_ping_target_pin != 0
+        || g_steal_pin.target != 0 || g_steal_pin.spec != 0
+        || g_tap_target_pump_pin.target != 0 || g_tap_target_pump_pin.x != 0
+        || g_tap_fight_pin.own != 0 || g_tap_fight_pin.opp != 0
+        || g_sac_named_pin.code != 0 || g_sac_named_pin.target != nullptr
+        || g_generic_spend_budget != nullptr || g_hold_colorless_for_pips
+        || g_hold_colorless_in_payment || g_snow_pay_strict
+        || g_pay_need_live || g_pay_fodder_off || g_pay_fodder_cap != -1
+        || g_pay_sac_victim != 0 || t_sac_victim_float_pin.color != -1
+        || g_untap_loop_owed != nullptr || g_untap_loop_force_need != nullptr
+        || g_plan_trail_flips.n != 0 || g_deferred_orchard_spirits != nullptr)
+    { return std::nullopt; }
+    GameState provider_view = state;   // a provider's cached definition reads cannot mutate the real board
+    if (ResolveProvider(state).EnumerationContextKey(provider_view) != 0) { return std::nullopt; }
+    std::vector<std::int64_t> out{
+        g_scripted_top_choice, g_scripted_etbdig_choice, g_scripted_saga_ch1,
+        g_scripted_tutor_choice, g_scripted_reorder_choice, g_scripted_putback_choice,
+        g_scripted_tapmode, g_scripted_freshmode, g_scripted_bounce_choice,
+        g_tap_keep_last_card, g_endm1_sweep_pin, g_threshold_loot_target,
+        g_m2fix_nest, g_search_candidate_enum, g_searched_play, t_passive_opponent_turn
+    };
+    // Pooled A/B jobs can share a provider object while changing its policy arm.
+    // Keep the exact override vector; no hash can stand in for policy identity.
+    for (const auto arm : heurarm::t_arm) { out.push_back(arm); }
+    // Compare the effective random-event salt, not the simulation-mode boolean.
+    // The two salts are equal in ordinary play; sampled futures fail the live guard.
+    out.push_back(static_cast<std::int64_t>(g_shuffle_eval ? state.shuffle_salt_search : state.shuffle_salt));
+    auto stream = [&](const std::vector<int>* pins, int cursor)
+    {
+        if (pins == nullptr) { out.push_back(0); return; }
+        const std::size_t first = static_cast<std::size_t>(std::clamp(cursor, 0, static_cast<int>(pins->size())));
+        out.push_back(static_cast<std::int64_t>(pins->size() - first));
+        for (std::size_t i = first; i < pins->size(); ++i) { out.push_back((*pins)[i]); }
+    };
+    stream(g_scripted_sac_pins, g_scripted_sac_cursor);
+    stream(g_scripted_land_search_pins, g_scripted_land_search_cursor);
+    stream(g_prophets_champion_pins, g_prophets_champion_cursor);
+    stream(g_scripted_look_top_pins, g_scripted_look_top_land_cursor);
+    stream(g_scripted_look_top_pins, g_scripted_look_top_order_cursor);
+    stream(g_incinerator_pins, g_incinerator_pin_cursor);
+    stream(dmgrx::t_pins, dmgrx::t_pin_cursor);
+    out.push_back(dmgrx::t_pins != nullptr ? static_cast<std::int64_t>(dmgrx::t_pins_n) : 0);
+    // Linked scopes retain their boundaries as well as their remaining values.
+    std::vector<const ScriptedDredge*> dredges;
+    for (const ScriptedDredge* p = g_scripted_dredge; p != nullptr; p = p->previous_script)
+    {
+        if (p->previous != p->previous_script || p->first_unpinned != nullptr || p->singleton_record != nullptr)
+        { return std::nullopt; }
+        if (p->cursor < p->pins.size()) { dredges.push_back(p); }
+    }
+    out.push_back(static_cast<std::int64_t>(dredges.size()));
+    for (const ScriptedDredge* p : dredges) { stream(&p->pins, static_cast<int>(p->cursor)); }
+    std::vector<const ScriptedKeranosTargets*> keranos;
+    for (const ScriptedKeranosTargets* p = g_scripted_keranos_targets; p != nullptr; p = p->previous)
+    {
+        if (p->first_offer != nullptr) { return std::nullopt; }
+        if (p->cursor < p->pins.size()) { keranos.push_back(p); }
+    }
+    out.push_back(static_cast<std::int64_t>(keranos.size()));
+    for (const ScriptedKeranosTargets* p : keranos) { stream(&p->pins, static_cast<int>(p->cursor)); }
+    auto ids = [&](const auto* values)
+    {
+        out.push_back(values == nullptr ? -1 : static_cast<std::int64_t>(values->size()));
+        if (values != nullptr) { for (auto value : *values) { out.push_back(static_cast<std::int64_t>(value)); } }
+    };
+    // Definition pointers have program lifetime. No caller/search-root pointers escape.
+    out.push_back(static_cast<std::int64_t>(reinterpret_cast<std::uintptr_t>(g_cantrip_order_site)));
+    out.push_back(static_cast<std::int64_t>(reinterpret_cast<std::uintptr_t>(g_bp_site_def)));
+    ids(g_bp_hand_before); ids(g_bp_plan_casts); ids(g_bp_acts_before);
+    out.push_back(g_land_drop_reserved); out.push_back(g_bp_mana_sources_before);
+    out.push_back(g_bp_site_activated); out.push_back(g_bp_site_turn);
+    return out;
+}
+
+bool TurnSolver::PlainCantripBreakpointClassOn()
+{ return (BpSiteMask() & (1 << 3)) != 0; }
+
+bool TurnSolver::ObservedCoinNativePhaseSupported(const ObservedPhase& phase)
+{
+    if (!phase.original_plan || !phase.entry || phase.phase.verified
+        || !ResolveProvider(*phase.entry).CoinRouteEnabled()
+        || phase.breakpoint_closure_limits != PassiveBreakpointRecords::ExecutorTimingNotVerified
+        || !phase.original_plan->breakpoint_actions.empty()) { return false; }
+    if (phase.breakpoint_events.empty()) { return phase.phase.plan.breakpoint_actions.empty(); }
+    // This adapter implements one concrete native host, not a limit on search.
+    // Every other recorded origin and every second/nested occurrence is declined.
+    if (phase.breakpoint_events.size() != 1) { return false; }
+    const auto& event = phase.breakpoint_events.front();
+    if (event.origin != PassiveBreakpointOrigin::Deferred || event.site != 3
+        || event.occurrence != 0 || event.site_occurrence != 0 || event.main_ordinal != 0
+        || event.path != std::vector<std::size_t>{0} || !event.has_record_sink
+        || !event.record_path.empty() || event.action_begin != 0
+        || event.action_end != phase.phase.plan.breakpoint_actions.size()
+        || !event.decision_returned || !event.closed || !event.selected_plan
+        || !event.entry || !event.exit || !event.frame || !event.native_context) { return false; }
+    const Plan& root = *phase.original_plan;
+    const Plan& selected = *event.selected_plan;
+    if (root.actions.size() != 1 || root.actions[0].kind != Action::Kind::CastFromHand
+        || root.actions[0].card_name != "Imperial Recruiter"
+        || !selected.land_decided || !selected.land_to_play.empty()
+        || !selected.breakpoint_actions.empty()) { return false; }
+    // An explicit empty node is supported independently of records. The only
+    // populated Coin continuation currently needed is a plain Scoundrel cast.
+    if (selected.actions.empty()) { return event.action_begin == event.action_end; }
+    if (selected.actions.size() != 1 || selected.actions[0].kind != Action::Kind::CastFromHand
+        || selected.actions[0].card_name != "Tavern Scoundrel"
+        || phase.phase.plan.breakpoint_actions.size() != 1
+        || !phase.phase.plan.breakpoint_actions[0].breakpoint_casts.empty()) { return false; }
+    return true;
+}
+
 // Read-only formatter shared by mismatch diagnostics. It never re-derives plans.
 static std::string ScalarStateDiffForDiagnostics(const GameState& stored, const GameState& now)
 {
@@ -123143,7 +123291,8 @@ static void ApplyObservedPhase(GameState& state, const TurnSolver::Plan& plan, b
         replay.land_decided = true;
         replay.land_to_play.clear();
     }
-    if (!context || !records.complete)
+    const auto exit_context = ObservedResolutionContext(state);
+    if (!context || !exit_context || !records.complete)
     {
         static thread_local unsigned printed = 0;
         if (NonconvTraceSeedMatches(state.game_seed) && printed++ < 32)
@@ -123166,7 +123315,9 @@ static void ApplyObservedPhase(GameState& state, const TurnSolver::Plan& plan, b
     const std::size_t phase_index = out->phases.size();
     out->phases.push_back({ { pre, std::move(replay), false }, std::move(entry), *context,
                             provider, phase_index, std::move(records.events),
-                            records.all_bp_events_closed, records.closure_limits });
+                            records.all_bp_events_closed, records.closure_limits,
+                            std::make_shared<const TurnSolver::Plan>(plan),
+                            std::make_shared<const GameState>(state), *exit_context });
 }
 
 static bool ApplySecondMainInSearch(GameState& copy, int sub_depth, int max_turns,
@@ -156423,6 +156574,15 @@ void TurnSolver::ObserveAppliedPhasesForTest(GameState& state, const std::vector
     for (const PhasePlan& phase : phases)
     { ApplyObservedPhase(state, phase.plan, phase.is_pre_combat, out); }
     FinishObservedContinuation(state, state.turn_number, out);
+}
+
+std::optional<TurnSolver::ObservedPhase> TurnSolver::ObserveNativePhaseForTest(
+    GameState& state, const Plan& plan, bool pre)
+{
+    ObservedContinuation capture;
+    ApplyObservedPhase(state, plan, pre, &capture);
+    if (capture.phases.size() != 1) { return std::nullopt; }
+    return std::move(capture.phases.front());
 }
 
 void TurnSolver::ObserveAppliedPlanForTest(GameState& state, const Plan& plan, bool pre,

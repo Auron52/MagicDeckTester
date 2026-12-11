@@ -51,6 +51,10 @@ public:
     // win any committed line predicted this game — a genuine commit-line divergence,
     // compared at game end so it never fires on games that win on time via combat.
     void OnGameEnd(const GameState& state, int win_turn);
+    // After TakeTurn's scope drains AND the ordinary trailing stack resolution.
+    void OnMainPlanComplete(const GameState& state, bool pre);
+    void OnObservedMainPhaseComplete(const GameState& state);
+    bool HasObservedPhasePlan(const GameState& state, bool pre) const;
 
     // Cast a selected instant tutor during upkeep, using the ordinary paid-spell path.
     // The caller supplies the library target selected before the draw step.
@@ -417,13 +421,30 @@ private:
     // this AIEngine by reference, so its play must not consume the real game's line).
     std::deque<TurnSolver::PhasePlan> m_committed_line;
 
-    // The selected fallback's actually simulated suffix. Capture only for now:
-    // this never populates m_committed_line or authorizes executor replay.
+    // Conditional simulated suffix, guarded at each phase and native decision node.
+    // It never populates or certifies the searched-horizon committed line.
     TurnSolver::ObservedContinuation m_pending_observed;
+    std::size_t m_pending_observed_next = 0;
+    std::optional<TurnSolver::ObservedPhase> m_observed_native_phase;
+    std::optional<TurnSolver::ObservedPhase> m_observed_awaiting_completion;
+    std::shared_ptr<const GameState> m_observed_completion_owner;
+    long long m_observed_native_nodes = 0;
+    long long m_observed_native_rejections = 0;
+    long long m_observed_native_phases = 0;
+    bool m_observed_terminal_equal = false;
+    void ClearObservedContinuation()
+    {
+        m_pending_observed = {};
+        m_pending_observed_next = 0;
+        m_observed_native_phase.reset();
+        m_observed_awaiting_completion.reset();
+        m_observed_completion_owner.reset();
+        m_observed_terminal_equal = false;
+    }
     void ClearCommittedContinuation()
     {
         m_committed_line.clear();
-        m_pending_observed = {};
+        ClearObservedContinuation();
     }
 
     // M2 FIXPOINT execution stamp: did the LAST TakeTurn call's execution draw cards in a

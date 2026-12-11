@@ -1136,6 +1136,7 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
     if (nc_redraw) { nc_draw_watch.emplace(state.ActivePlayer().library, nc_unknown_draws); }
     bool may_draw_spells = m_ai.TakeTurn(state, is_pre_combat, resolver);
     ResolveStack(state);  // resolve any trailing entries; usually empty after sequential casts
+    m_ai.OnMainPlanComplete(state, is_pre_combat);
     if (nc_redraw) { may_draw_spells = nc_unknown_draws > 0; }
 
     // Give the AI a second opportunity to cast those newly drawn spells.
@@ -1149,6 +1150,7 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
         nc_unknown_draws = 0;
         may_draw_spells = m_ai.TakeTurn(state, is_pre_combat, resolver);
         ResolveStack(state);
+        m_ai.OnMainPlanComplete(state, is_pre_combat);
         if (nc_redraw) { may_draw_spells = nc_unknown_draws > 0; }
     }
 
@@ -1168,14 +1170,18 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
     // two adjacent is_pre_combat=false plans never straddle a turn boundary. Bounded: a
     // re-entry that finds nothing castable fires no breakpoint, and the hard cap backstops an
     // adversarial draw chain.
-    for (int fp = 0; !is_pre_combat && M2FixModeFor(state) != 0 && fp < 8; ++fp)
+    // A saved same-phase suffix is finite and advances on each exact completion;
+    // it must not inherit the legacy speculative reentry count limit.
+    for (int fp = 0; !is_pre_combat
+         && ((M2FixModeFor(state) != 0 && fp < 8) || m_ai.HasObservedPhasePlan(state, false)); ++fp)
     {
         if (OpponentHasLost(state)) { break; }
-        if (m_ai.HasCommittedPhasePlan(false))
+        if (m_ai.HasCommittedPhasePlan(false) || m_ai.HasObservedPhasePlan(state, false))
         {
             // A committed same-turn m2 continuation (search-scored) -- replay in order.
             m_ai.TakeTurn(state, is_pre_combat, resolver);
             ResolveStack(state);
+            m_ai.OnMainPlanComplete(state, is_pre_combat);
             continue;
         }
         // Non-committed second main whose execution DREW: the kill-only scan (mode 1) or the
@@ -1202,6 +1208,7 @@ void GameEngine::MainPhase(GameState& state, bool is_pre_combat)
 
     // Prevent Damage backstop (armed only): no tap-trigger may outlive the main phase.
     dmgev::BackstopFlush(state, "GameEngine::MainPhase"); dmgrx::VerifyQuiescent(state, "GameEngine::MainPhase");
+    m_ai.OnObservedMainPhaseComplete(state);
 
     if (m_logger)
     {
