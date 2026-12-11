@@ -1,3 +1,30 @@
+## Active owner checkpoint — 2026-12-11 22:44 UTC
+
+Same sole owner continuity_backup_v3; objective ACTIVE/unfinished. Owner next
+23:01:16 / two-hour23:46:17, standby v4 next23:01:26; root remains read-only.
+Checkpoint6caefa72e push actual0 confirmed. get_goal tool cell441 is unusually
+slow (no new goal created or completion inferred); the existing concrete goal
+remains active through Coin→PRIMARY/viewer→Triple.
+
+Prototype v2 build actual1: LookupCached required original->card, not Permanent;
+source-after proof PASS, dependent runtime actual1 preflight/no engine games.
+The single API correction is now frozen in v3: queue2678845/body2678867,
+session96275/completion439, PRIMARY hinata-payoff-prep-v3. DecisionProviders
+compiled; remaining core objects build at one compiler/4GiB. Dependent16game
+runtime queue2679207/session76355/completion443 waits exact wrapper/startticks
+and build/focused/allregression actual0. No runtime/adoption result yet.
+
+Read-only reviewer identified that first-success payer used faces are NOT forced:
+an Orchard-first payer can waste W before later paying RRR from basics. Preserve
+actual focused evidence before amendment. A scratch-only replacement patch at
+PRIMARY hinata-payoff-prep-all-frontiers-review/candidate.patch enumerates ALL
+certified Orchard concrete color-count frontiers, replays real taps, and queries
+necessary colored-pip feasibility on another scratch copy. No active C++ source
+was changed; full actual collector/payment and quality/cost gates remain required.
+The same-head Spasm/new-Hinata/new-source automatic-reprepare gap remains OPEN.
+Protected old1443 and defaultOFF2202 jobs/source/input freezes remain intact;
+no cap/default/GT/shared/PRIMARY/viewer changes.
+
 ## Active owner checkpoint — 2026-12-11 22:37 UTC
 
 Owner actual22:36:16 timer fire harvested375, protected jobs/timers inspected;
