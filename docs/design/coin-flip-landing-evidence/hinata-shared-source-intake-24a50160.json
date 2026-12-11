@@ -1,0 +1,77 @@
+{
+  "status": "PASS narrowly conditioned normal-Hinata source/input equivalence; no new runtime or adoption",
+  "baseline_source": "f66eeff4c60ce409358aa0d96ffb418ef6df233b",
+  "new_source": "24a50160031bf80ac78a1d76aec496159cbafc8e",
+  "shared_patches": [
+    {
+      "shared": "d99fd12fb",
+      "copied": "d921a089e",
+      "patch_id": "1ddfe9511ab196ce07f86795c43b565aceb74f19"
+    },
+    {
+      "shared": "473d24441",
+      "copied": "fd927b453",
+      "patch_id": "550b86a7990e5c1eb769b3ba70a07576f2243b63"
+    },
+    {
+      "shared": "488473ff3",
+      "copied": "350a4e245",
+      "patch_id": "384d43495da4ae3bb31f696764e30de5df2a2c07"
+    }
+  ],
+  "possible_seven_card_bucket_compositions": 431144,
+  "validated_bottom_rows": 6036016,
+  "input_sha256": {
+    "decks/Hinata/Hinata.cod": "80a9d113fb2ec8bcc7ada6758cc0fa292b0142f0d78565f60527d0874e04edfe",
+    "decks/Hinata/Hinata.escgate.json": "434ebbed566cddd43756d3107abcd16f3d352dd1bfe6f1c9a06a297c3c21c44f",
+    "decks/Hinata/Hinata.keepmodel.exhaustive.profile.json.gz": "980e328c4d35b56644aa3b65d1e2343a74620b5b3f736e2f57d729b849bf9292",
+    "decks/Hinata/Hinata.keepmodel.exhaustive.raw.json.gz": "cc74570e7ad960f922510977c27120cd0b839b0b621c5334baa997a1f7edc919",
+    "decks/Hinata/Hinata.profile.json": "a8079b0191cd4681ef8da4bb056256dc899b7d220519119081b299fc7c43ba08",
+    "decks/Hinata/Hinata.value.json": "47ffb1cc89aecde79c111a9dd51eb9deac31e3661175fa12d21610e3a9957f4e"
+  },
+  "actual_old_environment": {
+    "captured_utc": "2026-12-11T17:04:58.898728+00:00",
+    "pid": 2553863,
+    "environment": {
+      "MTG_PLAN_SIG_FAST_VERIFY": "1",
+      "MTG_RFX_VERIFY": "1",
+      "MTG_FLAG_NONCONV": "1",
+      "MTG_FD_ORACLE": "1",
+      "MTG_RSS_CAP_GB": "16",
+      "MTG_HINATA_ORCHARD_JOINT_EVAL": "0"
+    },
+    "limits": "Only MTG variables captured; validates no exhaustive-disable override in this actual main process."
+  },
+  "audited_source_anchors": {
+    "src/runner/BatchRunner.cpp": {
+      "sha256": "ad01b318580d1ad4ab1dc9f9391a05275c92b7b2f7ed38da329b9b77cf88a09e",
+      "reasoning": "ProfileCache::load attaches the unchanged presence-gated exhaustive sidecar; no perjob overrides in these jobs."
+    },
+    "src/ai/MulliganProfileIO.h": {
+      "sha256": "2845543443e1e3c0d37e51759118b220f120690c91a55045a5acaec5f488b531",
+      "reasoning": "AttachExhaustiveSidecar resolves the exact .gz; no environment disable, alias or override."
+    },
+    "src/ai/AIEngine.cpp": {
+      "sha256": "afc8133be7dd46139453adc9064ba08f607298d0aa9ad63cc35b8d11b8100be1",
+      "reasoning": "Initial game cache clear precedes pure KeepHand/KeepFloor; complete DecideBottom returns before any trial rollout. Postclear therefore clears empty caches."
+    },
+    "src/ai/DecisionProviders.h": {
+      "sha256": "2cba33ee60b0962d9cf8e759bbd7a51e742b253917517bcabe0bb5ba145d0936",
+      "reasoning": "HinataProvider has no KeepFloor override; inherited default is Undecided."
+    },
+    "src/ai/DecisionProvider.h": {
+      "sha256": "992e8e4b78dc323fbb72f3eab82ffa46c0592e545cb65b06b93e660eb4969198",
+      "reasoning": "Base KeepFloor returns Undecided without searching."
+    },
+    "src/ai/ExhaustiveKeepPolicy.h": {
+      "sha256": "ed36d31e5f6b7f9a6450b641bc33ce6aa8759c11ee6e35528205d14b8a022326",
+      "reasoning": "Decide/DecideBottom consume the validated complete rows."
+    },
+    "src/ai/TurnSolver.cpp": {
+      "sha256": "0eee3d7f7230e723fa41c982d42abf02cce3b85784d186a03f580f883d6f434d",
+      "reasoning": "Empty-cache clear only advances spsx generation (memo scope, not key/order) and diagnostic bplibcheck game stamp; scratchkeep is OFF. Work counters are preserved."
+    }
+  },
+  "allowed": "Only complete actual f66 joint0 normal-Hinata outcome/unit streams at identical declared jobs/flags/sidecars. Existing d98 proof covers provider0 reachability and legacy signature input inertness; this proof adds the exact shared source intake.",
+  "limits": "No carry of joint1 candidate outcomes, Coin, other decks, external chooser paths, modified/disabled exhaustive tables, wall/CPU speed claims, global detector claims, production omissions, GT or shared integration acceptance."
+}

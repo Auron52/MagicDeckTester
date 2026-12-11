@@ -1,0 +1,17 @@
+{
+  "status": "PASS actual postclear-source joint0 units equal genuine old controls",
+  "rows": [
+    {
+      "name": "hinata_nonconv13117339_joint0",
+      "units": 352942
+    },
+    {
+      "name": "hinata_regression_d5_s30001_gi1_noceiling0",
+      "units": 2407752
+    },
+    {
+      "name": "hinata_heldout_d5_s13140021_gi0_noceiling0",
+      "units": 2620116
+    }
+  ]
+}

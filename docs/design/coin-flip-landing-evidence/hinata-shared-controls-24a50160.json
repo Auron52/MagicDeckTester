@@ -1,0 +1,111 @@
+{
+  "status": "COMPLETE targeted controls only; no quality adoption",
+  "jobs": 10,
+  "signature_comparisons": 5853227,
+  "rows": [
+    {
+      "name": "hinata_nonconv13117339_joint0",
+      "old": [
+        7,
+        "2aad49127468a56c"
+      ],
+      "new": [
+        7,
+        "2aad49127468a56c"
+      ]
+    },
+    {
+      "name": "hinata_nonconv13117339_joint1",
+      "old": [
+        7,
+        "8efac72a930b9c55"
+      ],
+      "new": [
+        7,
+        "8efac72a930b9c55"
+      ]
+    },
+    {
+      "name": "hinata_regression_d5_s30001_gi1_noceiling0",
+      "old": [
+        5,
+        "dbfa8799a38a4222"
+      ],
+      "new": [
+        5,
+        "dbfa8799a38a4222"
+      ]
+    },
+    {
+      "name": "hinata_regression_d5_s30001_gi1_noceiling1",
+      "old": [
+        5,
+        "dbfa8799a38a4222"
+      ],
+      "new": [
+        5,
+        "dbfa8799a38a4222"
+      ]
+    },
+    {
+      "name": "hinata_heldout_d5_s13140021_gi0_noceiling0",
+      "old": [
+        5,
+        "378f8949ef32ff8a"
+      ],
+      "new": [
+        5,
+        "378f8949ef32ff8a"
+      ]
+    },
+    {
+      "name": "hinata_heldout_d5_s13140021_gi0_noceiling1",
+      "old": [
+        5,
+        "ecb8978541edb413"
+      ],
+      "new": [
+        5,
+        "ecb8978541edb413"
+      ]
+    },
+    {
+      "name": "hinata45_shipped_joint1",
+      "old": [
+        6,
+        "35a80cae5584e2f4"
+      ],
+      "new": [
+        6,
+        "35a80cae5584e2f4"
+      ]
+    },
+    {
+      "name": "hinata45_unlimited_joint1",
+      "old": [
+        5,
+        "eadb3773ece2643f"
+      ],
+      "new": [
+        5,
+        "eadb3773ece2643f"
+      ]
+    },
+    {
+      "name": "hinata26_narrow_d8",
+      "old": null,
+      "new": [
+        6,
+        "482a687ab3e937c1"
+      ]
+    },
+    {
+      "name": "hinata26_narrow_shipped",
+      "old": null,
+      "new": [
+        6,
+        "482a687ab3e937c1"
+      ]
+    }
+  ]
+}

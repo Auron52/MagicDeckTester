@@ -1,0 +1,13 @@
+{
+  "captured_utc": "2026-12-11T17:04:58.898728+00:00",
+  "pid": 2553863,
+  "environment": {
+    "MTG_PLAN_SIG_FAST_VERIFY": "1",
+    "MTG_RFX_VERIFY": "1",
+    "MTG_FLAG_NONCONV": "1",
+    "MTG_FD_ORACLE": "1",
+    "MTG_RSS_CAP_GB": "16",
+    "MTG_HINATA_ORCHARD_JOINT_EVAL": "0"
+  },
+  "limits": "Only MTG variables captured; validates no exhaustive-disable override in this actual main process."
+}
