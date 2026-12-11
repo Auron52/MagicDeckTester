@@ -168,6 +168,23 @@ TEST_CASE("resource solver: earlier damage determines later canonical cast bills
     CHECK(manasolve::CheckSafeScript(s, p, true, gate.cert.script));
     CHECK(manasolve::CheckSafeScript(s, p, true, gate.cert.script, nullptr, true));
     CHECK(manasolve::ResourceAugmentMayPay(s, p.actions, { 0, 1, 2 }, false, true, 0x42696c6c));
+    auto names_only = p.actions;
+    for (Action& action : names_only) { action.def = nullptr; }
+    CHECK(manasolve::ResourceAugmentMayPay(s, names_only, { 0, 1, 2 }, false, true, 0x42696c6d));
+}
+
+TEST_CASE("resource solver: an already priced spectacle cast keeps the ordinary route")
+{
+    EnsureCards();
+    GameState s = Board({ "Mountain" }, { "Skewer the Critics" });
+    s.opponent_lost_life_this_turn = true;
+    Action skewer = Cast(s, "Skewer the Critics");
+    skewer.cost.generic = 0;
+    skewer.has_spectacle = true;
+    const auto v = Run(s, { skewer });
+    REQUIRE(v.kind == manasolve::Verdict::Payable);
+    CHECK(std::none_of(v.stats.uses.begin(), v.stats.uses.end(), [](const auto& use)
+        { return use.kind == "bill-proof" || use.kind == "bill-relaxation"; }));
 }
 
 TEST_CASE("resource solver: a conditional bill retains a complete nominal payment")

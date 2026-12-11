@@ -1733,6 +1733,16 @@ std::optional<ManaCost> OptimisticCastBill(const Step& st, const GameState& stat
     return bill;
 }
 
+// Scope this prototype to the measured coupled damage-discount family. Standalone
+// spectacle discovery is another menu expansion; the broad trial failed quality.
+// This experiment separates the scopes. It is not a legal-line waiver.
+bool CoupledDamageCostLine(const LineQuery& q)
+{
+    return std::any_of(q.steps.begin(), q.steps.end(), [](const Step& st)
+    { return st.kind == StepKind::Cast && st.def != nullptr
+        && st.def->params.cost_less_per_opponent_noncombat_damage; });
+}
+
 // THE CYCLE-BREAKING ORDER-FREE BOUND (session 6; MTG_RESOURCE_CYCLE_BOUND, default ON). The order-free bound puts
 // every in-line supply at time 0, so supply a step brings could pay that step's own bill. In every order a step's
 // supply (an in-line source, an Aura's bonus, a scaled dork's growth, an untap event's second taps, a pinned re-tap)
@@ -2901,8 +2911,7 @@ public:
     bool Relaxed(const LineQuery& q) override
     {
         if (q.steps.empty()) { return true; }
-        for (const Step& st : q.steps)
-        { if (OptimisticCastBill(st, *q.board).has_value()) { return true; } }
+        if (CoupledDamageCostLine(q)) { return true; }
         const BoardModel bm = BuildBoard(q);
         if (!bm.hard.empty()) { return true; }
         std::vector<int> ord(q.steps.size());
@@ -2916,8 +2925,7 @@ public:
 
     Verdict Solve(const LineQuery& q) override
     {
-        const bool conditional = std::any_of(q.steps.begin(), q.steps.end(), [&](const Step& st)
-        { return OptimisticCastBill(st, *q.board).has_value(); });
+        const bool conditional = CoupledDamageCostLine(q);
         if (!conditional) { return SolveModel(q, true); }
         if (t_bill_proof_depth > 0)
         {
@@ -3759,7 +3767,7 @@ struct AugPre
     std::uint64_t tag = 0;
     AugBoard b;
     long long land_bonus = 0, lmax = 0;
-    bool pre = true;
+    bool pre = true, cost_context = false;
     LineQuery q0;          // the empty line on this board (its keeps / controller: the board part's identity)
     std::string part;      // the board part's key
     std::vector<AugCand> c;
@@ -3798,6 +3806,12 @@ void AugBuild(const GameState& st, const std::vector<Action>& acts, bool plan_la
     ++t_aug_rebuilds;
     P.c.assign(acts.size(), AugCand{});
     P.land_bonus = 0; P.pre = pre;
+    P.cost_context = std::any_of(acts.begin(), acts.end(), [](const Action& a)
+    {
+        if (a.kind != Action::Kind::CastFromHand) { return false; }
+        const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        return d != nullptr && d->params.cost_less_per_opponent_noncombat_damage;
+    });
     TurnSolver::Plan empty; empty.land_decided = true; empty.searched_order = true;
     P.q0 = LineQueryFromPlan(st, empty, pre);
     const BoardModel& bm = BoardPart(P.q0);
@@ -3863,7 +3877,7 @@ void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::siz
     std::string ck;
     if (same_part)
     {
-        ck = P.part; ck += frag;
+        ck = P.part; KeyInt(ck, P.cost_context ? 1 : 0); ck += frag;
         auto it = t_aug_cands.find(ck);
         if (it != t_aug_cands.end())
         {
@@ -3899,8 +3913,10 @@ void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::siz
     b1.land_enters_tapped = let;
     const std::vector<int> ord{ 0 };
     LineQuery bounded = q1;
-    if (const auto bill = OptimisticCastBill(bounded.steps[0], st))
-    { bounded.steps[0].pins.cost = *bill; o.cost_proof = true; }
+    if (P.cost_context)
+    { if (const auto bill = OptimisticCastBill(bounded.steps[0], st)) { bounded.steps[0].pins.cost = *bill; } }
+    o.cost_proof = bounded.steps[0].def != nullptr
+        && bounded.steps[0].def->params.cost_less_per_opponent_noncombat_damage;
     const LineModel m = BuildLine(bounded, b1, ord, /*order_free=*/true);
     const Step& st1 = q1.steps[0];
     if (!m.hard_unmodeled.empty() || m.soft_unmodeled.size() != m.omitted_supply_notes
