@@ -11,7 +11,8 @@
 #include "../core/SpellEffects.h"   // MTG_PREPAY_WILD_AUDIT per-game counts (t_pwt_game_*)
 #include "../core/ControlInject.h"  // ctrl_inject / ctrl_record job fields (default off)
 #include "../ai/Blocking.h"        // ctrl_block job field (default off)
-#include "../duel/DuelProc.h"      // the two-process duel's opponent server child
+#include "../duel/DuelProc.h"
+#include "../duel/DuelWire.h"      // duel::wire::ProtocolGap (a split duel's wire failure)      // the two-process duel's opponent server child
 #include "../duel/DuelRunner.h"    // the "duel" job block (docs/design/duel-s1-plan.md; absent = no duel)
 #include "../ai/duel/DuelProviders.h"   // the duel block's "provider" key (duel-provider.md B.3; WP11)
 #include "../core/ControlSched.h"   // ctrl_log_cards job field: the [ctrl-sched] schedule log (default off)
@@ -3064,6 +3065,10 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                     dc.job = job.name.c_str();
                     if (!trace_dir.empty()) { dc.trace_dir = trace_dir.string(); }
                     duel::DuelResult dr;
+                    // A wire failure of the split / peer route (duel::wire::ProtocolGap: an operation the protocol cannot
+                    // carry) fails THIS duel only: it is logged, counted as a gap (not comparable) and recorded as
+                    // abandoned, and the pooled batch goes on.
+                    try {
                     if (ds.split)
                     {
                         duel::SplitPaths sp;
@@ -3082,6 +3087,13 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                         { std::fprintf(stderr, "[duel-split] job=%s gi=%d gaps=%d\n", job.name.c_str(), global_gi, dr.proc_gaps); }
                     }
                     else { dr = duel::RunDuel(dc); }
+                    } catch (const duel::wire::ProtocolGap& e) {
+                        dr = duel::DuelResult{};
+                        dr.abandoned = true;
+                        dr.proc_gaps = 1;
+                        std::fprintf(stderr, "[duel-split] job=%s gi=%d FAILED %s\n", job.name.c_str(), global_gi, e.what());
+                        std::fprintf(stderr, "[duel-split] job=%s gi=%d gaps=%d\n", job.name.c_str(), global_gi, dr.proc_gaps);
+                    }
                     wt = dr.abandoned ? GameEngine::kAbandoned : dr.winner == 1 ? dr.round : -1;
                     duel_digest = dr.a_digest * 1099511628211ull ^ dr.b_digest;
                     duel_cpu_us = dr.a_cpu_us + dr.b_cpu_us;
