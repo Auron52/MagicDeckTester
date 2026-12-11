@@ -1,10 +1,11 @@
 # Donate branching profile (2026-12-11)
 
-This is the working diagnosis for the search-cost gate. The measurements below
-come from `analysis-Donate.md` section "Task 2" and its saved single-game
-traces. They precede some adopted provider pruning, so they identify the shape
-of the problem rather than a current whole-deck percentage. A current PGO
-cost comparison and a fresh branch census are pending.
+This is the working diagnosis for the search-cost gate. The first set of
+measurements comes from `analysis-Donate.md` section "Task 2" and its saved
+single-game traces. They precede some adopted provider pruning. The current
+profile below uses the standard PGO binary and today's default provider on
+the most expensive game in the seed-86008 cost batch. It is a tail-case
+profile, not a whole-deck percentage.
 
 ## Measured shape
 
@@ -23,32 +24,77 @@ particular widths should not be quoted as current widths. The current default
 control policy suppresses Thoughtseize and Memory Lapse, and offers Innocent
 Blood and Toxic Deluge only while we control Abyssal Persecutor.
 
-## Candidate cuts to measure
+## Current expensive game
 
-1. **Use the discard buckets as an ordering signal.** The implementation
-   already supplies bucket-ranked Brainstorm put-backs, Ponder dispositions,
-   Preordain scry verdicts, and cleanup discard behind flags. The strict
-   Ponder/Preordain restriction and Brainstorm single/grouped put-back cuts
-   missed known T5 wins under blind-library tests. Retain the full choice set
-   while testing order alone, or make a conditional cut only after explaining
-   the missing game-4/salt-2 Brainstorm line.
-2. **Narrow Donate targets.** The current provider removes lands but still
-   offers every other owned nonland and every same-plan hand permanent. The
-   deck's productive targets are Illusions of Grandeur and Abyssal Persecutor
-   when its lock blocks a win. Count the extra target variants first, then
-   test a provider-only restriction with human play and `MTG_UNPRUNED` open.
+`MTG_BF_CENSUS=1 MTG_LA_HIST=1 MTG_ROLLOUT_STATS=1` on seed 86008,
+game index 0, d5 b20 (PGO, one thread) recorded 111,805 candidate lists and
+1,301,396 candidates. The game won on turn 5. The uninstrumented pooled
+cost run priced it at 2,982,624 search units and 115,054 elapsed ms, the
+largest unit count among its 25 d5 Donate games. Do not compare that elapsed
+time to the instrumented wall clock.
+
+| Current branch measure | Count | Share of candidate mass |
+|---|---:|---:|
+| Nested post-combat depth-1 lists | 938,779 candidates in 96,167 lists | 72.1% |
+| Nested pre-combat depth-1 lists | 318,951 candidates in 8,967 lists | 24.5% |
+| Lists with width 33 or more | 713,166 candidates in 8,047 lists | 54.8% |
+| Largest candidate list | 2,824 candidates | -- |
+| Exact repeated plans | 2,656 / 1,301,396 | 0.2% |
+
+The existing branching census also counts each cast action appearance in a
+candidate; one candidate may name more than one card, so these rows overlap.
+Ponder appeared 523,271 times, Brainstorm 424,145, Dig Through Time 225,909,
+Gitaxian Probe 146,287, Preordain 94,349, and Toxic Deluge 85,733. Donate
+appeared 8,300 times (0.64% of candidate count), Innocent Blood 8,248, and
+Puca's Mischief 4,307. This points first at cantrip/delve sequences in
+nested post-combat lists. A Donate-target cut can simplify its own menu, but
+its direct exposure in this tail game is small. Toxic Deluge is the largest
+remaining control action; 63,724 candidates name a positive X for it.
+
+`MTG_BF_DUMP=1000` on the same game shows why one T5 list reaches 2,824
+plans: we control Persecutor and hold Brainstorm, Ponder, two Toxic Deluges,
+and a fetchland. Brainstorm occurs in 2,696 plans, Ponder in 1,850, and the
+Deluge axis offers X=0 through X=6 because the generic death-set fold opens
+the full fan when a second Deluge is in hand. A second T5 post-combat list
+has 1,729 plans formed from Brainstorm, Ponder, Preordain, and Gitaxian
+Probe. These are combinations of distinct actions and cantrip choices, not
+duplicate physical-card permutations. The full dump is saved in
+`build/scratch/codex-donate/branch-widest.err`.
+
+## Measured cuts and remaining avenues
+
+1. **Use the discard buckets for cantrip pruning.** The discard-ranked
+   Brainstorm single pair still missed a known blind T5 win; its full ranked
+   fan increased work, so both arms were removed. Ponder keep/shuffle saved
+   work but delayed an ordinary T5 win to T6, confirmed with the correct
+   shuffle seed; its arm was removed. Preordain's two-choice keep/skip menu
+   was tried with three default orders. The rejected Q5 arm kept
+   a crucial looked card first, or skipped both first while a combo role was
+   missing. It saved 14.4% of d3 and 12.0% of d5 search units on ten hands,
+   but delayed a separate ordinary T5 win to T6. All detailed comparisons
+   and pinned traces are in `analysis-Donate.md`. No cantrip cut is adopted.
+   A separate Dig Through Time first-two-pairs cut matched ten ordinary
+   play digests and saved 23–26% of search units, but missed a held-out blind
+   T8 win. It was also rejected without a PGO gate run.
+2. **Donate targets and Deluge X have been screened.** Restricting Donate
+   targets to Illusions/Persecutor raised d5 CPU by 10.7% on the ten-game
+   paired Release sample. Restricting Deluge X to zero or lethal raised it
+   by 1.9%, and both together by 19.8%; all averaged the control's 5.6
+   turns. The full results are in `analysis-Donate.md`. Both diagnostics
+   were removed, leaving the current target/X menus.
 3. **Control casts and spare mana.** The existing default control prune has
    already removed most irrelevant casts. A further spare-mana rule would
    mainly affect Innocent Blood or Toxic Deluge when Persecutor is present;
-   it must preserve a same-turn lock-breaker line. Measure the residual
-   candidates before adding another heuristic.
+   it must preserve a same-turn lock-breaker line. The Deluge-X screen shows
+   that shrinking this visible branch alone did not lower total search work.
 4. **Main-2 placement.** The main-2-only and damage-only arms reduced work
    but changed chosen lines and slowed held-out wins. A safe cut should focus
    on duplicate work within the nested post-combat solves or change only
    choices for which a same-depth, same-cutoff equivalent is already scored.
 
 The gate is Donate worst-depth CPU time at most three times Hinata's on the
-standard PGO shape. The seed-86008 direct baseline was 3.62 times at depth 5;
-a separate seed-91008 pooled PGO comparison reached 7.56 times at depth 3.
-The current breakpoint-cache-cap A/B has not finished yet. Both samples are
-above the gate, and the spread makes a single favorable seed insufficient.
+standard PGO shape. The new seed-86008 pooled PGO comparison reached 5.65x
+at d3 and 3.47x at d5 on default settings. The best combined cache arm was
+5.07x / 3.41x and also failed. A separate seed-91008 pooled PGO comparison
+reached 7.56x at d3 under a different strict-bucket arm. All measured arms
+are above the gate; the spread makes a single favorable seed insufficient.
