@@ -1231,13 +1231,13 @@ enum Slot : int
     DONATE_T1_ISLAND_PONDER, // MTG_DONATE_T1_ISLAND_PONDER  Diagnostic of the seed-89008 blind loss: with Ponder and Island in the opening hand, defer a fetch land on T1 so Island can cast Ponder before a later shuffle. DEFAULT OFF; provider land-offer restriction, human/unpruned play unchanged.
     DONATE_PONDER_KEEP_SHUFFLE, // MTG_DONATE_PONDER_KEEP_SHUFFLE  Experimental bucket-ranked keep/shuffle menu; DEFAULT OFF pending quality and cost A/B.
     DONATE_PONDER_CANTRIP_FIRST, // MTG_DONATE_PONDER_CANTRIP_FIRST  Experimental look order: draw a looked cantrip before a redundant looked land; DEFAULT OFF.
-    DONATE_KNOWN_TOP_FETCH,   // MTG_DONATE_KNOWN_TOP_FETCH  Experimental defer/crack fetch timing for a player-known useful top card; DEFAULT OFF.
-    DONATE_BRAINSTORM_DISCARD, // MTG_DONATE_BRAINSTORM_DISCARD  Experimental bucket-ranked Brainstorm put-back, separate from Dig ranking; DEFAULT OFF.
-    DONATE_BRAINSTORM_SINGLE, // MTG_DONATE_BRAINSTORM_SINGLE  Experimental one-pair Brainstorm menu under the discard rule; DEFAULT OFF.
-    DONATE_BRAINSTORM_NEXT_DRAW, // MTG_DONATE_BRAINSTORM_NEXT_DRAW  Experimental next-draw amendment for an uncastable delve spell and a spare Donate; DEFAULT OFF.
+    DONATE_KNOWN_TOP_FETCH,   // MTG_DONATE_KNOWN_TOP_FETCH  Preserve a player-known useful top card when fetch timing allows; DEFAULT ON.
+    DONATE_BRAINSTORM_DISCARD, // MTG_DONATE_BRAINSTORM_DISCARD  Bucket-ranked Brainstorm put-back, separate from Dig ranking; DEFAULT ON.
+    DONATE_BRAINSTORM_SINGLE, // MTG_DONATE_BRAINSTORM_SINGLE  One-pair Brainstorm menu under the discard rule; DEFAULT ON.
+    DONATE_BRAINSTORM_NEXT_DRAW, // MTG_DONATE_BRAINSTORM_NEXT_DRAW  Next-draw amendment for an uncastable delve spell and a spare Donate; DEFAULT ON.
     DONATE_BRAINSTORM_NO_SHUFFLE_FULL, // MTG_DONATE_BRAINSTORM_NO_SHUFFLE_FULL  Keep full put-back fan until a fetch is available; DEFAULT OFF.
-    DONATE_BRAINSTORM_STAGE_ILLUSIONS, // MTG_DONATE_BRAINSTORM_STAGE_ILLUSIONS  Stage an uncastable Illusions as the next draw instead of returning a needed land; DEFAULT OFF.
-    DONATE_DIG_TWO_PAIRS,      // MTG_DONATE_DIG_TWO_PAIRS  Search the first two bucket-ranked Dig Through Time take pairs; DEFAULT OFF.
+    DONATE_BRAINSTORM_STAGE_ILLUSIONS, // MTG_DONATE_BRAINSTORM_STAGE_ILLUSIONS  Stage an uncastable Illusions as the next draw instead of returning a needed land; DEFAULT ON.
+    DONATE_DIG_TWO_PAIRS,      // MTG_DONATE_DIG_TWO_PAIRS  Search the first two bucket-ranked Dig Through Time take pairs; DEFAULT ON.
     COUNT
 };
 
