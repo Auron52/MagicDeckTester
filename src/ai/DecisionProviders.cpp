@@ -7101,6 +7101,10 @@ bool HinataProvider::CollectedActionAllowed(const GameState& s, const Action& a,
         // Without the payoff, the unconditional lift only fanned unrelated
         // cantrip plans into the materialized Orchard prefix space.
         if (!HinataInPlay(s)) { return false; }
+        // Measurement proposal: spend this provider's explicit tap on Soulfire's
+        // three required red pips. Other colours remain in human/unpruned play;
+        // this is a named heuristic, not a generic equivalence claim.
+        if (a.chosen_float_color != "R") { return false; }
         for (const Card& card : s.ActivePlayer().hand)
         {
             const CardDefinition* d = CardDatabase::Instance().LookupCached(card);
