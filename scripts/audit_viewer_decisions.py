@@ -3072,12 +3072,16 @@ def step(deck, prof, seed, gi, choices, max_turns, jitte=None, force_attackers=N
     # `Stoneforge Mystic: tap_put_from_hand_cost -> NO plan action carried 'verb:sfput'` across 240
     # driven games for an ability that is enumerated every one of them. test/viewer_protocol_check.py
     # carries the identical note on its own replay() for the same reason.
-    out = subprocess.run(cmd, capture_output=True, text=True,
-                         env=dict(os.environ, MTG_PLAY_PLANS_CAP="0")).stdout
-    if RES_RE.search(out):
+    result = subprocess.run(cmd, capture_output=True, text=True,
+                            env=dict(os.environ, MTG_PLAY_PLANS_CAP="0"))
+    if result.returncode not in (0, 70):
+        raise RuntimeError(f"viewer engine exited {result.returncode}: {result.stderr[-2000:]}")
+    if RES_RE.search(result.stdout):
         return None
-    m = DEC_RE.search(out)
-    return json.loads(m.group(1)) if m else None
+    m = DEC_RE.search(result.stdout)
+    if m is None:
+        raise RuntimeError(f"viewer engine emitted no decision or result: {result.stderr[-2000:]}")
+    return json.loads(m.group(1))
 
 
 def pick(d):
@@ -3470,6 +3474,13 @@ def run_sweep(deck, prof, base_seed, n_games, max_turns, mana_names=frozenset())
     # A finite cap prevents a broken decision loop. Extra-turn decks can reach this
     # cap during real play, so distinguish those games by recent turn_seq progress.
     GUARD = 160
+    # A selected Frenetic action queues a finite number of flips. With a Thumb,
+    # each flip can add a separate keep-choice prompt without advancing the turn.
+    # Give only explicitly chosen batches their declared prompt allowance; an
+    # unproductive decision loop still exhausts the ordinary guard.
+    deck_cards, _ = load_deck_cards(deck)
+    finite_flip_sources = {c["name"] for c in deck_cards
+                           if c.get("parameters", {}).get("frenetic_coin_ability")}
     observed = collections.Counter()
     activations = set()             # activation markers OFFERED (board-activation gate, below)
     # name -> the most mana the controller plausibly had while that permanent sat UNTAPPED. Proxy
@@ -3480,9 +3491,10 @@ def run_sweep(deck, prof, base_seed, n_games, max_turns, mana_names=frozenset())
     productive_truncations = 0      # games still advancing through extra turns at the cap
     for gi in range(n_games):
         choices, jitte, guard = [], [], 0
+        guard_limit = GUARD
         seen_states = set()         # (turn, plan-summaries) already offered this game -- see below
         recent_turn_seqs = collections.deque(maxlen=32)
-        while guard < GUARD:
+        while guard < guard_limit:
             guard += 1
             d = step(deck, prof, base_seed, gi, choices, max_turns, jitte)
             if d is None:
@@ -3530,9 +3542,13 @@ def run_sweep(deck, prof, base_seed, n_games, max_turns, mana_names=frozenset())
                         # not a cast of Sink's targeted front face. Count only actions.
                         cast_text.append(" ".join(str(a.get("card", "")).lower()
                                                   for a in pl.get("actions", [])))
+                        guard_limit += sum(a["x"] for a in pl.get("actions", [])
+                                           if a.get("activate")
+                                           and a.get("card") in finite_flip_sources
+                                           and isinstance(a.get("x"), int) and a["x"] > 0)
                         break
             push_choice(choices, choice)
-        if guard >= GUARD:
+        if guard >= guard_limit:
             if len(recent_turn_seqs) > 1 and recent_turn_seqs[-1] > recent_turn_seqs[0]:
                 productive_truncations += 1
             else:
