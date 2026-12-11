@@ -3556,3 +3556,87 @@ TEST_CASE("Forbidden Orchard: selected Spirits enable Chain's main-1 lethal exce
     TurnSolver::ApplyPlan(applied, p, true);
     CHECK(applied.players[1].life <= 0);
 }
+
+namespace
+{
+struct StuffyOrchardEvalArm
+{
+    std::int8_t saved = heurarm::t_arm[heurarm::STUFFY_ORCHARD_HOLD_EVAL];
+    StuffyOrchardEvalArm() { heurarm::t_arm[heurarm::STUFFY_ORCHARD_HOLD_EVAL] = 1; }
+    ~StuffyOrchardEvalArm() { heurarm::t_arm[heurarm::STUFFY_ORCHARD_HOLD_EVAL] = saved; }
+};
+GameState StuffyOrchardGreedyBoard()
+{
+    GameState s = ArmedState();
+    s.m_provider = &StuffyP();
+    s.phase = Phase::PreCombatMain;
+    s.uses_second_main = true;
+    s.deck_has_spell_target_watch = false;
+    s.players[0].lands_played_this_turn = 1;
+    PutRfx(s, "Forbidden Orchard", 18001);
+    PutRfx(s, "Plains", 18002);
+    PutRfx(s, "Mountain", 18003);
+    PutRfx(s, "Mountain", 18004);
+    for (int i = 0; i < 8; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 18100 + i; s.players[0].library.push_back(c); }
+    return s;
+}
+}
+
+TEST_CASE("Stuffy Orchard greedy: deploy the zero-power combo engine before crossing combat")
+{
+    const StuffyOrchardEvalArm hold;
+    GameState s = StuffyOrchardGreedyBoard();
+    PutRfx(s, "Mountain", 18005);
+    HandRfx(s, "Stuffy Doll", 18010);
+    const auto p = TurnSolver::SolveUncached(s, true,
+        TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, 0));
+    REQUIRE(CastsRfx(p, "Stuffy Doll"));
+    TurnSolver::ApplyPlan(s, p, true);
+    CHECK(s.players[0].hand.empty());
+    CHECK(FindByName(s, "Stuffy Doll") != nullptr);
+}
+
+TEST_CASE("Stuffy Orchard greedy: protect the Guilty Conscience reflector before actual combat")
+{
+    const StuffyOrchardEvalArm hold;
+    GameState initial = StuffyOrchardGreedyBoard();
+    initial.players[1].life = 17;
+    PutRfx(initial, "Screaming Nemesis", 18006);
+    AttachGc(initial, 18007, 18006);
+    HandRfx(initial, "Loran's Escape", 18010);
+    const auto p = TurnSolver::SolveUncached(initial, true,
+        TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, 0));
+    REQUIRE(CastsRfx(p, "Loran's Escape"));
+    REQUIRE(LoranTargetOf(p) == 18006);
+    GameState roll = initial;
+    TurnSolver::ApplyPlan(roll, p, true);
+    REQUIRE(Find(roll, 18006) != nullptr);
+    CHECK(Find(roll, 18006)->HasKeyword(Keyword::Indestructible));
+    RolloutSimulateCombat(roll);
+    CHECK(roll.players[1].life <= 0);
+    GameState actual = initial;
+    AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+    MtgTestSeam::CommitPhasePlan(eng, p, true);
+    eng.TakeTurn(actual, true, ResolveStackRfx);
+    actual.phase = Phase::Combat;
+    GameEngine game(eng);
+    MtgTestSeam::GeCombatPhase(game, actual);
+    CHECK(actual.players[1].life <= 0);
+    CHECK(actual.players[1].life == roll.players[1].life);
+}
+
+TEST_CASE("Stuffy Orchard greedy: retain the fourth main-2 mana when main-1 has no cast")
+{
+    const StuffyOrchardEvalArm hold;
+    GameState s = StuffyOrchardGreedyBoard();
+    s.players[1].life = 20;
+    HandRfx(s, "Stuffy Doll", 18010); // five mana: not yet castable
+    const auto p = TurnSolver::SolveUncached(s, true,
+        TurnSolver::GreedyPermit(TurnSolver::GreedySite::D0Runner, 0));
+    TurnSolver::ApplyPlan(s, p, true);
+    REQUIRE(Find(s, 18001) != nullptr);
+    CHECK_FALSE(Find(s, 18001)->tapped);
+    RolloutSimulateCombat(s);
+    CHECK(AvailableManaPool(s).Total() == 4);
+}

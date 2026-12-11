@@ -4702,6 +4702,8 @@ public:
 class StuffyDollProvider : public DeckProvider
 {
 public:
+    int BankManaTapEval(const GameState& s, const Permanent& source,
+                       const CardDefinition* def, bool is_pre_combat) const override;
     void ReflectTargetCandidates(const GameState& s, int src_number, int controller, int amount, int kind,
                                  std::vector<int>& io) const override;
     // Step 9b, USER-approved HEURISTIC prunes (restrict-only; lifted by MTG_UNPRUNE=redirectwindow / gchost /

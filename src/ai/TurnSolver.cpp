@@ -52720,7 +52720,7 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                     a.chosen_float_color = std::string(1, face);
                     const std::size_t face_index = std::string("WUBRGC").find(face);
                     a.sac_victim_id = face_index == std::string::npos ? 0 : static_cast<int>(face_index) + 1;
-                    a.eval = orchard ? 2 : is_pre_combat && p.card.IsCreature() ? -1 : 1;
+                    a.eval = ResolveProvider(state).BankManaTapEval(state, p, pd, is_pre_combat);
                     a.is_noncreature = true;
                     actions.push_back(std::move(a));
                 }

@@ -5786,6 +5786,15 @@ public:
     // most combat damage first (CombatDamageOf x double strike), then bodies with NO {T} ability of their own (a
     // Battlement's mana, a Tree's exchange stay available), then the lowest m_number.
     virtual void OrderDefenderAttackGrantTargets(const GameState& s, int controller, std::vector<int>& idx) const;
+    // Candidate value of a committed mana tap. The default preserves the
+    // existing bank/Orchard ranking; archetypes may price the phase's spent tap.
+    virtual int BankManaTapEval(const GameState&, const Permanent& source,
+                               const CardDefinition* def, bool is_pre_combat) const
+    {
+        return def != nullptr && def->params.taps_spawn_opp_token ? 2
+             : is_pre_combat && source.card.IsCreature() ? -1 : 1;
+    }
+
 };
 
 // ---------------------------------------------------------------------------------------------------
