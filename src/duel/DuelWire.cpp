@@ -468,6 +468,7 @@ PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, co
         st.energy = pl.energy_counters;
         st.staged = pl.staged_cards;
         st.suspended = pl.suspended_cards;
+        if (i == 1) { for (std::size_t k = 0; k < pl.library.size(); ++k) { st.library.push_back(pl.library.RawAt(k)); } }
     }
     e.next_token_number = s.next_token_number;
     e.boundary_dredge_active = s.boundary_dredge_active;
@@ -536,6 +537,12 @@ json ExportToJson(const PublicExport& e)
         p["poison"] = st.poison;
         p["hand_n"] = st.hand_n;
         p["library_n"] = st.library_n;
+        if (!st.library.empty())
+        {
+            json lib = json::array();
+            for (const Card& c : st.library) { lib.push_back(CardToJson(c)); }
+            p["library"] = std::move(lib);
+        }
         json gy = json::array();
         for (const Card& c : st.graveyard) { gy.push_back(CardToJson(c)); }
         p["graveyard"] = std::move(gy);
@@ -601,6 +608,7 @@ PublicExport ExportFromJson(const json& j)
         st.poison = p.at("poison").get<int>();
         st.hand_n = p.value("hand_n", 0);
         st.library_n = p.value("library_n", 0);
+        if (p.contains("library")) { for (const json& c : p["library"]) { st.library.push_back(CardFromJson(c)); } }
         if (p.contains("graveyard")) { for (const json& c : p["graveyard"]) { st.graveyard.push_back(CardFromJson(c)); } }
         st.lands_played = p.value("lands_played", 0);
         st.cards_drawn = p.value("cards_drawn", 0);

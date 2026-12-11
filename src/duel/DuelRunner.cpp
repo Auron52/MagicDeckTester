@@ -2833,8 +2833,10 @@ void FovDump(const RespCtx& r, const char* tag, const GameState& s, int me)
     for (const Card& c : s.players[static_cast<std::size_t>(me)].hand) { hand += (hand.empty() ? "" : ",") + c.m_name.str(); }
     const Player& m = s.players[static_cast<std::size_t>(me)];
     const Player& o = s.players[static_cast<std::size_t>(1 - me)];
-    std::fprintf(stderr, "[fov-dump] job=%s gi=%d %s turn=%d life=%d/%d gy=%zu lib=%zu bf=[%s] hand=[%s]\n", r.job, r.gi, tag,
-                 s.turn_number, m.life, o.life, m.graveyard.size(), m.library.size(), bf.c_str(), hand.c_str());
+    std::fprintf(stderr, "[fov-dump] job=%s gi=%d %s turn=%d life=%d/%d gy=%zu lib=%zu bf=[%s] hand=[%s] flags=%d%d%d%d%d/%d/%d\n",
+                 r.job, r.gi, tag, s.turn_number, m.life, o.life, m.graveyard.size(), m.library.size(), bf.c_str(),
+                 hand.c_str(), s.opponent_decked ? 1 : 0, s.won_by_effect ? 1 : 0, s.own_death_live ? 1 : 0,
+                 s.player_lost_on_draw ? 1 : 0, OpponentHasLost(s) ? 1 : 0, o.poison_counters, s.active_player_index);
 }
 
 FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int det, bool combat_probe)

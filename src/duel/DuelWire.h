@@ -77,6 +77,11 @@ struct ExportSeat
     // in the hidden pool (without them the scratch's hidden zones gained the staged cards).
     std::vector<StagedCard> staged;
     std::vector<SuspendedCard> suspended;
+    // seat[1] only: the OTHER side's library as the exporter's state models it, top first (Project's view library, the
+    // other side's own cards dealt to a library reader; empty unless the view carried one). Without it the scratch's
+    // projected library was empty, so a library reader's effect (Ulamog's attack exile) decked the other side there
+    // and never in-process (the cyclone e000_g09R end-step Force flip, 2026-12-11).
+    std::vector<Card> library;
 };
 struct PublicExport
 {

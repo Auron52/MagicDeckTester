@@ -129,7 +129,11 @@ As implemented (2026-12-10, `DuelWire.cpp` ExportOf): each seat also carries its
 `"staged": [{"card":Card,"expiry":N}]` (Player::staged_cards, Light Up the Stage) and
 `"suspended": [{"card":Card,"arrive":N}]` (Player::suspended_cards); they are public and are NOT in the hidden pool
 (without them the scratch's hidden zones gained the staged cards, the "pool size != hand_n + library_n" fidelity
-notes). The top level carries the between-turns state the scratch's next turn reads: `"next_token"`
+notes). The OTHER side's seat (`players[1]`) also carries `"library": [Card...]` when the exporter's state models that
+library (Project's view library, dealt to a library reader such as Ulamog: the other side's own cards, top first);
+2026-12-11 (twelfth agent): without it the scratch's projected library was empty, so Ulamog's attack exile decked the
+other side in the scratch scorer and never in-process (the cyclone e000_g09R end-step Force flip). The top level
+carries the between-turns state the scratch's next turn reads: `"next_token"`
 (GameState::next_token_number), `"boundary_dredge_active"`, `"opponent_library_dealt"`, `"opp_searched"`
 (GameState::duel_opp_searched), and `"sideboard"`: the exporter's sideboard as it stands (Player::sideboard, card
 numbers), i.e. the open list's sideboard minus each card a wish REVEALED and took into the game; the rebuilding side

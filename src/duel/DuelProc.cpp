@@ -86,6 +86,7 @@ GameState ImportScratch(const wire::PublicExport& e, const Decklist& deck, std::
         pl.energy_counters = st.energy;
         pl.staged_cards = st.staged;
         pl.suspended_cards = st.suspended;
+        if (i == 1) { pl.library.assign(st.library.begin(), st.library.end()); }   // the projected library (ExportSeat)
     }
     s.next_token_number = e.next_token_number;
     s.boundary_dredge_active = e.boundary_dredge_active;
