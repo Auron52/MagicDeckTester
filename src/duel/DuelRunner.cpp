@@ -936,6 +936,42 @@ struct FovCpuMark
     explicit FovCpuMark(const RespCtx& r) : all(r.fov_cpu_us), x(r.fov_cpu_x_us), y(r.fov_cpu_y_us), pitch(r.fov_cpu_pitch_us) {}
 };
 
+// The ACTIVE side (X) is a human side: its answer to the engine's response is ASKED (USER Q5, 2026-12-11: "It should look
+// at what it thinks the best play is, but then adjust to what I actually do."), and its hand is never read.
+HumanSide* HumanActive(const RespCtx* r) { return (r != nullptr && r->x_cfg != nullptr) ? r->x_cfg->human : nullptr; }
+
+static GameState NcModelOf(const GameState& g, int p, std::uint64_t seed);
+
+// X's OWN answer decision under X's nc (SideConfig::nc of X): the scorer's copy of Y (RespCtx::y_st) is Y's hidden zones
+// sampled, so X's answer never reads Y's hand. Restores the real copy on scope exit. Off => untouched.
+struct XBlindY
+{
+    RespCtx& r;
+    std::shared_ptr<const GameState> saved;
+    XBlindY(RespCtx& rr, std::uint64_t seed) : r(rr), saved(rr.y_st)
+    {
+        if (r.x_cfg != nullptr && r.x_cfg->nc && r.y_st)
+        { r.y_st = std::make_shared<const GameState>(NcModelOf(*r.y_st, 0, seed ^ 0x4E43594Dull)); }
+    }
+    ~XBlindY() { r.y_st = saved; }
+    XBlindY(const XBlindY&) = delete;
+    XBlindY& operator=(const XBlindY&) = delete;
+};
+
+// The human active side answers the engine's response `what` with one of `answers` (0 = no answer). Asked on X's thread.
+int AskActiveAnswer(HumanSide& human, const GameState& s, duelhook::Window w, const std::string& what,
+                    const std::vector<duelresp::Option>& answers)
+{
+    HumanAsk a;
+    a.type = "duel_answer";
+    (void)s;   // X's own state: the frame shows it as the human's own (no `active`)
+    a.prompt = std::string("The opponent responds at ") + duelhook::WindowName(w) + ": " + what + ". Your answer?";
+    a.extra_json = std::string("\"window\": \"") + duelhook::WindowName(w) + "\"";
+    a.options.push_back(HumanOption{ "No answer", {} });
+    for (const duelresp::Option& o : answers) { a.options.push_back(HumanOption{ o.label, {} }); }
+    return std::clamp(human.Ask(a), 0, static_cast<int>(answers.size()));
+}
+
 // WP10d (R2-15): THE ACTIVE SIDE ANSWERS Y'S FORCE OF VIGOR (a counterspell: Remand, Counterspell, Drown in the Loch,
 // Sink into Stupor's spell mode, a Hexcatcher / Wanderer tax counter Y cannot pay). The Force windows choose the
 // Force's targets with no counter in view; once one is chosen, and only when X has an answer to it (X's duel provider,
@@ -982,42 +1018,86 @@ FovCounterResult FovCounterStep(GameState& s, RespCtx& r, const FovSearchResult&
         c.generic += n;
         return LiveCanPay(*rp->real, *rp->pre, c);
     };
-    r.x_menu->DuelCounterMenu(cc, out.answers);
-    if (out.answers.empty()) { return out; }
-    out.asked = true;
+    r.x_menu->DuelCounterMenu(cc, out.answers);   // X's REAL answers (X's real hand)
+    // NC, the RESPONDER's side (SideConfig::nc of Y), and always against a HUMAN active side: Y's cast-or-hold choice is
+    // searched on Y's MODEL of X (NcModelOf: X's hidden zones sampled, pins cleared) with the answers that model holds,
+    // so whether X really has an answer never reaches Y's choice; X's real answer is X's own decision afterwards (a
+    // search under X's nc, or the human's pick). Off: the joint search on X's real answers, unchanged.
+    HumanSide* const human_x = HumanActive(&r);
+    const bool y_blind = (r.y_cfg != nullptr && r.y_cfg->nc) || human_x != nullptr;
+    GameState xd;
+    std::vector<duelresp::Option> model;
+    if (y_blind)
+    {
+        xd = NcModelOf(s, s.active_player_index, seed ^ 0x4E43464Full);
+        duelresp::CounterCtx mc = cc;
+        mc.active = &xd;
+        r.x_menu->DuelCounterMenu(mc, model);
+    }
+    if ((y_blind ? model : out.answers).empty() && out.answers.empty()) { return out; }
     const std::vector<int> targets = fr.cands[static_cast<std::size_t>(fr.best)];
-    const int n_x = static_cast<int>(out.answers.size());
-    r.fc_n = 2 + n_x;
-    const RespSearchResult res = SearchResponse(
-        s, 1, [n_x](int) { return n_x; },
-        [&](GameState& probe, int y, int x, int det)
-        {
-            if (y == 1)
+    // The exchange over `ans` on `base`: n_y = 1 (the Force); `x_only` = X's decision (Y's Force fixed; hold scores
+    // below every leaf, so the answer is the one returned).
+    auto exchange = [&](const GameState& base, const std::vector<duelresp::Option>& ans, bool x_only)
+    {
+        const int n_x = static_cast<int>(ans.size());
+        r.fc_n = 2 + n_x;
+        return SearchResponse(
+            base, 1, [n_x](int) { return n_x; },
+            [&](GameState& probe, int y, int x, int det)
             {
-                if (x == 0) { ctrlinject::ApplyOwnerOp(probe, ctrlinject::OwnerOp::Destroy, targets); }
-                else
+                if (y == 1)
                 {
-                    const duelresp::Option& xo = out.answers[static_cast<std::size_t>(x - 1)];
-                    if (xo.pay_active) { xo.pay_active(probe); }
-                    if (xo.resolve) { xo.resolve(probe); }
-                    (void)SbaKillDeadCreatures(probe, "a duel response");
+                    if (x == 0) { ctrlinject::ApplyOwnerOp(probe, ctrlinject::OwnerOp::Destroy, targets); }
+                    else
+                    {
+                        const duelresp::Option& xo = ans[static_cast<std::size_t>(x - 1)];
+                        if (xo.pay_active) { xo.pay_active(probe); }
+                        if (xo.resolve) { xo.resolve(probe); }
+                        (void)SbaKillDeadCreatures(probe, "a duel response");
+                    }
                 }
-            }
-            return cont(probe, det);
-        },
-        [&](GameState& probe, int resume, int y, int x, int det)
-        {
-            r.probe_owner_ops.clear();
-            if (y == 1 && x > 0)
+                return cont(probe, det);
+            },
+            [&](GameState& probe, int resume, int y, int x, int det)
             {
-                const duelresp::Option& xo = out.answers[static_cast<std::size_t>(x - 1)];
-                if (xo.pay) { r.probe_owner_ops.push_back(xo.pay); }
+                if (x_only && y == 0) { FovScore worst; worst.outcome = -1; return worst; }
+                r.probe_owner_ops.clear();
+                if (y == 1 && x > 0)
+                {
+                    const duelresp::Option& xo = ans[static_cast<std::size_t>(x - 1)];
+                    if (xo.pay) { r.probe_owner_ops.push_back(xo.pay); }
+                }
+                const FovScore f = scorer(probe, resume, /*cast=*/y == 1, det);
+                r.probe_owner_ops.clear();
+                return f;
+            },
+            seed ^ 0xC0FFEE10Dull, x_only ? false : RaceTies(r), FovK(r));
+    };
+    RespSearchResult res;
+    if (!y_blind) { res = exchange(s, out.answers, false); }
+    else
+    {
+        // Stage 1: Y's choice on its model of X (the model's answer is Y's belief, discarded). With no answer in the
+        // model, Y casts the Force (the step does not run, as when X has no answer).
+        if (!model.empty()) { res = exchange(xd, model, false); }
+        else { res.y = 1; }
+        res.x = 0;
+        // Stage 2: X's real answer to the Force Y fixed.
+        if (res.y == 1 && !out.answers.empty())
+        {
+            if (human_x != nullptr) { res.x = AskActiveAnswer(*human_x, s, as_window, fo.label, out.answers); }
+            else
+            {
+                const XBlindY blind(r, seed);
+                const RespSearchResult ax = exchange(s, out.answers, true);
+                res.x = ax.x;
+                res.scored += ax.scored;
             }
-            const FovScore f = scorer(probe, resume, /*cast=*/y == 1, det);
-            r.probe_owner_ops.clear();
-            return f;
-        },
-        seed ^ 0xC0FFEE10Dull, RaceTies(r), FovK(r));
+        }
+    }
+    out.asked = !out.answers.empty() || !model.empty();
+    const int n_x = static_cast<int>(out.answers.size());
     out.cast = res.y == 1;
     out.x = res.x;
     if (r.log)
@@ -1821,6 +1901,8 @@ static GameState NcModelOf(const GameState& g, int p, std::uint64_t seed)
     t_nc_canon = true;
     Determinise(m, p, seed);
     t_nc_canon = saved;
+    // As PlayForecast's NC copy: a fetch / tutor shuffle inside the model does not land on the real post-shuffle order.
+    nclib::RekeySalts(m, nclib::Mix(seed, 0x4E434D53ull));
     ClearPrivatePins(m);
     return m;
 }
@@ -1889,8 +1971,9 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
     // NC, the RESPONDER's side (SideConfig::nc of Y): Y's choice is searched on Y's MODEL of X -- X's hidden zones a
     // canonical-order sample, X's plan pins cleared -- with the answers X could give from that sampled hand. Y never
     // reads X's real hand: the real answers are searched afterwards, as X's own decision, for the option Y fixed.
-    const bool y_blind = r.y_cfg != nullptr && r.y_cfg->nc;
-    const bool x_blind = r.x_cfg != nullptr && r.x_cfg->nc;
+    // A HUMAN active side is always modelled so (its hand is never read), and its real answer is ASKED (USER Q5).
+    HumanSide* const human_x = HumanActive(&r);
+    const bool y_blind = (r.y_cfg != nullptr && r.y_cfg->nc) || human_x != nullptr;
     GameState xd;
     std::vector<std::vector<Option>> model_answers;
     if (y_blind)
@@ -2037,11 +2120,7 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
     auto answer_search = [&](int hy) -> RespSearchResult
     {
         cur = &answers;
-        std::shared_ptr<const GameState> y_real = r.y_st;
-        if (x_blind && r.y_st)
-        {
-            r.y_st = std::make_shared<const GameState>(NcModelOf(*r.y_st, 0, r.win_seed ^ 0x4E43594Dull));
-        }
+        const XBlindY blind(r, r.win_seed);
         const RespSearchResult ax = SearchResponse(
             s, 1, [&](int) { return static_cast<int>(answers[static_cast<std::size_t>(hy - 1)].size()); },
             [&](GameState& probe, int y, int x, int)
@@ -2070,7 +2149,6 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
                 return f;
             },
             r.win_seed, /*race_ties=*/false, FovK(r));
-        r.y_st = y_real;
         return ax;
     };
     // The JOINT search (Y's options x the answers in `ans`) on the active state `base` (Y's choice).
@@ -2134,10 +2212,19 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
         res.x = 0;
         if (res.y > 0 && !answers[static_cast<std::size_t>(res.y - 1)].empty())
         {
-            r.fc_n = 2 + static_cast<int>(answers[static_cast<std::size_t>(res.y - 1)].size());   // X's decision's leaves
-            const RespSearchResult ax = answer_search(res.y);
-            res.x = ax.x;
-            res.scored += ax.scored;
+            if (human_x != nullptr)
+            {
+                // USER Q5: the engine fixed its option on its forecast of the human's answer; the human answers it.
+                res.x = AskActiveAnswer(*human_x, s, site.window, menu[static_cast<std::size_t>(res.y - 1)].label,
+                                        answers[static_cast<std::size_t>(res.y - 1)]);
+            }
+            else
+            {
+                r.fc_n = 2 + static_cast<int>(answers[static_cast<std::size_t>(res.y - 1)].size());   // X's decision's leaves
+                const RespSearchResult ax = answer_search(res.y);
+                res.x = ax.x;
+                res.scored += ax.scored;
+            }
         }
     }
     else res = joint_search(s, answers);

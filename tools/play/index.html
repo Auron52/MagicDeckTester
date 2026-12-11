@@ -2621,7 +2621,7 @@ function legendKeepLabel(o){
   if (Array.isArray(o.attached) && o.attached.length) bits.push('with '+o.attached.join(', '));
   return bits.join(' · ');
 }
-const SUBDECISIONS = ['scry','reorder','surveil','exile_reorder','target','vial_charge','bounce','sacrifice','legend_keep','dig','discard','dredge','divide','expressive_iteration','retrace_discard','replicate','mulligan','bottom','dragon','lightpaws','firebreathe','storage_hold','lackey_put','free_cast','demonstrate','echo','land_entry','tutor_etb','sac_tutor','revive','rummage','attach_host','flicker','champion','face_up','treasurify','jitte','choose_color','choose_creature_type','choose_abilities','creature_type','attack_mode','lifegain_counters','madness','x_value','gy_return_one','eot_put','duel_block','duel_wave','duel_fov','duel_fov_second','duel_fov_pitch','duel_devil','duel_fetch_crack','duel_sweep','duel_window'];
+const SUBDECISIONS = ['scry','reorder','surveil','exile_reorder','target','vial_charge','bounce','sacrifice','legend_keep','dig','discard','dredge','divide','expressive_iteration','retrace_discard','replicate','mulligan','bottom','dragon','lightpaws','firebreathe','storage_hold','lackey_put','free_cast','demonstrate','echo','land_entry','tutor_etb','sac_tutor','revive','rummage','attach_host','flicker','champion','face_up','treasurify','jitte','choose_color','choose_creature_type','choose_abilities','creature_type','attack_mode','lifegain_counters','madness','x_value','gy_return_one','eot_put','duel_block','duel_wave','duel_fov','duel_fov_second','duel_fov_pitch','duel_devil','duel_fetch_crack','duel_sweep','duel_window','duel_answer'];
 // The plan the engine flagged as a go-off, or null.
 //
 // TWO STRENGTHS, and the button says which (USER 2026-09-10: *"we require a much more aggressive,
@@ -7038,7 +7038,7 @@ const COLOR_SWATCH = { 0:'#f8f0d8', 1:'#c3e0f5', 2:'#cfc9c8', 3:'#f3b6a4', 4:'#b
 const DUEL_TITLES = { duel_block:'Declare blockers', duel_wave:'Parallax Wave — fade counters',
   duel_fov:'Force of Vigor', duel_fov_second:'Force of Vigor — second target', duel_fov_pitch:'Force of Vigor — pitch a green card',
   duel_devil:'Vexing Devil', duel_fetch_crack:'Crack your fetchland?', duel_sweep:'Wave + Opalescence sweep',
-  duel_window:'Response window' };
+  duel_window:'Response window', duel_answer:'Answer the response' };
 function duelNameOf(num, side){
   const d=S.decision||{}; const du=d.duel||{};
   const pools = side==='me' ? [(d.me||{}).battlefield] : side==='opp' ? [((du.opp)||{}).battlefield]
