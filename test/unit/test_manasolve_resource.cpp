@@ -218,6 +218,43 @@ TEST_CASE("mana tail policy: nested forecast scopes retain configuration and res
     CHECK(TurnSolver::MidTurnStateKeyOf(state) == disabled_key);
 }
 
+TEST_CASE("Alchemist fuel policy: actual collection holds early life and keeps untap-ready fuel")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    AccomplishedAlchemistProvider provider;
+    GameState s = Board({ "Forest", "Forest", "Forest", "Forest" },
+                        { "Nourish", "Feed the Clan", "Weather the Storm", "Sol Ring" });
+    s.m_provider = &provider;
+    auto fuel = [&]()
+    {
+        const auto actions = TurnSolver::CollectActionsForTest(s, true);
+        return std::count_if(actions.begin(), actions.end(), [](const Action& a)
+        { return a.kind == Action::Kind::CastFromHand && (a.card_name == "Nourish"
+            || a.card_name == "Feed the Clan" || a.card_name == "Weather the Storm"); });
+    };
+    heurarm::t_arm[heurarm::AA_HOLD_EARLY_LIFE] = 0;
+    REQUIRE(fuel() == 3);
+    heurarm::t_arm[heurarm::AA_HOLD_EARLY_LIFE] = 1;
+    CHECK(fuel() == 0);
+    const auto other = TurnSolver::CollectActionsForTest(s, true);
+    CHECK(std::any_of(other.begin(), other.end(), [](const Action& a) { return a.card_name == "Sol Ring"; }));
+    Permanent alchemist;
+    alchemist.card = CardDatabase::Instance().Lookup("Accomplished Alchemist")->card;
+    alchemist.card.m_number = 20;
+    alchemist.controller_index = alchemist.owner_index = 0;
+    alchemist.entered_this_turn = true;
+    s.battlefield.push_back(alchemist);
+    CHECK(fuel() == 0);
+    s.battlefield.back().entered_this_turn = false;
+    s.battlefield.back().tapped = true; // untapping it can still convert life gained this turn
+    CHECK(fuel() == 3);
+    s.battlefield.back().entered_this_turn = true;
+    s.battlefield.back().temp_haste = true;
+    CHECK(fuel() == 3);
+}
+
 TEST_CASE("resource solver: declared flashback uses the graveyard bill and physical copies")
 {
     EnsureCards();

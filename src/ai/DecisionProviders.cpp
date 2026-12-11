@@ -60121,6 +60121,32 @@ std::vector<int> HydrasProvider::CleanupDiscardCandidates(const GameState& s,
     return CleanupDiscardRankingWithOrder(s, required_pieces, shed);
 }
 
+// The current Alchemist pool spends no life and has no other payoff for life gained on an earlier turn.
+// Nourish/Feed/Weather with no tap-eligible Alchemist only consume fuel and add action subsets.
+// A tapped Alchemist remains eligible: an untap may let it use this turn's gain. Human play keeps
+// every legal cast through CollectActions' existing restriction bypass. Revisit if this pool changes.
+static bool AaHoldEarlyLifeOn()
+{
+    static const bool on = EnvOn("MTG_AA_HOLD_EARLY_LIFE"); // DEFAULT OFF; independent prototype policy
+    return heurarm::Flag(heurarm::AA_HOLD_EARLY_LIFE, on);
+}
+bool AccomplishedAlchemistProvider::RestrictsCollectedActions() const
+{ return AaHoldEarlyLifeOn() || SelesnyaLifegainProvider::RestrictsCollectedActions(); }
+bool AccomplishedAlchemistProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool pre) const
+{
+    if (!SelesnyaLifegainProvider::CollectedActionAllowed(s, a, pre)) { return false; }
+    if (!AaHoldEarlyLifeOn() || a.kind != Action::Kind::CastFromHand
+        || (a.card_name != "Nourish" && a.card_name != "Feed the Clan" && a.card_name != "Weather the Storm"))
+    { return true; }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d != nullptr && d->params.mana_per_life_gained && CanTapNow(p, s.battlefield)) { return true; }
+    }
+    return false;
+}
+
 // ---- AccomplishedAlchemistProvider::EtbChoiceCandidates -------------------------------------------
 // Utopia Sprawl's colour axis restricted to the colours the 75 can spend (G, U, W, B -- see the
 // declaration); every other ETB-choice card (Trufflesnout's mode) is the base fan unchanged.

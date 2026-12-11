@@ -4318,6 +4318,9 @@ public:
 class AccomplishedAlchemistProvider : public SelesnyaLifegainProvider
 {
 public:
+    // Default-off experiment: keep pure life gain as fuel while no Alchemist can tap this turn.
+    bool RestrictsCollectedActions() const override;
+    bool CollectedActionAllowed(const GameState& s, const Action& a, bool is_pre_combat) const override;
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. Damage reaches the opponent through combat, "
                "Ezuri's +3/+3 Elf pump, Scholar of Athreos' drain and -- the deck's kill -- Stroke of "
