@@ -1809,6 +1809,22 @@ void BuildWindowMenu(RespCtx& r, const GameState& s, const duelhook::WindowSite&
     r.y_menu->DuelResponseMenu(mc, menu);
 }
 
+static void ClearPrivatePins(GameState& s);
+
+// NON-CLAIRVOYANT WINDOWS (docs/design/duel-proc-split-plan.md "The window split under NC"): a copy of `g` whose
+// player `p`'s hidden zones are the canonical-order sample (Determinise under t_nc_canon: only WHICH cards are hidden
+// and the seed matter) and whose private plan pins are cleared -- what the other side may know of `p`.
+static GameState NcModelOf(const GameState& g, int p, std::uint64_t seed)
+{
+    GameState m = g;
+    const bool saved = t_nc_canon;
+    t_nc_canon = true;
+    Determinise(m, p, seed);
+    t_nc_canon = saved;
+    ClearPrivatePins(m);
+    return m;
+}
+
 bool GenericWindow(GameState& s, duelhook::WindowSite& site)
 {
     RespCtx* rp = t_resp;
@@ -1822,49 +1838,68 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
     BuildWindowMenu(r, s, site, own, menu);
     if (menu.empty()) { return false; }
     if (!r.wave_all.empty()) { SyncWaveProjections(s, r); }   // WP10b: exact Wave counters for the closures below
-    // X's answers to each option, asked on X's state with that option cast.
-    std::vector<std::vector<Option>> answers(menu.size());
-    if (r.x_menu != nullptr)
+    // X's answers to each option, asked on `base` (X's state) with that option cast.
+    auto build_answers = [&](const GameState& base, std::vector<std::vector<Option>>& answers)
     {
+        answers.assign(menu.size(), {});
+        if (r.x_menu != nullptr)
+        {
+            for (std::size_t y = 0; y < menu.size(); ++y)
+            {
+                if (!menu[y].answerable) { continue; }
+                GameState cast = base;
+                if (menu[y].pay_active) { menu[y].pay_active(cast); }
+                duelresp::CounterCtx cc;
+                cc.window = site.window;
+                cc.active = &cast;
+                cc.answering = &menu[y];
+                cc.site = &site;
+                // WP10d: Y's mana left after this option (a tax counter of X's is offered only when Y cannot pay it).
+                const Option* yo = &menu[y];
+                const GameState* X0 = &base;
+                const GameState* own0 = &own;
+                cc.responder = &own;
+                cc.payer_can_pay = [yo, X0, own0](int n)
+                {
+                    GameState o = *own0;
+                    if (yo->pay) { yo->pay(o); }
+                    return opresp::CanPayGeneric(*X0, o, n);
+                };
+                r.x_menu->DuelCounterMenu(cc, answers[y]);
+            }
+        }
+        // WP10d: Y's TAX COUNTER on X's spell ("unless its controller pays {N}"): X may pay. A searched answer like any
+        // other (pass = X does not pay, and the spell is countered); offered only when X can pay it now, after Y's cost.
         for (std::size_t y = 0; y < menu.size(); ++y)
         {
-            if (!menu[y].answerable) { continue; }
-            GameState cast = s;
+            if (menu[y].tax <= 0 || !menu[y].answerable) { continue; }
+            GameState cast = base;
             if (menu[y].pay_active) { menu[y].pay_active(cast); }
-            duelresp::CounterCtx cc;
-            cc.window = site.window;
-            cc.active = &cast;
-            cc.answering = &menu[y];
-            cc.site = &site;
-            // WP10d: Y's mana left after this option (a tax counter of X's is offered only when Y cannot pay it).
-            const Option* yo = &menu[y];
-            const GameState* X0 = &s;
-            const GameState* own0 = &own;
-            cc.responder = &own;
-            cc.payer_can_pay = [yo, X0, own0](int n)
-            {
-                GameState o = *own0;
-                if (yo->pay) { yo->pay(o); }
-                return opresp::CanPayGeneric(*X0, o, n);
-            };
-            r.x_menu->DuelCounterMenu(cc, answers[y]);
+            if (!opresp::CanPayGenericActive(cast, menu[y].tax)) { continue; }
+            Option pay;
+            pay.label = "pay {" + std::to_string(menu[y].tax) + "}";
+            const int n = menu[y].tax;
+            pay.pay_active = [n](GameState& g) { (void)opresp::PayGenericActive(g, n); };
+            pay.counters_answered = true;   // the counter does nothing; Y's cost (the sacrifice) stands
+            answers[y].push_back(std::move(pay));
         }
-    }
-    // WP10d: Y's TAX COUNTER on X's spell ("unless its controller pays {N}"): X may pay. A searched answer like any
-    // other (pass = X does not pay, and the spell is countered); offered only when X can pay it now, after Y's cost.
-    for (std::size_t y = 0; y < menu.size(); ++y)
+    };
+    std::vector<std::vector<Option>> answers;   // X's REAL answers (X's real hand)
+    build_answers(s, answers);
+    // NC, the RESPONDER's side (SideConfig::nc of Y): Y's choice is searched on Y's MODEL of X -- X's hidden zones a
+    // canonical-order sample, X's plan pins cleared -- with the answers X could give from that sampled hand. Y never
+    // reads X's real hand: the real answers are searched afterwards, as X's own decision, for the option Y fixed.
+    const bool y_blind = r.y_cfg != nullptr && r.y_cfg->nc;
+    const bool x_blind = r.x_cfg != nullptr && r.x_cfg->nc;
+    GameState xd;
+    std::vector<std::vector<Option>> model_answers;
+    if (y_blind)
     {
-        if (menu[y].tax <= 0 || !menu[y].answerable) { continue; }
-        GameState cast = s;
-        if (menu[y].pay_active) { menu[y].pay_active(cast); }
-        if (!opresp::CanPayGenericActive(cast, menu[y].tax)) { continue; }
-        Option pay;
-        pay.label = "pay {" + std::to_string(menu[y].tax) + "}";
-        const int n = menu[y].tax;
-        pay.pay_active = [n](GameState& g) { (void)opresp::PayGenericActive(g, n); };
-        pay.counters_answered = true;   // the counter does nothing; Y's cost (the sacrifice) stands
-        answers[y].push_back(std::move(pay));
+        xd = NcModelOf(s, s.active_player_index,
+                       FovSeed(r, s, 8 + static_cast<int>(site.window), static_cast<std::uint64_t>(r.gw_windows)) ^ 0x4E43584Dull);
+        build_answers(xd, model_answers);
     }
+    const std::vector<std::vector<Option>>* cur = &answers;   // the answer list apply_pair reads
     auto dest_of = [](Option::Counter c) { return c == Option::Counter::Graveyard ? 0 : (c == Option::Counter::Hand ? 1 : 2); };
     // WP10e: the spell's permanent targets by card number (Option::remap_spell_targets re-finds them after an option that
     // moved other permanents); `remap_now` carries the applied option's flag from apply_pair to the continuation.
@@ -1924,7 +1959,7 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
         bool y_countered = false;
         if (x > 0)
         {
-            const Option& xo = answers[static_cast<std::size_t>(y - 1)][static_cast<std::size_t>(x - 1)];
+            const Option& xo = (*cur)[static_cast<std::size_t>(y - 1)][static_cast<std::size_t>(x - 1)];
             if (xo.pay_active) { xo.pay_active(g); }
             if (xo.resolve) { xo.resolve(g); }
             y_countered = xo.counters_answered;
@@ -1984,17 +2019,99 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
         return FovResumeAfter(g);
     };
     int leaves = 1;
-    for (std::size_t y = 0; y < menu.size(); ++y) { leaves += 1 + static_cast<int>(answers[y].size()); }
+    {
+        // The window's forecast price (FovForecastMs) counts the leaves Y's search scores: under NC those of Y's model
+        // of X, so X's real answers (its hand) do not reach Y's budget split either.
+        const std::vector<std::vector<Option>>& la = y_blind ? model_answers : answers;
+        for (std::size_t y = 0; y < menu.size(); ++y) { leaves += 1 + static_cast<int>(la[y].size()); }
+    }
     const FovCpuMark m(r);
     r.win_seed = FovSeed(r, s, 8 + static_cast<int>(site.window), static_cast<std::uint64_t>(r.gw_windows));
     r.fc_n = leaves;
     r.resolve_stack_first = site.window == duelhook::Window::AfterCast || site.window == duelhook::Window::EtbTrigger;
     const FovScorer scorer = ScorerFor(r);
     RespSearchResult res;
+    // X's ANSWER to the option `hy` Y fixed: SearchResponse over that one option and X's REAL answers (pass first), with
+    // pass scored below every leaf so the answer is the one returned. X's own decision: it reads X's real hand. NC, the
+    // ACTIVE side's (SideConfig::nc of X): the scorer's copy of Y is Y's hidden zones sampled (X does not know Y's hand).
+    auto answer_search = [&](int hy) -> RespSearchResult
+    {
+        cur = &answers;
+        std::shared_ptr<const GameState> y_real = r.y_st;
+        if (x_blind && r.y_st)
+        {
+            r.y_st = std::make_shared<const GameState>(NcModelOf(*r.y_st, 0, r.win_seed ^ 0x4E43594Dull));
+        }
+        const RespSearchResult ax = SearchResponse(
+            s, 1, [&](int) { return static_cast<int>(answers[static_cast<std::size_t>(hy - 1)].size()); },
+            [&](GameState& probe, int y, int x, int)
+            {
+                r.probe_added_perms.clear();   // WP10c (cand11): as the searched path below
+                return cont(probe, apply_pair(probe, y == 0 ? 0 : hy, x, &r.probe_added_perms));
+            },
+            [&](GameState& probe, int resume, int y, int x, int det)
+            {
+                if (y == 0) { FovScore worst; worst.outcome = -1; return worst; }
+                r.probe_owner_ops.clear();
+                r.probe_after = duelhook::AfterResolve{};
+                const Option& yo = menu[static_cast<std::size_t>(hy - 1)];
+                if (yo.pay) { r.probe_owner_ops.push_back(yo.pay); }
+                // WP10e (cand11): an EtbTrigger option's after-resolve part, as the searched path below.
+                if (yo.after_resolve && site.spell != nullptr && site.window == duelhook::Window::EtbTrigger)
+                { r.probe_after = duelhook::AfterResolve{ site.spell->source.m_number, yo.after_resolve }; }
+                if (x > 0)
+                {
+                    const Option& xo = answers[static_cast<std::size_t>(hy - 1)][static_cast<std::size_t>(x - 1)];
+                    if (xo.pay) { r.probe_owner_ops.push_back(xo.pay); }
+                }
+                const FovScore f = scorer(probe, resume, /*cast=*/false, det);
+                r.probe_owner_ops.clear();
+                r.probe_after = duelhook::AfterResolve{};
+                return f;
+            },
+            r.win_seed, /*race_ties=*/false, FovK(r));
+        r.y_st = y_real;
+        return ax;
+    };
+    // The JOINT search (Y's options x the answers in `ans`) on the active state `base` (Y's choice).
+    auto joint_search = [&](const GameState& base, const std::vector<std::vector<Option>>& ans) -> RespSearchResult
+    {
+        cur = &ans;
+        return SearchResponse(
+            base, static_cast<int>(menu.size()),
+            [&](int y) { return static_cast<int>(ans[static_cast<std::size_t>(y - 1)].size()); },
+            [&](GameState& probe, int y, int x, int)
+            {
+                r.probe_added_perms.clear();
+                return cont(probe, apply_pair(probe, y, x, &r.probe_added_perms));
+            },
+            [&](GameState& probe, int resume, int y, int x, int det)
+            {
+                r.probe_owner_ops.clear();
+                r.probe_after = duelhook::AfterResolve{};
+                if (y > 0)
+                {
+                    const Option& yo = menu[static_cast<std::size_t>(y - 1)];
+                    if (yo.pay) { r.probe_owner_ops.push_back(yo.pay); }
+                    if (yo.after_resolve && site.spell != nullptr && site.window == duelhook::Window::EtbTrigger)
+                    { r.probe_after = duelhook::AfterResolve{ site.spell->source.m_number, yo.after_resolve }; }
+                    if (x > 0)
+                    {
+                        const Option& xo = ans[static_cast<std::size_t>(y - 1)][static_cast<std::size_t>(x - 1)];
+                        if (xo.pay) { r.probe_owner_ops.push_back(xo.pay); }
+                    }
+                }
+                const FovScore f = scorer(probe, resume, /*cast=*/false, det);
+                r.probe_owner_ops.clear();
+                r.probe_after = duelhook::AfterResolve{};
+                return f;
+            },
+            r.win_seed, RaceTies(r), FovK(r),
+            [&menu](int y) { return y > 0 && menu[static_cast<std::size_t>(y - 1)].wins_ties; });
+    };
     if (HumanSide* const human = HumanResponder(&r))
     {
-        // The human picks its own option; the ACTIVE side's answer to it is still searched (the engine's decision):
-        // SearchResponse over that one option, with pass scored below every leaf so the answer is the one returned.
+        // The human picks its own option; the ACTIVE side's answer to it is still searched (the engine's decision).
         HumanAsk a;
         a.type = "duel_window";
         a.active = &s;
@@ -2005,70 +2122,26 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
         res.y = human->Ask(a);
         if (res.y > 0 && !answers[static_cast<std::size_t>(res.y - 1)].empty())
         {
-            const int hy = res.y;
-            const RespSearchResult ax = SearchResponse(
-                s, 1, [&](int) { return static_cast<int>(answers[static_cast<std::size_t>(hy - 1)].size()); },
-                [&](GameState& probe, int y, int x, int)
-                {
-                    r.probe_added_perms.clear();   // WP10c (cand11): as the searched path below
-                    return cont(probe, apply_pair(probe, y == 0 ? 0 : hy, x, &r.probe_added_perms));
-                },
-                [&](GameState& probe, int resume, int y, int x, int det)
-                {
-                    if (y == 0) { FovScore worst; worst.outcome = -1; return worst; }
-                    r.probe_owner_ops.clear();
-                    r.probe_after = duelhook::AfterResolve{};
-                    const Option& yo = menu[static_cast<std::size_t>(hy - 1)];
-                    if (yo.pay) { r.probe_owner_ops.push_back(yo.pay); }
-                    // WP10e (cand11): an EtbTrigger option's after-resolve part, as the searched path below.
-                    if (yo.after_resolve && site.spell != nullptr && site.window == duelhook::Window::EtbTrigger)
-                    { r.probe_after = duelhook::AfterResolve{ site.spell->source.m_number, yo.after_resolve }; }
-                    if (x > 0)
-                    {
-                        const Option& xo = answers[static_cast<std::size_t>(hy - 1)][static_cast<std::size_t>(x - 1)];
-                        if (xo.pay) { r.probe_owner_ops.push_back(xo.pay); }
-                    }
-                    const FovScore f = scorer(probe, resume, /*cast=*/false, det);
-                    r.probe_owner_ops.clear();
-                    r.probe_after = duelhook::AfterResolve{};
-                    return f;
-                },
-                r.win_seed, /*race_ties=*/false, FovK(r));
+            const RespSearchResult ax = answer_search(res.y);
             res.x = ax.x;
             res.scored = ax.scored;
         }
     }
-    else res = SearchResponse(
-        s, static_cast<int>(menu.size()),
-        [&](int y) { return static_cast<int>(answers[static_cast<std::size_t>(y - 1)].size()); },
-        [&](GameState& probe, int y, int x, int)
+    else if (y_blind)
+    {
+        // Stage 1: Y's choice on its model of X (the model's answer is Y's belief, discarded). Stage 2: X's real answer.
+        res = joint_search(xd, model_answers);
+        res.x = 0;
+        if (res.y > 0 && !answers[static_cast<std::size_t>(res.y - 1)].empty())
         {
-            r.probe_added_perms.clear();
-            return cont(probe, apply_pair(probe, y, x, &r.probe_added_perms));
-        },
-        [&](GameState& probe, int resume, int y, int x, int det)
-        {
-            r.probe_owner_ops.clear();
-            r.probe_after = duelhook::AfterResolve{};
-            if (y > 0)
-            {
-                const Option& yo = menu[static_cast<std::size_t>(y - 1)];
-                if (yo.pay) { r.probe_owner_ops.push_back(yo.pay); }
-                if (yo.after_resolve && site.spell != nullptr && site.window == duelhook::Window::EtbTrigger)
-                { r.probe_after = duelhook::AfterResolve{ site.spell->source.m_number, yo.after_resolve }; }
-                if (x > 0)
-                {
-                    const Option& xo = answers[static_cast<std::size_t>(y - 1)][static_cast<std::size_t>(x - 1)];
-                    if (xo.pay) { r.probe_owner_ops.push_back(xo.pay); }
-                }
-            }
-            const FovScore f = scorer(probe, resume, /*cast=*/false, det);
-            r.probe_owner_ops.clear();
-            r.probe_after = duelhook::AfterResolve{};
-            return f;
-        },
-        r.win_seed, RaceTies(r), FovK(r),
-        [&menu](int y) { return y > 0 && menu[static_cast<std::size_t>(y - 1)].wins_ties; });
+            r.fc_n = 2 + static_cast<int>(answers[static_cast<std::size_t>(res.y - 1)].size());   // X's decision's leaves
+            const RespSearchResult ax = answer_search(res.y);
+            res.x = ax.x;
+            res.scored += ax.scored;
+        }
+    }
+    else res = joint_search(s, answers);
+    cur = &answers;
     r.resolve_stack_first = false;
     r.probe_added_perms.clear();
     ++r.gw_windows;
