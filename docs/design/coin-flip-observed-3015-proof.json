@@ -102,5 +102,27 @@
     "verified_promoted": false,
     "global_bp_closure_promoted": false
   },
-  "limits": "One selected diagnostic game, not an aggregate quality estimate. A redundant game-end terminal recheck occurs after boundary bookkeeping and is being removed before final-source validation."
+  "limits": "One selected diagnostic game, not an aggregate quality estimate. Final source checks the terminal only at the owned main boundary; it declines terminals beyond the last captured main exit. Phase verified bits and global BP closure remain false.",
+  "v5": {
+    "source_commit": "c07ee8cca7560c46fc83f3d84a890af285f76f4c",
+    "binary_sha256": "e6520ea0e6f6a0602625637ba8e8ace60a1390165c592b26a9c40c7000a60b51",
+    "result": {
+      "turn": 4,
+      "winner": "player",
+      "digest": "036c939d3305a6b4"
+    },
+    "phase_completion_matches": 5,
+    "native_deferred3_node_matches": 1,
+    "terminal_checks": 1,
+    "terminal_equal": true,
+    "game_end_retains_receipt": true,
+    "full_tests": {
+      "cases": 4792,
+      "assertions": 3854756
+    },
+    "targeted_tests": {
+      "cases": 171,
+      "assertions": 2706172
+    }
+  }
 }
