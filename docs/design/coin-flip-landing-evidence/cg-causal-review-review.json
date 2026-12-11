@@ -1,0 +1,469 @@
+{
+  "status": "NO CASES CAUSALLY CLOSED; no blanket Creature Giving acceptance",
+  "scope": "Archive of completed old-trace causal review and source-only patch review. No new engine run or build.",
+  "created_utc": "2026-12-11T18:21:34.467466+00:00",
+  "owner": "/root/cg_causal_review; root is designated backup and sole integrator",
+  "source_revisions": {
+    "old_exact_finite": {
+      "worktree": ".claude/worktrees/origin-base",
+      "head": "25c36677aaf42735254dce1996b73c4e6e7b53db",
+      "src_tree": "65e5928f85604f7b8117173f2295d62e1fe25bd8"
+    },
+    "current_finite_and_higher_budget_evidence": {
+      "worktree": ".claude/worktrees/coin-soulfire-final",
+      "head": "350a4e24514de4c30d13e1e4a8c2c1cd5e99b456",
+      "src_tree": "24a50160031bf80ac78a1d76aec496159cbafc8e"
+    },
+    "latest_root_patch_unbuilt": {
+      "worktree": ".claude/worktrees/coin-doth-final",
+      "head": "c477c195a06ccb8942b4db63e804d8f1bf25afdc",
+      "src_tree": "2bbdcde56f140fc16cb06d7c133ebd43623d2ee8"
+    }
+  },
+  "evidence_directory": "build/scratch/codex-coin/cg-old-finite-causal-probe-25c",
+  "signature_comparisons": 102338,
+  "free_spirit_identity_warning": "INFERRED, not directly logged intermediate upkeep boards: reconstructed from the preceding snapshot next token number plus the old per-Orchard turn-start spawning loop.",
+  "counts": {
+    "cases": 12,
+    "causally_closed": 0,
+    "timing_cost_candidates": 5,
+    "open_legal_reconstructions": 7
+  },
+  "global_findings": [
+    "Every old Defense pilot line already has at least three opposing creatures at the preceding main 2.",
+    "No old pilot line combines Varchild with Defense. The beginning-upkeep eligibility bug is real but does not directly explain these 12 old wins.",
+    "All Orchard copies in the Defense rows are tapped at the preceding main 2, so last-priority tapping cannot supply an additional Spirit before that upkeep.",
+    "Counts exclude isLand:true permanents, including the explicitly listed real Plains.",
+    "Arithmetic and proposed legal lines require current-engine reconstruction before any entire observed delta is accepted."
+  ],
+  "cases": [
+    {
+      "key": "creature_giving2hg_smoke_d5_s1001",
+      "game_index": 2,
+      "seed": 1003,
+      "old_win_turn": 6,
+      "current_finite_win_turn": 7,
+      "current_higher_budget_win_turns": {
+        "4": 8,
+        "16": 7
+      },
+      "old_physical_digest": "afd5dff3cc939eff",
+      "current_physical_digest": "f69e2336603e8b26",
+      "defense_source_number": null,
+      "wurm_source_numbers": [
+        33
+      ],
+      "preceding_main2_creature_count": 15,
+      "preceding_main2_land_count": 8,
+      "orchard_source_numbers": [
+        26,
+        27,
+        24
+      ],
+      "final_free_spirit_numbers_INFERRED": [
+        1009,
+        1010,
+        1011
+      ],
+      "real_plains_numbers_excluded": [],
+      "verdict": "open_legal_reconstruction",
+      "causally_closed": false,
+      "reason": "No Defense: hard-cast Wurm 33 at T6. Its payment can tap Orchards 26/27/24 and create the three Spirits before the Wurm enters; old T6 lethal remains plausible.",
+      "trace": "build/scratch/codex-coin/cg-old-finite-causal-probe-25c/traces/old_finite_creature_giving2hg_smoke_d5_s1001_gi2_gi2.json",
+      "trace_sha256": "64657077d6d40801301b9c6b84fd915b9d716c1e302e1dd4373df10a717fce97"
+    },
+    {
+      "key": "creature_giving2hg_smoke_d5_s1001",
+      "game_index": 3,
+      "seed": 1004,
+      "old_win_turn": 4,
+      "current_finite_win_turn": 5,
+      "current_higher_budget_win_turns": {
+        "4": 5,
+        "16": 5
+      },
+      "old_physical_digest": "4bee2c0ecb8525e7",
+      "current_physical_digest": "33d1863792231a88",
+      "defense_source_number": 14,
+      "wurm_source_numbers": [
+        35,
+        33
+      ],
+      "preceding_main2_creature_count": 6,
+      "preceding_main2_land_count": 4,
+      "orchard_source_numbers": [
+        27,
+        24
+      ],
+      "final_free_spirit_numbers_INFERRED": [
+        1003,
+        1004
+      ],
+      "real_plains_numbers_excluded": [],
+      "verdict": "timing_cost_candidate",
+      "causally_closed": false,
+      "reason": "Removing two final pre-sweep Spirits changes post-upkeep opponent life from -2 to 6. Defense still triggers legally. This explains lost lethal on the observed prefix, not the entire current slowdown.",
+      "trace": "build/scratch/codex-coin/cg-old-finite-causal-probe-25c/traces/old_finite_creature_giving2hg_smoke_d5_s1001_gi3_gi3.json",
+      "trace_sha256": "1ea13d907e150a1092d9af7799d79f144da31ccfdcc8111cdccc6d7f0adced7a"
+    },
+    {
+      "key": "creature_giving2hg_smoke_d5_s1001",
+      "game_index": 4,
+      "seed": 1005,
+      "old_win_turn": 4,
+      "current_finite_win_turn": 6,
+      "current_higher_budget_win_turns": {
+        "4": 5,
+        "16": 5
+      },
+      "old_physical_digest": "5c8889e33e1f543f",
+      "current_physical_digest": "e37e93fecbfb0eee",
+      "defense_source_number": 16,
+      "wurm_source_numbers": [
+        33,
+        35
+      ],
+      "preceding_main2_creature_count": 6,
+      "preceding_main2_land_count": 6,
+      "orchard_source_numbers": [
+        27,
+        24
+      ],
+      "final_free_spirit_numbers_INFERRED": [
+        1005,
+        1006
+      ],
+      "real_plains_numbers_excluded": [],
+      "verdict": "timing_cost_candidate",
+      "causally_closed": false,
+      "reason": "Removing two final pre-sweep Spirits changes post-upkeep opponent life from -2 to 6. Defense still triggers legally. Current finite 6 versus higher-budget 5 also needs attribution.",
+      "trace": "build/scratch/codex-coin/cg-old-finite-causal-probe-25c/traces/old_finite_creature_giving2hg_smoke_d5_s1001_gi4_gi4.json",
+      "trace_sha256": "2cc50a5b4d2012393a0f28f45f31fff044c5d725afdb2645a75691213706ce3b"
+    },
+    {
+      "key": "creature_giving2hg_smoke_d5_s1001",
+      "game_index": 6,
+      "seed": 1007,
+      "old_win_turn": 4,
+      "current_finite_win_turn": 5,
+      "current_higher_budget_win_turns": {
+        "4": 6,
+        "16": 7
+      },
+      "old_physical_digest": "db28f648f7689028",
+      "current_physical_digest": "c76ee476bf2c09d2",
+      "defense_source_number": 13,
+      "wurm_source_numbers": [
+        35,
+        33
+      ],
+      "preceding_main2_creature_count": 7,
+      "preceding_main2_land_count": 5,
+      "orchard_source_numbers": [
+        25,
+        26
+      ],
+      "final_free_spirit_numbers_INFERRED": [
+        1006,
+        1007
+      ],
+      "real_plains_numbers_excluded": [],
+      "verdict": "open_legal_reconstruction",
+      "causally_closed": false,
+      "reason": "Removing both final pre-sweep Spirits changes post-upkeep life from -9 to -1. The same double-Wurm T4 sweep remains arithmetically lethal; requires legal reconstruction.",
+      "trace": "build/scratch/codex-coin/cg-old-finite-causal-probe-25c/traces/old_finite_creature_giving2hg_smoke_d5_s1001_gi6_gi6.json",
+      "trace_sha256": "ff3429f6569091dea971be1703ad6d176e0230dabf4a614dbc6f8b1fdd4d7a4b"
+    },
+    {
+      "key": "creature_giving2hg_smoke_d5_s1001",
+      "game_index": 7,
+      "seed": 1008,
+      "old_win_turn": 5,
+      "current_finite_win_turn": 6,
+      "current_higher_budget_win_turns": {
+        "4": 8,
+        "16": 8
+      },
+      "old_physical_digest": "c51ccd9eb69e7424",
+      "current_physical_digest": "24ff6b8626f3b4a0",
+      "defense_source_number": null,
+      "wurm_source_numbers": [],
+      "preceding_main2_creature_count": 19,
+      "preceding_main2_land_count": 6,
+      "orchard_source_numbers": [
+        24,
+        26,
+        27,
+        25
+      ],
+      "final_free_spirit_numbers_INFERRED": [
+        1018,
+        1019,
+        1020,
+        1021
+      ],
+      "real_plains_numbers_excluded": [
+        100037,
+        100039,
+        100028
+      ],
+      "verdict": "open_legal_reconstruction",
+      "causally_closed": false,
+      "reason": "No Defense or Wurm. Suture Priest 45 is present at T5. Tapping all four Orchards in T5 main restores the four missing drain points; the observed combat deals 11 and can remain lethal. Earlier tap ordering also needs faithful reconstruction.",
+      "trace": "build/scratch/codex-coin/cg-old-finite-causal-probe-25c/traces/old_finite_creature_giving2hg_smoke_d5_s1001_gi7_gi7.json",
+      "trace_sha256": "6cd5d12bf00d456bb3a65e32fc6b4afd2ec96ebe3817a00fd805054bd31b36b8"
+    },
+    {
+      "key": "creature_giving2hg_smoke_d5_s1001",
+      "game_index": 8,
+      "seed": 1009,
+      "old_win_turn": 4,
+      "current_finite_win_turn": 5,
+      "current_higher_budget_win_turns": {
+        "4": 5,
+        "16": 5
+      },
+      "old_physical_digest": "251667b9d2cca187",
+      "current_physical_digest": "071bd8801ee49f48",
+      "defense_source_number": 16,
+      "wurm_source_numbers": [
+        33
+      ],
+      "preceding_main2_creature_count": 5,
+      "preceding_main2_land_count": 5,
+      "orchard_source_numbers": [
+        25
+      ],
+      "final_free_spirit_numbers_INFERRED": [
+        1003
+      ],
+      "real_plains_numbers_excluded": [
+        100048
+      ],
+      "verdict": "timing_cost_candidate",
+      "causally_closed": false,
+      "reason": "Defense puts Phantasm 30 and Wurm 33. Missing Spirit costs one Priest drain plus two Wurm damage. Cast Priest 44 with Birds/Tomb and tap Orchard 25 after it enters: two-Priest drain still leaves opponent at 1 after the observed combat. This is a fixed-prefix timing-cost candidate.",
+      "trace": "build/scratch/codex-coin/cg-old-finite-causal-probe-25c/traces/old_finite_creature_giving2hg_smoke_d5_s1001_gi8_gi8.json",
+      "trace_sha256": "89623ed2ad9241c9bf86d2b6f767d68a02e099eca36f548cefbfd571a09f4e6b"
+    },
+    {
+      "key": "creature_giving2hg_smoke_d5_s1001",
+      "game_index": 13,
+      "seed": 1014,
+      "old_win_turn": 4,
+      "current_finite_win_turn": 6,
+      "current_higher_budget_win_turns": {
+        "4": 5,
+        "16": 5
+      },
+      "old_physical_digest": "ece86a4ea4515bd1",
+      "current_physical_digest": "6d3357cf63ee677d",
+      "defense_source_number": 13,
+      "wurm_source_numbers": [
+        34,
+        33
+      ],
+      "preceding_main2_creature_count": 9,
+      "preceding_main2_land_count": 4,
+      "orchard_source_numbers": [
+        24,
+        27,
+        26
+      ],
+      "final_free_spirit_numbers_INFERRED": [
+        1006,
+        1007,
+        1008
+      ],
+      "real_plains_numbers_excluded": [],
+      "verdict": "open_legal_reconstruction",
+      "causally_closed": false,
+      "reason": "Removing three final pre-sweep Spirits changes post-upkeep life from -18 to -6. The same double-Wurm T4 sweep remains arithmetically lethal; requires legal reconstruction.",
+      "trace": "build/scratch/codex-coin/cg-old-finite-causal-probe-25c/traces/old_finite_creature_giving2hg_smoke_d5_s1001_gi13_gi13.json",
+      "trace_sha256": "45b835649b5da50655048556fa936e7cdbef84103a6c9d785b7fdc8738a1c69d"
+    },
+    {
+      "key": "creature_giving2hg_smoke_d5_s1001",
+      "game_index": 18,
+      "seed": 1019,
+      "old_win_turn": 4,
+      "current_finite_win_turn": 5,
+      "current_higher_budget_win_turns": {
+        "4": 5,
+        "16": 5
+      },
+      "old_physical_digest": "813036ef78d5cb45",
+      "current_physical_digest": "c769ade2133f1e5d",
+      "defense_source_number": 16,
+      "wurm_source_numbers": [
+        35,
+        34
+      ],
+      "preceding_main2_creature_count": 6,
+      "preceding_main2_land_count": 4,
+      "orchard_source_numbers": [
+        27,
+        26
+      ],
+      "final_free_spirit_numbers_INFERRED": [
+        1004,
+        1005
+      ],
+      "real_plains_numbers_excluded": [],
+      "verdict": "timing_cost_candidate",
+      "causally_closed": false,
+      "reason": "Removing two final pre-sweep Spirits changes post-upkeep life from 0 to 8. Existing Essence Warden combat cannot recover lethal. This explains lost lethal on the observed prefix, not the entire current slowdown.",
+      "trace": "build/scratch/codex-coin/cg-old-finite-causal-probe-25c/traces/old_finite_creature_giving2hg_smoke_d5_s1001_gi18_gi18.json",
+      "trace_sha256": "1d586e05a53a19a36a52052de101b0a95063d745950a652305ce74e343ca3c4c"
+    },
+    {
+      "key": "creature_giving2hg_smoke_d5_s1001",
+      "game_index": 24,
+      "seed": 1025,
+      "old_win_turn": 4,
+      "current_finite_win_turn": 5,
+      "current_higher_budget_win_turns": {
+        "4": 5,
+        "16": 5
+      },
+      "old_physical_digest": "559a223d188b3198",
+      "current_physical_digest": "f900b83c9d199772",
+      "defense_source_number": 13,
+      "wurm_source_numbers": [
+        35
+      ],
+      "preceding_main2_creature_count": 4,
+      "preceding_main2_land_count": 4,
+      "orchard_source_numbers": [
+        24
+      ],
+      "final_free_spirit_numbers_INFERRED": [
+        1003
+      ],
+      "real_plains_numbers_excluded": [
+        100023
+      ],
+      "verdict": "open_legal_reconstruction",
+      "causally_closed": false,
+      "reason": "Defense puts Phantasm 29 and Wurm 35. Proposed T4 repair: cast Priest 46 first using Birds 5 for white and another source for generic; then cast Soul Warden 41 using Orchard 24. Its Spirit drains through both Priests. The two existing attackers then deal two; proposed final life 0. Reordering is required because there are not two non-Orchard white sources.",
+      "trace": "build/scratch/codex-coin/cg-old-finite-causal-probe-25c/traces/old_finite_creature_giving2hg_smoke_d5_s1001_gi24_gi24.json",
+      "trace_sha256": "1bc82cfe198712027c7cfc3d53259a378dc20f5fec4f3fdb2faed05a6db5235d"
+    },
+    {
+      "key": "creature_giving2hg_smoke_d5_s1001",
+      "game_index": 35,
+      "seed": 1036,
+      "old_win_turn": 4,
+      "current_finite_win_turn": 5,
+      "current_higher_budget_win_turns": {
+        "4": 5,
+        "16": 5
+      },
+      "old_physical_digest": "dfde8b49a24439e8",
+      "current_physical_digest": "22148a07a54faf9c",
+      "defense_source_number": 14,
+      "wurm_source_numbers": [
+        33,
+        35
+      ],
+      "preceding_main2_creature_count": 5,
+      "preceding_main2_land_count": 4,
+      "orchard_source_numbers": [
+        27,
+        26
+      ],
+      "final_free_spirit_numbers_INFERRED": [
+        1004,
+        1005
+      ],
+      "real_plains_numbers_excluded": [],
+      "verdict": "timing_cost_candidate",
+      "causally_closed": false,
+      "reason": "Removing two final pre-sweep Spirits changes post-upkeep life from -1 to 7. Existing combat does not recover lethal. This explains lost lethal on the observed prefix, not the entire current slowdown.",
+      "trace": "build/scratch/codex-coin/cg-old-finite-causal-probe-25c/traces/old_finite_creature_giving2hg_smoke_d5_s1001_gi35_gi35.json",
+      "trace_sha256": "161ec925f4c4d0c77681bfef7961413689b3c378879b320d74778c7b5eb9c861"
+    },
+    {
+      "key": "creature_giving2hg_smoke_d5_s1001",
+      "game_index": 43,
+      "seed": 1044,
+      "old_win_turn": 5,
+      "current_finite_win_turn": 6,
+      "current_higher_budget_win_turns": {
+        "4": 6,
+        "16": 6
+      },
+      "old_physical_digest": "ce2219e62926754b",
+      "current_physical_digest": "c7ae1a9d316fc291",
+      "defense_source_number": 16,
+      "wurm_source_numbers": [
+        35,
+        33
+      ],
+      "preceding_main2_creature_count": 12,
+      "preceding_main2_land_count": 5,
+      "orchard_source_numbers": [
+        25,
+        26
+      ],
+      "final_free_spirit_numbers_INFERRED": [
+        1009,
+        1010
+      ],
+      "real_plains_numbers_excluded": [
+        100012
+      ],
+      "verdict": "open_legal_reconstruction",
+      "causally_closed": false,
+      "reason": "Removing two final pre-sweep Spirits changes post-upkeep life from -33 to -25. The same double-Wurm T5 sweep remains arithmetically lethal; requires legal reconstruction.",
+      "trace": "build/scratch/codex-coin/cg-old-finite-causal-probe-25c/traces/old_finite_creature_giving2hg_smoke_d5_s1001_gi43_gi43.json",
+      "trace_sha256": "6a4a263d430a30908df41ed29db171399b29ae8a85816f7b7ccd2b2f41caed80"
+    },
+    {
+      "key": "creature_giving2hg_smoke_d5_s1001",
+      "game_index": 44,
+      "seed": 1045,
+      "old_win_turn": 4,
+      "current_finite_win_turn": 6,
+      "current_higher_budget_win_turns": {
+        "4": 6,
+        "16": 7
+      },
+      "old_physical_digest": "1243a050d931e237",
+      "current_physical_digest": "4230333c4ec4d1aa",
+      "defense_source_number": 15,
+      "wurm_source_numbers": [
+        34,
+        35
+      ],
+      "preceding_main2_creature_count": 9,
+      "preceding_main2_land_count": 6,
+      "orchard_source_numbers": [
+        24
+      ],
+      "final_free_spirit_numbers_INFERRED": [
+        1008
+      ],
+      "real_plains_numbers_excluded": [],
+      "verdict": "open_legal_reconstruction",
+      "causally_closed": false,
+      "reason": "Removing one final pre-sweep Spirit changes post-upkeep life from -15 to -11. The same double-Wurm T4 sweep remains arithmetically lethal; requires legal reconstruction.",
+      "trace": "build/scratch/codex-coin/cg-old-finite-causal-probe-25c/traces/old_finite_creature_giving2hg_smoke_d5_s1001_gi44_gi44.json",
+      "trace_sha256": "405fbcdf0325957bf3dced9a16b3761c9536c81ddbca085098c0b22dddbb9b81"
+    }
+  ],
+  "patch_review": {
+    "latest_root_pending_pin_fix_observed": true,
+    "direct_simulation_key_for_test_observed": true,
+    "build_or_tests_reviewed": false,
+    "findings": [
+      "Root fixed the canonical sim-key source-identity gap by folding marked permanent physical number.",
+      "Root fixed the retained pending choice pin gap by folding scripted_doth_put inside the pending queue block in BuildSimKeyBase.",
+      "SimulationKeyForTest directly exposes BuildSimKey; a dedup-key-only test would mask the missing base pin fold.",
+      "True beginning-upkeep snapshot placement, authoritative empty queue, resume/copy transport, stable cursor ordinals, and departed-source/no-if-you-do behavior were reviewed as correct in the proposal.",
+      "Copy-token helpers construct a fresh Permanent and copy Card only; the pending source marker is not copied to the new object.",
+      "GameState/Permanent defaulted equality includes new fields, and dominance rejects transient queues/markers.",
+      "Actual sizeof checks and targeted runtime tests remain build-stage evidence owned by root."
+    ]
+  }
+}

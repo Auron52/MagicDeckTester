@@ -1,0 +1,673 @@
+{
+  "status": "COMPLETED finite table review; not a historical runtime-environment certificate or GT acceptance",
+  "source_tree": "24a50160031bf80ac78a1d76aec496159cbafc8e",
+  "checkout": "/workspaces/MagicDeckTester/.claude/worktrees/coin-soulfire-final",
+  "original_scanner": {
+    "path": "scanner-original.sh",
+    "sha256": "11b6233f2c26efc5bdc9c951243fb588c015524308490dde9a3873283ea6a019",
+    "bytes": 2674,
+    "pid": 2588922,
+    "exit_code": 0,
+    "seconds": 348.99,
+    "last_observed_peak_rss_kb": 91372,
+    "method": "Single-process streaming JSON entry decoder, approximately one MiB input buffer; no whole-table DOM; read-only. No scanner rerun performed during archival."
+  },
+  "totals": {
+    "decks": 69,
+    "compositions": 15608883,
+    "validated_bottom_rows": 217391742
+  },
+  "initial_schema_failures": [
+    {
+      "deck": "Anti-Lifegain",
+      "initial_error": "KeyError: max_mull",
+      "resolution": "All original per-entry, sorted uniqueness, valid composition, bottom row and total-count assertions passed before the header assertion. max_mull is after entries in these older JSON files; a supplemental whole-gzip streaming regex scan confirmed exactly max_mull:6."
+    },
+    {
+      "deck": "Burn",
+      "initial_error": "KeyError: max_mull",
+      "resolution": "All original per-entry, sorted uniqueness, valid composition, bottom row and total-count assertions passed before the header assertion. max_mull is after entries in these older JSON files; a supplemental whole-gzip streaming regex scan confirmed exactly max_mull:6."
+    },
+    {
+      "deck": "Knights",
+      "initial_error": "KeyError: max_mull",
+      "resolution": "All original per-entry, sorted uniqueness, valid composition, bottom row and total-count assertions passed before the header assertion. max_mull is after entries in these older JSON files; a supplemental whole-gzip streaming regex scan confirmed exactly max_mull:6."
+    },
+    {
+      "deck": "Slivers",
+      "initial_error": "KeyError: max_mull",
+      "resolution": "All original per-entry, sorted uniqueness, valid composition, bottom row and total-count assertions passed before the header assertion. max_mull is after entries in these older JSON files; a supplemental whole-gzip streaming regex scan confirmed exactly max_mull:6."
+    },
+    {
+      "deck": "Dragonstorm",
+      "initial_error": "AssertionError: first keep/bottom row count is eight, not fourteen",
+      "resolution": "Supplemental complete scan validated 188770 compositions and 1510160 bottom rows at max_mull3; all keep flags valid and both final keep flags equal one for every composition. Autonomous mulligans therefore terminate by three.",
+      "supplemental_seconds": 2.43
+    }
+  ],
+  "collection_note": "Original first 1 Drop Burn PASS appeared in initial exec output before the completion waiter began collecting. Original summary counted its compositions. All 69 results are included here.",
+  "historical_environment_gap": "Retained de914 run scripts freeze declared flags and input/binary files but do not independently capture ambient runtime environment. Current persistent Codex daemon and scanner children expose no MTG variables; this corroborates clean inheritance without proving deleted historical process environment. Six-variable 17:04 capture belongs to actual f66 study PID2553863 and must not be relabeled as de914 retained process evidence.",
+  "rows": [
+    {
+      "deck": "1 Drop Burn",
+      "compositions": 16559,
+      "max_mull": 6,
+      "validated_bottom_rows": 231826,
+      "table_sha256": "df4bf834bb422bf30a24f2dce0a448cadc3899e56cdd1af8d2030908a13db7e2",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Accomplished Alchemist",
+      "compositions": 71620,
+      "max_mull": 6,
+      "validated_bottom_rows": 1002680,
+      "table_sha256": "09640b944086ef40969c91dd2806d9522b4cf53566a6ad5f63c5e144ea7dac2b",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Angels",
+      "compositions": 105628,
+      "max_mull": 6,
+      "validated_bottom_rows": 1478792,
+      "table_sha256": "9222e4e258d6f5afeeca3a7bb17178377276bbdf4831303ce4a59a6268303ca6",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Anti-Lifegain",
+      "compositions": 366733,
+      "max_mull": 6,
+      "validated_bottom_rows": 5134262,
+      "table_sha256": "d00b5b8344d7a1e85f5824b39e3cd4d0f1b08db6ed2095f3341001e2648c3736",
+      "status": "PASS complete finite table",
+      "evidence": "original full row/count validation plus supplemental trailing-header max_mull scan"
+    },
+    {
+      "deck": "Auras",
+      "compositions": 252333,
+      "max_mull": 6,
+      "validated_bottom_rows": 3532662,
+      "table_sha256": "97278f5854a9663da75f009925a8809c4cef1b04650308e87a350fff0fe0979d",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Beasts",
+      "compositions": 791679,
+      "max_mull": 6,
+      "validated_bottom_rows": 11083506,
+      "table_sha256": "3c332c7a352b11e947ec0eb0265c61bca0a688446e5db0b9ee38811b8ca3f428",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Black Drain",
+      "compositions": 424235,
+      "max_mull": 6,
+      "validated_bottom_rows": 5939290,
+      "table_sha256": "1b0737f9f551b5ae2dc62319f20ed4a30d3abb63bf206588246bac408a8ef08e",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Boars",
+      "compositions": 259177,
+      "max_mull": 6,
+      "validated_bottom_rows": 3628478,
+      "table_sha256": "dc0251416827ab0359999be6ead3a2a87e3cdc722aa97a10475747ec894b12eb",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Breaching Dragonstorm",
+      "compositions": 15185,
+      "max_mull": 6,
+      "validated_bottom_rows": 212590,
+      "table_sha256": "a9357ddfe4c1c49db3beb084801a7ffaf4cd659c50f5ea93479e056e7b0b5003",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Bruna",
+      "compositions": 671400,
+      "max_mull": 6,
+      "validated_bottom_rows": 9399600,
+      "table_sha256": "deafab1bececb0658d8338db7fa4ba926019cc9b9ea068e88b480f97088a4146",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Burn",
+      "compositions": 10945,
+      "max_mull": 6,
+      "validated_bottom_rows": 153230,
+      "table_sha256": "079938bcfaba259b0782fa657a082a80b07cc6624f9300a95972b601423bfc2e",
+      "status": "PASS complete finite table",
+      "evidence": "original full row/count validation plus supplemental trailing-header max_mull scan"
+    },
+    {
+      "deck": "Clerics",
+      "compositions": 91902,
+      "max_mull": 6,
+      "validated_bottom_rows": 1286628,
+      "table_sha256": "18909b9bb4791bde8343ec5395964ef9192bb7d7ceabed5e3dd2e0b3e20a2d13",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Colossus Hammer",
+      "compositions": 307821,
+      "max_mull": 6,
+      "validated_bottom_rows": 4309494,
+      "table_sha256": "2d4c12ffd77b40c6bc57b4a9d33f06e12ea3b5fd54323286f0e8b6d4762aba02",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Creature Burn",
+      "compositions": 315088,
+      "max_mull": 6,
+      "validated_bottom_rows": 4411232,
+      "table_sha256": "71e34dd8ef9509a3599ba267e6c9f6a7bac32171a15e0f67629f9a813682a10d",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Creature Giving",
+      "compositions": 445044,
+      "max_mull": 6,
+      "validated_bottom_rows": 6230616,
+      "table_sha256": "ee36f85ac80fa9eb67aff04010cb0670d2b3fd4bd3c38a65551b5f0362e719ec",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Critter Lifegain",
+      "compositions": 28997,
+      "max_mull": 6,
+      "validated_bottom_rows": 405958,
+      "table_sha256": "c09e0e5bdc1ddcddd9342c610fbe35b260d69eb40594e6a013063f7745b2c95a",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Dragons",
+      "compositions": 164376,
+      "max_mull": 6,
+      "validated_bottom_rows": 2301264,
+      "table_sha256": "717d43541704ba65cf09e32ae2f20c2c5b6e86d201a315c3ce227d986a683601",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Dragonstorm",
+      "compositions": 188770,
+      "max_mull": 3,
+      "validated_bottom_rows": 1510160,
+      "table_sha256": "e69c2db93de39fc2b48f5d0120f22b3de7016acd321d0620a530fa0491bcdfa8",
+      "status": "PASS complete finite table",
+      "evidence": "supplemental full eight-row scan; every terminal keep flag is one"
+    },
+    {
+      "deck": "Eldrazi Displacer Flicker",
+      "compositions": 386945,
+      "max_mull": 6,
+      "validated_bottom_rows": 5417230,
+      "table_sha256": "15b43011cad2d49ef01f8280b7a88299a861da56a20927db9927220dd6cb7345",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Elves",
+      "compositions": 139676,
+      "max_mull": 6,
+      "validated_bottom_rows": 1955464,
+      "table_sha256": "06c738981eeed154e05274211450ccb510e0f63866874fb556eed5844247edb1",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Extra Turns",
+      "compositions": 43075,
+      "max_mull": 6,
+      "validated_bottom_rows": 603050,
+      "table_sha256": "d1c0142fb691969aaf13771b44e95f12bece3f143a3e726cf9ca0143ea62588a",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Five Colour",
+      "compositions": 1977898,
+      "max_mull": 6,
+      "validated_bottom_rows": 27690572,
+      "table_sha256": "9f86d38baf0b2ae32b70b62423d0f9b1804518bbf9ca2aa621dde14cfd99b79a",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Fluctuator",
+      "compositions": 37754,
+      "max_mull": 6,
+      "validated_bottom_rows": 528556,
+      "table_sha256": "b9aff768ce901a9256a0e6f6b72f23b6386e0205ba03e81dfced3f6e0a26aa57",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Fungus",
+      "compositions": 107464,
+      "max_mull": 6,
+      "validated_bottom_rows": 1504496,
+      "table_sha256": "ed9bae8ab006981a225e7c85fb0211f81a367b7d0cb684d9d85f48ef1573d76a",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Galadriel",
+      "compositions": 4566,
+      "max_mull": 6,
+      "validated_bottom_rows": 63924,
+      "table_sha256": "3b0fb47ec65dc0e56dfaa97ac6a7775d412e318a98691ee5a694bfd8e738fcc5",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Giants",
+      "compositions": 55678,
+      "max_mull": 6,
+      "validated_bottom_rows": 779492,
+      "table_sha256": "daa94749b4dd953d18f2a1f0680a888dc4cd4683afbab1fdf9b75e4e181d9fa9",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Goblins",
+      "compositions": 416851,
+      "max_mull": 6,
+      "validated_bottom_rows": 5835914,
+      "table_sha256": "d29260f156b84d3380596c8b10c5bbaa72d7d7c7cb45d64b5371b9b4568d82ab",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Gods",
+      "compositions": 180760,
+      "max_mull": 6,
+      "validated_bottom_rows": 2530640,
+      "table_sha256": "6fb9c997554dd636bc04aacc46ba0dc7088c3814650bed2c884fa842927467d3",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Hinata",
+      "compositions": 431144,
+      "max_mull": 6,
+      "validated_bottom_rows": 6036016,
+      "table_sha256": "980e328c4d35b56644aa3b65d1e2343a74620b5b3f736e2f57d729b849bf9292",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Hydras",
+      "compositions": 41626,
+      "max_mull": 6,
+      "validated_bottom_rows": 582764,
+      "table_sha256": "ec5d3c3b3f10f885fc245f94b18bf7b3907624b5d47b224214030c62738bf6f0",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Jumbo Cactuar",
+      "compositions": 31010,
+      "max_mull": 6,
+      "validated_bottom_rows": 434140,
+      "table_sha256": "eae48a75187604c2d37e78058a16e106fdd6d6ec37a379c6a01840aab6f0b45b",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Keep Mana",
+      "compositions": 188636,
+      "max_mull": 6,
+      "validated_bottom_rows": 2640904,
+      "table_sha256": "d65a6991a5ccfbc8d84fdeb6c30bf4587d9d6e96c6e661e60b42d642c464e36e",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Kitty Equipment",
+      "compositions": 53373,
+      "max_mull": 6,
+      "validated_bottom_rows": 747222,
+      "table_sha256": "474ff12688fadb68844318a977bc133da1af39d5410e758b20d0ca1d85d4cd6d",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Knights",
+      "compositions": 43038,
+      "max_mull": 6,
+      "validated_bottom_rows": 602532,
+      "table_sha256": "ce8129cb31e5ce78d1866f7500b2a17ac23b2f23fc952a770248a70407f5eb80",
+      "status": "PASS complete finite table",
+      "evidence": "original full row/count validation plus supplemental trailing-header max_mull scan"
+    },
+    {
+      "deck": "Landfall Elementals",
+      "compositions": 497385,
+      "max_mull": 6,
+      "validated_bottom_rows": 6963390,
+      "table_sha256": "d98472561d29b4488b4bc7ef6da7807535727784b80898fc059b71155d0af0f6",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Landfall",
+      "compositions": 236580,
+      "max_mull": 6,
+      "validated_bottom_rows": 3312120,
+      "table_sha256": "72ba369298de4c0dae96045486e59307b897a4c231d1e3714e3e38a7c8a9c21b",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Lifegain Heliod Combo",
+      "compositions": 48866,
+      "max_mull": 6,
+      "validated_bottom_rows": 684124,
+      "table_sha256": "75f7edf0c56e5a0a4f5aff3acc805d13525d4afebdf7e5256f7b1e86dfbf16f4",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Martyr Lifegain",
+      "compositions": 62954,
+      "max_mull": 6,
+      "validated_bottom_rows": 881356,
+      "table_sha256": "ff3716f94dd54ee33b0fb8a6598b5782f2cb9d71fde591cb9a34d47b1d139063",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Maze's End",
+      "compositions": 471964,
+      "max_mull": 6,
+      "validated_bottom_rows": 6607496,
+      "table_sha256": "02347902addf6b9fc8add8266571a6458f40fb51e3743acef94c265f469caeb4",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Melira Pod",
+      "compositions": 788081,
+      "max_mull": 6,
+      "validated_bottom_rows": 11033134,
+      "table_sha256": "3f092fee0e2c6956ee299df5b0043db136e1af86167b78f58133e8b9a8db41b5",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Merfolk Turns",
+      "compositions": 154002,
+      "max_mull": 6,
+      "validated_bottom_rows": 2156028,
+      "table_sha256": "7d167bacfee1c0c3fa5b84bba8aed05a5472974731b0ecc680baa2add1535c46",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Merfolk",
+      "compositions": 25630,
+      "max_mull": 6,
+      "validated_bottom_rows": 358820,
+      "table_sha256": "ef24a5fd632063ae6e48d528876c3ffbf89c59cdce5c4d38f25aaf81d5e4c8cc",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Mill",
+      "compositions": 130521,
+      "max_mull": 6,
+      "validated_bottom_rows": 1827294,
+      "table_sha256": "d482ca9a724d220041ce7cb9616ea70858095411dd62775bc2ff40b1df63520e",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Minotaur",
+      "compositions": 148734,
+      "max_mull": 6,
+      "validated_bottom_rows": 2082276,
+      "table_sha256": "e8a2f6fdef1a07c675fbab990b1b39631f2acbdb60d1df43111535991d492dfa",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Mirrorwing Dragon",
+      "compositions": 155978,
+      "max_mull": 6,
+      "validated_bottom_rows": 2183692,
+      "table_sha256": "ad5dfa5067414fd01c55731b98dde37a0df34915fabe0dcc2497ea668e801a18",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Modern RW Burn",
+      "compositions": 30252,
+      "max_mull": 6,
+      "validated_bottom_rows": 423528,
+      "table_sha256": "73517a7719b135ca45cc5292f45464bf5969625bf5b257469e8cc3bc41fdea39",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Morph",
+      "compositions": 234370,
+      "max_mull": 6,
+      "validated_bottom_rows": 3281180,
+      "table_sha256": "0ed5f041692802737daac033e38e6799336b828aaad226364cdf07e8ceddecb1",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "NivMizzetCombo",
+      "compositions": 138537,
+      "max_mull": 6,
+      "validated_bottom_rows": 1939518,
+      "table_sha256": "934dfb768cb4e8702cce9c83fb486a0d493b2d3475463c86040e14da0b308962",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Pirates",
+      "compositions": 172666,
+      "max_mull": 6,
+      "validated_bottom_rows": 2417324,
+      "table_sha256": "13f37bb0032c2232e1d9c431d4a1dcccd3238c8e66b2386346e7c6362779acf3",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Prevent Damage",
+      "compositions": 386945,
+      "max_mull": 6,
+      "validated_bottom_rows": 5417230,
+      "table_sha256": "e953f9cd3ab16d389b77167c489195b49b32a570a87df336ad880839711c099f",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Sea Creatures",
+      "compositions": 213312,
+      "max_mull": 6,
+      "validated_bottom_rows": 2986368,
+      "table_sha256": "2679826e46c34005363b6648ad20f6a7f3c1146ba820334d0053f6796ee33d2f",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Selesnya Lifegain",
+      "compositions": 124956,
+      "max_mull": 6,
+      "validated_bottom_rows": 1749384,
+      "table_sha256": "6144206040f6337007709e94903d5f415dfa730d5e9aaf076c9747f0212c8330",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Shadowborn Apostle",
+      "compositions": 38433,
+      "max_mull": 6,
+      "validated_bottom_rows": 538062,
+      "table_sha256": "93806545664773f8a757978a1883e8334d44f317926ac358d103a02e1c1155fd",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Slivers",
+      "compositions": 7758,
+      "max_mull": 6,
+      "validated_bottom_rows": 108612,
+      "table_sha256": "7081027f047b6ef1dade6c5e0a79d0cb3eb7d60431e3692f5112e31fd0281969",
+      "status": "PASS complete finite table",
+      "evidence": "original full row/count validation plus supplemental trailing-header max_mull scan"
+    },
+    {
+      "deck": "Snow",
+      "compositions": 175972,
+      "max_mull": 6,
+      "validated_bottom_rows": 2463608,
+      "table_sha256": "cfeb0dddb321798a33bb0bf060937b80ea7407af5c94bba02b80f15262e75592",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Soldiers",
+      "compositions": 260417,
+      "max_mull": 6,
+      "validated_bottom_rows": 3645838,
+      "table_sha256": "c6a80e9f2db8700733eac6b0098f10c444a0736b16dcdb860652b5d03089d92b",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Spirits",
+      "compositions": 282299,
+      "max_mull": 6,
+      "validated_bottom_rows": 3952186,
+      "table_sha256": "617aa6b797d72261486b87e54e711e4b90d9bf62ac865a2b70a64ba59ce72004",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Stompy Surprise",
+      "compositions": 165128,
+      "max_mull": 6,
+      "validated_bottom_rows": 2311792,
+      "table_sha256": "d7311c4685275648862f2eabd0db68b9c3a0b1e9ddeeb9111e3e85e5604b77da",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Storage Lands",
+      "compositions": 228370,
+      "max_mull": 6,
+      "validated_bottom_rows": 3197180,
+      "table_sha256": "b887d75d8f019b7946ee5343600b6b54c9a2585eb7fcffd2059cc43e8f8ca32f",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Stuffy Doll",
+      "compositions": 202082,
+      "max_mull": 6,
+      "validated_bottom_rows": 2829148,
+      "table_sha256": "541e082420ee6967927b9116e524f52fc2f497f741d49e8dc9f0bbcda0e655b7",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Treasure Hunt",
+      "compositions": 57743,
+      "max_mull": 6,
+      "validated_bottom_rows": 808402,
+      "table_sha256": "918cb0cb75e06da7f8e5bd7dfb6d03c2c8ccab8ef9813af6f4af40a1a6efa082",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Treefolk",
+      "compositions": 34152,
+      "max_mull": 6,
+      "validated_bottom_rows": 478128,
+      "table_sha256": "28c9d0ba929d33f31e50301bda9cf790052b92cd2070941fc7f00c3c3965df96",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Unpredictable Cyclone",
+      "compositions": 596703,
+      "max_mull": 6,
+      "validated_bottom_rows": 8353842,
+      "table_sha256": "95b2cd96eb04ec82f906600605bcd6fde73ae91d0b7cef49815017661a96598a",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Vampires",
+      "compositions": 80862,
+      "max_mull": 6,
+      "validated_bottom_rows": 1132068,
+      "table_sha256": "efeab351c4b2ee83bc50037e5f91f74598d4038aad7fcd24da3ec514cb47ff96",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Walls",
+      "compositions": 315037,
+      "max_mull": 6,
+      "validated_bottom_rows": 4410518,
+      "table_sha256": "8588e6d7391f131d9b0be5da15b5606422c407d6323e7a746c2d8d63bfea220a",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Wellwisher Elves",
+      "compositions": 85454,
+      "max_mull": 6,
+      "validated_bottom_rows": 1196356,
+      "table_sha256": "e9050ade86536bf183379ff270a13b8f01226d662415a574f5209650ae486d9c",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "White Knights",
+      "compositions": 47818,
+      "max_mull": 6,
+      "validated_bottom_rows": 669452,
+      "table_sha256": "ee3b3caf0de9430e2b31c5fca4823529c11493e08a2a9f423128a85dd5585aaf",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Worldfire",
+      "compositions": 335641,
+      "max_mull": 6,
+      "validated_bottom_rows": 4698974,
+      "table_sha256": "2a5ca1a9bd4ef75f942b366d356384ef4d702a465f7c4ab3ebf367380ee079a4",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    },
+    {
+      "deck": "Zombies",
+      "compositions": 6295,
+      "max_mull": 6,
+      "validated_bottom_rows": 88130,
+      "table_sha256": "467eb5b6f2679528f0e75d0420bbcf9ae38b8c852ddefce138d9a63e34dd580f",
+      "status": "PASS complete finite table",
+      "evidence": "original full scan"
+    }
+  ]
+}
