@@ -1,0 +1,756 @@
+{
+  "status": "PASS source-specific non-DotH outcome/digest/work-unit path equivalence for completed normal autonomous streams; no new runtime measurement",
+  "baseline_commit": "350a4e245",
+  "baseline_source": "24a50160031bf80ac78a1d76aec496159cbafc8e",
+  "final_commit": "fed9d3f40d025ca6c980bf8ef88d4401f6470326",
+  "final_source": "c9341c5972c6b74a4d669363dd4b2d8360b70bdf",
+  "changed_source_files": [
+    "src/ai/DecisionProviders.cpp",
+    "src/ai/Dominance.h",
+    "src/ai/ManaPayment.cpp",
+    "src/ai/TurnSolver.cpp",
+    "src/ai/TurnSolver.h",
+    "src/core/GameEngine.cpp",
+    "src/core/GameState.h",
+    "src/core/Permanent.h",
+    "src/core/SpellEffects.h"
+  ],
+  "source_diff_sha256": "2bf45a2d7fe3cdf79231f1db53c20b85665d095e571500138b208c1d8d2e464e",
+  "source_anchors": {
+    "src/ai/DecisionProviders.cpp": {
+      "sha256": "cf76eb4a78a9c094a54c73a83a1a6657cd3d23966f532720a0dd1a71ba59884f",
+      "unchanged_from_baseline": false
+    },
+    "src/ai/Dominance.h": {
+      "sha256": "5ff2c93140a4b6611d0ab8b8969008ab4f828491d731e19e7f9cc4e704521776",
+      "unchanged_from_baseline": false
+    },
+    "src/ai/ManaPayment.cpp": {
+      "sha256": "a1abe4b7d44fe2f106491b16442769b5570e349ddd4a00e434411d911b5157d6",
+      "unchanged_from_baseline": false
+    },
+    "src/ai/TurnSolver.cpp": {
+      "sha256": "6de8c81c21dd541ecc0b51d4c79915133c9a5016c09b162accf3fe89f7b7bf1c",
+      "unchanged_from_baseline": false
+    },
+    "src/ai/TurnSolver.h": {
+      "sha256": "79ad74202e49670fdc61e004abf35329068b140090f7a7e640815c2ac88aab83",
+      "unchanged_from_baseline": false
+    },
+    "src/core/GameEngine.cpp": {
+      "sha256": "41413d709657d972029830767713d38d334b9eb0ba0d3a6ef0c32dad0e5b8431",
+      "unchanged_from_baseline": false
+    },
+    "src/core/GameState.h": {
+      "sha256": "7527967ba034f337932734e2db979ebdd58a5d2ea9942c27ad28e22b40d4f918",
+      "unchanged_from_baseline": false
+    },
+    "src/core/Permanent.h": {
+      "sha256": "909f99218ac365b8667af89d3d679ec28b67b409e60f320da4ffa1e347f8d24a",
+      "unchanged_from_baseline": false
+    },
+    "src/core/SpellEffects.h": {
+      "sha256": "f5c6ae2b629298096824fc925d0299a3157353bcaaa69b5509c1dd2a1d18e6cc",
+      "unchanged_from_baseline": false
+    },
+    "src/cards/CardDatabase.h": {
+      "sha256": "e05185d0c05aecc1fe68fe86029ffd95d89f17ddbe27b275fcf6ea8b125f5d4b",
+      "unchanged_from_baseline": true
+    },
+    "src/cards/CardDatabase.cpp": {
+      "sha256": "d83e938bfeb5a26622b36766b7de904995d741a58ba74ee3bc675a2dd78c594f",
+      "unchanged_from_baseline": true
+    },
+    "src/core/Card.h": {
+      "sha256": "2d8778e5daa27902e0766e3ab3ae21e037d20712b7e25b31bc4370fa198be59b",
+      "unchanged_from_baseline": true
+    },
+    "src/runner/GoldFishRunner.cpp": {
+      "sha256": "f7ebfb18785b9c225c4944c418d2062b23a93d6931f599e6e2f4e323ca446ca4",
+      "unchanged_from_baseline": true
+    },
+    "src/runner/BatchRunner.cpp": {
+      "sha256": "ad01b318580d1ad4ab1dc9f9391a05275c92b7b2f7ed38da329b9b77cf88a09e",
+      "unchanged_from_baseline": true
+    },
+    "src/ai/ManaOracle.cpp": {
+      "sha256": "0e66150b22e53db65662d8a5b8135ecf3a7d68dbff135b71b7ae2a0fb26ca653",
+      "unchanged_from_baseline": true
+    },
+    "src/cards/data/cards.json": {
+      "sha256": "1a68baf2082ef553d8b7176efac848bff6795d8d23eaf0089855b452bf938ae8",
+      "unchanged_from_baseline": true
+    }
+  },
+  "checks": [
+    {
+      "site": "GameState.h:1027; Permanent.h:557",
+      "verdict": "PASS",
+      "reason": "New queue default-empty, cursor default-zero, marker default-false. Fresh per-game GameState in SetupGame and both normal runners prevents previous DotH game capacity or markers leaking across jobs. Copies of never-DotH states copy an empty vector; no code reserves this queue."
+    },
+    {
+      "site": "GoldFishRunner.cpp:1938,2184,2363; cards.json; GarthNameBit/ApplyGarthActivate",
+      "verdict": "PASS",
+      "reason": "All 74 main+side pools checked. Only Defense of the Heart has the relevant parameter and only Creature Giving contains it. Five Colour has Garth, which sets the gate true, but both enumerator and executor restrict conjures to six fixed non-DotH names. Tokens/copies use the closed pool; passive opponent scheduled spawns add creatures without DotH parameters. Actual manifests have no forced-card or custom-opponent override."
+    },
+    {
+      "site": "SpellEffects.h:34321 BeginUpkeepSacTutor; CreatureCount:33122; CardDatabase.h:6517,6590",
+      "verdict": "PASS",
+      "reason": "For gate-false decks Begin clears an already empty vector, writes an already zero cursor, and returns. In Five Colour the gate is true: CreatureCount reads card type bits and is_animated only; Lookup(name) resolves the interned immutable map without touching Card::m_def, logging, work counters or search caches; all candidate source markers remain false and no queue allocation occurs."
+    },
+    {
+      "site": "SpellEffects.h:34347 PerformUpkeepSacTutor; CardDatabase.h:6570; Card.h:680",
+      "verdict": "PASS",
+      "reason": "Empty-queue path preserves the legacy late LookupCached scan of every active-controlled permanent, including def_absent objects and unknown/token misses, in the same order. This preserves m_def pointer warming that participates in complete Card equality/memo hits. Moving scripted_doth_put=-1 across only these pure derived-pointer fills introduces no callback or state-dependent read; both paths leave it -1. The unchanged SearchPutTriggerScope receives no events on either no-source path."
+    },
+    {
+      "site": "TurnSolver.cpp:681,3766,23878,47182,79403,119844,119983,121547,122342; DecisionProviders.cpp:52825; SpellEffects.h:13375,67409; Dominance.h:930",
+      "verdict": "PASS",
+      "reason": "Every new key/signature token is gated on nonempty queue or true marker; both invariants remain false. Cursor stays zero. Added fold/legend/twin/landfall restrictions therefore do not execute, diagnostics append nothing, and dominance clean-boundary decisions are unchanged. Route signatures, simulation/physical keys, fingerprints and board signatures retain exact old bytes/tokens."
+    },
+    {
+      "site": "TurnSolver.cpp:78602 ApproxStateKb; Dominance.h:235,735",
+      "verdict": "PASS subject to normal current build/layout checks",
+      "reason": "For never-DotH capacity0 the revised estimator uses sizeof(GameState)-sizeof(queue)-sizeof(cursor): expected 1912-24-8=1880, exactly the old base. Existing card/permanent capacities and 344-byte Permanent size are unchanged. Therefore prefix-cache KiB rounding and entry caps are unchanged. No other play-side sizeof(GameState) consumer found; new SimulationKeyForTest is an unused production-path test accessor."
+    },
+    {
+      "site": "ManaOracle.cpp:4085 BoardBytes",
+      "verdict": "EXCLUDED",
+      "reason": "Checker board accounting still uses larger sizeof(GameState); diagnostic/oracle cap/verdict/work/cost streams need their own evidence. Carry scope requires the ordinary play stream with ManaOracle checker off; real RSS completion and timings are not certified."
+    }
+  ],
+  "card_pool_inventory": {
+    "decks": 74,
+    "jobs": 767,
+    "parameter_sources": [
+      "Defense of the Heart"
+    ],
+    "pools": [
+      {
+        "deck": "decks/1 Drop Burn/1 Drop Burn.cod",
+        "main_and_side_unique_names": 14,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "1a17414402f8a6b0cbf73f3daa6b02ba77e99d5c52efc75a67a821dcc2bd5f70",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+        "main_and_side_unique_names": 21,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "1cde952eaddbd627331098609e1a5839878a72acb0baff0547534b5a627d4644",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Angels/Angels.cod",
+        "main_and_side_unique_names": 17,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "7e5d40bf940c4923f9cbd41b2e1196159cc551f7556eb3e4da61f345128ed668",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Anti-Lifegain/Anti-Lifegain.cod",
+        "main_and_side_unique_names": 23,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "6ce39378aa859aca02afebb6a2bb6668a631d83693cfee42694c7fdd6568392b",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Auras/Auras.cod",
+        "main_and_side_unique_names": 24,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "4fc58b4189286208ddfd61cccbbd0ab6038645c3777b05530a51a4b049f20c24",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Beasts/Beasts.cod",
+        "main_and_side_unique_names": 26,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "59bda8c4f399e83243719dde192dc8d70d6ad4b2e56b6d271fe3af6b7a4d74d2",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Black Drain/Black Drain.cod",
+        "main_and_side_unique_names": 23,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "078b6f26c145687bfec7e278b3b472be842b9307bb1985d0ecaa98ad9389085f",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Boars/Boars.cod",
+        "main_and_side_unique_names": 24,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "6e7938d38a4b2089ab4bbe0e77937c397a992fd1e28120871f5505eb441acfb6",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Breaching Dragonstorm/Breaching Dragonstorm.cod",
+        "main_and_side_unique_names": 15,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "f1133e02249b32a3ef6eeb1c604fb3d91cf92425022090d60f04e6549e2c4797",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Bruna/Bruna.cod",
+        "main_and_side_unique_names": 33,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "cac8747928292d7c5dc6e23bd75be0421aa37c714a4e31fc935deb97c92dd1f9",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Burn/Burn.txt",
+        "main_and_side_unique_names": 10,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "558751d2c6ab731578110967682110b96428f01273921a08e56d605f89a1ed4b",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/CMC Burn/CMC Burn.cod",
+        "main_and_side_unique_names": 24,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "0a2bc7805ba91186dc7d98f65fde88b888155c569d68b53f7f0ee5114343c165",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Clerics/Clerics.cod",
+        "main_and_side_unique_names": 19,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "b04e8a2b67dff46f4f983abc946835c91b15cdf0b23268075a2dc547f2bfc462",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Coin Flip/Coin Flip.cod",
+        "main_and_side_unique_names": 19,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "b30f14df929fe24dda725410437b7b50103449f2ed6f3158144b5d42b51b1241",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Colossus Hammer/Colossus Hammer.cod",
+        "main_and_side_unique_names": 25,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "0cafe03c0935623dabf0004686e49911fa5af10489d77bbb6911145e996d365a",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Creature Burn/Creature Burn.cod",
+        "main_and_side_unique_names": 19,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "55de157b8b10eb1b22c37e0d641c669d8e6211708f3cfbb0c839ae9e25636298",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Creature Giving/Creature Giving.cod",
+        "main_and_side_unique_names": 23,
+        "doth_sources": [
+          "Defense of the Heart"
+        ],
+        "garth_sources": [],
+        "sha256": "8408efb7318bed99fbccc06fdcfa75f95fd24777348f8410c36aa50b429b903b",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Critter Lifegain/Critter Lifegain.cod",
+        "main_and_side_unique_names": 15,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "69259459d8c82cf1db1e7dea9b147a37c32ee9588334d959ec8ed48da0e683fb",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Dragons/Dragons.cod",
+        "main_and_side_unique_names": 17,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "ea930388b332e9fe96c79d098f0849e477a0cf11d2a2abf5dbe8880d3d35e68e",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Dragonstorm/Dragonstorm.cod",
+        "main_and_side_unique_names": 19,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "04f24e598ac8bcde46dcd79e28ca737c5afafe03ec3b65da323b6e5d7e32e225",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+        "main_and_side_unique_names": 23,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "7d630e251899e8cc4a5655217b49708b3dd73f7a5807020d53645635e691ca98",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Elves/Elves.cod",
+        "main_and_side_unique_names": 18,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "57e51dfb688ada3a5aa9aae5d11e35f5751b2fd03da7b337e1bc10da5300f7da",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Extra Turns/Extra Turns.cod",
+        "main_and_side_unique_names": 15,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "decddbc658fb50540b6d25271c36e419a18f0d122dbe7d60d2d4653738a6ad47",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Five Colour/Five Colour.cod",
+        "main_and_side_unique_names": 31,
+        "doth_sources": [],
+        "garth_sources": [
+          "Garth One-Eye"
+        ],
+        "sha256": "c183f1d9acc9d2445d2750458fa7d7b8c774a6df801f48a0ec3a25fddef41eaa",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Fluctuator/Fluctuator.cod",
+        "main_and_side_unique_names": 18,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "7b7ad8a671f35d131c041291f8c3b78616c3aa7b244f28d7f0634c95a48f88c0",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Fungus/Fungus.cod",
+        "main_and_side_unique_names": 16,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "2d6dcdb29cf39d193285404d6c74b54d69b1a70a610a3a0b6a4e80b58f31d3b1",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Galadriel/Galadriel.cod",
+        "main_and_side_unique_names": 17,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "f3e99b05df807e4c32293ed1f6f56202b4153054c95e82a0477f0048a31eeef2",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Giants/Giants.cod",
+        "main_and_side_unique_names": 15,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "807fc5a55ee817bfbb185489abef69e648a9748f39575481b80b428633679e2c",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Goblins/Goblins.cod",
+        "main_and_side_unique_names": 22,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "a01a4a57834342af2a10c7ee9cfbcfaec0dfc791729d832a44ed255c4f757ed6",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Gods/Gods.cod",
+        "main_and_side_unique_names": 37,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "dfed9e5e10c909492dd92da803d6bb1c65a72113e89fbafcd1073b8ac2bc6a6b",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Hinata/Hinata.cod",
+        "main_and_side_unique_names": 32,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "80a9d113fb2ec8bcc7ada6758cc0fa292b0142f0d78565f60527d0874e04edfe",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Hydras/Hydras.cod",
+        "main_and_side_unique_names": 15,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "927720568fc951a3a5d1b88e2110145fe256b12fda3358019b51189807cde566",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+        "main_and_side_unique_names": 15,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "ec9591a1b23bfc83b5bd9f190606cc6b7b82a6468521d4595302edbbd020ae1a",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Keep Mana/Keep Mana.cod",
+        "main_and_side_unique_names": 18,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "6466a7193240f47607191bc480a936189b99f6d0aa9d1cc5abd711cc0ade9a11",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Kithkin/Kithkin.cod",
+        "main_and_side_unique_names": 13,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "83fcdc7512a0517ae93cffcc60fa5fb148b4611bd98095a8383f926a858d2bec",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Kitty Equipment/Kitty Equipment.cod",
+        "main_and_side_unique_names": 42,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "f963b1b66789f7dc60b1eb6020ea38a003bd4d36534ed7b29b6953f70ee55a6d",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Knights/Knights.cod",
+        "main_and_side_unique_names": 22,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "f879cec8445f8a285bb365f998983d8c4f4d2d7f646ad3527eda443d2ffe6be2",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Landfall Elementals/Landfall Elementals.cod",
+        "main_and_side_unique_names": 23,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "6186bcdc5ba2d3117e98cf005d970ae62b8751c90cbbc54dcbcbf4da6c38316d",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Landfall/Landfall.cod",
+        "main_and_side_unique_names": 20,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "69e7e8fb6c3b3475ba648ff4697fde99ee419ca6195445fadd8418b5a02cf89e",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Lifegain Heliod Combo/Lifegain Heliod Combo.cod",
+        "main_and_side_unique_names": 15,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "cecd99a05bd842fe4aa403e139f841fd03e1ea777a8e3254ad2f3f8f8111f4c4",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Martyr Lifegain/Martyr Lifegain.cod",
+        "main_and_side_unique_names": 18,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "b00b69194ff8b357431ede4a2513379dddbe42f1bdde8d0cfdeadcf75598616c",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "main_and_side_unique_names": 33,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "e0fc6e919b8cf9dcf6fee620df87b34141ef41c1f3cd8e773721312d176a92cd",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Melira Pod/Melira Pod.cod",
+        "main_and_side_unique_names": 28,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "f4f0e8a627fc985e093acb1f4a25b32766e9fd5a8a9b07d9b1d8c4d1e06b273e",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Merfolk Turns/Merfolk Turns.cod",
+        "main_and_side_unique_names": 17,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "23d4e7000ce1f39177959938628da0dd12155740f1befed8b79e071c859d79ff",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Merfolk/Merfolk.cod",
+        "main_and_side_unique_names": 17,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "899a0a448cb795f1aafbf26539c0c21fd505df5ac620e863cdca56ad9ed5cdf7",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Midrange Burn/Midrange Burn.cod",
+        "main_and_side_unique_names": 15,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "e3eba5a3bc2117e6c4d03cce2f4dfc0b20e623d0c15825d394e3d23353c65fc1",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Mill/Mill.cod",
+        "main_and_side_unique_names": 19,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "3ffcd9a7ec2f61d9dd3bed779120c00e87209b0e5385f326a48818e3aee6c8d5",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Minotaur/Minotaur.cod",
+        "main_and_side_unique_names": 22,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "9b7ddbf9b9ef18fcdc9e847d7ccfb5fb04799bf6fb281deb6af71a4a5455c7ae",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+        "main_and_side_unique_names": 16,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "6fc5d163411985a27996028e691ec5cf015aafcdbdcaac8f5cd2c4bb67839a68",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Modern RW Burn/Modern RW Burn.cod",
+        "main_and_side_unique_names": 25,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "ac30d4978e6050abd95360ba05157e02414cac02c57422b0742eb95318478f84",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Morph/Morph.cod",
+        "main_and_side_unique_names": 19,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "b325c724126d271097904e21d9e1f7c1746f79f62d3a6aa597f0aab235a245c7",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+        "main_and_side_unique_names": 19,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "113e81009af06822bc98da4b7e700e07049f0c1b8d689add701010243463da1d",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Pirates/Pirates.cod",
+        "main_and_side_unique_names": 19,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "adeff593e571dfc277f9b89d1fac9f9380ab1ba2a66110b8b4a2109d076b0cca",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Prevent Damage/Prevent Damage.cod",
+        "main_and_side_unique_names": 26,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "482ff7f1f1a501e4e94ddfbaaa488afab35ebfe82a9be5391c4fea22190213af",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Red Elementals/Red Elementals.cod",
+        "main_and_side_unique_names": 14,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "f48c86caf2db1ffa7e25c3e4203c0c8feb9896b81051a7fc4057b030124f1ff1",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Sea Creatures/Sea Creatures.cod",
+        "main_and_side_unique_names": 24,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "a4ec450247a6f38363f96b8ff47dcbf83fff54f1331ba50f491efc0c88008903",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+        "main_and_side_unique_names": 19,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "317c7a65da672a82b30055459f2ff618d9c4c568df81ab419efaef4045c21f20",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Shadowborn Apostle/Shadowborn Apostle.cod",
+        "main_and_side_unique_names": 15,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "a3e033bd41777f752c2ef2bb9bef78904f9a26352581d3afb184a41837294c2d",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Slivers/Slivers.txt",
+        "main_and_side_unique_names": 19,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "ed8524bf8cb237a1d4fe70a390f6b3f531c3ff8603c856cc8fee056503682e43",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Snow/Snow.cod",
+        "main_and_side_unique_names": 21,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "f74421fb9dea92642dc0ba9c801295fc00e6bb505306e684edf8bd4f4e582011",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Soldiers/Soldiers.cod",
+        "main_and_side_unique_names": 30,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "45f7788d2613bb09c9610effe5ba6972764f143cbda85661f7fe59bcea4acada",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Spirits/Spirits.cod",
+        "main_and_side_unique_names": 23,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "a3aee5d455b1b4b0e5c3cc9a160989ef8e1a1f738baa1abc1b754a8c8930e0bf",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Stompy Surprise/Stompy Surprise.cod",
+        "main_and_side_unique_names": 20,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "96ff573826cae3c7487b33217387aaa71819cee75f61a3aa794cd60beffdea6f",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Storage Lands/Storage Lands.cod",
+        "main_and_side_unique_names": 27,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "e6ac648b4f7a109c734e303013f2df9cb469626cfcab86717b2e0581899074ee",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+        "main_and_side_unique_names": 19,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "f8d3869a33814ce0c7677a2335bf1b877476dd81bbf8690fe7df071fea28a48d",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Treasure Hunt/Treasure Hunt.txt",
+        "main_and_side_unique_names": 17,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "f01d4197e54241f659e00c65515b9649b940cd9947717681d4a75c9db7093727",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Treefolk/Treefolk.cod",
+        "main_and_side_unique_names": 13,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "09f3b04ad101b7c88686cbfafbb0e411a2034f56e1988d11e9795490ff3b89af",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+        "main_and_side_unique_names": 23,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "42cf2378bb2ccdf0ba955332ec000e54ee368c912964fb5f4185f9df1ae15e33",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Vampires/Vampires.cod",
+        "main_and_side_unique_names": 23,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "5ac0163e9d8f6ddbf8c3059d2edb41a0c945769bf5fa427e30a850775f26a6d4",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Walls/Walls.cod",
+        "main_and_side_unique_names": 22,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "f152c6dfa3d77d5cd3d32c9ac53c361deb3713002ace0e809ec87edd97296c85",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Wellwisher Elves/Wellwisher Elves.cod",
+        "main_and_side_unique_names": 20,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "ec3ef944a8accd486afec8a5dca02302c5a86b77592913f3766c10d0184b72e0",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/White Knights/White Knights.cod",
+        "main_and_side_unique_names": 17,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "d18763f1afc6b657a3fc4254cf1403a00fbec606b4b3260294f1f1022c6627de",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Worldfire/Worldfire.cod",
+        "main_and_side_unique_names": 22,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "9efda90d0279159fc083ae886c4111026d080838ed85baa2c23397b34fed4567",
+        "unchanged_from_baseline": true
+      },
+      {
+        "deck": "decks/Zombies/Zombies.cod",
+        "main_and_side_unique_names": 14,
+        "doth_sources": [],
+        "garth_sources": [],
+        "sha256": "6b203b6e01fee5d033a320c6cc5665ac463a6d99fd0a779f69faf61869887dd8",
+        "unchanged_from_baseline": true
+      }
+    ],
+    "manifest_sha256": {
+      "/workspaces/MagicDeckTester/.claude/worktrees/coin-final-verify/test/logs/smoke/manifest.json": {
+        "sha256": "b22355acf827b046a0b5339446270e44ed2ca771f18a7193c79bb07e567fdf2b"
+      },
+      "/workspaces/MagicDeckTester/.claude/worktrees/coin-final-verify/test/logs/regression/manifest.json": {
+        "sha256": "83fd52a99c5e9e908e0f3b8059adb18d74c54edf21049c9f1d0c4985d591d435"
+      }
+    },
+    "garth_fixed_names": [
+      "Disenchant",
+      "Braingeyser",
+      "Terror",
+      "Shivan Dragon",
+      "Regrowth",
+      "Black Lotus"
+    ]
+  },
+  "non_source_build_change": "CMakeLists.txt adds test/unit/test_doth_axis.cpp only to mtg-regression-test; no engine compile flags or engine target change in this delta. Decks/scripts/tools/build.sh/cmake are unchanged.",
+  "allowed": "Completed actual 24a50160 normal autonomous outcome/digest/work streams for the same non-DotH jobs, flags, card pools and sidecars can carry to this exact c9341c59 source, preserving their measured source/binary provenance and physical completeness checks.",
+  "excluded": [
+    "Creature Giving and any state/card pool that can produce DotH",
+    "DotH correctness/adoption verdict",
+    "wall/CPU/speed or memory-footprint equivalence",
+    "ManaOracle checker diagnostic/cap/cost streams",
+    "physical game completion under an RSS cap",
+    "external/custom injected states or card pools",
+    "final GT acceptance or whole-suite detector sign-off"
+  ],
+  "historical_environment_gap": "This proves only 24a50160 -> c9341c59 source delta. It does not establish the deleted de914 retained process ambient environment or repair any earlier source-intake gap. Previous old767 environment caveat remains open.",
+  "runtime_evidence": "No engine/build/test or long process executed by this reviewer. Ten exact Hinata controls are separately queued by root and are not claimed complete here. Normal current build/layout verification remains root-owned."
+}

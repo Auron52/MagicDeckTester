@@ -1,0 +1,20 @@
+{
+  "status": "COMPLETE actual24a fullunits; finalc934 units separatelypending",
+  "source": "24a50160031bf80ac78a1d76aec496159cbafc8e",
+  "exit": "0",
+  "doctest": [
+    "[doctest] test cases:    4810 |    4810 passed | 0 failed | 0 skipped",
+    "[doctest] assertions: 3855825 | 3855825 passed | 0 failed |",
+    "[plan-sig-fast] verified=1395914 MISMATCH=0"
+  ],
+  "source_proof": "PASS current committed source, all test inputs and build scripts unchanged",
+  "files": {
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/full-units-24a50160/test.log": "bedd793fa484f5c5faa09b49b0914f602acd6dd7372e8d07c6ff79bf3793590a",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/full-units-24a50160/provenance.json": "d99d46767d5a82f16795ba344a2358221762e8f37b840c4c8e0d476113a17f52",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/full-units-24a50160/provenance-after.log": "6d187cf5abc17b09496e9719a4f89cd1d30e0c4447de02c1fc4119d033ef1de3",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/full-units-24a50160/resources.log": "a43433fe69dd37a989b9290635bc32f16f04e1d88c61732b75edf6c32f462b4f",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/full-units-24a50160/binary-before.sha256": "eea1528d7ce191d43839417e65ad15c5d401d1312e1f5f03240e544dee9b9309",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/full-units-24a50160/binary-after.log": "189fd9cd38bac7f6a1366259d69b0a842686c53ddbbd7e644d7283f9a0dad9b2",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/full-units-24a50160/exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  }
+}
