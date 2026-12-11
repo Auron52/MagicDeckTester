@@ -1,3 +1,40 @@
+## Active owner checkpoint — 2026-12-11 22:55 UTC
+
+DefaultOFF2202 ACTUAL0: own PID waiter343 returned target-ended22:46:44; root
+original tool actual0 chunk6e53a0 persisted root-2202-actual-tool-result.json.
+All832jobs/832physical complete, runtime_missing0,829,922,638signaturechecks0,
+allMISMATCH0/noNCFD, provenance-afterPASS.217/416finite rows recover;199persist:
+CG197recover/191persist (388rows), Stuffy11/2, Maze2/0, Hinata7/6. Two budget0
+CGgi17 rows plus20production guard omissions remain explicit unresolved; no
+omission-to-loss, GT or adoption inference. Entire immutable diagnostic+nextscope
+inventory archived coin-flip-landing-evidence/post827-default-off-complete.tar.gz.
+CG191persistent+2budget0 causal/deeper closure is next; old1443 still protected.
+
+Old Stuffy d8 outcomes cannot rigorously carry: their separate process lacks
+ambient runtime capture, unlike main V8. Fresh ONLY two current-c934 PGO d8/b0/
+ignoreprofile/noceiling witnesses now ACTIVE: PRIMARY post827-stuffy-d8-c934,
+session85029/completion468, queue/body PID files, two small slots3GiB each.
+Sanitized actualruntime/exe/childcodes/source/alltrackedinput+binary hashes are
+captured; sourcec934 frozen again through this run. No GT/default/cap change.
+
+Automatic prep v3 actualBUILD0/focus1:3cases157assertions7failures. Generic
+fixture confirms arbitrary payer-first OrchardW witness hole. Resolving-Soulfire
+fixture accidentally selected Remand rider; third literal-capacity test passed.
+Source-after537proofPASS; dependent runtime443 actual1 preflight/no enginegames.
+Applied reviewed ALL-certified-Orchard concrete-count frontiers, actual tap copy
+then separate colored-pip payment query copy (query taps discarded); filtered
+Remand rider from intended resolving fixture. Current v4 DIRTY/FROZEN537 inputs:
+buildqueue2681705/body2681717/session13066/completion473, onecompiler4GiB;
+dependent16game runtime session6346/completion475 waits exactbuild actual0 plus
+focused/allreg0. PRIMARY hinata-payoff-prep-v4[-runtime]. No quality result yet.
+
+Same-head Spasm/Hinata/new-source reprepare remains OPEN. Root read-only audit
+confirms restricted owned no-BP HEAD→ordinary TAIL needs cross-host selected-plan
+transport plus suppression of HEAD automatic dig/continuations/EOM; no existing
+TakeTurnSection exists. Pending arbitrary-segments scratch remains UNCOMPILED,
+not applied. Owner/root/standby timers live, nextowner23:01:16 and2h23:46:17;
+no closed-host guarantee. Same unfinished Coin→PRIMARY/viewer→Triple goal active.
+
 ## Active owner checkpoint — 2026-12-11 22:44 UTC
 
 Same sole owner continuity_backup_v3; objective ACTIVE/unfinished. Owner next
