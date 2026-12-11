@@ -1109,6 +1109,8 @@ public:
             if (Y.cfg->respond) { ReadResources(Y.st, Y.resp); }
             Y.resp.y_menu = dynamic_cast<const duelresp::Responder*>(Y.cfg->provider);
             Y.resp.x_menu = dynamic_cast<const duelresp::Responder*>(X.cfg->provider);
+            Y.resp.x_reads_lib = X.reads_lib;   // the scorer's views carry a library as the real ones do (E8)
+            Y.resp.y_reads_lib = Y.reads_lib;
             Y.resp.x_life_counts = !X.cfg->life_taken_only;
             Y.resp.y_life_counts = !Y.cfg->life_taken_only;
             Y.resp.x_view_life = X.view_life;   // WP10c: a one-way-life X's loss in a window (GameOverCheck)

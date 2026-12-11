@@ -224,6 +224,12 @@ struct RespCtx
     const Given* x_given = nullptr;
     int round = 0;
     std::uint64_t win_seed = 0;
+    // E8 IN THE SCORER: which side's deck reads the other's library (Side::reads_lib). The real exchange sends a view
+    // with the other side's library only to a reader (HiddenLibrary), and Project empties the projected library of
+    // every view without one -- so the scorer's views must carry it exactly as the real ones do, or a reader's state
+    // holds the other side's projection with NO library and its first end-of-turn draw decks it (a forecast "won" on
+    // turn 3 by a deck-out; the size of the other side's library is public).
+    bool x_reads_lib = false, y_reads_lib = false;
     int fc_n = 0;                      // the current window's candidate bound (FovForecastMs)
     struct PitchMemo { std::vector<int> key; int pick = 0; int ties = 0; };
     std::vector<PitchMemo> pitch_memo;
@@ -1911,6 +1917,11 @@ static void GameOverCheck(RespCtx& r, const GameState& s, const duelhook::Window
 void BuildWindowMenu(RespCtx& r, const GameState& s, const duelhook::WindowSite& site, GameState& own,
                      std::vector<duelresp::Option>& menu)
 {
+    // Built on COPIES (the responder's state, the active one read): nothing here is the real game, so its reveals and
+    // draws stay out of the calling thread's log. In-process that thread is the ACTIVE side's, whose real log got the
+    // responder's copy's draws (a Brainstorm the menu sized up): the split, building the menu in the responder's
+    // process on a scratch, never logged them, so the two digests differed with identical play.
+    RevealLogPause pause;
     own = *r.owner;
     (void)ApplyResponses(own, r, [&r](const GameState& g, const std::vector<int>& c) { return FovPitch(r, g, c); });
     duelresp::MenuCtx mc;
@@ -1955,6 +1966,7 @@ bool GenericWindow(GameState& s, duelhook::WindowSite& site)
     // X's answers to each option, asked on `base` (X's state) with that option cast.
     auto build_answers = [&](const GameState& base, std::vector<std::vector<Option>>& answers)
     {
+        RevealLogPause pause;   // on copies of `base`: not the real game's events (as BuildWindowMenu)
         answers.assign(menu.size(), {});
         if (r.x_menu != nullptr)
         {
@@ -2884,6 +2896,16 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
     int y_lost = 0, won = 0;
     bool stop = false;
     long long xcpu = 0, ycpu = 0;
+    // E8 (RespCtx::x_reads_lib / y_reads_lib): a side's view of the other carries the other's library, hidden as the
+    // real exchange hides it (HiddenLibrary: the owner's hand and library pooled and shuffled, the hand's share drawn),
+    // only when the receiver reads it. Its seed is the window's and the ply's, so every candidate sees the same one.
+    auto with_lib = [&](PublicView& v, const GameState& owner, bool reader, int ply)
+    {
+        if (!reader) { return; }
+        v.has_library = true;
+        v.library = HiddenLibrary(owner, FovDetSeed(r.win_seed, det) ^ 0x4C49425649455700ull
+                                         ^ (static_cast<std::uint64_t>(ply) << 40));
+    };
     auto x_after = [&](int ply)
     {
         if (OpponentHasLost(xs)) { y_lost = 1; }
@@ -2924,6 +2946,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
         xs.proven_no_win = false;   // a goldfish proof was made against a passive opponent
         msgs = Diff(xs, xg, xc.channel);
         xv = Snapshot(xs);
+        with_lib(xv, xs, r.y_reads_lib, 0);
         x_after(0);
         if (s_dump) { FovDump(r, cast ? "cast x0" : "pass x0", xs, 0); }
         xcpu += ThisThreadCpuUs() - c0;
@@ -2967,6 +2990,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
             ys->proven_no_win = false;
             msgs = Diff(*ys, yg, yc.channel);
             yv = Snapshot(*ys);
+            with_lib(yv, *ys, r.x_reads_lib, 2 * k + 1);
             if (SideLost(*ys)) { y_lost = 1; }
             else if (OpponentHasLost(*ys)) { won = kPlies - (2 * k + 1); }
             if (s_dump) { FovDump(r, k == 0 ? "y1" : k == 1 ? "y2" : "y3+", *ys, 0); }
@@ -2985,6 +3009,7 @@ FovScore FovForecast(RespCtx& r, GameState& probe, int resume, bool cast, int de
             xs.proven_no_win = false;
             msgs = Diff(xs, xg, xc.channel);
             xv = Snapshot(xs);
+            with_lib(xv, xs, r.y_reads_lib, 2 * k + 2);
             x_after(2 * k + 2);
             if (s_dump) { FovDump(r, k == 0 ? "x1" : k == 1 ? "x2" : "x3+", xs, 0); }
             xcpu += ThisThreadCpuUs() - c0;
@@ -3648,9 +3673,11 @@ void Loop(std::vector<Msg>& ms)
 }
 }  // namespace
 
+thread_local bool t_scorer_lib_off = false;
 DuelResult RunDuel(const DuelConfig& cfg)
 {
     DuelResult res;
+    const bool scorer_lib = !t_scorer_lib_off;   // DIAGNOSTIC (the A/B's old arm); on everywhere else
     Side A, B;
     A.cfg = &cfg.a;
     B.cfg = &cfg.b;
@@ -3991,6 +4018,8 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 // none, the default of every deck: no window opens and nothing below is copied for them).
                 Y.resp.y_menu = dynamic_cast<const duelresp::Responder*>(Y.cfg->provider);
                 Y.resp.x_menu = dynamic_cast<const duelresp::Responder*>(X.cfg->provider);
+                Y.resp.x_reads_lib = X.reads_lib && scorer_lib;   // the scorer's views carry a library as the real ones do (E8)
+                Y.resp.y_reads_lib = Y.reads_lib && scorer_lib;
                 Y.resp.x_life_counts = !X.cfg->life_taken_only;   // GameOverCheck reads each side's loss as Lost() does
                 Y.resp.y_life_counts = !Y.cfg->life_taken_only;
                 Y.resp.x_view_life = ViewLife(X);   // WP10c: a one-way-life X's loss in a window (GameOverCheck)

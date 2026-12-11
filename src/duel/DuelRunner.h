@@ -233,6 +233,9 @@ DuelResult RunDuelSplit(const DuelConfig& cfg, const SplitPaths& paths, proc::Fr
 // byte-identical to RunDuel. emu_forecast / emu_blocks emulate the split's scratch-state decisions in one process.
 DuelResult RunDuelPeer(const DuelConfig& cfg, bool emu_forecast, bool emu_blocks);
 extern thread_local int t_fc_diag;   // DIAGNOSTIC: the next RunDuelPeer's "fc_diag" (DuelSplit.inc ScratchForecast)
+// DIAGNOSTIC (A/B old arm, in-process RunDuel only): the next RunDuel's window scorer sends its views WITHOUT the other
+// side's library ("scorer_lib": "off"), as before the E8 scorer fix (RespCtx::x_reads_lib).
+extern thread_local bool t_scorer_lib_off;
 // The server's loop: one thread per duel session until the input closes.
 void ServeOpponent(proc::FrameChannel& ch, const SideBuilder& build);
 

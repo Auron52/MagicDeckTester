@@ -246,6 +246,7 @@ struct Job
         bool             split = false;           // "proc": "split" = side B in the opponent server (DuelSplit.inc)
         int              peer = 0;                // "proc": "peer" / "peer_f" / "peer_b" / "peer_fb" (diagnostic): 1 + f + 2b
         int              fc_diag = 0;             // "fc_diag" (diagnostic, peer arms): DuelSplit.inc ScratchForecast
+        bool             scorer_lib_off = false;  // "scorer_lib": "off" (diagnostic A/B old arm, in-process): duel::t_scorer_lib_off
         bool             a_land_life = true, b_land_life = true;   // "land_life" / "a_" / "b_": "searched" | "rule"
         bool             a_gifts = true, b_gifts = true;           // "gifts" / "a_" / "b_": "searched" | "model" (WP20)
         bool             a_vexing = true, b_vexing = true;         // "vexing" / "a_" / "b_": "defender" | "rule"
@@ -1235,6 +1236,7 @@ Job ParseJob(const json& jspec, ProfileCache& cache)
             }
             ds.split = pr == "split";
             ds.fc_diag = dj.value("fc_diag", 0);
+            ds.scorer_lib_off = dj.value("scorer_lib", std::string("on")) == "off";
             if (pr.rfind("peer", 0) == 0)
             { ds.peer = 1 + (pr.find('f', 5) != std::string::npos ? 1 : 0) + (pr.find('b', 5) != std::string::npos ? 2 : 0); }
         }
@@ -3086,7 +3088,7 @@ std::vector<BatchJobResult> BatchRunner::RunManifest(
                         if (dr.proc_gaps > 0)
                         { std::fprintf(stderr, "[duel-split] job=%s gi=%d gaps=%d\n", job.name.c_str(), global_gi, dr.proc_gaps); }
                     }
-                    else { dr = duel::RunDuel(dc); }
+                    else { duel::t_scorer_lib_off = ds.scorer_lib_off; dr = duel::RunDuel(dc); duel::t_scorer_lib_off = false; }
                     } catch (const duel::wire::ProtocolGap& e) {
                         dr = duel::DuelResult{};
                         dr.abandoned = true;
