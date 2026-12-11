@@ -172,6 +172,34 @@ and removes them. The alternative (keep the joint search, send X's real hand to 
 would keep in-process play unchanged but contradicts "you can't play fairly vs the opponent unless you hide your
 library" applied to hands.
 
+**Answered by the USER 2026-12-11 (verbatim):** *"Yes, we shouldn't read the opponent's hand. We should, however, know how
+many cards they have and do some rollouts under uncertainty."* So both readings are removed (the default stands). And
+Q5, the human active side: *"It should look at what it thinks the best play is, but then adjust to what I actually
+do."* -- the engine fixes its own option y on its forecast of the human's answer (no hand read) and then ASKS the human
+for the answer x (`duel_answer`); it never applies an x it chose for the human.
+
+### Status 2026-12-11 (tenth agent): gate3_g PASSED; WP10 in-process half built on `wip/duel-wp10-nc`
+
+* **gate3_g** (663 duels at 28f0ff74a, NC on): gap-free identical everywhere -- respond-off split vs inproc 55/55, vs
+  peer_fb 55/55, peer 60/60; respond-ON split 50/50, peer 60/60, peer_b / peer_fb 50/50; cand11-21 split 15/15. Every
+  difference is in a duel with a `window` gap (117 gap lines, all `window`). Goldfish/control identity 23/23 vs the NC
+  landing binary. One fidelity note (peer_fb, Burn e012_g09R): the import's hidden pool held 46 cards for 45 slots;
+  the extra card is a Light Up the Stage card whose play window EXPIRED -- an expired staged card is dropped (the turn-start merge skip; `ExpireStagedCards` in the search),
+  so it is in NO zone of the real state (it should stay in exile), the export's public zones miss it, and the import
+  counts it hidden (dropping one real hidden card). Outcome identical; it matters for the window split's model of X
+  (the sample would hold a card X cannot have). Fix owed (either the export lists the vanished cards, or the expiry
+  moves them to exile -- the latter is a goldfish play change).
+* **WP10 in-process** (`GenericWindow` and the Force counter step `FovCounterStep`), under Y's nc OR a human X:
+  stage 1 = Y's choice on `NcModelOf(X)` (canonical sample of X's hidden zones, salts re-keyed, pins cleared) with the
+  answers that model holds; the model's x is discarded. Stage 2 = X's REAL answer for the fixed y: X's own search with
+  the scorer's Y sampled under X's nc (`XBlindY`), or the human's pick (`duel_answer`, registered in the viewer). nc
+  off and no human: the joint search, unchanged. Unit test: `duel NC: the responder's model of the active side reads
+  only its hidden multiset, hand size and the seed`.
+* **For the split half:** stage 1 must use the SAME model as in-process: `NcModelOfPlayer(import, 0, seed)` with the
+  in-process seed (`FovSeed(r, s, 8 + window, gw_windows) ^ 0x4E43584D` for GenericWindow, `seed ^ 0x4E43464F` for
+  the counter step); the canonical sort makes it independent of the import's arrangement, so inproc == split holds
+  whenever the import's hidden MULTISET is right (see the Light Up the Stage note above).
+
 ## 3. The forecast (design 3.2 item 4a)
 
 `MakeForecast(Y, pv, xv, ...)` copies `Y.st` and `Y.ai` today. In the split, the forecaster X asks Y for `export`,
