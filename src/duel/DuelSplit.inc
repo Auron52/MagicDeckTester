@@ -36,7 +36,7 @@ void SplitSetup(Side& x, int force_play, const DuelConfig& cfg)
     x.thread.Run([&]
     {
         const SideConfig& c = *x.cfg;
-        InstallThreadSettings(c);
+        InstallThreadSettings(c, /*own_side=*/true);   // the side's own thread (NC: its real decisions run blind)
         const int sgi = c.game_index >= 0 ? c.game_index : gi;
         x.st = GoldFishRunner::SetupGame(*c.deck, c.seed, sgi);
         GoldFishRunner::PopulateOpponentSpawns(x.st, sgi);
@@ -1864,7 +1864,7 @@ json SideToJson(const SideConfig& c, const SplitSide& p)
                  { "vexing", c.vexing_defender }, { "block_prune", c.block_prune }, { "respond", c.respond },
                  { "develop", c.develop }, { "develop_turns", c.develop_turns }, { "develop_alt", c.develop_alt },
                  { "pitch_res", c.pitch_res }, { "fov_turns", c.fov_turns }, { "fov_race_ties", c.fov_race_ties },
-                 { "fov_close_opp", c.fov_close_opp }, { "fov_k", c.fov_k } };
+                 { "fov_close_opp", c.fov_close_opp }, { "fov_k", c.fov_k }, { "nc", c.nc } };
 }
 void SideScalarsFromJson(const json& j, SideConfig& c)
 {
@@ -1897,6 +1897,7 @@ void SideScalarsFromJson(const json& j, SideConfig& c)
     c.fov_race_ties = j.at("fov_race_ties").get<bool>();
     c.fov_close_opp = j.at("fov_close_opp").get<bool>();
     c.fov_k = j.at("fov_k").get<int>();
+    c.nc = j.at("nc").get<bool>();   // NON-CLAIRVOYANT DUELS (docs/design/duel-nc.md)
 }
 json DuelSpecToJson(const DuelConfig& c)
 {
