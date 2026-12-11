@@ -148870,13 +148870,19 @@ static BpEnumEntry* BpEnumEntryFor(const GameState& state, bool is_pre_combat,
     BpEnumMap& cache = bpcache::t_plans;   // cleared per game -- see bpcache / ClearPerGameCaches
     static const std::size_t s_bp_enum_cap =
         static_cast<std::size_t>(std::max(1, EnvInt("MTG_BP_ENUM_CACHE_CAP", 8192)));
+    static const bool s_bp_cap_explicit = EnvSet("MTG_BP_ENUM_CACHE_CAP");
+    static const bool s_donate_bp_32k = EnvOn("MTG_DONATE_BP_ENUM_32K"); // DEFAULT OFF; per-job cost probe
+    const int deck_cap = !s_bp_cap_explicit
+                      && heurarm::Flag(heurarm::DONATE_BP_ENUM_32K, s_donate_bp_32k)
+                       ? ResolveProvider(state).BpEnumCacheEntryCapOptIn() : 0;
+    const std::size_t selected_cap = deck_cap > 0 ? static_cast<std::size_t>(deck_cap) : s_bp_enum_cap;
     // The offline earliest-win ladder can hold a large number of distinct mid-turn
     // continuation lists while it refutes a single horizon. It needs no long-lived
     // 8,192-entry working set: Boars' pathological label retained hundreds of MB here,
     // while 128 entries reproduced the labels and ran faster in the matched sample.
     // Keep the explicit env cap as an upper bound; ordinary play keeps its old cap.
     const std::size_t bp_enum_cap = g_unbounded_label_search != 0
-                                  ? std::min<std::size_t>(s_bp_enum_cap, 128) : s_bp_enum_cap;
+                                  ? std::min<std::size_t>(selected_cap, 128) : selected_cap;
     const bool obs_retain = ObserverBpRetain();   // MTG_ORACLE_BP_RETAIN: the oracle's own entry cap
 
     TranspositionTable::Key key;

@@ -5744,6 +5744,7 @@ public:
         static const bool e = EnvOn("MTG_DONATE_SOLVE_MEMO_64K"); // DEFAULT OFF; =1 tries 64k
         return heurarm::Flag(heurarm::DONATE_SOLVE_MEMO_64K, e) ? 65536 : 0;
     }
+    int BpEnumCacheEntryCapOptIn() const override { return 32768; }
     CertStance Certificate() const override
     { return { CertState::NotAssessed,
                "NOT ASSESSED. A winless-this-turn proof must count the NON-damage kills: Donate (or a Puca's "
