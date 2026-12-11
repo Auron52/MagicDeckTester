@@ -1761,6 +1761,10 @@ private:
     // model engines, on its own thread (InstallThreadSettings is per thread; Y's thread keeps Y's).
     std::shared_ptr<const AIEngine> FreshXAi()
     {
+        // DIAGNOSTIC (MTG_DUEL_LIVE_XAI=1, the emulating peer only, never the split): a copy of X's LIVE engine, as
+        // in-process, in place of the fresh one -- attributes a peer_fb != inproc difference to the engine (or not).
+        static const bool s_live = EnvOn("MTG_DUEL_LIVE_XAI");
+        if (s_live && emu_x_ != nullptr && emu_x_->ai) { return std::make_shared<const AIEngine>(*emu_x_->ai); }
         std::shared_ptr<const AIEngine> out;
         xai_thread_.Run([&]
         {
@@ -1782,6 +1786,14 @@ private:
                                            Y.resp.seed ^ salt ^ (static_cast<std::uint64_t>(e.turn) << 16),
                                            Y.cfg->deck->mainboard, &fid);
         if (exp.contains("scalars")) { ApplyStatePatch(xs, exp["scalars"]); }   // X's turn state (AllScalarsOf)
+        // DIAGNOSTIC (MTG_DUEL_REAL_HIDDEN=1, the emulating peer only, never the split): X's REAL hand and library in
+        // the scratch -- attributes a peer_fb != inproc difference to the hidden zones' sampled order (or not).
+        static const bool s_real_hidden = EnvOn("MTG_DUEL_REAL_HIDDEN");
+        if (s_real_hidden && emu_x_ != nullptr)
+        {
+            xs.players[0].hand = emu_x_->st.players[0].hand;
+            xs.players[0].library = emu_x_->st.players[0].library;
+        }
         AttachProfile(xs, *xmodel_->profile);
         if (xmodel_->provider != nullptr) { xs.m_provider = xmodel_->provider; }
         return xs;
