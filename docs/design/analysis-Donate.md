@@ -1283,3 +1283,34 @@ and was slower on game 1/salt 2 too. The full turn-1 fan changes nothing
 about the later narrowed lookahead that guides the opening plan. This
 variant is rejected. The experimental single-choice source was removed;
 the required search-cost reduction remains open.
+
+### Provider plan grouping for Brainstorm rejected (2026-12-11)
+
+The existing `CantripPlanOf` hook was tested as a Donate-only, default-off
+alternative to a single put-back pair. It groups ordered Brainstorm returns
+by the card placed on top and keeps the first candidate per group. A first
+two-group implementation was invalid: it supplied the plan and fan-cap hooks
+but omitted `CantripReadinessOf` and `ScoreTopDisposition`. Those callbacks
+are required before `PutBackPickAt` filters the resolution list, so that
+initial run capped the search width while resolution still saw the full fan.
+Its results are excluded from the quality comparison.
+
+With neutral readiness and score callbacks, the resolution and solver used
+the same restricted list. The corrected two-group policy kept the best
+combo-piece-top and other-top candidates. On the held-out seed-91008 blind
+slower games at d5/salt 2 (`pb-two-plan-slower-blind-v2.*`), game 1 still
+won T6 instead of the full-fan T5, and game 4 won T8 instead of T5. Units
+fell to 177,210/305,224 from the controls' 1,804,414/1,816,139.
+`MTG_PB_EXACT_WIDTH_VERIFY=1` checked 26,999 resolutions with zero
+mismatches. The game-4 trace still put a surplus Donate above Treasure
+Cruise on T1; the broad other-top group had selected a different candidate.
+
+A three-group refinement separated delve-top from other-top, retaining a
+combo-piece-top, delve-top, and other-top candidate (`pb-three-plan-slower-blind.*`).
+Game 1 recovered its T5 win at 126,655 units, but game 4 still won only T8
+at 362,225 units. The verifier checked 21,531 resolutions with zero
+mismatches. This is a real search-quality loss after a valid candidate-list
+restriction, not a solver/resolution width discrepancy. The experimental
+provider hooks and heuristic-arm slot were removed. No standard PGO cost
+claim or suite admission follows; a quality-safe cut of the nested postcombat
+search remains the open gate.

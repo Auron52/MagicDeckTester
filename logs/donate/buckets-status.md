@@ -247,6 +247,12 @@ repair this; later narrowed search changed the opening plan. The standard
 PGO cost gate and suite admission remain pending a quality-safe reduction.
 See `docs/design/analysis-Donate.md` for the manifests, numbers and traces.
 
+A follow-up provider plan-grouping diagnostic also failed the known slower
+hands. A corrected two-group Brainstorm menu and a three-group refinement
+passed solver/resolution width verification (zero mismatches over 26,999 and
+21,531 checks), but game 4/salt 2 still took T8 rather than the full fan's
+T5. Both flags and provider hooks were removed; the default is unchanged.
+
 CMC Burn's ten references were replayed on the shared branch: 0/10 search
 shortfalls, three faster search wins. The three new files are already pushed
 in `71d5a305c`.
