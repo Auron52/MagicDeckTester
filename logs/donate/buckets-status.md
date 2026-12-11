@@ -259,6 +259,12 @@ Donate pair. Exact-width verification found zero mismatches over 85,572
 resolutions. Its source was removed. The next performance attempt should
 preserve the full Brainstorm decision surface and reduce repeated work.
 
+A draw-aware second-main diagnostic (open after combat damage or an extra
+draw) was also rejected. Once wired through deck setup, it lost five of ten
+paired games at both depths and raised search units by 5.4%/12.0%. The
+initial identical A/B run was invalid because setup still enabled full main
+2; the corrected run is `m2-after-draw-screen-v2.*`. Its source was removed.
+
 The existing `MTG_M2_KEY_COARSE=2` memo option was also checked. On a
 20-game Donate sample it preserved every digest and unit count, but gained
 only 13 second-main memo hits out of 723,894 exact-key misses. The verifier

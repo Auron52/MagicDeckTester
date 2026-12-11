@@ -1344,3 +1344,28 @@ key had 312,877 memo hits and 723,894 misses; coarse mode 2 had 312,890
 hits and 723,878 misses. Thirteen extra hits among more than 700,000 misses
 cannot close Donate's 3x cost gap. Keep the existing exact-key default; no
 source change or PGO build is warranted for this lever.
+
+### Draw-aware second-main gate rejected (2026-12-11)
+
+A default-off `MTG_DONATE_M2_AFTER_DRAW` diagnostic restricted Donate's
+searched second main to turns with either opponent combat damage or an extra
+card draw after the normal draw step. This was intended to retain the
+post-cantrip replan that the Persecutor-presence gate lost. The first 40-game
+screen was invalid: the provider's gate changed, but `DeckUsesSecondMain`
+still stamped an unconditional every-turn main 2. Its identical A/B units
+revealed the missing setup wiring; the flag was then shared between deck
+setup and provider through `EngineFlags.h` and the same manifest rerun.
+
+The corrected six-worker seed-91008 screen (`m2-after-draw-screen-v2.*`, ten
+paired games at each depth) lost quality and work:
+
+| Shape | Full main 2 avg / units | Draw-aware avg / units | Slower / faster |
+|---|---:|---:|---:|
+| d3 b10 | 5.40 / 3,131,006 | 6.00 / 3,301,454 | 5 / 0 |
+| d5 b20 | 5.40 / 4,180,440 | 6.00 / 4,682,733 | 5 / 0 |
+
+The same game indices (0, 1, 2, 4, 7) were slower at both depths; game 2
+lost two turns, the others one. The control digests and unit totals matched
+the prior T1 strict-bucket screen. The new gate therefore does not preserve
+the useful second-main decisions and increases search work in this sample.
+The diagnostic source was removed. No broader blind or PGO run is warranted.
