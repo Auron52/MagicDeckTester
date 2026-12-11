@@ -1,3 +1,38 @@
+## Active owner checkpoint — 2026-12-11 21:41 UTC
+
+FINAL827 COMPLETED2018 ACTUAL0 chunkca7628. Strict827jobs/234686physical of
+234706declared,20explicitguardomissions (notlosses/GT), all IDs/avg/FNV checked
+byfrozenofficialcheck plusrootall827turn<=horizoncheck. 1,579,761,294fastsignature
+comparisons0mismatch, ALLotherMISMATCH counters0, NC0, exactly4inheritedFDonly,
+13/13retainedd8recover. Fullsource/runtime/PGOafterproofPASS; controlsjoint0exact
+units unchanged:352942/2407752/2620116. Receipt+allmanifest/logs/provenance/wins
+archive tracked. Cost/qualityadoption NOT implied: rejectedjoint1stillrejected,
+searchedheldoutsolo+8/2HG+3 disclosed. No capraise/GTaccepted.
+
+Reviewed defaultOFFsuccessor2202 nowRUNNING after genuinefinal0:832jobs,
+416faithfulfinite4x16xslowers,2budget0explicitobligations,756nonHinata+11OFF
+productioncase mapping retained. Actualengine2660753/sourcec934/binaryac7043dc,
+threads3/RSS9/all7actualMTGkeys captured+strictverified. No pairedadoptionaudit
+forrejectedjoint1; rejectionqualityexit2 required. Independentrootchecks do not establish a
+globalruntime verdict yet. Allsource/GT/scripts/inputs remain FROZEN.
+
+Prototype r3 ACTUAL1 be6909 fromobserver readempty/proc commandline; routine
+323/323PASS3,359,455assertions andkill-switch1/1PASS, no phase/costverdict. Child
+terminalcode notpreserved inr3; don'tinferenginefailure/OOM. Inputafterfailure
+verifyACTUAL0 chunk4334cc. Fresh r4 fixesobserverretryempty and persistsactual
+childcode/forced-stop flag; sourceunchanged7815/HEADd64. FreezeACTUAL0 50f767,
+preverify0 015124,launchc1f465,queue2662792/session27584/completion2262, RUNNING.
+Routineandkill-switchpassagain; actualcontrolenginecaptured andrunning tenexact
+OFFcontrols, thenfourphaseprobes. r4completionpersistsactualtoolresult.json.
+Newfrozeninputs andr3failureevidencearchived. No source/earlytap/adoption claim.
+
+Old1443 still871/872 singleCGd5seed30006gi5tail. Owneractual21:38:24.800779 and
+standby21:38:20.463195 CHECKED; next22:03:24/20. Rootnextfire38445/cell2265live;
+separate2hnext23:23:24. Rootsolewriter, standby331/read-onlybackup ACK active.
+Nextactualr4/defaultOFFslower evidence, main2earlytapcostquality/CGcausalclosure,
+properland/PRIMARYbuildviewerthenTriple. Goalactive, no cap/GT/default/PRIMARY/
+viewer/excludedartifact change. Dirtysuitecost anduserfiles remainexcluded.
+
 ## Active owner checkpoint — 2026-12-11 21:35 UTC
 
 Prototype r2 completed failedvalidation: build52/52PASS, routine323/321passed/2

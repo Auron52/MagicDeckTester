@@ -1,0 +1,206 @@
+{
+  "status": "PASS measured final execution and strict outcome/detector/provenance checks; not GT or rejected-arm adoption",
+  "source_tree": "c9341c5972c6b74a4d669363dd4b2d8360b70bdf",
+  "actual_tool": {
+    "cell": "2018",
+    "chunk_id": "ca7628",
+    "exit_code": 0
+  },
+  "jobs": 827,
+  "declared_games": 234706,
+  "physical_games": 234686,
+  "omitted_games": 20,
+  "omitted": [
+    {
+      "name": "hinata_regression_d3_s30001",
+      "expected_games": 5,
+      "missing_ids": [
+        1
+      ],
+      "games": 4,
+      "avg": 5.25,
+      "digest": "a80256a2b5a77b2d",
+      "ms": 59807,
+      "units": 386916,
+      "cpu_ms": 59806
+    },
+    {
+      "name": "hinata_regression_d5_s30001",
+      "expected_games": 5,
+      "missing_ids": [
+        1
+      ],
+      "games": 4,
+      "avg": 5.25,
+      "digest": "a80256a2b5a77b2d",
+      "ms": 62130,
+      "units": 353502,
+      "cpu_ms": 62127
+    },
+    {
+      "name": "cyclone_regression_d3_s30031",
+      "expected_games": 3,
+      "missing_ids": [
+        2
+      ],
+      "games": 2,
+      "avg": 4.5,
+      "digest": "9cae75a150715362",
+      "ms": 53287,
+      "units": 628358,
+      "cpu_ms": 53284
+    },
+    {
+      "name": "cyclone_regression_d5_s30031",
+      "expected_games": 3,
+      "missing_ids": [
+        2
+      ],
+      "games": 2,
+      "avg": 4.5,
+      "digest": "9cae75a150715362",
+      "ms": 76755,
+      "units": 783595,
+      "cpu_ms": 76644
+    },
+    {
+      "name": "creature_giving_regression_d3_s30001",
+      "expected_games": 20,
+      "missing_ids": [
+        5,
+        6,
+        7,
+        8,
+        11,
+        12,
+        13
+      ],
+      "games": 13,
+      "avg": 4.6923,
+      "digest": "69f11f8a6ec242e2",
+      "ms": 392307,
+      "units": 3550593,
+      "cpu_ms": 391982
+    },
+    {
+      "name": "creature_giving_regression_d5_s30001",
+      "expected_games": 20,
+      "missing_ids": [
+        5,
+        7,
+        8,
+        12,
+        13
+      ],
+      "games": 15,
+      "avg": 4.7333,
+      "digest": "20c425520ed1641f",
+      "ms": 312317,
+      "units": 6785517,
+      "cpu_ms": 312303
+    },
+    {
+      "name": "melira_regression_d5_s30001",
+      "expected_games": 20,
+      "missing_ids": [
+        1,
+        11
+      ],
+      "games": 18,
+      "avg": 4.4444,
+      "digest": "594301c0cc341970",
+      "ms": 109765,
+      "units": 1534881,
+      "cpu_ms": 109677
+    },
+    {
+      "name": "hinata_regression_d3_s30001_default_joint0",
+      "expected_games": 5,
+      "missing_ids": [
+        1
+      ],
+      "games": 4,
+      "avg": 5.25,
+      "digest": "18170a0a5a078934",
+      "ms": 53383,
+      "units": 314305,
+      "cpu_ms": 53377
+    },
+    {
+      "name": "hinata_regression_d5_s30001_default_joint0",
+      "expected_games": 5,
+      "missing_ids": [
+        1
+      ],
+      "games": 4,
+      "avg": 5.25,
+      "digest": "18170a0a5a078934",
+      "ms": 62168,
+      "units": 321027,
+      "cpu_ms": 62113
+    }
+  ],
+  "signature_comparisons": 1579761294,
+  "mismatch": 0,
+  "nonconvergence": 0,
+  "inherited_fd": [
+    "[fd-diverge] seed=1082 job=niv_smoke_d5_s1001 gi=81 realized_win=6 predicted_win=5 proven_at_turn=1 leaf_est=none blind_salt=-1",
+    "[fd-diverge] seed=2073 job=edf_regression_d5_s2002 gi=71 realized_win=6 predicted_win=5 proven_at_turn=2 leaf_est=none blind_salt=-1",
+    "[fd-diverge] seed=3460 job=th_regression_d5_s3003 gi=457 realized_win=7 predicted_win=5 proven_at_turn=2 leaf_est=none blind_salt=-1",
+    "[fd-diverge] seed=2006 job=fluctuator_regression_d3_s2002 gi=4 realized_win=4 predicted_win=3 proven_at_turn=1 leaf_est=none blind_salt=-1"
+  ],
+  "new_fd": 0,
+  "retained_d8_recovered": 13,
+  "retained_d8_total": 13,
+  "observed_utc": "2026-12-11T21:39:49.162895+00:00",
+  "rejected_joint1": "Explicitly rejected/unadopted for unchanged cost requirement; searchedheldout+8solo/+3twoHG remains disclosed",
+  "files": {
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/suite-original-manifest.json": "20124c4f3e2bd567e646dcbc01fd63539c3eeaa6f4ba56c948f46db7ce4bde27",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/index.json": "16fa36a69d4e14c163c53a192abbf2d72a8a19f9671ca6ac532b7407b73f0c24",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/outcomes.log": "aea9c0787a36de020ed796608217642aa73a5544c74c28a20b9217ddf396a840",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/check-outcomes.py": "518dd2cc031ba0e758cb1bf8685f7f5b15deede4169d049866929a1d1bfd7529",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/actual-engine-environment.json": "b3ab17bd1221412a97c2dd7ee57f4231325ae116ae7ec6fbfc2f7a7dbdb3356d",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/admission-final.log": "758df2d761dfb7ed6ae3f31b7fa7cca4a96e4d75b852f024247e95a456bb16e9",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/score-quality.py": "6b24e5e74eee469ca14d3ae253d19ebb92ce71e9bd980504ab18b3af5c1d1da4",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/body.sh": "0624447a8d58a41ebccccaec162cf3e8d40b463e1c1197c4bf58dd7c39add3ee",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/original-816-manifest.json": "57a288b5f745831722adc6c4d0c2c0334942f1bc6a73a35e100b31ab9c691ea5",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/provenance-after.log": "0ef2eaa07e05e9349ca7fa9158229cbe05b7617ee5858b55a092ba820e2864a8",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/admission.json": "a46d7b6502d5ae51e02e68a980a8d7ebb90f28c35e170aec2a340b65e7119541",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/new-scope-review-notes.json": "74f51117e3761e90dc64ae1e7e1b6a345b9df644125a65e7631d9245183ba655",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/control-units.log": "7b6da3879ebdad4f7d20fd6e61c7cb5db9afa6771680598c6c4e9f4e2fde2006",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/inherited-fd.txt": "3b2ac7723bd2fed7ef7a68b04437415fe8e065ee9efbccd1e7173dca3a70ffdd",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/provenance-before.log": "0ef2eaa07e05e9349ca7fa9158229cbe05b7617ee5858b55a092ba820e2864a8",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/manifest.json": "5d7647e68b25733a40b0a9948e77eafc5086e1cf9141d22cb25445355d26030a",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/check-scope.py": "9f963d928130b73105fad0dddcccad61b1b1fcc589d686273a21484296776a3e",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/provenance.json": "3d3cf311bb379fee0eeb6be09aadf3e303d7df16f556dba1ad1f2149472cbd0b",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/carry-preflight.log": "15b054911444bcc74c6864c435023b8f82d5c9dda80c3a1ec34c95feada23b8f",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/verify.py": "b91905921f2c0b1f95d9eda0e015a4e7be2665dc6f4c5e4cf8ae71e8b204e707",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/admission.log": "a46d7b6502d5ae51e02e68a980a8d7ebb90f28c35e170aec2a340b65e7119541",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/score.json": "15c640085f0c9ce91373da7473d4b365024c6838e504c48b2ae17fb1af548c53",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/baseline-provenance.json": "87df17f6cc37c6653f52dffb3ae11408c0cd5a2ec9a65a5092f0b73e72958f11",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/retained-index.json": "fb39fcb179e98691dfaa657814124537a56948ac28dd47cb08fbcddd67c8a979",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/effective-engine-environment.json": "5e5bbc4c60336a29edd7edfab729a66c3b544df807d5daa295004fb1529096ee",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/quality-paired-manifest.json": "9a1559a29de71723a9bfee6804162edd872f3814ea73980435b97a4d10fa18eb",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/admit-long-tail.py": "86721328bf76d3fb5ec02e07210c9254cabecc6a2ab5bbd3af54099a9d097632",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/suite-case-modes.json": "66257d4c7b8ac74bb34f184fe152b437229bb53e1529747d7e599f75986a4c9b",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/pid": "1a3654308b0add73b58e588d6a6d816affd9b50ff1cd9faf55718f4ec2a2a083",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/outcomes.json": "e5d16f88649f5eabccbd0f9c1b19ea40a30812bbac86b6208d1d2078fa46d380",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/carry-baseline.py": "5d00bd7eac64b092703d736442c1ebdef4b721e2fd0bae2256d0c4aeeada6ed3",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/check-control-units.py": "bfbc2fce08299a0564afb03ba95c3155a1cbb842fc181a6fe7f7fec5739fd1a2",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/queue.pid": "ac2cea76ea18d6d6f991b36ddb7393fde9325a559e861ebcc8950620c9b2b72d",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/scope-check.log": "33207d115efa21b5a48286491a59417d8dcaf02fdea4773abd62747b76fc74f9",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/scope.json": "34e9efa127ce1c774e063a41d7f8a1468e81233d7ad3221cc2d3e1e4cb414f9a",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/baseline-carry.log": "15b054911444bcc74c6864c435023b8f82d5c9dda80c3a1ec34c95feada23b8f",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/verify-source-carry.py": "4cd2f96c239e8d3e1d07ccdcbe80b438b7a6ce7c2d7f265946eed3bbc46133de",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/environment-observer.pid": "b92deb749035c91924970fcbb517aa64796f3769e6174cf4b98e783eaf54c854",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/score.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/engine.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/source-carry-receipt.json": "a9e8e764f2748239ef4a1d120f0e5f5ccb425a18e9b04545cae784e92e60f9e3",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/resources.log": "f68598bc3e4390963e2d5701b8e513492a857fbadfe882a23b6439509cdc296f",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/run.log": "46fadac6c58da6894a20d633ed1a209c37dbd77d1ac4c1d9e874a5e3dbe43969",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/run.sh": "a3895449e27d1078a46a72a3dd07c343a76b8850cf66fbb1d0b5e4bab3149763",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/run.err": "7d2748b707a58879c9239c03ca50679c411b02b5f94ce2d8f154895ed5fba109",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/score.log": "2ae19c5bb63c45484b8793f144579e55f842d0d25a15769bc1bb6662ecf1bb3e"
+  }
+}
