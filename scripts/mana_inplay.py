@@ -19,7 +19,7 @@ DECKS = {
     "mirror": "Mirrorwing Dragon",
     "goblins": "Goblins", "fungus": "Fungus",
     "midburn": "Midrange Burn", "oneburn": "1 Drop Burn", "rwburn": "Modern RW Burn",
-    "beasts": "Beasts", "merturns": "Merfolk Turns", "mazes": "Maze's End",
+    "beasts": "Beasts", "merturns": "Merfolk Turns", "mazes": "Maze's End", "treefolk": "Treefolk",
 }
 # Keep the established six-deck comparison as the default; additional mechanism probes are opt-in.
 DEFAULT_DECKS = "sea,jumbo,elves,niv,edf,aa"

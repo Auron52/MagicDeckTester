@@ -175,7 +175,7 @@ struct Demand
     const Card* card = nullptr;  // the spell paid (a typed creature-only lane checks its subtypes); null = a bare bill
 };
 
-struct Reducer { int from_time; std::string subtype; Mask colour = 0; int amount = 1; bool creature_only = false; };
+struct Reducer { int from_time; std::string subtype, subtype_also; Mask colour = 0; int amount = 1; bool creature_only = false; };
 
 // A choice point (extra search) around the flow.
 enum class ChoiceKind : std::uint8_t { AuraWindow, FilterMode, UntapSelect, ColourPick, OutletRetire };
@@ -1176,9 +1176,10 @@ void EffectOfReducer(const Step& st, int pos, std::vector<Reducer>& reds, LineMo
     { Reducer r; r.from_time = TAfter(pos); r.colour = MaskOfLetters(q.reduces_spell_color); reds.push_back(r); }
     if (!q.reduces_spell_subtype.empty())
     {
-        if (!q.reduces_spell_subtype_also.empty() || q.reduces_spell_subtype_colorless_only)
+        if (q.reduces_spell_subtype_colorless_only)
         { m.hard_unmodeled = "reducer variant not built: " + st.def->card.m_name.str(); return; }
         Reducer r; r.from_time = TAfter(pos); r.subtype = q.reduces_spell_subtype; r.amount = q.reduces_spell_subtype_amount;
+        r.subtype_also = q.reduces_spell_subtype_also;
         r.creature_only = q.reduces_spell_subtype_creature_only;
         reds.push_back(r);
     }
@@ -1427,8 +1428,9 @@ bool MatchesReducer(const Reducer& r, const CardDefinition& d)
         return false;
     }
     if (r.creature_only && !d.card.IsCreature()) { return false; }
-    for (const std::string& st : d.card.m_subtypes) { if (st == r.subtype) { return true; } }
-    return false;
+    // One reducer, one discount even when both types match: the canonical payer's OR rule.
+    return CardHasSubtype(d.card, r.subtype)
+        || (!r.subtype_also.empty() && CardHasSubtype(d.card, r.subtype_also));
 }
 
 // ---- the solver ----------------------------------------------------------------------------------------

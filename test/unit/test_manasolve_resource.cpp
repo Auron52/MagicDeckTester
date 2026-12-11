@@ -1802,6 +1802,38 @@ TEST_CASE("resource solver: prefix spell reducers preserve actual payment counts
     }
 }
 
+TEST_CASE("resource solver: a prefix reducer matches either subtype once")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    std::vector<std::string> lands;
+    const char* spell = nullptr;
+    bool expected = true;
+    SUBCASE("Merfolk only") { lands.assign(4, "Island"); spell = "Merfolk Sovereign"; }
+    SUBCASE("Wizard only") { lands.assign(3, "Island"); spell = "Magus of the Bazaar"; }
+    SUBCASE("both types receive one discount") { lands.assign(7, "Island"); spell = "Wanderwine Prophets"; }
+    SUBCASE("both types do not receive two discounts")
+    { lands.assign(6, "Island"); spell = "Wanderwine Prophets"; expected = false; }
+    SUBCASE("neither type receives no discount")
+    { lands.assign(5, "Island"); lands.push_back("Forest"); spell = "Garruk's Packleader"; expected = false; }
+    REQUIRE(spell != nullptr);
+    GameState s = Board(lands, { "Stonybrook Banneret", spell });
+    s.players[0].lands_played_this_turn = 1;
+    TurnSolver::Plan p;
+    p.land_decided = true; p.searched_order = true;
+    p.actions = { Cast(s, "Stonybrook Banneret"), Cast(s, spell) };
+    CHECK(manasolve::CheckScript(s, p, true, {}, true).ok() == expected);
+    const auto v = Run(s, p.actions);
+    CHECK(v.kind == (expected ? manasolve::Verdict::Payable : manasolve::Verdict::Unpayable));
+    if (expected)
+    {
+        auto q = manasolve::LineQueryFromPlan(s, p, true);
+        auto c = v.cert;
+        std::string why;
+        CHECK_MESSAGE(manasolve::CheckCompleteCertificate(q, c, &why), why);
+    }
+}
+
 TEST_CASE("resource solver: the recorded late Alchemist subset reaches the menu")
 {
     EnsureCards();
