@@ -1450,3 +1450,36 @@ The current coverage recheck (`analyze_deck.py --coverage-only`) found zero
 missing or partial cards among the 22 Donate definitions. Coverage and the
 viewer surface are ready; the search-cost gate and remaining play validation
 remain open.
+
+### Main-1 selection with other spells in main 2 rejected (2026-12-11)
+
+The main-2-only restriction lost play quality partly because a main-1
+cantrip draw no longer guides the searched second main. A default-off
+Donate-provider diagnostic kept the land drop and Brainstorm, Ponder,
+Preordain, and Gitaxian Probe in main 1, with the other actions searched
+only in the always-open main 2 (mode 1). Mode 2 also allowed Dig Through
+Time and Treasure Cruise in main 1. Human and unpruned play were unchanged.
+
+On the seven seed-81010 hands previously slower under main-2-only at d3/d5,
+both modes matched the full-menu control on six and improved hand 0 from T7
+to T6. Mode 1 used 3,448,402 units across those 14 replays versus
+6,786,700 for full menus. The same-binary 20-hand paired run found mode 1
+averaged **5.25** turns at both depths versus the control's **5.30**, with
+6,856,131/9,421,758 units versus 9,215,491/11,717,086 at d3/d5
+(25.6%/19.6% less). This justified a blind check, not adoption.
+
+In the seed-91008, game-0, salt-2 known-top blind at d5 b20, full menus
+won T5, mode 1 did not win by T8, and mode 2 won T6. The broader 60-state
+per-arm blind batch was stopped after this paired loss. A trace of the
+control and mode 2 shows the same T1 Brainstorm and T2 Preordain/Brainstorm
+casts, but the T2 Brainstorm returns Puca's Mischief above Treasure Cruise
+in the control and Treasure Cruise above Puca's Mischief in mode 2. That
+changes the T3 draw and plan; the control casts Ponder, Brainstorm, and
+Treasure Cruise in main 1 on T3, then Illusions on T4 and Donate on T5.
+Mode 2 can cast all three T3 selection spells in main 1, but its restricted
+future choices change the earlier put-back valuation. The blind loss is
+therefore not repaired by merely allowing delve draws in main 1.
+
+Both diagnostic modes were removed. The same-run PGO/Hinata cost gate was
+not run for an arm with a known blind loss. Full searched menus in both
+mains remain the default.
