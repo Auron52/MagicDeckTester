@@ -81572,15 +81572,21 @@ static bool DonateT1IslandPonderOn()
 static bool DonateKnownTopWorthPreserving(const GameState& s);
 static bool DonateHasSuitableNonfetchLand(const GameState& s);
 
+static bool DonateLegacySearchOn()
+{
+    static const bool e = EnvOn("MTG_LEGACY_DONATE_SEARCH"); // old full Brainstorm/Dig search and immediate fetch timing
+    return e;
+}
+
 static bool DonateKnownTopFetchOn()
 {
-    static const bool e = EnvOn("MTG_DONATE_KNOWN_TOP_FETCH"); // DEFAULT OFF while the known-top land rule is measured
+    static const bool e = EnvOn("MTG_DONATE_KNOWN_TOP_FETCH", !DonateLegacySearchOn()); // DEFAULT ON; =0 disables
     return heurarm::Flag(heurarm::DONATE_KNOWN_TOP_FETCH, e);
 }
 
 static bool DonateBrainstormNextDrawOn()
 {
-    static const bool e = EnvOn("MTG_DONATE_BRAINSTORM_NEXT_DRAW"); // DEFAULT OFF; shared with the put-back ranking probe
+    static const bool e = EnvOn("MTG_DONATE_BRAINSTORM_NEXT_DRAW", !DonateLegacySearchOn()); // DEFAULT ON; =0 disables
     return heurarm::Flag(heurarm::DONATE_BRAINSTORM_NEXT_DRAW, e);
 }
 
@@ -81762,17 +81768,17 @@ bool PutBackOn()
 }
 bool BrainstormDiscardOn()
 {
-    static const bool e = EnvOn("MTG_DONATE_BRAINSTORM_DISCARD"); // DEFAULT OFF; keep Dig's ranking separate
+    static const bool e = EnvOn("MTG_DONATE_BRAINSTORM_DISCARD", !DonateLegacySearchOn()); // DEFAULT ON; =0 disables
     return heurarm::Flag(heurarm::DONATE_BRAINSTORM_DISCARD, e);
 }
 bool BrainstormSingleOn()
 {
-    static const bool e = EnvOn("MTG_DONATE_BRAINSTORM_SINGLE"); // DEFAULT OFF; one ranked pair in searched play
+    static const bool e = EnvOn("MTG_DONATE_BRAINSTORM_SINGLE", !DonateLegacySearchOn()); // DEFAULT ON; =0 disables
     return heurarm::Flag(heurarm::DONATE_BRAINSTORM_SINGLE, e);
 }
 bool BrainstormNextDrawOn()
 {
-    static const bool e = EnvOn("MTG_DONATE_BRAINSTORM_NEXT_DRAW"); // DEFAULT OFF; defer a currently uncastable delve spell
+    static const bool e = EnvOn("MTG_DONATE_BRAINSTORM_NEXT_DRAW", !DonateLegacySearchOn()); // DEFAULT ON; =0 disables
     return heurarm::Flag(heurarm::DONATE_BRAINSTORM_NEXT_DRAW, e);
 }
 bool BrainstormNoShuffleFullOn()
@@ -81782,12 +81788,12 @@ bool BrainstormNoShuffleFullOn()
 }
 bool BrainstormStageIllusionsOn()
 {
-    static const bool e = EnvOn("MTG_DONATE_BRAINSTORM_STAGE_ILLUSIONS"); // DEFAULT OFF; time an Illusions draw after the land drop
+    static const bool e = EnvOn("MTG_DONATE_BRAINSTORM_STAGE_ILLUSIONS", !DonateLegacySearchOn()); // DEFAULT ON; =0 disables
     return heurarm::Flag(heurarm::DONATE_BRAINSTORM_STAGE_ILLUSIONS, e);
 }
 bool DigTwoPairsOn()
 {
-    static const bool e = EnvOn("MTG_DONATE_DIG_TWO_PAIRS"); // DEFAULT OFF; searched Dig take menu has two bucket pairs
+    static const bool e = EnvOn("MTG_DONATE_DIG_TWO_PAIRS", !DonateLegacySearchOn()); // DEFAULT ON; =0 disables
     return heurarm::Flag(heurarm::DONATE_DIG_TWO_PAIRS, e);
 }
 bool PonderCantripFirstOn()

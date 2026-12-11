@@ -2198,6 +2198,42 @@ search units fall 3,037,118→2,031,092 at d3 and 4,296,507→3,073,523 at d5; o
 ordinary hands per depth tie BSK on win turn, while the cap removes substantial work.
 The next check is the standard full-suite-trained PGO cost gate.
 
+The full-suite PGO build on source tree `0a2d7b312c7ab75d0fe1608c08feff0ae0cb4512`
+trained on 360 jobs / 9,526 games with six workers. One pooled 300-game gate
+(`dig-bsk-cost-gate.*`) measured 25 Donate games per arm and 75 Hinata games at
+each depth:
+
+| Depth | Arm | Avg win turn | Search units | CPU ms/game | Donate/Hinata |
+|---|---|---:|---:|---:|---:|
+| d3 b10 | A | 5.40 | 9,272,754 | 14,647 | 5.40× |
+| d3 b10 | BSK | 5.40 | 4,088,889 | 6,626 | 2.44× |
+| d3 b10 | BSKD | 5.40 | 3,186,702 | 5,640 | **2.08×** |
+| d5 b20 | A | 5.36 | 12,982,331 | 20,001 | 3.83× |
+| d5 b20 | BSK | 5.32 | 5,946,513 | 10,324 | 1.98× |
+| d5 b20 | BSKD | 5.32 | 4,470,818 | 8,349 | **1.60×** |
+
+Hinata cost 2,712/5,221 CPU ms/game at d3/d5 in this same run. BSKD passes the
+3× gate at both searched shapes. BSK itself passes in this PGO build, although
+the earlier full-suite PGO build put it at 3.17× d3. The Dig cap gives a larger
+margin and does not lose an ordinary win turn against BSK in the 55-hand screens.
+
+A paired Release blind check (`dig-bsk-blind.*`) replayed three salts for each
+of the previously troublesome g10, g17, and forced-bottom g4 hands. BSKD lost
+no win turn against BSK across the nine salts. It improved g17 salt 2 and g4
+salt 1 from no win by T8 to T8; the other seven tied. The old pinned Dig loss
+also tied BSK at T6 after the known-top repair. This supports adopting the
+combined BSKD rule; the Ponder and Preordain cuts remain unadopted.
+
+The six BSKD switches were then adopted as Donate defaults, with
+`MTG_LEGACY_DONATE_SEARCH=1` restoring the old defaults and the individual
+`=0` switches still available for isolation (`dig-adopt-*`). A Release build
+completed, and the pinned known-top-blind hand confirmed the wiring:
+clean default and explicit BSKD both win T6 with 188,963 units and digest
+`039287beef8ef09c`; all six explicit off switches and the legacy setting
+both win T8 with 3,606,705 units and digest `d7041ad968cc4822`. The
+coverage-only rerun reports `missing: []`. The Brainstorm and Dig card notes
+now state the autonomous caps and the full human/unpruned menus.
+
 Ponder's two-choice keep/shuffle cut still fixes the order of a kept three-card group. The
 user's next-draw observation applies here too: the best *set* of cards to keep can have
 multiple useful orders, depending on which card needs to be drawn immediately. The
