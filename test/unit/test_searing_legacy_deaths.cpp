@@ -730,3 +730,38 @@ TEST_CASE("Paid damage observers: retained source definition still classifies li
     CHECK(source.mana_tap_mark == dmgev::kMarkLand);
     CHECK(s.players[0].life_gained_this_turn == 0);
 }
+
+
+TEST_CASE("Live damage event: Tamanoa captures precede Purity's optional-draw callback")
+{
+    GameState s = LegacyBoard(); s.dmg_events_armed = true;
+    LegacyPut(s, "Purity", 11); LegacyPut(s, "Tamanoa", 12);
+    LegacyPut(s, "Well of Lost Dreams", 13);
+    s.floating_mana.colorless = 1;
+    Card draw = CardDatabase::Instance().Lookup("Forest")->card;
+    draw.m_number = 91; s.players[0].library.push_back(draw);
+    int callback_calls = 0;
+    bool depart = true;
+    SUBCASE("source departs") {}
+    SUBCASE("source changes controller") { depart = false; }
+    XValueChooser callback = [&](const GameState&, int, const std::string&, int, int, int, int) {
+        if (++callback_calls == 1)
+        {
+            const int i = LegacyFind(s, 12);
+            REQUIRE(i >= 0);
+            if (depart) { s.battlefield.erase(s.battlefield.begin() + i); }
+            else { s.battlefield[i].controller_index = 1; }
+        }
+        return 0;
+    };
+    struct Scope
+    {
+        XValueChooser* old;
+        explicit Scope(XValueChooser& callback) : old(g_play_x_value_chooser) { g_play_x_value_chooser = &callback; }
+        ~Scope() { g_play_x_value_chooser = old; }
+    } scope(callback);
+    CHECK(dmgev::DealDamageEvent(s, 0, false, false, 2, 1, 0, "owned capture fixture") == 1);
+    CHECK(callback_calls >= 1);
+    CHECK(s.players[0].life == 23); // Purity 2, then the ORIGINAL controller's Tamanoa 1
+    CHECK(s.players[1].life == 19);
+}

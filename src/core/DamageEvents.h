@@ -279,6 +279,39 @@ inline void ResolveQueued(GameState& s, int ctrl, const std::vector<int>& gains,
     }
 }
 
+// An ordinary gain trigger owns the source/controller that triggered. This
+// local queue is also useful when an immediate replacement gain invokes a Well
+// callback before the event's Tamanoa triggers are resolved.
+struct GainTrigger
+{
+    Card source_lki;
+    int controller = 0;
+    int amount = 0;
+};
+inline std::vector<GainTrigger> CaptureTamanoaTriggers(const GameState& s, int controller, int amount)
+{
+    std::vector<GainTrigger> triggers;
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != controller || p.pay_sac_eaten) { continue; }
+        const CardDefinition* d = Def(p);
+        if (d && d->params.noncreature_damage_lifegain)
+        { triggers.push_back({p.card, p.controller_index, amount}); }
+    }
+    return triggers;
+}
+inline void ResolveGainTriggers(GameState& s, const std::vector<GainTrigger>& triggers)
+{
+    if (SbaCheckpoint(s)) { return; }
+    for (const GainTrigger& trigger : triggers)
+    {
+        // Do not require this source to remain on the battlefield, or use its
+        // later controller. Replacements and prohibitions are live at resolution.
+        GainLife(s, trigger.controller, trigger.amount);
+        if (SbaCheckpoint(s)) { return; }
+    }
+}
+
 // ONE damage EVENT from one source (CR 120): `to_self` to the source's controller, `to_opp` to the
 // opponent, `to_creatures_total` summed over every creature it hit (the caller applied that part
 // and ran its own creature SBAs). Purity prevents the controller's own NONCOMBAT share and gains
@@ -296,7 +329,16 @@ inline int DealDamageEvent(GameState& s, int src_ctrl, bool src_is_creature, boo
     const int opp = 1 - src_ctrl;
     int dealt = to_creatures_total;
     int opponent_life_lost = 0;
-    std::vector<int> gains;
+    // Capture before Purity's immediate gain can invoke a callback. The old
+    // integer sweeper look-back supplies only multiplicity; it cannot supply
+    // departed-source LKI and remains a separately documented legacy boundary.
+    std::vector<GainTrigger> gains;
+    if (!src_is_creature)
+    {
+        if (tamanoa_lki >= 0)
+        { for (int k = 0; k < tamanoa_lki; ++k) { gains.push_back({Card{}, src_ctrl, 0}); } }
+        else { gains = CaptureTamanoaTriggers(s, src_ctrl, 0); }
+    }
     if (to_self > 0)
     {
         if (!combat && !DamageCantBePreventedNow(s) && PurityProtects(s, src_ctrl))
@@ -323,8 +365,8 @@ inline int DealDamageEvent(GameState& s, int src_ctrl, bool src_is_creature, boo
     }
     if (!src_is_creature && dealt > 0)
     {
-        const int t = tamanoa_lki >= 0 ? tamanoa_lki : CountTamanoa(s, src_ctrl);
-        for (int k = 0; k < t; ++k) { gains.push_back(dealt); }
+        const int t = static_cast<int>(gains.size());
+        for (GainTrigger& trigger : gains) { trigger.amount = dealt; }
         // Logged only if the controller survived the event's own damage (the SBA below runs before
         // the triggers resolve; a trigger that never resolves is not a gain to report).
         if (t > 0 && s.players[src_ctrl].life > 0)
@@ -333,7 +375,8 @@ inline int DealDamageEvent(GameState& s, int src_ctrl, bool src_is_creature, boo
                                + (t > 1 ? " -- " + std::to_string(t) + " triggers" : std::string()));
         }
     }
-    ResolveQueued(s, src_ctrl, gains, {});
+    if (dealt > 0) { ResolveGainTriggers(s, gains); }
+    else { (void)SbaCheckpoint(s); }
     // Exquisite Blood observes actual life lost. A life lock does not prevent the damage above.
     // Its trigger resolves
     // after the SBA check that follows the event (we may have died to the event's own `to_self` share),
