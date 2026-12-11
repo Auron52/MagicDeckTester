@@ -2049,6 +2049,10 @@ public:
     // Zero keeps the fleet default; MTG_SOLVE_MEMO_CAP explicitly overrides it.
     virtual int SolveMemoEntryCapOptIn() const { return 0; }
 
+    // Per-deck breakpoint-continuation cache capacity. Zero keeps the fleet
+    // default; MTG_BP_ENUM_CACHE_CAP explicitly overrides it.
+    virtual int BpEnumCacheEntryCapOptIn() const { return 0; }
+
     // FoldSearchOdometerOptIn -- the per-deck ADOPTION hook for applying the CANONICAL-PREFIX FOLD
     // to the SEARCH's own subset walk (MTG_FOLD_SEARCH_ODO; FoldSearchOdometerOn in TurnSolver.cpp,
     // resolver FoldSearchOdometerFor below). false = no opt-in, the default, byte-identical.
