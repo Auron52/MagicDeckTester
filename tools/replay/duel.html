@@ -89,6 +89,7 @@
 <body>
 <header>
   <h1>Duel Replay</h1>
+  <select id="set" title="Replay set (the lowest-order set is shown first; each set replays the same seed pairs on a different engine)"></select>
   <select id="opp" title="Opponent deck"></select>
   <select id="duel" title="Duel (seed pair · result · rounds)"></select>
   <label class="drop">Open _duel.json<input type="file" id="file" accept=".json"/></label>
@@ -365,17 +366,28 @@ async function loadReplay(meta, data){
 async function openFile(file){ const m=LIST.find(r=>r.file===file);
   const r=await fetch('/api/duel-replay?file='+encodeURIComponent(file)); if(!r.ok){ alert('Could not load '+file); return; }
   await loadReplay(m||{file,opp:'B',ee:'A'}, await r.json()); }
-function fillOpp(){ const opps=[...new Set(LIST.map(r=>r.opp))].sort();
-  $('opp').innerHTML='<option value="">— opponent —</option>'+opps.map(o=>{ const n=LIST.filter(r=>r.opp===o);
+// Sets: index.json's setLabel / setOrder (scripts/duel_replay.py index --label/--order); the on-demand set sorts last.
+function setOrd(r){ return r.set==='ondemand' ? 1e9 : (Number.isFinite(r.setOrder) ? r.setOrder : 100); }
+function setLbl(r){ return r.setLabel || (r.set==='ondemand' ? 'on-demand (the server\'s engine)' : r.set); }
+function SL(){ const s=$('set').value; return LIST.filter(r=>r.set===s); }
+function fillSets(keep){ const by=new Map(); for(const r of LIST){ if(!by.has(r.set)) by.set(r.set,[]); by.get(r.set).push(r); }
+  const sets=[...by.keys()].sort((a,b)=>setOrd(by.get(a)[0])-setOrd(by.get(b)[0]) || (a<b?-1:a>b?1:0));
+  $('set').innerHTML=sets.map(k=>{ const rs=by.get(k); const w=rs.filter(r=>r.winner==='A').length, l=rs.filter(r=>r.winner==='B').length;
+    return `<option value="${esc(k)}">${esc(setLbl(rs[0]))} · ${rs.length} duels · EE ${w}-${l}</option>`; }).join('');
+  if(keep && by.has(keep)) $('set').value=keep; }
+function fillOpp(){ const opps=[...new Set(SL().map(r=>r.opp))].sort();
+  $('opp').innerHTML='<option value="">— opponent —</option>'+opps.map(o=>{ const n=SL().filter(r=>r.opp===o);
     const fb=n.filter(r=>r.feedback>0).length; return `<option value="${esc(o)}">${esc(o)} (${n.length}${fb?', '+fb+' reviewed':''})</option>`; }).join(''); }
-function fillDuels(){ const o=$('opp').value; const rs=LIST.filter(r=>r.opp===o);
+function fillDuels(){ const o=$('opp').value; const rs=SL().filter(r=>r.opp===o);
   $('duel').innerHTML='<option value="">— duel —</option>'+rs.map(r=>{ const w=r.winner==='A'?'EE win':r.winner==='B'?'EE loss':r.winner;
     return `<option value="${esc(r.file)}">s${r.seed}-${r.oppSeed} · ${w} · R${r.round}${r.feedback?' · ✎'+r.feedback:''}${r.set==='ondemand'?' · on-demand':''}</option>`; }).join(''); }
+let keepSet=null;
 async function loadList(){ if(!API){ $('status').textContent='Opened from disk: drop a _duel.json (feedback needs the play server).'; return; }
   try{ const j=await (await fetch('/api/duel-replays')).json(); LIST=j.replays||[]; if(j.verdicts) VERDICTS=j.verdicts;
-    $('status').textContent=LIST.length?`${LIST.length} duel replays in ${new Set(LIST.map(r=>r.opp)).size} matchups`:'No replays found under '+(j.root||'?');
-    fillOpp(); const f=new URLSearchParams(location.search).get('file');
-    if(f){ const m=LIST.find(r=>r.file===f); if(m){ $('opp').value=m.opp; fillDuels(); $('duel').value=f; } await openFile(f); }
+    $('status').textContent=LIST.length?`${LIST.length} duel replays in ${new Set(LIST.map(r=>r.set)).size} set(s)`:'No replays found under '+(j.root||'?');
+    const f=new URLSearchParams(location.search).get('file'); const m=f && LIST.find(r=>r.file===f);
+    fillSets(m ? m.set : keepSet); fillOpp(); fillDuels();
+    if(f){ if(m){ $('opp').value=m.opp; fillDuels(); $('duel').value=f; } await openFile(f); }
   }catch(e){ $('status').textContent='Could not read the replay list: '+e.message; } }
 async function generate(){ const body={ opp:$('g_opp').value.trim(), seed:$('g_seed').value, oppSeed:$('g_oseed').value,
     gameIndex:$('g_gi').value||0, oppGameIndex:$('g_ogi').value||0 };
@@ -384,15 +396,15 @@ async function generate(){ const body={ opp:$('g_opp').value.trim(), seed:$('g_s
   $('g_status').textContent='Running '+j.key+' …';
   const poll=async()=>{ const s=await (await fetch('/api/duel-replay-generate?key='+encodeURIComponent(j.key))).json();
     if(s.state==='running'){ setTimeout(poll,5000); return; }
-    $('g_status').textContent = s.state==='done' ? 'Done: '+j.key+' (listed under its opponent, marked on-demand)' : 'Failed: '+(s.error||s.state);
-    if(s.state==='done'){ await loadList(); } };
+    $('g_status').textContent = s.state==='done' ? 'Done: '+j.key+' (in the on-demand set, under its opponent)' : 'Failed: '+(s.error||s.state);
+    if(s.state==='done'){ keepSet='ondemand'; await loadList(); } };
   setTimeout(poll,5000); }
 
 // ---------- wiring ----------
 loadSettings();
 $('speed').onchange=saveSettings; $('stopAtA').onchange=saveSettings; $('stopAtB').onchange=saveSettings;
 $('hideOpp').onchange=()=>{ saveSettings(); if(STEPS.length) render(true); };
-$('opp').onchange=fillDuels; $('duel').onchange=()=>{ if($('duel').value) openFile($('duel').value); };
+$('set').onchange=()=>{ keepSet=$('set').value; fillOpp(); fillDuels(); }; $('opp').onchange=fillDuels; $('duel').onchange=()=>{ if($('duel').value) openFile($('duel').value); };
 $('first').onclick=()=>go(0); $('last').onclick=()=>go(STEPS.length-1);
 $('prev').onclick=()=>go(idx-1); $('next').onclick=()=>go(idx+1); $('play').onclick=play;
 $('prevTurn').onclick=()=>nextTurn(-1); $('nextTurn').onclick=()=>nextTurn(1);
@@ -401,7 +413,7 @@ $('slider').addEventListener('input',e=>{ if(timer) play(); go(+e.target.value);
 $('timeline').addEventListener('click',e=>{ const t=e.target.closest('.tl'); if(t){ if(timer) play(); go(+t.dataset.i); } });
 $('g_go').onclick=generate;
 $('file').addEventListener('change',e=>{ const f=e.target.files[0]; if(!f) return; const rd=new FileReader();
-  rd.onload=()=>{ try{ const d=JSON.parse(rd.result); const m=LIST.find(r=>r.job===d.job && r.gi===d.gi); loadReplay(m||{opp:'B',ee:'A'}, d); }
+  rd.onload=()=>{ try{ const d=JSON.parse(rd.result); const m=SL().find(r=>r.job===d.job && r.gi===d.gi) || LIST.find(r=>r.job===d.job && r.gi===d.gi); loadReplay(m||{opp:'B',ee:'A'}, d); }
                   catch(err){ alert('Not a duel replay: '+err.message); } }; rd.readAsText(f); });
 document.addEventListener('keydown',e=>{ if(!STEPS.length) return; const tag=(e.target.tagName||'').toLowerCase();
   if(tag==='textarea'||tag==='input'||tag==='select') return;

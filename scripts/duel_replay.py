@@ -13,8 +13,13 @@ a set lives on the build volume: <root>/build/scratch/duel/replays/<set>/ with t
          A REPRESENTATIVE set (USER 2026-12-10: "a representative sample (maybe 5 games each) of Enchanted Evening vs
          each matchup"): per opponent deck (Breaching excluded), a uniform random sample of the manifest's seed pairs
          with a fixed, recorded RNG seed. No result filter: the outcome is whatever the replaying binary plays.
-  index  DIR [--commit C] [--binary B]
-         Writes DIR/index.json from DIR/trace/*_duel.json (the list the viewer's picker reads).
+  index  DIR [--commit C] [--binary B] [--label L] [--order N]
+         Writes DIR/index.json from DIR/trace/*_duel.json (the list the viewer's picker reads). --label names the set
+         in the viewer's set picker (e.g. "set2: non-clairvoyant (NC, 996f4817c)"); the set with the LOWEST --order
+         is the one the viewer shows first (default 100; the on-demand set sorts last). Both are copied into every
+         replay entry (setLabel / setOrder), so the server passes them through unchanged. The replay's KEY (which names
+         its feedback file, references/duel/review/replay_feedback/vs-<Opp>/<key>.json) is <set>__<job>_gi<n>, because
+         two sets replay the same seed pairs as DIFFERENT games; --key-prefix '' keeps set1's original keys.
 
 Run the set's manifest as ONE pooled batch, e.g.
   mtg --batch DIR/manifest.json --threads N --cards-json <cards> --game-trace-dir DIR/trace --game-log-dir DIR/logs
@@ -135,6 +140,7 @@ def cmd_sample(a):
 def cmd_index(a):
     d = Path(a.dir)
     man = {j['name']: j for j in json.load(open(d / 'manifest.json'))['jobs']}
+    prefix = f'{d.name}__' if a.key_prefix is None else a.key_prefix
     reps = []
     for f in sorted((d / 'trace').glob('*_duel.json')):
         try:   # a set still being generated: a replay being written is picked up by the next index
@@ -144,13 +150,15 @@ def cmd_index(a):
         j = man.get(r['job'], {})
         du = j.get('duel', {})
         reps.append({
-            'key': f'{r["job"]}_gi{r["gi"]}', 'job': r['job'], 'gi': r['gi'],
+            'key': f'{prefix}{r["job"]}_gi{r["gi"]}', 'job': r['job'], 'gi': r['gi'],
             'opp': deck_name(du['deck']) if du else 'B', 'ee': deck_name(j['deck']) if j else EE,
             'file': str(f.relative_to(d)), 'seed': r['sides']['A']['seed'], 'oppSeed': r['sides']['B']['seed'],
             'gameIndex': r['sides']['A']['gameIndex'], 'oppGameIndex': r['sides']['B']['gameIndex'],
             'winner': r['result']['winner'], 'round': r['result']['round'], 'steps': len(r['steps']),
+            'setLabel': a.label or d.name, 'setOrder': a.order,
         })
-    idx = {'set': d.name, 'commit': a.commit, 'binary': a.binary, 'replays': reps}
+    idx = {'set': d.name, 'label': a.label or d.name, 'order': a.order, 'commit': a.commit, 'binary': a.binary,
+           'replays': reps}
     (d / 'index.json').write_text(json.dumps(idx, indent=1))
     print(f'{len(reps)} replays indexed -> {d}/index.json')
 
@@ -173,6 +181,9 @@ def main():
     ix.add_argument('dir')
     ix.add_argument('--commit', default=None)
     ix.add_argument('--binary', default=None)
+    ix.add_argument('--label', default=None)
+    ix.add_argument('--order', type=int, default=100)
+    ix.add_argument('--key-prefix', default=None)
     a = p.parse_args()
     {'pick': cmd_pick, 'sample': cmd_sample, 'index': cmd_index}[a.cmd](a)
 

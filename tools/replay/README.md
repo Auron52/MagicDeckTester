@@ -126,8 +126,10 @@ MDT_REFERENCE_BACKUP_DIR=/home/vscode/.claude/mdt-reference-backups ./play.sh   
 http://localhost:8080/duel-replay
 ```
 
-- **Picker**: opponent deck → duel (`s<EE seed>-<opp seed> · EE win/loss · R<rounds>`, `✎n` = feedback entries).
-  `?file=<set>/<path>` opens one directly. A `_duel.json` can also be dropped on the page (feedback then needs the
+- **Picker**: set → opponent deck → duel (`s<EE seed>-<opp seed> · EE win/loss · R<rounds>`, `✎n` = feedback
+  entries). The set picker lists each set's label, size and EE W-L; the set with the lowest `--order` opens first
+  (set2 = the non-clairvoyant engine, then set1 = clairvoyant cand11; both replay the same 105 seed pairs, as
+  different games, so each set's replays have their own feedback keys). `?file=<set>/<path>` opens one directly. A `_duel.json` can also be dropped on the page (feedback then needs the
   server).
 - **Board**: the opponent (B) on top, Enchanted Evening (A) below, both hands visible; **hide opponent's hand** shows
   EE's view (B's hand as card backs, B's draws and mulligan hands unnamed). Life with the change from the previous step,
@@ -179,7 +181,7 @@ python3 scripts/duel_replay.py sample --out build/scratch/duel/replays/<set>    
 # (or: pick --out ... --per-deck 2  -- one EE win + one EE loss per deck from earlier results)
 mtg --batch build/scratch/duel/replays/<set>/manifest.json --threads N --cards-json src/cards/data/cards.json \
     --game-trace-dir build/scratch/duel/replays/<set>/trace --game-log-dir build/scratch/duel/replays/<set>/logs
-python3 scripts/duel_replay.py index build/scratch/duel/replays/<set> --commit <sha>
+python3 scripts/duel_replay.py index build/scratch/duel/replays/<set> --commit <sha> --label '<set>: <engine>' --order 0
 python3 test/duel_replay_check.py build/scratch/duel/replays/<set>/trace          # consistency (see its header)
 python3 test/duel_replay_check.py --syntax                                        # page + server module parse
 ```
