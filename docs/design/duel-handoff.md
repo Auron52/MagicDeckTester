@@ -1098,3 +1098,16 @@ build/scratch/duel/replays_old/set2_nofd). CI 48774370067 watched in background.
 - always-sweep + M2 A/B DONE (c11fix5, 1257 paired, NC): ALL 41.2 -> 42.2 (+1.0, se 0.7; 40 ->EE / 27 ->opp; cpu 0.91);
   non-burn 46.6 -> 47.5; burn 8.9 -> 10.6. Net negative: boars -5.0, antilife/creature_giving/elementals/merfolkturns/pd -1.7.
   Agent #6 (cand11-fix) root-causes the negatives, M1/gi72, rebases onto ce958785b, pushes wip/duel-cand11-fix-land.
+
+## USER rulings 12-11 ~23:00 UTC (verbatim)
+- Keep policy: "Duel keep policy: We can leave this for now. I just want to make sure the play is sensible. The keep will be
+  based on the play once we've generated a profile." => NOT an open question; no EE duel keep work now.
+- Q6: "Q6: I assume this is correct, since the two have different information? They cannot fully simulate the same lines as a
+  result, though they should match when all information is known. A good test could be for both players start with a copy of
+  Telepahthy out. (which makes the opponents hand be visible) In that case, they should have close to the same information.
+  (except for topdecks after casting cards like ponder." => Q6 default CONFIRMED (FoV probes do not follow the active side's
+  private plan pins). NEW TEST owed: duels where both sides start with Telepathy on the battlefield; with hands public, the
+  responder's forecast of the active side's line should (nearly) match the active side's own line; residual differences only
+  from private library knowledge (Ponder/Brainstorm tops). Telepathy is NOT in cards.json yet; a revealed hand must count as
+  known in the NC model (nck `nc_known` is the mechanism).
+- K / per-sample budget: "The last item should not be a question yet." => not a question until the nck A/B is analysed.
