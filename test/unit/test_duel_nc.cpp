@@ -221,7 +221,7 @@ TEST_CASE("duel NC: the responder's model of the active side reads only its hidd
     CHECK(ma.scripted_echo == GameState{}.scripted_echo);   // the private pin is gone
     CHECK(ma.top_stacked_card_number == -1);
     CHECK(ma.shuffle_salt == mb.shuffle_salt);
-    CHECK((ma.shuffle_salt >> 62) == 1u);   // re-keyed away from the real salts
+    CHECK(nclib::IsRekeyed(ma));   // re-keyed away from the real salts
     // The model is not the real hand (the test has power), and the thread's NC flag is left as it was.
     CHECK(hidden(ma) != hidden(a));
     CHECK(duel::t_nc_canon == canon);
