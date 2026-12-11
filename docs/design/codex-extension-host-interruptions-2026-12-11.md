@@ -1,5 +1,13 @@
 # Repeated Codex IDE interruption: 2026-12-11
 
+## 07:24 UTC follow-up
+
+Same extension-host PID2315648 measured heapUsed327,603,568bytes (312.4MiB), heap limit4,496,293,888 and RSS1,630,519,296bytes. That is324,360bytes above the06:59 measurement over25minutes. Inspector9229 was closed and socket absence verified. No sustained heap growth reproduced during continued root work plus one PGO job; the earlier OOM allocation cause remains unproved. Last observed orphan-output warning is07:05:06 and refers to the retired old notifier call, not a new waiter.
+
+Metadata-only session audit found preceding compactions16:34:45.848 before the16:46:40 crash (~714s), and03:05:52.168 before03:13:15.798 (~444s). Compaction timing alone does not prove a causal connection or validate any compaction-threshold fix. Local compaction-timeline.json contains timestamps/record counts without transcript contents.
+
+Separate two-hour status timer actually fired07:23:27.771 and was harvested. Final-only next-fire watcher rearmed session84102/cell399/PID2372487 for owner07:28; OS timers remain alive. Coin full suite passed4,800cases/3,855,179assertions. PGO training remains active;361/365jobs completed, four Coin jobs left. Attempted read-only native stack sample could not attach because host ptrace access was denied; gdb exit0 is not a successful profile. No permission change or live process cancellation was attempted.
+
 ## Watcher output attribution — 2026-12-11 06:53 UTC
 
 Repeated current orphan-output call_cb50d5c5ef8a4eedaf155307fcf43365 is the root agent's05:46 timer notifier (old cell74, sessions95822/37624), confirmed in the local session record. Last pre-crash minute03:12 also repeats root-owned notifier calls: call_f7c8f762323844c0a1efc97daefba813 (02:27 Triple build watcher,4warnings that minute) and call_49643659f39a4733bea1ede08e394e74 (02:05 Coin build watcher,1warning); a third call had2warnings and is not attributed here. These scripts use yield_control plus repeated notify outputs. Thus the tool warnings are demonstrably connected to the agent's own workflow. This establishes neither retained heap size nor that these warnings caused the V8 OOM. Current timer notifier was created after the crash; it illustrates the same pattern, not a pre-crash cause by itself.
