@@ -80473,7 +80473,10 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
     // fail the strict replay. The executor calls the same helper.
     std::optional<manaoracle::RealPayScope> plan_cert_pay;
     if (plan_in.mana_solver_added && manasolve::play::PlanCertificateOn()
-        && bp_capture == nullptr && bp_resume == nullptr
+        // A node-capable caller also records plans that cannot pend. They still
+        // make a complete apply and must score the same payment as execution.
+        && (bp_capture == nullptr || (PlanOpensBreakpoint(state, executable) & BpNodeHostSites()) == 0)
+        && bp_resume == nullptr
         && (!is_pre_combat || !ResolveProvider(state).MayDeferToPostCombat()))
     {
         std::vector<manaoracle::PayOption> script;
