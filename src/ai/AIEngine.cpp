@@ -5071,7 +5071,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                                      state.turn_number, line.win_turn, searched_depth, verified_win ? 1 : 0,
                                      line.phases.size(), budget.Used());
                         for (const TurnSolver::PhasePlan& pp : line.phases)
-                        { std::fprintf(stderr, "[fd]   phase pre=%d %s\n", pp.is_pre_combat ? 1 : 0, FdPlanText(pp.plan).c_str()); }
+                        { std::fprintf(stderr, "[fd]   phase pre=%d %s mana_added=%d\n", pp.is_pre_combat ? 1 : 0,
+                                       FdPlanText(pp.plan).c_str(), pp.plan.mana_solver_added ? 1 : 0); }
                     }
                     if (!verified_win && !line.phases.empty())
                     {
@@ -5626,6 +5627,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     const bool a_plan_cert = plan.mana_solver_added && manasolve::play::PlanCertificateOn()
         && (!is_pre_combat_main || !ResolveProvider(state).MayDeferToPostCombat())
         && manasolve::play::AddedPlanPaymentScript(state, payment_plan, is_pre_combat_main, a_plan_script);
+    if (BpTraceEnabled() && !m_in_rollout)
+    { std::fprintf(stderr, "[bp-cert] exec T%d added=%d installed=%d bp=%d records=%zu\n", state.turn_number,
+                   plan.mana_solver_added ? 1 : 0, a_plan_cert ? 1 : 0, plan.bp_choice, plan.breakpoint_actions.size()); }
     PlanPaymentPinScope _pay_exec(plan);
     if (plan.tapmode_choice == 2) { ApplyWorldfireBrainstormBlueBank(state); }
     if (plan.tapmode_choice == 3) { ApplyWorldfirePonderBazaarBank(state); }

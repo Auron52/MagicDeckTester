@@ -84,6 +84,10 @@ CertCheck CheckScript(const GameState& board, const TurnSolver::Plan& plan, bool
                       const std::vector<manaoracle::PayOption>& script, bool engine_payments = false,
                       GameState* end_board = nullptr, bool record_continuations = false);
 
+// A fixed recorded tail containing only land plays. Its main bills can be solved as a prefix,
+// provided SAFE recording reproduces those exact land records before the witness is installed.
+bool HasRecordedLandTail(const TurnSolver::Plan& plan);
+
 // The live SAFE hook, on an isolated copy. Recording changes inline continuation behavior;
 // callers certifying a complete plan prove both contexts before installing the same script.
 bool CheckSafeScript(const GameState& board, const TurnSolver::Plan& plan, bool pre_combat,

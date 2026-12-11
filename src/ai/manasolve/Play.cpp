@@ -426,6 +426,10 @@ bool PlanCertificateScript(const GameState& st, const TurnSolver::Plan& plan, bo
             board = &landed;
         }
         LineQuery q = LineQueryFromPlan(*board, final, pre_combat);
+        // These records add no cast/activation bills to the main prefix. Full strict/SAFE
+        // checks below still run, and recording must reproduce the exact fixed land tail.
+        // Unresolved ranks and every other continuation remain explicitly unsupported.
+        if (HasRecordedLandTail(final)) { q.has_continuation = false; }
         q.order = OrderPolicy::NearestPayable;
         q.site = "plan-cert";
         q.augment = true;
@@ -434,6 +438,16 @@ bool PlanCertificateScript(const GameState& st, const TurnSolver::Plan& plan, bo
         q.want_fail_step = false;
         IPaySolver* solver = Solver();
         const Verdict v = solver != nullptr ? SolveChecked(*solver, q) : Verdict{};
+        static const int solve_trace_limit = EnvInt("MTG_MANA_SOLVER_PLAY_AUDIT_TRACE", 0);
+        static thread_local int solve_traced = 0;
+        if (solve_trace_limit > 0 && solve_traced++ < solve_trace_limit)
+        {
+            std::string names;
+            for (const Action& a : final.actions) { names += a.card_name.str() + "|"; }
+            std::fprintf(stderr, "[mana-plan-proof] T%d solve=%s why=%s bp=%d records=%zu [%s]\n",
+                         st.turn_number, KindName(v.kind), v.unmodeled_reason.c_str(), final.bp_choice,
+                         final.breakpoint_actions.size(), names.c_str());
+        }
         const bool old_dropped = AuditOn()
             && CheckScript(st, final, pre_combat, {}, /*engine_payments=*/true).result == CertCheck::Dropped;
         if (old_dropped) { ++t_plan_cert.old_drop; }
@@ -524,6 +538,15 @@ bool AddedPlanPaymentScript(const GameState& st, const TurnSolver::Plan& plan, b
     const bool complete = CheckScript(st, plan, pre_combat, {}, /*engine_payments=*/true).ok();
     --t_plan_cert_depth;
     t_plan_repair.ns += NowNs() - start;
+    static const int probe_trace_limit = EnvInt("MTG_MANA_SOLVER_PLAY_AUDIT_TRACE", 0);
+    static thread_local int probe_traced = 0;
+    if (probe_trace_limit > 0 && probe_traced++ < probe_trace_limit)
+    {
+        std::string names;
+        for (const Action& a : plan.actions) { names += a.card_name.str() + "|"; }
+        std::fprintf(stderr, "[mana-plan-proof] T%d ordinary=%d bp=%d records=%zu [%s]\n",
+                     st.turn_number, complete ? 1 : 0, plan.bp_choice, plan.breakpoint_actions.size(), names.c_str());
+    }
     if (complete) { ++t_plan_repair.complete; return false; }
     return PlanCertificateScript(st, plan, pre_combat, script);
 }

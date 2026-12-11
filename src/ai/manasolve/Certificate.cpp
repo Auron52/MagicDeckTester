@@ -202,6 +202,43 @@ CertCheck CheckScript(const GameState& board, const TurnSolver::Plan& plan, bool
     return r;
 }
 
+bool HasRecordedLandTail(const TurnSolver::Plan& plan)
+{
+    return plan.bp_choice == -1 && plan.bp_pre.empty() && !plan.bp_all && !plan.breakpoint_actions.empty()
+        && std::all_of(plan.breakpoint_actions.begin(), plan.breakpoint_actions.end(), [](const Action& a)
+        { return a.kind == Action::Kind::PlayLand && a.breakpoint_casts.empty(); });
+}
+
+static bool SameRecordedLandTail(const std::vector<Action>& expected, const std::vector<Action>& actual)
+{
+    if (expected.size() != actual.size()) { return false; }
+    for (std::size_t i = 0; i < expected.size(); ++i)
+    {
+        Action a = expected[i], b = actual[i];
+        if (a.kind != Action::Kind::PlayLand || b.kind != Action::Kind::PlayLand) { return false; }
+        if (static_cast<bool>(a.cont_pins) != static_cast<bool>(b.cont_pins)) { return false; }
+        if (a.cont_pins)
+        {
+            ContPins x = *a.cont_pins, y = *b.cont_pins;
+            if (x.scry != y.scry || x.bounce != y.bounce) { return false; }
+            x.scry = y.scry = -1;
+            x.bounce = y.bounce = -1;
+            if (x.Any() || y.Any()) { return false; } // other continuation pins stay outside this port
+            a.cont_pins = b.cont_pins;
+        }
+        if (static_cast<bool>(a.rec_line_hold) != static_cast<bool>(b.rec_line_hold)) { return false; }
+        if (a.rec_line_hold)
+        {
+            // Land replay reads only this demand, through LandFloatDemandScope.
+            if (!(a.rec_line_hold->unpaid == b.rec_line_hold->unpaid)) { return false; }
+            a.rec_line_hold = b.rec_line_hold;
+        }
+        // All remaining fields, including face/source/mode and segment identity, must match.
+        if (!(a == b)) { return false; }
+    }
+    return true;
+}
+
 // Both complete apply contexts must consume the SAFE script without abandoning it.
 bool CheckSafeScript(const GameState& st, const TurnSolver::Plan& plan, bool pre_combat,
                      const std::vector<manaoracle::PayOption>& script, std::string* why,
@@ -217,23 +254,26 @@ bool CheckSafeScript(const GameState& st, const TurnSolver::Plan& plan, bool pre
     g_act_drop_sink = &act_drops;
     bool abandoned = false;
     std::size_t served = 0;
+    std::vector<Action> records;
     {
         manaoracle::RealPayScope pay(copy, script);
-        std::vector<Action> records;
         TurnSolver::ApplyPlan(copy, plan, pre_combat, record_continuations ? &records : nullptr);
         abandoned = pay.h.abandoned;
         served = pay.h.next;
     }
     g_play_dropped_cast_sink = saved_cast;
     g_act_drop_sink = saved_act;
+    const bool records_match = !record_continuations || !HasRecordedLandTail(plan)
+        || SameRecordedLandTail(plan.breakpoint_actions, records);
     const bool ok = !abandoned && served == script.size() && cast_drops.empty() && act_drops.empty()
-                 && copy.players[static_cast<std::size_t>(copy.active_player_index)].life > 0;
+                 && copy.players[static_cast<std::size_t>(copy.active_player_index)].life > 0 && records_match;
     if (!ok && why != nullptr)
     {
         if (abandoned) { *why = "safe payment hook abandoned the certificate"; }
         else if (served != script.size()) { *why = "safe payment hook served " + std::to_string(served) + "/" + std::to_string(script.size()); }
         else if (!cast_drops.empty()) { *why = "safe payment dropped cast " + cast_drops.front(); }
         else if (!act_drops.empty()) { *why = "safe payment dropped activation " + act_drops.front(); }
+        else if (!records_match) { *why = "safe payment derived a different recorded land tail"; }
         else { *why = "safe payment lost the game"; }
     }
     return ok;

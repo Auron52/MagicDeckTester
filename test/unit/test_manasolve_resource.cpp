@@ -1136,6 +1136,73 @@ TEST_CASE("resource solver: recorded search preserves the same complete payment 
     }
 }
 
+TEST_CASE("resource solver: recorded land-only tail retains the main payment certificate")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+    heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 1;
+    heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = 1;
+    heurarm::t_arm[heurarm::MANA_NATIVE_TAIL] = 0;
+    EldraziFlickerProvider provider;
+    GameState start = Board({ "Conservatory", "Yavimaya Coast", "Fertile Ground" },
+                            { "Cloud of Faeries", "Living Wish", "Eladamri's Call", "Emiel the Blessed", "Peregrine Drake" });
+    start.m_provider = &provider;
+    start.turn_number = 4;
+    start.players[0].life = start.players[1].life = 20;
+    start.battlefield[2].aura_attached_to = 1;
+    Card land = CardDatabase::Instance().Lookup("Azorius Chancery")->card;
+    land.m_number = 200000;
+    start.players[0].sideboard.push_back(land);
+    int number = 200;
+    for (const char* name : { "Cloud of Faeries", "Forest", "Forest", "Forest" })
+    {
+        Card c = CardDatabase::Instance().Lookup(name)->card;
+        c.m_number = number++;
+        start.players[0].library.push_back(c);
+    }
+    TurnSolver::Plan plan;
+    plan.searched_order = true;
+    plan.mana_solver_added = true;
+    plan.actions = { Cast(start, "Cloud of Faeries"), Cast(start, "Living Wish"), Cast(start, "Eladamri's Call") };
+    plan.actions[1].tutor_target = "Azorius Chancery";
+    plan.actions[2].tutor_target = "Cloud of Faeries";
+    std::vector<manaoracle::PayOption> script;
+    REQUIRE(manasolve::play::AddedPlanPaymentScript(start, plan, true, script));
+    GameState searched = start;
+    TurnSolver::Plan recorded = plan;
+    TurnSolver::ApplyPlanWithRecordsForTest(searched, recorded, true);
+    REQUIRE(recorded.breakpoint_actions.size() == 1);
+    REQUIRE(recorded.breakpoint_actions[0].kind == Action::Kind::PlayLand);
+    REQUIRE(recorded.breakpoint_actions[0].card_name == "Azorius Chancery");
+    CHECK(manasolve::play::AddedPlanPaymentScript(start, recorded, true, script));
+    GameState live = start;
+    AIEngine engine(MulliganProfile::DefaultProfile(), 3, 20);
+    MtgTestSeam::CommitPhasePlan(engine, recorded, true);
+    engine.TakeTurn(live, true, [](GameState& st)
+    {
+        while (!st.stack.empty())
+        {
+            const StackEntry entry = st.stack.back(); st.stack.pop_back();
+            const CardDefinition* def = CardDatabase::Instance().LookupCached(entry.source);
+            if (def != nullptr) { EffectHandler::Resolve(st, entry, *def); }
+        }
+    });
+    auto held_calls = [](const GameState& st)
+    { return std::count_if(st.players[0].hand.begin(), st.players[0].hand.end(),
+                          [](const Card& c) { return c.m_name == "Eladamri's Call"; }); };
+    CHECK(held_calls(searched) == 0);
+    CHECK(held_calls(live) == 0);
+    CHECK(live.players[0].library.size() == searched.players[0].library.size());
+    TurnSolver::Plan unknown = recorded;
+    unknown.bp_choice = 0;
+    CHECK_FALSE(manasolve::play::AddedPlanPaymentScript(start, unknown, true, script));
+    TurnSolver::Plan different_land = recorded;
+    different_land.breakpoint_actions[0].card_name = "Forest";
+    CHECK_FALSE(manasolve::play::AddedPlanPaymentScript(start, different_land, true, script));
+}
+
 TEST_CASE("resource solver: the live executor serves a certified tap ahead before an untapper")
 {
     EnsureCards();
