@@ -146,6 +146,16 @@ int RankOf(const std::vector<std::vector<std::string>>& menu, const std::vector<
     return -1;
 }
 
+// Zero-power Birds tie in the horizon provider, whose legal default may put one.
+// These snapshot fixtures request the two-card searched line explicitly.
+void PinBirdPairDh(GameState& s)
+{
+    const auto menu = CgProvDh().SacTutorPutOptions(s, 0, DothParams(), 2);
+    const int ranks[1] = { RankOf(menu, {"Birds of Paradise", "Birds of Paradise"}) };
+    REQUIRE(ranks[0] >= 0);
+    s.scripted_doth_put = DothPinPack(1, ranks);
+}
+
 struct ArmDh
 {
     int slot;
@@ -468,6 +478,7 @@ TEST_CASE("DotH snapshot: a new source cannot join this upkeep's already queued 
     s.players[0].library.push_back(PhDh("Birds of Paradise", 41));
     BeginUpkeepSacTutor(s);
     PutDh(s, "Defense of the Heart", 99);
+    PinBirdPairDh(s);
     PerformUpkeepSacTutor(s);
     CHECK(std::none_of(s.battlefield.begin(), s.battlefield.end(), [](const Permanent& p)
         { return p.card.m_number == 11; }));
@@ -500,6 +511,7 @@ TEST_CASE("DotH snapshot: a departed source's trigger survives without sacrifici
     SUBCASE("source remains absent") {}
     SUBCASE("same physical card returned as a new permanent") { PutDh(s, "Defense of the Heart", 11); }
     const auto before = s.battlefield.size();
+    PinBirdPairDh(s);
     GameState copy = s;   // the pending obligation survives a searched resume copy
     PerformUpkeepSacTutor(copy);
     CHECK(copy.players[0].library.empty());
