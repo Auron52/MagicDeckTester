@@ -42,7 +42,7 @@ bool AugmentAdmits(shadow::Site s, const GameState& st, const std::vector<Action
                    bool plan_land, int freshmode = 0);
 // Additional scalar walk capacity from A's resource summaries, before subsets reach AugmentAdmits.
 // Experimental augment only. Zero when augment is off; INT_MAX when no finite bound is available.
-int AugmentWalkExtra(const GameState& st, const std::vector<Action>& acts);
+int AugmentWalkExtra(const GameState& st, const std::vector<Action>& acts, int credited_mana_bound = -1);
 
 // MTG_MANA_PLAN_CERT=1 (default OFF): re-price a final A-admitted plan, verify its whole-line certificate on a copy,
 // and return the engine-native payment script. The first prototype serves only the plan's existing action order.

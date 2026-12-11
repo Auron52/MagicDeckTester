@@ -3982,7 +3982,8 @@ bool ResourceSubsetNeedsBillProof(const std::vector<Action>& acts, const std::ve
     return false;
 }
 
-int ResourceAugmentWalkExtra(const GameState& st, const std::vector<Action>& acts, bool pre_combat, std::uint64_t tag)
+int ResourceAugmentWalkExtra(const GameState& st, const std::vector<Action>& acts, bool pre_combat, std::uint64_t tag,
+                            int credited_mana_bound)
 {
     if (tag == 0 || tag != t_augpre.tag || t_augpre.c.size() != acts.size())
     { AugBuild(st, acts, false, pre_combat, t_augpre); t_augpre.tag = tag; }
@@ -4008,7 +4009,12 @@ int ResourceAugmentWalkExtra(const GameState& st, const std::vector<Action>& act
         extra += std::max(0LL, static_cast<long long>(acts[j].cost.ManaValue()) - o.bill);
         if (extra >= std::numeric_limits<int>::max()) { return std::numeric_limits<int>::max(); }
     }
-    return static_cast<int>(extra);
+    // The same summaries bound A's absolute supply by B + extra. The old
+    // odometer bound already contains the board and some of these gains; retain
+    // that entire bound and add only what A can exceed it by. Land-projected
+    // haste queries already disable the scalar bound at the caller.
+    if (credited_mana_bound >= 0) { extra = std::max(0LL, P.b.B + extra - credited_mana_bound); }
+    return static_cast<int>(std::min<long long>(extra, std::numeric_limits<int>::max()));
 }
 
 // The bound, per subset: B + land bonus + sum over the subset's steps of

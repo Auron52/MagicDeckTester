@@ -517,12 +517,12 @@ AugScope::AugScope()
 }
 AugScope::~AugScope() { if (active) { t_scope = saved; } }
 
-int AugmentWalkExtra(const GameState& st, const std::vector<Action>& acts)
+int AugmentWalkExtra(const GameState& st, const std::vector<Action>& acts, int credited_mana_bound)
 {
     if (!AugmentOn() || manaoracle::t_gate_observe) { return 0; }
     const bool pre = st.phase != Phase::PostCombatMain;
     const std::uint64_t tag = t_scope == 0 ? 0 : (t_scope * 4 + (pre ? 1 : 0)) * 0x9E3779B97F4A7C15ULL;
-    return ResourceAugmentWalkExtra(st, acts, pre, tag);
+    return ResourceAugmentWalkExtra(st, acts, pre, tag, credited_mana_bound);
 }
 
 void GameBegin()

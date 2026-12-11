@@ -98650,7 +98650,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     // A cannot recover a subset the odometer never emits. Reuse its resource summaries for additional
     // optimistic capacity; the normal gate still decides every subset and A still only augments refusals.
     const int augment_extra = base_mana_bound == std::numeric_limits<int>::max()
-        ? 0 : manasolve::play::AugmentWalkExtra(state, cands);
+        ? 0 : manasolve::play::AugmentWalkExtra(state, cands, base_mana_bound);
     const int mana_bound = static_cast<int>(std::min<long long>(std::numeric_limits<int>::max(),
         static_cast<long long>(base_mana_bound) + augment_extra));
     const bool augment_walk_widened = mana_bound > base_mana_bound;

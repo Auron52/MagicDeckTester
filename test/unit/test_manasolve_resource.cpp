@@ -477,6 +477,55 @@ TEST_CASE("resource solver: ignored extra copies do not unbound the walk")
     CHECK(extra < std::numeric_limits<int>::max());
 }
 
+TEST_CASE("resource solver: walk credits retain payable subsets without duplicating the old bound")
+{
+    EnsureCards();
+    const std::vector<std::pair<std::vector<std::string>, std::vector<std::string>>> fixtures{
+        { { "Forest", "Ignoble Hierarch" }, { "Gold Rush", "Elvish Mystic" } },
+        { { "Swamp", "Swamp" }, { "Dark Ritual", "Phyrexian Obliterator" } },
+        { { "Forest", "Island" }, { "Sol Ring", "Muscle Sliver" } },
+        { { "Island", "Forest", "Forest" }, { "Cloud of Faeries", "Muscle Sliver" } },
+        { { "Forest", "Arbor Elf" }, { "Wild Growth", "Elvish Mystic" } },
+        { { "Forest", "Forest", "Accomplished Alchemist" }, { "Nourish", "Feed the Clan", "Elvish Mystic" } },
+    };
+    for (std::size_t fi = 0; fi < fixtures.size(); ++fi)
+    {
+        GameState s = Board(fixtures[fi].first, fixtures[fi].second);
+        s.players[0].lands_played_this_turn = 1;
+        s.players[0].life_gained_this_turn = 1;
+        std::vector<Action> acts;
+        for (const auto& name : fixtures[fi].second) { acts.push_back(Cast(s, name.c_str())); }
+        for (Action& action : acts)
+        { if (action.def->params.is_land_aura) { action.enchant_target = 1; } }
+        auto solver = manasolve::MakeSolver("resource");
+        const std::uint64_t tag = 0x426f756e6400ULL + fi;
+        for (unsigned subset = 1; subset < (1u << acts.size()); ++subset)
+        {
+            TurnSolver::Plan p;
+            p.land_decided = true; p.searched_order = true;
+            int charged = 0;
+            for (std::size_t j = 0; j < acts.size(); ++j)
+            { if (subset & (1u << j)) { p.actions.push_back(acts[j]); charged += acts[j].cost.ManaValue(); } }
+            auto q = manasolve::LineQueryFromPlan(s, p, true);
+            q.order = manasolve::OrderPolicy::NearestPayable;
+            q.augment = true; q.augment_ext = false; q.want_cert = false;
+            if (manasolve::SolveChecked(*solver, q).kind != manasolve::Verdict::Payable) { continue; }
+            for (int credited = 0; credited <= 12; ++credited)
+            {
+                const int extra = manasolve::ResourceAugmentWalkExtra(s, acts, true, tag, credited);
+                CHECK_MESSAGE(static_cast<long long>(credited) + extra >= charged,
+                              "fixture ", fi, " subset ", subset, " lost at old bound ", credited);
+            }
+        }
+    }
+    GameState s = Board({ "Forest", "Ignoble Hierarch" }, { "Gold Rush", "Elvish Mystic" });
+    const std::vector<Action> acts{ Cast(s, "Gold Rush"), Cast(s, "Elvish Mystic") };
+    // Three already credited units cover the complete legal two-cast witness;
+    // the same Treasure must not enlarge that walk a second time.
+    CHECK(Run(s, acts).kind == manasolve::Verdict::Payable);
+    CHECK(manasolve::ResourceAugmentWalkExtra(s, acts, true, 0x426f756e64ffULL, 3) == 0);
+}
+
 TEST_CASE("resource solver: a verified Treasure certificate is served by the live safe payer")
 {
     EnsureCards();
