@@ -27,7 +27,7 @@ struct HumanOption
 struct HumanAsk
 {
     // duel_block | duel_wave | duel_fov | duel_fov_second | duel_fov_pitch | duel_devil | duel_fetch_crack |
-    // duel_sweep | duel_window
+    // duel_sweep | duel_window | duel_answer (the human ACTIVE side's answer to the engine's response, USER Q5)
     const char* type = "";
     std::string prompt;
     std::vector<HumanOption> options;   // index 0 is "pass" / "no" / "hold" wherever doing nothing is legal (always)
