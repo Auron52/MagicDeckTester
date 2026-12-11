@@ -5742,6 +5742,11 @@ public:
     // most combat damage first (CombatDamageOf x double strike), then bodies with NO {T} ability of their own (a
     // Battlement's mana, a Tree's exchange stay available), then the lowest m_number.
     virtual void OrderDefenderAttackGrantTargets(const GameState& s, int controller, std::vector<int>& idx) const;
+
+    // Experimental forecast policy, consulted only beyond the actual search horizon.
+    // Current searched menus and execution keep full mana augmentation. Default false.
+    virtual bool NativeManaTailPolicy(const GameState&) const { return false; }
+
 };
 
 // ---------------------------------------------------------------------------------------------------

@@ -70303,13 +70303,13 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
                         : manasolve::play::Ask(manasolve::shadow::Site::Consider, state, cands, sel, is_pre_combat);
             if (sv == 0) { mc_store_reject(); return; }
         }
-        else if (mc_hit && manasolve::play::AugmentOn()) { sv = mc_sv; }   // a cached accept keeps its verdict
+        else if (mc_hit && manasolve::play::AugmentGenerationOn()) { sv = mc_sv; }   // a cached accept keeps its verdict
         // MTG_MANA_SOLVER_AUGMENT (manasolve/Play.h; DEFAULT OFF): today's chain answers; at each of its MANA refusals
         // below, prototype A is asked whether the subset is payable after all. Yes admits it (sv = 1: the rest of the
         // chain's mana checks stand aside, exactly as for a mode-1 admit); no leaves the refusal as it was.
         auto aug_admit = [&]() -> bool
         {
-            if (sv >= 0 || !manasolve::play::AugmentOn()) { return false; }
+            if (sv >= 0 || !manasolve::play::AugmentGenerationOn()) { return false; }
             if (!manasolve::play::AugmentAdmits(manasolve::shadow::Site::Consider, state, cands, sel, is_pre_combat)) { return false; }
             sv = 1;
             return true;
@@ -71311,7 +71311,7 @@ TurnSolver::Plan TurnSolver::SolveUncachedBody(const GameState& state, bool is_p
         if (fill_j >= 0) { best_fill_action = fill_action; }
         best.value          = rank_value;
         best.wins_this_turn = wins;
-        best.mana_solver_added = manasolve::play::AugmentOn() && sv == 1;
+        best.mana_solver_added = manasolve::play::AugmentGenerationOn() && sv == 1;
         best_mask           = mask;
     };
 
@@ -95397,7 +95397,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     // that subset. Keep the gate's virtual land projection on this narrow family too: projecting a land for every
     // mana refusal enlarged AA's search menu and delayed gi950158 by a turn, although AA has no haste grant.
     bool augment_haste_chain = false;
-    if (manasolve::play::AugmentOn())
+    if (manasolve::play::AugmentGenerationOn())
     {
         for (const Action& g : cands)
         {
@@ -95424,7 +95424,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
     // subsets on the actual land-folded board. In particular an already infinite
     // scalar bound is not a reason to re-enable that narrower index.
     bool augment_scaled_source = false;
-    if (manasolve::play::AugmentOn())
+    if (manasolve::play::AugmentGenerationOn())
     {
         for (const Permanent& permanent : state.battlefield)
         {
@@ -97152,7 +97152,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         // mana checks stand aside, as for a mode-1 admit); no leaves the refusal exactly as it was.
         auto aug_admit = [&]() -> bool
         {
-            if (sv >= 0 || manaoracle::t_gate_observe || !manasolve::play::AugmentOn()) { return false; }
+            if (sv >= 0 || manaoracle::t_gate_observe || !manasolve::play::AugmentGenerationOn()) { return false; }
             // The haste-chain family needs the same undecided land the flat pool and the land-aware consider site
             // credit. Other augment asks retain the current-board gate; projecting every land enlarged the menu
             // without a corresponding payment/recovery path (AA gi950158), costing quality and CPU.
@@ -97734,7 +97734,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
         plan.wins_this_turn = wins;
         plan.sacfod_admit   = sacfod_admit;      // MTG_SAC_FODDER_MENU (both false with the lever off)
         plan.sacfod_credit  = sacfod_credited;
-        plan.mana_solver_added = manasolve::play::AugmentOn() && sv == 1;
+        plan.mana_solver_added = manasolve::play::AugmentGenerationOn() && sv == 1;
         plan.freshmode_choice = fresh_tag ? 1 : 0;   // fresh-spend priced at the base (MTG_MINT_CREDIT_EXACT)
         plan.pump_waste     = SubsetPumpWasted(state, cands, sel);   // ordering-only tie-break flag
         plan.atk_forfeit    = SubsetAttackForfeit(state, cands, sel);   // ordering-only (gated OFF)
@@ -106342,12 +106342,17 @@ static bool RolloutFanNarrowOn() { static const bool on = EnvOn("MTG_ROLLOUT_FAN
 struct RolloutNarrowScope
 {
     bool prev;
-    RolloutNarrowScope() : prev(t_rollout_narrow) { if (RolloutFanNarrowOn()) { t_rollout_narrow = true; } }
+    manasolve::play::NativeManaTailScope mana;
+    explicit RolloutNarrowScope(const GameState& state)
+        : prev(t_rollout_narrow), mana(ResolveProvider(state).NativeManaTailPolicy(state))
+    { if (RolloutFanNarrowOn()) { t_rollout_narrow = true; } }
     ~RolloutNarrowScope() { t_rollout_narrow = prev; }
     RolloutNarrowScope(const RolloutNarrowScope&) = delete;
     RolloutNarrowScope& operator=(const RolloutNarrowScope&) = delete;
 };
 static constexpr uint64_t kRolloutNarrowTag = 0x7A11;
+static constexpr uint64_t kNativeManaTailTag = 0x4D414E415441494CULL;
+
 
 // ---- THE SEARCHED ECHO AXIS (MTG_ECHO_AXIS, DEFAULT ON; =0 -> the provider's pick everywhere, an A/B arm) --
 // Echo's pay-vs-decline resolves at the NEXT upkeep (CR 702.29), and both worlds used to take it from the
@@ -118943,6 +118948,7 @@ namespace
     }
 }
 
+
 // MTG_PB_LAZY_CANDS: what plancache::ApproxPlansBytes would charge for the FULL list a lazily held one
 // stands for -- its stored part, one Plan per synthesised entry, and each clone's (and decline twin's)
 // heap, which is its fan prototype's: both are copy-constructed from the same plan, so their capacities
@@ -119215,7 +119221,7 @@ static const char* const kCtxNames[] = {
     "dec", "dec_exh", "dec_ovr", "greedy", "greedy_exh", "greedy_ovr", "cw_bill", "meter_armed", "meter_exc",
     "rollout_playout", "d0_runner", "root_open", "rollout_nest", "fsline_nest", "solver_nest", "bp_depth",
     "bp_root_enum", "tranche", "cand_enum", "rollout_narrow", "fresh_axis", "condemn_suppress",
-    "equip_route", "equip_dfs", "aa_route", "abandoned" };
+    "equip_route", "equip_dfs", "aa_route", "abandoned", "revwave", "native_mana_tail" };
 }
 static std::uint64_t PlanCacheCtxBits()
 {
@@ -119234,6 +119240,7 @@ static std::uint64_t PlanCacheCtxBits()
     put(EquipRouteInProgress()); put(EquipRouteDfsActive()); put(AlchemistComboRouteInProgress());
     put(gamework::Abandoned());
     put(revwave::g_state.wave > 0);   // Blood Sun step 6 (last: earlier bits keep their positions)
+    put(manasolve::play::NativeManaTailActive()); // appended: inactive keys retain every old bit
     return b;
 }
 // MTG_PLAN_CACHE_COST_VERIFY + MTG_BP_ENUM_VERIFY: a wider state fingerprint than the enum memo's, for
@@ -121517,6 +121524,10 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         if (canon) { canon_items.emplace_back(ck.h1, ck.h2); }
     }
     if (canon) { canon_flush(); }
+    // Forecast policy changes menus at the same board/depth. Folding at the
+    // common base covers greedy/menu, rollout, full-line and depth-free caches,
+    // including callers that do not use the rollout-narrowing flag.
+    if (manasolve::play::NativeManaTailActive()) { Fold(k, kNativeManaTailTag); }
 
     return k;
 }
@@ -131775,7 +131786,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                     0xB1D0ULL + static_cast<uint64_t>(k));
                 bl.ActivePlayer().library.Shuffle(bsalt);
                 bl.shuffle_salt_search = bsalt;
-                const RolloutNarrowScope _narrow;   // beyond the horizon: see MTG_ROLLOUT_FAN_NARROW
+                const RolloutNarrowScope _narrow(bl);   // beyond the horizon: see MTG_ROLLOUT_FAN_NARROW
                 sum += SimulateToEnd(std::move(bl), EffectiveFdLeafDepth(), max_turns, budget, max_turns + 1,
                                      second_main, nullptr);
             }
@@ -131787,7 +131798,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         GameState leaf = state;
         int w;
         {
-            const RolloutNarrowScope _narrow;   // the tail rollout beyond the horizon: see MTG_ROLLOUT_FAN_NARROW
+            const RolloutNarrowScope _narrow(leaf);   // the tail rollout beyond the horizon: see MTG_ROLLOUT_FAN_NARROW
             const long long p16u0 = budget ? budget->Used() : 0;   // MTG_P16_TRACE (print-only)
             w = SimulateToEnd(std::move(leaf), EffectiveFdLeafDepth(), max_turns, budget, cutoff, second_main, tt);
             if (budget) { p16::t_leaf_units += budget->Used() - p16u0; }
@@ -137503,7 +137514,7 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
                 {
                     FsLineNestGuard _nest; const greedywindow::Frame _gw(0);
                     const int saved_pd = t_fs_pass_depth; t_fs_pass_depth = k;
-                    const RolloutNarrowScope _narrow;
+                    const RolloutNarrowScope _narrow(g);
                     w = SimulateToEnd(std::move(g), EffectiveFdLeafDepth(), max_turns, pb, cut, second_main, ptt);
                     t_fs_pass_depth = saved_pd;
                 }
@@ -137554,7 +137565,7 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
                     {
                         FsLineNestGuard _nest; const greedywindow::Frame _gw(0);
                         const int saved_pd = t_fs_pass_depth; t_fs_pass_depth = k;
-                        const RolloutNarrowScope _narrow;
+                        const RolloutNarrowScope _narrow(g);
                         w = SimulateToEnd(std::move(g), EffectiveFdLeafDepth(), max_turns, pb, cut, second_main, ptt);
                         t_fs_pass_depth = saved_pd;
                     }

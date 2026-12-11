@@ -185,6 +185,39 @@ TEST_CASE("mana payment: the native payer funds Nykthos after a devotion-growing
     }
 }
 
+TEST_CASE("mana tail policy: nested forecast scopes retain configuration and restore generation")
+{
+    EnsureCards();
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+    heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 1;
+    GameState state = Board({ "Forest" }, {});
+    const auto normal_midturn = TurnSolver::MidTurnStateKeyOf(state);
+    const auto normal_dedup = TurnSolver::DedupKeyOf(state);
+    CHECK(manasolve::play::AugmentGenerationOn());
+    {
+        manasolve::play::NativeManaTailScope outer(true);
+        CHECK_FALSE(manasolve::play::AugmentGenerationOn());
+        CHECK(manasolve::play::AugmentOn());
+        CHECK(manasolve::play::PlanCertificateOn());
+        CHECK(TurnSolver::MidTurnStateKeyOf(state) != normal_midturn);
+        CHECK(TurnSolver::DedupKeyOf(state) != normal_dedup);
+        {
+            manasolve::play::NativeManaTailScope inner(false);
+            CHECK_FALSE(manasolve::play::AugmentGenerationOn());
+        }
+        CHECK_FALSE(manasolve::play::AugmentGenerationOn());
+    }
+    CHECK(manasolve::play::AugmentGenerationOn());
+    CHECK(TurnSolver::MidTurnStateKeyOf(state) == normal_midturn);
+    CHECK(TurnSolver::DedupKeyOf(state) == normal_dedup);
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 0;
+    const auto disabled_key = TurnSolver::MidTurnStateKeyOf(state);
+    manasolve::play::NativeManaTailScope inactive(true);
+    CHECK_FALSE(manasolve::play::NativeManaTailActive());
+    CHECK(TurnSolver::MidTurnStateKeyOf(state) == disabled_key);
+}
+
 TEST_CASE("resource solver: the devotion-growing land line reaches the real menu")
 {
     EnsureCards();
@@ -193,6 +226,7 @@ TEST_CASE("resource solver: the devotion-growing land line reaches the real menu
     heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
     heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 1;
     heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = 1;
+    heurarm::t_arm[heurarm::MANA_NATIVE_TAIL] = 1;
     BeastsProvider provider;
     GameState s = Board({ "Stomping Ground", "Forest", "Forest", "Utopia Sprawl", "Wild Growth", "Thragtusk" },
                         { "Krosan Warchief", "Nykthos, Shrine to Nyx", "Kaheera, the Orphanguard", "Contested Cliffs", "Garruk's Packleader" });
@@ -200,6 +234,8 @@ TEST_CASE("resource solver: the devotion-growing land line reaches the real menu
     s.battlefield[3].aura_attached_to = 1;
     s.battlefield[3].chosen_color = static_cast<int>(Color::Green);
     s.battlefield[4].aura_attached_to = 1;
+    REQUIRE(provider.NativeManaTailPolicy(s));
+    REQUIRE(manasolve::play::AugmentGenerationOn()); // the provider flag alone cannot narrow the real window
     const auto plans = TurnSolver::EnumerateMainPlans(s, true);
     const auto found = std::find_if(plans.begin(), plans.end(), [](const auto& plan)
     {
@@ -214,6 +250,31 @@ TEST_CASE("resource solver: the devotion-growing land line reaches the real menu
         return kaheera && packleader;
     });
     REQUIRE(found != plans.end());
+    {
+        manasolve::play::NativeManaTailScope tail(provider.NativeManaTailPolicy(s));
+        const auto tail_plans = TurnSolver::EnumerateMainPlans(s, true);
+        CHECK(std::none_of(tail_plans.begin(), tail_plans.end(), [&](const auto& plan)
+        { return plan.land_to_play == found->land_to_play && plan.actions.size() == 2
+            && std::any_of(plan.actions.begin(), plan.actions.end(), [](const auto& action)
+               { return action.card_name == "Kaheera, the Orphanguard"; })
+            && std::any_of(plan.actions.begin(), plan.actions.end(), [](const auto& action)
+               { return action.card_name == "Garruk's Packleader"; }); }));
+        // A searched plan can still be paid even while a forecast uses native generation.
+        auto marked = *found;
+        marked.mana_solver_added = true;
+        std::vector<manaoracle::PayOption> script;
+        REQUIRE(manasolve::play::PlanCertificateScript(s, marked, true, script));
+        CHECK(manasolve::CheckSafeScript(s, marked, true, script));
+        CHECK(manasolve::CheckSafeScript(s, marked, true, script, nullptr, true));
+    }
+    REQUIRE(manasolve::play::AugmentGenerationOn());
+    const auto restored = TurnSolver::EnumerateMainPlans(s, true);
+    CHECK(std::any_of(restored.begin(), restored.end(), [&](const auto& plan)
+    { return plan.land_to_play == found->land_to_play && plan.actions.size() == 2
+        && std::any_of(plan.actions.begin(), plan.actions.end(), [](const auto& action)
+           { return action.card_name == "Kaheera, the Orphanguard"; })
+        && std::any_of(plan.actions.begin(), plan.actions.end(), [](const auto& action)
+           { return action.card_name == "Garruk's Packleader"; }); }));
     GameState end;
     REQUIRE(manasolve::CheckScript(s, *found, true, {}, true, &end).ok());
     CHECK(end.spells_cast_this_turn - s.spells_cast_this_turn == 2);

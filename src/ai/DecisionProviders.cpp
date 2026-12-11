@@ -81405,3 +81405,20 @@ bool keepmanaprune::UlamogFixedTargetOn()
     return heurarm::Flag(heurarm::KEEPMANA_ULAMOG_FIXED_TARGET, env);
 }
 bool KeepManaProvider::CastTriggerTargetFixedPick() const { return keepmanaprune::UlamogFixedTargetOn(); }
+
+
+// MTG_MANA_NATIVE_TAIL: DEFAULT OFF, measurement only. Keep the native forecast
+// policy in these five providers while the actual search/executor still uses A.
+namespace
+{
+bool NativeManaTailVariant()
+{
+    static const bool on = EnvOn("MTG_MANA_NATIVE_TAIL");
+    return heurarm::Flag(heurarm::MANA_NATIVE_TAIL, on);
+}
+}
+bool BeastsProvider::NativeManaTailPolicy(const GameState&) const { return NativeManaTailVariant(); }
+bool GoblinsProvider::NativeManaTailPolicy(const GameState&) const { return NativeManaTailVariant(); }
+bool MirrorwingProvider::NativeManaTailPolicy(const GameState&) const { return NativeManaTailVariant(); }
+bool MerfolkTurnsProvider::NativeManaTailPolicy(const GameState&) const { return NativeManaTailVariant(); }
+bool MazesEndProvider::NativeManaTailPolicy(const GameState&) const { return NativeManaTailVariant(); }

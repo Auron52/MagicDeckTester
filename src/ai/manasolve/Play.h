@@ -24,6 +24,20 @@ namespace play
 
 bool On();          // MODE 1: MTG_MANA_SOLVER_PLAY on and MTG_MANA_SOLVER_AUGMENT off (default OFF)
 bool AugmentOn();   // AUGMENT: MTG_MANA_SOLVER_AUGMENT (default OFF)
+// Generation may follow the provider's native policy only in a forecast tail.
+// Payment/certificate code uses AugmentOn(), so an already admitted plan stays payable.
+bool AugmentGenerationOn();
+bool NativeManaTailActive();
+struct NativeManaTailScope
+{
+    explicit NativeManaTailScope(bool native);
+    ~NativeManaTailScope();
+    NativeManaTailScope(const NativeManaTailScope&) = delete;
+    NativeManaTailScope& operator=(const NativeManaTailScope&) = delete;
+private:
+    bool previous;
+};
+
 bool PlanCertificateOn();  // MTG_MANA_PLAN_CERT (default OFF; shared search/executor reader)
 bool AuditOn();     // MTG_MANA_SOLVER_PLAY_AUDIT (default OFF; meaningful only with On() or AugmentOn())
 

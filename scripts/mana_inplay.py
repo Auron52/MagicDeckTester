@@ -34,6 +34,8 @@ ARM_FLAGS = {
               "MTG_MANA_PLAN_CERT": True},
     "augideal": {"MTG_MANA_SOLVER_PLAY": False, "MTG_MANA_SOLVER_AUGMENT": True, "MTG_MANA_SOLVER_AUGMENT_EXT": False,
                  "MTG_MANA_PLAN_CERT": True, "MTG_MANA_IDEAL_ORDER": True},
+    "augnative": {"MTG_MANA_SOLVER_PLAY": False, "MTG_MANA_SOLVER_AUGMENT": True, "MTG_MANA_SOLVER_AUGMENT_EXT": False,
+                  "MTG_MANA_PLAN_CERT": True, "MTG_MANA_IDEAL_ORDER": True, "MTG_MANA_NATIVE_TAIL": True},
 }
 for arm in ARM_FLAGS.values():
     arm.setdefault("MTG_MANA_IDEAL_ORDER", False)

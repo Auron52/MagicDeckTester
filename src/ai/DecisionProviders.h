@@ -688,6 +688,7 @@ public:
 class BeastsProvider : public DeckProvider
 {
 public:
+    bool NativeManaTailPolicy(const GameState&) const override;
     const char* Name() const override { return "Beasts"; }
     int CastOrderRank(const GameState& s, const CardDefinition& def) const override;
     std::vector<int> EtbChoiceCandidates(const GameState& s, int controller,
@@ -2457,6 +2458,7 @@ public:
 class GoblinsProvider : public DeckProvider
 {
 public:
+    bool NativeManaTailPolicy(const GameState&) const override;
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. Test: is combat the ONLY route to the opponent's life, and does nothing in the pool grant haste or untap? See SnowProvider/FungusProvider for the worked shape." }; }
     const char* Name() const override { return "Goblins"; }
@@ -2702,6 +2704,7 @@ public:
 class MirrorwingProvider : public DeckProvider
 {
 public:
+    bool NativeManaTailPolicy(const GameState&) const override;
     CertStance Certificate() const override
     { return { CertState::NotAssessed, "NOT ASSESSED. Test: is combat the ONLY route to the opponent's life, and does nothing in the pool grant haste or untap? See SnowProvider/FungusProvider for the worked shape." }; }
     const char* Name() const override { return "Mirrorwing"; }
@@ -5536,6 +5539,7 @@ public:
 class MerfolkTurnsProvider : public DeckProvider
 {
 public:
+    bool NativeManaTailPolicy(const GameState&) const override;
     bool ClassifiesMainPhases() const override;
     std::optional<MainPhase> MainPhaseOverride(const GameState& state,
                                                const CardDefinition& def) const override;
@@ -5989,6 +5993,7 @@ struct WorldfireKeepRank
 class MazesEndProvider : public DeckProvider
 {
 public:
+    bool NativeManaTailPolicy(const GameState&) const override;
     CertStance Certificate() const override
     { return { CertState::Implemented, "ProvenWinlessThisTurn is overridden below (P7d: a bound on the distinct Gate names reachable this turn; gives up with Guild Summit's draws)" }; }
     // P7d: the winless certificate (MTG_MAZE_WINLESS_CERT); MazeWinlessBound is its census-visible verdict.

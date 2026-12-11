@@ -24,12 +24,20 @@ namespace manasolve
 namespace play
 {
 
+namespace { thread_local bool t_native_mana_tail = false; }
+
 // Per-job overridable (heurarm, the manifest's "flags" block) so ONE pooled batch runs both arms.
 bool AugmentOn()
 {
     static const bool v = EnvOn("MTG_MANA_SOLVER_AUGMENT");
     return heurarm::Flag(heurarm::MANA_SOLVER_AUGMENT, v);
 }
+bool NativeManaTailActive() { return t_native_mana_tail; }
+bool AugmentGenerationOn() { return AugmentOn() && !NativeManaTailActive(); }
+NativeManaTailScope::NativeManaTailScope(bool native) : previous(t_native_mana_tail)
+{ t_native_mana_tail = previous || (native && AugmentOn()); }
+NativeManaTailScope::~NativeManaTailScope() { t_native_mana_tail = previous; }
+
 bool PlanCertificateOn()
 {
     static const bool v = EnvOn("MTG_MANA_PLAN_CERT");  // experimental, DEFAULT OFF
@@ -383,6 +391,7 @@ int Ask(shadow::Site s, const GameState& st, const std::vector<Action>& acts, co
 bool AugmentAdmits(shadow::Site s, const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel,
                    bool plan_land, int freshmode)
 {
+    if (NativeManaTailActive()) { return false; }
     return AskImpl(s, st, acts, sel, plan_land, /*augment=*/true, freshmode) == 1;
 }
 
@@ -521,7 +530,7 @@ bool AddedPlanPaymentScript(const GameState& st, const TurnSolver::Plan& plan, b
 
 AugScope::AugScope()
 {
-    if (!AugmentOn()) { return; }
+    if (!AugmentGenerationOn()) { return; }
     active = true;
     saved = t_scope;
     t_scope = ++t_scope_next;
@@ -530,7 +539,7 @@ AugScope::~AugScope() { if (active) { t_scope = saved; } }
 
 int AugmentWalkExtra(const GameState& st, const std::vector<Action>& acts, int credited_mana_bound)
 {
-    if (!AugmentOn() || manaoracle::t_gate_observe) { return 0; }
+    if (!AugmentGenerationOn() || manaoracle::t_gate_observe) { return 0; }
     const bool pre = st.phase != Phase::PostCombatMain;
     const std::uint64_t tag = t_scope == 0 ? 0 : (t_scope * 4 + (pre ? 1 : 0)) * 0x9E3779B97F4A7C15ULL;
     return ResourceAugmentWalkExtra(st, acts, pre, tag, credited_mana_bound);
