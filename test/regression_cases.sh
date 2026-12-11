@@ -38,6 +38,7 @@ declare -A DECK_FILE=(
   [onedropburn]="decks/1 Drop Burn/1 Drop Burn.cod"
   [modernrwburn]="decks/Modern RW Burn/Modern RW Burn.cod"
   [creatureburn]="decks/Creature Burn/Creature Burn.cod"
+  [creaturelessburn]="decks/Creatureless Burn/Creatureless Burn.cod"
   [merfolk]=decks/Merfolk/Merfolk.cod
   [merfolkturns]="decks/Merfolk Turns/Merfolk Turns.cod"
   [th]="decks/Treasure Hunt/Treasure Hunt.txt"
@@ -123,6 +124,7 @@ declare -A DECK_PROF=(
   [onedropburn]="decks/1 Drop Burn/1 Drop Burn.profile.json"
   [modernrwburn]="decks/Modern RW Burn/Modern RW Burn.profile.json"
   [creatureburn]="decks/Creature Burn/Creature Burn.profile.json"
+  [creaturelessburn]="decks/Creatureless Burn/Creatureless Burn.profile.json"
   [merfolk]=decks/Merfolk/Merfolk.profile.json
   [merfolkturns]="decks/Merfolk Turns/Merfolk Turns.profile.json"
   [th]="decks/Treasure Hunt/Treasure Hunt.profile.json"
@@ -373,6 +375,12 @@ SMOKE_CASES=(
   "creatureburn     3 1001   50 10"
   "creatureburn     5 1001  100 20"
   "creatureburn2hg  5 1001   25 20"
+  # Creatureless Burn: provisional static-keep entry sizing; 2HG exercises team-life burn,
+  # Flamebreak, Wheel, and the second opposing head before the cost gate decides admission.
+  "creaturelessburn     0 1001 1000 0"
+  "creaturelessburn     3 1001   50 10"
+  "creaturelessburn     5 1001  100 20"
+  "creaturelessburn2hg  5 1001   25 20"
   # fungus: Hinata's sizing, adopted wholesale rather than probed (user call 2026-09-20).
   # MEASURED 2026-09-22 before adopting: this deck is the suite's most expensive by a clear margin
   # -- 281.8s CPU here (2nd behind snow's 520.5s) and 1,331.1s in REGRESSION, where it is 1st at
@@ -943,6 +951,8 @@ SMOKE_CASES=(
 # (see SMOKE block). slivers must stay low regardless -- it spins on its heavy tail (s2002 d5
 # was 16.5 min at budget 200) for zero benefit. d0 has no search. Only antilife is new here.
 REGRESSION_CASES=(
+  "creaturelessburn 3 30002 3 0"
+  "creaturelessburn 5 30002 3 0"
   # Costly seed-1001 smoke tails. The sixth field is the original global game index;
   # seed = 1001 + that index, so --both still runs exactly the old game set.
   "mazesend      5 1041   92  20 40"
@@ -1559,6 +1569,12 @@ REGRESSION_CASES=(
   "creatureburn     5 2002  150 20"
   "creatureburn     5 3003  150 20"
   "creatureburn2hg  5 2002   75 20"
+  # Creatureless Burn: provisional rows for the same-run Hinata cost gate.
+  "creaturelessburn     0 2002 1000 0"
+  "creaturelessburn     3 2002   75 10"
+  "creaturelessburn     5 2002  150 20"
+  "creaturelessburn     5 3003  150 20"
+  "creaturelessburn2hg  5 2002   75 20"
   # Merfolk: provisional pre-keep-table ENTRY set; most searched games use play settings.
   "merfolk 0 2002 1000 0"
   "merfolk 3 2002   75 10"
@@ -1636,6 +1652,8 @@ REGRESSION_CASES=(
 # See .claude/skills/regression-testing.md rule 7 and
 # docs/design/searched-design-audit-blind-spots.md ("Method trap: overlapping seed bases").
 OVERNIGHT_CASES=(
+  "creaturelessburn 3 30061 3 0"
+  "creaturelessburn 5 30061 3 0"
   "zombies       3 30381    5  0"
   "zombies       5 30381    5  0"
   "zombies       0  4004 2000  0"
@@ -2747,6 +2765,23 @@ OVERNIGHT_CASES=(
   "creatureburn2hg  5  5005  100 20"
   "creatureburn2hg  5  6006  100 20"
   "creatureburn2hg  5  7007  100 20"
+  # Creatureless Burn: provisional pre-keep-table overnight entry set.
+  "creaturelessburn     0  4004 2000 0"
+  "creaturelessburn     0  6006 2000 0"
+  "creaturelessburn     0  8008 2000 0"
+  "creaturelessburn     0 10010 2000 0"
+  "creaturelessburn     3  4004  400 10"
+  "creaturelessburn     3  5005  400 10"
+  "creaturelessburn     3  6006  400 10"
+  "creaturelessburn     3  7007  400 10"
+  "creaturelessburn     5  4004  300 20"
+  "creaturelessburn     5  5005  300 20"
+  "creaturelessburn     5  6006  300 20"
+  "creaturelessburn     5  7007  300 20"
+  "creaturelessburn2hg  5  4004  100 20"
+  "creaturelessburn2hg  5  5005  100 20"
+  "creaturelessburn2hg  5  6006  100 20"
+  "creaturelessburn2hg  5  7007  100 20"
   # Merfolk: pre-keep-table overnight ENTRY set (Hinata's shape).
   "merfolk 0  4004 2000 0"
   "merfolk 0  6006 2000 0"

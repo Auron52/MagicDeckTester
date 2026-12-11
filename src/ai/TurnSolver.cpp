@@ -51731,6 +51731,11 @@ static std::vector<Action> CollectActions(const GameState& state, bool is_pre_co
                 seen.push_back(card.m_name);
                 Action v = a;
                 v.chosen_x = card.m_number;
+                const CardDefinition* imprint = CardDatabase::Instance().LookupCached(card);
+                if (imprint != nullptr)
+                {
+                    v.eval += ResolveProvider(state).ScepterImprintValueBonus(state, *imprint);
+                }
                 actions.push_back(std::move(v));
             }
             continue;

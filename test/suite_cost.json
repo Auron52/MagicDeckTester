@@ -139,6 +139,15 @@
    "total_core_ms": 579089,
    "worst_case": "creatureburn2hg_regression_d5_b20"
   },
+  "creaturelessburn": {
+   "cost_metric": "searched_depth_budget_pooled_seeds_v2",
+   "cost_per_game_ms": 23741.16,
+   "jobs": 7,
+   "key": "creaturelessburn",
+   "tier": "regression",
+   "total_core_ms": 5591805,
+   "worst_case": "creaturelessburn2hg_regression_d5_b20"
+  },
   "critter": {
    "cost_metric": "searched_depth_budget_pooled_seeds_v2",
    "cost_per_game_ms": 142.26,
@@ -276,12 +285,12 @@
   },
   "hinata": {
    "cost_metric": "searched_depth_budget_pooled_seeds_v2",
-   "cost_per_game_ms": 6251.12,
+   "cost_per_game_ms": 33259.39,
    "jobs": 7,
    "key": "hinata",
    "tier": "regression",
-   "total_core_ms": 2763066,
-   "worst_case": "hinata2hg_regression_d5_b30"
+   "total_core_ms": 14934588,
+   "worst_case": "hinata_regression_d5_b30"
   },
   "hydras": {
    "cost_metric": "searched_depth_budget_pooled_seeds_v2",

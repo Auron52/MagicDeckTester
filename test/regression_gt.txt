@@ -299,6 +299,8 @@ blackdrain_smoke_d5_s1001=5.5500/02d70ca54b8a9c67
 blackdrain2hg_smoke_d5_s1001=6.4000/fe9d84848aa736e9
 
 # --- regression ---
+creaturelessburn_regression_d3_s30002=4.3333/b0460c57ed011aed
+creaturelessburn_regression_d5_s30002=4.3333/b0460c57ed011aed
 mazesend_regression_d5_s1041=5.3370/5ea9dc53c5868f1a
 gods_regression_d3_s1021=5.4333/7a280387792475a1
 gods_regression_d5_s1011=5.3500/1f573fe28cf0bc9f
@@ -726,6 +728,11 @@ creatureburn_regression_d3_s2002=4.6933/c3a622039d62269c
 creatureburn_regression_d5_s2002=4.7000/0613d78d47e127a8
 creatureburn_regression_d5_s3003=4.6933/53d57ebf45874734
 creatureburn2hg_regression_d5_s2002=5.9200/ab0dd901b9cd90d6
+creaturelessburn_regression_d0_s2002=7.1120/bf5c7a266564dcf1
+creaturelessburn_regression_d3_s2002=5.4533/110a387179017ace
+creaturelessburn_regression_d5_s2002=5.3800/ff0f290b90985b36
+creaturelessburn_regression_d5_s3003=5.4333/ffc2b7d1e6f9b515
+creaturelessburn2hg_regression_d5_s2002=6.8000/e275beda1efdaf1c
 merfolk_regression_d0_s2002=4.4250/637747e85b9e30c5
 merfolk_regression_d3_s2002=4.2000/aa0993fd7345115f
 merfolk_regression_d5_s2002=4.1733/b2c627a1859df763

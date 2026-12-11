@@ -1988,6 +1988,7 @@ public:
     // Burn's post-combat restriction was measured for its creature/spectacle list. This
     // list has neither; Wheel, Ascension and Scepter must remain searchable in main 2.
     bool RestrictsMain2Casts() const override { return false; }
+    int ScepterImprintValueBonus(const GameState&, const CardDefinition&) const override;
 };
 
 // Fetchland search routes this list through AntiLifegain before the Burn branch.

@@ -8308,6 +8308,18 @@ bool GenericProvider::ArchetypeCardValue(const GameState&, const CardDefinition&
     return false;   // no archetype card-value override; EvalCard's generic estimate applies.
 }
 
+int CreaturelessBurnProvider::ScepterImprintValueBonus(const GameState&,
+                                                       const CardDefinition& instant) const
+{
+    static const bool on = EnvOn("MTG_BURN_SCEPTER_IMPRINT_ORDER", true);
+    if (!heurarm::Flag(heurarm::BURN_SCEPTER_IMPRINT_ORDER, on)
+        || instant.tmpl != CardTemplate::DirectDamage || instant.params.damage < 2)
+    { return 0; }
+    // A repeatable burn imprint deserves an ordering credit over a blank Scepter.
+    // The solver still visits every legal imprint, including the blank cast.
+    return instant.params.damage * 100;
+}
+
 bool ExtraTurnsProvider::PreferIdleTappedFirstOpeningLand(const GameState& s) const
 {
     static const bool on = EnvOn("MTG_ET_T1_TAPPED_FIRST", true); // =0 restores ordinary land order

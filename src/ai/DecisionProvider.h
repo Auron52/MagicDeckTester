@@ -1731,6 +1731,9 @@ public:
     // Orders Extraplanar Lens's optional physical-land imprint variants. Zero
     // leaves the generic legal menu and its historical scores unchanged.
     virtual int LensImprintValueBonus(const GameState&, const Permanent&) const { return 0; }
+    // Orders Isochron Scepter's optional instant-imprint variants. The full legal
+    // menu remains available regardless of this score.
+    virtual int ScepterImprintValueBonus(const GameState&, const CardDefinition&) const { return 0; }
 
     // UntapLoopRouteEnabled -- does this deck get the MECHANICAL UNTAP-LOOP GO-OFF (AccomplishedAlchemist,
     // 2026-10-20; AlchemistComboRouteOffer / AlchemistComboRouteApply in DecisionProviders.cpp) as a
