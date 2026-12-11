@@ -325,6 +325,17 @@ TEST_CASE("Alchemist fuel policy: actual collection holds early life and keeps u
     heurarm::t_arm[heurarm::AA_HOLD_EARLY_LIFE] = 0;
     REQUIRE(fuel() == 3);
     heurarm::t_arm[heurarm::AA_HOLD_EARLY_LIFE] = 1;
+    if (DecisionUnpruned())
+    {
+        // Run this audit branch in a fresh MTG_UNPRUNED=1 process; the flag is cached.
+        CHECK(fuel() == 3);
+        {
+            ExecutorMenuScope shipped;
+            CHECK(fuel() == 0);
+        }
+        CHECK(fuel() == 3);
+        return;
+    }
     CHECK(fuel() == 0);
     const auto other = TurnSolver::CollectActionsForTest(s, true);
     CHECK(std::any_of(other.begin(), other.end(), [](const Action& a) { return a.card_name == "Sol Ring"; }));

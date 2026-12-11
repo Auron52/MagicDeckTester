@@ -60135,7 +60135,7 @@ bool AccomplishedAlchemistProvider::RestrictsCollectedActions() const
 bool AccomplishedAlchemistProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool pre) const
 {
     if (!SelesnyaLifegainProvider::CollectedActionAllowed(s, a, pre)) { return false; }
-    if (!AaHoldEarlyLifeOn() || a.kind != Action::Kind::CastFromHand
+    if (!AaHoldEarlyLifeOn() || DecisionUnpruned() || a.kind != Action::Kind::CastFromHand
         || (a.card_name != "Nourish" && a.card_name != "Feed the Clan" && a.card_name != "Weather the Storm"))
     { return true; }
     for (const Permanent& p : s.battlefield)
