@@ -78,6 +78,7 @@
 #else
 #include <x86intrin.h>
 #endif
+#include "NcK.h"
 #include <unordered_set>
 #include <utility>
 
@@ -127109,6 +127110,9 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
             if (s_force_t1_land != nullptr && state.TurnSeq() == 1 && bp_root
                 && p.land_to_play != s_force_t1_land) { continue; }
         }
+        // K JOINT SAMPLES (NcK.h): the side's root restricted to one candidate (or every plan but the scored ones) on
+        // one joint sample. Inactive outside that evaluation: every plan, byte-identical.
+        if (bp_root && g_rollout_nest == 0 && !nck::t_filter.Admit(p)) { continue; }
         // GO-OFF DOMINANCE (MTG_LABEL_GOFF_WIDTH): a residual node has had its W best candidates.
         // Deliberately does NOT bump g_fs_trunc_events -- that counter is what makes
         // EarliestWinReport::truncated fire, and a truncated report tells the labeller to DROP the
@@ -128408,6 +128412,9 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                     if (BpWaveProbeOn()) { g_bp_wave_probe.retired.fetch_add(1); }
                     continue;
                 }
+                // K JOINT SAMPLES (NcK.h): applied and reported above (the walker's slots stay as without the filter),
+                // scored only when the root filter admits it.
+                if (bp_root && g_rollout_nest == 0 && !nck::t_filter.Admit(v)) { continue; }
                 // Same post-apply state as an already-scored candidate -- the loop's own dedup set,
                 // so a wave candidate is also checked against every wave-0 one.
                 {
@@ -128636,6 +128643,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
                 { ++g_fs_trunc_events;
                   if (groupwave::ProbeOn()) { groupwave::g_probe.stopped.fetch_add(1); }
                   return false; }
+                if (bp_root && g_rollout_nest == 0 && !nck::t_filter.Admit(v))   // K JOINT SAMPLES (NcK.h): not scored
+                { g_bp_cands_last = 0; g_bp_seen_last = 0; g_bp_demoted_last = 0; return true; }
                 ConsumeAt(budget, unitsite::kFsGroupWave);   // one interior node (plan applied)
                 nodekind::Scope _nk(v);   // MTG_NODE_KIND_ATTRIB (diagnostic)
                 if (s_rollout_stats)
@@ -128756,6 +128765,8 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
         {
             won_now = false;
             if (AnytimeStop(budget)) { ++g_fs_trunc_events; return false; }
+            if (bp_root && g_rollout_nest == 0 && !nck::t_filter.Admit(v))   // K JOINT SAMPLES (NcK.h): not scored
+            { g_bp_cands_last = 0; g_bp_seen_last = 0; g_bp_demoted_last = 0; return true; }
             ConsumeAt(budget, unitsite::kFsGroupWave);   // one interior node (plan applied)
             GameState s = state;
             bp_out.clear();

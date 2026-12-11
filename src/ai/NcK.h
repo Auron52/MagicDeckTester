@@ -1,0 +1,123 @@
+#pragma once
+// K JOINT SAMPLES PER DECISION (docs/design/duel-nc.md section 7; USER 2026-12-11: "we sample all unknown cards at once a
+// certain number of times in order to make our decisions"). A non-clairvoyant duel side decides its main-phase root plan
+// on the EXPECTED outcome over K joint samples of everything it cannot see: its own unseen library order (nclib::BlindCopy)
+// AND the other side's hidden hand + library (the development forecast's determinisation, duel side). Every candidate
+// root plan is scored on the SAME K samples (common random numbers) by the side's own search with its root restricted to
+// that plan, and the best aggregate is played. K = 1 is the single-sample engine, byte-identical.
+//
+// This header holds the engine-side pieces: the per-thread K and sample hook (installed by the duel runner around a
+// side's real turn), the ROOT KEY that names a root decision independent of the sample it was found in, the ROOT
+// FILTER the search reads at its root, and the pure aggregation (unit-tested: test/unit/test_duel_nck.cpp).
+#include "TurnSolver.h"
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace nck
+{
+// The side's K on this thread (1 = one sample). Set by the duel runner on the side's own thread for its real turn only
+// (never on a forecast, window or mulligan thread), so a model of the side inside a forecast decides with one sample.
+inline thread_local int t_k = 1;
+// Installs joint sample k's duel-side inputs on this thread (the other side's forecast made on determinisation k) and
+// clears the per-game search caches that were filled under another sample's forecast. Sample 0 is the K = 1 sample;
+// the caller re-installs 0 when it is done. Null outside a duel turn: then only the own library is sampled.
+using SampleFn = void (*)(void* ctx, int k);
+inline thread_local SampleFn t_sample = nullptr;
+inline thread_local void*    t_sample_ctx = nullptr;
+inline void InstallSample(int k) { if (t_sample != nullptr) { t_sample(t_sample_ctx, k); } }
+
+// THE ROOT KEY: what the side commits to at the root before the hidden cards are known -- the land decision and the
+// actions in order (card, X, targets). Not the recorded breakpoint continuation (bp_choice, breakpoint_actions): under
+// non-clairvoyant play a continuation after a draw is re-solved when the draw is seen, so it is not part of the root
+// decision. Every plan that does nothing (no action; no land, or the land left to the heuristic) is one key, "<pass>",
+// so the idle pass is one candidate whatever its sub-decision axes.
+inline std::string RootKey(const TurnSolver::Plan& p)
+{
+    if (p.actions.empty() && (!p.land_decided || p.land_to_play.empty())) { return "<pass>"; }
+    std::string s = p.land_decided ? "land=" + p.land_to_play : "land=(heuristic)";
+    for (const Action& a : p.actions)
+    {
+        s += " + " + std::to_string(static_cast<int>(a.kind)) + ":" + a.card_name.str();
+        if (a.chosen_x > 0) { s += "(x" + std::to_string(a.chosen_x) + ")"; }
+        if (a.enchant_target != 0) { s += "@" + std::to_string(a.enchant_target); }
+        if (!a.tutor_target.empty()) { s += ">" + a.tutor_target; }
+    }
+    if (p.legend_keep_turn != 0) { s += " lkeep" + std::to_string(static_cast<int>(p.legend_keep_turn)); }
+    if (p.upkeep_legend_keep_choice >= 0) { s += " ulkeep" + std::to_string(static_cast<int>(p.upkeep_legend_keep_choice)); }
+    return s;
+}
+inline std::string RootKey(const TurnSolver::SearchLine& l)
+{ return l.phases.empty() ? std::string("<none>") : RootKey(l.phases.front().plan); }
+
+// THE ROOT FILTER: read at the root of the side's main-phase search only (FSLineWin's outermost node: its plan loop and
+// its breakpoint / tranche / Revelation wave loops). `include` = only plans whose key is in `keys`; otherwise every plan
+// whose key is NOT in `keys` (the exclusion rounds). Inactive = every plan, byte-identical.
+struct RootFilter
+{
+    bool active = false;
+    bool include = true;
+    std::vector<std::string> keys;
+    bool Admit(const TurnSolver::Plan& p) const
+    {
+        if (!active) { return true; }
+        const std::string k = RootKey(p);
+        bool in = false;
+        for (const std::string& x : keys) { if (x == k) { in = true; break; } }
+        return include ? in : !in;
+    }
+};
+inline thread_local RootFilter t_filter;
+struct FilterScope
+{
+    RootFilter saved;
+    FilterScope(bool include, std::vector<std::string> keys) : saved(t_filter)
+    { t_filter.active = true; t_filter.include = include; t_filter.keys = std::move(keys); }
+    ~FilterScope() { t_filter = saved; }
+    FilterScope(const FilterScope&) = delete;
+    FilterScope& operator=(const FilterScope&) = delete;
+};
+
+// THE AGGREGATE (one candidate's values on the K samples; win turn, max_turns + 1 = no win in that sample).
+// Order: (1) more samples with a win -- the duel's outcome is win / loss, and a sample with no win is the sweeper-shaped
+// failure (the plan dies or stalls in that world); (2) then the lower mean win turn, no-win counted as max_turns + 1 (the
+// search's own scale: sooner is better, and it is the K = 1 objective when K = 1); (3) then the candidate order (sample
+// 0's answer first, i.e. the K = 1 choice wins exact ties). Weights (likelihood of each sample, default 1) multiply
+// each sample's contribution to both sums.
+struct Agg
+{
+    double wins = 0.0;   // weighted count of samples with a win
+    double sum = 0.0;    // weighted sum of win turns (no win = max_turns + 1)
+};
+inline Agg Aggregate(const std::vector<int>& wt, int max_turns, const std::vector<double>& w = {})
+{
+    Agg a;
+    for (std::size_t k = 0; k < wt.size(); ++k)
+    {
+        const double wk = k < w.size() ? w[k] : 1.0;
+        const int v = wt[k] > max_turns ? max_turns + 1 : wt[k];
+        if (v <= max_turns) { a.wins += wk; }
+        a.sum += wk * v;
+    }
+    return a;
+}
+inline bool Better(const Agg& a, const Agg& b)
+{
+    constexpr double eps = 1e-9;
+    if (a.wins > b.wins + eps) { return true; }
+    if (a.wins < b.wins - eps) { return false; }
+    return a.sum < b.sum - eps;
+}
+// Index of the best candidate (values[c][k]); ties keep the lower index. -1 when there is none.
+inline int Pick(const std::vector<std::vector<int>>& values, int max_turns, const std::vector<double>& w = {})
+{
+    int best = -1;
+    Agg ba;
+    for (std::size_t c = 0; c < values.size(); ++c)
+    {
+        const Agg a = Aggregate(values[c], max_turns, w);
+        if (best < 0 || Better(a, ba)) { best = static_cast<int>(c); ba = a; }
+    }
+    return best;
+}
+}   // namespace nck

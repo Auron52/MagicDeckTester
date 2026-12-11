@@ -3,6 +3,7 @@
 #include "../cards/CardDatabase.h"
 #include "DrawCap.h"
 #include "EnvFlags.h"
+#include "DuelHooks.h"
 #include <atomic>
 #include <cstdint>
 #include <cstdio>
@@ -251,10 +252,27 @@ struct HandEntryCastScope
 
 // THE CHOKE POINT. Two overloads rather than a by-value parameter so that a call site that moved
 // still moves and one that copied still copies -- this step has to be byte-identical AND free.
+// PUBLIC CARD KNOWLEDGE (duel NC only; duelhook::t_track_public): a card that enters the hand by a public route is known
+// to the other side (Card::m_public_known); a private entry clears the mark. Tutor counts as public: every to-hand tutor
+// in the gauntlet reveals (Idyllic Tutor, Beseech the Queen, Sylvan Scrying, Ranger-Captain, Living Wish, Cultivate).
+inline void NotePublicEntry(Card& c, HandEntryReason why)
+{
+    if (!duelhook::t_track_public) { return; }
+    switch (why)
+    {
+        case HandEntryReason::Reveal: case HandEntryReason::Tutor: case HandEntryReason::Stage:
+        case HandEntryReason::Bounce: case HandEntryReason::Recur: case HandEntryReason::Countered:
+        case HandEntryReason::StagedMerge:
+            c.m_public_known = true; break;
+        default:
+            c.m_public_known = false; break;
+    }
+}
 inline void EnterHand(GameState& state, int player_index, Card&& card, HandEntryReason why)
 {
     handentry::Note(state, player_index, why);
     state.players[player_index].hand.push_back(std::move(card));
+    NotePublicEntry(state.players[player_index].hand.back(), why);
     handentry::NoteFirstDraw(state, player_index, state.players[player_index].hand.back(), why);
 }
 
@@ -262,6 +280,7 @@ inline void EnterHand(GameState& state, int player_index, const Card& card, Hand
 {
     handentry::Note(state, player_index, why);
     state.players[player_index].hand.push_back(card);
+    NotePublicEntry(state.players[player_index].hand.back(), why);
     handentry::NoteFirstDraw(state, player_index, state.players[player_index].hand.back(), why);
 }
 

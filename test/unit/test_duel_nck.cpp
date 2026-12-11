@@ -1,0 +1,361 @@
+// K JOINT SAMPLES PER NC DECISION (src/ai/NcK.h; docs/design/duel-nc.md section 7). USER 2026-12-11: "we sample all
+// unknown cards at once a certain number of times in order to make our decisions", and "How does one potential future
+// make sense for our decision making? ... if against a deck with sweepers you might sample a hand with none and assume
+// you can go wide, but the real hand has sweepers."
+//
+//   * The aggregate: samples won first, then the mean win turn, then the candidate order (sample 0's answer wins exact
+//     ties, so K = 1 is the single-sample decision). The USER's sweeper shape: going wide wins fastest in the samples
+//     without a sweeper and not at all in the one with it; holding back wins a turn later in every sample. One sample
+//     without the sweeper picks going wide; the K-sample aggregate picks holding back.
+//   * The root key names the root decision, not the continuation re-solved after a draw; every idle pass is one key.
+//   * The root filter: include / exclude by key.
+//   * The opponent's joint samples: sample 0 is Determinise; sample k's hand is the k-th disjoint segment of sample 0's
+//     permutation (stratified), the library the rest re-shuffled; the multiset is preserved and every sample's hand is
+//     uniformly random (checked in frequency).
+//   * The turn search with K = 3 is deterministic and still invariant to the order of the unseen library.
+#include <doctest/doctest.h>
+
+#include "ai/AIEngine.h"
+#include "ai/NcK.h"
+#include "cards/CardDatabase.h"
+#include "core/EffectHandler.h"
+#include "core/GameSetup.h"
+#include "core/DuelHooks.h"
+#include "core/GameState.h"
+#include "core/HandEntry.h"
+#include "core/HeuristicDefaults.h"
+#include "duel/DuelChannel.h"
+
+#include <algorithm>
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
+
+namespace
+{
+void EnsureCardsNck()
+{
+    static const bool loaded = []
+    {
+        CardDatabase::Instance().LoadFromJson(ResolveHeuristicDefaultsPath("src/cards/data/cards.json"));
+        return true;
+    }();
+    REQUIRE(loaded);
+}
+
+Card CardNck(const std::string& name, int number)
+{
+    const CardDefinition* d = CardDatabase::Instance().Lookup(name);
+    REQUIRE_MESSAGE(d != nullptr, "card not in cards.json: ", name);
+    Card c     = d->card;
+    c.m_number = number;
+    return c;
+}
+
+std::vector<int> HandNumbers(const GameState& s, int pl)
+{
+    std::vector<int> v;
+    for (const Card& c : s.players[static_cast<std::size_t>(pl)].hand) { v.push_back(c.m_number); }
+    return v;
+}
+std::vector<int> AllHidden(const GameState& s, int pl)
+{
+    std::vector<int> v = HandNumbers(s, pl);
+    const Library& lib = s.players[static_cast<std::size_t>(pl)].library;
+    for (std::size_t i = 0; i < lib.size(); ++i) { v.push_back(lib.RawAt(i).m_number); }
+    std::sort(v.begin(), v.end());
+    return v;
+}
+
+// The opponent (player 1) holding 7 of a 40-card hidden pool.
+GameState OppState()
+{
+    EnsureCardsNck();
+    GameState s;
+    s.active_player_index = 0;
+    s.turn_number = 3;
+    s.game_seed = 91;
+    static const char* kNames[] = { "Forest", "Mountain", "Lightning Bolt", "Llanowar Elves" };
+    std::vector<Card> pool;
+    for (int i = 0; i < 40; ++i) { pool.push_back(CardNck(kNames[i % 4], 2000 + i)); }
+    Player& o = s.players[1];
+    for (int i = 0; i < 7; ++i) { o.hand.push_back(pool[static_cast<std::size_t>(i)]); }
+    o.library.assign(pool.begin() + 7, pool.end());
+    return s;
+}
+
+struct BlindOnNck
+{
+    long long saved;
+    BlindOnNck() : saved(gamesetup::t_setup.blind_salt) { gamesetup::t_setup.blind_salt = 1; }
+    ~BlindOnNck() { gamesetup::t_setup.blind_salt = saved; }
+};
+struct CanonOn
+{
+    bool saved;
+    CanonOn() : saved(duel::t_nc_canon) { duel::t_nc_canon = true; }
+    ~CanonOn() { duel::t_nc_canon = saved; }
+};
+struct KScope
+{
+    int saved;
+    explicit KScope(int k) : saved(nck::t_k) { nck::t_k = k; }
+    ~KScope() { nck::t_k = saved; }
+};
+
+void ResolveAllNck(GameState& st)
+{
+    while (!st.stack.empty())
+    {
+        const StackEntry e = st.stack.back();
+        st.stack.pop_back();
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(e.source);
+        if (d != nullptr) { EffectHandler::Resolve(st, e, *d); }
+    }
+}
+}   // namespace
+
+TEST_CASE("duel NC K: the aggregate prefers the plan that survives every sample (the USER's sweeper example)")
+{
+    constexpr int kMax = 15;
+    constexpr int kNoWin = kMax + 1;
+    // Sample 3 is the world where the opponent holds a sweeper: going wide loses everything there (no win).
+    const std::vector<int> wide = { 5, 5, 5, kNoWin };
+    const std::vector<int> hold = { 6, 6, 6, 7 };
+    // One sample (sample 0, no sweeper): going wide is faster, so a single-sample engine goes wide.
+    CHECK(nck::Pick({ { wide[0] }, { hold[0] } }, kMax) == 0);
+    // All four joint samples: holding back wins in 4 of 4, going wide in 3 of 4.
+    CHECK(nck::Pick({ wide, hold }, kMax) == 1);
+    // Equal sample wins: the lower mean win turn decides.
+    CHECK(nck::Pick({ { 6, 6, 7, 7 }, { 5, 6, 7, 7 } }, kMax) == 1);
+    // Exact ties keep the earlier candidate (sample 0's answer is first: K = 1's choice).
+    CHECK(nck::Pick({ { 6, 7 }, { 7, 6 } }, kMax) == 0);
+    // A win turn past the horizon is a no-win, whatever number the search left in it.
+    CHECK(nck::Aggregate({ 99, 5 }, kMax).wins == doctest::Approx(1.0));
+    CHECK(nck::Aggregate({ 99, 5 }, kMax).sum == doctest::Approx(kNoWin + 5));
+    // Likelihood weights scale each sample's contribution (behavioural inference hook; all 1 today).
+    CHECK(nck::Pick({ wide, hold }, kMax, { 1.0, 1.0, 1.0, 0.0 }) == 0);
+    CHECK(nck::Pick({}, kMax) == -1);
+}
+
+TEST_CASE("duel NC K: the root key names the root decision, not its re-solved continuation")
+{
+    EnsureCardsNck();
+    TurnSolver::Plan pass;
+    CHECK(nck::RootKey(pass) == "<pass>");
+    TurnSolver::Plan pass_land_decided;
+    pass_land_decided.land_decided = true;
+    CHECK(nck::RootKey(pass_land_decided) == "<pass>");
+    TurnSolver::Plan a;
+    a.land_decided = true;
+    a.land_to_play = "Forest";
+    Action cast;
+    cast.kind = Action::Kind::CastFromHand;
+    cast.card_name = CardNck("Llanowar Elves", 1).m_name;
+    a.actions.push_back(cast);
+    TurnSolver::Plan b = a;
+    Action cont;
+    cont.kind = Action::Kind::CastFromHand;
+    cont.card_name = CardNck("Lightning Bolt", 2).m_name;
+    b.breakpoint_actions.push_back(cont);   // a continuation chosen after a draw (re-solved under NC)
+    b.bp_choice = 1;
+    CHECK(nck::RootKey(a) == nck::RootKey(b));
+    TurnSolver::Plan c = a;
+    c.actions[0].enchant_target = 77;       // a different target is a different root decision
+    CHECK(nck::RootKey(c) != nck::RootKey(a));
+    TurnSolver::Plan land_only;
+    land_only.land_decided = true;
+    land_only.land_to_play = "Forest";
+    CHECK(nck::RootKey(land_only) != "<pass>");
+    CHECK(nck::RootKey(TurnSolver::SearchLine{}) == "<none>");
+
+    // The filter.
+    CHECK(nck::t_filter.Admit(a));   // inactive: everything
+    {
+        nck::FilterScope f(true, { nck::RootKey(a) });
+        CHECK(nck::t_filter.Admit(b));
+        CHECK_FALSE(nck::t_filter.Admit(c));
+        CHECK_FALSE(nck::t_filter.Admit(pass));
+        {
+            nck::FilterScope g(false, { nck::RootKey(a), "<pass>" });
+            CHECK_FALSE(nck::t_filter.Admit(a));
+            CHECK_FALSE(nck::t_filter.Admit(pass));
+            CHECK(nck::t_filter.Admit(c));
+        }
+        CHECK(nck::t_filter.include);
+    }
+    CHECK_FALSE(nck::t_filter.active);
+}
+
+TEST_CASE("duel NC K: the opponent's joint samples are stratified, unbiased and keep the multiset")
+{
+    CanonOn canon;
+    const GameState base = OppState();
+    GameState s0 = base, d0 = base;
+    duel::DeterminiseSample(s0, 1, 555, 0);
+    duel::Determinise(d0, 1, 555);
+    CHECK(HandNumbers(s0, 1) == HandNumbers(d0, 1));   // sample 0 IS the single-sample determinisation
+    std::set<int> seen;
+    for (int k = 0; k < 4; ++k)
+    {
+        GameState sk = base;
+        duel::DeterminiseSample(sk, 1, 555, k);
+        CHECK(sk.players[1].hand.size() == 7u);
+        CHECK(AllHidden(sk, 1) == AllHidden(base, 1));      // the same hidden multiset
+        for (int x : HandNumbers(sk, 1)) { CHECK(seen.insert(x).second); }   // 4 x 7 <= 40: disjoint hands
+        CHECK(sk.players[0].hand.size() == base.players[0].hand.size());   // the other player is untouched
+    }
+    // Unbiased: over many seeds, each card is in sample 2's hand with probability 7/40.
+    std::map<int, int> freq;
+    constexpr int kSeeds = 4000;
+    for (int seed = 1; seed <= kSeeds; ++seed)
+    {
+        GameState sk = base;
+        duel::DeterminiseSample(sk, 1, static_cast<std::uint64_t>(seed) * 7919u, 2);
+        for (int x : HandNumbers(sk, 1)) { ++freq[x]; }
+    }
+    const double expect = kSeeds * 7.0 / 40.0;   // 700
+    for (int i = 0; i < 40; ++i)
+    {
+        const double f = freq[2000 + i];
+        CHECK(f > expect * 0.8);
+        CHECK(f < expect * 1.2);
+    }
+}
+
+TEST_CASE("duel NC K: the K-sample turn search is deterministic and invariant to the unseen library order")
+{
+    EnsureCardsNck();
+    BlindOnNck blind;
+    KScope k3(3);
+    auto play = [](std::uint64_t perm)
+    {
+        GameState s;
+        s.active_player_index = 0;
+        s.turn_number = 2;
+        s.game_seed = 77;
+        int num = 100;
+        for (const char* n : { "Forest", "Llanowar Elves", "Elvish Mystic", "Lightning Bolt", "Mountain" })
+        { s.players[0].hand.push_back(CardNck(n, num++)); }
+        static const char* kNames[] = { "Forest", "Island", "Elvish Mystic", "Llanowar Elves", "Lightning Bolt", "Mountain" };
+        std::vector<Card> v;
+        for (int i = 0; i < 24; ++i) { v.push_back(CardNck(kNames[i % 6], 1000 + i)); }
+        std::uint64_t x = perm;
+        for (int i = 23; perm != 0 && i > 0; --i)
+        {
+            x = x * 6364136223846793005ull + 1442695040888963407ull;
+            std::swap(v[static_cast<std::size_t>(i)], v[static_cast<std::size_t>((x >> 33) % static_cast<std::uint64_t>(i + 1))]);
+        }
+        s.players[0].library.assign(v.begin(), v.end());
+        AIEngine eng(MulliganProfile::DefaultProfile(), 3, 10);
+        eng.TakeTurn(s, /*is_pre_combat=*/true, ResolveAllNck);
+        std::vector<std::string> board;
+        for (const Permanent& p : s.battlefield) { board.push_back(p.card.m_name.str() + (p.tapped ? "*" : "")); }
+        std::sort(board.begin(), board.end());
+        return board;
+    };
+    const auto base = play(0);
+    CHECK(!base.empty());
+    CHECK(play(0) == base);   // deterministic
+    for (std::uint64_t perm : { 0x1ull, 0x22ull, 0x333ull })
+    { CHECK(play(perm) == base); }
+}
+
+// KNOWN HAND CARDS (docs/design/duel-nc.md 7.5). USER: "what we see from discard or other things that reveal the
+// opponents hand should be remembered and not resampled."
+namespace
+{
+struct KnownOn
+{
+    bool saved;
+    explicit KnownOn(bool on) : saved(duel::t_nc_known) { duel::t_nc_known = on; }
+    ~KnownOn() { duel::t_nc_known = saved; }
+};
+struct TrackOn
+{
+    bool saved;
+    TrackOn() : saved(duelhook::t_track_public) { duelhook::t_track_public = true; }
+    ~TrackOn() { duelhook::t_track_public = saved; }
+};
+}   // namespace
+
+TEST_CASE("duel NC K: a card entering the hand publicly is marked; a private entry clears the mark")
+{
+    EnsureCardsNck();
+    GameState s;
+    EnterHand(s, 1, CardNck("Forest", 1), HandEntryReason::Bounce);
+    CHECK_FALSE(s.players[1].hand.back().m_public_known);   // not tracking (goldfish / control): never marked
+    TrackOn track;
+    for (HandEntryReason r : { HandEntryReason::Bounce, HandEntryReason::Recur, HandEntryReason::Countered,
+                               HandEntryReason::Reveal, HandEntryReason::Tutor, HandEntryReason::Stage })
+    {
+        EnterHand(s, 1, CardNck("Forest", 2), r);
+        CHECK(s.players[1].hand.back().m_public_known);
+    }
+    for (HandEntryReason r : { HandEntryReason::Draw, HandEntryReason::DrawStep, HandEntryReason::Opening, HandEntryReason::Dig })
+    {
+        Card c = CardNck("Forest", 3);
+        c.m_public_known = true;   // e.g. it was public once, went back to the library and is drawn again
+        EnterHand(s, 1, std::move(c), r);
+        CHECK_FALSE(s.players[1].hand.back().m_public_known);
+    }
+}
+
+TEST_CASE("duel NC K: publicly known hand cards and a revealed top stay put in every joint sample")
+{
+    CanonOn canon;
+    GameState base = OppState();
+    Player& o = base.players[1];
+    o.hand[2].m_public_known = true;                  // e.g. a Karoo land bounced to hand
+    o.hand[5].m_is_staged = true;                     // a staged (face-up exiled) card
+    const int known = o.hand[2].m_number, staged = o.hand[5].m_number;
+    // A revealed tutor-to-top: public, and its owner knows it is on top.
+    Card top = o.library.RawAt(0);
+    o.library.erase(o.library.begin());
+    top.m_public_known = true;
+    o.library.insert(o.library.begin(), top);
+    REQUIRE(o.library.KnownTopRun() >= 1);
+    const auto has = [](const std::vector<int>& v, int x) { return std::find(v.begin(), v.end(), x) != v.end(); };
+    {
+        KnownOn on(true);
+        for (int k = 0; k < 4; ++k)
+        {
+            for (std::uint64_t seed : { 11ull, 222ull, 3333ull })
+            {
+                GameState sk = base;
+                duel::DeterminiseSample(sk, 1, seed, k);
+                const std::vector<int> hand = HandNumbers(sk, 1);
+                CHECK(hand.size() == 7u);
+                CHECK(has(hand, known));
+                CHECK(has(hand, staged));
+                CHECK(sk.players[1].library.RawAt(0).m_number == top.m_number);
+                CHECK(AllHidden(sk, 1) == AllHidden(base, 1));
+            }
+        }
+    }
+    {
+        // The control arm (nc_known off): the 996f4817c determinisation, which resamples them.
+        KnownOn off(false);
+        int kept = 0;
+        for (std::uint64_t seed = 1; seed <= 40; ++seed)
+        {
+            GameState sk = base;
+            duel::Determinise(sk, 1, seed);
+            kept += has(HandNumbers(sk, 1), known) ? 1 : 0;
+        }
+        CHECK(kept < 40);
+    }
+    // With nothing known, nc_known on is the same determinisation as off.
+    {
+        GameState plain = OppState(), a = plain, b = plain;
+        { KnownOn on(true);  duel::Determinise(a, 1, 99); }
+        { KnownOn off(false); duel::Determinise(b, 1, 99); }
+        CHECK(HandNumbers(a, 1) == HandNumbers(b, 1));
+        CHECK(AllHidden(a, 1) == AllHidden(b, 1));
+        std::vector<int> la, lb;
+        for (std::size_t i = 0; i < a.players[1].library.size(); ++i) { la.push_back(a.players[1].library.RawAt(i).m_number); }
+        for (std::size_t i = 0; i < b.players[1].library.size(); ++i) { lb.push_back(b.players[1].library.RawAt(i).m_number); }
+        CHECK(la == lb);
+    }
+}
