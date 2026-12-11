@@ -253,6 +253,12 @@ passed solver/resolution width verification (zero mismatches over 26,999 and
 21,531 checks), but game 4/salt 2 still took T8 rather than the full fan's
 T5. Both flags and provider hooks were removed; the default is unchanged.
 
+A nine-choice ordered role-pair refinement also failed game 4/salt 2: T8
+versus the full fan's T5, despite retaining the relevant Treasure Cruise /
+Donate pair. Exact-width verification found zero mismatches over 85,572
+resolutions. Its source was removed. The next performance attempt should
+preserve the full Brainstorm decision surface and reduce repeated work.
+
 CMC Burn's ten references were replayed on the shared branch: 0/10 search
 shortfalls, three faster search wins. The three new files are already pushed
 in `71d5a305c`.
