@@ -85747,10 +85747,9 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                         // ...and the ETB CHOICE pin of a colour-choosing land Aura (Utopia Sprawl),
                         // which the executor's EnterBattlefield hands in as the stack entry's
                         // positive chosen_x. Gated on the param: every other noncreature keeps -1.
-                        // Extraplanar Lens also carries a searched chosen_x: the physical
-                        // Island to exile (zero declines). Dropping it made rollouts leave
-                        // the Island in play and treat the Lens as empty while the real
-                        // executor imprinted it, diverging on the very next extra turn.
+                        // Extraplanar Lens and Isochron Scepter also carry a searched chosen_x:
+                        // the physical card to exile (zero declines). Dropping it leaves the
+                        // imprint source empty in rollouts while the executor imprints it.
                         // ...and Guild Summit's searched Gate COUNT (etb_tap_subtype_draw; chosen_x = N + 1,
                         // 0 = unpinned, the provider's rest-of-line count at resolution). Before 2026-11-19
                         // it was dropped here, so every pinned clone resolved at the UNPINNED count in the
@@ -85759,7 +85758,7 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& plan, 
                         // all) was unfindable at any budget, and each clone re-scored its unpinned twin
                         // (Maze's End s3 T4: 426 of 1,100 la_cand candidates).
                         FireOwnEtbTriggers(state, state.active_player_index, bi, tutor_target,
-                                           (def.params.lens_imprint_land
+                                           (def.params.lens_imprint_land || def.params.scepter_imprint_instant
                                             || ((def.params.etb_choose_color
                                                  || (!def.params.etb_tap_subtype_draw.empty() && SummitPinLockstepOn()))
                                                 && chosen_x > 0))

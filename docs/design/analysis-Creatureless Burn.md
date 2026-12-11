@@ -6,6 +6,16 @@ Static coverage still reports 16/16 cards and zero missing; the viewer `--no-swe
 passes. The shared Storage full-smoke landing gate is running, so the first Burn build and dynamic
 checks remain queued behind it. The older status below records the initial implementation hold.
 
+**Build update (2026-12-11):** Storage landed at `bbf3c52d4`. Burn's first Release build caught the
+`Permanent` size tripwire in `Dominance.h`: Scepter's physical imprint number had not been folded.
+Commit `87fd8f787` adds it as a nonzero-gated exact-match field and updates the size guard.
+The subsequent Release `mtg` and `mtg-analyze` build passed. The first focused unit run found
+that a Scepter cast's physical imprint choice reached the executor but was dropped by the
+noncreature-permanent rollout. The rollout now passes `chosen_x` to the shared ETB trigger when
+`scepter_imprint_instant` is set. All 16 focused cases and 595 assertions pass; the refreshed
+Release simulator and analyzer build also pass. Baseline profile generation is underway with
+analyzer seed 730411.
+
 ## Status (2026-12-10)
 
 The 60-card deck has 16 names and no sideboard. All 16 names now pass the Stage 1 static coverage check in the isolated `wip/creatureless-burn` worktree. The new implementations are **unbuilt** while the Storage Lands value-leaf phase-E batch owns the machine. The user chose to wait for the entire Storage chain before any Burn build or unit test; static coverage does not establish runtime correctness. The viewer parameter audit passes with `--no-sweep`, and the 15 costed cards pass the deck-scoped Scryfall cost audit. The full 1,020-entry Scryfall field snapshot refresh completed and the offline audit passed (1,014 fetched cards, zero mismatches); the mandatory full mana-cost audit passed (803/803 costed entries compared, zero mismatches). No dynamic viewer sweep or simulation has run.

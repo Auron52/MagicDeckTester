@@ -492,7 +492,7 @@ TEST_CASE("Scepter hand cast carries its chosen imprint in rollout and executor"
     cast.kind = Action::Kind::CastFromHand;
     cast.card_name = "Isochron Scepter";
     cast.def = &BurnDef("Isochron Scepter");
-    cast.hand_index = -1;
+    cast.hand_index = 0;
     cast.cost = cast.def->card.m_mana_cost;
     cast.is_noncreature = true;
     cast.chosen_x = 703;
@@ -509,6 +509,7 @@ TEST_CASE("Scepter hand cast carries its chosen imprint in rollout and executor"
 
     for (const GameState* state : { &rollout, &executor })
     {
+        INFO(std::string(state == &rollout ? "rollout" : "executor"));
         REQUIRE(state->players[0].hand.empty());
         REQUIRE(state->exile.size() == 1);
         CHECK(state->exile[0].m_number == 703);
