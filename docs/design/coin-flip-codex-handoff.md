@@ -1,3 +1,38 @@
+## Active owner checkpoint — 2026-12-11 21:00 UTC
+
+Full current c934 Linux units1985 ACTUAL0:4819cases/3,856,040assertions,
+1,395,914plan-signature comparisons/0mismatch, noNCFD, binary/source/input after
+proofPASS. Counts are actual4819 (earlier predicted4828 was not evidence). Receipt
+archived full-units-c9341c59-receipt.json. Windowsaac run48854901547 actualSUCCESS
+JSON archived. Strict full-tree reference replay2032/session86650/body2642814
+nowRUNNING on frozen c934 genuinePGO,1slot3GiB; prototype r2 queue2641660/2170
+still waits its actual0. No new compiler/engine from prototype yet.
+
+Current final827 engine2618339/2018 stillRUNNING,813summaries20:54, remaining
+mostlyCoinjobs andHinata2015gi13d8. Old2553863/1443 stilltwoCGtails. Live stderr
+contains exactlyfour inheritedFD lines so far, no positiveMISMATCH/NC seen;
+terminal globals/full provenance remain pending. Current quality26-job cohort
+complete and independently ID/turn/avg/FNV-checked read-only: training2635 net-10
+turns/25slower36faster; heldout10231 net-58/88slower145faster. This aggregate is
+mostlyd0 improvement: heldoutPROFILEsolo1703 net+8, PROFILE2HG400 net+3 (d3zero),
+so shipped searched policy is not improved by these figures.113slowersALLdepths
+(not113searched) total. Provisional receipts/priorities archived, no adoption.
+
+Root requested prescribed Stage5 read-only scheduling/scope review from existing
+post827_implementation_review: since joint-only experiment already fails unchanged
+cost gates and is superseded by main2 work, determine whether its optional paired
+uncapped qualitydiagnosis can be omitted by explicit rejection, retaining ALL
+required current-source other-deck classifiers/omission accounting and future
+newpolicy quality gates. NO scope/queue change made; combined2627749/2089 and all
+its scripts remain frozen WAITING_FINAL827. Do not silently remove cases or treat
+missing as loss. Current main2-only source7815 remains defaultOFF/frozen in queued
+development r2; real earlytap preparation NOT IMPLEMENTED. User no cap increase.
+
+Root owner/backup/timers continue, next21:13 owner+standby and21:23two-hour; active
+turn only. No PRIMARY/viewer/GT/default/artifact change. Next actualrefs/prototype/
+final outcomes and source/cost/quality/case-linked closure, properland,PRIMARY
+build+viewer,Triple. Keep stale suite_cost.json and user files excluded.
+
 ## Active owner checkpoint — 2026-12-11 20:50 UTC
 
 Windows aac86 run48854901547 SUCCESS, completion1982 ACTUAL0; gh run view confirms

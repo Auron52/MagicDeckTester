@@ -1,0 +1,24 @@
+{
+  "status": "PASS complete current-source full unit build and execution",
+  "source_tree": "c9341c5972c6b74a4d669363dd4b2d8360b70bdf",
+  "commit": "aac86a416404c27e155ddcf12c8fb942318cd6c9",
+  "actual_exit": 0,
+  "completion_cell": "1985",
+  "tool_chunk": "5d02d9",
+  "test_cases": 4819,
+  "assertions": 3856040,
+  "signature_comparisons": 1395914,
+  "mismatches": 0,
+  "files": {
+    "run.sh": "c49697449fa982484668818ec0b5bba68aec55d409ac5c38eb03fde8ba3fb51c",
+    "body.sh": "98b16b9a2dfa9c175d9fc65d85ff0ff5ac10322e350d43edf15799c0be96a865",
+    "verify.py": "a333a9aa597c08ef6cac70e4f3bb8c103c8f6d7468a3516efde98c4fd57e963d",
+    "provenance.json": "c9621d7d4116122d490b27e9bd153728d7d692f4181c3020c067c9865340f161",
+    "provenance-before.log": "6d187cf5abc17b09496e9719a4f89cd1d30e0c4447de02c1fc4119d033ef1de3",
+    "provenance-after.log": "6d187cf5abc17b09496e9719a4f89cd1d30e0c4447de02c1fc4119d033ef1de3",
+    "binary-before.sha256": "f6173298fc3f6d2d06f1cb3733a0a25c7cd8c9c419d4764023c1747e893810bd",
+    "binary-after.log": "189fd9cd38bac7f6a1366259d69b0a842686c53ddbbd7e644d7283f9a0dad9b2",
+    "test.log": "6c7f2e2232e9ecdf33ecefbc2e451e79cef5e4448873ecb839d593e79b01bf63",
+    "resources.log": "c8061bb5fc4bdee23ae5d07faf15a0911f25ed3062d809ea72f233ee578aba83"
+  }
+}

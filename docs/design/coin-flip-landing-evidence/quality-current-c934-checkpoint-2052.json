@@ -1,0 +1,26 @@
+{
+  "status": "PROVISIONAL complete 26-job cohort only; global runtime/oracles/provenance after and full827 remain pending; not adoption",
+  "groups": [
+    {
+      "deck": "hinata",
+      "mode": "training",
+      "games": 2635,
+      "old_sum": 17047,
+      "new_sum": 17037,
+      "delta_sum": -10,
+      "slower": 25,
+      "faster": 36
+    },
+    {
+      "deck": "hinata",
+      "mode": "heldout",
+      "games": 10231,
+      "old_sum": 66752,
+      "new_sum": 66694,
+      "delta_sum": -58,
+      "slower": 88,
+      "faster": 145
+    }
+  ],
+  "complete_jobs": 26
+}
