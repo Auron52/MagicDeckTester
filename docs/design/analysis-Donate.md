@@ -1671,12 +1671,98 @@ and 12.0% d5 unit reductions are too small to establish the standard PGO
 these paired values are diagnostic only. All experimental Preordain source
 hooks were removed after the failed quality checks.
 
+The completed Q3 blind replay of seed 91008, game index 1 at salts 0, 1,
+and 2 (`preordain-q3-blind-g1.{json,out,err}`) found no slower blind win:
+control/Q3 were T8/T6 at salt 0 and T5/T5 at salts 1 and 2. Salt 2 had
+the same play digest. Thus the ordinary Q3 game-1 T5/T6 loss is not seen in
+these three alternate unknown library orders. This is evidence that the
+ordinary loss depends on the particular hidden order, although the T1
+Ponder/no-Ponder divergence still warrants a direct line review before
+calling it clairvoyance.
+
+The matching ordinary opening (seed 91009, game index 1) was also replayed
+at blind salts 0, 1, and 2 (`preordain-q3-blind-ordinary-g1.{json,out,err}`).
+Neither control nor Q3 won by the T8 cutoff in any of those six games.
+Their play digests differ, but no blind replay reproduces the ordinary
+T5-to-T6 loss. The single ordinary library may make the T1 Ponder line
+valuable through hidden order; this test does not prove that the line is
+clairvoyant, since the alternate orders also remove the fast win from the
+control.
+
 The Ponder-only arm was removed after its T5-to-T6 ordinary loss; PQ's d3
 CPU saving was only 3.5% despite a larger d5 saving, so it was not advanced
 to blind validation. A first one-game Ponder trace used shuffle seed 91008
 with opponent index 4, so it did not replay game 4 of the ten-game screen.
 The corrected replay used seed 91012/index 4 and reproduced control T5
-versus P T6 (`ponder-g4-trace-corrected.{out,err}`).
+versus P T6 (`ponder-g4-trace-corrected.{out,err}`). A closer reading of the
+paired traces found that the mulligan bottom differs *before any in-play
+Ponder choice*: control bottoms Innocent Blood, P bottoms Thoughtseize from
+the same six-card keep. Thus the resulting libraries and Ponder looks differ.
+That initial trace alone does not isolate the Ponder menu. A heuristic-bottom
+replay with `MTG_BOTTOM_ROLLOUTS=0`
+(`ponder-g4-fixedbottom.{json,out,err}`) made both arms bottom Thoughtseize
+and both win T6; P still reduced units from 624,921 to 134,643. This removes
+the T5/T6 gap on that shared starting hand, although the two arms choose
+different Ponder draws. A second replay *forced the original Innocent Blood
+bottom* with `force_mulligan: "1:28"` (`ponder-g4-force28.{json,out,err}`).
+Both arms then had exactly the same opening hand and library, yet control
+won T5 in 193,617 units and P won T6 in 1,029,609 units. The first in-play
+divergence is T2 Ponder: looking at Drowned Catacomb, Brainstorm, Flooded
+Strand, control draws Brainstorm and P draws Flooded Strand. The bucket order
+puts a second land ahead of a cantrip even though a Bloodstained Mire in
+hand already supplies the T3 land drop. Control casts Brainstorm T2, stacks
+Treasure Cruise and a fetch, then draws Dig and Donate in time for the T5
+win. This is a visible ordering error. A cantrip-first amendment for Ponder
+when the hand already has its next land drop was tested. Hand `Card` copies
+do not expose the land type here, so the rule reads each card's definition.
+Drawing Brainstorm before the looked lands alone still won T6: the bucket
+order put Flooded Strand before Drowned Catacomb, and the search cast
+Preordain after Ponder. The amended order draws Brainstorm first and keeps
+the nonfetch Drowned Catacomb before the fetch. On the exact forced-bottom
+replay it restores the control T5 play digest in 99,554 units, versus
+193,617 for the full fan and 1,000,536 for the stricter one-disposition
+diagnostic (`ponder-g4-next3-N.{out,err}` and its trace). The restored
+line proves the next-draw order matters. The actual two-choice keep/shuffle
+menu is being measured separately; the one-disposition diagnostic is not
+an adoption candidate.
+
+The corrected Ponder keep/shuffle arm (N) searches those two choices and
+orders a keep so a looked Brainstorm is drawn before a redundant looked
+land when another land is in hand; when the other looked lands are a fetch
+and a nonfetch, it puts the nonfetch next. The seed-91008 paired Release
+screen used one six-worker batch (`ponder-next-screen2.{json,out,err}`):
+
+| Depth | Arm | Avg win turn | Search units | CPU ms / 10 games |
+|---|---|---:|---:|---:|
+| d3 b10 | Control | 5.60 | 5,228,879 | 152,810 |
+| d3 b10 | Original keep/shuffle | 5.70 | 4,216,260 | 134,123 |
+| d3 b10 | Next-draw amendment | 5.60 | 4,205,690 | 123,309 |
+| d5 b20 | Control | 5.60 | 8,173,201 | 216,991 |
+| d5 b20 | Original keep/shuffle | 5.70 | 6,487,907 | 184,306 |
+| d5 b20 | Next-draw amendment | 5.60 | 6,023,876 | 180,455 |
+
+N restores the average while saving 19.6% of d3 and 26.3% of d5 search
+units, and 19.3%/16.8% of CPU in this paired run. Its play digest differs
+from control, but a second paired batch with per-game `.wins` logs
+(`ponder-next-quality.{json,out,err}`) confirmed **all ten individual win
+turns match** at both depths. The original P values match the prior
+screen's units, confirming the two-choice implementation is aligned. On
+the forced-bottom game-4 opening, three known-top-blind salts likewise
+matched control: salts 0 and 2 missed the T8 cutoff in both arms, and salt
+1 won T6 in both. A disjoint 20-hand seed-81010 held-out batch
+(`ponder-next-heldout.{json,out,err}` and its `.wins` files) found one
+faster game, index 0 T7→T6, at both depths and **no slower game**:
+
+| Depth | Arm | Avg win turn | Search units | CPU ms / 20 games |
+|---|---|---:|---:|---:|
+| d3 b10 | Control | 5.30 | 9,215,491 | 272,663 |
+| d3 b10 | Next-draw amendment | 5.25 | 5,792,621 | 185,669 |
+| d5 b20 | Control | 5.30 | 11,717,086 | 325,905 |
+| d5 b20 | Next-draw amendment | 5.25 | 7,902,980 | 236,922 |
+
+The held-out saving is 37.1%/32.5% of units and 31.9%/27.3% of CPU at
+d3/d5. The rule remains default off pending the standard PGO cost gate
+and the user review of this heuristic amendment.
 
 ### Dig Through Time two-pair cut rejected (2026-12-11)
 
@@ -1700,7 +1786,16 @@ seed 91008, opponent index 1, salt 0 finished T8 with the full fan, while
 the two-pair arm did not win by the T8 cutoff (reported as average turn 9).
 The paired trace (`dig-two-pairs-g1s0-traces/`) shows the first play
 divergence on T4: full-fan plays Watery Grave, the cap plays Bloodstained
-Mire. Full-fan then casts Dig on T6 and takes Illusions plus another card;
-the capped line does not reach that Dig cast. This is another bounded-plan
-selection loss, so the probe was not advanced to PGO and its source hooks
-were removed.
+Mire. This is a *known-top* decision. T3 Brainstorm put Puca's Mischief on
+top of Dig; after drawing Puca's on T4, the next card was known to be Dig.
+The cap's fetch play cracked to pay for Persecutor and shuffled that Dig away,
+so it drew Toxic Deluge on T5 and had no Dig on T6. The full fan kept the top
+card by playing Watery Grave, drew Dig on T5, cast it on T6 and took Illusions
+plus another card. This is a fixable land/fetch timing error, not a lucky
+unknown draw. The two-pair cap was not advanced to PGO and its source hooks
+were removed. A default-off known-top fetch rule was checked separately on
+that blind game (`known-top-fetch-g1s0-{A,K}.{json,out,err}`). With the full
+Dig fan still in place, both arms chose the same lines: no win at d3, T8 at
+d5, identical play digests. The rule added 1.9% / 2.5% search units at d3/d5.
+It is not yet evidence that the rule repairs the two-pair cap; that requires
+replaying the cap and measuring the *combined* arm.

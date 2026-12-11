@@ -66,8 +66,20 @@ duplicate physical-card permutations. The full dump is saved in
 1. **Use the discard buckets for cantrip pruning.** The discard-ranked
    Brainstorm single pair still missed a known blind T5 win; its full ranked
    fan increased work, so both arms were removed. Ponder keep/shuffle saved
-   work but delayed an ordinary T5 win to T6, confirmed with the correct
-   shuffle seed; its arm was removed. Preordain's two-choice keep/skip menu
+   work but delayed an ordinary T5 win to T6 in a paired run. The correct
+   replay showed that the bottoming trial first chose a different mulligan
+   bottom. With heuristic bottoming, both arms bottomed Thoughtseize and won
+   T6. Forcing the original Innocent Blood bottom reproduced the control T5
+   versus Ponder T6 gap on the same library: Ponder drew a second land before
+   Brainstorm despite already holding the next land drop. This visible
+   ordering error was repaired by a next-draw rule: Brainstorm first, then
+   the nonfetch Drowned Catacomb before Flooded Strand. The corrected
+   two-choice keep/shuffle trial matches all ten individual win turns at
+   both depths and three blind salts of the pinned opening, while cutting
+   search units by 19.6%/26.3%. On a disjoint 20-hand seed it has one
+   faster game and no slower games at both depths, cutting units by
+   37.1%/32.5%. The standard PGO cost gate and user review remain.
+   Preordain's two-choice keep/skip menu
    was tried with three default orders. The rejected Q5 arm kept
    a crucial looked card first, or skipped both first while a combo role was
    missing. It saved 14.4% of d3 and 12.0% of d5 search units on ten hands,
@@ -75,7 +87,11 @@ duplicate physical-card permutations. The full dump is saved in
    and pinned traces are in `analysis-Donate.md`. No cantrip cut is adopted.
    A separate Dig Through Time first-two-pairs cut matched ten ordinary
    play digests and saved 23–26% of search units, but missed a held-out blind
-   T8 win. It was also rejected without a PGO gate run.
+   T8 win. The T4 decision shuffled away a Dig that Brainstorm had placed on
+   top and the player still knew was there. A default-off known-top fetch
+   trial left the full Dig fan's play digests unchanged at d3/d5 and raised
+   units by 1.9%/2.5%; the combined cap-and-fetch replay has not yet been
+   run. The pair cap was rejected without a PGO gate run.
 2. **Donate targets and Deluge X have been screened.** Restricting Donate
    targets to Illusions/Persecutor raised d5 CPU by 10.7% on the ten-game
    paired Release sample. Restricting Deluge X to zero or lethal raised it
