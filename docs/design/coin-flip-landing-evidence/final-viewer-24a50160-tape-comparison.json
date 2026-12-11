@@ -1,0 +1,122 @@
+[
+  {
+    "game_index": 0,
+    "old_decisions": 42,
+    "new_decisions": 42,
+    "identical": true
+  },
+  {
+    "game_index": 1,
+    "old_decisions": 32,
+    "new_decisions": 32,
+    "identical": true
+  },
+  {
+    "game_index": 2,
+    "old_decisions": 107,
+    "new_decisions": 107,
+    "identical": true
+  },
+  {
+    "game_index": 3,
+    "old_decisions": 30,
+    "new_decisions": 30,
+    "identical": true
+  },
+  {
+    "game_index": 4,
+    "old_decisions": 33,
+    "new_decisions": 33,
+    "identical": true
+  },
+  {
+    "game_index": 5,
+    "old_decisions": 28,
+    "new_decisions": 28,
+    "identical": true
+  },
+  {
+    "game_index": 6,
+    "old_decisions": 32,
+    "new_decisions": 32,
+    "identical": true
+  },
+  {
+    "game_index": 7,
+    "old_decisions": 93,
+    "new_decisions": 93,
+    "identical": true
+  },
+  {
+    "game_index": 8,
+    "old_decisions": 94,
+    "new_decisions": 94,
+    "identical": true
+  },
+  {
+    "game_index": 9,
+    "old_decisions": 28,
+    "new_decisions": 28,
+    "identical": true
+  },
+  {
+    "game_index": 10,
+    "old_decisions": 26,
+    "new_decisions": 26,
+    "identical": true
+  },
+  {
+    "game_index": 11,
+    "old_decisions": 41,
+    "new_decisions": 41,
+    "identical": true
+  },
+  {
+    "game_index": 12,
+    "old_decisions": 201,
+    "new_decisions": 201,
+    "identical": true
+  },
+  {
+    "game_index": 13,
+    "old_decisions": 40,
+    "new_decisions": 40,
+    "identical": true
+  },
+  {
+    "game_index": 14,
+    "old_decisions": 38,
+    "new_decisions": 38,
+    "identical": true
+  },
+  {
+    "game_index": 15,
+    "old_decisions": 33,
+    "new_decisions": 33,
+    "identical": true
+  },
+  {
+    "game_index": 16,
+    "old_decisions": 33,
+    "new_decisions": 33,
+    "identical": true
+  },
+  {
+    "game_index": 17,
+    "old_decisions": 34,
+    "new_decisions": 34,
+    "identical": true
+  },
+  {
+    "game_index": 18,
+    "old_decisions": 28,
+    "new_decisions": 28,
+    "identical": true
+  },
+  {
+    "game_index": 19,
+    "old_decisions": 225,
+    "new_decisions": 225,
+    "identical": true
+  }
+]

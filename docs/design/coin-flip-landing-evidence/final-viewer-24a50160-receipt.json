@@ -1,0 +1,15 @@
+{
+  "status": "PASS: all 20 actual terminal protocol results",
+  "source": "24a50160031bf80ac78a1d76aec496159cbafc8e",
+  "games": 20,
+  "decisions": 1218,
+  "scope": "CLI protocol only, not a viewer server or policy adoption",
+  "files": {
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/final-viewer-24a50160/summary.json": "e16cffdd565f7f0e495dc819346fa30efa0ab11b3cfcc1970b186a1396616435",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/final-viewer-24a50160/previous-tape-comparison.json": "f55a8c81b2e96543d133ceb9a2e28f04cd9e15b37095fa6cb4a157a2359c46e5",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/final-viewer-24a50160/provenance.json": "c3b423998d78ebbd79d9f5edc990ea873653f4341dfc47ced3b03525bd7ea64c",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/final-viewer-24a50160/provenance-after.log": "e5c11858a14bc27a456fcc5c463d2366c58447d51c27584325df2e6402030552",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/final-viewer-24a50160/run.log": "ae3686455eaeeee541d893994622ffbc0a874ab2e24e7b2cf252f3d1318825ff",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/final-viewer-24a50160/exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa"
+  }
+}

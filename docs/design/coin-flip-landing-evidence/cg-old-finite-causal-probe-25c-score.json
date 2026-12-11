@@ -1,0 +1,138 @@
+{
+  "status": "PASS exact old finite GT reproduction and actual trace capture only; no current loss or DotH causal closure yet",
+  "rows": [
+    {
+      "key": "creature_giving2hg_smoke_d5_s1001",
+      "game_index": 2,
+      "old_win_turn": 6,
+      "old_physical_digest": "afd5dff3cc939eff",
+      "current_finite": 7,
+      "current_higher": {
+        "4": 8,
+        "16": 7
+      }
+    },
+    {
+      "key": "creature_giving2hg_smoke_d5_s1001",
+      "game_index": 3,
+      "old_win_turn": 4,
+      "old_physical_digest": "4bee2c0ecb8525e7",
+      "current_finite": 5,
+      "current_higher": {
+        "4": 5,
+        "16": 5
+      }
+    },
+    {
+      "key": "creature_giving2hg_smoke_d5_s1001",
+      "game_index": 4,
+      "old_win_turn": 4,
+      "old_physical_digest": "5c8889e33e1f543f",
+      "current_finite": 6,
+      "current_higher": {
+        "4": 5,
+        "16": 5
+      }
+    },
+    {
+      "key": "creature_giving2hg_smoke_d5_s1001",
+      "game_index": 6,
+      "old_win_turn": 4,
+      "old_physical_digest": "db28f648f7689028",
+      "current_finite": 5,
+      "current_higher": {
+        "4": 6,
+        "16": 7
+      }
+    },
+    {
+      "key": "creature_giving2hg_smoke_d5_s1001",
+      "game_index": 7,
+      "old_win_turn": 5,
+      "old_physical_digest": "c51ccd9eb69e7424",
+      "current_finite": 6,
+      "current_higher": {
+        "4": 8,
+        "16": 8
+      }
+    },
+    {
+      "key": "creature_giving2hg_smoke_d5_s1001",
+      "game_index": 8,
+      "old_win_turn": 4,
+      "old_physical_digest": "251667b9d2cca187",
+      "current_finite": 5,
+      "current_higher": {
+        "4": 5,
+        "16": 5
+      }
+    },
+    {
+      "key": "creature_giving2hg_smoke_d5_s1001",
+      "game_index": 13,
+      "old_win_turn": 4,
+      "old_physical_digest": "ece86a4ea4515bd1",
+      "current_finite": 6,
+      "current_higher": {
+        "4": 5,
+        "16": 5
+      }
+    },
+    {
+      "key": "creature_giving2hg_smoke_d5_s1001",
+      "game_index": 18,
+      "old_win_turn": 4,
+      "old_physical_digest": "813036ef78d5cb45",
+      "current_finite": 5,
+      "current_higher": {
+        "4": 5,
+        "16": 5
+      }
+    },
+    {
+      "key": "creature_giving2hg_smoke_d5_s1001",
+      "game_index": 24,
+      "old_win_turn": 4,
+      "old_physical_digest": "559a223d188b3198",
+      "current_finite": 5,
+      "current_higher": {
+        "4": 5,
+        "16": 5
+      }
+    },
+    {
+      "key": "creature_giving2hg_smoke_d5_s1001",
+      "game_index": 35,
+      "old_win_turn": 4,
+      "old_physical_digest": "dfde8b49a24439e8",
+      "current_finite": 5,
+      "current_higher": {
+        "4": 5,
+        "16": 5
+      }
+    },
+    {
+      "key": "creature_giving2hg_smoke_d5_s1001",
+      "game_index": 43,
+      "old_win_turn": 5,
+      "old_physical_digest": "ce2219e62926754b",
+      "current_finite": 6,
+      "current_higher": {
+        "4": 6,
+        "16": 6
+      }
+    },
+    {
+      "key": "creature_giving2hg_smoke_d5_s1001",
+      "game_index": 44,
+      "old_win_turn": 4,
+      "old_physical_digest": "1243a050d931e237",
+      "current_finite": 6,
+      "current_higher": {
+        "4": 6,
+        "16": 7
+      }
+    }
+  ],
+  "signature_comparisons": 102338
+}
