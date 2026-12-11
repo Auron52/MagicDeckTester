@@ -4,8 +4,8 @@
 
 - Goal ACTIVE. Local source432be7c13, src0dbd45b1c4f0557c9eef8fb065409df8bff12ddd,
   frozeni47 SHA d1c63b522e5d16d46055ddc323465b2bdeacd5c73cc573f16e244baf5a9d73a3.
-  This source and the accompanying docs/data are ready for a batched WIP push.
-  Previous batch59a8391d6 PUSHED own78153rc0. No local engine/build jobs remain.
+  Source and docs/data PUSHED at829bc5414, own70716rc0. The source tree is still
+  the frozen i47 tree above. No local engine/build jobs remain.
 - The original engine already handles generic-feed scaled sources. A omits them
   at board/land-drop compilation. Canonical ScaledManaYieldFor/DevotionAllColors
   and existing Beasts tests are the reference, not another scalar estimate.
@@ -27,9 +27,9 @@
   Broad quality/CPU from Session29 belongs to i46 and is not relabelled as i47.
 - Reference207 own78126rc0: all145trees safe, no later reference edits.
 - Windows:21f run48701478944 PASSED. Prior471 run48710021123 watcher16431 still
-  running. Exact59a run48718824997 watcher52692 pending before this push; it may
-  be superseded in the queue. After pushing, start a watch on the exact new HEAD,
-  capture the superseded watch's own exit, and do not wait idly for Windows.
+  running. Exact59a run48718824997 was superseded/cancelled in the queue;
+  watcher52692 terminal ownrc1 captured (cancelled). Exact pushed829 run48720873119
+  is pending, watcher96912 active, s8/ci_feed208.log. Do not wait idly for CI.
 - NEXT: port the measured Beasts/Nykthos source family into existing resource
   events using canonical per-colour yield and this exact feed receipt. Keep free
   and fed modes on one physical tap; growth affects only later activations; use
