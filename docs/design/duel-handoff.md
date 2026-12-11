@@ -926,3 +926,34 @@ A parent waiter is armed on the marker.
   ab3 27, cand11 37. Slow tail = EE plan enumeration on mana-aura boards, under-priced in units (separate perf change).
 - In flight: viewer-proc final gate (split == inproc with NC); replay set2 = set1 picks on the NC engine + EE [fd]
   candidates in the why panel; cand11-fix (delete TAX_PREPAY/LOOP_MACRO, WP10e macro valuation, HEX on-battlefield).
+
+## PRE-COMPACT checkpoint 12-11 ~07:00 UTC (read this first)
+
+feature/control-mode = 8b46ead76 (+ this doc). Landed since 12-10: NC 996f4817c (non-clairvoyant duels, default ON);
+replay set picker + set2 doc. Primary checkout rebuilt at 7c4c598f3 src (build/scratch/duel/primary/build2.DONE); viewer
+LIVE from primary (no restart needed; tools/ unchanged), /duel-replay lists set2 (NC, default) + set1 (clairvoyant).
+
+In flight (BOX.lock queue, in order):
+1. cand11-fix NC A/B (agent a5475081cccf96692, ~208K; wip/duel-cand11-fix rebased on NC, CI b15500157 green; units
+   4650, identity 23/23 vs binland). Scratch build/scratch/duel/c11fix4/. ETA ~12:00 UTC. Contents: TAX_PREPAY and
+   LOOP_MACRO deleted; WP10e fix (loop macro not offered beyond the horizon / greedy picker; c11 interim MT +2.9, 3/0);
+   HEX_SEARCH on-battlefield only (default off). Expect a landing branch wip/duel-cand11-fix-land -> parent lands.
+2. viewer-proc final gate gate3_g (chain2.sh PID 3337177; waiter bwh8v06s3 on p3/gate3_g.DONE) -> launch FRESH agent
+   from .claude/worktrees/duel-viewer-proc/logs/duel/duel-viewer-proc-handoff-v4.md (fixes 28f0ff74a: remote hooks only
+   on the real state; ProtocolGap fails one duel, not the batch). Then landing branch + WP10 window split
+   (wip/duel-wp10-nc 633732090, syntax-only so far).
+3. replay [fd] why-panel identity: run_set2fd.sh PID 3352669 (waiter br1qh01z0 on replays/set2fd/R.DONE; result
+   set2fd/ident.txt). If differences=0: land efae17a85 5c8e277b6 a57efbced (wip/duel-replay-fd), swap set2fd -> set2,
+   re-index; launch fresh agent from .claude/worktrees/duel-replay/logs/duel/duel-replay-handoff.md for the remaining
+   steps (units after build_fd3.DONE, CI 48722011313 + newer).
+
+Results to carry (USER-facing): NC vs cand11 -3.8 pp ALL, -8.3 creature13 (EE 41.2% / 48.3% vs anchor >50% / ~60%);
+always-sweep +3/0 over 172 affected duels (USER decision, default off); WP10e root cause = rollout's leaf estimator
+takes the loop macro; replay set2 EE 45-59-1 vs set1 56-49.
+
+Open USER questions (repeat in every closing message): (1) response-window hand reads = clairvoyance, remove (default
+yes); also may X's real hand cross to Y's process only for X's own answer after Y chose (default yes); (2) always-sweep;
+(3) K futures per NC decision (default 1; K=4: 11.5% plan changes, 1.21x CPU, no gain); (4) the 13 creature decks for
+the ~60% anchor; (5) opponent search picks the human's counter-answer (left alone); (6) FoV probes keep the active
+side's own plan pins (left, tied to 1); (7) WP10e macro fix treated as a sound fix adopted on net >= 0 per deck (review?).
+Cron a1b68fd0 (2-hourly :17, session-only). Later chain: viewer stage 1, WP12a, plan-enumeration under-pricing perf.
