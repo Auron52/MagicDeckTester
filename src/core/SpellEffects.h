@@ -15386,8 +15386,8 @@ inline void AskHumanEtbDestroyVictims(GameState& state, int controller, const Ca
                 CollectPendingDeathDamage(death_damage, q);
                 state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));
                 state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+                elephant_for.push_back(ctrl);
             }
-            elephant_for.push_back(ctrl);
             break;
         }
     }
@@ -16825,8 +16825,8 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                         CollectPendingDeathDamage(death_damage, state.battlefield[i]);
                         state.players[state.battlefield[i].owner_index].graveyard.push_back(state.battlefield[i].card);
                         state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+                        ++made;
                     }
-                    ++made;
                     break;
                 }
             }
@@ -16848,8 +16848,9 @@ inline void FireOwnEtbTriggersBody(GameState& state, int controller, int entered
                         CollectPendingDeathDamage(death_damage, q);
                         state.players[q.owner_index].graveyard.push_back(RevealedCard(q.card));
                         state.battlefield.erase(state.battlefield.begin() + static_cast<std::ptrdiff_t>(i));
+                        ++made;
                     }
-                    --k; ++made;
+                    --k;
                 }
             }
         }

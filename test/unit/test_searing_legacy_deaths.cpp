@@ -765,3 +765,59 @@ TEST_CASE("Live damage event: Tamanoa captures precede Purity's optional-draw ca
     CHECK(s.players[0].life == 23); // Purity 2, then the ORIGINAL controller's Tamanoa 1
     CHECK(s.players[1].life == 19);
 }
+
+
+TEST_CASE("Terastodon destination: only actual graveyard arrivals create Elephants")
+{
+    // Check both autonomous destruction loops and the human resolver. An Unearth
+    // replacement still consumes one chosen target, but never supplies a token.
+    for (int route : {0, 1, 2})
+    {
+        for (int destination : {0, 1, 2})
+        {
+            CAPTURE(route);
+            CAPTURE(destination);
+            GameState s = LegacyBoard();
+            const int victim = LegacyPut(s, "Forest", 11);
+            s.battlefield[victim].owner_index = 1; // token recipient follows controller, not owner
+            s.battlefield[victim].tapped = true;
+            s.battlefield[victim].unearthed = destination == 1;
+            s.battlefield[victim].temp_indestructible = destination == 2;
+            const int tera = LegacyPut(s, "Terastodon", 13);
+            LoyaltyTargetChooser choose = [](const GameState&, int, const std::string&,
+                                             const std::string&, const std::vector<int>&, int pick) {
+                return pick;
+            };
+            struct Restore
+            {
+                LoyaltyTargetChooser* old_chooser = g_play_loyalty_chooser;
+                decltype(g_tera_drain_hook) old_hook = g_tera_drain_hook;
+                std::int8_t old_arm = heurarm::t_arm[heurarm::TERA_DRAIN_DOOMED];
+                ~Restore()
+                {
+                    g_play_loyalty_chooser = old_chooser;
+                    g_tera_drain_hook = old_hook;
+                    heurarm::t_arm[heurarm::TERA_DRAIN_DOOMED] = old_arm;
+                }
+            } restore;
+            g_play_loyalty_chooser = route == 2 ? &choose : nullptr;
+            g_tera_drain_hook = route == 1 ? +[](GameState&, int, int) {} : nullptr;
+            heurarm::t_arm[heurarm::TERA_DRAIN_DOOMED] = 1;
+            FireOwnEtbTriggers(s, 0, tera, std::string(), 1);
+            int tokens = 0;
+            for (const Permanent& p : s.battlefield)
+            {
+                if (!p.is_token) { continue; }
+                ++tokens;
+                CHECK(p.controller_index == 0);
+                CHECK(p.EffectivePower() == 3);
+            }
+            CHECK(tokens == (destination == 0 ? 1 : 0));
+            CHECK(s.players[0].graveyard.empty());
+            CHECK(s.players[1].graveyard.size() == (destination == 0 ? 1u : 0u));
+            CHECK(s.exile.size() == (destination == 1 ? 1u : 0u));
+            CHECK((LegacyFind(s, 11) >= 0) == (destination == 2));
+            CHECK(LegacyFind(s, 13) >= 0);
+        }
+    }
+}
