@@ -916,3 +916,13 @@ A parent waiter is armed on the marker.
 - Parent note (to the USER): the agent's default "the window split sends the active side's real hand to the
   responder's process" conflicts with the non-clairvoyance rulings unless that hand is only used to drive the active
   side's own (pinned) continuation. Surfaced; to be settled with the NC FoV-pin question before the window split.
+
+## 12-11 ~01:30 UTC: NC LANDED on feature/control-mode (996f4817c, fast-forward of wip/duel-nc-land)
+
+- Gates: binland == bin5 byte-identical; units 4649/4649; goldfish/control identity 23/23 vs cand11; CI 48633853808
+  green (same src), 48690706250 pending. Primary rebuilding in the lane (build/scratch/duel/primary/build2.DONE).
+- A/B ab4 (1195 common duels; parent stopped a 4-game tail): NC vs cand11 ALL 45.0 -> 41.2 (-3.8, se 1.5); creature13
+  56.5 -> 48.3 (-8.3, se 1.9); burn +3.9. Sampled-copy shuffle fix vs ab3: flat. True turn-1 land skips: ab4 14,
+  ab3 27, cand11 37. Slow tail = EE plan enumeration on mana-aura boards, under-priced in units (separate perf change).
+- In flight: viewer-proc final gate (split == inproc with NC); replay set2 = set1 picks on the NC engine + EE [fd]
+  candidates in the why panel; cand11-fix (delete TAX_PREPAY/LOOP_MACRO, WP10e macro valuation, HEX on-battlefield).
