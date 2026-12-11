@@ -2,7 +2,7 @@
   "source_head": "e17abf3a804e44dd8079d5d103b26f06c0ea4236",
   "src": "12160f3d422f375d24a25e07ef8078a3997ddf0d",
   "binary": "s8/mtg-i54",
-  "status": "RUNNING",
+  "status": "INCOMPLETE_RSS_GUARD; resume queued",
   "session": 19386,
   "decks": 69,
   "games_per_deck_per_arm": 1000,
@@ -16,5 +16,23 @@
   "audit": false,
   "compiler": "Release both arms",
   "settings": "shipped profiles; no depth/budget/horizon changes",
-  "early_failure": "Goblins995403T3->4; A gate accepted0 in the entire game; reproduced in265/266. This fails its first completed deck mean3.661vs3.660. Whole run still active; no adoption."
+  "early_failure": "Goblins995403T3->4; A gate accepted0 in the entire game; reproduced in265/266. This fails its first completed deck mean3.661vs3.660. Whole run still active; no adoption.",
+  "attempts": [
+    {
+      "session": 19386,
+      "own_exit": 137,
+      "engine_exit": 137,
+      "workers": 32,
+      "completed_job_rows": 78,
+      "cause": "Process watchdog rss-cap40; cgroup OOM events0. Partial jobs excluded.",
+      "complete_deck_pairs": 39,
+      "note": "wc79 includes batch header; completed results/metrics verified78. See whole264-partial.json for every moved turn in completed pairs."
+    },
+    {
+      "session": 94745,
+      "status": "queued behind build272",
+      "workers": 16,
+      "reason": "Measured RSS guard at32: lower concurrent games, exact same binary/game inputs/settings. Every arm of incomplete decks rerun together by existing --resume."
+    }
+  ]
 }

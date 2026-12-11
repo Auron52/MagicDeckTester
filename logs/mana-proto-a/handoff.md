@@ -1,5 +1,63 @@
 # Prototype A (resource-time solver) -- handoff 3, 2026-12-10
 
+## Session 35 current checkpoint
+
+- COMMITTED f665cfbe084d5053c931b92a23524d3cadd5f7ac, srce4c16c4ffce546d1317b7e4833f878e95264fd6f.
+  Common DecisionProvider native forecast hook, defaultOFF; six duplicate overrides removed.
+  Build272 own46096rc0, selected54/1521, full275 own89805rc0:4821/3853830PASS.
+  Identity276 own71988rc0:96games/6jobs exact101 mean/digest/units. Frozeni55
+  SHA6b0db2be734de9c97374eefb2c538581271438eefb2710303db4bf037a4273fd.
+- Critical277 own52733rc0 DONE21jobs/21games: 7old-to-unwon cases,3arms.
+  All14off/fullA wt/fp controls match264. Sharednative995185 unwon->T6 vsoldT5;
+  other6remainunwon. nonconv/fdflags0. FAILEDquality; do not launch another full
+  candidate comparison before fixing current-window/bound/cost effects.
+- BIG273 owner94745 ACTIVE16workers/cap40/heavylock on SAMEi54. It resumes264's
+  incomplete30decks/60jobs, both arms together, preserving39completepairs/78jobs.
+  264 owner19386rc137 RSSguard; cgroupOOM0. Read inplay/whole264-quality69/batch.out
+  plus batch.0.out; never use partial jobs. All69shippedsettings/1000/995000 unchanged.
+  whole264-partial.json retains all moved turns from completepairs, including7to-unwon.
+- Gods278 native6028/off23667bothrc0: same opening/T1/T2, oldT5/nativeT6.
+  Native shadow sample512 gives1969records,1190unmodeled graveyard/Vial,603payable,
+  176unpayable. Next ACTIVE investigation: plain nonpermanent flashback capability
+  using GraveyardCastSpellCost; physical GY-copy/memo accounting, correct exile and
+  full certificates. No speculative startup bound and no new permutations/DFS.
+- Merfolk271 andMirror274 retained-line comparisons DONE, ordinaryownrc0, evidence
+  files+strategicexclusions. Exact omittedlines cannot improve retainedT5/T4 result.
+  No blanket waiver/familyclosure/providerprune/ledger edit. MirrorHeroism DOES
+  add copies/haste bodies; do not assert GoldRush generally wastes resources.
+- ExactCI48753532289 watcher58835 stillLIVE; s8/ci269.log. Latest references256safe145;
+  rescan before actual session close. GoalACTIVE, no adoption/default/GT changes.
+
+## Earlier continuation after the Session 34 push
+
+UPDATE Dec11:264 owner19386 OWNrc137 +engine batchrc137, rss-cap40 guard,78/138 completedjobrows. CgroupOOM0. No whole-quality conclusion. Resume273 owner94745 queued after build272, SAMEi54/settings/seeds;16workers due measured RSS failure. Existing driver keeps complete decks, reruns both arms for incomplete decks, excludes all partial-job metrics.
+Build270 owner44363 OWNrc1 compile error: implementation named DeckProvider but declared DecisionProvider. Fixed implementation qualifier only. Rebuild272 owner46096 ACTIVE32/cap40/heavylock build.sh, s8/build_native272-all.log. No C++ edits during build. CI58835 still watched.
+
+
+- PUSHED5fad296ab8ed7839100237ec968c0adb8f6f18f0, own66675rc0. The evidence
+  commit51631rc0 completed before push read HEAD; remote exacthead verified.
+  Allsource/doc/data through e17/i54 is protected. ExactWindows48753532289 is
+  in_progress; watcher58835 live, s8/ci269.log. Prior1ea watcher34615rc0PASS.
+- Whole264 own19386 is STILL ACTIVE on frozeni54. Read currentcompletedjobs from
+  inplay/whole264-quality69/batch.out; don't summarize unfinishedjobs. Every arm
+  uses995000/1000games/shippedsettings/Release/32/cap40. CompletedGods and several
+  others OUTSIDE6policyproviders lose underfullA horizons; completedGoblins995403
+  loses even withnative tails. Do not change or restart this run midstream.
+- DIRTY NEWEXPERIMENT (not committed/pushed/validated): common DeckProvider default
+  now reads same MTG_MANA_NATIVE_TAIL flag(defaultOFF), sixduplicateoverrides removed.
+  Currentwindow/execution unchanged. Files DecisionProvider.h,DecisionProviders.h/cpp.
+  ExistingBeasts policy test now calls inheritedreader; no extra Generic test was
+  added (an insertionanchor miss printedtextonly, fileunchanged). No flagslot/hash
+  changes or newsearch. Build270 own44363 is QUEUED underheavylock behind264,
+  s8/build_native270-all.log. Do NOT editC++ whileitmaybuild; waitsamehandle.
+- NEXT: finish264 ownexit+138job/138kmetrics, allperdeckaverages andeverylostgame.
+  Capture270buildexit, selected/full+offidentity, commit/freezei55 ifvalid. Compare
+  sharednative policy overALL69, retaining six-provider controls andfreshvalidation.
+  FlagstaysOFF; qualitymustpassbeforeadoption. No arbitrarystartupbound implemented.
+  Goblins267960ms diagnostic recovers3botharms, supportsbudgetpressureonly.
+  Placebo268 own28258rc0: fourA-OFF variantsall3/samedigest/work52215. Itdoesnot
+  isolateactiveNativecontexttags. Investigatewalkwidening/menus/workbeforeapruningfix.
+
 ## Session 34 validated checkpoint — whole69 quality active, not ready for adoption
 
 - Goal ACTIVE. No adoption/default/budget/GT/ledger/reference edits. Current source

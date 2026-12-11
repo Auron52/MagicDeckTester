@@ -1,0 +1,367 @@
+{
+  "snapshot": "s8/mtg-i54",
+  "ordinary274": {
+    "own_exit": 0,
+    "workers": 1,
+    "seed": 30024004,
+    "game_index": 24004,
+    "settings": "shipped profile; all redesign flags off; no depth/budget/horizon override",
+    "original_log": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mirror274-logs/20261211_100204_30024004_game_0.json",
+    "result": {
+      "turn": 4,
+      "winner": "player"
+    },
+    "turns": [
+      {
+        "actions": [
+          {
+            "card": 43,
+            "cardName": "Mirrorwing Dragon",
+            "type": "DRAW"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 29,
+              "cardName": "Game Trail",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 39,
+              "cardName": "Ignoble Hierarch",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 47,
+              "cardName": "Mountain",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 25,
+              "cardName": "Frontline Heroism",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 1000,
+              "cardName": "1/1 Soldier Token",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [],
+          "hand": [
+            5,
+            21,
+            33,
+            34,
+            9,
+            43
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 500000,
+              "cardName": "1/1 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100034,
+              "cardName": "Mossfire Valley",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100026,
+              "cardName": "Dwarven Ruins",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100058,
+              "cardName": "Svyelunite Temple",
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "opponentLife": 18,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "DRAW",
+        "turn": 4
+      },
+      {
+        "actions": [
+          {
+            "card": 5,
+            "cardName": "Elvish Mystic",
+            "manaPaid": "{G}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "card": 33,
+            "cardName": "Gold Rush",
+            "manaPaid": "{1}{G}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "card": 34,
+            "cardName": "Gold Rush",
+            "manaPaid": "{1}{G}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "card": 9,
+            "cardName": "Fists of Flame",
+            "manaPaid": "{1}{R}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "card": 1,
+            "cardName": "Ancestral Anger",
+            "type": "DRAW"
+          },
+          {
+            "card": 30,
+            "cardName": "Game Trail",
+            "type": "DRAW"
+          },
+          {
+            "card": 30,
+            "cardName": "Game Trail",
+            "type": "PLAY_LAND"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 29,
+              "cardName": "Game Trail",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 39,
+              "cardName": "Ignoble Hierarch",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 47,
+              "cardName": "Mountain",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 25,
+              "cardName": "Frontline Heroism",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 1000,
+              "cardName": "1/1 Soldier Token",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 5,
+              "cardName": "Elvish Mystic",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 1001,
+              "cardName": "1/1 Soldier Token",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 1004,
+              "cardName": "1/1 Soldier Token",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 1007,
+              "cardName": "1/1 Soldier Token",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 30,
+              "cardName": "Game Trail",
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "graveyard": [
+            33,
+            34,
+            9
+          ],
+          "hand": [
+            21,
+            43,
+            1
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 500000,
+              "cardName": "1/1 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100034,
+              "cardName": "Mossfire Valley",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100026,
+              "cardName": "Dwarven Ruins",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100058,
+              "cardName": "Svyelunite Temple",
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "opponentLife": 18,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "MAIN_1",
+        "turn": 4
+      },
+      {
+        "actions": [
+          {
+            "damage": 21,
+            "oppLife": -3,
+            "type": "ATTACK"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 29,
+              "cardName": "Game Trail",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 39,
+              "cardName": "Ignoble Hierarch",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 47,
+              "cardName": "Mountain",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 25,
+              "cardName": "Frontline Heroism",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 1000,
+              "cardName": "1/1 Soldier Token",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 5,
+              "cardName": "Elvish Mystic",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 1001,
+              "cardName": "1/1 Soldier Token",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 1004,
+              "cardName": "1/1 Soldier Token",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 1007,
+              "cardName": "1/1 Soldier Token",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 30,
+              "cardName": "Game Trail",
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "graveyard": [
+            33,
+            34,
+            9
+          ],
+          "hand": [
+            21,
+            43,
+            1
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 500000,
+              "cardName": "1/1 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100034,
+              "cardName": "Mossfire Valley",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100026,
+              "cardName": "Dwarven Ruins",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100058,
+              "cardName": "Svyelunite Temple",
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "opponentLife": -3,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "COMBAT",
+        "turn": 4
+      }
+    ]
+  },
+  "raw_reports": [
+    "[mana-oracle] APPLY-DROP-ORDER seed=30024004 job=mirrorwing_dragon@off__g24000 gi=4 T4 m1 plan={no land + cast:Elvish Mystic + cast:Gold Rush + cast:Gold Rush} | engine dropped [cast Gold Rush]; the order Gold Rush > Gold Rush > Elvish Mystic pays every action with pay1[Ignoble Hierarch#39:G Mountain#47:R] ; pay2[Game Trail#29:R Treasure Token#1001:G] ; pay3[Treasure Token#1002:G] | board=[Game Trail#29, Ignoble Hierarch#39, Mountain#47, Frontline Heroism#25, 1/1 Soldier Token#1000] hand=[Elvish Mystic, Fortifying Draught, Gold Rush, Gold Rush, Fists of Flame, Mirrorwing Dragon] float=- life=20",
+    "[mana-oracle] APPLY-DROP-ORDER seed=30024004 job=mirrorwing_dragon@augideal__g24000 gi=4 T4 m1 plan={no land + cast:Elvish Mystic + cast:Gold Rush + cast:Gold Rush} | engine dropped [cast Gold Rush]; the order Gold Rush > Gold Rush > Elvish Mystic pays every action with pay1[Ignoble Hierarch#39:G Mountain#47:R] ; pay2[Game Trail#29:R Treasure Token#1001:G] ; pay3[Treasure Token#1002:G] | board=[Game Trail#29, Ignoble Hierarch#39, Mountain#47, Frontline Heroism#25, 1/1 Soldier Token#1000] hand=[Elvish Mystic, Fortifying Draught, Gold Rush, Gold Rush, Fists of Flame, Mirrorwing Dragon] float=- life=20"
+  ],
+  "scope": "This exact T4 alternate GoldRush/GoldRush/Mystic order cannot beat retained T4 lethal. Heroism makes GoldRush copies and haste bodies, so no general GoldRush resource-dominance claim. Other18 ENUM reports remain separately open. No provider prune, oracle waiver or ledger edit."
+}

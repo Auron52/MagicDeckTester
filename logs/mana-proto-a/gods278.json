@@ -1,0 +1,3697 @@
+{
+  "snapshot": "s8/mtg-i55",
+  "native_session": 6028,
+  "off_session": 23667,
+  "own_exit_both": 0,
+  "workers_each": 1,
+  "seed": 995185,
+  "settings": "shipped profile; no search override; native shadow sample512 resource, off no shadow",
+  "records": 1969,
+  "summary": [
+    {
+      "v": "unmodeled",
+      "why": "cast kind not built (graveyard / Vial)",
+      "n": 1190
+    },
+    {
+      "v": "payable",
+      "why": "",
+      "n": 603
+    },
+    {
+      "v": "unpayable",
+      "why": "",
+      "n": 176
+    }
+  ],
+  "scope": "Shadow remains sample of observed query calls, not a full census or causal proof. Native final wt/fp must match277.",
+  "off": {
+    "log": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/gods278-off-logs/20261211_100859_995185_game_0.json",
+    "result": {
+      "turn": 5,
+      "winner": "player"
+    },
+    "opening": [
+      {
+        "card": 49,
+        "cardName": "Stinkweed Imp"
+      },
+      {
+        "card": 53,
+        "cardName": "Tendo Ice Bridge"
+      },
+      {
+        "card": 3,
+        "cardName": "Careful Study"
+      },
+      {
+        "card": 30,
+        "cardName": "Magus of the Bazaar"
+      },
+      {
+        "card": 1,
+        "cardName": "Athreos, God of Passage"
+      },
+      {
+        "card": 19,
+        "cardName": "Golgari Grave-Troll"
+      },
+      {
+        "card": 31,
+        "cardName": "Magus of the Bazaar"
+      }
+    ],
+    "turns": [
+      {
+        "actions": [
+          {
+            "card": 23,
+            "cardName": "Iroas, God of Victory",
+            "type": "DRAW"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [],
+          "graveyard": [],
+          "hand": [
+            49,
+            53,
+            3,
+            30,
+            1,
+            19,
+            31,
+            23
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "DRAW",
+        "turn": 1
+      },
+      {
+        "actions": [
+          {
+            "card": 53,
+            "cardName": "Tendo Ice Bridge",
+            "type": "PLAY_LAND"
+          },
+          {
+            "card": 3,
+            "cardName": "Careful Study",
+            "manaPaid": "{U}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "card": 2,
+            "cardName": "Athreos, Shroud-Veiled",
+            "type": "DRAW"
+          },
+          {
+            "card": 7,
+            "cardName": "City of Brass",
+            "type": "DRAW"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "graveyard": [
+            19,
+            49,
+            3
+          ],
+          "hand": [
+            30,
+            1,
+            31,
+            23,
+            2,
+            7
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "MAIN_1",
+        "turn": 1
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "graveyard": [
+            19,
+            49,
+            3
+          ],
+          "hand": [
+            30,
+            1,
+            31,
+            23,
+            2,
+            7
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "COMBAT",
+        "turn": 1
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "graveyard": [
+            19,
+            49,
+            3
+          ],
+          "hand": [
+            30,
+            1,
+            31,
+            23,
+            2,
+            7
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "MAIN_2",
+        "turn": 1
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "graveyard": [
+            49,
+            3,
+            12,
+            39,
+            13,
+            41,
+            17,
+            28
+          ],
+          "hand": [
+            30,
+            1,
+            31,
+            23,
+            2,
+            7,
+            19
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "DRAW",
+        "turn": 2
+      },
+      {
+        "actions": [
+          {
+            "card": 7,
+            "cardName": "City of Brass",
+            "type": "PLAY_LAND"
+          },
+          {
+            "card": 30,
+            "cardName": "Magus of the Bazaar",
+            "manaPaid": "{1}{U}",
+            "type": "CAST_SPELL"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [
+            49,
+            3,
+            12,
+            39,
+            13,
+            41,
+            17,
+            28
+          ],
+          "hand": [
+            1,
+            31,
+            23,
+            2,
+            19
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 19,
+          "staged": []
+        },
+        "phase": "MAIN_1",
+        "turn": 2
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [
+            49,
+            3,
+            12,
+            39,
+            13,
+            41,
+            17,
+            28
+          ],
+          "hand": [
+            1,
+            31,
+            23,
+            2,
+            19
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 19,
+          "staged": []
+        },
+        "phase": "COMBAT",
+        "turn": 2
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [
+            49,
+            3,
+            12,
+            39,
+            13,
+            41,
+            17,
+            28
+          ],
+          "hand": [
+            1,
+            31,
+            23,
+            2,
+            19
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 19,
+          "staged": []
+        },
+        "phase": "MAIN_2",
+        "turn": 2
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": true
+            }
+          ],
+          "graveyard": [
+            3,
+            12,
+            39,
+            13,
+            41,
+            17,
+            34,
+            45,
+            50,
+            42,
+            57,
+            32,
+            25,
+            60,
+            49,
+            19,
+            20,
+            24,
+            8
+          ],
+          "hand": [
+            1,
+            31,
+            23,
+            2,
+            28
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100051,
+              "cardName": "Sandstone Needle",
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 19,
+          "staged": []
+        },
+        "phase": "DRAW",
+        "turn": 3
+      },
+      {
+        "actions": [
+          {
+            "card": 28,
+            "cardName": "Life from the Loam",
+            "manaPaid": "{1}{G}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "card": 41,
+            "cardName": "Reflecting Pool",
+            "type": "PLAY_LAND"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 41,
+              "cardName": "Reflecting Pool",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "graveyard": [
+            3,
+            12,
+            39,
+            13,
+            34,
+            45,
+            50,
+            42,
+            57,
+            32,
+            25,
+            60,
+            49,
+            19,
+            20,
+            24,
+            8,
+            28
+          ],
+          "hand": [
+            1,
+            31,
+            23,
+            2,
+            17
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100051,
+              "cardName": "Sandstone Needle",
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 18,
+          "staged": []
+        },
+        "phase": "MAIN_1",
+        "turn": 3
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 41,
+              "cardName": "Reflecting Pool",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "graveyard": [
+            3,
+            12,
+            39,
+            13,
+            34,
+            45,
+            50,
+            42,
+            57,
+            32,
+            25,
+            60,
+            49,
+            19,
+            20,
+            24,
+            8,
+            28
+          ],
+          "hand": [
+            1,
+            31,
+            23,
+            2,
+            17
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100051,
+              "cardName": "Sandstone Needle",
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 18,
+          "staged": []
+        },
+        "phase": "COMBAT",
+        "turn": 3
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 41,
+              "cardName": "Reflecting Pool",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "graveyard": [
+            3,
+            12,
+            39,
+            13,
+            34,
+            45,
+            50,
+            42,
+            57,
+            32,
+            25,
+            60,
+            49,
+            19,
+            20,
+            24,
+            8,
+            28
+          ],
+          "hand": [
+            1,
+            31,
+            23,
+            2,
+            17
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100051,
+              "cardName": "Sandstone Needle",
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 18,
+          "staged": []
+        },
+        "phase": "MAIN_2",
+        "turn": 3
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 41,
+              "cardName": "Reflecting Pool",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "graveyard": [
+            3,
+            12,
+            39,
+            13,
+            34,
+            45,
+            42,
+            57,
+            32,
+            25,
+            60,
+            49,
+            24,
+            8,
+            28,
+            29,
+            54,
+            27,
+            46,
+            47,
+            40,
+            55,
+            48,
+            43,
+            51,
+            14,
+            11,
+            2,
+            23,
+            1,
+            5,
+            36,
+            18,
+            37,
+            35
+          ],
+          "hand": [
+            31,
+            17,
+            19,
+            20,
+            50
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100051,
+              "cardName": "Sandstone Needle",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 18,
+          "staged": []
+        },
+        "phase": "DRAW",
+        "turn": 4
+      },
+      {
+        "actions": [
+          {
+            "card": 17,
+            "cardName": "Gemstone Mine",
+            "type": "PLAY_LAND"
+          },
+          {
+            "card": 35,
+            "cardName": "Mystic Retrieval",
+            "manaPaid": "{2}{R} (flashback)",
+            "type": "CAST_SPELL"
+          },
+          {
+            "bottomed": [],
+            "kept": [
+              48
+            ],
+            "lookedAt": [
+              {
+                "card": 48,
+                "cardName": "Replenish",
+                "to": "to hand"
+              }
+            ],
+            "source": "Mystic Retrieval (returned from graveyard)",
+            "type": "REVEAL"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 41,
+              "cardName": "Reflecting Pool",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 17,
+              "cardName": "Gemstone Mine",
+              "counters": [
+                {
+                  "count": 2,
+                  "kind": "mining"
+                }
+              ],
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "graveyard": [
+            3,
+            12,
+            39,
+            13,
+            34,
+            45,
+            42,
+            57,
+            32,
+            25,
+            60,
+            49,
+            24,
+            8,
+            28,
+            29,
+            54,
+            27,
+            46,
+            47,
+            40,
+            55,
+            43,
+            51,
+            14,
+            11,
+            2,
+            23,
+            1,
+            5,
+            36,
+            18,
+            37
+          ],
+          "hand": [
+            31,
+            19,
+            20,
+            50,
+            48
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100051,
+              "cardName": "Sandstone Needle",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 18,
+          "staged": []
+        },
+        "phase": "MAIN_1",
+        "turn": 4
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 41,
+              "cardName": "Reflecting Pool",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 17,
+              "cardName": "Gemstone Mine",
+              "counters": [
+                {
+                  "count": 2,
+                  "kind": "mining"
+                }
+              ],
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "graveyard": [
+            3,
+            12,
+            39,
+            13,
+            34,
+            45,
+            42,
+            57,
+            32,
+            25,
+            60,
+            49,
+            24,
+            8,
+            28,
+            29,
+            54,
+            27,
+            46,
+            47,
+            40,
+            55,
+            43,
+            51,
+            14,
+            11,
+            2,
+            23,
+            1,
+            5,
+            36,
+            18,
+            37
+          ],
+          "hand": [
+            31,
+            19,
+            20,
+            50,
+            48
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100051,
+              "cardName": "Sandstone Needle",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 18,
+          "staged": []
+        },
+        "phase": "COMBAT",
+        "turn": 4
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 41,
+              "cardName": "Reflecting Pool",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 17,
+              "cardName": "Gemstone Mine",
+              "counters": [
+                {
+                  "count": 2,
+                  "kind": "mining"
+                }
+              ],
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "graveyard": [
+            3,
+            12,
+            39,
+            13,
+            34,
+            45,
+            42,
+            57,
+            32,
+            25,
+            60,
+            49,
+            24,
+            8,
+            28,
+            29,
+            54,
+            27,
+            46,
+            47,
+            40,
+            55,
+            43,
+            51,
+            14,
+            11,
+            2,
+            23,
+            1,
+            5,
+            36,
+            18,
+            37
+          ],
+          "hand": [
+            31,
+            19,
+            20,
+            50,
+            48
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100051,
+              "cardName": "Sandstone Needle",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 18,
+          "staged": []
+        },
+        "phase": "MAIN_2",
+        "turn": 4
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 41,
+              "cardName": "Reflecting Pool",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 17,
+              "cardName": "Gemstone Mine",
+              "counters": [
+                {
+                  "count": 2,
+                  "kind": "mining"
+                }
+              ],
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "graveyard": [
+            3,
+            12,
+            39,
+            13,
+            34,
+            45,
+            42,
+            57,
+            32,
+            25,
+            60,
+            24,
+            8,
+            28,
+            29,
+            54,
+            27,
+            46,
+            47,
+            40,
+            55,
+            43,
+            14,
+            11,
+            2,
+            23,
+            1,
+            5,
+            36,
+            18,
+            37,
+            9,
+            26,
+            15,
+            16,
+            33,
+            52,
+            58,
+            56,
+            44,
+            4,
+            51,
+            19,
+            59,
+            6,
+            21,
+            38,
+            22,
+            10
+          ],
+          "hand": [
+            31,
+            50,
+            48,
+            49,
+            20
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100051,
+              "cardName": "Sandstone Needle",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 18,
+          "staged": []
+        },
+        "phase": "DRAW",
+        "turn": 5
+      },
+      {
+        "actions": [
+          {
+            "card": 48,
+            "cardName": "Replenish",
+            "manaPaid": "{3}{W}",
+            "type": "CAST_SPELL"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 41,
+              "cardName": "Reflecting Pool",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 17,
+              "cardName": "Gemstone Mine",
+              "counters": [
+                {
+                  "count": 1,
+                  "kind": "mining"
+                }
+              ],
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 39,
+              "cardName": "Purphoros, Bronze-Blooded",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 34,
+              "cardName": "Mogis, God of Slaughter",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 25,
+              "cardName": "Keranos, God of Storms",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 60,
+              "cardName": "Xenagos, God of Revels",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 24,
+              "cardName": "Karametra, God of Harvests",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 27,
+              "cardName": "Kruphix, God of Horizons",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 40,
+              "cardName": "Purphoros, God of the Forge",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 11,
+              "cardName": "Ephara, God of the Polis",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 2,
+              "cardName": "Athreos, Shroud-Veiled",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 23,
+              "cardName": "Iroas, God of Victory",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 1,
+              "cardName": "Athreos, God of Passage",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 36,
+              "cardName": "Nylea, God of the Hunt",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 37,
+              "cardName": "Pharika, God of Affliction",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 26,
+              "cardName": "Klothys, God of Destiny",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 38,
+              "cardName": "Phenax, God of Deception",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [
+            3,
+            12,
+            13,
+            45,
+            42,
+            57,
+            32,
+            8,
+            28,
+            29,
+            54,
+            46,
+            47,
+            55,
+            43,
+            14,
+            5,
+            18,
+            9,
+            15,
+            16,
+            33,
+            52,
+            58,
+            56,
+            44,
+            4,
+            51,
+            19,
+            59,
+            6,
+            21,
+            22,
+            10,
+            48
+          ],
+          "hand": [
+            31,
+            50,
+            49,
+            20
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100051,
+              "cardName": "Sandstone Needle",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": -8,
+          "playerLife": 17,
+          "staged": []
+        },
+        "phase": "MAIN_1",
+        "turn": 5
+      }
+    ]
+  },
+  "native": {
+    "log": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/gods278-native-logs/20261211_100858_995185_game_0.json",
+    "result": {
+      "turn": 6,
+      "winner": "player"
+    },
+    "opening": [
+      {
+        "card": 49,
+        "cardName": "Stinkweed Imp"
+      },
+      {
+        "card": 53,
+        "cardName": "Tendo Ice Bridge"
+      },
+      {
+        "card": 3,
+        "cardName": "Careful Study"
+      },
+      {
+        "card": 30,
+        "cardName": "Magus of the Bazaar"
+      },
+      {
+        "card": 1,
+        "cardName": "Athreos, God of Passage"
+      },
+      {
+        "card": 19,
+        "cardName": "Golgari Grave-Troll"
+      },
+      {
+        "card": 31,
+        "cardName": "Magus of the Bazaar"
+      }
+    ],
+    "turns": [
+      {
+        "actions": [
+          {
+            "card": 23,
+            "cardName": "Iroas, God of Victory",
+            "type": "DRAW"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [],
+          "graveyard": [],
+          "hand": [
+            49,
+            53,
+            3,
+            30,
+            1,
+            19,
+            31,
+            23
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "DRAW",
+        "turn": 1
+      },
+      {
+        "actions": [
+          {
+            "card": 53,
+            "cardName": "Tendo Ice Bridge",
+            "type": "PLAY_LAND"
+          },
+          {
+            "card": 3,
+            "cardName": "Careful Study",
+            "manaPaid": "{U}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "card": 2,
+            "cardName": "Athreos, Shroud-Veiled",
+            "type": "DRAW"
+          },
+          {
+            "card": 7,
+            "cardName": "City of Brass",
+            "type": "DRAW"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "graveyard": [
+            19,
+            49,
+            3
+          ],
+          "hand": [
+            30,
+            1,
+            31,
+            23,
+            2,
+            7
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "MAIN_1",
+        "turn": 1
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "graveyard": [
+            19,
+            49,
+            3
+          ],
+          "hand": [
+            30,
+            1,
+            31,
+            23,
+            2,
+            7
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "COMBAT",
+        "turn": 1
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "graveyard": [
+            19,
+            49,
+            3
+          ],
+          "hand": [
+            30,
+            1,
+            31,
+            23,
+            2,
+            7
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "MAIN_2",
+        "turn": 1
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "graveyard": [
+            49,
+            3,
+            12,
+            39,
+            13,
+            41,
+            17,
+            28
+          ],
+          "hand": [
+            30,
+            1,
+            31,
+            23,
+            2,
+            7,
+            19
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "DRAW",
+        "turn": 2
+      },
+      {
+        "actions": [
+          {
+            "card": 7,
+            "cardName": "City of Brass",
+            "type": "PLAY_LAND"
+          },
+          {
+            "card": 30,
+            "cardName": "Magus of the Bazaar",
+            "manaPaid": "{1}{U}",
+            "type": "CAST_SPELL"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [
+            49,
+            3,
+            12,
+            39,
+            13,
+            41,
+            17,
+            28
+          ],
+          "hand": [
+            1,
+            31,
+            23,
+            2,
+            19
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 19,
+          "staged": []
+        },
+        "phase": "MAIN_1",
+        "turn": 2
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [
+            49,
+            3,
+            12,
+            39,
+            13,
+            41,
+            17,
+            28
+          ],
+          "hand": [
+            1,
+            31,
+            23,
+            2,
+            19
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 19,
+          "staged": []
+        },
+        "phase": "COMBAT",
+        "turn": 2
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [
+            49,
+            3,
+            12,
+            39,
+            13,
+            41,
+            17,
+            28
+          ],
+          "hand": [
+            1,
+            31,
+            23,
+            2,
+            19
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 19,
+          "staged": []
+        },
+        "phase": "MAIN_2",
+        "turn": 2
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": true
+            }
+          ],
+          "graveyard": [
+            3,
+            12,
+            39,
+            13,
+            41,
+            17,
+            34,
+            45,
+            50,
+            42,
+            57,
+            32,
+            25,
+            60,
+            49,
+            19,
+            20,
+            24,
+            8
+          ],
+          "hand": [
+            1,
+            31,
+            23,
+            2,
+            28
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100051,
+              "cardName": "Sandstone Needle",
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 19,
+          "staged": []
+        },
+        "phase": "DRAW",
+        "turn": 3
+      },
+      {
+        "actions": [
+          {
+            "card": 28,
+            "cardName": "Life from the Loam",
+            "manaPaid": "{1}{G}",
+            "type": "CAST_SPELL"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": true
+            }
+          ],
+          "graveyard": [
+            3,
+            12,
+            39,
+            13,
+            41,
+            17,
+            34,
+            45,
+            50,
+            42,
+            57,
+            32,
+            25,
+            60,
+            49,
+            19,
+            20,
+            24,
+            8,
+            28
+          ],
+          "hand": [
+            1,
+            31,
+            23,
+            2
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100051,
+              "cardName": "Sandstone Needle",
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 18,
+          "staged": []
+        },
+        "phase": "MAIN_1",
+        "turn": 3
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": true
+            }
+          ],
+          "graveyard": [
+            3,
+            12,
+            39,
+            13,
+            41,
+            17,
+            34,
+            45,
+            50,
+            42,
+            57,
+            32,
+            25,
+            60,
+            49,
+            19,
+            20,
+            24,
+            8,
+            28
+          ],
+          "hand": [
+            1,
+            31,
+            23,
+            2
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100051,
+              "cardName": "Sandstone Needle",
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 18,
+          "staged": []
+        },
+        "phase": "COMBAT",
+        "turn": 3
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": true
+            }
+          ],
+          "graveyard": [
+            3,
+            12,
+            39,
+            13,
+            41,
+            17,
+            34,
+            45,
+            50,
+            42,
+            57,
+            32,
+            25,
+            60,
+            49,
+            19,
+            20,
+            24,
+            8,
+            28
+          ],
+          "hand": [
+            1,
+            31,
+            23,
+            2
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100051,
+              "cardName": "Sandstone Needle",
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 18,
+          "staged": []
+        },
+        "phase": "MAIN_2",
+        "turn": 3
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": true
+            }
+          ],
+          "graveyard": [
+            3,
+            12,
+            39,
+            13,
+            41,
+            17,
+            34,
+            45,
+            50,
+            42,
+            57,
+            32,
+            25,
+            60,
+            49,
+            20,
+            24,
+            8,
+            54,
+            27,
+            46,
+            47,
+            40,
+            2,
+            23,
+            1,
+            55,
+            48,
+            43,
+            51,
+            14,
+            11
+          ],
+          "hand": [
+            31,
+            28,
+            29,
+            19
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100051,
+              "cardName": "Sandstone Needle",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 18,
+          "staged": []
+        },
+        "phase": "DRAW",
+        "turn": 4
+      },
+      {
+        "actions": [
+          {
+            "card": 28,
+            "cardName": "Life from the Loam",
+            "manaPaid": "{1}{G}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "card": 8,
+            "cardName": "City of Brass",
+            "type": "PLAY_LAND"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 8,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "graveyard": [
+            3,
+            12,
+            39,
+            13,
+            34,
+            45,
+            50,
+            42,
+            57,
+            32,
+            25,
+            60,
+            49,
+            20,
+            24,
+            54,
+            27,
+            46,
+            47,
+            40,
+            2,
+            23,
+            1,
+            55,
+            48,
+            43,
+            51,
+            14,
+            11,
+            28
+          ],
+          "hand": [
+            31,
+            29,
+            19,
+            17,
+            41
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100051,
+              "cardName": "Sandstone Needle",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 17,
+          "staged": []
+        },
+        "phase": "MAIN_1",
+        "turn": 4
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 8,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "graveyard": [
+            3,
+            12,
+            39,
+            13,
+            34,
+            45,
+            50,
+            42,
+            57,
+            32,
+            25,
+            60,
+            49,
+            20,
+            24,
+            54,
+            27,
+            46,
+            47,
+            40,
+            2,
+            23,
+            1,
+            55,
+            48,
+            43,
+            51,
+            14,
+            11,
+            28
+          ],
+          "hand": [
+            31,
+            29,
+            19,
+            17,
+            41
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100051,
+              "cardName": "Sandstone Needle",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 17,
+          "staged": []
+        },
+        "phase": "COMBAT",
+        "turn": 4
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 8,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "graveyard": [
+            3,
+            12,
+            39,
+            13,
+            34,
+            45,
+            50,
+            42,
+            57,
+            32,
+            25,
+            60,
+            49,
+            20,
+            24,
+            54,
+            27,
+            46,
+            47,
+            40,
+            2,
+            23,
+            1,
+            55,
+            48,
+            43,
+            51,
+            14,
+            11,
+            28
+          ],
+          "hand": [
+            31,
+            29,
+            19,
+            17,
+            41
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100051,
+              "cardName": "Sandstone Needle",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 17,
+          "staged": []
+        },
+        "phase": "MAIN_2",
+        "turn": 4
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 8,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "graveyard": [
+            3,
+            12,
+            39,
+            13,
+            34,
+            45,
+            42,
+            57,
+            32,
+            25,
+            60,
+            49,
+            24,
+            54,
+            27,
+            46,
+            47,
+            40,
+            2,
+            23,
+            1,
+            55,
+            48,
+            43,
+            51,
+            14,
+            11,
+            28,
+            5,
+            36,
+            18,
+            37,
+            35,
+            9,
+            26,
+            15,
+            16,
+            33,
+            52,
+            50,
+            19,
+            58,
+            56,
+            44,
+            4,
+            59,
+            6
+          ],
+          "hand": [
+            31,
+            29,
+            17,
+            41,
+            20
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100051,
+              "cardName": "Sandstone Needle",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 17,
+          "staged": []
+        },
+        "phase": "DRAW",
+        "turn": 5
+      },
+      {
+        "actions": [
+          {
+            "card": 17,
+            "cardName": "Gemstone Mine",
+            "type": "PLAY_LAND"
+          },
+          {
+            "card": 35,
+            "cardName": "Mystic Retrieval",
+            "manaPaid": "{2}{R} (flashback)",
+            "type": "CAST_SPELL"
+          },
+          {
+            "bottomed": [],
+            "kept": [
+              48
+            ],
+            "lookedAt": [
+              {
+                "card": 48,
+                "cardName": "Replenish",
+                "to": "to hand"
+              }
+            ],
+            "source": "Mystic Retrieval (returned from graveyard)",
+            "type": "REVEAL"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 8,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 17,
+              "cardName": "Gemstone Mine",
+              "counters": [
+                {
+                  "count": 2,
+                  "kind": "mining"
+                }
+              ],
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "graveyard": [
+            3,
+            12,
+            39,
+            13,
+            34,
+            45,
+            42,
+            57,
+            32,
+            25,
+            60,
+            49,
+            24,
+            54,
+            27,
+            46,
+            47,
+            40,
+            2,
+            23,
+            1,
+            55,
+            43,
+            51,
+            14,
+            11,
+            28,
+            5,
+            36,
+            18,
+            37,
+            9,
+            26,
+            15,
+            16,
+            33,
+            52,
+            50,
+            19,
+            58,
+            56,
+            44,
+            4,
+            59,
+            6
+          ],
+          "hand": [
+            31,
+            29,
+            41,
+            20,
+            48
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100051,
+              "cardName": "Sandstone Needle",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 16,
+          "staged": []
+        },
+        "phase": "MAIN_1",
+        "turn": 5
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 8,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 17,
+              "cardName": "Gemstone Mine",
+              "counters": [
+                {
+                  "count": 2,
+                  "kind": "mining"
+                }
+              ],
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "graveyard": [
+            3,
+            12,
+            39,
+            13,
+            34,
+            45,
+            42,
+            57,
+            32,
+            25,
+            60,
+            49,
+            24,
+            54,
+            27,
+            46,
+            47,
+            40,
+            2,
+            23,
+            1,
+            55,
+            43,
+            51,
+            14,
+            11,
+            28,
+            5,
+            36,
+            18,
+            37,
+            9,
+            26,
+            15,
+            16,
+            33,
+            52,
+            50,
+            19,
+            58,
+            56,
+            44,
+            4,
+            59,
+            6
+          ],
+          "hand": [
+            31,
+            29,
+            41,
+            20,
+            48
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100051,
+              "cardName": "Sandstone Needle",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 16,
+          "staged": []
+        },
+        "phase": "COMBAT",
+        "turn": 5
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 8,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 17,
+              "cardName": "Gemstone Mine",
+              "counters": [
+                {
+                  "count": 2,
+                  "kind": "mining"
+                }
+              ],
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "graveyard": [
+            3,
+            12,
+            39,
+            13,
+            34,
+            45,
+            42,
+            57,
+            32,
+            25,
+            60,
+            49,
+            24,
+            54,
+            27,
+            46,
+            47,
+            40,
+            2,
+            23,
+            1,
+            55,
+            43,
+            51,
+            14,
+            11,
+            28,
+            5,
+            36,
+            18,
+            37,
+            9,
+            26,
+            15,
+            16,
+            33,
+            52,
+            50,
+            19,
+            58,
+            56,
+            44,
+            4,
+            59,
+            6
+          ],
+          "hand": [
+            31,
+            29,
+            41,
+            20,
+            48
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100051,
+              "cardName": "Sandstone Needle",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 16,
+          "staged": []
+        },
+        "phase": "MAIN_2",
+        "turn": 5
+      },
+      {
+        "actions": [
+          {
+            "card": 22,
+            "cardName": "Golgari Grave-Troll",
+            "type": "DRAW"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 8,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 17,
+              "cardName": "Gemstone Mine",
+              "counters": [
+                {
+                  "count": 2,
+                  "kind": "mining"
+                }
+              ],
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "graveyard": [
+            3,
+            12,
+            39,
+            13,
+            34,
+            45,
+            42,
+            57,
+            32,
+            25,
+            60,
+            49,
+            24,
+            54,
+            27,
+            46,
+            47,
+            40,
+            2,
+            23,
+            1,
+            55,
+            43,
+            51,
+            14,
+            11,
+            28,
+            5,
+            36,
+            18,
+            37,
+            9,
+            26,
+            15,
+            16,
+            33,
+            52,
+            50,
+            19,
+            58,
+            56,
+            44,
+            4,
+            59,
+            6,
+            38,
+            21,
+            20
+          ],
+          "hand": [
+            31,
+            29,
+            41,
+            48,
+            22
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100051,
+              "cardName": "Sandstone Needle",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100053,
+              "cardName": "Sandstone Needle",
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "opponentLife": 20,
+          "playerLife": 16,
+          "staged": []
+        },
+        "phase": "DRAW",
+        "turn": 6
+      },
+      {
+        "actions": [
+          {
+            "card": 41,
+            "cardName": "Reflecting Pool",
+            "type": "PLAY_LAND"
+          },
+          {
+            "card": 48,
+            "cardName": "Replenish",
+            "manaPaid": "{3}{W}",
+            "type": "CAST_SPELL"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 7,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 30,
+              "cardName": "Magus of the Bazaar",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 8,
+              "cardName": "City of Brass",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 17,
+              "cardName": "Gemstone Mine",
+              "counters": [
+                {
+                  "count": 1,
+                  "kind": "mining"
+                }
+              ],
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 41,
+              "cardName": "Reflecting Pool",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 39,
+              "cardName": "Purphoros, Bronze-Blooded",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 34,
+              "cardName": "Mogis, God of Slaughter",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 25,
+              "cardName": "Keranos, God of Storms",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 60,
+              "cardName": "Xenagos, God of Revels",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 24,
+              "cardName": "Karametra, God of Harvests",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 27,
+              "cardName": "Kruphix, God of Horizons",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 40,
+              "cardName": "Purphoros, God of the Forge",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 2,
+              "cardName": "Athreos, Shroud-Veiled",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 23,
+              "cardName": "Iroas, God of Victory",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 1,
+              "cardName": "Athreos, God of Passage",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 11,
+              "cardName": "Ephara, God of the Polis",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 36,
+              "cardName": "Nylea, God of the Hunt",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 37,
+              "cardName": "Pharika, God of Affliction",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 26,
+              "cardName": "Klothys, God of Destiny",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 38,
+              "cardName": "Phenax, God of Deception",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [
+            3,
+            12,
+            13,
+            45,
+            42,
+            57,
+            32,
+            49,
+            54,
+            46,
+            47,
+            55,
+            43,
+            51,
+            14,
+            28,
+            5,
+            18,
+            9,
+            15,
+            16,
+            33,
+            52,
+            50,
+            19,
+            58,
+            56,
+            44,
+            4,
+            59,
+            6,
+            21,
+            20,
+            48
+          ],
+          "hand": [
+            31,
+            29,
+            22
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100043,
+              "cardName": "Forest",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 500000,
+              "cardName": "2/2 Creature",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 100051,
+              "cardName": "Sandstone Needle",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100053,
+              "cardName": "Sandstone Needle",
+              "isLand": true,
+              "tapped": true
+            }
+          ],
+          "opponentLife": -8,
+          "playerLife": 15,
+          "staged": []
+        },
+        "phase": "MAIN_1",
+        "turn": 6
+      }
+    ]
+  }
+}

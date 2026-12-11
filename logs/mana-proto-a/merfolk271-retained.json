@@ -1,0 +1,828 @@
+{
+  "snapshot": "s8/mtg-i54",
+  "source_src": "12160f3d422f375d24a25e07ef8078a3997ddf0d",
+  "ordinary271": {
+    "own_exit": 0,
+    "workers": 1,
+    "seed": 30005001,
+    "game_index": 5001,
+    "settings": "shipped profile; all redesign flags off; no depth/budget/horizon override",
+    "original_log": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/merfolk271-logs/20261211_093518_30005001_game_0.json",
+    "result": {
+      "turn": 5,
+      "winner": "player"
+    },
+    "turns": [
+      {
+        "actions": [
+          {
+            "card": 35,
+            "cardName": "Rogue's Passage",
+            "type": "DRAW"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 24,
+              "cardName": "Island",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 31,
+              "cardName": "Rishadan Dockhand",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 52,
+              "cardName": "Three Tree City",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 49,
+              "cardName": "Stonybrook Banneret",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 23,
+              "cardName": "Island",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 9,
+              "cardName": "Emperor Mihail II",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [],
+          "hand": [
+            7,
+            30,
+            55,
+            35
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100046,
+              "cardName": "Plains",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100059,
+              "cardName": "Remote Farm",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100049,
+              "cardName": "Plains",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100040,
+              "cardName": "Plains",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 17,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "DRAW",
+        "turn": 4
+      },
+      {
+        "actions": [
+          {
+            "card": 35,
+            "cardName": "Rogue's Passage",
+            "type": "PLAY_LAND"
+          },
+          {
+            "card": 46,
+            "cardName": "Stonybrook Banneret",
+            "manaPaid": "{U}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "card": 30,
+            "cardName": "Merfolk Sovereign",
+            "manaPaid": "{U}{U}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "card": 55,
+            "cardName": "Tidal Warrior",
+            "manaPaid": "{U}",
+            "type": "CAST_SPELL"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 24,
+              "cardName": "Island",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 31,
+              "cardName": "Rishadan Dockhand",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 52,
+              "cardName": "Three Tree City",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 49,
+              "cardName": "Stonybrook Banneret",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 23,
+              "cardName": "Island",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 9,
+              "cardName": "Emperor Mihail II",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 35,
+              "cardName": "Rogue's Passage",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 46,
+              "cardName": "Stonybrook Banneret",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 30,
+              "cardName": "Merfolk Sovereign",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 55,
+              "cardName": "Tidal Warrior",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [],
+          "hand": [
+            7
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100046,
+              "cardName": "Plains",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100059,
+              "cardName": "Remote Farm",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100049,
+              "cardName": "Plains",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100040,
+              "cardName": "Plains",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 17,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "MAIN_1",
+        "turn": 4
+      },
+      {
+        "actions": [
+          {
+            "damage": 8,
+            "oppLife": 9,
+            "type": "ATTACK"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 24,
+              "cardName": "Island",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 31,
+              "cardName": "Rishadan Dockhand",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 52,
+              "cardName": "Three Tree City",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 49,
+              "cardName": "Stonybrook Banneret",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 23,
+              "cardName": "Island",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 9,
+              "cardName": "Emperor Mihail II",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 35,
+              "cardName": "Rogue's Passage",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 46,
+              "cardName": "Stonybrook Banneret",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 30,
+              "cardName": "Merfolk Sovereign",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 55,
+              "cardName": "Tidal Warrior",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [],
+          "hand": [
+            7
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100046,
+              "cardName": "Plains",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100059,
+              "cardName": "Remote Farm",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100049,
+              "cardName": "Plains",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100040,
+              "cardName": "Plains",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 9,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "COMBAT",
+        "turn": 4
+      },
+      {
+        "actions": [],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 24,
+              "cardName": "Island",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 31,
+              "cardName": "Rishadan Dockhand",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 52,
+              "cardName": "Three Tree City",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 49,
+              "cardName": "Stonybrook Banneret",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 23,
+              "cardName": "Island",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 9,
+              "cardName": "Emperor Mihail II",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 35,
+              "cardName": "Rogue's Passage",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 46,
+              "cardName": "Stonybrook Banneret",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 30,
+              "cardName": "Merfolk Sovereign",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 55,
+              "cardName": "Tidal Warrior",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [],
+          "hand": [
+            7
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100046,
+              "cardName": "Plains",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100059,
+              "cardName": "Remote Farm",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100049,
+              "cardName": "Plains",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100040,
+              "cardName": "Plains",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 9,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "MAIN_2",
+        "turn": 4
+      },
+      {
+        "actions": [
+          {
+            "card": 2,
+            "cardName": "Aether Vial",
+            "type": "DRAW"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 24,
+              "cardName": "Island",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 31,
+              "cardName": "Rishadan Dockhand",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 52,
+              "cardName": "Three Tree City",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 49,
+              "cardName": "Stonybrook Banneret",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 23,
+              "cardName": "Island",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 9,
+              "cardName": "Emperor Mihail II",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 35,
+              "cardName": "Rogue's Passage",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 46,
+              "cardName": "Stonybrook Banneret",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 30,
+              "cardName": "Merfolk Sovereign",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 55,
+              "cardName": "Tidal Warrior",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [],
+          "hand": [
+            7,
+            2
+          ],
+          "opponentBattlefield": [
+            {
+              "card": 100046,
+              "cardName": "Plains",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100059,
+              "cardName": "Remote Farm",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100049,
+              "cardName": "Plains",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100040,
+              "cardName": "Plains",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 9,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "DRAW",
+        "turn": 5
+      },
+      {
+        "actions": [
+          {
+            "card": 43,
+            "cardName": "Silvergill Douser",
+            "manaPaid": "{U}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "card": 7,
+            "cardName": "Deeproot Pilgrimage",
+            "manaPaid": "{1}{U}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "card": 2,
+            "cardName": "Aether Vial",
+            "manaPaid": "{1}",
+            "type": "CAST_SPELL"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 24,
+              "cardName": "Island",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 31,
+              "cardName": "Rishadan Dockhand",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 52,
+              "cardName": "Three Tree City",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 49,
+              "cardName": "Stonybrook Banneret",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 23,
+              "cardName": "Island",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 9,
+              "cardName": "Emperor Mihail II",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 35,
+              "cardName": "Rogue's Passage",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 46,
+              "cardName": "Stonybrook Banneret",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 30,
+              "cardName": "Merfolk Sovereign",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 55,
+              "cardName": "Tidal Warrior",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 43,
+              "cardName": "Silvergill Douser",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 7,
+              "cardName": "Deeproot Pilgrimage",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 2,
+              "cardName": "Aether Vial",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [],
+          "hand": [],
+          "opponentBattlefield": [
+            {
+              "card": 100046,
+              "cardName": "Plains",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100059,
+              "cardName": "Remote Farm",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100049,
+              "cardName": "Plains",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100040,
+              "cardName": "Plains",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": 9,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "MAIN_1",
+        "turn": 5
+      },
+      {
+        "actions": [
+          {
+            "damage": 14,
+            "oppLife": -5,
+            "type": "ATTACK"
+          }
+        ],
+        "boardAfter": {
+          "battlefield": [
+            {
+              "card": 24,
+              "cardName": "Island",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 31,
+              "cardName": "Rishadan Dockhand",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 52,
+              "cardName": "Three Tree City",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 49,
+              "cardName": "Stonybrook Banneret",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 23,
+              "cardName": "Island",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 9,
+              "cardName": "Emperor Mihail II",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 35,
+              "cardName": "Rogue's Passage",
+              "isLand": true,
+              "tapped": true
+            },
+            {
+              "card": 46,
+              "cardName": "Stonybrook Banneret",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 30,
+              "cardName": "Merfolk Sovereign",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 55,
+              "cardName": "Tidal Warrior",
+              "isLand": false,
+              "tapped": true
+            },
+            {
+              "card": 43,
+              "cardName": "Silvergill Douser",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 7,
+              "cardName": "Deeproot Pilgrimage",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 2,
+              "cardName": "Aether Vial",
+              "isLand": false,
+              "tapped": false
+            },
+            {
+              "card": 1000,
+              "cardName": "1/1 Merfolk Token",
+              "isLand": false,
+              "tapped": false
+            }
+          ],
+          "graveyard": [],
+          "hand": [],
+          "opponentBattlefield": [
+            {
+              "card": 100046,
+              "cardName": "Plains",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100059,
+              "cardName": "Remote Farm",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100049,
+              "cardName": "Plains",
+              "isLand": true,
+              "tapped": false
+            },
+            {
+              "card": 100040,
+              "cardName": "Plains",
+              "isLand": true,
+              "tapped": false
+            }
+          ],
+          "opponentLife": -5,
+          "playerLife": 20,
+          "staged": []
+        },
+        "phase": "COMBAT",
+        "turn": 5
+      }
+    ]
+  },
+  "raw_reports": [
+    "[mana-oracle] APPLY-DROP seed=30005001 job=merfolk_turns@off__g5000 gi=1 T4 m1 plan={land=Rogue's Passage + cast:Deeproot Pilgrimage + cast:Tidal Warrior + cast:Stonybrook Banneret} | engine dropped [cast Deeproot Pilgrimage]; every action pays with pay1[Island#24:U] ; pay2[Island#23:U Rogue's Passage#35:C Three Tree City#52:U] ; pay3[(float only)] ; pay4[(float only)], reaching a board the menu's other order of these actions does not (1/1 Merfolk Token#1000 only in oracle; float engine - oracle -) || ROLLBACK depth3+: keep the engine's first 0 mana decisions, re-make the rest (decision #5 is the payment that failed) and every action pays: pay1[Island#24:U] ; pay2[Island#23:U Rogue's Passage#35:C Three Tree City#52:U] ; pay3[(float only)] ; pay4[(float only)]; MTG_PAY_ROLLBACK (forced on) does not recover it | board=[Island#24, Rishadan Dockhand#31, Three Tree City#52, Stonybrook Banneret#49, Island#23, Emperor Mihail II#9] hand=[Deeproot Pilgrimage, Merfolk Sovereign, Tidal Warrior, Rogue's Passage] float=- life=20",
+    "[mana-oracle] APPLY-DROP seed=30005001 job=merfolk_turns@augideal__g5000 gi=1 T4 m1 plan={land=Rogue's Passage + cast:Deeproot Pilgrimage + cast:Tidal Warrior + cast:Stonybrook Banneret} | engine dropped [cast Deeproot Pilgrimage]; every action pays with pay1[Island#24:U] ; pay2[Island#23:U Rogue's Passage#35:C Three Tree City#52:U] ; pay3[(float only)] ; pay4[(float only)], reaching a board the menu's other order of these actions does not (1/1 Merfolk Token#1000 only in oracle; float engine - oracle -) || ROLLBACK depth3+: keep the engine's first 0 mana decisions, re-make the rest (decision #5 is the payment that failed) and every action pays: pay1[Island#24:U] ; pay2[Island#23:U Rogue's Passage#35:C Three Tree City#52:U] ; pay3[(float only)] ; pay4[(float only)]; MTG_PAY_ROLLBACK (forced on) does not recover it | board=[Island#24, Rishadan Dockhand#31, Three Tree City#52, Stonybrook Banneret#49, Island#23, Emperor Mihail II#9] hand=[Deeproot Pilgrimage, Merfolk Sovereign, Tidal Warrior, Rogue's Passage] float=- life=20"
+  ],
+  "related_model_diagnosis": "merfolk254.json: scoped complete proof remains unmodeled, extra internal payment; no model fix claimed.",
+  "objective_comparison": {
+    "retained": "T4 Rogue, top Banneret, Sovereign, Tidal; attack8 from17 to9. T5 Douser, Pilgrimage, Vial; attack14 to-5.",
+    "omitted": "Oracle payment witness for Rogue/Banneret/Tidal/Pilgrimage ends no float and four lands tapped, no new ready mana source. Sovereign stays in hand; no combat pump or haste. Three ready creatures total power5; new creatures and tokens summoning sick. Cannot kill from17 on T4.",
+    "scope": "This exact T4 omitted line cannot win earlier than retained T5. No general resource dominance, no claim about every line sharing these cards.",
+    "disposition": "No extra guarded-event development solely for this sample. Preserve raw legal witness and open guarded-family coverage; no provider prune, oracle allowance, or ledger edit."
+  }
+}

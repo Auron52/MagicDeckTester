@@ -3592,3 +3592,52 @@ quality under full-A tails, including Gods. The next minimal policy experiment
 is a common provider default for native tails, retaining the same virtual hook,
 current-window generation and payment execution. It would remove per-deck
 boilerplate and must face the full population measurement before adoption.
+
+
+## 44. Scoped Merfolk and Mirrorwing retained wins; broad run resumed
+
+Ordinary replays271/274 both exit0 with all redesign flags off, one small-lane
+worker and shipped settings. Merfolk30005001 winsT5; the omitted T4line exhausts
+its mana, holds Sovereign and has only5ready power against17life, so cannot win
+T4. Mirrorwing30024004 already winsT4 with21combatdamage. Heroism's copies and
+haste tokens are included, so no general GoldRush dominance is asserted. These
+exact reports do not justify new retry machinery solely to clear them. Evidence
+and boundaries are in the strategic-exclusions document and retained JSON files;
+guarded payments and other Mirrorwing source-birth reports remain open.
+
+Whole264 owner19386 exits137, enginebatchrc137 after78/138completed job rows:
+process RSS guard40GB, cgroup OOM counters0. Partial jobs contribute nothing.
+Existing driver resume273 owner94745 is queued on the SAME frozeni54 and game
+inputs/settings at16workers to reduce concurrent resident games after the
+measured memory failure. Complete decks are preserved; every arm of incomplete
+decks is rerun together. No full-population quality/CPU conclusion is available.
+The queued build270 also exits1: implementation qualifier DeckProvider did not
+match the DecisionProvider declaration. Rebuild272 fixes that qualifier only.
+The shared native-tail experiment remains unvalidated and defaultOFF.
+
+
+## 45. Shared native forecast policy: validated implementation, failed quality probe
+
+Commitf665cfbe084d5053c931b92a23524d3cadd5f7ac moves the same defaultOFF reader
+into the common DecisionProvider hook and removes six duplicate overrides. No
+new flag, hash slot, choices or search; current-window generation/payment unchanged.
+Build272 own46096rc0, selected54cases/1521asserts, full275 own89805rc0 passes
+4821cases/3,853,830asserts. Identity276 own71988rc0:96games/6jobs all mean,digest,
+work EXACTLY baseline101. Frozeni55 SHA6b0db2be734de9c97374eefb2c538581271438eefb2710303db4bf037a4273fd.
+
+The39complete deck pairs before264's RSS abort contain102faster,129slower,
+7to-unwon and2from-unwon games; every moved turn is retained in whole264-partial.json.
+These are partial results, not69closure. Critical277 own52733rc0 DONE21jobs/
+21games checks those7to-unwon cases under off/fullA/sharednative. All14off/fullA
+wt/fp controls match264. Native recovers Gods995185 from unwon toT6, still slower
+than oldT5; the other6remain unwon. Zero nonconv/fd-diverge flags. This fails the
+quality bar; no second broad candidate run is warranted before addressing it.
+
+Gods278 old/native ordinary replays own23667/6028bothrc0 show identical opening
+andT1/T2. Old plays ReflectingPool onT3, retrieves Replenish T4 and winsT5; native
+omits thatT3land, retrieves a turn later and winsT6. A resource shadow at sample512
+preservesT6 and samples1969queries:1190unmodeled graveyard/Vial cast kind,603payable,
+176unpayable. This is an observed query sample, not causal proof. The next small
+capability investigation is ordinary nonpermanent flashback casts via the shared
+GraveyardCastSpellCost helper, with physical graveyard-copy accounting and complete
+certificate checks. No speculative startup bound or ordering search is added.

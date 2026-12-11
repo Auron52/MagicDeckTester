@@ -164,6 +164,46 @@ legal answers and a general old-admitted repair path remain relevant to other
 boards. Raw reports, actual actions and the three positive shadow records are in
 `logs/mana-proto-a/elves263-retained.json`; the native test is in the resource suite.
 
+## Merfolk30005001T4: retained T5 win bounds this omitted line
+
+Ordinary replay271, all redesign flags off and the shipped profile, reproduces
+Island24, Dockhand31, ThreeTreeCity52, Banneret49, Island23 and Emperor9 before
+T4main1, with the reported four-card hand and opponent life17. It plays Rogue35,
+the top Banneret46, Sovereign30 and Tidal55. Combat deals8. On T5 it casts Douser43,
+Pilgrimage7 and Vial2, then deals14 from9, winning T5.
+
+The omitted Rogue/Banneret/Tidal/Pilgrimage line's oracle witness uses all four
+lands and ends with no float. It holds Sovereign and adds no ready mana creature,
+combat pump or haste. Its only ready attackers are Dockhand, the original Banneret
+and Emperor: total power5 against17life. All new Merfolk and tokens are summoning
+sick. Pilgrimage can make further tokens on tap events but cannot let those tokens
+attack this turn. This particular omitted outcome cannot win on T4 and therefore
+cannot beat the retained T5 result from the reported decision.
+
+**Disposition:** internal payment modeling is not warranted solely to clear this
+one report. Shadow254 still reports an unsupported extra payment, so the guarded
+payment family remains open. This compares turn-to-win, not resource dominance;
+there is no new provider prune, oracle allowance or ledger edit. The raw report,
+retained actions and scope are in `logs/mana-proto-a/merfolk271-retained.json`.
+
+## Mirrorwing30024004T4: compare the kill, including Heroism
+
+The ordering report proposes GoldRush -> GoldRush -> Mystic where ordinary
+application of a Mystic-first line drops a GoldRush. Frontline Heroism is already
+on this board; its copies and haste Soldiers make a blanket claim that spending
+these spells is wasteful invalid. The exact ordinary replay274, all redesign
+flags off and the shipped profile, nevertheless wins T4. From the reported
+GameTrail29, Hierarch39, Mountain47, Heroism25 and Soldier1000 board it casts
+Mystic5, GoldRush33, GoldRush34 and Fists9, draws Anger1 and GameTrail30, plays
+the land and deals21combatdamage from18life. This retained complete line uses the
+existing targeted-spell/copy machinery; no new payment-order fallback is needed
+solely to remove the report.
+
+**Disposition:** the alternate order cannot improve turn-to-win from this T4
+winning decision. This is not resource dominance and does not close the18other
+Mirrorwing enumeration reports. No provider prune, oracle waiver or ledger edit.
+Raw reports and retained actions: `logs/mana-proto-a/mirror274-retained.json`.
+
 ## Reporting rule
 
 Keep payment repair, intentional exclusion, unsupported model and capped diagnostic
