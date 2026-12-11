@@ -270,6 +270,42 @@ TEST_CASE("resource solver: added ideal order survives breakpoint ranks and reco
     CHECK(TurnSolver::MidTurnStateKeyOf(whole) == TurnSolver::MidTurnStateKeyOf(resumed));
 }
 
+TEST_CASE("mana tail policy: direct horizon Solve uses native collection and actual D0 retains augment")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+    heurarm::t_arm[heurarm::MANA_NATIVE_TAIL] = 1;
+    struct Probe : AccomplishedAlchemistProvider
+    {
+        mutable std::vector<bool> augmented;
+        bool RestrictsCollectedActions() const override { return true; }
+        bool CollectedActionAllowed(const GameState&, const Action&, bool) const override
+        { augmented.push_back(manasolve::play::AugmentGenerationOn()); return true; }
+    } provider;
+    GameState state = Board({ "Forest" }, { "Sol Ring" });
+    state.m_provider = &provider;
+    auto expect_collection = [&](bool augmented)
+    {
+        REQUIRE_FALSE(provider.augmented.empty());
+        CHECK(std::all_of(provider.augmented.begin(), provider.augmented.end(),
+                          [&](bool observed) { return observed == augmented; }));
+        provider.augmented.clear();
+        CHECK(manasolve::play::AugmentGenerationOn()); // generation context restored at return
+    };
+    (void)TurnSolver::Solve(state, true, TurnSolver::GreedyPermit(TurnSolver::GreedySite::HorizonLeaf, 0));
+    expect_collection(false);
+    {
+        const TurnSolver::GreedyPermit actual(TurnSolver::GreedySite::D0Runner, 0);
+        (void)TurnSolver::Solve(state, true, actual);
+        expect_collection(true);
+        // An actual D0 turn may itself ask a depth-zero helper; it is still the actual decision.
+        (void)TurnSolver::Solve(state, true, TurnSolver::GreedyPermit(TurnSolver::GreedySite::HorizonLeaf, 0));
+        expect_collection(true);
+    }
+}
+
 TEST_CASE("Alchemist fuel policy: actual collection holds early life and keeps untap-ready fuel")
 {
     EnsureCards();

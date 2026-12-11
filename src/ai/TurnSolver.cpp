@@ -67993,6 +67993,11 @@ inline Dumper g_dumper;
 }
 TurnSolver::Plan TurnSolver::Solve(const GameState& state, bool is_pre_combat, const GreedyPermit& permit)
 {
+    // A direct HorizonLeaf call can sit outside SimulateToEnd's rollout scope. Apply the
+    // provider's native forecast policy before memo keys are built. An actual D0 permit
+    // keeps augment for its whole extent, including its nested depth-zero helpers.
+    manasolve::play::NativeManaTailScope native_mana(!InD0Runner() && manasolve::play::AugmentOn()
+        && ResolveProvider(state).NativeManaTailPolicy(state));
     routetape::Suspend _rts;   // a solve inside a route link's apply is not the link's own resolution
     // THE TRIPWIRE ran when the caller built `permit` (GreedyPermit's constructor checks both the
     // claimed depth and the innermost search frame -- see greedywindow in TurnSolver.h). There is
