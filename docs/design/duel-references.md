@@ -919,5 +919,24 @@ So the user's per-step feedback on engine-vs-engine duels comes BEFORE recording
   **Identity (play-neutral logging), proved:** the same 105 seed pairs replayed with trace+recorder ON (R), trace OFF
   (N) and on the pre-replay cand11 binary (O): `duels=105 decks=21 differences=0` (per-side outcome, round, life and
   action digests; `build/scratch/duel/replays/set1/ident.txt`).
+* **set2 = the same 105 picks on the NON-CLAIRVOYANT engine (2026-12-11; the viewer's default set).** NC landed on
+  feature/control-mode at `996f4817c` (USER 2026-12-10: duels are non-clairvoyant about a side's own library; the
+  batch default, `"nc": "on"` written into set2's manifest for the record). USER, verbatim: *"My hope is that the
+  non-clairvoyant 1v1 play will be much closer to human play and hence be easier to evaluate."* Binary =
+  `build/scratch/duel/nc/binland/mtg` (built from 996f4817c, sha256 in that directory; it carries the replay recorder
+  and roottrace, both landed); the manifest is set1's with `"nc": "on"`, so the seed pairs (rng 20261210) are identical
+  and only the engine differs. One pooled batch under BOX.lock, 24 threads, 04:10-04:40 UTC. 105/105 replays written
+  and indexed (`build/scratch/duel/replays/set2/`), `duel_replay_check.py` 105/105 consistent. The viewer now has a
+  SET picker (label, size, EE W-L); set2 opens first (`--order 0`), set1 stays available as "set1: clairvoyant (cand11
+  fb4e7cf17)". The two sets replay the same seed pairs as DIFFERENT games, so set2's replays have their own feedback
+  keys (`set2__<job>_gi<n>`; set1 keeps its original keys).
+  EE W-L of 5 per opponent, **set1 (clairvoyant) -> set2 (NC)**: 1 Drop Burn 0-5 -> 0-5, Anti-Lifegain 3-2 -> 2-3,
+  Boars 3-2 -> 2-3, Burn 3-2 -> 2-3, Creature Giving 4-1 -> 3-2, Critter Lifegain 4-1 -> 1-4, Dragons 5-0 -> 3-2,
+  Galadriel 1-4 -> 1-4, Giants 4-1 -> 4-1, Hydras 4-1 -> 2-3, Landfall 3-2 -> 3-1 + 1 draw (e165_g08 reached the
+  15-round limit at 13-10 life), Landfall Elementals 1-4 -> 3-2, Merfolk 4-1 -> 3-2, Merfolk Turns 2-3 -> 2-3, Mill
+  1-4 -> 2-3, Modern RW Burn 0-5 -> 0-5, Prevent Damage 3-2 -> 3-2, Snow 4-1 -> 4-1, Spirits 2-3 -> 1-4, Stompy
+  Surprise 1-4 -> 0-5, Unpredictable Cyclone 4-1 -> 4-1. **Total 56-49 -> 45-59 (+1 draw).** A viewing sample (5 per
+  deck), not a measurement: the NC A/B (docs/design/duel-nc.md) is where EE's NC cost is measured; the drop here is in
+  line with NC removing EE's knowledge of its own draws.
 * **Checks.** `test/duel_replay_check.py <trace dir>` (per-side action streams reproduced exactly, mulligans, card
   conservation, card moves, life deltas, turn order) and `--syntax` (page + server module).
