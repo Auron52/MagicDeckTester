@@ -1,0 +1,101 @@
+{
+  "reviewed_at_utc": "2026-12-11T19:44:14.763826+00:00",
+  "reviewer": "/root/final_receipt_review_v2",
+  "backup_and_integrator": "/root",
+  "verdict": "VALID METHOD, recommended conditional single successor; implementation/runtime not reviewed or launched",
+  "transition_performed": false,
+  "engine_or_build_execution": false,
+  "source_tree": "c9341c5972c6b74a4d669363dd4b2d8360b70bdf",
+  "method_blockers": [],
+  "observation": {
+    "audit_queue_pid": 2613451,
+    "audit_queue_state": "WAITING_COMPLETE_STUDY",
+    "audit_pid_absent": true,
+    "audit_frozen_inputs_absent": true,
+    "candidate_state": "WAITING_FINAL_PGO_AND_CONTROLS",
+    "final_pgo_state": "WAITING_SMALL_LANE",
+    "full_units_state": "RUNNING",
+    "preparation_hashes_unchanged": 25
+  },
+  "pool": {
+    "single_current_pgo_process": true,
+    "start_dependency": "Actual final827 engine.exit=score.exit=exit=0 and successful final before/after provenance/outcomes validation",
+    "independent_parts": [
+      "Exact complete Hinata searched-slower paired d8/b0/noabandon submanifest/index, retaining every arm flag",
+      "Current-source4x/16x classifiers for every complete searched-slower CG and every other suite searched-slower without a verified exact recovery receipt"
+    ],
+    "preserve_strict_hinata_scope": true,
+    "outer_exact_union_no_arbitrary_extras": true,
+    "same_seed_inflight": 1,
+    "all_inputs_known_after_final0": true
+  },
+  "classifier_contract": [
+    "Compare actual exact physicalGT records with final current wins, horizon-penalized scores; pin GT commit/files/manifest provenance",
+    "Record missing current or old IDs explicitly; never invent loss from omission",
+    "Preserve exact final job fields, card/profile/model inputs, numbering/setup/flags and depth-key presence; change onlyname,games1,seed/index,finitebudget multiplier",
+    "Physical seed = original.seed + gi - original.game_index; game_index=gi",
+    "Preserve profile-owned depth and escalation for jobs omittingdepth; retain shallow-depth ignore_play_profile and2HG30life/2heads",
+    "Budget0x4/16 is unchanged capped work: reuse exact completed production result; two logicalslots canmaponephysicalresult; absent remains unresolved. A complete slower unbudgeted result already calls for informative deep diagnosis",
+    "Separate canonicalHinataON and default_joint0 scenario maps; no silent default selection",
+    "Exact required-case ledger maps every searched slower to execution slots or specific valid reuse; no sampling"
+  ],
+  "reuse_contract": [
+    "Final current ten retainedHinata d8jobs may cover13globalcanonical cases only on exactcurrent physicalsetup/inputs/effectiveflags and actual result recoveringcommittedoldscore; dedup multiple obligations by proved one-game configuration",
+    "Do not let aJOINT1 retained result coverJOINT0 or a different prefixfold/tapprune arm",
+    "ALLHinata pairedqualityaudit keeps both exactarms and fullscope; reuse cannot silently remove an arm",
+    "HistoricalStuffy13/Maze2 recoveries require actual complete source/input/environment receipt chain through currentc934 and every stated exclusion; freshnewslowers outside those named cases need new tests",
+    "Oldf66 CG classifiers cannot carry through newDotH source; all12 prior causal cases remain open"
+  ],
+  "memory": {
+    "conditional_oldtail_workers": 3,
+    "conditional_oldtail_rss_guard_gib": 9,
+    "historical_projection_gib": 22.6,
+    "physical_reference_gib": 23.46,
+    "single_hinata_historical_gib": 2.73,
+    "three_game_historical_projection_gib": 8.19,
+    "hard_memory_bound_claim": false,
+    "requirements": [
+      "Freshnproc/memory/mainRSS+HWM/unit-subtreeRSS and reserve checks beforefreeze and immediatelybeforeengine",
+      "Verify only documented oldtail remains and actual old PID/startticks/exe; preserveoldheavy.lock",
+      "Take coin-final-stage.lock beforeadmission; no candidate/successor or duplicate legacy audit overlap; sole rootowner",
+      "Reserve4GiB ifunitlaneunfinished and3GiBhost; forbid extra bigwork; monitor actualmemory+OOMguard+heartbeat",
+      "2.73GiB singleHinata observation doesnotbound unseenHinata/CG/classifier peaks or allocator/cache/thread costs;9GiBguard sampling isnot reservation",
+      "Use4workers16GiB originalplan onlyafter both oldtail/unitgone or a separately justified fresh memoryplan; no automatic4/16 while oldtailpersists"
+    ]
+  },
+  "dependent_followup": [
+    "After actual classifiers, currentd8/b0 noabandon for genuinely persistent/unresolved cases; complete b0slowers can be recognized before firstsuccessor",
+    "Ifstillworse, actualold25cPGO counterfactual for exactCG baseline whose finiteoldturn/digest isreproduced; comparebothunlimitedarms and readlegal lines",
+    "Use correctGTbaselinebinary/inputs for otherdecks; arbitrary25c isnot universalbaseline",
+    "Bothhigherbudget recovery and pairedunlimited evidence concern reachability, not finitequality/default/GTadoption",
+    "CGlegalreconstructions andtimingcost attributions remain casebycase; no blanketDotHwaiver"
+  ],
+  "freeze_and_result_contract": [
+    "Outer scripts/manifests/indexes/GT/evidence/reuse map/source/runtime/binaries frozenbeforeafter; actualendpointenvcapture",
+    "Exact disjoint union of strictHinata manifest and classifier manifest; no unexpected jobs/omissions/duplicates",
+    "Actualouterengine exit0, exact summary set, strictwins ID/turn/digest/count/FNV/average/work validation; explicit missing/abandoned diagnostics",
+    "Enclosing actual global signatureMISMATCH0 and detectorconditions must supportHinata strict gate; never fabricate scopedcounter totals or filteredclean logs",
+    "Ifcombined diagnostics prevent unambiguousHinata attribution, leave gateunresolved or apply stricterglobalzero; never silently allow arbitraryextras/inheritedFD in originalHinata scorer",
+    "Project byte-identical outputs with explicitprovenance to strictHinata audit or usepinned unchanged scope/expected/scoring functions under outerproof; retain original noextrascheck"
+  ],
+  "transition_contract": [
+    "Rootalone mayconstruct a separate reviewedzero-admission transition while final0isstillpending",
+    "Record queuePID/startticks/argv and absenceofchildengine/pid/frozenstage; make legacyaudit incapableoflaterlaunch before enablingnewqueue",
+    "Preserve originalfrozen scripts/receipts and label superseded pendingqueue honestly; do notfabricate run.exit/score.exit0",
+    "No runningengine cancellation, no final827 modification, and finalstage lock+soleowner must exclude doublelaunch",
+    "Concretebuilder/checker/admission/queue requires review beforelaunch"
+  ],
+  "sha256": {
+    "test/classify_turn_later.sh": "314dbaf24d5f43bbea80bf02b3d9195df8d7fc48a939f5688075280a46b48395",
+    ".claude/skills/regression-testing.md": "a91086776156f21c3040b4d9daa6be00e9af2910fd76f2cb12a144c7e1e4c4a0",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2-audit/audit.py": "46bf5f4a00faacaad34e745519ccecd86be919429e79c0308193a4c24f2bd287",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2-audit/queue.py": "8acc09f648763a3b0b5f6c939e9895b57b460593b4b4c476ea2560ad95f50119",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2-audit/run.sh": "00ffcca2662a202e2f9320203b10d0f02b3390c8dac4a942be6a3ad421ad93b0",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/manifest.json": "5d7647e68b25733a40b0a9948e77eafc5086e1cf9141d22cb25445355d26030a",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/retained-index.json": "fb39fcb179e98691dfaa657814124537a56948ac28dd47cb08fbcddd67c8a979",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/scope.json": "34e9efa127ce1c774e063a41d7f8a1468e81233d7ad3221cc2d3e1e4cb414f9a",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/cg-causal-review/review.md": "9ac9d8967785680a5d8f5a08292de5bf92f6520fdaeb0e1655b77d194c6cfd1d",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/orchard-shared-source-intake-24a50160/receipt.json": "8c683732b95fc0b00c15e4ce29c1f19eb5d97e352fe7d2d8223b534eb36ecf1a",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/doth-nondoth-carry-review/review.md": "2983813f6ee27b816412e6b9c379838d79062864e39092884d9f9d7da509a9c3"
+  }
+}

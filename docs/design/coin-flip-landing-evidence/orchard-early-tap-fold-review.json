@@ -1,0 +1,106 @@
+{
+  "reviewed_at_utc": "2026-12-11T20:01:27.182799+00:00",
+  "reviewer": "/root/final_receipt_review_v2",
+  "backup_and_integrator": "/root",
+  "status": "Concrete improvement design; no implementation or runtime approval",
+  "source_tree": "c9341c5972c6b74a4d669363dd4b2d8360b70bdf",
+  "engine_or_build_execution": false,
+  "source_or_script_edits": false,
+  "user_scope": [
+    "No cap increase or cost acceptance",
+    "Only Hinata main2",
+    "Only while actual Hinata live, including after resolution midphase",
+    "Usually U/R; W when Hinata must be cast/recast",
+    "Defer rare color-critical tap if nextbreakpoint requirements cannot safely be funded",
+    "Retain actual selected colored mana untilspent orstep/phaseboundary",
+    "Untaps should rearm legal tap opportunity without searching useless orders"
+  ],
+  "recommendation": [
+    "Provider-owned actualHinata/main2 gate; leave preHinata ordinary payer unchanged",
+    "Use one deterministic physical-source order for certified plain Orchard segment; remove factorialsource-order DFS",
+    "Reuse existing PreTap/sourceID/color fields as committed witness; no newwild actualpool/no newGameState reservoir",
+    "Select literal U/R (and W whenrequired) using jointpayer knownsegment; drain first and preserve exact residual",
+    "At unseenbreakpoint keep unused colorcriticalOrchard untapped unless suffixfunding dominance proven; ifearlySpirit isessential andrealcolorambiguity remains, retain only compact concretecolor alternatives, notsourceorderpermutations",
+    "Firstsmall implementation maydefer ambiguousoptional taps peruserinstruction; itmust notclaim alllegalearlytap routes equivalent or waiveactualquality measurements",
+    "Run preparation afteractualHinata resolves andafternewOrchardentry/realuntap withinmain2, oncepersnapshot event; recheckeligibility/liveHinata",
+    "Executor/lookahead/horizon/d0/main2landeligibility mustshare phaseschedule andpreparation; classificationflagalone isinsufficient"
+  ],
+  "breakpoint_funding": {
+    "known_segment": "jointpayer witnesses all known costs until first reveal; chosencolors fixed before firstcast/reveal",
+    "residual_state": "literal coloredfloating F plus exact untapped source capability set U, actualidentity/restrictions/lifecosts retained",
+    "unknown_suffix": "no blanketmaxUU reservation; multipleU cantrips followed byUU Spasm need cumulativepips",
+    "sound_fast_path": "Only advance taps used by known segment or optional taps with certified preservation of all relevant futurefunding possibilities",
+    "conservative_fallback": "Leave unused uniquelyneeded flexible source untapped until newinformation isknown; earlySpirit-required ambiguity needs realconcretecolorchoice",
+    "forbidden": "Chooseonewitness forvisibleprefix then convert/recolor unusedmana to satisfy newlydrawncard",
+    "optional_certificate": "For narrow plainunit sources, compare residual color-demand feasibility over safe suffix envelope using existing payer/matching; all relevant color subsets, cumulativecosts, generic need, restrictions; ifcannotprove cheaply defer"
+  },
+  "untap_contract": [
+    "Duringmain2 pre-untap tap only whenlegal/needed andliteralcolorwitness known; runthroughactual sharedmechanic",
+    "Spasm targets aredeclared beforecost-triggerSpirits; paymentSpirits cannot addtargets to thatsamecast",
+    "Afteractualuntap eachnewtap isnewactivation withnewliteralcolor andoneSpirit; oldfloat remains samephase",
+    "No tapping inside naturaluntapstep; no carrying lostendstepmana to upkeep; DotH begins-upkeep snapshotnotrepairedbylaterupkeeptap",
+    "Failed speculative Spasm restores taps/float/deferredSpiritqueue; committed independent entrytap remainsreal iflatercastfails",
+    "Do not create auto-retap loop from helperreentry; sourceeligible snapshotperevent; no new globalonce-per-turnsourceban"
+  ],
+  "counterexamples": [
+    "AllR loses UU RealitySpasm orU cantrip whenotherlands cannotcoverblue",
+    "VisibleSoulfire paidfromMountains; optionalOrchardredfloat cannot becomeU afterSoulfire revealsPreordain; keepbluepotential ordefertap",
+    "TwoU cantrips thenUU Spasm disproves reserveonlytwoBlue rule",
+    "LiveHinata mayleave viaown targetedpayoff; newlyfoundreplacementrequiresW, so liveHinata doesnotproveW eternallyirrelevant",
+    "Orchardplayedafterentry oruntappedbySpasm needsfreshlegalactivation; ETBtapped ordisabled source mustnotspawnfreeSpirit",
+    "Spiritfrompayment cannotbe Soulfiretargetofsamecast; pre-castSpirit can",
+    "Generic earlytapmovingPriest/Wurm/DotH boundaries changesrealoutcomes; do notgeneralizeHinata proof",
+    "R/U aggregatecolorstates differ; same totalmana doesnotlicensecachemerge"
+  ],
+  "suggested_focused_tests": [
+    "Hinata main2-only schedule:0 main1solves; rootlookahead/horizon/d0 share timing; existingHinata attacks beforeCrackle;initialhandlandnotcondemnedbyunusedmain1stamp",
+    "NoHinata:ordinary flexiblepayment/noearlytap;afterHinataresolves activatepreparation; ifsheleaves disable",
+    "Knownsegment UR/RRR/UU payments produceexactliteralcolors, source tapbits andSpirits;noactualwildnewunits",
+    "Breakpoint rareblue: prefixfundedwithoutOrchard, revealUspell/UUspasm; deferralretainsbluefunding; committedR cannotrecolor",
+    "Cumulative U/U/UU chain; redscarcity mirror; replacementHinata W afterselftargeted removal",
+    "Sourceorder/color equivalence oracle onsmallplainOrchardboards:coverallconcrete results/targetsets; nofactorialorders;distinct residualcolors kept",
+    "NewOrchard/drop/bounce/reenter, fastlandETBtapped, BloodSun/typechange/animated/disabledsource gates",
+    "Spasm pre-tap/payment/untap/retap counts; poolcolorsremain;targetdeclaration precedingpayment;failureundo",
+    "Drawreentry/recursivecollection:eachactualuntap/entry once;noinfiniteautoretap;activephaseboundary clears",
+    "Executor andApplyPlan identicalfloat/physicalIDs/targets aftereverysegment;keys distinguishUfromR/reservationstate",
+    "Cost acceptance:no capchanges;measureordinarycollector invocations/prefixstates/plans/work/peakallocation vs frozenbaseline;do notsubstitutegreaterbudget orpriceacceptance"
+  ],
+  "anchors": {
+    "prefix_order_color_walk": "src/ai/TurnSolver.cpp:69653",
+    "prefix_state_fold": "src/ai/TurnSolver.cpp:69663",
+    "tail_recollection_per_prefix": "src/ai/TurnSolver.cpp:103001",
+    "explicit_color_tap_application": "src/ai/TurnSolver.cpp:75353",
+    "current_hinata_R_only_candidate": "src/ai/DecisionProviders.cpp:7087",
+    "phase_classifier_default_off": "src/ai/DecisionProviders.cpp:18769",
+    "phase_classifier_searched_only": "src/ai/TurnSolver.cpp:42380",
+    "autonomous_main1_schedule": "src/ai/AIEngine.cpp:4152",
+    "phase_entry_boundary": "src/core/GameEngine.cpp:1084",
+    "literal_shared_tap": "src/ai/ManaPayment.cpp:654",
+    "legacy_replay_wild_tap": "src/core/SpellEffects.h:40381",
+    "legacy_wild_hold": "src/core/GameLogger.h:1723",
+    "spasm_tap_ahead": "src/core/SpellEffects.h:40431",
+    "spasm_transaction_undo": "src/core/SpellEffects.h:40491",
+    "pool_boundary": "src/core/SpellEffects.h:34907",
+    "floating_color_cache_key": "src/ai/TurnSolver.cpp:121728",
+    "existing_orchard_pipeline_tests": "test/unit/test_rfx_pipeline.cpp:3363"
+  },
+  "rules_url": "https://media.wizards.com/2026/downloads/MagicCompRules%2020261106.txt",
+  "rules": [
+    "106.4",
+    "500.5",
+    "601.2c",
+    "605.1b",
+    "605.3a",
+    "502.4"
+  ],
+  "sha256": {
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-doth-final/src/ai/AIEngine.cpp": "afc8133be7dd46139453adc9064ba08f607298d0aa9ad63cc35b8d11b8100be1",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-doth-final/src/ai/DecisionProviders.cpp": "cf76eb4a78a9c094a54c73a83a1a6657cd3d23966f532720a0dd1a71ba59884f",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-doth-final/src/ai/ManaPayment.cpp": "a1abe4b7d44fe2f106491b16442769b5570e349ddd4a00e434411d911b5157d6",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-doth-final/src/ai/TurnSolver.cpp": "6de8c81c21dd541ecc0b51d4c79915133c9a5016c09b162accf3fe89f7b7bf1c",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-doth-final/src/core/GameEngine.cpp": "41413d709657d972029830767713d38d334b9eb0ba0d3a6ef0c32dad0e5b8431",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-doth-final/src/core/GameLogger.h": "620dfe1c21883d6b99a1e1b1bd2f3c649eb58d67f9d3b4abc403e83fc0b4cde3",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-doth-final/src/core/SpellEffects.h": "f5c6ae2b629298096824fc925d0299a3157353bcaaa69b5509c1dd2a1d18e6cc",
+    "/workspaces/MagicDeckTester/.claude/worktrees/coin-doth-final/test/unit/test_rfx_pipeline.cpp": "ea4f36782e757966a3d31db9ba0f7da9d63a61141318ac4129c39911a59d5ffb"
+  }
+}
