@@ -1,5 +1,14 @@
 # Coin Flip analysis ledger
 
+## Admission checkpoint — 2026-12-11 13:31 UTC
+
+The engine is not landed yet. User wants proper shared landing before PRIMARY viewer testing; Coin mulligan/value-leaf artifacts remain excluded. Source3297fa305 includes clean Soulfire fallback continuation4f669dc17, exact prefix fold defaultON689919516 and measured Stuffy bank valuation defaultON3297fa305. Fresh Soulfire production scenario recovers WIN4 from oldWIN5; old legacyWIN4 and all6 exact development replays pass. Regression target289cases/2,712,001assertions and18,262 signatures0mismatch pass on the fix source. Stuffy heldout9,635 improves409 summed turns, training2,610 improves98; main play-depth1,205 worsens5 turns, disclosed. ALL29 searched slower pairs genuinely recover atd8/b0, no unlimited arm loss, strict58physical outcomes/provenancePASS.
+
+Hinata canonical work is now attributed to legal Orchard last-priority timing: same frozen PGO/case/physical WIN5 at1,779,703units OFF versus2,407,752 ON. Other checked canonical case needs2,620,116/2,620,312units. Three motivated provider ordering/own-target probes failed to reduce that cost and are removed, not adopted. A scoped Hinata-only3M backstop exception was asked asynchronously; approval PENDING, production2M guard unchanged. Other quality/cost gates remain required.
+
+Fresh source-matched regression/PGO and complete joint-only Hinata quality revalidation is ACTIVE at PRIMARY hinata-quality-v6, session76630/completion1254, source treede91498a8486ac0f9477a6ca6ae26e0e4d2dec9e, frozen.52jobs/25,732games/12,866pairs; fresh heldout+1M; explicit no-ceiling canonical QUALITY scope16games in both arms, separate from unchanged required production guard. This cannot fill old v5 guard omissions or justify GT. Every searched slower needs genuine d8/b0 audit after fullscore. No joint adoption, final GT, shared landing or viewer server yet. See coin-flip-codex-handoff.md for exact commands, PIDs, timers and remaining gates.
+
+
 ## Input and state
 
 - Deck: `decks/Coin Flip/Coin Flip.cod` (60 cards, no sideboard).
