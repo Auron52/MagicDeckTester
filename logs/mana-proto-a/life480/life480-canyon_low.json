@@ -1,0 +1,35 @@
+{
+  "deck": "decks/Modern RW Burn/Modern RW Burn.cod",
+  "turn": 3,
+  "on_the_play": true,
+  "active_life": 2,
+  "opponent_life": 20,
+  "resume_at": "main1",
+  "battlefield": [
+    {
+      "name": "Sunbaked Canyon"
+    },
+    {
+      "name": "Sunbaked Canyon"
+    },
+    {
+      "name": "Sunbaked Canyon"
+    }
+  ],
+  "hand": [
+    "Staff of Domination"
+  ],
+  "library_filler": "Mountain",
+  "library_size": 12,
+  "max_turns": 3,
+  "depth": 0,
+  "budget_ms": 0,
+  "validate_line": "cast=Staff of Domination",
+  "expect_verdict": "accept",
+  "env": {
+    "MTG_MANA_SHADOW": "resource",
+    "MTG_MANA_SHADOW_SAMPLE": "1",
+    "MTG_MANA_SHADOW_CERT": "1",
+    "MTG_MANA_SOLVER_AUGMENT": "0"
+  }
+}

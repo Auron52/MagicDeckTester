@@ -205,14 +205,17 @@ legal choice. A sampled exclusion is not a general dominance theorem.
 | Conditional internal payments | conservative fused-Clue handling, exact bill labels; Merfolk shadow254 preserves a failing whole certificate with an extra internal payment | explicitly pinned Mihail/Visionary guard events can use the existing extra-bill stream, but ordinal/source lifetime, zero-base bills, token growth and memo dependencies need proof; changing the old-plan hook alone is insufficient |
 | Unknown/revealed cards | a whole draw plan may prove only when its complete apply is covered | new decisions need new segments on their actual resulting boards; no prefix presented as a whole-plan certificate |
 | Declared hand cycling | canonical ability bill, unstaged hand-copy binding, prefix Fluctuator reduction; zero/nonzero strict+SAFE proofs | life cycling, seed reserve splits, sacrifice-draw and multiple/unknown continuation seeds remain unsupported |
-| Other resources and fixed costs per tap | energy is shared; pain is currently represented mainly as an objective | establish low-life multi-source fixtures; per-unit objective costs alone do not establish a legal shared budget for fixed activation fees |
+| Other resources and fixed costs per tap | energy is shared; pain is currently represented mainly as an objective; six authored-board audits now establish the life boundary | three Canyons at two life get a Payable verdict but refused certificate; two Tombs at three life get Payable but die. Funded and prior-life-gain controls pass. Exact activation fees and prefix life budgets remain unimplemented; the painless-alternative case also exposes an extra internal payment |
 | Reaching the gate | narrow haste admission; resource-summary walk widening recovers the recorded AA subset; Cyclone T2's purported extra-land gap resolves through actual oracle land-entry provenance | i48 bypasses the current-supply selection index only on an actual ready scaled-source board; other early filters and the separate Solve rollout ceiling remain; preserve decided no-land versus undecided contracts; no broad projection justified by Cyclone or Nykthos witnesses |
 | Paying an old accepted plan | preserve complete ordinary payments; marked A-added repairs prove ordinary recording and committed applies; complete node-capable calls use the canonical hosted-site guard; live casts serve certified tap-ahead and query only the remaining plan after a successful land drop | node capture/resume and post-combat tails stay outside this path; an unmarked old-admitted plan can still drop and needs recovery from its original board |
 | Selecting order | one general ideal plus user-approved A–E constraints, only on A-added plans | C/E plus preserved-tap priority port; prefix and complete fixed-assignment proofs select at most one stronger-first candidate; B reviewed witness intentionally excluded; arbitrary order recovery remains outside scope |
 
-The life/activation-fee row is a code/design audit lead, not a demonstrated failing case. A candidate
-fixture is two two-mana damaging sources at low life and a bill requiring both; compare the model's
-verdict with the engine's complete result before implementing a constraint or reporting a defect.
+The life/activation-fee row now has concrete engine counterexamples (report §70,
+`life480.json`), rather than only a code audit lead. A fixed activation fee must
+be charged once per physical tap even when only part of its mana is spent.
+Earlier life gains must remain available to later taps. These observations do
+not establish an implemented constraint, authorize new live search, or waive
+the separate internal-payment boundary.
 
 ## Implementation sequence
 

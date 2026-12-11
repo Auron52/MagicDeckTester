@@ -1,3 +1,43 @@
+# Current goal turn: concrete life-budget gap; fresh Bruna loss queued for diagnosis
+
+- Previous turn was PROGRESS: PGO473/parity477/census475 completed and new142k
+  whole476 launched; a02c5006b metadata pushed. Current source stilli73/5ffacb55.
+- Whole476 cell4243 verifiedLIVE, owns2592; use functions.wait4243 only, not
+  write_stdin2592. EDF424 cell4088 verifiedLIVE owns55185. Do not cancel/restart.
+- Life480 runner50101 OWNexit0 all6 scenarios on frozenReleasei73, shadow=resource,
+  sample1/certON. ThreeCanyons life2: A Payable, engine0, certtaprefused. Life4
+  controlpasses. Tombs life3: A Payable, engine1, certDied(-1). Life5 passes.
+  Nourish-first fromlife2 passes complete engine/cert. PainlessMountain alternative
+  enginepays but certScriptShort extra{1}: separate unresolvedinternalpayment.
+  Data life480.json/scenarios/report70/coverage row. NO C++ edits or newlive search.
+  Setup479 exit1 expectedviewerillegal butgotadmit; final480checksactualpayment.
+  Secondary481 generation accidentallyreadresultJSONlist, only4ran; NOT6complete.
+- Full-life modeling requires fixedfee per physicaltap + prefixlifegains, not
+  per-usedunit objective or blindlowlife exclusion. If addingresourcechoices,
+  prototype/review/instrument them before live adoption; no neworderDFS/caps.
+  Resource memo must include currentlife when feasibility readsit.
+- Fresh whole476 partial482:29finishedjobs,14complete mainpairs ONLY. Bruna
+  1060587 has oldT5/nativeT6; twootherBrunaearlier. Elves25earlier. These are
+  discovery observations, NOT full69quality or finalCPU. No new source tuning.
+- Bruna484 owner88619 LIVE QUEUED on2smallslots/cap8 (memory admission waits
+  for18GB available). Fourgames: normalold/native then d8b0old/native, frozen
+  i73PGO, normal flags fromwhole476. s8/bruna484.{json,out,err}, winsdirectory.
+  Input correction: added ignore_play_profile=true to deepjobs while launcher
+  stillwaitingmemory/beforeanyplaybanner; original as-queued manifest retained.
+  Mustverify all4 actual [play] settings + exit beforeaccepting evidence.
+  Goal stayACTIVE. Needwatchowner88619 iflong; do not inferstoppedfromqueue.
+- Reference483 owner97176 LIVE, s8/references483.log; collectOWNexit beforefinal.
+  Previous478 OWNexit0/all145SAFE. No reference modifications bythiswork.
+- NEXT: implement the demonstrated life/activation constraint with whole-proof
+  controls; analyze fresh Bruna normal/deep pair when admitted; keep whole476
+  alive and run prepared quality476.py onlyafter DONErc0/all142complete.
+  Retain all older normalfailures, EDFslow diagnostic and heavycoverage gaps.
+
+- Final checkpoint: metadata commit a02c5006b PUSHED (7649 OWNexit0),
+  HEAD:src remains5ffacb55. Reference478 owner8412 OWNexit0; scan complete SAFE.
+  Whole476 completion cell4243 verifiedLIVE; EDF424 cell4088 remains its owner.
+  Prepared quality476.py is compiled but UNRUN; whole data still in progress.
+
 # Current session: PGO/parity/census complete; fresh whole476 LIVE
 
 - Source remains published6c764892514525010479225539dd647c151df87c,

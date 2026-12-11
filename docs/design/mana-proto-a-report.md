@@ -4816,3 +4816,51 @@ This run is **in progress**. It has no current whole-population quality or CPU
 conclusion. Earlier normal-settings failures, incomplete coverage and the EDF
 deep diagnostic remain open. No defaults, ground truth, ledger or adoption
 change follows from these checks.
+
+## 70. The shared life-budget boundary has concrete counterexamples
+
+Authored-board audit480 uses frozen i73 Release with the resource shadow,
+sample interval 1 and certificate checking enabled. Its one-slot / 2 GB runner
+exits 0 on all six scenarios. The three-mana spell is Staff of Domination;
+the resource model returns Payable in all six cases.
+
+| Sources and starting life | ordinary engine payment | A's whole certificate |
+|---|---|---|
+| Three Sunbaked Canyons, life 2 | refuses | tap refused: life cost cannot be paid |
+| Three Sunbaked Canyons, life 4 | pays | passes |
+| Three Canyons + Mountain, life 3 | pays | script short: an additional `{1}` payment |
+| Two Forests + three Canyons, life 2; Nourish then Staff | pays the whole line | passes |
+| Two Ancient Tombs, life 3 | pays | dies at −1 life |
+| Two Ancient Tombs, life 5 | pays | passes |
+
+This proves the open resource-model defect: objective prices on painful mana
+do not enforce a shared life budget. It also distinguishes a life cost that
+cannot be paid from an executable damaging payment that fails the complete
+certificate's survival requirement. The ordinary gate can admit a line whose
+subsequent payment fails; its admission alone is not proof of execution.
+
+The positive controls constrain a repair. A blanket low-life source exclusion
+would lose the completing Nourish-first line. Two Tomb activations deal four
+damage while supplying four mana, of which Staff needs three; a fixed fee
+cannot be charged solely by the number of flow units spent. Existing per-unit
+life objective values therefore cannot simply become a feasibility bound.
+Any feasibility dependency on current life also needs that value in the
+resource memo key, in addition to the existing life-gained counter.
+
+The painless-alternative control is separately unresolved. The ordinary engine
+completes it, but A's witness encounters an extra internal `{1}` payment. It is
+not counted as a passing life-budget repair or evidence for a general waiver.
+The initial setup479 expected an illegal viewer verdict and exited 1 because
+the viewer admitted the line; the payment and certificate observations still
+exposed the defect. Final480 deliberately asserts admission and inspects the
+actual engine-payment/certificate results instead. A secondary Worn Powerstone
+probe481 retained the same failure shapes in its four completed cases; its
+input-generation error is not a six-case completion claim.
+
+`logs/mana-proto-a/life480.json` retains all observations and exact scenario
+inputs, with standalone scenarios under `life480/`. No C++ source, strategic
+prune, new live choice search, default or ledger changes follow from this audit.
+The next implementation must represent activation fees and ordered life
+availability, preserve the funded/prior-gain controls and complete both SAFE
+contexts. This is a newly demonstrated open boundary, not additional recovered
+mana coverage.

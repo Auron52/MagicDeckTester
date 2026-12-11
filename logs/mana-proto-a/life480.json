@@ -1,0 +1,1505 @@
+{
+  "source": "6c764892514525010479225539dd647c151df87c",
+  "source_tree": "5ffacb55b2185403441259f1170ec94eb0938c96",
+  "binary": "s8/mtg-i73",
+  "binary_sha256": "71d3fd40644ba306f99c82ef476239583853db48402bf89e15f6a881fb77c5b2",
+  "runner_own_exit": 0,
+  "small_lane_slots": 1,
+  "rss_cap_gb": 2,
+  "scope": "Six authored-board audits, shadow sample1 and engine certificate checks; no live-source fix or new search. All validator admissions are accept; actual engine payment and certificate verdicts distinguish the low-life failures.",
+  "cases": [
+    {
+      "name": "life480-canyon_free_alternative",
+      "exit": 0,
+      "stdout": [
+        "scenario: validate_line verdict=accept variants=1",
+        "scenario:   variant 0 cast: Staff of Domination",
+        "scenario:   matched_summary cast: Staff of Domination",
+        "scenario: PASS (line accept)"
+      ],
+      "observations": [
+        {
+          "site": "gate",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "script-short",
+          "cert_why": "a payment of {1} past the script's end"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "script-short",
+          "cert_why": "a payment of {1} past the script's end"
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "tfcs",
+          "engine": 0,
+          "steps": "",
+          "v": "unpayable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "script-short",
+          "cert_why": "a payment of {1} past the script's end"
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "tfcs",
+          "engine": 0,
+          "steps": "",
+          "v": "unpayable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "script-short",
+          "cert_why": "a payment of {1} past the script's end"
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "tfcs",
+          "engine": 0,
+          "steps": "",
+          "v": "unpayable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "script-short",
+          "cert_why": "a payment of {1} past the script's end"
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "tfcs",
+          "engine": 0,
+          "steps": "",
+          "v": "unpayable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "script-short",
+          "cert_why": "a payment of {1} past the script's end"
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "tfcs",
+          "engine": 0,
+          "steps": "",
+          "v": "unpayable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "script-short",
+          "cert_why": "a payment of {1} past the script's end"
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "tfcs",
+          "engine": 0,
+          "steps": "",
+          "v": "unpayable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "script-short",
+          "cert_why": "a payment of {1} past the script's end"
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "tfcs",
+          "engine": 0,
+          "steps": "",
+          "v": "unpayable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "script-short",
+          "cert_why": "a payment of {1} past the script's end"
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "consider",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "script-short",
+          "cert_why": "a payment of {1} past the script's end"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "script-short",
+          "cert_why": "a payment of {1} past the script's end"
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "tfcs",
+          "engine": 0,
+          "steps": "",
+          "v": "unpayable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        }
+      ],
+      "scenario": {
+        "deck": "decks/Modern RW Burn/Modern RW Burn.cod",
+        "turn": 3,
+        "on_the_play": true,
+        "active_life": 3,
+        "opponent_life": 20,
+        "resume_at": "main1",
+        "battlefield": [
+          {
+            "name": "Sunbaked Canyon"
+          },
+          {
+            "name": "Sunbaked Canyon"
+          },
+          {
+            "name": "Sunbaked Canyon"
+          },
+          {
+            "name": "Mountain"
+          }
+        ],
+        "hand": [
+          "Staff of Domination"
+        ],
+        "library_filler": "Mountain",
+        "library_size": 12,
+        "max_turns": 3,
+        "depth": 0,
+        "budget_ms": 0,
+        "validate_line": "cast=Staff of Domination",
+        "expect_verdict": "accept",
+        "env": {
+          "MTG_MANA_SHADOW": "resource",
+          "MTG_MANA_SHADOW_SAMPLE": "1",
+          "MTG_MANA_SHADOW_CERT": "1",
+          "MTG_MANA_SOLVER_AUGMENT": "0"
+        }
+      },
+      "representative": {
+        "gate": {
+          "site": "gate",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "script-short",
+          "cert_why": "a payment of {1} past the script's end"
+        },
+        "apco": {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "script-short",
+          "cert_why": "a payment of {1} past the script's end"
+        }
+      }
+    },
+    {
+      "name": "life480-canyon_funded",
+      "exit": 0,
+      "stdout": [
+        "scenario: validate_line verdict=accept variants=1",
+        "scenario:   variant 0 cast: Staff of Domination",
+        "scenario:   matched_summary cast: Staff of Domination",
+        "scenario: PASS (line accept)"
+      ],
+      "observations": [
+        {
+          "site": "gate",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "consider",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        }
+      ],
+      "scenario": {
+        "deck": "decks/Modern RW Burn/Modern RW Burn.cod",
+        "turn": 3,
+        "on_the_play": true,
+        "active_life": 4,
+        "opponent_life": 20,
+        "resume_at": "main1",
+        "battlefield": [
+          {
+            "name": "Sunbaked Canyon"
+          },
+          {
+            "name": "Sunbaked Canyon"
+          },
+          {
+            "name": "Sunbaked Canyon"
+          }
+        ],
+        "hand": [
+          "Staff of Domination"
+        ],
+        "library_filler": "Mountain",
+        "library_size": 12,
+        "max_turns": 3,
+        "depth": 0,
+        "budget_ms": 0,
+        "validate_line": "cast=Staff of Domination",
+        "expect_verdict": "accept",
+        "env": {
+          "MTG_MANA_SHADOW": "resource",
+          "MTG_MANA_SHADOW_SAMPLE": "1",
+          "MTG_MANA_SHADOW_CERT": "1",
+          "MTG_MANA_SOLVER_AUGMENT": "0"
+        }
+      },
+      "representative": {
+        "gate": {
+          "site": "gate",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        "apco": {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        }
+      }
+    },
+    {
+      "name": "life480-canyon_gain_first",
+      "exit": 0,
+      "stdout": [
+        "scenario: validate_line verdict=accept variants=1",
+        "scenario:   variant 0 cast: Nourish, Staff of Domination",
+        "scenario:   matched_summary cast: Nourish, Staff of Domination",
+        "scenario: PASS (line accept)"
+      ],
+      "observations": [
+        {
+          "site": "gate",
+          "engine": 1,
+          "steps": "Nourish",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "gate",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "gate",
+          "engine": 1,
+          "steps": "Nourish|Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Nourish|Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Nourish|Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Nourish|Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Nourish|Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Nourish|Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Nourish|Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Nourish|Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Nourish|Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "consider",
+          "engine": 1,
+          "steps": "Nourish",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "consider",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "consider",
+          "engine": 1,
+          "steps": "Nourish|Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Nourish|Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        }
+      ],
+      "scenario": {
+        "deck": "decks/Modern RW Burn/Modern RW Burn.cod",
+        "turn": 3,
+        "on_the_play": true,
+        "active_life": 2,
+        "opponent_life": 20,
+        "resume_at": "main1",
+        "battlefield": [
+          {
+            "name": "Sunbaked Canyon"
+          },
+          {
+            "name": "Sunbaked Canyon"
+          },
+          {
+            "name": "Sunbaked Canyon"
+          },
+          {
+            "name": "Forest"
+          },
+          {
+            "name": "Forest"
+          }
+        ],
+        "hand": [
+          "Nourish",
+          "Staff of Domination"
+        ],
+        "library_filler": "Mountain",
+        "library_size": 12,
+        "max_turns": 3,
+        "depth": 0,
+        "budget_ms": 0,
+        "validate_line": "cast=Nourish;cast=Staff of Domination",
+        "expect_verdict": "accept",
+        "env": {
+          "MTG_MANA_SHADOW": "resource",
+          "MTG_MANA_SHADOW_SAMPLE": "1",
+          "MTG_MANA_SHADOW_CERT": "1",
+          "MTG_MANA_SOLVER_AUGMENT": "0"
+        }
+      },
+      "representative": {
+        "gate": {
+          "site": "gate",
+          "engine": 1,
+          "steps": "Nourish|Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        "apco": {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Nourish|Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        }
+      }
+    },
+    {
+      "name": "life480-canyon_low",
+      "exit": 0,
+      "stdout": [
+        "scenario: validate_line verdict=accept variants=1",
+        "scenario:   variant 0 cast: Staff of Domination",
+        "scenario:   matched_summary cast: Staff of Domination",
+        "scenario: PASS (line accept)"
+      ],
+      "observations": [
+        {
+          "site": "gate",
+          "engine": 0,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "tap-refused",
+          "cert_why": "'Sunbaked Canyon' cannot be tapped by hand -- you cannot pay its life cost"
+        },
+        {
+          "site": "apco",
+          "engine": 0,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "tap-refused",
+          "cert_why": "'Sunbaked Canyon' cannot be tapped by hand -- you cannot pay its life cost"
+        },
+        {
+          "site": "tfcs",
+          "engine": 0,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 0,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "tap-refused",
+          "cert_why": "'Sunbaked Canyon' cannot be tapped by hand -- you cannot pay its life cost"
+        },
+        {
+          "site": "tfcs",
+          "engine": 0,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 0,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "tap-refused",
+          "cert_why": "'Sunbaked Canyon' cannot be tapped by hand -- you cannot pay its life cost"
+        },
+        {
+          "site": "tfcs",
+          "engine": 0,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 0,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "tap-refused",
+          "cert_why": "'Sunbaked Canyon' cannot be tapped by hand -- you cannot pay its life cost"
+        },
+        {
+          "site": "tfcs",
+          "engine": 0,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 0,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "tap-refused",
+          "cert_why": "'Sunbaked Canyon' cannot be tapped by hand -- you cannot pay its life cost"
+        },
+        {
+          "site": "tfcs",
+          "engine": 0,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 0,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "tap-refused",
+          "cert_why": "'Sunbaked Canyon' cannot be tapped by hand -- you cannot pay its life cost"
+        },
+        {
+          "site": "tfcs",
+          "engine": 0,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 0,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "tap-refused",
+          "cert_why": "'Sunbaked Canyon' cannot be tapped by hand -- you cannot pay its life cost"
+        },
+        {
+          "site": "tfcs",
+          "engine": 0,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 0,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "tap-refused",
+          "cert_why": "'Sunbaked Canyon' cannot be tapped by hand -- you cannot pay its life cost"
+        },
+        {
+          "site": "tfcs",
+          "engine": 0,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "consider",
+          "engine": 0,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "tap-refused",
+          "cert_why": "'Sunbaked Canyon' cannot be tapped by hand -- you cannot pay its life cost"
+        },
+        {
+          "site": "apco",
+          "engine": 0,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "tap-refused",
+          "cert_why": "'Sunbaked Canyon' cannot be tapped by hand -- you cannot pay its life cost"
+        },
+        {
+          "site": "tfcs",
+          "engine": 0,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "consider",
+          "engine": 0,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "tap-refused",
+          "cert_why": "'Sunbaked Canyon' cannot be tapped by hand -- you cannot pay its life cost"
+        },
+        {
+          "site": "apco",
+          "engine": 0,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "tap-refused",
+          "cert_why": "'Sunbaked Canyon' cannot be tapped by hand -- you cannot pay its life cost"
+        },
+        {
+          "site": "tfcs",
+          "engine": 0,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        }
+      ],
+      "scenario": {
+        "deck": "decks/Modern RW Burn/Modern RW Burn.cod",
+        "turn": 3,
+        "on_the_play": true,
+        "active_life": 2,
+        "opponent_life": 20,
+        "resume_at": "main1",
+        "battlefield": [
+          {
+            "name": "Sunbaked Canyon"
+          },
+          {
+            "name": "Sunbaked Canyon"
+          },
+          {
+            "name": "Sunbaked Canyon"
+          }
+        ],
+        "hand": [
+          "Staff of Domination"
+        ],
+        "library_filler": "Mountain",
+        "library_size": 12,
+        "max_turns": 3,
+        "depth": 0,
+        "budget_ms": 0,
+        "validate_line": "cast=Staff of Domination",
+        "expect_verdict": "accept",
+        "env": {
+          "MTG_MANA_SHADOW": "resource",
+          "MTG_MANA_SHADOW_SAMPLE": "1",
+          "MTG_MANA_SHADOW_CERT": "1",
+          "MTG_MANA_SOLVER_AUGMENT": "0"
+        }
+      },
+      "representative": {
+        "gate": {
+          "site": "gate",
+          "engine": 0,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "tap-refused",
+          "cert_why": "'Sunbaked Canyon' cannot be tapped by hand -- you cannot pay its life cost"
+        },
+        "apco": {
+          "site": "apco",
+          "engine": 0,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "tap-refused",
+          "cert_why": "'Sunbaked Canyon' cannot be tapped by hand -- you cannot pay its life cost"
+        }
+      }
+    },
+    {
+      "name": "life480-tomb_funded",
+      "exit": 0,
+      "stdout": [
+        "scenario: validate_line verdict=accept variants=1",
+        "scenario:   variant 0 cast: Staff of Domination",
+        "scenario:   matched_summary cast: Staff of Domination",
+        "scenario: PASS (line accept)"
+      ],
+      "observations": [
+        {
+          "site": "gate",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "consider",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        }
+      ],
+      "scenario": {
+        "deck": "decks/Modern RW Burn/Modern RW Burn.cod",
+        "turn": 3,
+        "on_the_play": true,
+        "active_life": 5,
+        "opponent_life": 20,
+        "resume_at": "main1",
+        "battlefield": [
+          {
+            "name": "Ancient Tomb"
+          },
+          {
+            "name": "Ancient Tomb"
+          }
+        ],
+        "hand": [
+          "Staff of Domination"
+        ],
+        "library_filler": "Mountain",
+        "library_size": 12,
+        "max_turns": 3,
+        "depth": 0,
+        "budget_ms": 0,
+        "validate_line": "cast=Staff of Domination",
+        "expect_verdict": "accept",
+        "env": {
+          "MTG_MANA_SHADOW": "resource",
+          "MTG_MANA_SHADOW_SAMPLE": "1",
+          "MTG_MANA_SHADOW_CERT": "1",
+          "MTG_MANA_SOLVER_AUGMENT": "0"
+        }
+      },
+      "representative": {
+        "gate": {
+          "site": "gate",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        },
+        "apco": {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "pass",
+          "cert_why": ""
+        }
+      }
+    },
+    {
+      "name": "life480-tomb_low",
+      "exit": 0,
+      "stdout": [
+        "scenario: validate_line verdict=accept variants=1",
+        "scenario:   variant 0 cast: Staff of Domination",
+        "scenario:   matched_summary cast: Staff of Domination",
+        "scenario: PASS (line accept)"
+      ],
+      "observations": [
+        {
+          "site": "gate",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "died",
+          "cert_why": "the line leaves the active player at -1 life"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "died",
+          "cert_why": "the line leaves the active player at -1 life"
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "died",
+          "cert_why": "the line leaves the active player at -1 life"
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "died",
+          "cert_why": "the line leaves the active player at -1 life"
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "died",
+          "cert_why": "the line leaves the active player at -1 life"
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "died",
+          "cert_why": "the line leaves the active player at -1 life"
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "died",
+          "cert_why": "the line leaves the active player at -1 life"
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "died",
+          "cert_why": "the line leaves the active player at -1 life"
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        },
+        {
+          "site": "consider",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "died",
+          "cert_why": "the line leaves the active player at -1 life"
+        },
+        {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "died",
+          "cert_why": "the line leaves the active player at -1 life"
+        },
+        {
+          "site": "tfcs",
+          "engine": 1,
+          "steps": "",
+          "v": "payable",
+          "cert": "-"
+        }
+      ],
+      "scenario": {
+        "deck": "decks/Modern RW Burn/Modern RW Burn.cod",
+        "turn": 3,
+        "on_the_play": true,
+        "active_life": 3,
+        "opponent_life": 20,
+        "resume_at": "main1",
+        "battlefield": [
+          {
+            "name": "Ancient Tomb"
+          },
+          {
+            "name": "Ancient Tomb"
+          }
+        ],
+        "hand": [
+          "Staff of Domination"
+        ],
+        "library_filler": "Mountain",
+        "library_size": 12,
+        "max_turns": 3,
+        "depth": 0,
+        "budget_ms": 0,
+        "validate_line": "cast=Staff of Domination",
+        "expect_verdict": "accept",
+        "env": {
+          "MTG_MANA_SHADOW": "resource",
+          "MTG_MANA_SHADOW_SAMPLE": "1",
+          "MTG_MANA_SHADOW_CERT": "1",
+          "MTG_MANA_SOLVER_AUGMENT": "0"
+        }
+      },
+      "representative": {
+        "gate": {
+          "site": "gate",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "died",
+          "cert_why": "the line leaves the active player at -1 life"
+        },
+        "apco": {
+          "site": "apco",
+          "engine": 1,
+          "steps": "Staff of Domination",
+          "v": "payable",
+          "cert": "died",
+          "cert_why": "the line leaves the active player at -1 life"
+        }
+      }
+    }
+  ]
+}
