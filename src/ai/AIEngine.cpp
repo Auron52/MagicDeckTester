@@ -12026,6 +12026,12 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // enumeration cost and the rollout's apply_one -> lockstep).
     effective.generic = std::max(0, effective.generic
                           - SoulfireOwnTargetDiscount(*def, state, state.active_player_index, own_targets));
+    if (def->params.damage_equals_top_mv)
+    {
+        entry.soulfire_targets = DeclareSoulfireTargets(
+            state, state.active_player_index, own_targets, *def, free_cast);
+        effective = SoulfireDeclaredSpellCost(*def, state, static_cast<int>(entry.soulfire_targets->size()));
+    }
     // Twinflame Strive: each searched EXTRA target (own_targets, reused) costs +strive_cost.
     // Mirrors the enumeration's a.cost surcharge and the rollout's apply_one -> lockstep. Inert without strive_cost.
     if (def->params.strive_cost.has_value() && own_targets > 0)
@@ -12381,19 +12387,27 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
             else { continue; }
             tgts.push_back(std::move(d));
         }
-        // Soulfire Eruption: the searched own creatures are extra targets (deeper dig) but are NOT
-        // in entry.targets (the face-damage loop), so add them to the log here for visibility.
-        if (own_targets > 0 && def->params.damage_equals_top_mv)
+        if (entry.soulfire_targets)
         {
-            std::vector<int> own = SoulfireOwnCreatureOrder(state, state.active_player_index);
-            for (int oi = 0; oi < own_targets && oi < static_cast<int>(own.size()); ++oi)
+            tgts.clear();
+            for (int target : *entry.soulfire_targets)
             {
-                const Permanent& cp = state.battlefield[own[oi]];
                 GameLogger::TargetDesc d;
-                d.kind      = "permanent";
-                d.who       = "you";
-                d.card_num  = cp.card.m_number;
-                d.card_name = cp.card.m_name;
+                if (target < 0)
+                {
+                    d.kind = "player";
+                    d.who = target == TARGET_SELF_FACE ? "you" : "opponent";
+                }
+                else
+                {
+                    const auto found = std::find_if(state.battlefield.begin(), state.battlefield.end(),
+                        [&](const Permanent& p) { return p.card.m_number == target; });
+                    if (found == state.battlefield.end()) { continue; }
+                    d.kind = "permanent";
+                    d.who = found->controller_index == state.active_player_index ? "you" : "opponent";
+                    d.card_num = found->card.m_number;
+                    d.card_name = found->card.m_name;
+                }
                 tgts.push_back(std::move(d));
             }
         }

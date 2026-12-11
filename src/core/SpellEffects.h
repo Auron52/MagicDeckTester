@@ -39738,118 +39738,87 @@ inline int SoulfireOwnTargetDiscount(const CardDefinition& def, const GameState&
     return std::min(cap, base + own_targets) - std::min(cap, base);   // >= 0
 }
 
-// Apply (mutates): exile the top N cards and STAGE them all (playable through next turn -- the deck's
-// real dig of N), assigning the exiled mana values to targets in a FIXED, NON-clairvoyant order:
-//   1. opponent's face   (the TOP card -- the controller cannot steer the biggest flip here)
-//   2. you               (next card, only if life > 9 so a self-flip can't be lethal)
-//   3. opponent creatures (board order; each dealt the next card, DESTROYED if lethal -> they leave
-//                          the target pool for later target-dependent spells, the faithful interaction)
-//   4. your own creatures (expendable-first, Hinata last; the SEARCHED own_targets count; destroyed
-//                          if lethal -- the search weighs the deeper dig + discount against the loss)
-// Returns face/self damage. Deterministic given (state, controller, own_targets) so the rollout
-// (ApplyPlanDirect) and executor (EffectHandler) realise the identical board (lockstep). Choosing
-// the target SET (which/how-many own creatures, self if safe) is a legal non-clairvoyant decision;
-// what is removed here is steering the unknown random flip onto the best target. `def` (the Soulfire
-// card definition) is used only to size the human's minimum-target FLOOR from spare mana; null (or a
-// null chooser) leaves the autonomous default untouched.
-inline int SpareUntappedMana(const GameState& state, int controller);   // defined below (mana helpers)
-inline bool ConsumeFloatingAny(ManaPool& floating, Color& took);        // defined below (mana helpers)
-// `perm` is the source PERMANENT when the caller has it (every battlefield walk does). It is needed
-// only for land Auras, whose extra mana is a property of what is ATTACHED to the source rather than
-// of the source's own CardDefinition -- the one yield modifier in this engine the def cannot see.
-// nullptr (a source not yet on the battlefield: a rock about to be cast) -> no aura credit, which
-// is exactly right, and keeps every pre-existing call byte-identical.
+inline int SpareUntappedMana(const GameState& state, int controller);
+inline bool ConsumeFloatingAny(ManaPool& floating, Color& took);
 inline void AddSourceToPool(ManaPool& pool, const GameState& state, const CardDefinition& def,
-                            int yield_override = -1, const Permanent* perm = nullptr);  // below
-inline SoulfireResult SoulfireDig(GameState& state, int controller, int own_targets = 0,
-                                  const CardDefinition* def = nullptr,
-                                  const char* trace_side = "?")
+                            int yield_override = -1, const Permanent* perm = nullptr);
+ManaCost SoulfireDeclaredSpellCost(const CardDefinition& def, const GameState& state, int targets);
+
+// CR 601.2c precedes mana abilities (601.2g), payment and cast triggers. Capture
+// actual targets now, so an Orchard Spirit created by THIS spell's payment cannot
+// join its target set. Explicit pre-cast banks have already resolved and are legal.
+inline std::vector<int> DeclareSoulfireTargets(const GameState& state, int controller,
+                                              int own_targets, const CardDefinition& def,
+                                              bool free_cast = false)
 {
-    Player& ap = state.players[controller];
-
-    // Full canonical target order (opp face, self-if-safe, opp creatures, own creatures Hinata-last).
     const std::vector<int> order = SoulfireTargetOrder(state, controller);
-    // The DEFAULT (autonomous / search) target set = base (opp face + opp creatures + self-if-safe) +
-    // the searched own_targets. Because own creatures are LAST in `order`, the first `default_count`
-    // entries of `order` ARE that set -- byte-identical to the historical "base + first own_targets"
-    // list, so the autonomous/search path below (chooser null) is unchanged.
-    const int base = gamesetup::OpponentHeads() + (ap.life > 9 ? 1 : 0)
-                   + static_cast<int>(SoulfireOppCreatureOrder(state, controller).size());
-    const int default_count = std::min(static_cast<int>(order.size()), base + std::max(0, own_targets));
-    std::vector<int> chosen(order.begin(), order.begin() + default_count);   // autonomous default
-
-    // Human play (claude-play): let the player target ANY subset in [min_targets, order.size()] -- the
-    // opponent face, self, opponent creatures, and your own creatures are ALL individually pickable
-    // (mirroring Crackle). The MINIMUM is a real MANA-affordability floor, not the base count: the cast
-    // paid for `default_count` targets, with Hinata's discount CLAMPED to the spell's generic pips (you
-    // can't discount the coloured {R}{R}{R}). Each fewer target loses {1} of discount = costs {1} more,
-    // so the player may drop targets only as far as the SPARE untapped mana covers -- down to 1. So
-    // min = max(1, effective_discount - spare_mana), where effective_discount = min(cap, default_count,
-    // generic_pips). (E.g. Soulfire {6}{R}{R}{R} = 9, 6 mana out: discount clamps to 6, spare = 3 ->
-    // min = 3, NOT the 7 base targets.) Picking MORE than min-required only deepens the dig / raises the
-    // discount (a free over-pay). The chooser is nulled by RevealLogPause for the search/rollout, so the
-    // default set stands there (byte-identical). Positional assignment follows canonical order, so we
-    // re-canonicalise the player's pick.
+    bool self = false;
+    const int count = std::min(static_cast<int>(order.size()),
+        SoulfireTargetCount(state, controller, self) + std::max(0, own_targets));
+    std::vector<int> chosen(order.begin(), order.begin() + count);
     if (g_play_soulfire_chooser)
     {
-        int discount_applied = default_count;
-        if (def)
+        int minimum = 0;
+        if (!free_cast)
         {
-            const int cap = def->params.discount_max_targets > 0 ? def->params.discount_max_targets : default_count;
-            const int generic = def->card.m_mana_cost.generic;
-            discount_applied = std::min(std::min(cap, default_count), generic);
+            const int available = SpareUntappedMana(state, controller);
+            while (minimum < count
+                && SoulfireDeclaredSpellCost(def, state, minimum).ManaValue() > available)
+            { ++minimum; }
         }
-        const int spare = SpareUntappedMana(state, controller);
-        int min_targets = std::max(1, discount_applied - spare);
-        if (min_targets > default_count) { min_targets = default_count; }   // never above the paid set
-        std::vector<int> pick =
-            (*g_play_soulfire_chooser)(state, controller, "Soulfire Eruption", order, min_targets, chosen);
-        bool ok = (static_cast<int>(pick.size()) >= min_targets)
-                && (static_cast<int>(pick.size()) <= static_cast<int>(order.size()));
+        const std::vector<int> picked = (*g_play_soulfire_chooser)(
+            state, controller, "Soulfire Eruption", order, minimum, chosen);
+        bool valid = static_cast<int>(picked.size()) >= minimum;
         std::vector<int> seen;
-        for (int t : pick)
+        for (int target : picked)
         {
-            if (!ok) { break; }
-            if (std::find(order.begin(), order.end(), t) == order.end()
-                || std::find(seen.begin(), seen.end(), t) != seen.end()) { ok = false; break; }
-            seen.push_back(t);
+            if (std::find(order.begin(), order.end(), target) == order.end()
+                || std::find(seen.begin(), seen.end(), target) != seen.end())
+            { valid = false; break; }
+            seen.push_back(target);
         }
-        if (ok)
+        if (valid)
         {
-            std::vector<int> ordered;
-            for (int t : order) { if (std::find(pick.begin(), pick.end(), t) != pick.end()) { ordered.push_back(t); } }
-            chosen = ordered;
-        }
-        // Charge the reduced target count's real cost: the cast already paid for `default_count`
-        // targets' discount (`discount_applied`). If the human picked FEWER, each dropped target
-        // restores {1} of generic cost -- tap that owed mana NOW so the line stays legal and the freed
-        // mana can't be spent on another cast this turn. The floor guaranteed enough spare exists.
-        // Overshoot from a >1 source (Sol Ring) is dropped, never granting extra mana (conservative).
-        int real_discount = static_cast<int>(chosen.size());
-        if (def)
-        {
-            const int cap = def->params.discount_max_targets > 0 ? def->params.discount_max_targets : default_count;
-            real_discount = std::min(std::min(cap, static_cast<int>(chosen.size())), def->card.m_mana_cost.generic);
-        }
-        int owed = discount_applied - real_discount;
-        while (owed > 0 && state.floating_mana.Total() > 0) { Color took; if (!ConsumeFloatingAny(state.floating_mana, took)) { break; } --owed; }
-        ClampHasteFloat(state);   // Generator Servant's tagged {C} is spent last
-        for (Permanent& p : state.battlefield)
-        {
-            if (owed <= 0) { break; }
-            if (p.controller_index != controller || p.tapped) { continue; }
-            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-            if (!d) { continue; }
-            const bool is_land = (d->tmpl == CardTemplate::BasicLand);
-            const bool is_dork = (d->tmpl == CardTemplate::ManaDork && CanTapNow(p, state.battlefield)) || d->params.mana_rock;
-            if (!is_land && !is_dork) { continue; }
-            ManaPool one; AddSourceToPool(one, state, *d);
-            if (one.Total() <= 0) { continue; }
-            p.tapped = true;
-            owed -= one.Total();   // overshoot dropped -> never grants extra mana
+            chosen.clear();
+            for (int target : order)
+            { if (std::find(picked.begin(), picked.end(), target) != picked.end()) { chosen.push_back(target); } }
         }
     }
+    // Preserve object identity across appends/erases between declaration and resolution.
+    for (int& target : chosen)
+    { if (target >= 0) { target = state.battlefield[target].card.m_number; } }
+    return chosen;
+}
 
+inline SoulfireResult SoulfireDig(GameState& state, int controller, int own_targets = 0,
+                                  const CardDefinition* def = nullptr,
+                                  const char* trace_side = "?",
+                                  const std::vector<int>* declared_targets = nullptr)
+{
+    Player& ap = state.players[controller];
+    std::vector<int> fallback;
+    if (declared_targets == nullptr)
+    {
+        // Direct-resolution callers have no casting/payment window. Production cast
+        // paths always supply their declaration, including a legal empty declaration.
+        const CardDefinition* actual_def = def ? def : CardDatabase::Instance().Lookup("Soulfire Eruption");
+        if (!actual_def) { return {}; }
+        fallback = DeclareSoulfireTargets(state, controller, own_targets, *actual_def);
+        declared_targets = &fallback;
+    }
+    std::vector<int> chosen;
+    for (int target : *declared_targets)
+    {
+        if (target < 0) { chosen.push_back(target); continue; }
+        for (int bi = 0; bi < static_cast<int>(state.battlefield.size()); ++bi)
+        {
+            if (state.battlefield[bi].card.m_number == target
+                && state.battlefield[bi].card.IsCreature())
+            { chosen.push_back(bi); break; }
+        }
+    }
+    // CR 608.2b: an illegal target does not get an exile/damage assignment; new
+    // creatures never replace it. Remaining legal targets keep canonical order.
     const int n = static_cast<int>(chosen.size());
 
     // Dig trace (MTG_SOULFIRE_TRACE; DIAGNOSIS ONLY, no behaviour). The target COUNT is what decides
@@ -39882,10 +39851,10 @@ inline SoulfireResult SoulfireDig(GameState& state, int controller, int own_targ
             }
             std::fprintf(stderr,
                          "[soulfire] %-5s T%-2d search_count=%llu life=%d opp_creatures=%zu"
-                         " own_targets=%d base=%d n=%d hand=%zu lib=%zu targets=[%s] exile=[%s]\n",
+                         " own_targets=%d declared=%zu n=%d hand=%zu lib=%zu targets=[%s] exile=[%s]\n",
                          trace_side, state.turn_number,
                          static_cast<unsigned long long>(state.search_count), ap.life,
-                         SoulfireOppCreatureOrder(state, controller).size(), own_targets, base, n,
+                         SoulfireOppCreatureOrder(state, controller).size(), own_targets, declared_targets->size(), n,
                          ap.hand.size(), ap.library.size(), tgts.c_str(), top.c_str());
         }
     }

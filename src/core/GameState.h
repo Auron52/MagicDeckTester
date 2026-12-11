@@ -165,6 +165,10 @@ struct StackEntry
                                                // added as extra targets (deeper dig). EffectHandler
                                                // passes it to SoulfireDig so the executor's dig
                                                // matches the rollout's (lockstep). Unset elsewhere.
+    // CR 601.2c: fixed before mana payment / cast triggers. Creature entries are stable
+    // card numbers; negative entries are Soulfire's face sentinels. Empty is a legal
+    // zero-target declaration; unset is reserved for legacy direct-resolution callers.
+    std::optional<std::vector<int>> soulfire_targets;
     std::optional<int>  crackle_targets;       // Crackle with Power: searched # of extra beneficial
                                                // targets beyond the opp face (creatures/self) whose
                                                // {1}-each Hinata discount was taken; the cast deals 5X

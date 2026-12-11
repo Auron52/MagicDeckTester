@@ -3912,3 +3912,175 @@ TEST_CASE("Hinata Orchard prefix affordability: new Spirit enables pinned own-ta
     }
     CHECK(found);
 }
+
+TEST_CASE("Soulfire target declaration: a payment Spirit is too late, a pre-cast Spirit is legal")
+{
+    bool bank_first = false;
+    SUBCASE("Spirit created during payment") { bank_first = false; }
+    SUBCASE("Spirit created before target declaration") { bank_first = true; }
+    static const HinataProvider provider;
+    GameState initial = ArmedState();
+    initial.m_provider = &provider;
+    initial.phase = Phase::PreCombatMain;
+    initial.uses_second_main = true;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Hinata, Dawn-Crowned", 19201);
+    PutRfx(initial, "Forbidden Orchard", 19202);
+    for (int i = 0; i < 3; ++i)
+    {
+        PutRfx(initial, "Mountain", 19210 + i);
+        TokenRfx(initial, 19220 + i, 1, 1, 1, "Spirit");
+    }
+    HandRfx(initial, "Soulfire Eruption", 19230);
+    for (int i = 0; i < 16; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 19300 + i; initial.players[0].library.push_back(c); }
+    bool targets_self = false;
+    const int declared_count = SoulfireTargetCount(initial, 0, targets_self) + (bank_first ? 1 : 0);
+    REQUIRE(targets_self);
+    TurnSolver::Plan plan;
+    if (bank_first) { plan.actions.push_back(OrchardTapRfx(19202, 'R')); }
+    plan.actions.push_back(HandCastRfx(initial, "Soulfire Eruption"));
+    const auto check = [&](const GameState& state)
+    {
+        CHECK(GyCount(state, 0, "Soulfire Eruption") == 1);
+        CHECK(state.players[0].library.size() == initial.players[0].library.size() - declared_count);
+        CHECK(std::count_if(state.players[0].hand.begin(), state.players[0].hand.end(),
+            [](const Card& c) { return c.m_is_staged; })
+            + static_cast<int>(state.players[0].staged_cards.size()) == declared_count);
+        CHECK(state.next_token_number == initial.next_token_number + 1);
+    };
+    GameState roll = initial;
+    TurnSolver::ApplyPlan(roll, plan, true);
+    check(roll);
+    GameState actual = initial;
+    AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+    MtgTestSeam::CommitPhasePlan(eng, plan, true);
+    eng.TakeTurn(actual, true, ResolveStackRfx);
+    check(actual);
+}
+
+TEST_CASE("Soulfire target declaration: human subsets are chosen before payment and pay their real bill")
+{
+    bool empty = false;
+    SUBCASE("one target pays eight mana") { empty = false; }
+    SUBCASE("zero targets pays nine mana") { empty = true; }
+    GameState initial = ArmedState();
+    initial.phase = Phase::PreCombatMain;
+    initial.uses_second_main = true;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Hinata, Dawn-Crowned", 19401);
+    PutRfx(initial, "Forbidden Orchard", 19402);
+    for (int i = 0; i < 8; ++i) { PutRfx(initial, "Mountain", 19410 + i); }
+    HandRfx(initial, "Soulfire Eruption", 19430);
+    for (int i = 0; i < 16; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 19500 + i; initial.players[0].library.push_back(c); }
+    int asks = 0;
+    SoulfireTargetChooser chooser = [&](const GameState& state, int, const std::string&,
+        const std::vector<int>& legal, int minimum, const std::vector<int>&) -> std::vector<int>
+    {
+        ++asks;
+        CHECK(minimum == 0);
+        CHECK(SpareUntappedMana(state, 0) == 9);
+        CHECK(state.players[0].library.size() == 16);
+        CHECK(state.next_token_number == initial.next_token_number);
+        CHECK(legal.size() == static_cast<std::size_t>(gamesetup::OpponentHeads() + 2));
+        return empty ? std::vector<int>{} : std::vector<int>{ TARGET_OPP_FACE };
+    };
+    struct RestoreChooser
+    {
+        SoulfireTargetChooser* saved = g_play_soulfire_chooser;
+        ~RestoreChooser() { g_play_soulfire_chooser = saved; }
+    } restore;
+    g_play_soulfire_chooser = &chooser;
+    const auto check = [&](const GameState& state)
+    {
+        CHECK(GyCount(state, 0, "Soulfire Eruption") == 1);
+        CHECK(state.players[0].library.size() == static_cast<std::size_t>(empty ? 16 : 15));
+        CHECK(AvailableManaPool(state).Total() == (empty ? 0 : 1));
+    };
+    TurnSolver::Plan plan;
+    plan.actions.push_back(HandCastRfx(initial, "Soulfire Eruption"));
+    GameState roll = initial;
+    TurnSolver::ApplyPlan(roll, plan, true);
+    check(roll);
+    GameState actual = initial;
+    AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+    ManaPool available = AvailableManaPool(actual);
+    MtgTestSeam::CastSpellFromHand(eng, actual, actual.players[0].hand.front(), available, 0);
+    REQUIRE(actual.stack.size() == 1);
+    REQUIRE(actual.stack.back().soulfire_targets.has_value());
+    CHECK(actual.stack.back().soulfire_targets->size() == static_cast<std::size_t>(empty ? 0 : 1));
+    ResolveStackRfx(actual);
+    check(actual);
+    CHECK(asks == 2);
+}
+
+TEST_CASE("Soulfire target declaration: removed targets do not redirect onto replacement creatures")
+{
+    GameState state = ArmedState();
+    PutRfx(state, "Hinata, Dawn-Crowned", 19601);
+    TokenRfx(state, 19602, 1, 1, 1, "Spirit");
+    TokenRfx(state, 19603, 1, 1, 1, "Spirit");
+    for (int i = 0; i < 16; ++i)
+    { Card c = DefRfx("Mountain").card; c.m_number = 19700 + i; state.players[0].library.push_back(c); }
+    const auto targets = DeclareSoulfireTargets(state, 0, 0, DefRfx("Soulfire Eruption"));
+    state.battlefield.erase(state.battlefield.begin() + 1);
+    TokenRfx(state, 19604, 1, 1, 1, "Spirit");
+    const int expected = static_cast<int>(targets.size()) - 1;
+    StackEntry entry;
+    entry.type = StackEntry::EntryType::Spell;
+    entry.source = DefRfx("Soulfire Eruption").card;
+    entry.controller_index = 0;
+    entry.soulfire_targets = targets;
+    EffectHandler::Resolve(state, entry, DefRfx("Soulfire Eruption"));
+    CHECK(state.players[0].library.size() == static_cast<std::size_t>(16 - expected));
+    REQUIRE(Find(state, 19604) != nullptr);
+    CHECK(Find(state, 19604)->damage == 0);
+}
+
+
+TEST_CASE("Soulfire target declaration: Krark's winning copy inherits the paid spell's target count")
+{
+    GameState initial = ArmedState();
+    initial.phase = Phase::PreCombatMain;
+    initial.uses_second_main = true;
+    initial.players[0].lands_played_this_turn = 1;
+    PutRfx(initial, "Hinata, Dawn-Crowned", 19801);
+    PutRfx(initial, "Krark, the Thumbless", 19802);
+    PutRfx(initial, "Forbidden Orchard", 19803);
+    for (int i = 0; i < 3; ++i)
+    {
+        PutRfx(initial, "Mountain", 19810 + i);
+        TokenRfx(initial, 19820 + i, 1, 1, 1, "Spirit");
+    }
+    HandRfx(initial, "Soulfire Eruption", 19830);
+    bool self = false;
+    const int count = SoulfireTargetCount(initial, 0, self);
+    for (int i = 0; i < 24; ++i)
+    {
+        Card c = DefRfx(i == 0 || i == count ? "Lightning Bolt" : "Mountain").card;
+        c.m_number = 19900 + i;
+        initial.players[0].library.push_back(c);
+    }
+    for (initial.game_seed = 1; !CoinFlipResultAt(initial, 19802, 0, 0, true); ++initial.game_seed) {}
+    TurnSolver::Plan plan;
+    plan.actions.push_back(HandCastRfx(initial, "Soulfire Eruption"));
+    const auto check = [&](const GameState& state)
+    {
+        CHECK(GyCount(state, 0, "Soulfire Eruption") == 1);
+        CHECK(state.players[0].library.size() == static_cast<std::size_t>(24 - count * 2));
+        CHECK(state.players[1].life == initial.players[1].life - 2);
+        CHECK(state.next_token_number == initial.next_token_number + 1);
+        REQUIRE(state.coin_flip_events_by_card.size() == 1);
+        CHECK((state.coin_flip_events_by_card[0] == std::pair<int,int>{19802, 1}));
+    };
+    GameState roll = initial;
+    TurnSolver::ApplyPlan(roll, plan, true);
+    check(roll);
+    GameState actual = initial;
+    AIEngine eng(MulliganProfile::DefaultProfile(), 3, 20);
+    ManaPool available = AvailableManaPool(actual);
+    MtgTestSeam::CastSpellFromHand(eng, actual, actual.players[0].hand.front(), available, 0);
+    ResolveStackRfx(actual);
+    check(actual);
+}

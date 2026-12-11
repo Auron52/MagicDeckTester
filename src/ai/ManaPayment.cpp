@@ -5040,7 +5040,8 @@ static int NoncreatureSpellTax(const CardDefinition& def, const GameState& state
 // part once X is chosen -- see XSpellUnabsorbedReduction. Summing each floored step's own excess is
 // exact: for a, b >= 0, max(0, a - g) + max(0, b - max(0, g - a)) == max(0, a + b - g).
 static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameState& state, int copies,
-                                       const ManaCost* alternate_base, int* x_excess = nullptr)
+                                       const ManaCost* alternate_base, int* x_excess = nullptr,
+                                       int soulfire_targets = -1)
 {
     // One floored generic reduction, recording what the floor discarded (the X-site excess).
     auto reduce_generic = [&](ManaCost& c, int r) {
@@ -5285,7 +5286,10 @@ static ManaCost EffectiveSpellCostImpl(const CardDefinition& def, const GameStat
     // sites where the whole generic, incl. X, is known -- CastSpellFromHand / apply_one).
     if (!def.card.m_mana_cost.has_x)
     {
-        cost.generic = std::max(0, cost.generic - HinataGenericDiscount(def, state, 0));
+        const int discount = soulfire_targets >= 0 && def.params.damage_equals_top_mv
+            ? (HinataInPlay(state) ? std::min(def.params.discount_max_targets, soulfire_targets) : 0)
+            : HinataGenericDiscount(def, state, 0);
+        cost.generic = std::max(0, cost.generic - discount);
     }
     return cost;
 }
@@ -5304,6 +5308,9 @@ bool SpliceHandHasReveals(const GameState& state, const Card& base, int splice_c
 
 ManaCost EffectiveSpellCost(const CardDefinition& def, const GameState& state, int copies)
 { return EffectiveSpellCostImpl(def, state, copies, nullptr); }
+
+ManaCost SoulfireDeclaredSpellCost(const CardDefinition& def, const GameState& state, int targets)
+{ return EffectiveSpellCostImpl(def, state, 1, nullptr, nullptr, std::max(0, targets)); }
 
 ManaCost EffectiveSpellCostWithBase(const CardDefinition& def, const GameState& state,
                                     const ManaCost& alternate_base)

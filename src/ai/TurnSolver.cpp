@@ -75789,7 +75789,9 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
         // A fixed upfront combined is only valid when no cast's cost can shrink/grow dynamically:
         // {X} spells and Hinata/Soulfire per-target discounts change the cost as the line resolves.
         if (d->card.m_mana_cost.has_x && a.chosen_x > 0) { return Pp(PP_XSPELL); }
-        if (SoulfireOwnTargetDiscount(*d, state, active, a.soulfire_own_targets) > 0) { return Pp(PP_SOULFIRE); }
+        // A combined prepayment cannot create targetable Spirits before Soulfire's
+        // declaration. Pay it sequentially even without a live Hinata discount.
+        if (d->params.damage_equals_top_mv) { return Pp(PP_SOULFIRE); }
         if (HinataGenericDiscount(*d, state, a.chosen_x) > 0) { return Pp(PP_HINATA); }
         // This line can change its own bill: Bolt lowers Incinerator's {5}{R},
         // and face damage unlocks spectacle. Paying the printed total up front
@@ -83639,6 +83641,13 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
         // the enumeration cost and the executor's CastSpellFromHand -> lockstep).
         ec.generic = std::max(0, ec.generic
                        - SoulfireOwnTargetDiscount(def, state, state.active_player_index, own_targets));
+        std::vector<int> soulfire_targets;
+        if (def.params.damage_equals_top_mv)
+        {
+            soulfire_targets = DeclareSoulfireTargets(
+                state, state.active_player_index, own_targets, def, free_cast);
+            ec = SoulfireDeclaredSpellCost(def, state, static_cast<int>(soulfire_targets.size()));
+        }
     // Twinflame Strive: each searched EXTRA target (own_targets, reused) costs +strive_cost.
         // Mirrors the enumeration's a.cost surcharge and the executor's CastSpellFromHand -> lockstep. Inert without strive_cost.
         if (def.params.strive_cost.has_value() && own_targets > 0)
@@ -84644,6 +84653,17 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
                 copy.is_copy = true;
                 copy.chosen_x = chosen_x;
                 copy.tutor_target = tutor_target;
+                if (def.params.damage_equals_top_mv)
+                {
+                    // A copy inherits the original number/set of targets (CR 707.10),
+                    // not a new declaration against the post-payment battlefield.
+                    copy.soulfire_targets = soulfire_targets;
+                    copy.soulfire_own_targets = own_targets;
+                    Target face;
+                    face.type = Target::Type::Player;
+                    face.player_index = 1 - state.active_player_index;
+                    copy.targets.push_back(face);
+                }
                 if (def.params.draw_target_player)
                 {
                     Target t;
@@ -84903,11 +84923,11 @@ static void ApplyPlanDirectBody(GameState& state, const TurnSolver::Plan& entry_
             {
                 dmg = SnowPermanentCount(state, state.active_player_index);
             }
-            // Soulfire Eruption: bounded multi-target dig (exile + stage top N; face = max MV,
-            // self = min MV). Mirrors EffectHandler so the rollout matches the executor (lockstep).
+            // Soulfire resolves only its cast-time targets, in fixed positional order.
+            // The executor passes the same declaration to this shared helper.
             if (def.params.damage_equals_top_mv)
             {
-                SoulfireResult sr = SoulfireDig(state, state.active_player_index, own_targets, &def, "apply");
+                SoulfireResult sr = SoulfireDig(state, state.active_player_index, own_targets, &def, "apply", &soulfire_targets);
                 dmg = sr.face_damage;
                 state.players[state.active_player_index].life -= sr.self_damage;
                 state.MarkPlayerDealtDamage(state.active_player_index, sr.self_damage);

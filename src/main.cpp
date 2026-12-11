@@ -10285,7 +10285,7 @@ void ClaudePlayHarness::InstallLandAndSoulfireChoosers(AIEngine& ai)
 
     // Soulfire Eruption targeting: the player picks the FULL target set on the board, exactly like
     // Crackle. `legal` is the canonical target order (sentinels for the faces + battlefield indices);
-    // `min_targets` is the affordability floor (the count the cast already paid the discount for). We
+    // `min_targets` is the affordability floor before paying the declared set's cost. We
     // reuse the generic `target` decision + EnumerateTargetSets, tagged random_damage so the viewer
     // shows "a random card's mana value each" instead of a fixed number. The reply is an option index;
     // we map the chosen target set back to the sentinel encoding SoulfireDig expects.
@@ -10351,7 +10351,7 @@ void ClaudePlayHarness::InstallLandAndSoulfireChoosers(AIEngine& ai)
             // option was only 8), so a human wanting to hit all opponent creatures had their pick silently
             // dropped to the heuristic floor. Read ONE int per legal target (1 = targeted), like the
             // `divide` decision -- uncapped, so any subset (incl. all creatures) is expressible. The
-            // caller (SoulfireDig) validates count >= min_targets and re-charges owed mana. Reference-
+            // caller (DeclareSoulfireTargets) validates the set before its cost is paid. Reference-
             // safe: no saved reference casts Soulfire (all replay Crackle single-target). This chooser is
             // human-play only (nulled for the search), so batch ground truth is unaffected.
             const int need = static_cast<int>(legal_ct.size());

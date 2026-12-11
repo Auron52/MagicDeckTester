@@ -1011,14 +1011,14 @@ void EffectHandler::ResolveDirectDamage(GameState& state, const StackEntry& entr
         {
             damage = SnowPermanentCount(state, entry.controller_index);
         }
-        // Soulfire Eruption: bounded multi-target dig. Exile + STAGE the top N cards (opponent +
-        // opp creatures + self-if-safe), the face takes the highest MV, the controller the lowest.
-        // Mirrors ApplyPlanDirect (lockstep). `damage` = face damage, applied to the opp by the
-        // target loop below; self-damage is applied here.
+        // Resolve the cast-time Soulfire declaration in its fixed positional order.
+        // Payment-created creatures are not additional targets. The shared helper
+        // stages each legal target's card and returns the face/self damage.
         if (def.params.damage_equals_top_mv)
         {
             SoulfireResult sr = SoulfireDig(state, entry.controller_index,
-                                            entry.soulfire_own_targets.value_or(0), &def, "exec");
+                                            entry.soulfire_own_targets.value_or(0), &def, "exec",
+                                            entry.soulfire_targets ? &*entry.soulfire_targets : nullptr);
             damage = sr.face_damage;
             state.players[entry.controller_index].life -= sr.self_damage;
             state.MarkPlayerDealtDamage(entry.controller_index, sr.self_damage);
@@ -1629,6 +1629,16 @@ bool EffectHandler::PushFreeCast(GameState& state, const Card& card, int control
     e.source           = def->card;
     e.source.m_number  = card.m_number;   // preserve per-copy ID
     e.controller_index = controller;
+    if (def->params.damage_equals_top_mv)
+    {
+        e.soulfire_targets = DeclareSoulfireTargets(state, controller, 0, *def, true);
+        // SoulfireDig returns the combined opposing-face damage for the shared
+        // direct-damage target loop, just as on a paid hand cast.
+        Target face;
+        face.type = Target::Type::Player;
+        face.player_index = 1 - controller;
+        e.targets.push_back(face);
+    }
     // A free cast (cascade / ripple / readiness) is not a cast FROM HAND: a rebound spell cast this way is not
     // exiled for rebound (CR 702.88a). Gated on the param so every other free cast keeps its old entry exactly.
     if (def->params.rebound) { e.cast_from_hand = false; }

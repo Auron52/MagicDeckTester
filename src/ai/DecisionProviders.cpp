@@ -7083,17 +7083,31 @@ int HinataProvider::GreedyPrefixValueAdjustment(const GameState& before, const G
 }
 
 // Hinata carries its own rule (MTG_HINATA_BOUNCE_RULE), so it is live here whatever the base default.
-bool HinataProvider::CollectedActionAllowed(const GameState&, const Action& a, bool) const
+bool HinataProvider::CollectedActionAllowed(const GameState& s, const Action& a, bool) const
 {
     // This deck normally taps Orchard while paying for its X spells. An empty
     // pre-tap for a Spirit crowds out the searched cantrip/payoff plans at its
     // shipped budget. The viewer and unpruned search retain every legal face.
-    if (DecisionUnpruned() || HinataOrchardJointEvalOn()) { return true; }
-    // MTG_HINATA_ORCHARD_TAP_PRUNE (DEFAULT ON; =0 lifts the prune, measurement arm). A provider prune, the USER's
-    // call: since MTG_ORCHARD_PRECAST_TAP the offered tap runs BEFORE the plan's casts, so its Spirit is a target
-    // when they are cast (one more {1} of Hinata's discount), which the pre-cast-tap-less prune was measured without.
+    if (DecisionUnpruned()) { return true; }
+    // MTG_HINATA_ORCHARD_TAP_PRUNE (DEFAULT ON; =0 lifts every part of this provider prune).
     static const bool s_prune = EnvOn("MTG_HINATA_ORCHARD_TAP_PRUNE", true);
     if (!s_prune) { return true; }
+    if (HinataOrchardJointEvalOn() && a.kind == Action::Kind::BankManaTap
+        && a.card_name == "Forbidden Orchard")
+    {
+        // Offer the joint line with a real Soulfire payoff in hand. An extra
+        // Spirit is another exile target even after the generic cost reaches
+        // zero (Hinata2HG gi45 needs that reveal to find Reality Spasm).
+        // Without the payoff, the unconditional lift only fanned unrelated
+        // cantrip plans into the materialized Orchard prefix space.
+        if (!HinataInPlay(s)) { return false; }
+        for (const Card& card : s.ActivePlayer().hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(card);
+            if (d != nullptr && d->params.damage_equals_top_mv) { return true; }
+        }
+        return false;
+    }
     return a.kind != Action::Kind::BankManaTap || a.card_name != "Forbidden Orchard";
 }
 
