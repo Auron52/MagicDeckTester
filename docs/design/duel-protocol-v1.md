@@ -245,13 +245,29 @@ and answers the `blocks` request that follows. `changed` is the hook's result. W
 plays X forward with X's engine and X's projection record of Y: `given` carries the latter, and Y's process builds a
 fresh engine for its model of X (the open spec's profile and settings; in-process it is a copy of X's live engine).
 
-NOT YET SPLIT (a `[duel-split] GAP` line; the duel's `DuelResult::proc_gaps` > 0 marks it not comparable; never
-approximated): `window` (+ `counter`) when Y is not inert. Their planned shapes:
+THE WINDOW (WP10; design: `duel-proc-split-plan.md` "The window split under NC", status "eleventh agent"):
 
-| `t` | request | reply |
-|---|---|---|
-| `window` | `{"site":Site,"active":Export}` | `{"y":k,"label":"...","patch":[edits],"countered":bool,"turn_over":bool,"x_dead":bool,"y_dead":bool}` |
-| `counter` | `{"site":Site,"answering":"<label>","patch":[edits of the action]}` | `{"x":k,"label":"...","patch":[edits]}` |
+| `t` | direction | request | reply |
+|---|---|---|---|
+| `window` | X -> Y | `{"site":Site,"active":Export,"given":Given}` | `{"patch":Patch,"taken":bool,"countered":bool,"spell_targets":[n...]?,"after":id?,"added":[[n,tapped]...],"x_dmg":n,"turn_over":true?,"x_dead":bool?,"hand_pool_miss":n?}` |
+| `window_hand` | Y -> X, NESTED in `window` or a response request | `{}` | `{"hand":[Card...]}` (X's real hand) |
+| `window_after` | X -> Y, when the spell of a taken enters-trigger option has resolved | `{"id":id,"active":Export}` | `{"patch":Patch}` |
+
+Y's process runs GenericWindow unchanged on a scratch import of X (`given` + a fresh engine for its model of X feed the
+scorer). Under `nc` Y's choice is searched on its MODEL of X (canonical sample of X's hidden zones, the in-process seed);
+only then does Y's process ask for X's real hand (`window_hand`), which X's answers and their application need. The
+hand therefore never reaches Y's choice. With `nc` off the legacy joint search reads it first, as in-process. A Force
+response's counter step (FovCounterStep) fetches the hand the same way, and its answer crosses as an op
+`{"op":"patch","patch":Patch}` in `ops`.
+
+`Patch` = the scratch's change: `gs` / `p0` / `p1` = every changed scalar member by name (64-bit as hex), `bf` = the
+battlefield in order (a card number = X's own unchanged permanent; `{"perm":Permanent}` = a new or changed one),
+`exile`, `p0.gy`, `p1.gy`, `stack` (StackEntry codec), `p0.hand` (only once the real hand was fetched), and `gap` =
+the members the patch could not carry (the responder checks its patch against its own state after, member for
+member). X applies it to its real state; a `gap` is a counted `[duel-split] GAP window_patch:...` line.
+
+The export (3.4) carries `limbo` (the card numbers of the exporter's list in no zone: the spell being cast while its
+window is open, a dropped staged card) and `stack`; the importer excludes limbo from the hidden pool.
 
 Each decision is the RECEIVING side's, made in its own process on a scratch state rebuilt from the attached export
 (design 3.2 items 2 and 3). "Pass" (no blocks, no response) is always a legal reply.

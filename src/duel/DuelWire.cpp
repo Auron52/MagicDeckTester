@@ -8,6 +8,7 @@
 #include <cinttypes>
 #include <cstdio>
 #include <map>
+#include <set>
 
 namespace duel::wire
 {
@@ -440,7 +441,8 @@ ctrlblock::Plan PlanFromJson(const json& j)
     return p;
 }
 
-PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, const std::string& deck_path)
+PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, const std::string& deck_path,
+                      const std::vector<int>* universe)
 {
     PublicExport e;
     e.deck = deck_path;
@@ -494,6 +496,23 @@ PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, co
     for (const StagedCard& c : s.players[0].staged_cards) { take(c.card); }
     for (const SuspendedCard& c : s.players[0].suspended_cards) { take(c.card); }
     for (const auto& [n, k] : pool) { for (int i = 0; i < k; ++i) { e.unseen.push_back(n); } }
+    for (const StackEntry& se : s.stack) { e.stack.push_back(StackEntryToJson(s, se)); }
+    if (universe != nullptr)
+    {
+        // Every zone the importer rebuilds (the hand and library only by their SIZES: membership is read here to find
+        // the complement, and only the complement -- public cards -- leaves this process).
+        std::set<int> present;
+        const Player& me = s.players[0];
+        for (const Card& c : me.hand) { present.insert(c.m_number); }
+        for (std::size_t i = 0; i < me.library.size(); ++i) { present.insert(me.library.RawAt(i).m_number); }
+        for (const Card& c : me.sideboard) { present.insert(c.m_number); }
+        for (const Card& c : me.graveyard) { present.insert(c.m_number); }
+        for (const Card& c : s.exile) { present.insert(c.m_number); }
+        for (const StagedCard& c : me.staged_cards) { present.insert(c.card.m_number); }
+        for (const SuspendedCard& c : me.suspended_cards) { present.insert(c.card.m_number); }
+        for (const Permanent& p : s.battlefield) { if (p.owner_index == 0 && !p.is_token) { present.insert(p.card.m_number); } }
+        for (int n : *universe) { if (present.count(n) == 0) { e.limbo.push_back(n); } }
+    }
     return e;
 }
 
@@ -555,6 +574,8 @@ json ExportToJson(const PublicExport& e)
     if (e.pending_extra_turns != 0 || e.extra_turns_taken != 0 || e.in_extra_turn)
     { j["extra_turns"] = { e.pending_extra_turns, e.extra_turns_taken, e.in_extra_turn ? 1 : 0 }; }
     if (e.islandize_seen) { j["islandize_seen"] = true; }
+    if (!e.limbo.empty()) { j["limbo"] = e.limbo; }
+    if (!e.stack.empty()) { j["stack"] = e.stack; }
     return j;
 }
 
@@ -612,6 +633,8 @@ PublicExport ExportFromJson(const json& j)
         e.in_extra_turn = x.at(2).get<int>() != 0;
     }
     e.islandize_seen = j.value("islandize_seen", false);
+    if (j.contains("limbo")) { e.limbo = j["limbo"].get<std::vector<int>>(); }
+    if (j.contains("stack")) { e.stack = j["stack"]; }
     return e;
 }
 

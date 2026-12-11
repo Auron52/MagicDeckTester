@@ -106,9 +106,18 @@ struct PublicExport
     int pending_extra_turns = 0, extra_turns_taken = 0;
     bool in_extra_turn = false;
     bool islandize_seen = false;
+    // LIMBO: the card numbers of the exporter's list in NO zone of its state -- the spell being cast at an after-cast /
+    // enters-trigger window (the engine holds it off the stack while the window is open), a spell or ability source on
+    // the stack, a staged card dropped at its expiry (Light Up the Stage). All public; without them the importer counted
+    // them HIDDEN and its pool held more cards than the hand and library (a real hidden card dropped instead).
+    std::vector<int> limbo;
+    // The stack (StackEntry codec, its permanent targets as card numbers; decoded against the imported battlefield).
+    json stack = json::array();
 };
-// `mainboard` = the exporter's open list (the unseen pool's source); may be empty (unseen left empty).
-PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, const std::string& deck_path);
+// `mainboard` = the exporter's open list (the unseen pool's source); may be empty (unseen left empty). `universe` (may be
+// null: no limbo) = every card number of the exporter's list as its setup numbered it.
+PublicExport ExportOf(const GameState& s, const std::vector<Card>& mainboard, const std::string& deck_path,
+                      const std::vector<int>* universe = nullptr);
 json ExportToJson(const PublicExport& e);
 PublicExport ExportFromJson(const json& e);
 
