@@ -5758,6 +5758,7 @@ public:
     { return def.params.pay_x_life_all_creatures_minus_x; }
     bool OffersCastNow(const GameState& s, int controller, const CardDefinition& def) const override;
     bool LandPlayOffered(const GameState& s, int controller, const CardDefinition& def) const override;
+    bool ConsiderFetchHold(const GameState& s, const CardDefinition& fetch) const override;
     bool GreedyLandHonoursOffer() const override;
     bool HasExtraLethalModel() const override { return true; }
     int  ExtraLethalDamage(const GameState& s, const std::vector<const CardDefinition*>& casting) const override;
@@ -5799,6 +5800,7 @@ public:
                                       LookKind kind, int keep_decision) const override;
     bool KeepReorderTop(const GameState& s, const std::vector<Card>& top) const override;
     bool ReorderSingleCandidate(const GameState& s) const override;
+    bool ReorderKeepShuffleOnly(const GameState& s) const override;
     int  ScryVerdict(const GameState& s, const Card& card) const override;
     bool ScryKeptOrder(const GameState& s, const std::vector<Card>& looked, std::vector<int>& kept) const override;
     std::vector<int> PutBackRanking(const GameState& s, int controller) const override;

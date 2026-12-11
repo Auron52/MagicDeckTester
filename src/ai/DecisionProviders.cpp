@@ -81568,8 +81568,36 @@ static bool DonateT1IslandPonderOn()
     return donatebuckets::KeepBucketsOn() && heurarm::Flag(heurarm::DONATE_T1_ISLAND_PONDER, e);
 }
 
+static bool DonateKnownTopWorthPreserving(const GameState& s);
+static bool DonateHasSuitableNonfetchLand(const GameState& s);
+
+static bool DonateKnownTopFetchOn()
+{
+    static const bool e = EnvOn("MTG_DONATE_KNOWN_TOP_FETCH"); // DEFAULT OFF while the known-top land rule is measured
+    return heurarm::Flag(heurarm::DONATE_KNOWN_TOP_FETCH, e);
+}
+
 bool DonateProvider::LandPlayOffered(const GameState& s, int controller, const CardDefinition& def) const
 {
+    // When a known, missing piece is on top, a suitable UB dual already in hand supplies fetch colours without
+    // shuffling it away. This is the T4 choice in the blind Dig two-pair replay (s91008 gi1 salt0). The fetch remains
+    // legal when the dual cannot be used; the separate hold rule below covers hands without a suitable dual.
+    if (DonateKnownTopFetchOn() && !HumanPlayActive() && !DecisionUnpruned(UnprunedGate::Fetch)
+        && controller == s.active_player_index && s.players[static_cast<std::size_t>(controller)].life >= 4
+        && def.params.land_search_activation_sacrifice_self && DonateKnownTopWorthPreserving(s))
+    {
+        // A cantrip can first draw the good card or put junk on top, then the fetch can shuffle. Keep that sequence.
+        bool can_change_top = false;
+        for (const Card& c : s.ActivePlayer().hand)
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d != nullptr && (d->params.draw > 0 || d->params.put_back_from_hand > 0
+                                 || d->params.cast_reorder > 0 || d->params.cast_scry > 0
+                                 || d->params.dig_take > 0))
+            { can_change_top = true; break; }
+        }
+        if (!can_change_top && DonateHasSuitableNonfetchLand(s)) { return false; }
+    }
     if (!DonateT1IslandPonderOn() || s.turn_number != 1 || controller != s.active_player_index)
     { return true; }
     const std::string& name = def.card.m_name.str();
@@ -81704,6 +81732,16 @@ bool PutBackOn()
 {
     static const bool e = EnvOn("MTG_DONATE_PUTBACK_BUCKETS");  // DEFAULT OFF (proposed, pending the USER)
     return heurarm::Flag(heurarm::DONATE_PUTBACK_BUCKETS, e);
+}
+bool PonderCantripFirstOn()
+{
+    static const bool e = EnvOn("MTG_DONATE_PONDER_CANTRIP_FIRST"); // DEFAULT OFF; test a held-land look ordering
+    return heurarm::Flag(heurarm::DONATE_PONDER_CANTRIP_FIRST, e);
+}
+bool PonderKeepShuffleOn()
+{
+    static const bool e = EnvOn("MTG_DONATE_PONDER_KEEP_SHUFFLE"); // DEFAULT OFF; isolated Ponder keep/shuffle trial
+    return heurarm::Flag(heurarm::DONATE_PONDER_KEEP_SHUFFLE, e);
 }
 bool FetchFirstOn()
 {
@@ -81983,7 +82021,89 @@ std::vector<int> LookedOrder(const Rank& r, bool fill_only)
     for (const Entry* e : v) { out.push_back(e->look_index); }
     return out;
 }
+
+std::vector<int> PonderOrder(const GameState& s, const std::vector<Card>& looked, const Rank& r)
+{
+    std::vector<int> order = LookedOrder(r, false);
+    if (!PonderCantripFirstOn() || order.empty()) { return order; }
+    // A land already in hand supplies the next drop. Drawing a looked cantrip first can find the later land or
+    // use Brainstorm before a fetch shuffles; drawing another looked land first lost the forced-bottom T5 line.
+    bool held_land = false;
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        // Hand Card copies do not carry a populated type mask in this path; inspect the definition.
+        const CardDefinition* d = DefOf(c);
+        if (!c.m_is_staged && d != nullptr && d->card.IsLand()) { held_land = true; break; }
+    }
+    if (!held_land) { return order; }
+    auto bucket_at = [&](int looked_index)
+    {
+        for (const Entry& e : r.entries)
+        { if (e.look_index == looked_index) { return e.bucket; } }
+        return static_cast<int>(kFodder);
+    };
+    const int first_bucket = bucket_at(order.front());
+    if (first_bucket != kLandsFirst && first_bucket != kLandsRest) { return order; }
+    const auto it = std::find_if(order.begin() + 1, order.end(), [&](int idx)
+    { return bucket_at(idx) == kCantrip && idx >= 0 && idx < static_cast<int>(looked.size()); });
+    if (it != order.end())
+    {
+        std::rotate(order.begin(), it, it + 1);
+        // If that cantrip draws through both remaining looked lands, keep the nonfetch dual ahead of the fetch.
+        // A fetch seen second can shuffle the third known card before it is drawn.
+        if (order.size() == 3 && (bucket_at(order[1]) == kLandsFirst || bucket_at(order[1]) == kLandsRest)
+            && (bucket_at(order[2]) == kLandsFirst || bucket_at(order[2]) == kLandsRest))
+        {
+            const CardDefinition* a = DefOf(looked[static_cast<std::size_t>(order[1])]);
+            const CardDefinition* b = DefOf(looked[static_cast<std::size_t>(order[2])]);
+            if (a != nullptr && b != nullptr && a->params.land_search_activation_sacrifice_self
+                && !b->params.land_search_activation_sacrifice_self)
+            { std::swap(order[1], order[2]); }
+        }
+    }
+    return order;
+}
 }   // namespace donatebuckets
+
+static bool DonateKnownTopWorthPreserving(const GameState& s)
+{
+    const Library& library = s.ActivePlayer().library;
+    if (library.empty() || !library.KnownAt(0)) { return false; }
+    const std::vector<Card> top{ library.front() };
+    const donatebuckets::Rank rank = donatebuckets::DonateBucketRank(s, s.active_player_index, &top);
+    for (const donatebuckets::Entry& e : rank.entries)
+    {
+        if (e.look_index == 0)
+        { return e.bucket == donatebuckets::kWin || e.bucket == donatebuckets::kExchange
+              || e.bucket == donatebuckets::kDelve; }
+    }
+    return false;
+}
+
+static bool DonateHasSuitableNonfetchLand(const GameState& s)
+{
+    // In Donate, an untapped UB dual replaces any fetch target for the immediate mana decision. A basic only covers
+    // one colour, and Dimir Aqueduct enters tapped, so neither is assumed to replace a fetch on the current turn.
+    for (const Card& c : s.ActivePlayer().hand)
+    {
+        const std::string& name = c.m_name.str();
+        if (name == "Watery Grave" && s.ActivePlayer().life >= 4) { return true; }
+        if (name == "Drowned Catacomb")
+        {
+            const CardDefinition* d = CardDatabase::Instance().LookupCached(c);
+            if (d != nullptr && !LandWouldEnterTapped(s, *d)) { return true; }
+        }
+    }
+    return false;
+}
+
+bool DonateProvider::ConsiderFetchHold(const GameState& s, const CardDefinition& fetch) const
+{
+    if (!DonateKnownTopFetchOn() || !DonateKnownTopWorthPreserving(s))
+    { return DeckProvider::ConsiderFetchHold(s, fetch); }
+    // Without a suitable nonfetch land, a fetch may need to be played now but cracked after the known draw.
+    return !DonateHasSuitableNonfetchLand(s);
+}
 
 // PONDER (Reorder) and PREORDAIN (Scry) -- the buckets' disposition, candidate 0 of every searched fan. Ponder keeps the
 // three in bucket order iff one of them fills an open bucket (the hand and the battlefield fill theirs first), else
@@ -81992,7 +82112,8 @@ std::vector<int> LookedOrder(const Rank& r, bool fill_only)
 TopDisposition DonateProvider::TopDispositionPick(const GameState& s, const std::vector<Card>& looked,
                                                   LookKind kind, int keep_decision) const
 {
-    if (!donatebuckets::KeepBucketsOn() || (kind != LookKind::Reorder && kind != LookKind::Scry))
+    if ((!donatebuckets::KeepBucketsOn() && !(kind == LookKind::Reorder && donatebuckets::PonderKeepShuffleOn()))
+        || (kind != LookKind::Reorder && kind != LookKind::Scry))
     { return DeckProvider::TopDispositionPick(s, looked, kind, keep_decision); }
     const donatebuckets::Rank r = donatebuckets::DonateBucketRank(s, s.active_player_index, &looked);
     TopDisposition disp;
@@ -82000,7 +82121,7 @@ TopDisposition DonateProvider::TopDispositionPick(const GameState& s, const std:
     {
         const bool keep = !donatebuckets::LookedOrder(r, true).empty();
         if (keep_decision == 0 || (keep_decision == -1 && !keep)) { disp.shuffle = true; return disp; }
-        disp.top_order = donatebuckets::LookedOrder(r, false);
+        disp.top_order = donatebuckets::PonderOrder(s, looked, r);
         return disp;
     }
     disp.top_order = donatebuckets::LookedOrder(r, true);
@@ -82009,13 +82130,17 @@ TopDisposition DonateProvider::TopDispositionPick(const GameState& s, const std:
 
 bool DonateProvider::KeepReorderTop(const GameState& s, const std::vector<Card>& top) const
 {
-    if (!donatebuckets::KeepBucketsOn()) { return DeckProvider::KeepReorderTop(s, top); }
+    if (!donatebuckets::KeepBucketsOn() && !donatebuckets::PonderKeepShuffleOn())
+    { return DeckProvider::KeepReorderTop(s, top); }
     return !donatebuckets::LookedOrder(donatebuckets::DonateBucketRank(s, s.active_player_index, &top), true).empty();
 }
 
 // The RESTRICTION (MTG_DONATE_BUCKET_RESTRICT, ON under the buckets): Ponder's fan is the bucket disposition alone.
 bool DonateProvider::ReorderSingleCandidate(const GameState&) const
 { return donatebuckets::RestrictOn() && !HumanPlayActive() && !DecisionUnpruned(); }
+
+bool DonateProvider::ReorderKeepShuffleOnly(const GameState&) const
+{ return donatebuckets::PonderKeepShuffleOn() && !HumanPlayActive() && !DecisionUnpruned(); }
 
 // ...and Preordain's: a FIRM verdict per looked card -- keep iff it fills an open bucket once the hand and the
 // battlefield have filled theirs. Judged per card, so two looked copies competing for ONE open slot (two lands with one

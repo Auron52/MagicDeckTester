@@ -1223,6 +1223,9 @@ enum Slot : int
     DONATE_SOLVE_MEMO_64K,   // MTG_DONATE_SOLVE_MEMO_64K  Donate-only 65,536-entry solve-memo cap; DEFAULT OFF after the same-run A/B found only 1-2% CPU saving and a failed 3x gate.
     DONATE_BP_ENUM_32K,      // MTG_DONATE_BP_ENUM_32K  Donate-only 32,768-entry breakpoint-continuation cache; DEFAULT OFF pending the same-run PGO cost gate.
     DONATE_T1_ISLAND_PONDER, // MTG_DONATE_T1_ISLAND_PONDER  Diagnostic of the seed-89008 blind loss: with Ponder and Island in the opening hand, defer a fetch land on T1 so Island can cast Ponder before a later shuffle. DEFAULT OFF; provider land-offer restriction, human/unpruned play unchanged.
+    DONATE_PONDER_KEEP_SHUFFLE, // MTG_DONATE_PONDER_KEEP_SHUFFLE  Experimental bucket-ranked keep/shuffle menu; DEFAULT OFF pending quality and cost A/B.
+    DONATE_PONDER_CANTRIP_FIRST, // MTG_DONATE_PONDER_CANTRIP_FIRST  Experimental look order: draw a looked cantrip before a redundant looked land; DEFAULT OFF.
+    DONATE_KNOWN_TOP_FETCH,   // MTG_DONATE_KNOWN_TOP_FETCH  Experimental defer/crack fetch timing for a player-known useful top card; DEFAULT OFF.
     COUNT
 };
 
@@ -2390,6 +2393,9 @@ inline const char* Name(int slot)
         "MTG_DONATE_SOLVE_MEMO_64K",
         "MTG_DONATE_BP_ENUM_32K",
         "MTG_DONATE_T1_ISLAND_PONDER",
+        "MTG_DONATE_PONDER_KEEP_SHUFFLE",
+        "MTG_DONATE_PONDER_CANTRIP_FIRST",
+        "MTG_DONATE_KNOWN_TOP_FETCH",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
