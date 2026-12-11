@@ -1673,7 +1673,7 @@ void LineKeyHead(const LineQuery& q, std::string& k)
     KeyInt(k, ManaIdealOrderEnabled()); // pooled arms may share this thread's memo
 }
 // Ordinary nonpermanent flashback has one canonical bill and consumes one graveyard copy.
-// Retrace costs, permission casts, pending copies and permanent arrivals stay separate.
+// Retrace costs, permission casts and permanent arrivals stay separate.
 bool PlainFlashback(const Step& st)
 {
     return st.action.kind == Action::Kind::CastFromGraveyard && st.def != nullptr
@@ -1711,6 +1711,7 @@ void StepKey(const GameState& s, const Step& st, char let, std::string& k)
     // per-candidate fragment too, so augment's fast memo and the full query agree without a full-hand key.
     if ((st.kind == StepKind::Cast && st.def != nullptr
          && (st.def->params.mana_rock || st.def->tmpl == CardTemplate::ManaDork
+             || st.def->params.flashback_cost.has_value()
              || (s.deck_has_sac_mana_outlet && st.def->card.IsCreature())))
         || st.action.kind == Action::Kind::DigDraw)
     {
@@ -1960,7 +1961,9 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
     for (const Card& card : s.players[static_cast<std::size_t>(s.active_player_index)].hand)
     { declared_hand.push_back(&card); }
     std::vector<const Card*> declared_graveyard;
-    for (const Card& card : s.ActivePlayer().graveyard) { declared_graveyard.push_back(&card); }
+    if (!order_free && std::any_of(ord.begin(), ord.end(), [&](int i)
+        { return PlainFlashback(q.steps[static_cast<std::size_t>(i)]); }))
+    { for (const Card& card : s.ActivePlayer().graveyard) { declared_graveyard.push_back(&card); } }
     std::vector<Reducer> reds;
     if (order_free)
     {
@@ -2015,8 +2018,10 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
             const bool flashback = PlainFlashback(st);
             if (st.action.kind != Action::Kind::CastFromHand && !flashback)
             { m.hard_unmodeled = "cast kind not built (graveyard / Vial)"; break; }
-            if (flashback && TakeDeclaredHandCard(declared_graveyard, st.action.card_name) == nullptr)
-            { m.hard_unmodeled = "flashback copy not in the declared starting graveyard"; break; }
+            // The order-free bound may assume the copy exists: a preceding hand cast
+            // can put it there. Only a realized order consumes physical declared copies.
+            if (flashback && !order_free && TakeDeclaredHandCard(declared_graveyard, st.action.card_name) == nullptr)
+            { m.hard_unmodeled = "flashback copy not in the declared graveyard prefix"; break; }
             const CardParams& cp = st.def->params;
             ManaCost bill = flashback ? GraveyardCastSpellCost(*st.def, s) : st.pins.cost;
             if (flashback) { bill.generic = std::max(0, bill.generic - m.graveyard_discount); }
@@ -2079,6 +2084,14 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
             }
             EffectOfScalerGrowth(s, st, ip, m);
             CastUnmodeled(s, st, ip, m);
+            // A normal hand cast resolves to the graveyard before a later flashback.
+            // Exile/buyback/alternative destinations do not supply this receipt.
+            if (!order_free && !flashback && cast_card != nullptr && cp.flashback_cost.has_value()
+                && (st.def->card.IsInstant() || st.def->card.IsSorcery())
+                && st.pins.alt == AltCost::None && !remanded && !cp.rebound
+                && !cp.exiles_self_on_resolve && cp.buyback_sacrifice_islands == 0
+                && !cp.exile_all_permanents_hands_graveyards)
+            { declared_graveyard.push_back(cast_card); }
             if (!order_free)   // R15: later steps see this cast's haste grant and count its body
             {
                 NoteHasteGrant(*st.def, m);

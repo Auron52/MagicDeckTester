@@ -258,6 +258,24 @@ TEST_CASE("resource solver: declared flashback uses the graveyard bill and physi
         const std::vector<Action> acts{ Cast(s, "Patrician Geist"), flashback(s) };
         CHECK(Run(s, acts).kind == manasolve::Verdict::Payable);
     }
+    SUBCASE("a hand cast supplies exactly one later flashback copy")
+    {
+        GameState s = Board({ "Mountain", "Mountain", "Mountain", "Mountain" }, { "Faithless Looting" });
+        TurnSolver::Plan p;
+        p.land_decided = true;
+        p.searched_order = true;
+        p.actions = { Cast(s, "Faithless Looting"), flashback(s) };
+        GameState end;
+        REQUIRE(manasolve::CheckScript(s, p, true, {}, true, &end).ok());
+        CHECK(end.spells_cast_this_turn == 2);
+        CHECK(end.players[0].graveyard.empty());
+        const auto v = Run(s, p.actions);
+        REQUIRE(v.kind == manasolve::Verdict::Payable);
+        CHECK(manasolve::CheckSafeScript(s, p, true, v.cert.script));
+        CHECK(manasolve::CheckSafeScript(s, p, true, v.cert.script, nullptr, true));
+        p.actions.push_back(flashback(s));
+        CHECK(Run(s, p.actions).kind == manasolve::Verdict::Unmodeled);
+    }
     SUBCASE("the cheaper printed bill cannot pay the flashback")
     {
         GameState s = Board({ "Mountain" }, {});
