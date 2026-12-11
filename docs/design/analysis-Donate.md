@@ -914,6 +914,19 @@ The two three-thread batches shared a six-thread host, so the small CPU
 differences should not be used as a precise speed claim. Keep the default
 cap at 8,192. No suite entry or artifact generation follows this probe.
 
+A follow-up 20-hand seed-81010 paired run (2026-12-11) tested 65,536 against
+the 8,192 default at d3 b10 and d5 b20, three threads per arm. Digests,
+5.30-turn averages, and search units matched exactly at both depths. CPU
+rose from 693,435 to 739,677 ms at d3 (+6.7%) and from 787,232 to
+978,839 ms at d5 (+24.3%). The 65,536-entry cap is rejected; a matched
+32,768-entry repeat on the same hands finished with the same exact digests,
+turn averages, and units. At d3 it used 655,362 versus 664,452 CPU ms
+(-1.4%); at d5 it used 759,186 versus 897,684 CPU ms (-15.4%). The depth-3
+gain is far short of the reduction needed from the standard PGO 3.62x
+Donate/Hinata ratio, and the two prior samples disagree on its magnitude.
+No deck-scoped cap or suite entry follows this probe; the default remains
+8,192. Files: `build/scratch/codex-donate/bpcap-a{0,1}-{32,64}.{out,err}`.
+
 ### Combined speed levers and one-ply main-2 probe (2026-12-10)
 
 The seed-92008 sample above was repeated with both
