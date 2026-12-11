@@ -125554,7 +125554,7 @@ static thread_local int t_pass = -1;
 static void Opt(const TurnSolver::Plan& p, int win, int incumbent, char kind)
 {
     roottrace::FdOpt o;
-    o.desc = PlanDesc(p);
+    o.desc = FsPlanText(p);
     o.value = p.value;
     o.win = win;
     o.incumbent = incumbent;
@@ -125589,7 +125589,7 @@ static TurnSolver::SearchLine FSLineWin(const GameState& state, int depth, int m
     TurnSolver::SearchLine r = FSLineWinBody(state, depth, max_turns, cutoff, second_main, tt, lc, budget);
     roottrace::FdPass& q = fdtrace::t_cur->passes[static_cast<std::size_t>(idx)];
     q.win = r.win_turn;
-    if (!r.phases.empty()) { q.first = PlanDesc(r.phases.front().plan); }
+    if (!r.phases.empty()) { q.first = FsPlanText(r.phases.front().plan); }
     return r;
 }
 
@@ -129853,7 +129853,7 @@ static TurnSolver::SearchLine FdTraceRecord(const GameState& state, int depth, i
         _scope(cur);
     TurnSolver::SearchLine line = run();
     cur->win = line.win_turn;
-    if (!line.phases.empty()) { cur->chosen = PlanDesc(line.phases.front().plan); }
+    if (!line.phases.empty()) { cur->chosen = FsPlanText(line.phases.front().plan); }
     if (out_committed_depth != nullptr) { cur->committed_depth = *out_committed_depth; }
     for (int i = static_cast<int>(cur->passes.size()) - 1; i >= 0; --i)
     {

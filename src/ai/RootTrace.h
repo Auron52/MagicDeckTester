@@ -48,7 +48,7 @@ extern thread_local std::vector<Solve>* t_sink;
 // Off (null sink) the cost is one thread-local load per FullSearchLine* call and per FSLineWin node.
 struct FdOpt
 {
-    std::string desc;          // PlanDesc of the root option
+    std::string desc;          // the root option as text (FsPlanText: land, casts, hosts / targets / modes)
     long long value = 0;       // Plan::value (the static move-order value; the loop scores in that order)
     int win = 0;               // the option's line win turn (> max_turns = no win found, or cut by the incumbent)
     int incumbent = 0;         // the pass's best win turn when this option was scored (> max_turns = none yet)
@@ -60,7 +60,7 @@ struct FdPass
     int cutoff = 0;            // the pass's root cut (a win must be at or before it)
     char leaf = 'h';           // 'v' learned value leaf, 'c' constant (leafless), 'h' heuristic rollout
     int win = 0;               // the pass's returned win turn
-    std::string first;         // the pass's returned first plan (PlanDesc; empty = no plan)
+    std::string first;         // the pass's returned first plan (FsPlanText; empty = no plan)
     std::vector<FdOpt> opts;   // in the order scored
 };
 struct FdSolve
@@ -72,7 +72,7 @@ struct FdSolve
     bool hybrid = false;       // the outermost call was FullSearchLineHybrid (value-leaf probe + heuristic escalation)
     int committed_depth = -1;  // the depth the caller was told was searched (-1 unknown)
     int win = 0;               // the decision's line win turn
-    std::string chosen;        // its first plan (PlanDesc; empty = no plan)
+    std::string chosen;        // its first plan (FsPlanText; empty = no plan)
     int committed_pass = -1;   // index into passes of the last pass that returned the decision's line (-1 none)
     std::vector<FdPass> passes;
 };
