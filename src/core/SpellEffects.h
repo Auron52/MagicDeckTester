@@ -13375,6 +13375,7 @@ struct LandfallSimultaneousScope
 inline bool LandfallTargetFoldKey(const GameState& state, const Permanent& p, std::uint64_t& key,
                                   const std::vector<int>* linked = nullptr, bool mix_doom = false)
 {
+    if (p.upkeep_sac_tutor_source) { return false; }   // original object tied to a pending upkeep trigger
     if (p.damage != 0 || p.pending_death_trigger != 0 || p.marked_for_destruction) { return false; }
     if (p.aura_attached_to != 0 || p.equipped_to != 0 || p.paired_with != 0)      { return false; }
     if (p.temp_power_bonus != 0 || p.temp_tough_bonus != 0)                       { return false; }
@@ -67392,6 +67393,7 @@ inline std::string RemovalSelfTargetFoldKey(const GameState& s, const Permanent&
 {
     const int num = p.card.m_number;
     std::string k = p.card.m_name.str();
+    if (p.upkeep_sac_tutor_source) { k += "|dothsource#" + std::to_string(p.card.m_number); }
     auto add = [&k](long long v) { k += '|'; k += std::to_string(v); };
     if (!p.copy_printed_name.empty()) { k += "|cp:" + p.copy_printed_name.str(); }
     add(p.owner_index);

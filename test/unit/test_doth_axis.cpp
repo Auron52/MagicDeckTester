@@ -541,3 +541,42 @@ TEST_CASE("DotH pending state: physical source identity and remaining rank stay 
     CHECK(TurnSolver::DedupKeyOf(a) != TurnSolver::DedupKeyOf(b));
     CHECK(TurnSolver::SimulationKeyForTest(a) != TurnSolver::SimulationKeyForTest(b));
 }
+
+
+TEST_CASE("DotH pending identity: shared target folds keep the queued original distinct")
+{
+    GameState s = BoardDh(1, 100);
+    auto it = std::find_if(s.battlefield.begin(), s.battlefield.end(), [](const Permanent& p)
+        { return p.card.m_number == 11; });
+    REQUIRE(it != s.battlefield.end());
+    Permanent original = *it, returned = *it;
+    std::uint64_t key = 0;
+    CHECK(LandfallTargetFoldKey(s, original, key));   // ordinary control is foldable
+    original.upkeep_sac_tutor_source = true;
+    CHECK_FALSE(LandfallTargetFoldKey(s, original, key));
+    CHECK(RemovalSelfTargetFoldKey(s, original) != RemovalSelfTargetFoldKey(s, returned));
+    returned.upkeep_sac_tutor_source = true;
+    returned.card.m_number = 12;
+    CHECK(RemovalSelfTargetFoldKey(s, original) != RemovalSelfTargetFoldKey(s, returned));
+}
+
+TEST_CASE("DotH pending resume: the saved cursor uses the second trigger's searched rank")
+{
+    GameState s = BoardDh(2, 100);
+    BeginUpkeepSacTutor(s);
+    REQUIRE(s.upkeep_sac_tutor_triggers.size() == 2);
+    s.battlefield.erase(std::remove_if(s.battlefield.begin(), s.battlefield.end(), [](const Permanent& p)
+        { return p.card.m_number == 11; }), s.battlefield.end());
+    s.next_upkeep_sac_tutor = 1;   // the first trigger already finished before this resume
+    const auto menu = CgProvDh().SacTutorPutOptions(s, 0, DothParams(), 2);
+    REQUIRE(menu.size() >= 3);
+    REQUIRE(menu.front() != menu.back());
+    const int ranks[2] = {0, static_cast<int>(menu.size()) - 1};
+    s.scripted_doth_put = DothPinPack(2, ranks);
+    GameState resumed = s;
+    PerformUpkeepSacTutor(resumed);
+    CHECK(Puts(s, resumed) == AsSet(menu.back()));
+    CHECK(resumed.scripted_doth_put == -1);
+    CHECK(resumed.next_upkeep_sac_tutor == 0);
+    CHECK(resumed.upkeep_sac_tutor_triggers.empty());
+}

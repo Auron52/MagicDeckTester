@@ -680,6 +680,7 @@ inline uint64_t FungibilityKey(const Permanent& p)
 {
     uint64_t h = 1469598103934665603ull;
     Mix(h, p.card.m_name_hash);
+    if (p.upkeep_sac_tutor_source) { Mix(h, 0xD07A6034ull); Mix(h, p.card.m_number); }
     Mix(h, static_cast<uint64_t>(p.card.m_type_mask)      << 32 | p.card.m_supertype_mask);
     // Keyword mask is 64-bit (enum Keyword has > 32 values). The LOW 32 bits keep their old slot beside
     // the colour mask so a deck with no high keyword bits hashes exactly as before; the high word is
@@ -3765,6 +3766,7 @@ static std::string BoardSignature(const GameState& s)
     for (const Permanent& p : s.battlefield)
     {
         std::string e = p.card.m_name;
+        if (p.upkeep_sac_tutor_source) { e += "/doth#" + std::to_string(p.card.m_number); }
         e += p.tapped ? "/T" : "/U";
         e += p.entered_this_turn ? "/S" : "/R";     // summoning sickness
         e += "/c" + p.counters.KeyFragment();
@@ -3812,6 +3814,13 @@ static std::string BoardSignature(const GameState& s)
     std::string sig;
     for (const std::string& e : perms) { sig += e; sig += ";"; }
     for (const Player& pl : s.players) { sig += "L" + std::to_string(pl.life) + ";"; }
+    if (!s.upkeep_sac_tutor_triggers.empty())
+    {
+        sig += "doth=" + std::to_string(s.next_upkeep_sac_tutor) + ":" + std::to_string(s.scripted_doth_put);
+        for (const auto& t : s.upkeep_sac_tutor_triggers)
+        { sig += ";" + std::to_string(t.source_number) + "/" + t.source_def->card.m_name.str()
+               + "/" + std::to_string(t.controller); }
+    }
     return sig;
 }
 
@@ -23869,6 +23878,7 @@ static bool PermIsPlainForFold(const GameState& state, const Permanent& p)
 static bool PermIsPlainForFoldImpl(const GameState& state, const Permanent& p, int& why)
 {
     why = foldcensus::kDamage;
+    if (p.upkeep_sac_tutor_source) { return false; }   // queued trigger names this original object
     if (p.damage != 0 || p.pending_death_trigger != 0 || !p.counters.empty()) { return false; }
     // SUMMONING SICKNESS IS AN ORDERING CONCERN, NOT A MEMBERSHIP ONE -- and this replaces an
     // earlier, stricter form that refused to fold anything which entered this turn.
@@ -47172,6 +47182,7 @@ static bool LegendKeepOldDominates(const GameState& state, int me, const CardDef
     for (const Card& c : mp.hand) { if (could_mark_entrant(c)) { return false; } }
     for (const Card& c : mp.graveyard) { if (could_mark_entrant(c)) { return false; } }
     const Permanent& q = state.battlefield[static_cast<std::size_t>(old_idx)];
+    if (q.upkeep_sac_tutor_source) { return false; }
     if (q.entered_this_turn || q.tapped || q.is_token || q.gained_control_this_turn || !q.counters.empty()
         || q.damage != 0 || q.pending_death_trigger != 0 || q.aura_attached_to != 0 || q.equipped_to != 0
         || q.marked_for_destruction || q.temp_power_bonus != 0 || q.temp_tough_bonus != 0
@@ -79392,6 +79403,7 @@ static bool HumanTwinPermanents(const GameState* state, int x, int y)
         if (p.equipped_to == y || p.aura_attached_to == y || p.paired_with == y) { ++ay; }
     }
     if (px == nullptr || py == nullptr || ax != 0 || ay != 0) { return false; }
+    if (px->upkeep_sac_tutor_source || py->upkeep_sac_tutor_source) { return false; }
     const Permanent& a = *px;
     const Permanent& b = *py;
     const Card& ca = a.card;

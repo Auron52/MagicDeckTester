@@ -52825,6 +52825,13 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
     v.push_back(s.scripted_upkeep_gy_reanimate);
     v.push_back(s.scripted_echo);
     v.push_back(s.scripted_doth_put);
+    if (!s.upkeep_sac_tutor_triggers.empty())
+    {
+        v.push_back(0xD07A6034LL); v.push_back(static_cast<long long>(s.next_upkeep_sac_tutor));
+        v.push_back(static_cast<long long>(s.upkeep_sac_tutor_triggers.size()));
+        for (const auto& t : s.upkeep_sac_tutor_triggers)
+        { v.push_back(t.source_number); v.push_back(t.source_def->card.m_name_hash); v.push_back(t.controller); }
+    }
     if (s.scripted_attack_choose_mode != -1) { v.push_back(0x6A26C000LL + s.scripted_attack_choose_mode); }   // Gargaroth, value-gated
     if (s.scripted_combat_dig != -1) { v.push_back(0xC0D16A00LL + s.scripted_combat_dig); }   // Harbinger dig rank, value-gated
     if (const long long dk = s.DoublerDeferKey(); dk != -1) { v.push_back(dk); }   // doubler-after-exalted run
@@ -52834,6 +52841,7 @@ static void RouteSig(const GameState& s, std::vector<long long>& v)
     for (const Permanent& p : s.battlefield)
     {
         SigCard(v, p.card);
+        if (p.upkeep_sac_tutor_source) { v.push_back(0xD07A6034LL); v.push_back(p.card.m_number); }
         v.push_back(p.controller_index); v.push_back(p.owner_index); v.push_back(p.tapped); v.push_back(p.def_absent);
         v.push_back(p.is_token); v.push_back(p.entered_this_turn); v.push_back(p.fresh_hold_exempt);
         v.push_back(p.gained_control_this_turn); v.push_back(p.marked_for_destruction); v.push_back(p.is_animated);
