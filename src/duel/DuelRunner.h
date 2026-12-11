@@ -242,6 +242,12 @@ void ServeOpponent(proc::FrameChannel& ch, const SideBuilder& build);
 bool SweepEngineOut(const GameState& st);
 bool SweepChanges(const GameState& st);
 
+// NON-CLAIRVOYANT WINDOWS (docs/design/duel-proc-split-plan.md "The window split under NC"): what the other side may know
+// of player `p` of `g` -- a copy whose `p` hidden zones (hand + library) are the canonical-order sample for `seed` (only
+// WHICH cards are hidden matter, never their real arrangement), with the shuffle salts re-keyed and every private plan
+// pin cleared. A response window's responder searches its choice on this model of the active side.
+GameState NcModelOfPlayer(const GameState& g, int p, std::uint64_t seed);
+
 // Join every pooled side thread the CALLING thread keeps (MTG_DUEL_THREAD_POOL). A thread that ran duels calls this
 // before it exits: otherwise its thread_local pool joins them during thread exit, which on Windows runs under the loader
 // lock and deadlocks (the joined thread cannot exit without the lock). The main thread's pool is released by exit()
