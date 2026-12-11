@@ -1,3 +1,27 @@
+## Active owner checkpoint — 2026-12-11 21:57 UTC
+
+Owner continuity_backup_v3; same ACTIVE unfinished Coin→PRIMARY viewer→Triple
+goal, replacement continuity_backup_v4 verified. Takeover2905335e0 pushed.
+Prototype r4 ACTUAL0 chunk1578c9 and independently PID-bound waiter344 returned
+marker0 with persisted actual-tool-result.json. Both actual child exit codes0,
+capturedtrue/forcedfalse; complete source/input/binary afterproof PASS. Routine
+323/323 and kill-switch pass, tenOFF controls exact outcomes/digests/work units,
+5,853,227signaturechecks0; four phase probes allWIN5,3,037,340sigchecks0.
+Canonical main2 joint0=1,065,663units vs2,407,752; joint1=4,150,628 vs8,373,503.
+Heldout main2 joint0=933,760 vs2,620,116; joint1=1,899,632 vs4,549,195. This is
+development evidence only, not broad quality/default adoption. Canonical joint1
+still exceeds unchanged2M guard. Actual early-Orchard preparation is absent;
+next implement compact physical/color witnesses without extra search cost.
+Full immutable r4 directory archived in coin-flip-landing-evidence/
+hinata-main2-r4-complete.tar.gz. Its source7815 freeze is now released; c934
+defaultOFF and oldf66 running jobs remain frozen/protected.
+
+Root final read-only reference scanner ACTUAL0 chunk2e53be:194trees, all modified/
+untracked references on origin/autosave; no unsafe/WARN and no ref fixes needed.
+Root retains persistence of its actual tool result only. PRIMARY/viewer/GT/caps/
+default/excluded artifacts unchanged. Owner timers next22:11:16 and23:46:17,
+completion old1443cell342/defaultOFF2202cell343 live; no closed-host guarantee.
+
 ## Takeover accepted — 2026-12-11 21:51 UTC
 
 After root pushed and released checkpoint1a2514d2f, Codex
