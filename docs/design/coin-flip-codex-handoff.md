@@ -1,3 +1,28 @@
+## Active owner checkpoint — 2026-12-11 23:28 UTC
+
+Owner actual23:26:16 fire checked: allthree timers live, oldtail2553863 alive,
+17GiB available/cgroupOOM0. Rearmed one-shot2688071/session2347/cell538;
+next2h23:46:17 precedes owner23:51:16. v4 actual23:26:26 ACK/rootread-only.
+get_goal441 finally ACTUAL existing SAME objective ACTIVE; no newgoal/completion.
+Checkpoint17815ed40 pushACTUAL0. No closed-host guarantee.
+
+V5 build515 ACTUAL0: focus4cases194assertions, allreg327/3,359,649assertions,
+18,300sig0;537fileafterproofPASS. Complete build+source patch archived
+hinata-payoff-prep-v5-build-complete.tar.gz. Runtime517 RUNNING single4GiB,
+actual child/proof will govern result; source remains frozen throughruntime.
+
+CurrentCG genuine d8 queue/session6708/completion534 ADMITTED after exactv5
+build/focus/reg0. PRIMARY post827-cg-current-d8-c934, queue2687679/body2688045,
+engine2688203/start48236093:180physicaljobs for193originalcases,3workers9GiB
+measured-memory exception under final-stage.lock, oldtailHWM6.6+runtime4+host3
+projection andfreshmemory/nproc checked. Actualac7043dc PGO/exe/argv + exact7
+MTGenv captured;7083files source/input/scripts/binary beforeproofPASS. c934
+source/inputs frozen throughcompletion. ALL180 parser-recognized abandon_units
+are0, b0/ignoreprofile/depth8/horizon8; initiallyunknown abandon_work_units was
+caught/corrected BEFORElaunch, validators reranPASS. Root independent prelaunch
+reviewPASS. No omission/GT fill, and anystill-slower rows needoldcounterfactual
+or concrete approved causalevidence. No finalqualityverdict frompartialoutputs.
+
 ## Active owner checkpoint — 2026-12-11 23:20 UTC
 
 Same sole owner v3, full Coin landing→PRIMARY/viewer→Triple objective ACTIVE.
