@@ -54,13 +54,13 @@ strict cast order are OFF after their paired tests.
 |---|---|
 | During the main phase | A land drop may precede a cast when its mana is needed, or follow Brainstorm/Ponder through the draw breakpoint. The tested `MTG_DONATE_M2_ONLY` arm searches it in main 2; that arm is OFF. A fetch cracks when played; prefer the shuffle after a Brainstorm put-back or unwanted Ponder top, subject to mana needs. Fetch target remains searched. |
 | Gitaxian Probe | The mana or 2-life payment is searched. Revealing the passive opponent's hand and drawing are automatic. |
-| Brainstorm | Draw three, then put two cards back. The proposed bucket ranking sheds expendable cards first, including Persecutor when Illusions fills the win slot; the two-card choice remains searched under the current put-back lever. |
-| Ponder | Order the three looked cards, then keep or shuffle. Proposed bucket order puts needed cards first and shuffles when no looked card fills an open slot. The single-disposition restriction is still under root-cause review. |
-| Preordain | Proposed bucket order keeps needed cards on top and bottoms the rest; the firm per-card verdict is under the same review. |
+| Brainstorm | Draw three, then put two cards back. The full pair fan remains searched. A discard-ranked single pair missed a known blind T5 win, so that cut was removed. |
+| Ponder | Order the three looked cards, then keep or shuffle. The full legal fan remains searched. A bucket keep/shuffle cut delayed a measured T5 win and was removed. |
+| Preordain | Choose which looked cards stay on top and their order. The full legal fan remains searched. Several bucket keep/skip two-choice menus saved work but each delayed a measured T5 win; they were removed. |
 | Thoughtseize / Memory Lapse | Targeting is searched when a legal target exists; the passive opponent usually supplies none. The adopted control prune removes both autonomous casts. |
 | Innocent Blood | Creature sacrifice is automatic in the usual one-Persecutor board. The adopted control prune offers it when our Persecutor is out. |
 | Toxic Deluge | Search X and the life payment; only offer it autonomously while we control Persecutor. X must reach its toughness to remove the lock. |
-| Dig Through Time | Search the delve count and the two cards taken, then bottom the others. The proposed bucket ranking prefers needed cards for the take. |
+| Dig Through Time | Search the delve count and both cards taken, then bottom the others. The full distinct-pair fan remains searched; a bucket-ranked two-pair cap missed a blind T8 win and was removed. |
 | Treasure Cruise | Search the delve count, then draw three automatically. |
 | Puca's Mischief upkeep | Search decline and legal exchange pairs. Prefer sending Persecutor when the opponent is already at nonpositive life, otherwise the oldest Illusions. Its exchange resolves before our Illusions cumulative upkeep obligation. |
 | Illusions upkeep | Pay to keep our Illusions unless Puca transferred it before the obligation. An unaffordable payment sacrifices it. The adopted provider restriction removes voluntary decline; the USER's first-upkeep, spare-copy exception remains a separate OFF arm. |
