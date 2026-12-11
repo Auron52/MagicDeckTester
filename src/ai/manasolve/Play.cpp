@@ -7,6 +7,7 @@
 #include "../HeuristicArm.h"
 #include "../EscStats.h"
 #include "../../core/GameLogger.h"   // RevealLogPause
+#include "../../core/SpellEffects.h"  // canonical fresh-source spending policy
 #include "../ManaOracle.h"             // RealPayScope (the fallback payer's SAFE hook)
 #include "../SearchBudget.h"           // budgetbind::t_binds / t_reads (per-game budget pressure)
 
@@ -99,6 +100,8 @@ struct PlanCertAcc { long long asks = 0, payable = 0, pass = 0, order = 0, faile
 thread_local PlanCertAcc t_plan_cert;
 struct PlanRepairAcc { long long probes = 0, complete = 0, ns = 0; };
 thread_local PlanRepairAcc t_plan_repair;
+struct PolicyProofAcc { long long asks = 0, pass = 0, ns = 0; };
+thread_local PolicyProofAcc t_policy_proof;
 thread_local int t_plan_cert_depth = 0;
 
 IPaySolver* Solver()
@@ -124,8 +127,28 @@ const GameState* LandedBoard(std::uint64_t tag, const GameState& st, int hold)
 
 namespace
 {
+bool NeedsPolicyProof(const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel)
+{
+    if (!FreshHoldActive() || FreshMintSpendableNow(st, st.active_player_index)) { return false; }
+    for (int i : sel)
+    {
+        const Action& action = acts[static_cast<std::size_t>(i)];
+        const CardDefinition* def = action.def != nullptr ? action.def : CardDatabase::Instance().LookupInterned(action.card_name);
+        if (def == nullptr || action.kind != Action::Kind::CastFromHand) { continue; }
+        if (def->params.creates_treasures > 0
+            || (def->params.etb_creates_treasures > 0 && !EtbTreasureSpendOn())) { return true; }
+    }
+    for (const Permanent& permanent : st.battlefield)
+    {
+        if (permanent.controller_index != st.active_player_index || !permanent.entered_this_turn) { continue; }
+        const CardDefinition* def = CardDatabase::Instance().LookupCached(permanent.card);
+        if (def != nullptr && IsPaySacSource(*def) && !PaySacSpendableNow(st, permanent, *def)) { return true; }
+    }
+    return false;
+}
+
 int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel,
-            bool plan_land, bool augment)
+            bool plan_land, bool augment, int freshmode = 0)
 {
     if (t_depth > 0 || shadow::InShadow()) { return -1; }
     IPaySolver* solver = Solver();
@@ -139,6 +162,7 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
     // line A pays there is counted (pfu=) and printed -- the prefilter's soundness check. The answer stays the
     // prefilter's refusal, so play is the lever's.
     bool pf_refused = false;
+    bool policy_proof = false;
     // MTG_AUGMENT_CONSIDER_CACHE (session 8; exact, default ON within augment; =0 = session 7's per-ask landed board).
     static const bool s_consider_cache = EnvOn("MTG_AUGMENT_CONSIDER_CACHE", true);
     const GameState* landed_c = nullptr;   // the cached consider board (plan_land asks inside a scope)
@@ -180,6 +204,17 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
                 fast = ResourceAugmentMemoProbeOn(*landed_c, acts, sel, ltag, pre_c, AugmentExtOn());
             }
             else { fast = ResourceAugmentMemoProbe(st, acts, sel, plan_land, tag, AugmentExtOn()); }
+            if (fast == 1)
+            {
+                // The resource memo answers legal payment, while this gate also
+                // promises an autonomous spend. Reprove policy on the actual board.
+                if (plan_land && landed_c == nullptr) { fast = -2; }
+                else
+                {
+                    policy_proof = NeedsPolicyProof(landed_c != nullptr ? *landed_c : st, acts, sel);
+                    if (policy_proof) { fast = -2; }
+                }
+            }
             if (fast != -2 && !AuditOn() && !s_key_check)
             {
                 ++a.asks; ++a.memo; (fast == 1 ? a.pay : fast == 0 ? a.refuse : a.nover) += 1;
@@ -194,6 +229,7 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
     const bool pre = st.phase != Phase::PostCombatMain;
     TurnSolver::Plan p;
     p.land_decided   = true;
+    p.freshmode_choice = freshmode;
     // A coupled cost query describes an ordinary subset, not a declared cast
     // order. Compile its provider order as execution does; literal Fixed queries
     // retain their own order. This family already bypasses the fast model memo.
@@ -217,10 +253,12 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
     q.want_fail_step = false;   // reporting only; play never reads it
     q.augment = augment;
     q.augment_ext = augment && AugmentExtOn();
-    q.want_cert = !augment || AuditOn();   // augment never reads the certificate outside the audit
+    policy_proof |= augment && NeedsPolicyProof(*board, acts, sel);
+    if (policy_proof) { fast = -2; }   // the legal fast memo does not store this proof
+    q.want_cert = !augment || AuditOn() || policy_proof;
     static const long long s_slow_us0 = EnvInt("MTG_MANA_SOLVER_PLAY_SLOW_US", 0);
     const long long s0 = s_slow_us0 > 0 ? shadow::ThreadCpuNs() : 0;
-    const Verdict v = SolveChecked(*solver, q);
+    Verdict v = SolveChecked(*solver, q);
     // MTG_MANA_SOLVER_PLAY_SLOW_US=<us> (diagnostic): one stderr line per Solve slower than that (thread CPU), with
     // the line, the verdict and each extra-search kind's fires / leaves / time -- where the in-play cost goes.
     static const long long s_slow_us = EnvInt("MTG_MANA_SOLVER_PLAY_SLOW_US", 0);
@@ -237,6 +275,14 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
     int r = -1;
     if (v.kind == Verdict::Payable) { r = 1; }
     else if (v.kind == Verdict::Unpayable) { r = 0; }
+    if (policy_proof && r == 1)
+    {
+        const long long start = NowNs();
+        ++t_policy_proof.asks;
+        if (CheckCompleteCertificate(q, v.cert)) { ++t_policy_proof.pass; }
+        else { r = -1; }   // one rejected witness is not a proof of impossibility
+        t_policy_proof.ns += NowNs() - start;
+    }
     if (pf_refused)
     {
         Acc& a = t_acc[static_cast<int>(s)];
@@ -324,9 +370,9 @@ int Ask(shadow::Site s, const GameState& st, const std::vector<Action>& acts, co
 }
 
 bool AugmentAdmits(shadow::Site s, const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel,
-                   bool plan_land)
+                   bool plan_land, int freshmode)
 {
-    return AskImpl(s, st, acts, sel, plan_land, /*augment=*/true) == 1;
+    return AskImpl(s, st, acts, sel, plan_land, /*augment=*/true, freshmode) == 1;
 }
 
 bool PlanCertificateScript(const GameState& st, const TurnSolver::Plan& plan, bool pre_combat,
@@ -485,6 +531,7 @@ void GameBegin()
     for (Acc& a : t_acc) { a = Acc{}; }
     t_plan_cert = PlanCertAcc{};
     t_plan_repair = PlanRepairAcc{};
+    t_policy_proof = PolicyProofAcc{};
     t_game0 = shadow::ThreadCpuNs();
     t_binds0 = budgetbind::t_binds; t_reads0 = budgetbind::t_reads;
     ResourceAugmentPrefilterStats(t_pf_asks0, t_pf_ref0, t_pf_rb0, t_pf_cb0);
@@ -561,6 +608,8 @@ void GameEnd(const char* job, int gi, unsigned long long seed)
               + std::to_string(t_plan_cert.old_drop) + "/" + std::to_string(t_plan_cert.rescued);
         line += " repair=" + std::to_string(t_plan_repair.probes) + "/" + std::to_string(t_plan_repair.complete)
               + "/" + std::to_string(t_plan_repair.ns);
+        line += " policy=" + std::to_string(t_policy_proof.asks) + "/" + std::to_string(t_policy_proof.pass)
+              + "/" + std::to_string(t_policy_proof.ns);
         std::array<long long, 6> bill;
         ResourceConditionalBillStats(bill);
         line += " bill=";

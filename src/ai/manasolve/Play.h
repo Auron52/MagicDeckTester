@@ -39,7 +39,7 @@ int Ask(shadow::Site s, const GameState& st, const std::vector<Action>& acts, co
 // engine rule's reorders), then the extension (the choice DFS; MTG_MANA_SOLVER_AUGMENT_EXT, default OFF since session 7). Never an
 // order search. Per game the [mana-play] line carries the funnel (asks, memo, bound, direct, rule, ext, refused).
 bool AugmentAdmits(shadow::Site s, const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel,
-                   bool plan_land);
+                   bool plan_land, int freshmode = 0);
 // Additional scalar walk capacity from A's resource summaries, before subsets reach AugmentAdmits.
 // Experimental augment only. Zero when augment is off; INT_MAX when no finite bound is available.
 int AugmentWalkExtra(const GameState& st, const std::vector<Action>& acts);

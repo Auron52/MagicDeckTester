@@ -237,6 +237,22 @@ bool CheckSafeScript(const GameState& st, const TurnSolver::Plan& plan, bool pre
     return ok;
 }
 
+bool CheckCompleteCertificate(const LineQuery& q, Certificate& c, std::string* why)
+{
+    const CertCheck strict = CheckCertificate(q, c);
+    if (!strict.ok()) { if (why != nullptr) { *why = strict.why; } return false; }
+    if (c.script.empty())
+    {
+        std::vector<int> entries;
+        c.script = ScriptFromSteps(q, c, &entries);
+        for (std::size_t i = 0; i < entries.size(); ++i)
+        { c.script[i].what = q.steps[static_cast<std::size_t>(entries[i])].pins.cost.ToString(); }
+    }
+    const auto plan = PlanInOrder(q, c.order);
+    return CheckSafeScript(*q.board, plan, q.pre_combat, c.script, why)
+        && CheckSafeScript(*q.board, plan, q.pre_combat, c.script, why, true);
+}
+
 CertCheck CheckCertificate(const LineQuery& q, const Certificate& c, GameState* end_board)
 {
     CertCheck r;

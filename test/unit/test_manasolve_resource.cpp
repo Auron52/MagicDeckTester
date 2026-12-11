@@ -331,6 +331,77 @@ TEST_CASE("resource solver: a spell-created Treasure pays a later cast")
     CHECK(v.kind == manasolve::Verdict::Payable);
 }
 
+TEST_CASE("mana admission: an autonomous mint query respects the existing fresh hold")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+    GameState s = Board({ "Forest", "Ignoble Hierarch" }, { "Gold Rush", "Elvish Mystic" });
+    s.players[0].lands_played_this_turn = 1;
+    const std::vector<Action> acts{ Cast(s, "Gold Rush"), Cast(s, "Elvish Mystic") };
+    REQUIRE(FreshHoldActive());
+    REQUIRE_FALSE(FreshMintSpendableNow(s, 0));
+    // The legal resource question still has a payment. Autonomous admission
+    // cannot promise a spend that the existing payer deliberately holds.
+    CHECK(Run(s, acts).kind == manasolve::Verdict::Payable);
+    manasolve::play::AugScope scope;
+    CHECK_FALSE(manasolve::play::AugmentAdmits(manasolve::shadow::Site::Gate, s, acts, { 0, 1 }, false));
+    CHECK_FALSE(manasolve::play::AugmentAdmits(manasolve::shadow::Site::Gate, s, acts, { 0, 1 }, false));
+    CHECK(manasolve::play::AugmentAdmits(manasolve::shadow::Site::Gate, s, acts, { 0, 1 }, false, 1));
+    // The same legal-model memo must not leak the released policy into a held ask.
+    CHECK_FALSE(manasolve::play::AugmentAdmits(manasolve::shadow::Site::Gate, s, acts, { 0, 1 }, false));
+}
+
+TEST_CASE("mana admission: copy engines and exempt Treasure preserve their existing releases")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+    SUBCASE("live copy magnet")
+    {
+        GameState s = Board({ "Forest", "Ignoble Hierarch", "Zada, Hedron Grinder" }, { "Gold Rush", "Elvish Mystic" });
+        s.players[0].lands_played_this_turn = 1;
+        const std::vector<Action> acts{ Cast(s, "Gold Rush"), Cast(s, "Elvish Mystic") };
+        REQUIRE(FreshMintSpendableNow(s, 0));
+        CHECK(manasolve::play::AugmentAdmits(manasolve::shadow::Site::Gate, s, acts, { 0, 1 }, false));
+    }
+    SUBCASE("copy engine enters earlier in the line")
+    {
+        GameState s = Board({ "Forest", "Forest", "Forest", "Forest", "Forest" },
+                            { "Frontline Heroism", "Gold Rush", "Elvish Mystic" });
+        s.players[0].lands_played_this_turn = 1;
+        const std::vector<Action> acts{ Cast(s, "Frontline Heroism"), Cast(s, "Gold Rush"), Cast(s, "Elvish Mystic") };
+        // Heroism needs red; retain four Forests and replace the first source.
+        s.battlefield[0].card = CardDatabase::Instance().Lookup("Mountain")->card;
+        s.battlefield[0].card.m_number = 1;
+        REQUIRE(HeroismFreshHoldOn());
+        CHECK(manasolve::play::AugmentAdmits(manasolve::shadow::Site::Gate, s, acts, { 0, 1, 2 }, false));
+    }
+    SUBCASE("held, exempt and banked board Treasure")
+    {
+        GameState s = Board({ "Forest", "Treasure Token" }, { "Muscle Sliver" });
+        s.players[0].lands_played_this_turn = 1;
+        s.battlefield[1].entered_this_turn = true;
+        const std::vector<Action> acts{ Cast(s, "Muscle Sliver") };
+        CHECK_FALSE(manasolve::play::AugmentAdmits(manasolve::shadow::Site::Gate, s, acts, { 0 }, false));
+        s.battlefield[1].fresh_hold_exempt = true;
+        CHECK(manasolve::play::AugmentAdmits(manasolve::shadow::Site::Gate, s, acts, { 0 }, false));
+        s.battlefield[1].fresh_hold_exempt = false;
+        s.battlefield[1].entered_this_turn = false;
+        CHECK(manasolve::play::AugmentAdmits(manasolve::shadow::Site::Gate, s, acts, { 0 }, false));
+    }
+    SUBCASE("ETB mint remains exempt")
+    {
+        GameState s = Board({ "Island", "Island", "Island" }, { "Corsair Captain", "Elvish Mystic" });
+        s.players[0].lands_played_this_turn = 1;
+        REQUIRE(EtbTreasureSpendOn());
+        const std::vector<Action> acts{ Cast(s, "Corsair Captain"), Cast(s, "Elvish Mystic") };
+        CHECK(manasolve::play::AugmentAdmits(manasolve::shadow::Site::Gate, s, acts, { 0, 1 }, false));
+    }
+}
+
 TEST_CASE("resource solver: spending an untargeted Treasure on an already payable dork retains fewer resources")
 {
     EnsureCards();

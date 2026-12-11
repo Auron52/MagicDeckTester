@@ -2957,22 +2957,7 @@ public:
             const auto start = std::chrono::steady_clock::now();
             ++proofs; ++t_bill_work[2];
             ++t_bill_proof_depth;
-            const CertCheck strict = CheckCertificate(query, verdict.cert);
-            bool ok = strict.ok();
-            if (ok)
-            {
-                if (verdict.cert.script.empty())
-                {
-                    std::vector<int> entries;
-                    verdict.cert.script = ScriptFromSteps(query, verdict.cert, &entries);
-                    for (std::size_t i = 0; i < entries.size(); ++i)
-                    { verdict.cert.script[i].what = query.steps[static_cast<std::size_t>(entries[i])].pins.cost.ToString(); }
-                }
-                const auto plan = PlanInOrder(query, verdict.cert.order);
-                ok = CheckSafeScript(*query.board, plan, query.pre_combat, verdict.cert.script, &why)
-                    && CheckSafeScript(*query.board, plan, query.pre_combat, verdict.cert.script, &why, true);
-            }
-            else { why = strict.why; }
+            const bool ok = CheckCompleteCertificate(query, verdict.cert, &why);
             --t_bill_proof_depth;
             const long long ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count();
             proof_ns += ns; t_bill_work[4] += ns;

@@ -93,4 +93,8 @@ bool CheckSafeScript(const GameState& board, const TurnSolver::Plan& plan, bool 
 // Check a Payable verdict's certificate against the query (the form is picked as described at the top).
 CertCheck CheckCertificate(const LineQuery& q, const Certificate& c, GameState* end_board = nullptr);
 
+// Prove a complete witness in strict replay and both SAFE apply contexts. On
+// success its native script carries the actual bill labels required by SAFE.
+bool CheckCompleteCertificate(const LineQuery& q, Certificate& c, std::string* why = nullptr);
+
 }  // namespace manasolve

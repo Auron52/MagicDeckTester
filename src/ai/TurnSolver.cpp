@@ -97142,7 +97142,7 @@ static std::vector<TurnSolver::Plan> EnumeratePlansCore(const GameState& state, 
             // credit. Other augment asks retain the current-board gate; projecting every land enlarged the menu
             // without a corresponding payment/recovery path (AA gi950158), costing quality and CPU.
             if (!manasolve::play::AugmentAdmits(manasolve::shadow::Site::Gate, state, cands, sel,
-                                                is_pre_combat && augment_haste_chain)) { return false; }
+                                                is_pre_combat && augment_haste_chain, fresh_tag ? 1 : 0)) { return false; }
             sv = 1;
             _ct.label = "solver-add";
             return true;
