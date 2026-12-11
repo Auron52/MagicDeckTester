@@ -1867,15 +1867,28 @@ void ScaledModelInputsKey(const LineQuery& q, std::string& key)
     const GameState& state = *q.board;
     KeyInt(key, -17);
     KeyInt(key, ScaledEntrantCreditArmed());
+    // With arrivals only, existing contributions are fully described by each
+    // source's initial canonical profile. Body identities matter when a named
+    // departure can remove a particular contribution; do not key every body on
+    // ordinary cast lines and prevent otherwise identical candidates from sharing.
+    const bool departures = std::any_of(q.steps.begin(), q.steps.end(), [](const Step& step)
+    { return step.kind == StepKind::ManaAction && step.action.kind == Action::Kind::SacForMana; });
+    KeyInt(key, departures);
     KeyInt(key, static_cast<long long>(state.battlefield.size()));
     for (const Permanent& permanent : state.battlefield)
     {
+        // These links can affect a later arriving Gate even if its current
+        // initial count is unchanged. Prefix snapshots keep their linked effects.
+        KeyInt(key, permanent.islandize_target);
+        const CardDefinition* aura = permanent.aura_attached_to != 0
+            ? CardDatabase::Instance().LookupCached(permanent.card) : nullptr;
+        KeyInt(key, aura != nullptr && aura->params.land_aura_sets_island ? permanent.aura_attached_to : 0);
+        if (!departures) { continue; }
         KeyInt(key, permanent.card.m_number);
         KeyInt(key, permanent.controller_index);
         KeyStr(key, permanent.card.m_name.str()); // immutable definition's land subtypes
         KeyInt(key, permanent.card.IsCreature() | (permanent.card.IsLand() << 1)
                     | (permanent.AnimatedAllTypes() << 2));
-        KeyInt(key, permanent.islandize_target);
         KeyInt(key, permanent.aura_attached_to);
         const ManaCost& cost = permanent.card.m_mana_cost;
         KeyInt(key, cost.white); KeyInt(key, cost.blue); KeyInt(key, cost.black);
@@ -1890,8 +1903,17 @@ void ScaledModelInputsKey(const LineQuery& q, std::string& key)
         const CardDefinition* def = step.def;
         if (step.kind == StepKind::Land && !step.pins.fetch_target.empty())
         { def = CardDatabase::Instance().Lookup(step.pins.fetch_target); }
-        if (step.kind == StepKind::Land && def != nullptr && IsScaledManaLand(*def) && def->params.choose_type_on_enter)
-        { KeyInt(key, ResolveProvider(state).ChosenCreatureSubtypeId(state, state.active_player_index, *def)); }
+        if (step.kind == StepKind::Land && def != nullptr && IsScaledManaLand(*def))
+        {
+            Permanent born;
+            born.card = def->card;
+            born.card.m_number = HandNumber(state, step);
+            born.controller_index = state.active_player_index;
+            if (def->params.choose_type_on_enter)
+            { born.chosen_subtype_id = ResolveProvider(state).ChosenCreatureSubtypeId(state, state.active_player_index, *def); }
+            KeyInt(key, born.chosen_subtype_id);
+            for (int yield : ScaledProfileOf(state, born)) { KeyInt(key, yield); }
+        }
     }
 }
 
