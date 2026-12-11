@@ -3343,11 +3343,11 @@ static const std::string& BpNameOf(const Action& a)
 namespace {
 struct DeckShapeScope
 {
-    int prev_l, prev_w, prev_c, prev_s, prev_a, prev_lr; double prev_x, prev_fa; int prev_fg; int prev_rf; int prev_sg; const std::vector<double>* prev_sr; const std::vector<double>* prev_er; std::string prev_k; bool prev_suppressed;
+    int prev_l, prev_w, prev_c, prev_s, prev_a, prev_lr; double prev_x, prev_fa; int prev_fg; int prev_rf; int prev_sg; bool prev_sparse_asp; const std::vector<double>* prev_sr; const std::vector<double>* prev_er; std::string prev_k; bool prev_suppressed;
     DeckShapeScope(const MulliganProfile& p)
         : prev_l(valuearm::t_deck_ladder), prev_w(valuearm::t_deck_warm_none), prev_c(valuearm::t_deck_commit_model),
           prev_s(valuearm::t_deck_single), prev_a(valuearm::t_deck_alpha_relaxed), prev_lr(valuearm::t_deck_fit_lazy_r),
-          prev_x(valuearm::t_deck_exhaust_mult), prev_fa(valuearm::t_deck_fit_alpha), prev_fg(valuearm::t_deck_fit_gate_ladder), prev_rf(valuearm::t_deck_rollout_from), prev_sg(valuearm::t_deck_sampled_gate), prev_sr(valuearm::t_deck_esc_skip_r), prev_er(valuearm::t_deck_emul_r),
+          prev_x(valuearm::t_deck_exhaust_mult), prev_fa(valuearm::t_deck_fit_alpha), prev_fg(valuearm::t_deck_fit_gate_ladder), prev_rf(valuearm::t_deck_rollout_from), prev_sg(valuearm::t_deck_sampled_gate), prev_sparse_asp(valuearm::t_deck_sparse_aspiration), prev_sr(valuearm::t_deck_esc_skip_r), prev_er(valuearm::t_deck_emul_r),
           prev_k(valuearm::t_deck_key), prev_suppressed(valuearm::t_deck_value_suppressed)
     {
         valuearm::t_deck_ladder    = (p.value_play.ladder != "emulated") ? 0
@@ -3369,6 +3369,7 @@ struct DeckShapeScope
         // an explicit sampled_gate (the P18 research modes 1-3, and mode 3 shipped on Boars / Morph / Spirits) still wins.
         valuearm::t_deck_sampled_gate = (p.value_play.sampled_gate == 0 && p.value_play.ladder == "sparse") ? 4
                                       : p.value_play.sampled_gate;
+        valuearm::t_deck_sparse_aspiration = p.value_play.sparse_aspiration;
         valuearm::t_deck_key       = p.value_source;
         valuearm::t_deck_esc_skip_r = &p.escalation_skip_r;
         valuearm::t_deck_emul_r     = &p.value_play.emul_r;
@@ -3388,11 +3389,12 @@ struct DeckShapeScope
             valuearm::t_deck_fit_gate_ladder = -1;
             valuearm::t_deck_rollout_from = 0;
             valuearm::t_deck_sampled_gate = 0;
+            valuearm::t_deck_sparse_aspiration = true;
         }
     }
     ~DeckShapeScope() { valuearm::t_deck_ladder = prev_l; valuearm::t_deck_warm_none = prev_w; valuearm::t_deck_commit_model = prev_c;
                         valuearm::t_deck_single = prev_s; valuearm::t_deck_alpha_relaxed = prev_a; valuearm::t_deck_fit_lazy_r = prev_lr;
-                        valuearm::t_deck_exhaust_mult = prev_x; valuearm::t_deck_fit_alpha = prev_fa; valuearm::t_deck_fit_gate_ladder = prev_fg; valuearm::t_deck_rollout_from = prev_rf; valuearm::t_deck_sampled_gate = prev_sg; valuearm::t_deck_key = prev_k;
+                        valuearm::t_deck_exhaust_mult = prev_x; valuearm::t_deck_fit_alpha = prev_fa; valuearm::t_deck_fit_gate_ladder = prev_fg; valuearm::t_deck_rollout_from = prev_rf; valuearm::t_deck_sampled_gate = prev_sg; valuearm::t_deck_sparse_aspiration = prev_sparse_asp; valuearm::t_deck_key = prev_k;
                         valuearm::t_deck_esc_skip_r = prev_sr; valuearm::t_deck_emul_r = prev_er; valuearm::t_deck_value_suppressed = prev_suppressed; }
 };
 }   // namespace

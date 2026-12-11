@@ -139454,16 +139454,20 @@ TurnSolver::SearchLine TurnSolver::FullSearchLine(const GameState& state, int de
         // left no-win entries at that bound, which a pass 1 at the same bound reads; an unbounded pass 1 cannot, and a
         // pass 1 that pays for them moves heur's gate -- E12 Merfolk T2: c1 15 -> 292 units, then a 39k pass 3).
         // _pabx: a failed bounded attempt is spent but kept out of the pass cost the start gate reads.
-        static thread_local std::string s_pab_key; static thread_local bool s_pab = false, s_pab1 = false, s_pabx = false, s_pabb = false, s_pabc = false, s_pabk = false, s_pce = false, s_pck = false, s_pcke = false, s_pabv = false;
+        static thread_local std::string s_pab_key; static thread_local bool s_pab = false, s_pab1 = false, s_pabx = false, s_pabb = false, s_pabc = false, s_pabk = false, s_pce = false, s_pck = false, s_pcke = false, s_pabv = false, s_pab_sparse_asp = true;
         static thread_local unsigned long long s_pab_seed = 0; static thread_local int s_pab_win = 0, s_pab_gate = -1, s_pab_turn = 0; static thread_local bool s_pabt = false;
-        if (s_pab_key != valuearm::t_deck_key || s_pab_gate != valuearm::t_deck_sampled_gate)
+        if (s_pab_key != valuearm::t_deck_key || s_pab_gate != valuearm::t_deck_sampled_gate
+            || s_pab_sparse_asp != valuearm::t_deck_sparse_aspiration)
         {
-            s_pab_key = valuearm::t_deck_key; s_pab_gate = valuearm::t_deck_sampled_gate; s_pab = s_pab_key.find("_pab") != std::string::npos;
+            s_pab_key = valuearm::t_deck_key; s_pab_gate = valuearm::t_deck_sampled_gate;
+            s_pab_sparse_asp = valuearm::t_deck_sparse_aspiration;
+            s_pab = s_pab_key.find("_pab") != std::string::npos;
             s_pab1 = s_pab_key.find("_pab1") != std::string::npos; s_pabx = s_pab_key.find("_pabx") != std::string::npos;
             s_pabb = s_pab_key.find("_pabb") != std::string::npos; s_pabc = s_pab_key.find("_pabc") != std::string::npos;
             // The sparse ladder (mode 4) runs aspiration by default: _pab + _pab1 + _pabc (HO3 2026-11-25; the USER ruled
             // the mode must do LESS work for the same depth, never spend the saving on depth). "_xab" turns it off.
-            if (valuearm::t_deck_sampled_gate == 4 && s_pab_key.find("_xab") == std::string::npos) { s_pab = s_pab1 = s_pabc = true; }
+            if (valuearm::t_deck_sampled_gate == 4 && s_pab_sparse_asp
+                && s_pab_key.find("_xab") == std::string::npos) { s_pab = s_pab1 = s_pabc = true; }
             // _pabk (A/B): CONSISTENT aspiration -- pass k >= 2 is bounded only when this decision's pass 1 was (and its
             // bound held), so the gate's c_k / c_(k-1) never divides a bounded pass by an unbounded one (T1: pass 1 has no
             // previous decision to bound it; a bounded pass 2 under-reads c2 and admits a pass 3 heur refuses, whose
