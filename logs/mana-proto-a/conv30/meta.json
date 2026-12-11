@@ -1,0 +1,1197 @@
+{
+  "1_drop_burn": {
+    "games": 10,
+    "game_index": 205000,
+    "seed": 30205000,
+    "cpg_s": 0.17,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 22,
+      "APPLY-DROP-ORDER": 9,
+      "DROP-COVERED": 169,
+      "PHANTOM": 57326
+    },
+    "deck": "decks/1 Drop Burn/1 Drop Burn.cod"
+  },
+  "accomplished_alchemist": {
+    "games": 2,
+    "game_index": 5000,
+    "seed": 30005000,
+    "cpg_s": 230.72,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 8231,
+      "APPLY-DROP-ORDER": 1721,
+      "CAPPED": 21413,
+      "CAPPED-DECISION": 181311,
+      "CONTINUATION-DIFFERS": 6431,
+      "DECISION-COST": 939,
+      "DOMINATED-CREATURE": 8933,
+      "DOMINATED-LAND": 126497,
+      "DOMINATED-LIFE": 143,
+      "DROP-COVERED": 5468,
+      "ENUM-GAP": 26479,
+      "HIDDEN-INFO": 1715,
+      "ORACLE-GAP": 1549,
+      "PHANTOM": 29606,
+      "UNMODELED": 12395
+    },
+    "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod"
+  },
+  "angels": {
+    "games": 10,
+    "game_index": 340000,
+    "seed": 30340000,
+    "cpg_s": 0.11,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 11,
+      "DOMINATED-LAND": 2321,
+      "DROP-COVERED": 15,
+      "PHANTOM": 1005
+    },
+    "deck": "decks/Angels/Angels.cod"
+  },
+  "anti_lifegain": {
+    "games": 10,
+    "game_index": 95000,
+    "seed": 30095000,
+    "cpg_s": 0.25,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "CONTINUATION-DIFFERS": 377,
+      "DOMINATED-LAND": 2643,
+      "ORACLE-GAP": 3807
+    },
+    "deck": "decks/Anti-Lifegain/Anti-Lifegain.cod"
+  },
+  "auras": {
+    "games": 10,
+    "game_index": 318000,
+    "seed": 30318000,
+    "cpg_s": 0.32,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "DOMINATED-LIFE": 8208
+    },
+    "deck": "decks/Auras/Auras.cod"
+  },
+  "beasts": {
+    "games": 10,
+    "game_index": 12000,
+    "seed": 30012000,
+    "cpg_s": 5.71,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 919,
+      "APPLY-DROP-ORDER": 318,
+      "CONTINUATION-DIFFERS": 5283,
+      "DOMINATED-LAND": 60602,
+      "DROP-COVERED": 5444,
+      "ENUM-GAP": 191,
+      "HIDDEN-INFO": 18,
+      "ORACLE-GAP": 3118,
+      "PHANTOM": 102440
+    },
+    "deck": "decks/Beasts/Beasts.cod"
+  },
+  "black_drain": {
+    "games": 10,
+    "game_index": 0,
+    "seed": 30000000,
+    "cpg_s": 0.16,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "DOMINATED-LAND": 101,
+      "DROP-COVERED": 64,
+      "PHANTOM": 498
+    },
+    "deck": "decks/Black Drain/Black Drain.cod"
+  },
+  "blood_sun": {
+    "games": 2,
+    "game_index": 0,
+    "seed": 30000000,
+    "cpg_s": 1803.05,
+    "ledger_verdict": "issues",
+    "ledger_games": 827,
+    "ledger_by_class": {
+      "APPLY-DROP": 1086,
+      "CAPPED": 12236,
+      "CAPPED-DECISION": 314877,
+      "CONTINUATION-DIFFERS": 1138,
+      "DECISION-COST": 598,
+      "DOMINATED-LAND": 14029,
+      "DOMINATED-LIFE": 1143,
+      "DROP-COVERED": 5946,
+      "ENUM-GAP": 2,
+      "ORACLE-GAP": 239,
+      "PHANTOM": 130,
+      "UNMODELED": 7388
+    },
+    "deck": "decks/Blood Sun/Blood Sun.cod"
+  },
+  "boars": {
+    "games": 10,
+    "game_index": 25000,
+    "seed": 30025000,
+    "cpg_s": 1.56,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 4,
+      "APPLY-DROP-ORDER": 3,
+      "CAPPED-DECISION": 160,
+      "CONTINUATION-DIFFERS": 56,
+      "DOMINATED-CREATURE": 2362,
+      "DOMINATED-HASTE": 93,
+      "DOMINATED-LAND": 5491,
+      "DROP-COVERED": 1864,
+      "ENUM-GAP": 8,
+      "ORACLE-GAP": 19,
+      "PHANTOM": 1037
+    },
+    "deck": "decks/Boars/Boars.cod"
+  },
+  "breaching_dragonstorm": {
+    "games": 10,
+    "game_index": 235000,
+    "seed": 30235000,
+    "cpg_s": 0.05,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "DOMINATED-LAND": 411
+    },
+    "deck": "decks/Breaching Dragonstorm/Breaching Dragonstorm.cod"
+  },
+  "bruna": {
+    "games": 10,
+    "game_index": 61000,
+    "seed": 30061000,
+    "cpg_s": 1.92,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 381,
+      "APPLY-DROP-ORDER": 76,
+      "CONTINUATION-DIFFERS": 683,
+      "DOMINATED-CREATURE": 620,
+      "DOMINATED-LAND": 5113,
+      "DROP-COVERED": 2324,
+      "ENUM-GAP": 28,
+      "ORACLE-GAP": 54,
+      "PHANTOM": 7224
+    },
+    "deck": "decks/Bruna/Bruna.cod"
+  },
+  "burn": {
+    "games": 10,
+    "game_index": 225000,
+    "seed": 30225000,
+    "cpg_s": 0.08,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "DROP-COVERED": 754,
+      "PHANTOM": 138
+    },
+    "deck": "decks/Burn/Burn.txt"
+  },
+  "clerics": {
+    "games": 10,
+    "game_index": 5000,
+    "seed": 30005000,
+    "cpg_s": 0.16,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "DOMINATED-LAND": 2031,
+      "DROP-COVERED": 67
+    },
+    "deck": "decks/Clerics/Clerics.cod"
+  },
+  "colossus_hammer": {
+    "games": 10,
+    "game_index": 295000,
+    "seed": 30295000,
+    "cpg_s": 0.25,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {},
+    "deck": "decks/Colossus Hammer/Colossus Hammer.cod"
+  },
+  "creature_burn": {
+    "games": 10,
+    "game_index": 100000,
+    "seed": 30100000,
+    "cpg_s": 0.42,
+    "ledger_verdict": "clean",
+    "ledger_games": 93000,
+    "ledger_by_class": {
+      "DOMINATED-LAND": 14276
+    },
+    "deck": "decks/Creature Burn/Creature Burn.cod"
+  },
+  "creature_giving": {
+    "games": 10,
+    "game_index": 138000,
+    "seed": 30138000,
+    "cpg_s": 1.28,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "CONTINUATION-DIFFERS": 55,
+      "DOMINATED-CREATURE": 798,
+      "DOMINATED-LAND": 4561,
+      "DOMINATED-LIFE": 101,
+      "DROP-COVERED": 6,
+      "ENUM-GAP": 39,
+      "HIDDEN-INFO": 1,
+      "ORACLE-GAP": 22
+    },
+    "deck": "decks/Creature Giving/Creature Giving.cod"
+  },
+  "critter_lifegain": {
+    "games": 10,
+    "game_index": 420000,
+    "seed": 30420000,
+    "cpg_s": 0.08,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "DOMINATED-LAND": 466
+    },
+    "deck": "decks/Critter Lifegain/Critter Lifegain.cod"
+  },
+  "dragons": {
+    "games": 10,
+    "game_index": 296000,
+    "seed": 30296000,
+    "cpg_s": 0.24,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 23,
+      "CONTINUATION-DIFFERS": 5,
+      "DOMINATED-LAND": 8093,
+      "DROP-COVERED": 176,
+      "PHANTOM": 5088
+    },
+    "deck": "decks/Dragons/Dragons.cod"
+  },
+  "dragonstorm": {
+    "games": 10,
+    "game_index": 209000,
+    "seed": 30209000,
+    "cpg_s": 3.25,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 3,
+      "CAPPED-DECISION": 102,
+      "CONTINUATION-DIFFERS": 62,
+      "DECISION-COST": 3,
+      "DOMINATED-LAND": 24438,
+      "DROP-COVERED": 2547,
+      "ENUM-GAP": 2,
+      "HIDDEN-INFO": 87,
+      "PHANTOM": 13484
+    },
+    "deck": "decks/Dragonstorm/Dragonstorm.cod"
+  },
+  "elves": {
+    "games": 2,
+    "game_index": 0,
+    "seed": 30000000,
+    "cpg_s": 65.47,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 1554,
+      "APPLY-DROP-ORDER": 11344,
+      "CAPPED": 42,
+      "CAPPED-DECISION": 21748,
+      "CONTINUATION-DIFFERS": 51237,
+      "DECISION-COST": 27,
+      "DOMINATED-CREATURE": 15738,
+      "DOMINATED-LAND": 142675,
+      "DROP-COVERED": 73906,
+      "ENUM-GAP": 2856,
+      "HIDDEN-INFO": 11035,
+      "ORACLE-GAP": 5680,
+      "PHANTOM": 63673,
+      "UNMODELED": 5424
+    },
+    "deck": "decks/Elves/Elves.cod"
+  },
+  "five_colour": {
+    "games": 2,
+    "game_index": 22000,
+    "seed": 30022000,
+    "cpg_s": 33.3,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 1911,
+      "APPLY-DROP-ORDER": 341,
+      "CAPPED": 322,
+      "CAPPED-DECISION": 5262,
+      "CONTINUATION-DIFFERS": 255,
+      "DECISION-COST": 29,
+      "DOMINATED-CREATURE": 1108,
+      "DOMINATED-LAND": 14636,
+      "DROP-COVERED": 691,
+      "ENUM-GAP": 62,
+      "ORACLE-GAP": 1443,
+      "PHANTOM": 7693,
+      "UNMODELED": 346
+    },
+    "deck": "decks/Five Colour/Five Colour.cod"
+  },
+  "fluctuator": {
+    "games": 10,
+    "game_index": 235000,
+    "seed": 30235000,
+    "cpg_s": 0.31,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "CONTINUATION-DIFFERS": 12,
+      "DOMINATED-LAND": 26,
+      "DROP-COVERED": 719,
+      "PHANTOM": 6014
+    },
+    "deck": "decks/Fluctuator/Fluctuator.cod"
+  },
+  "fungus": {
+    "games": 10,
+    "game_index": 100000,
+    "seed": 30100000,
+    "cpg_s": 2.18,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 6,
+      "APPLY-DROP-ORDER": 14,
+      "CAPPED": 28,
+      "CONTINUATION-DIFFERS": 361,
+      "DOMINATED-CREATURE": 124,
+      "DOMINATED-LAND": 692,
+      "DOMINATED-LIFE": 109,
+      "DROP-COVERED": 378,
+      "ENUM-GAP": 220,
+      "ORACLE-GAP": 13,
+      "PHANTOM": 2455
+    },
+    "deck": "decks/Fungus/Fungus.cod"
+  },
+  "galadriel": {
+    "games": 10,
+    "game_index": 71000,
+    "seed": 30071000,
+    "cpg_s": 2.46,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 21,
+      "CAPPED": 885,
+      "CONTINUATION-DIFFERS": 59,
+      "DOMINATED-LAND": 354,
+      "DROP-COVERED": 59,
+      "ENUM-GAP": 2,
+      "PHANTOM": 843,
+      "UNMODELED": 25464
+    },
+    "deck": "decks/Galadriel/Galadriel.cod"
+  },
+  "giants": {
+    "games": 10,
+    "game_index": 289000,
+    "seed": 30289000,
+    "cpg_s": 0.21,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "DOMINATED-LAND": 237,
+      "PHANTOM": 1053
+    },
+    "deck": "decks/Giants/Giants.cod"
+  },
+  "goblins": {
+    "games": 10,
+    "game_index": 145000,
+    "seed": 30145000,
+    "cpg_s": 4.99,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 733,
+      "APPLY-DROP-ORDER": 102,
+      "CAPPED": 376,
+      "CAPPED-DECISION": 2003,
+      "CONTINUATION-DIFFERS": 599,
+      "DECISION-COST": 2,
+      "DOMINATED-LAND": 846,
+      "DROP-COVERED": 5242,
+      "ENUM-GAP": 180,
+      "HIDDEN-INFO": 3,
+      "ORACLE-GAP": 452,
+      "PHANTOM": 2508
+    },
+    "deck": "decks/Goblins/Goblins.cod"
+  },
+  "gods": {
+    "games": 2,
+    "game_index": 45000,
+    "seed": 30045000,
+    "cpg_s": 21.54,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "CAPPED": 3,
+      "CAPPED-DECISION": 1891,
+      "CONTINUATION-DIFFERS": 111,
+      "DECISION-COST": 1,
+      "DOMINATED-LAND": 1168,
+      "DOMINATED-LIFE": 1032,
+      "DROP-COVERED": 366,
+      "ENUM-GAP": 1,
+      "PHANTOM": 266
+    },
+    "deck": "decks/Gods/Gods.cod"
+  },
+  "hinata": {
+    "games": 2,
+    "game_index": 10000,
+    "seed": 30010000,
+    "cpg_s": 96.54,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 1235,
+      "APPLY-DROP-ORDER": 81,
+      "CAPPED": 840,
+      "CAPPED-DECISION": 3698,
+      "CONTINUATION-DIFFERS": 3804,
+      "DECISION-COST": 99,
+      "DOMINATED-CREATURE": 218,
+      "DOMINATED-LAND": 20967,
+      "DROP-COVERED": 20125,
+      "ENUM-GAP": 134,
+      "HIDDEN-INFO": 22,
+      "ORACLE-GAP": 13,
+      "PHANTOM": 12497,
+      "UNMODELED": 38176
+    },
+    "deck": "decks/Hinata/Hinata.cod"
+  },
+  "hydras": {
+    "games": 10,
+    "game_index": 44000,
+    "seed": 30044000,
+    "cpg_s": 2.24,
+    "ledger_verdict": "issues",
+    "ledger_games": 29000,
+    "ledger_by_class": {
+      "APPLY-DROP": 42,
+      "APPLY-DROP-ORDER": 636,
+      "CAPPED-DECISION": 200038,
+      "CONTINUATION-DIFFERS": 21,
+      "DECISION-COST": 6,
+      "DOMINATED-LAND": 652,
+      "DROP-COVERED": 1867,
+      "ENUM-GAP": 7,
+      "HIDDEN-INFO": 275,
+      "PHANTOM": 55117
+    },
+    "deck": "decks/Hydras/Hydras.cod"
+  },
+  "jumbo_cactuar": {
+    "games": 10,
+    "game_index": 130000,
+    "seed": 30130000,
+    "cpg_s": 1.91,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 21,
+      "APPLY-DROP-ORDER": 5,
+      "CONTINUATION-DIFFERS": 650,
+      "DOMINATED-CREATURE": 174,
+      "DOMINATED-LAND": 158230,
+      "DROP-COVERED": 223,
+      "ENUM-GAP": 171,
+      "HIDDEN-INFO": 1,
+      "ORACLE-GAP": 72,
+      "PHANTOM": 9073
+    },
+    "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod"
+  },
+  "kithkin": {
+    "games": 10,
+    "game_index": 245000,
+    "seed": 30245000,
+    "cpg_s": 0.12,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "CONTINUATION-DIFFERS": 356,
+      "DROP-COVERED": 2
+    },
+    "deck": "decks/Kithkin/Kithkin.cod"
+  },
+  "kitty_equipment": {
+    "games": 10,
+    "game_index": 157000,
+    "seed": 30157000,
+    "cpg_s": 1.08,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "DOMINATED-LAND": 4925
+    },
+    "deck": "decks/Kitty Equipment/Kitty Equipment.cod"
+  },
+  "knights": {
+    "games": 10,
+    "game_index": 330000,
+    "seed": 30330000,
+    "cpg_s": 0.15,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "CONTINUATION-DIFFERS": 10,
+      "DOMINATED-LAND": 4
+    },
+    "deck": "decks/Knights/Knights.cod"
+  },
+  "landfall": {
+    "games": 6,
+    "game_index": 21000,
+    "seed": 30021000,
+    "cpg_s": 9.62,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 42,
+      "APPLY-DROP-ORDER": 36,
+      "CAPPED": 2043,
+      "CAPPED-DECISION": 78776,
+      "CONTINUATION-DIFFERS": 528,
+      "DECISION-COST": 17,
+      "DOMINATED-LAND": 7665,
+      "DOMINATED-LIFE": 10,
+      "DROP-COVERED": 12117,
+      "HIDDEN-INFO": 256,
+      "ORACLE-GAP": 260,
+      "PHANTOM": 1283,
+      "UNMODELED": 4
+    },
+    "deck": "decks/Landfall/Landfall.cod"
+  },
+  "landfall_elementals": {
+    "games": 4,
+    "game_index": 17000,
+    "seed": 30017000,
+    "cpg_s": 14.92,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 1627,
+      "APPLY-DROP-ORDER": 69,
+      "CAPPED": 104,
+      "CAPPED-DECISION": 124836,
+      "CONTINUATION-DIFFERS": 2782,
+      "DECISION-COST": 19,
+      "DOMINATED-CREATURE": 8,
+      "DOMINATED-LAND": 84145,
+      "DOMINATED-LIFE": 8036,
+      "DROP-COVERED": 8303,
+      "HIDDEN-INFO": 6,
+      "ORACLE-GAP": 1034,
+      "PHANTOM": 140,
+      "UNMODELED": 67
+    },
+    "deck": "decks/Landfall Elementals/Landfall Elementals.cod"
+  },
+  "lifegain_heliod_combo": {
+    "games": 10,
+    "game_index": 420000,
+    "seed": 30420000,
+    "cpg_s": 0.16,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {},
+    "deck": "decks/Lifegain Heliod Combo/Lifegain Heliod Combo.cod"
+  },
+  "martyr_lifegain": {
+    "games": 10,
+    "game_index": 20000,
+    "seed": 30020000,
+    "cpg_s": 0.94,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "DOMINATED-LAND": 1505,
+      "DROP-COVERED": 221
+    },
+    "deck": "decks/Martyr Lifegain/Martyr Lifegain.cod"
+  },
+  "maze_s_end": {
+    "games": 2,
+    "game_index": 5000,
+    "seed": 30005000,
+    "cpg_s": 384.57,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 1849,
+      "APPLY-DROP-ORDER": 67,
+      "CAPPED": 7418,
+      "CAPPED-DECISION": 60754,
+      "CONTINUATION-DIFFERS": 12980,
+      "DECISION-COST": 607,
+      "DOMINATED-LAND": 33971,
+      "DOMINATED-LIFE": 1803,
+      "DOMINATED-ONESHOT": 22,
+      "DROP-COVERED": 10412,
+      "ENUM-GAP": 542,
+      "HIDDEN-INFO": 37,
+      "ORACLE-GAP": 605,
+      "PHANTOM": 21518,
+      "UNMODELED": 147
+    },
+    "deck": "decks/Maze's End/Maze's End.cod"
+  },
+  "melira_pod": {
+    "games": 6,
+    "game_index": 5000,
+    "seed": 30005000,
+    "cpg_s": 9.3,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 2338,
+      "CAPPED": 122,
+      "CAPPED-DECISION": 289914,
+      "CONTINUATION-DIFFERS": 12020,
+      "DECISION-COST": 9,
+      "DOMINATED-CREATURE": 1198,
+      "DOMINATED-LAND": 83936,
+      "DOMINATED-LIFE": 139400,
+      "DROP-COVERED": 985,
+      "ORACLE-GAP": 5610,
+      "PHANTOM": 405,
+      "UNMODELED": 319
+    },
+    "deck": "decks/Melira Pod/Melira Pod.cod"
+  },
+  "merfolk": {
+    "games": 10,
+    "game_index": 130000,
+    "seed": 30130000,
+    "cpg_s": 0.28,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "CONTINUATION-DIFFERS": 2,
+      "DOMINATED-LAND": 112,
+      "DOMINATED-LIFE": 55,
+      "DROP-COVERED": 61,
+      "PHANTOM": 3452
+    },
+    "deck": "decks/Merfolk/Merfolk.cod"
+  },
+  "merfolk_turns": {
+    "games": 10,
+    "game_index": 5000,
+    "seed": 30005000,
+    "cpg_s": 2.08,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 339,
+      "CONTINUATION-DIFFERS": 5003,
+      "DOMINATED-LAND": 36397,
+      "DROP-COVERED": 36336,
+      "ENUM-GAP": 343,
+      "ORACLE-GAP": 1705,
+      "PHANTOM": 6958
+    },
+    "deck": "decks/Merfolk Turns/Merfolk Turns.cod"
+  },
+  "midrange_burn": {
+    "games": 10,
+    "game_index": 105000,
+    "seed": 30105000,
+    "cpg_s": 0.52,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 39,
+      "APPLY-DROP-ORDER": 142,
+      "DOMINATED-LAND": 116,
+      "DOMINATED-LIFE": 76,
+      "DROP-COVERED": 4693,
+      "ENUM-GAP": 379,
+      "HIDDEN-INFO": 47,
+      "PHANTOM": 1296
+    },
+    "deck": "decks/Midrange Burn/Midrange Burn.cod"
+  },
+  "mill": {
+    "games": 10,
+    "game_index": 67000,
+    "seed": 30067000,
+    "cpg_s": 1.89,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "CONTINUATION-DIFFERS": 307,
+      "DOMINATED-LAND": 31186,
+      "DROP-COVERED": 384381,
+      "ENUM-GAP": 82,
+      "PHANTOM": 418
+    },
+    "deck": "decks/Mill/Mill.cod"
+  },
+  "minotaur": {
+    "games": 10,
+    "game_index": 297000,
+    "seed": 30297000,
+    "cpg_s": 0.24,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "DOMINATED-LAND": 1297,
+      "DROP-COVERED": 10,
+      "PHANTOM": 125
+    },
+    "deck": "decks/Minotaur/Minotaur.cod"
+  },
+  "mirrorwing_dragon": {
+    "games": 9,
+    "game_index": 24000,
+    "seed": 30024000,
+    "cpg_s": 6.05,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 1253,
+      "APPLY-DROP-ORDER": 448,
+      "CAPPED": 78,
+      "CAPPED-DECISION": 61,
+      "CONTINUATION-DIFFERS": 150,
+      "DECISION-COST": 1,
+      "DOMINATED-CREATURE": 96,
+      "DOMINATED-LAND": 2173,
+      "DOMINATED-ONESHOT": 116,
+      "DROP-COVERED": 694,
+      "ENUM-GAP": 9831,
+      "HIDDEN-INFO": 190,
+      "ORACLE-GAP": 335,
+      "PHANTOM": 245
+    },
+    "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod"
+  },
+  "modern_rw_burn": {
+    "games": 10,
+    "game_index": 235000,
+    "seed": 30235000,
+    "cpg_s": 0.34,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "PHANTOM": 11
+    },
+    "deck": "decks/Modern RW Burn/Modern RW Burn.cod"
+  },
+  "morph": {
+    "games": 10,
+    "game_index": 15000,
+    "seed": 30015000,
+    "cpg_s": 0.99,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 137,
+      "CONTINUATION-DIFFERS": 46,
+      "DOMINATED-CREATURE": 513,
+      "DOMINATED-LAND": 2208,
+      "DROP-COVERED": 4,
+      "ORACLE-GAP": 56
+    },
+    "deck": "decks/Morph/Morph.cod"
+  },
+  "nivmizzetcombo": {
+    "games": 2,
+    "game_index": 5000,
+    "seed": 30005000,
+    "cpg_s": 21.84,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 11368,
+      "APPLY-DROP-ORDER": 299,
+      "CAPPED": 1273,
+      "CAPPED-DECISION": 314441,
+      "CONTINUATION-DIFFERS": 7675,
+      "DECISION-COST": 61,
+      "DOMINATED-HASTE": 5407,
+      "DOMINATED-LAND": 50742,
+      "DOMINATED-LIFE": 482,
+      "DROP-COVERED": 18226,
+      "ENUM-GAP": 111,
+      "HIDDEN-INFO": 6,
+      "ORACLE-GAP": 445,
+      "PHANTOM": 16957,
+      "UNMODELED": 467
+    },
+    "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod"
+  },
+  "pirates": {
+    "games": 10,
+    "game_index": 114000,
+    "seed": 30114000,
+    "cpg_s": 0.37,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "CONTINUATION-DIFFERS": 4,
+      "DOMINATED-LAND": 293,
+      "DOMINATED-LIFE": 5,
+      "DROP-COVERED": 97,
+      "PHANTOM": 1395
+    },
+    "deck": "decks/Pirates/Pirates.cod"
+  },
+  "prevent_damage": {
+    "games": 10,
+    "game_index": 139000,
+    "seed": 30139000,
+    "cpg_s": 4.71,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "CONTINUATION-DIFFERS": 314,
+      "DOMINATED-LAND": 11521,
+      "DOMINATED-LIFE": 32983,
+      "DROP-COVERED": 3,
+      "PHANTOM": 57
+    },
+    "deck": "decks/Prevent Damage/Prevent Damage.cod"
+  },
+  "red_elementals": {
+    "games": 10,
+    "game_index": 20000,
+    "seed": 30020000,
+    "cpg_s": 0.21,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {},
+    "deck": "decks/Red Elementals/Red Elementals.cod"
+  },
+  "sea_creatures": {
+    "games": 10,
+    "game_index": 128000,
+    "seed": 30128000,
+    "cpg_s": 0.94,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 6,
+      "DOMINATED-LAND": 2076,
+      "ENUM-GAP": 2,
+      "PHANTOM": 1027
+    },
+    "deck": "decks/Sea Creatures/Sea Creatures.cod"
+  },
+  "selesnya_lifegain": {
+    "games": 4,
+    "game_index": 102000,
+    "seed": 30102000,
+    "cpg_s": 13.72,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 658,
+      "APPLY-DROP-ORDER": 170,
+      "CAPPED": 427,
+      "CAPPED-DECISION": 103,
+      "CONTINUATION-DIFFERS": 3225,
+      "DECISION-COST": 3,
+      "DOMINATED-CREATURE": 4020,
+      "DOMINATED-LAND": 22004,
+      "DOMINATED-LIFE": 6891,
+      "DROP-COVERED": 829,
+      "ENUM-GAP": 5,
+      "HIDDEN-INFO": 135,
+      "ORACLE-GAP": 710,
+      "PHANTOM": 1620,
+      "UNMODELED": 578
+    },
+    "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod"
+  },
+  "shadowborn_apostle": {
+    "games": 10,
+    "game_index": 193000,
+    "seed": 30193000,
+    "cpg_s": 1.7,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 4,
+      "APPLY-DROP-ORDER": 98,
+      "CONTINUATION-DIFFERS": 175,
+      "DOMINATED-LAND": 10261,
+      "DROP-COVERED": 728,
+      "HIDDEN-INFO": 12,
+      "ORACLE-GAP": 2,
+      "PHANTOM": 17583
+    },
+    "deck": "decks/Shadowborn Apostle/Shadowborn Apostle.cod"
+  },
+  "slivers": {
+    "games": 10,
+    "game_index": 230000,
+    "seed": 30230000,
+    "cpg_s": 0.28,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "DOMINATED-LAND": 474
+    },
+    "deck": "decks/Slivers/Slivers.txt"
+  },
+  "snow": {
+    "games": 2,
+    "game_index": 7000,
+    "seed": 30007000,
+    "cpg_s": 34.22,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 461,
+      "CAPPED": 10604,
+      "CAPPED-DECISION": 29164,
+      "CONTINUATION-DIFFERS": 1895,
+      "DECISION-COST": 121,
+      "DOMINATED-CREATURE": 21,
+      "DOMINATED-LAND": 22166,
+      "DROP-COVERED": 37531,
+      "ENUM-GAP": 439,
+      "HIDDEN-INFO": 6,
+      "ORACLE-GAP": 1420,
+      "PHANTOM": 80720,
+      "UNMODELED": 1986
+    },
+    "deck": "decks/Snow/Snow.cod"
+  },
+  "soldiers": {
+    "games": 10,
+    "game_index": 206000,
+    "seed": 30206000,
+    "cpg_s": 0.23,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "DOMINATED-LAND": 2,
+      "DROP-COVERED": 6,
+      "PHANTOM": 58
+    },
+    "deck": "decks/Soldiers/Soldiers.cod"
+  },
+  "spirits": {
+    "games": 10,
+    "game_index": 55000,
+    "seed": 30055000,
+    "cpg_s": 0.43,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "CONTINUATION-DIFFERS": 30,
+      "DOMINATED-LAND": 2081,
+      "DROP-COVERED": 191,
+      "PHANTOM": 1369
+    },
+    "deck": "decks/Spirits/Spirits.cod"
+  },
+  "stompy_surprise": {
+    "games": 10,
+    "game_index": 36000,
+    "seed": 30036000,
+    "cpg_s": 1.16,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 1417,
+      "CONTINUATION-DIFFERS": 1054,
+      "DOMINATED-CREATURE": 1480,
+      "DOMINATED-LAND": 40491,
+      "DROP-COVERED": 2187,
+      "ENUM-GAP": 31,
+      "HIDDEN-INFO": 12,
+      "ORACLE-GAP": 3,
+      "PHANTOM": 9417
+    },
+    "deck": "decks/Stompy Surprise/Stompy Surprise.cod"
+  },
+  "storage_lands": {
+    "games": 5,
+    "game_index": 0,
+    "seed": 30000000,
+    "cpg_s": 10.85,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 155,
+      "CAPPED": 39,
+      "CAPPED-DECISION": 217,
+      "CONTINUATION-DIFFERS": 22,
+      "DECISION-COST": 1,
+      "DOMINATED-LAND": 22035,
+      "DROP-COVERED": 4383,
+      "ENUM-GAP": 6827,
+      "PHANTOM": 62052
+    },
+    "deck": "decks/Storage Lands/Storage Lands.cod"
+  },
+  "stuffy_doll": {
+    "games": 10,
+    "game_index": 46000,
+    "seed": 30046000,
+    "cpg_s": 0.68,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP-ORDER": 6,
+      "CONTINUATION-DIFFERS": 85,
+      "DOMINATED-LAND": 2867,
+      "DROP-COVERED": 297,
+      "PHANTOM": 5521
+    },
+    "deck": "decks/Stuffy Doll/Stuffy Doll.cod"
+  },
+  "treasure_hunt": {
+    "games": 10,
+    "game_index": 397000,
+    "seed": 30397000,
+    "cpg_s": 0.35,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 6,
+      "CONTINUATION-DIFFERS": 121,
+      "DOMINATED-LAND": 16330,
+      "DOMINATED-LIFE": 265,
+      "DROP-COVERED": 30412,
+      "HIDDEN-INFO": 3,
+      "PHANTOM": 3060
+    },
+    "deck": "decks/Treasure Hunt/Treasure Hunt.txt"
+  },
+  "treefolk": {
+    "games": 10,
+    "game_index": 0,
+    "seed": 30000000,
+    "cpg_s": 1.57,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "DOMINATED-LAND": 1179,
+      "DROP-COVERED": 108,
+      "PHANTOM": 1624
+    },
+    "deck": "decks/Treefolk/Treefolk.cod"
+  },
+  "unpredictable_cyclone": {
+    "games": 3,
+    "game_index": 10000,
+    "seed": 30010000,
+    "cpg_s": 19.28,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 7517,
+      "APPLY-DROP-ORDER": 2069,
+      "CAPPED-DECISION": 27497,
+      "CONTINUATION-DIFFERS": 63444,
+      "DECISION-COST": 3,
+      "DOMINATED-LAND": 120451,
+      "DROP-COVERED": 252673,
+      "ENUM-GAP": 555,
+      "HIDDEN-INFO": 298,
+      "ORACLE-GAP": 1908,
+      "PHANTOM": 447289
+    },
+    "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod"
+  },
+  "vampires": {
+    "games": 10,
+    "game_index": 240000,
+    "seed": 30240000,
+    "cpg_s": 0.38,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "CONTINUATION-DIFFERS": 618,
+      "DOMINATED-LAND": 136,
+      "DOMINATED-LIFE": 2804,
+      "DROP-COVERED": 767,
+      "PHANTOM": 156
+    },
+    "deck": "decks/Vampires/Vampires.cod"
+  },
+  "white_knights": {
+    "games": 10,
+    "game_index": 320000,
+    "seed": 30320000,
+    "cpg_s": 0.06,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "DOMINATED-LAND": 31,
+      "PHANTOM": 1724
+    },
+    "deck": "decks/White Knights/White Knights.cod"
+  },
+  "worldfire": {
+    "games": 10,
+    "game_index": 416000,
+    "seed": 30416000,
+    "cpg_s": 1.67,
+    "ledger_verdict": "issues",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "APPLY-DROP": 42,
+      "APPLY-DROP-ORDER": 52,
+      "CONTINUATION-DIFFERS": 3482,
+      "DOMINATED-LAND": 9734,
+      "DROP-COVERED": 8347,
+      "PHANTOM": 139166
+    },
+    "deck": "decks/Worldfire/Worldfire.cod"
+  },
+  "zombies": {
+    "games": 10,
+    "game_index": 5000,
+    "seed": 30005000,
+    "cpg_s": 1.33,
+    "ledger_verdict": "clean",
+    "ledger_games": 5000,
+    "ledger_by_class": {
+      "DOMINATED-LAND": 544,
+      "DROP-COVERED": 34756,
+      "PHANTOM": 39654
+    },
+    "deck": "decks/Zombies/Zombies.cod"
+  }
+}

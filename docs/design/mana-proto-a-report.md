@@ -2667,9 +2667,113 @@ closure, both apply contexts and unknown-continuation boundaries need explicit
 proof. In particular, H6's no-drop result alone is not enough, and its treatment
 of a line that dies must not be carried into an autonomous payment proof.
 
-The next concrete witness is still CreatureGiving30138040 T3. First reproduce its
-complete ordinary apply and determine which gate/bound and birth identity prevent
-A from seeing the same line. Then measure a contained fix or native-proof option.
+Before adding source-birth machinery for CreatureGiving30138040 T3, compare the
+missing line's value with the retained line. Session28 below records that check.
+Only a useful missing line warrants the additional machinery; the family remains
+open even if one sampled line cannot improve the objective.
 Keep the stopped c8 tail stopped. Other source/outlet lifetimes, guarded bills,
 compound loops, shared life/fees, genuine captured/resumed segments, old-admitted
 payer recovery and independent quality remain completion obligations.
+
+## 33. Check the value of the next missing line before expanding the model
+
+The ordinary i42 engine, all five redesign levers explicitly off, reproduces
+CreatureGiving30138040 and winsT4. Single-game `--log-dir` replay191 exits0 on one
+small-lane worker using the deck's shipped profile. An earlier invocation190 with
+an explicit depth exits1 because the profile locks depth; it supplies no evidence.
+The retained actions and resulting boards are in `logs/mana-proto-a/crop191-retained.json`.
+
+AtT3 the engine plays WindsweptHeath, casts both CropRotations and DefenseOfTheHeart,
+and holds SuturePriest. It ends with three Orchards and four opposing Spirits.
+AtT4 upkeep Defense puts two MassacreWurms into play; the logged opponent life
+is already-9 before main1. This is a complete existing winning alternative.
+
+The missing no-land Suture/two-Crop line cannot winT3 from the recorded starting
+board: the only new creature is the sick Priest, its two fetched Orchards supply
+too few entry drains to kill from20, and the existing Birds/Warden cannot make up
+that damage. Its remaining hand has Defense and Heath. Even playing and fetching
+Heath afterward leaves at most two mana after the Priest and both Crops, short
+of Defense's four; Defense also needs a later upkeep. Thus recovering this exact
+line cannot produce an earlier win than the retainedT4. This is a state-specific
+objective comparison, not a theorem that every pair of Crops is bad or that the
+retained board dominates every resource of the alternative.
+
+No new source-birth implementation, provider prune, oracle exception or ledger
+resolution follows from that single example. Source-birth coverage remains open.
+Use other concrete missing lines to justify its implementation rather than
+spending development solely to remove this report. The all69-deck turn4 discovery
+stage now broadens the population; its limits and completion are recorded in the
+convergence scope document.
+
+## 34. Broaden discovery without waiting on known oracle tails
+
+Frozeni42/sourcecd100 runs two existing-driver discovery stages,32workers and
+40GB under the heavy lock, with no oracle/search limit or default changes:
+
+| stage | intended population | completed evidence | unfinished work |
+|---|---|---|---|
+| c29-t4-two | all69ledger decks,2seeds/arm, oracleT4 only |148/150jobs,274/276games |2EDFjobs already reporting unsupported tap-ahead and payment-search caps |
+| c30-full-noedf |68ledger decks excludingEDF,2..10seeds/arm, full games |142/146jobs,1,128/1,150games;66complete deck samples |2AAjobs reporting macro limitations and2Galadrieljobs reporting capped payment enumeration |
+
+Each owned engine is stopped after about10minutes on the known diagnostic tail.
+Both drivers exit0 but engineDONE is-15, not0. Completed-job summaries exclude
+unfinished jobs; their counters/examples and exact pending manifests are retained
+separately under `logs/mana-proto-a/conv29/` and `conv30/`. A game ending beforeT4
+has noT4 audit in c29. No clean-deck, held-out quality or full-gamut claim follows.
+
+Selected c30 complete-job counts (AA's row covers only its finished seed job):
+
+| deck / class | off | ideal |
+|---|---:|---:|
+| Alchemist admission |21|2|
+| Alchemist macro unmodeled |3|1|
+| Goblins admission |5|5|
+| Beasts admission / oracle gaps |2 /43|2 /43|
+| Merfolk payer drops / oracle gaps |1 /52|1 /52|
+| Elves ordering drops |3|3|
+| Mirrorwing admission / payer drops / ordering drops |18 /0 /1|0 /86 /1|
+| Mirrorwing oracle gaps |6|6|
+| Cyclone payer drops |6|0|
+| Anti-Lifegain oracle gaps |8|8|
+| Hinata unmodeled |68|68|
+| Maze's End capped |1|1|
+
+Counts are reports, not distinct useful lines or proven same-line recoveries.
+Changed actual play can change the observed population. In particular Mirror's
+GoldRush/fresh-Treasure policy boundary remains: removing an admission report
+while adding an unexecutable autonomous plan is not a recovery. No broad waiver
+is introduced. The complete-job paired means differ only on Cyclone's three-game
+job,4.6667off versus4.3333ideal. Ledger seeds and small censored samples do not
+replace the held-out controls; independent Mirror's+0.001 deficit remains open.
+
+### 34.1 Preserve an existing native payment before extending its model
+
+Beasts30012002T4 has StompingGround with Growth/greenSprawl, twoForests and
+Thragtusk. Nykthos is in hand with Kaheera, KrosanWarchief and Packleader.
+The missing Kaheera/Packleader line uses the enchanted land to pay Kaheera, then
+the Forests fund Nykthos's two-mana activation. Devotion has grown3->5, so its
+GGGGG pays Packleader. Krosan/Packleader is a second reported word. The native
+engine already models the generic feed and per-colour devotion at activation.
+A's board/inline source readers explicitly skip `mana_per_creature_feeder_generic`.
+
+New test-only commita2ed55151 preserves the reduced native Kaheera/Packleader
+payment. Build195 own80793rc0 uses two small-lane slots beside c30; the freshly
+built selected test exits0 with1case/20assertions. It verifies both actual casts,
+the land drop, final devotion6, empty hand, zero float and four tapped lands.
+No production source changes. This is an engine anchor, not a newly recovered A
+line. Ordinary replay194 exits0 atT5; scope194 own39659rc0 retainsT5/same final
+state, prefilter-checkpfu0. Metadata/actions/selected traces are in beasts194.json.
+
+This is a candidate for comparing a finite fixed-engine proof with a proper
+generalized-feeder port. The former searches no payment alternatives, but needs
+declared-action closure and both apply contexts: H6's empty/no-drop answer does
+not suffice, and SAFE currently rejects engine=true script entries. Neither
+option is implemented here. Unlike the Cloud example, additional developed bodies
+and draw/reduction engines are real alternatives; their quality still needs
+measurement rather than a blanket exclusion.
+
+Before expanding that family, inspect the cheaper Mirror gate-policy issue:
+strict legal feasibility may admit a held fresh mint that final SAFE payment
+rejects. Reuse the existing canonical spending policy and preserve explicit
+release, copy-engine and ETB exemptions; do not add a card-name prune or reject a
+working combo-starting line. The current86reports make the waste measurable.

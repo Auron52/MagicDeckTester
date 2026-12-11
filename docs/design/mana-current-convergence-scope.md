@@ -6,6 +6,35 @@ several certificate execution gaps. Its completeness evidence needs a fresh meas
 
 ## Latest status (2026-12-11)
 
+Discovery stage `s8/c29-t4-two`: all69 ledger decks, two existing ledger
+seeds per deck per arm, off versus augideal; only turn4 is oracle-audited, while
+ordinary games complete. Frozeni42/current sourcecd100,32workers under the heavy
+lock,40GB cap. Existing oracle limits are unchanged. This widens the mechanic
+population beyond the ten affordable decks without resuming the obsolete c8 run.
+Manifest/meta/scope are in that scratch directory; inspect driver exit AND DONE,
+and count finished jobs before using any results. This is discovery, not a
+full-game convergence or quality claim. It stopped after148/150jobs and274/276
+games: the remaining two EDF jobs already reported unsupported tap-ahead and
+payment-search caps. Engine termination is recorded asDONErc=-15, driver own83643
+exits0; no complete/clean claim includes those unfinished jobs. The repeated
+cap/unsupported work did not justify continuing this tail.
+
+Then `s8/c30-full-noedf` checks full games on the other68 ledger decks using
+2..10 existing seeds/deck/arm, sized by60historical core seconds per deck/arm.
+This is a sizing estimate, not a runtime limit. Frozeni42,32workers,40GB under
+the heavy lock, off versus augideal; turn-only restriction explicitly unset,
+existing oracle/search limits unchanged. EDF remains open. Manifest/meta/scope
+record the exact sample; inspect driver exit AND engineDONE and exclude unfinished
+jobs before using findings. Earlier games may end beforeT4, so the preceding
+turn-only sample does not establish that every launched deck had aT4 decision.
+
+c30 stopped after142/146jobs and1,128/1,150games; own19609 exits0 and engineDONE
+is-15 after stopping its known AA/Galadriel diagnostic tails at about10minutes.
+Only66decks finish their entire small sample. Inputs, complete-job counts and all
+retained issue lines are in `logs/mana-proto-a/conv30/`; unfinished counters and
+pending manifests are separate. Existing oracle/search limits are unchanged.
+These results add real full-game discovery, not a full-population convergence claim.
+
 Current source `cd100e385` / frozeni42 adds an engine-proved coupled cost witness
 and compiles its existing provider order correctly. The same affordable full-game
 sample now reports admission gaps3off →1ideal; both MidrangeBurn Incinerator

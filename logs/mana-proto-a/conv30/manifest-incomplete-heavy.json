@@ -1,0 +1,64 @@
+{
+  "jobs": [
+    {
+      "name": "accomplished_alchemist@off__g5000",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 30005000,
+      "game_index": 5000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "accomplished_alchemist@augideal__g5000",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 30005000,
+      "game_index": 5000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "galadriel@off__g71000",
+      "deck": "decks/Galadriel/Galadriel.cod",
+      "profile": "decks/Galadriel/Galadriel.profile.json",
+      "games": 10,
+      "seed": 30071000,
+      "game_index": 71000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "galadriel@augideal__g71000",
+      "deck": "decks/Galadriel/Galadriel.cod",
+      "profile": "decks/Galadriel/Galadriel.profile.json",
+      "games": 10,
+      "seed": 30071000,
+      "game_index": 71000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    }
+  ]
+}

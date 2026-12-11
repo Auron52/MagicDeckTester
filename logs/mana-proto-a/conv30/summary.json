@@ -1,0 +1,1936 @@
+{
+  "status": "STOPPED INCOMPLETE; completed jobs only",
+  "source": "cd100e385f7e7b71c1abdca3ef8fb5ca233e8f83",
+  "driver_session": 19609,
+  "driver_rc": 0,
+  "engine_rc": -15,
+  "expected_jobs": 146,
+  "completed_jobs": 142,
+  "expected_games": 1150,
+  "completed_games": 1128,
+  "full_sample_completed_decks": 66,
+  "incomplete_decks": [
+    "accomplished_alchemist",
+    "galadriel"
+  ],
+  "counts": {
+    "elves@off": {
+      "APPLY-DROP-ORDER": 3
+    },
+    "elves@augideal": {
+      "APPLY-DROP-ORDER": 3
+    },
+    "mirrorwing_dragon@off": {
+      "ENUM-GAP": 18,
+      "ORACLE-GAP": 6,
+      "APPLY-DROP-ORDER": 1
+    },
+    "mirrorwing_dragon@augideal": {
+      "APPLY-DROP": 86,
+      "ORACLE-GAP": 6,
+      "APPLY-DROP-ORDER": 1
+    },
+    "unpredictable_cyclone@off": {
+      "APPLY-DROP": 6
+    },
+    "goblins@off": {
+      "ENUM-GAP": 5
+    },
+    "beasts@off": {
+      "ENUM-GAP": 2,
+      "ORACLE-GAP": 43
+    },
+    "beasts@augideal": {
+      "ENUM-GAP": 2,
+      "ORACLE-GAP": 43
+    },
+    "goblins@augideal": {
+      "ENUM-GAP": 5
+    },
+    "anti_lifegain@off": {
+      "ORACLE-GAP": 8
+    },
+    "anti_lifegain@augideal": {
+      "ORACLE-GAP": 8
+    },
+    "accomplished_alchemist@off": {
+      "UNMODELED": 3,
+      "ENUM-GAP": 21
+    },
+    "accomplished_alchemist@augideal": {
+      "UNMODELED": 1,
+      "ENUM-GAP": 2
+    },
+    "hinata@off": {
+      "UNMODELED": 68
+    },
+    "hinata@augideal": {
+      "UNMODELED": 68
+    },
+    "merfolk_turns@off": {
+      "ORACLE-GAP": 52,
+      "APPLY-DROP": 1
+    },
+    "merfolk_turns@augideal": {
+      "ORACLE-GAP": 52,
+      "APPLY-DROP": 1
+    },
+    "maze_s_end@off": {
+      "CAPPED": 1
+    },
+    "maze_s_end@augideal": {
+      "CAPPED": 1
+    }
+  },
+  "rows": {
+    "fluctuator@off__g235000": {
+      "job": "fluctuator@off__g235000",
+      "played": "10",
+      "avg": "3.4000",
+      "digest": "3c00a68528c7c702",
+      "ms": "2101",
+      "units": "8752",
+      "cpu": "1974"
+    },
+    "boars@off__g25000": {
+      "job": "boars@off__g25000",
+      "played": "10",
+      "avg": "4.9000",
+      "digest": "637c0ff3f635c973",
+      "ms": "4497",
+      "units": "27988",
+      "cpu": "4141"
+    },
+    "fluctuator@augideal__g235000": {
+      "job": "fluctuator@augideal__g235000",
+      "played": "10",
+      "avg": "3.4000",
+      "digest": "3c00a68528c7c702",
+      "ms": "2134",
+      "units": "8752",
+      "cpu": "2030"
+    },
+    "kithkin@off__g245000": {
+      "job": "kithkin@off__g245000",
+      "played": "10",
+      "avg": "4.5000",
+      "digest": "44f357180dc6586c",
+      "ms": "1296",
+      "units": "19644",
+      "cpu": "1220"
+    },
+    "kithkin@augideal__g245000": {
+      "job": "kithkin@augideal__g245000",
+      "played": "10",
+      "avg": "4.5000",
+      "digest": "44f357180dc6586c",
+      "ms": "1472",
+      "units": "19644",
+      "cpu": "1381"
+    },
+    "red_elementals@off__g20000": {
+      "job": "red_elementals@off__g20000",
+      "played": "10",
+      "avg": "4.2000",
+      "digest": "aee3cb6d8a92f035",
+      "ms": "2582",
+      "units": "42200",
+      "cpu": "2442"
+    },
+    "boars@augideal__g25000": {
+      "job": "boars@augideal__g25000",
+      "played": "10",
+      "avg": "4.9000",
+      "digest": "637c0ff3f635c973",
+      "ms": "5239",
+      "units": "29900",
+      "cpu": "4444"
+    },
+    "angels@off__g340000": {
+      "job": "angels@off__g340000",
+      "played": "10",
+      "avg": "4.7000",
+      "digest": "f67542646a6a6f03",
+      "ms": "984",
+      "units": "7864",
+      "cpu": "836"
+    },
+    "angels@augideal__g340000": {
+      "job": "angels@augideal__g340000",
+      "played": "10",
+      "avg": "4.7000",
+      "digest": "f67542646a6a6f03",
+      "ms": "989",
+      "units": "7864",
+      "cpu": "895"
+    },
+    "red_elementals@augideal__g20000": {
+      "job": "red_elementals@augideal__g20000",
+      "played": "10",
+      "avg": "4.2000",
+      "digest": "aee3cb6d8a92f035",
+      "ms": "2892",
+      "units": "42200",
+      "cpu": "2702"
+    },
+    "bruna@off__g61000": {
+      "job": "bruna@off__g61000",
+      "played": "10",
+      "avg": "4.7000",
+      "digest": "7614a37364a42de7",
+      "ms": "8518",
+      "units": "90430",
+      "cpu": "7801"
+    },
+    "soldiers@off__g206000": {
+      "job": "soldiers@off__g206000",
+      "played": "10",
+      "avg": "4.6000",
+      "digest": "40d795cf77d30210",
+      "ms": "1878",
+      "units": "22086",
+      "cpu": "1675"
+    },
+    "elves@off__g0": {
+      "job": "elves@off__g0",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "0caaff91862e613b",
+      "ms": "52",
+      "units": "362",
+      "cpu": "50"
+    },
+    "elves@augideal__g0": {
+      "job": "elves@augideal__g0",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "0caaff91862e613b",
+      "ms": "54",
+      "units": "362",
+      "cpu": "51"
+    },
+    "soldiers@augideal__g206000": {
+      "job": "soldiers@augideal__g206000",
+      "played": "10",
+      "avg": "4.6000",
+      "digest": "40d795cf77d30210",
+      "ms": "1827",
+      "units": "22086",
+      "cpu": "1709"
+    },
+    "elves@off__g1": {
+      "job": "elves@off__g1",
+      "played": "1",
+      "avg": "4.0000",
+      "digest": "de40a4b5b6bf5e12",
+      "ms": "245",
+      "units": "686",
+      "cpu": "227"
+    },
+    "elves@augideal__g1": {
+      "job": "elves@augideal__g1",
+      "played": "1",
+      "avg": "4.0000",
+      "digest": "de40a4b5b6bf5e12",
+      "ms": "277",
+      "units": "686",
+      "cpu": "259"
+    },
+    "giants@off__g289000": {
+      "job": "giants@off__g289000",
+      "played": "10",
+      "avg": "5.4000",
+      "digest": "bfc6de5466aca0ed",
+      "ms": "1140",
+      "units": "16309",
+      "cpu": "1060"
+    },
+    "giants@augideal__g289000": {
+      "job": "giants@augideal__g289000",
+      "played": "10",
+      "avg": "5.4000",
+      "digest": "bfc6de5466aca0ed",
+      "ms": "1237",
+      "units": "16309",
+      "cpu": "1153"
+    },
+    "dragons@off__g296000": {
+      "job": "dragons@off__g296000",
+      "played": "10",
+      "avg": "5.4000",
+      "digest": "219ce5af76985945",
+      "ms": "1777",
+      "units": "22835",
+      "cpu": "1560"
+    },
+    "dragons@augideal__g296000": {
+      "job": "dragons@augideal__g296000",
+      "played": "10",
+      "avg": "5.4000",
+      "digest": "219ce5af76985945",
+      "ms": "1728",
+      "units": "22795",
+      "cpu": "1638"
+    },
+    "bruna@augideal__g61000": {
+      "job": "bruna@augideal__g61000",
+      "played": "10",
+      "avg": "4.7000",
+      "digest": "7614a37364a42de7",
+      "ms": "10935",
+      "units": "90500",
+      "cpu": "10129"
+    },
+    "black_drain@off__g0": {
+      "job": "black_drain@off__g0",
+      "played": "10",
+      "avg": "5.2000",
+      "digest": "b7bf486dc268d6cc",
+      "ms": "3308",
+      "units": "43255",
+      "cpu": "2948"
+    },
+    "black_drain@augideal__g0": {
+      "job": "black_drain@augideal__g0",
+      "played": "10",
+      "avg": "5.2000",
+      "digest": "b7bf486dc268d6cc",
+      "ms": "3503",
+      "units": "43265",
+      "cpu": "3281"
+    },
+    "five_colour@off__g22000": {
+      "job": "five_colour@off__g22000",
+      "played": "2",
+      "avg": "5.0000",
+      "digest": "bb2514ded85c1b7e",
+      "ms": "5291",
+      "units": "39171",
+      "cpu": "5036"
+    },
+    "lifegain_heliod_combo@off__g420000": {
+      "job": "lifegain_heliod_combo@off__g420000",
+      "played": "10",
+      "avg": "4.6000",
+      "digest": "f82166add729c5ee",
+      "ms": "2623",
+      "units": "38494",
+      "cpu": "2450"
+    },
+    "five_colour@augideal__g22000": {
+      "job": "five_colour@augideal__g22000",
+      "played": "2",
+      "avg": "5.0000",
+      "digest": "bb2514ded85c1b7e",
+      "ms": "5940",
+      "units": "39647",
+      "cpu": "5610"
+    },
+    "lifegain_heliod_combo@augideal__g420000": {
+      "job": "lifegain_heliod_combo@augideal__g420000",
+      "played": "10",
+      "avg": "4.6000",
+      "digest": "f82166add729c5ee",
+      "ms": "2752",
+      "units": "38494",
+      "cpu": "2553"
+    },
+    "minotaur@augideal__g297000": {
+      "job": "minotaur@augideal__g297000",
+      "played": "10",
+      "avg": "4.9000",
+      "digest": "a6d4dcc926ea8800",
+      "ms": "3289",
+      "units": "48129",
+      "cpu": "3100"
+    },
+    "minotaur@off__g297000": {
+      "job": "minotaur@off__g297000",
+      "played": "10",
+      "avg": "4.9000",
+      "digest": "a6d4dcc926ea8800",
+      "ms": "3543",
+      "units": "48185",
+      "cpu": "3312"
+    },
+    "jumbo_cactuar@augideal__g130000": {
+      "job": "jumbo_cactuar@augideal__g130000",
+      "played": "10",
+      "avg": "3.9000",
+      "digest": "fdf514b834ba9165",
+      "ms": "11416",
+      "units": "28797",
+      "cpu": "10638"
+    },
+    "jumbo_cactuar@off__g130000": {
+      "job": "jumbo_cactuar@off__g130000",
+      "played": "10",
+      "avg": "3.9000",
+      "digest": "fdf514b834ba9165",
+      "ms": "10696",
+      "units": "20904",
+      "cpu": "9938"
+    },
+    "selesnya_lifegain@off__g102000": {
+      "job": "selesnya_lifegain@off__g102000",
+      "played": "4",
+      "avg": "4.2500",
+      "digest": "a7fae10bcc76ba76",
+      "ms": "968",
+      "units": "6855",
+      "cpu": "919"
+    },
+    "selesnya_lifegain@augideal__g102000": {
+      "job": "selesnya_lifegain@augideal__g102000",
+      "played": "4",
+      "avg": "4.2500",
+      "digest": "a7fae10bcc76ba76",
+      "ms": "1037",
+      "units": "6855",
+      "cpu": "972"
+    },
+    "clerics@off__g5000": {
+      "job": "clerics@off__g5000",
+      "played": "10",
+      "avg": "5.3000",
+      "digest": "89f05310179eb29d",
+      "ms": "12828",
+      "units": "112193",
+      "cpu": "11993"
+    },
+    "mirrorwing_dragon@off__g24000": {
+      "job": "mirrorwing_dragon@off__g24000",
+      "played": "9",
+      "avg": "3.8889",
+      "digest": "2dbe4826e6f92b28",
+      "ms": "15100",
+      "units": "28964",
+      "cpu": "14084"
+    },
+    "clerics@augideal__g5000": {
+      "job": "clerics@augideal__g5000",
+      "played": "10",
+      "avg": "5.3000",
+      "digest": "89f05310179eb29d",
+      "ms": "14406",
+      "units": "112193",
+      "cpu": "13024"
+    },
+    "mirrorwing_dragon@augideal__g24000": {
+      "job": "mirrorwing_dragon@augideal__g24000",
+      "played": "9",
+      "avg": "3.8889",
+      "digest": "2dbe4826e6f92b28",
+      "ms": "18285",
+      "units": "29112",
+      "cpu": "16825"
+    },
+    "landfall_elementals@off__g17000": {
+      "job": "landfall_elementals@off__g17000",
+      "played": "4",
+      "avg": "4.2500",
+      "digest": "abe63e74f972acc3",
+      "ms": "11065",
+      "units": "91838",
+      "cpu": "10395"
+    },
+    "landfall_elementals@augideal__g17000": {
+      "job": "landfall_elementals@augideal__g17000",
+      "played": "4",
+      "avg": "4.2500",
+      "digest": "abe63e74f972acc3",
+      "ms": "11654",
+      "units": "92197",
+      "cpu": "11002"
+    },
+    "zombies@off__g5000": {
+      "job": "zombies@off__g5000",
+      "played": "10",
+      "avg": "4.3000",
+      "digest": "40ee5a21ebef4606",
+      "ms": "576",
+      "units": "4855",
+      "cpu": "526"
+    },
+    "zombies@augideal__g5000": {
+      "job": "zombies@augideal__g5000",
+      "played": "10",
+      "avg": "4.3000",
+      "digest": "40ee5a21ebef4606",
+      "ms": "612",
+      "units": "4855",
+      "cpu": "543"
+    },
+    "prevent_damage@off__g139000": {
+      "job": "prevent_damage@off__g139000",
+      "played": "10",
+      "avg": "5.4000",
+      "digest": "8ead8ec68df90a11",
+      "ms": "29434",
+      "units": "224677",
+      "cpu": "27547"
+    },
+    "stompy_surprise@off__g36000": {
+      "job": "stompy_surprise@off__g36000",
+      "played": "10",
+      "avg": "3.8000",
+      "digest": "6be7cf9d01589a71",
+      "ms": "16859",
+      "units": "66215",
+      "cpu": "15803"
+    },
+    "stompy_surprise@augideal__g36000": {
+      "job": "stompy_surprise@augideal__g36000",
+      "played": "10",
+      "avg": "3.8000",
+      "digest": "6be7cf9d01589a71",
+      "ms": "16687",
+      "units": "66215",
+      "cpu": "15598"
+    },
+    "stuffy_doll@off__g46000": {
+      "job": "stuffy_doll@off__g46000",
+      "played": "10",
+      "avg": "4.7000",
+      "digest": "5a2f9e50ea08feea",
+      "ms": "9874",
+      "units": "149188",
+      "cpu": "9255"
+    },
+    "prevent_damage@augideal__g139000": {
+      "job": "prevent_damage@augideal__g139000",
+      "played": "10",
+      "avg": "5.4000",
+      "digest": "8ead8ec68df90a11",
+      "ms": "33680",
+      "units": "232503",
+      "cpu": "31313"
+    },
+    "critter_lifegain@off__g420000": {
+      "job": "critter_lifegain@off__g420000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "23d372e6a0585359",
+      "ms": "694",
+      "units": "6753",
+      "cpu": "582"
+    },
+    "critter_lifegain@augideal__g420000": {
+      "job": "critter_lifegain@augideal__g420000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "23d372e6a0585359",
+      "ms": "599",
+      "units": "6753",
+      "cpu": "572"
+    },
+    "worldfire@off__g416000": {
+      "job": "worldfire@off__g416000",
+      "played": "10",
+      "avg": "4.2000",
+      "digest": "2c91935f46140d2e",
+      "ms": "21027",
+      "units": "207742",
+      "cpu": "19656"
+    },
+    "stuffy_doll@augideal__g46000": {
+      "job": "stuffy_doll@augideal__g46000",
+      "played": "10",
+      "avg": "4.7000",
+      "digest": "5a2f9e50ea08feea",
+      "ms": "11413",
+      "units": "149310",
+      "cpu": "10646"
+    },
+    "goblins@off__g145000": {
+      "job": "goblins@off__g145000",
+      "played": "10",
+      "avg": "3.3000",
+      "digest": "f94c0b63cf67c5c2",
+      "ms": "16569",
+      "units": "176871",
+      "cpu": "15267"
+    },
+    "treasure_hunt@off__g397000": {
+      "job": "treasure_hunt@off__g397000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "e1460b36d820ff4c",
+      "ms": "4568",
+      "units": "88507",
+      "cpu": "4259"
+    },
+    "treasure_hunt@augideal__g397000": {
+      "job": "treasure_hunt@augideal__g397000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "e1460b36d820ff4c",
+      "ms": "4890",
+      "units": "88521",
+      "cpu": "4599"
+    },
+    "burn@off__g225000": {
+      "job": "burn@off__g225000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "7d229c9717a521f9",
+      "ms": "757",
+      "units": "11806",
+      "cpu": "686"
+    },
+    "unpredictable_cyclone@augideal__g10000": {
+      "job": "unpredictable_cyclone@augideal__g10000",
+      "played": "3",
+      "avg": "4.3333",
+      "digest": "8595057df03d4f90",
+      "ms": "12897",
+      "units": "121267",
+      "cpu": "11875"
+    },
+    "burn@augideal__g225000": {
+      "job": "burn@augideal__g225000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "7d229c9717a521f9",
+      "ms": "840",
+      "units": "11806",
+      "cpu": "759"
+    },
+    "worldfire@augideal__g416000": {
+      "job": "worldfire@augideal__g416000",
+      "played": "10",
+      "avg": "4.2000",
+      "digest": "2c91935f46140d2e",
+      "ms": "26380",
+      "units": "210953",
+      "cpu": "24837"
+    },
+    "goblins@augideal__g145000": {
+      "job": "goblins@augideal__g145000",
+      "played": "10",
+      "avg": "3.3000",
+      "digest": "f94c0b63cf67c5c2",
+      "ms": "20578",
+      "units": "184308",
+      "cpu": "19225"
+    },
+    "unpredictable_cyclone@off__g10000": {
+      "job": "unpredictable_cyclone@off__g10000",
+      "played": "3",
+      "avg": "4.6667",
+      "digest": "1f9e02c5d263343b",
+      "ms": "17837",
+      "units": "124193",
+      "cpu": "16564"
+    },
+    "1_drop_burn@off__g205000": {
+      "job": "1_drop_burn@off__g205000",
+      "played": "10",
+      "avg": "3.5000",
+      "digest": "5ab680a66a7f2364",
+      "ms": "2587",
+      "units": "30940",
+      "cpu": "2359"
+    },
+    "creature_giving@off__g138000": {
+      "job": "creature_giving@off__g138000",
+      "played": "10",
+      "avg": "4.8000",
+      "digest": "f5e4809beb2e7d4a",
+      "ms": "14747",
+      "units": "196438",
+      "cpu": "13494"
+    },
+    "1_drop_burn@augideal__g205000": {
+      "job": "1_drop_burn@augideal__g205000",
+      "played": "10",
+      "avg": "3.5000",
+      "digest": "5ab680a66a7f2364",
+      "ms": "2873",
+      "units": "30926",
+      "cpu": "2663"
+    },
+    "gods@off__g45000": {
+      "job": "gods@off__g45000",
+      "played": "2",
+      "avg": "6.0000",
+      "digest": "fe37701b9feafc5a",
+      "ms": "18051",
+      "units": "68419",
+      "cpu": "17013"
+    },
+    "creature_giving@augideal__g138000": {
+      "job": "creature_giving@augideal__g138000",
+      "played": "10",
+      "avg": "4.8000",
+      "digest": "f5e4809beb2e7d4a",
+      "ms": "14991",
+      "units": "196438",
+      "cpu": "14151"
+    },
+    "auras@off__g318000": {
+      "job": "auras@off__g318000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "3f57368ab74fd106",
+      "ms": "2738",
+      "units": "11155",
+      "cpu": "2588"
+    },
+    "auras@augideal__g318000": {
+      "job": "auras@augideal__g318000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "3f57368ab74fd106",
+      "ms": "2815",
+      "units": "11155",
+      "cpu": "2581"
+    },
+    "breaching_dragonstorm@off__g235000": {
+      "job": "breaching_dragonstorm@off__g235000",
+      "played": "10",
+      "avg": "3.0000",
+      "digest": "4c5ea83236db74b0",
+      "ms": "984",
+      "units": "522",
+      "cpu": "827"
+    },
+    "melira_pod@off__g5000": {
+      "job": "melira_pod@off__g5000",
+      "played": "6",
+      "avg": "4.6667",
+      "digest": "1a51289fc3642320",
+      "ms": "22610",
+      "units": "352811",
+      "cpu": "20611"
+    },
+    "breaching_dragonstorm@augideal__g235000": {
+      "job": "breaching_dragonstorm@augideal__g235000",
+      "played": "10",
+      "avg": "3.0000",
+      "digest": "4c5ea83236db74b0",
+      "ms": "785",
+      "units": "522",
+      "cpu": "750"
+    },
+    "anti_lifegain@off__g95000": {
+      "job": "anti_lifegain@off__g95000",
+      "played": "10",
+      "avg": "4.3000",
+      "digest": "7af958b6ec0bedbf",
+      "ms": "3407",
+      "units": "48565",
+      "cpu": "3051"
+    },
+    "anti_lifegain@augideal__g95000": {
+      "job": "anti_lifegain@augideal__g95000",
+      "played": "10",
+      "avg": "4.3000",
+      "digest": "7af958b6ec0bedbf",
+      "ms": "3430",
+      "units": "48565",
+      "cpu": "3236"
+    },
+    "colossus_hammer@off__g295000": {
+      "job": "colossus_hammer@off__g295000",
+      "played": "10",
+      "avg": "3.5000",
+      "digest": "82ac1dfa0a629ee0",
+      "ms": "1744",
+      "units": "12625",
+      "cpu": "1606"
+    },
+    "colossus_hammer@augideal__g295000": {
+      "job": "colossus_hammer@augideal__g295000",
+      "played": "10",
+      "avg": "3.5000",
+      "digest": "82ac1dfa0a629ee0",
+      "ms": "1880",
+      "units": "12625",
+      "cpu": "1680"
+    },
+    "creature_burn@off__g100000": {
+      "job": "creature_burn@off__g100000",
+      "played": "10",
+      "avg": "4.6000",
+      "digest": "a061a5694fa9150c",
+      "ms": "6096",
+      "units": "102267",
+      "cpu": "5499"
+    },
+    "gods@augideal__g45000": {
+      "job": "gods@augideal__g45000",
+      "played": "2",
+      "avg": "6.0000",
+      "digest": "fe37701b9feafc5a",
+      "ms": "20933",
+      "units": "107204",
+      "cpu": "19679"
+    },
+    "creature_burn@augideal__g100000": {
+      "job": "creature_burn@augideal__g100000",
+      "played": "10",
+      "avg": "4.6000",
+      "digest": "a061a5694fa9150c",
+      "ms": "6119",
+      "units": "102267",
+      "cpu": "5731"
+    },
+    "melira_pod@augideal__g5000": {
+      "job": "melira_pod@augideal__g5000",
+      "played": "6",
+      "avg": "4.6667",
+      "digest": "1a51289fc3642320",
+      "ms": "24416",
+      "units": "352813",
+      "cpu": "22860"
+    },
+    "hinata@off__g10000": {
+      "job": "hinata@off__g10000",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "22190cb6956fbc73",
+      "ms": "4999",
+      "units": "52829",
+      "cpu": "4691"
+    },
+    "hinata@augideal__g10000": {
+      "job": "hinata@augideal__g10000",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "22190cb6956fbc73",
+      "ms": "7436",
+      "units": "52829",
+      "cpu": "7058"
+    },
+    "fungus@off__g100000": {
+      "job": "fungus@off__g100000",
+      "played": "10",
+      "avg": "4.6000",
+      "digest": "3673586af20f616c",
+      "ms": "6405",
+      "units": "79783",
+      "cpu": "5923"
+    },
+    "fungus@augideal__g100000": {
+      "job": "fungus@augideal__g100000",
+      "played": "10",
+      "avg": "4.6000",
+      "digest": "3673586af20f616c",
+      "ms": "7114",
+      "units": "79778",
+      "cpu": "6560"
+    },
+    "beasts@off__g12000": {
+      "job": "beasts@off__g12000",
+      "played": "10",
+      "avg": "5.0000",
+      "digest": "a78eb3576537a589",
+      "ms": "34649",
+      "units": "307545",
+      "cpu": "31254"
+    },
+    "beasts@augideal__g12000": {
+      "job": "beasts@augideal__g12000",
+      "played": "10",
+      "avg": "5.0000",
+      "digest": "a78eb3576537a589",
+      "ms": "39860",
+      "units": "307391",
+      "cpu": "37054"
+    },
+    "kitty_equipment@off__g157000": {
+      "job": "kitty_equipment@off__g157000",
+      "played": "10",
+      "avg": "3.4000",
+      "digest": "d2037ea2778aea18",
+      "ms": "23206",
+      "units": "41510",
+      "cpu": "21654"
+    },
+    "hydras@off__g44000": {
+      "job": "hydras@off__g44000",
+      "played": "10",
+      "avg": "5.6000",
+      "digest": "09072ef91098c8b2",
+      "ms": "14995",
+      "units": "193941",
+      "cpu": "13954"
+    },
+    "dragonstorm@off__g209000": {
+      "job": "dragonstorm@off__g209000",
+      "played": "10",
+      "avg": "4.2000",
+      "digest": "d3f2a5b78f3d6bfb",
+      "ms": "19425",
+      "units": "3142",
+      "cpu": "17969"
+    },
+    "accomplished_alchemist@augideal__g5001": {
+      "job": "accomplished_alchemist@augideal__g5001",
+      "played": "1",
+      "avg": "4.0000",
+      "digest": "ff50805accf7d36f",
+      "ms": "15143",
+      "units": "1738",
+      "cpu": "13471"
+    },
+    "hinata@off__g10001": {
+      "job": "hinata@off__g10001",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "69778cfacde600ea",
+      "ms": "16236",
+      "units": "120894",
+      "cpu": "15061"
+    },
+    "dragonstorm@augideal__g209000": {
+      "job": "dragonstorm@augideal__g209000",
+      "played": "10",
+      "avg": "4.2000",
+      "digest": "d3f2a5b78f3d6bfb",
+      "ms": "19869",
+      "units": "3142",
+      "cpu": "18528"
+    },
+    "knights@off__g330000": {
+      "job": "knights@off__g330000",
+      "played": "10",
+      "avg": "4.3000",
+      "digest": "2424233b784a0ea5",
+      "ms": "1343",
+      "units": "8968",
+      "cpu": "1255"
+    },
+    "knights@augideal__g330000": {
+      "job": "knights@augideal__g330000",
+      "played": "10",
+      "avg": "4.3000",
+      "digest": "2424233b784a0ea5",
+      "ms": "1412",
+      "units": "8968",
+      "cpu": "1320"
+    },
+    "hinata@augideal__g10001": {
+      "job": "hinata@augideal__g10001",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "69778cfacde600ea",
+      "ms": "17987",
+      "units": "121000",
+      "cpu": "16684"
+    },
+    "hydras@augideal__g44000": {
+      "job": "hydras@augideal__g44000",
+      "played": "10",
+      "avg": "5.6000",
+      "digest": "09072ef91098c8b2",
+      "ms": "19298",
+      "units": "239817",
+      "cpu": "17838"
+    },
+    "kitty_equipment@augideal__g157000": {
+      "job": "kitty_equipment@augideal__g157000",
+      "played": "10",
+      "avg": "3.4000",
+      "digest": "d2037ea2778aea18",
+      "ms": "29458",
+      "units": "41510",
+      "cpu": "27494"
+    },
+    "martyr_lifegain@off__g20000": {
+      "job": "martyr_lifegain@off__g20000",
+      "played": "10",
+      "avg": "5.1000",
+      "digest": "96256f086ee3acbb",
+      "ms": "11651",
+      "units": "188440",
+      "cpu": "10823"
+    },
+    "blood_sun@off__g0": {
+      "job": "blood_sun@off__g0",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "fc29158e04735721",
+      "ms": "20224",
+      "units": "361437",
+      "cpu": "18670"
+    },
+    "maze_s_end@off__g5000": {
+      "job": "maze_s_end@off__g5000",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "f8755fa55d5c65e4",
+      "ms": "1923",
+      "units": "25909",
+      "cpu": "1782"
+    },
+    "maze_s_end@augideal__g5000": {
+      "job": "maze_s_end@augideal__g5000",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "f8755fa55d5c65e4",
+      "ms": "2342",
+      "units": "26238",
+      "cpu": "2144"
+    },
+    "martyr_lifegain@augideal__g20000": {
+      "job": "martyr_lifegain@augideal__g20000",
+      "played": "10",
+      "avg": "5.1000",
+      "digest": "96256f086ee3acbb",
+      "ms": "13348",
+      "units": "188432",
+      "cpu": "12353"
+    },
+    "landfall@off__g21000": {
+      "job": "landfall@off__g21000",
+      "played": "6",
+      "avg": "5.6667",
+      "digest": "9dbfdeb57c6601ae",
+      "ms": "11001",
+      "units": "137499",
+      "cpu": "10221"
+    },
+    "landfall@augideal__g21000": {
+      "job": "landfall@augideal__g21000",
+      "played": "6",
+      "avg": "5.6667",
+      "digest": "9dbfdeb57c6601ae",
+      "ms": "11065",
+      "units": "137499",
+      "cpu": "10316"
+    },
+    "blood_sun@augideal__g0": {
+      "job": "blood_sun@augideal__g0",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "fc29158e04735721",
+      "ms": "22501",
+      "units": "361954",
+      "cpu": "20869"
+    },
+    "blood_sun@off__g1": {
+      "job": "blood_sun@off__g1",
+      "played": "1",
+      "avg": "4.0000",
+      "digest": "2f8ac71124c61a23",
+      "ms": "25279",
+      "units": "304724",
+      "cpu": "23611"
+    },
+    "merfolk@off__g130000": {
+      "job": "merfolk@off__g130000",
+      "played": "10",
+      "avg": "4.2000",
+      "digest": "dd53e41aa7126b9a",
+      "ms": "5847",
+      "units": "53101",
+      "cpu": "5350"
+    },
+    "midrange_burn@off__g105000": {
+      "job": "midrange_burn@off__g105000",
+      "played": "10",
+      "avg": "4.5000",
+      "digest": "8a9b7b87b9fb80c0",
+      "ms": "7787",
+      "units": "138885",
+      "cpu": "7148"
+    },
+    "merfolk@augideal__g130000": {
+      "job": "merfolk@augideal__g130000",
+      "played": "10",
+      "avg": "4.2000",
+      "digest": "dd53e41aa7126b9a",
+      "ms": "6719",
+      "units": "53746",
+      "cpu": "6133"
+    },
+    "midrange_burn@augideal__g105000": {
+      "job": "midrange_burn@augideal__g105000",
+      "played": "10",
+      "avg": "4.5000",
+      "digest": "8a9b7b87b9fb80c0",
+      "ms": "8924",
+      "units": "139860",
+      "cpu": "8315"
+    },
+    "modern_rw_burn@off__g235000": {
+      "job": "modern_rw_burn@off__g235000",
+      "played": "10",
+      "avg": "3.8000",
+      "digest": "8ec47258170563c2",
+      "ms": "4030",
+      "units": "63214",
+      "cpu": "3793"
+    },
+    "blood_sun@augideal__g1": {
+      "job": "blood_sun@augideal__g1",
+      "played": "1",
+      "avg": "4.0000",
+      "digest": "2f8ac71124c61a23",
+      "ms": "28587",
+      "units": "298173",
+      "cpu": "26619"
+    },
+    "modern_rw_burn@augideal__g235000": {
+      "job": "modern_rw_burn@augideal__g235000",
+      "played": "10",
+      "avg": "3.8000",
+      "digest": "8ec47258170563c2",
+      "ms": "4593",
+      "units": "63214",
+      "cpu": "4212"
+    },
+    "pirates@off__g114000": {
+      "job": "pirates@off__g114000",
+      "played": "10",
+      "avg": "4.3000",
+      "digest": "50334fa4bf97385c",
+      "ms": "2222",
+      "units": "13781",
+      "cpu": "2007"
+    },
+    "pirates@augideal__g114000": {
+      "job": "pirates@augideal__g114000",
+      "played": "10",
+      "avg": "4.3000",
+      "digest": "50334fa4bf97385c",
+      "ms": "2601",
+      "units": "13931",
+      "cpu": "2418"
+    },
+    "merfolk_turns@off__g5000": {
+      "job": "merfolk_turns@off__g5000",
+      "played": "10",
+      "avg": "5.4000",
+      "digest": "3dcfed96e9dcde56",
+      "ms": "30290",
+      "units": "218194",
+      "cpu": "28001"
+    },
+    "accomplished_alchemist@off__g5001": {
+      "job": "accomplished_alchemist@off__g5001",
+      "played": "1",
+      "avg": "4.0000",
+      "digest": "ff50805accf7d36f",
+      "ms": "32466",
+      "units": "1738",
+      "cpu": "28937"
+    },
+    "merfolk_turns@augideal__g5000": {
+      "job": "merfolk_turns@augideal__g5000",
+      "played": "10",
+      "avg": "5.4000",
+      "digest": "3dcfed96e9dcde56",
+      "ms": "31964",
+      "units": "218348",
+      "cpu": "29583"
+    },
+    "sea_creatures@off__g128000": {
+      "job": "sea_creatures@off__g128000",
+      "played": "10",
+      "avg": "5.5000",
+      "digest": "c8888fe0adf86c16",
+      "ms": "9122",
+      "units": "78320",
+      "cpu": "8526"
+    },
+    "morph@off__g15000": {
+      "job": "morph@off__g15000",
+      "played": "10",
+      "avg": "3.7000",
+      "digest": "f11caafc60386c9f",
+      "ms": "12603",
+      "units": "25193",
+      "cpu": "11563"
+    },
+    "sea_creatures@augideal__g128000": {
+      "job": "sea_creatures@augideal__g128000",
+      "played": "10",
+      "avg": "5.5000",
+      "digest": "c8888fe0adf86c16",
+      "ms": "12596",
+      "units": "78276",
+      "cpu": "11781"
+    },
+    "morph@augideal__g15000": {
+      "job": "morph@augideal__g15000",
+      "played": "10",
+      "avg": "3.7000",
+      "digest": "f11caafc60386c9f",
+      "ms": "13192",
+      "units": "25193",
+      "cpu": "12314"
+    },
+    "slivers@off__g230000": {
+      "job": "slivers@off__g230000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "d30b375d8a641a0e",
+      "ms": "2017",
+      "units": "4720",
+      "cpu": "1865"
+    },
+    "slivers@augideal__g230000": {
+      "job": "slivers@augideal__g230000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "d30b375d8a641a0e",
+      "ms": "1992",
+      "units": "4720",
+      "cpu": "1866"
+    },
+    "spirits@off__g55000": {
+      "job": "spirits@off__g55000",
+      "played": "10",
+      "avg": "4.4000",
+      "digest": "16e6a253c4fd9357",
+      "ms": "2467",
+      "units": "29646",
+      "cpu": "2293"
+    },
+    "spirits@augideal__g55000": {
+      "job": "spirits@augideal__g55000",
+      "played": "10",
+      "avg": "4.4000",
+      "digest": "16e6a253c4fd9357",
+      "ms": "2977",
+      "units": "29682",
+      "cpu": "2754"
+    },
+    "nivmizzetcombo@off__g5000": {
+      "job": "nivmizzetcombo@off__g5000",
+      "played": "2",
+      "avg": "4.5000",
+      "digest": "ce2442755189bcf9",
+      "ms": "8774",
+      "units": "41261",
+      "cpu": "8218"
+    },
+    "storage_lands@off__g0": {
+      "job": "storage_lands@off__g0",
+      "played": "5",
+      "avg": "6.6000",
+      "digest": "dce1c26b9d58531f",
+      "ms": "3013",
+      "units": "76631",
+      "cpu": "2763"
+    },
+    "storage_lands@augideal__g0": {
+      "job": "storage_lands@augideal__g0",
+      "played": "5",
+      "avg": "6.6000",
+      "digest": "dce1c26b9d58531f",
+      "ms": "3830",
+      "units": "76520",
+      "cpu": "3504"
+    },
+    "vampires@off__g240000": {
+      "job": "vampires@off__g240000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "e94d0212f439b43a",
+      "ms": "2200",
+      "units": "28819",
+      "cpu": "2026"
+    },
+    "mill@off__g67000": {
+      "job": "mill@off__g67000",
+      "played": "10",
+      "avg": "5.3000",
+      "digest": "839a3dfe4a4d5e80",
+      "ms": "25160",
+      "units": "346120",
+      "cpu": "22759"
+    },
+    "white_knights@off__g320000": {
+      "job": "white_knights@off__g320000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "34c64962c6c71a98",
+      "ms": "564",
+      "units": "2458",
+      "cpu": "499"
+    },
+    "white_knights@augideal__g320000": {
+      "job": "white_knights@augideal__g320000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "34c64962c6c71a98",
+      "ms": "613",
+      "units": "2458",
+      "cpu": "552"
+    },
+    "treefolk@off__g0": {
+      "job": "treefolk@off__g0",
+      "played": "10",
+      "avg": "5.4000",
+      "digest": "7e79ff4d5bb2a92b",
+      "ms": "6190",
+      "units": "105011",
+      "cpu": "5753"
+    },
+    "vampires@augideal__g240000": {
+      "job": "vampires@augideal__g240000",
+      "played": "10",
+      "avg": "4.1000",
+      "digest": "e94d0212f439b43a",
+      "ms": "2765",
+      "units": "28819",
+      "cpu": "2619"
+    },
+    "treefolk@augideal__g0": {
+      "job": "treefolk@augideal__g0",
+      "played": "10",
+      "avg": "5.4000",
+      "digest": "7e79ff4d5bb2a92b",
+      "ms": "6631",
+      "units": "105011",
+      "cpu": "6243"
+    },
+    "mill@augideal__g67000": {
+      "job": "mill@augideal__g67000",
+      "played": "10",
+      "avg": "5.3000",
+      "digest": "839a3dfe4a4d5e80",
+      "ms": "27206",
+      "units": "342765",
+      "cpu": "25175"
+    },
+    "snow@off__g7000": {
+      "job": "snow@off__g7000",
+      "played": "2",
+      "avg": "5.0000",
+      "digest": "747738de14dd2d00",
+      "ms": "6763",
+      "units": "79268",
+      "cpu": "6432"
+    },
+    "snow@augideal__g7000": {
+      "job": "snow@augideal__g7000",
+      "played": "2",
+      "avg": "5.0000",
+      "digest": "b9c6881d4bfd1760",
+      "ms": "8098",
+      "units": "49898",
+      "cpu": "7682"
+    },
+    "nivmizzetcombo@augideal__g5000": {
+      "job": "nivmizzetcombo@augideal__g5000",
+      "played": "2",
+      "avg": "4.5000",
+      "digest": "ce2442755189bcf9",
+      "ms": "16222",
+      "units": "41241",
+      "cpu": "15218"
+    },
+    "shadowborn_apostle@off__g193000": {
+      "job": "shadowborn_apostle@off__g193000",
+      "played": "10",
+      "avg": "4.9000",
+      "digest": "f43b50ca24526fff",
+      "ms": "32563",
+      "units": "483141",
+      "cpu": "30642"
+    },
+    "shadowborn_apostle@augideal__g193000": {
+      "job": "shadowborn_apostle@augideal__g193000",
+      "played": "10",
+      "avg": "4.9000",
+      "digest": "f43b50ca24526fff",
+      "ms": "33723",
+      "units": "487764",
+      "cpu": "31758"
+    },
+    "maze_s_end@off__g5001": {
+      "job": "maze_s_end@off__g5001",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "a84d40716d66df83",
+      "ms": "61448",
+      "units": "21797",
+      "cpu": "57914"
+    },
+    "maze_s_end@augideal__g5001": {
+      "job": "maze_s_end@augideal__g5001",
+      "played": "1",
+      "avg": "6.0000",
+      "digest": "a84d40716d66df83",
+      "ms": "61621",
+      "units": "21705",
+      "cpu": "58462"
+    }
+  },
+  "paired_completed_jobs": [
+    {
+      "off": "fluctuator@off__g235000",
+      "ideal": "fluctuator@augideal__g235000",
+      "games": 10,
+      "off_mean": "3.4000",
+      "ideal_mean": "3.4000",
+      "same_digest": true
+    },
+    {
+      "off": "boars@off__g25000",
+      "ideal": "boars@augideal__g25000",
+      "games": 10,
+      "off_mean": "4.9000",
+      "ideal_mean": "4.9000",
+      "same_digest": true
+    },
+    {
+      "off": "kithkin@off__g245000",
+      "ideal": "kithkin@augideal__g245000",
+      "games": 10,
+      "off_mean": "4.5000",
+      "ideal_mean": "4.5000",
+      "same_digest": true
+    },
+    {
+      "off": "red_elementals@off__g20000",
+      "ideal": "red_elementals@augideal__g20000",
+      "games": 10,
+      "off_mean": "4.2000",
+      "ideal_mean": "4.2000",
+      "same_digest": true
+    },
+    {
+      "off": "angels@off__g340000",
+      "ideal": "angels@augideal__g340000",
+      "games": 10,
+      "off_mean": "4.7000",
+      "ideal_mean": "4.7000",
+      "same_digest": true
+    },
+    {
+      "off": "bruna@off__g61000",
+      "ideal": "bruna@augideal__g61000",
+      "games": 10,
+      "off_mean": "4.7000",
+      "ideal_mean": "4.7000",
+      "same_digest": true
+    },
+    {
+      "off": "soldiers@off__g206000",
+      "ideal": "soldiers@augideal__g206000",
+      "games": 10,
+      "off_mean": "4.6000",
+      "ideal_mean": "4.6000",
+      "same_digest": true
+    },
+    {
+      "off": "elves@off__g0",
+      "ideal": "elves@augideal__g0",
+      "games": 1,
+      "off_mean": "5.0000",
+      "ideal_mean": "5.0000",
+      "same_digest": true
+    },
+    {
+      "off": "elves@off__g1",
+      "ideal": "elves@augideal__g1",
+      "games": 1,
+      "off_mean": "4.0000",
+      "ideal_mean": "4.0000",
+      "same_digest": true
+    },
+    {
+      "off": "giants@off__g289000",
+      "ideal": "giants@augideal__g289000",
+      "games": 10,
+      "off_mean": "5.4000",
+      "ideal_mean": "5.4000",
+      "same_digest": true
+    },
+    {
+      "off": "dragons@off__g296000",
+      "ideal": "dragons@augideal__g296000",
+      "games": 10,
+      "off_mean": "5.4000",
+      "ideal_mean": "5.4000",
+      "same_digest": true
+    },
+    {
+      "off": "black_drain@off__g0",
+      "ideal": "black_drain@augideal__g0",
+      "games": 10,
+      "off_mean": "5.2000",
+      "ideal_mean": "5.2000",
+      "same_digest": true
+    },
+    {
+      "off": "five_colour@off__g22000",
+      "ideal": "five_colour@augideal__g22000",
+      "games": 2,
+      "off_mean": "5.0000",
+      "ideal_mean": "5.0000",
+      "same_digest": true
+    },
+    {
+      "off": "lifegain_heliod_combo@off__g420000",
+      "ideal": "lifegain_heliod_combo@augideal__g420000",
+      "games": 10,
+      "off_mean": "4.6000",
+      "ideal_mean": "4.6000",
+      "same_digest": true
+    },
+    {
+      "off": "minotaur@off__g297000",
+      "ideal": "minotaur@augideal__g297000",
+      "games": 10,
+      "off_mean": "4.9000",
+      "ideal_mean": "4.9000",
+      "same_digest": true
+    },
+    {
+      "off": "jumbo_cactuar@off__g130000",
+      "ideal": "jumbo_cactuar@augideal__g130000",
+      "games": 10,
+      "off_mean": "3.9000",
+      "ideal_mean": "3.9000",
+      "same_digest": true
+    },
+    {
+      "off": "selesnya_lifegain@off__g102000",
+      "ideal": "selesnya_lifegain@augideal__g102000",
+      "games": 4,
+      "off_mean": "4.2500",
+      "ideal_mean": "4.2500",
+      "same_digest": true
+    },
+    {
+      "off": "clerics@off__g5000",
+      "ideal": "clerics@augideal__g5000",
+      "games": 10,
+      "off_mean": "5.3000",
+      "ideal_mean": "5.3000",
+      "same_digest": true
+    },
+    {
+      "off": "mirrorwing_dragon@off__g24000",
+      "ideal": "mirrorwing_dragon@augideal__g24000",
+      "games": 9,
+      "off_mean": "3.8889",
+      "ideal_mean": "3.8889",
+      "same_digest": true
+    },
+    {
+      "off": "landfall_elementals@off__g17000",
+      "ideal": "landfall_elementals@augideal__g17000",
+      "games": 4,
+      "off_mean": "4.2500",
+      "ideal_mean": "4.2500",
+      "same_digest": true
+    },
+    {
+      "off": "zombies@off__g5000",
+      "ideal": "zombies@augideal__g5000",
+      "games": 10,
+      "off_mean": "4.3000",
+      "ideal_mean": "4.3000",
+      "same_digest": true
+    },
+    {
+      "off": "prevent_damage@off__g139000",
+      "ideal": "prevent_damage@augideal__g139000",
+      "games": 10,
+      "off_mean": "5.4000",
+      "ideal_mean": "5.4000",
+      "same_digest": true
+    },
+    {
+      "off": "stompy_surprise@off__g36000",
+      "ideal": "stompy_surprise@augideal__g36000",
+      "games": 10,
+      "off_mean": "3.8000",
+      "ideal_mean": "3.8000",
+      "same_digest": true
+    },
+    {
+      "off": "stuffy_doll@off__g46000",
+      "ideal": "stuffy_doll@augideal__g46000",
+      "games": 10,
+      "off_mean": "4.7000",
+      "ideal_mean": "4.7000",
+      "same_digest": true
+    },
+    {
+      "off": "critter_lifegain@off__g420000",
+      "ideal": "critter_lifegain@augideal__g420000",
+      "games": 10,
+      "off_mean": "4.1000",
+      "ideal_mean": "4.1000",
+      "same_digest": true
+    },
+    {
+      "off": "worldfire@off__g416000",
+      "ideal": "worldfire@augideal__g416000",
+      "games": 10,
+      "off_mean": "4.2000",
+      "ideal_mean": "4.2000",
+      "same_digest": true
+    },
+    {
+      "off": "goblins@off__g145000",
+      "ideal": "goblins@augideal__g145000",
+      "games": 10,
+      "off_mean": "3.3000",
+      "ideal_mean": "3.3000",
+      "same_digest": true
+    },
+    {
+      "off": "treasure_hunt@off__g397000",
+      "ideal": "treasure_hunt@augideal__g397000",
+      "games": 10,
+      "off_mean": "4.1000",
+      "ideal_mean": "4.1000",
+      "same_digest": true
+    },
+    {
+      "off": "burn@off__g225000",
+      "ideal": "burn@augideal__g225000",
+      "games": 10,
+      "off_mean": "4.1000",
+      "ideal_mean": "4.1000",
+      "same_digest": true
+    },
+    {
+      "off": "unpredictable_cyclone@off__g10000",
+      "ideal": "unpredictable_cyclone@augideal__g10000",
+      "games": 3,
+      "off_mean": "4.6667",
+      "ideal_mean": "4.3333",
+      "same_digest": false
+    },
+    {
+      "off": "1_drop_burn@off__g205000",
+      "ideal": "1_drop_burn@augideal__g205000",
+      "games": 10,
+      "off_mean": "3.5000",
+      "ideal_mean": "3.5000",
+      "same_digest": true
+    },
+    {
+      "off": "creature_giving@off__g138000",
+      "ideal": "creature_giving@augideal__g138000",
+      "games": 10,
+      "off_mean": "4.8000",
+      "ideal_mean": "4.8000",
+      "same_digest": true
+    },
+    {
+      "off": "gods@off__g45000",
+      "ideal": "gods@augideal__g45000",
+      "games": 2,
+      "off_mean": "6.0000",
+      "ideal_mean": "6.0000",
+      "same_digest": true
+    },
+    {
+      "off": "auras@off__g318000",
+      "ideal": "auras@augideal__g318000",
+      "games": 10,
+      "off_mean": "4.1000",
+      "ideal_mean": "4.1000",
+      "same_digest": true
+    },
+    {
+      "off": "breaching_dragonstorm@off__g235000",
+      "ideal": "breaching_dragonstorm@augideal__g235000",
+      "games": 10,
+      "off_mean": "3.0000",
+      "ideal_mean": "3.0000",
+      "same_digest": true
+    },
+    {
+      "off": "melira_pod@off__g5000",
+      "ideal": "melira_pod@augideal__g5000",
+      "games": 6,
+      "off_mean": "4.6667",
+      "ideal_mean": "4.6667",
+      "same_digest": true
+    },
+    {
+      "off": "anti_lifegain@off__g95000",
+      "ideal": "anti_lifegain@augideal__g95000",
+      "games": 10,
+      "off_mean": "4.3000",
+      "ideal_mean": "4.3000",
+      "same_digest": true
+    },
+    {
+      "off": "colossus_hammer@off__g295000",
+      "ideal": "colossus_hammer@augideal__g295000",
+      "games": 10,
+      "off_mean": "3.5000",
+      "ideal_mean": "3.5000",
+      "same_digest": true
+    },
+    {
+      "off": "creature_burn@off__g100000",
+      "ideal": "creature_burn@augideal__g100000",
+      "games": 10,
+      "off_mean": "4.6000",
+      "ideal_mean": "4.6000",
+      "same_digest": true
+    },
+    {
+      "off": "hinata@off__g10000",
+      "ideal": "hinata@augideal__g10000",
+      "games": 1,
+      "off_mean": "5.0000",
+      "ideal_mean": "5.0000",
+      "same_digest": true
+    },
+    {
+      "off": "fungus@off__g100000",
+      "ideal": "fungus@augideal__g100000",
+      "games": 10,
+      "off_mean": "4.6000",
+      "ideal_mean": "4.6000",
+      "same_digest": true
+    },
+    {
+      "off": "beasts@off__g12000",
+      "ideal": "beasts@augideal__g12000",
+      "games": 10,
+      "off_mean": "5.0000",
+      "ideal_mean": "5.0000",
+      "same_digest": true
+    },
+    {
+      "off": "kitty_equipment@off__g157000",
+      "ideal": "kitty_equipment@augideal__g157000",
+      "games": 10,
+      "off_mean": "3.4000",
+      "ideal_mean": "3.4000",
+      "same_digest": true
+    },
+    {
+      "off": "hydras@off__g44000",
+      "ideal": "hydras@augideal__g44000",
+      "games": 10,
+      "off_mean": "5.6000",
+      "ideal_mean": "5.6000",
+      "same_digest": true
+    },
+    {
+      "off": "dragonstorm@off__g209000",
+      "ideal": "dragonstorm@augideal__g209000",
+      "games": 10,
+      "off_mean": "4.2000",
+      "ideal_mean": "4.2000",
+      "same_digest": true
+    },
+    {
+      "off": "hinata@off__g10001",
+      "ideal": "hinata@augideal__g10001",
+      "games": 1,
+      "off_mean": "6.0000",
+      "ideal_mean": "6.0000",
+      "same_digest": true
+    },
+    {
+      "off": "knights@off__g330000",
+      "ideal": "knights@augideal__g330000",
+      "games": 10,
+      "off_mean": "4.3000",
+      "ideal_mean": "4.3000",
+      "same_digest": true
+    },
+    {
+      "off": "martyr_lifegain@off__g20000",
+      "ideal": "martyr_lifegain@augideal__g20000",
+      "games": 10,
+      "off_mean": "5.1000",
+      "ideal_mean": "5.1000",
+      "same_digest": true
+    },
+    {
+      "off": "blood_sun@off__g0",
+      "ideal": "blood_sun@augideal__g0",
+      "games": 1,
+      "off_mean": "6.0000",
+      "ideal_mean": "6.0000",
+      "same_digest": true
+    },
+    {
+      "off": "maze_s_end@off__g5000",
+      "ideal": "maze_s_end@augideal__g5000",
+      "games": 1,
+      "off_mean": "6.0000",
+      "ideal_mean": "6.0000",
+      "same_digest": true
+    },
+    {
+      "off": "landfall@off__g21000",
+      "ideal": "landfall@augideal__g21000",
+      "games": 6,
+      "off_mean": "5.6667",
+      "ideal_mean": "5.6667",
+      "same_digest": true
+    },
+    {
+      "off": "blood_sun@off__g1",
+      "ideal": "blood_sun@augideal__g1",
+      "games": 1,
+      "off_mean": "4.0000",
+      "ideal_mean": "4.0000",
+      "same_digest": true
+    },
+    {
+      "off": "merfolk@off__g130000",
+      "ideal": "merfolk@augideal__g130000",
+      "games": 10,
+      "off_mean": "4.2000",
+      "ideal_mean": "4.2000",
+      "same_digest": true
+    },
+    {
+      "off": "midrange_burn@off__g105000",
+      "ideal": "midrange_burn@augideal__g105000",
+      "games": 10,
+      "off_mean": "4.5000",
+      "ideal_mean": "4.5000",
+      "same_digest": true
+    },
+    {
+      "off": "modern_rw_burn@off__g235000",
+      "ideal": "modern_rw_burn@augideal__g235000",
+      "games": 10,
+      "off_mean": "3.8000",
+      "ideal_mean": "3.8000",
+      "same_digest": true
+    },
+    {
+      "off": "pirates@off__g114000",
+      "ideal": "pirates@augideal__g114000",
+      "games": 10,
+      "off_mean": "4.3000",
+      "ideal_mean": "4.3000",
+      "same_digest": true
+    },
+    {
+      "off": "merfolk_turns@off__g5000",
+      "ideal": "merfolk_turns@augideal__g5000",
+      "games": 10,
+      "off_mean": "5.4000",
+      "ideal_mean": "5.4000",
+      "same_digest": true
+    },
+    {
+      "off": "accomplished_alchemist@off__g5001",
+      "ideal": "accomplished_alchemist@augideal__g5001",
+      "games": 1,
+      "off_mean": "4.0000",
+      "ideal_mean": "4.0000",
+      "same_digest": true
+    },
+    {
+      "off": "sea_creatures@off__g128000",
+      "ideal": "sea_creatures@augideal__g128000",
+      "games": 10,
+      "off_mean": "5.5000",
+      "ideal_mean": "5.5000",
+      "same_digest": true
+    },
+    {
+      "off": "morph@off__g15000",
+      "ideal": "morph@augideal__g15000",
+      "games": 10,
+      "off_mean": "3.7000",
+      "ideal_mean": "3.7000",
+      "same_digest": true
+    },
+    {
+      "off": "slivers@off__g230000",
+      "ideal": "slivers@augideal__g230000",
+      "games": 10,
+      "off_mean": "4.1000",
+      "ideal_mean": "4.1000",
+      "same_digest": true
+    },
+    {
+      "off": "spirits@off__g55000",
+      "ideal": "spirits@augideal__g55000",
+      "games": 10,
+      "off_mean": "4.4000",
+      "ideal_mean": "4.4000",
+      "same_digest": true
+    },
+    {
+      "off": "nivmizzetcombo@off__g5000",
+      "ideal": "nivmizzetcombo@augideal__g5000",
+      "games": 2,
+      "off_mean": "4.5000",
+      "ideal_mean": "4.5000",
+      "same_digest": true
+    },
+    {
+      "off": "storage_lands@off__g0",
+      "ideal": "storage_lands@augideal__g0",
+      "games": 5,
+      "off_mean": "6.6000",
+      "ideal_mean": "6.6000",
+      "same_digest": true
+    },
+    {
+      "off": "vampires@off__g240000",
+      "ideal": "vampires@augideal__g240000",
+      "games": 10,
+      "off_mean": "4.1000",
+      "ideal_mean": "4.1000",
+      "same_digest": true
+    },
+    {
+      "off": "mill@off__g67000",
+      "ideal": "mill@augideal__g67000",
+      "games": 10,
+      "off_mean": "5.3000",
+      "ideal_mean": "5.3000",
+      "same_digest": true
+    },
+    {
+      "off": "white_knights@off__g320000",
+      "ideal": "white_knights@augideal__g320000",
+      "games": 10,
+      "off_mean": "4.1000",
+      "ideal_mean": "4.1000",
+      "same_digest": true
+    },
+    {
+      "off": "treefolk@off__g0",
+      "ideal": "treefolk@augideal__g0",
+      "games": 10,
+      "off_mean": "5.4000",
+      "ideal_mean": "5.4000",
+      "same_digest": true
+    },
+    {
+      "off": "snow@off__g7000",
+      "ideal": "snow@augideal__g7000",
+      "games": 2,
+      "off_mean": "5.0000",
+      "ideal_mean": "5.0000",
+      "same_digest": false
+    },
+    {
+      "off": "shadowborn_apostle@off__g193000",
+      "ideal": "shadowborn_apostle@augideal__g193000",
+      "games": 10,
+      "off_mean": "4.9000",
+      "ideal_mean": "4.9000",
+      "same_digest": true
+    },
+    {
+      "off": "maze_s_end@off__g5001",
+      "ideal": "maze_s_end@augideal__g5001",
+      "games": 1,
+      "off_mean": "6.0000",
+      "ideal_mean": "6.0000",
+      "same_digest": true
+    }
+  ],
+  "warning": "Ledger seeds, tiny varying samples, oracle observations and censored jobs: not held-out quality or full population convergence. Different actual play can change issue counts; reductions alone do not prove same-line recovery."
+}

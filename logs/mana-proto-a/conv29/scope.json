@@ -1,0 +1,13 @@
+{
+  "source": "cd100e385f7e7b71c1abdca3ef8fb5ca233e8f83",
+  "src_tree": "ac64d81a2f392cb6cd17620c67df5f98ddf43ee0",
+  "snapshot": "s8/mtg-i42",
+  "sha256": "0bcc9554ec2c861f49b1433968b18ef1aa3dbf1dfe209e4cabed9af030a0d16b",
+  "jobs": 150,
+  "games": 276,
+  "decks": 69,
+  "threads": 32,
+  "scope": "Turn4 only; two ledger seeds per deck per arm across all69 decks. Ordinary game still completes. Off versus augideal. This is discovery, not full-game or statistical quality convergence.",
+  "flags": "MTG_PGO=0 MTG_MANA_ORACLE_ONLY_TURN=4; existing oracle limits unchanged",
+  "driver": "s8/conv.py run"
+}

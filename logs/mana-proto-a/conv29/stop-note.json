@@ -1,0 +1,8 @@
+{
+  "pid": 1211705,
+  "reason": "148/150 jobs and274/276 games finished; remaining EDF jobs already emit unsupported tap-ahead and CAPPED reports. Stop this owned diagnostic tail after about10minutes rather than delay broader full-game discovery. These jobs remain incomplete/open and their issue counts are excluded from complete-deck summaries.",
+  "pending": [
+    "eldrazi_displacer_flicker@off__g5001",
+    "eldrazi_displacer_flicker@augideal__g5001"
+  ]
+}

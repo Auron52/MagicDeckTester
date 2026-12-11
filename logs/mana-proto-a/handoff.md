@@ -1,5 +1,85 @@
 # Prototype A (resource-time solver) -- handoff 3, 2026-12-10
 
+## Session 28 checkpoint (2026-12-11) — useful lines and a wider mechanic census
+
+- Production source remains cd100e385/frozeni42, no source/test edits. Session27
+  report/data committed af1edd5a3 and PUSHED, own7157rc0. Its literal rejected
+  patch includes blank context lines; staged diff whitespace check excludes that
+  exact-byte artifact, while checking the actual docs/data. No patch is applied.
+- Crop191 ordinary single-game replay exits0 synchronously, one small-lane worker,
+  all five redesign levers explicitlyoff, shipped deck profile. Existing line:
+  T3 Heath, two Crops, Defense; T4 upkeep two Wurms, opponent-9. The missing
+  no-land Priest/two-Crop line cannot winT3 or leave four mana for Defense even
+  after dropping Heath. It cannot improve this retainedT4 win. This is ONLY a
+  state-specific earliest-win comparison: no provider prune/oracle waiver/ledger
+  resolution or claim that the whole source-birth family is unhelpful. Report33
+  and crop191-retained.json preserve the actual actions/boards. Failed earlier
+  crop190 explicit-depth invocation exits1 and supplies no evidence.
+- Wider discovery c29-t4-two STOPPED INCOMPLETE, own83643rc0/DONErc=-15. Existing conv.py driver,
+  frozeni42, all69 ledger decks, two ledger seeds/deck/arm, off versus augideal,
+  oracleT4 ONLY; games still finish normally. 150jobs/276games,32workers (fresh
+  nproc32),40GB cap under heavy.lock. Existing oracle limits/budgets unchanged.
+  Scratch s8/c29-t4-two/{manifest,meta,scope,run.out,run.err,DONE,driver.log}.
+  148jobs/274games complete; EDF off/ideal g5001 remain incomplete. They emitted
+  UNMODELED/CAPPED reports. After about10minutes, verified owned engine1211705
+  received SIGTERM to move off the low-yield tail. This is not a clean/converged
+  sample. Legacy driver doesn't propagate engine rc. logs/mana-proto-a/conv29/
+  partial.json excludes unfinished jobs explicitly; separate unfinished diagnostics
+  and exact pending manifest preserve their counters/examples. Ordinary games
+  ending beforeT4 imply noT4 audit, not evidence of full-deck coverage.
+- Completed jobs in that partial sample: AA admission18off->2ideal; AA macro
+  UNMODELED3->1. Merfolk admission0 but one APPLY-DROP and four oracle-gaps per
+  arm. Galadriel30UNMODELED per arm. These are discovery counts, not69deck/full-
+  game clean or new quality estimates. Do not silently count unfinished EDF.
+- Merfolk192 own79305rc0,2games/1worker beside census. Seed30005001/gi5001T4:
+  Rogue'sPassage + DeeprootPilgrimage/TidalWarrior/Banneret. Engine dropsPilgrimage;
+  oracle pays all. BotharmsT5/samefp,pcasks0;62A-added ordinaryprobesallcomplete.
+  Banneret is absent from root hand (Mihail/library continuation), so distinguish
+  declared complete actions from actual known continuation segments before a
+  broader old-plan retry. Repro flags/issue/stats in merfolk192.json; fulltrace
+  s8/merfolk192.err. No blind unmarked flag or library-identity prediction added.
+- Full-game discovery c30-full-noedf STOPPED INCOMPLETE, own19609rc0/DONErc=-15. Frozeni42, all other68
+  ledger decks,2..10ledgerseeds/deck/arm sized by60historicalcore-seconds/arm.
+  146jobs/1150games,32workers,40GB under heavy.lock. Turn-only restriction unset;
+  no oracle/search limit changes. Exactinputs in s8/c30-full-noedf andlogs/conv30.
+  142/146jobs and1128/1150games finished;66complete deck samples. Verified owned
+  engine1223142 stopped after about10minutes on four known AA/Galadriel diagnostic
+  tails. Exact pending manifest and separate unfinished counters/examples saved.
+  Complete-job summary/rows/allissues inlogs/conv30; no count includes those tails.
+  Report34 preserves counts/limits. Only paired mean change is Cyclone3game job
+  4.6667off->4.3333ideal, not a new held-out-quality claim. EDF remains open too.
+- Beasts194 direct ordinary replay exits0 atT5. Scope194 own39659rc0,1game/1worker,
+  resourceT4trace+prefiltercheck+oracleT4: T5/samefp,pfu0. Missing native word:
+  landNykthos, Kaheera, Packleader; enchantedStomping paysKaheera, twoForests pay
+  Nykthos fee2, its devotion-grownGGGGG paysPackleader. Model source readers skip
+  mana_per_creature_feeder_generic. New TEST-ONLY commita2ed55151 preserves native
+  behavior: build195 own80793rc0,2smalllane slots; freshselectedtest synchronous0,
+  1case/20assertions, actualcasts/drop/endboard/float/devotion checked. Production
+  src unchanged, samei42. Repro/actions/selectedtrace inbeasts194.json. No new A
+  recovery is claimed. Compare native fixed proof with generalized feeder support
+  only after deciding usefulness and cost; no new source/payment formula yet.
+- Windows exact21f watcher28934 stillbuilds; exactcd100 watcher61393 pending.
+  Docs af1 push created no additional workflow. Keep their existing handles/logs;
+  don't idle on CI. Previous0bb passed own93341rc0. References193own64021rc0,
+  ALL145trees safe; no laterreference edits. Source-only fixture already tested;
+  no gameplay change justifies repeating the whole quality/identity controls.
+- NEXT: inspect Mirror's c30 gate/policy waste BEFORE broadening new source classes:
+  18admissionoff becomes86payerdropsideal (plusoneorderingdrop both). A strict
+  legal fresh-mint witness can be unspendable under existing SAFE policy. Group
+  all86before attributing them, reuse canonicalPaySacSpendableNow/FreshMint policy,
+  retain explicitrelease, ETB and copy-engine exemptions and actualcombo-starts.
+  Do not add a GoldRush-name prune or silently reject freshmode1. This is a known
+  gate/query eligibility boundary and may relate to independent Mirror's+0.001.
+  Keep both stopped census tails stopped; they remain open, not allowed violations.
+  Then choose a useful real gap. Merfolk's original-board payer/reveal boundary is
+  concrete; AA's two remaining reordered resource words need usefulness review.
+  Source-birth implementation should be justified by a useful case rather than
+  this Crop report alone. Native-engine proof remains a design option, not an
+  implementation: SAFE currently rejects engine=true entries, and all_engine's
+  no-drop/count receipt alone cannot prove declared action closure. Do not claim
+  that bare H6 supplies a complete certificate. Independent Mirror quality remains
+  +0.001 and all Session27 full-gamut obligations remain. Goal ACTIVE.
+
 ## Session 27 checkpoint (2026-12-11) — engine-proved costs and native subset order
 
 - Goal ACTIVE. Source **cd100e385 PUSHED**, own99862rc0, tree

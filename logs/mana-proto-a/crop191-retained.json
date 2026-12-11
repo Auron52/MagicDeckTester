@@ -1,0 +1,232 @@
+{
+  "source": "cd100e385f7e7b71c1abdca3ef8fb5ca233e8f83",
+  "binary": "s8/mtg-i42",
+  "sha256": "0bcc9554ec2c861f49b1433968b18ef1aa3dbf1dfe209e4cabed9af030a0d16b",
+  "seed": 30138040,
+  "game_index": 138040,
+  "exit_code": 0,
+  "kind": "Ordinary-engine single-game action log, all five redesign levers explicitly off; deck profile selected, one small-lane worker.",
+  "result": {
+    "turn": 4,
+    "winner": "player"
+  },
+  "command_correction": "Earlier crop190 invocation exited1 because explicit depth conflicts with profile; no evidence attributed to that failed invocation. crop191 omits explicit depth and uses the shipped profile.",
+  "original_scratch_log": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/crop191-logs/20261211_033609_30138040_game_0.json",
+  "retained_turn3": {
+    "actions": [
+      {
+        "card": 60,
+        "cardName": "Windswept Heath",
+        "type": "PLAY_LAND"
+      },
+      {
+        "card": 9,
+        "cardName": "Crop Rotation",
+        "manaPaid": "{G}",
+        "type": "CAST_SPELL"
+      },
+      {
+        "card": 11,
+        "cardName": "Crop Rotation",
+        "manaPaid": "{G}",
+        "type": "CAST_SPELL"
+      },
+      {
+        "card": 13,
+        "cardName": "Defense of the Heart",
+        "manaPaid": "{3}{G}",
+        "type": "CAST_SPELL"
+      }
+    ],
+    "boardAfter": {
+      "battlefield": [
+        {
+          "card": 2,
+          "cardName": "Birds of Paradise",
+          "isLand": false,
+          "tapped": true
+        },
+        {
+          "card": 24,
+          "cardName": "Forbidden Orchard",
+          "isLand": true,
+          "tapped": true
+        },
+        {
+          "card": 39,
+          "cardName": "Soul Warden",
+          "isLand": false,
+          "tapped": false
+        },
+        {
+          "card": 25,
+          "cardName": "Forbidden Orchard",
+          "isLand": true,
+          "tapped": true
+        },
+        {
+          "card": 26,
+          "cardName": "Forbidden Orchard",
+          "isLand": true,
+          "tapped": true
+        },
+        {
+          "card": 13,
+          "cardName": "Defense of the Heart",
+          "isLand": false,
+          "tapped": false
+        }
+      ],
+      "graveyard": [
+        57,
+        47,
+        60,
+        51,
+        9,
+        6,
+        11
+      ],
+      "hand": [
+        43
+      ],
+      "opponentBattlefield": [
+        {
+          "card": 100008,
+          "cardName": "Battlefield Forge",
+          "isLand": true,
+          "tapped": false
+        },
+        {
+          "card": 100005,
+          "cardName": "City of Brass",
+          "isLand": true,
+          "tapped": false
+        },
+        {
+          "card": 1000,
+          "cardName": "1/1 Spirit Token",
+          "isLand": false,
+          "tapped": false
+        },
+        {
+          "card": 1001,
+          "cardName": "1/1 Spirit Token",
+          "isLand": false,
+          "tapped": false
+        },
+        {
+          "card": 1002,
+          "cardName": "1/1 Spirit Token",
+          "isLand": false,
+          "tapped": false
+        },
+        {
+          "card": 1003,
+          "cardName": "1/1 Spirit Token",
+          "isLand": false,
+          "tapped": false
+        }
+      ],
+      "opponentLife": 20,
+      "playerLife": 17,
+      "staged": []
+    },
+    "phase": "MAIN_1",
+    "turn": 3
+  },
+  "turn4_upkeep_after": {
+    "actions": [
+      {
+        "card": 22,
+        "cardName": "Essence Warden",
+        "type": "DRAW"
+      }
+    ],
+    "boardAfter": {
+      "battlefield": [
+        {
+          "card": 2,
+          "cardName": "Birds of Paradise",
+          "isLand": false,
+          "tapped": false
+        },
+        {
+          "card": 24,
+          "cardName": "Forbidden Orchard",
+          "isLand": true,
+          "tapped": false
+        },
+        {
+          "card": 39,
+          "cardName": "Soul Warden",
+          "isLand": false,
+          "tapped": false
+        },
+        {
+          "card": 25,
+          "cardName": "Forbidden Orchard",
+          "isLand": true,
+          "tapped": false
+        },
+        {
+          "card": 26,
+          "cardName": "Forbidden Orchard",
+          "isLand": true,
+          "tapped": false
+        },
+        {
+          "card": 35,
+          "cardName": "Massacre Wurm",
+          "isLand": false,
+          "tapped": false
+        },
+        {
+          "card": 34,
+          "cardName": "Massacre Wurm",
+          "isLand": false,
+          "tapped": false
+        }
+      ],
+      "graveyard": [
+        57,
+        47,
+        60,
+        51,
+        9,
+        6,
+        11,
+        13
+      ],
+      "hand": [
+        43,
+        22
+      ],
+      "opponentBattlefield": [
+        {
+          "card": 100008,
+          "cardName": "Battlefield Forge",
+          "isLand": true,
+          "tapped": false
+        },
+        {
+          "card": 100005,
+          "cardName": "City of Brass",
+          "isLand": true,
+          "tapped": false
+        },
+        {
+          "card": 100036,
+          "cardName": "Reflecting Pool",
+          "isLand": true,
+          "tapped": false
+        }
+      ],
+      "opponentLife": -9,
+      "playerLife": 22,
+      "staged": []
+    },
+    "phase": "DRAW",
+    "turn": 4
+  },
+  "classification": "Specific missing Suture/two-Crop line cannot improve the retained T4 win: it cannot win T3 from this board. This is not a family dominance proof, a new provider prune, or an oracle/ledger resolution. Source-birth support remains open."
+}

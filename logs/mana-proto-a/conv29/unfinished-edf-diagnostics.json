@@ -1,0 +1,39 @@
+{
+  "status": "UNFINISHED diagnostics only, excluded from complete-job counts",
+  "by_job": {
+    "eldrazi_displacer_flicker@off__g5001": {
+      "UNMODELED": 64,
+      "CAPPED": 8,
+      "DOMINATED-LIFE": 1,
+      "DOMINATED-LAND": 5
+    },
+    "eldrazi_displacer_flicker@augideal__g5001": {
+      "UNMODELED": 64,
+      "CAPPED": 8,
+      "DOMINATED-LIFE": 1,
+      "DOMINATED-LAND": 5
+    }
+  },
+  "first_examples": [
+    {
+      "job": "eldrazi_displacer_flicker@off__g5001",
+      "class": "UNMODELED",
+      "line": "[mana-oracle] UNMODELED seed=30005001 job=eldrazi_displacer_flicker@off__g5001 gi=0 T4 m1 plan={land=Kitchen + comboroute:Combo Off(x999)} | a combo-route macro (a loop with its own payment and tap-ahead machinery) -- not driven by the oracle | board=[Conservatory#13, Aether Hub#5, Cloud of Faeries#12, Fertile Ground#28@5, Brushland#8, Overgrowth#41@8, Eldrazi Displacer#20] hand=[Living Wish, Emiel the Blessed, Kitchen] float=- life=19"
+    },
+    {
+      "job": "eldrazi_displacer_flicker@augideal__g5001",
+      "class": "UNMODELED",
+      "line": "[mana-oracle] UNMODELED seed=30005001 job=eldrazi_displacer_flicker@augideal__g5001 gi=0 T4 m1 plan={land=Kitchen + comboroute:Combo Off(x999)} | a combo-route macro (a loop with its own payment and tap-ahead machinery) -- not driven by the oracle | board=[Conservatory#13, Aether Hub#5, Cloud of Faeries#12, Fertile Ground#28@5, Brushland#8, Overgrowth#41@8, Eldrazi Displacer#20] hand=[Living Wish, Emiel the Blessed, Kitchen] float=- life=19"
+    },
+    {
+      "job": "eldrazi_displacer_flicker@off__g5001",
+      "class": "CAPPED",
+      "line": "[mana-oracle] CAPPED seed=30005001 job=eldrazi_displacer_flicker@off__g5001 gi=0 T4 m1 plan={land=Kitchen + cast:Living Wish + blink:Eldrazi Displacer(x22)} | payment search hit 400000 applies (MTG_MANA_ORACLE_NODES, then _RETRY); the complete side is partial for this plan | board=[Conservatory#13, Aether Hub#5, Cloud of Faeries#12, Fertile Ground#28@5, Brushland#8, Overgrowth#41@8, Eldrazi Displacer#20] hand=[Living Wish, Emiel the Blessed, Kitchen] float=- life=19"
+    },
+    {
+      "job": "eldrazi_displacer_flicker@augideal__g5001",
+      "class": "CAPPED",
+      "line": "[mana-oracle] CAPPED seed=30005001 job=eldrazi_displacer_flicker@augideal__g5001 gi=0 T4 m1 plan={land=Kitchen + cast:Living Wish + blink:Eldrazi Displacer(x22)} | payment search hit 400000 applies (MTG_MANA_ORACLE_NODES, then _RETRY); the complete side is partial for this plan | board=[Conservatory#13, Aether Hub#5, Cloud of Faeries#12, Fertile Ground#28@5, Brushland#8, Overgrowth#41@8, Eldrazi Displacer#20] hand=[Living Wish, Emiel the Blessed, Kitchen] float=- life=19"
+    }
+  ]
+}

@@ -1,0 +1,591 @@
+{
+  "production_source": "cd100e385f7e7b71c1abdca3ef8fb5ca233e8f83",
+  "binary": "s8/mtg-i42",
+  "seed": 30012002,
+  "game_index": 12002,
+  "ordinary_rc": 0,
+  "scope_session": 39659,
+  "scope_rc": 0,
+  "scope_manifest": {
+    "jobs": [
+      {
+        "name": "beasts-scope194",
+        "deck": "decks/Beasts/Beasts.cod",
+        "profile": "decks/Beasts/Beasts.profile.json",
+        "games": 1,
+        "seed": 30012002,
+        "game_index": 12002,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true
+        }
+      }
+    ]
+  },
+  "scope_env": "oracle2 onlyT4; resource traceT4; prefiltercheck1; stats1; one small-lane worker",
+  "ordinary_result": {
+    "turn": 5,
+    "winner": "player"
+  },
+  "ordinary_T4": [
+    {
+      "actions": [
+        {
+          "card": 20,
+          "cardName": "Garruk's Packleader",
+          "type": "DRAW"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 38,
+            "cardName": "Stomping Ground",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "attachedTo": 38,
+            "card": 45,
+            "cardName": "Utopia Sprawl",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 13,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "attachedTo": 38,
+            "card": 49,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 12,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 41,
+            "cardName": "Thragtusk",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          56
+        ],
+        "hand": [
+          28,
+          35,
+          300000,
+          4,
+          20
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100042,
+            "cardName": "Blood Crypt",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100041,
+            "cardName": "Stomping Ground",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100050,
+            "cardName": "Godless Shrine",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500004,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500005,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 18,
+        "playerLife": 22,
+        "staged": []
+      },
+      "phase": "DRAW",
+      "turn": 4
+    },
+    {
+      "actions": [
+        {
+          "card": 35,
+          "cardName": "Nykthos, Shrine to Nyx",
+          "type": "PLAY_LAND"
+        },
+        {
+          "card": 28,
+          "cardName": "Krosan Warchief",
+          "manaPaid": "{2}{G}",
+          "type": "CAST_SPELL"
+        },
+        {
+          "card": 300000,
+          "cardName": "Kaheera, the Orphanguard",
+          "manaPaid": "{G}{G}",
+          "type": "CAST_SPELL"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 38,
+            "cardName": "Stomping Ground",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 38,
+            "card": 45,
+            "cardName": "Utopia Sprawl",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 13,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 38,
+            "card": 49,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 12,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 41,
+            "cardName": "Thragtusk",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 35,
+            "cardName": "Nykthos, Shrine to Nyx",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 28,
+            "cardName": "Krosan Warchief",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 300000,
+            "cardName": "Kaheera, the Orphanguard",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          56
+        ],
+        "hand": [
+          4,
+          20
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100042,
+            "cardName": "Blood Crypt",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100041,
+            "cardName": "Stomping Ground",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100050,
+            "cardName": "Godless Shrine",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500004,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500005,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 18,
+        "playerLife": 22,
+        "staged": []
+      },
+      "phase": "MAIN_1",
+      "turn": 4
+    },
+    {
+      "actions": [
+        {
+          "damage": 6,
+          "oppLife": 12,
+          "type": "ATTACK"
+        }
+      ],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 38,
+            "cardName": "Stomping Ground",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 38,
+            "card": 45,
+            "cardName": "Utopia Sprawl",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 13,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 38,
+            "card": 49,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 12,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 41,
+            "cardName": "Thragtusk",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 35,
+            "cardName": "Nykthos, Shrine to Nyx",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 28,
+            "cardName": "Krosan Warchief",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 300000,
+            "cardName": "Kaheera, the Orphanguard",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          56
+        ],
+        "hand": [
+          4,
+          20
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100042,
+            "cardName": "Blood Crypt",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100041,
+            "cardName": "Stomping Ground",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100050,
+            "cardName": "Godless Shrine",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500004,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500005,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 12,
+        "playerLife": 22,
+        "staged": []
+      },
+      "phase": "COMBAT",
+      "turn": 4
+    },
+    {
+      "actions": [],
+      "boardAfter": {
+        "battlefield": [
+          {
+            "card": 38,
+            "cardName": "Stomping Ground",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 38,
+            "card": 45,
+            "cardName": "Utopia Sprawl",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 13,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "attachedTo": 38,
+            "card": 49,
+            "cardName": "Wild Growth",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 12,
+            "cardName": "Forest",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 41,
+            "cardName": "Thragtusk",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 35,
+            "cardName": "Nykthos, Shrine to Nyx",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 28,
+            "cardName": "Krosan Warchief",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 300000,
+            "cardName": "Kaheera, the Orphanguard",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "graveyard": [
+          56
+        ],
+        "hand": [
+          4,
+          20
+        ],
+        "opponentBattlefield": [
+          {
+            "card": 500000,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500001,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 100042,
+            "cardName": "Blood Crypt",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100041,
+            "cardName": "Stomping Ground",
+            "isLand": true,
+            "tapped": false
+          },
+          {
+            "card": 100050,
+            "cardName": "Godless Shrine",
+            "isLand": true,
+            "tapped": true
+          },
+          {
+            "card": 500002,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500003,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500004,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          },
+          {
+            "card": 500005,
+            "cardName": "1/1 Creature",
+            "isLand": false,
+            "tapped": false
+          }
+        ],
+        "opponentLife": 12,
+        "playerLife": 22,
+        "staged": []
+      },
+      "phase": "MAIN_2",
+      "turn": 4
+    }
+  ],
+  "selected_scope_lines": [
+    "[resource] T4 site=consider line=Garruk's Packleader{{3}{G}}|Kaheera, the Orphanguard{{3}}| -> UNPAYABLE fail_step=-1  engine-apply=pass  end:hand=2/3 float=2 +Forest[T] +Garruk's Packleader tapped: Stomping Ground#38 Forest#13 Nykthos, Shrine to Nyx#35 Forest#12 float0=w0u0b0r0g0c0h0",
+    "[resource] T4 site=consider line=Kaheera, the Orphanguard{{G}{G}}|Garruk's Packleader{{3}{G}}| -> UNPAYABLE fail_step=-1  engine-apply=pass  end:hand=3/5 float=0 +Nykthos, Shrine to Nyx[T] +Kaheera, the Orphanguard +Garruk's Packleader tapped: Stomping Ground#38 Forest#13 Forest#12 Nykthos, Shrine to Nyx#35 float0=w0u0b0r0g0c0h0",
+    "[resource] T4 site=consider line=Kaheera, the Orphanguard{{G}{G}}|Garruk's Packleader{{3}{G}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Garruk's Packleader float0=w0u0b0r0g0c0h0",
+    "[resource] T4 site=consider line=Garruk's Packleader{{3}{G}}|Kaheera, the Orphanguard{{3}}| -> UNPAYABLE fail_step=-1  engine-apply=pass  end:hand=2/2 float=0 +Forest[T] +Garruk's Packleader tapped: Stomping Ground#38 Forest#13 Nykthos, Shrine to Nyx#35 Forest#12 float0=w0u0b0r0g0c0h0",
+    "[resource] T4 site=consider line=Garruk's Packleader{{3}{G}}|Kaheera, the Orphanguard{{3}}| -> UNPAYABLE fail_step=-1  engine-apply=pass  end:hand=2/3 float=0 +Forest[T] +Garruk's Packleader tapped: Stomping Ground#38 Nykthos, Shrine to Nyx#35 Forest#12 float0=w0u0b0r0g0c0h0",
+    "[resource] T4 site=consider line=Garruk's Packleader{{3}{G}}|Kaheera, the Orphanguard{{3}}| -> UNPAYABLE fail_step=-1  engine-apply=pass  end:hand=2/3 float=0 +Forest[T] +Garruk's Packleader tapped: Stomping Ground#38 Contested Cliffs#4 Forest#12 float0=w0u0b0r0g0c0h0",
+    "[mana-play] job=beasts-scope194 gi=0 seed=30012002 lever=2 binds=5 reads=32569 game_ns=862834093 ggi=12002 wt=5 fp=11244580587763306278 gate=4516/6/4510/0/805/29120253 rgate=0/666/6/0/0/165/0/2874/0 tgate=0/7041074/110326/0/0/4096901/0/15838201/2033751 consider=17513/1045/16468/0/10700/232884323 rconsider=0/5257/345/0/0/589/0/622/0 tconsider=0/140846269/16481806/0/0/22747199/0/5166433/47642616 pfu=0 unscoped=0 kcx=0 pf=22029/3496/4508/3244 pc=65/65/1/0/64/3675010/0/0 repair=427/362/31332523 bill=0/0/0/0/0/0 retire=0/0/0 priority=0/0/0/0"
+  ],
+  "fixture": "mana payment: the native payer funds Nykthos after a devotion-growing cast",
+  "fixture_build_session": 80793,
+  "fixture_build_rc": 0,
+  "fixture_test_rc": 0,
+  "fixture_cases": 1,
+  "fixture_assertions": 20,
+  "fixture_commit": "a2ed55151",
+  "conclusion": "Native payer already executes the closed reduced devotion/feeder witness. Resource source extraction currently skips mana_per_creature_feeder_generic. No new payment implementation or full-game recovery is claimed."
+}

@@ -1,0 +1,57 @@
+{
+  "source": "cd100e385f7e7b71c1abdca3ef8fb5ca233e8f83",
+  "binary": "s8/mtg-i42",
+  "manifest": {
+    "jobs": [
+      {
+        "name": "merfolk_turns@off__g5000",
+        "deck": "decks/Merfolk Turns/Merfolk Turns.cod",
+        "profile": "decks/Merfolk Turns/Merfolk Turns.profile.json",
+        "games": 1,
+        "seed": 30005001,
+        "game_index": 5001,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "merfolk_turns@augideal__g5000",
+        "deck": "decks/Merfolk Turns/Merfolk Turns.cod",
+        "profile": "decks/Merfolk Turns/Merfolk Turns.profile.json",
+        "games": 1,
+        "seed": 30005001,
+        "game_index": 5001,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true
+        }
+      }
+    ]
+  },
+  "own_session": 79305,
+  "rc": 0,
+  "games": 2,
+  "threads": 1,
+  "env": {
+    "MTG_MANA_ORACLE": 2,
+    "MTG_MANA_ORACLE_ONLY_TURN": 4,
+    "MTG_RESOURCE_TRACE": 1,
+    "MTG_RESOURCE_TRACE_TURN": 4,
+    "MTG_MANA_SOLVER_PLAY_STATS": 1,
+    "MTG_MANA_SOLVER_PLAY_AUDIT": 1
+  },
+  "observations": [
+    "[mana-oracle] APPLY-DROP seed=30005001 job=merfolk_turns@off__g5000 gi=0 T4 m1 plan={land=Rogue's Passage + cast:Deeproot Pilgrimage + cast:Tidal Warrior + cast:Stonybrook Banneret} | engine dropped [cast Deeproot Pilgrimage]; every action pays with pay1[Island#24:U] ; pay2[Island#23:U Rogue's Passage#35:C Three Tree City#52:U] ; pay3[(float only)] ; pay4[(float only)], reaching a board the menu's other order of these actions does not (1/1 Merfolk Token#1000 only in oracle; float engine - oracle -) || ROLLBACK depth3+: keep the engine's first 0 mana decisions, re-make the rest (decision #5 is the payment that failed) and every action pays: pay1[Island#24:U] ; pay2[Island#23:U Rogue's Passage#35:C Three Tree City#52:U] ; pay3[(float only)] ; pay4[(float only)]; MTG_PAY_ROLLBACK (forced on) does not recover it | board=[Island#24, Rishadan Dockhand#31, Three Tree City#52, Stonybrook Banneret#49, Island#23, Emperor Mihail II#9] hand=[Deeproot Pilgrimage, Merfolk Sovereign, Tidal Warrior, Rogue's Passage] float=- life=20",
+    "[mana-play] job=merfolk_turns@off__g5000 gi=0 seed=30005001 lever=0 binds=2 reads=55583 game_ns=600843261 ggi=5001 wt=5 fp=16685807011045693527 gate=0/0/0/0/0/0/0/0/0/0 rgate=0/0/0/0/0/0/0/0/0 tgate=0/0/0/0/0/0/0/0/0 consider=0/0/0/0/0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0",
+    "[mana-oracle] APPLY-DROP seed=30005001 job=merfolk_turns@augideal__g5000 gi=0 T4 m1 plan={land=Rogue's Passage + cast:Deeproot Pilgrimage + cast:Tidal Warrior + cast:Stonybrook Banneret} | engine dropped [cast Deeproot Pilgrimage]; every action pays with pay1[Island#24:U] ; pay2[Island#23:U Rogue's Passage#35:C Three Tree City#52:U] ; pay3[(float only)] ; pay4[(float only)], reaching a board the menu's other order of these actions does not (1/1 Merfolk Token#1000 only in oracle; float engine - oracle -) || ROLLBACK depth3+: keep the engine's first 0 mana decisions, re-make the rest (decision #5 is the payment that failed) and every action pays: pay1[Island#24:U] ; pay2[Island#23:U Rogue's Passage#35:C Three Tree City#52:U] ; pay3[(float only)] ; pay4[(float only)]; MTG_PAY_ROLLBACK (forced on) does not recover it | board=[Island#24, Rishadan Dockhand#31, Three Tree City#52, Stonybrook Banneret#49, Island#23, Emperor Mihail II#9] hand=[Deeproot Pilgrimage, Merfolk Sovereign, Tidal Warrior, Rogue's Passage] float=- life=20",
+    "[mana-play] job=merfolk_turns@augideal__g5000 gi=0 seed=30005001 lever=2 binds=4 reads=56531 game_ns=1287168167 ggi=5001 wt=5 fp=16685807011045693527 gate=12890/0/12890/0/11468/62040017/0/0/46/272404680 rgate=0/1009/0/0/0/0/0/413/0 tgate=36542132/24917213/0/0/0/0/0/580672/0 consider=7976/96/7879/1/7243/46956562/0/0/761/241366636 rconsider=0/592/4/0/0/1/0/136/0 tconsider=31914544/14181825/103353/0/0/10749/0/746091/0 pfu=0 unscoped=0 kcx=0 pf=20866/549/4288/280 pc=0/0/0/0/0/0/0/0 repair=62/62/873867 bill=0/0/0/0/0/0 retire=0/0/0 priority=0/0/0/0"
+  ],
+  "conclusion": "Both arms retain T5 and the same final fingerprint. The missing old-admitted payment remains open: pc asks0, while62 A-added ordinary probes all complete. The witness includes a Banneret absent from the starting hand, so complete declared lines and actual reveal/continuation segments must be distinguished before broadening the retry."
+}

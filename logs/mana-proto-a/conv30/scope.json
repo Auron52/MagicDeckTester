@@ -1,0 +1,13 @@
+{
+  "source": "cd100e385f7e7b71c1abdca3ef8fb5ca233e8f83",
+  "src_tree": "ac64d81a2f392cb6cd17620c67df5f98ddf43ee0",
+  "snapshot": "s8/mtg-i42",
+  "sha256": "0bcc9554ec2c861f49b1433968b18ef1aa3dbf1dfe209e4cabed9af030a0d16b",
+  "driver": "s8/conv.py run",
+  "scope": "Full-game discovery on68 ledger decks; EDF excluded after c29 unsupported/capped tail, remains an open obligation. Per-deck sample2..10 existing ledger seeds sized by60historical-core-second estimate, not a runtime cap. Off versus augideal. Not full population convergence or a quality gate.",
+  "threads": 32,
+  "jobs": 146,
+  "games": 1150,
+  "decks": 68,
+  "flags": "MTG_PGO=0; turn-only restriction explicitly unset; existing oracle limits and search settings unchanged."
+}

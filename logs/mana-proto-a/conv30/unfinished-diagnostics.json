@@ -1,0 +1,39 @@
+{
+  "status": "Excluded unfinished jobs, diagnostics only",
+  "counts": {
+    "galadriel@off__g71000": {
+      "UNMODELED": 470
+    },
+    "galadriel@augideal__g71000": {
+      "UNMODELED": 470
+    },
+    "accomplished_alchemist@off__g5000": {
+      "UNMODELED": 2
+    },
+    "accomplished_alchemist@augideal__g5000": {
+      "UNMODELED": 2
+    }
+  },
+  "first_examples": [
+    {
+      "job": "galadriel@off__g71000",
+      "class": "UNMODELED",
+      "line": "[mana-oracle] UNMODELED seed=30071000 job=galadriel@off__g71000 gi=0 T5 m1 plan={land=Temple of Malady + cast:Galadriel of Lothl\u00f3rien} | the engine reached a board the oracle cannot (payment enumeration capped) | board=[Temple of Epiphany#34, Temple of Plenty#48, Rumble Arena#12, Galadriel of Lothl\u00f3rien#8, Temple of Deceit#25, Rumble Arena#13, Temple of Triumph#53, Temple of Triumph#51, The Grey Havens#55, Crystal Grotto#5, Temple of Abandon#20, Temple of Epiphany#35, Temple of Deceit#26, Crystal Grotto#3, Temple of Triumph#52, Temple of Plenty#50, Temple of Mystery#44, Temple of Mystery#43, Temple of Malady#37, Temple of Plenty#47, Temple of Deceit#24, Temple of Mystery#45, Temple of Malice#41, Temple of Epiphany#33] hand=[Zhalfirin Void, The Grey Havens, Temple of Malady, Rumble Arena, Galadriel of Lothl\u00f3rien] float=- life=20"
+    },
+    {
+      "job": "galadriel@augideal__g71000",
+      "class": "UNMODELED",
+      "line": "[mana-oracle] UNMODELED seed=30071000 job=galadriel@augideal__g71000 gi=0 T5 m1 plan={land=Temple of Malady + cast:Galadriel of Lothl\u00f3rien} | the engine reached a board the oracle cannot (payment enumeration capped) | board=[Temple of Epiphany#34, Temple of Plenty#48, Rumble Arena#12, Galadriel of Lothl\u00f3rien#8, Temple of Deceit#25, Rumble Arena#13, Temple of Triumph#53, Temple of Triumph#51, The Grey Havens#55, Crystal Grotto#5, Temple of Abandon#20, Temple of Epiphany#35, Temple of Deceit#26, Crystal Grotto#3, Temple of Triumph#52, Temple of Plenty#50, Temple of Mystery#44, Temple of Mystery#43, Temple of Malady#37, Temple of Plenty#47, Temple of Deceit#24, Temple of Mystery#45, Temple of Malice#41, Temple of Epiphany#33] hand=[Zhalfirin Void, The Grey Havens, Temple of Malady, Rumble Arena, Galadriel of Lothl\u00f3rien] float=- life=20"
+    },
+    {
+      "job": "accomplished_alchemist@off__g5000",
+      "class": "UNMODELED",
+      "line": "[mana-oracle] UNMODELED seed=30005000 job=accomplished_alchemist@off__g5000 gi=0 T6 m1 plan={land=Forest + comboroute:Combo Off(x999)} | a combo-route macro (a loop with its own payment and tap-ahead machinery) -- not driven by the oracle | board=[Forest#33, Wild Growth#60@33, Forest#34, Arbor Elf#6, Accomplished Alchemist#1, Forest#29, Forest#37, Utopia Sprawl#57@33, Utopia Sprawl#56@33] hand=[Staff of Domination, Staff of Domination, Staff of Domination, Staff of Domination, Forest, Forest, Nourish, Ezuri, Renegade Leader] float=- life=20"
+    },
+    {
+      "job": "accomplished_alchemist@augideal__g5000",
+      "class": "UNMODELED",
+      "line": "[mana-oracle] UNMODELED seed=30005000 job=accomplished_alchemist@augideal__g5000 gi=0 T6 m1 plan={land=Forest + comboroute:Combo Off(x999)} | a combo-route macro (a loop with its own payment and tap-ahead machinery) -- not driven by the oracle | board=[Forest#33, Wild Growth#60@33, Forest#34, Arbor Elf#6, Accomplished Alchemist#1, Forest#29, Forest#37, Utopia Sprawl#57@33, Utopia Sprawl#56@33] hand=[Staff of Domination, Staff of Domination, Staff of Domination, Staff of Domination, Forest, Forest, Nourish, Ezuri, Renegade Leader] float=- life=20"
+    }
+  ]
+}
