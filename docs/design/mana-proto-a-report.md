@@ -3641,3 +3641,37 @@ preservesT6 and samples1969queries:1190unmodeled graveyard/Vial cast kind,603pay
 capability investigation is ordinary nonpermanent flashback casts via the shared
 GraveyardCastSpellCost helper, with physical graveyard-copy accounting and complete
 certificate checks. No speculative startup bound or ordering search is added.
+
+
+## 46. A small flashback port restores five lost wins
+
+Commitd5d2e737169e8bd5370eb90185a041ff0abcc0e5 models ordinary nonpermanent
+flashback using GraveyardCastSpellCost, physical starting graveyard copies and
+native bill labels. Inline graveyard generic reduction follows the existing
+cycling-prefix pattern; scalar bounds remain conservative around such reducers.
+The step key carries the canonical bill and same-name physical graveyard copies.
+No new flags, choices, orders or DFS. Permission casts, retrace, permanents and
+pending copies remain outside this first port's claim.
+
+Red280 own11552rc1 passes all native controls but fails3/28model assertions.
+Build281 own16377rc0 uses the admitted2slot worktree build lane beside frozen273,
+selected55cases/1564asserts PASS. Full282 own35114rc0 passes4822/3,853,873.
+Identity284 own54079rc0:96games/6jobs mean,digest,work EXACTLY baseline101.
+Frozeni56 SHA332acda2ead34730b5669aab12a81ca2eeabba60bf96e3428dbbaa50334d631c.
+
+Critical283 own59688rc0 DONE21jobs/21games repeats277. Every off control matches.
+Sharednative restores EXACT old wt/fp/work for Gods995185T5,995456T6,995474T8,
+995601T8 and995681T7. Gods995183 and Alchemist995587 remain unwon. Flagsnonconv/
+fd-diverge0. This validates useful recovery from a small engine-mechanic port,
+not adoption or whole-population quality. All raw metrics are in flash281.json.
+
+Gods285 native/off own1272/33286bothrc0 reproduce the remaining Gods unwon/T7.
+A shadow at sample4096 yields2378records:781unknown pending flashback copies,
+1269unpayable,328payable. The active follow-up is a physical arrival from a
+normal hand cast to a later flashback, with optimistic availability only for the
+order-free bound and matching hand-copy memo dependencies. The same receipt
+must never be consumed twice. No additional ordering search is proposed.
+
+Windows48753532289 for pushed5fad passes, watcher58835 ownrc0. Exact4fee run
+48761832221 watcher35684 continues. Broad273 remains on unchangedi54/16workers;
+no final whole-population report is available.

@@ -1,5 +1,62 @@
 # Prototype A (resource-time solver) -- handoff 3, 2026-12-10
 
+## Session 37 current checkpoint — plain flashback validated, pending-copy tests active
+
+- COMMITTED d5d2e737169e8bd5370eb90185a041ff0abcc0e5, src993f64e96e8fdfb3fcb3ce261feb99f9daf0a726.
+  Frozeni56/281 port validated selected55/1564; full282 own35114rc0:4822/3853873;
+  identity284 own54079rc0:96games6jobs EXACT101 mean/digest/work.
+- Critical283 owner59688 OWNrc0 DONE21jobs/21games; all7off wt/fp/work controls
+  match277. Native Gods995185,456,474,601,681 restore EXACT old wt/fp/work.
+  OnlyGods995183 andAA995587remainunwon. nonconv/fdflags0. flash281.json.
+- Gods285 native1272/off33286bothOWNrc0, native unwon/offT7. Native shadow sample4096
+  2378records,781unknown for missing starting GYcopy,1269unpayable,328payable.
+- DIRTY NEXT286 (not committed/validated): normal hand-cast flashback cards leave
+  physical arrival receipts for laterGY casts, excluding exile/rebound/buyback/alt
+  destinations. Hand-copy memo dependencies included. Order-free scalar envelope
+  may assume copies available; actual order must consume real physical receipts.
+  Collect GYcopy vector only in actual lines holding a flashback. No newsearch.
+  Native/H4/bothSAFE tests pass55/1583 after build286 owner33769rc0.
+  Frozeni57 SHAe263b8eb031f8b041ff51895666c4469324ce442e368f22d71259457e12e7a7a.
+- LIVE small lanes: full287 owner25946, s8/flash287-full.log; critical288 owner29430,
+  SAME21jobs/manifest277, s8/flash288-critical.{out,err}; identity289 owner85698 queued,
+  s8/flash289-ident.{out,err}. Capture own exits; no source adoption claim.
+- BIG273 owner94745 STILL ACTIVE SAMEfrozeni54,16/cap40; partial39pairs preserved.
+  Scope all69, resume30decks/60jobs, shipped settings unchanged. No full report yet.
+- PUSHED4fee own85249rc0, CI48761832221 watcher35684LIVE. Prior exact5fadCI
+  48753532289 watcher58835 OWNrc0 PASS. New source/data push will need exactheadCI.
+  Latest references256 safe145; no refs touched; rescan before session close.
+- NEXT finish287/288/289, retain every control/moved result, commit pending port if
+  sound. Do not launch another broad candidate run while known cases fail. AA995587
+  andGoblins995403remain quality issues; no arbitrary startup bound implemented.
+  GoalACTIVE, defaults/GT/ledger/reference untouched.
+
+## Earlier Session 36 active prototype checkpoint (superseded by Session 37)
+
+- PUSHED4fee10b8e7b554f1166ceabdd034d2cc422c621f, push279 own85249rc0.
+  ExactWindows48761832221 pending, watcher35684LIVE, s8/ci279.log.
+  Older exact48753532289 watcher58835stillLIVE (Windows build), s8/ci269.log.
+- DIRTY ResourceSolver.cpp +test_manasolve_resource.cpp: ordinary nonpermanent
+  flashback cast port via canonical GraveyardCastSpellCost, declared STARTING GY
+  copy consumption, key includes same-name GY physical IDs and canonical bill,
+  inline graveyard generic discount parallel to cycling; such reducers leave the
+  scalar candidate bound conservative. No flags/choices/permutations/DFS.
+  Permission/retrace/permanent/pending-copy casts remain unsupported. No defaults.
+- Red280 owner11552rc1: native fixture controls pass,25/28asserts,3model failures.
+  Green build281 owner16377rc0 small-lane2jobs build.sh (main big273 stays frozeni54).
+  Green resource selected55cases/1564asserts PASS. Frozeni56
+  SHA332acda2ead34730b5669aab12a81ca2eeabba60bf96e3428dbbaa50334d631c.
+- LIVE small lanes: full282 owner35114, s8/flash282-full.log; critical283 owner59688
+  SAME21job manifest as277, s8/flash283-critical.{out,err}; identity284 owner54079
+  queued behind smalllane, s8/flash284-ident.{out,err}. Capture their OWN exits.
+  Do not claim current source validated/commit it before these gates finish.
+- BIG273 owner94745 stillactive16workers/cap40/heavylock SAMEi54. First attempt
+  RSS guard preserved39completepairs;60jobs in resumedmanifest. Keep watching,
+  never restart because polling yields. No whole-population conclusion yet.
+- Next: compare283 all seven off controls against277wt/fp; evaluate each newnative
+  result, no blanket quality claim. Plain flashback one-step binds startingGY only;
+  a future pending-copy extension needs hand-cast provenance/memo keys and an
+  order-free optimistic availability envelope, not a false impossibility verdict.
+
 ## Session 35 current checkpoint
 
 - COMMITTED f665cfbe084d5053c931b92a23524d3cadd5f7ac, srce4c16c4ffce546d1317b7e4833f878e95264fd6f.

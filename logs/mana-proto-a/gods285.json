@@ -1,0 +1,402 @@
+{
+  "snapshot": "s8/mtg-i56",
+  "native_session": 1272,
+  "off_session": 33286,
+  "own_exit_both": 0,
+  "seed": 995183,
+  "sample": 4096,
+  "records": 2378,
+  "summary": [
+    {
+      "v": "unpayable",
+      "why": "",
+      "n": 1269
+    },
+    {
+      "v": "payable",
+      "why": "",
+      "n": 328
+    },
+    {
+      "v": "unmodeled",
+      "why": "flashback copy not in the declared starting graveyard",
+      "n": 781
+    }
+  ],
+  "interpretation": "Remaining sample unknowns are pending flashback copies; no claim that their port alone fixes quality.",
+  "native": {
+    "result": {
+      "turn": null,
+      "winner": "none"
+    },
+    "log": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/gods285-native-logs/20261211_102123_995183_game_0.json",
+    "opening": [
+      {
+        "card": 35,
+        "cardName": "Mystic Retrieval"
+      },
+      {
+        "card": 7,
+        "cardName": "City of Brass"
+      },
+      {
+        "card": 30,
+        "cardName": "Magus of the Bazaar"
+      },
+      {
+        "card": 3,
+        "cardName": "Careful Study"
+      },
+      {
+        "card": 12,
+        "cardName": "Faithless Looting"
+      },
+      {
+        "card": 26,
+        "cardName": "Klothys, God of Destiny"
+      },
+      {
+        "card": 19,
+        "cardName": "Golgari Grave-Troll"
+      }
+    ],
+    "actions": [
+      {
+        "turn": 1,
+        "phase": "DRAW",
+        "actions": [
+          {
+            "card": 41,
+            "cardName": "Reflecting Pool",
+            "type": "DRAW"
+          }
+        ]
+      },
+      {
+        "turn": 1,
+        "phase": "MAIN_1",
+        "actions": [
+          {
+            "card": 7,
+            "cardName": "City of Brass",
+            "type": "PLAY_LAND"
+          },
+          {
+            "card": 3,
+            "cardName": "Careful Study",
+            "manaPaid": "{U}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "card": 24,
+            "cardName": "Karametra, God of Harvests",
+            "type": "DRAW"
+          },
+          {
+            "card": 13,
+            "cardName": "Faithless Looting",
+            "type": "DRAW"
+          }
+        ]
+      },
+      {
+        "turn": 2,
+        "phase": "MAIN_1",
+        "actions": [
+          {
+            "card": 41,
+            "cardName": "Reflecting Pool",
+            "type": "PLAY_LAND"
+          },
+          {
+            "card": 12,
+            "cardName": "Faithless Looting",
+            "manaPaid": "{R}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "card": 42,
+            "cardName": "Reflecting Pool",
+            "type": "DRAW"
+          }
+        ]
+      },
+      {
+        "turn": 3,
+        "phase": "MAIN_1",
+        "actions": [
+          {
+            "card": 42,
+            "cardName": "Reflecting Pool",
+            "type": "PLAY_LAND"
+          }
+        ]
+      },
+      {
+        "turn": 4,
+        "phase": "MAIN_1",
+        "actions": [
+          {
+            "card": 12,
+            "cardName": "Faithless Looting",
+            "manaPaid": "{2}{R} (flashback)",
+            "type": "CAST_SPELL"
+          },
+          {
+            "card": 49,
+            "cardName": "Stinkweed Imp",
+            "type": "DRAW"
+          }
+        ]
+      },
+      {
+        "turn": 6,
+        "phase": "CLEANUP",
+        "actions": [
+          {
+            "card": 19,
+            "cardName": "Golgari Grave-Troll",
+            "type": "DISCARD"
+          }
+        ]
+      },
+      {
+        "turn": 7,
+        "phase": "DRAW",
+        "actions": [
+          {
+            "card": 33,
+            "cardName": "Magus of the Bazaar",
+            "type": "DRAW"
+          }
+        ]
+      },
+      {
+        "turn": 7,
+        "phase": "CLEANUP",
+        "actions": [
+          {
+            "card": 20,
+            "cardName": "Golgari Grave-Troll",
+            "type": "DISCARD"
+          }
+        ]
+      },
+      {
+        "turn": 8,
+        "phase": "DRAW",
+        "actions": [
+          {
+            "card": 51,
+            "cardName": "Stinkweed Imp",
+            "type": "DRAW"
+          }
+        ]
+      },
+      {
+        "turn": 8,
+        "phase": "CLEANUP",
+        "actions": [
+          {
+            "card": 21,
+            "cardName": "Golgari Grave-Troll",
+            "type": "DISCARD"
+          }
+        ]
+      }
+    ]
+  },
+  "off": {
+    "result": {
+      "turn": 7,
+      "winner": "player"
+    },
+    "log": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/gods285-off-logs/20261211_102124_995183_game_0.json",
+    "opening": [
+      {
+        "card": 35,
+        "cardName": "Mystic Retrieval"
+      },
+      {
+        "card": 7,
+        "cardName": "City of Brass"
+      },
+      {
+        "card": 30,
+        "cardName": "Magus of the Bazaar"
+      },
+      {
+        "card": 3,
+        "cardName": "Careful Study"
+      },
+      {
+        "card": 12,
+        "cardName": "Faithless Looting"
+      },
+      {
+        "card": 26,
+        "cardName": "Klothys, God of Destiny"
+      },
+      {
+        "card": 19,
+        "cardName": "Golgari Grave-Troll"
+      }
+    ],
+    "actions": [
+      {
+        "turn": 1,
+        "phase": "DRAW",
+        "actions": [
+          {
+            "card": 41,
+            "cardName": "Reflecting Pool",
+            "type": "DRAW"
+          }
+        ]
+      },
+      {
+        "turn": 1,
+        "phase": "MAIN_1",
+        "actions": [
+          {
+            "card": 7,
+            "cardName": "City of Brass",
+            "type": "PLAY_LAND"
+          },
+          {
+            "card": 3,
+            "cardName": "Careful Study",
+            "manaPaid": "{U}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "card": 24,
+            "cardName": "Karametra, God of Harvests",
+            "type": "DRAW"
+          },
+          {
+            "card": 13,
+            "cardName": "Faithless Looting",
+            "type": "DRAW"
+          }
+        ]
+      },
+      {
+        "turn": 2,
+        "phase": "MAIN_1",
+        "actions": [
+          {
+            "card": 41,
+            "cardName": "Reflecting Pool",
+            "type": "PLAY_LAND"
+          },
+          {
+            "card": 12,
+            "cardName": "Faithless Looting",
+            "manaPaid": "{R}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "card": 42,
+            "cardName": "Reflecting Pool",
+            "type": "DRAW"
+          }
+        ]
+      },
+      {
+        "turn": 3,
+        "phase": "MAIN_1",
+        "actions": [
+          {
+            "card": 42,
+            "cardName": "Reflecting Pool",
+            "type": "PLAY_LAND"
+          }
+        ]
+      },
+      {
+        "turn": 5,
+        "phase": "MAIN_1",
+        "actions": [
+          {
+            "card": 13,
+            "cardName": "Faithless Looting",
+            "manaPaid": "{R}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "card": 28,
+            "cardName": "Life from the Loam",
+            "type": "DRAW"
+          },
+          {
+            "card": 28,
+            "cardName": "Life from the Loam",
+            "manaPaid": "{1}{G}",
+            "type": "CAST_SPELL"
+          }
+        ]
+      },
+      {
+        "turn": 5,
+        "phase": "CLEANUP",
+        "actions": [
+          {
+            "card": 19,
+            "cardName": "Golgari Grave-Troll",
+            "type": "DISCARD"
+          }
+        ]
+      },
+      {
+        "turn": 6,
+        "phase": "MAIN_1",
+        "actions": [
+          {
+            "card": 8,
+            "cardName": "City of Brass",
+            "type": "PLAY_LAND"
+          },
+          {
+            "card": 35,
+            "cardName": "Mystic Retrieval",
+            "manaPaid": "{3}{U}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "bottomed": [],
+            "kept": [
+              47
+            ],
+            "lookedAt": [
+              {
+                "card": 47,
+                "cardName": "Replenish",
+                "to": "to hand"
+              }
+            ],
+            "source": "Mystic Retrieval (returned from graveyard)",
+            "type": "REVEAL"
+          }
+        ]
+      },
+      {
+        "turn": 7,
+        "phase": "MAIN_1",
+        "actions": [
+          {
+            "card": 5,
+            "cardName": "Cephalid Coliseum",
+            "type": "PLAY_LAND"
+          },
+          {
+            "card": 47,
+            "cardName": "Replenish",
+            "manaPaid": "{3}{W}",
+            "type": "CAST_SPELL"
+          }
+        ]
+      }
+    ]
+  }
+}
