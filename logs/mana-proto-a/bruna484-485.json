@@ -1,0 +1,6314 @@
+{
+ "source": "6c764892514525010479225539dd647c151df87c",
+ "source_tree": "5ffacb55b2185403441259f1170ec94eb0938c96",
+ "binary": "s8/mtg-i73-pgo",
+ "binary_sha256": "be2c81c605f7b12b92bad259aed2d9053c8c9982496e8256423b67d21d1da939",
+ "own_exit_484": 0,
+ "own_exit_485": 0,
+ "normal_replays_exact_whole476": true,
+ "normal_loss_remains_counted": true,
+ "manifests": {
+  "484": {
+   "jobs": [
+    {
+     "name": "bruna484-normal-off",
+     "deck": "decks/Bruna/Bruna.cod",
+     "profile": "decks/Bruna/Bruna.profile.json",
+     "games": 1,
+     "seed": 1060587,
+     "game_index": 1060587,
+     "flags": {
+      "MTG_MANA_SOLVER_PLAY": false,
+      "MTG_MANA_SOLVER_AUGMENT": false,
+      "MTG_MANA_IDEAL_ORDER": false,
+      "MTG_AA_HOLD_EARLY_LIFE": false,
+      "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+      "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+      "MTG_MANA_PLAN_CERT": false,
+      "MTG_MANA_NATIVE_TAIL": false
+     }
+    },
+    {
+     "name": "bruna484-normal-augnative",
+     "deck": "decks/Bruna/Bruna.cod",
+     "profile": "decks/Bruna/Bruna.profile.json",
+     "games": 1,
+     "seed": 1060587,
+     "game_index": 1060587,
+     "flags": {
+      "MTG_MANA_SOLVER_PLAY": false,
+      "MTG_MANA_SOLVER_AUGMENT": true,
+      "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+      "MTG_MANA_PLAN_CERT": true,
+      "MTG_MANA_IDEAL_ORDER": true,
+      "MTG_MANA_NATIVE_TAIL": true,
+      "MTG_AA_HOLD_EARLY_LIFE": false,
+      "MTG_EDF_HOLD_EARLY_UNTAPPERS": false
+     }
+    },
+    {
+     "name": "bruna484-deep-off",
+     "deck": "decks/Bruna/Bruna.cod",
+     "profile": "decks/Bruna/Bruna.profile.json",
+     "games": 1,
+     "seed": 1060587,
+     "game_index": 1060587,
+     "flags": {
+      "MTG_MANA_SOLVER_PLAY": false,
+      "MTG_MANA_SOLVER_AUGMENT": false,
+      "MTG_MANA_IDEAL_ORDER": false,
+      "MTG_AA_HOLD_EARLY_LIFE": false,
+      "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+      "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+      "MTG_MANA_PLAN_CERT": false,
+      "MTG_MANA_NATIVE_TAIL": false
+     },
+     "depth": 8,
+     "budget_ms": 0,
+     "ignore_play_profile": true
+    },
+    {
+     "name": "bruna484-deep-augnative",
+     "deck": "decks/Bruna/Bruna.cod",
+     "profile": "decks/Bruna/Bruna.profile.json",
+     "games": 1,
+     "seed": 1060587,
+     "game_index": 1060587,
+     "flags": {
+      "MTG_MANA_SOLVER_PLAY": false,
+      "MTG_MANA_SOLVER_AUGMENT": true,
+      "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+      "MTG_MANA_PLAN_CERT": true,
+      "MTG_MANA_IDEAL_ORDER": true,
+      "MTG_MANA_NATIVE_TAIL": true,
+      "MTG_AA_HOLD_EARLY_LIFE": false,
+      "MTG_EDF_HOLD_EARLY_UNTAPPERS": false
+     },
+     "depth": 8,
+     "budget_ms": 0,
+     "ignore_play_profile": true
+    }
+   ]
+  },
+  "485": {
+   "jobs": [
+    {
+     "name": "bruna485-normal-off",
+     "deck": "decks/Bruna/Bruna.cod",
+     "profile": "decks/Bruna/Bruna.profile.json",
+     "games": 1,
+     "seed": 1060587,
+     "game_index": 1060587,
+     "flags": {
+      "MTG_MANA_SOLVER_PLAY": false,
+      "MTG_MANA_SOLVER_AUGMENT": false,
+      "MTG_MANA_IDEAL_ORDER": false,
+      "MTG_AA_HOLD_EARLY_LIFE": false,
+      "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+      "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+      "MTG_MANA_PLAN_CERT": false,
+      "MTG_MANA_NATIVE_TAIL": false
+     }
+    },
+    {
+     "name": "bruna485-d7b0-off",
+     "deck": "decks/Bruna/Bruna.cod",
+     "profile": "decks/Bruna/Bruna.profile.json",
+     "games": 1,
+     "seed": 1060587,
+     "game_index": 1060587,
+     "flags": {
+      "MTG_MANA_SOLVER_PLAY": false,
+      "MTG_MANA_SOLVER_AUGMENT": false,
+      "MTG_MANA_IDEAL_ORDER": false,
+      "MTG_AA_HOLD_EARLY_LIFE": false,
+      "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+      "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+      "MTG_MANA_PLAN_CERT": false,
+      "MTG_MANA_NATIVE_TAIL": false
+     },
+     "depth": 7,
+     "budget_ms": 0,
+     "ignore_play_profile": true
+    },
+    {
+     "name": "bruna485-normal-augnative",
+     "deck": "decks/Bruna/Bruna.cod",
+     "profile": "decks/Bruna/Bruna.profile.json",
+     "games": 1,
+     "seed": 1060587,
+     "game_index": 1060587,
+     "flags": {
+      "MTG_MANA_SOLVER_PLAY": false,
+      "MTG_MANA_SOLVER_AUGMENT": true,
+      "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+      "MTG_MANA_PLAN_CERT": true,
+      "MTG_MANA_IDEAL_ORDER": true,
+      "MTG_MANA_NATIVE_TAIL": true,
+      "MTG_AA_HOLD_EARLY_LIFE": false,
+      "MTG_EDF_HOLD_EARLY_UNTAPPERS": false
+     }
+    },
+    {
+     "name": "bruna485-d7b0-augnative",
+     "deck": "decks/Bruna/Bruna.cod",
+     "profile": "decks/Bruna/Bruna.profile.json",
+     "games": 1,
+     "seed": 1060587,
+     "game_index": 1060587,
+     "flags": {
+      "MTG_MANA_SOLVER_PLAY": false,
+      "MTG_MANA_SOLVER_AUGMENT": true,
+      "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+      "MTG_MANA_PLAN_CERT": true,
+      "MTG_MANA_IDEAL_ORDER": true,
+      "MTG_MANA_NATIVE_TAIL": true,
+      "MTG_AA_HOLD_EARLY_LIFE": false,
+      "MTG_EDF_HOLD_EARLY_UNTAPPERS": false
+     },
+     "depth": 7,
+     "budget_ms": 0,
+     "ignore_play_profile": true
+    }
+   ]
+  }
+ },
+ "input_correction": "Added ignore_play_profile=true to the explicit d8/b0 jobs while launcher was waiting for memory, before any [play] engine banner. Original manifest retained as bruna484.as-queued.json. Require all four final [play] settings and engine exit before accepting evidence.\n",
+ "actual_settings": {
+  "bruna484-normal-off": "[play] bruna484-normal-off depth=7 budget=20ms source=value_play provider=Bruna",
+  "bruna484-normal-augnative": "[play] bruna484-normal-augnative depth=7 budget=20ms source=value_play provider=Bruna",
+  "bruna484-deep-off": "[play] bruna484-deep-off depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Bruna",
+  "bruna484-deep-augnative": "[play] bruna484-deep-augnative depth=8 budget=0ms source=cli(--ignore-play-profile) provider=Bruna",
+  "bruna485-normal-off": "[play] bruna485-normal-off depth=7 budget=20ms source=value_play provider=Bruna",
+  "bruna485-d7b0-off": "[play] bruna485-d7b0-off depth=7 budget=0ms source=cli(--ignore-play-profile) provider=Bruna",
+  "bruna485-normal-augnative": "[play] bruna485-normal-augnative depth=7 budget=20ms source=value_play provider=Bruna",
+  "bruna485-d7b0-augnative": "[play] bruna485-d7b0-augnative depth=7 budget=0ms source=cli(--ignore-play-profile) provider=Bruna"
+ },
+ "records": {
+  "bruna484-deep-off": {
+   "job": "bruna484-deep-off",
+   "gi": "0",
+   "seed": "1060587",
+   "lever": "0",
+   "binds": "0",
+   "reads": "88306",
+   "game_ns": "637567430",
+   "ggi": "1060587",
+   "wt": "5",
+   "fp": "12227441833283706204",
+   "gate": "0/0/0/0/0/0",
+   "rgate": "0/0/0/0/0/0/0/0/0",
+   "tgate": "0/0/0/0/0/0/0/0/0",
+   "consider": "0/0/0/0/0/0",
+   "rconsider": "0/0/0/0/0/0/0/0/0",
+   "tconsider": "0/0/0/0/0/0/0/0/0",
+   "units": 21848
+  },
+  "bruna484-deep-augnative": {
+   "job": "bruna484-deep-augnative",
+   "gi": "0",
+   "seed": "1060587",
+   "lever": "2",
+   "binds": "0",
+   "reads": "172230",
+   "game_ns": "1254935679",
+   "ggi": "1060587",
+   "wt": "5",
+   "fp": "12227441833283706204",
+   "gate": "51048/493/50555/0/23118/183955907",
+   "rgate": "0/18569/176/0/0/0/0/9185/0",
+   "tgate": "0/156181226/2533702/0/0/0/0/1350564/23890415",
+   "consider": "0/0/0/0/0/0",
+   "rconsider": "0/0/0/0/0/0/0/0/0",
+   "tconsider": "0/0/0/0/0/0/0/0/0",
+   "pfu": "0",
+   "unscoped": "0",
+   "kcx": "0",
+   "pf": "51048/9185/11979/13172",
+   "pc": "0/0/0/0/0/0/0/0",
+   "repair": "1140/1140/93589421",
+   "policy": "0/0/0",
+   "policy_native": "0/0/0",
+   "bill": "0/0/0/0/0/0",
+   "scaled": "0/0/0/0",
+   "retire": "0/0/0",
+   "priority": "0/0/0/0",
+   "units": 25276
+  },
+  "bruna484-normal-off": {
+   "job": "bruna484-normal-off",
+   "gi": "0",
+   "seed": "1060587",
+   "lever": "0",
+   "binds": "0",
+   "reads": "140220",
+   "game_ns": "868303159",
+   "ggi": "1060587",
+   "wt": "5",
+   "fp": "12501598977766615371",
+   "gate": "0/0/0/0/0/0",
+   "rgate": "0/0/0/0/0/0/0/0/0",
+   "tgate": "0/0/0/0/0/0/0/0/0",
+   "consider": "0/0/0/0/0/0",
+   "rconsider": "0/0/0/0/0/0/0/0/0",
+   "tconsider": "0/0/0/0/0/0/0/0/0",
+   "units": 31362
+  },
+  "bruna484-normal-augnative": {
+   "job": "bruna484-normal-augnative",
+   "gi": "0",
+   "seed": "1060587",
+   "lever": "2",
+   "binds": "28",
+   "reads": "240928",
+   "game_ns": "1402364698",
+   "ggi": "1060587",
+   "wt": "6",
+   "fp": "4727561649815964996",
+   "gate": "57410/503/56907/0/46602/66776877",
+   "rgate": "0/1228/7/0/0/0/0/9573/0",
+   "tgate": "0/9845094/81776/0/0/0/0/1447390/55402617",
+   "consider": "0/0/0/0/0/0",
+   "rconsider": "0/0/0/0/0/0/0/0/0",
+   "tconsider": "0/0/0/0/0/0/0/0/0",
+   "pfu": "0",
+   "unscoped": "0",
+   "kcx": "0",
+   "pf": "57410/9573/12775/877",
+   "pc": "0/0/0/0/0/0/0/0",
+   "repair": "870/870/63819600",
+   "policy": "0/0/0",
+   "policy_native": "0/0/0",
+   "bill": "0/0/0/0/0/0",
+   "scaled": "0/0/0/0",
+   "retire": "0/0/0",
+   "priority": "0/0/0/0",
+   "units": 56044
+  },
+  "bruna485-normal-off": {
+   "job": "bruna485-normal-off",
+   "gi": "0",
+   "seed": "1060587",
+   "lever": "0",
+   "binds": "0",
+   "reads": "140220",
+   "game_ns": "745538076",
+   "ggi": "1060587",
+   "wt": "5",
+   "fp": "12501598977766615371",
+   "gate": "0/0/0/0/0/0",
+   "rgate": "0/0/0/0/0/0/0/0/0",
+   "tgate": "0/0/0/0/0/0/0/0/0",
+   "consider": "0/0/0/0/0/0",
+   "rconsider": "0/0/0/0/0/0/0/0/0",
+   "tconsider": "0/0/0/0/0/0/0/0/0",
+   "units": 31362
+  },
+  "bruna485-d7b0-off": {
+   "job": "bruna485-d7b0-off",
+   "gi": "0",
+   "seed": "1060587",
+   "lever": "0",
+   "binds": "0",
+   "reads": "88306",
+   "game_ns": "683527340",
+   "ggi": "1060587",
+   "wt": "5",
+   "fp": "12227441833283706204",
+   "gate": "0/0/0/0/0/0",
+   "rgate": "0/0/0/0/0/0/0/0/0",
+   "tgate": "0/0/0/0/0/0/0/0/0",
+   "consider": "0/0/0/0/0/0",
+   "rconsider": "0/0/0/0/0/0/0/0/0",
+   "tconsider": "0/0/0/0/0/0/0/0/0",
+   "units": 21848
+  },
+  "bruna485-normal-augnative": {
+   "job": "bruna485-normal-augnative",
+   "gi": "0",
+   "seed": "1060587",
+   "lever": "2",
+   "binds": "28",
+   "reads": "240928",
+   "game_ns": "1858629850",
+   "ggi": "1060587",
+   "wt": "6",
+   "fp": "4727561649815964996",
+   "gate": "57410/503/56907/0/30481/220135180",
+   "rgate": "0/17190/166/0/0/0/0/9573/0",
+   "tgate": "0/177493080/3038951/0/0/0/0/1973317/37629832",
+   "consider": "0/0/0/0/0/0",
+   "rconsider": "0/0/0/0/0/0/0/0/0",
+   "tconsider": "0/0/0/0/0/0/0/0/0",
+   "pfu": "0",
+   "unscoped": "0",
+   "kcx": "0",
+   "pf": "57410/9573/12775/13172",
+   "pc": "0/0/0/0/0/0/0/0",
+   "repair": "870/870/93820745",
+   "policy": "0/0/0",
+   "policy_native": "0/0/0",
+   "bill": "0/0/0/0/0/0",
+   "scaled": "0/0/0/0",
+   "retire": "0/0/0",
+   "priority": "0/0/0/0",
+   "units": 56044
+  },
+  "bruna485-d7b0-augnative": {
+   "job": "bruna485-d7b0-augnative",
+   "gi": "0",
+   "seed": "1060587",
+   "lever": "2",
+   "binds": "0",
+   "reads": "172230",
+   "game_ns": "1447516687",
+   "ggi": "1060587",
+   "wt": "5",
+   "fp": "12227441833283706204",
+   "gate": "51048/493/50555/0/23118/219107125",
+   "rgate": "0/18569/176/0/0/0/0/9185/0",
+   "tgate": "0/184350478/3216907/0/0/0/0/1657673/29882067",
+   "consider": "0/0/0/0/0/0",
+   "rconsider": "0/0/0/0/0/0/0/0/0",
+   "tconsider": "0/0/0/0/0/0/0/0/0",
+   "pfu": "0",
+   "unscoped": "0",
+   "kcx": "0",
+   "pf": "51048/9185/11979/13172",
+   "pc": "0/0/0/0/0/0/0/0",
+   "repair": "1140/1140/116366015",
+   "policy": "0/0/0",
+   "policy_native": "0/0/0",
+   "bill": "0/0/0/0/0/0",
+   "scaled": "0/0/0/0",
+   "retire": "0/0/0",
+   "priority": "0/0/0/0",
+   "units": 25276
+  }
+ },
+ "interpretation": "Normal d7/20ms A T6 versus old T5 reproduces exactly. Same-depth d7/0 and required d8/0 both recover T5 with equal per-pair fingerprints. No source, shipped budget or policy change. Whole69 result still incomplete.",
+ "traces": {
+  "bruna485-d7b0-augnative_gi1060587": {
+   "cardNumbering": {},
+   "deckId": "bruna485-d7b0-augnative",
+   "gameNumber": 1060587,
+   "mulliganSequence": [
+    {
+     "attempt": 0,
+     "hand": [
+      {
+       "card": 16,
+       "cardName": "Bruna, Light of Alabaster"
+      },
+      {
+       "card": 12,
+       "cardName": "Botanical Sanctum"
+      },
+      {
+       "card": 36,
+       "cardName": "Lightning Greaves"
+      },
+      {
+       "card": 56,
+       "cardName": "Somberwald Sage"
+      },
+      {
+       "card": 41,
+       "cardName": "Mythic Proportions"
+      },
+      {
+       "card": 23,
+       "cardName": "Eldrazi Conscription"
+      },
+      {
+       "card": 32,
+       "cardName": "Glittering Wish"
+      }
+     ],
+     "kept": false
+    },
+    {
+     "attempt": 1,
+     "bottomed": [
+      {
+       "card": 60,
+       "cardName": "Wild Growth"
+      }
+     ],
+     "hand": [
+      {
+       "card": 6,
+       "cardName": "Azorius Chancery"
+      },
+      {
+       "card": 22,
+       "cardName": "Colossification"
+      },
+      {
+       "card": 37,
+       "cardName": "Lightning Greaves"
+      },
+      {
+       "card": 60,
+       "cardName": "Wild Growth"
+      },
+      {
+       "card": 47,
+       "cardName": "Razorverge Thicket"
+      },
+      {
+       "card": 46,
+       "cardName": "Razorverge Thicket"
+      },
+      {
+       "card": 9,
+       "cardName": "Birds of Paradise"
+      }
+     ],
+     "kept": true
+    }
+   ],
+   "openingHand": [
+    {
+     "card": 6,
+     "cardName": "Azorius Chancery"
+    },
+    {
+     "card": 22,
+     "cardName": "Colossification"
+    },
+    {
+     "card": 37,
+     "cardName": "Lightning Greaves"
+    },
+    {
+     "card": 47,
+     "cardName": "Razorverge Thicket"
+    },
+    {
+     "card": 46,
+     "cardName": "Razorverge Thicket"
+    },
+    {
+     "card": 9,
+     "cardName": "Birds of Paradise"
+    }
+   ],
+   "result": {
+    "turn": 5,
+    "winner": "player"
+   },
+   "runId": "",
+   "seed": 1060587,
+   "turns": [
+    {
+     "actions": [
+      {
+       "card": 35,
+       "cardName": "Glittering Wish",
+       "type": "DRAW"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [],
+      "graveyard": [],
+      "hand": [
+       6,
+       22,
+       37,
+       47,
+       46,
+       9,
+       35
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "DRAW",
+     "turn": 1
+    },
+    {
+     "actions": [
+      {
+       "card": 47,
+       "cardName": "Razorverge Thicket",
+       "type": "PLAY_LAND"
+      },
+      {
+       "card": 9,
+       "cardName": "Birds of Paradise",
+       "manaPaid": "{G}",
+       "type": "CAST_SPELL"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 47,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       6,
+       22,
+       37,
+       46,
+       35
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_1",
+     "turn": 1
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 47,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       6,
+       22,
+       37,
+       46,
+       35
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "COMBAT",
+     "turn": 1
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 47,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       6,
+       22,
+       37,
+       46,
+       35
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_2",
+     "turn": 1
+    },
+    {
+     "actions": [
+      {
+       "card": 24,
+       "cardName": "Eldrazi Conscription",
+       "type": "DRAW"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 47,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       6,
+       22,
+       37,
+       46,
+       35,
+       24
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "DRAW",
+     "turn": 2
+    },
+    {
+     "actions": [
+      {
+       "card": 35,
+       "cardName": "Glittering Wish",
+       "manaPaid": "{W}{G}",
+       "type": "CAST_SPELL"
+      },
+      {
+       "bottomed": [],
+       "kept": [
+        200005
+       ],
+       "lookedAt": [
+        {
+         "card": 200005,
+         "cardName": "Troyan, Gutsy Explorer",
+         "to": "to hand"
+        }
+       ],
+       "source": "Glittering Wish (searched)",
+       "type": "REVEAL"
+      },
+      {
+       "card": 6,
+       "cardName": "Azorius Chancery",
+       "type": "PLAY_LAND"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       37,
+       46,
+       24,
+       200005,
+       47
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_1",
+     "turn": 2
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       37,
+       46,
+       24,
+       200005,
+       47
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "COMBAT",
+     "turn": 2
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       37,
+       46,
+       24,
+       200005,
+       47
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_2",
+     "turn": 2
+    },
+    {
+     "actions": [
+      {
+       "card": 53,
+       "cardName": "Seaside Citadel",
+       "type": "DRAW"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       37,
+       46,
+       24,
+       200005,
+       47,
+       53
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "DRAW",
+     "turn": 3
+    },
+    {
+     "actions": [
+      {
+       "card": 53,
+       "cardName": "Seaside Citadel",
+       "type": "PLAY_LAND"
+      },
+      {
+       "card": 200005,
+       "cardName": "Troyan, Gutsy Explorer",
+       "manaPaid": "{1}{U}{G}",
+       "type": "CAST_SPELL"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       37,
+       46,
+       24,
+       47
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_1",
+     "turn": 3
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       37,
+       46,
+       24,
+       47
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "COMBAT",
+     "turn": 3
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       37,
+       46,
+       24,
+       47
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_2",
+     "turn": 3
+    },
+    {
+     "actions": [
+      {
+       "card": 15,
+       "cardName": "Botanical Sanctum",
+       "type": "DRAW"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       37,
+       46,
+       24,
+       47,
+       15
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "DRAW",
+     "turn": 4
+    },
+    {
+     "actions": [
+      {
+       "card": 46,
+       "cardName": "Razorverge Thicket",
+       "type": "PLAY_LAND"
+      },
+      {
+       "card": 22,
+       "cardName": "Colossification",
+       "manaPaid": "{5}{G}{G}",
+       "type": "CAST_SPELL"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "attachedTo": 9,
+        "card": 22,
+        "cardName": "Colossification",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       37,
+       24,
+       47,
+       15
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_1",
+     "turn": 4
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "attachedTo": 9,
+        "card": 22,
+        "cardName": "Colossification",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       37,
+       24,
+       47,
+       15
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "COMBAT",
+     "turn": 4
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "attachedTo": 9,
+        "card": 22,
+        "cardName": "Colossification",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       37,
+       24,
+       47,
+       15
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_2",
+     "turn": 4
+    },
+    {
+     "actions": [
+      {
+       "card": 36,
+       "cardName": "Lightning Greaves",
+       "type": "DRAW"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "attachedTo": 9,
+        "card": 22,
+        "cardName": "Colossification",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       37,
+       24,
+       47,
+       15,
+       36
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100041,
+        "cardName": "Forest",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "DRAW",
+     "turn": 5
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "attachedTo": 9,
+        "card": 22,
+        "cardName": "Colossification",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       37,
+       24,
+       47,
+       15,
+       36
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100041,
+        "cardName": "Forest",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_1",
+     "turn": 5
+    },
+    {
+     "actions": [
+      {
+       "damage": 21,
+       "oppLife": -1,
+       "type": "ATTACK"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "attachedTo": 9,
+        "card": 22,
+        "cardName": "Colossification",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       37,
+       24,
+       47,
+       15,
+       36
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100041,
+        "cardName": "Forest",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": -1,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "COMBAT",
+     "turn": 5
+    }
+   ]
+  },
+  "bruna485-d7b0-off_gi1060587": {
+   "cardNumbering": {},
+   "deckId": "bruna485-d7b0-off",
+   "gameNumber": 1060587,
+   "mulliganSequence": [
+    {
+     "attempt": 0,
+     "hand": [
+      {
+       "card": 16,
+       "cardName": "Bruna, Light of Alabaster"
+      },
+      {
+       "card": 12,
+       "cardName": "Botanical Sanctum"
+      },
+      {
+       "card": 36,
+       "cardName": "Lightning Greaves"
+      },
+      {
+       "card": 56,
+       "cardName": "Somberwald Sage"
+      },
+      {
+       "card": 41,
+       "cardName": "Mythic Proportions"
+      },
+      {
+       "card": 23,
+       "cardName": "Eldrazi Conscription"
+      },
+      {
+       "card": 32,
+       "cardName": "Glittering Wish"
+      }
+     ],
+     "kept": false
+    },
+    {
+     "attempt": 1,
+     "bottomed": [
+      {
+       "card": 60,
+       "cardName": "Wild Growth"
+      }
+     ],
+     "hand": [
+      {
+       "card": 6,
+       "cardName": "Azorius Chancery"
+      },
+      {
+       "card": 22,
+       "cardName": "Colossification"
+      },
+      {
+       "card": 37,
+       "cardName": "Lightning Greaves"
+      },
+      {
+       "card": 60,
+       "cardName": "Wild Growth"
+      },
+      {
+       "card": 47,
+       "cardName": "Razorverge Thicket"
+      },
+      {
+       "card": 46,
+       "cardName": "Razorverge Thicket"
+      },
+      {
+       "card": 9,
+       "cardName": "Birds of Paradise"
+      }
+     ],
+     "kept": true
+    }
+   ],
+   "openingHand": [
+    {
+     "card": 6,
+     "cardName": "Azorius Chancery"
+    },
+    {
+     "card": 22,
+     "cardName": "Colossification"
+    },
+    {
+     "card": 37,
+     "cardName": "Lightning Greaves"
+    },
+    {
+     "card": 47,
+     "cardName": "Razorverge Thicket"
+    },
+    {
+     "card": 46,
+     "cardName": "Razorverge Thicket"
+    },
+    {
+     "card": 9,
+     "cardName": "Birds of Paradise"
+    }
+   ],
+   "result": {
+    "turn": 5,
+    "winner": "player"
+   },
+   "runId": "",
+   "seed": 1060587,
+   "turns": [
+    {
+     "actions": [
+      {
+       "card": 35,
+       "cardName": "Glittering Wish",
+       "type": "DRAW"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [],
+      "graveyard": [],
+      "hand": [
+       6,
+       22,
+       37,
+       47,
+       46,
+       9,
+       35
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "DRAW",
+     "turn": 1
+    },
+    {
+     "actions": [
+      {
+       "card": 47,
+       "cardName": "Razorverge Thicket",
+       "type": "PLAY_LAND"
+      },
+      {
+       "card": 9,
+       "cardName": "Birds of Paradise",
+       "manaPaid": "{G}",
+       "type": "CAST_SPELL"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 47,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       6,
+       22,
+       37,
+       46,
+       35
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_1",
+     "turn": 1
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 47,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       6,
+       22,
+       37,
+       46,
+       35
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "COMBAT",
+     "turn": 1
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 47,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       6,
+       22,
+       37,
+       46,
+       35
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_2",
+     "turn": 1
+    },
+    {
+     "actions": [
+      {
+       "card": 24,
+       "cardName": "Eldrazi Conscription",
+       "type": "DRAW"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 47,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       6,
+       22,
+       37,
+       46,
+       35,
+       24
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "DRAW",
+     "turn": 2
+    },
+    {
+     "actions": [
+      {
+       "card": 35,
+       "cardName": "Glittering Wish",
+       "manaPaid": "{W}{G}",
+       "type": "CAST_SPELL"
+      },
+      {
+       "bottomed": [],
+       "kept": [
+        200005
+       ],
+       "lookedAt": [
+        {
+         "card": 200005,
+         "cardName": "Troyan, Gutsy Explorer",
+         "to": "to hand"
+        }
+       ],
+       "source": "Glittering Wish (searched)",
+       "type": "REVEAL"
+      },
+      {
+       "card": 6,
+       "cardName": "Azorius Chancery",
+       "type": "PLAY_LAND"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       37,
+       46,
+       24,
+       200005,
+       47
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_1",
+     "turn": 2
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       37,
+       46,
+       24,
+       200005,
+       47
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "COMBAT",
+     "turn": 2
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       37,
+       46,
+       24,
+       200005,
+       47
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_2",
+     "turn": 2
+    },
+    {
+     "actions": [
+      {
+       "card": 53,
+       "cardName": "Seaside Citadel",
+       "type": "DRAW"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       37,
+       46,
+       24,
+       200005,
+       47,
+       53
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "DRAW",
+     "turn": 3
+    },
+    {
+     "actions": [
+      {
+       "card": 53,
+       "cardName": "Seaside Citadel",
+       "type": "PLAY_LAND"
+      },
+      {
+       "card": 200005,
+       "cardName": "Troyan, Gutsy Explorer",
+       "manaPaid": "{1}{U}{G}",
+       "type": "CAST_SPELL"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       37,
+       46,
+       24,
+       47
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_1",
+     "turn": 3
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       37,
+       46,
+       24,
+       47
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "COMBAT",
+     "turn": 3
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       37,
+       46,
+       24,
+       47
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_2",
+     "turn": 3
+    },
+    {
+     "actions": [
+      {
+       "card": 15,
+       "cardName": "Botanical Sanctum",
+       "type": "DRAW"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       37,
+       46,
+       24,
+       47,
+       15
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "DRAW",
+     "turn": 4
+    },
+    {
+     "actions": [
+      {
+       "card": 46,
+       "cardName": "Razorverge Thicket",
+       "type": "PLAY_LAND"
+      },
+      {
+       "card": 22,
+       "cardName": "Colossification",
+       "manaPaid": "{5}{G}{G}",
+       "type": "CAST_SPELL"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "attachedTo": 9,
+        "card": 22,
+        "cardName": "Colossification",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       37,
+       24,
+       47,
+       15
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_1",
+     "turn": 4
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "attachedTo": 9,
+        "card": 22,
+        "cardName": "Colossification",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       37,
+       24,
+       47,
+       15
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "COMBAT",
+     "turn": 4
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "attachedTo": 9,
+        "card": 22,
+        "cardName": "Colossification",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       37,
+       24,
+       47,
+       15
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_2",
+     "turn": 4
+    },
+    {
+     "actions": [
+      {
+       "card": 36,
+       "cardName": "Lightning Greaves",
+       "type": "DRAW"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "attachedTo": 9,
+        "card": 22,
+        "cardName": "Colossification",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       37,
+       24,
+       47,
+       15,
+       36
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100041,
+        "cardName": "Forest",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "DRAW",
+     "turn": 5
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "attachedTo": 9,
+        "card": 22,
+        "cardName": "Colossification",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       37,
+       24,
+       47,
+       15,
+       36
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100041,
+        "cardName": "Forest",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_1",
+     "turn": 5
+    },
+    {
+     "actions": [
+      {
+       "damage": 21,
+       "oppLife": -1,
+       "type": "ATTACK"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "attachedTo": 9,
+        "card": 22,
+        "cardName": "Colossification",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       37,
+       24,
+       47,
+       15,
+       36
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100041,
+        "cardName": "Forest",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": -1,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "COMBAT",
+     "turn": 5
+    }
+   ]
+  },
+  "bruna485-normal-augnative_gi1060587": {
+   "cardNumbering": {},
+   "deckId": "bruna485-normal-augnative",
+   "gameNumber": 1060587,
+   "mulliganSequence": [
+    {
+     "attempt": 0,
+     "hand": [
+      {
+       "card": 16,
+       "cardName": "Bruna, Light of Alabaster"
+      },
+      {
+       "card": 12,
+       "cardName": "Botanical Sanctum"
+      },
+      {
+       "card": 36,
+       "cardName": "Lightning Greaves"
+      },
+      {
+       "card": 56,
+       "cardName": "Somberwald Sage"
+      },
+      {
+       "card": 41,
+       "cardName": "Mythic Proportions"
+      },
+      {
+       "card": 23,
+       "cardName": "Eldrazi Conscription"
+      },
+      {
+       "card": 32,
+       "cardName": "Glittering Wish"
+      }
+     ],
+     "kept": false
+    },
+    {
+     "attempt": 1,
+     "bottomed": [
+      {
+       "card": 60,
+       "cardName": "Wild Growth"
+      }
+     ],
+     "hand": [
+      {
+       "card": 6,
+       "cardName": "Azorius Chancery"
+      },
+      {
+       "card": 22,
+       "cardName": "Colossification"
+      },
+      {
+       "card": 37,
+       "cardName": "Lightning Greaves"
+      },
+      {
+       "card": 60,
+       "cardName": "Wild Growth"
+      },
+      {
+       "card": 47,
+       "cardName": "Razorverge Thicket"
+      },
+      {
+       "card": 46,
+       "cardName": "Razorverge Thicket"
+      },
+      {
+       "card": 9,
+       "cardName": "Birds of Paradise"
+      }
+     ],
+     "kept": true
+    }
+   ],
+   "openingHand": [
+    {
+     "card": 6,
+     "cardName": "Azorius Chancery"
+    },
+    {
+     "card": 22,
+     "cardName": "Colossification"
+    },
+    {
+     "card": 37,
+     "cardName": "Lightning Greaves"
+    },
+    {
+     "card": 47,
+     "cardName": "Razorverge Thicket"
+    },
+    {
+     "card": 46,
+     "cardName": "Razorverge Thicket"
+    },
+    {
+     "card": 9,
+     "cardName": "Birds of Paradise"
+    }
+   ],
+   "result": {
+    "turn": 6,
+    "winner": "player"
+   },
+   "runId": "",
+   "seed": 1060587,
+   "turns": [
+    {
+     "actions": [
+      {
+       "card": 35,
+       "cardName": "Glittering Wish",
+       "type": "DRAW"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [],
+      "graveyard": [],
+      "hand": [
+       6,
+       22,
+       37,
+       47,
+       46,
+       9,
+       35
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "DRAW",
+     "turn": 1
+    },
+    {
+     "actions": [
+      {
+       "card": 47,
+       "cardName": "Razorverge Thicket",
+       "type": "PLAY_LAND"
+      },
+      {
+       "card": 9,
+       "cardName": "Birds of Paradise",
+       "manaPaid": "{G}",
+       "type": "CAST_SPELL"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 47,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       6,
+       22,
+       37,
+       46,
+       35
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_1",
+     "turn": 1
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 47,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       6,
+       22,
+       37,
+       46,
+       35
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "COMBAT",
+     "turn": 1
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 47,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       6,
+       22,
+       37,
+       46,
+       35
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_2",
+     "turn": 1
+    },
+    {
+     "actions": [
+      {
+       "card": 24,
+       "cardName": "Eldrazi Conscription",
+       "type": "DRAW"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 47,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       6,
+       22,
+       37,
+       46,
+       35,
+       24
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "DRAW",
+     "turn": 2
+    },
+    {
+     "actions": [
+      {
+       "card": 37,
+       "cardName": "Lightning Greaves",
+       "manaPaid": "{2}",
+       "type": "CAST_SPELL"
+      },
+      {
+       "card": 6,
+       "cardName": "Azorius Chancery",
+       "type": "PLAY_LAND"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 37,
+        "cardName": "Lightning Greaves",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       46,
+       35,
+       24,
+       47
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_1",
+     "turn": 2
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 37,
+        "cardName": "Lightning Greaves",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       46,
+       35,
+       24,
+       47
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "COMBAT",
+     "turn": 2
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 37,
+        "cardName": "Lightning Greaves",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       46,
+       35,
+       24,
+       47
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_2",
+     "turn": 2
+    },
+    {
+     "actions": [
+      {
+       "card": 53,
+       "cardName": "Seaside Citadel",
+       "type": "DRAW"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 37,
+        "cardName": "Lightning Greaves",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       46,
+       35,
+       24,
+       47,
+       53
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "DRAW",
+     "turn": 3
+    },
+    {
+     "actions": [
+      {
+       "card": 53,
+       "cardName": "Seaside Citadel",
+       "type": "PLAY_LAND"
+      },
+      {
+       "card": 35,
+       "cardName": "Glittering Wish",
+       "manaPaid": "{W}{G}",
+       "type": "CAST_SPELL"
+      },
+      {
+       "bottomed": [],
+       "kept": [
+        200000
+       ],
+       "lookedAt": [
+        {
+         "card": 200000,
+         "cardName": "Bruna, Light of Alabaster",
+         "to": "to hand"
+        }
+       ],
+       "source": "Glittering Wish (searched)",
+       "type": "REVEAL"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 37,
+        "cardName": "Lightning Greaves",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       46,
+       24,
+       47,
+       200000
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_1",
+     "turn": 3
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 37,
+        "cardName": "Lightning Greaves",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       46,
+       24,
+       47,
+       200000
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "COMBAT",
+     "turn": 3
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 37,
+        "cardName": "Lightning Greaves",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       46,
+       24,
+       47,
+       200000
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_2",
+     "turn": 3
+    },
+    {
+     "actions": [
+      {
+       "card": 15,
+       "cardName": "Botanical Sanctum",
+       "type": "DRAW"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 37,
+        "cardName": "Lightning Greaves",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       46,
+       24,
+       47,
+       200000,
+       15
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "DRAW",
+     "turn": 4
+    },
+    {
+     "actions": [
+      {
+       "card": 46,
+       "cardName": "Razorverge Thicket",
+       "type": "PLAY_LAND"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 37,
+        "cardName": "Lightning Greaves",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       24,
+       47,
+       200000,
+       15
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_1",
+     "turn": 4
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 37,
+        "cardName": "Lightning Greaves",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       24,
+       47,
+       200000,
+       15
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "COMBAT",
+     "turn": 4
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 37,
+        "cardName": "Lightning Greaves",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       24,
+       47,
+       200000,
+       15
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_2",
+     "turn": 4
+    },
+    {
+     "actions": [
+      {
+       "card": 36,
+       "cardName": "Lightning Greaves",
+       "type": "DRAW"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 37,
+        "cardName": "Lightning Greaves",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       24,
+       47,
+       200000,
+       15,
+       36
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100041,
+        "cardName": "Forest",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "DRAW",
+     "turn": 5
+    },
+    {
+     "actions": [
+      {
+       "card": 47,
+       "cardName": "Razorverge Thicket",
+       "type": "PLAY_LAND"
+      },
+      {
+       "card": 36,
+       "cardName": "Lightning Greaves",
+       "manaPaid": "{2}",
+       "type": "CAST_SPELL"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 37,
+        "cardName": "Lightning Greaves",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 47,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 36,
+        "cardName": "Lightning Greaves",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       24,
+       200000,
+       15
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100041,
+        "cardName": "Forest",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_1",
+     "turn": 5
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 37,
+        "cardName": "Lightning Greaves",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 47,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 36,
+        "cardName": "Lightning Greaves",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       24,
+       200000,
+       15
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100041,
+        "cardName": "Forest",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "COMBAT",
+     "turn": 5
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 37,
+        "cardName": "Lightning Greaves",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 47,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 36,
+        "cardName": "Lightning Greaves",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       24,
+       200000,
+       15
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100041,
+        "cardName": "Forest",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_2",
+     "turn": 5
+    },
+    {
+     "actions": [
+      {
+       "card": 57,
+       "cardName": "Somberwald Sage",
+       "type": "DRAW"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 37,
+        "cardName": "Lightning Greaves",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 47,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 36,
+        "cardName": "Lightning Greaves",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       24,
+       200000,
+       15,
+       57
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100041,
+        "cardName": "Forest",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100029,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "DRAW",
+     "turn": 6
+    },
+    {
+     "actions": [
+      {
+       "card": 15,
+       "cardName": "Botanical Sanctum",
+       "type": "PLAY_LAND"
+      },
+      {
+       "card": 57,
+       "cardName": "Somberwald Sage",
+       "manaPaid": "{2}{G}",
+       "type": "CAST_SPELL"
+      },
+      {
+       "card": 200000,
+       "cardName": "Bruna, Light of Alabaster",
+       "manaPaid": "{3}{W}{W}{U}",
+       "type": "CAST_SPELL"
+      },
+      {
+       "ability": "equip -> Somberwald Sage",
+       "card": 37,
+       "cardName": "Lightning Greaves",
+       "type": "ABILITY"
+      },
+      {
+       "ability": "equip -> Bruna, Light of Alabaster",
+       "card": 36,
+       "cardName": "Lightning Greaves",
+       "type": "ABILITY"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "attachedTo": 57,
+        "card": 37,
+        "cardName": "Lightning Greaves",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 47,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "attachedTo": 200000,
+        "card": 36,
+        "cardName": "Lightning Greaves",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 15,
+        "cardName": "Botanical Sanctum",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 57,
+        "cardName": "Somberwald Sage",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 200000,
+        "cardName": "Bruna, Light of Alabaster",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       24
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100041,
+        "cardName": "Forest",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100029,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_1",
+     "turn": 6
+    },
+    {
+     "actions": [
+      {
+       "damage": 35,
+       "oppLife": -15,
+       "type": "ATTACK"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "attachedTo": 57,
+        "card": 37,
+        "cardName": "Lightning Greaves",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 47,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "attachedTo": 200000,
+        "card": 36,
+        "cardName": "Lightning Greaves",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 15,
+        "cardName": "Botanical Sanctum",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 57,
+        "cardName": "Somberwald Sage",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 200000,
+        "cardName": "Bruna, Light of Alabaster",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "attachedTo": 200000,
+        "card": 22,
+        "cardName": "Colossification",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "attachedTo": 200000,
+        "card": 24,
+        "cardName": "Eldrazi Conscription",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100041,
+        "cardName": "Forest",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100029,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": -15,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "COMBAT",
+     "turn": 6
+    }
+   ]
+  },
+  "bruna485-normal-off_gi1060587": {
+   "cardNumbering": {},
+   "deckId": "bruna485-normal-off",
+   "gameNumber": 1060587,
+   "mulliganSequence": [
+    {
+     "attempt": 0,
+     "hand": [
+      {
+       "card": 16,
+       "cardName": "Bruna, Light of Alabaster"
+      },
+      {
+       "card": 12,
+       "cardName": "Botanical Sanctum"
+      },
+      {
+       "card": 36,
+       "cardName": "Lightning Greaves"
+      },
+      {
+       "card": 56,
+       "cardName": "Somberwald Sage"
+      },
+      {
+       "card": 41,
+       "cardName": "Mythic Proportions"
+      },
+      {
+       "card": 23,
+       "cardName": "Eldrazi Conscription"
+      },
+      {
+       "card": 32,
+       "cardName": "Glittering Wish"
+      }
+     ],
+     "kept": false
+    },
+    {
+     "attempt": 1,
+     "bottomed": [
+      {
+       "card": 60,
+       "cardName": "Wild Growth"
+      }
+     ],
+     "hand": [
+      {
+       "card": 6,
+       "cardName": "Azorius Chancery"
+      },
+      {
+       "card": 22,
+       "cardName": "Colossification"
+      },
+      {
+       "card": 37,
+       "cardName": "Lightning Greaves"
+      },
+      {
+       "card": 60,
+       "cardName": "Wild Growth"
+      },
+      {
+       "card": 47,
+       "cardName": "Razorverge Thicket"
+      },
+      {
+       "card": 46,
+       "cardName": "Razorverge Thicket"
+      },
+      {
+       "card": 9,
+       "cardName": "Birds of Paradise"
+      }
+     ],
+     "kept": true
+    }
+   ],
+   "openingHand": [
+    {
+     "card": 6,
+     "cardName": "Azorius Chancery"
+    },
+    {
+     "card": 22,
+     "cardName": "Colossification"
+    },
+    {
+     "card": 37,
+     "cardName": "Lightning Greaves"
+    },
+    {
+     "card": 47,
+     "cardName": "Razorverge Thicket"
+    },
+    {
+     "card": 46,
+     "cardName": "Razorverge Thicket"
+    },
+    {
+     "card": 9,
+     "cardName": "Birds of Paradise"
+    }
+   ],
+   "result": {
+    "turn": 5,
+    "winner": "player"
+   },
+   "runId": "",
+   "seed": 1060587,
+   "turns": [
+    {
+     "actions": [
+      {
+       "card": 35,
+       "cardName": "Glittering Wish",
+       "type": "DRAW"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [],
+      "graveyard": [],
+      "hand": [
+       6,
+       22,
+       37,
+       47,
+       46,
+       9,
+       35
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "DRAW",
+     "turn": 1
+    },
+    {
+     "actions": [
+      {
+       "card": 47,
+       "cardName": "Razorverge Thicket",
+       "type": "PLAY_LAND"
+      },
+      {
+       "card": 9,
+       "cardName": "Birds of Paradise",
+       "manaPaid": "{G}",
+       "type": "CAST_SPELL"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 47,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       6,
+       22,
+       37,
+       46,
+       35
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_1",
+     "turn": 1
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 47,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       6,
+       22,
+       37,
+       46,
+       35
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "COMBAT",
+     "turn": 1
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 47,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       6,
+       22,
+       37,
+       46,
+       35
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_2",
+     "turn": 1
+    },
+    {
+     "actions": [
+      {
+       "card": 24,
+       "cardName": "Eldrazi Conscription",
+       "type": "DRAW"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 47,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       6,
+       22,
+       37,
+       46,
+       35,
+       24
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "DRAW",
+     "turn": 2
+    },
+    {
+     "actions": [
+      {
+       "card": 35,
+       "cardName": "Glittering Wish",
+       "manaPaid": "{W}{G}",
+       "type": "CAST_SPELL"
+      },
+      {
+       "bottomed": [],
+       "kept": [
+        200005
+       ],
+       "lookedAt": [
+        {
+         "card": 200005,
+         "cardName": "Troyan, Gutsy Explorer",
+         "to": "to hand"
+        }
+       ],
+       "source": "Glittering Wish (searched)",
+       "type": "REVEAL"
+      },
+      {
+       "card": 6,
+       "cardName": "Azorius Chancery",
+       "type": "PLAY_LAND"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       37,
+       46,
+       24,
+       200005,
+       47
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_1",
+     "turn": 2
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       37,
+       46,
+       24,
+       200005,
+       47
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "COMBAT",
+     "turn": 2
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       37,
+       46,
+       24,
+       200005,
+       47
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_2",
+     "turn": 2
+    },
+    {
+     "actions": [
+      {
+       "card": 53,
+       "cardName": "Seaside Citadel",
+       "type": "DRAW"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       37,
+       46,
+       24,
+       200005,
+       47,
+       53
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "DRAW",
+     "turn": 3
+    },
+    {
+     "actions": [
+      {
+       "card": 53,
+       "cardName": "Seaside Citadel",
+       "type": "PLAY_LAND"
+      },
+      {
+       "card": 200005,
+       "cardName": "Troyan, Gutsy Explorer",
+       "manaPaid": "{1}{U}{G}",
+       "type": "CAST_SPELL"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       37,
+       46,
+       24,
+       47
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_1",
+     "turn": 3
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       37,
+       46,
+       24,
+       47
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "COMBAT",
+     "turn": 3
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       37,
+       46,
+       24,
+       47
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_2",
+     "turn": 3
+    },
+    {
+     "actions": [
+      {
+       "card": 15,
+       "cardName": "Botanical Sanctum",
+       "type": "DRAW"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       22,
+       37,
+       46,
+       24,
+       47,
+       15
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "DRAW",
+     "turn": 4
+    },
+    {
+     "actions": [
+      {
+       "card": 46,
+       "cardName": "Razorverge Thicket",
+       "type": "PLAY_LAND"
+      },
+      {
+       "card": 22,
+       "cardName": "Colossification",
+       "manaPaid": "{5}{G}{G}",
+       "type": "CAST_SPELL"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "attachedTo": 9,
+        "card": 22,
+        "cardName": "Colossification",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       37,
+       24,
+       47,
+       15
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_1",
+     "turn": 4
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "attachedTo": 9,
+        "card": 22,
+        "cardName": "Colossification",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       37,
+       24,
+       47,
+       15
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "COMBAT",
+     "turn": 4
+    },
+    {
+     "actions": [],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       },
+       {
+        "attachedTo": 9,
+        "card": 22,
+        "cardName": "Colossification",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       37,
+       24,
+       47,
+       15
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_2",
+     "turn": 4
+    },
+    {
+     "actions": [
+      {
+       "card": 36,
+       "cardName": "Lightning Greaves",
+       "type": "DRAW"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "attachedTo": 9,
+        "card": 22,
+        "cardName": "Colossification",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       37,
+       24,
+       47,
+       15,
+       36
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100041,
+        "cardName": "Forest",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "DRAW",
+     "turn": 5
+    },
+    {
+     "actions": [
+      {
+       "card": 47,
+       "cardName": "Razorverge Thicket",
+       "type": "PLAY_LAND"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "attachedTo": 9,
+        "card": 22,
+        "cardName": "Colossification",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 47,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       37,
+       24,
+       15,
+       36
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100041,
+        "cardName": "Forest",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": 20,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "MAIN_1",
+     "turn": 5
+    },
+    {
+     "actions": [
+      {
+       "damage": 21,
+       "oppLife": -1,
+       "type": "ATTACK"
+      }
+     ],
+     "boardAfter": {
+      "battlefield": [
+       {
+        "card": 9,
+        "cardName": "Birds of Paradise",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 6,
+        "cardName": "Azorius Chancery",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 53,
+        "cardName": "Seaside Citadel",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 200005,
+        "cardName": "Troyan, Gutsy Explorer",
+        "isLand": false,
+        "tapped": true
+       },
+       {
+        "card": 46,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "attachedTo": 9,
+        "card": 22,
+        "cardName": "Colossification",
+        "isLand": false,
+        "tapped": false
+       },
+       {
+        "card": 47,
+        "cardName": "Razorverge Thicket",
+        "isLand": true,
+        "tapped": true
+       }
+      ],
+      "graveyard": [],
+      "hand": [
+       37,
+       24,
+       15,
+       36
+      ],
+      "opponentBattlefield": [
+       {
+        "card": 100030,
+        "cardName": "Gruul Turf",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100045,
+        "cardName": "Stomping Ground",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100042,
+        "cardName": "Fire-Lit Thicket",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 100041,
+        "cardName": "Forest",
+        "isLand": true,
+        "tapped": false
+       },
+       {
+        "card": 500000,
+        "cardName": "4/4 Creature",
+        "isLand": false,
+        "tapped": false
+       }
+      ],
+      "opponentLife": -1,
+      "playerLife": 20,
+      "staged": []
+     },
+     "phase": "COMBAT",
+     "turn": 5
+    }
+   ]
+  }
+ },
+ "normal_per_game_work_exact_whole476": {
+  "off": [
+   31362,
+   31362,
+   31362
+  ],
+  "augnative": [
+   56044,
+   56044,
+   56044
+  ]
+ }
+}

@@ -4864,3 +4864,43 @@ The next implementation must represent activation fees and ordered life
 availability, preserve the funded/prior-gain controls and complete both SAFE
 contexts. This is a newly demonstrated open boundary, not additional recovered
 mana coverage.
+
+## 71. A fresh Bruna loss reproduces and recovers at the same depth without a budget
+
+Whole476 is still running. Its first 14 complete main deck pairs expose Bruna
+1060587: old payments win T5, native A wins T6. This is an individual discovery
+observation; incomplete decks contribute no whole-population quality claim.
+
+Frozen i73 PGO replays484 and485 each finish four games with their own exit 0.
+Both normal repetitions reproduce the main run's exact win turn, final
+fingerprint and work. At normal settings Bruna uses the shipped depth 7 /
+20 ms profile. A has 28 binding budget checks, versus zero for old payments.
+That counter alone does not establish the cause, so485 also holds depth fixed
+at 7 and removes only the budget.
+
+| Settings | old | A | final fingerprints |
+|---|---:|---:|---|
+| Normal d7 / 20 ms | T5 | T6 | differ; exact main-run reproduction |
+| d7 / unlimited | T5 | T5 | equal |
+| Required d8 / unlimited | T5 | T5 | equal |
+
+The same-depth unlimited comparison recovers the lost turn. The actual `[play]`
+banners verify both explicit settings, including `ignore_play_profile=true`;
+the deep input was corrected while the launcher still awaited memory admission,
+before any engine banner. The original queued manifest and correction record
+are retained. No failed or mislabeled deep run contributes evidence.
+
+The normal traces share their keep and turn-one Birds line. The first action
+difference is turn two: old payments cast Glittering Wish before Azorius
+Chancery, while A casts Lightning Greaves before Chancery and waits until turn
+three to Wish. Old deploys Troyan on T3, Colossification on T4 and wins in T5
+combat. A develops a different Greaves/Sage/Bruna line and wins on T6. The d7
+unlimited A trace restores the Wish/Troyan/Colossification sequence and T5 win.
+This supports investigating budget-driven branch selection; it is not proof
+that a Greaves option can be pruned on every board.
+
+`bruna484-485.json` retains all eight records, actual settings, manifests and
+the four complete485 traces. The normal loss remains counted. Recovery in a
+diagnostic does not repair shipped-profile quality, authorize increasing its
+budget, or establish the unfinished 69-deck result. No code, default, ledger
+or ground-truth change follows.

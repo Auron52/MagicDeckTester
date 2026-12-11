@@ -1,3 +1,11 @@
+- Bruna484 owner88619 OWNexit0 DONE4/4; actual bannersverify normald7/20,
+  deepd8/b0ignoreprofiletrue. Normalwt/fp/workexactwhole476. DeepbothT5/samefp.
+  Bruna485 owner68315 OWNexit0 DONE4/4: normaltraceagainexact, d7/b0bothT5/
+  samefp asdeep8. NormalA binds28 vsold0, firstT2diffGreavesvsWish. Same-depth
+  unlimitedrecovers Wish/Troyan/Colossification/T5. Eightrecords+full4traces in
+  bruna484-485.json/report71. This doesNOTrepairnormal loss orchangebudgets.
+- Lifeaudit commit4edc92540 PUSHED (32977 OWNexit0). Source unchangedi73/5ff.
+
 # Current goal turn: concrete life-budget gap; fresh Bruna loss queued for diagnosis
 
 - Previous turn was PROGRESS: PGO473/parity477/census475 completed and new142k
