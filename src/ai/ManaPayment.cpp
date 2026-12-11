@@ -19554,6 +19554,21 @@ static std::string ApplyPreTapImpl(GameState& state, const TurnSolver::PreTap& t
     // callers which ask NON-mana questions of the result; this is not one of them.
     const CardDefinition* def = ManaDefOf(state, *found, LiveManaGrant(state, active));
     if (def == nullptr) { return reject("'" + t.name + "' has no card definition"); }
+    if (!t.feed_colors.empty())
+    {
+        // A certificate may pin the units of a generic activation fee. Validate
+        // the whole receipt before spending anything; free and hybrid faces do
+        // not acquire a different cost by carrying this metadata.
+        if (!fed_face || def->params.is_filter)
+        { return reject("a feed receipt requires a generic fed mode on '" + t.name + "'"); }
+        if (t.feed_color >= 0)
+        { return reject("a feed receipt also names a single feed colour on '" + t.name + "'"); }
+        const int fee = IsScaledManaLand(*def) ? def->params.mana_per_creature_feeder_generic : 1;
+        if (t.feed_colors.size() != static_cast<std::size_t>(fee))
+        { return reject("a feed receipt must name all " + std::to_string(fee) + " units for '" + t.name + "'"); }
+        if (std::any_of(t.feed_colors.begin(), t.feed_colors.end(), [](int c) { return c < 0 || c >= 6; }))
+        { return reject("a feed receipt names an invalid mana colour on '" + t.name + "'"); }
+    }
     // A SAFE plan certificate must preserve the autonomous source policy too.
     // The strict oracle and human manual taps still inspect every legal payment;
     // neither is permission for a certificate to release a banked fresh mint.
@@ -19645,7 +19660,13 @@ static std::string ApplyPreTapImpl(GameState& state, const TurnSolver::PreTap& t
             // unit of exactly that colour, as a pip of it, so the float payer's fixed generic order is not the only
             // feed the oracle can verify (Breaching Dragonstorm s30233957 T6: Ferrous Lake fed by a Mountain's {R},
             // not the Temple's {U} the {U}{U} bill needs).
-            if (t.feed_color >= 0 && t.feed_color < 6 && feed.generic == 1)
+            if (!t.feed_colors.empty())
+            {
+                feed.generic = 0;
+                int* const pip[6] = { &feed.white, &feed.blue, &feed.black, &feed.red, &feed.green, &feed.colorless };
+                for (int c : t.feed_colors) { ++*pip[c]; }
+            }
+            else if (t.feed_color >= 0 && t.feed_color < 6 && feed.generic == 1)
             {
                 feed.generic = 0;
                 int* const pip[6] = { &feed.white, &feed.blue, &feed.black, &feed.red, &feed.green, &feed.colorless };

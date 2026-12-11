@@ -1476,6 +1476,8 @@ public:
                                         // (Skirk Prospector, Utopia Mycon) -- the payer's kind-5 source, not a tap
         int  feed_color = -1;           // oracle-only: the floating unit (Color-as-int) that pays a fed generic
                                         // converter's {1} feed (Ferrous Lake); -1 = the float payer's own pick
+        std::vector<int> feed_colors;   // certificate-only: exact units paying a generic conversion fee, including
+                                        // mixed {2} feeds. Empty retains feed_color / ordinary float payment.
         bool operator==(const PreTap&) const = default;
     };
 

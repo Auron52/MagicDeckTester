@@ -171,6 +171,94 @@ TEST_CASE("mana payment: the native payer funds Nykthos after a devotion-growing
           { return permanent.controller_index == 0 && permanent.card.IsLand() && permanent.tapped; }) == 4);
 }
 
+TEST_CASE("mana payment: a conversion receipt preserves the other floating colours")
+{
+    EnsureCards();
+    GameState s = Board({ "Nykthos, Shrine to Nyx", "Questing Beast", "Thragtusk" }, {});
+    s.floating_mana.blue = s.floating_mana.red = s.floating_mana.green = 1;
+    REQUIRE(DevotionTo(s, 0, "G") == 3);
+    TurnSolver::PreTap tap;
+    tap.name = "Nykthos, Shrine to Nyx";
+    tap.num = 1;
+    tap.color = static_cast<int>(Color::Green);
+    tap.feed_colors = { static_cast<int>(Color::Red), static_cast<int>(Color::Green) };
+
+    SUBCASE("the mixed feed leaves blue for the next payment")
+    {
+        REQUIRE(ApplyEnginePreTap(s, tap).empty());
+        CHECK(s.floating_mana.blue == 1);
+        CHECK(s.floating_mana.red == 0);
+        CHECK(s.floating_mana.green == 3);
+        CHECK(s.battlefield[0].tapped);
+        ManaCost next;
+        next.blue = 1;
+        CHECK(PayCostFromFloat(s, next));
+    }
+    SUBCASE("a missing named unit does not substitute another colour")
+    {
+        tap.feed_colors = { static_cast<int>(Color::Red), static_cast<int>(Color::Red) };
+        CHECK_FALSE(ApplyEnginePreTap(s, tap).empty());
+        CHECK(s.floating_mana.blue == 1);
+        CHECK(s.floating_mana.red == 1);
+        CHECK(s.floating_mana.green == 1);
+        CHECK_FALSE(s.battlefield[0].tapped);
+    }
+    SUBCASE("a short receipt cannot discount the activation fee")
+    {
+        tap.feed_colors.resize(1);
+        CHECK_FALSE(ApplyEnginePreTap(s, tap).empty());
+        CHECK(s.floating_mana.Total() == 3);
+        CHECK_FALSE(s.battlefield[0].tapped);
+    }
+    SUBCASE("an invalid colour is refused before changing the pool")
+    {
+        tap.feed_colors[0] = 6;
+        CHECK_FALSE(ApplyEnginePreTap(s, tap).empty());
+        CHECK(s.floating_mana.Total() == 3);
+        CHECK_FALSE(s.battlefield[0].tapped);
+    }
+    SUBCASE("the free face cannot carry an activation receipt")
+    {
+        tap.color = static_cast<int>(Color::Colorless);
+        CHECK_FALSE(ApplyEnginePreTap(s, tap).empty());
+        CHECK(s.floating_mana.Total() == 3);
+        CHECK_FALSE(s.battlefield[0].tapped);
+    }
+}
+
+TEST_CASE("mana payment: a conversion receipt survives complete certificate replay")
+{
+    EnsureCards();
+    GameState s = Board({ "Nykthos, Shrine to Nyx", "Questing Beast", "Thragtusk" },
+                        { "Elvish Clancaller", "Stonybrook Banneret" });
+    s.floating_mana.blue = s.floating_mana.red = s.floating_mana.green = 1;
+    TurnSolver::Plan p;
+    p.land_decided = true;
+    p.searched_order = true;
+    p.actions = { Cast(s, "Elvish Clancaller"), Cast(s, "Stonybrook Banneret") };
+    const auto q = manasolve::LineQueryFromPlan(s, p, true);
+    manasolve::Certificate cert;
+    cert.order = { 0, 1 };
+    cert.per_step.resize(2);
+    manasolve::Tap tap;
+    tap.tap.name = "Nykthos, Shrine to Nyx";
+    tap.tap.num = 1;
+    tap.tap.color = static_cast<int>(Color::Green);
+    tap.tap.feed_colors = { static_cast<int>(Color::Red), static_cast<int>(Color::Green) };
+    tap.units = 3;
+    cert.per_step[0].taps.push_back(tap);
+    cert.per_step[0].stash.blue = cert.per_step[0].stash.green = 1;
+    std::string why;
+    REQUIRE_MESSAGE(manasolve::CheckCompleteCertificate(q, cert, &why), why);
+
+    // Without the receipt, the generic fee consumes blue. The two casts cost
+    // four in total, so the original three floating units alone cannot pay them.
+    auto missing = cert;
+    missing.script.clear();
+    missing.per_step[0].taps[0].tap.feed_colors.clear();
+    CHECK_FALSE(manasolve::CheckCompleteCertificate(q, missing));
+}
+
 TEST_CASE("resource solver: earlier damage determines later canonical cast bills")
 {
     EnsureCards();
