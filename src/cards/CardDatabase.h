@@ -466,6 +466,7 @@ struct CardParams
     // its own land option (Plan::land_from_top); never folded into a same-name hand land.
     bool                     play_lands_from_library_top    = false;
     bool                     cast_merfolk_from_library_top  = false;
+    bool                     cast_spells_from_library_top   = false;
 
     // If true, drawn cards are placed in the staged exile zone rather than the hand
     // and expire at the end of the player's next turn (e.g. Light Up the Stage).

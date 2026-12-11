@@ -3804,6 +3804,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // ...and the LIBRARY-TOP half (Courser of Kruphix) -- lockstep twin of ApplyPlanDirect's
     // top_at_section: the playable top as the pass opens, reset with the hand half.
     int exec_top_at_section = PlayableTopLandNumber(state);
+    int exec_spell_top_at_section = PlayableTopSpellNumber(state);
     // ...and the EXTRA-DROP half (Exploration) -- twin of ApplyPlanDirect's drops_at_section.
     int exec_drops_at_section = TurnSolver::LandDropSnapshot(state);
     // ...and the GRAVEYARD-EQUIPMENT half (Forge Anew) -- twin of ApplyPlanDirect's gyeq_at_section.
@@ -3815,6 +3816,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // bp_searched_plan's flush). No-op without the loop.
         if (state.deck_has_draw_ping) { ResolveDrawTriggers(state); }
         exec_top_at_section = PlayableTopLandNumber(state);
+        exec_spell_top_at_section = PlayableTopSpellNumber(state);
         exec_drops_at_section = TurnSolver::LandDropSnapshot(state);
         exec_gyeq_at_section = TurnSolver::GraveyardEquipmentNumbers(state);
         if (!BpHandEntryEnabled()) { return; }
@@ -5696,6 +5698,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // The playable library top before the current cast (Courser of Kruphix) -- the twin of rdb_hand
     // for put_in_hand_armed's TopLandNewlyPlayable (rollout twin: apply_one's top_at_cast).
     int rdb_top = 0;
+    int rdb_spell_top = 0;
+    int rdb_spell_top_verdict = -1;
     // ...and its FROZEN verdict, when a positioned land-search activation (Plan::land_search_act_slot
     // >= 1) shuffled the library between the cast and put_in_hand_armed: -1 = none (read the live
     // top), 0 / 1 = the cast window's verdict as it stood BEFORE that shuffle. The rollout asks the
@@ -5857,6 +5861,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         { rdb_hand = TurnSolver::HandCardNumbers(state); }
         rdb_top = PlayableTopLandNumber(state);   // the library-top twin (Courser)
         rdb_top_verdict = -1;
+        rdb_spell_top = PlayableTopSpellNumber(state);
+        rdb_spell_top_verdict = -1;
         rdb_gyeq = TurnSolver::GraveyardEquipmentNumbers(state);   // ...and Forge Anew's
         rdb_bf_verdict = -1;   // ...and the Wave's battlefield-put window
         rdb_bf_credited = riders.land_put.Total() > 0;   // the inert-land fold's credit (rollout twin: cast_put_credit)
@@ -5891,8 +5897,9 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         if (riders.cast_from_top)
         {
             cast_card = nullptr;
-            if (PlayableTopMerfolkNumber(state) != 0 && !ap.library.empty()
-                && ap.library.front().m_name == name)
+            if (PlayableTopSpellNumber(state) != 0 && !ap.library.empty()
+                && ap.library.front().m_name == name
+                && (riders.cast_card_number == 0 || ap.library.front().m_number == riders.cast_card_number))
             { cast_card = &ap.library.front(); }
         }
         if (cast_card == nullptr) { return; }
@@ -5982,6 +5989,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         { rdb_hand = TurnSolver::HandCardNumbers(state); }
         rdb_top = PlayableTopLandNumber(state);   // the library-top twin (Courser)
         rdb_top_verdict = -1;
+        rdb_spell_top = PlayableTopSpellNumber(state);
+        rdb_spell_top_verdict = -1;
         rdb_gyeq = TurnSolver::GraveyardEquipmentNumbers(state);   // ...and Forge Anew's
         rdb_bf_verdict = -1;   // ...and the Wave's battlefield-put window
         rdb_bf_credited = riders.land_put.Total() > 0;   // the inert-land fold's credit (rollout twin: cast_put_credit)
@@ -6019,6 +6028,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         { rdb_hand = TurnSolver::HandCardNumbers(state); }
         rdb_top = PlayableTopLandNumber(state);   // the library-top twin (Courser)
         rdb_top_verdict = -1;
+        rdb_spell_top = PlayableTopSpellNumber(state);
+        rdb_spell_top_verdict = -1;
         rdb_gyeq = TurnSolver::GraveyardEquipmentNumbers(state);   // ...and Forge Anew's
         rdb_bf_verdict = -1;   // ...and the Wave's battlefield-put window
         rdb_bf_credited = false;   // a graveyard cast carries no land-put credit (Action::rock_mana is hand casts only)
@@ -6236,6 +6247,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         // rollout twin: the end of apply_one) -- the shared TopLandNewlyPlayable.
         const bool top_new = rdb_top_verdict >= 0 ? rdb_top_verdict == 1
                            : TurnSolver::TopLandNewlyPlayable(rdb_top, state, karoo_deferred);
+        const bool spell_top_new = rdb_spell_top_verdict >= 0 ? rdb_spell_top_verdict == 1
+                                : TopSpellNewlyPlayable(rdb_spell_top, state);
         // ...and a graveyard Equipment returned to the battlefield (Forge Anew; rollout twin: the
         // same OR at the end of apply_one) -- the shared EquipmentReturnedFromGraveyard.
         const bool gyeq_new = TurnSolver::EquipmentReturnedFromGraveyard(rdb_gyeq, state);
@@ -6246,10 +6259,10 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                            && (rdb_bf_verdict >= 0 ? rdb_bf_verdict == 1
                                                    : TurnSolver::CastPutACardPermanent(rdb_bfput, state, name,
                                                                                        rdb_bf_credited));
-        if (!hand_new && !top_new && !gyeq_new && !put_new) { return false; }
+        if (!hand_new && !top_new && !spell_top_new && !gyeq_new && !put_new) { return false; }
         // A PUT-ONLY arming binds the EMPTY hand snapshot, exactly as the rollout does (see its note):
         // the continuation exists for OLD hand cards, which a snapshot would read as declined.
-        if (!hand_new && !top_new && !gyeq_new) { rdb_hand.clear(); }
+        if (!hand_new && !top_new && !spell_top_new && !gyeq_new) { rdb_hand.clear(); }
         cast_draw_engine = true;
         return true;
     };
@@ -9147,9 +9160,11 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
         if (acts_pending && watcher && ++exec_ls_act_seen == plan.land_search_act_slot)
         {
             const bool top_new_before = TurnSolver::TopLandNewlyPlayable(rdb_top, state, karoo_deferred);
+            const bool spell_top_new_before = TopSpellNewlyPlayable(rdb_spell_top, state);
             TurnSolver::ApplyLandSearchActs(state, plan.actions, m_logger);
             exec_ls_act_done = true;
             rdb_top_verdict  = top_new_before ? 1 : 0;
+            rdb_spell_top_verdict = spell_top_new_before ? 1 : 0;
         }
     };
     // A position plan's tied-rank watcher casts go first (TurnSolver::LandSlotWatchersFirst), at the
@@ -10220,6 +10235,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
              && TurnSolver::SectionHandGainedACard(exec_hand_at_section, state))
             // the library-top half, outside the sequence pre-filter (rollout twin: the same OR)
             || TurnSolver::TopLandNewlyPlayable(exec_top_at_section, state, karoo_deferred)
+            || TopSpellNewlyPlayable(exec_spell_top_at_section, state)
             // ...and the graveyard-Equipment half (Forge Anew; rollout twin: the same OR)
             || TurnSolver::EquipmentReturnedFromGraveyard(exec_gyeq_at_section, state)
             // ...and the extra-drop half (Exploration; rollout twin: the same OR)
@@ -11189,6 +11205,7 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
             CardDatabase::Instance().Lookup(def->card.m_name.str() + " (Face-down)");
         if (fdef != nullptr) { def = fdef; }
     }
+    if (riders.cast_from_top && !TopSpellPermissionAllows(state, def->card)) { return; }
     if (!CanRevealAdditionalCost(state, state.active_player_index,
                                  hand_card_number, def->params.reveal_subtype_or_pay)) { return; }
 
@@ -11758,7 +11775,8 @@ void AIEngine::CastSpellFromHand(GameState& state, Card& hand_card_in, ManaPool&
     // (bank empty) falls through to the normal paid attempt below, matching apply_one.
     bool spend_free = IsFireblastAlternative(*def, tutor_target)
                    || IsArchiveTrapAlternative(*def, state, tutor_target);
-    if (!spend_free && free_cast && state.free_casts_available > 0)
+    if (!spend_free && free_cast && !riders.cast_from_top && riders.gy_cast_source_id < 0
+        && !hand_card_p->m_is_staged && state.free_casts_available > 0)
     {
         spend_free = true;
         --state.free_casts_available;

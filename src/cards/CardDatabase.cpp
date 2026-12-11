@@ -1730,6 +1730,7 @@ CardParams CardDatabase::BuildParamsFromJson(const json& params) const
     p.free_hand_or_top_cast_once_own_turn = params.value("free_hand_or_top_cast_once_own_turn", false);
     p.play_lands_from_library_top    = params.value("play_lands_from_library_top", false);
     p.cast_merfolk_from_library_top  = params.value("cast_merfolk_from_library_top", false);
+    p.cast_spells_from_library_top   = params.value("cast_spells_from_library_top", false);
     p.stages_cards           = params.value("stages_cards", false);
     p.death_trigger_damage   = params.value("death_trigger_damage", 0);
     p.scales_per_matching    = params.value("scales_per_matching", false);

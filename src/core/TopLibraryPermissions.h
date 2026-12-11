@@ -11,7 +11,8 @@ inline bool LibraryTopLookableFor(const GameState& s, int controller)
         if (p.controller_index != controller || p.def_absent || p.pay_sac_eaten) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d && (d->params.library_top_revealed || d->params.library_top_look
-            || d->params.play_lands_from_library_top || d->params.cast_merfolk_from_library_top))
+            || d->params.play_lands_from_library_top || d->params.cast_merfolk_from_library_top
+            || d->params.cast_spells_from_library_top))
         { return true; }
     }
     return false;

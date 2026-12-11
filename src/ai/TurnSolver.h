@@ -413,7 +413,8 @@ struct Action
     // than a hand copy. Same reason as the three above -- the record must carry the WHOLE land choice,
     // or the replay plays a hand copy the search never played.
     bool        land_from_top  = false;
-    bool        cast_from_top  = false; // Mihail: this cast uses the exact current library top, not a hand copy.
+    bool        cast_from_top  = false; // This cast uses the exact current library top, not a hand copy.
+    int         cast_card_number = 0;  // physical source when top/permission variants require exact identity
     bool        alt_cost       = false;// CastFromHand via an alternative cost (Invigorate /
     bool        awaken         = false; // Part the Waterveil: alternative mana cost and target land.
                                        // Skyshroud Cutter / Reverent Silence): pay no mana and
@@ -1242,6 +1243,7 @@ inline void AddSpellRedirectPip(ManaCost& c)
 struct CastRiders
 {
     bool     cast_from_top   = false;
+    int      cast_card_number = 0;
     bool     miracle         = false;   // exact first-drawn card, offered only in its trigger window
     bool     awaken          = false;
     int      loyalty_ability = -1;   // Action::loyalty_ability on a walker CAST (the rollout's activation;
@@ -1304,6 +1306,7 @@ struct CastRiders
     {
         CastRiders r;
         r.cast_from_top = a.cast_from_top;
+        r.cast_card_number = a.cast_card_number;
         r.emerge            = a.emerge;
         r.dies_tuck         = a.dies_tuck;
         r.legend_keep       = a.legend_keep;

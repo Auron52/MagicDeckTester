@@ -2901,7 +2901,7 @@ inline bool MayCastTopMerfolk(const GameState& s)
 {
     for (const Permanent& p : s.battlefield)
     {
-        if (p.controller_index != s.active_player_index || p.def_absent) { continue; }
+        if (p.controller_index != s.active_player_index || p.def_absent || p.pay_sac_eaten) { continue; }
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
         if (d && d->params.cast_merfolk_from_library_top) { return true; }
     }
@@ -2957,6 +2957,71 @@ inline int PlayableTopMerfolkNumber(const GameState& s)
     for (const std::string& sub : d->card.m_subtypes)
     { if (sub == "Merfolk") { return top.m_number; } }
     return 0;
+}
+
+// A static source can expose a spell after a land play or a shuffle even when
+// the CURRENT top is a land. Kept separate from PlayableTopSpellNumber for
+// continuation-route potential checks.
+inline bool HasTopSpellCastPermission(const GameState& s)
+{
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index || p.def_absent || p.pay_sac_eaten) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d && (d->params.cast_spells_from_library_top || d->params.cast_merfolk_from_library_top)) { return true; }
+    }
+    return false;
+}
+
+// Permission restrictions inspect the spell characteristics actually chosen for
+// casting, not just the printed front: a Merfolk's Adventure or
+// face-down spell need not be a Merfolk spell.
+inline bool TopSpellPermissionAllows(const GameState& s, const Card& spell)
+{
+    if (spell.IsLand()) { return false; }
+    bool merfolk = false;
+    if (spell.IsCreature() || spell.HasType(CardType::Kindred))
+    { for (const std::string& sub : spell.m_subtypes) { if (sub == "Merfolk") { merfolk = true; break; } } }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index || p.def_absent || p.pay_sac_eaten) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d && (d->params.cast_spells_from_library_top
+            || (d->params.cast_merfolk_from_library_top && merfolk)))
+        { return true; }
+    }
+    return false;
+}
+
+// A physical top has an option if any supported choice of characteristics is
+// permitted. The complete emitter and both cast hosts then validate the face
+// actually selected. Normal timing and additional costs stay with those hosts.
+inline int PlayableTopSpellNumber(const GameState& s)
+{
+    if (s.ActivePlayer().library.empty()) { return 0; }
+    const Card& top = s.ActivePlayer().library.front();
+    const CardDefinition* d = CardDatabase::Instance().LookupCached(top);
+    if (!d || d->card.IsLand()) { return 0; }
+    if (TopSpellPermissionAllows(s, d->card)) { return top.m_number; }
+    auto permitted = [&](const std::string& name)
+    {
+        const CardDefinition* f = name.empty() ? nullptr : CardDatabase::Instance().Lookup(name);
+        return f && TopSpellPermissionAllows(s, f->card);
+    };
+    if (permitted(d->params.adventure_face_name)
+        || (d->params.bestow_cost && permitted(d->card.m_name.str() + " (Bestowed)"))
+        || ((d->params.morph_cost || d->params.megamorph_cost)
+            && permitted(d->card.m_name.str() + " (Face-down)")))
+    { return top.m_number; }
+    return 0;
+}
+
+// Like TopLandNewlyPlayable, this asks whether a new option appeared, not
+// whether an old option disappeared. Both worlds use the exact physical top.
+inline bool TopSpellNewlyPlayable(int before, const GameState& s)
+{
+    const int after = PlayableTopSpellNumber(s);
+    return after != 0 && after != before;
 }
 
 // THE SAMPLED UNSEEN FUTURE (the non-clairvoyant search, honest labels, the blind search; 2026-11-11, queue 5c):

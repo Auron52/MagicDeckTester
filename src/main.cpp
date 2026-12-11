@@ -1968,7 +1968,7 @@ static void WriteBoardContext(std::ostream& os, const GameState& s, int reveal_c
         os << ", \"number\": " << top.m_number
            << ", \"kind\": \"" << (td && td->card.IsLand() ? "land" : "spell") << "\""
            << ", \"playable_land\": " << (PlayableTopLandNumber(s) != 0 ? "true" : "false")
-           << ", \"playable_spell\": " << (PlayableTopMerfolkNumber(s) != 0 ? "true" : "false")
+           << ", \"playable_spell\": " << (PlayableTopSpellNumber(s) != 0 ? "true" : "false")
            << ", \"private\": " << (LibraryTopVisible(s) ? "false" : "true") << "}";
     }
     // Land drops still available this turn (1 normally; more after a Scale the Heights / Explore
@@ -2555,6 +2555,8 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
                      + "|" + std::to_string(a.phyrexian_life)
                      + "|" + std::to_string(a.twobrid_colored)
                      + (a.draw_target != 0 ? "|dt" + std::to_string(a.draw_target) : std::string())
+                     + (a.cast_from_top ? "|top" : "")
+                     + (a.cast_card_number != 0 ? "|src" + std::to_string(a.cast_card_number) : std::string())
                      + (a.evoke ? "|e" : "") + (a.free_cast ? "|f" : "")
                      + (a.browbeat_flip != 0 ? "|bb" + std::to_string(a.browbeat_flip) : std::string())
                      + (a.emerge ? "|em" + std::to_string(a.soulfire_own_targets) : std::string())
@@ -3205,6 +3207,7 @@ static void WriteDecisionJson(std::ostream& os, const GameState& s,
             const Action& ac = p.actions[a];
             os << "{ \"card\": "; JsonStr(os, ac.card_name);
             if (ac.cast_from_top) { os << ", \"cast_from_top\": true, \"verb\": \"casttop\""; }
+            if (ac.cast_card_number != 0) { os << ", \"cast_card_number\": " << ac.cast_card_number; }
             // PER-COPY IDENTITY of a board activation's source (Action::sac_source_id is the
             // permanent's stable card.m_number). Without it, two plans that activate DIFFERENT
             // COPIES of the same card serialise byte-identically -- same summary, same casts, same
