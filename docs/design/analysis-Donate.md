@@ -1395,3 +1395,24 @@ other play fixes since that run, so only the same-binary cells above are
 compared here. The tie also abandons the requested total order. Its source
 was removed and the full-order flag remains default OFF. A conditional
 cantrip ranking needs a stronger reason than this fixed tie.
+
+### Viewer decision surface checked before suite admission (2026-12-11)
+
+The Stage 5h static audit of all 22 Donate card definitions found ten expected
+interactive decision types and no unmapped choice parameter. The first
+three-game protocol sweep reported Innocent Blood's `sacrifice` as a hard miss,
+but the resolver prompts only with **two or more** of our creatures: with zero
+or one, no choice exists. The seed-20000 targeted verifier cast it during 20
+driven games without reaching a two-creature board. The auditor now checks
+that state before treating a missing prompt as a hard miss. A constructed
+two-Persecutor unit test proves the human chooser receives both victims and
+can select the second. A constructed Puca's Mischief test proves the optional
+`free_cast` exchange question and both permanent-target picks; its targeted
+protocol verifier surfaced the prompt in seed-20000/game-3.
+
+`audit_viewer_decisions.py decks/Donate/Donate.cod '' 20000 4 10`
+reports all ten expected decision types surfaced, Innocent Blood as a
+state-gated soft row, no hard miss, and **5h PASS**. The oracle-text advisory
+was also corrected to recognize Donate's and Puca's existing target params;
+the static cross-check is clean. These checks verify the viewer surface,
+not the remaining search-cost gate or the full deck-analysis pipeline.

@@ -281,3 +281,12 @@ held-out set averaged 5.30 turns in all three arms (generic, strict order,
 tied cantrips) at both d3/d5. The tie used slightly more units than the
 strict order and abandoned the requested total order. Its source was removed;
 the full order remains DEFAULT OFF. Details: `analysis-Donate.md`.
+
+The viewer decision audit now reports 5h PASS on the seed-20000 four-game
+protocol sweep: all ten expected decision types surfaced and the oracle-text
+cross-check is clean. Innocent Blood's apparent missing sacrifice prompt was
+a false alarm when fewer than two own creatures were present; the auditor now
+checks that state. Focused unit tests prove its two-creature chooser and
+Puca's Mischief's optional exchange plus both target picks. Puca's protocol
+prompt was also reached in targeted game 3. This verification can be reused
+when the search-cost gate permits the remaining pipeline.

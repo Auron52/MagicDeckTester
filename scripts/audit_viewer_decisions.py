@@ -2671,6 +2671,11 @@ STATE_GATED_TYPES = {
         "the --verify-card protocol run (seed 75000 gi 11: free_cast + sacrifice) in docs/design/analysis-Black "
         "Drain.md 5h. USER confirmed 2026-12-04: 'There is no choice after we have targeted ourselves unless we "
         "have mulitple creatures.'",
+    ("spell_each_player_sacrifice_creature", "sacrifice"):
+        "Innocent Blood asks for our victim only with two or more of our creatures on the battlefield; "
+        "zero or one offers no choice. The seed-20000/20-game Donate targeted verifier cast it but never "
+        "reached that board state. Pinned by test/unit/test_donate_control.cpp "
+        "'Innocent Blood: human sacrifice chooser selects between two own creatures'.",
 }
 
 
@@ -2858,7 +2863,8 @@ def modeled_tokens(card):
         t.add("target")
     if real_target(p.get("targeting", "none")) or p.get("keranos_first_draw") or p.get("spectacle_cost") \
             or p.get("target_pump_cost") or "tap_target_pump_cost" in p or "tap_fight_cost" in p or p.get("untap_target_land") \
-            or p.get("etb_modal_fight_opp_creature") or p.get("remove_counter_destroy_art_ench_cost"):
+            or p.get("etb_modal_fight_opp_creature") or p.get("remove_counter_destroy_art_ench_cost") \
+            or p.get("donate_own_permanent") or p.get("upkeep_exchange_control_nonland"):
         t.add("target")
     if p.get("sacrifice_land"):                                            t.add("sacrifice")
     if p.get("etb_scry", 0) > 0 or p.get("cast_scry", 0) > 0:              t.add("scry")
@@ -3250,6 +3256,8 @@ def verify_card(deck, prof, card_name, expected_types, base_seed, budget, max_tu
     card = next((c for c in load_deck_cards(deck)[0] if c.get("name", "").lower() == target_lc), {})
     land_names = {c.get("name", "") for c in load_deck_cards(deck)[0]
                   if "Land" in c.get("types", [])}
+    creature_names_lc = {c.get("name", "").lower() for c in load_deck_cards(deck)[0]
+                         if "Creature" in c.get("types", [])}
     back_lc = str((card.get("parameters") or {}).get("mdfc_back_name") or "").lower()
     # eot_put forcing: the hand cards the source can put (its tap_put_from_hand_types, creature cards only).
     put_types = set((card.get("parameters") or {}).get("tap_put_from_hand_types") or [])
@@ -3265,6 +3273,7 @@ def verify_card(deck, prof, card_name, expected_types, base_seed, budget, max_tu
                       if "eot_put" in want else None)
     covered, cover_src, first_hit = set(), set(), {}
     cast_seen_anywhere = False
+    sacrifice_choice_state_seen = False
     route_seen = set()
     drawn_games = 0             # games where the card was ever in hand (distinguishes NOT_FORCED reasons)
     for gi in range(budget):
@@ -3319,9 +3328,22 @@ def verify_card(deck, prof, card_name, expected_types, base_seed, budget, max_tu
                 for pl in d.get("plans", []):
                     if pl.get("index") != choice:
                         continue
+                    prior_creature_casts = 0
                     for a in pl.get("actions", []):
                         if target_lc != str(a.get("card", "")).lower():
+                            if (a.get("verb") == "cast" and
+                                    str(a.get("card", "")).lower() in creature_names_lc):
+                                prior_creature_casts += 1
                             continue
+                        # Innocent Blood asks for a sacrifice pick only when we
+                        # control at least two creatures. A cast with zero or
+                        # one creature has no interactive choice to surface.
+                        if (card.get("parameters") or {}).get("spell_each_player_sacrifice_creature"):
+                            own = (d.get("me") or {}).get("battlefield") or []
+                            # The protocol emits current P/T for creatures, not a
+                            # `types` array (JsonBattlefield in main.cpp).
+                            sacrifice_choice_state_seen |= (
+                                sum("power" in b for b in own) + prior_creature_casts >= 2)
                         # Channel is a from-hand ability, not a cast. Dimir
                         # Machinations can transmute for a tutor prompt, but
                         # only its spell cast can ask exile/reorder.
@@ -3358,6 +3380,12 @@ def verify_card(deck, prof, card_name, expected_types, base_seed, budget, max_tu
                                      "first_seen": first_hit})
     if cast_seen_anywhere:
         missing = sorted(want - covered)
+        if (set(missing) == {"sacrifice"}
+                and (card.get("parameters") or {}).get("spell_each_player_sacrifice_creature")
+                and not sacrifice_choice_state_seen):
+            return ("NOT_FORCED", {"note": "card was cast, but no chosen cast had two own creatures "
+                                    "on the battlefield; the sacrifice has no choice with zero or one",
+                                    "missing": missing, "covered": sorted(covered)})
         if not set(missing) <= route_seen:
             return ("NOT_FORCED", {"note": "the action route needed for " + ", ".join(missing)
                                     + " was not chosen in the seed search", "missing": missing,
