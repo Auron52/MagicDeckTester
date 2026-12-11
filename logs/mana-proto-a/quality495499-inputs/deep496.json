@@ -1,0 +1,466 @@
+{
+  "jobs": [
+    {
+      "name": "deep496-AccomplishedAlchemist-off-1060115",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1060115,
+      "game_index": 1060115,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_NATIVE_TAIL": false
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "deep496-AccomplishedAlchemist-augnative-1060115",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1060115,
+      "game_index": 1060115,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "deep496-AccomplishedAlchemist-off-1060505",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1060505,
+      "game_index": 1060505,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_NATIVE_TAIL": false
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "deep496-AccomplishedAlchemist-augnative-1060505",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1060505,
+      "game_index": 1060505,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "deep496-AccomplishedAlchemist-off-1060761",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1060761,
+      "game_index": 1060761,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_NATIVE_TAIL": false
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "deep496-AccomplishedAlchemist-augnative-1060761",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1060761,
+      "game_index": 1060761,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "deep496-AccomplishedAlchemist-off-1060958",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1060958,
+      "game_index": 1060958,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_NATIVE_TAIL": false
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "deep496-AccomplishedAlchemist-augnative-1060958",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1060958,
+      "game_index": 1060958,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "deep496-AccomplishedAlchemist-off-1060994",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1060994,
+      "game_index": 1060994,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_NATIVE_TAIL": false
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "deep496-AccomplishedAlchemist-augnative-1060994",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 1060994,
+      "game_index": 1060994,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "deep496-Gods-off-1060172",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 1,
+      "seed": 1060172,
+      "game_index": 1060172,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_NATIVE_TAIL": false
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "deep496-Gods-augnative-1060172",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 1,
+      "seed": 1060172,
+      "game_index": 1060172,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "deep496-JumboCactuar-off-1060295",
+      "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+      "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+      "games": 1,
+      "seed": 1060295,
+      "game_index": 1060295,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_NATIVE_TAIL": false
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "deep496-JumboCactuar-augnative-1060295",
+      "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+      "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+      "games": 1,
+      "seed": 1060295,
+      "game_index": 1060295,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "deep496-JumboCactuar-off-1060337",
+      "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+      "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+      "games": 1,
+      "seed": 1060337,
+      "game_index": 1060337,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_NATIVE_TAIL": false
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "deep496-JumboCactuar-augnative-1060337",
+      "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+      "profile": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+      "games": 1,
+      "seed": 1060337,
+      "game_index": 1060337,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "deep496-LandfallElementals-off-1060114",
+      "deck": "decks/Landfall Elementals/Landfall Elementals.cod",
+      "profile": "decks/Landfall Elementals/Landfall Elementals.profile.json",
+      "games": 1,
+      "seed": 1060114,
+      "game_index": 1060114,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_NATIVE_TAIL": false
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "deep496-LandfallElementals-augnative-1060114",
+      "deck": "decks/Landfall Elementals/Landfall Elementals.cod",
+      "profile": "decks/Landfall Elementals/Landfall Elementals.profile.json",
+      "games": 1,
+      "seed": 1060114,
+      "game_index": 1060114,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "deep496-LandfallElementals-off-1060397",
+      "deck": "decks/Landfall Elementals/Landfall Elementals.cod",
+      "profile": "decks/Landfall Elementals/Landfall Elementals.profile.json",
+      "games": 1,
+      "seed": 1060397,
+      "game_index": 1060397,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_NATIVE_TAIL": false
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "deep496-LandfallElementals-augnative-1060397",
+      "deck": "decks/Landfall Elementals/Landfall Elementals.cod",
+      "profile": "decks/Landfall Elementals/Landfall Elementals.profile.json",
+      "games": 1,
+      "seed": 1060397,
+      "game_index": 1060397,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "deep496-UnpredictableCyclone-off-1060419",
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+      "games": 1,
+      "seed": 1060419,
+      "game_index": 1060419,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_NATIVE_TAIL": false
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "deep496-UnpredictableCyclone-augnative-1060419",
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "profile": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+      "games": 1,
+      "seed": 1060419,
+      "game_index": 1060419,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false
+      },
+      "depth": 8,
+      "budget_ms": 0,
+      "ignore_play_profile": true
+    }
+  ]
+}

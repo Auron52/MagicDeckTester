@@ -1,3 +1,45 @@
+# User clarification: payment implementation can proceed; strategic branches need necessity review
+
+USER (verbatim): "Yes, at this point the only cost of finding a better way to pay
+is CPU, which is easily measured. My concern was additional branches that would
+impact quality. We may need these under some specific circumstances, but the
+user review is to make sure they are actually necessary."
+
+Proceed with fixed-sequence life-payment integration, measuring CPU and
+correctness. Do not reinterpret this as approval for additional game-search
+branches, order DFS, lossy caps or adoption. Report §77 records the distinction.
+
+# Complete whole476 and slower-game diagnostics published next; life review clarified
+
+- Last explanation-only turn: NO PROGRESS toward goal; resumed with completed
+  diagnostics and authoritative full results. Goal remains ACTIVE.
+- Published source HEAD4980145ab / src76c13aeb66207138be98393d628ad4a31cd95532.
+  Offline life prototype has no live caller. User clarified that additional
+  payment options are NOT the strategic branching they wanted reviewed.
+  Treat payment refinement as implementation; measure cost. No strategic
+  spell-order search or unreviewed lossy caps authorized by that clarification.
+- Whole476 owner2592 OWNexit0, analysis95217 OWNexit0: ALL142jobs142000games.
+  Main69: 8better/56tie/5worse deckmeans; 40earlier/14later/0lost/0recovered;
+  main CPU44664.043->50118.174s (+12.2%). Complete report75+whole476-final.json.
+  Big lane FREE. Frozen i73PGO be2c81c.../src5ff, not i74life.
+- Policy501 normal67628 OWNexit0 all18 exact parent wt/fp/work. Pipeline504
+  owner71069 OWNexit0; budget502 and deep503 18/18 each, actualsettingsverified.
+  All AA holding slowdowns recover. EDF1060398 DOES NOT: oldT5/A T6 even
+  d8/b0, both holdingcontexts. Holding admits profitable Cloud/Drake; A
+  spendsbothT4, oldkeepsuntilT5combo. Positive-mana noncombo line usefulness
+  needs investigation, no universalprune proved. Data policy504/report76.
+- Diag505 owner15624 OWNexit0 ALL8: Maze1060555 normaloldT7/A T8 exactparent
+  work; same-depth/b0+d8/b0bothT7/samefp. EDFd8tracepairrepeatT5vsT6/samefp.
+  All14mainlaterclassified:13recoveratbothunlimitedconfigs,EDFpersists.
+- EDF424 completion cell4088 owns55185; reverified LIVE this turn. Use
+  functions.wait4088 only. Older1040818 loss remains counted; no cancellation.
+- Reference494 owner7102 OWNexit0 all145SAFE in prior checkpoint; rerun before
+  sessionclose if ending this turn. No references touched.
+- NEXT: archive/push docs75–76 and data; integrate validated life-payment
+  refinement with shared effective source metadata and memo-life dependencies;
+  separately investigate persistent EDF early-ramp line and refusal CPU costs.
+  No adoption/default/GT/ledger changes. Current code not modified this turn.
+
 # i74 offline life-prefix prototype validated — publish, then review extra source choices
 
 - Previous turn PROGRESS: life480 hard-budget counterexamples, optionaltail Gdb486

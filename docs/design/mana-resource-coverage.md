@@ -6,12 +6,23 @@ map; measurements and rejected variants are in `mana-proto-a-report.md`, and liv
 
 ## Latest measured checkpoint
 
+The complete frozen-i73 run verifies all 142 jobs / 142,000 games. Main69
+has eight better deck means, 56 ties and five worse means (Gods, Jumbo,
+Landfall, Maze's End, Cyclone), with 40 earlier and 14 later wins. Main-game
+thread CPU rises 12.2%. All 14 slower games reproduce; 13 recover without a
+budget at both shipped depth and d8. EDF1060398 remains T6 versus old T5 in
+both unlimited configurations and both holding contexts. Its extra T4 ramp
+line spends Cloud and Drake before a combo turn. Independent AA/EDF holding
+improves both means, while the current policy preserves profitable untappers.
+Reports §§75–76 retain the complete scope and persistent quality failure.
+
 Offline i74 prototypes physical activation fees and life-prefix refinement,
 with complete strict/both-SAFE positive witnesses. All 4,838 unit cases pass;
 the 168-game live-path control retains exact play, outcomes and work. Funded
 ordinary witnesses use one flow; repaired fixture witnesses use three or four.
 The prototype has no live caller or solver registration, returns Unmodeled on
-incomplete exhaustion and awaits review of extra resource-choice work. Thus
+incomplete exhaustion and was reviewed with the user: payment alternatives are ordinary payment
+solving, distinct from adding strategic game-search lines. Thus
 the demonstrated live life-budget gap remains open. Report §72 / `life491.json`.
 
 Current i73 PGO passes exact compiler parity for all 48 jobs / 168 games.
@@ -19,8 +30,7 @@ The refreshed census475 completes 140 jobs / 1,126 games over 66 decks, with
 every per-deck and aggregate oracle class count unchanged from census387.
 Thus the recent mechanic fixtures and CPU fixes do not claim additional
 recovery on that full-game sample. Heavy AA/EDF/Galadriel remain separate.
-Fresh whole476 is running on 69 decks × 1,000 games × two arms, plus separate
-AA/EDF holding jobs; no whole-population result is available yet. Report §69,
+Whole476 is now complete, including separate AA/EDF holding jobs (above). Report §69,
 `pgo477.json` and `conv475.json` retain completed checks and exact scope.
 
 Validated i73 tightens the existing capacity bound for fixed land-bonus arrivals:
@@ -29,8 +39,8 @@ pass, all 168 comparison games retain outcomes/digests, and seven native jobs
 use less charged work. Selected Hydras 1020858 CPU drops 16.744→5.630 seconds
 with an unchanged off control. Every selected prefilter refusal and cache answer
 is recomputed with zero mismatches. Report §68 / `land472.json` retain the proof
-fixtures, all work changes and measurement scope. Fresh held-out quality and
-whole-deck CPU are still required; this does not close mechanic coverage.
+fixtures, all work changes and measurement scope. Fresh held-out quality and CPU are measured above; neither requirement is
+satisfied, and mechanic coverage remains incomplete.
 
 
 The validated i72 optimization reuses compiled one-step enabler effects without

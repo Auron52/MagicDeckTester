@@ -1,0 +1,162 @@
+{
+  "jobs": [
+    {
+      "name": "diag505-normal-MazesEnd-off",
+      "deck": "decks/Maze's End/Maze's End.cod",
+      "profile": "decks/Maze's End/Maze's End.profile.json",
+      "games": 1,
+      "seed": 1060555,
+      "game_index": 1060555,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_NATIVE_TAIL": false
+      }
+    },
+    {
+      "name": "diag505-normal-MazesEnd-augnative",
+      "deck": "decks/Maze's End/Maze's End.cod",
+      "profile": "decks/Maze's End/Maze's End.profile.json",
+      "games": 1,
+      "seed": 1060555,
+      "game_index": 1060555,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false
+      }
+    },
+    {
+      "name": "diag505-budget0-MazesEnd-off",
+      "deck": "decks/Maze's End/Maze's End.cod",
+      "profile": "decks/Maze's End/Maze's End.profile.json",
+      "games": 1,
+      "seed": 1060555,
+      "game_index": 1060555,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_NATIVE_TAIL": false
+      },
+      "budget_ms": 0
+    },
+    {
+      "name": "diag505-budget0-MazesEnd-augnative",
+      "deck": "decks/Maze's End/Maze's End.cod",
+      "profile": "decks/Maze's End/Maze's End.profile.json",
+      "games": 1,
+      "seed": 1060555,
+      "game_index": 1060555,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false
+      },
+      "budget_ms": 0
+    },
+    {
+      "name": "diag505-deep8-MazesEnd-off",
+      "deck": "decks/Maze's End/Maze's End.cod",
+      "profile": "decks/Maze's End/Maze's End.profile.json",
+      "games": 1,
+      "seed": 1060555,
+      "game_index": 1060555,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_NATIVE_TAIL": false
+      },
+      "budget_ms": 0,
+      "depth": 8,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "diag505-deep8-MazesEnd-augnative",
+      "deck": "decks/Maze's End/Maze's End.cod",
+      "profile": "decks/Maze's End/Maze's End.profile.json",
+      "games": 1,
+      "seed": 1060555,
+      "game_index": 1060555,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false
+      },
+      "budget_ms": 0,
+      "depth": 8,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "diag505-deep8-EldraziDisplacerFlicker-off-1060398",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 1,
+      "seed": 1060398,
+      "game_index": 1060398,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_NATIVE_TAIL": false
+      },
+      "budget_ms": 0,
+      "depth": 8,
+      "ignore_play_profile": true
+    },
+    {
+      "name": "diag505-deep8-EldraziDisplacerFlicker-augnative-1060398",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 1,
+      "seed": 1060398,
+      "game_index": 1060398,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false
+      },
+      "budget_ms": 0,
+      "depth": 8,
+      "ignore_play_profile": true
+    }
+  ]
+}

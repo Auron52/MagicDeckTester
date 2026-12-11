@@ -1,5 +1,5 @@
 {
-  "status": "RUNNING",
+  "status": "COMPLETE",
   "source": "6c764892514525010479225539dd647c151df87c",
   "source_tree": "5ffacb55b2185403441259f1170ec94eb0938c96",
   "fresh_seed_and_game_index": 1060000,
@@ -713,5 +713,14 @@
   "census": "conv475 OWNexit0 engine exit0 all140/1126 complete, exact prior387 classes",
   "workers": 16,
   "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i73-pgo",
-  "started_utc": "2026-12-11T20:07:56.268918+00:00"
+  "started_utc": "2026-12-11T20:07:56.268918+00:00",
+  "engine_exit": 0,
+  "finished_utc": "2026-12-11T21:50:45.898688+00:00",
+  "all_jobs_complete": true,
+  "jobs": 142,
+  "games": 142000,
+  "engine_owner": 2592,
+  "engine_own_exit": 0,
+  "analysis_owner": 95217,
+  "analysis_own_exit": 0
 }

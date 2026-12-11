@@ -1,0 +1,3360 @@
+{
+  "scope": {
+    "status": "COMPLETE",
+    "source": "6c764892514525010479225539dd647c151df87c",
+    "source_tree": "5ffacb55b2185403441259f1170ec94eb0938c96",
+    "fresh_seed_and_game_index": 1060000,
+    "games_per_deck_per_arm": 1000,
+    "main_decks": 69,
+    "main_jobs": 138,
+    "main_games": 138000,
+    "total_jobs": 142,
+    "total_games": 142000,
+    "auxiliary": "Full four-arm independent holding comparisons for AA and EDF only, 4000 supplemental games. Main69 holding flags explicitly off.",
+    "settings": "Normal shipped profiles, no depth or search-budget overrides; same current canonical engine in both payment arms.",
+    "threads_planned": 16,
+    "current_affinity": 32,
+    "thread_exception": "Earlier whole69 at 32 hit the 40GB RSS guard; 16 succeeded. Preserve normal cache settings and use that measured memory exception, unlike smaller 32-worker parity/census jobs.",
+    "required_before_launch": "PGO473 own exit0/source stamp/SHA, parity48jobs168games physical+work exact Release, then current census475; do not claim any stage has run from these files.",
+    "known_failures": "Earlier quality failures, EDF profitable-Drake later game and incomplete coverage remain counted; a new block does not erase them.",
+    "artifacts": [
+      {
+        "deck": {
+          "path": "decks/1 Drop Burn/1 Drop Burn.cod",
+          "sha256": "1a17414402f8a6b0cbf73f3daa6b02ba77e99d5c52efc75a67a821dcc2bd5f70"
+        },
+        "profile": {
+          "path": "decks/1 Drop Burn/1 Drop Burn.profile.json",
+          "sha256": "b2d70bda37c56d4e223817a185cc1b299a7e2e2410053a32688f4b2eacb0202d"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+          "sha256": "1cde952eaddbd627331098609e1a5839878a72acb0baff0547534b5a627d4644"
+        },
+        "profile": {
+          "path": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+          "sha256": "da170d638d59841f228dfdb0824abb307c39756469a73bdb756c915367def1e9"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Angels/Angels.cod",
+          "sha256": "7e5d40bf940c4923f9cbd41b2e1196159cc551f7556eb3e4da61f345128ed668"
+        },
+        "profile": {
+          "path": "decks/Angels/Angels.profile.json",
+          "sha256": "ae7166c63422bd7d65236451a4b9f54b932e6eb791a3aa0c9c215a868c6ee54c"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Anti-Lifegain/Anti-Lifegain.cod",
+          "sha256": "6ce39378aa859aca02afebb6a2bb6668a631d83693cfee42694c7fdd6568392b"
+        },
+        "profile": {
+          "path": "decks/Anti-Lifegain/Anti-Lifegain.profile.json",
+          "sha256": "0a6100fab645d1f563f0409dafe4bbf2086f245fc78ae70e864386094a7dbf1d"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Auras/Auras.cod",
+          "sha256": "4fc58b4189286208ddfd61cccbbd0ab6038645c3777b05530a51a4b049f20c24"
+        },
+        "profile": {
+          "path": "decks/Auras/Auras.profile.json",
+          "sha256": "70a40c8602a0bc83b79656629c9ecd4546b5b40a3b5ca75f439547f7e9bb3698"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Beasts/Beasts.cod",
+          "sha256": "59bda8c4f399e83243719dde192dc8d70d6ad4b2e56b6d271fe3af6b7a4d74d2"
+        },
+        "profile": {
+          "path": "decks/Beasts/Beasts.profile.json",
+          "sha256": "4b046f142c4790d2bbb80903505bd94486187e39300e6a333bec32e72344f295"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Black Drain/Black Drain.cod",
+          "sha256": "078b6f26c145687bfec7e278b3b472be842b9307bb1985d0ecaa98ad9389085f"
+        },
+        "profile": {
+          "path": "decks/Black Drain/Black Drain.profile.json",
+          "sha256": "c289af9d03f861896cae02d7e57c9b8eef084669d2331aad19bd2f48e72e9a9e"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Blood Sun/Blood Sun.cod",
+          "sha256": "56b114398975754f01724f836013e9c19f0247eacf6bfaa3a13842b9bf7f485e"
+        },
+        "profile": {
+          "path": "decks/Blood Sun/Blood Sun.profile.json",
+          "sha256": "daae2760d7bd1a097f5dcd16f0dabba739e432f5c0ce2b64303227494cce51b2"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Boars/Boars.cod",
+          "sha256": "6e7938d38a4b2089ab4bbe0e77937c397a992fd1e28120871f5505eb441acfb6"
+        },
+        "profile": {
+          "path": "decks/Boars/Boars.profile.json",
+          "sha256": "7f4e0b6428b19670d3813b173b2895d39016fb7e41a4e9c3b2ec39e6b23fd011"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Breaching Dragonstorm/Breaching Dragonstorm.cod",
+          "sha256": "f1133e02249b32a3ef6eeb1c604fb3d91cf92425022090d60f04e6549e2c4797"
+        },
+        "profile": {
+          "path": "decks/Breaching Dragonstorm/Breaching Dragonstorm.profile.json",
+          "sha256": "0c8de523cf160aca8ab012a0707ace69704bf9a55c8d5c46480c7b8639417f01"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Bruna/Bruna.cod",
+          "sha256": "cac8747928292d7c5dc6e23bd75be0421aa37c714a4e31fc935deb97c92dd1f9"
+        },
+        "profile": {
+          "path": "decks/Bruna/Bruna.profile.json",
+          "sha256": "e69f3271d0decc11f9b04085346ca6296e12fdeb0c617953745dfb88762a42b7"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Burn/Burn.txt",
+          "sha256": "558751d2c6ab731578110967682110b96428f01273921a08e56d605f89a1ed4b"
+        },
+        "profile": {
+          "path": "decks/Burn/Burn.profile.json",
+          "sha256": "b8838ba53bbec1b59d5e53dcbc8d4ceeba55379e57dfca56417f7db12fe782d9"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Clerics/Clerics.cod",
+          "sha256": "b04e8a2b67dff46f4f983abc946835c91b15cdf0b23268075a2dc547f2bfc462"
+        },
+        "profile": {
+          "path": "decks/Clerics/Clerics.profile.json",
+          "sha256": "a6d08bf098bf267ddb90487c5fa7fad4631771df736cbb8cf5935d8ffe4077cb"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Colossus Hammer/Colossus Hammer.cod",
+          "sha256": "0cafe03c0935623dabf0004686e49911fa5af10489d77bbb6911145e996d365a"
+        },
+        "profile": {
+          "path": "decks/Colossus Hammer/Colossus Hammer.profile.json",
+          "sha256": "6269812b55ad2cb0ba22abde4d163b6da8db953bb5a6d8127921dea924cfbe17"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Creature Burn/Creature Burn.cod",
+          "sha256": "55de157b8b10eb1b22c37e0d641c669d8e6211708f3cfbb0c839ae9e25636298"
+        },
+        "profile": {
+          "path": "decks/Creature Burn/Creature Burn.profile.json",
+          "sha256": "76da9f654a14516792b13681e3f6ac185e7b4d16e4ab91d7714ed4abf893421a"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Creature Giving/Creature Giving.cod",
+          "sha256": "8408efb7318bed99fbccc06fdcfa75f95fd24777348f8410c36aa50b429b903b"
+        },
+        "profile": {
+          "path": "decks/Creature Giving/Creature Giving.profile.json",
+          "sha256": "452efee5b48a0cacf943880e0761fb9a2232133ff0aaf6369c074c14f053da6a"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Critter Lifegain/Critter Lifegain.cod",
+          "sha256": "69259459d8c82cf1db1e7dea9b147a37c32ee9588334d959ec8ed48da0e683fb"
+        },
+        "profile": {
+          "path": "decks/Critter Lifegain/Critter Lifegain.profile.json",
+          "sha256": "b30c4773b63aaa7e24432694662add707b8d1e3a16e6a9efe002d8ed43e93095"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Dragons/Dragons.cod",
+          "sha256": "ea930388b332e9fe96c79d098f0849e477a0cf11d2a2abf5dbe8880d3d35e68e"
+        },
+        "profile": {
+          "path": "decks/Dragons/Dragons.profile.json",
+          "sha256": "5cac5041117af2125d19c4534ab62743be076cc59483ba39a444935bb7a897ee"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Dragonstorm/Dragonstorm.cod",
+          "sha256": "04f24e598ac8bcde46dcd79e28ca737c5afafe03ec3b65da323b6e5d7e32e225"
+        },
+        "profile": {
+          "path": "decks/Dragonstorm/Dragonstorm.profile.json",
+          "sha256": "ba86790c954d2ed133d0f92142b381a41b49ab2d8e96b5059aa63c25af037f0f"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+          "sha256": "7d630e251899e8cc4a5655217b49708b3dd73f7a5807020d53645635e691ca98"
+        },
+        "profile": {
+          "path": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+          "sha256": "b697a9fff756d9773c6f59eb5b6ac6e724d51c200b5e74d3f6c8bea7b677b6e9"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Elves/Elves.cod",
+          "sha256": "57e51dfb688ada3a5aa9aae5d11e35f5751b2fd03da7b337e1bc10da5300f7da"
+        },
+        "profile": {
+          "path": "decks/Elves/Elves.profile.json",
+          "sha256": "0dc27941ab755789a6b7fb7738bc649ebf9f8b05a4fac662c988608c5089cb6f"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Five Colour/Five Colour.cod",
+          "sha256": "c183f1d9acc9d2445d2750458fa7d7b8c774a6df801f48a0ec3a25fddef41eaa"
+        },
+        "profile": {
+          "path": "decks/Five Colour/Five Colour.profile.json",
+          "sha256": "95dbf37a0166a06c988e0976d2a8303f965b28c2cd0c60c7191441d1211e8dae"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Fluctuator/Fluctuator.cod",
+          "sha256": "7b7ad8a671f35d131c041291f8c3b78616c3aa7b244f28d7f0634c95a48f88c0"
+        },
+        "profile": {
+          "path": "decks/Fluctuator/Fluctuator.profile.json",
+          "sha256": "54e800944e630c6d348dbf3216d93700c2fda91366b38c13512fd4d5353fb208"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Fungus/Fungus.cod",
+          "sha256": "2d6dcdb29cf39d193285404d6c74b54d69b1a70a610a3a0b6a4e80b58f31d3b1"
+        },
+        "profile": {
+          "path": "decks/Fungus/Fungus.profile.json",
+          "sha256": "3e49e58a0cc8284c073df2c1ccb172b18e106fd98803fa3512e757a3a025df20"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Galadriel/Galadriel.cod",
+          "sha256": "f3e99b05df807e4c32293ed1f6f56202b4153054c95e82a0477f0048a31eeef2"
+        },
+        "profile": {
+          "path": "decks/Galadriel/Galadriel.profile.json",
+          "sha256": "e94bc691dd8e64403a30f79184ec73a0bd3e26a0658930ac55c9e9786e5e5268"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Giants/Giants.cod",
+          "sha256": "807fc5a55ee817bfbb185489abef69e648a9748f39575481b80b428633679e2c"
+        },
+        "profile": {
+          "path": "decks/Giants/Giants.profile.json",
+          "sha256": "d30e88a4a3f5eac5446d9169f543470acd851d96aeb921f097a2bed0fe866f8e"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Goblins/Goblins.cod",
+          "sha256": "a01a4a57834342af2a10c7ee9cfbcfaec0dfc791729d832a44ed255c4f757ed6"
+        },
+        "profile": {
+          "path": "decks/Goblins/Goblins.profile.json",
+          "sha256": "e331dc42b00712bd7177661fa00b1efbcb355a31ac00913ffc81701463ead244"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Gods/Gods.cod",
+          "sha256": "dfed9e5e10c909492dd92da803d6bb1c65a72113e89fbafcd1073b8ac2bc6a6b"
+        },
+        "profile": {
+          "path": "decks/Gods/Gods.profile.json",
+          "sha256": "e5fe9f6caad8c5597759d81bd197692192faf73eae35df2a27cf28ba5bdf3bbd"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Hinata/Hinata.cod",
+          "sha256": "80a9d113fb2ec8bcc7ada6758cc0fa292b0142f0d78565f60527d0874e04edfe"
+        },
+        "profile": {
+          "path": "decks/Hinata/Hinata.profile.json",
+          "sha256": "a8079b0191cd4681ef8da4bb056256dc899b7d220519119081b299fc7c43ba08"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Hydras/Hydras.cod",
+          "sha256": "927720568fc951a3a5d1b88e2110145fe256b12fda3358019b51189807cde566"
+        },
+        "profile": {
+          "path": "decks/Hydras/Hydras.profile.json",
+          "sha256": "674449635bbbd026d4ae51744eb35f39cd0715807ff74e8922fc4be43929bd68"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+          "sha256": "ec9591a1b23bfc83b5bd9f190606cc6b7b82a6468521d4595302edbbd020ae1a"
+        },
+        "profile": {
+          "path": "decks/Jumbo Cactuar/Jumbo Cactuar.profile.json",
+          "sha256": "59e58059a32c7bc21647b597e6bba041550b37d3ed02d577abc01204f4237ee0"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Kithkin/Kithkin.cod",
+          "sha256": "83fcdc7512a0517ae93cffcc60fa5fb148b4611bd98095a8383f926a858d2bec"
+        },
+        "profile": {
+          "path": "decks/Kithkin/Kithkin.profile.json",
+          "sha256": "5a6526fe69b64a85717efc0200d8c666f94753988d38897383290cbfd163a7d8"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Kitty Equipment/Kitty Equipment.cod",
+          "sha256": "f963b1b66789f7dc60b1eb6020ea38a003bd4d36534ed7b29b6953f70ee55a6d"
+        },
+        "profile": {
+          "path": "decks/Kitty Equipment/Kitty Equipment.profile.json",
+          "sha256": "dfaeba7baa77ca033ea3fd537b771e63395dd3470d0b639a2d5577b872b3e436"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Knights/Knights.cod",
+          "sha256": "f879cec8445f8a285bb365f998983d8c4f4d2d7f646ad3527eda443d2ffe6be2"
+        },
+        "profile": {
+          "path": "decks/Knights/Knights.profile.json",
+          "sha256": "12918aaf2bc4c4277804ad9f3df463cf1aa4294fa1eb5a083b0c8bf2004c00ba"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Landfall Elementals/Landfall Elementals.cod",
+          "sha256": "6186bcdc5ba2d3117e98cf005d970ae62b8751c90cbbc54dcbcbf4da6c38316d"
+        },
+        "profile": {
+          "path": "decks/Landfall Elementals/Landfall Elementals.profile.json",
+          "sha256": "6ccc827ff752a86cba04574aca69acb697249b552f52757ca6f7b0a69c82db5c"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Landfall/Landfall.cod",
+          "sha256": "69e7e8fb6c3b3475ba648ff4697fde99ee419ca6195445fadd8418b5a02cf89e"
+        },
+        "profile": {
+          "path": "decks/Landfall/Landfall.profile.json",
+          "sha256": "0db96b92c080dcb7d57694f2b61deaced5f2a874ab83f3d24e32dd0461c0c686"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Lifegain Heliod Combo/Lifegain Heliod Combo.cod",
+          "sha256": "cecd99a05bd842fe4aa403e139f841fd03e1ea777a8e3254ad2f3f8f8111f4c4"
+        },
+        "profile": {
+          "path": "decks/Lifegain Heliod Combo/Lifegain Heliod Combo.profile.json",
+          "sha256": "a79687e266e5b9cdf0fa7a6a698708aef04bb4a6f97a11b641a2e4b699ccd67e"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Martyr Lifegain/Martyr Lifegain.cod",
+          "sha256": "b00b69194ff8b357431ede4a2513379dddbe42f1bdde8d0cfdeadcf75598616c"
+        },
+        "profile": {
+          "path": "decks/Martyr Lifegain/Martyr Lifegain.profile.json",
+          "sha256": "c128142b19562d6d48e5aaa16ee69c9738cbf22f3fc975225afb8cb7b8cfc6e5"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Maze's End/Maze's End.cod",
+          "sha256": "e0fc6e919b8cf9dcf6fee620df87b34141ef41c1f3cd8e773721312d176a92cd"
+        },
+        "profile": {
+          "path": "decks/Maze's End/Maze's End.profile.json",
+          "sha256": "3db052d1d6dc98832d1755d936b3495c51a2d28b8629f67f059c988e4180a79d"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Melira Pod/Melira Pod.cod",
+          "sha256": "f4f0e8a627fc985e093acb1f4a25b32766e9fd5a8a9b07d9b1d8c4d1e06b273e"
+        },
+        "profile": {
+          "path": "decks/Melira Pod/Melira Pod.profile.json",
+          "sha256": "5799835118956b34bff89ff9cae9f7e6e6150cef9cf817e54a2186650bb81407"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Merfolk Turns/Merfolk Turns.cod",
+          "sha256": "23d4e7000ce1f39177959938628da0dd12155740f1befed8b79e071c859d79ff"
+        },
+        "profile": {
+          "path": "decks/Merfolk Turns/Merfolk Turns.profile.json",
+          "sha256": "e8c830e1319b57e0eaec66d100f640322b5c0ce6deeae736c7ccbf116a87d3a0"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Merfolk/Merfolk.cod",
+          "sha256": "899a0a448cb795f1aafbf26539c0c21fd505df5ac620e863cdca56ad9ed5cdf7"
+        },
+        "profile": {
+          "path": "decks/Merfolk/Merfolk.profile.json",
+          "sha256": "1462d34b5fbe8c12fb8d8a559eaf491f9b627c8760e6f58e3dbc8bd9b3ab6132"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Midrange Burn/Midrange Burn.cod",
+          "sha256": "e3eba5a3bc2117e6c4d03cce2f4dfc0b20e623d0c15825d394e3d23353c65fc1"
+        },
+        "profile": {
+          "path": "decks/Midrange Burn/Midrange Burn.profile.json",
+          "sha256": "a661a726d3ed589fedc76fa6cf998120f3c5b6c3e5fa0730dc35286a048eff28"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Mill/Mill.cod",
+          "sha256": "3ffcd9a7ec2f61d9dd3bed779120c00e87209b0e5385f326a48818e3aee6c8d5"
+        },
+        "profile": {
+          "path": "decks/Mill/Mill.profile.json",
+          "sha256": "c488f7327e8c6106b0b2fcb02d7dcbfde2bd0bfeabb1710adb872462b6230af5"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Minotaur/Minotaur.cod",
+          "sha256": "9b7ddbf9b9ef18fcdc9e847d7ccfb5fb04799bf6fb281deb6af71a4a5455c7ae"
+        },
+        "profile": {
+          "path": "decks/Minotaur/Minotaur.profile.json",
+          "sha256": "fba1d96f4ed84f7511853297209c0ddcef686b7075460f97ac56f43de25f527f"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+          "sha256": "6fc5d163411985a27996028e691ec5cf015aafcdbdcaac8f5cd2c4bb67839a68"
+        },
+        "profile": {
+          "path": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+          "sha256": "1d9f2d309618878934423143a9104ebdcf457572e576c98e1feab152e359c084"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Modern RW Burn/Modern RW Burn.cod",
+          "sha256": "ac30d4978e6050abd95360ba05157e02414cac02c57422b0742eb95318478f84"
+        },
+        "profile": {
+          "path": "decks/Modern RW Burn/Modern RW Burn.profile.json",
+          "sha256": "806d042bdb4dfb3655fe8a6b21c48b79ee207f691e04a6408d2806c364c9dc77"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Morph/Morph.cod",
+          "sha256": "b325c724126d271097904e21d9e1f7c1746f79f62d3a6aa597f0aab235a245c7"
+        },
+        "profile": {
+          "path": "decks/Morph/Morph.profile.json",
+          "sha256": "4a6bbae261264d9804d766d67b46841b5a0ee5c5882a2c51a070577fdc4207a1"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+          "sha256": "113e81009af06822bc98da4b7e700e07049f0c1b8d689add701010243463da1d"
+        },
+        "profile": {
+          "path": "decks/NivMizzetCombo/NivMizzetCombo.profile.json",
+          "sha256": "b933cfe0f3d59cc9d2ba47969e2dba2b766a9d28928b20babced5afd9948cfdd"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Pirates/Pirates.cod",
+          "sha256": "adeff593e571dfc277f9b89d1fac9f9380ab1ba2a66110b8b4a2109d076b0cca"
+        },
+        "profile": {
+          "path": "decks/Pirates/Pirates.profile.json",
+          "sha256": "13f1f15912372b77cb4d90839ea067befbb3e59f0e96ad361d7c21b224445dc3"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Prevent Damage/Prevent Damage.cod",
+          "sha256": "482ff7f1f1a501e4e94ddfbaaa488afab35ebfe82a9be5391c4fea22190213af"
+        },
+        "profile": {
+          "path": "decks/Prevent Damage/Prevent Damage.profile.json",
+          "sha256": "73261f5ce05123419090e055851a45f627a6832c85baa8de2de173b09d3c5838"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Red Elementals/Red Elementals.cod",
+          "sha256": "f48c86caf2db1ffa7e25c3e4203c0c8feb9896b81051a7fc4057b030124f1ff1"
+        },
+        "profile": {
+          "path": "decks/Red Elementals/Red Elementals.profile.json",
+          "sha256": "71c298ddda18dea0b5f3eaa232fb25bc38890208e27313b8f072fcbf76588e44"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Sea Creatures/Sea Creatures.cod",
+          "sha256": "a4ec450247a6f38363f96b8ff47dcbf83fff54f1331ba50f491efc0c88008903"
+        },
+        "profile": {
+          "path": "decks/Sea Creatures/Sea Creatures.profile.json",
+          "sha256": "e6cd74e8a447c7fdc09ac62b92dca0768f78f56c507ba2668841f1375dbc68cb"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+          "sha256": "317c7a65da672a82b30055459f2ff618d9c4c568df81ab419efaef4045c21f20"
+        },
+        "profile": {
+          "path": "decks/Selesnya Lifegain/Selesnya Lifegain.profile.json",
+          "sha256": "a37e310b90335630139850053af0afadfd9b203f4a202d65aae8e24bc77f6ab3"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Shadowborn Apostle/Shadowborn Apostle.cod",
+          "sha256": "a3e033bd41777f752c2ef2bb9bef78904f9a26352581d3afb184a41837294c2d"
+        },
+        "profile": {
+          "path": "decks/Shadowborn Apostle/Shadowborn Apostle.profile.json",
+          "sha256": "8c0046b9451f0543b253eb1b52110fc6fa57f4fa1f888f8bcb43089dac7202f5"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Slivers/Slivers.txt",
+          "sha256": "ed8524bf8cb237a1d4fe70a390f6b3f531c3ff8603c856cc8fee056503682e43"
+        },
+        "profile": {
+          "path": "decks/Slivers/Slivers.profile.json",
+          "sha256": "8949b8f28c491913bc4fa31c1bd4bf35134e8ac13e16eee6c15e572dc8358bfd"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Snow/Snow.cod",
+          "sha256": "f74421fb9dea92642dc0ba9c801295fc00e6bb505306e684edf8bd4f4e582011"
+        },
+        "profile": {
+          "path": "decks/Snow/Snow.profile.json",
+          "sha256": "739c93857358e7b4c059bf28d3e138f560ad90d98d2b436d7c13e63dd0f6ecde"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Soldiers/Soldiers.cod",
+          "sha256": "45f7788d2613bb09c9610effe5ba6972764f143cbda85661f7fe59bcea4acada"
+        },
+        "profile": {
+          "path": "decks/Soldiers/Soldiers.profile.json",
+          "sha256": "effdd3337c788c1c4c48c96a1bb2ad1c81d4ed1ab5e6c19a1952966f558a3369"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Spirits/Spirits.cod",
+          "sha256": "a3aee5d455b1b4b0e5c3cc9a160989ef8e1a1f738baa1abc1b754a8c8930e0bf"
+        },
+        "profile": {
+          "path": "decks/Spirits/Spirits.profile.json",
+          "sha256": "93131e6cb553be6b97a6d9a117903522eb6325812f439429f13973fb9fc3713a"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Stompy Surprise/Stompy Surprise.cod",
+          "sha256": "96ff573826cae3c7487b33217387aaa71819cee75f61a3aa794cd60beffdea6f"
+        },
+        "profile": {
+          "path": "decks/Stompy Surprise/Stompy Surprise.profile.json",
+          "sha256": "b6b404de6c040a499fa6736aaa0834773008966aafc2c1527d40c39920a7f7a8"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Storage Lands/Storage Lands.cod",
+          "sha256": "e6ac648b4f7a109c734e303013f2df9cb469626cfcab86717b2e0581899074ee"
+        },
+        "profile": {
+          "path": "decks/Storage Lands/Storage Lands.profile.json",
+          "sha256": "c95f8ae8d0625782aeb04016e4bdc6df45a6fd5897da357884d16695464e2e26"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Stuffy Doll/Stuffy Doll.cod",
+          "sha256": "f8d3869a33814ce0c7677a2335bf1b877476dd81bbf8690fe7df071fea28a48d"
+        },
+        "profile": {
+          "path": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+          "sha256": "7c6ba907f18ebc2df60c43279a45c56abdd2f613ce03a57b0da57a423bfde03d"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Treasure Hunt/Treasure Hunt.txt",
+          "sha256": "f01d4197e54241f659e00c65515b9649b940cd9947717681d4a75c9db7093727"
+        },
+        "profile": {
+          "path": "decks/Treasure Hunt/Treasure Hunt.profile.json",
+          "sha256": "8b31b1697e77506651057a0c83ee35c4c123bb702b9b39cc01ac04c185aa4cda"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Treefolk/Treefolk.cod",
+          "sha256": "09f3b04ad101b7c88686cbfafbb0e411a2034f56e1988d11e9795490ff3b89af"
+        },
+        "profile": {
+          "path": "decks/Treefolk/Treefolk.profile.json",
+          "sha256": "98cf5644f2a9292d6009b49d7b201f5e8fcb041f67b67ca97e0e50a7f5788fc7"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+          "sha256": "42cf2378bb2ccdf0ba955332ec000e54ee368c912964fb5f4185f9df1ae15e33"
+        },
+        "profile": {
+          "path": "decks/Unpredictable Cyclone/Unpredictable Cyclone.profile.json",
+          "sha256": "4c037b2bd5045f039308a051793f76731ce2fb20a7f55b1a7b1f95edc043681a"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Vampires/Vampires.cod",
+          "sha256": "5ac0163e9d8f6ddbf8c3059d2edb41a0c945769bf5fa427e30a850775f26a6d4"
+        },
+        "profile": {
+          "path": "decks/Vampires/Vampires.profile.json",
+          "sha256": "eaf67328180cf3b5f2d2605aabd98583090335602ccfe6af30c0b19274154b87"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/White Knights/White Knights.cod",
+          "sha256": "d18763f1afc6b657a3fc4254cf1403a00fbec606b4b3260294f1f1022c6627de"
+        },
+        "profile": {
+          "path": "decks/White Knights/White Knights.profile.json",
+          "sha256": "20a2a4349fbc90ed93bab7b74168dceafbd5fb5dceef07801138c197a05f0417"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Worldfire/Worldfire.cod",
+          "sha256": "9efda90d0279159fc083ae886c4111026d080838ed85baa2c23397b34fed4567"
+        },
+        "profile": {
+          "path": "decks/Worldfire/Worldfire.profile.json",
+          "sha256": "cc79b3986d66874432e4bfe9b4847c5a0eca862980576e1214baff86a3654476"
+        }
+      },
+      {
+        "deck": {
+          "path": "decks/Zombies/Zombies.cod",
+          "sha256": "6b203b6e01fee5d033a320c6cc5665ac463a6d99fd0a779f69faf61869887dd8"
+        },
+        "profile": {
+          "path": "decks/Zombies/Zombies.profile.json",
+          "sha256": "51ad1a9369f8f66f26dc1af0b900d35022fe7230fc0dd0477eb84baf1674f2fb"
+        }
+      }
+    ],
+    "binary_sha256": "be2c81c605f7b12b92bad259aed2d9053c8c9982496e8256423b67d21d1da939",
+    "compiler_parity": "parity477 OWNexit0 all48/168 exact",
+    "census": "conv475 OWNexit0 engine exit0 all140/1126 complete, exact prior387 classes",
+    "workers": 16,
+    "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i73-pgo",
+    "started_utc": "2026-12-11T20:07:56.268918+00:00",
+    "engine_exit": 0,
+    "finished_utc": "2026-12-11T21:50:45.898688+00:00",
+    "all_jobs_complete": true,
+    "jobs": 142,
+    "games": 142000,
+    "engine_owner": 2592,
+    "engine_own_exit": 0,
+    "analysis_owner": 95217,
+    "analysis_own_exit": 0
+  },
+  "summary": {
+    "decks": 69,
+    "paired_games": 69000,
+    "deck_means_better": 8,
+    "deck_means_equal": 56,
+    "deck_means_worse": 5,
+    "counts": {
+      "earlier": 40,
+      "recovered": 0,
+      "later": 14,
+      "lost": 0,
+      "changed_play": 549
+    },
+    "old_cpu_s": 44664.042760469,
+    "new_cpu_s": 50118.17441478,
+    "cpu_ratio": 1.122114598617085
+  },
+  "by_deck": {
+    "decks/1 Drop Burn/1 Drop Burn.cod": {
+      "old_job": "1DropBurn-off",
+      "new_job": "1DropBurn-augnative",
+      "games": 1000,
+      "old_mean": 3.623,
+      "new_mean": 3.623,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 49.612462033,
+      "new_cpu_s": 53.619175797,
+      "cpu_ratio": 1.0807602283743731,
+      "old_units": 3371352,
+      "new_units": 3371352,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Accomplished Alchemist/Accomplished Alchemist.cod": {
+      "old_job": "AccomplishedAlchemist-off",
+      "new_job": "AccomplishedAlchemist-augnative",
+      "games": 1000,
+      "old_mean": 4.841,
+      "new_mean": 4.84,
+      "turn_delta_sum": -1,
+      "old_cpu_s": 686.679700133,
+      "new_cpu_s": 989.704734716,
+      "cpu_ratio": 1.441290218022039,
+      "old_units": 18317400,
+      "new_units": 18676115,
+      "counts": {
+        "earlier": 6,
+        "recovered": 0,
+        "later": 5,
+        "lost": 0,
+        "changed_play": 159
+      },
+      "changes": [
+        {
+          "gi": 1060115,
+          "kind": "later",
+          "old_wt": 4,
+          "new_wt": 5,
+          "old_fp": "12658326302925155645",
+          "new_fp": "1192596545839793712"
+        },
+        {
+          "gi": 1060196,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_fp": "15247950400674130201",
+          "new_fp": "4502673666521352970"
+        },
+        {
+          "gi": 1060316,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_fp": "332223149648345434",
+          "new_fp": "3011977936065654892"
+        },
+        {
+          "gi": 1060432,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_fp": "2154228293312155458",
+          "new_fp": "3592606975108100051"
+        },
+        {
+          "gi": 1060471,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_fp": "14989830379983794968",
+          "new_fp": "6089973416969284321"
+        },
+        {
+          "gi": 1060505,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_fp": "3828887921823209177",
+          "new_fp": "252542931072140113"
+        },
+        {
+          "gi": 1060761,
+          "kind": "later",
+          "old_wt": 3,
+          "new_wt": 4,
+          "old_fp": "5763458378267803619",
+          "new_fp": "18332743913380615697"
+        },
+        {
+          "gi": 1060777,
+          "kind": "earlier",
+          "old_wt": 6,
+          "new_wt": 5,
+          "old_fp": "13076415058093593739",
+          "new_fp": "5584004868359699594"
+        },
+        {
+          "gi": 1060924,
+          "kind": "earlier",
+          "old_wt": 7,
+          "new_wt": 6,
+          "old_fp": "5890204125586509072",
+          "new_fp": "9536246848505289802"
+        },
+        {
+          "gi": 1060958,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_fp": "11090244397686572873",
+          "new_fp": "10263586542803857677"
+        },
+        {
+          "gi": 1060994,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_fp": "1970817406146203778",
+          "new_fp": "15878438289314396637"
+        }
+      ]
+    },
+    "decks/Angels/Angels.cod": {
+      "old_job": "Angels-off",
+      "new_job": "Angels-augnative",
+      "games": 1000,
+      "old_mean": 4.623,
+      "new_mean": 4.623,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 29.507609966,
+      "new_cpu_s": 35.250412152,
+      "cpu_ratio": 1.194621055131782,
+      "old_units": 1287079,
+      "new_units": 1287079,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Anti-Lifegain/Anti-Lifegain.cod": {
+      "old_job": "AntiLifegain-off",
+      "new_job": "AntiLifegain-augnative",
+      "games": 1000,
+      "old_mean": 4.201,
+      "new_mean": 4.201,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 72.063418799,
+      "new_cpu_s": 87.048006444,
+      "cpu_ratio": 1.2079361192506721,
+      "old_units": 3706983,
+      "new_units": 3706983,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Auras/Auras.cod": {
+      "old_job": "Auras-off",
+      "new_job": "Auras-augnative",
+      "games": 1000,
+      "old_mean": 4.092,
+      "new_mean": 4.092,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 48.298794316,
+      "new_cpu_s": 54.444994745,
+      "cpu_ratio": 1.127253703038379,
+      "old_units": 2521300,
+      "new_units": 2521300,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Beasts/Beasts.cod": {
+      "old_job": "Beasts-off",
+      "new_job": "Beasts-augnative",
+      "games": 1000,
+      "old_mean": 4.996,
+      "new_mean": 4.995,
+      "turn_delta_sum": -1,
+      "old_cpu_s": 673.982251361,
+      "new_cpu_s": 746.481047388,
+      "cpu_ratio": 1.1075678118831769,
+      "old_units": 22087540,
+      "new_units": 22203664,
+      "counts": {
+        "earlier": 1,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 21
+      },
+      "changes": [
+        {
+          "gi": 1060851,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_fp": "11870350624013145650",
+          "new_fp": "15829808371443746930"
+        }
+      ]
+    },
+    "decks/Black Drain/Black Drain.cod": {
+      "old_job": "BlackDrain-off",
+      "new_job": "BlackDrain-augnative",
+      "games": 1000,
+      "old_mean": 5.429,
+      "new_mean": 5.429,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 62.826131464,
+      "new_cpu_s": 73.732780459,
+      "cpu_ratio": 1.1736005184602145,
+      "old_units": 3280585,
+      "new_units": 3280585,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Blood Sun/Blood Sun.cod": {
+      "old_job": "BloodSun-off",
+      "new_job": "BloodSun-augnative",
+      "games": 1000,
+      "old_mean": 5.27,
+      "new_mean": 5.27,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 14201.301987209,
+      "new_cpu_s": 14619.883827819,
+      "cpu_ratio": 1.0294748918787173,
+      "old_units": 484316731,
+      "new_units": 484367816,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Boars/Boars.cod": {
+      "old_job": "Boars-off",
+      "new_job": "Boars-augnative",
+      "games": 1000,
+      "old_mean": 4.754,
+      "new_mean": 4.754,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 215.074245586,
+      "new_cpu_s": 244.784093681,
+      "cpu_ratio": 1.1381376371403809,
+      "old_units": 9714881,
+      "new_units": 10116702,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 1
+      },
+      "changes": []
+    },
+    "decks/Breaching Dragonstorm/Breaching Dragonstorm.cod": {
+      "old_job": "BreachingDragonstorm-off",
+      "new_job": "BreachingDragonstorm-augnative",
+      "games": 1000,
+      "old_mean": 3.103,
+      "new_mean": 3.103,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 1.706386416,
+      "new_cpu_s": 2.657937727,
+      "cpu_ratio": 1.557641166196438,
+      "old_units": 56797,
+      "new_units": 56797,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Bruna/Bruna.cod": {
+      "old_job": "Bruna-off",
+      "new_job": "Bruna-augnative",
+      "games": 1000,
+      "old_mean": 4.777,
+      "new_mean": 4.776,
+      "turn_delta_sum": -1,
+      "old_cpu_s": 445.516640352,
+      "new_cpu_s": 645.847076488,
+      "cpu_ratio": 1.4496587063004427,
+      "old_units": 15934951,
+      "new_units": 16244474,
+      "counts": {
+        "earlier": 2,
+        "recovered": 0,
+        "later": 1,
+        "lost": 0,
+        "changed_play": 7
+      },
+      "changes": [
+        {
+          "gi": 1060318,
+          "kind": "earlier",
+          "old_wt": 8,
+          "new_wt": 7,
+          "old_fp": "4096534122010587215",
+          "new_fp": "3485476400891424912"
+        },
+        {
+          "gi": 1060512,
+          "kind": "earlier",
+          "old_wt": 7,
+          "new_wt": 6,
+          "old_fp": "5488648335077591603",
+          "new_fp": "5802299059191152392"
+        },
+        {
+          "gi": 1060587,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_fp": "12501598977766615371",
+          "new_fp": "4727561649815964996"
+        }
+      ]
+    },
+    "decks/Burn/Burn.txt": {
+      "old_job": "Burn-off",
+      "new_job": "Burn-augnative",
+      "games": 1000,
+      "old_mean": 4.261,
+      "new_mean": 4.261,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 32.400663087,
+      "new_cpu_s": 37.663511441,
+      "cpu_ratio": 1.1624302669321478,
+      "old_units": 1939311,
+      "new_units": 1939311,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Clerics/Clerics.cod": {
+      "old_job": "Clerics-off",
+      "new_job": "Clerics-augnative",
+      "games": 1000,
+      "old_mean": 5.132,
+      "new_mean": 5.132,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 131.044582906,
+      "new_cpu_s": 137.026278272,
+      "cpu_ratio": 1.0456462620075702,
+      "old_units": 4578133,
+      "new_units": 4578133,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Colossus Hammer/Colossus Hammer.cod": {
+      "old_job": "ColossusHammer-off",
+      "new_job": "ColossusHammer-augnative",
+      "games": 1000,
+      "old_mean": 3.374,
+      "new_mean": 3.374,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 46.113924016,
+      "new_cpu_s": 63.236366441,
+      "cpu_ratio": 1.3713074259102107,
+      "old_units": 2203983,
+      "new_units": 2203983,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Creature Burn/Creature Burn.cod": {
+      "old_job": "CreatureBurn-off",
+      "new_job": "CreatureBurn-augnative",
+      "games": 1000,
+      "old_mean": 4.756,
+      "new_mean": 4.756,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 173.583240792,
+      "new_cpu_s": 179.929501501,
+      "cpu_ratio": 1.0365603308248206,
+      "old_units": 10249995,
+      "new_units": 10249995,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Creature Giving/Creature Giving.cod": {
+      "old_job": "CreatureGiving-off",
+      "new_job": "CreatureGiving-augnative",
+      "games": 1000,
+      "old_mean": 4.614,
+      "new_mean": 4.614,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 372.318826096,
+      "new_cpu_s": 420.178575958,
+      "cpu_ratio": 1.1285450708035367,
+      "old_units": 14007093,
+      "new_units": 14007093,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Critter Lifegain/Critter Lifegain.cod": {
+      "old_job": "CritterLifegain-off",
+      "new_job": "CritterLifegain-augnative",
+      "games": 1000,
+      "old_mean": 4.293,
+      "new_mean": 4.293,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 21.601025987,
+      "new_cpu_s": 24.647020123,
+      "cpu_ratio": 1.1410115490733241,
+      "old_units": 970567,
+      "new_units": 970567,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Dragons/Dragons.cod": {
+      "old_job": "Dragons-off",
+      "new_job": "Dragons-augnative",
+      "games": 1000,
+      "old_mean": 5.501,
+      "new_mean": 5.501,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 46.755731882,
+      "new_cpu_s": 51.901272855,
+      "cpu_ratio": 1.1100515544486842,
+      "old_units": 2132727,
+      "new_units": 2132727,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Dragonstorm/Dragonstorm.cod": {
+      "old_job": "Dragonstorm-off",
+      "new_job": "Dragonstorm-augnative",
+      "games": 1000,
+      "old_mean": 4.299,
+      "new_mean": 4.298,
+      "turn_delta_sum": -1,
+      "old_cpu_s": 73.955973131,
+      "new_cpu_s": 90.62942765,
+      "cpu_ratio": 1.2254510868170974,
+      "old_units": 1386831,
+      "new_units": 1446771,
+      "counts": {
+        "earlier": 1,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 37
+      },
+      "changes": [
+        {
+          "gi": 1060950,
+          "kind": "earlier",
+          "old_wt": 7,
+          "new_wt": 6,
+          "old_fp": "34774264043973774",
+          "new_fp": "4711379708584687760"
+        }
+      ]
+    },
+    "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod": {
+      "old_job": "EldraziDisplacerFlicker-off",
+      "new_job": "EldraziDisplacerFlicker-augnative",
+      "games": 1000,
+      "old_mean": 4.019,
+      "new_mean": 4.018,
+      "turn_delta_sum": -1,
+      "old_cpu_s": 917.759782332,
+      "new_cpu_s": 1268.98541214,
+      "cpu_ratio": 1.3826988680148375,
+      "old_units": 9247110,
+      "new_units": 9608467,
+      "counts": {
+        "earlier": 2,
+        "recovered": 0,
+        "later": 1,
+        "lost": 0,
+        "changed_play": 80
+      },
+      "changes": [
+        {
+          "gi": 1060398,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_fp": "17324403241851688480",
+          "new_fp": "7426268855053004871"
+        },
+        {
+          "gi": 1060774,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_fp": "13722212839930886054",
+          "new_fp": "6788481228164607303"
+        },
+        {
+          "gi": 1060870,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_fp": "2876481878776308176",
+          "new_fp": "13787325402800533582"
+        }
+      ]
+    },
+    "decks/Elves/Elves.cod": {
+      "old_job": "Elves-off",
+      "new_job": "Elves-augnative",
+      "games": 1000,
+      "old_mean": 4.219,
+      "new_mean": 4.194,
+      "turn_delta_sum": -25,
+      "old_cpu_s": 46.861805711,
+      "new_cpu_s": 62.401112386,
+      "cpu_ratio": 1.331598546817252,
+      "old_units": 1669085,
+      "new_units": 1679273,
+      "counts": {
+        "earlier": 25,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 129
+      },
+      "changes": [
+        {
+          "gi": 1060003,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_fp": "2116509159637179596",
+          "new_fp": "13344730748261318407"
+        },
+        {
+          "gi": 1060083,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_fp": "4983901581487214120",
+          "new_fp": "17414303613685051155"
+        },
+        {
+          "gi": 1060093,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_fp": "14662508681220504415",
+          "new_fp": "5171874650935746492"
+        },
+        {
+          "gi": 1060084,
+          "kind": "earlier",
+          "old_wt": 7,
+          "new_wt": 6,
+          "old_fp": "12523840920277428295",
+          "new_fp": "10662451208257012462"
+        },
+        {
+          "gi": 1060075,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_fp": "6349490040683336626",
+          "new_fp": "405426383986286432"
+        },
+        {
+          "gi": 1060231,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_fp": "6829679335910287933",
+          "new_fp": "12770391845839807515"
+        },
+        {
+          "gi": 1060250,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_fp": "15088916363654408627",
+          "new_fp": "16707361238187219929"
+        },
+        {
+          "gi": 1060294,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_fp": "11638653775086004960",
+          "new_fp": "4194542152088320345"
+        },
+        {
+          "gi": 1060375,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_fp": "14768685435867801248",
+          "new_fp": "5591040099967463593"
+        },
+        {
+          "gi": 1060378,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_fp": "3250117526356712221",
+          "new_fp": "15495861072659707708"
+        },
+        {
+          "gi": 1060436,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_fp": "12750214002459945915",
+          "new_fp": "14579423029477746686"
+        },
+        {
+          "gi": 1060526,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_fp": "229976087746471834",
+          "new_fp": "9467063910635108624"
+        },
+        {
+          "gi": 1060538,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_fp": "5199822070823505594",
+          "new_fp": "12884743940968006039"
+        },
+        {
+          "gi": 1060616,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_fp": "5744634903644592144",
+          "new_fp": "8415795542769779614"
+        },
+        {
+          "gi": 1060639,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_fp": "9074003261451047604",
+          "new_fp": "1180893146363614058"
+        },
+        {
+          "gi": 1060675,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_fp": "12413542128809541381",
+          "new_fp": "161204219089489265"
+        },
+        {
+          "gi": 1060680,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_fp": "3415433952785230370",
+          "new_fp": "12405866955918492135"
+        },
+        {
+          "gi": 1060690,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_fp": "17122985331093099516",
+          "new_fp": "6143276870909714753"
+        },
+        {
+          "gi": 1060809,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_fp": "8435055023608429101",
+          "new_fp": "2717798714559571409"
+        },
+        {
+          "gi": 1060859,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_fp": "9559011896956214142",
+          "new_fp": "11291412886999683030"
+        },
+        {
+          "gi": 1060850,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_fp": "12625204820947552427",
+          "new_fp": "15765847443116446149"
+        },
+        {
+          "gi": 1060910,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_fp": "8738322713918769296",
+          "new_fp": "12200311496696999222"
+        },
+        {
+          "gi": 1060943,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_fp": "8554190148588698738",
+          "new_fp": "6791139744287702795"
+        },
+        {
+          "gi": 1060969,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_fp": "11658980654424254196",
+          "new_fp": "5614485943268050695"
+        },
+        {
+          "gi": 1060963,
+          "kind": "earlier",
+          "old_wt": 4,
+          "new_wt": 3,
+          "old_fp": "17005748902243651296",
+          "new_fp": "7693310668755748429"
+        }
+      ]
+    },
+    "decks/Five Colour/Five Colour.cod": {
+      "old_job": "FiveColour-off",
+      "new_job": "FiveColour-augnative",
+      "games": 1000,
+      "old_mean": 4.811,
+      "new_mean": 4.811,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 1124.354158921,
+      "new_cpu_s": 1316.137080623,
+      "cpu_ratio": 1.1705716301045632,
+      "old_units": 27994994,
+      "new_units": 28262164,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 6
+      },
+      "changes": []
+    },
+    "decks/Fluctuator/Fluctuator.cod": {
+      "old_job": "Fluctuator-off",
+      "new_job": "Fluctuator-augnative",
+      "games": 1000,
+      "old_mean": 3.527,
+      "new_mean": 3.527,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 78.653044364,
+      "new_cpu_s": 86.846314846,
+      "cpu_ratio": 1.104169781961423,
+      "old_units": 3797040,
+      "new_units": 3797040,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Fungus/Fungus.cod": {
+      "old_job": "Fungus-off",
+      "new_job": "Fungus-augnative",
+      "games": 1000,
+      "old_mean": 4.505,
+      "new_mean": 4.505,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 137.126946098,
+      "new_cpu_s": 157.704156714,
+      "cpu_ratio": 1.150059570358215,
+      "old_units": 6130014,
+      "new_units": 6140491,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 2
+      },
+      "changes": []
+    },
+    "decks/Galadriel/Galadriel.cod": {
+      "old_job": "Galadriel-off",
+      "new_job": "Galadriel-augnative",
+      "games": 1000,
+      "old_mean": 4.942,
+      "new_mean": 4.942,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 103.961494335,
+      "new_cpu_s": 112.828569905,
+      "cpu_ratio": 1.0852919210782717,
+      "old_units": 5576918,
+      "new_units": 5576918,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Giants/Giants.cod": {
+      "old_job": "Giants-off",
+      "new_job": "Giants-augnative",
+      "games": 1000,
+      "old_mean": 5.577,
+      "new_mean": 5.577,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 76.75896716,
+      "new_cpu_s": 83.616660891,
+      "cpu_ratio": 1.0893406201871567,
+      "old_units": 4365007,
+      "new_units": 4365007,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Goblins/Goblins.cod": {
+      "old_job": "Goblins-off",
+      "new_job": "Goblins-augnative",
+      "games": 1000,
+      "old_mean": 3.733,
+      "new_mean": 3.733,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 249.147943102,
+      "new_cpu_s": 302.553570589,
+      "cpu_ratio": 1.2143530740092685,
+      "old_units": 14776626,
+      "new_units": 15195820,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 1
+      },
+      "changes": []
+    },
+    "decks/Gods/Gods.cod": {
+      "old_job": "Gods-off",
+      "new_job": "Gods-augnative",
+      "games": 1000,
+      "old_mean": 5.541,
+      "new_mean": 5.542,
+      "turn_delta_sum": 1,
+      "old_cpu_s": 4998.615984471,
+      "new_cpu_s": 6207.343659096,
+      "cpu_ratio": 1.241812469367542,
+      "old_units": 48995036,
+      "new_units": 49021666,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 1,
+        "lost": 0,
+        "changed_play": 1
+      },
+      "changes": [
+        {
+          "gi": 1060172,
+          "kind": "later",
+          "old_wt": 6,
+          "new_wt": 7,
+          "old_fp": "3615568927813703250",
+          "new_fp": "9547484348650229859"
+        }
+      ]
+    },
+    "decks/Hinata/Hinata.cod": {
+      "old_job": "Hinata-off",
+      "new_job": "Hinata-augnative",
+      "games": 1000,
+      "old_mean": 5.402,
+      "new_mean": 5.402,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 3050.664601503,
+      "new_cpu_s": 3248.79597766,
+      "cpu_ratio": 1.0649469548567825,
+      "old_units": 65254329,
+      "new_units": 65267410,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Hydras/Hydras.cod": {
+      "old_job": "Hydras-off",
+      "new_job": "Hydras-augnative",
+      "games": 1000,
+      "old_mean": 5.411,
+      "new_mean": 5.411,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 484.612206165,
+      "new_cpu_s": 529.33611076,
+      "cpu_ratio": 1.0922880274703037,
+      "old_units": 16401200,
+      "new_units": 16530761,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Jumbo Cactuar/Jumbo Cactuar.cod": {
+      "old_job": "JumboCactuar-off",
+      "new_job": "JumboCactuar-augnative",
+      "games": 1000,
+      "old_mean": 4.089,
+      "new_mean": 4.091,
+      "turn_delta_sum": 2,
+      "old_cpu_s": 158.080280934,
+      "new_cpu_s": 200.143750289,
+      "cpu_ratio": 1.2660892877117411,
+      "old_units": 7226749,
+      "new_units": 8222034,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 2,
+        "lost": 0,
+        "changed_play": 4
+      },
+      "changes": [
+        {
+          "gi": 1060295,
+          "kind": "later",
+          "old_wt": 3,
+          "new_wt": 4,
+          "old_fp": "1170466182744064263",
+          "new_fp": "8328453074048474514"
+        },
+        {
+          "gi": 1060337,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_fp": "7421611731507724581",
+          "new_fp": "2937953078722528999"
+        }
+      ]
+    },
+    "decks/Kithkin/Kithkin.cod": {
+      "old_job": "Kithkin-off",
+      "new_job": "Kithkin-augnative",
+      "games": 1000,
+      "old_mean": 4.544,
+      "new_mean": 4.544,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 51.844744104,
+      "new_cpu_s": 65.209538756,
+      "cpu_ratio": 1.2577849477893144,
+      "old_units": 2604942,
+      "new_units": 2608139,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Kitty Equipment/Kitty Equipment.cod": {
+      "old_job": "KittyEquipment-off",
+      "new_job": "KittyEquipment-augnative",
+      "games": 1000,
+      "old_mean": 3.774,
+      "new_mean": 3.774,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 302.671076191,
+      "new_cpu_s": 356.794693091,
+      "cpu_ratio": 1.1788199175855356,
+      "old_units": 6655632,
+      "new_units": 6655632,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Knights/Knights.cod": {
+      "old_job": "Knights-off",
+      "new_job": "Knights-augnative",
+      "games": 1000,
+      "old_mean": 4.323,
+      "new_mean": 4.323,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 24.283868903,
+      "new_cpu_s": 31.006678648,
+      "cpu_ratio": 1.276842613994242,
+      "old_units": 1112264,
+      "new_units": 1112264,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Landfall/Landfall.cod": {
+      "old_job": "Landfall-off",
+      "new_job": "Landfall-augnative",
+      "games": 1000,
+      "old_mean": 5.672,
+      "new_mean": 5.672,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 943.05452248,
+      "new_cpu_s": 1077.229649491,
+      "cpu_ratio": 1.142277168300039,
+      "old_units": 33059748,
+      "new_units": 33059748,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Landfall Elementals/Landfall Elementals.cod": {
+      "old_job": "LandfallElementals-off",
+      "new_job": "LandfallElementals-augnative",
+      "games": 1000,
+      "old_mean": 4.352,
+      "new_mean": 4.354,
+      "turn_delta_sum": 2,
+      "old_cpu_s": 740.262925662,
+      "new_cpu_s": 832.139078915,
+      "cpu_ratio": 1.124112865939946,
+      "old_units": 24124038,
+      "new_units": 24453675,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 2,
+        "lost": 0,
+        "changed_play": 5
+      },
+      "changes": [
+        {
+          "gi": 1060114,
+          "kind": "later",
+          "old_wt": 4,
+          "new_wt": 5,
+          "old_fp": "7612484104902246104",
+          "new_fp": "11284773267783082580"
+        },
+        {
+          "gi": 1060397,
+          "kind": "later",
+          "old_wt": 5,
+          "new_wt": 6,
+          "old_fp": "16567723794663628106",
+          "new_fp": "13868289785413591143"
+        }
+      ]
+    },
+    "decks/Lifegain Heliod Combo/Lifegain Heliod Combo.cod": {
+      "old_job": "LifegainHeliodCombo-off",
+      "new_job": "LifegainHeliodCombo-augnative",
+      "games": 1000,
+      "old_mean": 4.614,
+      "new_mean": 4.614,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 55.890282319,
+      "new_cpu_s": 61.356946618,
+      "cpu_ratio": 1.0978106402790813,
+      "old_units": 2463974,
+      "new_units": 2463974,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Martyr Lifegain/Martyr Lifegain.cod": {
+      "old_job": "MartyrLifegain-off",
+      "new_job": "MartyrLifegain-augnative",
+      "games": 1000,
+      "old_mean": 5.133,
+      "new_mean": 5.133,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 434.661977407,
+      "new_cpu_s": 446.334641626,
+      "cpu_ratio": 1.026854578559261,
+      "old_units": 20550795,
+      "new_units": 20638094,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Maze's End/Maze's End.cod": {
+      "old_job": "MazesEnd-off",
+      "new_job": "MazesEnd-augnative",
+      "games": 1000,
+      "old_mean": 5.336,
+      "new_mean": 5.337,
+      "turn_delta_sum": 1,
+      "old_cpu_s": 889.024256635,
+      "new_cpu_s": 939.633816238,
+      "cpu_ratio": 1.0569270852007566,
+      "old_units": 32702378,
+      "new_units": 33130281,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 1,
+        "lost": 0,
+        "changed_play": 7
+      },
+      "changes": [
+        {
+          "gi": 1060555,
+          "kind": "later",
+          "old_wt": 7,
+          "new_wt": 8,
+          "old_fp": "10383571570272118059",
+          "new_fp": "7743332184027035248"
+        }
+      ]
+    },
+    "decks/Melira Pod/Melira Pod.cod": {
+      "old_job": "MeliraPod-off",
+      "new_job": "MeliraPod-augnative",
+      "games": 1000,
+      "old_mean": 4.645,
+      "new_mean": 4.645,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 1885.504639257,
+      "new_cpu_s": 2116.29537843,
+      "cpu_ratio": 1.1224026366034001,
+      "old_units": 110134567,
+      "new_units": 110134567,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Merfolk/Merfolk.cod": {
+      "old_job": "Merfolk-off",
+      "new_job": "Merfolk-augnative",
+      "games": 1000,
+      "old_mean": 4.195,
+      "new_mean": 4.195,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 75.62249456,
+      "new_cpu_s": 119.686111361,
+      "cpu_ratio": 1.5826786997358209,
+      "old_units": 3506169,
+      "new_units": 3760687,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Merfolk Turns/Merfolk Turns.cod": {
+      "old_job": "MerfolkTurns-off",
+      "new_job": "MerfolkTurns-augnative",
+      "games": 1000,
+      "old_mean": 5.48,
+      "new_mean": 5.478,
+      "turn_delta_sum": -2,
+      "old_cpu_s": 673.714672968,
+      "new_cpu_s": 712.858242124,
+      "cpu_ratio": 1.0581011082682168,
+      "old_units": 28093255,
+      "new_units": 27886662,
+      "counts": {
+        "earlier": 1,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 1
+      },
+      "changes": [
+        {
+          "gi": 1060546,
+          "kind": "earlier",
+          "old_wt": 7,
+          "new_wt": 5,
+          "old_fp": "6043331965879432329",
+          "new_fp": "3326432223758494723"
+        }
+      ]
+    },
+    "decks/Midrange Burn/Midrange Burn.cod": {
+      "old_job": "MidrangeBurn-off",
+      "new_job": "MidrangeBurn-augnative",
+      "games": 1000,
+      "old_mean": 4.266,
+      "new_mean": 4.266,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 173.315146122,
+      "new_cpu_s": 214.455015702,
+      "cpu_ratio": 1.2373703077920313,
+      "old_units": 10665355,
+      "new_units": 10672328,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 6
+      },
+      "changes": []
+    },
+    "decks/Mill/Mill.cod": {
+      "old_job": "Mill-off",
+      "new_job": "Mill-augnative",
+      "games": 1000,
+      "old_mean": 4.989,
+      "new_mean": 4.989,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 497.40732172,
+      "new_cpu_s": 508.246911257,
+      "cpu_ratio": 1.021792179293858,
+      "old_units": 34866731,
+      "new_units": 34866731,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Minotaur/Minotaur.cod": {
+      "old_job": "Minotaur-off",
+      "new_job": "Minotaur-augnative",
+      "games": 1000,
+      "old_mean": 4.855,
+      "new_mean": 4.855,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 64.668454037,
+      "new_cpu_s": 76.007139189,
+      "cpu_ratio": 1.1753356458082727,
+      "old_units": 4150094,
+      "new_units": 4501658,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod": {
+      "old_job": "MirrorwingDragon-off",
+      "new_job": "MirrorwingDragon-augnative",
+      "games": 1000,
+      "old_mean": 4.106,
+      "new_mean": 4.106,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 111.739922696,
+      "new_cpu_s": 151.779137274,
+      "cpu_ratio": 1.3583250606583184,
+      "old_units": 3767697,
+      "new_units": 3768389,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 5
+      },
+      "changes": []
+    },
+    "decks/Modern RW Burn/Modern RW Burn.cod": {
+      "old_job": "ModernRWBurn-off",
+      "new_job": "ModernRWBurn-augnative",
+      "games": 1000,
+      "old_mean": 3.767,
+      "new_mean": 3.767,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 136.111111267,
+      "new_cpu_s": 145.013526036,
+      "cpu_ratio": 1.0654054961871313,
+      "old_units": 8497862,
+      "new_units": 8497862,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Morph/Morph.cod": {
+      "old_job": "Morph-off",
+      "new_job": "Morph-augnative",
+      "games": 1000,
+      "old_mean": 4.061,
+      "new_mean": 4.061,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 98.556487831,
+      "new_cpu_s": 117.473969211,
+      "cpu_ratio": 1.1919455714822023,
+      "old_units": 4969142,
+      "new_units": 4978436,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/NivMizzetCombo/NivMizzetCombo.cod": {
+      "old_job": "NivMizzetCombo-off",
+      "new_job": "NivMizzetCombo-augnative",
+      "games": 1000,
+      "old_mean": 4.459,
+      "new_mean": 4.459,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 861.881976273,
+      "new_cpu_s": 956.362482823,
+      "cpu_ratio": 1.1096211652534587,
+      "old_units": 28248767,
+      "new_units": 28337846,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 17
+      },
+      "changes": []
+    },
+    "decks/Pirates/Pirates.cod": {
+      "old_job": "Pirates-off",
+      "new_job": "Pirates-augnative",
+      "games": 1000,
+      "old_mean": 4.326,
+      "new_mean": 4.326,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 96.580860127,
+      "new_cpu_s": 127.643538965,
+      "cpu_ratio": 1.3216235473276363,
+      "old_units": 4152186,
+      "new_units": 4200880,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 8
+      },
+      "changes": []
+    },
+    "decks/Prevent Damage/Prevent Damage.cod": {
+      "old_job": "PreventDamage-off",
+      "new_job": "PreventDamage-augnative",
+      "games": 1000,
+      "old_mean": 5.45,
+      "new_mean": 5.45,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 763.899005033,
+      "new_cpu_s": 884.784460283,
+      "cpu_ratio": 1.158247954838975,
+      "old_units": 33863414,
+      "new_units": 33863414,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Red Elementals/Red Elementals.cod": {
+      "old_job": "RedElementals-off",
+      "new_job": "RedElementals-augnative",
+      "games": 1000,
+      "old_mean": 4.285,
+      "new_mean": 4.285,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 62.861018473,
+      "new_cpu_s": 70.466767433,
+      "cpu_ratio": 1.1209930915017996,
+      "old_units": 3112315,
+      "new_units": 3110448,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Sea Creatures/Sea Creatures.cod": {
+      "old_job": "SeaCreatures-off",
+      "new_job": "SeaCreatures-augnative",
+      "games": 1000,
+      "old_mean": 5.76,
+      "new_mean": 5.76,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 469.971181918,
+      "new_cpu_s": 508.722346778,
+      "cpu_ratio": 1.0824543426298023,
+      "old_units": 12013557,
+      "new_units": 12015325,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 7
+      },
+      "changes": []
+    },
+    "decks/Selesnya Lifegain/Selesnya Lifegain.cod": {
+      "old_job": "SelesnyaLifegain-off",
+      "new_job": "SelesnyaLifegain-augnative",
+      "games": 1000,
+      "old_mean": 4.581,
+      "new_mean": 4.581,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 112.440426864,
+      "new_cpu_s": 128.457393836,
+      "cpu_ratio": 1.1424484717705046,
+      "old_units": 3548681,
+      "new_units": 3551988,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Shadowborn Apostle/Shadowborn Apostle.cod": {
+      "old_job": "ShadowbornApostle-off",
+      "new_job": "ShadowbornApostle-augnative",
+      "games": 1000,
+      "old_mean": 4.724,
+      "new_mean": 4.724,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 801.09328998,
+      "new_cpu_s": 822.227596289,
+      "cpu_ratio": 1.026381829149421,
+      "old_units": 28683828,
+      "new_units": 28683828,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Slivers/Slivers.txt": {
+      "old_job": "Slivers-off",
+      "new_job": "Slivers-augnative",
+      "games": 1000,
+      "old_mean": 4.183,
+      "new_mean": 4.183,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 22.413391062,
+      "new_cpu_s": 30.120816929,
+      "cpu_ratio": 1.3438759376338767,
+      "old_units": 1267262,
+      "new_units": 1267262,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Snow/Snow.cod": {
+      "old_job": "Snow-off",
+      "new_job": "Snow-augnative",
+      "games": 1000,
+      "old_mean": 5.643,
+      "new_mean": 5.643,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 2007.814472411,
+      "new_cpu_s": 2352.918922363,
+      "cpu_ratio": 1.1718806466902272,
+      "old_units": 61288785,
+      "new_units": 61306679,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Soldiers/Soldiers.cod": {
+      "old_job": "Soldiers-off",
+      "new_job": "Soldiers-augnative",
+      "games": 1000,
+      "old_mean": 4.218,
+      "new_mean": 4.218,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 47.6428704,
+      "new_cpu_s": 58.109029665,
+      "cpu_ratio": 1.2196794436844007,
+      "old_units": 2017518,
+      "new_units": 2019430,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Spirits/Spirits.cod": {
+      "old_job": "Spirits-off",
+      "new_job": "Spirits-augnative",
+      "games": 1000,
+      "old_mean": 4.547,
+      "new_mean": 4.547,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 133.275347541,
+      "new_cpu_s": 163.825374705,
+      "cpu_ratio": 1.2292248921324462,
+      "old_units": 7707271,
+      "new_units": 8582670,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Stompy Surprise/Stompy Surprise.cod": {
+      "old_job": "StompySurprise-off",
+      "new_job": "StompySurprise-augnative",
+      "games": 1000,
+      "old_mean": 4.008,
+      "new_mean": 4.008,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 86.55256993,
+      "new_cpu_s": 100.360844293,
+      "cpu_ratio": 1.1595362722813145,
+      "old_units": 3485270,
+      "new_units": 3485311,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Storage Lands/Storage Lands.cod": {
+      "old_job": "StorageLands-off",
+      "new_job": "StorageLands-augnative",
+      "games": 1000,
+      "old_mean": 6.235,
+      "new_mean": 6.235,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 294.430534611,
+      "new_cpu_s": 306.686248253,
+      "cpu_ratio": 1.0416251448179183,
+      "old_units": 21245128,
+      "new_units": 21254774,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 1
+      },
+      "changes": []
+    },
+    "decks/Stuffy Doll/Stuffy Doll.cod": {
+      "old_job": "StuffyDoll-off",
+      "new_job": "StuffyDoll-augnative",
+      "games": 1000,
+      "old_mean": 4.516,
+      "new_mean": 4.516,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 217.558887616,
+      "new_cpu_s": 244.838591263,
+      "cpu_ratio": 1.1253899757712944,
+      "old_units": 9960052,
+      "new_units": 9960052,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Treasure Hunt/Treasure Hunt.txt": {
+      "old_job": "TreasureHunt-off",
+      "new_job": "TreasureHunt-augnative",
+      "games": 1000,
+      "old_mean": 4.004,
+      "new_mean": 4.002,
+      "turn_delta_sum": -2,
+      "old_cpu_s": 105.810260401,
+      "new_cpu_s": 120.553011644,
+      "cpu_ratio": 1.139331962582153,
+      "old_units": 6761256,
+      "new_units": 6736024,
+      "counts": {
+        "earlier": 2,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 42
+      },
+      "changes": [
+        {
+          "gi": 1060258,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_fp": "14744222466732811662",
+          "new_fp": "6930776543632914662"
+        },
+        {
+          "gi": 1060460,
+          "kind": "earlier",
+          "old_wt": 5,
+          "new_wt": 4,
+          "old_fp": "13562777296802213428",
+          "new_fp": "10902975941696270858"
+        }
+      ]
+    },
+    "decks/Treefolk/Treefolk.cod": {
+      "old_job": "Treefolk-off",
+      "new_job": "Treefolk-augnative",
+      "games": 1000,
+      "old_mean": 5.224,
+      "new_mean": 5.224,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 166.353888571,
+      "new_cpu_s": 169.152746079,
+      "cpu_ratio": 1.0168247194702962,
+      "old_units": 11587664,
+      "new_units": 11587664,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod": {
+      "old_job": "UnpredictableCyclone-off",
+      "new_job": "UnpredictableCyclone-augnative",
+      "games": 1000,
+      "old_mean": 4.737,
+      "new_mean": 4.738,
+      "turn_delta_sum": 1,
+      "old_cpu_s": 1635.426359941,
+      "new_cpu_s": 2027.931141227,
+      "cpu_ratio": 1.240001501076551,
+      "old_units": 63076763,
+      "new_units": 63496661,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 1,
+        "lost": 0,
+        "changed_play": 2
+      },
+      "changes": [
+        {
+          "gi": 1060419,
+          "kind": "later",
+          "old_wt": 4,
+          "new_wt": 5,
+          "old_fp": "11642656793028786787",
+          "new_fp": "18209253747497011153"
+        }
+      ]
+    },
+    "decks/Vampires/Vampires.cod": {
+      "old_job": "Vampires-off",
+      "new_job": "Vampires-augnative",
+      "games": 1000,
+      "old_mean": 4.252,
+      "new_mean": 4.252,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 142.040952751,
+      "new_cpu_s": 188.863801749,
+      "cpu_ratio": 1.329643304210168,
+      "old_units": 7880102,
+      "new_units": 8044847,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/White Knights/White Knights.cod": {
+      "old_job": "WhiteKnights-off",
+      "new_job": "WhiteKnights-augnative",
+      "games": 1000,
+      "old_mean": 4.152,
+      "new_mean": 4.152,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 9.427878443,
+      "new_cpu_s": 10.723261214,
+      "cpu_ratio": 1.1373991804022243,
+      "old_units": 398460,
+      "new_units": 398460,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Worldfire/Worldfire.cod": {
+      "old_job": "Worldfire-off",
+      "new_job": "Worldfire-augnative",
+      "games": 1000,
+      "old_mean": 4.262,
+      "new_mean": 4.262,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 627.875566543,
+      "new_cpu_s": 708.939971489,
+      "cpu_ratio": 1.1291090293453045,
+      "old_units": 26208106,
+      "new_units": 26208106,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    },
+    "decks/Zombies/Zombies.cod": {
+      "old_job": "Zombies-off",
+      "new_job": "Zombies-augnative",
+      "games": 1000,
+      "old_mean": 4.272,
+      "new_mean": 4.272,
+      "turn_delta_sum": 0,
+      "old_cpu_s": 29.417306793,
+      "new_cpu_s": 29.607175977,
+      "cpu_ratio": 1.0064543360592473,
+      "old_units": 1245484,
+      "new_units": 1245799,
+      "counts": {
+        "earlier": 0,
+        "recovered": 0,
+        "later": 0,
+        "lost": 0,
+        "changed_play": 0
+      },
+      "changes": []
+    }
+  },
+  "holding_policy": {
+    "AccomplishedAlchemist": {
+      "old_hold_vs_old": {
+        "old_job": "AccomplishedAlchemist-off",
+        "new_job": "AccomplishedAlchemist-offhold",
+        "games": 1000,
+        "old_mean": 4.841,
+        "new_mean": 4.833,
+        "turn_delta_sum": -8,
+        "old_cpu_s": 686.679700133,
+        "new_cpu_s": 582.061029672,
+        "cpu_ratio": 0.8476456047255557,
+        "old_units": 18317400,
+        "new_units": 15070963,
+        "counts": {
+          "earlier": 8,
+          "recovered": 1,
+          "later": 1,
+          "lost": 0,
+          "changed_play": 194
+        },
+        "changes": [
+          {
+            "gi": 1060001,
+            "kind": "earlier",
+            "old_wt": 6,
+            "new_wt": 5,
+            "old_fp": "12407327032624419412",
+            "new_fp": "7941361745710734273"
+          },
+          {
+            "gi": 1060048,
+            "kind": "later",
+            "old_wt": 6,
+            "new_wt": 7,
+            "old_fp": "1301746624581024197",
+            "new_fp": "13606454198022866343"
+          },
+          {
+            "gi": 1060071,
+            "kind": "earlier",
+            "old_wt": 8,
+            "new_wt": 7,
+            "old_fp": "4723931324704769951",
+            "new_fp": "5458349141696627455"
+          },
+          {
+            "gi": 1060356,
+            "kind": "recovered",
+            "old_wt": -1,
+            "new_wt": 8,
+            "old_fp": "6626267930163906442",
+            "new_fp": "1049570841470788668"
+          },
+          {
+            "gi": 1060471,
+            "kind": "earlier",
+            "old_wt": 5,
+            "new_wt": 4,
+            "old_fp": "14989830379983794968",
+            "new_fp": "16410961468198696888"
+          },
+          {
+            "gi": 1060472,
+            "kind": "earlier",
+            "old_wt": 7,
+            "new_wt": 6,
+            "old_fp": "10944964006056186074",
+            "new_fp": "13862208038753037927"
+          },
+          {
+            "gi": 1060640,
+            "kind": "earlier",
+            "old_wt": 7,
+            "new_wt": 6,
+            "old_fp": "15907036386050950346",
+            "new_fp": "1437102887701594850"
+          },
+          {
+            "gi": 1060672,
+            "kind": "earlier",
+            "old_wt": 7,
+            "new_wt": 6,
+            "old_fp": "11083275629509553852",
+            "new_fp": "7483992020821537740"
+          },
+          {
+            "gi": 1060704,
+            "kind": "earlier",
+            "old_wt": 7,
+            "new_wt": 6,
+            "old_fp": "16290728060205781661",
+            "new_fp": "8202147292543040910"
+          },
+          {
+            "gi": 1060770,
+            "kind": "earlier",
+            "old_wt": 7,
+            "new_wt": 6,
+            "old_fp": "15434052831832479752",
+            "new_fp": "11667045030510630079"
+          }
+        ]
+      },
+      "A_hold_vs_A": {
+        "old_job": "AccomplishedAlchemist-augnative",
+        "new_job": "AccomplishedAlchemist-augnativehold",
+        "games": 1000,
+        "old_mean": 4.84,
+        "new_mean": 4.83,
+        "turn_delta_sum": -10,
+        "old_cpu_s": 989.704734716,
+        "new_cpu_s": 989.526044712,
+        "cpu_ratio": 0.9998194511981887,
+        "old_units": 18676115,
+        "new_units": 15408248,
+        "counts": {
+          "earlier": 8,
+          "recovered": 2,
+          "later": 1,
+          "lost": 0,
+          "changed_play": 179
+        },
+        "changes": [
+          {
+            "gi": 1060001,
+            "kind": "earlier",
+            "old_wt": 6,
+            "new_wt": 5,
+            "old_fp": "12407327032624419412",
+            "new_fp": "7941361745710734273"
+          },
+          {
+            "gi": 1060048,
+            "kind": "later",
+            "old_wt": 6,
+            "new_wt": 7,
+            "old_fp": "14777904153776881071",
+            "new_fp": "7687577921849346151"
+          },
+          {
+            "gi": 1060071,
+            "kind": "earlier",
+            "old_wt": 8,
+            "new_wt": 7,
+            "old_fp": "4723931324704769951",
+            "new_fp": "5458349141696627455"
+          },
+          {
+            "gi": 1060356,
+            "kind": "recovered",
+            "old_wt": -1,
+            "new_wt": 8,
+            "old_fp": "6626267930163906442",
+            "new_fp": "1049570841470788668"
+          },
+          {
+            "gi": 1060472,
+            "kind": "earlier",
+            "old_wt": 7,
+            "new_wt": 6,
+            "old_fp": "10944964006056186074",
+            "new_fp": "13862208038753037927"
+          },
+          {
+            "gi": 1060640,
+            "kind": "earlier",
+            "old_wt": 7,
+            "new_wt": 6,
+            "old_fp": "15907036386050950346",
+            "new_fp": "1437102887701594850"
+          },
+          {
+            "gi": 1060672,
+            "kind": "earlier",
+            "old_wt": 7,
+            "new_wt": 6,
+            "old_fp": "11083275629509553852",
+            "new_fp": "7483992020821537740"
+          },
+          {
+            "gi": 1060704,
+            "kind": "earlier",
+            "old_wt": 7,
+            "new_wt": 6,
+            "old_fp": "16290728060205781661",
+            "new_fp": "8202147292543040910"
+          },
+          {
+            "gi": 1060747,
+            "kind": "earlier",
+            "old_wt": 6,
+            "new_wt": 5,
+            "old_fp": "10709271623548728766",
+            "new_fp": "6370286349224442647"
+          },
+          {
+            "gi": 1060770,
+            "kind": "earlier",
+            "old_wt": 7,
+            "new_wt": 6,
+            "old_fp": "15434052831832479752",
+            "new_fp": "17619629431061510222"
+          },
+          {
+            "gi": 1060576,
+            "kind": "recovered",
+            "old_wt": -1,
+            "new_wt": 7,
+            "old_fp": "17957453720721900281",
+            "new_fp": "8663032790892076591"
+          }
+        ]
+      },
+      "A_hold_vs_old_hold": {
+        "old_job": "AccomplishedAlchemist-offhold",
+        "new_job": "AccomplishedAlchemist-augnativehold",
+        "games": 1000,
+        "old_mean": 4.833,
+        "new_mean": 4.83,
+        "turn_delta_sum": -3,
+        "old_cpu_s": 582.061029672,
+        "new_cpu_s": 989.526044712,
+        "cpu_ratio": 1.700038302288701,
+        "old_units": 15070963,
+        "new_units": 15408248,
+        "counts": {
+          "earlier": 6,
+          "recovered": 1,
+          "later": 5,
+          "lost": 0,
+          "changed_play": 195
+        },
+        "changes": [
+          {
+            "gi": 1060115,
+            "kind": "later",
+            "old_wt": 4,
+            "new_wt": 5,
+            "old_fp": "12658326302925155645",
+            "new_fp": "1192596545839793712"
+          },
+          {
+            "gi": 1060196,
+            "kind": "earlier",
+            "old_wt": 5,
+            "new_wt": 4,
+            "old_fp": "16485784725245508247",
+            "new_fp": "11787137092145924972"
+          },
+          {
+            "gi": 1060316,
+            "kind": "earlier",
+            "old_wt": 5,
+            "new_wt": 4,
+            "old_fp": "332223149648345434",
+            "new_fp": "3011977936065654892"
+          },
+          {
+            "gi": 1060432,
+            "kind": "earlier",
+            "old_wt": 5,
+            "new_wt": 4,
+            "old_fp": "5332045429678828778",
+            "new_fp": "3592606975108100051"
+          },
+          {
+            "gi": 1060505,
+            "kind": "later",
+            "old_wt": 5,
+            "new_wt": 6,
+            "old_fp": "3828887921823209177",
+            "new_fp": "252542931072140113"
+          },
+          {
+            "gi": 1060576,
+            "kind": "recovered",
+            "old_wt": -1,
+            "new_wt": 7,
+            "old_fp": "18231743464915441697",
+            "new_fp": "8663032790892076591"
+          },
+          {
+            "gi": 1060747,
+            "kind": "earlier",
+            "old_wt": 6,
+            "new_wt": 5,
+            "old_fp": "11922664454130294218",
+            "new_fp": "6370286349224442647"
+          },
+          {
+            "gi": 1060777,
+            "kind": "earlier",
+            "old_wt": 6,
+            "new_wt": 5,
+            "old_fp": "7809358196886101199",
+            "new_fp": "16081128935846123260"
+          },
+          {
+            "gi": 1060761,
+            "kind": "later",
+            "old_wt": 3,
+            "new_wt": 4,
+            "old_fp": "5763458378267803619",
+            "new_fp": "18332743913380615697"
+          },
+          {
+            "gi": 1060924,
+            "kind": "earlier",
+            "old_wt": 7,
+            "new_wt": 6,
+            "old_fp": "6753323968700827972",
+            "new_fp": "9536246848505289802"
+          },
+          {
+            "gi": 1060958,
+            "kind": "later",
+            "old_wt": 5,
+            "new_wt": 6,
+            "old_fp": "11090244397686572873",
+            "new_fp": "10263586542803857677"
+          },
+          {
+            "gi": 1060994,
+            "kind": "later",
+            "old_wt": 5,
+            "new_wt": 6,
+            "old_fp": "1970817406146203778",
+            "new_fp": "15878438289314396637"
+          }
+        ]
+      },
+      "combined_vs_original": {
+        "old_job": "AccomplishedAlchemist-off",
+        "new_job": "AccomplishedAlchemist-augnativehold",
+        "games": 1000,
+        "old_mean": 4.841,
+        "new_mean": 4.83,
+        "turn_delta_sum": -11,
+        "old_cpu_s": 686.679700133,
+        "new_cpu_s": 989.526044712,
+        "cpu_ratio": 1.4410299948001128,
+        "old_units": 18317400,
+        "new_units": 15408248,
+        "counts": {
+          "earlier": 14,
+          "recovered": 2,
+          "later": 6,
+          "lost": 0,
+          "changed_play": 313
+        },
+        "changes": [
+          {
+            "gi": 1060001,
+            "kind": "earlier",
+            "old_wt": 6,
+            "new_wt": 5,
+            "old_fp": "12407327032624419412",
+            "new_fp": "7941361745710734273"
+          },
+          {
+            "gi": 1060048,
+            "kind": "later",
+            "old_wt": 6,
+            "new_wt": 7,
+            "old_fp": "1301746624581024197",
+            "new_fp": "7687577921849346151"
+          },
+          {
+            "gi": 1060071,
+            "kind": "earlier",
+            "old_wt": 8,
+            "new_wt": 7,
+            "old_fp": "4723931324704769951",
+            "new_fp": "5458349141696627455"
+          },
+          {
+            "gi": 1060115,
+            "kind": "later",
+            "old_wt": 4,
+            "new_wt": 5,
+            "old_fp": "12658326302925155645",
+            "new_fp": "1192596545839793712"
+          },
+          {
+            "gi": 1060196,
+            "kind": "earlier",
+            "old_wt": 5,
+            "new_wt": 4,
+            "old_fp": "15247950400674130201",
+            "new_fp": "11787137092145924972"
+          },
+          {
+            "gi": 1060316,
+            "kind": "earlier",
+            "old_wt": 5,
+            "new_wt": 4,
+            "old_fp": "332223149648345434",
+            "new_fp": "3011977936065654892"
+          },
+          {
+            "gi": 1060432,
+            "kind": "earlier",
+            "old_wt": 5,
+            "new_wt": 4,
+            "old_fp": "2154228293312155458",
+            "new_fp": "3592606975108100051"
+          },
+          {
+            "gi": 1060356,
+            "kind": "recovered",
+            "old_wt": -1,
+            "new_wt": 8,
+            "old_fp": "6626267930163906442",
+            "new_fp": "1049570841470788668"
+          },
+          {
+            "gi": 1060471,
+            "kind": "earlier",
+            "old_wt": 5,
+            "new_wt": 4,
+            "old_fp": "14989830379983794968",
+            "new_fp": "6089973416969284321"
+          },
+          {
+            "gi": 1060505,
+            "kind": "later",
+            "old_wt": 5,
+            "new_wt": 6,
+            "old_fp": "3828887921823209177",
+            "new_fp": "252542931072140113"
+          },
+          {
+            "gi": 1060472,
+            "kind": "earlier",
+            "old_wt": 7,
+            "new_wt": 6,
+            "old_fp": "10944964006056186074",
+            "new_fp": "13862208038753037927"
+          },
+          {
+            "gi": 1060576,
+            "kind": "recovered",
+            "old_wt": -1,
+            "new_wt": 7,
+            "old_fp": "17957453720721900281",
+            "new_fp": "8663032790892076591"
+          },
+          {
+            "gi": 1060640,
+            "kind": "earlier",
+            "old_wt": 7,
+            "new_wt": 6,
+            "old_fp": "15907036386050950346",
+            "new_fp": "1437102887701594850"
+          },
+          {
+            "gi": 1060672,
+            "kind": "earlier",
+            "old_wt": 7,
+            "new_wt": 6,
+            "old_fp": "11083275629509553852",
+            "new_fp": "7483992020821537740"
+          },
+          {
+            "gi": 1060704,
+            "kind": "earlier",
+            "old_wt": 7,
+            "new_wt": 6,
+            "old_fp": "16290728060205781661",
+            "new_fp": "8202147292543040910"
+          },
+          {
+            "gi": 1060747,
+            "kind": "earlier",
+            "old_wt": 6,
+            "new_wt": 5,
+            "old_fp": "14474909887581756879",
+            "new_fp": "6370286349224442647"
+          },
+          {
+            "gi": 1060770,
+            "kind": "earlier",
+            "old_wt": 7,
+            "new_wt": 6,
+            "old_fp": "15434052831832479752",
+            "new_fp": "17619629431061510222"
+          },
+          {
+            "gi": 1060761,
+            "kind": "later",
+            "old_wt": 3,
+            "new_wt": 4,
+            "old_fp": "5763458378267803619",
+            "new_fp": "18332743913380615697"
+          },
+          {
+            "gi": 1060777,
+            "kind": "earlier",
+            "old_wt": 6,
+            "new_wt": 5,
+            "old_fp": "13076415058093593739",
+            "new_fp": "16081128935846123260"
+          },
+          {
+            "gi": 1060924,
+            "kind": "earlier",
+            "old_wt": 7,
+            "new_wt": 6,
+            "old_fp": "5890204125586509072",
+            "new_fp": "9536246848505289802"
+          },
+          {
+            "gi": 1060958,
+            "kind": "later",
+            "old_wt": 5,
+            "new_wt": 6,
+            "old_fp": "11090244397686572873",
+            "new_fp": "10263586542803857677"
+          },
+          {
+            "gi": 1060994,
+            "kind": "later",
+            "old_wt": 5,
+            "new_wt": 6,
+            "old_fp": "1970817406146203778",
+            "new_fp": "15878438289314396637"
+          }
+        ]
+      }
+    },
+    "EldraziDisplacerFlicker": {
+      "old_hold_vs_old": {
+        "old_job": "EldraziDisplacerFlicker-off",
+        "new_job": "EldraziDisplacerFlicker-offhold",
+        "games": 1000,
+        "old_mean": 4.019,
+        "new_mean": 4.017,
+        "turn_delta_sum": -2,
+        "old_cpu_s": 917.759782332,
+        "new_cpu_s": 910.036275181,
+        "cpu_ratio": 0.991584391362874,
+        "old_units": 9247110,
+        "new_units": 9112144,
+        "counts": {
+          "earlier": 2,
+          "recovered": 0,
+          "later": 0,
+          "lost": 0,
+          "changed_play": 16
+        },
+        "changes": [
+          {
+            "gi": 1060166,
+            "kind": "earlier",
+            "old_wt": 5,
+            "new_wt": 4,
+            "old_fp": "14977262748951409468",
+            "new_fp": "4535781559492177790"
+          },
+          {
+            "gi": 1060321,
+            "kind": "earlier",
+            "old_wt": 7,
+            "new_wt": 6,
+            "old_fp": "10113032589222876347",
+            "new_fp": "9202252306881305699"
+          }
+        ]
+      },
+      "A_hold_vs_A": {
+        "old_job": "EldraziDisplacerFlicker-augnative",
+        "new_job": "EldraziDisplacerFlicker-augnativehold",
+        "games": 1000,
+        "old_mean": 4.018,
+        "new_mean": 4.016,
+        "turn_delta_sum": -2,
+        "old_cpu_s": 1268.98541214,
+        "new_cpu_s": 1273.755739299,
+        "cpu_ratio": 1.0037591662704421,
+        "old_units": 9608467,
+        "new_units": 9456674,
+        "counts": {
+          "earlier": 2,
+          "recovered": 0,
+          "later": 0,
+          "lost": 0,
+          "changed_play": 16
+        },
+        "changes": [
+          {
+            "gi": 1060166,
+            "kind": "earlier",
+            "old_wt": 5,
+            "new_wt": 4,
+            "old_fp": "14977262748951409468",
+            "new_fp": "4535781559492177790"
+          },
+          {
+            "gi": 1060321,
+            "kind": "earlier",
+            "old_wt": 7,
+            "new_wt": 6,
+            "old_fp": "10113032589222876347",
+            "new_fp": "9202252306881305699"
+          }
+        ]
+      },
+      "A_hold_vs_old_hold": {
+        "old_job": "EldraziDisplacerFlicker-offhold",
+        "new_job": "EldraziDisplacerFlicker-augnativehold",
+        "games": 1000,
+        "old_mean": 4.017,
+        "new_mean": 4.016,
+        "turn_delta_sum": -1,
+        "old_cpu_s": 910.036275181,
+        "new_cpu_s": 1273.755739299,
+        "cpu_ratio": 1.3996757866005491,
+        "old_units": 9112144,
+        "new_units": 9456674,
+        "counts": {
+          "earlier": 2,
+          "recovered": 0,
+          "later": 1,
+          "lost": 0,
+          "changed_play": 79
+        },
+        "changes": [
+          {
+            "gi": 1060398,
+            "kind": "later",
+            "old_wt": 5,
+            "new_wt": 6,
+            "old_fp": "17324403241851688480",
+            "new_fp": "7426268855053004871"
+          },
+          {
+            "gi": 1060774,
+            "kind": "earlier",
+            "old_wt": 4,
+            "new_wt": 3,
+            "old_fp": "13722212839930886054",
+            "new_fp": "6788481228164607303"
+          },
+          {
+            "gi": 1060870,
+            "kind": "earlier",
+            "old_wt": 5,
+            "new_wt": 4,
+            "old_fp": "2876481878776308176",
+            "new_fp": "13787325402800533582"
+          }
+        ]
+      },
+      "combined_vs_original": {
+        "old_job": "EldraziDisplacerFlicker-off",
+        "new_job": "EldraziDisplacerFlicker-augnativehold",
+        "games": 1000,
+        "old_mean": 4.019,
+        "new_mean": 4.016,
+        "turn_delta_sum": -3,
+        "old_cpu_s": 917.759782332,
+        "new_cpu_s": 1273.755739299,
+        "cpu_ratio": 1.3878966629616576,
+        "old_units": 9247110,
+        "new_units": 9456674,
+        "counts": {
+          "earlier": 4,
+          "recovered": 0,
+          "later": 1,
+          "lost": 0,
+          "changed_play": 94
+        },
+        "changes": [
+          {
+            "gi": 1060166,
+            "kind": "earlier",
+            "old_wt": 5,
+            "new_wt": 4,
+            "old_fp": "14977262748951409468",
+            "new_fp": "4535781559492177790"
+          },
+          {
+            "gi": 1060321,
+            "kind": "earlier",
+            "old_wt": 7,
+            "new_wt": 6,
+            "old_fp": "10113032589222876347",
+            "new_fp": "9202252306881305699"
+          },
+          {
+            "gi": 1060398,
+            "kind": "later",
+            "old_wt": 5,
+            "new_wt": 6,
+            "old_fp": "17324403241851688480",
+            "new_fp": "7426268855053004871"
+          },
+          {
+            "gi": 1060774,
+            "kind": "earlier",
+            "old_wt": 4,
+            "new_wt": 3,
+            "old_fp": "13722212839930886054",
+            "new_fp": "6788481228164607303"
+          },
+          {
+            "gi": 1060870,
+            "kind": "earlier",
+            "old_wt": 5,
+            "new_wt": 4,
+            "old_fp": "2876481878776308176",
+            "new_fp": "13787325402800533582"
+          }
+        ]
+      }
+    }
+  },
+  "interpretation": "New held-out sample; previous normal-settings failures and incomplete coverage remain open. No adoption."
+}

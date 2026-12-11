@@ -1,0 +1,305 @@
+box_lane: 21:18 running on 1 slot(s), MTG_RSS_CAP_GB=2: /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i73-pgo --batch /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/trace498.json --threads 1 --game-log-dir /workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/trace498-wins
+[flags] WARNING: MTG_LANE_SLOTS is set but is not a flag this binary reads -- a typo or a deleted flag? It will have NO effect (`mtg --list-flags` prints the known set).
+[play] trace498-jumbo depth=6 budget=20ms source=value_play provider=JumboCactuar
+[batch] workers=1 (hw_concurrency=32, affinity=32, requested=1)
+[batch] mem: total=48171MB budget=24085MB workers=32 -> tt_cap=2745173/table fsl_pool=6434MB fsl_cap=2000000 plan_cache=3200MB rss_cap=2.00G (MTG_MEM_BUDGET_MB / MTG_RSS_CAP_GB; each pool's own env var overrides)
+[resource] T2 site=gate line=Chariot of Victory{{3}}|Overgrowth{{2}{G}}@10| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Overgrowth float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx2 pos=1
+[resource] T2 site=gate line=Green Sun's Zenith{{X}{1}{G}}|Overgrowth{{2}{G}}@10| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Overgrowth float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx2 pos=1
+[resource] T2 site=gate line=Chariot of Victory{{3}}|Green Sun's Zenith{{X}{1}{G}}|Overgrowth{{2}{G}}@10| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Green Sun's Zenith Overgrowth float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx1 pos=1
+   bill t=191 Gx1 pos=2
+   bill t=191 WUBRGCx2 pos=2
+[resource] T2 site=gate line=Chariot of Victory{{3}}|Overgrowth{{2}{G}}@11| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Overgrowth float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx2 pos=1
+[resource] T2 site=gate line=Green Sun's Zenith{{X}{1}{G}}|Overgrowth{{2}{G}}@11| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Overgrowth float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx2 pos=1
+[resource] T2 site=gate line=Chariot of Victory{{3}}|Green Sun's Zenith{{X}{1}{G}}|Overgrowth{{2}{G}}@11| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Green Sun's Zenith Overgrowth float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx1 pos=1
+   bill t=191 Gx1 pos=2
+   bill t=191 WUBRGCx2 pos=2
+[resource] T2 site=gate line=Overgrowth{{2}{G}}@10|Jumbo Cactuar{{5}{G}{G}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Jumbo Cactuar float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   bill t=127 Gx2 pos=1
+   bill t=127 WUBRGCx5 pos=1
+[resource] T2 site=gate line=Chariot of Victory{{3}}|Overgrowth{{2}{G}}@10|Jumbo Cactuar{{5}{G}{G}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Overgrowth Jumbo Cactuar float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx2 pos=1
+   bill t=191 Gx2 pos=2
+   bill t=191 WUBRGCx5 pos=2
+[resource] T2 site=gate line=Green Sun's Zenith{{X}{1}{G}}|Overgrowth{{2}{G}}@10|Jumbo Cactuar{{5}{G}{G}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Overgrowth Jumbo Cactuar float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx2 pos=1
+   bill t=191 Gx2 pos=2
+   bill t=191 WUBRGCx5 pos=2
+[resource] T2 site=gate line=Overgrowth{{2}{G}}@11|Jumbo Cactuar{{5}{G}{G}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Jumbo Cactuar float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   bill t=127 Gx2 pos=1
+   bill t=127 WUBRGCx5 pos=1
+[resource] T2 site=gate line=Chariot of Victory{{3}}|Overgrowth{{2}{G}}@11|Jumbo Cactuar{{5}{G}{G}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Overgrowth Jumbo Cactuar float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx2 pos=1
+   bill t=191 Gx2 pos=2
+   bill t=191 WUBRGCx5 pos=2
+[resource] T2 site=gate line=Green Sun's Zenith{{X}{1}{G}}|Overgrowth{{2}{G}}@11|Jumbo Cactuar{{5}{G}{G}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Overgrowth Jumbo Cactuar float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx2 pos=1
+   bill t=191 Gx2 pos=2
+   bill t=191 WUBRGCx5 pos=2
+[resource] T2 site=gate line=Overgrowth{{2}{G}}@10|Arbor Elf{{G}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Arbor Elf float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   bill t=127 Gx1 pos=1
+[resource] T2 site=gate line=Chariot of Victory{{3}}|Overgrowth{{2}{G}}@10|Arbor Elf{{G}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Overgrowth Arbor Elf float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx2 pos=1
+   bill t=191 Gx1 pos=2
+[resource] T2 site=gate line=Green Sun's Zenith{{X}{1}{G}}|Overgrowth{{2}{G}}@10|Arbor Elf{{G}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Overgrowth float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx2 pos=1
+   bill t=191 Gx1 pos=2
+[resource] T2 site=gate line=Chariot of Victory{{3}}|Green Sun's Zenith{{X}{1}{G}}|Overgrowth{{2}{G}}@10|Arbor Elf{{G}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Green Sun's Zenith Overgrowth Arbor Elf float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx1 pos=1
+   bill t=191 Gx1 pos=2
+   bill t=191 WUBRGCx2 pos=2
+   bill t=255 Gx1 pos=3
+[resource] T2 site=gate line=Overgrowth{{2}{G}}@11|Arbor Elf{{G}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Arbor Elf float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   bill t=127 Gx1 pos=1
+[resource] T2 site=gate line=Chariot of Victory{{3}}|Overgrowth{{2}{G}}@11|Arbor Elf{{G}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Overgrowth Arbor Elf float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx2 pos=1
+   bill t=191 Gx1 pos=2
+[resource] T2 site=gate line=Green Sun's Zenith{{X}{1}{G}}|Overgrowth{{2}{G}}@11|Arbor Elf{{G}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Overgrowth float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx2 pos=1
+   bill t=191 Gx1 pos=2
+[resource] T2 site=gate line=Chariot of Victory{{3}}|Green Sun's Zenith{{X}{1}{G}}|Overgrowth{{2}{G}}@11|Arbor Elf{{G}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Green Sun's Zenith Overgrowth Arbor Elf float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx1 pos=1
+   bill t=191 Gx1 pos=2
+   bill t=191 WUBRGCx2 pos=2
+   bill t=255 Gx1 pos=3
+[resource] T2 site=gate line=Overgrowth{{2}{G}}@10|Jumbo Cactuar{{5}{G}{G}}|Arbor Elf{{G}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Jumbo Cactuar Arbor Elf float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   bill t=127 Gx2 pos=1
+   bill t=127 WUBRGCx5 pos=1
+   bill t=191 Gx1 pos=2
+[resource] T2 site=gate line=Green Sun's Zenith{{X}{1}{G}}|Overgrowth{{2}{G}}@10|Jumbo Cactuar{{5}{G}{G}}|Arbor Elf{{G}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Overgrowth Jumbo Cactuar float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx2 pos=1
+   bill t=191 Gx2 pos=2
+   bill t=191 WUBRGCx5 pos=2
+   bill t=255 Gx1 pos=3
+[resource] T2 site=gate line=Overgrowth{{2}{G}}@11|Jumbo Cactuar{{5}{G}{G}}|Arbor Elf{{G}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Jumbo Cactuar Arbor Elf float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx2 pos=0
+   bill t=127 Gx2 pos=1
+   bill t=127 WUBRGCx5 pos=1
+   bill t=191 Gx1 pos=2
+[resource] T2 site=gate line=Green Sun's Zenith{{X}{1}{G}}|Overgrowth{{2}{G}}@11|Jumbo Cactuar{{5}{G}{G}}|Arbor Elf{{G}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Overgrowth Jumbo Cactuar float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 Gx1 pos=0
+   bill t=63 WUBRGCx1 pos=0
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx2 pos=1
+   bill t=191 Gx2 pos=2
+   bill t=191 WUBRGCx5 pos=2
+   bill t=255 Gx1 pos=3
+[resource] T2 site=gate line=Chariot of Victory{{3}}|Overgrowth{{2}{G}}@10|Arbor Elf{{G}}|Chariot of Victory{{1}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Overgrowth Arbor Elf float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx2 pos=1
+   bill t=191 Gx1 pos=2
+   bill t=255 WUBRGCx1 pos=3
+[resource] T2 site=gate line=Chariot of Victory{{3}}|Green Sun's Zenith{{X}{1}{G}}|Overgrowth{{2}{G}}@10|Arbor Elf{{G}}|Chariot of Victory{{1}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Green Sun's Zenith Overgrowth Arbor Elf float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx1 pos=1
+   bill t=191 Gx1 pos=2
+   bill t=191 WUBRGCx2 pos=2
+   bill t=255 Gx1 pos=3
+   bill t=319 WUBRGCx1 pos=4
+[resource] T2 site=gate line=Chariot of Victory{{3}}|Overgrowth{{2}{G}}@11|Arbor Elf{{G}}|Chariot of Victory{{1}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Overgrowth Arbor Elf float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx2 pos=1
+   bill t=191 Gx1 pos=2
+   bill t=255 WUBRGCx1 pos=3
+[resource] T2 site=gate line=Chariot of Victory{{3}}|Green Sun's Zenith{{X}{1}{G}}|Overgrowth{{2}{G}}@11|Arbor Elf{{G}}|Chariot of Victory{{1}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Green Sun's Zenith Overgrowth Arbor Elf float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx1 pos=1
+   bill t=191 Gx1 pos=2
+   bill t=191 WUBRGCx2 pos=2
+   bill t=255 Gx1 pos=3
+   bill t=319 WUBRGCx1 pos=4
+[resource] T2 site=gate line=Chariot of Victory{{3}}|Green Sun's Zenith{{X}{1}{G}}|Overgrowth{{2}{G}}@10|Chariot of Victory{{1}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Green Sun's Zenith Overgrowth float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx1 pos=1
+   bill t=191 Gx1 pos=2
+   bill t=191 WUBRGCx2 pos=2
+   bill t=255 WUBRGCx1 pos=3
+[resource] T2 site=gate line=Chariot of Victory{{3}}|Green Sun's Zenith{{X}{1}{G}}|Overgrowth{{2}{G}}@11|Chariot of Victory{{1}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Green Sun's Zenith Overgrowth float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx1 pos=1
+   bill t=191 Gx1 pos=2
+   bill t=191 WUBRGCx2 pos=2
+   bill t=255 WUBRGCx1 pos=3
+[resource] T2 site=gate line=Chariot of Victory{{3}}|Green Sun's Zenith{{X}{1}{G}}|Overgrowth{{2}{G}}@10|Arbor Elf{{G}}|Chariot of Victory{{1}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Green Sun's Zenith Overgrowth Arbor Elf float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx1 pos=1
+   bill t=191 Gx1 pos=2
+   bill t=191 WUBRGCx2 pos=2
+   bill t=255 Gx1 pos=3
+   bill t=319 WUBRGCx1 pos=4
+[resource] T2 site=gate line=Chariot of Victory{{3}}|Green Sun's Zenith{{X}{1}{G}}|Overgrowth{{2}{G}}@11|Arbor Elf{{G}}|Chariot of Victory{{1}}| -> UNPAYABLE fail_step=-1  engine-apply=dropped dropped: Green Sun's Zenith Overgrowth Arbor Elf float0=w0u0b0r0g0c0h0
+   src Forest#10 k0 avail=0 lanes: Gx1
+   src Arbor Elf#1 k0 avail=0 lanes: Gx1
+   src Forest#11 k0 avail=0 lanes: Gx1
+   bill t=63 WUBRGCx3 pos=0
+   bill t=127 Gx1 pos=1
+   bill t=127 WUBRGCx1 pos=1
+   bill t=191 Gx1 pos=2
+   bill t=191 WUBRGCx2 pos=2
+   bill t=255 Gx1 pos=3
+   bill t=319 WUBRGCx1 pos=4
+[mana-play] job=trace498-jumbo gi=0 seed=1060295 lever=2 binds=36 reads=45793 game_ns=285278713 ggi=1060295 wt=4 fp=8328453074048474514 gate=31538/0/31538/0/759/12737068 rgate=0/173/0/0/0/81/0/30525/0 tgate=0/4464522/0/0/0/5085522/0/2447955/739069 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 pf=31538/30525/1200/408 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 bill=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0
+[batch] heartbeat: 0/1 workers busy (0%)  rss=0.0G fsl=0M/0M(of 6434M) plan=0M/0M(of 3200M)  -> logs/batch/heartbeat.txt
+[inwin-cache] win_hits=0 nowin_hits=0 win_stores=0 nowin_stores=6 widened=0 full_refusals=0
+[game-line-cache] win_hits=0 nowin_hits=3 stores=6 full_refusals=0 leafless_reads=0
+[id-hint-game] lookups=5 cur_hits=0 prev_hits=0
+[rollout-game-cache] lookups=12 hits=0 win_hits=0 stores=0 full_refusals=0
+[enum-memo] hits=0 misses=10 clears=0
+[solve-memo] hits=2 misses=61 clears=0

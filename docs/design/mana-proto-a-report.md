@@ -4961,6 +4961,172 @@ means, digests, work and every per-game wins/units file. Both own exits are 0.
 This does not close life coverage. Other life effects and alternative existing
 resource assignments are not exhausted, so a failed prototype search returns
 Unmodeled, never Unpayable. It has no memo; eventual live integration must key
-current life and every new feasibility dependency. It also requires the user's
-review of this extra resource-choice work, as directed in the original handoff.
+current life and every new feasibility dependency. It was initially surfaced for review as extra resource-choice work. The user
+subsequently clarified that alternative payments are ordinary payment solving;
+review concerns additional game-search branches that can affect quality.
 No default, ledger, ground-truth or live solver change follows.
+
+## 73. Fresh completed deck pairs still fail quality; all sampled losses recover without a budget
+
+At this historical snapshot, whole476 remained incomplete. Its first 39 complete main pairs contain twelve
+later games. Four fully measured 1,000-game deck pairs already have worse means:
+
+| Completed deck | old | A |
+|---|---:|---:|
+| Gods | 5.541 | 5.542 |
+| Jumbo Cactuar | 4.089 | 4.091 |
+| Landfall Elementals | 4.352 | 4.354 |
+| Unpredictable Cyclone | 4.737 | 4.738 |
+
+These completed comparisons contradict the per-deck quality requirement even
+while other decks are unfinished. They do not supply a whole-population CPU
+result. The independent AA/EDF holding arms are reported separately below.
+
+Bruna1060587 is already classified in §71. Normal495 replays the other eleven
+later games in both arms: all 22 games exactly reproduce the main run's win
+turn, final fingerprint and work. Deep496 completes 22 paired d8/b0 games;
+every A game recovers the old normal win turn or better, with pair-equal final
+fingerprints. Budget499 then keeps each shipped profile depth and changes only
+the budget to unlimited. All eleven cases again recover, with pair-equal
+fingerprints. All three batches have their own exit 0. These diagnostics leave
+the normal losses counted and do not authorize increasing shipped budgets.
+
+Jumbo1060295 is a concrete refusal-work lead. The normal A game wins T4 versus
+old T3, while its gate records 31,538 asks, zero payments, 759 memo hits and
+30,525 scalar prefilter refusals. Trace498 preserves its exact normal win turn,
+fingerprint and work. The first action difference is T2: old casts Overgrowth;
+A casts Arbor Elf and Zenith for another Arbor Elf. Its T2 trace includes
+unpayable Overgrowth/Chariot subsets on two Forests plus Arbor Elf. Spending
+the available base mana on growth cannot leave the same taps available to
+use that growth. This suggests testing a tighter model-derived bound, with
+new sources, untaps, reducers and zero-yield recipients kept explicit. No such
+cut is implemented here, and no legal order is pruned.
+
+Zero gate payments do not establish that no new plan reached an ordinary
+accept: A also widens the candidate walk. That mechanism and the added query
+charges still need separation before assigning the slowdown solely to one
+cause. `quality495499.json`, its four input manifests and `trace498.txt` retain
+all observations. Setup497 only rejected a nonoverridable per-job trace flag;
+successful498 sets the existing trace controls in the process environment.
+
+## 74. Completed fresh AA/EDF holding comparisons
+
+The four arms for each of AA and EDF are individually complete in whole476:
+1,000 games per arm, matching seed/game indices 1060000–1060999 and the same
+frozen i73 PGO binary. All expected per-game records and job completion counts
+are present. These per-deck results do not require unfinished unrelated jobs.
+
+| Comparison | old mean | new mean | earlier / recovered / later / lost |
+|---|---:|---:|---|
+| AA: hold versus no hold, old payments | 4.841 | 4.833 | 8 / 1 / 1 / 0 |
+| AA: hold versus no hold, A | 4.840 | 4.830 | 8 / 2 / 1 / 0 |
+| AA: A versus old, both holding | 4.833 | 4.830 | 6 / 1 / 5 / 0 |
+| EDF: hold versus no hold, old payments | 4.019 | 4.017 | 2 / 0 / 0 / 0 |
+| EDF: hold versus no hold, A | 4.018 | 4.016 | 2 / 0 / 0 / 0 |
+| EDF: A versus old, both holding | 4.017 | 4.016 | 2 / 0 / 1 / 0 |
+
+Holding improves both means, while individual later games remain. AA1060048
+is later under holding in both payment arms (T6→T7), and EDF1060398 is later
+under A versus old while holding (T5→T6). Those specific holding observations
+still need normal and unlimited diagnosis. The five AA payment losses under
+holding have the same game indices as its five main losses in §73; that index
+agreement alone does not replace verification of the holding contexts.
+
+Under holding, A uses 70.0% more thread CPU than old on AA and 40.0% more on
+EDF. AA holding reduces old-engine CPU 15.2%, while its A CPU is effectively
+unchanged. Charged work falls in both AA arms; fewer work units have not
+removed the measured CPU overhead. These are within this single pooled run,
+not controlled before/after timing against earlier blocks or compilers.
+
+`holding500.json` retains every move and all four comparisons per deck. The
+user's goldfish fuel/untapper policy remains the intended strategy. No 1v1
+claim, default switch, adoption or waiver follows from these measurements.
+
+## 75. Complete fresh whole476: five worse deck means and 12.2% more CPU
+
+Whole476 and its analysis both finish with their own exit 0. Every expected
+job, game index and completion count is verified: **142 jobs / 142,000 games**.
+The main comparison is 69 decks × 1,000 games × two payment arms (138,000
+games), with four supplemental AA/EDF holding jobs (4,000 games). Seed and
+game indices are 1060000–1060999. Main holding flags are explicitly off.
+
+Both arms use the same frozen i73 PGO binary, SHA256
+`be2c81c605f7b12b92bad259aed2d9053c8c9982496e8256423b67d21d1da939`, source tree
+`5ffacb55b2185403441259f1170ec94eb0938c96`, and normal shipped profiles and
+budgets. The offline i74 life prototype is absent from this binary. The run
+uses 16 workers under the documented memory exception: an earlier 32-worker
+whole run reached the 40 GB RSS guard. No caches or search budgets were changed.
+
+**Eight deck means improve, 56 tie and five worsen.** There are 40 earlier
+wins, 14 later wins, no recovered or lost wins, and 549 changed final plays.
+The per-deck quality requirement therefore fails:
+
+| Worse deck | old mean | A mean |
+|---|---:|---:|
+| Gods | 5.541 | 5.542 |
+| Jumbo Cactuar | 4.089 | 4.091 |
+| Landfall Elementals | 4.352 | 4.354 |
+| Maze's End | 5.336 | 5.337 |
+| Unpredictable Cyclone | 4.737 | 4.738 |
+
+Summed main-game thread CPU is **44,664.043 → 50,118.174 seconds (+12.2%)**.
+This is a within-batch comparison, not a controlled improvement over an older
+seed block or compiler profile. The largest absolute additions are Gods
+(+1,208.73 s), Blood Sun (+418.58 s), Cyclone (+392.50 s), EDF (+351.23 s),
+Snow (+345.10 s) and AA (+303.03 s). The standalone report retains all 69
+decks, including decks with unchanged outcomes but additional CPU work.
+
+`whole476-final.json`, `inplay/whole476-fresh69-i73/results.json`, the completed
+scope and full `report.md` retain the evidence. §§73–74 are earlier snapshots;
+§76 completes the fresh slower-game diagnostics. Previous quality failures,
+heavy-deck oracle gaps and incomplete mechanic coverage remain counted.
+No adoption, default, ground-truth or mana-clean ledger change follows.
+
+## 76. All fresh slower games replayed; EDF's extra ramp still loses without a budget
+
+Policy501 reproduces all 18 requested normal contexts exactly against the
+parent run's win turns, final fingerprints and charged work. Budget502 and
+deep503 each complete 18 games, with actual banners verifying respectively
+the shipped depth at budget 0 and depth 8 at budget 0. Pipeline504 has its own
+exit 0. AA1060048's holding slowdown (T6→T7 in both payment arms) recovers T6
+in both unlimited configurations. All five AA payment losses under holding
+also recover the old normal turn; their paired final fingerprints match.
+These observations retain the normal losses and the user's holding doctrine.
+
+Diag505 completes eight games with its own exit 0. Maze1060555's normal pair
+exactly reproduces old T7 / A T8 and charged work. Both same-depth unlimited
+and d8/b0 pairs win T7 with identical final fingerprints. Together with §§71
+and 73, **13 of the main run's 14 later games recover the old normal turn at
+both shipped-depth/b0 and d8/b0**.
+
+**EDF1060398 does not recover.** In both holding contexts it remains old T5 /
+A T6 at shipped-depth/b0 and d8/b0. A second d8 trace pair reproduces the same
+turns and fingerprints. This is an additional persistent quality failure,
+not a budget-only slowdown and not resolved by the current holding policy.
+
+The normal and d8 traces agree on the decisive T4 difference. Old stacks its
+second Overgrowth on Yavimaya Coast and keeps Cloud and Drake in hand. A puts
+the second Overgrowth on Mariposa Military Base, casts Cloud and Drake, then
+uses Base to draw. It has no combo that turn and wins T6. Old keeps both
+untappers until T5 and wins then. The holding experiment intentionally admits
+profitable untappers, so it preserves this extra ramp line. This is concrete
+evidence for investigating the usefulness of positive-mana, non-combo lines;
+it does not establish a universal dominance prune for every such cast.
+
+`policy504.json`, `diag505.json`, their input manifests and retained normal/deep
+EDF and Maze traces preserve the observations. All actual settings and job
+counts are verified. No shipped search budget is increased to hide a loss.
+
+## 77. User clarification: payment alternatives versus strategic branching
+
+USER, verbatim: "Yes, at this point the only cost of finding a better way to pay
+is CPU, which is easily measured. My concern was additional branches that would
+impact quality. We may need these under some specific circumstances, but the
+user review is to make sure they are actually necessary."
+
+The life-prefix experiment varies payment assignments for a fixed declared
+sequence. It may proceed toward integration as payment implementation, with
+CPU and correctness measured. The review requirement applies to additional
+strategic branches in the game search, such as new spell sequences or retained
+extra early-untapper lines. This clarification supplies no approval for new
+cast-order DFS, lossy caps, adoption, default changes or ground-truth changes.
