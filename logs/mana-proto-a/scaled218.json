@@ -1,0 +1,598 @@
+{
+  "source": "80af11f16b871763487e53ed77ab162f105e1960",
+  "source_tree": "77abe8e979ea8247754e87312c248bce680ae52b",
+  "snapshot": "s8/mtg-i49",
+  "sha256": "ac163139ab92e25eb91441fb2fab5802b3bb5c90201918ee2ce54106769eec6f",
+  "builds": [
+    {
+      "session": 40936,
+      "rc": 1,
+      "reason": "new test provider derived from abstract DeckProvider; no runtime evidence"
+    },
+    {
+      "session": 84651,
+      "rc": 0,
+      "workers": 2,
+      "reason": "small lane beside quality217"
+    }
+  ],
+  "selected": {
+    "session": 66026,
+    "rc": 0,
+    "cases": 26,
+    "assertions": 662
+  },
+  "full_units": {
+    "session": 29589,
+    "rc": 0,
+    "cases": 4820,
+    "assertions": 3853739
+  },
+  "census": {
+    "session": 72150,
+    "rc": 0,
+    "manifest": {
+      "jobs": [
+        {
+          "name": "maze_s_end@off__g5000",
+          "deck": "decks/Maze's End/Maze's End.cod",
+          "profile": "decks/Maze's End/Maze's End.profile.json",
+          "games": 1,
+          "seed": 30005000,
+          "game_index": 5000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": false,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": false,
+            "MTG_MANA_IDEAL_ORDER": false
+          }
+        },
+        {
+          "name": "maze_s_end@augideal__g5000",
+          "deck": "decks/Maze's End/Maze's End.cod",
+          "profile": "decks/Maze's End/Maze's End.profile.json",
+          "games": 1,
+          "seed": 30005000,
+          "game_index": 5000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true
+          }
+        },
+        {
+          "name": "maze_s_end@off__g5001",
+          "deck": "decks/Maze's End/Maze's End.cod",
+          "profile": "decks/Maze's End/Maze's End.profile.json",
+          "games": 1,
+          "seed": 30005001,
+          "game_index": 5001,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": false,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": false,
+            "MTG_MANA_IDEAL_ORDER": false
+          }
+        },
+        {
+          "name": "maze_s_end@augideal__g5001",
+          "deck": "decks/Maze's End/Maze's End.cod",
+          "profile": "decks/Maze's End/Maze's End.profile.json",
+          "games": 1,
+          "seed": 30005001,
+          "game_index": 5001,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true
+          }
+        },
+        {
+          "name": "beasts@off__g12000",
+          "deck": "decks/Beasts/Beasts.cod",
+          "profile": "decks/Beasts/Beasts.profile.json",
+          "games": 10,
+          "seed": 30012000,
+          "game_index": 12000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": false,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": false,
+            "MTG_MANA_IDEAL_ORDER": false
+          }
+        },
+        {
+          "name": "beasts@augideal__g12000",
+          "deck": "decks/Beasts/Beasts.cod",
+          "profile": "decks/Beasts/Beasts.profile.json",
+          "games": 10,
+          "seed": 30012000,
+          "game_index": 12000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true
+          }
+        },
+        {
+          "name": "goblins@off__g145000",
+          "deck": "decks/Goblins/Goblins.cod",
+          "profile": "decks/Goblins/Goblins.profile.json",
+          "games": 10,
+          "seed": 30145000,
+          "game_index": 145000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": false,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": false,
+            "MTG_MANA_IDEAL_ORDER": false
+          }
+        },
+        {
+          "name": "goblins@augideal__g145000",
+          "deck": "decks/Goblins/Goblins.cod",
+          "profile": "decks/Goblins/Goblins.profile.json",
+          "games": 10,
+          "seed": 30145000,
+          "game_index": 145000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true
+          }
+        },
+        {
+          "name": "merfolk_turns@off__g5000",
+          "deck": "decks/Merfolk Turns/Merfolk Turns.cod",
+          "profile": "decks/Merfolk Turns/Merfolk Turns.profile.json",
+          "games": 10,
+          "seed": 30005000,
+          "game_index": 5000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": false,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": false,
+            "MTG_MANA_IDEAL_ORDER": false
+          }
+        },
+        {
+          "name": "merfolk_turns@augideal__g5000",
+          "deck": "decks/Merfolk Turns/Merfolk Turns.cod",
+          "profile": "decks/Merfolk Turns/Merfolk Turns.profile.json",
+          "games": 10,
+          "seed": 30005000,
+          "game_index": 5000,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true
+          }
+        }
+      ]
+    },
+    "rows": {
+      "maze_s_end@off__g5000": {
+        "job": "maze_s_end@off__g5000",
+        "played": "1",
+        "avg": "6.0000",
+        "digest": "f8755fa55d5c65e4",
+        "ms": "1861",
+        "units": "25909",
+        "cpu": "1750"
+      },
+      "maze_s_end@augideal__g5000": {
+        "job": "maze_s_end@augideal__g5000",
+        "played": "1",
+        "avg": "6.0000",
+        "digest": "440c80a5aa2137f1",
+        "ms": "4389",
+        "units": "43955",
+        "cpu": "4044"
+      },
+      "merfolk_turns@off__g5000": {
+        "job": "merfolk_turns@off__g5000",
+        "played": "10",
+        "avg": "5.4000",
+        "digest": "3dcfed96e9dcde56",
+        "ms": "23423",
+        "units": "218194",
+        "cpu": "21288"
+      },
+      "beasts@off__g12000": {
+        "job": "beasts@off__g12000",
+        "played": "10",
+        "avg": "5.0000",
+        "digest": "a78eb3576537a589",
+        "ms": "26242",
+        "units": "307545",
+        "cpu": "24424"
+      },
+      "merfolk_turns@augideal__g5000": {
+        "job": "merfolk_turns@augideal__g5000",
+        "played": "10",
+        "avg": "5.4000",
+        "digest": "3dcfed96e9dcde56",
+        "ms": "25136",
+        "units": "218266",
+        "cpu": "23521"
+      },
+      "goblins@off__g145000": {
+        "job": "goblins@off__g145000",
+        "played": "10",
+        "avg": "3.3000",
+        "digest": "f94c0b63cf67c5c2",
+        "ms": "10860",
+        "units": "176871",
+        "cpu": "10183"
+      },
+      "beasts@augideal__g12000": {
+        "job": "beasts@augideal__g12000",
+        "played": "10",
+        "avg": "5.0000",
+        "digest": "b841d995968a832d",
+        "ms": "57315",
+        "units": "313306",
+        "cpu": "53114"
+      },
+      "goblins@augideal__g145000": {
+        "job": "goblins@augideal__g145000",
+        "played": "10",
+        "avg": "3.3000",
+        "digest": "f94c0b63cf67c5c2",
+        "ms": "35286",
+        "units": "177420",
+        "cpu": "32650"
+      },
+      "maze_s_end@off__g5001": {
+        "job": "maze_s_end@off__g5001",
+        "played": "1",
+        "avg": "6.0000",
+        "digest": "a84d40716d66df83",
+        "ms": "47355",
+        "units": "21797",
+        "cpu": "44540"
+      },
+      "maze_s_end@augideal__g5001": {
+        "job": "maze_s_end@augideal__g5001",
+        "played": "1",
+        "avg": "6.0000",
+        "digest": "a84d40716d66df83",
+        "ms": "48101",
+        "units": "21705",
+        "cpu": "44943"
+      }
+    },
+    "board_mismatches": 0,
+    "key_mismatches": 0,
+    "prefilter_mismatches": 0,
+    "issues": {
+      "goblins@off__g145000": {
+        "DECISION": 56,
+        "PHANTOM": 24,
+        "DROP-COVERED": 12,
+        "ENUM-GAP": 5
+      },
+      "goblins@augideal__g145000": {
+        "DECISION": 56,
+        "PHANTOM": 24,
+        "DROP-COVERED": 12,
+        "ENUM-GAP": 5
+      },
+      "beasts@off__g12000": {
+        "DECISION": 90,
+        "PHANTOM": 322,
+        "CONTINUATION-DIFFERS": 90,
+        "DOMINATED-LAND": 163,
+        "ENUM-GAP": 2,
+        "ORACLE-GAP": 43,
+        "DROP-COVERED": 10
+      },
+      "beasts@augideal__g12000": {
+        "DECISION": 90,
+        "PHANTOM": 322,
+        "CONTINUATION-DIFFERS": 90,
+        "DOMINATED-LAND": 179,
+        "ORACLE-GAP": 43,
+        "DROP-COVERED": 10
+      },
+      "maze_s_end@off__g5000": {
+        "DECISION": 12,
+        "PHANTOM": 1,
+        "DOMINATED-LAND": 2,
+        "CONTINUATION-DIFFERS": 1
+      },
+      "maze_s_end@augideal__g5000": {
+        "DECISION": 12,
+        "DOMINATED-LAND": 7
+      },
+      "maze_s_end@augideal__g5001": {
+        "DECISION": 11,
+        "CAPPED": 1
+      },
+      "maze_s_end@off__g5001": {
+        "DECISION": 11,
+        "CAPPED": 1
+      },
+      "merfolk_turns@off__g5000": {
+        "DECISION": 98,
+        "PHANTOM": 5,
+        "DOMINATED-LAND": 255,
+        "ORACLE-GAP": 52,
+        "DROP-COVERED": 105,
+        "APPLY-DROP": 1,
+        "CONTINUATION-DIFFERS": 346
+      },
+      "merfolk_turns@augideal__g5000": {
+        "DECISION": 98,
+        "PHANTOM": 5,
+        "DOMINATED-LAND": 255,
+        "ORACLE-GAP": 52,
+        "DROP-COVERED": 105,
+        "APPLY-DROP": 1,
+        "CONTINUATION-DIFFERS": 346
+      }
+    },
+    "issue_counts_same_as216": true
+  },
+  "identity": {
+    "session": 44092,
+    "rc": 0,
+    "games": 96,
+    "jobs": 6,
+    "workers": 2,
+    "baseline": "ident_policy101",
+    "same_mean_digest_work": true,
+    "rows": {
+      "Elves": {
+        "job": "Elves",
+        "played": "16",
+        "avg": "4.0625",
+        "digest": "b2c65dbaf3ac5141",
+        "ms": "4527",
+        "units": "45303",
+        "cpu": "3670"
+      },
+      "JumboCactuar": {
+        "job": "JumboCactuar",
+        "played": "16",
+        "avg": "4.3750",
+        "digest": "f0715a35887ed71c",
+        "ms": "11750",
+        "units": "197624",
+        "cpu": "9881"
+      },
+      "AccomplishedAlchemist": {
+        "job": "AccomplishedAlchemist",
+        "played": "16",
+        "avg": "4.5625",
+        "digest": "71040a720bf1ea65",
+        "ms": "29331",
+        "units": "270996",
+        "cpu": "25741"
+      },
+      "EldraziDisplacerFlicker": {
+        "job": "EldraziDisplacerFlicker",
+        "played": "16",
+        "avg": "3.8125",
+        "digest": "533b35a05ab12f61",
+        "ms": "27172",
+        "units": "166237",
+        "cpu": "22761"
+      },
+      "NivMizzetCombo": {
+        "job": "NivMizzetCombo",
+        "played": "16",
+        "avg": "4.5625",
+        "digest": "eda33de82c2a39d4",
+        "ms": "41973",
+        "units": "433746",
+        "cpu": "36973"
+      },
+      "SeaCreatures": {
+        "job": "SeaCreatures",
+        "played": "16",
+        "avg": "5.6250",
+        "digest": "b5e6d017f7d74413",
+        "ms": "19963",
+        "units": "172269",
+        "cpu": "17098"
+      }
+    }
+  },
+  "quality": {
+    "session": 15535,
+    "name": "scaled221",
+    "status": "complete",
+    "games": 12000,
+    "rc": 0,
+    "done_jobs": 12,
+    "metrics": 12000,
+    "identical_win_turns_and_fingerprints": true,
+    "job_work_changes": [
+      [
+        "Beasts-augideal",
+        "21912696",
+        "21912700"
+      ]
+    ],
+    "rows": {
+      "Goblins-off": {
+        "job": "Goblins-off",
+        "played": "1000",
+        "avg": "3.7310",
+        "digest": "21a53bfa91fa9153",
+        "ms": "585718",
+        "units": "12824425",
+        "cpu": "544265"
+      },
+      "Goblins-augpc": {
+        "job": "Goblins-augpc",
+        "played": "1000",
+        "avg": "3.7310",
+        "digest": "614aa68d937ca0b9",
+        "ms": "991340",
+        "units": "13153927",
+        "cpu": "907180"
+      },
+      "Goblins-augideal": {
+        "job": "Goblins-augideal",
+        "played": "1000",
+        "avg": "3.7310",
+        "digest": "614aa68d937ca0b9",
+        "ms": "992819",
+        "units": "13157518",
+        "cpu": "925833"
+      },
+      "Beasts-off": {
+        "job": "Beasts-off",
+        "played": "1000",
+        "avg": "4.9590",
+        "digest": "1ebc1121215b5705",
+        "ms": "1642780",
+        "units": "21549012",
+        "cpu": "1532785"
+      },
+      "Beasts-augpc": {
+        "job": "Beasts-augpc",
+        "played": "1000",
+        "avg": "4.9580",
+        "digest": "48adc491137c9a11",
+        "ms": "6293395",
+        "units": "21938150",
+        "cpu": "5747119"
+      },
+      "Beasts-augideal": {
+        "job": "Beasts-augideal",
+        "played": "1000",
+        "avg": "4.9580",
+        "digest": "7777494a11ae376f",
+        "ms": "6309812",
+        "units": "21912700",
+        "cpu": "5881929"
+      },
+      "MazesEnd-off": {
+        "job": "MazesEnd-off",
+        "played": "1000",
+        "avg": "5.3310",
+        "digest": "75dce41fe6e941e7",
+        "ms": "2174564",
+        "units": "31821590",
+        "cpu": "1972499"
+      },
+      "MazesEnd-augpc": {
+        "job": "MazesEnd-augpc",
+        "played": "1000",
+        "avg": "5.3330",
+        "digest": "e40de86e25ce1734",
+        "ms": "2740580",
+        "units": "32511170",
+        "cpu": "2517424"
+      },
+      "MazesEnd-augideal": {
+        "job": "MazesEnd-augideal",
+        "played": "1000",
+        "avg": "5.3330",
+        "digest": "e40de86e25ce1734",
+        "ms": "2728852",
+        "units": "32511170",
+        "cpu": "2534851"
+      },
+      "MerfolkTurns-off": {
+        "job": "MerfolkTurns-off",
+        "played": "1000",
+        "avg": "5.4590",
+        "digest": "37de27027376695a",
+        "ms": "1650217",
+        "units": "26942186",
+        "cpu": "1538304"
+      },
+      "MerfolkTurns-augpc": {
+        "job": "MerfolkTurns-augpc",
+        "played": "1000",
+        "avg": "5.4590",
+        "digest": "01331e4a7d04fe08",
+        "ms": "2612970",
+        "units": "26972090",
+        "cpu": "2436629"
+      },
+      "MerfolkTurns-augideal": {
+        "job": "MerfolkTurns-augideal",
+        "played": "1000",
+        "avg": "5.4590",
+        "digest": "02e449e589eb185b",
+        "ms": "2586597",
+        "units": "26972264",
+        "cpu": "2407461"
+      }
+    },
+    "conclusion": "no consistent CPU improvement; key refinement pending"
+  },
+  "traces": {
+    "manifest": {
+      "jobs": [
+        {
+          "name": "MazesEnd-augpc__g955612",
+          "deck": "decks/Maze's End/Maze's End.cod",
+          "profile": "decks/Maze's End/Maze's End.profile.json",
+          "games": 1,
+          "seed": 955612,
+          "game_index": 955612,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": false
+          }
+        },
+        {
+          "name": "MazesEnd-augideal__g955612",
+          "deck": "decks/Maze's End/Maze's End.cod",
+          "profile": "decks/Maze's End/Maze's End.profile.json",
+          "games": 1,
+          "seed": 955612,
+          "game_index": 955612,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true
+          }
+        }
+      ]
+    },
+    "game_old": {
+      "session": 94061,
+      "rc": 0
+    },
+    "game_new": {
+      "session": 33975,
+      "rc": 0
+    },
+    "solve_old": {
+      "session": 42504,
+      "rc": 0
+    },
+    "solve_new": {
+      "session": 7531,
+      "rc": 0
+    }
+  },
+  "disposition": "REVERTED after follow-up key refinement225 still offered only small mixed CPU savings"
+}

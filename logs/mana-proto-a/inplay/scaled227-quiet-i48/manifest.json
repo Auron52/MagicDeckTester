@@ -1,0 +1,176 @@
+{
+ "jobs": [
+  {
+   "name": "Beasts-off",
+   "deck": "decks/Beasts/Beasts.cod",
+   "profile": "decks/Beasts/Beasts.profile.json",
+   "games": 250,
+   "seed": 955000,
+   "game_index": 955000,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": false,
+    "MTG_MANA_IDEAL_ORDER": false
+   }
+  },
+  {
+   "name": "Beasts-augpc",
+   "deck": "decks/Beasts/Beasts.cod",
+   "profile": "decks/Beasts/Beasts.profile.json",
+   "games": 250,
+   "seed": 955000,
+   "game_index": 955000,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true,
+    "MTG_MANA_IDEAL_ORDER": false
+   }
+  },
+  {
+   "name": "Beasts-augideal",
+   "deck": "decks/Beasts/Beasts.cod",
+   "profile": "decks/Beasts/Beasts.profile.json",
+   "games": 250,
+   "seed": 955000,
+   "game_index": 955000,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true,
+    "MTG_MANA_IDEAL_ORDER": true
+   }
+  },
+  {
+   "name": "Goblins-off",
+   "deck": "decks/Goblins/Goblins.cod",
+   "profile": "decks/Goblins/Goblins.profile.json",
+   "games": 250,
+   "seed": 955000,
+   "game_index": 955000,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": false,
+    "MTG_MANA_IDEAL_ORDER": false
+   }
+  },
+  {
+   "name": "Goblins-augpc",
+   "deck": "decks/Goblins/Goblins.cod",
+   "profile": "decks/Goblins/Goblins.profile.json",
+   "games": 250,
+   "seed": 955000,
+   "game_index": 955000,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true,
+    "MTG_MANA_IDEAL_ORDER": false
+   }
+  },
+  {
+   "name": "Goblins-augideal",
+   "deck": "decks/Goblins/Goblins.cod",
+   "profile": "decks/Goblins/Goblins.profile.json",
+   "games": 250,
+   "seed": 955000,
+   "game_index": 955000,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true,
+    "MTG_MANA_IDEAL_ORDER": true
+   }
+  },
+  {
+   "name": "MerfolkTurns-off",
+   "deck": "decks/Merfolk Turns/Merfolk Turns.cod",
+   "profile": "decks/Merfolk Turns/Merfolk Turns.profile.json",
+   "games": 250,
+   "seed": 955000,
+   "game_index": 955000,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": false,
+    "MTG_MANA_IDEAL_ORDER": false
+   }
+  },
+  {
+   "name": "MerfolkTurns-augpc",
+   "deck": "decks/Merfolk Turns/Merfolk Turns.cod",
+   "profile": "decks/Merfolk Turns/Merfolk Turns.profile.json",
+   "games": 250,
+   "seed": 955000,
+   "game_index": 955000,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true,
+    "MTG_MANA_IDEAL_ORDER": false
+   }
+  },
+  {
+   "name": "MerfolkTurns-augideal",
+   "deck": "decks/Merfolk Turns/Merfolk Turns.cod",
+   "profile": "decks/Merfolk Turns/Merfolk Turns.profile.json",
+   "games": 250,
+   "seed": 955000,
+   "game_index": 955000,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true,
+    "MTG_MANA_IDEAL_ORDER": true
+   }
+  },
+  {
+   "name": "MazesEnd-off",
+   "deck": "decks/Maze's End/Maze's End.cod",
+   "profile": "decks/Maze's End/Maze's End.profile.json",
+   "games": 250,
+   "seed": 955000,
+   "game_index": 955000,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": false,
+    "MTG_MANA_IDEAL_ORDER": false
+   }
+  },
+  {
+   "name": "MazesEnd-augpc",
+   "deck": "decks/Maze's End/Maze's End.cod",
+   "profile": "decks/Maze's End/Maze's End.profile.json",
+   "games": 250,
+   "seed": 955000,
+   "game_index": 955000,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true,
+    "MTG_MANA_IDEAL_ORDER": false
+   }
+  },
+  {
+   "name": "MazesEnd-augideal",
+   "deck": "decks/Maze's End/Maze's End.cod",
+   "profile": "decks/Maze's End/Maze's End.profile.json",
+   "games": 250,
+   "seed": 955000,
+   "game_index": 955000,
+   "flags": {
+    "MTG_MANA_SOLVER_PLAY": false,
+    "MTG_MANA_SOLVER_AUGMENT": true,
+    "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+    "MTG_MANA_PLAN_CERT": true,
+    "MTG_MANA_IDEAL_ORDER": true
+   }
+  }
+ ]
+}

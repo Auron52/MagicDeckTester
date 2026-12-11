@@ -36,7 +36,7 @@ legal choice. A sampled exclusion is not a general dominance theorem.
 | X, alternate costs, Phyrexian life choices and other pinned modes | chosen face/cost becomes the bill; coupled spectacle/damage-dependent bills can use one relaxed resource witness proved by strict and both SAFE complete engine applies | intermediate bills, other dynamic families and allocation-dependent feedback remain open; broad standalone spectacle trial still fails quality after native-order correction and is removed; those cases are not waived |
 | Restricted mana and shared energy | tagged lanes and a shared energy capacity; Hub fixtures; Sage one-colour repair | subtype/ability restrictions and reserve tags need explicit coverage for unsupported source classes |
 | One tap, one colour bundle | existing colour choice; Sage indivisibility; independent U then G on pinned Alchemist returns | nonpinned ETB returns still share source-level choices; default physical choices are incomplete with extension off |
-| Filters with an upfront payment | time slots for feeding and output, existing filter choice; i47 adds an exact mixed-unit generic feed receipt, proved through complete engine replay | scaled source yield/mode compilation is still absent; a receipt fixture does not establish Nykthos/Three Tree City/Baldur support |
+| Filters with an upfront payment | time slots for feeding and output, existing filter choice; i48 compiles canonical per-colour scaled profiles, later declared arrivals and exact multi-unit feed receipts; complete engine proof; two actual Beasts menu gaps recovered | hidden entrants/departures, repeated fed taps and unsupported continuation credit remain open; a candidate profile is not a full enter/death model |
 | Yield changes during a line | Aura/growth windows; canonical scaler growth; late-window colour priority | growth on later pinned retaps is incomplete; early windows can be necessary even when a later window yields more |
 | Finite repeated pure self-untaps | private invocation events; K1/2/3 strict+SAFE and exact remainders | compound Staff/pump invocations and loop-to-need are not equivalent to this finite expansion |
 | ETB land untaps | physical target receipts, Aura-grown hosts and consecutive deadlines | independent bundle choices, new host identities and interactions with later changes |
@@ -46,7 +46,7 @@ legal choice. A sampled exclusion is not a general dominance theorem.
 | Unknown/revealed cards | a whole draw plan may prove only when its complete apply is covered | new decisions need new segments on their actual resulting boards; no prefix presented as a whole-plan certificate |
 | Declared hand cycling | canonical ability bill, unstaged hand-copy binding, prefix Fluctuator reduction; zero/nonzero strict+SAFE proofs | life cycling, seed reserve splits, sacrifice-draw and multiple/unknown continuation seeds remain unsupported |
 | Other resources and fixed costs per tap | energy is shared; pain is currently represented mainly as an objective | establish low-life multi-source fixtures; per-unit objective costs alone do not establish a legal shared budget for fixed activation fees |
-| Reaching the gate | narrow haste admission; resource-summary walk widening recovers the recorded AA subset; Cyclone T2's purported extra-land gap resolves through actual oracle land-entry provenance | separate Solve rollout ceiling and other early filters; preserve decided no-land versus undecided contracts; no broad projection justified by the resolved Cyclone witness |
+| Reaching the gate | narrow haste admission; resource-summary walk widening recovers the recorded AA subset; Cyclone T2's purported extra-land gap resolves through actual oracle land-entry provenance | i48 bypasses the current-supply selection index only on an actual ready scaled-source board; other early filters and the separate Solve rollout ceiling remain; preserve decided no-land versus undecided contracts; no broad projection justified by Cyclone or Nykthos witnesses |
 | Paying an old accepted plan | preserve complete ordinary payments; marked A-added repairs prove ordinary recording and committed applies; complete node-capable calls use the canonical hosted-site guard; live casts serve certified tap-ahead and query only the remaining plan after a successful land drop | node capture/resume and post-combat tails stay outside this path; an unmarked old-admitted plan can still drop and needs recovery from its original board |
 | Selecting order | one general ideal plus user-approved A–E constraints, only on A-added plans | C/E plus preserved-tap priority port; prefix and complete fixed-assignment proofs select at most one stronger-first candidate; B reviewed witness intentionally excluded; arbitrary order recovery remains outside scope |
 
@@ -60,10 +60,13 @@ verdict with the engine's complete result before implementing a constraint or re
   Final12-deck18,000-game control meets every off mean; independent1,000Mirror remains
   4.098 versus4.097. Whole ideal CPU is +39.5% in the broad control. Preserve the
   AA/burn recoveries and diagnose the remaining horizon choice before adoption.
-- Port the measured scaled generic-feed source (Beasts/Nykthos) from canonical engine
-  semantics. Its native payment fixture already passes. A fixed ordinary proof is an
-  alternative only with actual action/payment receipts and complete segment closure;
-  H6/no-drop alone is insufficient.
+- Scaled-source i48 recovers the two Beasts census menu gaps; all4,818 units and
+  the96-game off identity pass. Its checked64-game sample has zero cache/key/prefilter
+  mismatches after repairing the first trial's board key. The12,000-game four-family
+  comparison improves Beasts, ties Goblins/Merfolk and fails Maze quality (5.333vs5.331).
+  Quiet3,000-game timing keeps audited play and shows substantial overhead. Candidate
+  memo trials are reverted: their small mixed savings do not justify added key complexity. Preserve unknown boundaries for hidden effects
+  and repeated fed taps; H6/no-drop alone is not a complete execution proof.
 - Take the next uncapped analyzer case and compile its missing mechanic into the existing event/source
   representation. Likely interfaces are source-birth receipts, guarded internal events, then compound
   repeat/closed-form loop descriptors. Do not unroll a sentinel or truncate a declared count.
@@ -74,6 +77,14 @@ verdict with the engine's complete result before implementing a constraint or re
 - Add the global-resource and interacting-restriction fixtures. A hard feasibility limit must be part of
   the model or explicitly unsupported; an objective preference and a failing final certificate are not
   equivalent to exact feasibility.
+- A proposed quality/CPU experiment is to retain the native playout policy beyond the search
+  horizon while keeping A in the actual searched window and executor. Existing `RolloutNarrowScope`
+  marks that tail and is already separated by the major search caches. This is NOT implemented.
+  It needs a provider-owned playout policy and an explicit context in all affected caches; do not
+  use `g_greedy_solve_nest` alone, which also marks the actual depth-zero runner. Compare all current
+  mechanic recoveries, the independent Mirror sample, and Maze955612, without changing budgets.
+  The motivation is the traced unverified horizon choices and query volume, not a theorem that
+  additional legal lines are bad. Current source/certificate modeling must stay truthful.
 - Tighten CPU only against measured waste. Reuse the canonical resource summaries/keys; do not add a
   second independent mana approximation, omit legal lines, or change shipped search budgets to hide a
   quality failure.

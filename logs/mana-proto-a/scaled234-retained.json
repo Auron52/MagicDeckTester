@@ -1,0 +1,104 @@
+{
+  "retained_head": "d9ae2cf263280002421bcef3442d1a97f7120df7",
+  "source_tree": "2ceec38491377057b344c27f6d3f765bfc54d1a6",
+  "matches_source6820": true,
+  "snapshot": "s8/mtg-i51",
+  "sha256": "55a6f490d1d7f2e5aa21959534587a8151fe2a47c980bbc663b628b3ccdc0a3d",
+  "byte_identical_to_i48": true,
+  "build": {
+    "session": 49981,
+    "rc": 0,
+    "workers": 32,
+    "rss_cap_gb": 40
+  },
+  "selected": {
+    "rc": 0,
+    "cases": 24,
+    "assertions": 634,
+    "board_check": true
+  },
+  "full_units": {
+    "provenance": "retained source216; exact same src/tests; final binary byte-identical",
+    "session": 54907,
+    "rc": 0,
+    "cases": 4818,
+    "assertions": 3853711
+  },
+  "identity": {
+    "session": 47417,
+    "rc": 0,
+    "games": 96,
+    "jobs": 6,
+    "workers": 2,
+    "same_mean_digest_work101": true,
+    "rows": {
+      "Elves": {
+        "job": "Elves",
+        "played": "16",
+        "avg": "4.0625",
+        "digest": "b2c65dbaf3ac5141",
+        "ms": "1283",
+        "units": "45303",
+        "cpu": "1214"
+      },
+      "JumboCactuar": {
+        "job": "JumboCactuar",
+        "played": "16",
+        "avg": "4.3750",
+        "digest": "f0715a35887ed71c",
+        "ms": "3991",
+        "units": "197624",
+        "cpu": "3761"
+      },
+      "AccomplishedAlchemist": {
+        "job": "AccomplishedAlchemist",
+        "played": "16",
+        "avg": "4.5625",
+        "digest": "71040a720bf1ea65",
+        "ms": "9588",
+        "units": "270996",
+        "cpu": "9020"
+      },
+      "EldraziDisplacerFlicker": {
+        "job": "EldraziDisplacerFlicker",
+        "played": "16",
+        "avg": "3.8125",
+        "digest": "533b35a05ab12f61",
+        "ms": "8633",
+        "units": "166237",
+        "cpu": "8109"
+      },
+      "NivMizzetCombo": {
+        "job": "NivMizzetCombo",
+        "played": "16",
+        "avg": "4.5625",
+        "digest": "eda33de82c2a39d4",
+        "ms": "13742",
+        "units": "433746",
+        "cpu": "12875"
+      },
+      "SeaCreatures": {
+        "job": "SeaCreatures",
+        "played": "16",
+        "avg": "5.6250",
+        "digest": "b5e6d017f7d74413",
+        "ms": "6430",
+        "units": "172269",
+        "cpu": "6025"
+      }
+    }
+  },
+  "reference_scan": {
+    "session": 31128,
+    "log": "s8/references232.log",
+    "rc": 0,
+    "trees": 145
+  },
+  "fd_trace230": {
+    "old_session": 49330,
+    "new_session": 35310,
+    "rc": 0,
+    "old": "predicted6/depth1/unverified/Baldur, actual5",
+    "new": "predicted6/depth1/unverified/Manor, actual6"
+  }
+}

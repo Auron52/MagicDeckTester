@@ -1,0 +1,640 @@
+{
+  "prior_source": "432be7c13/i47",
+  "current_source": "6820a89dc/i48",
+  "manifest": {
+    "jobs": [
+      {
+        "name": "Beasts-augpc__g955409",
+        "deck": "decks/Beasts/Beasts.cod",
+        "profile": "decks/Beasts/Beasts.profile.json",
+        "games": 1,
+        "seed": 955409,
+        "game_index": 955409,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "Beasts-augideal__g955409",
+        "deck": "decks/Beasts/Beasts.cod",
+        "profile": "decks/Beasts/Beasts.profile.json",
+        "games": 1,
+        "seed": 955409,
+        "game_index": 955409,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true
+        }
+      },
+      {
+        "name": "MazesEnd-augpc__g955134",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 955134,
+        "game_index": 955134,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "MazesEnd-augideal__g955134",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 955134,
+        "game_index": 955134,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true
+        }
+      },
+      {
+        "name": "MazesEnd-augpc__g955303",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 955303,
+        "game_index": 955303,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "MazesEnd-augideal__g955303",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 955303,
+        "game_index": 955303,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true
+        }
+      },
+      {
+        "name": "MazesEnd-augpc__g955411",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 955411,
+        "game_index": 955411,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "MazesEnd-augideal__g955411",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 955411,
+        "game_index": 955411,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true
+        }
+      },
+      {
+        "name": "MazesEnd-augpc__g955437",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 955437,
+        "game_index": 955437,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "MazesEnd-augideal__g955437",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 955437,
+        "game_index": 955437,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true
+        }
+      },
+      {
+        "name": "MazesEnd-augpc__g955449",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 955449,
+        "game_index": 955449,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "MazesEnd-augideal__g955449",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 955449,
+        "game_index": 955449,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true
+        }
+      },
+      {
+        "name": "MazesEnd-augpc__g955608",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 955608,
+        "game_index": 955608,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "MazesEnd-augideal__g955608",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 955608,
+        "game_index": 955608,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true
+        }
+      },
+      {
+        "name": "MazesEnd-augpc__g955609",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 955609,
+        "game_index": 955609,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "MazesEnd-augideal__g955609",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 955609,
+        "game_index": 955609,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true
+        }
+      },
+      {
+        "name": "MazesEnd-augpc__g955612",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 955612,
+        "game_index": 955612,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "MazesEnd-augideal__g955612",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 955612,
+        "game_index": 955612,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true
+        }
+      },
+      {
+        "name": "MazesEnd-augpc__g955636",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 955636,
+        "game_index": 955636,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "MazesEnd-augideal__g955636",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 955636,
+        "game_index": 955636,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true
+        }
+      },
+      {
+        "name": "MazesEnd-augpc__g955739",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 955739,
+        "game_index": 955739,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "MazesEnd-augideal__g955739",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 955739,
+        "game_index": 955739,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true
+        }
+      },
+      {
+        "name": "MazesEnd-augpc__g955785",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 955785,
+        "game_index": 955785,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "MazesEnd-augideal__g955785",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 955785,
+        "game_index": 955785,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true
+        }
+      },
+      {
+        "name": "MazesEnd-augpc__g955849",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 955849,
+        "game_index": 955849,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "MazesEnd-augideal__g955849",
+        "deck": "decks/Maze's End/Maze's End.cod",
+        "profile": "decks/Maze's End/Maze's End.profile.json",
+        "games": 1,
+        "seed": 955849,
+        "game_index": 955849,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true
+        }
+      }
+    ]
+  },
+  "rows": [
+    {
+      "job": "Beasts-augpc",
+      "gi": 955409,
+      "prior_wt": 5,
+      "current_wt": 4,
+      "same_fingerprint": false,
+      "prior_units": 178525,
+      "current_reads": 224636
+    },
+    {
+      "job": "Beasts-augideal",
+      "gi": 955409,
+      "prior_wt": 5,
+      "current_wt": 4,
+      "same_fingerprint": false,
+      "prior_units": 178526,
+      "current_reads": 224640
+    },
+    {
+      "job": "MazesEnd-augpc",
+      "gi": 955134,
+      "prior_wt": 5,
+      "current_wt": 5,
+      "same_fingerprint": true,
+      "prior_units": 92054,
+      "current_reads": 92062
+    },
+    {
+      "job": "MazesEnd-augideal",
+      "gi": 955134,
+      "prior_wt": 5,
+      "current_wt": 5,
+      "same_fingerprint": true,
+      "prior_units": 92054,
+      "current_reads": 92062
+    },
+    {
+      "job": "MazesEnd-augpc",
+      "gi": 955303,
+      "prior_wt": 6,
+      "current_wt": 6,
+      "same_fingerprint": true,
+      "prior_units": 222874,
+      "current_reads": 226564
+    },
+    {
+      "job": "MazesEnd-augideal",
+      "gi": 955303,
+      "prior_wt": 6,
+      "current_wt": 6,
+      "same_fingerprint": true,
+      "prior_units": 222874,
+      "current_reads": 226564
+    },
+    {
+      "job": "MazesEnd-augpc",
+      "gi": 955411,
+      "prior_wt": 6,
+      "current_wt": 6,
+      "same_fingerprint": true,
+      "prior_units": 93857,
+      "current_reads": 96746
+    },
+    {
+      "job": "MazesEnd-augideal",
+      "gi": 955411,
+      "prior_wt": 6,
+      "current_wt": 6,
+      "same_fingerprint": true,
+      "prior_units": 93857,
+      "current_reads": 96746
+    },
+    {
+      "job": "MazesEnd-augpc",
+      "gi": 955437,
+      "prior_wt": 5,
+      "current_wt": 5,
+      "same_fingerprint": true,
+      "prior_units": 72026,
+      "current_reads": 75718
+    },
+    {
+      "job": "MazesEnd-augideal",
+      "gi": 955437,
+      "prior_wt": 5,
+      "current_wt": 5,
+      "same_fingerprint": true,
+      "prior_units": 73615,
+      "current_reads": 75718
+    },
+    {
+      "job": "MazesEnd-augpc",
+      "gi": 955449,
+      "prior_wt": 6,
+      "current_wt": 6,
+      "same_fingerprint": true,
+      "prior_units": 135028,
+      "current_reads": 136126
+    },
+    {
+      "job": "MazesEnd-augideal",
+      "gi": 955449,
+      "prior_wt": 6,
+      "current_wt": 6,
+      "same_fingerprint": true,
+      "prior_units": 135617,
+      "current_reads": 136126
+    },
+    {
+      "job": "MazesEnd-augpc",
+      "gi": 955608,
+      "prior_wt": 6,
+      "current_wt": 6,
+      "same_fingerprint": true,
+      "prior_units": 77620,
+      "current_reads": 79289
+    },
+    {
+      "job": "MazesEnd-augideal",
+      "gi": 955608,
+      "prior_wt": 6,
+      "current_wt": 6,
+      "same_fingerprint": true,
+      "prior_units": 78597,
+      "current_reads": 79289
+    },
+    {
+      "job": "MazesEnd-augpc",
+      "gi": 955609,
+      "prior_wt": 4,
+      "current_wt": 4,
+      "same_fingerprint": true,
+      "prior_units": 49274,
+      "current_reads": 57423
+    },
+    {
+      "job": "MazesEnd-augideal",
+      "gi": 955609,
+      "prior_wt": 4,
+      "current_wt": 4,
+      "same_fingerprint": true,
+      "prior_units": 52569,
+      "current_reads": 57423
+    },
+    {
+      "job": "MazesEnd-augpc",
+      "gi": 955612,
+      "prior_wt": 5,
+      "current_wt": 6,
+      "same_fingerprint": false,
+      "prior_units": 226213,
+      "current_reads": 52423
+    },
+    {
+      "job": "MazesEnd-augideal",
+      "gi": 955612,
+      "prior_wt": 5,
+      "current_wt": 6,
+      "same_fingerprint": false,
+      "prior_units": 230471,
+      "current_reads": 52423
+    },
+    {
+      "job": "MazesEnd-augpc",
+      "gi": 955636,
+      "prior_wt": 6,
+      "current_wt": 6,
+      "same_fingerprint": true,
+      "prior_units": 157319,
+      "current_reads": 161706
+    },
+    {
+      "job": "MazesEnd-augideal",
+      "gi": 955636,
+      "prior_wt": 6,
+      "current_wt": 6,
+      "same_fingerprint": true,
+      "prior_units": 157319,
+      "current_reads": 161706
+    },
+    {
+      "job": "MazesEnd-augpc",
+      "gi": 955739,
+      "prior_wt": 6,
+      "current_wt": 6,
+      "same_fingerprint": true,
+      "prior_units": 32746,
+      "current_reads": 33246
+    },
+    {
+      "job": "MazesEnd-augideal",
+      "gi": 955739,
+      "prior_wt": 6,
+      "current_wt": 6,
+      "same_fingerprint": true,
+      "prior_units": 32747,
+      "current_reads": 33246
+    },
+    {
+      "job": "MazesEnd-augpc",
+      "gi": 955785,
+      "prior_wt": 5,
+      "current_wt": 5,
+      "same_fingerprint": true,
+      "prior_units": 135249,
+      "current_reads": 148738
+    },
+    {
+      "job": "MazesEnd-augideal",
+      "gi": 955785,
+      "prior_wt": 5,
+      "current_wt": 5,
+      "same_fingerprint": true,
+      "prior_units": 120449,
+      "current_reads": 148738
+    },
+    {
+      "job": "MazesEnd-augpc",
+      "gi": 955849,
+      "prior_wt": 5,
+      "current_wt": 5,
+      "same_fingerprint": true,
+      "prior_units": 32346,
+      "current_reads": 32381
+    },
+    {
+      "job": "MazesEnd-augideal",
+      "gi": 955849,
+      "prior_wt": 5,
+      "current_wt": 5,
+      "same_fingerprint": true,
+      "prior_units": 32346,
+      "current_reads": 32381
+    }
+  ],
+  "session": 99768,
+  "rc": 0,
+  "workers": 1,
+  "worker_reason": "small lane exact changed-seed control beside quality217",
+  "games": 26,
+  "jobs": 26
+}

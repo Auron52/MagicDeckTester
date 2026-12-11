@@ -1,0 +1,454 @@
+{
+  "source": "b49950c6be24266140a7df866b924cce1c100c21",
+  "source_tree": "d7e199f2a68e29183113f0dd0526de7ed6591a06",
+  "snapshot": "s8/mtg-i50",
+  "sha256": "e2cdc9f7ede95ca5251af81ed86c0b3a343996b9cf0ede7ba37b4a669a9aacb7",
+  "disposition": "REVERTED: small mixed cost benefit does not justify candidate-key complexity",
+  "reverts": [
+    "dcfd75d88",
+    "d9ae2cf26"
+  ],
+  "builds": [
+    {
+      "session": 46332,
+      "rc": 0,
+      "evidence": "ambiguous source-edit race; not used for runtime evidence"
+    },
+    {
+      "session": 11702,
+      "rc": 0,
+      "workers": 2,
+      "evidence": "final forced rebuild after touch; memory queued beside221"
+    }
+  ],
+  "selected": {
+    "session": 67988,
+    "rc": 0,
+    "cases": 26,
+    "assertions": 664
+  },
+  "full_units": {
+    "session": 21306,
+    "rc": 0,
+    "cases": 4820,
+    "assertions": 3853741
+  },
+  "census": {
+    "session": 66526,
+    "rc": 0,
+    "games": 64,
+    "jobs": 10,
+    "issue_counts_same216": true,
+    "board_key_prefilter_mismatches": [
+      0,
+      0,
+      0
+    ],
+    "rows": {
+      "maze_s_end@off__g5000": {
+        "job": "maze_s_end@off__g5000",
+        "played": "1",
+        "avg": "6.0000",
+        "digest": "f8755fa55d5c65e4",
+        "ms": "1902",
+        "units": "25909",
+        "cpu": "1765"
+      },
+      "maze_s_end@augideal__g5000": {
+        "job": "maze_s_end@augideal__g5000",
+        "played": "1",
+        "avg": "6.0000",
+        "digest": "440c80a5aa2137f1",
+        "ms": "4656",
+        "units": "43955",
+        "cpu": "4148"
+      },
+      "merfolk_turns@off__g5000": {
+        "job": "merfolk_turns@off__g5000",
+        "played": "10",
+        "avg": "5.4000",
+        "digest": "3dcfed96e9dcde56",
+        "ms": "23825",
+        "units": "218194",
+        "cpu": "21841"
+      },
+      "beasts@off__g12000": {
+        "job": "beasts@off__g12000",
+        "played": "10",
+        "avg": "5.0000",
+        "digest": "a78eb3576537a589",
+        "ms": "26554",
+        "units": "307545",
+        "cpu": "24731"
+      },
+      "merfolk_turns@augideal__g5000": {
+        "job": "merfolk_turns@augideal__g5000",
+        "played": "10",
+        "avg": "5.4000",
+        "digest": "3dcfed96e9dcde56",
+        "ms": "26338",
+        "units": "218266",
+        "cpu": "24414"
+      },
+      "goblins@off__g145000": {
+        "job": "goblins@off__g145000",
+        "played": "10",
+        "avg": "3.3000",
+        "digest": "f94c0b63cf67c5c2",
+        "ms": "11454",
+        "units": "176871",
+        "cpu": "10335"
+      },
+      "beasts@augideal__g12000": {
+        "job": "beasts@augideal__g12000",
+        "played": "10",
+        "avg": "5.0000",
+        "digest": "b841d995968a832d",
+        "ms": "53318",
+        "units": "313306",
+        "cpu": "49412"
+      },
+      "goblins@augideal__g145000": {
+        "job": "goblins@augideal__g145000",
+        "played": "10",
+        "avg": "3.3000",
+        "digest": "f94c0b63cf67c5c2",
+        "ms": "35105",
+        "units": "177420",
+        "cpu": "32850"
+      },
+      "maze_s_end@off__g5001": {
+        "job": "maze_s_end@off__g5001",
+        "played": "1",
+        "avg": "6.0000",
+        "digest": "a84d40716d66df83",
+        "ms": "49076",
+        "units": "21797",
+        "cpu": "46126"
+      },
+      "maze_s_end@augideal__g5001": {
+        "job": "maze_s_end@augideal__g5001",
+        "played": "1",
+        "avg": "6.0000",
+        "digest": "a84d40716d66df83",
+        "ms": "50072",
+        "units": "21705",
+        "cpu": "46892"
+      }
+    }
+  },
+  "identity": {
+    "session": 26732,
+    "rc": 0,
+    "games": 96,
+    "jobs": 6,
+    "workers": 2,
+    "same_mean_digest_work101": true,
+    "rows": {
+      "Elves": {
+        "job": "Elves",
+        "played": "16",
+        "avg": "4.0625",
+        "digest": "b2c65dbaf3ac5141",
+        "ms": "5094",
+        "units": "45303",
+        "cpu": "3852"
+      },
+      "JumboCactuar": {
+        "job": "JumboCactuar",
+        "played": "16",
+        "avg": "4.3750",
+        "digest": "f0715a35887ed71c",
+        "ms": "12706",
+        "units": "197624",
+        "cpu": "10485"
+      },
+      "AccomplishedAlchemist": {
+        "job": "AccomplishedAlchemist",
+        "played": "16",
+        "avg": "4.5625",
+        "digest": "71040a720bf1ea65",
+        "ms": "31016",
+        "units": "270996",
+        "cpu": "25685"
+      },
+      "EldraziDisplacerFlicker": {
+        "job": "EldraziDisplacerFlicker",
+        "played": "16",
+        "avg": "3.8125",
+        "digest": "533b35a05ab12f61",
+        "ms": "26706",
+        "units": "166237",
+        "cpu": "22723"
+      },
+      "NivMizzetCombo": {
+        "job": "NivMizzetCombo",
+        "played": "16",
+        "avg": "4.5625",
+        "digest": "eda33de82c2a39d4",
+        "ms": "39856",
+        "units": "433746",
+        "cpu": "34443"
+      },
+      "SeaCreatures": {
+        "job": "SeaCreatures",
+        "played": "16",
+        "avg": "5.6250",
+        "digest": "b5e6d017f7d74413",
+        "ms": "7209",
+        "units": "172269",
+        "cpu": "6668"
+      }
+    }
+  },
+  "quiet_reference": {
+    "session": 53260,
+    "rc": 0,
+    "name": "scaled227-quiet-i48",
+    "games": 3000,
+    "jobs": 12,
+    "workers": 32,
+    "rss_cap_gb": 40,
+    "audit": false,
+    "rows": {
+      "Beasts-off": {
+        "job": "Beasts-off",
+        "played": "250",
+        "avg": "4.9360",
+        "digest": "a465ba75cd2475e4",
+        "ms": "380678",
+        "units": "5011774",
+        "cpu": "354349"
+      },
+      "Goblins-off": {
+        "job": "Goblins-off",
+        "played": "250",
+        "avg": "3.7720",
+        "digest": "ec28d4dead09c841",
+        "ms": "175781",
+        "units": "3386626",
+        "cpu": "159258"
+      },
+      "Beasts-augpc": {
+        "job": "Beasts-augpc",
+        "played": "250",
+        "avg": "4.9360",
+        "digest": "6b3ac8ac43980866",
+        "ms": "675655",
+        "units": "5351556",
+        "cpu": "626129"
+      },
+      "Goblins-augpc": {
+        "job": "Goblins-augpc",
+        "played": "250",
+        "avg": "3.7720",
+        "digest": "ec28d4dead09c841",
+        "ms": "235081",
+        "units": "3510953",
+        "cpu": "217717"
+      },
+      "MazesEnd-off": {
+        "job": "MazesEnd-off",
+        "played": "250",
+        "avg": "5.2920",
+        "digest": "e95c2b34e30b0894",
+        "ms": "538619",
+        "units": "7685385",
+        "cpu": "489215"
+      },
+      "Beasts-augideal": {
+        "job": "Beasts-augideal",
+        "played": "250",
+        "avg": "4.9360",
+        "digest": "737538a1f2b42db8",
+        "ms": "751918",
+        "units": "5348516",
+        "cpu": "681097"
+      },
+      "Goblins-augideal": {
+        "job": "Goblins-augideal",
+        "played": "250",
+        "avg": "3.7720",
+        "digest": "ec28d4dead09c841",
+        "ms": "256415",
+        "units": "3511203",
+        "cpu": "237841"
+      },
+      "MazesEnd-augpc": {
+        "job": "MazesEnd-augpc",
+        "played": "250",
+        "avg": "5.2880",
+        "digest": "2608ae4ff05f1f28",
+        "ms": "634050",
+        "units": "7809787",
+        "cpu": "572078"
+      },
+      "MazesEnd-augideal": {
+        "job": "MazesEnd-augideal",
+        "played": "250",
+        "avg": "5.2880",
+        "digest": "2608ae4ff05f1f28",
+        "ms": "653398",
+        "units": "7809787",
+        "cpu": "568826"
+      },
+      "MerfolkTurns-off": {
+        "job": "MerfolkTurns-off",
+        "played": "250",
+        "avg": "5.4240",
+        "digest": "9b1c5f724a8692ef",
+        "ms": "404974",
+        "units": "5745599",
+        "cpu": "347208"
+      },
+      "MerfolkTurns-augpc": {
+        "job": "MerfolkTurns-augpc",
+        "played": "250",
+        "avg": "5.4240",
+        "digest": "dfd6441d53ae1590",
+        "ms": "511069",
+        "units": "5726155",
+        "cpu": "432220"
+      },
+      "MerfolkTurns-augideal": {
+        "job": "MerfolkTurns-augideal",
+        "played": "250",
+        "avg": "5.4240",
+        "digest": "dfd6441d53ae1590",
+        "ms": "510551",
+        "units": "5726106",
+        "cpu": "434236"
+      }
+    }
+  },
+  "quiet_trial": {
+    "session": 81585,
+    "rc": 0,
+    "name": "scaled231-quiet-i50",
+    "games": 3000,
+    "jobs": 12,
+    "workers": 32,
+    "rss_cap_gb": 40,
+    "audit": false,
+    "rows": {
+      "Beasts-off": {
+        "job": "Beasts-off",
+        "played": "250",
+        "avg": "4.9360",
+        "digest": "a465ba75cd2475e4",
+        "ms": "371003",
+        "units": "5011774",
+        "cpu": "346038"
+      },
+      "Goblins-off": {
+        "job": "Goblins-off",
+        "played": "250",
+        "avg": "3.7720",
+        "digest": "ec28d4dead09c841",
+        "ms": "174250",
+        "units": "3386626",
+        "cpu": "160880"
+      },
+      "Beasts-augpc": {
+        "job": "Beasts-augpc",
+        "played": "250",
+        "avg": "4.9360",
+        "digest": "6b3ac8ac43980866",
+        "ms": "676566",
+        "units": "5351556",
+        "cpu": "620377"
+      },
+      "Goblins-augpc": {
+        "job": "Goblins-augpc",
+        "played": "250",
+        "avg": "3.7720",
+        "digest": "ec28d4dead09c841",
+        "ms": "224542",
+        "units": "3510953",
+        "cpu": "208939"
+      },
+      "Goblins-augideal": {
+        "job": "Goblins-augideal",
+        "played": "250",
+        "avg": "3.7720",
+        "digest": "ec28d4dead09c841",
+        "ms": "232283",
+        "units": "3511203",
+        "cpu": "215764"
+      },
+      "MazesEnd-off": {
+        "job": "MazesEnd-off",
+        "played": "250",
+        "avg": "5.2920",
+        "digest": "e95c2b34e30b0894",
+        "ms": "522717",
+        "units": "7685385",
+        "cpu": "481861"
+      },
+      "Beasts-augideal": {
+        "job": "Beasts-augideal",
+        "played": "250",
+        "avg": "4.9360",
+        "digest": "737538a1f2b42db8",
+        "ms": "734929",
+        "units": "5348516",
+        "cpu": "674887"
+      },
+      "MazesEnd-augpc": {
+        "job": "MazesEnd-augpc",
+        "played": "250",
+        "avg": "5.2880",
+        "digest": "2608ae4ff05f1f28",
+        "ms": "621499",
+        "units": "7809787",
+        "cpu": "570395"
+      },
+      "MazesEnd-augideal": {
+        "job": "MazesEnd-augideal",
+        "played": "250",
+        "avg": "5.2880",
+        "digest": "2608ae4ff05f1f28",
+        "ms": "624370",
+        "units": "7809787",
+        "cpu": "575773"
+      },
+      "MerfolkTurns-off": {
+        "job": "MerfolkTurns-off",
+        "played": "250",
+        "avg": "5.4240",
+        "digest": "9b1c5f724a8692ef",
+        "ms": "389556",
+        "units": "5745599",
+        "cpu": "359095"
+      },
+      "MerfolkTurns-augpc": {
+        "job": "MerfolkTurns-augpc",
+        "played": "250",
+        "avg": "5.4240",
+        "digest": "dfd6441d53ae1590",
+        "ms": "466524",
+        "units": "5726155",
+        "cpu": "429721"
+      },
+      "MerfolkTurns-augideal": {
+        "job": "MerfolkTurns-augideal",
+        "played": "250",
+        "avg": "5.4240",
+        "digest": "dfd6441d53ae1590",
+        "ms": "447437",
+        "units": "5726106",
+        "cpu": "412104"
+      }
+    }
+  },
+  "identical_win_turns_and_fingerprints": true,
+  "identical_job_work": true,
+  "audited_i48_transparency_3000": true,
+  "unretained_flag_audit": {
+    "build_session": 46651,
+    "rc": 0,
+    "patch": "s8/flag233-unretained.patch",
+    "runtime_evidence": false,
+    "reason": "dependency audit of all-nonbasic subtype bit; entire candidate cache removed"
+  }
+}

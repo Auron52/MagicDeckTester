@@ -1,13 +1,13 @@
 # Prototype A (resource-time solver): spike report
 
-**Current checkpoint (2026-12-11):** source `432be7c13` / i47 remains an
-unadopted prototype. It adds exact mixed-unit conversion feed receipts; all
-4,812 tests and the 96-game identity control pass (§36). The preceding i46
-policy fix removes 86 sampled added Mirror payer drops and avoids duplicate
-walk credit (§35). Its 18,000-game control meets every deck mean, but independent
-Mirror remains 4.098 versus off 4.097 and broad ideal CPU is +39.5%. Those broad
-figures were measured on i46. Full coverage and adoption remain open; see
-`mana-resource-coverage.md`. No budget, default, GT, ledger or reference change.
+**Current checkpoint (2026-12-11):** retained source `d9ae2cf26` has the exact
+`src` tree of `6820a89dc` / i48. Canonical scaled-source profiles recover two
+Beasts menu gaps; that tree passes 4,818 units and the 96-game off identity (§37).
+A 12,000-game comparison gains one Beasts turn, ties Goblins/Merfolk and loses
+net two Maze turns. Quiet timing still shows substantial overhead. Candidate
+memo trials are reverted after small mixed cost gains. The Maze quality failure,
+previous independent Mirror deficit, and full coverage remain open. This is an
+unadopted prototype; no budget, default, GT, ledger or reference change.
 
 Status 2026-12-10 (session 5: IN-PLAY measurement, §8; session 4: per-fix table, extra-search table, R13 / R4b / R9 / R12 fixed). Branch `wip/mana-proto-a-20261210`, rebased on the harness `de86c2059` (site samples
 now compared with the engine's FINAL verdict). Code: `src/ai/manasolve/ResourceSolver.{h,cpp}`,
@@ -2967,3 +2967,297 @@ The later source port must preserve these separate contracts:
 These are implementation obligations, not questions for the user or a claim of
 newly recovered analyzer lines. They prevent a contained Nykthos fixture from
 being reported as the full scaled-source family.
+
+
+## 37. Scaled-source candidates reuse the canonical counters
+
+The native Beasts30012002 T4 payment from §34.1 is the anchor. Nykthos's
+per-colour devotion, Three Tree City's chosen-type creature count and Baldur's
+Gate's other-Gate count now compile through the existing fed-source events.
+The free colourless and fed faces share one physical tap. Declared permanent
+arrivals update later profiles using `DevotionAllColors` / `ScaledManaYieldFor`;
+there is no second devotion formula. A fed tap emits the exact multi-unit
+allocation receipt introduced in §36, and its land Aura adds independently.
+
+These profiles generate candidate witnesses. They do not simulate every token,
+copy, death, replacement or alternate-face effect. A positive answer is proved
+by full strict engine replay; autonomous augmentation additionally proves both
+SAFE contexts. Failed witnesses and model negatives remain Unmodeled, rather
+than claiming impossibility. Complete proofs bypass both model memo routes;
+conditional-bill queries reuse their existing proof. Future-entrant credit that
+belongs to a native payer's hypothetical continuation remains an explicit
+unsupported boundary for the non-devotion source compiler.
+
+### 37.1 Reach the actual menu before crediting a recovery
+
+Build209's reduced native witness fails both normal and direct augmentation
+before this port (red209:2cases,30/33assertions pass). Builds210/211 make the
+source and receipt tests pass, but the actual two-game replay still has both
+Beasts ENUM-GAPs. A real-menu test with the original five-card hand also fails.
+No analyzer recovery is credited to that initial port.
+
+Trial213 added a scaled-land projection at the subset gate and disabled the
+scalar bound. It still failed the real-menu fixture. It was removed in full;
+`s8/projection213-rejected.patch` preserves the rejected change. The existing
+land enumeration already presents the correct land-folded board.
+
+The missing boundary was the older selection index: it prices current supply,
+and still ran when the scalar bound was already infinite. The narrow repair
+bypasses that index under augmentation with an actual ready scaled land. A's
+existing subset model and complete proof then judge the candidate. No new land
+projection, cast permutation, activation-cost search or live choice DFS is
+introduced. The real-menu fixture now finds and executes Nykthos + Kaheera +
+Packleader. Build215 also corrects this trial's proof contract: raw legal
+inspection can spend fresh mint; autonomous admission must satisfy SAFE.
+
+### 37.2 Cache validation is a required part of the port
+
+Trial215 completed64games/10jobs with its own exit0, but reported9,475 board
+cache mismatches. It is a failed validation trial. The new compiler reads a
+temporary entrant-credit gate; linked Island effects and changing canonical
+profiles must also invalidate its board cache. The fingerprint now records the
+gate, linked targets and every canonical initial colour yield. This avoids
+maintaining a second approximate list of the scaled counter's dependencies.
+
+Build216 exits0. Targeted216 passes23cases/619assertions, plus the separate
+real-menu fixture1case/15assertions. Warm-cache tests toggle temporary credit
+and Tide Shaper's Island link on the same query board. The previous native
+mint-preservation fixture is extended rather than deleted: newly modeled
+Nykthos now has a SAFE certificate; unmodeled Bloom Tender retains the old
+counterexample where the native payment works despite a rejected certificate.
+Full216 exits0 in its own session54907:4,818cases/3,853,711assertions pass.
+The96-game off identity216b exits0 in session33167 and matches the baseline in
+all means, digests and work. An initial identity invocation exited1 before any
+game because it named the wrong manifest directory; the corrected input is
+preserved in `scaled216.json`. Held-out quality remains separate.
+
+The repeated full-game census216 completes64games/10jobs, own99375rc0, with
+zero board-cache, key-check or prefilter-check mismatches. Both Beasts ENUM-GAPs
+are recovered (off2 -> ideal0), with43ORACLE-GAPs remaining in each arm.
+Goblins retains5ENUM-GAPs per arm; Merfolk Turns retains1APPLY-DROP and
+52ORACLE-GAPs per arm. Maze's End g5001 is oracle-capped in both arms; absence
+of a printed gap there is not a clean claim. Diagnostic whole-game CPU includes
+the oracle and cache checks and must not be used as held-out quality CPU.
+
+The scaled proof counter reports repeated queries, accepted witnesses, additional
+full proofs and steady elapsed proof time. These are not unique lines or a live
+fallback success rate. Existing filter-mode choices now include the scaled
+activation position and output colour; direct live augmentation still takes one
+assignment. Wider filter choices remain in the existing non-direct solver.
+
+### 37.3 Scope still open
+
+This is a contained measured recovery, not completion of the scaled family or
+the redesign. Repeated fed activations after untaps, hidden entrants and source
+lifetimes remain explicit work. The unrelated Stonybrook Banneret dual-type
+reducer is still unsupported: the mixed-receipt fixture uses equal-cost Supreme
+Phantom to isolate its contract, not to waive that reducer gap. A more general
+contract between A's unknown bounds and the older selection index remains a
+possible follow-up; it is not implemented by broadening this narrow bypass.
+The original Aura/untap cases and reviewed go-off-turn spending doctrine remain
+requirements. Independent Mirror quality and the broader residual families
+remain unresolved.
+
+
+### 37.4 Per-fix and rework accounting
+
+| revision | recovered / retained | break or required revision | scope |
+|---|---|---|---|
+| canonical scaled profiles210/211 | focused native Nykthos normal/direct proof and subtype/colour/Aura cases | actual menu still missing both Beasts words | own new source compilation; not yet an analyzer recovery |
+| projection213 | none | real-menu test still fails; patch withdrawn | rejected gate integration, no retained shared change |
+| selection-index214 + proof contract215 | actual menu executes Nykthos/Kaheera/Packleader; checked census later recovers2ENUM-GAPs | raw legal proof initially used autonomous SAFE; fixed locally;215 exposes9,475cache mismatches | narrow existing-index bypass plus own proof wrapper |
+| cache216 | retains both recoveries;64-game checks zero mismatches; full4,818units pass | old Nykthos rejection fixture now has a valid free-face certificate; retained as positive and added Bloom Tender counterexample | shared board fingerprint extended for new dependencies; no prior other-deck algorithm reworked |
+
+This is one new feature requiring revisions to its own compilation, proof and
+integration. The board key and selection-index condition are shared surfaces;
+calling the entire change contained would hide that risk. The historical rework
+share in §1.1 is retained, not reset or relabelled by these passes. No measured
+previously-correct case has been lost in the96-game off control; the new quality
+comparison is still required before claiming prototype quality is retained.
+
+
+### 37.5 Cost trial: reuse candidates, reprove every positive
+
+Quality217's initial completed rows expose a major cost: Beasts augpc executes
+19,145,740 scaled queries, accepts88,310 witnesses and makes120,461 additional
+proofs. Those proofs take14.689s steady elapsed, against5,579.481s total game
+CPU. Different clocks prevent treating that as an exact CPU subtraction; it
+still gives no basis for blaming the complete replay for most of the increase.
+The query generator and repeated candidate model work need attention first.
+
+Dirty trial218 restores the candidate-model memo, extending its key with the
+canonical prefix counter inputs: identities/controllers, live creature/land/type
+properties, live colour pips/hybrids, linked Island effects, attachments and
+the current provider type pick for an incoming scaled land. An initial total
+alone cannot describe a later named departure. The full engine proof is outside
+the memo and reruns for every positive hit; the fast verdict probe still stands
+aside for this family. No bound, choice order, search budget or gameplay policy
+changes. A scope-local verdict cache was considered but not prototyped: the
+existing Play.cpp record says that earlier per-scope reuse did not hit.
+
+The first build218 exits1 on the new test provider's unimplemented abstract
+certificate method; it supplies no runtime evidence. The fixture now derives
+from GenericProvider. Build218b exits0,2small-lane workers alongside217; selected
+218 exits0,26cases/662assertions. A positive cached candidate is refused when the
+current engine context starts dead, with a fresh proof on all three calls.
+Changing an incoming City's provider pick on the same query separates Merfolk
+and Goblin profiles; restoring the first choice reuses its candidate and replays
+it. Full units, checked census, exact play comparison and CPU/memory still need
+measurement before retaining this cost trial. It is not part of frozen i48.
+
+
+### 37.6 Completed i48 quality and the remaining lost game
+
+Quality217 own98399rc0 completes12jobs/12,000games,32workers/cap40,Releaseboth
+arms, original play settings and auditon. All job and metric counts match the
+manifest. Means include nonwins at the existing max-turn score.
+
+| deck | off | augpc | ideal | augpc / ideal CPU versus off |
+|---|---:|---:|---:|---:|
+| Beasts |4.959|4.958|4.958|+263.6% /+275.1%|
+| Goblins |3.731|3.731|3.731|+64.4% /+76.9%|
+| Merfolk Turns |5.459|5.459|5.459|+55.7% /+57.0%|
+| Maze's End |5.331|5.333|5.333|+18.2% /+23.8%|
+
+Only Beasts955409 changes a win turn, T5->4, with no losses. Goblins and Merfolk
+have no changed win turn; Maze has7slower/5faster, net+2turns per arm. Every changed
+seed is retained in scaled216.json and the driver's report. These results fail
+the per-deck quality requirement on Maze, despite recovering the sampled Beasts
+lines. They are not an adoption recommendation.
+
+Control219 own99768rc0 replays the13changed seeds with both augmented arms on
+prior i47:26games/26jobs,1small-lane worker. It confirms the Beasts gain is new.
+Of Maze's12changed seeds,11retain i47's win turn and final fingerprint;955612
+alone changes i47T5->i48T6 in both arms. This focused comparison does not
+establish i47's full1,000-game mean, because unchanged-versus-off seeds could
+also have differed from i47.
+
+Game traces222 old/new own94061/33975rc0 reproduce the same win turns. The first
+live difference is T1: i47 plays Baldur's Gate, i48 plays Manor Gate. T1solve
+traces223 own42504/7531rc0 retain T5/T6 respectively. At the printed depth1 /
+subdepth0 pass, i47 forecasts ManorT8/BaldurT9 then aborts at its existing
+181-unit overrun ceiling; i48 forecasts ManorT6/BaldurT9/no-landT9 and commits
+Manor. The trace does not show a false verified T5 certificate or justify an
+arbitrary fixed-seed prune. This is another horizon/stopping-path quality lead,
+not evidence that a legal scaled activation is wrong. The original gameplay
+rules and search budgets remain unchanged.
+
+Trial218b is now source80af11f16/i49, src77abe8e979ea8247754e87312c248bce680ae52b,
+frozen SHAac163139ab92e25eb91441fb2fab5802b3bb5c90201918ee2ce54106769eec6f.
+Full218 own29589rc0 passes4,820cases/3,853,739assertions. Census220 own72150rc0
+repeats the64games/10jobs with all checks: zero mismatches and identical issue
+counts to216, including both Beasts recoveries and both Maze oracle caps.
+Quality221 is running the same12,000-game inputs on i49 to measure exact play,
+CPU and memory. It cannot be credited as a quality repair merely by reducing
+candidate work. The independent Mirror deficit also remains unresolved.
+
+
+The CPU percentages above include the audit instrumentation (`--audit`), not
+just normal play. Recorded audit thread CPU is2,810.4s /2,827.7s for Beasts
+augpc/ideal, roughly half its augmented game CPU. Subtracting only those timers
+leaves2,769.0s /2,928.8s against1,534.5s off, still substantial but not a
+production timing measurement: auditing also requests certificates and disables
+the fast-probe return. A quiet run on the retained source is needed to measure
+normal-play cost and confirm audit transparency. Do not present the audited
++263.6% /+275.1% as shipped overhead. Other audit totals are preserved with the
+quality metadata rather than mixed with proof elapsed time.
+
+
+Quality221 own15535rc0 completes12jobs/12,000games. Every win-turn and final-state
+fingerprint matches217. Job work matches except Beasts ideal+4units out of21.9M;
+no perfect work-identity claim is made. The first candidate cache is NOT a proven
+cost improvement: Beasts augpc5,747.0s versus5,579.4s before, ideal5,881.8s versus
+5,756.4s, with comparable off CPU. i49's96-game off control224 own44092rc0 matches
+all101baseline means/digests/work. Its source is a checkpoint, not an adopted
+optimization.
+
+Trial225 narrows that key. With no declared departure, the generator's existing
+contributions are specified by initial canonical profiles; no original body is
+removed. A named SacForMana retains the complete body footprint. Linked Island
+effects remain keyed, and an incoming scaled land separately keys its canonical
+initial profile as well as the provider's chosen type. A new test changes the
+live types beneath an incoming City on the same board/query. It must not borrow
+the prior candidate. A final rebuild225b is required after an edit during225's
+build; no runtime result is attributed to that ambiguous first build. Quiet227
+on unchanged i48 is running250games/arm/fourdecks (3,000games) as the production
+cost reference; this smaller timing sample is not a replacement for217's
+quality gate. No gameplay rule or search budget is changed by this key trial.
+
+
+Codex-play counterfactual226 (single probe, not a sweep) isolates955612 further.
+The initial exit70 mulligan frame exactly matches the seven-card batch opening;
+keep1 leads to the inspected T1main frame, whose explicit index1 is Baldur's Gate.
+Frozen i49 with choices`1` then auto winsT6 (own59454rc0), reproducing the ordinary
+control. Choices`1,1` then auto winsT5 (own23161rc0). Both hand back at T1pre-main
+with shipped depth5/budget20ms. Thus the current engine/search can still execute
+the faster line after that single earlier land choice. This supports a decision
+quality investigation, not a new mana rule, arbitrary land prune or increased
+budget. Exact frames, results and provenance are in maze226.json.
+
+
+Full-depth line trace230 (one ideal game per source, oldown49330/new35310rc0)
+shows both first decisions forecastT6 at searched_depth1, verified0. i47 commits
+Baldur and later winsT5; i49 commits Manor and later winsT6. The lower Solve
+trace223's different aborted pass is not the final root's win prediction. No
+false verified T5 is demonstrated. The counterfactual proves a useful retained
+alternative, not a universal rule that Baldur should precede Manor.
+
+A next candidate is a provider-owned horizon playout policy: keep the native
+policy beyond the search horizon, while A still discovers and pays searched and
+actual lines. Existing `RolloutNarrowScope` precisely marks the tail and already
+participates in major cache keys. `g_greedy_solve_nest` alone would incorrectly
+include the actual depth-zero runner. This is an unimplemented experiment,
+requiring context/cache review, current analyzer recoveries and both independent
+quality samples. It adds no cast-order search and is not permission to prune a
+known useful current-turn plan. It should be measured before adding further
+case-specific fixes to explain the two unverified first-turn choices.
+
+
+### 37.7 Reject the candidate cache; retain the measured mechanism
+
+Final key225b passes26cases/664assertions and full4,820cases/3,853,741assertions
+(own21306rc0). Census228 own66526rc0 matches all216issue counts with zero
+board/key/prefilter mismatches. Identity229 own26732rc0 matches101on96games.
+Sourceb499/i50 is preserved in history with its exact snapshot and metadata.
+
+Quiet227/231 both complete3,000games/12jobs at32workers/cap40,250perdeck/arm,
+same955000inputs and Releasecompiler; own53260/81585rc0. Every win turn, final
+fingerprint and job work count matches between i48 and i50. Quieti48 also
+matches its3,000audited217counterparts in win turn/fingerprint, validating audit
+transparency over this sample. It is not a new independent quality sample.
+
+The candidate cache changes total augmented CPU by roughly-1%augpc/-2%ideal,
+with mixed deck results and no useful reduction on Beasts, the largest new cost.
+Individual timing noise is visible in the off arms. The exact dependency keys
+add maintenance risk while delivering little toward the major cost problem.
+Both memo commits are therefore REVERTED (dcfd75d88,d9ae2cf26); this is a rejected
+optimization, not a gameplay concession. The retained source again bypasses
+model memoization for scaled witnesses and replays every positive. An unused
+one-field dependency audit compiled as233 but has no runtime evidence and is
+removed with the entire experiment.
+
+The retained i48 quiet normal-play overhead in this250-seed timing sample is:
+
+| deck | augpc | ideal |
+|---|---:|---:|
+| Beasts |+76.7%|+92.2%|
+| Goblins |+36.7%|+49.3%|
+| Merfolk Turns |+24.5%|+25.1%|
+| Maze's End |+16.9%|+16.3%|
+
+Those are normal-play measurements with audit disabled, not the much larger
+instrumented percentages in §37.6. They are still a major cost, and neither
+cache trial repairs the known quality losses. Further work should first test the
+horizon policy/choice lead with current mechanic recoveries preserved, then
+continue the explicit source/loop/segment coverage work. Full69-deck convergence
+and adoption remain unfinished. The rejected cost variants are fully reviewable
+rather than silently rewritten as successful cuts.
+
+
+Final retained rebuild234 exits0 at32workers under the heavy lock; frozeni51 is
+byte-for-byte identical to i48 (SHA55a6f490d1d7f2e5aa21959534587a8151fe2a47c980bbc663b628b3ccdc0a3d).
+The source and resource test diff against6820 is empty. Focused234 passes24cases/
+634assertions; final off identity235 own47417rc0 matches101on all96games, job
+means/digests/work. Full216's4,818cases remain evidence for the exact retained
+source/test tree and executable. Reference232 own31128rc0 scans145trees safe.
+No engine jobs remain; Windows validation of the batched WIPpush is separate.

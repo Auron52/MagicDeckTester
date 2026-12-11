@@ -1,0 +1,1068 @@
+{
+  "source": "80af11f16/i49",
+  "seed": 955612,
+  "game_index": 955612,
+  "protocol": "Codex-play single counterfactual, not a sweep",
+  "opening": {
+    "decision_index": 0,
+    "type": "mulligan",
+    "turn": 0,
+    "me": {
+      "life": 20,
+      "battlefield": []
+    },
+    "opponent": {
+      "life": 20,
+      "battlefield": []
+    },
+    "mulligan_count": 0,
+    "on_the_play": true,
+    "to_bottom": 0,
+    "hand": [
+      {
+        "num": 41,
+        "name": "Manor Gate"
+      },
+      {
+        "num": 39,
+        "name": "Manabond"
+      },
+      {
+        "num": 54,
+        "name": "Sylvan Scrying"
+      },
+      {
+        "num": 7,
+        "name": "Baldur's Gate"
+      },
+      {
+        "num": 33,
+        "name": "Guild Summit"
+      },
+      {
+        "num": 19,
+        "name": "Exploration"
+      },
+      {
+        "num": 20,
+        "name": "Exploration"
+      }
+    ],
+    "ai_choice": 1,
+    "note": "reply 1 to KEEP this hand (then bottom 0 card(s)), or 0 to mulligan again"
+  },
+  "first_main": {
+    "decision_index": 1,
+    "main_ordinal": 0,
+    "type": "main_phase",
+    "turn": 1,
+    "phase": "pre_main",
+    "on_the_play": true,
+    "plan_contract": "enumerated_proposals",
+    "mdfc_backs": [],
+    "me": {
+      "life": 20,
+      "battlefield": [],
+      "vial_counters": [],
+      "hand": [
+        {
+          "num": 7,
+          "name": "Baldur's Gate",
+          "cost": "",
+          "mv": 0,
+          "kind": "land"
+        },
+        {
+          "num": 19,
+          "name": "Exploration",
+          "cost": "{G}",
+          "mv": 1,
+          "kind": "permanent",
+          "grants_land_drops": 1
+        },
+        {
+          "num": 20,
+          "name": "Exploration",
+          "cost": "{G}",
+          "mv": 1,
+          "kind": "permanent",
+          "grants_land_drops": 1
+        },
+        {
+          "num": 33,
+          "name": "Guild Summit",
+          "cost": "{2}{U}",
+          "mv": 3,
+          "kind": "permanent"
+        },
+        {
+          "num": 39,
+          "name": "Manabond",
+          "cost": "{G}",
+          "mv": 1,
+          "kind": "permanent"
+        },
+        {
+          "num": 41,
+          "name": "Manor Gate",
+          "cost": "",
+          "mv": 0,
+          "kind": "land"
+        },
+        {
+          "num": 54,
+          "name": "Sylvan Scrying",
+          "cost": "{1}{G}",
+          "mv": 2,
+          "kind": "nonpermanent"
+        }
+      ],
+      "graveyard": [],
+      "library_size": 53,
+      "land_drops_left": 1
+    },
+    "opponent": {
+      "life": 20,
+      "battlefield": [
+        {
+          "name": "1/1 Creature",
+          "idx": 0,
+          "num": 500000,
+          "is_land": false,
+          "power": 1,
+          "toughness": 1
+        },
+        {
+          "name": "1/1 Creature",
+          "idx": 1,
+          "num": 500001,
+          "is_land": false,
+          "power": 1,
+          "toughness": 1
+        }
+      ],
+      "library_size": 53,
+      "hand_size": 7,
+      "graveyard": []
+    },
+    "plans": [
+      {
+        "index": 0,
+        "summary": "land=Manor Gate; cast: (nothing)",
+        "declared_order_payability": "not_verified",
+        "land": "Manor Gate",
+        "casts": [],
+        "actions": []
+      },
+      {
+        "index": 1,
+        "summary": "land=Baldur's Gate; cast: (nothing)",
+        "declared_order_payability": "not_verified",
+        "land": "Baldur's Gate",
+        "casts": [],
+        "actions": []
+      },
+      {
+        "index": 2,
+        "summary": "land=none; cast: (nothing)",
+        "declared_order_payability": "not_verified",
+        "land": null,
+        "casts": [],
+        "actions": []
+      }
+    ],
+    "pass": {
+      "index": -1,
+      "summary": "pass -- cast nothing this phase"
+    },
+    "note": "reply with the chosen plan's \"index\" field -- NOT its position in the plans array, which lists a capped/collapsed subset with gaps -- or -1 (the pass entry) to cast nothing; plans are proposals and may drop unpayable steps; drops lists known losses only, while not_verified makes no payability claim; validate an exact queued line with --validate-line"
+  },
+  "frontier_exits": [
+    {
+      "session": 81576,
+      "rc": 70
+    },
+    {
+      "label": "main",
+      "rc": 70
+    }
+  ],
+  "control": {
+    "session": 59454,
+    "rc": 0,
+    "choices": [
+      1
+    ],
+    "result": {
+      "mdfc_backs": [],
+      "me": {
+        "life": 20,
+        "battlefield": [
+          {
+            "name": "Amulet of Vigor",
+            "idx": 24,
+            "num": 3,
+            "is_land": false
+          },
+          {
+            "name": "Azorius Guildgate",
+            "idx": 27,
+            "num": 6,
+            "tapped": true,
+            "is_land": true
+          },
+          {
+            "name": "Baldur's Gate",
+            "idx": 10,
+            "num": 7,
+            "tapped": true,
+            "is_land": true
+          },
+          {
+            "name": "Burgeoning",
+            "idx": 18,
+            "num": 11,
+            "is_land": false
+          },
+          {
+            "name": "Cliffgate",
+            "idx": 15,
+            "num": 17,
+            "tapped": true,
+            "is_land": true
+          },
+          {
+            "name": "Dimir Guildgate",
+            "idx": 22,
+            "num": 18,
+            "tapped": true,
+            "is_land": true
+          },
+          {
+            "name": "Exploration",
+            "idx": 16,
+            "num": 19,
+            "is_land": false
+          },
+          {
+            "name": "Exploration",
+            "idx": 17,
+            "num": 20,
+            "is_land": false
+          },
+          {
+            "name": "Gond Gate",
+            "idx": 26,
+            "num": 30,
+            "tapped": true,
+            "is_land": true
+          },
+          {
+            "name": "Gond Gate",
+            "idx": 25,
+            "num": 31,
+            "tapped": true,
+            "is_land": true
+          },
+          {
+            "name": "Guild Summit",
+            "idx": 29,
+            "num": 35,
+            "is_land": false
+          },
+          {
+            "name": "Guild Summit",
+            "idx": 19,
+            "num": 33,
+            "is_land": false
+          },
+          {
+            "name": "Manabond",
+            "idx": 11,
+            "num": 39,
+            "is_land": false
+          },
+          {
+            "name": "Manor Gate",
+            "idx": 7,
+            "num": 41,
+            "tapped": true,
+            "is_land": true
+          },
+          {
+            "name": "Maze's End",
+            "idx": 28,
+            "num": 45,
+            "tapped": true,
+            "is_land": true
+          },
+          {
+            "name": "Orzhov Guildgate",
+            "idx": 20,
+            "num": 47,
+            "tapped": true,
+            "is_land": true
+          },
+          {
+            "name": "Sea Gate",
+            "idx": 14,
+            "num": 50,
+            "tapped": true,
+            "is_land": true
+          },
+          {
+            "name": "Selesnya Guildgate",
+            "idx": 21,
+            "num": 52,
+            "tapped": true,
+            "is_land": true
+          },
+          {
+            "name": "Talon Gates of Madara",
+            "idx": 23,
+            "num": 58,
+            "tapped": true,
+            "is_land": true
+          }
+        ],
+        "vial_counters": [],
+        "hand": [
+          {
+            "num": 9,
+            "name": "Black Dragon Gate",
+            "cost": "",
+            "mv": 0,
+            "kind": "land"
+          },
+          {
+            "num": 24,
+            "name": "Gates Ablaze",
+            "cost": "{2}{R}",
+            "mv": 3,
+            "kind": "nonpermanent"
+          },
+          {
+            "num": 29,
+            "name": "Gond Gate",
+            "cost": "",
+            "mv": 0,
+            "kind": "land"
+          },
+          {
+            "num": 34,
+            "name": "Guild Summit",
+            "cost": "{2}{U}",
+            "mv": 3,
+            "kind": "permanent"
+          },
+          {
+            "num": 43,
+            "name": "Maze's End",
+            "cost": "",
+            "mv": 0,
+            "kind": "land"
+          },
+          {
+            "num": 57,
+            "name": "Sylvan Scrying",
+            "cost": "{1}{G}",
+            "mv": 2,
+            "kind": "nonpermanent"
+          }
+        ],
+        "graveyard": [
+          "Sylvan Scrying",
+          "Sylvan Scrying"
+        ],
+        "library_size": 33,
+        "land_drops_left": 0
+      },
+      "opponent": {
+        "life": 20,
+        "battlefield": [
+          {
+            "name": "1/1 Creature",
+            "idx": 0,
+            "num": 500000,
+            "is_land": false,
+            "power": 1,
+            "toughness": 1
+          },
+          {
+            "name": "1/1 Creature",
+            "idx": 1,
+            "num": 500001,
+            "is_land": false,
+            "power": 1,
+            "toughness": 1
+          },
+          {
+            "name": "1/1 Creature",
+            "idx": 8,
+            "num": 500002,
+            "is_land": false,
+            "power": 1,
+            "toughness": 1
+          },
+          {
+            "name": "1/1 Creature",
+            "idx": 9,
+            "num": 500003,
+            "is_land": false,
+            "power": 1,
+            "toughness": 1
+          },
+          {
+            "name": "1/1 Creature",
+            "idx": 12,
+            "num": 500004,
+            "is_land": false,
+            "power": 1,
+            "toughness": 1
+          },
+          {
+            "name": "1/1 Creature",
+            "idx": 13,
+            "num": 500005,
+            "is_land": false,
+            "power": 1,
+            "toughness": 1
+          },
+          {
+            "name": "Myriad Landscape",
+            "idx": 5,
+            "num": 100017,
+            "is_land": true
+          },
+          {
+            "name": "Snow-Covered Island",
+            "idx": 2,
+            "num": 100029,
+            "is_land": true
+          },
+          {
+            "name": "Snow-Covered Island",
+            "idx": 3,
+            "num": 100044,
+            "is_land": true
+          },
+          {
+            "name": "Snow-Covered Island",
+            "idx": 4,
+            "num": 100039,
+            "is_land": true
+          },
+          {
+            "name": "Snow-Covered Island",
+            "idx": 6,
+            "num": 100036,
+            "is_land": true
+          }
+        ],
+        "library_size": 48,
+        "hand_size": 7,
+        "graveyard": [],
+        "alt_win": true
+      },
+      "drew": [
+        {
+          "turn": 2,
+          "card": "Burgeoning"
+        },
+        {
+          "turn": 3,
+          "card": "Sea Gate"
+        },
+        {
+          "turn": 4,
+          "card": "Cliffgate"
+        },
+        {
+          "turn": 5,
+          "card": "Maze's End"
+        },
+        {
+          "turn": 5,
+          "card": "Amulet of Vigor"
+        },
+        {
+          "turn": 5,
+          "card": "Orzhov Guildgate"
+        },
+        {
+          "turn": 5,
+          "card": "Selesnya Guildgate"
+        },
+        {
+          "turn": 5,
+          "card": "Dimir Guildgate"
+        },
+        {
+          "turn": 5,
+          "card": "Talon Gates of Madara"
+        },
+        {
+          "turn": 6,
+          "card": "Gates Ablaze"
+        },
+        {
+          "turn": 6,
+          "card": "Sylvan Scrying"
+        },
+        {
+          "turn": 6,
+          "card": "Guild Summit"
+        },
+        {
+          "turn": 6,
+          "card": "Guild Summit"
+        },
+        {
+          "turn": 6,
+          "card": "Sylvan Scrying"
+        },
+        {
+          "turn": 6,
+          "card": "Black Dragon Gate"
+        }
+      ],
+      "reveals": [
+        {
+          "turn": 3,
+          "source": "Sylvan Scrying (searched)",
+          "cards": [
+            {
+              "name": "Maze's End",
+              "disposition": "to hand"
+            }
+          ]
+        },
+        {
+          "turn": 6,
+          "source": "Sylvan Scrying (searched)",
+          "cards": [
+            {
+              "name": "Gond Gate",
+              "disposition": "to hand"
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "turn": 1,
+          "kind": "choose_color",
+          "text": "Manor Gate -- chose Blue"
+        },
+        {
+          "turn": 1,
+          "kind": "land",
+          "text": "opponent plays Snow-Covered Island"
+        },
+        {
+          "turn": 2,
+          "kind": "land",
+          "text": "opponent plays Snow-Covered Island"
+        },
+        {
+          "turn": 3,
+          "kind": "choose_color",
+          "text": "Sea Gate -- chose Green"
+        },
+        {
+          "turn": 3,
+          "kind": "land",
+          "text": "opponent plays Snow-Covered Island"
+        },
+        {
+          "turn": 4,
+          "kind": "choose_color",
+          "text": "Cliffgate -- chose Green"
+        },
+        {
+          "turn": 4,
+          "kind": "land",
+          "text": "opponent plays Myriad Landscape (tapped)"
+        },
+        {
+          "turn": 5,
+          "kind": "etb_mode",
+          "text": "Guild Summit -- tapped 2 Gates, drew 2"
+        },
+        {
+          "turn": 5,
+          "kind": "land",
+          "text": "opponent plays Snow-Covered Island"
+        },
+        {
+          "turn": 5,
+          "kind": "land",
+          "text": "Burgeoning puts Dimir Guildgate"
+        },
+        {
+          "turn": 6,
+          "kind": "trigger",
+          "text": "\u21a9 Maze's End: returns your Maze's End to hand"
+        },
+        {
+          "turn": 6,
+          "kind": "tutor",
+          "text": "Gond Gate -- put onto the battlefield (Maze's End)"
+        },
+        {
+          "turn": 6,
+          "kind": "trigger",
+          "text": "\u21a9 Maze's End: returns your Maze's End to hand"
+        },
+        {
+          "turn": 6,
+          "kind": "tutor",
+          "text": "Gond Gate -- put onto the battlefield (Maze's End)"
+        },
+        {
+          "turn": 6,
+          "kind": "ability",
+          "text": "Amulet of Vigor x1 -- untaps Maze's End"
+        },
+        {
+          "turn": 6,
+          "kind": "trigger",
+          "text": "\u21a9 Maze's End: returns your Maze's End to hand"
+        },
+        {
+          "turn": 6,
+          "kind": "tutor",
+          "text": "Azorius Guildgate -- put onto the battlefield (Maze's End)"
+        },
+        {
+          "turn": 6,
+          "kind": "win",
+          "text": "\ud83c\udfc6 Maze's End: 10 or more Gates with different names -- you win the game"
+        },
+        {
+          "turn": 6,
+          "kind": "ability",
+          "text": "Amulet of Vigor x1 -- untaps Maze's End"
+        },
+        {
+          "turn": 6,
+          "kind": "etb_mode",
+          "text": "Guild Summit -- tapped 1 Gate, drew 1"
+        }
+      ],
+      "win_turn": 6,
+      "won": true,
+      "decisions_made": 1,
+      "opponent_life": 20,
+      "player_life": 20,
+      "mulligan": {
+        "count": 0,
+        "bottom": []
+      }
+    }
+  },
+  "forced_baldur": {
+    "session": 23161,
+    "rc": 0,
+    "choices": [
+      1,
+      1
+    ],
+    "result": {
+      "mdfc_backs": [],
+      "me": {
+        "life": 20,
+        "battlefield": [
+          {
+            "name": "Amulet of Vigor",
+            "idx": 21,
+            "num": 3,
+            "is_land": false
+          },
+          {
+            "name": "Azorius Guildgate",
+            "idx": 27,
+            "num": 6,
+            "is_land": true,
+            "taps": "WU"
+          },
+          {
+            "name": "Baldur's Gate",
+            "idx": 7,
+            "num": 7,
+            "tapped": true,
+            "is_land": true
+          },
+          {
+            "name": "Burgeoning",
+            "idx": 24,
+            "num": 11,
+            "is_land": false
+          },
+          {
+            "name": "Cliffgate",
+            "idx": 20,
+            "num": 17,
+            "tapped": true,
+            "is_land": true
+          },
+          {
+            "name": "Dimir Guildgate",
+            "idx": 25,
+            "num": 18,
+            "tapped": true,
+            "is_land": true
+          },
+          {
+            "name": "Exploration",
+            "idx": 16,
+            "num": 19,
+            "is_land": false
+          },
+          {
+            "name": "Exploration",
+            "idx": 18,
+            "num": 20,
+            "is_land": false
+          },
+          {
+            "name": "Gond Gate",
+            "idx": 17,
+            "num": 28,
+            "tapped": true,
+            "is_land": true
+          },
+          {
+            "name": "Guild Summit",
+            "idx": 19,
+            "num": 33,
+            "is_land": false
+          },
+          {
+            "name": "Manabond",
+            "idx": 14,
+            "num": 39,
+            "is_land": false
+          },
+          {
+            "name": "Manor Gate",
+            "idx": 10,
+            "num": 41,
+            "tapped": true,
+            "is_land": true
+          },
+          {
+            "name": "Maze's End",
+            "idx": 15,
+            "num": 43,
+            "tapped": true,
+            "is_land": true
+          },
+          {
+            "name": "Orzhov Guildgate",
+            "idx": 22,
+            "num": 47,
+            "tapped": true,
+            "is_land": true
+          },
+          {
+            "name": "Sea Gate",
+            "idx": 13,
+            "num": 50,
+            "tapped": true,
+            "is_land": true
+          },
+          {
+            "name": "Selesnya Guildgate",
+            "idx": 23,
+            "num": 52,
+            "tapped": true,
+            "is_land": true
+          },
+          {
+            "name": "Talon Gates of Madara",
+            "idx": 26,
+            "num": 58,
+            "tapped": true,
+            "is_land": true
+          }
+        ],
+        "vial_counters": [],
+        "hand": [
+          {
+            "num": 24,
+            "name": "Gates Ablaze",
+            "cost": "{2}{R}",
+            "mv": 3,
+            "kind": "nonpermanent"
+          },
+          {
+            "num": 37,
+            "name": "Heap Gate",
+            "cost": "",
+            "mv": 0,
+            "kind": "land"
+          },
+          {
+            "num": 45,
+            "name": "Maze's End",
+            "cost": "",
+            "mv": 0,
+            "kind": "land"
+          }
+        ],
+        "graveyard": [
+          "Sylvan Scrying"
+        ],
+        "library_size": 39,
+        "land_drops_left": 0
+      },
+      "opponent": {
+        "life": 20,
+        "battlefield": [
+          {
+            "name": "1/1 Creature",
+            "idx": 0,
+            "num": 500000,
+            "is_land": false,
+            "power": 1,
+            "toughness": 1
+          },
+          {
+            "name": "1/1 Creature",
+            "idx": 1,
+            "num": 500001,
+            "is_land": false,
+            "power": 1,
+            "toughness": 1
+          },
+          {
+            "name": "1/1 Creature",
+            "idx": 8,
+            "num": 500002,
+            "is_land": false,
+            "power": 1,
+            "toughness": 1
+          },
+          {
+            "name": "1/1 Creature",
+            "idx": 9,
+            "num": 500003,
+            "is_land": false,
+            "power": 1,
+            "toughness": 1
+          },
+          {
+            "name": "1/1 Creature",
+            "idx": 11,
+            "num": 500004,
+            "is_land": false,
+            "power": 1,
+            "toughness": 1
+          },
+          {
+            "name": "1/1 Creature",
+            "idx": 12,
+            "num": 500005,
+            "is_land": false,
+            "power": 1,
+            "toughness": 1
+          },
+          {
+            "name": "Myriad Landscape",
+            "idx": 5,
+            "num": 100017,
+            "is_land": true
+          },
+          {
+            "name": "Snow-Covered Island",
+            "idx": 2,
+            "num": 100029,
+            "is_land": true
+          },
+          {
+            "name": "Snow-Covered Island",
+            "idx": 3,
+            "num": 100044,
+            "is_land": true
+          },
+          {
+            "name": "Snow-Covered Island",
+            "idx": 4,
+            "num": 100039,
+            "is_land": true
+          },
+          {
+            "name": "Snow-Covered Island",
+            "idx": 6,
+            "num": 100036,
+            "is_land": true
+          }
+        ],
+        "library_size": 48,
+        "hand_size": 7,
+        "graveyard": [],
+        "alt_win": true
+      },
+      "drew": [
+        {
+          "turn": 2,
+          "card": "Burgeoning"
+        },
+        {
+          "turn": 3,
+          "card": "Sea Gate"
+        },
+        {
+          "turn": 4,
+          "card": "Maze's End"
+        },
+        {
+          "turn": 5,
+          "card": "Cliffgate"
+        },
+        {
+          "turn": 5,
+          "card": "Maze's End"
+        },
+        {
+          "turn": 5,
+          "card": "Amulet of Vigor"
+        },
+        {
+          "turn": 5,
+          "card": "Orzhov Guildgate"
+        },
+        {
+          "turn": 5,
+          "card": "Selesnya Guildgate"
+        },
+        {
+          "turn": 5,
+          "card": "Dimir Guildgate"
+        },
+        {
+          "turn": 5,
+          "card": "Talon Gates of Madara"
+        },
+        {
+          "turn": 5,
+          "card": "Gates Ablaze"
+        },
+        {
+          "turn": 5,
+          "card": "Heap Gate"
+        }
+      ],
+      "reveals": [
+        {
+          "turn": 4,
+          "source": "Sylvan Scrying (searched)",
+          "cards": [
+            {
+              "name": "Gond Gate",
+              "disposition": "to hand"
+            }
+          ]
+        }
+      ],
+      "events": [
+        {
+          "turn": 1,
+          "kind": "land",
+          "text": "opponent plays Snow-Covered Island"
+        },
+        {
+          "turn": 2,
+          "kind": "choose_color",
+          "text": "Manor Gate -- chose Blue"
+        },
+        {
+          "turn": 2,
+          "kind": "land",
+          "text": "opponent plays Snow-Covered Island"
+        },
+        {
+          "turn": 3,
+          "kind": "choose_color",
+          "text": "Sea Gate -- chose Green"
+        },
+        {
+          "turn": 3,
+          "kind": "land",
+          "text": "opponent plays Snow-Covered Island"
+        },
+        {
+          "turn": 4,
+          "kind": "land",
+          "text": "opponent plays Myriad Landscape (tapped)"
+        },
+        {
+          "turn": 5,
+          "kind": "etb_mode",
+          "text": "Guild Summit -- tapped 2 Gates, drew 2"
+        },
+        {
+          "turn": 5,
+          "kind": "choose_color",
+          "text": "Cliffgate -- chose Green"
+        },
+        {
+          "turn": 5,
+          "kind": "trigger",
+          "text": "Manabond: reveal the hand, put 2 land(s), discard the rest"
+        },
+        {
+          "turn": 5,
+          "kind": "ability",
+          "text": "Amulet of Vigor x1 -- untaps Maze's End"
+        },
+        {
+          "turn": 5,
+          "kind": "land",
+          "text": "opponent plays Snow-Covered Island"
+        },
+        {
+          "turn": 5,
+          "kind": "land",
+          "text": "Burgeoning puts Talon Gates of Madara"
+        },
+        {
+          "turn": 5,
+          "kind": "ability",
+          "text": "Maze's End: activated off the main phase (it has no timing restriction) -- the fetch wins the game"
+        },
+        {
+          "turn": 5,
+          "kind": "trigger",
+          "text": "\u21a9 Maze's End: returns your Maze's End to hand"
+        },
+        {
+          "turn": 5,
+          "kind": "tutor",
+          "text": "Azorius Guildgate -- put onto the battlefield (Maze's End)"
+        },
+        {
+          "turn": 5,
+          "kind": "win",
+          "text": "\ud83c\udfc6 Maze's End: 10 or more Gates with different names -- you win the game"
+        }
+      ],
+      "win_turn": 5,
+      "won": true,
+      "decisions_made": 2,
+      "opponent_life": 20,
+      "player_life": 20,
+      "mulligan": {
+        "count": 0,
+        "bottom": []
+      }
+    }
+  },
+  "settings": {
+    "depth": 5,
+    "budget_ms": 20,
+    "source": "default shipped play settings"
+  },
+  "interpretation": "T5 remains executable after forcing only the first land; unforced T6 reproduced. No arbitrary prune or payment bug inferred."
+}

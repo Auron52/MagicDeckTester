@@ -1,5 +1,220 @@
 # Prototype A (resource-time solver) -- handoff 3, 2026-12-10
 
+## Session 33 retained checkpoint — source recovery kept; cache trials rejected
+
+- Goal ACTIVE. Retained source HEADd9ae2cf263280002421bcef3442d1a97f7120df7,
+  src2ceec38491377057b344c27f6d3f765bfc54d1a6: EXACT same src and resource tests
+  as6820/i48. Commits80af/i49 andb499/i50 remain in history but are REVERTED by
+  dcfd75d88,d9ae2cf26. No adoption/default/budget/GT/ledger/reference edits.
+- Final build234 own49981rc0,build.sh,32workers/heavy.lock/cap40. Frozeni51 SHA
+  55a6f490d1d7f2e5aa21959534587a8151fe2a47c980bbc663b628b3ccdc0a3d is BYTE
+  IDENTICAL to i48 used for full216 and quality217. Source/test diff against6820
+  is empty. Final selected234 synchronous0:24cases/634assertions. Identity235
+  own47417rc0:96games/6jobs/2small-lane workers, all mean/digest/work match101.
+  Full4818/3853711 from216 remains evidence for the identical retained tree/binary.
+- Retained feature: canonical scaled profiles/free+fed one-tap/source arrivals,
+  exact multi-unit receipts, complete strict/SAFE proof for positives, unknown
+  negatives, no model memo; narrow live-scaled-board old-index bypass. Two Beasts
+  actual menu gaps recover. Original Aura/untap rules retained. No live newDFS or
+  cast permutation. All full checked64game counts/receipts in scaled216.json.
+- Quality217 own98399rc0 DONE12jobs/12kmetrics: Beasts4.959off->4.958both,
+  955409T5->4newgain; Goblins/Merfolk tie; Maze5.331off->5.333both,7slower/5faster.
+  Prior control219 proves955612T5->6 is NEW vs i47; other11Maze changed seeds
+  retain i47win/fp. Prior control is not a full i47mean. Mazequality FAILS.
+  Old independent Mirror4.098vs4.097 unresolved/not remeasured on this source.
+- Candidate cache218/225 did NOT solve majorCPU. i49 quality221 own15535rc0
+  DONE12k: EVERYwin/fp same217, onlyjobworkBeastsideal+4/21.9M. i49full4820passes;
+  identity224same101. Refinedi50 selected26/664,full225 own21306rc0:4820cases/
+  3853741assertions; census228 own66526rc0 allcounts same216/zero mismatches;
+  identity229 own26732rc0 same101. Metadata preserves all source/binary/failed
+  fixture builds and unused233dependency-bit audit. The cache is not retained.
+- Quiet227i48 own53260rc0 and231i50 own81585rc0 each3000games/12jobs,250perdeck/
+  arm,32workers/cap40,Releasebotharms,noaudit. EVERYwin/fp/jobwork identical.
+  Quieti48's3000win/fp also match audited217 on the same inputs. Not independent
+  quality seeds. Cache CPU savings only~1%augpc/~2%ideal overall, mixed bydeck;
+  not worth extra candidate-key dependencies/maintenance. Do not relabel as a cut.
+- RETAINED NORMAL PLAY CPU (quieti48,250seeds): augpc/ideal overheadBeasts
+  +76.7/+92.2%,Goblins+36.7/+49.3%,Merfolk+24.5/+25.1%,Maze+16.9/+16.3%.
+  Audited217's much largerCPU includes diagnosticaudit (roughly halfBeastsCPU).
+  Normalcost stillmajor. Sourcecounterproof replay is small vs candidate volume.
+- Quality repro: game222/solve223 andFD230 all ownrc0. BothfinalT1root predictions
+  T6/depth1/verified0; i47commitsBaldur, i49Manor. Do not mistake223's aborted
+  innerpass for finalroot. Codex-play ONEcounterfactual226, not sweep: exactopening
+  frameexit70, keep1, inspectedplanindex1=Baldur. Controlchoices1->autoT6 own
+  59454rc0; choices1,1->autoT5 own23161rc0; shippeddepth5/budget20ms, handbackT1.
+  Fasterline still executable. No falseverifiedT5/canonicalpaymentbug shown.
+  Frames/results/commands in maze226.json; no references created.
+- Proposed NEXT quality/CPU experiment (NOT IMPLEMENTED): provider-owned native
+  playout policy beyond horizon, A still active in actual searched window/executor.
+  RolloutNarrowScope marks tail and major caches already key it; g_greedy_solve_nest
+  alone includesactuald0runner and is wrong. Review all context/cache gates, then
+  measure currentanalyzerrecoveries, Mirrorindependent andMaze955612 without
+  changing budgets. See coverage map/report37. This targets horizonchoice/query
+  volume before adding more per-case mana patches. No new cast order search.
+- Reference232 own31128rc0: ALL145trees safe. No subsequent reference changes.
+  No engine/build job remains. Prior Windows829 run48720873119 watcher96912 still
+  live at checkpoint, buildongoing; don't restartwatch or pretend it passed.
+- This checkpoint's docs/data/source are prepared for ONE batched WIPpush (only
+  wip/mana-proto-a-20261210). Afterpush inspect exactheadCI andwatch exactrun, own
+  exit. Update livepush/watch info in next checkpoint; don't idle waiting for CI.
+  KeepgoalACTIVE: quality, majorCPU, source/loop/segmentfamilies and full69deck
+  convergence remain unfinished. No oldc8/c29/c30 tails should resume.
+
+## Session 32 live checkpoint — candidate reuse, quality regression retained
+
+- GoalACTIVE; no adoption/default/budget/GT/ledger/reference changes. Lastpushed829.
+  Source6820/i48 port is validated in units/census; source80af11f16/i49 adds only
+  candidate-model reuse with every positive complete proof rerun. Source HEAD
+  80af11f16b871763487e53ed77ab162f105e1960, src77abe8e979ea8247754e87312c248bce680ae52b.
+  Frozen s8/mtg-i49 SHAac163139ab92e25eb91441fb2fab5802b3bb5c90201918ee2ce54106769eec6f.
+  i48 remains frozen separately. Source not pushed yet; report37/coverage/docdata dirty.
+- Quality217 own98399rc0 DONE12jobs/12kmetrics. Beasts4.959off->4.958both, only
+  955409T5->4. Goblins3.731all; Merfolk5.459all, no changed win turns. Maze5.331off
+  ->5.333both,7slower/5faster. i48 CPU+263.6/+275.1%Beasts,+64.4/+76.9%Goblins,
+  +55.7/+57.0%Merfolk,+18.2/+23.8%Maze. Four-family qualitygate FAILS Maze.
+  Accepted Beasts witnesses88k of19mqueries; extra proofs14.7selapsed vs5579sCPU.
+- Candidate reuse218 extends model key with exact canonical prefix counter inputs,
+  including per-body ids/controllers/live types/subtypes/pips/hybrids/Island links
+  and incoming provider chosen type. Initial aggregate yield is insufficient for
+  later named departures. Candidate results alone memoized; proofs always rerun;
+  scaled fast verdict probe remains disabled. Scope-local caching NOT prototyped:
+  old Play.cpp record says it did not hit. No new search, bound or policy change.
+- Build218 own40936rc1: test TypeProvider inherited abstract DeckProvider without
+  Certificate(). Corrected to GenericProvider; build218b own84651rc0,2smalllane
+  workers alongside217 (initially queued for memory). Selected218 own66026rc0:
+  26cases/662assertions. Full218 own29589rc0:4,820cases/3,853,739assertions.
+- Census220 own72150rc0: same64games/10jobs as216, all diagnostic checks,32workers/
+  cap40/heavylock. Zero board/key/prefilter mismatches; ALL issue counts identical
+  to216. Both Beasts ENUMrecoveries retained; Maze g5001 cappedbotharms.
+- Prior-source control219 own99768rc0:26games/26jobs/1smallworker, i47 bothaug
+  arms on13changed seeds. Beasts955409i47T5->i48T4 newgain. Maze955612 alone
+  i47T5->i48T6; other11Mazechanged seeds samewin/fp asprior. NOT a fullprior mean.
+  Input/rows logs/mana-proto-a/scaled219-prior.json. Restofnewqualitylostpair
+  mightalreadyexistini47; do not erase currentMaze qualityfailure.
+- Game traces222 oldown94061/new33975 bothrc0,2gameseach, confirmi47T5/i48T6 at
+  955612. FirstlivechoiceT1oldBaldur/newManor. Solve traces223 old42504/new7531
+  bothrc0: depth1/subdepth0 oldforecastsManor8/Baldur9, abortsoverrun181; new
+  Manor6/Baldur9/noland9, commitsManor. No falseverifiedT5certificate shown.
+  No seed-specific/default/budget/heuristic patch. This is an open horizon lead.
+- RUNNING quality221 own15535: existingmana_inplay, identical4families/1000each/
+  3arms/gi955000,12kgames,32workers/cap40/heavylock,Releasebotharms,auditon;
+  frozeni49. Scratch inplay/scaled221; s8/quality_scaled221.log. Compare EVERY
+  win-turn/final-fingerprint and jobwork to217; candidate reuse must preserve
+  verdicts/play. Measure CPU/memory, do not assume the optimization is useful.
+- Windows exactpushed829 run48720873119 watcher96912 stilllive, s8/ci_feed208.log.
+  Previous471 own16431rc0. No otherengine/build job live except221 at checkpoint.
+  Reference207 all145safe, no laterreferencechanges; sessionclose scan still needed.
+- NEXT finish221 andownexit/12DONE/12kmetrics. Parse identicalplay/work and CPU;
+  ifnotexact diagnose/cachekey before retainingcut. Recordmetadata/census220 and
+  all new own exits. Offidentityi49 still needs original96gamecontrol on101.
+  Update coverage/report37 and handoff, commitdocs+forcedignoreddata thenonebatched
+  WIPpush; inspect/watch exactnewCIhead. Do not mark goalcomplete: Maze+Mirror
+  quality, largeCPU, full69deckcoverage and source/loop/segmentfamilies stayopen.
+
+## Session 31 live checkpoint — scaled-source model and actual menu integration
+
+- Previous turn PROGRESS. Last committed local HEAD3b82acc20 (checkpoint), last
+  pushed829bc5414; production before dirty changes is432/i47. GoalACTIVE. No
+  adoption, defaults, budgets, GT, ledger, oracle allowance or reference changes.
+- DIRTY source port (not committed/pushed): canonical per-colour profiles for
+  Nykthos, Three Tree City and Baldur's Gate; free/fed one-tap modes; per-prefix
+  declared permanent growth; exact multi-unit generic feed receipt emission.
+  Source profiles are candidate witnesses, not a second full enter/death engine.
+  Every scaled-family positive is checked with the complete engine; negatives
+  stay Unmodeled, not impossibility. No new live choice DFS or cast permutation.
+  Existing full solver uses its existing filter-mode domain for time and colour.
+- Raw model memos and fast memo probes cannot bypass the proof. Current family
+  scalar/relaxed bounds conservatively bail. scaled=queries/accepted/additional
+  complete-proofs/steadyelapsedns is printed in mana-play; conditional bill proofs
+  are reused. The in-play driver gains opt-in beasts/merturns/mazes and that table.
+- Build209 own50957rc0; red209 synchronous1:2cases,30/33assertions. Both normal
+  and direct-augment native Beasts witnesses fail before port. The mixed receipt
+  model query was separately blocked by Banneret's unported dual-type reducer;
+  its final equal-bill body is Supreme Phantom. That is a fixture isolation, not
+  a recovered reducer or waiver of that separate family.
+- Build210 own66260rc0, build.sh underheavy.lock/nproc32/cap40. Selected210 passes
+  3cases/82assertions. Frozen dirty trial s8/mtg-scaled210. Build211 own89817rc0
+  uses2small-lane slots alongside targeted replay; selected211 exits0,6cases/
+  170assertions: per-colour counts, subtype changes, zero-to-positive growth,
+  actual Aura bonus, mixed feed, native Beasts normal/direct. No source commit yet.
+- Actual Beasts210 own51944rc0 (2games/2jobs/1worker, same30012002/gi12002,
+  oracleonlyT4, key/prefilter/board checks): both armsT5/same digest. ENUM-GAP2
+  EACH remains; no recovery credited. pfu/unscoped/kcx0. Trace211 own29707rc0,
+  same2games, source traceT4. It proves the target never reaches A on its actual
+  Nykthos board. Stats/counters retained in s8/beasts210 andbeasts211-trace.*.
+- New real-menu test (full five-card original hand, Nykthos and Cliffs alternatives)
+  red212 exits1:12/13assertions pass. Build212 own60524rc0. Trial213 projected
+  scaled land at the old subset gate and disabled the scalar bound; build213
+  own42542rc0, selected213 stillfails1menuassertion (6othercasespass). It is
+  WITHDRAWN; exact rejected-only patch s8/projection213-rejected.patch.
+- Further menu213 trace/debug/carry diagnostics all exit1 (failed menu test), not
+  evidence of recovery. Both DFS and carry show the same omission. The actual
+  cause is the older selection index: it bakes current supply and still runs when
+  the scalar bound was ALREADY INT_MAX, so augment_walk_widened isfalse. It never
+  emits the two larger subsets on the land-folded Nykthos board. Existing land
+  enumeration already supplies the correct actual board; no new projection needed.
+- DIRTY replacement inTurnSolver only bypasses that selection index for A's live
+  untapped scaled-source context. The rejected projection and its scalar changes
+  are removed. Original haste projection is intact. Build214 own63722rc0,
+  heavy.lock/nproc32/cap40, build.sh mtg+mtg-test, s8/build_index214.log.
+- Build214 own63722rc0. The replacement index bypass fixes the real-menu test:
+  selected2147casespass; only the new raw-legal policy fixture fails (198/199
+  assertions). This confirms the old selection index, rather than absent land
+  projection, was the actual earlier boundary. No additional land projection is
+  retained. The menu test independently executes the returned plan and two casts.
+- Source215 corrects own trial's proof contract: raw q.augment=false uses strict
+  full replay; autonomous q.augment=true retains strict+bothSAFE. Empty null-board
+  queries are guarded. Build215 own81526rc0; selected215 synchronous0,8cases/
+  201assertions. All current source/tests are still uncommitted.
+- Frozen dirty s8/mtg-scaled215 SHA
+  da4eee0495c10af76f8f3508d16fbb8ac9657b48f8e41807cf565d36a91ab2da.
+  Exact source patch s8/scaled215-source.patch; base committed432/i47 plus dirty
+  source changes. Do not relabel as a committed snapshot until source is committed.
+- Completed census215 own43180rc0: full-game oracle2, existing c30 sample filtered to
+  Beasts/Goblins/MerfolkTurns/MazeEnd,64games/10jobs/32workers, heavy.lock/cap40.
+  s8/family215-census.{json,out,err}; turn-only and source-trace restrictions unset.
+  Audit/key/prefilter/board checks enabled; keep whole CPU separate from quality.
+  Actual original Beasts seed30012002 is included. Require finished jobs and ownrc.
+- Fullunits215 own56039rc1:4,817cases,one failure. The old Nykthos mint-rejection
+  fixture now has a completing SAFE certificate through the newly modeled freeC
+  face. Keep it as a positive; Bloom Tender preserves the native-only counterexample.
+  Identity215 own83251rc0:96games/6jobs match ident_policy101 mean/digest/work.
+- Census215 is FAILED validation despite rc0:9,475BOARD-CHECK mismatches. Board
+  fingerprints omitted the newly read armed-entrant-credit gate. Canonical initial
+  colour profiles and linked Island-effect targets must invalidate reuse as well.
+  Final fix keys those dependencies; inline nondevotion sources guard credit too.
+- Build216 own16702rc0,heavy.lock/nproc32/cap40. Warm-cache regression tests toggle
+  the armed gate and Tide Shaper link on one board. Selected216 synchronous0:
+  23cases/619assertions; separate actual menu0:1case/15assertions. Full216 own
+  54907rc0:4,818cases/3,853,711assertions. Revised native fixture passes both cases.
+- Census216 own99375rc0:64games/10jobs DONE, identical manifest to215, same audit/
+  key/prefilter/board check flags. ZERO board/key/prefilter mismatches;pfu/kcx/
+  unscoped0. Beasts ENUM2off->0ideal, ORACLE-GAP43each. Goblins ENUM5each;
+  Merfolk APPLY1/ORACLE52each. Maze g5001 oracleCAPPED in BOTH arms; not clean.
+  Counts/inputs/rows retained in logs/mana-proto-a/scaled216.json; diagnostic CPU
+  includes oracle/checks and is not qualityCPU.
+- Identity216 initial invocation synchronousrc1 before any game (wrong manifest
+  directory). Correct216b own33167rc0 uses ../ident/manifest.json,96games/6jobs/
+  2small-lane workers and matches baseline101 inmean/digest/work.
+- COMMITTED source6820a89dc3d0a624bab8e9f99e58bea8e70ecedd,
+  src2ceec38491377057b344c27f6d3f765bfc54d1a6. Frozen216 copied unchanged to i48,
+  SHA55a6f490d1d7f2e5aa21959534587a8151fe2a47c980bbc663b628b3ccdc0a3d.
+  Last pushed829; source/docs not pushed yet. Report37 and coverage map updated.
+- RUNNING quality217 own98399:existing mana_inplay driver,beasts/goblins/merturns/
+  mazes,1000per arm,off/augpc/augideal,12,000games,gi955000,32workers/cap40/
+  heavy.lock,Releasebotharms,auditon; frozeni48. No oracle or validation flags.
+  Scratch inplay/scaled217,driverlog s8/quality_scaled217.log. Goblins all3DONE:
+  every1,000win-turn pair same; CPU+64.4%augpc/+76.9%ideal. Other jobs not yet
+  complete. Do not turn partial results into final per-deck quality claims.
+- NEXT own quality217 exit, validate12DONE jobs/12kmetrics and every changed win;
+  report CPU and proof/candidate costs. Update report37/metadata/handoff; commit
+  docs+data and batch push source/checkpoints. Watch exact new Windows head.
+  Do not adopt or mark goal complete: independent Mirror, repeated-source/event
+  families and full69deck coverage remain open.
+- Windows prior471 run48710021123 watcher16431 finished ownrc0 THIS turn. Exact
+  pushed829 run48720873119 watcher96912 still live when polled. No other engine
+  job is live. Reference207 own78126rc0 all145safe; no later reference edits.
+
 ## Session 30 checkpoint (2026-12-11) — exact conversion feed receipts validated
 
 - Goal ACTIVE. Local source432be7c13, src0dbd45b1c4f0557c9eef8fb065409df8bff12ddd,
