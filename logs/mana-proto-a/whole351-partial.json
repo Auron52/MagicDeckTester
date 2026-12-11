@@ -1,0 +1,1069 @@
+{
+  "scope": "INCOMPLETE whole351 fresh69, only fully completed pairs, not a whole-population pass. Every moved turn in these finished pairs retained. Sourcei63PGO; audit-only i64/i65 changes not part of this measurement.",
+  "complete_pairs": 35,
+  "main_pairs_required": 69,
+  "counts": {
+    "faster": 29,
+    "slower": 1
+  },
+  "pairs": [
+    {
+      "deck": "decks/1 Drop Burn/1 Drop Burn.cod",
+      "off": {
+        "job": "1DropBurn-off",
+        "played": "1000",
+        "avg": "3.6600",
+        "digest": "0e6a669bd664b5cc",
+        "ms": "48881",
+        "units": "3328828",
+        "cpu": "45124"
+      },
+      "native": {
+        "job": "1DropBurn-augnative",
+        "played": "1000",
+        "avg": "3.6600",
+        "digest": "0e6a669bd664b5cc",
+        "ms": "52355",
+        "units": "3328828",
+        "cpu": "48231"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Angels/Angels.cod",
+      "off": {
+        "job": "Angels-off",
+        "played": "1000",
+        "avg": "4.6170",
+        "digest": "a54651258be35662",
+        "ms": "27970",
+        "units": "1276238",
+        "cpu": "26028"
+      },
+      "native": {
+        "job": "Angels-augnative",
+        "played": "1000",
+        "avg": "4.6170",
+        "digest": "a54651258be35662",
+        "ms": "34987",
+        "units": "1276238",
+        "cpu": "32224"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Beasts/Beasts.cod",
+      "off": {
+        "job": "Beasts-off",
+        "played": "1000",
+        "avg": "4.9890",
+        "digest": "0bcf1c8bde8d193a",
+        "ms": "749410",
+        "units": "23421213",
+        "cpu": "684992"
+      },
+      "native": {
+        "job": "Beasts-augnative",
+        "played": "1000",
+        "avg": "4.9890",
+        "digest": "9110a1d9cffac406",
+        "ms": "854554",
+        "units": "23574429",
+        "cpu": "784626"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Black Drain/Black Drain.cod",
+      "off": {
+        "job": "BlackDrain-off",
+        "played": "1000",
+        "avg": "5.4880",
+        "digest": "e08c5d09940539e7",
+        "ms": "58862",
+        "units": "3074981",
+        "cpu": "53181"
+      },
+      "native": {
+        "job": "BlackDrain-augnative",
+        "played": "1000",
+        "avg": "5.4880",
+        "digest": "e08c5d09940539e7",
+        "ms": "68058",
+        "units": "3074981",
+        "cpu": "62318"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Boars/Boars.cod",
+      "off": {
+        "job": "Boars-off",
+        "played": "1000",
+        "avg": "4.7240",
+        "digest": "6ecd9d184b4ec593",
+        "ms": "221027",
+        "units": "9620585",
+        "cpu": "203459"
+      },
+      "native": {
+        "job": "Boars-augnative",
+        "played": "1000",
+        "avg": "4.7240",
+        "digest": "6ecd9d184b4ec593",
+        "ms": "227505",
+        "units": "10079874",
+        "cpu": "208092"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Bruna/Bruna.cod",
+      "off": {
+        "job": "Bruna-off",
+        "played": "1000",
+        "avg": "4.8530",
+        "digest": "6a388080e7bb8a1a",
+        "ms": "404922",
+        "units": "15809995",
+        "cpu": "371988"
+      },
+      "native": {
+        "job": "Bruna-augnative",
+        "played": "1000",
+        "avg": "4.8510",
+        "digest": "041faadbd7eff99c",
+        "ms": "586577",
+        "units": "16127860",
+        "cpu": "539869"
+      },
+      "counts": {
+        "faster": 2
+      },
+      "moved_win_turns": [
+        {
+          "gi": 1020376,
+          "off_wt": 6,
+          "native_wt": 5,
+          "kind": "faster",
+          "off_fp": "1997337259391787478",
+          "native_fp": "173908042951049649"
+        },
+        {
+          "gi": 1020851,
+          "off_wt": 6,
+          "native_wt": 5,
+          "kind": "faster",
+          "off_fp": "4207111963131729019",
+          "native_fp": "12741205261435626599"
+        }
+      ]
+    },
+    {
+      "deck": "decks/Burn/Burn.txt",
+      "off": {
+        "job": "Burn-off",
+        "played": "1000",
+        "avg": "4.3220",
+        "digest": "e8dbe5f564184c58",
+        "ms": "39961",
+        "units": "2299268",
+        "cpu": "37453"
+      },
+      "native": {
+        "job": "Burn-augnative",
+        "played": "1000",
+        "avg": "4.3220",
+        "digest": "e8dbe5f564184c58",
+        "ms": "45753",
+        "units": "2299268",
+        "cpu": "42701"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Clerics/Clerics.cod",
+      "off": {
+        "job": "Clerics-off",
+        "played": "1000",
+        "avg": "5.0870",
+        "digest": "13d26b0cccf57ca8",
+        "ms": "96026",
+        "units": "4442892",
+        "cpu": "88669"
+      },
+      "native": {
+        "job": "Clerics-augnative",
+        "played": "1000",
+        "avg": "5.0870",
+        "digest": "13d26b0cccf57ca8",
+        "ms": "123343",
+        "units": "4442892",
+        "cpu": "112994"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Creature Giving/Creature Giving.cod",
+      "off": {
+        "job": "CreatureGiving-off",
+        "played": "1000",
+        "avg": "4.6250",
+        "digest": "cbdf6b31218b9b07",
+        "ms": "389986",
+        "units": "14354545",
+        "cpu": "355138"
+      },
+      "native": {
+        "job": "CreatureGiving-augnative",
+        "played": "1000",
+        "avg": "4.6250",
+        "digest": "cbdf6b31218b9b07",
+        "ms": "439804",
+        "units": "14354545",
+        "cpu": "403864"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Critter Lifegain/Critter Lifegain.cod",
+      "off": {
+        "job": "CritterLifegain-off",
+        "played": "1000",
+        "avg": "4.2850",
+        "digest": "17cfe7d603b03b5b",
+        "ms": "30403",
+        "units": "1263020",
+        "cpu": "28006"
+      },
+      "native": {
+        "job": "CritterLifegain-augnative",
+        "played": "1000",
+        "avg": "4.2850",
+        "digest": "17cfe7d603b03b5b",
+        "ms": "32595",
+        "units": "1263020",
+        "cpu": "30191"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Dragons/Dragons.cod",
+      "off": {
+        "job": "Dragons-off",
+        "played": "1000",
+        "avg": "5.5440",
+        "digest": "7b86dbc7e35fb6dd",
+        "ms": "49966",
+        "units": "2309537",
+        "cpu": "45413"
+      },
+      "native": {
+        "job": "Dragons-augnative",
+        "played": "1000",
+        "avg": "5.5440",
+        "digest": "7b86dbc7e35fb6dd",
+        "ms": "54520",
+        "units": "2309537",
+        "cpu": "50467"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Elves/Elves.cod",
+      "off": {
+        "job": "Elves-off",
+        "played": "1000",
+        "avg": "4.1840",
+        "digest": "b7df0517447cee9d",
+        "ms": "66292",
+        "units": "1916995",
+        "cpu": "61537"
+      },
+      "native": {
+        "job": "Elves-augnative",
+        "played": "1000",
+        "avg": "4.1600",
+        "digest": "bc326c58a8a2da01",
+        "ms": "81303",
+        "units": "1862366",
+        "cpu": "76179"
+      },
+      "counts": {
+        "faster": 24
+      },
+      "moved_win_turns": [
+        {
+          "gi": 1020183,
+          "off_wt": 4,
+          "native_wt": 3,
+          "kind": "faster",
+          "off_fp": "14857011146045289484",
+          "native_fp": "7056659647253234942"
+        },
+        {
+          "gi": 1020259,
+          "off_wt": 4,
+          "native_wt": 3,
+          "kind": "faster",
+          "off_fp": "4163873944871851494",
+          "native_fp": "11957490464379992943"
+        },
+        {
+          "gi": 1020290,
+          "off_wt": 4,
+          "native_wt": 3,
+          "kind": "faster",
+          "off_fp": "1967337715075574071",
+          "native_fp": "3119176244178807403"
+        },
+        {
+          "gi": 1020368,
+          "off_wt": 4,
+          "native_wt": 3,
+          "kind": "faster",
+          "off_fp": "17270419028039041611",
+          "native_fp": "4453897979965893871"
+        },
+        {
+          "gi": 1020371,
+          "off_wt": 4,
+          "native_wt": 3,
+          "kind": "faster",
+          "off_fp": "18309339124924311452",
+          "native_fp": "15831252870557882112"
+        },
+        {
+          "gi": 1020377,
+          "off_wt": 4,
+          "native_wt": 3,
+          "kind": "faster",
+          "off_fp": "1247890916131961464",
+          "native_fp": "12511344242195058758"
+        },
+        {
+          "gi": 1020397,
+          "off_wt": 4,
+          "native_wt": 3,
+          "kind": "faster",
+          "off_fp": "18130775586530550685",
+          "native_fp": "15188590150322347371"
+        },
+        {
+          "gi": 1020427,
+          "off_wt": 4,
+          "native_wt": 3,
+          "kind": "faster",
+          "off_fp": "1258676369448944853",
+          "native_fp": "8594777799615319411"
+        },
+        {
+          "gi": 1020491,
+          "off_wt": 4,
+          "native_wt": 3,
+          "kind": "faster",
+          "off_fp": "2417382559274706815",
+          "native_fp": "5100655061765153264"
+        },
+        {
+          "gi": 1020611,
+          "off_wt": 4,
+          "native_wt": 3,
+          "kind": "faster",
+          "off_fp": "733038559196522323",
+          "native_fp": "7666761039004210259"
+        },
+        {
+          "gi": 1020612,
+          "off_wt": 4,
+          "native_wt": 3,
+          "kind": "faster",
+          "off_fp": "15651151357718081029",
+          "native_fp": "6159639142744409786"
+        },
+        {
+          "gi": 1020638,
+          "off_wt": 4,
+          "native_wt": 3,
+          "kind": "faster",
+          "off_fp": "3546379743695161545",
+          "native_fp": "6859643576466309270"
+        },
+        {
+          "gi": 1020647,
+          "off_wt": 4,
+          "native_wt": 3,
+          "kind": "faster",
+          "off_fp": "13593970158869878111",
+          "native_fp": "16758803962654175234"
+        },
+        {
+          "gi": 1020674,
+          "off_wt": 4,
+          "native_wt": 3,
+          "kind": "faster",
+          "off_fp": "396376625236270518",
+          "native_fp": "7174472709764488574"
+        },
+        {
+          "gi": 1020703,
+          "off_wt": 4,
+          "native_wt": 3,
+          "kind": "faster",
+          "off_fp": "2295110773676533218",
+          "native_fp": "2150883231117316524"
+        },
+        {
+          "gi": 1020725,
+          "off_wt": 4,
+          "native_wt": 3,
+          "kind": "faster",
+          "off_fp": "7278607424005864698",
+          "native_fp": "13348724035179402792"
+        },
+        {
+          "gi": 1020749,
+          "off_wt": 4,
+          "native_wt": 3,
+          "kind": "faster",
+          "off_fp": "17905725751553639358",
+          "native_fp": "7904741106061031433"
+        },
+        {
+          "gi": 1020803,
+          "off_wt": 4,
+          "native_wt": 3,
+          "kind": "faster",
+          "off_fp": "2515165036870549662",
+          "native_fp": "3030091172779202911"
+        },
+        {
+          "gi": 1020813,
+          "off_wt": 4,
+          "native_wt": 3,
+          "kind": "faster",
+          "off_fp": "13517876503423081706",
+          "native_fp": "10939742296586989357"
+        },
+        {
+          "gi": 1020827,
+          "off_wt": 4,
+          "native_wt": 3,
+          "kind": "faster",
+          "off_fp": "11087217321836003027",
+          "native_fp": "11889240006380102601"
+        },
+        {
+          "gi": 1020862,
+          "off_wt": 4,
+          "native_wt": 3,
+          "kind": "faster",
+          "off_fp": "7952706621733881722",
+          "native_fp": "4327966246127669459"
+        },
+        {
+          "gi": 1020887,
+          "off_wt": 4,
+          "native_wt": 3,
+          "kind": "faster",
+          "off_fp": "17427788993786598293",
+          "native_fp": "123524902990695396"
+        },
+        {
+          "gi": 1020949,
+          "off_wt": 4,
+          "native_wt": 3,
+          "kind": "faster",
+          "off_fp": "14873320339936992068",
+          "native_fp": "9995547411836230700"
+        },
+        {
+          "gi": 1020989,
+          "off_wt": 4,
+          "native_wt": 3,
+          "kind": "faster",
+          "off_fp": "12849623048062076290",
+          "native_fp": "10245007717939863637"
+        }
+      ]
+    },
+    {
+      "deck": "decks/Five Colour/Five Colour.cod",
+      "off": {
+        "job": "FiveColour-off",
+        "played": "1000",
+        "avg": "4.7560",
+        "digest": "0caea0d6090b6417",
+        "ms": "924885",
+        "units": "24875720",
+        "cpu": "850936"
+      },
+      "native": {
+        "job": "FiveColour-augnative",
+        "played": "1000",
+        "avg": "4.7560",
+        "digest": "3368f1e3d53a27e8",
+        "ms": "1100490",
+        "units": "25366399",
+        "cpu": "1012085"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Fluctuator/Fluctuator.cod",
+      "off": {
+        "job": "Fluctuator-off",
+        "played": "1000",
+        "avg": "3.5650",
+        "digest": "d18da19ec807d9e0",
+        "ms": "85839",
+        "units": "4344664",
+        "cpu": "80053"
+      },
+      "native": {
+        "job": "Fluctuator-augnative",
+        "played": "1000",
+        "avg": "3.5650",
+        "digest": "d18da19ec807d9e0",
+        "ms": "90153",
+        "units": "4344664",
+        "cpu": "84478"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Giants/Giants.cod",
+      "off": {
+        "job": "Giants-off",
+        "played": "1000",
+        "avg": "5.6110",
+        "digest": "87c91b8494d608d5",
+        "ms": "72295",
+        "units": "4162336",
+        "cpu": "66828"
+      },
+      "native": {
+        "job": "Giants-augnative",
+        "played": "1000",
+        "avg": "5.6110",
+        "digest": "87c91b8494d608d5",
+        "ms": "79898",
+        "units": "4162336",
+        "cpu": "73569"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Goblins/Goblins.cod",
+      "off": {
+        "job": "Goblins-off",
+        "played": "1000",
+        "avg": "3.7430",
+        "digest": "3277fcab4ed8e3d7",
+        "ms": "205039",
+        "units": "13020690",
+        "cpu": "188240"
+      },
+      "native": {
+        "job": "Goblins-augnative",
+        "played": "1000",
+        "avg": "3.7430",
+        "digest": "c0c44ad364540560",
+        "ms": "279169",
+        "units": "13472602",
+        "cpu": "256654"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Gods/Gods.cod",
+      "off": {
+        "job": "Gods-off",
+        "played": "1000",
+        "avg": "5.5930",
+        "digest": "12b9a6b981e823d6",
+        "ms": "4938813",
+        "units": "48746165",
+        "cpu": "4541269"
+      },
+      "native": {
+        "job": "Gods-augnative",
+        "played": "1000",
+        "avg": "5.5930",
+        "digest": "12b9a6b981e823d6",
+        "ms": "5828863",
+        "units": "48776013",
+        "cpu": "5354454"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+      "off": {
+        "job": "JumboCactuar-off",
+        "played": "1000",
+        "avg": "4.0630",
+        "digest": "1d6fdfc639511366",
+        "ms": "163876",
+        "units": "7519539",
+        "cpu": "151011"
+      },
+      "native": {
+        "job": "JumboCactuar-augnative",
+        "played": "1000",
+        "avg": "4.0630",
+        "digest": "04f3c9df06069f25",
+        "ms": "222165",
+        "units": "8998489",
+        "cpu": "204085"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Kithkin/Kithkin.cod",
+      "off": {
+        "job": "Kithkin-off",
+        "played": "1000",
+        "avg": "4.4930",
+        "digest": "7bb46ebbcdc6a4d6",
+        "ms": "37681",
+        "units": "2149931",
+        "cpu": "34630"
+      },
+      "native": {
+        "job": "Kithkin-augnative",
+        "played": "1000",
+        "avg": "4.4930",
+        "digest": "7bb46ebbcdc6a4d6",
+        "ms": "46735",
+        "units": "2152733",
+        "cpu": "43609"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Kitty Equipment/Kitty Equipment.cod",
+      "off": {
+        "job": "KittyEquipment-off",
+        "played": "1000",
+        "avg": "3.7770",
+        "digest": "748a30e882c8dee7",
+        "ms": "302360",
+        "units": "6796700",
+        "cpu": "278508"
+      },
+      "native": {
+        "job": "KittyEquipment-augnative",
+        "played": "1000",
+        "avg": "3.7770",
+        "digest": "748a30e882c8dee7",
+        "ms": "337996",
+        "units": "6796700",
+        "cpu": "311527"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Landfall Elementals/Landfall Elementals.cod",
+      "off": {
+        "job": "LandfallElementals-off",
+        "played": "1000",
+        "avg": "4.3230",
+        "digest": "42723ed91bb9ff9e",
+        "ms": "705597",
+        "units": "24163080",
+        "cpu": "647422"
+      },
+      "native": {
+        "job": "LandfallElementals-augnative",
+        "played": "1000",
+        "avg": "4.3230",
+        "digest": "0fa17d232872b203",
+        "ms": "844858",
+        "units": "24422829",
+        "cpu": "775659"
+      },
+      "counts": {
+        "faster": 1,
+        "slower": 1
+      },
+      "moved_win_turns": [
+        {
+          "gi": 1020070,
+          "off_wt": 6,
+          "native_wt": 5,
+          "kind": "faster",
+          "off_fp": "10554691467991737398",
+          "native_fp": "8038399745345855944"
+        },
+        {
+          "gi": 1020479,
+          "off_wt": 4,
+          "native_wt": 5,
+          "kind": "slower",
+          "off_fp": "4908835966175832254",
+          "native_fp": "6238222755220304358"
+        }
+      ]
+    },
+    {
+      "deck": "decks/Lifegain Heliod Combo/Lifegain Heliod Combo.cod",
+      "off": {
+        "job": "LifegainHeliodCombo-off",
+        "played": "1000",
+        "avg": "4.5890",
+        "digest": "500d856bdfb25618",
+        "ms": "44481",
+        "units": "2073979",
+        "cpu": "41191"
+      },
+      "native": {
+        "job": "LifegainHeliodCombo-augnative",
+        "played": "1000",
+        "avg": "4.5890",
+        "digest": "500d856bdfb25618",
+        "ms": "47838",
+        "units": "2073979",
+        "cpu": "44477"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Melira Pod/Melira Pod.cod",
+      "off": {
+        "job": "MeliraPod-off",
+        "played": "1000",
+        "avg": "4.5690",
+        "digest": "210ed772b19062fc",
+        "ms": "1667940",
+        "units": "99869560",
+        "cpu": "1529309"
+      },
+      "native": {
+        "job": "MeliraPod-augnative",
+        "played": "1000",
+        "avg": "4.5690",
+        "digest": "210ed772b19062fc",
+        "ms": "1937530",
+        "units": "99869560",
+        "cpu": "1779071"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Minotaur/Minotaur.cod",
+      "off": {
+        "job": "Minotaur-off",
+        "played": "1000",
+        "avg": "4.8530",
+        "digest": "7960b190b4a44e1a",
+        "ms": "54879",
+        "units": "3756571",
+        "cpu": "50606"
+      },
+      "native": {
+        "job": "Minotaur-augnative",
+        "played": "1000",
+        "avg": "4.8530",
+        "digest": "7960b190b4a44e1a",
+        "ms": "66242",
+        "units": "4070371",
+        "cpu": "61586"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "off": {
+        "job": "MirrorwingDragon-off",
+        "played": "1000",
+        "avg": "4.1610",
+        "digest": "667d53f51aa79351",
+        "ms": "110712",
+        "units": "4016872",
+        "cpu": "100221"
+      },
+      "native": {
+        "job": "MirrorwingDragon-augnative",
+        "played": "1000",
+        "avg": "4.1610",
+        "digest": "d60e13f4a2b6be1f",
+        "ms": "148435",
+        "units": "4017884",
+        "cpu": "137104"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "off": {
+        "job": "PreventDamage-off",
+        "played": "1000",
+        "avg": "5.4810",
+        "digest": "5bfe5be4ec88e052",
+        "ms": "803167",
+        "units": "36335731",
+        "cpu": "735949"
+      },
+      "native": {
+        "job": "PreventDamage-augnative",
+        "played": "1000",
+        "avg": "5.4810",
+        "digest": "5bfe5be4ec88e052",
+        "ms": "914771",
+        "units": "36335731",
+        "cpu": "841036"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Red Elementals/Red Elementals.cod",
+      "off": {
+        "job": "RedElementals-off",
+        "played": "1000",
+        "avg": "4.2970",
+        "digest": "1a3678cc98f41d08",
+        "ms": "51619",
+        "units": "3090479",
+        "cpu": "48153"
+      },
+      "native": {
+        "job": "RedElementals-augnative",
+        "played": "1000",
+        "avg": "4.2970",
+        "digest": "c808608a44e77a8e",
+        "ms": "62957",
+        "units": "3093346",
+        "cpu": "58770"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+      "off": {
+        "job": "SelesnyaLifegain-off",
+        "played": "1000",
+        "avg": "4.5730",
+        "digest": "ea01dfc0e920f932",
+        "ms": "134143",
+        "units": "4128929",
+        "cpu": "122290"
+      },
+      "native": {
+        "job": "SelesnyaLifegain-augnative",
+        "played": "1000",
+        "avg": "4.5730",
+        "digest": "ea01dfc0e920f932",
+        "ms": "149550",
+        "units": "4131203",
+        "cpu": "139578"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Soldiers/Soldiers.cod",
+      "off": {
+        "job": "Soldiers-off",
+        "played": "1000",
+        "avg": "4.2140",
+        "digest": "915ff893f3205bd9",
+        "ms": "52688",
+        "units": "2087928",
+        "cpu": "48786"
+      },
+      "native": {
+        "job": "Soldiers-augnative",
+        "played": "1000",
+        "avg": "4.2140",
+        "digest": "915ff893f3205bd9",
+        "ms": "62659",
+        "units": "2088512",
+        "cpu": "58840"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Stompy Surprise/Stompy Surprise.cod",
+      "off": {
+        "job": "StompySurprise-off",
+        "played": "1000",
+        "avg": "4.0420",
+        "digest": "c4db9b5a0c11d697",
+        "ms": "89133",
+        "units": "3716611",
+        "cpu": "81908"
+      },
+      "native": {
+        "job": "StompySurprise-augnative",
+        "played": "1000",
+        "avg": "4.0420",
+        "digest": "c4db9b5a0c11d697",
+        "ms": "102338",
+        "units": "3716617",
+        "cpu": "93834"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+      "off": {
+        "job": "StuffyDoll-off",
+        "played": "1000",
+        "avg": "4.5290",
+        "digest": "f49b6d148e2c0cb7",
+        "ms": "214066",
+        "units": "10640385",
+        "cpu": "196767"
+      },
+      "native": {
+        "job": "StuffyDoll-augnative",
+        "played": "1000",
+        "avg": "4.5290",
+        "digest": "f49b6d148e2c0cb7",
+        "ms": "243121",
+        "units": "10640385",
+        "cpu": "222707"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Treasure Hunt/Treasure Hunt.txt",
+      "off": {
+        "job": "TreasureHunt-off",
+        "played": "1000",
+        "avg": "4.0380",
+        "digest": "bb2fa761263b7110",
+        "ms": "132616",
+        "units": "7794106",
+        "cpu": "122581"
+      },
+      "native": {
+        "job": "TreasureHunt-augnative",
+        "played": "1000",
+        "avg": "4.0360",
+        "digest": "054462aacaf36055",
+        "ms": "147067",
+        "units": "7805946",
+        "cpu": "135938"
+      },
+      "counts": {
+        "faster": 2
+      },
+      "moved_win_turns": [
+        {
+          "gi": 1020423,
+          "off_wt": 4,
+          "native_wt": 3,
+          "kind": "faster",
+          "off_fp": "3557276549356258060",
+          "native_fp": "15247743304580533421"
+        },
+        {
+          "gi": 1020837,
+          "off_wt": 5,
+          "native_wt": 4,
+          "kind": "faster",
+          "off_fp": "13033025223532391339",
+          "native_fp": "7063949777111410632"
+        }
+      ]
+    },
+    {
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "off": {
+        "job": "UnpredictableCyclone-off",
+        "played": "1000",
+        "avg": "4.6590",
+        "digest": "b5cf730b6b4b8097",
+        "ms": "1433124",
+        "units": "58957030",
+        "cpu": "1315370"
+      },
+      "native": {
+        "job": "UnpredictableCyclone-augnative",
+        "played": "1000",
+        "avg": "4.6590",
+        "digest": "40f961d66cbad1e7",
+        "ms": "1775310",
+        "units": "59291710",
+        "cpu": "1630297"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Worldfire/Worldfire.cod",
+      "off": {
+        "job": "Worldfire-off",
+        "played": "1000",
+        "avg": "4.1930",
+        "digest": "fca2080126c1cde8",
+        "ms": "571192",
+        "units": "22618661",
+        "cpu": "523559"
+      },
+      "native": {
+        "job": "Worldfire-augnative",
+        "played": "1000",
+        "avg": "4.1930",
+        "digest": "fca2080126c1cde8",
+        "ms": "636964",
+        "units": "22618661",
+        "cpu": "584405"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    },
+    {
+      "deck": "decks/Zombies/Zombies.cod",
+      "off": {
+        "job": "Zombies-off",
+        "played": "1000",
+        "avg": "4.2890",
+        "digest": "5282a79d83ebc280",
+        "ms": "29743",
+        "units": "1327100",
+        "cpu": "28022"
+      },
+      "native": {
+        "job": "Zombies-augnative",
+        "played": "1000",
+        "avg": "4.2890",
+        "digest": "5282a79d83ebc280",
+        "ms": "30449",
+        "units": "1328459",
+        "cpu": "28613"
+      },
+      "counts": {},
+      "moved_win_turns": []
+    }
+  ]
+}

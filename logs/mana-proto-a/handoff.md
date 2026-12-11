@@ -1,3 +1,128 @@
+# Session44 checkpoint — oracle observation fixed, mint mechanics proved, whole69 still ACTIVE
+
+- New validated CPP source35cb882f63bf78bea43af9acb9959f6f13c2e0fb,
+  src9f40b08fc734cb7db135f09273000d0f7f512a73. Test-only40d20c6b93a010cdf4ee46d2267094f1487509f3
+  shares that src. Frozeni65 SHA b4fa4f2498c72d45b6f7db804025ef5d9aace8a2cbc6216d569a77e3c4d1e5c1.
+- 362focused2/17 PASS; 366109/70019 PASS; 370owner67759 OWNrc0 110/70059PASS
+  includes4literal mint fixture subcases(369owner73756 OWNrc0 1/40PASS).
+  Firstcompile368constCertificate error corrected; no mechanic failure there.
+- 364owner95906 OWNrc0 oracle2 DONE2/2: Hinata68UNMODELED/arm->0. Real ambiguous
+  Spasm remainsUNMODELED in control. Botharms nowPHANTOM8/DROP-COVERED5/DOMLAND2;
+  retainallrawreports, notclean. ALLphysical fullgame traces EXACTold359 (opening,
+  mulligan, everyturn/actions/boards, result). BothT6/samedigest/120894units.
+- 365owner43997 OWNrc0 DONE34/124 ALLmean/digest/work EXACTi64. Metadatahinata362.json
+  includesfailed357/358 andGDBprovenance. SeqWalk-only guard wasREMOVED; final
+  guardisolates discarded menu-generation trials, not board-address mismatches.
+- 363owner81003 OWNrc0 4games: originalMirror18ENUM;11exactresourcePayable+certpass,
+  7failedanchors. Four fixed-order fixtures prove mint-arrival mechanics under
+  explicitfreshmode1, strict+bothSAFE. NOTall7originalpinreplays, notautonomous
+  fallback or strategicdominance. mirror363.json allrawrows +fixtureboundaries.
+- 351savedpartial35/69completepairs:29faster/1slower, no completeddeck meanworse.
+  whole351-partial.json isINCOMPLETE, notglobalpass. FirstfreshslowerLandfall1020479
+  367owner22902 OWNrc0 DONE4/4:normal4/5 exactmainwt/fp; bothd8/b0 4/samefp/20709units,
+  noFDline. Normalcase remainscounted; landfall367.json preservesfullcontrols.
+- MAIN351 owner73656 LIVE, samefrozeni63PGO b68d86366b63d4769f048feed27e798d504d4b2ec92be000784dd11652efdef5,
+  heavylock16workers/RSS40,140jobs/140000games. PRIMARY build/scratch/mana-proto-a/
+  inplay/whole351-fresh69-i63/{batch.out,batch.err,manifest.run.json,scope.json}.
+  Mainmanifest.json138 supports existing --report-only; extraAAholdpair separate
+  four-arm report required afterALLfinish. No newbigjob, no restart forslowtail.
+- Ref371 owner62186 OWNrc0, all-tree safety (references371.log). No references changed.
+  Latestpushed3a85 CIwatch62881LIVE, older4dc97586LIVE; need newexactHEADwatch afterpush.
+- NEXT: pushvalidated source+metadata; captureexactCI. Then finishwhole351, verify
+  OWN exit/DONE140/140 +complete_job eachbeforefinalquality/CPU report. CheckALL
+  newslowercasesd8/b0, notonlyLandfall. Remaining opencoverage inresource-map.
+  Don't inventnewsource-birth/loop/prune frameworks withoutausefulnewwitness.
+  No builds/smalltests live. GoalACTIVE; defaultsOFF, noGT/ledger/adoption changes.
+
+### Session44 milestone: counter fix committed; normal and oracle checks green
+
+- SOURCE35cb882f63bf78bea43af9acb9959f6f13c2e0fb,
+  src9f40b08fc734cb7db135f09273000d0f7f512a73, notpushedyet. Frozeni65 SHA
+  b4fa4f2498c72d45b6f7db804025ef5d9aace8a2cbc6216d569a77e3c4d1e5c1.
+- Build362 owner11231 OWNrc0, focused2/17PASS, falsecantripflag gone and real
+  ambiguousuntap remainsUNMODELED. Suite366 owner19062 OWNrc0:109/70019PASS.
+- Oracle364 owner95906 OWNrc0 DONE2/2; BOTH arms68UNMODELED->0. Bothnow
+  PHANTOM8/DROP-COVERED5/DOMINATED-LAND2. Saveallnewclasses, NOTcleandeck.
+  Old/newopening,mulligan,everyturn/actions/boards,result EXACTtrace. BothT6,
+  digest69778cfacde600ea,120894units. Control365 owner43997 OWNrc0 DONE34/124:
+  ALL34means/digests/work EXACTi64. No gameplay change.
+- Shadow363 owner81003 OWNrc0 DONE4games, originalMirrorseeds0/3/4/8 from30024000,
+  offplay+resourceH2. EXACT18rawenum flags:11resourcePayable+passingcert,
+  7anchor failuresUnmodeled(reasonpossiblecopiedTreasure). Those7requireGold
+  beforedork/Heroism underoracle'sknownorder; don'tassumeall18sourcebirth gaps.
+- NewTESTONLY fourliteralorder families: mint->Mystic, mint->Hierarch,
+  mint->Heroism, land+2mints->Mystic. Explicitfreshmode1/Fixed; no newliveorder.
+  Build368 owner13165 OWNrc1 COMPILEONLYconstcerterror, correctedauto.
+  Build369 ownerCURRENT LIVE small2, mirror369-build/-focused.log. No C++ edits
+  untildone. Thesearecontrolledmechanicproofs, NOTall7originalpin replays,
+  strategicprunes or a new fallback. Payment source unchanged35cb.
+- Partial351snapshot35/69finishedpairs saved whole351-partial.json:29faster/
+  1slower, no completeddeck meanworse. INCOMPLETE, do not useasfullpass.
+  FirstfreshslowerLandfall1020479normalold4/native5. Probe367 owner22902 OWNrc0
+  DONE4/4 reproducesnormalwt/fp andbothd8/b0reachT4/samefp/20709units.
+  Allnormalfailuresremain; fullfreshoutcomesstillneeded. Traceslandfall367-traces.
+- Main351 LIVEowner73656 and twoCIwatchers62881/97586 asbelow. Noadoption/GT/
+  ledger/reference changes. Nextsavemetadata362-367andpushvalidatedcounterfix;
+  recordsourcei65test-onlyfixtureseparatelyifgreen. Do notlaunchnewbigjob.
+
+### Session44 update — first counter scope rejected; debugger identifies candidate-generation boundary
+
+- Build358 owner87100 OWNrc1 after buildsuccess:13/14assertions, cantrip still
+  falseUNMODELED, actualSpasmchoice control passes. SeqWalk-only scope FAILED;
+  it was removed, not retained as a fix.
+- GDB360/361 own0 read-only diagnostics (gdbscript logs).361 completes failing
+  testandfinds220tapcalls:188oracle +2nativefulltrial applies from
+  AppendSubdecisionAxes -> PbAxesAndTwins -> EnumeratePlansWithLand -> BpDerive;
+  another30 fromSeqWalk. All are menu-generation probes, notrootcommits.
+- NEWDIRTYscope now at EnumeratePlansWithLand(constGameState&,...) entry, returning
+  onlyplans. Restores diagnostic counters whilehookactive acrossfullspeculative
+  applies, includingmemo paths. No ignore-by-board identity/no oldSeqWalkguard.
+- Enhancedpositivecontrol requiresSpasmactuallycast, exactly1of2distinctlands
+  untapped, realcounterincrease, andoracleUNMODELED. Build362 owner11231LIVE
+  small2, hinata362-build.log then -focused.log. NO C++ edits until done.
+- Baseline359 OWN85151rc0 DONE2/2: eacharm68UNMODELED +2DOMINATED-LAND +1PHANTOM.
+  The lattertwo classes were outsideconv31'sMISSsummary, so they are preserved,
+  not newregressions/clean-deck evidence. BotharmsT6/digest69778cfacde600ea/
+  120894units. Aftergreen repeatexactmanifest+traces onnewfrozenengine; compare
+  allphysicalactions/boards/result andallremainingrawclasses.
+- Main351 LIVEowner73656, sourcei63PGO,16/RSS40,140jobs. LatestCI62881LIVE.
+
+# Session44 checkpoint — real cantrip oracle false-positive reproduced
+
+- Previous goal turn was PROGRESS (source/evidence pushed and fresh run launched).
+  Revalidated351 owner73656 LIVE, no restart. LatestCI watcher62881LIVE;
+  old4002 watcher76914 OWNrc1 captured (superseded cancellation).4dc97586LIVE.
+- Read conv31: all68UNMODELEDonreports are Hinata untap counters;34mainplans
+  containSpasm,34containonlycantrips/othercasts. Cast-site hooks ALREADY exist.
+  DO NOT add redundant RitualTapAhead hook. Countercontamination is plausible.
+- Red357 owner48023 OWNrc1 after successful build, new actual reducedT5Hinata
+  Ponder+Preordain test8/9passed: bothspellsresolve, Spasm remainsinhand, oracle
+  stillUNMODELED. Thus real falsepositive, notmissingpaymentmechanic.
+- DIRTYcandidate: SeqWalkFixedOrder's explicit disposable PayScratch probe now
+  restores only diagnostic tap-ahead/untap-choice counters while oraclehookactive.
+  No global ignore-by-board-address (that could hide committed child effects).
+  No new flag/search/menu change, engine's real unsupportedchoices staycounted.
+- New positivecontrol: realSpasmX1withtwo differentlynamed tappedsources still
+  must reportUNMODELED. Build358 owner87100 LIVE small2; hinata358-build.log,
+  then hinata358-focused.log. NO C++ edits untilbuildfinishes.
+- Baselineoracle359 owner85151 OWNrc0 DONE2/2, small2, oldfrozensourcei64, exactseed
+  30010001 bothold/currentnativeflags fromconv31 (2games), oracle2+fulltraces;
+  hinata359-old.out/.err, hinata359-traces/. Same manifestfornewsourceaftergreen.
+  BotharmsT6/samedigest69778cfacde600ea/120894units. Diagnostic only;
+  keep limits/caps unchanged and verifyplayidentity.
+- Mainwhole351 remainsfrozeni63PGO,16workers/RSS40,140jobs/140000games. NOT
+  a qualitypass whilepartial. Source2c487 +earlierchecks/pointers below.
+
+### Post-push runtime pointer (Session43, 13:50UTC)
+
+- Push356 owner69979 OWNrc0 published3a85d0914457c1a4a80805cb1ed6bc44a26b7247.
+  Source2c487 + validated evidence346/349/352/355 are on origin.
+- Latest exact CI48795925574 watcher62881 LIVE (ci356.log). Older4002 run48791034624 supersededCANCELLED;
+  watcher76914 OWNrc1 captured (superseded cancellation). Older4dc watcher97586 still LIVE.
+- Main351 owner73656 remains LIVE, frozeni63PGO,16workers/RSS40,140jobs/140000games.
+  No small builds/tests active. GoalverifiedACTIVE via get_goal; not complete.
+- Latest all-tree safety350 OWN14314rc0 all145safe. No source or references dirty.
+
 # Session43 final checkpoint: audit escape validated; fresh whole69 ACTIVE
 
 - Current source2c487ea206f3ebfc52b590d8c4ccdd6aa58875a5 (audit-only),

@@ -8,7 +8,8 @@ i62 source fixes recorded land-tail certificate execution (§54), and i59 fixes
 breakpoint ordering (§52). The completed i54 whole69 comparison failed quality.
 Current focused recoveries do not establish whole-population quality or full
 mana coverage. The prototype remains unadopted with every lever default off. Audit-only
-`2c487ea20` restores global-unpruned inspection; the fresh whole69 comparison
+`2c487ea20` restores global-unpruned inspection, and `35cb882f6` corrects
+oracle observation (§56). The fresh whole69 comparison
 is running on frozen i63 PGO (§55), with no whole-population verdict yet.
 
 Status 2026-12-10 (session 5: IN-PLAY measurement, §8; session 4: per-fix table, extra-search table, R13 / R4b / R9 / R12 fixed). Branch `wip/mana-proto-a-20261210`, rebased on the harness `de86c2059` (site samples
@@ -4072,3 +4073,86 @@ mean/digest/work; four AA995587plain/hold old/native controls match346win turn
 and final fingerprint. Full4,826suite was run on i63; this audit-only delta has
 the targeted checks above. Exact evidence: fuel355.json. Main351 stays on frozen
 i63PGO; no partial whole-population verdict is made.
+
+
+## 56. Count real mana choices, then separate missing mechanics from policy
+
+### 56.1 Oracle counters included discarded plans
+
+The previous full-game census emitted 68 UNMODELED Hinata reports per arm. Half
+came from plans containing only cantrips or other ordinary casts. The reduced
+T5 Ponder + Preordain test reproduces the problem: both spells resolve, Reality
+Spasm stays in hand, and the oracle nevertheless reports an unsupported untap.
+
+The first guard covered only sequential payment walks and failed. GDB traced the
+remaining calls to full trial applications used to construct subdecision axes.
+Commit `35cb882f6` isolates the two diagnostic counters around
+`EnumeratePlansWithLand`, whose trial boards are discarded. Actual applications
+outside enumeration retain their counters. The control casts Spasm for X=1,
+returns exactly one of two different tapped lands, increments the real counter,
+and still reports UNMODELED.
+
+| check | scope | result |
+|---|---|---|
+| Reproducer 357 | cantrip-only plan | one failing assertion before the fix |
+| Focused 362 | false cantrip flag and real untap choice | 2 cases / 17 assertions pass |
+| Combined suite 370 | oracle, resource, script and policy tests | 110 cases / 70,059 assertions pass |
+| Normal control 365 | 124 games / 34 jobs | means, digests and work exactly match i64 |
+| Paired replay 364 | original seed 30010001, both arms | opening, mulligan, every turn/action/board and result exactly match |
+
+In that paired replay, UNMODELED falls from 68 to zero in each arm. The complete
+observations now expose eight PHANTOM reports and five DROP-COVERED reports per
+arm, while retaining two DOMINATED-LAND reports. This is not a clean Hinata
+verdict. PHANTOM and DOMINATED-LAND were outside conv31's selected MISS summary;
+that summary could not establish their absence. Both replays still win T6 with
+digest `69778cfacde600ea` and 120,894 work units.
+
+This repairs observation rather than adding a resource mechanic. Exact source,
+binary hash, test exits, discarded attempt, traces and every old/new issue are
+in `logs/mana-proto-a/hinata362.json`. The frozen engine is i65, source tree
+`9f40b08fc734cb7db135f09273000d0f7f512a73`.
+
+### 56.2 Eighteen Mirrorwing reports do not establish eighteen source-birth defects
+
+Shadow 363 replays the four original off-play seeds 30024000, 30024003,
+30024004 and 30024008 with the oracle and resource shadow. It reproduces all 18
+enumeration reports. Eleven exact queries already have Payable verdicts and
+passing strict certificates. Seven anchor orders fail with the possible-copied-
+Treasure advisory. Their oracle witness casts Gold Rush before the dork or
+Heroism. That advisory alone does not establish a missing token mechanic.
+
+Four controlled literal-order fixtures now pass complete strict and both SAFE
+certificate contexts:
+
+| starting sources | declared line |
+|---|---|
+| Forest, Hierarch | Gold Rush → Mystic |
+| Forest, Mystic | Gold Rush → Hierarch |
+| Turf, Hierarch, Mystic | Gold Rush → Heroism |
+| Game Trail, Hierarch | play Mountain → Gold Rush → Gold Rush → Mystic |
+
+These fixtures pin the target and explicitly release fresh mana with
+`freshmode=1`. They demonstrate existing mint-arrival mechanics. They do not
+replay all seven original plan pins or establish a full-game advantage from
+spending Gold Rush early. The original anchor reports remain available for
+usefulness review; the fixtures add no autonomous fallback or family waiver.
+
+Test-only commit `40d20c6b9` shares the same source tree. Build 368 failed on a
+const-certificate compilation error and supplied no mechanic result. Corrected
+369 passes all four subcases and 40 assertions; combined suite 370 passes as
+listed above. Inputs, all exact shadow rows and the fixture boundaries are in
+`logs/mana-proto-a/mirror363.json`.
+
+### 56.3 Fresh quality remains a separate requirement
+
+The saved incomplete snapshot of run 351 contains 35 fully completed deck pairs
+out of 69: 29 faster and one slower individual win turn, with no completed deck's
+mean worse. The run is still active; this is not a whole-population pass. Every
+moved turn in that snapshot is retained in `whole351-partial.json`.
+
+Its first slower case, Landfall 1020479, reproduces old T4 versus native T5 in
+probe 367. At depth 8 with unlimited budget, both reach T4 with the same final
+fingerprint and 20,709 work units. No FD-diverge line is printed. The normal
+slowdown remains in the quality report; the diagnostic does not change shipped
+budgets or prove depth-5 unlimited equivalence. Exact controls and scope are in
+`logs/mana-proto-a/landfall367.json`.

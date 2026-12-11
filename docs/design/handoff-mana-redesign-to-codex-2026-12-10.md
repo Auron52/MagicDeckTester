@@ -1,7 +1,7 @@
 # Handoff: mana-payment redesign (prototype A) to Codex, 2026-12-10
 
 Continuation pointer (2026-12-11): read the latest checkpoint at the top of
-`logs/mana-proto-a/handoff.md`, report §§54–55 and `mana-resource-coverage.md`.
+`logs/mana-proto-a/handoff.md`, report §§54–56 and `mana-resource-coverage.md`.
 The original handoff below is historical. Prototype defaults remain off. The
 completed i54 whole69-deck measurement failed quality. Current committed i63
 repairs flashback, breakpoint ordering and recorded-land-tail execution, and

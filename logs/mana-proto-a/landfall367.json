@@ -1,0 +1,213 @@
+{
+  "source": "862dc2bf09ddd383e4583bb8ac5b6758a9918858",
+  "binary": "s8/mtg-i63-pgo",
+  "session": 22902,
+  "own_exit": 0,
+  "manifest": {
+    "jobs": [
+      {
+        "name": "LandfallElementals-off-normal",
+        "deck": "decks/Landfall Elementals/Landfall Elementals.cod",
+        "profile": "decks/Landfall Elementals/Landfall Elementals.profile.json",
+        "games": 1,
+        "seed": 1020479,
+        "game_index": 1020479,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        }
+      },
+      {
+        "name": "LandfallElementals-off-unbounded",
+        "deck": "decks/Landfall Elementals/Landfall Elementals.cod",
+        "profile": "decks/Landfall Elementals/Landfall Elementals.profile.json",
+        "games": 1,
+        "seed": 1020479,
+        "game_index": 1020479,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false
+        },
+        "depth": 8,
+        "budget_ms": 0,
+        "ignore_play_profile": true
+      },
+      {
+        "name": "LandfallElementals-augnative-normal",
+        "deck": "decks/Landfall Elementals/Landfall Elementals.cod",
+        "profile": "decks/Landfall Elementals/Landfall Elementals.profile.json",
+        "games": 1,
+        "seed": 1020479,
+        "game_index": 1020479,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "LandfallElementals-augnative-unbounded",
+        "deck": "decks/Landfall Elementals/Landfall Elementals.cod",
+        "profile": "decks/Landfall Elementals/Landfall Elementals.profile.json",
+        "games": 1,
+        "seed": 1020479,
+        "game_index": 1020479,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        },
+        "depth": 8,
+        "budget_ms": 0,
+        "ignore_play_profile": true
+      }
+    ]
+  },
+  "jobs": {
+    "LandfallElementals-off-unbounded": {
+      "job": "LandfallElementals-off-unbounded",
+      "played": "1",
+      "avg": "4.0000",
+      "digest": "4cc19eff429cfa46",
+      "ms": "629",
+      "units": "20709",
+      "cpu": "571"
+    },
+    "LandfallElementals-augnative-unbounded": {
+      "job": "LandfallElementals-augnative-unbounded",
+      "played": "1",
+      "avg": "4.0000",
+      "digest": "4cc19eff429cfa46",
+      "ms": "647",
+      "units": "20709",
+      "cpu": "588"
+    },
+    "LandfallElementals-off-normal": {
+      "job": "LandfallElementals-off-normal",
+      "played": "1",
+      "avg": "4.0000",
+      "digest": "4cc19eff429cfa46",
+      "ms": "1327",
+      "units": "44697",
+      "cpu": "1206"
+    },
+    "LandfallElementals-augnative-normal": {
+      "job": "LandfallElementals-augnative-normal",
+      "played": "1",
+      "avg": "5.0000",
+      "digest": "2b2381c2feed11e9",
+      "ms": "1746",
+      "units": "75130",
+      "cpu": "1587"
+    }
+  },
+  "rows": {
+    "LandfallElementals-off-unbounded": {
+      "job": "LandfallElementals-off-unbounded",
+      "gi": "0",
+      "seed": "1020479",
+      "lever": "0",
+      "binds": "0",
+      "reads": "67354",
+      "game_ns": "571694099",
+      "ggi": "1020479",
+      "wt": "4",
+      "fp": "4908835966175832254",
+      "gate": "0/0/0/0/0/0",
+      "rgate": "0/0/0/0/0/0/0/0/0",
+      "tgate": "0/0/0/0/0/0/0/0/0",
+      "consider": "0/0/0/0/0/0",
+      "rconsider": "0/0/0/0/0/0/0/0/0",
+      "tconsider": "0/0/0/0/0/0/0/0/0"
+    },
+    "LandfallElementals-augnative-unbounded": {
+      "job": "LandfallElementals-augnative-unbounded",
+      "gi": "0",
+      "seed": "1020479",
+      "lever": "2",
+      "binds": "0",
+      "reads": "84823",
+      "game_ns": "588606675",
+      "ggi": "1020479",
+      "wt": "4",
+      "fp": "4908835966175832254",
+      "gate": "15422/0/11169/4253/4508/17149333",
+      "rgate": "0/337/0/0/0/786/0/9791/0",
+      "tgate": "0/4094033/0/0/0/7375530/0/1459850/4219920",
+      "consider": "0/0/0/0/0/0",
+      "rconsider": "0/0/0/0/0/0/0/0/0",
+      "tconsider": "0/0/0/0/0/0/0/0/0",
+      "pfu": "0",
+      "unscoped": "0",
+      "kcx": "0",
+      "pf": "15422/9791/7035/989",
+      "pc": "0/0/0/0/0/0/0/0",
+      "repair": "0/0/0",
+      "policy": "0/0/0",
+      "policy_native": "0/0/0",
+      "bill": "0/0/0/0/0/0",
+      "scaled": "0/0/0/0",
+      "retire": "0/0/0",
+      "priority": "0/0/0/0"
+    },
+    "LandfallElementals-off-normal": {
+      "job": "LandfallElementals-off-normal",
+      "gi": "0",
+      "seed": "1020479",
+      "lever": "0",
+      "binds": "176",
+      "reads": "74369",
+      "game_ns": "1206691207",
+      "ggi": "1020479",
+      "wt": "4",
+      "fp": "4908835966175832254",
+      "gate": "0/0/0/0/0/0",
+      "rgate": "0/0/0/0/0/0/0/0/0",
+      "tgate": "0/0/0/0/0/0/0/0/0",
+      "consider": "0/0/0/0/0/0",
+      "rconsider": "0/0/0/0/0/0/0/0/0",
+      "tconsider": "0/0/0/0/0/0/0/0/0"
+    },
+    "LandfallElementals-augnative-normal": {
+      "job": "LandfallElementals-augnative-normal",
+      "gi": "0",
+      "seed": "1020479",
+      "lever": "2",
+      "binds": "328",
+      "reads": "114142",
+      "game_ns": "1587511377",
+      "ggi": "1020479",
+      "wt": "5",
+      "fp": "6238222755220304358",
+      "gate": "24131/0/15839/8292/8900/10758744",
+      "rgate": "0/0/0/0/0/0/0/15231/0",
+      "tgate": "0/0/0/0/0/0/0/2444141/8314603",
+      "consider": "0/0/0/0/0/0",
+      "rconsider": "0/0/0/0/0/0/0/0/0",
+      "tconsider": "0/0/0/0/0/0/0/0/0",
+      "pfu": "0",
+      "unscoped": "0",
+      "kcx": "0",
+      "pf": "24131/15231/5512/17",
+      "pc": "0/0/0/0/0/0/0/0",
+      "repair": "0/0/0",
+      "policy": "0/0/0",
+      "policy_native": "0/0/0",
+      "bill": "0/0/0/0/0/0",
+      "scaled": "0/0/0/0",
+      "retire": "0/0/0",
+      "priority": "0/0/0/0"
+    }
+  },
+  "normal_win_turn_fingerprint_exact_whole351": true,
+  "fd_lines": [],
+  "scope": "First slower case from the 35 completed main pairs in the INCOMPLETE fresh whole351. Normal old4/native5 retained. Both d8/b0 reach old4 with equal finalfp/20709units. Diagnostic only; no budget change, no d5-unlimited proof or whole69 pass."
+}

@@ -248,3 +248,19 @@ whole-line matcher, reason and user approval. Reuse that mechanism for an actual
 scoped oracle flag when appropriate; do not create a second exemption framework.
 The reviewed B evidence is an ordering-census witness, so no broad Cloud/Trace
 regex or ledger waiver is added here. A profitable same-card line must remain visible.
+
+
+## Mirrorwing mint inspection: model capability is separate from an autonomous order
+
+The four original off-play seeds 30024000/3/4/8 reproduce 18 enumeration reports.
+Eleven queries already have passing legal resource certificates. Seven fail in
+their anchor orders; the oracle's known payable order casts Gold Rush before the
+dork or Heroism. Controlled fixed-order fixtures prove those representative mint
+mechanics with an explicit freshmode1 release and complete strict/both SAFE
+validation, including consecutive mints and a declared land.
+
+This is capability evidence. It does not establish that spending Gold Rush on a
+body is better than holding it for the combo, and does not authorize an additional
+autonomous order or a whole-family prune. Preserve the seven original reports
+for usefulness review. Inputs, exact shadow verdicts and the fixture boundaries
+are in `logs/mana-proto-a/mirror363.json`; report §56 records the measurements.

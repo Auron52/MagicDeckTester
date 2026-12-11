@@ -48,6 +48,20 @@ specific retained-lethal evidence. They do not warrant development solely to
 remove those sample reports. No provider prune, oracle allowance or ledger edit
 is added; other useful cases in those families remain open.
 
+The i65 oracle observation fix isolates candidate-generation untaps. In the
+exact Hinata replay, 68 false UNMODELED reports per arm become complete
+observations, exposing eight PHANTOM and five DROP-COVERED reports while retaining
+two DOMINATED-LAND reports. Full physical traces and normal 124-game controls
+are exact. A real ambiguous untap remains unmodeled in its dedicated test.
+This repairs observation and adds no resource mechanic (report §56).
+
+Current Mirrorwing H2 inspection reproduces 18 enumeration reports: eleven
+already have passing legal resource certificates. Four controlled literal-order
+fixtures prove the corresponding mint-arrival patterns through complete strict
+and SAFE checks. Seven failed anchor orders still need ordering/usefulness
+review; they are not seven established missing source-birth mechanics. No new
+fallback or blanket waiver follows from this result.
+
 ## Representation to keep
 
 One declared line is compiled into ordered resource events. Sources have identity, availability, expiry,
