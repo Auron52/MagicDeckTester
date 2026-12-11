@@ -27,9 +27,10 @@ The primary's local test/ref_bench.json modification, untracked decks/Triple Tri
 files, build.lock and run4.pid belong to the user's existing checkout state. Preserve
 them. Before changing the primary branch, run the all-worktree reference-safety
 scanner and resolve every unsafe reference. Only after Coin is admitted and pushed
-may the primary move to origin/shared with a preserving operation such as
-`git reset --keep origin/shared`, subject to its actual then-current status. Do not
-use a hard reset or delete untracked files. The viewer must run from the primary
+may the primary move to `origin/phase-1-2-deck-analyzer`, subject to its actual
+then-current status. The later preserving-operation probe below supersedes the
+original `reset --keep` proposal: it refuses the overlapping user edit. Do not use
+a hard reset or delete untracked files. The viewer must run from the primary
 checkout and requires a restart after that reconciliation.
 
 After this source audit, shared advanced through71d5a305c (three CMC Burn
