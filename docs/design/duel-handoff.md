@@ -981,3 +981,10 @@ Cron a1b68fd0 (2-hourly :17, session-only). Later chain: viewer stage 1, WP12a, 
   Enchanted Evening shenanigans."* -> the anchor is the FULL 21-deck set, target >= 50% and better than even; the
   creature13 grouping is no longer the anchor. Creature-deck losses get a forensic pass (Wave turn, follow-up, keeps).
 * Q5, Q6 left as is; Q7 (WP10e macro fix adopted on net >= 0 per deck) unanswered, default stands.
+* **Q5 (human active side, 12-11 ~11:00):** *"It should look at what it thinks the best play is, but then adjust to
+  what I actually do."* Today (DuelRunner GenericWindow, non-human-responder path) the engine responder's joint (y, x)
+  search picks the HUMAN's counter-answer x and apply_pair applies it unasked. Fix with the WP10 two-stage window:
+  the engine fixes y assuming its forecast best x (on a sampled model of the human's hand), then the HUMAN is asked
+  for x. Owner: the viewer-proc / window-split agent.
+* Q2 addendum: the rollout's sweep timing (b15500157 PRECOMBAT lever) follows the always-sweep ruling (sweep at combo
+  availability vs creatures, not only at the opponent's end step); measured by NG, landed with the default, no lever.
