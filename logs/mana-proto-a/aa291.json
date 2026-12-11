@@ -1,0 +1,806 @@
+{
+  "snapshot": "s8/mtg-i57",
+  "native_session": 62244,
+  "off_session": 17953,
+  "own_exit_both": 0,
+  "seed": 995587,
+  "settings": "shipped profile and budgets; native shadow sample4096 +FDtrace, offFDtrace",
+  "shadow_records": 280,
+  "summary": [
+    {
+      "v": "payable",
+      "why": "",
+      "n": 247
+    },
+    {
+      "v": "unpayable",
+      "why": "",
+      "n": 28
+    },
+    {
+      "v": "unmodeled",
+      "why": "Staff of Domination self-untap between activations not built",
+      "n": 5
+    }
+  ],
+  "native": {
+    "result": {
+      "turn": null,
+      "winner": "none"
+    },
+    "opening": [
+      {
+        "card": 2,
+        "cardName": "Accomplished Alchemist"
+      },
+      {
+        "card": 32,
+        "cardName": "Forest"
+      },
+      {
+        "card": 55,
+        "cardName": "Utopia Sprawl"
+      },
+      {
+        "card": 24,
+        "cardName": "Forest"
+      }
+    ],
+    "actions": [
+      {
+        "turn": 1,
+        "phase": "DRAW",
+        "actions": [
+          {
+            "card": 37,
+            "cardName": "Forest",
+            "type": "DRAW"
+          }
+        ]
+      },
+      {
+        "turn": 1,
+        "phase": "MAIN_1",
+        "actions": [
+          {
+            "card": 32,
+            "cardName": "Forest",
+            "type": "PLAY_LAND"
+          },
+          {
+            "card": 55,
+            "cardName": "Utopia Sprawl",
+            "manaPaid": "{G}",
+            "type": "CAST_SPELL"
+          }
+        ]
+      },
+      {
+        "turn": 2,
+        "phase": "DRAW",
+        "actions": [
+          {
+            "card": 42,
+            "cardName": "Nourish",
+            "type": "DRAW"
+          }
+        ]
+      },
+      {
+        "turn": 2,
+        "phase": "MAIN_1",
+        "actions": [
+          {
+            "card": 24,
+            "cardName": "Forest",
+            "type": "PLAY_LAND"
+          },
+          {
+            "card": 42,
+            "cardName": "Nourish",
+            "manaPaid": "{G}{G}",
+            "type": "CAST_SPELL"
+          }
+        ]
+      },
+      {
+        "turn": 3,
+        "phase": "DRAW",
+        "actions": [
+          {
+            "card": 56,
+            "cardName": "Utopia Sprawl",
+            "type": "DRAW"
+          }
+        ]
+      },
+      {
+        "turn": 3,
+        "phase": "MAIN_1",
+        "actions": [
+          {
+            "card": 37,
+            "cardName": "Forest",
+            "type": "PLAY_LAND"
+          },
+          {
+            "card": 56,
+            "cardName": "Utopia Sprawl",
+            "manaPaid": "{G}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "card": 2,
+            "cardName": "Accomplished Alchemist",
+            "manaPaid": "{3}{G}",
+            "type": "CAST_SPELL"
+          }
+        ]
+      },
+      {
+        "turn": 4,
+        "phase": "DRAW",
+        "actions": [
+          {
+            "card": 8,
+            "cardName": "Crab Umbra",
+            "type": "DRAW"
+          }
+        ]
+      },
+      {
+        "turn": 4,
+        "phase": "MAIN_1",
+        "actions": [
+          {
+            "card": 8,
+            "cardName": "Crab Umbra",
+            "manaPaid": "{U}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "ability": "untap Accomplished Alchemist",
+            "card": 8,
+            "cardName": "Crab Umbra",
+            "type": "ABILITY"
+          }
+        ]
+      },
+      {
+        "turn": 4,
+        "phase": "COMBAT",
+        "actions": [
+          {
+            "damage": 2,
+            "oppLife": 18,
+            "type": "ATTACK"
+          }
+        ]
+      },
+      {
+        "turn": 5,
+        "phase": "DRAW",
+        "actions": [
+          {
+            "card": 7,
+            "cardName": "Crab Umbra",
+            "type": "DRAW"
+          }
+        ]
+      },
+      {
+        "turn": 5,
+        "phase": "MAIN_1",
+        "actions": [
+          {
+            "card": 7,
+            "cardName": "Crab Umbra",
+            "manaPaid": "{U}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "ability": "untap Accomplished Alchemist x2",
+            "card": 8,
+            "cardName": "Crab Umbra",
+            "type": "ABILITY"
+          }
+        ]
+      },
+      {
+        "turn": 5,
+        "phase": "COMBAT",
+        "actions": [
+          {
+            "damage": 2,
+            "oppLife": 16,
+            "type": "ATTACK"
+          }
+        ]
+      },
+      {
+        "turn": 6,
+        "phase": "DRAW",
+        "actions": [
+          {
+            "card": 34,
+            "cardName": "Forest",
+            "type": "DRAW"
+          }
+        ]
+      },
+      {
+        "turn": 6,
+        "phase": "MAIN_1",
+        "actions": [
+          {
+            "card": 34,
+            "cardName": "Forest",
+            "type": "PLAY_LAND"
+          },
+          {
+            "ability": "untap Accomplished Alchemist x2",
+            "card": 8,
+            "cardName": "Crab Umbra",
+            "type": "ABILITY"
+          },
+          {
+            "ability": "untap Accomplished Alchemist",
+            "card": 7,
+            "cardName": "Crab Umbra",
+            "type": "ABILITY"
+          }
+        ]
+      },
+      {
+        "turn": 6,
+        "phase": "COMBAT",
+        "actions": [
+          {
+            "damage": 2,
+            "oppLife": 14,
+            "type": "ATTACK"
+          }
+        ]
+      },
+      {
+        "turn": 7,
+        "phase": "DRAW",
+        "actions": [
+          {
+            "card": 49,
+            "cardName": "Staff of Domination",
+            "type": "DRAW"
+          }
+        ]
+      },
+      {
+        "turn": 7,
+        "phase": "MAIN_1",
+        "actions": [
+          {
+            "card": 49,
+            "cardName": "Staff of Domination",
+            "manaPaid": "{3}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "ability": "untap Accomplished Alchemist",
+            "card": 8,
+            "cardName": "Crab Umbra",
+            "type": "ABILITY"
+          }
+        ]
+      },
+      {
+        "turn": 7,
+        "phase": "COMBAT",
+        "actions": [
+          {
+            "damage": 2,
+            "oppLife": 12,
+            "type": "ATTACK"
+          }
+        ]
+      },
+      {
+        "turn": 8,
+        "phase": "DRAW",
+        "actions": [
+          {
+            "card": 1,
+            "cardName": "Accomplished Alchemist",
+            "type": "DRAW"
+          }
+        ]
+      },
+      {
+        "turn": 8,
+        "phase": "MAIN_1",
+        "actions": [
+          {
+            "ability": "untap Accomplished Alchemist x2",
+            "card": 8,
+            "cardName": "Crab Umbra",
+            "type": "ABILITY"
+          },
+          {
+            "ability": "untap Accomplished Alchemist",
+            "card": 7,
+            "cardName": "Crab Umbra",
+            "type": "ABILITY"
+          }
+        ]
+      },
+      {
+        "turn": 8,
+        "phase": "COMBAT",
+        "actions": [
+          {
+            "damage": 2,
+            "oppLife": 10,
+            "type": "ATTACK"
+          }
+        ]
+      }
+    ],
+    "fd_lines": [
+      "[fd] T1 pre=1 ENTER #0 cast=0 hand=5 committed=0",
+      "[fd] T1 LINE win=9",
+      "[fd] T1 no-win NOT proven: unlimited=0 chooser=0 truncated=0 trunc_events=97 reach=T5 (searched_depth=5)",
+      "[fd] T1 line win=9 searched_depth=5 verified=0 phases=0 used=22426",
+      "[fd] T1 pre=1 FALLBACK lookahead",
+      "[fd] T1 pre=0 ENTER #0 cast=1 hand=3 committed=0",
+      "[fd] T2 pre=1 ENTER #0 cast=0 hand=4 committed=0",
+      "[fd] T2 LINE win=9",
+      "[fd] T2 no-win NOT proven: unlimited=0 chooser=0 truncated=0 trunc_events=27 reach=T6 (searched_depth=5)",
+      "[fd] T2 line win=9 searched_depth=5 verified=0 phases=0 used=19000",
+      "[fd] T2 pre=1 FALLBACK lookahead",
+      "[fd] T2 pre=0 ENTER #0 cast=1 hand=2 committed=0",
+      "[fd] T3 pre=1 ENTER #0 cast=0 hand=3 committed=0",
+      "[fd] T3 LINE win=9",
+      "[fd] T3 no-win NOT proven: unlimited=0 chooser=0 truncated=0 trunc_events=86 reach=T7 (searched_depth=5)",
+      "[fd] T3 line win=9 searched_depth=5 verified=0 phases=0 used=20160",
+      "[fd] T3 pre=1 FALLBACK lookahead",
+      "[fd] T3 pre=0 ENTER #0 cast=2 hand=0 committed=0",
+      "[fd] T4 pre=1 ENTER #0 cast=0 hand=1 committed=0",
+      "[fd] T4 LINE win=9",
+      "[fd] T4 LINE win=9",
+      "[fd] T4 no-win NOT proven: unlimited=0 chooser=0 truncated=0 trunc_events=7 reach=T8 (searched_depth=5)",
+      "[fd] T4 line win=9 searched_depth=5 verified=0 phases=0 used=18009",
+      "[fd] T4 pre=1 FALLBACK lookahead",
+      "[fd] T4 pre=0 ENTER #0 cast=1 hand=0 committed=0",
+      "[fd] T5 pre=1 ENTER #0 cast=0 hand=1 committed=0",
+      "[fd] T5 LINE win=9",
+      "[fd] T5 LINE win=9",
+      "[fd] T5 no-win NOT proven: unlimited=0 chooser=0 truncated=0 trunc_events=0 reach=T9 (searched_depth=5)",
+      "[fd] T5 line win=9 searched_depth=5 verified=1 phases=0 used=4137",
+      "[fd] T5 pre=1 FALLBACK lookahead",
+      "[fd] T5 pre=0 ENTER #0 cast=1 hand=0 committed=0",
+      "[fd] T6 pre=1 ENTER #0 cast=0 hand=1 committed=0",
+      "[fd] T6 LINE win=9",
+      "[fd] T6 LINE win=9",
+      "[fd] T6 no-win NOT proven: unlimited=0 chooser=0 truncated=0 trunc_events=5 reach=T10 (searched_depth=5)",
+      "[fd] T6 line win=9 searched_depth=5 verified=1 phases=0 used=18098",
+      "[fd] T6 pre=1 FALLBACK lookahead",
+      "[fd] T6 pre=0 ENTER #0 cast=0 hand=0 committed=0",
+      "[fd] T7 pre=1 ENTER #0 cast=0 hand=1 committed=0",
+      "[fd] T7 LINE win=9",
+      "[fd] T7 LINE win=9",
+      "[fd] T7 no-win NOT proven: unlimited=0 chooser=0 truncated=0 trunc_events=0 reach=T11 (searched_depth=5)",
+      "[fd] T7 line win=9 searched_depth=5 verified=1 phases=0 used=4652",
+      "[fd] T7 pre=1 FALLBACK lookahead",
+      "[fd] T7 pre=0 ENTER #0 cast=1 hand=0 committed=0",
+      "[fd] T8 pre=1 ENTER #0 cast=0 hand=1 committed=0",
+      "[fd] T8 LINE win=9",
+      "[fd] T8 LINE win=9",
+      "[fd] T8 no-win NOT proven: unlimited=0 chooser=0 truncated=0 trunc_events=0 reach=T12 (searched_depth=5)",
+      "[fd] T8 line win=9 searched_depth=5 verified=1 phases=0 used=2076",
+      "[fd] T8 pre=1 FALLBACK lookahead",
+      "[fd] T8 pre=0 ENTER #0 cast=0 hand=1 committed=0"
+    ]
+  },
+  "off": {
+    "result": {
+      "turn": 7,
+      "winner": "player"
+    },
+    "opening": [
+      {
+        "card": 2,
+        "cardName": "Accomplished Alchemist"
+      },
+      {
+        "card": 32,
+        "cardName": "Forest"
+      },
+      {
+        "card": 55,
+        "cardName": "Utopia Sprawl"
+      },
+      {
+        "card": 24,
+        "cardName": "Forest"
+      }
+    ],
+    "actions": [
+      {
+        "turn": 1,
+        "phase": "DRAW",
+        "actions": [
+          {
+            "card": 37,
+            "cardName": "Forest",
+            "type": "DRAW"
+          }
+        ]
+      },
+      {
+        "turn": 1,
+        "phase": "MAIN_1",
+        "actions": [
+          {
+            "card": 32,
+            "cardName": "Forest",
+            "type": "PLAY_LAND"
+          },
+          {
+            "card": 55,
+            "cardName": "Utopia Sprawl",
+            "manaPaid": "{G}",
+            "type": "CAST_SPELL"
+          }
+        ]
+      },
+      {
+        "turn": 2,
+        "phase": "DRAW",
+        "actions": [
+          {
+            "card": 42,
+            "cardName": "Nourish",
+            "type": "DRAW"
+          }
+        ]
+      },
+      {
+        "turn": 2,
+        "phase": "MAIN_1",
+        "actions": [
+          {
+            "card": 24,
+            "cardName": "Forest",
+            "type": "PLAY_LAND"
+          }
+        ]
+      },
+      {
+        "turn": 3,
+        "phase": "DRAW",
+        "actions": [
+          {
+            "card": 56,
+            "cardName": "Utopia Sprawl",
+            "type": "DRAW"
+          }
+        ]
+      },
+      {
+        "turn": 3,
+        "phase": "MAIN_1",
+        "actions": [
+          {
+            "card": 37,
+            "cardName": "Forest",
+            "type": "PLAY_LAND"
+          },
+          {
+            "card": 56,
+            "cardName": "Utopia Sprawl",
+            "manaPaid": "{G}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "card": 2,
+            "cardName": "Accomplished Alchemist",
+            "manaPaid": "{3}{G}",
+            "type": "CAST_SPELL"
+          }
+        ]
+      },
+      {
+        "turn": 4,
+        "phase": "DRAW",
+        "actions": [
+          {
+            "card": 8,
+            "cardName": "Crab Umbra",
+            "type": "DRAW"
+          }
+        ]
+      },
+      {
+        "turn": 4,
+        "phase": "MAIN_1",
+        "actions": [
+          {
+            "card": 8,
+            "cardName": "Crab Umbra",
+            "manaPaid": "{U}",
+            "type": "CAST_SPELL"
+          }
+        ]
+      },
+      {
+        "turn": 5,
+        "phase": "DRAW",
+        "actions": [
+          {
+            "card": 7,
+            "cardName": "Crab Umbra",
+            "type": "DRAW"
+          }
+        ]
+      },
+      {
+        "turn": 5,
+        "phase": "MAIN_1",
+        "actions": [
+          {
+            "card": 7,
+            "cardName": "Crab Umbra",
+            "manaPaid": "{U}",
+            "type": "CAST_SPELL"
+          },
+          {
+            "ability": "untap Accomplished Alchemist x2",
+            "card": 8,
+            "cardName": "Crab Umbra",
+            "type": "ABILITY"
+          }
+        ]
+      },
+      {
+        "turn": 5,
+        "phase": "COMBAT",
+        "actions": [
+          {
+            "damage": 2,
+            "oppLife": 18,
+            "type": "ATTACK"
+          }
+        ]
+      },
+      {
+        "turn": 6,
+        "phase": "DRAW",
+        "actions": [
+          {
+            "card": 34,
+            "cardName": "Forest",
+            "type": "DRAW"
+          }
+        ]
+      },
+      {
+        "turn": 6,
+        "phase": "MAIN_1",
+        "actions": [
+          {
+            "card": 34,
+            "cardName": "Forest",
+            "type": "PLAY_LAND"
+          },
+          {
+            "ability": "untap Accomplished Alchemist x2",
+            "card": 8,
+            "cardName": "Crab Umbra",
+            "type": "ABILITY"
+          },
+          {
+            "ability": "untap Accomplished Alchemist",
+            "card": 7,
+            "cardName": "Crab Umbra",
+            "type": "ABILITY"
+          }
+        ]
+      },
+      {
+        "turn": 7,
+        "phase": "DRAW",
+        "actions": [
+          {
+            "card": 49,
+            "cardName": "Staff of Domination",
+            "type": "DRAW"
+          }
+        ]
+      },
+      {
+        "turn": 7,
+        "phase": "MAIN_1",
+        "actions": [
+          {
+            "card": 1,
+            "cardName": "Accomplished Alchemist",
+            "type": "DRAW"
+          },
+          {
+            "card": 12,
+            "cardName": "Elvish Harbinger",
+            "type": "DRAW"
+          },
+          {
+            "card": 4,
+            "cardName": "Arbor Elf",
+            "type": "DRAW"
+          },
+          {
+            "card": 30,
+            "cardName": "Forest",
+            "type": "DRAW"
+          },
+          {
+            "card": 11,
+            "cardName": "Elvish Harbinger",
+            "type": "DRAW"
+          },
+          {
+            "card": 15,
+            "cardName": "Ezuri, Renegade Leader",
+            "type": "DRAW"
+          },
+          {
+            "card": 28,
+            "cardName": "Forest",
+            "type": "DRAW"
+          },
+          {
+            "card": 50,
+            "cardName": "Staff of Domination",
+            "type": "DRAW"
+          },
+          {
+            "card": 46,
+            "cardName": "Seedcradle Witch",
+            "type": "DRAW"
+          },
+          {
+            "card": 39,
+            "cardName": "Living Wish",
+            "type": "DRAW"
+          },
+          {
+            "card": 44,
+            "cardName": "Nourish",
+            "type": "DRAW"
+          },
+          {
+            "card": 59,
+            "cardName": "Weather the Storm",
+            "type": "DRAW"
+          },
+          {
+            "card": 5,
+            "cardName": "Arbor Elf",
+            "type": "DRAW"
+          },
+          {
+            "card": 6,
+            "cardName": "Arbor Elf",
+            "type": "DRAW"
+          },
+          {
+            "card": 3,
+            "cardName": "Accomplished Alchemist",
+            "type": "DRAW"
+          },
+          {
+            "card": 53,
+            "cardName": "Stroke of Genius",
+            "type": "DRAW"
+          },
+          {
+            "ability": "combo route: win",
+            "card": 0,
+            "cardName": "Combo Off",
+            "type": "ABILITY"
+          }
+        ]
+      }
+    ],
+    "fd_lines": [
+      "[fd] T1 pre=1 ENTER #0 cast=0 hand=5 committed=0",
+      "[fd] T1 LINE win=9",
+      "[fd] T1 no-win NOT proven: unlimited=0 chooser=0 truncated=0 trunc_events=97 reach=T5 (searched_depth=5)",
+      "[fd] T1 line win=9 searched_depth=5 verified=0 phases=0 used=22426",
+      "[fd] T1 pre=1 FALLBACK lookahead",
+      "[fd] T1 pre=0 ENTER #0 cast=1 hand=3 committed=0",
+      "[fd] T2 pre=1 ENTER #0 cast=0 hand=4 committed=0",
+      "[fd] T2 LINE win=9",
+      "[fd] T2 no-win NOT proven: unlimited=0 chooser=0 truncated=0 trunc_events=28 reach=T6 (searched_depth=5)",
+      "[fd] T2 line win=9 searched_depth=5 verified=0 phases=0 used=19000",
+      "[fd] T2 pre=1 FALLBACK lookahead",
+      "[fd] T2 pre=0 ENTER #0 cast=0 hand=3 committed=0",
+      "[fd] T3 pre=1 ENTER #0 cast=0 hand=4 committed=0",
+      "[fd] T3 LINE win=9",
+      "[fd] T3 no-win NOT proven: unlimited=0 chooser=0 truncated=0 trunc_events=117 reach=T6 (searched_depth=4)",
+      "[fd] T3 line win=9 searched_depth=4 verified=0 phases=0 used=21483",
+      "[fd] T3 pre=1 FALLBACK lookahead",
+      "[fd] T3 pre=0 ENTER #0 cast=2 hand=1 committed=0",
+      "[fd] T4 pre=1 ENTER #0 cast=0 hand=2 committed=0",
+      "[fd] T4 LINE win=7 | pre:spells[Crab Umbra]{land=<none>} | pre:spells[Crab Umbra]{land=<none>} | pre:{land=Forest} | pre:{land=<none>}",
+      "[fd] T4 LINE win=9",
+      "[fd] T4 line win=7 searched_depth=4 verified=1 phases=4 used=18017",
+      "[fd]   phase pre=1 land=(defer) + Crab Umbra",
+      "[fd]   phase pre=1 land=(defer) + Crab Umbra + Crab Umbra(x2)",
+      "[fd]   phase pre=1 land=Forest + Crab Umbra(x2) + Crab Umbra(x2)",
+      "[fd]   phase pre=1 land=(defer) + Combo Off(x999)",
+      "[fd] T4 pre=1 POP committed land=(defer) + Crab Umbra (left 3)",
+      "[fd] T4 pre=0 ENTER #0 cast=1 hand=1 committed=3",
+      "[fd] T5 pre=1 ENTER #0 cast=0 hand=2 committed=3",
+      "[fd] T5 pre=1 POP committed land=(defer) + Crab Umbra + Crab Umbra(x2) (left 2)",
+      "[fd] T5 pre=0 ENTER #0 cast=1 hand=1 committed=2",
+      "[fd] T6 pre=1 ENTER #0 cast=0 hand=2 committed=2",
+      "[fd] T6 pre=1 POP committed land=Forest + Crab Umbra(x2) + Crab Umbra(x2) (left 1)",
+      "[fd] T6 pre=0 ENTER #0 cast=0 hand=1 committed=1",
+      "[fd] T7 pre=1 ENTER #0 cast=0 hand=2 committed=1",
+      "[fd] T7 pre=1 POP committed land=(defer) + Combo Off(x999) (left 0)"
+    ]
+  },
+  "diagnostic293": {
+    "session": 89752,
+    "own_exit": 0,
+    "jobs": 2,
+    "games": 2,
+    "depth": 7,
+    "budget_ms": 960,
+    "ignore_play_profile": true,
+    "manifest": {
+      "jobs": [
+        {
+          "name": "AccomplishedAlchemist-995587-off-diag960",
+          "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+          "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+          "games": 1,
+          "seed": 995587,
+          "game_index": 995587,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": false,
+            "MTG_MANA_IDEAL_ORDER": false,
+            "MTG_MANA_PLAN_CERT": false,
+            "MTG_MANA_NATIVE_TAIL": false
+          },
+          "depth": 7,
+          "budget_ms": 960,
+          "ignore_play_profile": true
+        },
+        {
+          "name": "AccomplishedAlchemist-995587-augnative-diag960",
+          "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+          "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+          "games": 1,
+          "seed": 995587,
+          "game_index": 995587,
+          "flags": {
+            "MTG_MANA_SOLVER_PLAY": false,
+            "MTG_MANA_SOLVER_AUGMENT": true,
+            "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+            "MTG_MANA_PLAN_CERT": true,
+            "MTG_MANA_IDEAL_ORDER": true,
+            "MTG_MANA_NATIVE_TAIL": true
+          },
+          "depth": 7,
+          "budget_ms": 960,
+          "ignore_play_profile": true
+        }
+      ]
+    },
+    "results": [
+      "AccomplishedAlchemist-995587-off-diag960: played=1 avg=7.0000 digest=c82cdac4ee0da4d3 ms=12796 units=864027 cpu=11940",
+      "AccomplishedAlchemist-995587-augnative-diag960: played=1 avg=7.0000 digest=965c6ccba343d525 ms=32395 units=841807 cpu=30150"
+    ],
+    "interpretation": "Both winT7 with different final digests. Supports budget pressure; no shipped settings change or causal proof of Staff unknowns."
+  },
+  "comparison": "Same opening/T1; native spends NourishT2 with no Alchemist on board, ordinary holds it and goes offT7. Native loses its fuel and remains unwon throughT8. Five late Staff unknown shadow records do not prove the earlier divergence cause."
+}

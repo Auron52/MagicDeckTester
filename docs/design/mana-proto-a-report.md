@@ -3675,3 +3675,43 @@ must never be consumed twice. No additional ordering search is proposed.
 Windows48753532289 for pushed5fad passes, watcher58835 ownrc0. Exact4fee run
 48761832221 watcher35684 continues. Broad273 remains on unchangedi54/16workers;
 no final whole-population report is available.
+
+
+## 47. Pending flashback restores the sixth Gods win; fuel policy is separate
+
+Commitdb1617b259339c8ebb8e3c33160bda1f7813ac20 adds one physical arrival receipt
+when a normal hand-cast flashback card resolves to the graveyard. Rebound/exile/
+buyback/alternative destinations do not supply it. Fixed orders consume actual
+copies; only the order-free envelope assumes availability. The hand-copy key reads
+all matching physical copies and the actual-line graveyard vector is built lazily.
+Native/H4/bothSAFE fixtures validate hand cast -> flashback and reject reusing it.
+Build286 own33769rc0, selected55/1583PASS; full287 own25946rc0:4822/3,853,892PASS.
+Identity289 own85698rc0:96games/6jobs exact101 mean/digest/work. Frozeni57 SHA
+e263b8eb031f8b041ff51895666c4469324ce442e368f22d71259457e12e7a7a.
+
+Critical288 own29430rc0 DONE21/21 restores the sixth Gods995183T7 with EXACT old
+wt/fp/work. All7off controls match277; all6Gods native results now match old.
+Alchemist995587 remains unwon. nonconv/fd-diverge0. Evidence: flash286.json.
+This focused recovery does not establish quality over all1,000Gods games or69decks.
+
+Alchemist291 ordinary native/off own62244/17953bothrc0 reproduce unwon/T7.
+Same opening/T1; native spends Nourish onT2 before an Alchemist is on the board,
+ordinary retains it for itsT7combo. Sample4096 shadow yields280records:247payable,
+28unpayable,5unknown Staff repeats. The late Staff unknowns do not establish the
+cause of the earlier choice. Budget diagnostic293 own89752rc0 DONE2/2 at explicit
+depth7/budget960 (ignore play profile) recoversT7 in both arms with different final
+digests. No shipped budget change. Evidence: aa291.json.
+
+A SEPARATE defaultOFF provider experiment, MTG_AA_HOLD_EARLY_LIFE, is being built294.
+It holds only Nourish/Feed/Weather while no controlled tap-eligible Alchemist exists.
+Tapped eligible Alchemists retain fuel because an untap can use it; sick ones need
+haste. Existing human-play bypass retains every legal cast. This pool has no life
+spend or other payoff for banking life on an earlier turn. This is an explicit
+strategy/branching restriction, separate from A's add-only payment contract, and
+is not adopted. The user was asked for the policy preference; no answer is assumed
+as approval. Measurement can proceed behind the defaultOFF lever while it is open.
+
+References292 own66913rc0: all145trees safe. Source/data through e9c260d93 is pushed;
+exactWindows48763619863 watcher18660 active. Earlier4fee watcher35684 continues.
+Current broad273 remains active on frozeni54; complete decks are preserved across
+its memory-guard resume, with no whole-population conclusion yet.

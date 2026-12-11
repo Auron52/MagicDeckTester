@@ -1,0 +1,112 @@
+{
+  "source": "db1617b259339c8ebb8e3c33160bda1f7813ac20",
+  "snapshot": "s8/mtg-i57",
+  "session": 54997,
+  "own_exit": 0,
+  "jobs": 4,
+  "games": 4,
+  "workers": 2,
+  "scope": "Gods995183/995185 off/native; oracle level2 only actualT3; board/key/prefilter checks all turns; shipped profiles/settings",
+  "manifest": {
+    "jobs": [
+      {
+        "name": "Gods-995183-off-checks",
+        "deck": "decks/Gods/Gods.cod",
+        "profile": "decks/Gods/Gods.profile.json",
+        "games": 1,
+        "seed": 995183,
+        "game_index": 995183,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false,
+          "MTG_MANA_PLAN_CERT": false,
+          "MTG_MANA_NATIVE_TAIL": false
+        }
+      },
+      {
+        "name": "Gods-995183-augnative-checks",
+        "deck": "decks/Gods/Gods.cod",
+        "profile": "decks/Gods/Gods.profile.json",
+        "games": 1,
+        "seed": 995183,
+        "game_index": 995183,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      },
+      {
+        "name": "Gods-995185-off-checks",
+        "deck": "decks/Gods/Gods.cod",
+        "profile": "decks/Gods/Gods.profile.json",
+        "games": 1,
+        "seed": 995185,
+        "game_index": 995185,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": false,
+          "MTG_MANA_IDEAL_ORDER": false,
+          "MTG_MANA_PLAN_CERT": false,
+          "MTG_MANA_NATIVE_TAIL": false
+        }
+      },
+      {
+        "name": "Gods-995185-augnative-checks",
+        "deck": "decks/Gods/Gods.cod",
+        "profile": "decks/Gods/Gods.profile.json",
+        "games": 1,
+        "seed": 995185,
+        "game_index": 995185,
+        "flags": {
+          "MTG_MANA_SOLVER_PLAY": false,
+          "MTG_MANA_SOLVER_AUGMENT": true,
+          "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+          "MTG_MANA_PLAN_CERT": true,
+          "MTG_MANA_IDEAL_ORDER": true,
+          "MTG_MANA_NATIVE_TAIL": true
+        }
+      }
+    ]
+  },
+  "safety_mismatches": [],
+  "oracle_counts": {
+    "DECISION": 8,
+    "DOMINATED-LIFE": 12
+  },
+  "oracle_lines": [
+    "[mana-oracle] DECISION seed=995183 job=Gods-995183-off-checks gi=0 T3 m1 plans=26",
+    "[mana-oracle] DOMINATED-LIFE seed=995183 job=Gods-995183-off-checks gi=0 T3 m1 plan={land=Reflecting Pool + cast:Faithless Looting + cast:Magus of the Bazaar} | +1 life; keeps City of Brass untapped; keeps Reflecting Pool untapped -- by paying pay1[Reflecting Pool#41:R]; the engine ended board=[City of Brass#7(T), Reflecting Pool#41(T), Reflecting Pool#42(T)(new)] hand=[Mystic Retrieval, Magus of the Bazaar, Golgari Grave-Troll, Stinkweed Imp] float={U}{*x1} life=17 | board=[City of Brass#7, Reflecting Pool#41] hand=[Mystic Retrieval, Magus of the Bazaar, Karametra, God of Harvests, Faithless Looting, Reflecting Pool, Golgari Grave-Troll] float=- life=18",
+    "[mana-oracle] DOMINATED-LIFE seed=995183 job=Gods-995183-off-checks gi=0 T3 m1 plan={land=Reflecting Pool + cast:Faithless Looting + cast:Magus of the Bazaar} | +1 life; keeps City of Brass untapped; keeps Reflecting Pool untapped -- by paying pay1[Reflecting Pool#41:R]; the engine ended board=[City of Brass#7(T), Reflecting Pool#41(T), Reflecting Pool#42(T)(new)] hand=[Mystic Retrieval, Magus of the Bazaar, Golgari Grave-Troll, Stinkweed Imp] float={U}{*x1} life=17 | board=[City of Brass#7, Reflecting Pool#41] hand=[Mystic Retrieval, Magus of the Bazaar, Karametra, God of Harvests, Faithless Looting, Reflecting Pool, Golgari Grave-Troll] float=- life=18",
+    "[mana-oracle] DOMINATED-LIFE seed=995183 job=Gods-995183-off-checks gi=0 T3 m1 plan={land=Reflecting Pool + cast:Faithless Looting + cast:Magus of the Bazaar} | +1 life; keeps City of Brass untapped; keeps Reflecting Pool untapped -- by paying pay1[Reflecting Pool#41:R]; the engine ended board=[City of Brass#7(T), Reflecting Pool#41(T), Reflecting Pool#42(T)(new)] hand=[Mystic Retrieval, Magus of the Bazaar, Golgari Grave-Troll, Stinkweed Imp] float={U}{*x1} life=17 | board=[City of Brass#7, Reflecting Pool#41] hand=[Mystic Retrieval, Magus of the Bazaar, Karametra, God of Harvests, Faithless Looting, Reflecting Pool, Golgari Grave-Troll] float=- life=18",
+    "[mana-oracle] DECISION seed=995183 job=Gods-995183-off-checks gi=0 T3 m2 plans=16",
+    "[mana-oracle] DOMINATED-LIFE seed=995183 job=Gods-995183-off-checks gi=0 T3 m2 plan={no land + cast:Faithless Looting + cast:Magus of the Bazaar} | +1 life; keeps City of Brass untapped; keeps Reflecting Pool untapped -- by paying pay1[Reflecting Pool#41:R]; the engine ended board=[City of Brass#7(T), Reflecting Pool#41(T), Reflecting Pool#42(T)(new)] hand=[Mystic Retrieval, Magus of the Bazaar, Golgari Grave-Troll, Stinkweed Imp] float={U}{*x1} life=17 | board=[City of Brass#7, Reflecting Pool#41, Reflecting Pool#42(new)] hand=[Mystic Retrieval, Magus of the Bazaar, Karametra, God of Harvests, Faithless Looting, Golgari Grave-Troll] float=- life=18",
+    "[mana-oracle] DOMINATED-LIFE seed=995183 job=Gods-995183-off-checks gi=0 T3 m2 plan={no land + cast:Faithless Looting + cast:Magus of the Bazaar} | +1 life; keeps City of Brass untapped; keeps Reflecting Pool untapped -- by paying pay1[Reflecting Pool#41:R]; the engine ended board=[City of Brass#7(T), Reflecting Pool#41(T), Reflecting Pool#42(T)(new)] hand=[Mystic Retrieval, Magus of the Bazaar, Golgari Grave-Troll, Stinkweed Imp] float={U}{*x1} life=17 | board=[City of Brass#7, Reflecting Pool#41, Reflecting Pool#42(new)] hand=[Mystic Retrieval, Magus of the Bazaar, Karametra, God of Harvests, Faithless Looting, Golgari Grave-Troll] float=- life=18",
+    "[mana-oracle] DOMINATED-LIFE seed=995183 job=Gods-995183-off-checks gi=0 T3 m2 plan={no land + cast:Faithless Looting + cast:Magus of the Bazaar} | +1 life; keeps City of Brass untapped; keeps Reflecting Pool untapped -- by paying pay1[Reflecting Pool#41:R]; the engine ended board=[City of Brass#7(T), Reflecting Pool#41(T), Reflecting Pool#42(T)(new)] hand=[Mystic Retrieval, Magus of the Bazaar, Golgari Grave-Troll, Stinkweed Imp] float={U}{*x1} life=17 | board=[City of Brass#7, Reflecting Pool#41, Reflecting Pool#42(new)] hand=[Mystic Retrieval, Magus of the Bazaar, Karametra, God of Harvests, Faithless Looting, Golgari Grave-Troll] float=- life=18",
+    "[mana-oracle] DECISION seed=995185 job=Gods-995185-off-checks gi=0 T3 m1 plans=27",
+    "[mana-oracle] DECISION seed=995185 job=Gods-995185-off-checks gi=0 T3 m2 plans=0",
+    "[mana-oracle] DECISION seed=995185 job=Gods-995185-augnative-checks gi=0 T3 m1 plans=27",
+    "[mana-oracle] DECISION seed=995185 job=Gods-995185-augnative-checks gi=0 T3 m2 plans=0",
+    "[mana-oracle] DECISION seed=995183 job=Gods-995183-augnative-checks gi=0 T3 m1 plans=26",
+    "[mana-oracle] DOMINATED-LIFE seed=995183 job=Gods-995183-augnative-checks gi=0 T3 m1 plan={land=Reflecting Pool + cast:Faithless Looting + cast:Magus of the Bazaar} | +1 life; keeps City of Brass untapped; keeps Reflecting Pool untapped -- by paying pay1[Reflecting Pool#41:R]; the engine ended board=[City of Brass#7(T), Reflecting Pool#41(T), Reflecting Pool#42(T)(new)] hand=[Mystic Retrieval, Magus of the Bazaar, Golgari Grave-Troll, Stinkweed Imp] float={U}{*x1} life=17 | board=[City of Brass#7, Reflecting Pool#41] hand=[Mystic Retrieval, Magus of the Bazaar, Karametra, God of Harvests, Faithless Looting, Reflecting Pool, Golgari Grave-Troll] float=- life=18",
+    "[mana-oracle] DOMINATED-LIFE seed=995183 job=Gods-995183-augnative-checks gi=0 T3 m1 plan={land=Reflecting Pool + cast:Faithless Looting + cast:Magus of the Bazaar} | +1 life; keeps City of Brass untapped; keeps Reflecting Pool untapped -- by paying pay1[Reflecting Pool#41:R]; the engine ended board=[City of Brass#7(T), Reflecting Pool#41(T), Reflecting Pool#42(T)(new)] hand=[Mystic Retrieval, Magus of the Bazaar, Golgari Grave-Troll, Stinkweed Imp] float={U}{*x1} life=17 | board=[City of Brass#7, Reflecting Pool#41] hand=[Mystic Retrieval, Magus of the Bazaar, Karametra, God of Harvests, Faithless Looting, Reflecting Pool, Golgari Grave-Troll] float=- life=18",
+    "[mana-oracle] DOMINATED-LIFE seed=995183 job=Gods-995183-augnative-checks gi=0 T3 m1 plan={land=Reflecting Pool + cast:Faithless Looting + cast:Magus of the Bazaar} | +1 life; keeps City of Brass untapped; keeps Reflecting Pool untapped -- by paying pay1[Reflecting Pool#41:R]; the engine ended board=[City of Brass#7(T), Reflecting Pool#41(T), Reflecting Pool#42(T)(new)] hand=[Mystic Retrieval, Magus of the Bazaar, Golgari Grave-Troll, Stinkweed Imp] float={U}{*x1} life=17 | board=[City of Brass#7, Reflecting Pool#41] hand=[Mystic Retrieval, Magus of the Bazaar, Karametra, God of Harvests, Faithless Looting, Reflecting Pool, Golgari Grave-Troll] float=- life=18",
+    "[mana-oracle] DECISION seed=995183 job=Gods-995183-augnative-checks gi=0 T3 m2 plans=16",
+    "[mana-oracle] DOMINATED-LIFE seed=995183 job=Gods-995183-augnative-checks gi=0 T3 m2 plan={no land + cast:Faithless Looting + cast:Magus of the Bazaar} | +1 life; keeps City of Brass untapped; keeps Reflecting Pool untapped -- by paying pay1[Reflecting Pool#41:R]; the engine ended board=[City of Brass#7(T), Reflecting Pool#41(T), Reflecting Pool#42(T)(new)] hand=[Mystic Retrieval, Magus of the Bazaar, Golgari Grave-Troll, Stinkweed Imp] float={U}{*x1} life=17 | board=[City of Brass#7, Reflecting Pool#41, Reflecting Pool#42(new)] hand=[Mystic Retrieval, Magus of the Bazaar, Karametra, God of Harvests, Faithless Looting, Golgari Grave-Troll] float=- life=18",
+    "[mana-oracle] DOMINATED-LIFE seed=995183 job=Gods-995183-augnative-checks gi=0 T3 m2 plan={no land + cast:Faithless Looting + cast:Magus of the Bazaar} | +1 life; keeps City of Brass untapped; keeps Reflecting Pool untapped -- by paying pay1[Reflecting Pool#41:R]; the engine ended board=[City of Brass#7(T), Reflecting Pool#41(T), Reflecting Pool#42(T)(new)] hand=[Mystic Retrieval, Magus of the Bazaar, Golgari Grave-Troll, Stinkweed Imp] float={U}{*x1} life=17 | board=[City of Brass#7, Reflecting Pool#41, Reflecting Pool#42(new)] hand=[Mystic Retrieval, Magus of the Bazaar, Karametra, God of Harvests, Faithless Looting, Golgari Grave-Troll] float=- life=18",
+    "[mana-oracle] DOMINATED-LIFE seed=995183 job=Gods-995183-augnative-checks gi=0 T3 m2 plan={no land + cast:Faithless Looting + cast:Magus of the Bazaar} | +1 life; keeps City of Brass untapped; keeps Reflecting Pool untapped -- by paying pay1[Reflecting Pool#41:R]; the engine ended board=[City of Brass#7(T), Reflecting Pool#41(T), Reflecting Pool#42(T)(new)] hand=[Mystic Retrieval, Magus of the Bazaar, Golgari Grave-Troll, Stinkweed Imp] float={U}{*x1} life=17 | board=[City of Brass#7, Reflecting Pool#41, Reflecting Pool#42(new)] hand=[Mystic Retrieval, Magus of the Bazaar, Karametra, God of Harvests, Faithless Looting, Golgari Grave-Troll] float=- life=18"
+  ],
+  "results": [
+    "=== BATCH (streaming per-job results as each job finishes) ===",
+    "Gods-995183-off-checks: played=1 avg=7.0000 digest=1c4b601b0355db4d ms=27907 units=123381 cpu=25894",
+    "Gods-995185-off-checks: played=1 avg=5.0000 digest=1da25a17bf188bc3 ms=1543 units=10339 cpu=1419",
+    "Gods-995185-augnative-checks: played=1 avg=5.0000 digest=1da25a17bf188bc3 ms=1049 units=10339 cpu=968",
+    "Gods-995183-augnative-checks: played=1 avg=7.0000 digest=1c4b601b0355db4d ms=33325 units=123381 cpu=30929",
+    "=== BATCH done (4 jobs, 4 games) ==="
+  ],
+  "note": "Mechanism probe only, not a full Gods census."
+}

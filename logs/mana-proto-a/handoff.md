@@ -1,6 +1,44 @@
 # Prototype A (resource-time solver) -- handoff 3, 2026-12-10
 
-## Session 37 current checkpoint — plain flashback validated, pending-copy tests active
+## Session 38 current checkpoint — six Gods losses restored; optional fuel policy building
+
+- COMMITTEDdb1617b259339c8ebb8e3c33160bda1f7813ac20, src93b0b1c95962c11e6cdab715b17041ecdb78ed1c.
+  Frozeni57 SHAe263b8eb031f8b041ff51895666c4469324ce442e368f22d71259457e12e7a7a.
+  Build286 owner33769rc0; selected55/1583; full287 owner25946 OWNrc0:4822/3853892;
+  identity289 owner85698 OWNrc0:96games6jobs EXACT101 mean/digest/units.
+- Critical288 owner29430 OWNrc0 DONE21/21: all7off wt/fp/work controls exact277,
+  all6Gods native wt/fp/work EXACT old. AA995587 remains unwon. nonconv/fdflags0.
+  Metadata flash286.json. This is NOT broad Gods/69quality closure.
+- AA291 native62244/off17953 OWNrc0: same opening/T1, native spends NourishT2
+  before Alchemist, unwon; old holds fuel and combosT7. Shadow280records:247payable,
+  28unpayable,5lateStaffunknown. No claim lateunknown causesT2divergence.
+  AA293 owner89752 OWNrc0 DONE2/2, explicitd7/b960ignoreprofile: BOTH T7, differentfp.
+  Supportsbudgetpressure, no shippedbudget change. aa291.json.
+- Flash295 owner54997 OWNrc0 DONE4/4: twoGods seeds off/native, onlyT3oracle2,
+  board/key/prefilter allturns; inspect flash295.json safety/oracle counts.
+- DIRTY NEW SEPARATE POLICY fuel294 build owner38040 ACTIVE2slot/2jobsmalllane,
+  s8/fuel294-build.log, selected follows in s8/fuel294-selected.log. Header changes
+  trigger full429objects; do NOT editC++ while building. Adds DEFAULT OFF
+  MTG_AA_HOLD_EARLY_LIFE +heurarm slot, AccomplishedAlchemist provider collected-action
+  restriction for ONLY Nourish/Feed/Weather when no controlled CanTapNow Alchemist.
+  Tapped eligible staysallowed; sick needshaste; humanbypass existing. Separate
+  flag/arm preserves A's primary add-only contract. User strategy question pending,
+  no adoption/approval assumed. Focused actual-collection fixture added.
+- NEXT finish294 ownexit/selected, freezei58 only if passes; full/offidentity MUST
+  verify newslotnamespace, then four-arm AA995587 (off,hold,A,A+hold) witholdwt/fp
+  controls. No new startup bound was implemented: model-only impossibility does
+  NOT prove every native payment impossible. Keep any performance bound canonical.
+- BIG273 owner94745 STILL ACTIVE16/cap40 SAMEi54, resumed60jobs with39pairs preserved.
+  BloodSun pair nowcomplete, other decks progressing. Read combined indexed/current
+  outputs through existing driver, exclude incompletejobs. No restart/timeouts.
+- PUSHED e9c260d937d92fce83081c693556da8673915820 owner33417rc0; exactCI48763619863
+  watcher18660LIVE. Older4feeCI48761832221 watcher35684LIVE. Prior5fadCI watcher58835
+  OWNrc0PASS. Newdb source/data push needs ownexactheadCI watcher afterpush.
+- References292 owner66913 OWNrc0 SAFE ALL145trees. No GT/default/ledger/reference
+  edits; goalACTIVE. Goblins995403 remains quality issue; user fuel policy question
+  optional/asynchronous, continue independent work without treating silence as approval.
+
+## Earlier Session 37 current checkpoint — plain flashback validated, pending-copy tests active
 
 - COMMITTED d5d2e737169e8bd5370eb90185a041ff0abcc0e5, src993f64e96e8fdfb3fcb3ce261feb99f9daf0a726.
   Frozeni56/281 port validated selected55/1564; full282 own35114rc0:4822/3853873;
