@@ -156,5 +156,13 @@
       ]
     }
   },
-  "slower_diagnostic_pending": true
+  "slower_diagnostic_pending": true,
+  "normal441": {
+    "owner": 93484,
+    "own_exit": 0,
+    "old_wt": 7,
+    "A_wt": 8,
+    "all_fp_exact_fresh": true,
+    "source_traces": "edf441-normal.json"
+  }
 }

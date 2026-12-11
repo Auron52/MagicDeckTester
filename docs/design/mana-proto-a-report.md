@@ -4645,3 +4645,17 @@ hide the new representation. Before another long population run, investigate an
 exact shortcut for static unrestricted resource pools and pure consumer bills,
 validated against the full compiled solver on every fast answer. No such cut
 is implemented yet. Full quality/CPU convergence and adoption remain open.
+
+
+### 63.1 Normal reproduction identifies a profitable early Drake
+
+Probe441 reproduces 1040818 old T7/A T8 and both final fingerprints on frozen i68 PGO.
+Opening hands and mulligans are identical; the games match through T4. On T5 A
+casts Overgrowth and a profitable Drake, while old holds them until T6. Both
+still draw Mariposa from Conservatory on T5. Later land and draw choices diverge,
+and old's T6 Drake supplies a later burst. Full traces are retained in
+`edf441-normal.json`. This is a concrete lead for the user's provisionally
+allowed positive-mana/noncombo class, not a general dominance proof or grounds
+to expand the current collector rule. Diagnostic424 remains running; no
+exhaustive recovery claim is made. Normal probes 441 use the remaining small
+lane capacity because their equivalents are queued behind 424's long deep jobs.

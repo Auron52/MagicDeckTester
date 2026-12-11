@@ -1,3 +1,30 @@
+# Session48 published runtime — next goal turn starts with CPU shortcut
+
+- Publishedf51b5463937e39d9a24b83fc028d89244e76bf31, src4d24e840eeab7c07912eca9e8d9f5635c62dd9f0.
+  Source commit56704 OWNexit0; push440 owner62038 OWNexit0. Canonical parent6d47250ed
+  is also pushed. Current source is clean and validated; only new normal-trace/docs
+  evidence and this runtime pointer await the data commit. No adoption/GT/ledger edits.
+- Current i70 Release/test frozen and full checks described below. CPU regression is
+  still open: implement/measure the compiled static-pool proof before another PGO build.
+  Do not spend another turn on speculative design. The summary below names the exact
+  AugPre/AugBoard/AugCand path. Use cached summaries BEFORE constructing the whole key.
+  A RunFlow-only shortcut would miss much of the measured query/key construction cost.
+- Probe441 owner93484 OWNexit0: two normal plain-arm replays1040818 oldT7/A T8, exact
+  fresh411 finalfps. Full traces edf441-normal.json (272KB), opening/mulligans identical.
+  Match throughT4; A spends Overgrowth+profitableDrakeT5, old waitsT6. BothdrawMariposa
+  onT5. Subsequent land/draw choices differ. This is evidence for the user's provisional
+  positive-mana/noncombo class, NOT a new prune or reason to expand the collector rule.
+- EDF424 owner55185 STILL LIVE, freshly write_stdin verified. Two old d8/b0 games
+  running>1h, workerbusy2/2, latestheartbeatRSS5.7GB, smalllane2/cap10. Other6jobsqueued
+  behinddeepLPT. Do not cancel/restart. Its normal plain results are now separately
+  reproduced441 so inspection is not blocked. No deep recovery claim yet.
+- References438 owner91151 OWNexit0, all145 trees SAFE. No references changed.
+- Exact i68WindowsCI48835035018 watcher79664 OWNexit0 PASS (earlier6d625CI alsoPASS).
+  CanonicalCI48841991238 inprogress. Global-modelCI48854273064 headf51 pending,
+  watcher54400 LIVE, s8/ci442.log interval60. Don't wait on CI; collect eventual exit.
+- Goal ACTIVE and automatic continuation verified again this turn. Previous turn
+  PROGRESS and this turn PROGRESS: actual code, complete measurements and pushes.
+
 # Session48 final-source checkpoint — global model validated; CPU cut next
 
 - Previous goal turn PROGRESS; this turn PROGRESS: fresh4000-game EDF comparison,
