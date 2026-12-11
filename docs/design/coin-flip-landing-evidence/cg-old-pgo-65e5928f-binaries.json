@@ -1,0 +1,10 @@
+{
+  "source_tree": "65e5928f85604f7b8117173f2295d62e1fe25bd8",
+  "commit": "25c36677aaf42735254dce1996b73c4e6e7b53db",
+  "files": {
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/cg-old-pgo-65e5928f/frozen-pgo/mtg": "3f3c24eff72453212818e6cf760a917e42e7a003d2adf3ea58d198efdf837134",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/cg-old-pgo-65e5928f/frozen-pgo/TRAINED_ON": "c38182e1ffe12db3c47ab9144263399f6de69a1e470372ae808a21d886f418a5",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/cg-old-pgo-65e5928f/frozen-pgo/mtg-analyze": "87c0f824405952618c4a321d6de79bc4a8b9a432d187944fe12a48628cab57ab",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/cg-old-pgo-65e5928f/frozen-pgo/SRC_TREE": "85b25dba725eceac53cf42a9d29cf36457809d7a4ab402d8dc2e5af602ad7440"
+  }
+}
