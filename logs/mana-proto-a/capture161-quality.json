@@ -1,0 +1,878 @@
+{
+  "source": "0bb84fed8b33d6f19f3855b565e717dfd9b5259c",
+  "src_tree": "72abec7111a8634fb3560779ef030cb62734144d",
+  "snapshot": "s8/mtg-i39",
+  "sha256": "73f07785f436828a5cf7a82ea91996cdef4884924aecb9d753a5a982726f4a4e",
+  "run": "ip500capture161",
+  "own_session": 66549,
+  "rc": 0,
+  "games": 13500,
+  "jobs": 27,
+  "threads": 32,
+  "sample_note": "Established repeated control, MTG_PGO=0/Release both arms; no budget changes.",
+  "rows": {
+    "Goblins-off": {
+      "job": "Goblins-off",
+      "played": "500",
+      "avg": "3.7400",
+      "digest": "fea0000ee480f499",
+      "ms": "329255",
+      "units": "8031019",
+      "cpu": "285422"
+    },
+    "Goblins-augpc": {
+      "job": "Goblins-augpc",
+      "played": "500",
+      "avg": "3.7400",
+      "digest": "fea0000ee480f499",
+      "ms": "354497",
+      "units": "8660529",
+      "cpu": "308411"
+    },
+    "Elves-off": {
+      "job": "Elves-off",
+      "played": "500",
+      "avg": "4.1760",
+      "digest": "16b14008adc5d9ed",
+      "ms": "61014",
+      "units": "903427",
+      "cpu": "53244"
+    },
+    "Elves-augpc": {
+      "job": "Elves-augpc",
+      "played": "500",
+      "avg": "4.1700",
+      "digest": "852e96c9cb288d30",
+      "ms": "83162",
+      "units": "954935",
+      "cpu": "73126"
+    },
+    "Goblins-augideal": {
+      "job": "Goblins-augideal",
+      "played": "500",
+      "avg": "3.7400",
+      "digest": "43d64704670c6329",
+      "ms": "363693",
+      "units": "8607125",
+      "cpu": "322460"
+    },
+    "Elves-augideal": {
+      "job": "Elves-augideal",
+      "played": "500",
+      "avg": "4.1600",
+      "digest": "778e3aa51dc545e4",
+      "ms": "79322",
+      "units": "908959",
+      "cpu": "69256"
+    },
+    "MirrorwingDragon-off": {
+      "job": "MirrorwingDragon-off",
+      "played": "500",
+      "avg": "4.1740",
+      "digest": "772a2d6570a48d80",
+      "ms": "158166",
+      "units": "2398114",
+      "cpu": "140568"
+    },
+    "MirrorwingDragon-augpc": {
+      "job": "MirrorwingDragon-augpc",
+      "played": "500",
+      "avg": "4.1740",
+      "digest": "d89405de00e6014b",
+      "ms": "210014",
+      "units": "2505310",
+      "cpu": "190812"
+    },
+    "MirrorwingDragon-augideal": {
+      "job": "MirrorwingDragon-augideal",
+      "played": "500",
+      "avg": "4.1740",
+      "digest": "98bce2bdfc7135f6",
+      "ms": "202521",
+      "units": "2524135",
+      "cpu": "189089"
+    },
+    "JumboCactuar-off": {
+      "job": "JumboCactuar-off",
+      "played": "500",
+      "avg": "4.0540",
+      "digest": "4f4466035982f9b2",
+      "ms": "226132",
+      "units": "4184201",
+      "cpu": "197043"
+    },
+    "JumboCactuar-augpc": {
+      "job": "JumboCactuar-augpc",
+      "played": "500",
+      "avg": "4.0540",
+      "digest": "c82d73a9a2467f83",
+      "ms": "275475",
+      "units": "4948346",
+      "cpu": "244022"
+    },
+    "JumboCactuar-augideal": {
+      "job": "JumboCactuar-augideal",
+      "played": "500",
+      "avg": "4.0540",
+      "digest": "89ef603c5abd8e84",
+      "ms": "283217",
+      "units": "4948471",
+      "cpu": "251544"
+    },
+    "AccomplishedAlchemist-off": {
+      "job": "AccomplishedAlchemist-off",
+      "played": "500",
+      "avg": "4.9080",
+      "digest": "1b85d8a05d9f0ad5",
+      "ms": "774288",
+      "units": "9228940",
+      "cpu": "720147"
+    },
+    "AccomplishedAlchemist-augpc": {
+      "job": "AccomplishedAlchemist-augpc",
+      "played": "500",
+      "avg": "4.9060",
+      "digest": "1bc7b298a32c5625",
+      "ms": "1082471",
+      "units": "9388584",
+      "cpu": "1008050"
+    },
+    "AccomplishedAlchemist-augideal": {
+      "job": "AccomplishedAlchemist-augideal",
+      "played": "500",
+      "avg": "4.9080",
+      "digest": "96ebab7a5eb4a816",
+      "ms": "1109848",
+      "units": "9391796",
+      "cpu": "1043313"
+    },
+    "EldraziDisplacerFlicker-off": {
+      "job": "EldraziDisplacerFlicker-off",
+      "played": "500",
+      "avg": "4.0060",
+      "digest": "68dd4d0ab3b28646",
+      "ms": "1004331",
+      "units": "5486487",
+      "cpu": "957372"
+    },
+    "Fungus-off": {
+      "job": "Fungus-off",
+      "played": "500",
+      "avg": "4.5540",
+      "digest": "87a75b0ee265b9b7",
+      "ms": "175267",
+      "units": "3101715",
+      "cpu": "165312"
+    },
+    "EldraziDisplacerFlicker-augpc": {
+      "job": "EldraziDisplacerFlicker-augpc",
+      "played": "500",
+      "avg": "4.0000",
+      "digest": "0789b9b9e9ccf4ac",
+      "ms": "1355901",
+      "units": "6410829",
+      "cpu": "1291815"
+    },
+    "Fungus-augpc": {
+      "job": "Fungus-augpc",
+      "played": "500",
+      "avg": "4.5540",
+      "digest": "770273a96e18e287",
+      "ms": "189472",
+      "units": "3126105",
+      "cpu": "180697"
+    },
+    "Fungus-augideal": {
+      "job": "Fungus-augideal",
+      "played": "500",
+      "avg": "4.5540",
+      "digest": "6c3d937a1f87f828",
+      "ms": "188658",
+      "units": "3126877",
+      "cpu": "179371"
+    },
+    "EldraziDisplacerFlicker-augideal": {
+      "job": "EldraziDisplacerFlicker-augideal",
+      "played": "500",
+      "avg": "3.9960",
+      "digest": "e73f8c685f93eb46",
+      "ms": "1471300",
+      "units": "6369343",
+      "cpu": "1400203"
+    },
+    "NivMizzetCombo-off": {
+      "job": "NivMizzetCombo-off",
+      "played": "500",
+      "avg": "4.4380",
+      "digest": "94cba09803dcdf65",
+      "ms": "1060694",
+      "units": "13737367",
+      "cpu": "1007384"
+    },
+    "NivMizzetCombo-augpc": {
+      "job": "NivMizzetCombo-augpc",
+      "played": "500",
+      "avg": "4.4340",
+      "digest": "2f0f983ec5319c38",
+      "ms": "1443562",
+      "units": "13839806",
+      "cpu": "1375288"
+    },
+    "SeaCreatures-off": {
+      "job": "SeaCreatures-off",
+      "played": "500",
+      "avg": "5.7020",
+      "digest": "e7706b5f902afe41",
+      "ms": "507689",
+      "units": "5425359",
+      "cpu": "484301"
+    },
+    "SeaCreatures-augpc": {
+      "job": "SeaCreatures-augpc",
+      "played": "500",
+      "avg": "5.7000",
+      "digest": "2930a2132d967568",
+      "ms": "751517",
+      "units": "5430935",
+      "cpu": "712842"
+    },
+    "NivMizzetCombo-augideal": {
+      "job": "NivMizzetCombo-augideal",
+      "played": "500",
+      "avg": "4.4340",
+      "digest": "2f0f983ec5319c38",
+      "ms": "1486160",
+      "units": "13839806",
+      "cpu": "1416224"
+    },
+    "SeaCreatures-augideal": {
+      "job": "SeaCreatures-augideal",
+      "played": "500",
+      "avg": "5.7000",
+      "digest": "2930a2132d967568",
+      "ms": "757144",
+      "units": "5431158",
+      "cpu": "721788"
+    }
+  },
+  "changes": {
+    "ip500drop157": [
+      {
+        "job": "AccomplishedAlchemist-augideal",
+        "gi": 950139,
+        "before": {
+          "wt": "5",
+          "fp": "13893861772022138487"
+        },
+        "after": {
+          "wt": "4",
+          "fp": "15061663253656655663"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augideal",
+        "gi": 950237,
+        "before": {
+          "wt": "6",
+          "fp": "6729169447633863259"
+        },
+        "after": {
+          "wt": "4",
+          "fp": "11154025103000105547"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augideal",
+        "gi": 950297,
+        "before": {
+          "wt": "8",
+          "fp": "5185823621099683765"
+        },
+        "after": {
+          "wt": "4",
+          "fp": "13427517489419345788"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augpc",
+        "gi": 950139,
+        "before": {
+          "wt": "5",
+          "fp": "13893861772022138487"
+        },
+        "after": {
+          "wt": "4",
+          "fp": "15061663253656655663"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augpc",
+        "gi": 950237,
+        "before": {
+          "wt": "6",
+          "fp": "6729169447633863259"
+        },
+        "after": {
+          "wt": "4",
+          "fp": "11154025103000105547"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augpc",
+        "gi": 950297,
+        "before": {
+          "wt": "8",
+          "fp": "5185823621099683765"
+        },
+        "after": {
+          "wt": "4",
+          "fp": "13427517489419345788"
+        }
+      },
+      {
+        "job": "EldraziDisplacerFlicker-augideal",
+        "gi": 950129,
+        "before": {
+          "wt": "4",
+          "fp": "12694913880612865558"
+        },
+        "after": {
+          "wt": "4",
+          "fp": "707816256046918242"
+        }
+      },
+      {
+        "job": "EldraziDisplacerFlicker-augideal",
+        "gi": 950165,
+        "before": {
+          "wt": "3",
+          "fp": "828798791110957684"
+        },
+        "after": {
+          "wt": "3",
+          "fp": "5826446717906804015"
+        }
+      },
+      {
+        "job": "EldraziDisplacerFlicker-augpc",
+        "gi": 950129,
+        "before": {
+          "wt": "4",
+          "fp": "12694913880612865558"
+        },
+        "after": {
+          "wt": "4",
+          "fp": "707816256046918242"
+        }
+      },
+      {
+        "job": "EldraziDisplacerFlicker-augpc",
+        "gi": 950165,
+        "before": {
+          "wt": "3",
+          "fp": "828798791110957684"
+        },
+        "after": {
+          "wt": "3",
+          "fp": "5826446717906804015"
+        }
+      }
+    ],
+    "ip500fresh130": [
+      {
+        "job": "AccomplishedAlchemist-augideal",
+        "gi": 950082,
+        "before": {
+          "wt": "6",
+          "fp": "4148788701009118739"
+        },
+        "after": {
+          "wt": "6",
+          "fp": "15978467216698918389"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augideal",
+        "gi": 950139,
+        "before": {
+          "wt": "4",
+          "fp": "14004461955481677886"
+        },
+        "after": {
+          "wt": "4",
+          "fp": "15061663253656655663"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augideal",
+        "gi": 950175,
+        "before": {
+          "wt": "5",
+          "fp": "815478861865898425"
+        },
+        "after": {
+          "wt": "5",
+          "fp": "7259685044335022531"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augideal",
+        "gi": 950184,
+        "before": {
+          "wt": "5",
+          "fp": "7327010165217233301"
+        },
+        "after": {
+          "wt": "5",
+          "fp": "3677195652626926311"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augideal",
+        "gi": 950206,
+        "before": {
+          "wt": "5",
+          "fp": "14498149748396844490"
+        },
+        "after": {
+          "wt": "5",
+          "fp": "17793592968668049818"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augideal",
+        "gi": 950237,
+        "before": {
+          "wt": "4",
+          "fp": "7717721730555583687"
+        },
+        "after": {
+          "wt": "4",
+          "fp": "11154025103000105547"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augideal",
+        "gi": 950257,
+        "before": {
+          "wt": "4",
+          "fp": "817533125059285537"
+        },
+        "after": {
+          "wt": "4",
+          "fp": "1687790234460449365"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augideal",
+        "gi": 950274,
+        "before": {
+          "wt": "5",
+          "fp": "16689272684122295950"
+        },
+        "after": {
+          "wt": "5",
+          "fp": "17184374786391183510"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augideal",
+        "gi": 950297,
+        "before": {
+          "wt": "4",
+          "fp": "12730166043618824860"
+        },
+        "after": {
+          "wt": "4",
+          "fp": "13427517489419345788"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augideal",
+        "gi": 950316,
+        "before": {
+          "wt": "4",
+          "fp": "7028843000775984783"
+        },
+        "after": {
+          "wt": "4",
+          "fp": "2648096216024928729"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augideal",
+        "gi": 950407,
+        "before": {
+          "wt": "4",
+          "fp": "6947734987766237247"
+        },
+        "after": {
+          "wt": "4",
+          "fp": "14984336719124897125"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augideal",
+        "gi": 950467,
+        "before": {
+          "wt": "5",
+          "fp": "8143653466394676642"
+        },
+        "after": {
+          "wt": "5",
+          "fp": "16778212946554407008"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augpc",
+        "gi": 950082,
+        "before": {
+          "wt": "6",
+          "fp": "4148788701009118739"
+        },
+        "after": {
+          "wt": "6",
+          "fp": "15978467216698918389"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augpc",
+        "gi": 950139,
+        "before": {
+          "wt": "4",
+          "fp": "14004461955481677886"
+        },
+        "after": {
+          "wt": "4",
+          "fp": "15061663253656655663"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augpc",
+        "gi": 950184,
+        "before": {
+          "wt": "5",
+          "fp": "7327010165217233301"
+        },
+        "after": {
+          "wt": "5",
+          "fp": "3677195652626926311"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augpc",
+        "gi": 950206,
+        "before": {
+          "wt": "5",
+          "fp": "14498149748396844490"
+        },
+        "after": {
+          "wt": "5",
+          "fp": "17793592968668049818"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augpc",
+        "gi": 950237,
+        "before": {
+          "wt": "4",
+          "fp": "7717721730555583687"
+        },
+        "after": {
+          "wt": "4",
+          "fp": "11154025103000105547"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augpc",
+        "gi": 950257,
+        "before": {
+          "wt": "4",
+          "fp": "817533125059285537"
+        },
+        "after": {
+          "wt": "4",
+          "fp": "1687790234460449365"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augpc",
+        "gi": 950274,
+        "before": {
+          "wt": "5",
+          "fp": "16689272684122295950"
+        },
+        "after": {
+          "wt": "5",
+          "fp": "17184374786391183510"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augpc",
+        "gi": 950297,
+        "before": {
+          "wt": "4",
+          "fp": "12730166043618824860"
+        },
+        "after": {
+          "wt": "4",
+          "fp": "13427517489419345788"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augpc",
+        "gi": 950316,
+        "before": {
+          "wt": "4",
+          "fp": "7028843000775984783"
+        },
+        "after": {
+          "wt": "4",
+          "fp": "2648096216024928729"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augpc",
+        "gi": 950407,
+        "before": {
+          "wt": "4",
+          "fp": "6947734987766237247"
+        },
+        "after": {
+          "wt": "4",
+          "fp": "14984336719124897125"
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-augpc",
+        "gi": 950467,
+        "before": {
+          "wt": "5",
+          "fp": "8143653466394676642"
+        },
+        "after": {
+          "wt": "5",
+          "fp": "16778212946554407008"
+        }
+      },
+      {
+        "job": "EldraziDisplacerFlicker-augideal",
+        "gi": 950068,
+        "before": {
+          "wt": "4",
+          "fp": "10064334386270588530"
+        },
+        "after": {
+          "wt": "4",
+          "fp": "16176814812401401677"
+        }
+      },
+      {
+        "job": "EldraziDisplacerFlicker-augideal",
+        "gi": 950129,
+        "before": {
+          "wt": "4",
+          "fp": "7025887952802793975"
+        },
+        "after": {
+          "wt": "4",
+          "fp": "707816256046918242"
+        }
+      },
+      {
+        "job": "EldraziDisplacerFlicker-augideal",
+        "gi": 950165,
+        "before": {
+          "wt": "3",
+          "fp": "828798791110957684"
+        },
+        "after": {
+          "wt": "3",
+          "fp": "5826446717906804015"
+        }
+      },
+      {
+        "job": "EldraziDisplacerFlicker-augideal",
+        "gi": 950196,
+        "before": {
+          "wt": "5",
+          "fp": "15769727941818730829"
+        },
+        "after": {
+          "wt": "4",
+          "fp": "11655688361565480026"
+        }
+      },
+      {
+        "job": "EldraziDisplacerFlicker-augideal",
+        "gi": 950336,
+        "before": {
+          "wt": "6",
+          "fp": "12901345672468859786"
+        },
+        "after": {
+          "wt": "5",
+          "fp": "9555709189605479657"
+        }
+      },
+      {
+        "job": "EldraziDisplacerFlicker-augideal",
+        "gi": 950408,
+        "before": {
+          "wt": "7",
+          "fp": "3888762923833055168"
+        },
+        "after": {
+          "wt": "7",
+          "fp": "10957754612054914389"
+        }
+      },
+      {
+        "job": "EldraziDisplacerFlicker-augpc",
+        "gi": 950025,
+        "before": {
+          "wt": "4",
+          "fp": "9353927139662629586"
+        },
+        "after": {
+          "wt": "5",
+          "fp": "6719020717568403347"
+        }
+      },
+      {
+        "job": "EldraziDisplacerFlicker-augpc",
+        "gi": 950068,
+        "before": {
+          "wt": "4",
+          "fp": "10064334386270588530"
+        },
+        "after": {
+          "wt": "4",
+          "fp": "16176814812401401677"
+        }
+      },
+      {
+        "job": "EldraziDisplacerFlicker-augpc",
+        "gi": 950129,
+        "before": {
+          "wt": "4",
+          "fp": "7025887952802793975"
+        },
+        "after": {
+          "wt": "4",
+          "fp": "707816256046918242"
+        }
+      },
+      {
+        "job": "EldraziDisplacerFlicker-augpc",
+        "gi": 950165,
+        "before": {
+          "wt": "3",
+          "fp": "828798791110957684"
+        },
+        "after": {
+          "wt": "3",
+          "fp": "5826446717906804015"
+        }
+      },
+      {
+        "job": "EldraziDisplacerFlicker-augpc",
+        "gi": 950196,
+        "before": {
+          "wt": "5",
+          "fp": "15769727941818730829"
+        },
+        "after": {
+          "wt": "4",
+          "fp": "11655688361565480026"
+        }
+      },
+      {
+        "job": "EldraziDisplacerFlicker-augpc",
+        "gi": 950336,
+        "before": {
+          "wt": "6",
+          "fp": "8344583779382533152"
+        },
+        "after": {
+          "wt": "5",
+          "fp": "9555709189605479657"
+        }
+      },
+      {
+        "job": "EldraziDisplacerFlicker-augpc",
+        "gi": 950408,
+        "before": {
+          "wt": "7",
+          "fp": "3888762923833055168"
+        },
+        "after": {
+          "wt": "7",
+          "fp": "10957754612054914389"
+        }
+      },
+      {
+        "job": "Goblins-augpc",
+        "gi": 950149,
+        "before": {
+          "wt": "3",
+          "fp": "950102600993625195"
+        },
+        "after": {
+          "wt": "3",
+          "fp": "10433797045441932679"
+        }
+      },
+      {
+        "job": "NivMizzetCombo-augideal",
+        "gi": 950340,
+        "before": {
+          "wt": "5",
+          "fp": "3472592770890744390"
+        },
+        "after": {
+          "wt": "5",
+          "fp": "11863161725229914421"
+        }
+      },
+      {
+        "job": "NivMizzetCombo-augpc",
+        "gi": 950340,
+        "before": {
+          "wt": "5",
+          "fp": "3472592770890744390"
+        },
+        "after": {
+          "wt": "5",
+          "fp": "11863161725229914421"
+        }
+      },
+      {
+        "job": "SeaCreatures-augideal",
+        "gi": 950318,
+        "before": {
+          "wt": "5",
+          "fp": "16163537555400478139"
+        },
+        "after": {
+          "wt": "5",
+          "fp": "282473372264950179"
+        }
+      },
+      {
+        "job": "SeaCreatures-augpc",
+        "gi": 950318,
+        "before": {
+          "wt": "5",
+          "fp": "16163537555400478139"
+        },
+        "after": {
+          "wt": "5",
+          "fp": "282473372264950179"
+        }
+      }
+    ]
+  },
+  "status": "Every per-deck mean meets off; individual losses remain visible. Does not close independent Mirror or full-game coverage.",
+  "adoption": false
+}

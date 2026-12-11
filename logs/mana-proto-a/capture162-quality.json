@@ -1,0 +1,37 @@
+{
+  "source": "0bb84fed8b33d6f19f3855b565e717dfd9b5259c",
+  "src_tree": "72abec7111a8634fb3560779ef030cb62734144d",
+  "snapshot": "s8/mtg-i39",
+  "sha256": "73f07785f436828a5cf7a82ea91996cdef4884924aecb9d753a5a982726f4a4e",
+  "run": "ip1000mirrorcapture162",
+  "baseline": "ip1000mirrordrop156",
+  "own_session": 70317,
+  "rc": 0,
+  "games": 2000,
+  "jobs": 2,
+  "threads": 32,
+  "sample_note": "Independent diagnosed1000seeds,955000..955999. Release MTG_PGO=0 on both arms.",
+  "rows": {
+    "MirrorwingDragon-off": {
+      "job": "MirrorwingDragon-off",
+      "played": "1000",
+      "avg": "4.0970",
+      "digest": "18a64d404b7d4eb8",
+      "ms": "263799",
+      "units": "4051174",
+      "cpu": "249918"
+    },
+    "MirrorwingDragon-augideal": {
+      "job": "MirrorwingDragon-augideal",
+      "played": "1000",
+      "avg": "4.0980",
+      "digest": "a922d3b782e495f2",
+      "ms": "379888",
+      "units": "4267880",
+      "cpu": "362449"
+    }
+  },
+  "changes": [],
+  "adoption": false,
+  "status": "All2000win turns/fingerprints matchi38; off4.097 vs ideal4.098 remains a quality failure in this independent control. Ideal work can differ; no adoption."
+}

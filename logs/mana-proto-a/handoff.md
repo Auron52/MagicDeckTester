@@ -1,5 +1,83 @@
 # Prototype A (resource-time solver) -- handoff 3, 2026-12-10
 
+## Session 26 checkpoint (2026-12-11) — complete payment across execution contexts
+
+- Goal ACTIVE. Source **0bb84fed8 PUSHED**, own64228rc0. Source tree
+  `72abec7111a8634fb3560779ef030cb62734144d`; frozen `s8/mtg-i39`, SHA256
+  `73f07785f436828a5cf7a82ea91996cdef4884924aecb9d753a5a982726f4a4e`.
+  Commits9117075f3, f47311b17, c256fad0d,0bb84fed8 repair four distinct execution
+  mismatches. Detailed before/after and rejected fixture premises are in report30.
+- Recording applies previously skipped the certificate. Mirror955118 claimedT4
+  but actually wonT5 with no budget binds. A recording sink is now allowed, and
+  complete scripts prove both SAFE recording and committed applies. Ordinary whole
+  payments that already complete are preserved; new repair=probes/complete/elapsedns
+  counters are separate from existing pc stats. Elapsed probe ns is not thread CPU.
+- Actual CastSpellFromHand ignored scripted tap-ahead before ETB/ritual casts.
+  EDF950196 banked-W-before-Cloud paid in core but stranded Emiel in real execution.
+  Live casts now serve existing ScriptedTapAhead/EngineStepScope, retaining undo.
+  Actual-executor unit red12/14 -> green. Temporary extra trace code was removed.
+- Actual executor had already played its land when it asked for the original plan's
+  certificate. Only a successful TryPlaySpecificLand return in THIS apply removes
+  that drop from the remaining A payment/order query. Duplicate-land guard stays.
+  EDF950068/950336 and Sea950318 recover. No speculative future physical id.
+- A node-capable caller supplied a capture object even for complete plans with no
+  hosted site. It scored the old payer while FD replay and real execution used A.
+  AA950139/950237/950297 lost1/2/4turns in i38. Canonical
+  `(PlanOpensBreakpoint(state, executable) & BpNodeHostSites()) == 0` permits only
+  these complete calls. Actual captured/resumed prefixes remain excluded. Do NOT
+  substitute bp_choice<0: base plans can pend. All three seeds recoverT4 in both arms.
+  AA950237 trace159 claimed verifiedT4 but FD itself failedT4 and actualT6; trace160
+  now actually winsT4. No early-Crab/provider prune follows from this mismatch.
+- Build160 own12150rc0. Resource45cases/1065assertions; full160 own74356rc0,
+  **4800cases/3853021assertions pass**. Focus160 own38075rc0:36games/36jobs/2workers;
+  prior EDF/Sea/Mirror recoveries retained. Trace160 own88256rc0:2games/1worker.
+  Checked audit160 own35202rc0:144games/18jobs, all win turns/fingerprints match155;
+  key/prefilter/unscoped checks0. Off identity161 own63411rc0:96games/sixjobs/2workers;
+  every played/mean/digest/work field matches ident_policy101.
+- Quality161 own66549rc0:13,500games/27jobs/32workers, every per-deck mean meets off.
+  AA off4.908/pc4.906/ideal4.908; EDF4.006/4.000/3.996; Sea5.702/5.700/5.700.
+  Individual slower games remain (report30.8). Whole ideal CPU+8.5%..+49.0% by deck.
+  Independent Mirror162 own70317rc0:2,000games/twojobs/32workers; all win turns/final
+  fingerprints matchi38; off4.097 vs ideal4.098 STILL FAILS independent quality.
+  Ideal work differs; off digest/work identical; CPU+45.0%. No adoption claim.
+- Intermediate evidence retained: i35/record138 failed EDF quality; i37/live151
+  means met off but individual execution losses remained; i38/drop157 failed AA
+  means4.920/4.922. Metadata files record exact sessions/binary SHAs; do not call
+  these intermediates clean. Final metadata capture160/161/162 records current proof.
+- Draw policy control139 oldi34/newi35: seed30024008 T2 both36APPLY-DROP, pass/rescue0,
+  same game/digest/work. Diagnostic140 existing MTG_PAYSAC_FRESH_HOLD=0 makes old
+  chain itself pay (A gate pays/cert asks0), sameT3/digest/fp. Historical c12 draw28->0
+  is not current held-source yield. No broad draw/GoldRush allowance or policy change.
+- **New full-game census c27-cheapfull** own73362rc0 and engine DONErc0:80/80jobs,
+  2,000games, ten historically issue-bearing inexpensive decks,100seeds/arm,32workers.
+  Both arms have identical residuals: CreatureGiving ENUM1; MidrangeBurn ENUM2/order26;
+  StompySurprise DROP3; Morph oracle-gap1. No cap/unmodeled report. Six sampled decks
+  have no observed issue; NOT a69-deck or full-gamut clean verdict. Exact inputs,
+  counters and all issue lines in logs/mana-proto-a/conv27/; report31 retains scope.
+- NEXT: trace/classify CreatureGiving30138040 T3 CropRotation/SuturePriest/CropRotation
+  (new Orchard in witness), MidrangeBurn30105035 T3 ChainLightning/Skewer/Incinerator
+  (damage-dependent bills), then NaturalOrder undeclared continuation30036087 T3.
+  Do not assume resource birth versus early gate before reading trace. Ordering
+  reports may be strategically unhelpful but need retained-alternative proof.
+  Diagnostics scope163-{crop,burn}, i39: single worker per deck for readable traces;
+  only oracleT3, ordinary game completes. Burn synchronousrc0, crop own99170rc0.
+  Checked164 Crop own85527rc0/Burn synchronousrc0: pfu0, sameT4/fp/work. All normal
+  gate asks are scalar-prefilter refusals (Crop23/23,Burn14174/14174); neither full
+  missing line appears in resource traces. NEXT inspect scalar walk/candidate query
+  before assuming birth/dynamic-cost modeling alone fixes admission. Outputs
+  s8/scope163-{crop,burn}.{out,err,json} and check164-{crop,burn}.{out,err}.
+- REFERENCES158 own54835rc0: ALL145trees safe; no subsequent reference edits.
+  Windows sourcece0 run48683010614 PASSED, watcher49027ownrc0.
+  New exact source0bb run48695023050 IN_PROGRESS; watcher93341 (`--interval60 --exit-status`)
+  live in s8/ci_capture160.log. Capture each own exit; don't idle on CI. Older e7d
+  passed own46823rc0;6580 cancelled/superseded own8198rc1. New source not yet Windows
+  validated. A documentation push may supersede pending run; inspect exact head.
+- Default switches, budgets, ledger, GT and references unchanged. No new order DFS,
+  provider prune or source approximation. Full scope still includes actual segmented
+  prefixes/tails, source/outlet lifetimes, guarded internal bills, compound loops,
+  shared resources, nonpinned choices, unmarked old-payer retries, earlier filters,
+  full convergence, independent quality and exact CPU mitigation. Leave c8 stopped.
+
 ## Session 25 checkpoint — safe certificates preserve the original fresh-mana policy
 
 - Source **ce0a17d0c** PUSHED (own59585rc0); report/data are included with this checkpoint. Goal ACTIVE.

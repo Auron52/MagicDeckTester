@@ -1,0 +1,152 @@
+{
+  "angels": {
+    "games": 100,
+    "seed": 30340000,
+    "game_index": 340000,
+    "ledger_verdict": "issues",
+    "historical_cpg_s": 0.0838594,
+    "ledger_by_class": {
+      "APPLY-DROP": 11,
+      "DOMINATED-LAND": 2321,
+      "DROP-COVERED": 15,
+      "PHANTOM": 1005
+    }
+  },
+  "1_drop_burn": {
+    "games": 100,
+    "seed": 30205000,
+    "game_index": 205000,
+    "ledger_verdict": "issues",
+    "historical_cpg_s": 0.12998759999999998,
+    "ledger_by_class": {
+      "APPLY-DROP": 22,
+      "APPLY-DROP-ORDER": 9,
+      "DROP-COVERED": 169,
+      "PHANTOM": 57326
+    }
+  },
+  "dragons": {
+    "games": 100,
+    "seed": 30296000,
+    "game_index": 296000,
+    "ledger_verdict": "issues",
+    "historical_cpg_s": 0.1851874,
+    "ledger_by_class": {
+      "APPLY-DROP": 23,
+      "CONTINUATION-DIFFERS": 5,
+      "DOMINATED-LAND": 8093,
+      "DROP-COVERED": 176,
+      "PHANTOM": 5088
+    }
+  },
+  "treasure_hunt": {
+    "games": 100,
+    "seed": 30397000,
+    "game_index": 397000,
+    "ledger_verdict": "issues",
+    "historical_cpg_s": 0.2704622,
+    "ledger_by_class": {
+      "APPLY-DROP": 6,
+      "CONTINUATION-DIFFERS": 121,
+      "DOMINATED-LAND": 16330,
+      "DOMINATED-LIFE": 265,
+      "DROP-COVERED": 30412,
+      "HIDDEN-INFO": 3,
+      "PHANTOM": 3060
+    }
+  },
+  "midrange_burn": {
+    "games": 100,
+    "seed": 30105000,
+    "game_index": 105000,
+    "ledger_verdict": "issues",
+    "historical_cpg_s": 0.4005146,
+    "ledger_by_class": {
+      "APPLY-DROP": 39,
+      "APPLY-DROP-ORDER": 142,
+      "DOMINATED-LAND": 116,
+      "DOMINATED-LIFE": 76,
+      "DROP-COVERED": 4693,
+      "ENUM-GAP": 379,
+      "HIDDEN-INFO": 47,
+      "PHANTOM": 1296
+    }
+  },
+  "stuffy_doll": {
+    "games": 100,
+    "seed": 30046000,
+    "game_index": 46000,
+    "ledger_verdict": "issues",
+    "historical_cpg_s": 0.5259104,
+    "ledger_by_class": {
+      "APPLY-DROP-ORDER": 6,
+      "CONTINUATION-DIFFERS": 85,
+      "DOMINATED-LAND": 2867,
+      "DROP-COVERED": 297,
+      "PHANTOM": 5521
+    }
+  },
+  "sea_creatures": {
+    "games": 100,
+    "seed": 30128000,
+    "game_index": 128000,
+    "ledger_verdict": "issues",
+    "historical_cpg_s": 0.7237944,
+    "ledger_by_class": {
+      "APPLY-DROP": 6,
+      "DOMINATED-LAND": 2076,
+      "ENUM-GAP": 2,
+      "PHANTOM": 1027
+    }
+  },
+  "morph": {
+    "games": 100,
+    "seed": 30015000,
+    "game_index": 15000,
+    "ledger_verdict": "issues",
+    "historical_cpg_s": 0.7619682,
+    "ledger_by_class": {
+      "APPLY-DROP": 137,
+      "CONTINUATION-DIFFERS": 46,
+      "DOMINATED-CREATURE": 513,
+      "DOMINATED-LAND": 2208,
+      "DROP-COVERED": 4,
+      "ORACLE-GAP": 56
+    }
+  },
+  "stompy_surprise": {
+    "games": 100,
+    "seed": 30036000,
+    "game_index": 36000,
+    "ledger_verdict": "issues",
+    "historical_cpg_s": 0.8940948,
+    "ledger_by_class": {
+      "APPLY-DROP": 1417,
+      "CONTINUATION-DIFFERS": 1054,
+      "DOMINATED-CREATURE": 1480,
+      "DOMINATED-LAND": 40491,
+      "DROP-COVERED": 2187,
+      "ENUM-GAP": 31,
+      "HIDDEN-INFO": 12,
+      "ORACLE-GAP": 3,
+      "PHANTOM": 9417
+    }
+  },
+  "creature_giving": {
+    "games": 100,
+    "seed": 30138000,
+    "game_index": 138000,
+    "ledger_verdict": "issues",
+    "historical_cpg_s": 0.9857318,
+    "ledger_by_class": {
+      "CONTINUATION-DIFFERS": 55,
+      "DOMINATED-CREATURE": 798,
+      "DOMINATED-LAND": 4561,
+      "DOMINATED-LIFE": 101,
+      "DROP-COVERED": 6,
+      "ENUM-GAP": 39,
+      "HIDDEN-INFO": 1,
+      "ORACLE-GAP": 22
+    }
+  }
+}

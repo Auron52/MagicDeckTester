@@ -1,0 +1,14 @@
+{
+  "source": "0bb84fed8b33d6f19f3855b565e717dfd9b5259c",
+  "src_tree": "72abec7111a8634fb3560779ef030cb62734144d",
+  "snapshot": "s8/mtg-i39",
+  "sha256": "73f07785f436828a5cf7a82ea91996cdef4884924aecb9d753a5a982726f4a4e",
+  "driver": "s8/conv.py run",
+  "scope": "Full-game oracle at existing defaults; ten historical issue decks with historical cost below1.1s/game,100seeds/deck/arm. Heavy EDF/AA and other expensive decks excluded. This is not a69deck clean verdict.",
+  "historical_estimate_core_s_per_arm": 496.15108,
+  "games": 2000,
+  "jobs": 80,
+  "threads": 32,
+  "flags": "MTG_PGO=0; oracle2, no turn-only restriction; off vs augideal. No cap or budget edits.",
+  "reason": "Refresh affordable later-turn residuals to choose next missing-model or execution case; broad T2-only results are stale."
+}

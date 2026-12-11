@@ -1,0 +1,124 @@
+{
+  "source": "9117075f39279c32efb2056215e85b8a5195bdc4",
+  "src_tree": "a6a8a57a5e6f52479e612c9736145df4b489a372",
+  "snapshot": "s8/mtg-i35",
+  "sha256": "b73253fd86a121c743fc54fd157f297a57eccd84d77ad29859c138908f3dc0bb",
+  "kind": "Recording search and committed apply both install a complete certificate, approved in both SAFE replay contexts.",
+  "builds": [
+    {
+      "run": "build_record134",
+      "own_session": 44372,
+      "rc": 0
+    },
+    {
+      "run": "build_record135",
+      "own_session": 50103,
+      "rc": 0,
+      "workers": 32
+    }
+  ],
+  "red": {
+    "run": "test_record134",
+    "rc": 1,
+    "assertions": 15,
+    "passed_assertions": 14,
+    "failed": "Committed battlefield has8 permanents; recording apply has6 despite both hands empty."
+  },
+  "focused": {
+    "run": "test_record135",
+    "rc": 0,
+    "cases": 44,
+    "assertions": 1055
+  },
+  "full": {
+    "run": "test_all135",
+    "own_session": 78619,
+    "rc": 0,
+    "cases": 4799,
+    "assertions": 3853011
+  },
+  "audit": {
+    "run": "pc8record136",
+    "own_session": 99854,
+    "rc": 0,
+    "games": 144,
+    "jobs": 18,
+    "baseline": "pc8fresh128/i34",
+    "changes": 0,
+    "kcx": 0,
+    "pfu": 0,
+    "unscoped": 0,
+    "note": "Certificate ask populations change because recording applies now participate. Counters are not paired verdicts."
+  },
+  "identity": {
+    "run": "ident_record138",
+    "own_session": 52985,
+    "rc": 0,
+    "games": 96,
+    "jobs": 6,
+    "threads": 2,
+    "reason": "Small lane alongside full-core quality check.",
+    "baseline": "ident_policy101",
+    "result": "All six played/avg/digest/units match."
+  },
+  "repro": {
+    "before_run": "mirror_ideal133",
+    "before_own_session": 59663,
+    "before_rc": 0,
+    "after_run": "mirror_record135",
+    "after_own_session": 7667,
+    "after_rc": 0,
+    "games": 12,
+    "jobs": 12,
+    "threads": 2,
+    "gi": 955118,
+    "before": "ideal T5, FD claims T4 and predicts -1 opponent life; actual T4 leaves5; no binding budget tests.",
+    "after": "ideal T4/digest9965ed8c6b6a5d94 matches off; other two slower seeds unchanged."
+  },
+  "draw_control": {
+    "before_run": "draw_record139-old/i34",
+    "before_own_session": 69513,
+    "before_rc": 0,
+    "after_run": "draw_record139-new/i35",
+    "after_own_session": 35606,
+    "after_rc": 0,
+    "seed": 30024008,
+    "gi": 24008,
+    "scope": "T2 oracle only,1game per binary,1small-lane worker each",
+    "before_after": {
+      "wt": 3,
+      "digest": "5217ac2bac44421f",
+      "units": 86,
+      "fp": "15443097959821032459",
+      "APPLY-DROP": 36,
+      "certificate_pass": 0,
+      "rescued": 0
+    },
+    "note": "Historical i4 draw recovery28->0 is not current i34 behavior after the fresh-hold repair. Both current snapshots refuse held-mint certificates. No new drop from recording repair; this is not preservation of a currently live28-report rescue. The freshmode1 positive draw unit still passes. Policy/query/oracle interpretation remains open.",
+    "policy_diagnostic": {
+      "run": "draw_record140-unheld",
+      "own_session": 21659,
+      "rc": 0,
+      "snapshot": "i35",
+      "env_override": {
+        "MTG_PAYSAC_FRESH_HOLD": 0
+      },
+      "APPLY-DROP": 0,
+      "gate_pays": 0,
+      "certificate_asks": 0,
+      "wt": 3,
+      "digest": "5217ac2bac44421f",
+      "units": 78,
+      "fp": "15443097959821032459",
+      "scope": "Counterfactual policy diagnostic only, not normal autonomous behavior or an adoption. The old chain itself admits/pays these lines when the hold is off; A is not asked to rescue them."
+    }
+  },
+  "references": {
+    "run": "references_safe134",
+    "own_session": 74077,
+    "rc": 0,
+    "trees": 145
+  },
+  "remaining": "Node capture/resume and post-combat tails; unknown segments; original-board retry for unmarked drops; policy-aware query eligibility; full coverage and independent quality; CPU.",
+  "adoption": false
+}

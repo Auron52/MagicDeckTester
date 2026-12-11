@@ -1,0 +1,525 @@
+{
+  "jobs": [
+    {
+      "name": "EldraziDisplacerFlicker-950025-off",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 1,
+      "seed": 950025,
+      "game_index": 950025,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "EldraziDisplacerFlicker-950025-augpc",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 1,
+      "seed": 950025,
+      "game_index": 950025,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "EldraziDisplacerFlicker-950025-augideal",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 1,
+      "seed": 950025,
+      "game_index": 950025,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "EldraziDisplacerFlicker-950068-off",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 1,
+      "seed": 950068,
+      "game_index": 950068,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "EldraziDisplacerFlicker-950068-augpc",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 1,
+      "seed": 950068,
+      "game_index": 950068,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "EldraziDisplacerFlicker-950068-augideal",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 1,
+      "seed": 950068,
+      "game_index": 950068,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "EldraziDisplacerFlicker-950196-off",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 1,
+      "seed": 950196,
+      "game_index": 950196,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "EldraziDisplacerFlicker-950196-augpc",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 1,
+      "seed": 950196,
+      "game_index": 950196,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "EldraziDisplacerFlicker-950196-augideal",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 1,
+      "seed": 950196,
+      "game_index": 950196,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "EldraziDisplacerFlicker-950336-off",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 1,
+      "seed": 950336,
+      "game_index": 950336,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "EldraziDisplacerFlicker-950336-augpc",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 1,
+      "seed": 950336,
+      "game_index": 950336,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "EldraziDisplacerFlicker-950336-augideal",
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "profile": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.profile.json",
+      "games": 1,
+      "seed": 950336,
+      "game_index": 950336,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "SeaCreatures-950318-off",
+      "deck": "decks/Sea Creatures/Sea Creatures.cod",
+      "profile": "decks/Sea Creatures/Sea Creatures.profile.json",
+      "games": 1,
+      "seed": 950318,
+      "game_index": 950318,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "SeaCreatures-950318-augpc",
+      "deck": "decks/Sea Creatures/Sea Creatures.cod",
+      "profile": "decks/Sea Creatures/Sea Creatures.profile.json",
+      "games": 1,
+      "seed": 950318,
+      "game_index": 950318,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "SeaCreatures-950318-augideal",
+      "deck": "decks/Sea Creatures/Sea Creatures.cod",
+      "profile": "decks/Sea Creatures/Sea Creatures.profile.json",
+      "games": 1,
+      "seed": 950318,
+      "game_index": 950318,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "Mirror131-955701-off",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "seed": 955701,
+      "game_index": 955701,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_MANA_PLAN_CERT": false
+      }
+    },
+    {
+      "name": "Mirror131-955701-augd",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "seed": 955701,
+      "game_index": 955701,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_MANA_PLAN_CERT": false
+      }
+    },
+    {
+      "name": "Mirror131-955701-augpc",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "seed": 955701,
+      "game_index": 955701,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "Mirror131-955701-augideal",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "seed": 955701,
+      "game_index": 955701,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "Mirror131-955118-off",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "seed": 955118,
+      "game_index": 955118,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_MANA_PLAN_CERT": false
+      }
+    },
+    {
+      "name": "Mirror131-955118-augd",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "seed": 955118,
+      "game_index": 955118,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_MANA_PLAN_CERT": false
+      }
+    },
+    {
+      "name": "Mirror131-955118-augpc",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "seed": 955118,
+      "game_index": 955118,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "Mirror131-955118-augideal",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "seed": 955118,
+      "game_index": 955118,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "Mirror131-955926-off",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "seed": 955926,
+      "game_index": 955926,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_MANA_PLAN_CERT": false
+      }
+    },
+    {
+      "name": "Mirror131-955926-augd",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "seed": 955926,
+      "game_index": 955926,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_IDEAL_ORDER": false,
+        "MTG_MANA_PLAN_CERT": false
+      }
+    },
+    {
+      "name": "Mirror131-955926-augpc",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "seed": 955926,
+      "game_index": 955926,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "Mirror131-955926-augideal",
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "profile": "decks/Mirrorwing Dragon/Mirrorwing Dragon.profile.json",
+      "seed": 955926,
+      "game_index": 955926,
+      "games": 1,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "AccomplishedAlchemist-950139-off",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 950139,
+      "game_index": 950139,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "AccomplishedAlchemist-950139-augpc",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 950139,
+      "game_index": 950139,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "AccomplishedAlchemist-950139-augideal",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 950139,
+      "game_index": 950139,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "AccomplishedAlchemist-950237-off",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 950237,
+      "game_index": 950237,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "AccomplishedAlchemist-950237-augpc",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 950237,
+      "game_index": 950237,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "AccomplishedAlchemist-950237-augideal",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 950237,
+      "game_index": 950237,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "AccomplishedAlchemist-950297-off",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 950297,
+      "game_index": 950297,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "AccomplishedAlchemist-950297-augpc",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 950297,
+      "game_index": 950297,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "AccomplishedAlchemist-950297-augideal",
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "profile": "decks/Accomplished Alchemist/Accomplished Alchemist.profile.json",
+      "games": 1,
+      "seed": 950297,
+      "game_index": 950297,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    }
+  ]
+}

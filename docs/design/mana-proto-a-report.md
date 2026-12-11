@@ -1,5 +1,14 @@
 # Prototype A (resource-time solver): spike report
 
+**Current checkpoint (2026-12-11):** source0bb84fed8 / i39. Four certificate
+execution mismatches repaired; full4,800tests pass. The repeated nine-deck quality
+control meets off on every mean, but independent Mirror remains+0.001turn.
+Whole ideal CPU is+8.5% to+49.0% across the nine-deck control. See§30 for exact
+results and failed intermediates,§31 for the new full-game residual sample, and
+`mana-resource-coverage.md` for remaining completion criteria. Prototype only;
+defaults, budgets, ground truth and the mana-clean ledger are unchanged.
+
+
 Status 2026-12-10 (session 5: IN-PLAY measurement, §8; session 4: per-fix table, extra-search table, R13 / R4b / R9 / R12 fixed). Branch `wip/mana-proto-a-20261210`, rebased on the harness `de86c2059` (site samples
 now compared with the engine's FINAL verdict). Code: `src/ai/manasolve/ResourceSolver.{h,cpp}`,
 `test/unit/test_manasolve_resource.cpp` (13 cases). Nothing changes play: every run below reports play identity
@@ -2144,3 +2153,347 @@ exit1), not a build failure. The running e7d run48672079859 remains separate.
 Metadata: fresh128.json, fresh129-quality.json and fresh130-quality.json. No
 adoption, shipped default, ledger or ground-truth change; the full-gamut goal stays
 active.
+
+## 30. Recording apply and committed payment must agree
+
+### 30.1 A measured lockstep failure
+
+Mirrorwing955118 is slower only in ideal mode: T5 versus T4 for off/augd/augpc.
+All arms report zero binding budget tests. Trace133 (own59663rc0, two games,
+two small-lane workers) reproduces the old digests/work. The ideal arm commits a
+verified T4 line on T1. Its FD replay predicts T4 opponent life -1; actual play
+leaves5. This is a concrete payment/execution mismatch, not evidence for a new
+provider prune or a diagnosis of budget churn.
+
+ApplyPlanDirect skipped the plan-level certificate whenever a recording sink was
+present. FSLineWin and FD both use that sink. AIEngine installed the certificate
+when executing the committed line. In the fixed Gold Rush -> second Zada line,
+the ordinary payer spends the copied Treasures and preserves the mana creatures.
+The certificate retains two Treasures and taps both mana creatures. Both payments
+resolve the spells, but the ready attackers and resulting combat damage differ.
+Certificate legality alone did not establish that search scored its payment.
+
+The reduced resource test compares the existing public apply and recording apply:
+Forest/Forest/Mountain, Ignoble Hierarch, Elvish Mystic and Zada; hand Gold Rush
+(targeting board Zada) and another Zada. Both hands empty, but the ending battlefield
+sizes differ8 versus6. Build134 own44372rc0; red test134 fails exactly that comparison
+(14/15 assertions pass). No duplicate-legend or early-Gold-Rush heuristic is added.
+
+### 30.2 Intermediate repair and focused validation
+
+The recording-sink exclusion is removed. Public ApplyPlan accepts an optional
+recording vector so SAFE validation can exercise the search's actual route. A
+certificate must pass both recording and committed SAFE applies, with every entry
+consumed and no dropped action, before either route installs it. The existing strict
+replay remains. This adds one complete engine validation, not an order or payment
+choice search. Node-capture/resume and post-combat-tail guards remain explicit
+boundaries; this change does not claim those segmented applies solved.
+
+Build135 own50103rc0 succeeds (432 objects after the public header change).
+Selected resource tests pass44cases/1055assertions. Full135 own78619rc0 passes
+4799cases/3853011assertions. Frozen i35 SHA256
+`b73253fd86a121c743fc54fd157f297a57eccd84d77ad29859c138908f3dc0bb`, source9117075f3.
+Focus135 own7667rc0 completes12games/fourarms across the three slower seeds.
+955118 now winsT4 with off digest9965ed8c6b6a5d94. The other two slower seeds remain
+unchanged. Checked nine-deck audit136 own99854rc0 completes144games/18jobs with
+all win turns/fingerprints unchanged and key/prefilter/unscoped checks zero.
+Certificate asks/passes/failures use different populations now that recording
+applies participate; raw totals are not paired verdict comparisons.
+
+All-off identity138 own52985rc0:96games/sixjobs, two small-lane workers alongside
+the full-core quality job. Every average/digest/work total matches ident_policy101.
+References134 own74077rc0: all145trees safe. Every lever remains default off;
+no adoption, ledger, ground-truth or shipped search-budget change.
+
+### 30.3 Diagnosed independent sample and draw control
+
+ip1000mirrorrecord137 own25635rc0 completes2000games/twojobs at32workers.
+Off stays4.097 with identical outcomes/fingerprints/digest/work; ideal improves
+4.099 ->4.098 versus i34. Only955118 improvesT5 ->4;955586 changes its fingerprint
+with the same win turn. Relative to off,955701 and955926 remain slower,955610 is
+faster. This is a rerun of the previously independent sample after diagnosis, not
+fresh validation. Whole ideal CPU+43.9% (359373/249748ms), including all prototype
+work and runtime noise. The quality bar remains unmet by0.001 on this deck.
+
+The earlier draw witness30024008/gi24008 is checked on both CURRENT snapshots,
+i34 andi35, T2 oracle only: draw_record139-old own69513rc0 and-new own35606rc0.
+Each winsT3 with digest5217ac2bac44421f/work86/finalfp15443097959821032459.
+Each reports36APPLY-DROP and zero passing/rescued plan certificates; neither has a
+capped/unmodeled report. The historical i4 draw recovery28 ->0 is **not current i34
+behavior after the fresh-hold repair**. Both current snapshots reject held-mint
+certificates. No additional drop is caused here by the recording repair, but this
+control cannot be described as preserving a currently live28-report rescue.
+The positive draw unit still proves the explicit freshmode1 payment. Legal-query,
+autonomous-policy and oracle interpretation remain open boundaries; no waiver is
+added for this seed.
+
+Counterfactual diagnostic140 own21659rc0 sets only the existing fresh-hold flag to0
+on i35. APPLY-DROP36 ->0; the old chain now pays every relevant line, with zero
+A gate admissions or certificate asks. It keeps the sameT3 win/digest/final state
+(work78 versus86). This isolates a policy/admission context, not a missing mana
+effect or proof that certificates rescued those36 lines. Normal holding policy is
+unchanged. The dork-only witnesses and the colour-fixing cantrip witnesses need
+separate retained-alternative or existing-release-branch evidence; no broad Gold
+Rush waiver follows from this diagnostic.
+
+The repeated nine-deck500game control138 own38932rc0 completes13,500games/27jobs.
+This intermediate changes13outcomes/fingerprints versus i34, including nine slower
+arm-games: EDFaugpc950025/950068/950196/950336, EDFideal950068/950196/950336, and
+Sea950318 in both certificate arms, each one turn later. EDF certificate mean rises
+4.002 ->4.010 versus off4.006; ideal4.000 ->4.006. Sea certificate/ideal5.700 ->5.702,
+equal to off. Other deck means are unchanged; four other fingerprints change at
+identical win turns. All4,500 off results/fingerprints and nine off average/digest/work
+totals match. This intermediate fails per-deck quality; metadata138 preserves it.
+No adoption claim follows from the focused Mirrorwing recovery.
+
+### 30.4 Preserve complete ordinary payments; repair actual drops
+
+The next implementation keeps the consistency repair but first checks the ordinary
+whole apply on an isolated copy. A complete ordinary payment is retained in both
+search and execution. An incomplete apply may use A's complete certificate from
+its original board, with both SAFE context checks. The witness generator remains
+independently callable. This changes execution selection without adding a provider
+prune, resource approximation, cast-order search or flag.
+
+The ordinary check's depth scope suppresses recursive certificates. Existing
+CheckScript isolates observations. New repair=probes/complete/ns accounting keeps
+this validation frequency/cost separate from the existing certificate counters.
+A retained-payment unit and a real old-payer-drop Cloud/Douser unit cover both
+paths. Build141 and validation are pending; this policy is not yet quality-cleared.
+
+### 30.5 Serve certified tap-ahead in the actual executor
+
+The repair-only policy by itself does not recover the intermediate's EDF/Sea
+losses: focus143 completes27games and preserves those slower results. EDF950196
+is another actual execution mismatch. Its new search commits a verifiedT4 line,
+but actual execution winsT6; off winsT5. T3's selected Cloud + Emiel plan is paid
+in simulation, while the real game leaves Emiel in hand.
+
+The board is Yavimaya Coast and Mariposa Military Base enchanted by Fertile Ground.
+The certificate banks white before Cloud, pays{1}{U}, untaps the lands and pays
+Emiel's{2}{W}{W}. Diagnostic145 confirms the executor installs the four-entry
+certificate. Existing real-payment trace146 then shows its first bill meets
+next0/4 entry=tap-ahead and abandons the script. Search/preflight reaches that same
+bill at next1/4. CastSpellFromHand ran heuristic tap-ahead without serving the
+certificate event; ApplyPlanDirect already served it. Temporary diagnostic
+additions using the existing trace flag are removed after capturing this proof.
+
+The actual AIEngine test commits that fixed plan through MtgTestSeam and resolves
+the real stack with EffectHandler. Its recording apply resolves both creatures;
+the executor leaves Emiel in hand. Red147 fails two live-state assertions,12/14
+pass. This replaces the unsuccessful fixture drafts: Cloud/Douser's direct-only
+certificate is currently unpayable, an initial dual-land draft used an absent card,
+and the corrected dual-land draft is already payable by the ordinary engine.
+Those failed fixture premises are not new engine bugs or source regressions.
+
+AIEngine's ritual and ETB-untap branches now serve the same TakeEngineStep /
+ScriptedTapAhead / EngineStepScope protocol as ApplyPlanDirect, retaining the
+existing TapAheadUndo rollback. No resource formula, new flag, provider heuristic
+or search branch is added. Build148 own40745rc0 succeeds. Resource tests pass
+45cases/1065assertions, including the live executor. Full148 own89124rc0 passes
+4800cases/3853021assertions. Frozen i37 SHA256
+`046243f88572c94cabe80ebfc0bccaf45eaa843feffe81f05e9559a83f639d7e`.
+
+Focus148 own97538rc0 completes27games. EDF950196 now winsT4 in both certificate
+arms, versus i34T5 and intermediateT6. Mirror955118 staysT4. The other focused
+slower games remain open, including EDF950025/950068/950336 and Sea950318.
+Checked audit149 own58564rc0 completes144games/18jobs, with every win turn/final
+fingerprint unchanged versus128 and key/prefilter/unscoped checks zero.
+The new ordinary-payment probes record augpc3498/2540 and ideal3477/2735
+probed/complete in that audit. repair ns uses the steady clock, not a separately
+isolated thread-CPU measurement; whole-prototype CPU is reported by the game timer.
+
+Final Mirror150 own27398rc0 completes2000games/twojobs: off4.097, ideal4.098.
+Only955118's win turn/final fingerprint changes versus i34, T5 ->4. The other
+999 ideal results/fingerprints match. Off averages/digests/work match. The full
+repeated nine-deck control151 and final all-off identity are running.
+
+### 30.6 A successful land-first drop is already part of the executor board
+
+The intermediate full control151 completes13,500games/27jobs (own5540rc0).
+Every per-deck mean meets off, but the remaining individual losses are still
+visible: EDFaugpc4.006 versus off4.006 and ideal4.002; Sea both5.702. Against i34,
+EDF950196 improvesT5 ->4, while950025(augpc),950068/950336(both) and Sea950318(both)
+remain slower. This is a checkpoint, not closure of execution mismatches.
+
+Trace152 own95830rc0, three games/one small-lane worker, shows950068 also commits
+a verifiedT4 line but actually winsT5. Its T3 plan plays Conservatory, Cloud and
+Emiel. The executor has already played Conservatory before asking for payment.
+The certificate checker correctly rejects a second land drop; the executor was
+asking it with the original pre-drop plan instead of the remaining apply. The
+same guard that prevented Elves' virtual extra land therefore refused a legitimate
+already-landed execution query. No actual SAFE payment is served on that T3.
+
+The executor now records TryPlaySpecificLand's successful return for this call.
+Only for that applied drop, an A-marked plan and certificate mode, it uses a local
+payment view with the drop removed. Ideal-order realization uses the same remaining
+view, copying its three existing order fields back when needed. Deferred/failed
+drops retain the original contract. The duplicate-land guard is retained; no
+counter-based guess, extra land projection or new future physical id is introduced.
+
+A draft expansion of the earlier live unit was rejected: adding a tapped
+Conservatory made the ordinary core payer complete that fixture, so its requirement
+that the repair helper return a certificate was false (test15322/23 pass). It is
+not a red proof of this defect and is not retained. The actual full-game witness152
+is the before/after test for this query boundary; the live bank-before-untap unit
+continues to test the other independently reproduced defect.
+
+Build154 own27427rc0; selected45cases/1065assertions and full154 own72324rc0
+4800cases/3853021assertions pass. Frozen i38 SHA256
+`5544f5e3c877ef4c5cc411a510e67d11f604e990d4d04da828ded9a9ae86e679`,
+sourcec256fad0d. Focus154 own48353rc0 completes27games. EDF950068 returnsT4;
+950336 improves toT5 versus oldT6/intermediateT7, both certificate arms. Sea950318
+returnsT5/off digest. EDF950196 keeps the recoveredT4. Only the non-ideal diagnostic
+arm's EDF950025 remains slower among these EDF/Sea focus games. Mirror955118 stays
+T4; its two other independent slower games remain.
+
+Checked audit155 own23965rc0 completes144games/18jobs with identical win turns/final
+fingerprints versus149 and key/prefilter/unscoped zero. All-off identity157 own94586rc0
+checks96games/sixjobs: every average/digest/work total matches ident_policy101.
+Final Mirror156 own98811rc0 completes2000games/twojobs: every win turn/fingerprint,
+job digest and work total matches150, off4.097 and ideal4.098. New full quality157
+completed with an AA regression described below. No default, budget, ledger, ground-truth or adoption change.
+
+
+### 30.7 Complete plans in node-capable callers need the same payment
+
+Quality157 completes13,500games/27jobs (own58564rc0). The land-query correction
+recovers the EDF/Sea games, but AA950139/950237/950297 lose1/2/4turns in both
+certificate arms. AA means become off4.908, augpc4.920, ideal4.922. This intermediate
+is not quality-cleared. Its results are retained in `drop157-intermediate.json`.
+
+Trace159 (own35008rc0, two games/one small-lane worker) reproduces950237.
+Search commits a VERIFIED T4 line, yet its own FD replay fails to win onT4 and
+actual execution winsT6 versus offT4. The main-phase search caller passes a
+breakpoint-capture object even for plans that cannot open a hosted breakpoint.
+That pointer excluded certificates unconditionally. Its ordinary payer silently
+held Crab Umbra, whereas the recording replay and actual executor paid it onT2.
+The search therefore selected a plan using the state of a different payment.
+This is not evidence for an early-Crab prune or another cost approximation.
+
+The guard now uses the existing canonical hosted-site predicate:
+`(PlanOpensBreakpoint(state, executable) & BpNodeHostSites()) == 0`.
+A complete plan in that caller uses the same repair helper as other complete
+applies. Plans that really can capture a pending prefix and resumed segments remain
+outside this path. A negative bp_choice alone would be insufficient: base plans
+can pend at a hosted site. No new flag, priority, order branch or heuristic is added.
+
+Build160 own12150rc0; resource45cases/1065assertions pass. Frozen i39 SHA256
+`73f07785f436828a5cf7a82ea91996cdef4884924aecb9d753a5a982726f4a4e`,
+source0bb84fed8 / src tree72abec7111a8634fb3560779ef030cb62734144d.
+Focus160 own38075rc0 completes36games/36jobs with two small-lane workers.
+All three AA seeds returnT4 in both certificate arms. The EDF/Sea recoveries and
+Mirror955118 remain. Trace160 own88256rc0 repeats the original trace: search's
+T4 line now also winsT4 in actual play, using a different valid continuation.
+Checked audit160 own35202rc0 completes144games/18jobs: every win turn/fingerprint
+matches155 and key/prefilter/unscoped checks remain zero. Full160 own74356rc0
+passes4800cases/3853021assertions. Off identity161 own63411rc0 checks96games/sixjobs:
+all played/average/digest/work fields match101.
+
+These four corrections rework the new certificate execution integration across
+its callers; they do not introduce four new mana mechanics. The recording-only
+repair first exposed EDF/Sea losses; the actual tap-ahead repair recovered one;
+the applied-land repair recovered the others but exposed the complete node-caller
+mismatch. Intermediate regressions are retained rather than counted as clean
+mechanic recoveries. The original engine's Aura/untap cases remain requirements.
+
+
+### 30.8 Final repeated quality control for the four execution corrections
+
+Quality161 own66549rc0 completes13,500games/27jobs on i39,32workers, Release on
+both sides. Every per-deck mean meets off. Compared with i38, six AA arm-games
+recover the three slower seeds; ten win-turn/fingerprint pairs change in total.
+Compared with i34 before the recording correction,41pairs change, five win turns.
+No default or search-budget change is involved.
+
+| deck | off mean | certificate mean | ideal mean | whole CPU vs off, certificate / ideal |
+|---|---:|---:|---:|---:|
+| Accomplished Alchemist |4.908|4.906|4.908|+40.0% /+44.9%|
+| Eldrazi Displacer Flicker |4.006|4.000|3.996|+34.9% /+46.3%|
+| Elves |4.176|4.170|4.160|+37.3% /+30.1%|
+| Fungus |4.554|4.554|4.554|+9.3% /+8.5%|
+| Goblins |3.740|3.740|3.740|+8.1% /+13.0%|
+| Jumbo Cactuar |4.054|4.054|4.054|+23.8% /+27.7%|
+| Mirrorwing Dragon |4.174|4.174|4.174|+35.7% /+34.5%|
+| NivMizzetCombo |4.438|4.434|4.434|+36.5% /+40.6%|
+| Sea Creatures |5.702|5.700|5.700|+47.2% /+49.0%|
+
+CPU is summed game thread CPU, including changed search work, rather than isolated
+solver cost. The helper's repair timer is steady elapsed time and is not substituted
+for this measure. Overhead remains substantial and needs exact mitigation after
+useful recoveries are established; it is not hidden by increasing a search budget.
+
+Individual slower games versus off remain: AA950213 in both arms, AA950251 in the
+ideal arm, EDF950025 in the non-ideal arm, Niv950094/950350 in both arms. Niv950094
+has no budget binds; the others do. The independent1,000-seed Mirror sample is a
+separate quality obligation. Neither this even-or-better control nor the passing
+144-game audit establishes full-game mana completeness or adoption readiness.
+
+
+Independent Mirror162 own70317rc0 completes2,000games/twojobs: every win turn and
+final fingerprint matchesi38. Off average/digest/work remains identical; ideal
+work changes while its digest stays identical. Off4.097 versus ideal4.098 remains
+an independent quality deficit. Whole ideal CPU is+45.0% in this repeat. The
+nine-deck control's passing means do not cancel this failure.
+
+## 31. Refresh affordable full-game residuals before extending the model
+
+The old T2-only census cannot establish later-turn completeness, and its draw
+recovery counts predate the fresh-source policy correction. Current frozeni39
+therefore runs a separate full-game oracle sample using the existing `s8/conv.py`
+driver. Ten historically issue-bearing decks with ledger cost below1.1s/game get
+100seeds each in off and ideal arms. Manifest inputs retain their ledger
+seed/game-index pairings, with25-game chunks. Historical cost estimate is496core
+seconds per arm; it is a sizing estimate, not a current runtime promise. Heavy
+AA/EDF and other expensive oracle decks remain excluded. No cap, budget, ledger
+or ground-truth change is made.
+
+`c27-cheapfull` own73362rc0, engine DONErc0, completes80/80jobs and2,000games at
+32workers/40GB under the heavy lock. Every job's count matches its manifest.
+`logs/mana-proto-a/conv27/` retains exact inputs, scope, per-deck counters, job
+results and every issue line. Both arms report the same residual counts:
+
+| deck | admission gap | payer drop | order report | oracle gap |
+|---|---:|---:|---:|---:|
+| Creature Giving |1|0|0|0|
+| Midrange Burn |2|0|26|0|
+| Stompy Surprise |0|3|0|0|
+| Morph |0|0|0|1|
+
+No CAPPED/CAPPED-DECISION or UNMODELED report occurs in this sample. No issue is
+observed on Angels,1DropBurn,Dragons,TreasureHunt,StuffyDoll or SeaCreatures in
+these100seeds per arm. This is not a clean-deck/69-deck verdict, nor proof that A
+models every mechanic in these decks. A did not recover these residuals.
+
+Next exact witnesses, before choosing an implementation:
+
+- CreatureGiving seed30138040 / game-index138040, T3: CropRotation + SuturePriest +
+  CropRotation. The engine witness includes a new ForbiddenOrchard. Trace the
+  queried board, actual action order, gate reachability and source lifetime;
+  do not assume the missing boundary is source birth before tracing it.
+- MidrangeBurn seed30105035 / game-index105035, T3: landMountain + ChainLightning +
+  SkewerTheCritics + ChandrasIncinerator. Its witness spends three red payments.
+  Dynamic spectacle/damage reduction is a concrete cost-event lead; reuse the
+  canonical cost readers rather than another burn-specific payability formula.
+- StompySurprise seed30036087 / game-index36087, T3: NaturalOrder's undeclared
+  continuation loses CallOfTheWild. Oracle requires earlier source taps and a
+  different sacrifice body. A complete declared line does not describe this
+  prefix/continuation boundary; keep it separate from unmarked simple-plan retry.
+
+The26order reports cluster on MidrangeBurn30105017 T5, including loyalty and
+Lavamancer actions. Keep the actual witness before deciding whether an order is
+useful or an intentional strategic exclusion. Morph's oracle gap is a harness
+coverage obligation. None is waived by a broad card-name or provider exception.
+
+
+Initial scope163 traces reproduce both admission witnesses, two games per deck,
+one small-lane worker per deck for readable output. Crop own99170rc0 and Burn
+synchronousrc0 both finish; off/ideal actual games still matchT4 and final states.
+All augmentation gate asks in these two games are scalar-prefilter refusals:
+Crop23/23, Burn14174/14174. Existing prefilter-check diagnostics164 (Crop own85527rc0,
+Burn synchronousrc0) run the full route behind those refusals and reportpfu0,
+unchanged turns/fingerprints/work. Neither complete missing line appears in the
+resource trace; this is an early-admission lead, not proof that adding a birth or
+a cost event alone will recover it. Next inspect the scalar walk and exact candidate
+query before choosing the model change. Existing duplicate-card/partial-apply
+trace passes are not treated as complete engine witnesses.

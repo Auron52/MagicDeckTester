@@ -1,0 +1,36 @@
+{
+  "source": "c256fad0d7ca1f085ed5d5d6e18c97609f8ad687",
+  "src_tree": "7ae43afc4ff81c8d3fad5446a195e36a5cb657b1",
+  "snapshot": "s8/mtg-i38",
+  "sha256": "5544f5e3c877ef4c5cc411a510e67d11f604e990d4d04da828ded9a9ae86e679",
+  "threads": 32,
+  "adoption": false,
+  "run": "ip1000mirrordrop156",
+  "baseline": "ip1000mirrorlive150",
+  "own_session": 98811,
+  "rc": 0,
+  "games": 2000,
+  "jobs": 2,
+  "rows": {
+    "MirrorwingDragon-off": {
+      "job": "MirrorwingDragon-off",
+      "played": "1000",
+      "avg": "4.0970",
+      "digest": "18a64d404b7d4eb8",
+      "ms": "246135",
+      "units": "4051174",
+      "cpu": "227860"
+    },
+    "MirrorwingDragon-augideal": {
+      "job": "MirrorwingDragon-augideal",
+      "played": "1000",
+      "avg": "4.0980",
+      "digest": "a922d3b782e495f2",
+      "ms": "356287",
+      "units": "4267942",
+      "cpu": "323142"
+    }
+  },
+  "changes": [],
+  "status": "All win turns/fingerprints, job digests and work totals identical to i37; independent mean off4.097 vs ideal4.098 still fails quality."
+}

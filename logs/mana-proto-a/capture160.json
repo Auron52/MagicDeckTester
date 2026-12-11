@@ -1,0 +1,71 @@
+{
+  "source": "0bb84fed8b33d6f19f3855b565e717dfd9b5259c",
+  "src_tree": "72abec7111a8634fb3560779ef030cb62734144d",
+  "snapshot": "s8/mtg-i39",
+  "sha256": "73f07785f436828a5cf7a82ea91996cdef4884924aecb9d753a5a982726f4a4e",
+  "build": {
+    "own_session": 12150,
+    "rc": 0,
+    "run": "build_capture160"
+  },
+  "focused": {
+    "rc": 0,
+    "cases": 45,
+    "assertions": 1065
+  },
+  "full": {
+    "own_session": 74356,
+    "rc": 0,
+    "cases": 4800,
+    "assertions": 3853021
+  },
+  "focus": {
+    "own_session": 38075,
+    "rc": 0,
+    "games": 36,
+    "jobs": 36,
+    "threads": 2,
+    "manifest": "s8/capture_focus160.json",
+    "result": "AA950139/950237/950297 both certificate arms recoverT4; prior EDF/Sea andMirror955118 recoveries retained."
+  },
+  "trace": {
+    "before": "aa_contract159/i38",
+    "before_own_session": 35008,
+    "before_rc": 0,
+    "after": "aa_contract160/i39",
+    "after_own_session": 88256,
+    "after_rc": 0,
+    "games_each": 2,
+    "threads": 1,
+    "result": "Search previously claimed verifiedT4, recording itself failed to winT4 and actual wonT6. Canonical no-host guard makes complete node-capable apply use certificate; actual nowT4."
+  },
+  "audit": {
+    "run": "pc8capture160",
+    "own_session": 35202,
+    "rc": 0,
+    "games": 144,
+    "jobs": 18,
+    "threads": 32,
+    "baseline": "pc8drop155",
+    "wt_fp_changes": 0,
+    "kcx": 0,
+    "pfu": 0,
+    "unscoped": 0
+  },
+  "identity": {
+    "own_session": 63411,
+    "rc": 0,
+    "games": 96,
+    "jobs": 6,
+    "threads": 2,
+    "baseline": "ident_policy101",
+    "result": "All played/avg/digest/work identical."
+  },
+  "references": {
+    "run": "references_safe158",
+    "own_session": 54835,
+    "rc": 0,
+    "trees": 145
+  },
+  "adoption": false
+}

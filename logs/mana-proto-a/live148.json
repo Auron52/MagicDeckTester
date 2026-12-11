@@ -1,0 +1,107 @@
+{
+  "source": "f47311b173c83b92b68c5952bf7c719879410714",
+  "src_tree": "e2df6a7c69fe0000c17797050dd0cbad936e1d5c",
+  "snapshot": "s8/mtg-i37",
+  "sha256": "046243f88572c94cabe80ebfc0bccaf45eaa843feffe81f05e9559a83f639d7e",
+  "kind": "Consistent whole-plan repair: preserve complete ordinary payment, otherwise certify both core contexts; live executor serves certified tap-ahead before ETB/ritual casts.",
+  "builds": [
+    {
+      "run": "build_repair141",
+      "own_session": 80073,
+      "rc": 0
+    },
+    {
+      "run": "build_live147",
+      "own_session": 7159,
+      "rc": 0,
+      "kind": "test-only, actual executor red fixture"
+    },
+    {
+      "run": "build_live148",
+      "own_session": 40745,
+      "rc": 0,
+      "kind": "final production and tests"
+    }
+  ],
+  "red": {
+    "run": "test_live147",
+    "rc": 1,
+    "passed_assertions": 12,
+    "assertions": 14,
+    "failed": "Recording apply pays Cloud and Emiel; actual AIEngine leaves Emiel in hand."
+  },
+  "focused": {
+    "run": "test_live148",
+    "rc": 0,
+    "cases": 45,
+    "assertions": 1065
+  },
+  "full": {
+    "run": "test_all148",
+    "own_session": 89124,
+    "rc": 0,
+    "cases": 4800,
+    "assertions": 3853021
+  },
+  "repro": {
+    "run": "live_focus148",
+    "own_session": 97538,
+    "rc": 0,
+    "games": 27,
+    "jobs": 27,
+    "threads": 2,
+    "scope": "3Mirror seeds,4EDF seeds,Sea950318",
+    "recovered": "EDF950196 both certificate arms T6->4 versus intermediate, oldi34/offT5. Mirror955118 staysT4. Other7focused slower arm-games remain.",
+    "before_trace": "edf_lockstep144-new, edf_exec145, edf_pay146",
+    "trace_result": "Actual first cost1U encounters next0 entrytap-ahead and abandons; core preflight reaches next1. Actual executor now consumes the existing scripted tap-ahead before paying."
+  },
+  "audit": {
+    "run": "pc8live149",
+    "own_session": 58564,
+    "rc": 0,
+    "games": 144,
+    "jobs": 18,
+    "baseline": "pc8fresh128/i34",
+    "win_turn_or_fp_changes": 0,
+    "kcx": 0,
+    "pfu": 0,
+    "unscoped": 0,
+    "repair_probes_complete_elapsed_ns": {
+      "augpc": [
+        3498,
+        2540,
+        540293676
+      ],
+      "augideal": [
+        3477,
+        2735,
+        563665732
+      ]
+    },
+    "clock_note": "Per-probe ns is steady elapsed time; game_ns/whole-arm CPU uses thread CPU."
+  },
+  "identity": {
+    "run": "ident_live151",
+    "own_session": 33097,
+    "rc": 0,
+    "games": 96,
+    "jobs": 6,
+    "threads": 2,
+    "reason": "Small lane alongside full-core quality check.",
+    "baseline": "ident_policy101",
+    "result": "Every avg/digest/work total identical."
+  },
+  "references": {
+    "run": "references_safe134",
+    "own_session": 74077,
+    "rc": 0,
+    "trees": 145
+  },
+  "rejected_fixture_drafts": [
+    "Cloud/Douser has ordinary drop but current direct-only plan-certificate model refuses; fixed/full-choice witness is not the same route.",
+    "Taiga absent from current card data; corrected Rootbound/Botanical ordinary payment already succeeds."
+  ],
+  "diagnostic_cleanup": "Temporary additional exec trace outputs removed before final build; existing MTG_REAL_PAY_TRACE/MTG_EXEC_TAP_TRACE left intact.",
+  "remaining": "Other individual EDF/Sea losses, Mirror independent quality deficit, policy-context drops, node capture/resume, post-combat tails, source/bill coverage, convergence and CPU.",
+  "adoption": false
+}

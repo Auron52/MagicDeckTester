@@ -1,0 +1,63 @@
+{
+  "source": "9117075f39279c32efb2056215e85b8a5195bdc4",
+  "src_tree": "a6a8a57a5e6f52479e612c9736145df4b489a372",
+  "snapshot": "s8/mtg-i35",
+  "sha256": "b73253fd86a121c743fc54fd157f297a57eccd84d77ad29859c138908f3dc0bb",
+  "run": "ip1000mirrorrecord137",
+  "own_session": 25635,
+  "rc": 0,
+  "games": 2000,
+  "jobs": 2,
+  "threads": 32,
+  "baseline": "ip1000mirrorfresh129/i34",
+  "sample_note": "Rerun of diagnosed independent sample955000..955999, not a new independent validation. Release MTG_PGO=0 both arms.",
+  "rows": {
+    "MirrorwingDragon-off": {
+      "job": "MirrorwingDragon-off",
+      "played": "1000",
+      "avg": "4.0970",
+      "digest": "18a64d404b7d4eb8",
+      "ms": "271697",
+      "units": "4051174",
+      "cpu": "249748"
+    },
+    "MirrorwingDragon-augideal": {
+      "job": "MirrorwingDragon-augideal",
+      "played": "1000",
+      "avg": "4.0980",
+      "digest": "98272a0306323b58",
+      "ms": "389593",
+      "units": "4265607",
+      "cpu": "359373"
+    }
+  },
+  "changes": [
+    {
+      "job": "MirrorwingDragon-augideal",
+      "gi": 955118,
+      "before": {
+        "wt": "5",
+        "fp": "13648599127337635615"
+      },
+      "after": {
+        "wt": "4",
+        "fp": "4336117569408667132"
+      }
+    },
+    {
+      "job": "MirrorwingDragon-augideal",
+      "gi": 955586,
+      "before": {
+        "wt": "4",
+        "fp": "12113095026771666286"
+      },
+      "after": {
+        "wt": "4",
+        "fp": "208832231135279567"
+      }
+    }
+  ],
+  "result": "Off identical mean4.097/digest/work. Ideal4.099->4.098. 955118T5->4;955586fp-only. Two slower955701/955926 and one faster955610 remain vs off.",
+  "whole_ideal_cpu_percent": 43.89424539936255,
+  "adoption": false
+}

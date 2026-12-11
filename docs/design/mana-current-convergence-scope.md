@@ -4,6 +4,44 @@ The coordinator stopped the old-binary `c8` tail after a further 12 hours was pr
 handoff. That run must not be resumed. Current source has since fixed Treasure supply, haste admission, and
 several certificate execution gaps. Its completeness evidence needs a fresh measurement.
 
+## Latest status (2026-12-11)
+
+The sections below preserve the scope and results of earlier checkpoints. They
+are not a current completeness verdict. Current source0bb84fed8 / frozeni39 has
+since recovered the recorded Goblins fodder line, finite repeated untaps, independent
+pinned-tap colours, the AA admission bridge and Cyclone's oracle land-provenance
+case. It also ports stronger-Aura outside funding and preserved untaps into the
+single approved ideal order; these are original-engine capabilities to preserve.
+The reviewed Cloud-before-Trace example remains an intentional strategic exclusion,
+with a retained-line proof, rather than another fallback branch.
+
+Report30 records four certificate execution mismatches and their repairs: recording
+sinks, live tap-ahead events, an already-played land in the remaining query, and
+complete plans in a node-capable caller. Focused AA/EDF/Sea/Mirror games recover;
+full units pass4800cases/3853021assertions. The latest13,500-game control meets off on every per-deck mean; independent
+Mirror remains off4.097 versus ideal4.098. A small audit or a focused recovered
+line does not establish full-game convergence.
+
+The fresh-Treasure policy repair changes interpretation of the earlier draw result:
+current seed30024008 T2 reports36 APPLY-DROP with certificate pass/rescue0. Diagnostic
+release of the existing fresh-hold policy makes the ordinary chain itself pay.
+Do not carry the historical c12 count28->0 forward as current policy-compatible
+certificate yield or waive all draw/Gold Rush reports. Separate held-source eligibility
+from missing resource events and preserve useful colour-fixing cases for review.
+
+A current full-game sample now covers100seeds on ten inexpensive historical issue
+decks, off/ideal:2,000games,80jobs, both exits0. Inputs/results are in
+`logs/mana-proto-a/conv27/` and report31. Its residuals are unchanged in both arms:
+CreatureGiving admission1;MidrangeBurn admission2/order26;StompySurprise drop3;
+Morph oracle-gap1. No cap report occurs; six sampled decks have no issue. This
+is not a69-deck clean verdict. Next trace the preserved CropRotation and
+ChainLightning/Skewer/Incinerator witnesses. Keep heavy AA/EDF oracle games separate. Remaining model
+families include source-birth/outlet identities, guarded internal bills, compound
+loops, shared resources and nonpinned retap choices. Remaining execution boundaries
+include genuine captured/resumed prefixes, post-combat tails and unmarked old-admitted
+payer drops. No ledger, ground truth or reference changes have been made. Leave the
+obsolete c8 tail stopped.
+
 ## First stage: opening mana decisions
 
 - Snapshot: `s8/mtg-i3`, source commit `d0d5166fa`, src tree `52c5e002d8d2fb10e621f2e6c12f07b29fa021d5`.

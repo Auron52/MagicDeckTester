@@ -1,0 +1,1204 @@
+{
+  "jobs": [
+    {
+      "name": "angels@off__g340000",
+      "deck": "decks/Angels/Angels.cod",
+      "profile": "decks/Angels/Angels.profile.json",
+      "games": 25,
+      "seed": 30340000,
+      "game_index": 340000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "angels@augideal__g340000",
+      "deck": "decks/Angels/Angels.cod",
+      "profile": "decks/Angels/Angels.profile.json",
+      "games": 25,
+      "seed": 30340000,
+      "game_index": 340000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "1_drop_burn@off__g205000",
+      "deck": "decks/1 Drop Burn/1 Drop Burn.cod",
+      "profile": "decks/1 Drop Burn/1 Drop Burn.profile.json",
+      "games": 25,
+      "seed": 30205000,
+      "game_index": 205000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "1_drop_burn@augideal__g205000",
+      "deck": "decks/1 Drop Burn/1 Drop Burn.cod",
+      "profile": "decks/1 Drop Burn/1 Drop Burn.profile.json",
+      "games": 25,
+      "seed": 30205000,
+      "game_index": 205000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "dragons@off__g296000",
+      "deck": "decks/Dragons/Dragons.cod",
+      "profile": "decks/Dragons/Dragons.profile.json",
+      "games": 25,
+      "seed": 30296000,
+      "game_index": 296000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "dragons@augideal__g296000",
+      "deck": "decks/Dragons/Dragons.cod",
+      "profile": "decks/Dragons/Dragons.profile.json",
+      "games": 25,
+      "seed": 30296000,
+      "game_index": 296000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "treasure_hunt@off__g397000",
+      "deck": "decks/Treasure Hunt/Treasure Hunt.txt",
+      "profile": "decks/Treasure Hunt/Treasure Hunt.profile.json",
+      "games": 25,
+      "seed": 30397000,
+      "game_index": 397000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "treasure_hunt@augideal__g397000",
+      "deck": "decks/Treasure Hunt/Treasure Hunt.txt",
+      "profile": "decks/Treasure Hunt/Treasure Hunt.profile.json",
+      "games": 25,
+      "seed": 30397000,
+      "game_index": 397000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "midrange_burn@off__g105000",
+      "deck": "decks/Midrange Burn/Midrange Burn.cod",
+      "profile": "decks/Midrange Burn/Midrange Burn.profile.json",
+      "games": 25,
+      "seed": 30105000,
+      "game_index": 105000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "midrange_burn@augideal__g105000",
+      "deck": "decks/Midrange Burn/Midrange Burn.cod",
+      "profile": "decks/Midrange Burn/Midrange Burn.profile.json",
+      "games": 25,
+      "seed": 30105000,
+      "game_index": 105000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "stuffy_doll@off__g46000",
+      "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+      "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+      "games": 25,
+      "seed": 30046000,
+      "game_index": 46000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "stuffy_doll@augideal__g46000",
+      "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+      "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+      "games": 25,
+      "seed": 30046000,
+      "game_index": 46000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "sea_creatures@off__g128000",
+      "deck": "decks/Sea Creatures/Sea Creatures.cod",
+      "profile": "decks/Sea Creatures/Sea Creatures.profile.json",
+      "games": 25,
+      "seed": 30128000,
+      "game_index": 128000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "sea_creatures@augideal__g128000",
+      "deck": "decks/Sea Creatures/Sea Creatures.cod",
+      "profile": "decks/Sea Creatures/Sea Creatures.profile.json",
+      "games": 25,
+      "seed": 30128000,
+      "game_index": 128000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "morph@off__g15000",
+      "deck": "decks/Morph/Morph.cod",
+      "profile": "decks/Morph/Morph.profile.json",
+      "games": 25,
+      "seed": 30015000,
+      "game_index": 15000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "morph@augideal__g15000",
+      "deck": "decks/Morph/Morph.cod",
+      "profile": "decks/Morph/Morph.profile.json",
+      "games": 25,
+      "seed": 30015000,
+      "game_index": 15000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "stompy_surprise@off__g36000",
+      "deck": "decks/Stompy Surprise/Stompy Surprise.cod",
+      "profile": "decks/Stompy Surprise/Stompy Surprise.profile.json",
+      "games": 25,
+      "seed": 30036000,
+      "game_index": 36000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "stompy_surprise@augideal__g36000",
+      "deck": "decks/Stompy Surprise/Stompy Surprise.cod",
+      "profile": "decks/Stompy Surprise/Stompy Surprise.profile.json",
+      "games": 25,
+      "seed": 30036000,
+      "game_index": 36000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "creature_giving@off__g138000",
+      "deck": "decks/Creature Giving/Creature Giving.cod",
+      "profile": "decks/Creature Giving/Creature Giving.profile.json",
+      "games": 25,
+      "seed": 30138000,
+      "game_index": 138000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "creature_giving@augideal__g138000",
+      "deck": "decks/Creature Giving/Creature Giving.cod",
+      "profile": "decks/Creature Giving/Creature Giving.profile.json",
+      "games": 25,
+      "seed": 30138000,
+      "game_index": 138000,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "angels@off__g340025",
+      "deck": "decks/Angels/Angels.cod",
+      "profile": "decks/Angels/Angels.profile.json",
+      "games": 25,
+      "seed": 30340025,
+      "game_index": 340025,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "angels@augideal__g340025",
+      "deck": "decks/Angels/Angels.cod",
+      "profile": "decks/Angels/Angels.profile.json",
+      "games": 25,
+      "seed": 30340025,
+      "game_index": 340025,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "1_drop_burn@off__g205025",
+      "deck": "decks/1 Drop Burn/1 Drop Burn.cod",
+      "profile": "decks/1 Drop Burn/1 Drop Burn.profile.json",
+      "games": 25,
+      "seed": 30205025,
+      "game_index": 205025,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "1_drop_burn@augideal__g205025",
+      "deck": "decks/1 Drop Burn/1 Drop Burn.cod",
+      "profile": "decks/1 Drop Burn/1 Drop Burn.profile.json",
+      "games": 25,
+      "seed": 30205025,
+      "game_index": 205025,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "dragons@off__g296025",
+      "deck": "decks/Dragons/Dragons.cod",
+      "profile": "decks/Dragons/Dragons.profile.json",
+      "games": 25,
+      "seed": 30296025,
+      "game_index": 296025,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "dragons@augideal__g296025",
+      "deck": "decks/Dragons/Dragons.cod",
+      "profile": "decks/Dragons/Dragons.profile.json",
+      "games": 25,
+      "seed": 30296025,
+      "game_index": 296025,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "treasure_hunt@off__g397025",
+      "deck": "decks/Treasure Hunt/Treasure Hunt.txt",
+      "profile": "decks/Treasure Hunt/Treasure Hunt.profile.json",
+      "games": 25,
+      "seed": 30397025,
+      "game_index": 397025,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "treasure_hunt@augideal__g397025",
+      "deck": "decks/Treasure Hunt/Treasure Hunt.txt",
+      "profile": "decks/Treasure Hunt/Treasure Hunt.profile.json",
+      "games": 25,
+      "seed": 30397025,
+      "game_index": 397025,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "midrange_burn@off__g105025",
+      "deck": "decks/Midrange Burn/Midrange Burn.cod",
+      "profile": "decks/Midrange Burn/Midrange Burn.profile.json",
+      "games": 25,
+      "seed": 30105025,
+      "game_index": 105025,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "midrange_burn@augideal__g105025",
+      "deck": "decks/Midrange Burn/Midrange Burn.cod",
+      "profile": "decks/Midrange Burn/Midrange Burn.profile.json",
+      "games": 25,
+      "seed": 30105025,
+      "game_index": 105025,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "stuffy_doll@off__g46025",
+      "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+      "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+      "games": 25,
+      "seed": 30046025,
+      "game_index": 46025,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "stuffy_doll@augideal__g46025",
+      "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+      "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+      "games": 25,
+      "seed": 30046025,
+      "game_index": 46025,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "sea_creatures@off__g128025",
+      "deck": "decks/Sea Creatures/Sea Creatures.cod",
+      "profile": "decks/Sea Creatures/Sea Creatures.profile.json",
+      "games": 25,
+      "seed": 30128025,
+      "game_index": 128025,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "sea_creatures@augideal__g128025",
+      "deck": "decks/Sea Creatures/Sea Creatures.cod",
+      "profile": "decks/Sea Creatures/Sea Creatures.profile.json",
+      "games": 25,
+      "seed": 30128025,
+      "game_index": 128025,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "morph@off__g15025",
+      "deck": "decks/Morph/Morph.cod",
+      "profile": "decks/Morph/Morph.profile.json",
+      "games": 25,
+      "seed": 30015025,
+      "game_index": 15025,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "morph@augideal__g15025",
+      "deck": "decks/Morph/Morph.cod",
+      "profile": "decks/Morph/Morph.profile.json",
+      "games": 25,
+      "seed": 30015025,
+      "game_index": 15025,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "stompy_surprise@off__g36025",
+      "deck": "decks/Stompy Surprise/Stompy Surprise.cod",
+      "profile": "decks/Stompy Surprise/Stompy Surprise.profile.json",
+      "games": 25,
+      "seed": 30036025,
+      "game_index": 36025,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "stompy_surprise@augideal__g36025",
+      "deck": "decks/Stompy Surprise/Stompy Surprise.cod",
+      "profile": "decks/Stompy Surprise/Stompy Surprise.profile.json",
+      "games": 25,
+      "seed": 30036025,
+      "game_index": 36025,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "creature_giving@off__g138025",
+      "deck": "decks/Creature Giving/Creature Giving.cod",
+      "profile": "decks/Creature Giving/Creature Giving.profile.json",
+      "games": 25,
+      "seed": 30138025,
+      "game_index": 138025,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "creature_giving@augideal__g138025",
+      "deck": "decks/Creature Giving/Creature Giving.cod",
+      "profile": "decks/Creature Giving/Creature Giving.profile.json",
+      "games": 25,
+      "seed": 30138025,
+      "game_index": 138025,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "angels@off__g340050",
+      "deck": "decks/Angels/Angels.cod",
+      "profile": "decks/Angels/Angels.profile.json",
+      "games": 25,
+      "seed": 30340050,
+      "game_index": 340050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "angels@augideal__g340050",
+      "deck": "decks/Angels/Angels.cod",
+      "profile": "decks/Angels/Angels.profile.json",
+      "games": 25,
+      "seed": 30340050,
+      "game_index": 340050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "1_drop_burn@off__g205050",
+      "deck": "decks/1 Drop Burn/1 Drop Burn.cod",
+      "profile": "decks/1 Drop Burn/1 Drop Burn.profile.json",
+      "games": 25,
+      "seed": 30205050,
+      "game_index": 205050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "1_drop_burn@augideal__g205050",
+      "deck": "decks/1 Drop Burn/1 Drop Burn.cod",
+      "profile": "decks/1 Drop Burn/1 Drop Burn.profile.json",
+      "games": 25,
+      "seed": 30205050,
+      "game_index": 205050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "dragons@off__g296050",
+      "deck": "decks/Dragons/Dragons.cod",
+      "profile": "decks/Dragons/Dragons.profile.json",
+      "games": 25,
+      "seed": 30296050,
+      "game_index": 296050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "dragons@augideal__g296050",
+      "deck": "decks/Dragons/Dragons.cod",
+      "profile": "decks/Dragons/Dragons.profile.json",
+      "games": 25,
+      "seed": 30296050,
+      "game_index": 296050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "treasure_hunt@off__g397050",
+      "deck": "decks/Treasure Hunt/Treasure Hunt.txt",
+      "profile": "decks/Treasure Hunt/Treasure Hunt.profile.json",
+      "games": 25,
+      "seed": 30397050,
+      "game_index": 397050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "treasure_hunt@augideal__g397050",
+      "deck": "decks/Treasure Hunt/Treasure Hunt.txt",
+      "profile": "decks/Treasure Hunt/Treasure Hunt.profile.json",
+      "games": 25,
+      "seed": 30397050,
+      "game_index": 397050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "midrange_burn@off__g105050",
+      "deck": "decks/Midrange Burn/Midrange Burn.cod",
+      "profile": "decks/Midrange Burn/Midrange Burn.profile.json",
+      "games": 25,
+      "seed": 30105050,
+      "game_index": 105050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "midrange_burn@augideal__g105050",
+      "deck": "decks/Midrange Burn/Midrange Burn.cod",
+      "profile": "decks/Midrange Burn/Midrange Burn.profile.json",
+      "games": 25,
+      "seed": 30105050,
+      "game_index": 105050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "stuffy_doll@off__g46050",
+      "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+      "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+      "games": 25,
+      "seed": 30046050,
+      "game_index": 46050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "stuffy_doll@augideal__g46050",
+      "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+      "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+      "games": 25,
+      "seed": 30046050,
+      "game_index": 46050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "sea_creatures@off__g128050",
+      "deck": "decks/Sea Creatures/Sea Creatures.cod",
+      "profile": "decks/Sea Creatures/Sea Creatures.profile.json",
+      "games": 25,
+      "seed": 30128050,
+      "game_index": 128050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "sea_creatures@augideal__g128050",
+      "deck": "decks/Sea Creatures/Sea Creatures.cod",
+      "profile": "decks/Sea Creatures/Sea Creatures.profile.json",
+      "games": 25,
+      "seed": 30128050,
+      "game_index": 128050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "morph@off__g15050",
+      "deck": "decks/Morph/Morph.cod",
+      "profile": "decks/Morph/Morph.profile.json",
+      "games": 25,
+      "seed": 30015050,
+      "game_index": 15050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "morph@augideal__g15050",
+      "deck": "decks/Morph/Morph.cod",
+      "profile": "decks/Morph/Morph.profile.json",
+      "games": 25,
+      "seed": 30015050,
+      "game_index": 15050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "stompy_surprise@off__g36050",
+      "deck": "decks/Stompy Surprise/Stompy Surprise.cod",
+      "profile": "decks/Stompy Surprise/Stompy Surprise.profile.json",
+      "games": 25,
+      "seed": 30036050,
+      "game_index": 36050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "stompy_surprise@augideal__g36050",
+      "deck": "decks/Stompy Surprise/Stompy Surprise.cod",
+      "profile": "decks/Stompy Surprise/Stompy Surprise.profile.json",
+      "games": 25,
+      "seed": 30036050,
+      "game_index": 36050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "creature_giving@off__g138050",
+      "deck": "decks/Creature Giving/Creature Giving.cod",
+      "profile": "decks/Creature Giving/Creature Giving.profile.json",
+      "games": 25,
+      "seed": 30138050,
+      "game_index": 138050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "creature_giving@augideal__g138050",
+      "deck": "decks/Creature Giving/Creature Giving.cod",
+      "profile": "decks/Creature Giving/Creature Giving.profile.json",
+      "games": 25,
+      "seed": 30138050,
+      "game_index": 138050,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "angels@off__g340075",
+      "deck": "decks/Angels/Angels.cod",
+      "profile": "decks/Angels/Angels.profile.json",
+      "games": 25,
+      "seed": 30340075,
+      "game_index": 340075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "angels@augideal__g340075",
+      "deck": "decks/Angels/Angels.cod",
+      "profile": "decks/Angels/Angels.profile.json",
+      "games": 25,
+      "seed": 30340075,
+      "game_index": 340075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "1_drop_burn@off__g205075",
+      "deck": "decks/1 Drop Burn/1 Drop Burn.cod",
+      "profile": "decks/1 Drop Burn/1 Drop Burn.profile.json",
+      "games": 25,
+      "seed": 30205075,
+      "game_index": 205075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "1_drop_burn@augideal__g205075",
+      "deck": "decks/1 Drop Burn/1 Drop Burn.cod",
+      "profile": "decks/1 Drop Burn/1 Drop Burn.profile.json",
+      "games": 25,
+      "seed": 30205075,
+      "game_index": 205075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "dragons@off__g296075",
+      "deck": "decks/Dragons/Dragons.cod",
+      "profile": "decks/Dragons/Dragons.profile.json",
+      "games": 25,
+      "seed": 30296075,
+      "game_index": 296075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "dragons@augideal__g296075",
+      "deck": "decks/Dragons/Dragons.cod",
+      "profile": "decks/Dragons/Dragons.profile.json",
+      "games": 25,
+      "seed": 30296075,
+      "game_index": 296075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "treasure_hunt@off__g397075",
+      "deck": "decks/Treasure Hunt/Treasure Hunt.txt",
+      "profile": "decks/Treasure Hunt/Treasure Hunt.profile.json",
+      "games": 25,
+      "seed": 30397075,
+      "game_index": 397075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "treasure_hunt@augideal__g397075",
+      "deck": "decks/Treasure Hunt/Treasure Hunt.txt",
+      "profile": "decks/Treasure Hunt/Treasure Hunt.profile.json",
+      "games": 25,
+      "seed": 30397075,
+      "game_index": 397075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "midrange_burn@off__g105075",
+      "deck": "decks/Midrange Burn/Midrange Burn.cod",
+      "profile": "decks/Midrange Burn/Midrange Burn.profile.json",
+      "games": 25,
+      "seed": 30105075,
+      "game_index": 105075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "midrange_burn@augideal__g105075",
+      "deck": "decks/Midrange Burn/Midrange Burn.cod",
+      "profile": "decks/Midrange Burn/Midrange Burn.profile.json",
+      "games": 25,
+      "seed": 30105075,
+      "game_index": 105075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "stuffy_doll@off__g46075",
+      "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+      "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+      "games": 25,
+      "seed": 30046075,
+      "game_index": 46075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "stuffy_doll@augideal__g46075",
+      "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+      "profile": "decks/Stuffy Doll/Stuffy Doll.profile.json",
+      "games": 25,
+      "seed": 30046075,
+      "game_index": 46075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "sea_creatures@off__g128075",
+      "deck": "decks/Sea Creatures/Sea Creatures.cod",
+      "profile": "decks/Sea Creatures/Sea Creatures.profile.json",
+      "games": 25,
+      "seed": 30128075,
+      "game_index": 128075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "sea_creatures@augideal__g128075",
+      "deck": "decks/Sea Creatures/Sea Creatures.cod",
+      "profile": "decks/Sea Creatures/Sea Creatures.profile.json",
+      "games": 25,
+      "seed": 30128075,
+      "game_index": 128075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "morph@off__g15075",
+      "deck": "decks/Morph/Morph.cod",
+      "profile": "decks/Morph/Morph.profile.json",
+      "games": 25,
+      "seed": 30015075,
+      "game_index": 15075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "morph@augideal__g15075",
+      "deck": "decks/Morph/Morph.cod",
+      "profile": "decks/Morph/Morph.profile.json",
+      "games": 25,
+      "seed": 30015075,
+      "game_index": 15075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "stompy_surprise@off__g36075",
+      "deck": "decks/Stompy Surprise/Stompy Surprise.cod",
+      "profile": "decks/Stompy Surprise/Stompy Surprise.profile.json",
+      "games": 25,
+      "seed": 30036075,
+      "game_index": 36075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "stompy_surprise@augideal__g36075",
+      "deck": "decks/Stompy Surprise/Stompy Surprise.cod",
+      "profile": "decks/Stompy Surprise/Stompy Surprise.profile.json",
+      "games": 25,
+      "seed": 30036075,
+      "game_index": 36075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    },
+    {
+      "name": "creature_giving@off__g138075",
+      "deck": "decks/Creature Giving/Creature Giving.cod",
+      "profile": "decks/Creature Giving/Creature Giving.profile.json",
+      "games": 25,
+      "seed": 30138075,
+      "game_index": 138075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": false,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": false,
+        "MTG_MANA_IDEAL_ORDER": false
+      }
+    },
+    {
+      "name": "creature_giving@augideal__g138075",
+      "deck": "decks/Creature Giving/Creature Giving.cod",
+      "profile": "decks/Creature Giving/Creature Giving.profile.json",
+      "games": 25,
+      "seed": 30138075,
+      "game_index": 138075,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true
+      }
+    }
+  ]
+}

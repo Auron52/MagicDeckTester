@@ -1,0 +1,807 @@
+{
+  "own_session": 73362,
+  "driver_rc": 0,
+  "engine_rc": 0,
+  "games": 2000,
+  "jobs": 80,
+  "threads": 32,
+  "sample": "100 full games/deck/arm,10 inexpensive historical issue decks. No cap/budget changes. Not a69deck completeness verdict.",
+  "by_deck_arm": {
+    "angels@off": {
+      "PHANTOM": 7,
+      "DOMINATED-LAND": 33
+    },
+    "angels@augideal": {
+      "PHANTOM": 7,
+      "DOMINATED-LAND": 33
+    },
+    "dragons@off": {
+      "PHANTOM": 63,
+      "DOMINATED-LAND": 91
+    },
+    "dragons@augideal": {
+      "PHANTOM": 63,
+      "DOMINATED-LAND": 91
+    },
+    "stompy_surprise@off": {
+      "PHANTOM": 323,
+      "DOMINATED-LAND": 913,
+      "DROP-COVERED": 136,
+      "DOMINATED-CREATURE": 80,
+      "CONTINUATION-DIFFERS": 26,
+      "HIDDEN-INFO": 2,
+      "APPLY-DROP": 3
+    },
+    "stompy_surprise@augideal": {
+      "PHANTOM": 382,
+      "DOMINATED-LAND": 914,
+      "DROP-COVERED": 136,
+      "DOMINATED-CREATURE": 80,
+      "CONTINUATION-DIFFERS": 51,
+      "HIDDEN-INFO": 2,
+      "APPLY-DROP": 3
+    },
+    "stuffy_doll@off": {
+      "DOMINATED-LAND": 89,
+      "PHANTOM": 129,
+      "CONTINUATION-DIFFERS": 2
+    },
+    "stuffy_doll@augideal": {
+      "DOMINATED-LAND": 89,
+      "PHANTOM": 129,
+      "CONTINUATION-DIFFERS": 2
+    },
+    "treasure_hunt@off": {
+      "DROP-COVERED": 714,
+      "DOMINATED-LAND": 430,
+      "PHANTOM": 171,
+      "DOMINATED-LIFE": 3
+    },
+    "treasure_hunt@augideal": {
+      "DROP-COVERED": 714,
+      "DOMINATED-LAND": 430,
+      "PHANTOM": 195,
+      "DOMINATED-LIFE": 3
+    },
+    "creature_giving@off": {
+      "DOMINATED-CREATURE": 30,
+      "DOMINATED-LAND": 120,
+      "DOMINATED-LIFE": 7,
+      "ENUM-GAP": 1
+    },
+    "creature_giving@augideal": {
+      "DOMINATED-CREATURE": 30,
+      "DOMINATED-LIFE": 7,
+      "DOMINATED-LAND": 120,
+      "ENUM-GAP": 1
+    },
+    "1_drop_burn@off": {
+      "PHANTOM": 1342
+    },
+    "1_drop_burn@augideal": {
+      "PHANTOM": 1342
+    },
+    "midrange_burn@off": {
+      "DROP-COVERED": 119,
+      "ENUM-GAP": 2,
+      "HIDDEN-INFO": 20,
+      "APPLY-DROP-ORDER": 26,
+      "PHANTOM": 40
+    },
+    "midrange_burn@augideal": {
+      "DROP-COVERED": 119,
+      "ENUM-GAP": 2,
+      "HIDDEN-INFO": 20,
+      "APPLY-DROP-ORDER": 26,
+      "PHANTOM": 40
+    },
+    "morph@off": {
+      "DOMINATED-LAND": 66,
+      "CONTINUATION-DIFFERS": 3,
+      "DOMINATED-CREATURE": 11,
+      "ORACLE-GAP": 1
+    },
+    "morph@augideal": {
+      "DOMINATED-LAND": 66,
+      "CONTINUATION-DIFFERS": 3,
+      "DOMINATED-CREATURE": 11,
+      "ORACLE-GAP": 1
+    },
+    "sea_creatures@off": {
+      "DOMINATED-LAND": 60,
+      "PHANTOM": 29
+    },
+    "sea_creatures@augideal": {
+      "DOMINATED-LAND": 60,
+      "PHANTOM": 29
+    }
+  },
+  "rows": {
+    "angels@off__g340000": {
+      "played": 25,
+      "avg": "4.7200",
+      "digest": "40b15ad29de9ef39",
+      "ms": 3227,
+      "units": 17255,
+      "cpu": 1732
+    },
+    "angels@augideal__g340000": {
+      "played": 25,
+      "avg": "4.7200",
+      "digest": "40b15ad29de9ef39",
+      "ms": 3029,
+      "units": 17255,
+      "cpu": 2179
+    },
+    "angels@off__g340025": {
+      "played": 25,
+      "avg": "4.6000",
+      "digest": "3ab46bc76074737a",
+      "ms": 2210,
+      "units": 19145,
+      "cpu": 1846
+    },
+    "angels@augideal__g340025": {
+      "played": 25,
+      "avg": "4.6000",
+      "digest": "3ab46bc76074737a",
+      "ms": 1930,
+      "units": 19145,
+      "cpu": 1781
+    },
+    "angels@augideal__g340050": {
+      "played": 25,
+      "avg": "4.4800",
+      "digest": "1793ec661865c019",
+      "ms": 1555,
+      "units": 14246,
+      "cpu": 1380
+    },
+    "angels@off__g340050": {
+      "played": 25,
+      "avg": "4.4800",
+      "digest": "1793ec661865c019",
+      "ms": 1803,
+      "units": 14248,
+      "cpu": 1236
+    },
+    "dragons@off__g296000": {
+      "played": 25,
+      "avg": "5.4800",
+      "digest": "6c16ca18e8deee30",
+      "ms": 4245,
+      "units": 41821,
+      "cpu": 3363
+    },
+    "angels@off__g340075": {
+      "played": 25,
+      "avg": "4.4800",
+      "digest": "1f7f1e12c209a7c9",
+      "ms": 2459,
+      "units": 23951,
+      "cpu": 1937
+    },
+    "dragons@augideal__g296000": {
+      "played": 25,
+      "avg": "5.4800",
+      "digest": "6c16ca18e8deee30",
+      "ms": 4113,
+      "units": 41759,
+      "cpu": 3786
+    },
+    "angels@augideal__g340075": {
+      "played": 25,
+      "avg": "4.4800",
+      "digest": "1f7f1e12c209a7c9",
+      "ms": 2568,
+      "units": 23983,
+      "cpu": 2158
+    },
+    "dragons@off__g296050": {
+      "played": 25,
+      "avg": "5.4400",
+      "digest": "cfa464b828d1c9ed",
+      "ms": 3472,
+      "units": 19904,
+      "cpu": 3251
+    },
+    "dragons@augideal__g296050": {
+      "played": 25,
+      "avg": "5.4400",
+      "digest": "cfa464b828d1c9ed",
+      "ms": 3366,
+      "units": 19872,
+      "cpu": 3203
+    },
+    "dragons@off__g296025": {
+      "played": 25,
+      "avg": "5.5200",
+      "digest": "c632e405bb65697f",
+      "ms": 4645,
+      "units": 54274,
+      "cpu": 4324
+    },
+    "dragons@off__g296075": {
+      "played": 25,
+      "avg": "5.7600",
+      "digest": "23064178d1f69a4c",
+      "ms": 3497,
+      "units": 32189,
+      "cpu": 3264
+    },
+    "dragons@augideal__g296025": {
+      "played": 25,
+      "avg": "5.5200",
+      "digest": "c632e405bb65697f",
+      "ms": 4890,
+      "units": 54254,
+      "cpu": 4673
+    },
+    "dragons@augideal__g296075": {
+      "played": 25,
+      "avg": "5.7600",
+      "digest": "23064178d1f69a4c",
+      "ms": 3613,
+      "units": 32161,
+      "cpu": 3455
+    },
+    "stompy_surprise@off__g36000": {
+      "played": 25,
+      "avg": "4.1600",
+      "digest": "2069c8e12040a9f7",
+      "ms": 27398,
+      "units": 162706,
+      "cpu": 25697
+    },
+    "stompy_surprise@augideal__g36000": {
+      "played": 25,
+      "avg": "4.1600",
+      "digest": "2069c8e12040a9f7",
+      "ms": 28584,
+      "units": 162706,
+      "cpu": 27150
+    },
+    "stompy_surprise@off__g36050": {
+      "played": 25,
+      "avg": "4.2000",
+      "digest": "ec39102701585d04",
+      "ms": 24026,
+      "units": 121898,
+      "cpu": 22845
+    },
+    "stuffy_doll@off__g46000": {
+      "played": 25,
+      "avg": "4.6800",
+      "digest": "19d411555a5a053b",
+      "ms": 24665,
+      "units": 254151,
+      "cpu": 23528
+    },
+    "stompy_surprise@augideal__g36050": {
+      "played": 25,
+      "avg": "4.2000",
+      "digest": "ec39102701585d04",
+      "ms": 26475,
+      "units": 121921,
+      "cpu": 25114
+    },
+    "stuffy_doll@off__g46025": {
+      "played": 25,
+      "avg": "4.5200",
+      "digest": "9dcd818eb4352632",
+      "ms": 21833,
+      "units": 204420,
+      "cpu": 20841
+    },
+    "stuffy_doll@augideal__g46025": {
+      "played": 25,
+      "avg": "4.5200",
+      "digest": "9dcd818eb4352632",
+      "ms": 23574,
+      "units": 204807,
+      "cpu": 22444
+    },
+    "stuffy_doll@augideal__g46000": {
+      "played": 25,
+      "avg": "4.6800",
+      "digest": "19d411555a5a053b",
+      "ms": 27119,
+      "units": 252958,
+      "cpu": 25696
+    },
+    "treasure_hunt@off__g397000": {
+      "played": 25,
+      "avg": "4.0800",
+      "digest": "1f5808a494370e44",
+      "ms": 7617,
+      "units": 134290,
+      "cpu": 7282
+    },
+    "stompy_surprise@off__g36075": {
+      "played": 25,
+      "avg": "4.0800",
+      "digest": "738036411360ebcd",
+      "ms": 34776,
+      "units": 97967,
+      "cpu": 33005
+    },
+    "treasure_hunt@augideal__g397000": {
+      "played": 25,
+      "avg": "4.0800",
+      "digest": "1f5808a494370e44",
+      "ms": 8504,
+      "units": 134304,
+      "cpu": 8099
+    },
+    "stuffy_doll@off__g46075": {
+      "played": 25,
+      "avg": "4.4400",
+      "digest": "923a8a6341a77aa0",
+      "ms": 15279,
+      "units": 239342,
+      "cpu": 14619
+    },
+    "treasure_hunt@off__g397025": {
+      "played": 25,
+      "avg": "4.2000",
+      "digest": "a7d8b09b6a4babfe",
+      "ms": 8473,
+      "units": 115680,
+      "cpu": 7971
+    },
+    "treasure_hunt@augideal__g397025": {
+      "played": 25,
+      "avg": "4.2000",
+      "digest": "83550ddb8721b120",
+      "ms": 9080,
+      "units": 115632,
+      "cpu": 8635
+    },
+    "stuffy_doll@augideal__g46075": {
+      "played": 25,
+      "avg": "4.4400",
+      "digest": "923a8a6341a77aa0",
+      "ms": 17449,
+      "units": 239448,
+      "cpu": 16624
+    },
+    "stompy_surprise@augideal__g36075": {
+      "played": 25,
+      "avg": "4.0800",
+      "digest": "738036411360ebcd",
+      "ms": 37628,
+      "units": 98185,
+      "cpu": 35752
+    },
+    "treasure_hunt@off__g397050": {
+      "played": 25,
+      "avg": "4.0800",
+      "digest": "b6d0ab69f37553d4",
+      "ms": 10179,
+      "units": 168500,
+      "cpu": 9698
+    },
+    "treasure_hunt@augideal__g397050": {
+      "played": 25,
+      "avg": "4.0800",
+      "digest": "048ec0af7b0a97c0",
+      "ms": 11916,
+      "units": 168600,
+      "cpu": 11176
+    },
+    "stuffy_doll@off__g46050": {
+      "played": 25,
+      "avg": "4.4800",
+      "digest": "ab299ce910993e40",
+      "ms": 20686,
+      "units": 235932,
+      "cpu": 19637
+    },
+    "treasure_hunt@off__g397075": {
+      "played": 25,
+      "avg": "4.1600",
+      "digest": "8491ccdaa92d9cf4",
+      "ms": 11130,
+      "units": 170591,
+      "cpu": 10426
+    },
+    "stuffy_doll@augideal__g46050": {
+      "played": 25,
+      "avg": "4.4800",
+      "digest": "ab299ce910993e40",
+      "ms": 22340,
+      "units": 235932,
+      "cpu": 21368
+    },
+    "treasure_hunt@augideal__g397075": {
+      "played": 25,
+      "avg": "4.1600",
+      "digest": "8491ccdaa92d9cf4",
+      "ms": 11786,
+      "units": 170676,
+      "cpu": 11157
+    },
+    "creature_giving@off__g138000": {
+      "played": 25,
+      "avg": "4.7600",
+      "digest": "2a4d7fd8b22c06cb",
+      "ms": 38798,
+      "units": 482739,
+      "cpu": 37064
+    },
+    "creature_giving@augideal__g138000": {
+      "played": 25,
+      "avg": "4.7600",
+      "digest": "2a4d7fd8b22c06cb",
+      "ms": 42043,
+      "units": 482745,
+      "cpu": 40124
+    },
+    "stompy_surprise@off__g36025": {
+      "played": 25,
+      "avg": "4.0000",
+      "digest": "e5203729ae2dd0f7",
+      "ms": 54891,
+      "units": 123142,
+      "cpu": 52281
+    },
+    "stompy_surprise@augideal__g36025": {
+      "played": 25,
+      "avg": "4.0000",
+      "digest": "2201df9b6a991684",
+      "ms": 65123,
+      "units": 123935,
+      "cpu": 62044
+    },
+    "1_drop_burn@off__g205000": {
+      "played": 25,
+      "avg": "3.6000",
+      "digest": "df04d79ab5f950c6",
+      "ms": 8361,
+      "units": 93664,
+      "cpu": 7128
+    },
+    "1_drop_burn@augideal__g205000": {
+      "played": 25,
+      "avg": "3.6000",
+      "digest": "df04d79ab5f950c6",
+      "ms": 7765,
+      "units": 93644,
+      "cpu": 7197
+    },
+    "1_drop_burn@off__g205025": {
+      "played": 25,
+      "avg": "3.6000",
+      "digest": "7d494e18a2b94e0a",
+      "ms": 6534,
+      "units": 69132,
+      "cpu": 5825
+    },
+    "1_drop_burn@off__g205050": {
+      "played": 25,
+      "avg": "3.4800",
+      "digest": "7b5aa9fd686d76fc",
+      "ms": 4897,
+      "units": 48223,
+      "cpu": 4604
+    },
+    "1_drop_burn@augideal__g205025": {
+      "played": 25,
+      "avg": "3.6000",
+      "digest": "7d494e18a2b94e0a",
+      "ms": 6124,
+      "units": 69076,
+      "cpu": 5771
+    },
+    "1_drop_burn@augideal__g205050": {
+      "played": 25,
+      "avg": "3.4800",
+      "digest": "7b5aa9fd686d76fc",
+      "ms": 5149,
+      "units": 48197,
+      "cpu": 4862
+    },
+    "1_drop_burn@off__g205075": {
+      "played": 25,
+      "avg": "3.6400",
+      "digest": "b7c73b9da0e602c8",
+      "ms": 6412,
+      "units": 74639,
+      "cpu": 5981
+    },
+    "1_drop_burn@augideal__g205075": {
+      "played": 25,
+      "avg": "3.6400",
+      "digest": "b7c73b9da0e602c8",
+      "ms": 6829,
+      "units": 74438,
+      "cpu": 6368
+    },
+    "creature_giving@off__g138025": {
+      "played": 25,
+      "avg": "4.4800",
+      "digest": "65678099f25ca705",
+      "ms": 54278,
+      "units": 241551,
+      "cpu": 51410
+    },
+    "midrange_burn@off__g105025": {
+      "played": 25,
+      "avg": "4.0000",
+      "digest": "8bcedeaa3736723b",
+      "ms": 15511,
+      "units": 295466,
+      "cpu": 14653
+    },
+    "midrange_burn@off__g105000": {
+      "played": 25,
+      "avg": "4.3600",
+      "digest": "f27dcaadcaa673a1",
+      "ms": 17442,
+      "units": 295062,
+      "cpu": 16371
+    },
+    "midrange_burn@augideal__g105025": {
+      "played": 25,
+      "avg": "4.0000",
+      "digest": "8bcedeaa3736723b",
+      "ms": 17444,
+      "units": 298859,
+      "cpu": 16664
+    },
+    "creature_giving@augideal__g138025": {
+      "played": 25,
+      "avg": "4.4800",
+      "digest": "65678099f25ca705",
+      "ms": 57328,
+      "units": 241317,
+      "cpu": 54459
+    },
+    "midrange_burn@augideal__g105000": {
+      "played": 25,
+      "avg": "4.3600",
+      "digest": "f27dcaadcaa673a1",
+      "ms": 18789,
+      "units": 294201,
+      "cpu": 17769
+    },
+    "midrange_burn@off__g105050": {
+      "played": 25,
+      "avg": "4.1600",
+      "digest": "94755f5c4b32f0ef",
+      "ms": 16778,
+      "units": 283124,
+      "cpu": 15943
+    },
+    "creature_giving@off__g138050": {
+      "played": 25,
+      "avg": "4.6400",
+      "digest": "804066f5dd872ded",
+      "ms": 53353,
+      "units": 450049,
+      "cpu": 50700
+    },
+    "midrange_burn@augideal__g105050": {
+      "played": 25,
+      "avg": "4.1600",
+      "digest": "94755f5c4b32f0ef",
+      "ms": 18510,
+      "units": 284551,
+      "cpu": 17647
+    },
+    "midrange_burn@off__g105075": {
+      "played": 25,
+      "avg": "4.4000",
+      "digest": "30300981140ebcf6",
+      "ms": 15768,
+      "units": 314423,
+      "cpu": 14840
+    },
+    "creature_giving@augideal__g138050": {
+      "played": 25,
+      "avg": "4.6400",
+      "digest": "804066f5dd872ded",
+      "ms": 58699,
+      "units": 450145,
+      "cpu": 55632
+    },
+    "midrange_burn@augideal__g105075": {
+      "played": 25,
+      "avg": "4.4000",
+      "digest": "e720844cdbb64c49",
+      "ms": 18975,
+      "units": 331877,
+      "cpu": 18112
+    },
+    "morph@off__g15000": {
+      "played": 25,
+      "avg": "3.8400",
+      "digest": "3a59ae1fef9de87c",
+      "ms": 19611,
+      "units": 48653,
+      "cpu": 18607
+    },
+    "morph@augideal__g15000": {
+      "played": 25,
+      "avg": "3.8400",
+      "digest": "3a59ae1fef9de87c",
+      "ms": 20261,
+      "units": 48666,
+      "cpu": 19214
+    },
+    "creature_giving@off__g138075": {
+      "played": 25,
+      "avg": "4.6400",
+      "digest": "98c9f15f1e238954",
+      "ms": 47477,
+      "units": 373108,
+      "cpu": 44805
+    },
+    "creature_giving@augideal__g138075": {
+      "played": 25,
+      "avg": "4.6400",
+      "digest": "98c9f15f1e238954",
+      "ms": 52110,
+      "units": 373108,
+      "cpu": 48509
+    },
+    "morph@off__g15075": {
+      "played": 25,
+      "avg": "3.9600",
+      "digest": "a7c3aa65b91ca637",
+      "ms": 19432,
+      "units": 56161,
+      "cpu": 18423
+    },
+    "morph@augideal__g15075": {
+      "played": 25,
+      "avg": "3.9600",
+      "digest": "a7c3aa65b91ca637",
+      "ms": 20531,
+      "units": 56161,
+      "cpu": 19521
+    },
+    "morph@off__g15025": {
+      "played": 25,
+      "avg": "3.9600",
+      "digest": "f57bee1c7c83e296",
+      "ms": 30452,
+      "units": 190458,
+      "cpu": 28843
+    },
+    "sea_creatures@off__g128000": {
+      "played": 25,
+      "avg": "5.6000",
+      "digest": "138d7c9bf1a50c25",
+      "ms": 28228,
+      "units": 250423,
+      "cpu": 26873
+    },
+    "morph@augideal__g15025": {
+      "played": 25,
+      "avg": "3.9600",
+      "digest": "f57bee1c7c83e296",
+      "ms": 32248,
+      "units": 190456,
+      "cpu": 30878
+    },
+    "sea_creatures@augideal__g128000": {
+      "played": 25,
+      "avg": "5.6000",
+      "digest": "138d7c9bf1a50c25",
+      "ms": 37745,
+      "units": 259424,
+      "cpu": 35939
+    },
+    "sea_creatures@off__g128025": {
+      "played": 25,
+      "avg": "5.5600",
+      "digest": "ef05ac66239b7774",
+      "ms": 29518,
+      "units": 274340,
+      "cpu": 27847
+    },
+    "morph@off__g15050": {
+      "played": 25,
+      "avg": "4.0400",
+      "digest": "d9a32640450d82b8",
+      "ms": 25377,
+      "units": 76834,
+      "cpu": 24044
+    },
+    "morph@augideal__g15050": {
+      "played": 25,
+      "avg": "4.0400",
+      "digest": "d9a32640450d82b8",
+      "ms": 26681,
+      "units": 76834,
+      "cpu": 25545
+    },
+    "sea_creatures@augideal__g128025": {
+      "played": 25,
+      "avg": "5.5600",
+      "digest": "ef05ac66239b7774",
+      "ms": 39314,
+      "units": 273796,
+      "cpu": 37306
+    },
+    "sea_creatures@off__g128075": {
+      "played": 25,
+      "avg": "5.6000",
+      "digest": "f866e65f9abcb659",
+      "ms": 33541,
+      "units": 322094,
+      "cpu": 32052
+    },
+    "sea_creatures@off__g128050": {
+      "played": 25,
+      "avg": "5.6800",
+      "digest": "e1683d661f50d04d",
+      "ms": 30191,
+      "units": 310226,
+      "cpu": 28490
+    },
+    "sea_creatures@augideal__g128075": {
+      "played": 25,
+      "avg": "5.6000",
+      "digest": "f866e65f9abcb659",
+      "ms": 38015,
+      "units": 329344,
+      "cpu": 36488
+    },
+    "sea_creatures@augideal__g128050": {
+      "played": 25,
+      "avg": "5.6800",
+      "digest": "e1683d661f50d04d",
+      "ms": 37886,
+      "units": 309773,
+      "cpu": 36113
+    }
+  },
+  "issues": {
+    "angels@off": {},
+    "angels@augideal": {},
+    "dragons@off": {},
+    "dragons@augideal": {},
+    "stompy_surprise@off": {
+      "APPLY-DROP": 3
+    },
+    "stompy_surprise@augideal": {
+      "APPLY-DROP": 3
+    },
+    "stuffy_doll@off": {},
+    "stuffy_doll@augideal": {},
+    "treasure_hunt@off": {},
+    "treasure_hunt@augideal": {},
+    "creature_giving@off": {
+      "ENUM-GAP": 1
+    },
+    "creature_giving@augideal": {
+      "ENUM-GAP": 1
+    },
+    "1_drop_burn@off": {},
+    "1_drop_burn@augideal": {},
+    "midrange_burn@off": {
+      "ENUM-GAP": 2,
+      "APPLY-DROP-ORDER": 26
+    },
+    "midrange_burn@augideal": {
+      "ENUM-GAP": 2,
+      "APPLY-DROP-ORDER": 26
+    },
+    "morph@off": {
+      "ORACLE-GAP": 1
+    },
+    "morph@augideal": {
+      "ORACLE-GAP": 1
+    },
+    "sea_creatures@off": {},
+    "sea_creatures@augideal": {}
+  },
+  "next_witnesses": [
+    "creature_giving30138040/T3:Crop Rotation + Suture Priest + Crop Rotation",
+    "midrange_burn30105035/T3:Chain Lightning + Skewer the Critics + Chandras Incinerator",
+    "stompy_surprise30036087/T3:Natural Order with undeclared continuation loses Call of the Wild"
+  ],
+  "adoption": false
+}

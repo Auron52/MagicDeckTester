@@ -92,6 +92,26 @@ another becomes slower. The useful focused recovery does not establish global
 quality. Gate eligibility can still expose held-source candidates before the safe
 certificate rejects them; that context remains an engineering boundary.
 
+## Payment quality needs the actual search execution
+
+Mirrorwing955118's extra Gold Rush -> second Zada line had a legal certificate,
+but search used the ordinary payer while execution used that certificate. The
+ordinary payer spent three Treasures and kept the mana creatures ready; the
+certificate retained two Treasures and tapped those attackers. Search claimed a
+T4 kill; execution left the opponent at5 and wonT5. No budget test bound.
+
+This is an execution mismatch, so no strategic exclusion or duplicate-legend
+prune is justified by it. Recording and committed applies retain a complete ordinary payment or share a
+repair certificate after both SAFE contexts prove its complete use. The reduced board test and
+full-game replay recoverT4, matching the old engine. The independent mean still
+has a +0.001 deficit; this one repair does not settle the value of every new line.
+
+Accomplished Alchemist950237 exposes the same distinction in a node-capable
+caller: the scored ordinary payment held Crab Umbra, but actual execution paid
+it early. Search claimedT4 and execution wonT6. Allowing the complete no-hosted-site
+apply to use the certificate restoresT4. This does not establish that every early
+Crab is good or bad, and provides no basis for a blanket prune.
+
 ## Reporting rule
 
 Keep payment repair, intentional exclusion, unsupported model and capped diagnostic
