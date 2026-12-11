@@ -1,0 +1,109 @@
+{
+  "status": "PASS actual current-source routine307 and10exactcontrols",
+  "source_tree": "c9341c5972c6b74a4d669363dd4b2d8360b70bdf",
+  "commit": "aac86a416404c27e155ddcf12c8fb942318cd6c9",
+  "routine_cases": 307,
+  "routine_assertions": 2712608,
+  "routine_signatures": 18235,
+  "routine_signature_mismatches": 0,
+  "controls": {
+    "status": "PASS targeted non-DotH controls: ten exact physical outcomes/digests/units; not whole-source or quality acceptance",
+    "jobs": 10,
+    "signature_comparisons": 5853227,
+    "rows": {
+      "hinata_nonconv13117339_joint0": [
+        1,
+        352942
+      ],
+      "hinata_nonconv13117339_joint1": [
+        1,
+        359689
+      ],
+      "hinata_regression_d5_s30001_gi1_noceiling0": [
+        1,
+        2407752
+      ],
+      "hinata_regression_d5_s30001_gi1_noceiling1": [
+        1,
+        8373503
+      ],
+      "hinata_heldout_d5_s13140021_gi0_noceiling0": [
+        1,
+        2620116
+      ],
+      "hinata_heldout_d5_s13140021_gi0_noceiling1": [
+        1,
+        4549195
+      ],
+      "hinata45_unlimited_joint1": [
+        1,
+        826365
+      ],
+      "hinata45_shipped_joint1": [
+        1,
+        29018
+      ],
+      "hinata26_narrow_d8": [
+        1,
+        332061
+      ],
+      "hinata26_narrow_shipped": [
+        1,
+        71482
+      ]
+    }
+  },
+  "actual_control_engine": {
+    "status": "CAPTURED from actual live ten-control engine process",
+    "utc": "2026-12-11T19:09:52.082285+00:00",
+    "pid": 2608117,
+    "ancestor_body_pid": 2607837,
+    "executable": "/workspaces/MagicDeckTester/build/wt/coin-doth-final/Release/mtg",
+    "argv": [
+      "build/Release/mtg",
+      "--batch",
+      "/workspaces/MagicDeckTester/build/scratch/codex-coin/doth-build-c9341c59-r3/manifest.json",
+      "--threads",
+      "1",
+      "--game-log-dir",
+      "/workspaces/MagicDeckTester/build/scratch/codex-coin/doth-build-c9341c59-r3/wins"
+    ],
+    "mtg_environment": {
+      "MTG_PLAN_SIG_FAST_VERIFY": "1",
+      "MTG_RFX_VERIFY": "1",
+      "MTG_FLAG_NONCONV": "1",
+      "MTG_HINATA_ORCHARD_TAP_PRUNE": "1",
+      "MTG_RSS_CAP_GB": "4",
+      "MTG_FD_ORACLE": "1",
+      "MTG_BUILD_JOBS": "1",
+      "MTG_LANE_SLOTS": "1"
+    },
+    "process_start_ticks": "46693830"
+  },
+  "files": {
+    "build/scratch/codex-coin/doth-build-c9341c59-r3/exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "build/scratch/codex-coin/doth-build-c9341c59-r3/test.log": "a18a695c52382a7b47efbd8ba0ed960e430a6c7a9af54416c3d3859c716038e3",
+    "build/scratch/codex-coin/doth-build-c9341c59-r3/controls-score.json": "8c98d002d454dd9709788769e2c3dd7de531f7211673fc560ed434307c55de32",
+    "build/scratch/codex-coin/doth-build-c9341c59-r3/score.log": "5cd530111d47c194e20dfdbe489f5f44a17483b2f7fe0b02bee4dcac3c687f65",
+    "build/scratch/codex-coin/doth-build-c9341c59-r3/provenance.json": "3504afb77a40cc1ecde6050fe803060292abc8d2df5639868140ddb0f4065a83",
+    "build/scratch/codex-coin/doth-build-c9341c59-r3/provenance-before-build.log": "5f7e8af0ac0732d6a1184452a707a9a3be4781702f8e50d12e0a365ca33fc7af",
+    "build/scratch/codex-coin/doth-build-c9341c59-r3/provenance-after.log": "5f7e8af0ac0732d6a1184452a707a9a3be4781702f8e50d12e0a365ca33fc7af",
+    "build/scratch/codex-coin/doth-build-c9341c59-r3/binaries-before.sha256": "ddf2ad99df2f7f57e1b68ea53d3a0b8ef5069a025ce420e08652048bb74736e0",
+    "build/scratch/codex-coin/doth-build-c9341c59-r3/binaries-after.log": "976b23161f4bb373745fd6f486cd460c8c6a9cf1038ea5e0ff7ee780d0d64f39",
+    "build/scratch/codex-coin/doth-build-c9341c59-r3/run.log": "915cd3e1b59f6fe6ae6a3986a55fbfbb14bd559cba041b06e1a8d8ac6a3a5f5c",
+    "build/scratch/codex-coin/doth-build-c9341c59-r3/run.err": "ed61b43690f975824b1ddd998e349f9671cab772201960afc3bace016af942a7"
+  },
+  "prior_attempts": [
+    {
+      "path": "build/scratch/codex-coin/doth-build-c9341c59",
+      "exit": 1,
+      "cause": "New fixtures called nonexistent Library.clear; no engine/tests ran"
+    },
+    {
+      "path": "build/scratch/codex-coin/doth-build-c9341c59-r2",
+      "exit": 1,
+      "cause": "Engine built;305/307routinepassed; two new fixtures assumed default selects two zero-power Birds. Explicit searched pair pinned in test-onlyaac86."
+    }
+  ],
+  "source_changed_for_fixture_corrections": false
+}

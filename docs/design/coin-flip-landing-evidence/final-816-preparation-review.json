@@ -1,0 +1,95 @@
+{
+  "reviewed_at_utc": "2026-12-11T18:58:21.258315+00:00",
+  "reviewer": "Codex /root/cg_causal_review",
+  "backup_and_integrator": "Codex /root",
+  "status": "PASS_PREPARATION_ONLY_RUNTIME_PENDING",
+  "source_tree": "c9341c5972c6b74a4d669363dd4b2d8360b70bdf",
+  "commit": "fed9d3f40d025ca6c980bf8ef88d4401f6470326",
+  "scope": {
+    "jobs": 816,
+    "games": 232071,
+    "original_jobs_exact": 73,
+    "suite_jobs_physical_inputs_and_caps_exact": 767,
+    "overlap_deduplicated": 24,
+    "additional_suite_jobs": 743,
+    "quality_jobs": 26,
+    "quality_games": 12866,
+    "retained_jobs": 10,
+    "retained_cases": 13,
+    "canonical_jobs": 24,
+    "coin_entry_jobs": 13,
+    "coin_entry_games": 9237
+  },
+  "performed": [
+    "Read-only script/source/proof-chain inspection; no engines or builds",
+    "Independent exact original73 comparison",
+    "Independent all767 comparison against archived and actual smoke/regression manifests, ignoring only weight/flags",
+    "Python AST parsing and bash -n",
+    "Prepared-state check: no queue.pid/run.log/provenance.json/exit"
+  ],
+  "verdict": "No remaining material preparation gap found after latest explicit dependency freeze. This approves only the prepared evidence design; launch, completion, source controls, and results remain unverified.",
+  "pending": [
+    "Actual final Release build and unit/test/control exits 0",
+    "Actual control environment capture, ten byte-exact controls and source-carry receipt",
+    "Genuine final-source PGO build and binary freeze",
+    "Historical main actual exit 0 and heavy-lock admission",
+    "Final pool runtime environment/provenance freeze, engine exit 0 and after verification",
+    "Strict per-game outcome/omission/FD/NC/signature assessment",
+    "Quality heldout/depth and actual paired d8/b0 slower-game audit, retained recovery, production/default integration gates"
+  ],
+  "fixed_during_review": [
+    "Explicit historical PGO and viewer exit-0 launch gates",
+    "Freeze inherited-fd.txt",
+    "Freeze control logs, wins, test/build/control exits and actual captured engine environment",
+    "Verify actual control MTG environment and batch argv; observer fails closed",
+    "Freeze original prefix batch.log, observer helper, baseline actual environment and actual old frozen binary files"
+  ],
+  "not_closed": [
+    "All twelve historical Creature Giving causal cases remain open; no causal waiver",
+    "Original deleted de914 ambient-environment gap remains open; all767 fresh execution avoids reliance on that carry",
+    "Historical four FD witnesses are explicit inherited exceptions, not global FD-clean evidence",
+    "Existing capped omission keys expose omissions only; omissions are never accepted ground truth",
+    "Preparation is not adoption or a measured performance/quality result"
+  ],
+  "allowed_existing_omission_keys": [
+    "cyclone_regression_d3_s30031",
+    "cyclone_regression_d5_s30031",
+    "creature_giving_regression_d3_s30001",
+    "creature_giving_regression_d5_s30001",
+    "hinata_regression_d3_s30001",
+    "hinata_regression_d5_s30001",
+    "melira_regression_d5_s30001"
+  ],
+  "inherited_fd_exact_lines": [
+    "[fd-diverge] seed=1082 job=niv_smoke_d5_s1001 gi=81 realized_win=6 predicted_win=5 proven_at_turn=1 leaf_est=none blind_salt=-1",
+    "[fd-diverge] seed=2073 job=edf_regression_d5_s2002 gi=71 realized_win=6 predicted_win=5 proven_at_turn=2 leaf_est=none blind_salt=-1",
+    "[fd-diverge] seed=3460 job=th_regression_d5_s3003 gi=457 realized_win=7 predicted_win=5 proven_at_turn=2 leaf_est=none blind_salt=-1",
+    "[fd-diverge] seed=2006 job=fluctuator_regression_d3_s2002 gi=4 realized_win=4 predicted_win=3 proven_at_turn=1 leaf_est=none blind_salt=-1"
+  ],
+  "sha256": {
+    "build/scratch/codex-coin/coin-final-c9341c59/body.sh": "34ce4adb8128485f520e6dd98bda249d2d12416952cb6a423499165cb62609c8",
+    "build/scratch/codex-coin/coin-final-c9341c59/carry-baseline.py": "daeb5b422f9298a25df2415d8c1f9939c8195debb6bc243487a17756c24f5c41",
+    "build/scratch/codex-coin/coin-final-c9341c59/check-control-units.py": "3b3a2104d3182a8dc0604163dd2993bfebc59fd6b0e28db70a489e88aff55591",
+    "build/scratch/codex-coin/coin-final-c9341c59/check-outcomes.py": "95caa9cc9ae97950fec0da35a800d47ecead26a8a1d95f0e44b94192f7069e8f",
+    "build/scratch/codex-coin/coin-final-c9341c59/check-scope.py": "e25f11196c4a610a773598a56dfc5f6b5ec9091a902954276562b95565a216ba",
+    "build/scratch/codex-coin/coin-final-c9341c59/index.json": "16fa36a69d4e14c163c53a192abbf2d72a8a19f9671ca6ac532b7407b73f0c24",
+    "build/scratch/codex-coin/coin-final-c9341c59/inherited-fd.txt": "3b2ac7723bd2fed7ef7a68b04437415fe8e065ee9efbccd1e7173dca3a70ffdd",
+    "build/scratch/codex-coin/coin-final-c9341c59/manifest.json": "57a288b5f745831722adc6c4d0c2c0334942f1bc6a73a35e100b31ab9c691ea5",
+    "build/scratch/codex-coin/coin-final-c9341c59/quality-paired-manifest.json": "9a1559a29de71723a9bfee6804162edd872f3814ea73980435b97a4d10fa18eb",
+    "build/scratch/codex-coin/coin-final-c9341c59/retained-index.json": "fb39fcb179e98691dfaa657814124537a56948ac28dd47cb08fbcddd67c8a979",
+    "build/scratch/codex-coin/coin-final-c9341c59/run.sh": "b5fa80594e97e95f163d1fbb4c6fca0210a84478b1bdf81723f3d02cdcd238b4",
+    "build/scratch/codex-coin/coin-final-c9341c59/scope.json": "50eb1a6da740016459cc3bccf9678949a219f307a90c7e1bef89c000227a0766",
+    "build/scratch/codex-coin/coin-final-c9341c59/score-quality.py": "6b24e5e74eee469ca14d3ae253d19ebb92ce71e9bd980504ab18b3af5c1d1da4",
+    "build/scratch/codex-coin/coin-final-c9341c59/suite-case-modes.json": "66257d4c7b8ac74bb34f184fe152b437229bb53e1529747d7e599f75986a4c9b",
+    "build/scratch/codex-coin/coin-final-c9341c59/suite-original-manifest.json": "20124c4f3e2bd567e646dcbc01fd63539c3eeaa6f4ba56c948f46db7ce4bde27",
+    "build/scratch/codex-coin/coin-final-c9341c59/verify-source-carry.py": "8a5c3077d1c7933c4958adee73cdbb9b8d0c187fa5acaaf6b81ffb63c9a9df44",
+    "build/scratch/codex-coin/coin-final-c9341c59/verify.py": "a9b9ce993d878b666f6fbfca633da26d317d141021bde978f1bdefcf292a7b79",
+    "build/scratch/codex-coin/capture-doth-controls-env.py": "d476b9ec252550b8e10f8b65c1b99b5522e42aba5d9406ac86b8ed2007a2092d",
+    "build/scratch/codex-coin/doth-nondoth-carry-review/review.md": "2983813f6ee27b816412e6b9c379838d79062864e39092884d9f9d7da509a9c3",
+    "build/scratch/codex-coin/doth-nondoth-carry-review/review.json": "e82c72f53dfb8d196793499f9ff5b2225444088165509b9e75fce1bb7b96ff4d",
+    "build/scratch/codex-coin/hinata-red-prefix-v1/batch.log": "a491d993ea1536fff159c06b49dbb6bfa362f02da288371517247261627ae98b",
+    "build/scratch/codex-coin/hinata-shared-source-intake-24a50160/baseline-runtime-environment.json": "7a1a27a7b8013e2a9a3cbc85607322bdc7afb43ec237b17dce0e5e4c7672c873",
+    "build/scratch/codex-coin/hinata-red-quality-v8/binary-provenance.json": "77af7ecec0148e2dfae5fbc0cad346919eeb9ea6d1f7b5be7f9cefadfd55f65c",
+    "build/scratch/codex-coin/coin-hinata-final-24a50160/manifest.json": "62bda495da0cd1a0a75d7dbadc8753c2336a7090a07fbc5d61e0bb44598d8395"
+  }
+}

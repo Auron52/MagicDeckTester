@@ -1,0 +1,138 @@
+{
+  "reviewed_at_utc": "2026-12-11T19:30:12.844446+00:00",
+  "reviewer": "/root/final_receipt_review_v2",
+  "backup_and_integrator": "/root",
+  "status": "PASS final827 preparation only; no new adaptation or exact11clone blocker",
+  "source_tree": "c9341c5972c6b74a4d669363dd4b2d8360b70bdf",
+  "commit": "aac86a416404c27e155ddcf12c8fb942318cd6c9",
+  "engine_or_build_execution": false,
+  "concrete_blockers": [],
+  "receipt": {
+    "sha256": "075f8303592ea5bb717c6799d97dd340d6461ada8b1b5ed32008f313d2ca898e",
+    "closure_files": 121,
+    "snapshot_files": 110,
+    "strict_jobs": 52,
+    "actual_records": 25732,
+    "selected_joint0_jobs": 26,
+    "selected_joint0_records": 12866,
+    "negative_cases": 5,
+    "live_endpoint_pid": 2553863,
+    "endpoint_start_ticks": "45474676",
+    "endpoint_binary_sha256": "b74cb6816c24714c9d3c794c6ce2c048c2e9305a71ba01c50d473a707cc36978",
+    "independently_rechecked": [
+      "all receipt closure hashes",
+      "all snapshot hashes/lengths and original bytes/prefixes",
+      "actual live executable/startticks/argv/exact MTG environment",
+      "old frozen binary and source/input provenance hashes",
+      "all wins/partial checksums/seeds/unique exact IDs/no abandon/units/avg/FNV",
+      "exact selected arm0 job objects against final26 index",
+      "five invalid-stream mutations rejected"
+    ]
+  },
+  "baseline_provenance_receipts": 134,
+  "scope": {
+    "jobs": 827,
+    "declared_games": 234706,
+    "original_jobs_exact": 73,
+    "suite_jobs_same_physical_and_caps": 767,
+    "original816_preserved_exact": true,
+    "original816_manifest_sha256": "57a288b5f745831722adc6c4d0c2c0334942f1bc6a73a35e100b31ab9c691ea5",
+    "extra_default_joint0_jobs": 11,
+    "extra_default_joint0_games": 2635
+  },
+  "paired_audit_negative_tests": 11,
+  "locks": {
+    "observed_old_heavy_lock_pid": 2553823,
+    "candidate": "build/coin-final-stage.lock",
+    "audit": [
+      "build/coin-final-stage.lock",
+      "build/heavy.lock"
+    ]
+  },
+  "runtime_conditions": [
+    "Actual final PGO exit0 before candidate admission",
+    "Fresh admission before freeze and immediately before engine;12 workers/9GiB conditional RSS plan, monitor headroom; no extra big work",
+    "Root observer must capture actual candidate engine executable/argv/startticks/env and match frozen seven-key environment; preserve capture as evidence",
+    "All source/scripts/inputs/baseline files/binaries immutable before/after",
+    "Candidate all827 summary/outcome validation with only original explicitly recorded production omissions; noNC/noNEWFD and actual terminal global signature MISMATCH0",
+    "All26 quality comparisons and every searched slower actual paired d8/b0/noabandon with retained exact arm flags",
+    "Paired audit requires successful candidate/fullunits and both final-stage/oldheavy locks;4workers16GiB; actual runtime evidence and result verification",
+    "Retained recovery, per-deck heldout quality, cost review and explicit user default decision remain required"
+  ],
+  "not_closed": [
+    "No whole-main completion/verdict",
+    "No historicaljoint1 carry",
+    "No historical timing/globalExtra clean claim",
+    "No old767 ambient-environment equivalence claim",
+    "No CG causal waiver;12 prior finite probes unresolved",
+    "No GT promotion or PRIMARYviewer integration",
+    "Hinata joint remains OFF/unadopted; leaving it OFF is not a final user decision"
+  ],
+  "sha256": {
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/admit-long-tail.py": "86721328bf76d3fb5ec02e07210c9254cabecc6a2ab5bbd3af54099a9d097632",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/baseline-provenance.json": "87df17f6cc37c6653f52dffb3ae11408c0cd5a2ec9a65a5092f0b73e72958f11",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/body.sh": "0624447a8d58a41ebccccaec162cf3e8d40b463e1c1197c4bf58dd7c39add3ee",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/carry-baseline.py": "5d00bd7eac64b092703d736442c1ebdef4b721e2fd0bae2256d0c4aeeada6ed3",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/check-control-units.py": "bfbc2fce08299a0564afb03ba95c3155a1cbb842fc181a6fe7f7fec5739fd1a2",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/check-outcomes.py": "518dd2cc031ba0e758cb1bf8685f7f5b15deede4169d049866929a1d1bfd7529",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/check-scope.py": "9f963d928130b73105fad0dddcccad61b1b1fcc589d686273a21484296776a3e",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/index.json": "16fa36a69d4e14c163c53a192abbf2d72a8a19f9671ca6ac532b7407b73f0c24",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/inherited-fd.txt": "3b2ac7723bd2fed7ef7a68b04437415fe8e065ee9efbccd1e7173dca3a70ffdd",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/manifest.json": "5d7647e68b25733a40b0a9948e77eafc5086e1cf9141d22cb25445355d26030a",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/new-scope-review-notes.json": "74f51117e3761e90dc64ae1e7e1b6a345b9df644125a65e7631d9245183ba655",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/original-816-manifest.json": "57a288b5f745831722adc6c4d0c2c0334942f1bc6a73a35e100b31ab9c691ea5",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/quality-paired-manifest.json": "9a1559a29de71723a9bfee6804162edd872f3814ea73980435b97a4d10fa18eb",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/retained-index.json": "fb39fcb179e98691dfaa657814124537a56948ac28dd47cb08fbcddd67c8a979",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/run.sh": "a3895449e27d1078a46a72a3dd07c343a76b8850cf66fbb1d0b5e4bab3149763",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/scope.json": "34e9efa127ce1c774e063a41d7f8a1468e81233d7ad3221cc2d3e1e4cb414f9a",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/score-quality.py": "6b24e5e74eee469ca14d3ae253d19ebb92ce71e9bd980504ab18b3af5c1d1da4",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/source-carry-receipt.json": "a9e8e764f2748239ef4a1d120f0e5f5ccb425a18e9b04545cae784e92e60f9e3",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/suite-case-modes.json": "66257d4c7b8ac74bb34f184fe152b437229bb53e1529747d7e599f75986a4c9b",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/suite-original-manifest.json": "20124c4f3e2bd567e646dcbc01fd63539c3eeaa6f4ba56c948f46db7ce4bde27",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/verify-source-carry.py": "4cd2f96c239e8d3e1d07ccdcbe80b438b7a6ce7c2d7f265946eed3bbc46133de",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/verify.py": "b91905921f2c0b1f95d9eda0e015a4e7be2665dc6f4c5e4cf8ae71e8b204e707",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2-audit/audit.py": "46bf5f4a00faacaad34e745519ccecd86be919429e79c0308193a4c24f2bd287",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2-audit/queue.py": "8acc09f648763a3b0b5f6c939e9895b57b460593b4b4c476ea2560ad95f50119",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2-audit/run.sh": "00ffcca2662a202e2f9320203b10d0f02b3390c8dac4a942be6a3ad421ad93b0",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/complete-hinata-joint0-receipt/actual-endpoint.json": "41822e680fcadd0db92e8a8f698569da9d87ccf71272a1c40ae492d46bd717f4",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/complete-hinata-joint0-receipt/receipt.json": "075f8303592ea5bb717c6799d97dd340d6461ada8b1b5ed32008f313d2ca898e",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/complete-hinata-joint0-receipt/snapshot-index.json": "e9c3506a5e4f62c7107dbe393533710fba310ef894b6767cd016d9d12352b12b",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/complete-hinata-joint0-receipt/verify.py": "98220f78b7aab97c9d594b2e74d522d5c1be9a12278e8df2b52c7547222c0fd3"
+  },
+  "original_816_review": {
+    "reviewed_at_utc": "2026-12-11T19:28:44.525355+00:00",
+    "status": "PASS preparation only; no new adaptation blocker",
+    "scope": {
+      "jobs": 827,
+      "declared_games": 234706,
+      "original_jobs_exact": 73,
+      "suite_jobs_same_physical_and_caps": 767,
+      "original816_preserved_exact": true,
+      "original816_manifest_sha256": "57a288b5f745831722adc6c4d0c2c0334942f1bc6a73a35e100b31ab9c691ea5",
+      "extra_default_joint0_jobs": 11,
+      "extra_default_joint0_games": 2635
+    },
+    "changed_pre_addition_sha256": {
+      "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/check-outcomes.py": "95caa9cc9ae97950fec0da35a800d47ecead26a8a1d95f0e44b94192f7069e8f",
+      "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/check-scope.py": "e25f11196c4a610a773598a56dfc5f6b5ec9091a902954276562b95565a216ba",
+      "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/manifest.json": "57a288b5f745831722adc6c4d0c2c0334942f1bc6a73a35e100b31ab9c691ea5",
+      "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-final-c9341c59-r2/scope.json": "2f8a894782be18e696d48167b1bd4577904a252b96acb5b76ef1d2ae61970da3"
+    }
+  },
+  "clone_review": {
+    "status": "PASS exact11 appended clones; no quality/heldout change",
+    "original816_archive_byte_identical_to_prior_reviewed_manifest": true,
+    "manifest_global_fields_unchanged": true,
+    "original816_job_order_preserved": true,
+    "clones_are_exact_suite_original_deepcopy_except_name_suffix_and_joint_false": true,
+    "per_job_joint_false_overrides_global_joint1": "BatchRunner assigns heurarm t_arm per work item; DecisionProviders HinataOrchardJointEvalOn uses heurarm::Flag",
+    "guarded_clone_names": [
+      "hinata_regression_d3_s30001_default_joint0",
+      "hinata_regression_d5_s30001_default_joint0"
+    ],
+    "guard_caps_unchanged": 2000000,
+    "only_these_two_additional_omission_allowances": true,
+    "quality26_index_unchanged": true,
+    "paired_scripts_unchanged": true
+  }
+}
