@@ -1,0 +1,22 @@
+{
+  "jobs": [
+    {
+      "name": "empty518-old",
+      "deck": "decks/Gods/Gods.cod",
+      "profile": "decks/Gods/Gods.profile.json",
+      "games": 1,
+      "seed": 1060480,
+      "game_index": 1060480,
+      "flags": {
+        "MTG_MANA_SOLVER_PLAY": false,
+        "MTG_MANA_SOLVER_AUGMENT": true,
+        "MTG_MANA_SOLVER_AUGMENT_EXT": false,
+        "MTG_MANA_PLAN_CERT": true,
+        "MTG_MANA_IDEAL_ORDER": true,
+        "MTG_MANA_NATIVE_TAIL": true,
+        "MTG_AA_HOLD_EARLY_LIFE": false,
+        "MTG_EDF_HOLD_EARLY_UNTAPPERS": false
+      }
+    }
+  ]
+}

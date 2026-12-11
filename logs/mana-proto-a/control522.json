@@ -1,0 +1,51 @@
+{
+  "status": "COMPLETE",
+  "engine_exit": 0,
+  "owner": 80634,
+  "jobs": 56,
+  "games": 176,
+  "threads": 32,
+  "rss_cap_gb": 32,
+  "nproc": 32,
+  "normal_control": {
+    "jobs": 48,
+    "games": 168,
+    "baseline": "normal510 i75 Release"
+  },
+  "useful_witnesses": {
+    "jobs": 8,
+    "games": 8,
+    "baseline": "witness515 i73 PGO",
+    "actual_depth": 8,
+    "actual_budget_ms": 0,
+    "binds": 0,
+    "old_A_win_turns": {
+      "Elves1060003": [
+        4,
+        3
+      ],
+      "AA1060196": [
+        5,
+        4
+      ],
+      "EDF1060774": [
+        4,
+        3
+      ],
+      "Merfolk1060546": [
+        6,
+        5
+      ]
+    }
+  },
+  "all_means_digests_work_and_per_game_wins_units_exact": true,
+  "pfu_kcx_unscoped": 0,
+  "binary_sha256": "49cd94b241c49681299dc35e71495f5eb8660a477ed796a2e66a2deb6d96b6e3",
+  "scope": "Release correctness control, no timing comparison across differing workers or compilers",
+  "analysis_first_attempt": {
+    "exit": 1,
+    "reason": "Off-arm diagnostics omit pfu; corrected reader to check absent counters as zero; all equality assertions before reader error passed"
+  },
+  "source_commit": "cdbe3dd6a",
+  "source_tree": "00645ef180d1151829b4a84df6e0fd3c5299d1a9"
+}

@@ -1,7 +1,7 @@
 # Handoff: mana-payment redesign (prototype A) to Codex, 2026-12-10
 
 Continuation pointer (2026-12-11): read the latest checkpoint at the top of
-`logs/mana-proto-a/handoff.md`, report §§63–82 and `mana-resource-coverage.md`.
+`logs/mana-proto-a/handoff.md`, report §§63–84 and `mana-resource-coverage.md`.
 The original handoff below is historical. Validated i73 global-source and
 capacity work is measured in the completed 142,000-game run: eight better
 main-deck means, 56 ties, five worse means, and +12.2% thread CPU. Thirteen of
@@ -11,6 +11,10 @@ this profitable early-untapper case. Offline i74 life-prefix refinement passes
 all 4,838 unit cases and exact 168-game live control; it has no live caller. I75 additionally corrects effective activation fees
 for Island replacements and suppressed City triggers, with full unit and exact
 168-game control passing.
+I77 removes the repeated flashback definition copy with exact pricing: all
+4,840 unit cases pass and all 176 control games retain exact play/work,
+including the useful d8/b0 witnesses. One balanced Release Gods screen saves
+29.6% thread CPU; all-deck PGO savings have not been measured.
 The user clarified that alternative payments are ordinary payment solving;
 the concern about extra search refers to additional strategic lines. Full
 recoverability, per-deck quality and CPU remain open; no adoption.

@@ -1,0 +1,14 @@
+{
+  "status": "COMPLETE",
+  "owner": 15137,
+  "own_exit": 0,
+  "cases": 4840,
+  "assertions": 3857392,
+  "skipped": 0,
+  "resource_board_check": true,
+  "board_or_enabler_mismatches": 0,
+  "binary": "mtg-test-i77-flashback-cost",
+  "binary_sha256": "8c04571cedb9ecaffffcb22bebc0564d6b8b1bc0fd43a5c3f6ed3bfe75cf6238",
+  "source_commit": "cdbe3dd6a",
+  "source_tree": "00645ef180d1151829b4a84df6e0fd3c5299d1a9"
+}

@@ -5300,3 +5300,65 @@ line. The uncapped menu's real indices are used; no array position is treated
 as a plan index. `cloud516.json`, its complete menu, replay runner and full
 compact traces retain the experiment. No provider, payment gate or default
 is changed by this evaluation.
+
+## 83. Empty-menu shortcut rejected after a focused CPU screen
+
+A proposed early return from ResourceAugmentWalkExtra for an empty action menu
+passed the three focused walk-bound cases (299 assertions). A serial Release
+screen on Gods1060480 retained the exact win turn, final fingerprint, digest
+and 314,183 charged units. However, both versions still performed 2,918,888
+model rebuilds and 1,123 candidate builds. Thread CPU was 69.627s versus
+68.136s; this small timing difference is not attributable to the shortcut
+when the targeted counts do not move. The shortcut was removed. No wider
+validation was spent on it. `empty518.json` retains the negative experiment.
+
+The next exact optimization target is the full CardDefinition copy inside
+flashback pricing. Any replacement must preserve the existing default-splice,
+printed-colour, X, spectacle and surge semantics; passing an alternate base
+alone would not do so. This work changes payment computation, not the
+strategic candidate set. Cloud's measured usefulness classification in §82
+remains a separate provider-policy trial, with no universal prune claimed.
+
+## 84. Remove repeated flashback definition copies with exact pricing
+
+The selected profile's CardParams copies led to a contained change in
+GraveyardCastSpellCost: pass the replacement mana cost to the internal pricing
+routine instead of cloning CardDefinition on every price. All four direct
+cost reads use it: initial base, default splice, colour-reducer matching and
+the X guard. Spectacle and surge selection still run. NoncreatureSpellTax,
+CanRevealForAdditionalCost and Hinata's helpers were audited; they read the
+unchanged types, name, parameters and board, not this cost. No mutable cache
+or precomputed definition projection is added.
+
+The two new focused cases pass 2,907 assertions. They compare the old clone
+calculation for all current flashback definitions on plain, reducer/tax and
+other-controller boards, plus targeted default/explicit splice, differing
+hand/flashback colours, X, surge and spectacle checks. Build519 failed on a
+test-macro typo; build520 succeeds after that correction. This is preservation
+of existing pricing behavior, not a change to cost rules or card policy.
+
+Cost521 uses the frozen i75 and i77 Release binaries, one worker, serial
+old/new/new/old, with the same normal Gods1060480 A flags and the old EDF deep
+pair occupying the other two small slots. Thread CPU is 68.948/68.998s old and
+48.734/48.363s new: means 68.973s and 48.549s, a 29.6% reduction. All four
+runs retain the exact win turn, fingerprint, digest, charged work and
+nontiming resource counters. This is a selected-game development result;
+it does not replace whole476's PGO measurement or estimate all-deck savings.
+`cost521.json` retains every run and binary identity.
+
+Full523 completes with exit 0: all 4,840 cases / 3,857,392 assertions pass,
+no skips, with RESOURCE_BOARD_CHECK enabled and no board/enabler mismatches.
+Control522 also completes with exit 0: 56 jobs / 176 games retain all means,
+digests, per-game outcomes and charged work exactly. This includes the prior
+48-job/168-game control plus all eight sides of the four useful d8/b0
+witnesses, whose actual settings and zero budget binds are verified. It uses
+32 workers (current nproc) and RSS cap32; it is not a cross-batch timing
+comparison. Source cdbe3dd6a, src00645ef180d1151829b4a84df6e0fd3c5299d1a9,
+is pushed on the private prototype branch. No adoption or default change.
+
+Separate correctness audit lead: the old clone makes colour-reducer matching
+read the flashback cost's pips (notably Mystic Retrieval's red flashback and
+blue hand cost), while Card::ColorCount still reads the original colour mask.
+This performance change deliberately preserves that calculation. Check the
+shared spell-colour reduction contract separately before changing it; do not
+mix a potentially play-changing correction into this equivalence result.

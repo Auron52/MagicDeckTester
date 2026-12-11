@@ -1,0 +1,35 @@
+{
+  "status": "COMPLETE_REJECTED",
+  "experiment": "Return zero extra walk capacity for an empty action menu",
+  "build517": {
+    "owner": 46870,
+    "exit": 0
+  },
+  "focus517": {
+    "exit": 0,
+    "cases": 3,
+    "assertions": 299
+  },
+  "empty518": {
+    "owner": 96804,
+    "exit": 0
+  },
+  "scope": "Serial one-thread Release development screen, same Gods1060480 A configuration. Old EDF d8 pair occupied the other two small slots. No PGO or whole-deck CPU claim.",
+  "decision": "Remove the shortcut: measured model rebuilds and candidate builds unchanged; no attributable performance benefit.",
+  "old": {
+    "binary": "mtg-i75-effective-fees",
+    "exit": 0,
+    "stats": "[mana-play] job=empty518-old gi=0 seed=1060480 lever=2 binds=278771 reads=345764 game_ns=69627057884 ggi=1060480 wt=5 fp=7946853026406640356 gate=238/0/238/0/0/104475 rgate=0/0/0/0/0/0/0/238/0 tgate=0/0/0/0/0/0/0/104475/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 pf=238/238/2918888/1123 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 bill=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0",
+    "stdout": "=== BATCH (streaming per-job results as each job finishes) ===\nempty518-old: played=1 avg=5.0000 digest=0d9524feb3be58ba ms=71044 units=314183 cpu=69627\n=== BATCH done (1 jobs, 1 games) ===\n",
+    "wins": "1060480 5 bfe79234503b9670\n",
+    "units": "1060480 314183\n"
+  },
+  "new": {
+    "binary": "mtg-i76-empty-walk",
+    "exit": 0,
+    "stats": "[mana-play] job=empty518-new gi=0 seed=1060480 lever=2 binds=278771 reads=345764 game_ns=68135883569 ggi=1060480 wt=5 fp=7946853026406640356 gate=238/0/238/0/0/171561 rgate=0/0/0/0/0/0/0/238/0 tgate=0/0/0/0/0/0/0/171561/0 consider=0/0/0/0/0/0 rconsider=0/0/0/0/0/0/0/0/0 tconsider=0/0/0/0/0/0/0/0/0 pfu=0 unscoped=0 kcx=0 pf=238/238/2918888/1123 pc=0/0/0/0/0/0/0/0 repair=0/0/0 policy=0/0/0 policy_native=0/0/0 bill=0/0/0/0/0/0 scaled=0/0/0/0 retire=0/0/0 priority=0/0/0/0",
+    "stdout": "=== BATCH (streaming per-job results as each job finishes) ===\nempty518-new: played=1 avg=5.0000 digest=0d9524feb3be58ba ms=69480 units=314183 cpu=68135\n=== BATCH done (1 jobs, 1 games) ===\n",
+    "wins": "1060480 5 bfe79234503b9670\n",
+    "units": "1060480 314183\n"
+  }
+}

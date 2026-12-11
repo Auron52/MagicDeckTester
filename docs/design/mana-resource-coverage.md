@@ -6,6 +6,14 @@ map; measurements and rejected variants are in `mana-proto-a-report.md`, and liv
 
 ## Latest measured checkpoint
 
+I77 removes repeated flashback CardDefinition copies while preserving the old
+pricing calculation. All 4,840 unit cases pass and all 176 control games retain
+exact digests/outcomes/work, including the four useful d8/b0 improvements.
+The selected Gods game takes 29.6% less thread CPU in a balanced Release screen;
+this is not an all-deck PGO estimate. The empty-menu shortcut was measured and
+removed after model-work counts stayed unchanged. Reports §§83–84 retain both
+experiments. Coverage and quality findings below remain open.
+
 The complete frozen-i73 run verifies all 142 jobs / 142,000 games. Main69
 has eight better deck means, 56 ties and five worse means (Gods, Jumbo,
 Landfall, Maze's End, Cyclone), with 40 earlier and 14 later wins. Main-game
@@ -24,6 +32,14 @@ Matched EDF1060398 counterfactuals support a provider prune trial: hold both
 untappers wins T5 with either Aura host; spend either early wins T6. No prune
 has been implemented or adopted. Reports §§80–82 retain criteria, evidence
 and the explicit limitations of the single-game profile and counterfactuals.
+
+For each proposed exclusion, record the actual legal line, a matched alternative
+that retains the resource, and the result when both continue at d8/b0. Check
+the proposed rule against useful combo-start and mana-producing controls before
+trialling it in the provider. Classify the result as supported exclusion,
+required useful coverage, or unresolved, with the scope of the evidence. A
+single losing early-Cloud example cannot resolve every untapper line. Keep a
+resolved exclusion separate from a payment-model failure in coverage reports.
 
 I75 corrects effective activation fees for an Island-replaced Tomb and City's
 suppressed trigger. Both canonical controls pass and both red prototype cases
@@ -249,8 +265,9 @@ The life/activation-fee row now has concrete engine counterexamples (report §70
 `life480.json`), rather than only a code audit lead. A fixed activation fee must
 be charged once per physical tap even when only part of its mana is spent.
 Earlier life gains must remain available to later taps. These observations do
-not establish an implemented constraint, authorize new live search, or waive
-the separate internal-payment boundary.
+not establish an implemented constraint or waive the separate internal-payment
+boundary. Payment refinements may proceed under the user's useful-line and CPU
+criteria; additional strategic game-search branches still need necessity review.
 
 ## Implementation sequence
 

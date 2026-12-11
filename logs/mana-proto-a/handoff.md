@@ -1,3 +1,47 @@
+# Current: i77 flashback-copy optimization validated and pushed
+
+- This goal turn PROGRESS. Source cdbe3dd6a, src00645ef180d1151829b4a84df6e0fd3c5299d1a9,
+  PUSH8690 OWNexit0. Removes whole CardDefinition copy during flashback pricing;
+  preserves replacement base/defaultsplice/colour/X and spectacle/surge. Audited
+  helper reads use only unchanged name/types/params/board. No cache or policy.
+- Empty518 owner96804 exit0 REJECTED: empty-menu shortcut left2.919M rebuilds/
+  1123candidatebuilds unchanged. Own guard removed, not current source. Focus517
+  3cases299assertions passed; no optional broad tests for this loser. Report83.
+- Build519 owner81267 exit1 test CAPTURE macro typo, fixed afterbuild stopped.
+  Build520 owner19133 exit0. Focus520 exit0 2cases2907assertions. Full523 owner
+  15137 OWNexit0 ALL4840 /3857392 assertions,0skips,RESOURCE_BOARD_CHECK enabled,
+  zero board/enabler mismatches. All flashback defs/reducers/controller/splice/
+  differing hand cost/X/surge/spectacle checked vs old clone calculation.
+- Frozen s8/mtg-i77-flashback-cost SHA49cd94b241c49681299dc35e71495f5eb8660a477ed796a2e66a2deb6d96b6e3;
+  test SHA8c04571cedb9ecaffffcb22bebc0564d6b8b1bc0fd43a5c3f6ed3bfe75cf6238.
+- Cost521 owner99127 OWNexit0 serial1worker Release old/new/new/old Gods1060480
+  normalA. Old68.948/68.998s,new48.734/48.363s means68.973->48.549 (-29.6%).
+  ALL exactwt/fp/digest/chargedwork/nontimingresourcecounters. Big lane idle for
+  timing; EDF pair onother2smallslots unchanged. SELECTEDGAME result only; no
+  all-deck/PGO CPU claim. cost521.json+script/report84.
+- Control522 owner80634 OWNexit0 ALL56jobs176games. Prior48/168normal510 exact
+  plus8/8useful515 sides exact; actuald8/b0 banners+binds0 verified. Every mean,
+  digest, wins/units exact,pfu/kcx/unscoped0. nproc32/32workers/RSS32,not CPUA/B.
+  First analysis reader exit1 because off-arm stats omit pfu; fixed,engine0.
+- User's evaluation-before-exclusion process now explicit in coverage doc:
+  actual line+matched retained-resource alternative at d8/b0, useful controls,
+  scoped classification,providertrial. Cloud516 evidence retained; NO prune
+  implemented/adopted. Useful combo/TrainingGrounds/Drake controls still owed.
+- Separate correctness AUDIT LEAD recorded84: old flashback clone makes reducer
+  colour matching readflashbackpips while ColorCount keepsoriginalmask. This
+  performance fix preserves behavior. Audit shared colour contract separately;
+  don't mix a play-changing fix into cost521 equivalence claim.
+- Big lane FREE. OldEDF424 stillLIVE PID2199286 this turn (~5h19),2CPU,
+  controlledby functions4088/55185; functions4088 waiter verified RUNNING.
+  Do notcancel/restart orclaimrecovery. Reference524 owner59628 OWNexit0,
+  ALL145 SAFE (s8/references524.log). No references touched afterward.
+- NEXT: guarded live life-prefix integration only on an actual conflict; full
+  proof/memo dependency audit. Separately trial narrowly justified provider
+  prune against Cloud516 and useful go-off controls. Remaining mechanics and
+  allfiveworsefreshdeckmeans/EDF1060398persistentd8loss remain open. No further
+  user permission pending for ordinary alternative payments. Goal ACTIVE;
+  no adoption/default/GT/mana-clean-ledger change.
+
 # Start here: useful d8/b0 witnesses, matched Cloud evaluation and actual profile
 
 - This turn PROGRESS. Source243bd348f (src cfef3be689258e9d44449bb3a9f7fd94fe4fa053)
