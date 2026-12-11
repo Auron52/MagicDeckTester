@@ -78591,7 +78591,14 @@ bool TurnSolver::BatchPrepayMainCasts(GameState& state, const std::vector<Action
 // these caches at the old 256-entry cap (2026-09-10; play identical with the cache off), a Melira game a few MB.
 inline std::size_t ApproxStateKb(const GameState& st)
 {
-    std::size_t b = sizeof(GameState);
+    // Preserve the calibrated estimate for decks that never allocate the new DotH
+    // obligation queue. Counting its empty bookkeeping would change unrelated cache
+    // entry caps at a KiB boundary. Once allocated, count both headers and all storage.
+    // This is an approximate cache meter, not the independent process RSS limit.
+    const std::size_t doth_header = sizeof(st.upkeep_sac_tutor_triggers) + sizeof(st.next_upkeep_sac_tutor);
+    std::size_t b = sizeof(GameState) - doth_header;
+    if (st.upkeep_sac_tutor_triggers.capacity() != 0)
+    { b += doth_header + st.upkeep_sac_tutor_triggers.capacity() * sizeof(GameState::UpkeepSacTutorTrigger); }
     for (const Player& p : st.players)
     {
         b += (p.hand.capacity() + p.library.size() + p.graveyard.capacity() + p.sideboard.capacity()) * sizeof(Card);
@@ -92104,6 +92111,7 @@ static bool SimulateEndAndStartNextTurn(GameState& state)
     // No-op for every deck without a suspended card -> byte-identical.
     // Asylum Visitor (Vampires A1) FIRST -- lockstep twin of the top of GameEngine::UpkeepStep. An
     // empty-library draw is the draw step's loss (the caller's `return false` convention).
+    BeginUpkeepSacTutor(state);   // CR 603.4; executor twin at true upkeep start
     PerformUpkeepUntapAll(state, /*opponent_upkeep=*/false);   // KEEP MANA: per Awakening, bank then untap (executor twin)
     PerformEpharaUpkeep(state);
     if (state.deck_has_turn_gods) { FlushKeranosTriggers(state); }
@@ -92200,8 +92208,8 @@ static bool SimulateUpkeepAfterArrivals(GameState& state)
     PerformUpkeepSacrificeCreature(state);   // Abhorrent Overlord (lockstep twin of GameEngine::UpkeepTail)
     PerformUpkeepDestroyLeastPower(state);   // Drop of Honey (lockstep twin of GameEngine::UpkeepTail)
 
-    // Creature Giving upkeep triggers, in controller-optimal order: Varchild's War-Riders
-    // cumulative-upkeep gifts FIRST (the fresh Survivors count toward DotH's >= 3), then the
+    // Varchild gifts resolve before eligible DotH triggers; the beginning condition was
+    // already captured by BeginUpkeepSacTutor. Resolution rechecks the live threshold.
     // Defense of the Heart sac-tutor check. Mirrors GameEngine::UpkeepTail's identical block
     // (lockstep); param-gated -> byte-identical for every other deck.
     PerformUpkeepCumulativeGifts(state);
@@ -119824,6 +119832,14 @@ namespace enummemo
 std::string enummemo::Fingerprint(const GameState& state)
 {
     std::string s;
+    if (!state.upkeep_sac_tutor_triggers.empty())
+    {
+        s += "doth=" + std::to_string(state.next_upkeep_sac_tutor) + ":pin="
+           + std::to_string(state.scripted_doth_put) + ":";
+        for (const auto& t : state.upkeep_sac_tutor_triggers)
+        { s += std::to_string(t.source_number) + "/" + t.source_def->card.m_name.str()
+             + "/" + std::to_string(t.controller) + ","; }
+    }
     // 2026-10-29 (key-hole hunt, VERIFY builds only): the land-drop and hand-card facts a land
     // enumeration reads, and the board's tapped state.
     {
@@ -119839,7 +119855,11 @@ std::string enummemo::Fingerprint(const GameState& state)
         }
         s += ";bf=";
         for (const Permanent& pm : state.battlefield)
-        { s += pm.card.m_name.str(); if (pm.tapped) { s += "(T)"; } s += ','; }
+        {
+            s += pm.card.m_name.str(); if (pm.tapped) { s += "(T)"; }
+            if (pm.upkeep_sac_tutor_source) { s += "(DotH#" + std::to_string(pm.card.m_number) + ")"; }
+            s += ',';
+        }
         s += ';';
     }
     // 96 -> 128 (2026-09-22): headroom, not necessity. The pool line is ~90 bytes at full width
@@ -119951,6 +119971,14 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
     if (!PlanCacheExactKeyOn()) { return; }
     std::uint64_t h = 1469598103934665603ull;
     auto mix = [&h](std::uint64_t v) { h = (h ^ v) * 1099511628211ull; };
+    if (!state.upkeep_sac_tutor_triggers.empty())
+    {
+        mix(0xD07A6034ull); mix(state.next_upkeep_sac_tutor);
+        if (state.scripted_doth_put >= 0) { mix(state.scripted_doth_put); }
+        mix(state.upkeep_sac_tutor_triggers.size());
+        for (const auto& t : state.upkeep_sac_tutor_triggers)
+        { mix(t.source_number); mix(t.source_def->card.m_name_hash); mix(t.controller); }
+    }
     // P5b fold 2: a search enumeration and a playout enumeration of one state differ for this deck (see
     // FoldLandOrderFlag), so the context is part of the key. Folded only when the fold applies: byte-identical keys
     // for every other deck.
@@ -119985,6 +120013,7 @@ static void FoldPhysicalCards(TranspositionTable::Key& k, const GameState& state
         mix(static_cast<std::uint64_t>(pm.card.m_number));
         if (!s_perm) { continue; }
         mix(static_cast<std::uint64_t>(pm.card.m_name_hash));
+        if (pm.upkeep_sac_tutor_source) { mix(0xD07A6034ull); }
         mix(static_cast<std::uint64_t>(static_cast<std::int64_t>(pm.card.m_power.value_or(-999)))
             ^ (static_cast<std::uint64_t>(static_cast<std::int64_t>(pm.card.m_toughness.value_or(-999))) << 20));
         mix(static_cast<std::uint64_t>(pm.controller_index) | (static_cast<std::uint64_t>(pm.owner_index) << 4)
@@ -120212,6 +120241,7 @@ static std::string BpDbgFingerprint(const GameState& s)
                       p.temp_power_bonus, p.temp_tough_bonus, p.skip_next_untap ? 1 : 0,
                       p.etb_tap_pending ? 1 : 0, p.charge_counters, p.counters.size());
         r += b;
+        if (p.upkeep_sac_tutor_source) { r += " pending_DotH_source"; }
     }
     for (int pi = 0; pi < 2; ++pi)
     {
@@ -121505,6 +121535,14 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
     workctr::Inc(workctr::kSimKey);
     ++combatpin::t_reads;   // folds the combat pins (GameState.h, COMBAT-PIN READ WITNESS)
     TranspositionTable::Key k;
+    if (!state.upkeep_sac_tutor_triggers.empty())
+    {
+        Fold(k, 0xD07A6034ull); Fold(k, state.next_upkeep_sac_tutor);
+        if (state.scripted_doth_put >= 0) { Fold(k, state.scripted_doth_put); }
+        Fold(k, state.upkeep_sac_tutor_triggers.size());
+        for (const auto& t : state.upkeep_sac_tutor_triggers)
+        { Fold(k, t.source_number); Fold(k, t.source_def->card.m_name_hash); Fold(k, t.controller); }
+    }
     const bool canon = CanonSimKeyOn();
     // Order-insensitive fold of a section: sub-hash each item into its own Key, sort the
     // (h1,h2) pairs, fold them in sorted order. Sorting (not a commutative sum) keeps the
@@ -122292,6 +122330,8 @@ static TranspositionTable::Key BuildSimKeyBase(const GameState& state, int max_t
         TranspositionTable::Key ck;             // canon: per-perm sub-key, folded sorted below
         TranspositionTable::Key& tk = canon ? ck : k;
         Fold(tk, perm.card.m_name_hash);
+        if (perm.upkeep_sac_tutor_source)
+        { Fold(tk, 0xD07A6034ull); Fold(tk, static_cast<uint64_t>(perm.card.m_number)); }
         Fold(tk, static_cast<uint64_t>(perm.controller_index));
         Fold(tk, perm.tapped ? 1u : 0u);
         Fold(tk, perm.entered_this_turn ? 1u : 0u);
@@ -123443,6 +123483,12 @@ bool TurnSolver::ObservedCoinNativePhaseSupported(const ObservedPhase& phase)
 static std::string ScalarStateDiffForDiagnostics(const GameState& stored, const GameState& now)
 {
     std::string d;
+    if (stored.upkeep_sac_tutor_triggers != now.upkeep_sac_tutor_triggers
+        || stored.next_upkeep_sac_tutor != now.next_upkeep_sac_tutor)
+    { d += " pending_DotH=" + std::to_string(stored.next_upkeep_sac_tutor) + "/"
+         + std::to_string(stored.upkeep_sac_tutor_triggers.size()) + ":"
+         + std::to_string(now.next_upkeep_sac_tutor) + "/"
+         + std::to_string(now.upkeep_sac_tutor_triggers.size()); }
     if (stored.active_player_index != now.active_player_index) { d += " active_player_index=" + std::to_string(static_cast<long long>(stored.active_player_index)) + "/" + std::to_string(static_cast<long long>(now.active_player_index)); }
     if (stored.battlefield_at_combat != now.battlefield_at_combat) { d += " battlefield_at_combat=" + std::to_string(static_cast<long long>(stored.battlefield_at_combat)) + "/" + std::to_string(static_cast<long long>(now.battlefield_at_combat)); }
     if (stored.casts_remaining_this_turn != now.casts_remaining_this_turn) { d += " casts_remaining_this_turn=" + std::to_string(static_cast<long long>(stored.casts_remaining_this_turn)) + "/" + std::to_string(static_cast<long long>(now.casts_remaining_this_turn)); }
@@ -125790,6 +125836,12 @@ unsigned TurnSolver::LandTwinSkipsForTest(const std::vector<GameState>& seq, con
 std::uint64_t TurnSolver::LandOrderSeenKeyOf(const GameState& state)
 {
     const TranspositionTable::Key k = SeenKey(state);
+    return k.h1 ^ (k.h2 * 0x9E3779B97F4A7C15ULL);
+}
+
+std::uint64_t TurnSolver::SimulationKeyForTest(const GameState& state)
+{
+    const TranspositionTable::Key k = BuildSimKey(state, 0, 8, false);
     return k.h1 ^ (k.h2 * 0x9E3779B97F4A7C15ULL);
 }
 

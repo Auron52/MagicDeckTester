@@ -1010,6 +1010,18 @@ struct GameState
     // dominance::Build(), BuildDedupKey's pending pins and BuildBreakpointKey. An int32 in the 4-byte hole
     // before floating_bigspell_pp (gdb ptype /o: 772; sizeof(GameState) unchanged).
     std::int32_t             scripted_doth_put = -1;
+    // CR 603.4: only sources eligible when upkeep BEGINS create triggers. This queue and
+    // its cursor survive searched Vial/suspend continuations and GameState copies. An empty
+    // queue is authoritative; the resolution helper never discovers new triggers.
+    struct UpkeepSacTutorTrigger
+    {
+        int source_number = 0;
+        const struct CardDefinition* source_def = nullptr;
+        int controller = 0;
+        bool operator==(const UpkeepSacTutorTrigger&) const = default;
+    };
+    std::vector<UpkeepSacTutorTrigger> upkeep_sac_tutor_triggers;
+    std::size_t next_upkeep_sac_tutor = 0;
     // THE SEARCHED THUNDERKIN AWAKENER RETURN (Plan::attack_reanimate_choice, Red Elementals 2026-11-14):
     // PACKED per attack-trigger ordinal (kAttackReanimatePinBits each, ordinal 0 lowest; -1 = unpinned =
     // every trigger takes its option list's front), each a RANK into that trigger's resolution-time list

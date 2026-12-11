@@ -3300,6 +3300,8 @@ public:
     // The post-apply state identity every candidate dedup keys on (BuildDedupKey), folded to 64 bits.
     // Tests only: it is how a unit case checks that two states collide (or do not) in that key.
     static std::uint64_t     DedupKeyOf(const GameState& state);
+    // Tests: simulation TT identity before the extra plan-dedup/breakpoint pin folds.
+    static std::uint64_t     SimulationKeyForTest(const GameState& state);
     // The land-order-canonical form of that key the search's post-apply dedup sets use (MTG_FOLD_LAND_ORDER_SEEN,
     // P5b-2): equal to DedupKeyOf unless the fold applies. Tests only.
     static std::uint64_t     LandOrderSeenKeyOf(const GameState& state);

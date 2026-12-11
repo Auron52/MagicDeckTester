@@ -552,6 +552,9 @@ struct Permanent
     // summoning sickness when they are stolen". Cleared with entered_this_turn at turn start; haste
     // still overrides, exactly as for a freshly-cast creature.
     bool      gained_control_this_turn = false;
+    // Identity of an ORIGINAL DotH source whose upkeep trigger is queued. A returned or
+    // newly copied permanent starts false even when its physical card number is reused.
+    bool      upkeep_sac_tutor_source = false;
     bool      marked_for_destruction = false;
     bool      is_animated          = false; // land animated as a creature (e.g. Mutavault); reset each cleanup
     // Does this animation confer the types its EFFECT NAMED, rather than every creature type?

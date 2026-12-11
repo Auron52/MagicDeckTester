@@ -34314,18 +34314,32 @@ inline std::vector<std::string> DothUpkeepPutList(const GameState& s, int contro
     return menu[static_cast<std::size_t>(std::min(rank, sz - 1))];
 }
 
-// Defense of the Heart: "At the beginning of your upkeep, if an opponent controls three or more
-// creatures, sacrifice this enchantment, search your library for up to two creature cards, put
-// those cards onto the battlefield, then shuffle." The intervening-if is checked here (trigger
-// time == resolution time in this engine's upkeep). WHICH creatures + their enter ORDER is SEARCHED
-// (MTG_DOTH_AXIS, above): the previous turn's plan left GameState::scripted_doth_put, a rank per
-// trigger ordinal into the provider's menu (DothUpkeepPutList); an uncovered trigger takes the
-// provider's SacTutorPutList (default: closed-form immediate-drain maximisation). A human override
-// rides g_play_sac_tutor_chooser (nulled by RevealLogPause -> search/rollout byte-identical). Each put
-// creature enters through the shared cascades, so a put Hunted Phantasm gifts its Goblins (draining
-// per Suture Priest) and a put Massacre Wurm sweeps. `search_note` (the rollout's census split,
-// TurnSolver) and `real_searched` (the executor's upkeep in a searched game) feed MTG_DOTH_AXIS_STATS
-// only. Called IDENTICALLY by both worlds (GameEngine::UpkeepTail, SimulateEndAndStartNextTurn).
+// CR 603.4: latch eligible Defense of the Heart triggers before ANY upkeep ability
+// resolves. Varchild gifts or mana taps during upkeep cannot create a missed trigger.
+// Call only at the true upkeep start, never from an upkeep continuation/resume.
+inline void BeginUpkeepSacTutor(GameState& state)
+{
+    state.upkeep_sac_tutor_triggers.clear();
+    state.next_upkeep_sac_tutor = 0;
+    const int active = state.active_player_index;
+    const int opposing_creatures = CreatureCount(state, 1 - active);
+    for (Permanent& p : state.battlefield)
+    {
+        p.upkeep_sac_tutor_source = false;
+        if (p.controller_index != active || p.def_absent) { continue; }
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
+        if (!d || d->params.upkeep_sac_tutor_creatures <= 0
+            || opposing_creatures < d->params.upkeep_sac_tutor_opp_min) { continue; }
+        p.upkeep_sac_tutor_source = true;
+        state.upkeep_sac_tutor_triggers.push_back({p.card.m_number, d, active});
+    }
+}
+
+// Defense of the Heart checks its intervening-if again on RESOLUTION. The searched
+// put list still uses the stable original trigger ordinal. CR 113.7a: the trigger
+// survives its source leaving; the text has no "if you do", so a failed sacrifice
+// does not prevent the search. An original-object marker avoids sacrificing a
+// returned copy of the same physical card. Both executor and rollout use this helper.
 using DothSearchNote = void (*)(const GameState&, int ordinal, int pin);
 inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note = nullptr,
                                   bool real_searched = false)
@@ -34333,37 +34347,33 @@ inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note =
     // CR 603.3: a put permanent's draw triggers wait for this search's "then shuffle" (SearchPutTriggerScope).
     SearchPutTriggerScope trigger_scope(state);
     const int active = state.active_player_index;
-    // The searched pin (Plan::doth_put_choice) is CONSUMED by this upkeep whatever it finds, in both worlds,
-    // so a pin whose trigger did not fire (the intervening if failed) cannot leak into the turn it opens.
+    // Keep the queue, cursor and pin on STATE until all triggers finish: a searched
+    // continuation inside an entry cascade must retain the remaining triggers.
     const int doth_pin = state.scripted_doth_put;
-    state.scripted_doth_put = -1;
-    int doth_ord = 0;
-    // Snapshot the triggering copies first: resolving one (sacrifice + puts) mutates the
-    // battlefield. Two copies both fire if the condition holds for each in turn.
-    for (;;)
+    while (state.next_upkeep_sac_tutor < state.upkeep_sac_tutor_triggers.size())
     {
-        int   src_index = -1;
-        const CardDefinition* src_def = nullptr;
+        const int doth_ord = static_cast<int>(state.next_upkeep_sac_tutor++);
+        const auto trigger = state.upkeep_sac_tutor_triggers[static_cast<std::size_t>(doth_ord)];
+        int src_index = -1;
         for (int i = 0; i < static_cast<int>(state.battlefield.size()); ++i)
         {
-            const Permanent& p = state.battlefield[i];
-            if (p.controller_index != active) { continue; }
-            const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-            if (!d || d->params.upkeep_sac_tutor_creatures <= 0) { continue; }
-            if (CreatureCount(state, 1 - active) < d->params.upkeep_sac_tutor_opp_min) { continue; }
-            src_index = i; src_def = d; break;
+            Permanent& p = state.battlefield[i];
+            if (p.card.m_number != trigger.source_number || !p.upkeep_sac_tutor_source) { continue; }
+            p.upkeep_sac_tutor_source = false;
+            if (p.controller_index == trigger.controller && !p.def_absent) { src_index = i; }
+            break;
         }
-        if (src_index < 0) { return; }
-
-        const CardParams& pp       = src_def->params;
-        const int         max_puts = pp.upkeep_sac_tutor_creatures;
-        const std::string src_name = state.battlefield[src_index].card.m_name.str();
-        Player&           ap       = state.players[active];
-
-        // Sacrifice the enchantment (the cost of the resolution) BEFORE the search.
-        state.players[state.battlefield[src_index].owner_index].graveyard.push_back(
-            RevealedCard(state.battlefield[src_index].card));
-        state.battlefield.erase(state.battlefield.begin() + src_index);
+        const CardParams& pp = trigger.source_def->params;
+        if (CreatureCount(state, 1 - trigger.controller) < pp.upkeep_sac_tutor_opp_min) { continue; }
+        const int max_puts = pp.upkeep_sac_tutor_creatures;
+        const std::string src_name = trigger.source_def->card.m_name.str();
+        Player& ap = state.players[trigger.controller];
+        if (src_index >= 0)
+        {
+            state.players[state.battlefield[src_index].owner_index].graveyard.push_back(
+                RevealedCard(state.battlefield[src_index].card));
+            state.battlefield.erase(state.battlefield.begin() + src_index);
+        }
 
         // The put-list: the searched rank into the provider's menu (the provider's pick when the pin does
         // not cover this ordinal) -- ONE function in both worlds -- overridable by the human chooser.
@@ -34375,7 +34385,7 @@ inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note =
             if (doth_ord >= DothPinCover(doth_pin)) { g_doth_real_uncovered.fetch_add(1, std::memory_order_relaxed); }
         }
         std::vector<std::string> put_list =
-            DothUpkeepPutList(state, active, pp, max_puts, doth_ord++, doth_pin);
+            DothUpkeepPutList(state, active, pp, max_puts, doth_ord, doth_pin);
         if (g_play_sac_tutor_chooser)
         {
             // Candidates = every library creature card (one entry per copy), in library order.
@@ -34478,6 +34488,9 @@ inline void PerformUpkeepSacTutor(GameState& state, DothSearchNote search_note =
                           + " creature(s) onto the battlefield");
         }
     }
+    state.upkeep_sac_tutor_triggers.clear();
+    state.next_upkeep_sac_tutor = 0;
+    state.scripted_doth_put = -1;
 }
 
 // Marit Lage's Slumber clause 2: "At the beginning of your upkeep, if you control ten or more

@@ -624,6 +624,7 @@ void GameEngine::UntapStep(GameState& state)
 void GameEngine::UpkeepStep(GameState& state)
 {
     state.step = Step::Upkeep;
+    BeginUpkeepSacTutor(state);   // CR 603.4: before any beginning-of-upkeep resolution
     // KEEP MANA: Awakening at OUR upkeep -- per copy, the bank fold (the trigger is on the stack and we hold
     // priority, so tapping first is a real extra tap) then untap all creatures and lands. Lockstep twin before the
     // rollout's PerformEpharaUpkeep. A no-op without an Awakening.
@@ -878,9 +879,9 @@ void GameEngine::UpkeepTail(GameState& state)
     // twin in TurnSolver::SimulateEndAndStartNextTurn; deck-gated -> inert elsewhere.
     PerformUpkeepDestroyLeastPower(state);
 
-    // Creature Giving upkeep triggers, in controller-optimal order: Varchild's War-Riders
-    // cumulative-upkeep gifts FIRST (the fresh Survivors count toward DotH's >= 3), then the
-    // Defense of the Heart sac-tutor check. Mirrors the rollout's identical block in
+    // Varchild gifts may resolve before already-triggered Defense of the Heart abilities,
+    // but cannot make a missing beginning-of-upkeep trigger eligible (BeginUpkeepSacTutor).
+    // Defense rechecks the live threshold at resolution. Mirrors the rollout's identical block in
     // TurnSolver::SimulateEndAndStartNextTurn (lockstep); param-gated -> byte-identical elsewhere.
     PerformUpkeepCumulativeGifts(state);
     // Defense of the Heart: resolves the searched put list the previous turn's plan pinned
