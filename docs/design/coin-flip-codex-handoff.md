@@ -1,3 +1,50 @@
+## Active owner checkpoint — 2026-12-11 23:20 UTC
+
+Same sole owner v3, full Coin landing→PRIMARY/viewer→Triple objective ACTIVE.
+Root read-only reviewer; v4 standby verified. Owner actual23:01 checked,
+next23:26:16,2h23:46:17; timers2664198/2664213/2664346 live. Nextfire cell487/
+session68604 verified. No closed-host guarantee. get_goal metadata441 remains
+slow; existing concrete goal not completed or replaced.
+
+V4 runtime475 ACTUAL0/engine0/score0 but QUALITY2: canonical4,150,628units
+exceeds unchanged2M; heldout1,899,306. Retained45d8 WIN5/359644 and26d8
+WIN6/645014 recover; shipped45WIN6/26WIN7 stillslower. TenOFF exact outcomes,
+digests,units;8,573,349sig0/noNCFD,4264-file afterproofPASS. Complete archive
+hinata-payoff-prep-v4-runtime-complete.tar.gz. No adoption/cap/default/GT waiver.
+
+Narrow v5 source DIRTY/FROZEN537files: pre-Hinata explicit bank requires
+SELECTED Soulfire. Both-host selected-subset hook plus exact-board owned-tail
+scope enforce before d0 argmax and searched admission. Defaulttrue provider
+contract leaves other decks unchanged; OFF/Human/unpruned unchanged. Handles
+null-def plain cast by-name. Named measured prune, not universal bank/prebounce
+equivalence. PRIMARY hinata-payoff-prep-v5 build wrapper2686171/start48184126,
+session43234/completion515:2compiler4GiBslots, fresh nproc/memory projection.
+Dependent16game v5-runtime session36907/completion517 waits exactbuild and
+focus/allreg0. Freeze applies through both; no runtime verdict yet. Same-head
+Spasm/new-Hinata/source automatic reprepare remains OPEN.
+
+Fresh current-c934 Stuffy2 d8/b0/noceil actual468/engine/score/quality0:
+solo148WIN4/146966units;2HG3WIN7/50,858,900;37,057,787sig0/noNCFD. Captured
+actualruntime/exe/childcodes and whole closure beforeafterPASS. Old2hardrows
+recover without unsafe ambient carry; c934freeze released after proof. Archive
+post827-stuffy-d8-c934-complete.tar.gz preserves all artifacts.
+
+Old25c genuinePGO193finite baseline actual484/engine/score0: ALL193 exactold
+GTturns+physicaldigests, actualtracegi/seed/result validated, truechild0,
+scrubbed capturedMTGenv and7048fileclosure beforeafterPASS. Source65e5928f,
+HEAD25c,mtg3f3c24ef. Baseline reproduction ONLY, causalclosure UNPROVEN;
+current191finitepersistent+2budget0 genuine d8 still required (180normalized
+jobs/193cases expected). Archive post827-cg-old-finite-25c-complete.tar.gz.
+Joinedfacts193/candidates43 in PRIMARY post827-cg-causal-review UNRESOLVED.
+Root independent29old-observed-invalid beginning-DotH candidates (19Varchild/
+noOrchard,10alreadytappedsoleOrchard) have source proof no newnative afterT3,
+but do NOT establish noalternativelegaloldturnwin or entirecurrentdelta.
+Twozero-budget current traces still missing; currentdeeper pool next.
+
+Protected old1443 engine2553863/start45474676 stillalive soleCGd5gi5tail;
+no cancellation/restart. Full832defaultOFF archived, final827/full4819/Windows/
+1073strictrefs evidence unchanged. PRIMARY untouched, viewer closed.
+
 ## Active owner checkpoint — 2026-12-11 22:55 UTC
 
 DefaultOFF2202 ACTUAL0: own PID waiter343 returned target-ended22:46:44; root

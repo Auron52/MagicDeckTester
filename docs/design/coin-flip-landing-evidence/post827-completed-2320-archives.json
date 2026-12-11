@@ -1,0 +1,17 @@
+[
+  {
+    "path": "post827-stuffy-d8-c934-complete.tar.gz",
+    "sha256": "2d26ee15e4c9df756ec68edbe8795acaa2e8f2a49551e8e3c14fd1aca68408c4",
+    "bytes": 402561
+  },
+  {
+    "path": "post827-cg-old-finite-25c-complete.tar.gz",
+    "sha256": "fa5b17b671fab3518700bbcec26243fa41aa92828fc0bb3465a2ed34b1103352",
+    "bytes": 630482
+  },
+  {
+    "path": "hinata-payoff-prep-v4-runtime-complete.tar.gz",
+    "sha256": "ec35a2fbf7e34034031b1be55100841a4992ac6e584436aeda02c474abc3662a",
+    "bytes": 274077
+  }
+]
