@@ -1283,7 +1283,21 @@ void AIEngine::HandleMulligan(GameState& state, int max_turns)
         ap.library.Shuffle(state.game_seed + 0xD1B54A32D192ED03ULL);   // distinct from the post seed
     }
 
-    if (mulligan_count > 0) { BottomCards(state, mulligan_count, max_turns); }
+    if (mulligan_count > 0)
+    {
+        BottomCards(state, mulligan_count, max_turns);
+        // A lookahead bottomer runs trial games before the real game's first decision. Even when
+        // the table and lookahead choose the same physical card, those trials can warm the
+        // game-level search caches and change the later budget gate. Keep mulligan work in the
+        // per-game counters while starting play with empty search caches on both paths.
+        // DEFAULT ON; =0 restores the trial-cache carry for a regression A/B.
+        static const bool post_clear = EnvOn("MTG_BOTTOM_POST_CLEAR", true);
+        if (post_clear && !m_forced_mull_active)
+        {
+            TurnSolver::ClearPerGameCaches(false);
+            if (m_leaf_cache_enabled) { m_leaf_cache.Clear(); }
+        }
+    }
 
     // Confounded-bottoming A/B (MTG_CONFOUND_BOTTOM): after the bottoming DECISION is made, reshuffle the
     // remaining library with a seed DECORRELATED from the per-mulligan order the clairvoyant lookahead

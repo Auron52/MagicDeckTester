@@ -120116,7 +120116,7 @@ void TurnSolver::ClearBreakpointCachesForDiagnostic()
     bpcanon::t_fronts.clear();
 }
 
-void TurnSolver::ClearPerGameCaches()
+void TurnSolver::ClearPerGameCaches(bool reset_work_stats)
 {
     ++spsx::t_game_gen;        // MTG_SPSX_GAME: a new game is a new SubsetPayableSequential memo scope
     p18::t_zcuts = 0;          // _pzb: the root rollout's consecutive cuts this game
@@ -120182,8 +120182,11 @@ void TurnSolver::ClearPerGameCaches()
     ManaCacheClearPerGame();
     treereuse::ClearGame();   // MTG_TREE_REUSE_PROBE (diagnostic; empty when off)
     GameLineCacheClear();     // MTG_GAME_LINE_CACHE (empty when off)
-    tier1::BeginGame();       // the tier-1 ledger's per-game peak restarts here (core/Tier1Ledger.h)
-    workctr::BeginGame();     // per-game work counters (core/WorkCounters.h)
+    if (reset_work_stats)
+    {
+        tier1::BeginGame();   // the tier-1 ledger's per-game peak restarts here (core/Tier1Ledger.h)
+        workctr::BeginGame(); // per-game work counters (core/WorkCounters.h)
+    }
 }
 
 

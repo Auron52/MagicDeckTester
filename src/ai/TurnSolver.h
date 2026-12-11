@@ -3027,7 +3027,7 @@ public:
     // (the breakpoint-enum plan cache, the EDF combo-route trial memo, the hybrid's learned R/G) for
     // their content as well. After it, a game's play AND units are a pure function of the game, the
     // same as it gets alone in a fresh process. See docs/design/batch-run-to-run-nondeterminism.md.
-    static void ClearPerGameCaches();
+    static void ClearPerGameCaches(bool reset_work_stats = true);
     // Diagnostic: the breakpoint-continuation caches only (MTG_AA_ROUTE_APPLY_CLEARBP).
     static void ClearBreakpointCachesForDiagnostic();
 
