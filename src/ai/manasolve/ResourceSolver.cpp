@@ -1857,6 +1857,44 @@ bool ScaledLine(const LineQuery& q)
     { return step.def != nullptr && IsScaledManaLand(*step.def); });
 }
 
+// A candidate model may be reused; its engine proof may not. Equal initial
+// yields alone are insufficient: removing a named permanent can change the next
+// profile differently. Key the inputs the canonical prefix counters read,
+// including live card properties and the provider's choice for an incoming City.
+void ScaledModelInputsKey(const LineQuery& q, std::string& key)
+{
+    if (!ScaledLine(q)) { return; }
+    const GameState& state = *q.board;
+    KeyInt(key, -17);
+    KeyInt(key, ScaledEntrantCreditArmed());
+    KeyInt(key, static_cast<long long>(state.battlefield.size()));
+    for (const Permanent& permanent : state.battlefield)
+    {
+        KeyInt(key, permanent.card.m_number);
+        KeyInt(key, permanent.controller_index);
+        KeyStr(key, permanent.card.m_name.str()); // immutable definition's land subtypes
+        KeyInt(key, permanent.card.IsCreature() | (permanent.card.IsLand() << 1)
+                    | (permanent.AnimatedAllTypes() << 2));
+        KeyInt(key, permanent.islandize_target);
+        KeyInt(key, permanent.aura_attached_to);
+        const ManaCost& cost = permanent.card.m_mana_cost;
+        KeyInt(key, cost.white); KeyInt(key, cost.blue); KeyInt(key, cost.black);
+        KeyInt(key, cost.red); KeyInt(key, cost.green);
+        KeyInt(key, cost.hybrid_count);
+        for (int i = 0; i < cost.hybrid_count; ++i) { KeyInt(key, cost.hybrid_pair[i]); }
+        KeyInt(key, static_cast<long long>(permanent.card.m_subtypes.size()));
+        for (const std::string& subtype : permanent.card.m_subtypes) { KeyStr(key, subtype); }
+    }
+    for (const Step& step : q.steps)
+    {
+        const CardDefinition* def = step.def;
+        if (step.kind == StepKind::Land && !step.pins.fetch_target.empty())
+        { def = CardDatabase::Instance().Lookup(step.pins.fetch_target); }
+        if (step.kind == StepKind::Land && def != nullptr && IsScaledManaLand(*def) && def->params.choose_type_on_enter)
+        { KeyInt(key, ResolveProvider(state).ChosenCreatureSubtypeId(state, state.active_player_index, *def)); }
+    }
+}
+
 // Candidate profiles reuse the engine's counters on the declared permanent
 // prefix. They are witness generation, not a substitute for running enter/death
 // effects: every positive scaled-family answer is proved by the complete engine,
@@ -3173,9 +3211,9 @@ public:
         struct Guard { Guard() { ++t_scaled_proof_depth; } ~Guard() { --t_scaled_proof_depth; } } guard;
         LineQuery witness = q;
         witness.want_cert = true;
-        // Complete replay reads beyond the model key. Neither the candidate nor
-        // its proof may populate a model-only memo, including the fast probe.
-        Verdict result = SolveBills(witness, false);
+        // Only the candidate is memoized. Complete replay reads beyond that key
+        // and runs again on every positive hit; the fast verdict probe stands aside.
+        Verdict result = SolveBills(witness);
         if (result.kind == Verdict::Payable)
         {
             std::string why;
@@ -3294,6 +3332,7 @@ public:
         LineFacts(q, let);
         std::string key = BoardPart(q).key;
         AppendLineKey(q, let, key);
+        ScaledModelInputsKey(q, key);
         if (q.augment) { KeyInt(key, -2); KeyInt(key, q.augment_ext ? 1 : 0); }
         // Gate queries omit the certificate to save work. A final-plan payment must not reuse their cached
         // Payable verdict without its taps, so keep certificate-bearing augment queries in a separate memo slot.

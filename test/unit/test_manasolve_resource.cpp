@@ -285,7 +285,6 @@ TEST_CASE("resource solver: scaled generic feeds retain colour profiles and subt
         REQUIRE(DevotionTo(red, 0, "R") == 1);
         auto result = Run(red, { Cast(red, "Lightning Bolt") });
         REQUIRE(result.kind == manasolve::Verdict::Payable);
-        CHECK(manasolve::ResourceMemoSize() == 0); // a complete-engine proof is not a model-key memo
         GameState green = Board({ "Nykthos, Shrine to Nyx", "Forest", "Forest", "Questing Beast", "Thragtusk" },
                                 { "Lightning Bolt" });
         REQUIRE(DevotionTo(green, 0, "G") == 3);
@@ -353,6 +352,63 @@ TEST_CASE("resource solver: scaled yields arrive after the growing permanent")
     REQUIRE(ScaledManaYieldFor(s, &s.battlefield[0], Color::Red) == 0);
     CHECK(Run(s, { Cast(s, "Tidal Warrior"), Cast(s, "Lightning Bolt") }).kind == manasolve::Verdict::Payable);
     CHECK(Run(s, { Cast(s, "Lightning Bolt"), Cast(s, "Tidal Warrior") }).kind != manasolve::Verdict::Payable);
+}
+
+TEST_CASE("resource solver: a reused scaled candidate still proves the actual engine context")
+{
+    EnsureCards();
+    GameState s = Board({ "Nykthos, Shrine to Nyx", "Forest", "Forest", "Questing Beast", "Herald of Ilharg" },
+                        { "Lightning Bolt" });
+    TurnSolver::Plan plan;
+    plan.land_decided = true; plan.searched_order = true;
+    plan.actions = { Cast(s, "Lightning Bolt") };
+    auto query = manasolve::LineQueryFromPlan(s, plan, true);
+    manasolve::ResourceMemoClear();
+    auto solver = manasolve::MakeSolver("resource");
+    std::array<long long, 4> before{}, after{};
+    manasolve::ResourceScaledStats(before);
+    REQUIRE(solver->Solve(query).kind == manasolve::Verdict::Payable);
+    const auto reused = solver->Solve(query);
+    REQUIRE(reused.kind == manasolve::Verdict::Payable);
+    CHECK(reused.stats.memo_hit);
+    // Life is outside this resource model's dependencies; its cached witness
+    // must still be rejected by the complete engine's survival requirement.
+    s.players[0].life = 0;
+    const auto rejected = solver->Solve(query);
+    CHECK(rejected.stats.memo_hit);
+    CHECK(rejected.kind != manasolve::Verdict::Payable);
+    manasolve::ResourceScaledStats(after);
+    CHECK(after[2] - before[2] == 3);
+    CHECK(after[1] - before[1] == 2);
+}
+
+TEST_CASE("resource solver: an incoming scaled land keys the provider's current type choice")
+{
+    EnsureCards();
+    struct TypeProvider : GenericProvider
+    {
+        uint16_t type = 0;
+        uint16_t ChosenCreatureSubtypeId(const GameState&, int, const CardDefinition&) const override { return type; }
+    } provider;
+    GameState s = Board({ "Forest", "Forest", "Tidal Warrior", "Tidal Warrior", "Tidal Warrior" },
+                        { "Three Tree City", "Lightning Bolt" });
+    s.m_provider = &provider;
+    TurnSolver::Plan plan;
+    plan.land_decided = true; plan.land_to_play = "Three Tree City"; plan.searched_order = true;
+    plan.actions = { Cast(s, "Lightning Bolt") };
+    auto query = manasolve::LineQueryFromPlan(s, plan, true);
+    manasolve::ResourceMemoClear();
+    auto solver = manasolve::MakeSolver("resource");
+    provider.type = SubtypeRegistry::Instance().Id("Merfolk");
+    REQUIRE(solver->Solve(query).kind == manasolve::Verdict::Payable);
+    provider.type = SubtypeRegistry::Instance().Id("Goblin");
+    const auto other = solver->Solve(query);
+    CHECK_FALSE(other.stats.memo_hit);
+    CHECK(other.kind != manasolve::Verdict::Payable);
+    provider.type = SubtypeRegistry::Instance().Id("Merfolk");
+    const auto restored = solver->Solve(query);
+    CHECK(restored.stats.memo_hit);
+    CHECK(restored.kind == manasolve::Verdict::Payable);
 }
 
 TEST_CASE("resource solver: a land Aura accompanies a scaled fed tap")
