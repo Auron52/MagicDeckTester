@@ -6,6 +6,16 @@ map; measurements and rejected variants are in `mana-proto-a-report.md`, and liv
 
 ## Latest measured checkpoint
 
+Working i70 adds the fixed global land-tap bonus model after the separately
+committed canonical untapper correction 6d47250ed. All 4,834 unit cases pass, and
+all 168 comparison games keep their physical outcomes and play digests. One native
+Hydras job changes search work. Global source/arrival witnesses complete strict
+and both SAFE applies, but named replacement/host-profile boundaries remain open.
+Selected Hydras 1020858 native CPU rises 3.532→19.558 seconds with unchanged play;
+this is a concrete optimization target, not whole-deck timing or adoption.
+Report §§64–65 and `global436-model.json` retain the exact scope.
+
+
 The independent default-off EDF holding experiment passes actual collection,
 human/unpruned and all 4,831 unit cases. All 160 baseline games retain exact physical
 outcomes and search work. It recovers the selected Cloud loss but not the Drake
@@ -158,7 +168,7 @@ legal choice. A sampled exclusion is not a general dominance theorem.
 | One tap, one colour bundle | existing colour choice; Sage indivisibility; independent U then G on pinned Alchemist returns | nonpinned ETB returns still share source-level choices; default physical choices are incomplete with extension off |
 | Filters with an upfront payment | time slots for feeding and output, existing filter choice; i48 compiles canonical per-colour scaled profiles, later declared arrivals and exact multi-unit feed receipts; complete engine proof; two actual Beasts menu gaps recovered | hidden entrants/departures, repeated fed taps and unsupported continuation credit remain open; a candidate profile is not a full enter/death model |
 | Yield changes during a line | Aura/growth windows; canonical scaler growth; late-window colour priority | growth on later pinned retaps is incomplete; early windows can be necessary even when a later window yields more |
-| Global land-tap amplifiers | currently explicit hard UNMODELED on a board containing `land_tap_bonus`; Hydras389 samples identify Vernal Bloom as the repeated obstruction | remains an actual coverage gap; canonical `ForEachLandTapBonus` / `LandTapBonusQualifies` can supply existing-board lanes, but declared arrivals, later lands and untapper growth need complete strict/SAFE witnesses; cheaply reusing UNMODELED would only reduce wasted queries |
+| Global land-tap amplifiers | i70 compiles typed existing lanes, declared yield arrivals, later land bonuses and preserved/new hasted untapper growth; complete strict and both SAFE witnesses; source-provenance and memo checks | legendary replacement/departure, unresolved choices, newly enabling or variant virtual host profiles and separate power boosts remain explicit; selected Hydras query cost rises sharply and needs an exact optimization before broad measurement |
 | Finite repeated pure self-untaps | private invocation events; K1/2/3 strict+SAFE and exact remainders | compound Staff/pump invocations and loop-to-need are not equivalent to this finite expansion |
 | ETB land untaps | physical target receipts, Aura-grown hosts and consecutive deadlines | independent bundle choices, new host identities and interactions with later changes |
 | New sources and consumption | declared hand-copy binding; guaranteed Treasure; live outlet and cast-fodder fixtures | source birth references for repeated tokens/blinks; new outlet lifetimes; no prediction of future physical card numbers |

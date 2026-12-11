@@ -850,10 +850,208 @@ TEST_CASE("mana engine: global bonuses reach a Forest untapper without a land Au
     CHECK(UntapLandHostsOfUncached(s, s.battlefield[1], hosts) == 0); // the enhanced Island is ineligible
 }
 
+TEST_CASE("resource solver: global land-tap bonuses follow physical taps and arrivals")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    auto check = [](GameState& s, const std::vector<const char*>& names,
+                    manasolve::Verdict::Kind expected, const char* land = "", int colour = -1, int land_slot = 0)
+    {
+        s.deck_has_land_tap_bonus = s.deck_has_land_aura = true;
+        TurnSolver::Plan p;
+        p.land_decided = true;
+        p.searched_order = true;
+        p.land_to_play = land;
+        p.land_slot = static_cast<int8_t>(land_slot);
+        for (const char* name : names)
+        {
+            Action a = Cast(s, name);
+            if (colour >= 0 && a.def->params.etb_choose_color) { a.chosen_x = colour + 1; }
+            p.actions.push_back(a);
+        }
+        if (land_slot > 0)
+        {
+            // Native positive land slots count watcher casts. This timing fixture declares a
+            // literal human sequence and supplies its exact step order below; it adds no live order.
+            p.land_slot = 0;
+            p.human_sequence = p.human_action_order = true;
+            p.human_seq_len = static_cast<std::uint8_t>(p.actions.size());
+            p.human_land_step = static_cast<std::int8_t>(land_slot);
+        }
+        if (expected == manasolve::Verdict::Payable)
+        {
+            const auto proof = manasolve::CheckScript(s, p, true, {}, true);
+            REQUIRE_MESSAGE(proof.ok(), proof.why);
+        }
+        auto q = manasolve::LineQueryFromPlan(s, p, true);
+        q.order = manasolve::OrderPolicy::Fixed;
+        if (land_slot > 0)
+        { std::rotate(q.steps.begin(), q.steps.begin() + 1, q.steps.begin() + land_slot + 1); }
+        auto solver = manasolve::MakeSolver("resource");
+        auto v = manasolve::SolveChecked(*solver, q);
+        CHECK_MESSAGE(v.kind == expected, v.unmodeled_reason);
+        if (v.kind == manasolve::Verdict::Payable)
+        {
+            CHECK(manasolve::CheckCompleteCertificate(q, v.cert));
+            if (p.land_to_play.empty())
+            {
+                std::vector<int> order;
+                for (int i = 0; i < static_cast<int>(p.actions.size()); ++i) { order.push_back(i); }
+                static std::uint64_t next = 0x474c4f42414c0000ULL;
+                const auto tag = ++next;
+                REQUIRE(manasolve::ResourceAugmentMayPay(s, p.actions, order, false, true, tag));
+                CHECK(manasolve::ResourceAugmentMemoProbe(s, p.actions, order, false, tag, false) != 0);
+            }
+        }
+    };
+    SUBCASE("existing symmetric bonus also works from the opponent's Bloom")
+    {
+        auto s = Board({ "Forest", "Vernal Bloom" }, { "Scavenging Ooze" });
+        s.battlefield[1].controller_index = 1;
+        check(s, { "Scavenging Ooze" }, manasolve::Verdict::Payable);
+    }
+    SUBCASE("an amplifier cannot pay its own cast")
+    {
+        auto s = Board({ "Forest", "Forest", "Forest" }, { "Vernal Bloom" });
+        check(s, { "Vernal Bloom" }, manasolve::Verdict::Unpayable);
+    }
+    SUBCASE("declared amplifier grows only later taps")
+    {
+        auto s = Board({ "Forest", "Forest", "Forest", "Forest", "Forest" },
+                       { "Vernal Bloom", "Scavenging Ooze" });
+        check(s, { "Vernal Bloom", "Scavenging Ooze" }, manasolve::Verdict::Payable);
+    }
+    SUBCASE("a later land drop receives an existing bonus")
+    {
+        auto s = Board({ "Vernal Bloom" }, { "Forest", "Scavenging Ooze" });
+        check(s, { "Scavenging Ooze" }, manasolve::Verdict::Payable, "Forest");
+    }
+    SUBCASE("a land after a declared amplifier receives the prefix bonus")
+    {
+        auto s = Board({ "Forest", "Forest", "Forest", "Forest" },
+                       { "Vernal Bloom", "Forest", "Scavenging Ooze" });
+        check(s, { "Vernal Bloom", "Scavenging Ooze" }, manasolve::Verdict::Payable, "Forest", -1, 1);
+    }
+    SUBCASE("a declared chooser uses its pinned colour")
+    {
+        auto s = Board({ "Forest", "Forest", "Forest", "Forest", "Forest", "Island" },
+                       { "Gauntlet of Power", "Counterspell" });
+        check(s, { "Gauntlet of Power", "Counterspell" }, manasolve::Verdict::Payable, "", static_cast<int>(Color::Blue));
+    }
+    SUBCASE("a future land's bonus depends on the locked amplifier even without board lands")
+    {
+        auto s = Board({ "Gauntlet of Power" }, { "Island", "Counterspell" });
+        s.battlefield[0].chosen_color = static_cast<int>(Color::Blue);
+        check(s, { "Counterspell" }, manasolve::Verdict::Payable, "Island");
+        s.battlefield[0].chosen_color = static_cast<int>(Color::Green);
+        check(s, { "Counterspell" }, manasolve::Verdict::Unpayable, "Island");
+    }
+    SUBCASE("ETB untaps return amplified initially tapped lands")
+    {
+        auto s = Board({ "Forest", "Island", "Vernal Bloom" }, { "Cloud of Faeries", "Scavenging Ooze" });
+        s.battlefield[0].tapped = s.battlefield[1].tapped = true;
+        s.floating_mana.blue = s.floating_mana.colorless = 1;
+        check(s, { "Cloud of Faeries", "Scavenging Ooze" }, manasolve::Verdict::Payable);
+    }
+    SUBCASE("existing untapper re-taps a doubled Forest")
+    {
+        auto s = Board({ "Forest", "Arbor Elf", "Vernal Bloom" }, { "Scavenging Ooze", "Melira, Sylvok Outcast" });
+        check(s, { "Scavenging Ooze", "Melira, Sylvok Outcast" }, manasolve::Verdict::Payable);
+    }
+    SUBCASE("declared amplifier also grows a preserved untapper")
+    {
+        auto s = Board({ "Forest", "Arbor Elf" }, { "Vernal Bloom", "Scavenging Ooze" });
+        s.battlefield[0].tapped = true;
+        s.floating_mana.green = 4;
+        check(s, { "Vernal Bloom", "Scavenging Ooze" }, manasolve::Verdict::Payable);
+    }
+    SUBCASE("a hasted untapper born after the amplifier receives its grown host profile")
+    {
+        auto s = Board({ "Forest", "Concordant Crossroads" },
+                       { "Vernal Bloom", "Arbor Elf", "Scavenging Ooze" });
+        s.battlefield[0].tapped = true;
+        s.floating_mana.green = 5;
+        check(s, { "Vernal Bloom", "Arbor Elf", "Scavenging Ooze" }, manasolve::Verdict::Payable);
+    }
+    SUBCASE("a fixed green bonus cannot become a second blue")
+    {
+        auto s = Board({ "Breeding Pool", "Vernal Bloom" }, { "Counterspell" });
+        check(s, { "Counterspell" }, manasolve::Verdict::Unpayable);
+    }
+    SUBCASE("legendary replacement is explicit rather than counted twice")
+    {
+        auto s = Board({ "Forest", "Forest", "Forest", "Forest", "Forest", "Nissa, Who Shakes the World" },
+                       { "Nissa, Who Shakes the World", "Jumbo Cactuar" });
+        s.battlefield.back().loyalty = 5;
+        check(s, { "Nissa, Who Shakes the World", "Jumbo Cactuar" }, manasolve::Verdict::Unmodeled);
+    }
+    SUBCASE("chosen-colour bonus is basic-only and controller-qualified")
+    {
+        auto s = Board({ "Island", "Gauntlet of Power" }, { "Counterspell" });
+        s.battlefield[1].chosen_color = static_cast<int>(Color::Blue);
+        check(s, { "Counterspell" }, manasolve::Verdict::Payable);
+        s.battlefield[0].card = CardDatabase::Instance().Lookup("Breeding Pool")->card;
+        s.battlefield[0].card.m_number = 1;
+        check(s, { "Counterspell" }, manasolve::Verdict::Unpayable);
+        s = Board({ "Forest", "Nissa, Who Shakes the World" }, { "Scavenging Ooze" });
+        s.battlefield[1].controller_index = 1;
+        check(s, { "Scavenging Ooze" }, manasolve::Verdict::Unpayable);
+    }
+}
+
+TEST_CASE("resource solver: global bonus mana retains its snow source")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    auto s = Board({ "Snow-Covered Forest", "Vernal Bloom" }, {});
+    s.deck_has_land_tap_bonus = s.deck_has_land_aura = true;
+    int snow_bonus = 0;
+    ForEachLandTapBonus(s, 0, *CardDatabase::Instance().Lookup("Snow-Covered Forest"), &s.battlefield[0],
+        [&](Color, int n, bool snow) { if (snow) { snow_bonus += n; } });
+    CHECK(snow_bonus == 0);
+    Action bill;
+    bill.kind = Action::Kind::CastFromHand; // the resource API's bare-payment query
+    bill.is_noncreature = true;
+    bill.cost.generic = bill.cost.snow_pips = 2;
+    TurnSolver::Plan plan;
+    plan.land_decided = plan.searched_order = true;
+    plan.actions = { bill };
+    auto q = manasolve::LineQueryFromPlan(s, plan, true);
+    q.want_cert = false;
+    auto solver = manasolve::MakeSolver("resource");
+    CHECK(manasolve::SolveChecked(*solver, q).kind == manasolve::Verdict::Unpayable);
+    s.battlefield[1].card.AddSupertype(Supertype::Snow);
+    CHECK(manasolve::SolveChecked(*solver, q).kind == manasolve::Verdict::Payable);
+
+    s = Board({ "Swamp" }, {});
+    s.deck_has_land_tap_bonus = s.deck_has_land_aura = true;
+    s.players[0].swamp_bbbb_emblem = true;
+    q = manasolve::LineQueryFromPlan(s, plan, true);
+    q.want_cert = false;
+    CHECK(manasolve::SolveChecked(*solver, q).kind == manasolve::Verdict::Unpayable);
+    s.battlefield[0].card.AddSupertype(Supertype::Snow);
+    snow_bonus = 0;
+    ForEachLandTapBonus(s, 0, *CardDatabase::Instance().Lookup("Swamp"), &s.battlefield[0],
+        [&](Color, int n, bool snow) { if (snow) { snow_bonus += n; } });
+    CHECK(snow_bonus == 3); // the emblem grants the ability to the land itself
+    q = manasolve::LineQueryFromPlan(s, plan, true);
+    q.want_cert = false;
+    CHECK(manasolve::SolveChecked(*solver, q).kind == manasolve::Verdict::Payable);
+
+    // The virtual G-only untapper still omits host colour/snow faces. Failure must remain
+    // Unknown rather than claiming that the second physical Snow Forest tap cannot pay {S}.
+    s = Board({ "Snow-Covered Forest", "Arbor Elf", "Vernal Bloom" }, {});
+    s.deck_has_land_tap_bonus = s.deck_has_land_aura = true;
+    q = manasolve::LineQueryFromPlan(s, plan, true);
+    q.want_cert = false;
+    CHECK(manasolve::SolveChecked(*solver, q).kind == manasolve::Verdict::Unmodeled);
+}
+
 TEST_CASE("resource solver: a hard board obstruction is a cached non-answer")
 {
     EnsureCards();
-    GameState s = Board({ "Forest", "Vernal Bloom" }, { "Elvish Mystic" });
+    GameState s = Board({ "Forest", "Gauntlet of Power" }, { "Elvish Mystic" });
+    s.battlefield[1].chosen_color = -1; // this obstruction is genuinely unresolved, rather than a modeled Bloom
     s.deck_has_land_tap_bonus = true;
     const std::vector<Action> actions{ Cast(s, "Elvish Mystic") };
     TurnSolver::Plan plan;

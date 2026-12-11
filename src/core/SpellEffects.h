@@ -38450,6 +38450,12 @@ inline void ForEachLandTapBonus(const GameState& state, int land_ctrl, const Car
                                 const Permanent* land, F&& f)
 {
     if (!state.deck_has_land_tap_bonus || !ld.card.IsLand()) { return; }
+    // Optional provenance for exact payment models; existing amount/colour readers keep their API.
+    auto emit = [&](Color c, int amount, bool snow)
+    {
+        if constexpr (requires { f(c, amount, snow); }) { f(c, amount, snow); }
+        else { f(c, amount); }
+    };
     for (const Permanent& a : state.battlefield)
     {
         const CardDefinition* sd = CardDatabase::Instance().LookupCached(a.card);
@@ -38457,7 +38463,7 @@ inline void ForEachLandTapBonus(const GameState& state, int land_ctrl, const Car
         const std::vector<Color>& cols = LandTapBonusColorsFor(*sd, a);
         if (cols.size() != 1) { continue; }   // unlocked chooser (no multi-colour source exists)
         if (!LandTapBonusQualifies(state, sd->params, cols[0], a.controller_index, land_ctrl, ld, land)) { continue; }
-        f(cols[0], sd->params.land_tap_bonus);
+        emit(cols[0], sd->params.land_tap_bonus, a.card.HasSupertype(Supertype::Snow));
     }
     // LILIANA OF THE DARK REALMS' EMBLEM (Player::swamp_bbbb_emblem): "Swamps you control have '{T}: Add
     // {B}{B}{B}{B}.'" -- a granted mana ability, not a trigger, but tapping the Swamp for it always dominates
@@ -38471,7 +38477,7 @@ inline void ForEachLandTapBonus(const GameState& state, int land_ctrl, const Car
         bool swamp = false;
         if (land != nullptr) { swamp = LandHasSubtypeNow(state, *land, "Swamp"); }
         else { for (const std::string& st : ld.card.m_subtypes) { if (st == "Swamp") { swamp = true; break; } } }
-        if (swamp) { f(Color::Black, 3); }
+        if (swamp) { emit(Color::Black, 3, (land != nullptr ? land->card : ld.card).HasSupertype(Supertype::Snow)); }
     }
 }
 

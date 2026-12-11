@@ -1,0 +1,183 @@
+{
+  "scope": "Prototype resource model for fixed global land-tap amplifiers; not adoption or full mana convergence. Reuses yield windows/choices, no live cast-order search. Every focused positive has strict and both SAFE completion; new exact provenance visitor keeps old two-argument callers unchanged.",
+  "parent_source": "6d47250ed736c034492fe7f6dc413abe918cb08d",
+  "red426": {
+    "exit": 1,
+    "cases": 1,
+    "assertions": 82,
+    "intended_model_nonanswer_failures": 11,
+    "all_positive_ordinary_engine_witnesses_pay": true
+  },
+  "intermediate430": {
+    "owner": 91613,
+    "exit": 1,
+    "cause": "new middle-land fixture used watcher-counted native land_slot for a literal sequence; corrected to an explicit human sequence, not an added live order"
+  },
+  "intermediate431": {
+    "owner": 46869,
+    "exit": 1,
+    "cause": "Snow-Covered Swamp absent from database; replaced with Swamp plus explicit Snow supertype"
+  },
+  "green433": {
+    "owner": 9174,
+    "exit": 0,
+    "cases": 4,
+    "assertions": 218
+  },
+  "full434": {
+    "owner": 2148,
+    "exit": 0,
+    "cases": 4834,
+    "assertions": 3854288,
+    "excludes": []
+  },
+  "board_prefilter435": {
+    "exit": 0,
+    "cases": 2,
+    "assertions": 180,
+    "flags": [
+      "MTG_RESOURCE_BOARD_CHECK=1",
+      "MTG_AUGMENT_PREFILTER_CHECK=1"
+    ]
+  },
+  "normal436": {
+    "owner": 59903,
+    "exit": 0,
+    "jobs": 48,
+    "games": 168,
+    "all_means_digests_wt_finalfp_and_per_game_wins_exact_parent": true,
+    "work_changes": [
+      {
+        "job": "hydras390-augnative",
+        "old_units": 268145,
+        "new_units": 257135
+      }
+    ],
+    "all_other_work_exact": true
+  },
+  "boundaries": [
+    "Legendary amplifier replacement is explicit Unmodeled until replacement/departure profiles are compiled.",
+    "Unresolved chosen amplifier colour and a declared land whose chosen type is not bound remain Unmodeled.",
+    "Virtual untapper native host colour/snow variants retain a valid G-mode lower bound and explicit omitted-supply reason; failure is Unknown, not Unpayable.",
+    "A declared land may enable an initially uncompiled board untapper; this is explicit omitted supply.",
+    "Amplifier power boosts of power-scaled dorks remain separate omitted supply.",
+    "Snow bare-bill tests prove model/provenance behavior, not complete mixed-snow execution or all virtual retap variants."
+  ],
+  "observed_cpu_risk": {
+    "scope": "Same 48-job Release development pools; isolated sample, not whole-deck CPU",
+    "gi1020858_native_parent_cpu_ms": 3532,
+    "gi1020858_native_new_cpu_ms": 19558,
+    "gi1020858_off_parent_cpu_ms": 1849,
+    "gi1020858_off_new_cpu_ms": 1850,
+    "pending": "Inspect exact compiled-network simplification before long population measurement; do not restore blanket Unmodeled."
+  },
+  "binary_sha256": "46b45d7121b63cbe2286c234330d9151fe792b26669ee80a272ab7eaf6a43944",
+  "key437_pending": false,
+  "key437": {
+    "owner": 24460,
+    "own_exit": 0,
+    "jobs": 4,
+    "games": 4,
+    "all_means_digests_work_exact436": true,
+    "key_mismatches": 0,
+    "rows": [
+      {
+        "job": "hydras392-1020858-off",
+        "gi": "0",
+        "seed": "1020858",
+        "lever": "0",
+        "binds": "0",
+        "reads": "201542",
+        "game_ns": "786150673",
+        "ggi": "1020858",
+        "wt": "5",
+        "fp": "4350063159549854645",
+        "gate": "0/0/0/0/0/0",
+        "rgate": "0/0/0/0/0/0/0/0/0",
+        "tgate": "0/0/0/0/0/0/0/0/0",
+        "consider": "0/0/0/0/0/0",
+        "rconsider": "0/0/0/0/0/0/0/0/0",
+        "tconsider": "0/0/0/0/0/0/0/0/0"
+      },
+      {
+        "job": "hydras392-1020621-off",
+        "gi": "0",
+        "seed": "1020621",
+        "lever": "0",
+        "binds": "18421",
+        "reads": "1189206",
+        "game_ns": "3302658177",
+        "ggi": "1020621",
+        "wt": "7",
+        "fp": "16789433155931336178",
+        "gate": "0/0/0/0/0/0",
+        "rgate": "0/0/0/0/0/0/0/0/0",
+        "tgate": "0/0/0/0/0/0/0/0/0",
+        "consider": "0/0/0/0/0/0",
+        "rconsider": "0/0/0/0/0/0/0/0/0",
+        "tconsider": "0/0/0/0/0/0/0/0/0"
+      },
+      {
+        "job": "hydras392-1020621-augnative",
+        "gi": "0",
+        "seed": "1020621",
+        "lever": "2",
+        "binds": "18421",
+        "reads": "1701423",
+        "game_ns": "5142864504",
+        "ggi": "1020621",
+        "wt": "7",
+        "fp": "16789433155931336178",
+        "gate": "310065/0/310065/0/91157/571624745",
+        "rgate": "0/16095/0/0/0/2655/0/200158/0",
+        "tgate": "353688743/158289655/0/0/0/48396446/0/11249901/0",
+        "consider": "0/0/0/0/0/0",
+        "rconsider": "0/0/0/0/0/0/0/0/0",
+        "tconsider": "0/0/0/0/0/0/0/0/0",
+        "pfu": "0",
+        "unscoped": "0",
+        "kcx": "0",
+        "pf": "310065/200158/10668/1816",
+        "pc": "0/0/0/0/0/0/0/0",
+        "repair": "0/0/0",
+        "policy": "0/0/0",
+        "policy_native": "0/0/0",
+        "bill": "0/0/0/0/0/0",
+        "scaled": "0/0/0/0",
+        "retire": "0/0/0",
+        "priority": "0/0/0/0"
+      },
+      {
+        "job": "hydras392-1020858-augnative",
+        "gi": "0",
+        "seed": "1020858",
+        "lever": "2",
+        "binds": "0",
+        "reads": "2304111",
+        "game_ns": "19817397766",
+        "ggi": "1020858",
+        "wt": "5",
+        "fp": "4350063159549854645",
+        "gate": "1876072/0/1876072/0/195416/9601448637",
+        "rgate": "0/527966/0/0/0/70795/0/1081895/0",
+        "tgate": "977381044/6909303755/0/0/0/1652079163/0/62684675/0",
+        "consider": "0/0/0/0/0/0",
+        "rconsider": "0/0/0/0/0/0/0/0/0",
+        "tconsider": "0/0/0/0/0/0/0/0/0",
+        "pfu": "0",
+        "unscoped": "0",
+        "kcx": "0",
+        "pf": "1876072/1081895/1467/2808",
+        "pc": "0/0/0/0/0/0/0/0",
+        "repair": "0/0/0",
+        "policy": "0/0/0",
+        "policy_native": "0/0/0",
+        "bill": "0/0/0/0/0/0",
+        "scaled": "0/0/0/0",
+        "retire": "0/0/0",
+        "priority": "0/0/0/0"
+      }
+    ]
+  },
+  "source_tree": "4d24e840eeab7c07912eca9e8d9f5635c62dd9f0"
+}

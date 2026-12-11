@@ -4586,3 +4586,62 @@ ordinary engine witness passes, while A returns UNMODELED. These cover existing
 and declared amplifiers, later land drops, ETB returns, preserved Arbor growth,
 fixed colours, Gauntlet choices/basic restriction and Nissa's controller scope.
 No A amplifier model or new coverage claim is included in this correction.
+
+
+## 65. Fixed global land-tap bonuses now enter the resource-time model
+
+Current working source i70 compiles fixed global land-tap bonuses into typed
+lanes. Existing bonuses use the canonical qualification/credit visitor. Declared
+amplifiers add timed yield arrivals to qualifying lands; later lands receive the
+resolved prefix's bonuses. The same growth path updates preserved untappers and
+new hasted untappers born after the amplifier. No cast-order search or new
+choice kind is added. More affected lands can increase the existing tap-window
+allocation choices; the live extension remains at its previous setting.
+
+An optional third argument to the canonical visitor exposes snow provenance
+without changing existing two-argument callers. Triggered bonus mana belongs to
+the bonus ability's source; Liliana's granted ability belongs to the land.
+The resource model also keys snow changes and future-land amplifier/controller/
+choice inputs. Bare-bill snow fixtures test this representation; they do not
+prove complete mixed-snow execution or every virtual untapper face. See
+[Comprehensive Rules 106.3 and 107.4h](https://media.wizards.com/2026/downloads/MagicCompRules%2020260417.pdf).
+
+After the isolated canonical correction, red426 has 11 intended model failures
+in 82 assertions, with all positive ordinary engine witnesses paying. Focused
+checks now pass **4 cases/218 assertions**, including complete strict and both SAFE
+certificate applies, fast-gate consistency and warm memo colour/snow mutations.
+The full suite passes **4,834 cases/3,854,288 assertions**, no excludes. Board-cache
+and prefilter checks pass 180 assertions. Four normal full-key-check games have
+zero key/verdict mismatch. Evidence: `global436-model.json` and the diagnostic
+trace in `s8/global439-trace.log`.
+
+All 48 normal comparison jobs/168 games keep exact win turns, final fingerprints
+and play digests. Only the 16-game native Hydras job changes search work:
+268145→257135 units. The remaining work counts are exact. Current Release and
+unit binaries are frozen as i70, separately from canonical-only i69.
+
+### 65.1 Remaining model and execution boundaries
+
+- Legendary amplifier replacement is explicitly UNMODELED; counting both Nissas
+  would be wrong. Replacement/departure profiles remain necessary.
+- An unresolved amplifier colour or an unbound chosen type of a declared land
+  remains UNMODELED.
+- Virtual untappers still omit native host colour/snow faces. Their valid ordinary
+  colour remains usable, with omitted supply explicitly recorded so failure is
+  Unknown. A newly enabling land for an initially uncompiled untapper is also
+  explicit omitted supply. These require host-profile/receipt work, not a card waiver.
+- Gauntlet's separate power boost of power-scaled mana dorks is not a land bonus
+  and remains omitted supply.
+- The mid-line land fixture uses an explicit literal sequence. Native positive
+  land slots count watcher casts; this test adds no live ordering option.
+
+### 65.2 The new coverage exposes substantial query cost
+
+In the selected Release comparison, native Hydras 1020858 rises from 3.532 to 19.558
+CPU seconds, while off stays 1.849→1.850 seconds. Results, fingerprints and units
+are exact for that game. This is an isolated diagnostic, not a whole-deck CPU
+estimate, but it is a concrete cost problem. Restoring blanket UNMODELED would
+hide the new representation. Before another long population run, investigate an
+exact shortcut for static unrestricted resource pools and pure consumer bills,
+validated against the full compiled solver on every fast answer. No such cut
+is implemented yet. Full quality/CPU convergence and adoption remain open.

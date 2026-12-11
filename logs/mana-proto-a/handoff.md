@@ -1,3 +1,64 @@
+# Session48 final-source checkpoint — global model validated; CPU cut next
+
+- Previous goal turn PROGRESS; this turn PROGRESS: fresh4000-game EDF comparison,
+  canonical engine correction6d47250ed (pushed429 owner5367 OWNexit0), and working
+  i70 global amplifier model now validated. Goal ACTIVE, full original scope intact.
+- Current i70 Release/test frozen s8/mtg-i70, mtg-test-i70. Global model metadata:
+  logs/mana-proto-a/global436-model.json. Full434 owner2148 OWNexit0: ALL4834 cases /
+  3854288 assertions, NO excludes. Focused433 owner9174 OWNexit0:4/218. Diagnostic435
+  board/prefilter check exit0:2/180. Trace439 exit0:1/166, all11 positive certificates
+  report pass; log s8/global439-trace.log. No added live cast order or new choice kind.
+- Global436 owner59903 OWNexit0:48/168 allmeans/digests/wt/finalfp/pergamewins EXACT
+  canonical i69. Only hydras390-native16-game work moves268145->257135; rest exact.
+  Key437 owner24460 OWNexit0:4/4 mean/digest/work exact436, allkcx0, no board mismatches.
+- IMPORTANT CPU evidence: selected Hydras1020858 native Release rises3.532->19.558sec,
+  off1.849->1.850. Same outcome/work. Newly modeled queries now reach the solver/key
+  builder; don't restore blanket UNMODELED or prune for speed. All168 games are a
+  development diagnostic, not broad quality/CPU convergence. Docs65 records boundaries.
+- Current source adds typed existing/global-arrival lanes, future-land bonuses,
+  preserved/new hasted untapper growth, optional canonical Snow provenance callback,
+  full relevant memo inputs and Snow fingerprint. Legendary replacement/unresolved
+  choices stay UNMODELED. Virtual host colour/Snow faces are explicit omitted supply
+  while the valid ordinary G mode remains; newly enabled dormant untappers remain
+  omitted supply. These are still full-gamut work, not permanent waivers/completion.
+- Setup430 owner91613 exit1: middle-land fixture used watcher-counted native slot;
+  corrected to explicit literal human sequence and exact q.steps. No live order added.
+  Setup431 owner46869 exit1: SnowCoveredSwamp absentDB; corrected to Swamp+Snow tag.
+  Green432 owner77930 exit0:4/200. Added actual born-hasted/provenance boundary tests,
+  now final4334/218. Do not replay obsolete fixture failures as model failures.
+- Resource model source is ready for its OWN commit, separate from canonical fix.
+  Stage all current src/test + docs65/coverage + global436 JSON. No red tests remain.
+  Compute staged HEAD:src for evidence, freeze SHA already in JSON, then commit.
+- NEXT CPU TASK (bounded; do not spend another turn speculating): inspect/implement
+  an EXACT proof for a static unrestricted source pool and pure G/generic consumer
+  subsets BEFORE building a whole-line key in AugProbeWith. AugBoard and AugCand cache
+  compiled summaries. When all supply is initially available, no fees/alternatives/
+  restrictions/soft dependencies, no source-changing selected action or coupled cost,
+  the two conditions totalNeed<=totalSupply and greenNeed<=greenSupply are sufficient.
+  Other colours may pay generic only; a source that can choose G can choose G throughout.
+  Return0/1 with emptykey; existing MTG_AUGMENT_KEY_CHECK compares every answer to full
+  solver and compares keys only when nonempty (already fixedi67). Exclude everything
+  uncertain; keep full path. Candidate purity must come FROM compiled model, including
+  prefix-dependent costs (CastUnmodeled currently has3pos-dependent fields; expose a
+  compiler property instead of copying another card list). Check budget semantics!
+  A scaled land merely in HAND need not veto an otherwise proven selected subset;
+  dynamic/scaled sources on BOARD do veto. Don't add a live order, cap or heuristic.
+  First benchmark selected hydras3924jobs against frozeni70, with keycheck every fast
+  answer, then all48/168 and fullunit. Keep only if useful; old retap382 filter was
+  rejected for sub-noise saving. RunFlow-only shortcut is less promising: much of this
+  cost is full query/key construction, so start with cached compiled summaries.
+- Before long population runs, current PGO is STALE versus i70. Only frozeni68PGO is
+  valid for EDF411/424. After exact CPU cut is validated/committed, build fresh PGO,
+  verify compiler parity and measure global-model per-deck quality/CPU. No adoption/GT.
+- EDF424 owner55185 LIVE (last confirmed via write_stdin), smalllane2/cap10GB,
+  8normal/deep x4arms on frozeni68. The two old deep games are long (heartbeat0.83h),
+  bothworkersbusy/RSS4.7GB, no jobs completed yet. Do not cancel/restart/interpret time
+  as terminal. Keep working in big lane; normal games are queued behind LPT deep work.
+- Reference438 owner91151 LIVE, s8/references438.log, needs OWNexit/SAFE count before
+  session end. Previous415 safe145trees. No references changed. CIi68 completedSUCCESS;
+  watcher79664 needs own exit collection; canonical6d472CI48841991238 inprogress, no
+  new watcher yet. Do not block on CI. Source push429 done, source global push pending.
+
 # Session48 canonical checkpoint — ready to commit isolated engine correction
 
 - Canonical423 owner53629 OWNexit0; focused2cases/58assertions PASS. Frozen Release

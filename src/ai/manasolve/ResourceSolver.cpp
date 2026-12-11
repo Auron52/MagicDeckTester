@@ -221,6 +221,7 @@ struct LineModel
     struct FixedColour { int src; int event; int colour; };
     std::vector<FixedColour> fixed_colours;
     std::vector<Source> srcs;    // board sources, then in-line ones
+    std::vector<Permanent> land_bonuses; // declared amplifiers already resolved in this prefix
     std::vector<Demand> demands;
     std::vector<Choice> choices;
     std::vector<UntapEvent> untaps;
@@ -681,10 +682,38 @@ void EnergyFaces(const CardParams& q, bool on_board, std::vector<Lane>& lanes)
 // (SpellEffects.h, UNTAP-TARGET-LAND SOURCES): live only while a Forest is controlled; one tap = ONE MORE TAP of a
 // Forest, its land-Aura bonus included. The Forest is a choice among the non-dominated bonus classes: one class is a
 // fixed bundle; several one-unit classes are alternative faces (Lane::alt); anything else is not built.
-bool UntapperLanes(const GameState& s, const Permanent& p, const CardDefinition& d, bool snow, std::vector<Lane>& lanes, std::string& why)
+bool UntapperHostVariants(const GameState& s, const Permanent& p, const CardDefinition& d)
+{
+    for (const Permanent& land : s.battlefield)
+    {
+        if (land.controller_index != p.controller_index || !land.card.IsLand()
+            || !LandHasSubtypeNow(s, land, d.params.mana_requires_land_subtype)) { continue; }
+        if (land.card.HasSupertype(Supertype::Snow)) { return true; }
+        const auto* ld = CardDatabase::Instance().LookupCached(land.card);
+        if (ld == nullptr) { return true; }
+        for (Color c : EffectiveProducesFor(s, p.controller_index, *ld, &land))
+        { if (std::find(d.params.produces.begin(), d.params.produces.end(), c) == d.params.produces.end()) { return true; } }
+        bool snow_bonus = false;
+        ForEachLandTapBonus(s, p.controller_index, *ld, &land,
+            [&](Color, int, bool snow) { snow_bonus |= snow; });
+        if (snow_bonus) { return true; }
+        for (const Permanent& aura : s.battlefield)
+        {
+            if (aura.aura_attached_to != land.card.m_number || !aura.card.HasSupertype(Supertype::Snow)) { continue; }
+            const auto* ad = CardDatabase::Instance().LookupCached(aura.card);
+            if (ad != nullptr && ad->params.is_land_aura && ad->params.land_aura_extra_mana > 0) { return true; }
+        }
+    }
+    return false;
+}
+
+bool UntapperLanes(const GameState& s, const Permanent& p, const CardDefinition& d, bool /*snow*/, std::vector<Lane>& lanes, std::string& why)
 {
     if (!ManaSubtypeGateLive(s, s.active_player_index, d)) { return true; }   // no Forest: no mana
-    Lane own; own.mask = MaskOf(d.params.produces); own.cap = 1; own.snow = snow;
+    // The virtual dork models a host's ordinary colour; mana is produced by the host, not the
+    // untapping creature. Uncompiled colour/snow faces remain extra possible supply, never a no.
+    if (UntapperHostVariants(s, p, d)) { why = "untap-land host output/provenance variants not compiled: " + d.card.m_name.str(); }
+    Lane own; own.mask = MaskOf(d.params.produces); own.cap = 1;
     lanes.push_back(own);
     UntapLandHosts h;
     const int nc = UntapLandHostsOfUncached(s, p, h);
@@ -701,6 +730,51 @@ bool UntapperLanes(const GameState& s, const Permanent& p, const CardDefinition&
     { if (h.bonus[i].Total() != 1) { why = "untapper with several multi-unit host classes: " + d.card.m_name.str(); return false; } }
     for (int i = 0; i < nc; ++i) { units(h.bonus[i], lanes, 1); }   // ONE re-tap: one class's unit
     return true;
+}
+
+const Permanent* CurrentLand(const GameState& s, const Source& src)
+{
+    if (src.num > 0)
+    { for (const Permanent& p : s.battlefield) { if (p.card.m_number == src.num) { return &p; } } }
+    return nullptr;
+}
+
+void FixedLandBonus(std::vector<Lane>& lanes, Color colour, int amount, bool snow)
+{
+    Lane l; l.mask = Bit(static_cast<int>(colour)); l.cap = amount; l.role = -1; l.snow = snow;
+    lanes.push_back(l);
+}
+
+// Global triggers retain their own source's snow provenance (CR106.3/107.4h), independently
+// of the land's native lane. The canonical visitor also covers Liliana's granted mana ability.
+void LandBonusLanes(const GameState& s, const CardDefinition& ld, const Permanent* land,
+                    std::vector<Lane>& out, const std::vector<Permanent>* arrivals = nullptr)
+{
+    if (!s.deck_has_land_aura) { return; } // the canonical pool-credit guard
+    const int ctrl = land != nullptr ? land->controller_index : s.active_player_index;
+    ForEachLandTapBonus(s, ctrl, ld, land, [&](Color c, int n, bool snow) { FixedLandBonus(out, c, n, snow); });
+    if (arrivals == nullptr) { return; }
+    for (const Permanent& a : *arrivals)
+    {
+        const CardDefinition* d = CardDatabase::Instance().LookupCached(a.card);
+        const auto& colours = LandTapBonusColorsFor(*d, a);
+        if (colours.size() == 1 && LandTapBonusQualifies(s, d->params, colours[0], a.controller_index, ctrl, ld, land))
+        { FixedLandBonus(out, colours[0], d->params.land_tap_bonus, a.card.HasSupertype(Supertype::Snow)); }
+    }
+}
+
+void BindUntapperBaseline(const GameState& s, const Permanent& p, const CardDefinition& d, Source& src)
+{
+    UntapLandHosts hosts;
+    const int n = UntapLandHostsOfUncached(s, p, hosts);
+    if (n > 1 || src.lanes.empty()) { return; }
+    src.untap_sub = d.params.mana_requires_land_subtype;
+    src.untap_best = { 0, 0, 0, 0, 0, 0 };
+    if (n == 1)
+    {
+        const auto& b = hosts.bonus[0];
+        src.untap_best = { b.white, b.blue, b.black, b.red, b.green, b.colorless };
+    }
 }
 
 // What an untapped board permanent yields. Returns false (with a soft reason) when it is a source the model cannot
@@ -738,24 +812,14 @@ bool BoardSourceOf(const GameState& s, const Permanent& p, Source& src, std::str
     std::vector<Lane> bonus = AuraBonusNow(s, p, any_auras);
     src.any_auras_now = any_auras;
     for (Lane& l : bonus) { l.snow = snow; }
+    LandBonusLanes(s, *d, &p, bonus);
     src.attacker = p.card.IsCreature() && !p.entered_this_turn && s.phase == Phase::PreCombatMain;
     if (!q.mana_requires_land_subtype.empty())
     {
         if (!CanTapNow(p, s.battlefield)) { return true; }
         if (!UntapperLanes(s, p, *d, snow, src.lanes, why)) { return false; }
         // The host class its lanes model (one class, or none): the base for in-line Aura growth (EffectOfLandAura).
-        UntapLandHosts hh;
-        const int nc = UntapLandHostsOfUncached(s, p, hh);
-        if (nc <= 1 && !src.lanes.empty())
-        {
-            src.untap_sub = q.mana_requires_land_subtype;
-            src.untap_best = { 0, 0, 0, 0, 0, 0 };
-            if (nc == 1)
-            {
-                const ManaPool& b = hh.bonus[0];
-                src.untap_best = { b.white, b.blue, b.black, b.red, b.green, b.colorless };
-            }
-        }
+        BindUntapperBaseline(s, p, *d, src);
         return true;
     }
     if (q.storage_land || q.domain_mana
@@ -970,6 +1034,21 @@ void EffectOfLandDrop(const GameState& s, const Step& st, int pos, bool enters_t
         EnergyFaces(q, /*on_board=*/false, src.lanes);
         for (Lane& l : src.lanes) { l.snow = snow; }
     }
+    std::vector<Lane> bonus;
+    LandBonusLanes(s, *d, nullptr, bonus, &m.land_bonuses);
+    src.lanes.insert(src.lanes.end(), bonus.begin(), bonus.end());
+    if (src.kind == SrcKind::Filter) { src.fed_out.insert(src.fed_out.end(), bonus.begin(), bonus.end()); }
+    if (q.chosen_color_adds_basic_land_type && (!m.land_bonuses.empty() || AnyLandTapBonusLive(s, s.active_player_index)))
+    { m.hard_unmodeled = "declared land's chosen type is not bound for its global bonus"; return; }
+    for (const Permanent& p : s.battlefield)
+    {
+        if (p.controller_index != s.active_player_index) { continue; }
+        const auto* pd = CardDatabase::Instance().LookupCached(p.card);
+        if (pd != nullptr && !pd->params.mana_requires_land_subtype.empty()
+            && CardHasSubtype(d->card, pd->params.mana_requires_land_subtype)
+            && FindSrc(m, p.card.m_number) < 0)
+        { m.soft_unmodeled.push_back("declared land may enable an uncompiled board untapper"); }
+    }
     m.srcs.push_back(src);
     m.enabler_effect[pos] = true;
 }
@@ -981,7 +1060,7 @@ void EffectOfLandDrop(const GameState& s, const Step& st, int pos, bool enters_t
 // untapper's modelled class (every colour at least as many units), the untapper gains the difference as an arrival
 // at `time` (a tap-window choice, as for the host): its re-tap of `h` from then on yields exactly h's units. A host
 // that does not cover it, an any-colour bonus or a multi-class untapper is left alone (an under-count: sound).
-void UntapperGrowth(LineModel& m, int h, int time)
+void UntapperGrowth(const GameState& s, LineModel& m, int h, int time)
 {
     static const bool s_on = EnvOn("MTG_RESOURCE_UNTAPPER_GROWTH", true);   // =0: board-time untapper lanes (pre-session 6)
     if (!s_on) { return; }
@@ -1000,7 +1079,9 @@ void UntapperGrowth(LineModel& m, int h, int time)
     for (Source& u : m.srcs)
     {
         if (u.untap_sub.empty() || u.untap_best[0] < 0 || u.lanes.empty() || &u == &host) { continue; }
-        if (!CardHasSubtype(host.land_def->card, u.untap_sub)) { continue; }
+        const Permanent* now = CurrentLand(s, host);
+        if (now != nullptr ? !LandHasSubtypeNow(s, *now, u.untap_sub)
+                           : !CardHasSubtype(host.land_def->card, u.untap_sub)) { continue; }
         bool covers = true, more = false;
         for (std::size_t c = 0; c < 6; ++c) { if (hb[c] < u.untap_best[c]) { covers = false; } if (hb[c] > u.untap_best[c]) { more = true; } }
         if (!covers || !more) { continue; }
@@ -1060,7 +1141,58 @@ void EffectOfLandAura(const GameState& s, const Step& st, int pos, LineModel& m)
     arr.bonus.push_back(l);
     m.srcs[static_cast<std::size_t>(h)].auras.push_back(arr);
     m.enabler_effect[pos] = true;
-    UntapperGrowth(m, h, arr.time);
+    UntapperGrowth(s, m, h, arr.time);
+}
+
+// The same timed yield-arrival used by an Aura, applied to every qualifying land. Existing
+// tap-window and untap choices handle its timing; no cast-order search is introduced.
+void EffectOfLandTapBonus(const GameState& s, const Step& st, int pos, LineModel& m)
+{
+    if (!s.deck_has_land_aura || !s.deck_has_land_tap_bonus)
+    { m.hard_unmodeled = "land-tap amplifier query lacks its stamped traits"; return; }
+    if (st.def->card.HasSupertype(Supertype::Legendary))
+    {
+        const auto same = [&](const Permanent& p)
+        { return p.controller_index == s.active_player_index && p.card.m_name == st.def->card.m_name; };
+        if (std::any_of(s.battlefield.begin(), s.battlefield.end(), same)
+            || std::any_of(m.land_bonuses.begin(), m.land_bonuses.end(), same))
+        { m.hard_unmodeled = "legendary amplifier replacement is not compiled"; return; }
+    }
+    Permanent a;
+    a.card = st.def->card; a.controller_index = s.active_player_index;
+    if (st.def->params.etb_choose_color)
+    {
+        a.chosen_color = st.pins.chosen_colour;
+        if (a.chosen_color < 0 || a.chosen_color >= 5)
+        { m.hard_unmodeled = "land-tap amplifier requires a pinned colour"; return; }
+    }
+    const auto& colours = LandTapBonusColorsFor(*st.def, a);
+    if (colours.size() != 1) { m.hard_unmodeled = "land-tap amplifier colour unresolved"; return; }
+    m.land_bonuses.push_back(a);
+    for (std::size_t h = 0; h < m.srcs.size(); ++h)
+    {
+        Source& host = m.srcs[h];
+        if (!host.land || host.land_def == nullptr) { continue; }
+        if (CurrentLand(s, host) == nullptr && host.land_def->params.chosen_color_adds_basic_land_type)
+        { m.hard_unmodeled = "declared land's chosen type is not bound for its global bonus"; return; }
+        if (!LandTapBonusQualifies(s, st.def->params, colours[0], a.controller_index,
+                                  s.active_player_index, *host.land_def, CurrentLand(s, host))) { continue; }
+        AuraArrival arr; arr.time = TAfter(pos);
+        FixedLandBonus(arr.bonus, colours[0], st.def->params.land_tap_bonus, a.card.HasSupertype(Supertype::Snow));
+        host.auras.push_back(arr);
+        UntapperGrowth(s, m, static_cast<int>(h), arr.time);
+    }
+    m.enabler_effect[pos] = true;
+    // Gauntlet's separate power boost may grow a power-scaled dork; this arrival models mana only.
+    if (st.def->params.chosen_color_pump_power > 0)
+    {
+        for (const Permanent& p : s.battlefield)
+        {
+            const auto* d = CardDatabase::Instance().LookupCached(p.card);
+            if (p.controller_index == s.active_player_index && d != nullptr && d->params.mana_per_own_power)
+            { m.soft_unmodeled.push_back("amplifier's power boost of a scaled mana source"); break; }
+        }
+    }
 }
 
 // R15 (MTG_RESOURCE_HASTE_GRANTS, default ON): a creature dork cast in the line taps the turn it arrives when it has
@@ -1144,8 +1276,13 @@ void EffectOfManaPermanent(const GameState& s, const Step& st, int pos, LineMode
     {
         Permanent u; u.card = d.card; u.controller_index = s.active_player_index;
         if (!UntapperLanes(s, u, d, d.card.HasSupertype(Supertype::Snow), src.lanes, why)) { m.soft_unmodeled.push_back(why); return; }
+        if (!why.empty()) { m.soft_unmodeled.push_back(why); }
         if (src.lanes.empty()) { return; }
+        src.creature = true;
+        BindUntapperBaseline(s, u, d, src);
         m.srcs.push_back(src);
+        for (std::size_t h = 0; h < m.srcs.size(); ++h)
+        { if (m.srcs[h].land) { UntapperGrowth(s, m, static_cast<int>(h), TAfter(pos)); } }
         m.enabler_effect[pos] = true;
         return;
     }
@@ -1375,7 +1512,6 @@ void CastUnmodeled(const GameState& s, const Step& st, int pos, LineModel& m)
     // The base spell's Treasure is modelled above. A copy effect may create more; that extra supply remains soft.
     if (q.creates_treasures > 0 && q.solo_target_trick)
     { omitted("possible copied treasure trigger: " + nm); }
-    if (q.land_tap_bonus > 0) { omitted("land-tap amplifier: " + nm); }
     if (q.untap_x_mana_sources) { omitted("untap ritual: " + nm); }
     if (q.cost_less_per_basic_land_type > 0 || q.cost_less_controlled_dragon_mv || q.cost_less_per_life_below_start)
     { if (pos > 0) { m.hard_unmodeled = "dynamic cost after earlier steps: " + nm; } }
@@ -1475,11 +1611,13 @@ BoardModel BuildBoardPart(const LineQuery& q)
             // An initially tapped source is inactive until a declared untap returns it.
             Permanent u = p; u.tapped = false;
             if (!BoardSourceOf(s, u, src, why) || src.kind != SrcKind::Plain || src.lanes.empty()) { continue; }
+            if (!why.empty()) { bm.soft.push_back(why); }
             src.tapped_now = true;
             bm.srcs.push_back(src);
             continue;
         }
         if (!BoardSourceOf(s, p, src, why)) { bm.soft.push_back(why); continue; }
+        if (!why.empty()) { bm.soft.push_back(why); }
         if (src.lanes.empty() && src.fed_out.empty()) { continue; }
         bm.srcs.push_back(src);
     }
@@ -1511,7 +1649,8 @@ BoardModel BuildBoardPart(const LineQuery& q)
     for (const Permanent& p : s.battlefield)
     {
         const CardDefinition* d = CardDatabase::Instance().LookupCached(p.card);
-        if (d != nullptr && d->params.land_tap_bonus > 0) { bm.hard = "land-tap amplifier on the battlefield: " + d->card.m_name.str(); }
+        if (d != nullptr && d->params.land_tap_bonus > 0 && LandTapBonusColorsFor(*d, p).size() != 1)
+        { bm.hard = "land-tap amplifier colour unresolved: " + d->card.m_name.str(); }
     }
     // The board part of the key.
     std::string& k = bm.key;
@@ -1521,6 +1660,17 @@ BoardModel BuildBoardPart(const LineQuery& q)
     if (bm.fodder_outlet.valid())
     { KeyInt(k, g_pay_sac_victim); KeyInt(k, g_pay_sac_spare[0]); KeyInt(k, g_pay_sac_spare[1]); }
     KeyStr(k, bm.hard);
+    // Existing amplifiers can affect a later land even when no current source qualifies.
+    KeyInt(k, s.deck_has_land_aura | (s.deck_has_land_tap_bonus << 1));
+    KeyInt(k, s.ActivePlayer().swamp_bbbb_emblem);
+    for (const Permanent& p : s.battlefield)
+    {
+        const auto* d = CardDatabase::Instance().LookupCached(p.card);
+        if (d == nullptr || d->params.land_tap_bonus <= 0) { continue; }
+        KeyStr(k, p.card.m_name.str()); KeyInt(k, p.controller_index); KeyInt(k, p.chosen_color);
+        KeyInt(k, p.card.HasSupertype(Supertype::Snow));
+    }
+    KeyInt(k, -12);
     KeyInt(k, static_cast<long long>(bm.soft.size()));
     for (const std::string& w : bm.soft) { KeyStr(k, w); }
     // The energy on hand is the shared cap of every `energy_pool` face (RunFlow); the lanes do not show it, so the memo
@@ -1564,6 +1714,8 @@ std::string BoardFingerprint(const LineQuery& q)
     KeyInt(k, static_cast<int>(s.phase) | (s.active_player_index << 8) | (q.controller << 16));
     KeyInt(k, s.turn_number);
     KeyInt(k, s.deck_has_islandize);
+    KeyInt(k, s.deck_has_land_aura | (s.deck_has_land_tap_bonus << 1));
+    KeyInt(k, s.ActivePlayer().swamp_bbbb_emblem);
     // Outlet legality also reads hand-held death payoffs and temporary payer gates, not just mana sources.
     const SacPayOutlet outlet = LiveSacPayOutlet(s, s.active_player_index);
     KeyInt(k, outlet.source_id);
@@ -1578,7 +1730,8 @@ std::string BoardFingerprint(const LineQuery& q)
         KeyInt(k, p.card.m_number);
         KeyInt(k, reinterpret_cast<long long>(&p.card.m_name.str()));   // the interned name (a test board reuses numbers)
         KeyInt(k, p.temp_haste | (p.is_animated << 1) | (p.pay_sac_eaten << 2) | (p.is_token << 3) | (p.def_absent << 4)
-                  | (p.gained_control_this_turn << 5) | (p.card.IsLand() << 6) | (p.mana_tap_mark << 8) | (p.mana_flex << 16));
+                  | (p.gained_control_this_turn << 5) | (p.card.IsLand() << 6)
+                  | (p.card.HasSupertype(Supertype::Snow) << 7) | (p.mana_tap_mark << 8) | (p.mana_flex << 16));
         KeyInt(k, p.controller_index | (p.tapped << 4) | (p.entered_this_turn << 5) | ((p.chosen_color + 1) << 8) | (static_cast<long long>(p.aura_attached_to) << 16));
         KeyInt(k, static_cast<long long>(p.counters.size()) | (static_cast<long long>(p.chosen_subtype_id) << 32));
         for (const auto& c : p.counters) { KeyInt(k, static_cast<int>(c.type) | (c.count << 8)); }
@@ -1694,6 +1847,24 @@ void StepKey(const GameState& s, const Step& st, char let, std::string& k)
     KeyInt(k, c.red | (c.green << 8) | (c.colorless << 16) | (c.snow_pips << 24));
     KeyInt(k, c.hybrid_count); for (int h = 0; h < c.hybrid_count; ++h) { KeyInt(k, c.hybrid_pair[h]); }
     KeyInt(k, p.aura_host); KeyInt(k, p.chosen_colour); KeyInt(k, p.source_id); KeyInt(k, static_cast<int>(p.alt));
+    if (st.def != nullptr && st.def->params.land_tap_bonus > 0)
+    {
+        // A later amplifier reads current land types/colour eligibility, even when their present
+        // lanes happen to be identical. Keep the exact canonical qualification in this fragment.
+        const auto& cp = st.def->params;
+        const int c = cp.etb_choose_color ? p.chosen_colour
+            : (cp.land_tap_bonus_produces.size() == 1 ? static_cast<int>(cp.land_tap_bonus_produces[0]) : -1);
+        KeyInt(k, c);
+        for (const Permanent& land : s.battlefield)
+        {
+            if (land.controller_index != s.active_player_index || !land.card.IsLand()) { continue; }
+            const auto* ld = CardDatabase::Instance().LookupCached(land.card);
+            KeyInt(k, land.card.m_number);
+            KeyInt(k, c >= 0 && ld != nullptr && LandTapBonusQualifies(s, cp, static_cast<Color>(c),
+                s.active_player_index, land.controller_index, *ld, &land));
+        }
+        KeyInt(k, -13);
+    }
     KeyStr(k, p.fetch_target); KeyStr(k, p.land_face); KeyInt(k, let);
     KeyInt(k, HandNumber(s, st));   // the certificate names in-line cards by number: part of the answer
     if (st.action.kind == Action::Kind::CastFromGraveyard)
@@ -2045,6 +2216,7 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
                 CastUnmodeled(s, st, ip, m); break;
             }
             if (cp.is_land_aura && cp.land_aura_extra_mana > 0) { EffectOfLandAura(s, st, ip, m); }
+            if (cp.land_tap_bonus > 0) { EffectOfLandTapBonus(s, st, ip, m); }
             if ((cp.mana_rock || st.def->tmpl == CardTemplate::ManaDork) && !cp.is_land_aura)
             { EffectOfManaPermanent(s, st, ip, m, cast_card != nullptr ? cast_card->m_number : 0); }
             if (bm.fodder_outlet.valid() && !incoming_counted && st.def->card.IsCreature()
