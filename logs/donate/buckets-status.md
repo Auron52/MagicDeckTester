@@ -202,6 +202,9 @@ could pin a shuffle the provider had removed. The chooser now respects that
 restriction (`959fcdc35`). A corrected 120-game paired blind run gives the
 T1 arm 27/30 wins against strict buckets' 20/30 at each depth, with ten
 faster and zero slower hidden states; the g0/g1 salt-0 losses become T5 wins.
-The T1 diagnostic (`414f0de95`) stays DEFAULT OFF pending a standard PGO
-same-run cost check. Its earlier normal Release ratio was 5.54x Hinata.
-Full details are in `docs/design/analysis-Donate.md`.
+The standard PGO+LTO seed-91008 same-run check (360-job / 9,526-game pooled
+training) found T1/Hinata ratios of 7.56x at d3 and 6.10x at d5. T1 reduces
+strict-bucket search units at both depths but raises d5 PGO CPU. Its earlier
+Release ratio was 5.54x. The T1 diagnostic (`414f0de95`) and buckets stay
+DEFAULT OFF; the 3x suite gate remains closed. Full details are in
+`docs/design/analysis-Donate.md`.
