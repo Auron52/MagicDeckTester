@@ -10074,11 +10074,15 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
             && !(clean_bpd != nullptr && TurnSolver::EquipmentDrawBreakpointInline()
                  && TurnSolver::EquipmentDrawBreakpoint(state, *clean_bpd));
         // An observed native acquisition proves this clean cast actually opened
-        // the deferred node in ApplyPlanDirect. The legacy clean-set policy does
-        // not arm that family; preserve it for ordinary, unobserved decisions.
+        // the deferred node in ApplyPlanDirect. Soulfire also arms that node in
+        // the rollout without an observed receipt: mirror it here so a clean
+        // fallback can search its newly playable exiles after the trailing pass.
+        // Keep the other unobserved acquisition families on their existing policy.
         const bool native_acq_deferred = observed_native
             && !observed_native->breakpoint_events.empty() && acq_deferred(BpNameOf(a));
-        if (trunc_deferred || native_acq_deferred)
+        const bool clean_soulfire_deferred = s_full_depth && clean_bpd != nullptr
+            && clean_bpd->params.damage_equals_top_mv && acq_deferred(BpNameOf(a));
+        if (trunc_deferred || native_acq_deferred || clean_soulfire_deferred)
         { if (!fd_plan_committed && cast_paid) { arm_acq_deferred(BpNameOf(a)); } }
         else if (s_full_depth && equip_bp_truncates(BpNameOf(a), a.draw_target))
         {

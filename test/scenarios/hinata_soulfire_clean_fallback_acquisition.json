@@ -1,0 +1,89 @@
+{
+  "deck": "decks/Hinata/Hinata.cod",
+  "profile": "decks/Hinata/Hinata.profile.json",
+  "turn": 4,
+  "resume_at": "main2",
+  "max_turns": 5,
+  "depth": 3,
+  "budget_ms": 20,
+  "active_life": 20,
+  "opponent_life": 4,
+  "lands_played_this_turn": 1,
+  "battlefield": [
+    {
+      "name": "Mountain",
+      "controller": 0,
+      "tapped": false,
+      "sick": false
+    },
+    {
+      "name": "Mountain",
+      "controller": 0,
+      "tapped": false,
+      "sick": false
+    },
+    {
+      "name": "Mountain",
+      "controller": 0,
+      "tapped": false,
+      "sick": false
+    },
+    {
+      "name": "Mountain",
+      "controller": 0,
+      "tapped": false,
+      "sick": false
+    },
+    {
+      "name": "Mountain",
+      "controller": 0,
+      "tapped": false,
+      "sick": false
+    },
+    {
+      "name": "Mountain",
+      "controller": 0,
+      "tapped": false,
+      "sick": false
+    },
+    {
+      "name": "Mountain",
+      "controller": 0,
+      "tapped": false,
+      "sick": false
+    },
+    {
+      "name": "Mountain",
+      "controller": 0,
+      "tapped": false,
+      "sick": false
+    },
+    {
+      "name": "Mountain",
+      "controller": 0,
+      "tapped": false,
+      "sick": false
+    },
+    {
+      "name": "Mountain",
+      "controller": 0,
+      "tapped": false,
+      "sick": false
+    }
+  ],
+  "hand": [
+    "Soulfire Eruption"
+  ],
+  "library_top": [
+    "Lightning Bolt",
+    "Mountain"
+  ],
+  "library_filler": "Mountain",
+  "library_size": 20,
+  "expect_win_turn": 4,
+  "expect_graveyard_contains": [
+    "Soulfire Eruption",
+    "Lightning Bolt"
+  ],
+  "comment": "Clean main2 fallback must resume acquisition after Soulfire Eruption. With ten Mountains and opponent at four life, Soulfire reveals Lightning Bolt and deals one, leaving one untapped Mountain for the lethal Bolt in the same phase. Before the executor mirror fix the rollout found the continuation, but actual play skipped it and won on turn five instead of turn four."
+}
