@@ -1,6 +1,10 @@
+Current landing checkpoint (2026-12-11 16:57 UTC): narrowed Soulfire-target provider proposal fixes solo Hinata seed2028/gi26 toWIN6 at shipped and actuald8 settings. All289regression tests plus10controls passed,5,853,227signature checks0mismatch/noNCFD, exact input/source/binary proofs; baseline joint0 unit counts unchanged. Broader validation remains pending and canonical joint1 unlimited cost rose to8,373,503units (no cap change). A genuine PGO build, complete final-policy60job quality/canonical/retained pool, and ALL searched-slower paired d8 audit are queued with completion waiters1659/1669/1676. Full details and actual PIDs are in the handoff. No adoption/GT/landing claim; PRIMARY and viewer unchanged.
+
 # Coin Flip analysis ledger
 
 ## Current admission checkpoint — 2026-12-11 16:10 UTC
+
+Update 16:39 UTC: the retained red-only Hinata candidate cannot yet land. Its complete 13-case deeper audit recovers 11 cases; solo gi26 remains turn7 versus a genuine old unlimited turn6. A full provider-prune lift restores a legal turn6 but takes10.8Munits. The isolated narrow repair removes only the live-Hinata requirement for a red Orchard tap with Soulfire in hand, retaining the other restrictions. It restores turn6 at shipped30ms and unlimited depth8 using332,061units. The proposal is pushed on `wip/coin-soulfire-target-dev` (d37569a12, source d98ed1f3...) with the verified signature repair included; it remains defaultOFF/unadopted. Regression units and ten controls are running before full corrected-policy validation. The obsolete old candidate's waiting slower-case audit was stopped before admission; the required retained classifications/CG diagnostics and unchanged baseline streams continue. See the handoff for exact receipts and the source-specific baseline carry proof. No GT has been accepted and the viewer remains closed.
 
 Coin Flip has not landed on the shared branch, and the PRIMARY viewer remains closed. Mulligan profile and value-leaf generation are excluded by the user. The authoritative operational handoff is [coin-flip-codex-handoff.md](coin-flip-codex-handoff.md); later checkpoints there supersede historical runs below.
 
