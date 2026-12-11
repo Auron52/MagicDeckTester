@@ -740,6 +740,8 @@ endif()
 # this small set of direct engine checks for its routine gate; the full 377-source unit target
 # remains available for the occasional complete run and Windows CI.
 add_executable(mtg-regression-test EXCLUDE_FROM_ALL
+    test/unit/test_accomplished_alchemist.cpp
+    test/unit/test_jumbo_cactuar.cpp
     test/unit/test_mana_payment.cpp
     test/unit/test_manual_tap_sources.cpp
     test/unit/test_courser.cpp

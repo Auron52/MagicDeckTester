@@ -1301,7 +1301,7 @@ TEST_CASE("foreign land Auras: untapper discovery sees foreign bonuses but keeps
     CHECK(LandAuraBonus(s, s.battlefield[elf]) == 2);
     UntapLandHosts hosts;
     REQUIRE(UntapLandHostsOfUncached(s, s.battlefield[elf], hosts) == 1);
-    CHECK(hosts.host[0]->card.m_number == 2451);
+    CHECK(hosts.hosts[0].number == 2451);
     s.battlefield[aura].pay_sac_eaten = true;
     CHECK(LandAuraBonus(s, s.battlefield[elf]) == 0);
     s.battlefield[aura].pay_sac_eaten = false;
@@ -1351,4 +1351,177 @@ TEST_CASE("foreign land Auras: a cast enabled only by the foreign bonus works in
         CHECK(FindMt(*g, 2471)->tapped);
         CHECK(FindMt(*g, 2472)->controller_index == 1);
     }
+}
+
+// The legacy bonus transport must retain physical choices while the full-mode
+// payer is migrated. These drive actual payment, not a mirror of host discovery.
+TEST_CASE("untapper physical hosts: a seventeenth enchanted host reaches shared and DFS payment")
+{
+    GameState s = FreshMt();
+    s.deck_has_land_aura = true;
+    for (int k = 0; k < 17; ++k)
+    {
+        const int host = PutMt(s, "Forest", 3000 + k);
+        s.battlefield[host].tapped = true;
+        const int aura = PutMt(s, "Utopia Sprawl", 3100 + k);
+        s.battlefield[aura].aura_attached_to = 3000 + k;
+        s.battlefield[aura].chosen_color = static_cast<int>(k == 16 ? Color::Red : Color::Blue);
+    }
+    const int elf = PutMt(s, "Arbor Elf", 3200);
+    UntapLandHosts hosts;
+    {
+        LandAuraMemoScope memo(s);       // 35 permanents: exercise normal owning memo
+        REQUIRE(UntapLandHostsOf(s, s.battlefield[elf], hosts) == 17);
+        CHECK(hosts.hosts.back().number == 3016);
+        hosts.hosts.clear();             // copying out must not alias the memo
+        REQUIRE(UntapLandHostsOf(s, s.battlefield[elf], hosts) == 17);
+        CHECK(UntapLandHostAt(s, hosts, 16)->card.m_number == 3016);
+    }
+    ManaCost gu; gu.green = 1; gu.blue = 1;
+    ManaCost gr; gr.green = 1; gr.red = 1;
+    GameState greedy = s;
+    CHECK(TapForCostSharedOnce(greedy, gu, false, 0, nullptr, false));
+    CHECK(greedy.battlefield[elf].tapped);
+    GameState shared = s;
+    CHECK(TapForCostShared(shared, gr, false, nullptr, false));
+    CHECK(shared.battlefield[elf].tapped);
+    GameState exact = s;
+    ManaPool leftover;
+    CHECK(TapForCostBacktrack(exact, gr, false, ManaPool{}, nullptr, nullptr, &leftover));
+    CHECK(exact.battlefield[elf].tapped);
+    CHECK(leftover.Total() == 0);
+    for (int k = 0; k < 17; ++k) { CHECK(FindMt(exact, 3000 + k)->tapped); }
+    GameState large = s;
+    for (int k = 0; k < 20; ++k) { PutMt(large, "Lightning Bolt", 3220 + k); }
+    {
+        LandAuraMemoScope uncached(large); // >48 is cache ineligibility, never a host cap
+        CHECK(UntapLandHostsOf(large, large.battlefield[elf], hosts) == 17);
+    }
+    CHECK(TapForCostBacktrack(large, gr, false, ManaPool{}));
+}
+
+TEST_CASE("untapper physical hosts: all ten incomparable four-mana outputs reach the production payer")
+{
+    GameState s = FreshMt();
+    s.deck_has_land_aura = true;
+    std::vector<ManaCost> bills;
+    int host_count = 0, aura_number = 3400;
+    for (int w = 0; w <= 3; ++w) for (int u = 0; u <= 3 - w; ++u)
+    {
+        const int r = 3 - w - u;
+        const int number = 3300 + host_count++;
+        const int host = PutMt(s, "Forest", number);
+        s.battlefield[host].tapped = true;
+        for (int ci = 0; ci < 3; ++ci)
+        {
+            const int n = ci == 0 ? w : ci == 1 ? u : r;
+            const Color c = ci == 0 ? Color::White : ci == 1 ? Color::Blue : Color::Red;
+            for (int k = 0; k < n; ++k)
+            {
+                const int aura = PutMt(s, "Utopia Sprawl", aura_number++);
+                s.battlefield[aura].aura_attached_to = number;
+                s.battlefield[aura].chosen_color = static_cast<int>(c);
+            }
+        }
+        ManaCost bill; bill.green = 1; bill.white = w; bill.blue = u; bill.red = r;
+        bills.push_back(bill);
+    }
+    const int elf = PutMt(s, "Arbor Elf", 3500);
+    UntapLandHosts hosts;
+    REQUIRE(UntapLandHostsOf(s, s.battlefield[elf], hosts) == 10);
+    for (const ManaCost& bill : bills)
+    {
+        INFO("W=" << bill.white << " U=" << bill.blue << " R=" << bill.red);
+        GameState exact = s;
+        ManaPool leftover;
+        CHECK(TapForCostBacktrack(exact, bill, false, ManaPool{}, nullptr, nullptr, &leftover));
+        CHECK(exact.battlefield[elf].tapped);
+        CHECK(leftover.Total() == 0);
+        GameState shared = s;
+        CHECK(TapForCostShared(shared, bill, false, nullptr, false));
+        CHECK(shared.battlefield[elf].tapped);
+    }
+    ManaCost impossible; impossible.blue = 4;
+    GameState failed = s;
+    CHECK_FALSE(TapForCostBacktrack(failed, impossible, false, ManaPool{}));
+    CHECK_FALSE(failed.battlefield[elf].tapped);
+}
+
+TEST_CASE("untapper physical hosts: identity survives equal output memo copies and battlefield reallocation")
+{
+    GameState s = FreshMt();
+    s.deck_has_land_aura = true;
+    for (int k = 0; k < 3; ++k)
+    {
+        PutMt(s, "Forest", 3600 + k);
+        const int aura = PutMt(s, "Wild Growth", 3610 + k);
+        s.battlefield[aura].aura_attached_to = 3600 + k;
+    }
+    const int elf = PutMt(s, "Arbor Elf", 3620);
+    UntapLandHosts owned;
+    {
+        LandAuraMemoScope memo(s);
+        REQUIRE(UntapLandHostsOf(s, s.battlefield[elf], owned) == 3);
+        CHECK_FALSE(UntapLandHostBonusesVary(s, s.battlefield[elf]));
+        CHECK(AvailableManaPool(s).green == 8);  // equal outputs remain typed; no choice lost
+    }
+    const auto before = s.battlefield.data();
+    s.battlefield.reserve(s.battlefield.capacity() + 100);
+    CHECK(s.battlefield.data() != before);
+    for (int k = 0; k < 3; ++k)
+    {
+        CHECK(owned.hosts[k].number == 3600 + k);
+        REQUIRE(UntapLandHostAt(s, owned, k) != nullptr);
+        CHECK(UntapLandHostAt(s, owned, k)->card.m_number == 3600 + k);
+    }
+    s.battlefield.erase(s.battlefield.begin());
+    CHECK(UntapLandHostAt(s, owned, 0) == nullptr);  // no borrowed dangling target
+}
+
+TEST_CASE("untapper physical hosts: current Forest types and target protection gate actual payment")
+{
+    GameState s = FreshMt();
+    s.deck_has_land_aura = true;
+    const int land = PutMt(s, "Breeding Pool", 3700);
+    s.battlefield[land].tapped = true;
+    const int aura = PutMt(s, "Utopia Sprawl", 3701);
+    s.battlefield[aura].aura_attached_to = 3700;
+    s.battlefield[aura].chosen_color = static_cast<int>(Color::Blue);
+    const int elf = PutMt(s, "Arbor Elf", 3702);
+    const auto probe = [](const GameState& board)
+    {
+        GameState paid = board;
+        ManaCost bill; bill.green = 1; bill.blue = 1;
+        return TapForCostBacktrack(paid, bill, false, ManaPool{});
+    };
+    CHECK(UntapLandHostCount(s, s.battlefield[elf]) == 1); // nonbasic current Forest
+    CHECK(probe(s));
+    GameState replaced = s;
+    replaced.deck_has_islandize = true;
+    const int shaper = PutMt(replaced, "Tide Shaper", 3703);
+    replaced.battlefield[shaper].islandize_target = 3700;
+    CHECK_FALSE(ManaSubtypeGateLive(replaced, 0, DefMt("Arbor Elf")));
+    CHECK(UntapLandHostCount(replaced, replaced.battlefield[elf]) == 0);
+    CHECK_FALSE(probe(replaced));
+    GameState shrouded = s;
+    const int trace = PutMt(shrouded, "Trace of Abundance", 3704);
+    shrouded.battlefield[trace].aura_attached_to = 3700;
+    CHECK_FALSE(ManaSubtypeGateLive(shrouded, 0, DefMt("Arbor Elf")));
+    CHECK(UntapLandHostCount(shrouded, shrouded.battlefield[elf]) == 0);
+    for (bool positive_first : { false, true })
+    {
+        ManaCacheClearPerGame();
+        if (positive_first) { CHECK(probe(s)); }
+        CHECK_FALSE(probe(shrouded));
+        CHECK(probe(s));
+        CHECK_FALSE(probe(shrouded));
+    }
+    GameState hexproof = s;
+    hexproof.battlefield[land].card.AddKeyword(Keyword::Hexproof);
+    CHECK(UntapLandHostCount(hexproof, hexproof.battlefield[elf]) == 1);
+    CHECK(probe(hexproof));
+    hexproof.battlefield[land].controller_index = 1;
+    CHECK_FALSE(UntapLandTargetLegal(hexproof, hexproof.battlefield[land], 0));
+    CHECK(UntapLandHostCount(hexproof, hexproof.battlefield[elf]) == 0);
+    ManaCacheClearPerGame();
 }

@@ -893,7 +893,7 @@ void TapSourceIntoFloat(GameState& state, int active, Permanent& p, const CardDe
         floating.AddPool(bonus);
         // An Arbor Elf with several incomparable Forest classes was projected as `wild`
         // (AddSourceToPool), so its re-tap retires wild units, not the class's typed colours.
-        if (available && !p.card.IsLand() && UntapLandHostCount(state, p) > 1)
+        if (available && !p.card.IsLand() && UntapLandHostBonusesVary(state, p))
         { available->wild -= bonus.Total(); }
         else if (available)
         {

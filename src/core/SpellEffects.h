@@ -36,8 +36,6 @@
 #include <cstdint>
 #include <functional>   // EmergeResolveVictim's payable probe (human play)
 #include <exception>    // effectful scope exits must not drain while a trial is unwinding
-#include <cstring>   // LandAuraMemo: UntapLandHosts stored by memcpy
-#include <type_traits>
 #include <atomic>
 #include <chrono>    // ShedStats::CostScope -- pricing the shed path, not just counting it
 #include <cctype>    // std::tolower -- Eye of Ugin's ability label
@@ -38734,16 +38732,31 @@ inline int ScaledDorkEntryYield(const GameState& state, int controller, const Ca
     return n;
 }
 
-// Arbor Elf gate: a source with mana_requires_land_subtype is live only while the controller
-// controls a permanent with that subtype (only Forests carry subtype "Forest"). True for every
-// card without the param -> byte-identical elsewhere.
+// Targeting applies even when the selected land is already untapped. Automatic
+// mana use additionally requires control of the host (checked by its callers).
+inline bool UntapLandTargetLegal(const GameState& s, const Permanent& q, int controller)
+{
+    return q.card.IsLand() && !LandHasShroud(q, s)
+        && !(q.controller_index != controller && q.card.HasKeyword(Keyword::Hexproof));
+}
+
+inline bool UntapLandTargetLegalFor(const GameState& s, const Permanent& q, int controller,
+                                  const CardDefinition& source)
+{
+    return UntapLandTargetLegal(s, q, controller)
+        && (source.params.mana_requires_land_subtype.empty()
+            || LandHasSubtypeNow(s, q, source.params.mana_requires_land_subtype));
+}
+
 inline bool ManaSubtypeGateLive(const GameState& state, int controller, const CardDefinition& def)
 {
-    // The mana payer uses Arbor Elf and Voyaging Satyr as extra taps of their
-    // best legal land, including in human play. A player need not activate an
-    // untapper separately before casting a spell it funds.
     if (def.params.mana_requires_land_subtype.empty()) { return true; }
-    return ControlsSubtype(state, controller, def.params.mana_requires_land_subtype);
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index == controller && !q.pay_sac_eaten
+            && UntapLandTargetLegalFor(state, q, controller, def)) { return true; }
+    }
+    return false;
 }
 
 // ---- Untap-land burst (Wirewood Lodge: "{T}: Add {C}. / {G}, {T}: Untap target Elf") -----------
@@ -39219,45 +39232,27 @@ inline int LandAuraColorMaskOfLand(const GameState& state, const Permanent& land
 }
 
 // ---- UNTAP-TARGET-LAND SOURCES (Arbor Elf: "{T}: Untap target Forest") ------------------------------
-// Modelled as a mana source (mana_requires_land_subtype, live only while a Forest is controlled --
-// ManaSubtypeGateLive) whose one "tap" is the mana of ONE MORE TAP of a controlled Forest: tap the
-// Forest, untap it with the Arbor, tap it again. The Forest ends in the state it started in and no
-// other permanent changes, so the Arbor's whole effect is "+ one Forest tap". That tap is the
-// Forest's FULL yield, land-Aura bonuses included ("whenever enchanted land is tapped for mana" fires
-// on the re-tap too): a Wild Growth Forest re-taps for {G}{G}, a Utopia Sprawl (blue) Forest for
-// {G}{U}. The pre-2026-10-19 model credited a flat {G} and so hid every Arbor + land-Aura line (the
-// AccomplishedAlchemist claude-play sweep, 4 independent reports; seed 80020 never saw its T2
-// Alchemist: Forest + Wild Growth Forest + Arbor = {G} + {G}{G} + {G}{G} after the Aura is paid).
-//
-// N Arbor Elves each re-tap a Forest, and nothing stops two of them targeting the SAME one (tap,
-// untap, tap, untap, tap -- "untap target Forest" names no limit), so every Arbor independently yields
-// the best Forest's re-tap. Its own {G} (`produces`) is that Forest's own mana (only basic Forests are
-// hosts in any list that runs Arbor); the BONUS rides the land-Aura helpers below, which is why every
-// site that credits an enchanted land's tap (the pool, the colour gates, the flow oracle, the
-// backtracker, the real tap) credits the Arbor too with no second model.
-//
-// WHICH FOREST. Only the Aura bonus differs between Forests, so the choice is between their bonus
-// POOLS. A Forest whose bonus is a sub-multiset of another's is weakly dominated (the dominating one
-// adds every unit it adds and more; a goldfish has no mana burn and the surplus floats) and is
-// dropped; identical pools are one class. What remains -- e.g. a blue-Sprawl Forest beside a Wild
-// Growth Forest ({U} vs {G}) -- are genuinely different choices, and the PAYER picks: the backtracker
-// branches over every class (TapForCostBacktrackWorker), the greedy payer takes class 0 (highest
-// yield, then battlefield order) and falls back to the backtracker when that strands a pip, and the
-// projection sites credit the over-approximation (LandAuraBonus = the largest class total,
-// LandAuraColorMask = the union of the classes' colours; AddSourceToPool credits `wild` when more
-// than one class survives). With zero or one class every site is exact. No Aura on any Forest ->
-// no class -> the Arbor yields {G} exactly as before; every deck without a land Aura never gets past
-// the deck_has_land_aura gate, and no deck but AccomplishedAlchemist runs a source with the param.
+// Existing callers still combine printed {G} with the selected host's Aura
+// bonus. This is correct only for the legacy plain-Forest case; full base modes,
+// costs and host tap side effects require the separate land-recipe migration.
+// The storage below is its ownership/choice prerequisite, not that migration.
+// This remains the legacy Aura-BONUS transport: it does not describe a host's base
+// mana mode, activation costs or tap effects. Keep each physical host, even when
+// its numerical bonus equals or is contained in another host's. Full land-mode
+// commitment must preserve those identities before the any-land source data can
+// be enabled. No pointer is retained across a battlefield mutation.
 struct UntapLandHosts
 {
-    static constexpr int kMax = 8;
-    int n = 0;
-    const Permanent* host[kMax] = {};
-    ManaPool bonus[kMax];
+    struct Host
+    {
+        int number;
+        ManaPool bonus;
+    };
+    std::vector<Host> hosts;
 };
 
-// The source's definition when `p` is an untap-target-land source in a game that can have land Auras,
-// else nullptr (the cheap early-outs every other permanent takes).
+// The legacy discriminator/data and Aura-only accounting remain in force until
+// every exact payer, projection and literal human action consumes full recipes.
 inline const CardDefinition* UntapLandSourceDef(const GameState& state, const Permanent& p)
 {
     if (!state.deck_has_land_aura || p.card.IsLand() || p.def_absent) { return nullptr; }
@@ -39266,70 +39261,35 @@ inline const CardDefinition* UntapLandSourceDef(const GameState& state, const Pe
     return d;
 }
 
-// `a` adds at least every unit `b` adds (componentwise; `wild` is compared only against `wild`, a
-// conservative reading that can keep a dominated class but never drop a needed one).
-inline bool UntapLandBonusCovers(const ManaPool& a, const ManaPool& b)
-{
-    return a.white >= b.white && a.blue >= b.blue && a.black >= b.black && a.red >= b.red
-        && a.green >= b.green && a.colorless >= b.colorless && a.wild >= b.wild;
-}
-
-// The non-dominated Forest bonus classes `src` can re-tap, class 0 first (largest total, then
-// battlefield order). Returns the class count; 0 when `src` is not such a source or no controlled
-// Forest carries a land Aura (the Arbor then yields its plain {G}). Walks the land Auras first, so
-// only ENCHANTED Forests are ever examined.
+// All controlled, currently legal enchanted hosts, largest bonus first and then
+// battlefield order. There is no scan/choice cap and no cross-host dominance.
 inline int UntapLandHostsOfUncached(const GameState& state, const Permanent& src, UntapLandHosts& out)
 {
-    out.n = 0;
+    out.hosts.clear();
     const CardDefinition* sd = UntapLandSourceDef(state, src);
     if (sd == nullptr) { return 0; }
-    const std::string& sub = sd->params.mana_requires_land_subtype;
-    const int ctrl = src.controller_index;
-    constexpr int kHostScan = 16;
-    int hosts[kHostScan];
-    int nh = 0;
-    for (const Permanent& a : state.battlefield)
-    {
-        if (a.aura_attached_to == 0 || a.pay_sac_eaten) { continue; }
-        const CardDefinition* ad = CardDatabase::Instance().LookupCached(a.card);
-        if (!ad || !ad->params.is_land_aura || ad->params.land_aura_extra_mana <= 0) { continue; }
-        bool dup = false;
-        for (int k = 0; k < nh; ++k) { if (hosts[k] == a.aura_attached_to) { dup = true; break; } }
-        if (!dup && nh < kHostScan) { hosts[nh++] = a.aura_attached_to; }
-    }
-    if (nh == 0) { return 0; }
     for (const Permanent& q : state.battlefield)
     {
-        if (q.controller_index != ctrl || !q.card.IsLand() || q.pay_sac_eaten) { continue; }
-        bool hosted = false;
-        for (int k = 0; k < nh; ++k) { if (hosts[k] == q.card.m_number) { hosted = true; break; } }
-        if (!hosted) { continue; }
-        const CardDefinition* qd = CardDatabase::Instance().LookupCached(q.card);
-        const SubtypeSet& subs = qd ? qd->card.m_subtypes : q.card.m_subtypes;
-        bool is_sub = false;
-        for (const std::string& st : subs) { if (st == sub) { is_sub = true; break; } }
-        if (!is_sub) { continue; }
-        ManaPool b;
-        LandAuraAddToPoolOfLand(b, state, q);
-        if (b.Total() <= 0) { continue; }
-        bool dominated = false;
-        for (int k = 0; k < out.n; ++k) { if (UntapLandBonusCovers(out.bonus[k], b)) { dominated = true; break; } }
-        if (dominated) { continue; }
-        int w = 0;   // drop every kept class the newcomer dominates
-        for (int k = 0; k < out.n; ++k)
-        {
-            if (UntapLandBonusCovers(b, out.bonus[k])) { continue; }
-            out.host[w] = out.host[k]; out.bonus[w] = out.bonus[k]; ++w;
-        }
-        out.n = w;
-        if (out.n >= UntapLandHosts::kMax) { continue; }   // beyond the cap: unreachable in practice
-        int pos = out.n;   // stable insert by descending total
-        while (pos > 0 && out.bonus[pos - 1].Total() < b.Total())
-        { out.host[pos] = out.host[pos - 1]; out.bonus[pos] = out.bonus[pos - 1]; --pos; }
-        out.host[pos] = &q; out.bonus[pos] = b;
-        ++out.n;
+        if (q.controller_index != src.controller_index || q.pay_sac_eaten
+            || !UntapLandTargetLegalFor(state, q, src.controller_index, *sd)) { continue; }
+        ManaPool bonus;
+        LandAuraAddToPoolOfLand(bonus, state, q);
+        if (bonus.Total() > 0) { out.hosts.push_back({ q.card.m_number, bonus }); }
     }
-    return out.n;
+    std::stable_sort(out.hosts.begin(), out.hosts.end(), [](const auto& a, const auto& b)
+    { return a.bonus.Total() > b.bonus.Total(); });
+    return static_cast<int>(out.hosts.size());
+}
+
+// Identity lookup only: no controller/type/protection/incarnation validation.
+// Payment consumers derive this list freshly on the same const board. Rebuild
+// it after any semantic board change; vector ownership alone is no legality proof.
+inline const Permanent* UntapLandHostAt(const GameState& state, const UntapLandHosts& h, int k)
+{
+    if (k < 0 || static_cast<std::size_t>(k) >= h.hosts.size()) { return nullptr; }
+    for (const Permanent& q : state.battlefield)
+    { if (q.card.m_number == h.hosts[k].number) { return &q; } }
+    return nullptr;
 }
 
 // ---- THE PER-WALK LAND-AURA MEMO (P4, 2026-10-20) -----------------------------------------------------
@@ -39341,8 +39301,8 @@ inline int UntapLandHostsOfUncached(const GameState& state, const Permanent& src
 // battlefield walk of its own, so the pool was O(lands x permanents) twice over. Together that was 4-6%
 // of an AccomplishedAlchemist game.
 //
-// Both primitives are functions of the board alone (attachments, controllers, definitions, the locked
-// colour -- never tapped state or the float), so a walk over a board it does not change may compute each
+// Both primitives are functions of the board alone (attachments, controllers, definitions, current types,
+// target protection and locked colour -- never tapped state or the float). A const-board walk may compute each
 // once per permanent. LandAuraMemoScope binds such a walk to `state`: while it is bound, the two
 // primitives below answer a permanent OF THAT battlefield from the memo (filled on first ask by the
 // unchanged function), and every other board -- a copy, a scratch -- is computed exactly as before. The
@@ -39357,17 +39317,16 @@ struct LandAuraMemo
     static constexpr int kMax       = 48;   // a larger battlefield is simply not memoised
     static constexpr int kHostSlots = 2;    // untap-target-land sources memoised per walk
     static constexpr std::int16_t kUnasked = -1;
-    // Deliberately no member initialisers: the scope fills exactly what it uses (n entries), so binding
-    // a walk costs a few stores, not a 1 KB zero-fill.
+    // Scalar slots are initialized only when bound; host vectors own their lifetime
+    // normally, including an unbound or nested scope.
     const GameState* state;
     std::uintptr_t   base;     // state->battlefield.data()
     int              n;        // state->battlefield.size()
     int              n_hosts;
     std::int16_t     land_bonus[kMax];   // LandAuraBonusOfLandUncached, kUnasked = not yet
-    std::int8_t      hosts_at[kMax];     // slot in hosts_raw holding UntapLandHostsOfUncached, -1 = none
-    alignas(UntapLandHosts) unsigned char hosts_raw[kHostSlots][sizeof(UntapLandHosts)];
+    std::int8_t      hosts_at[kMax];     // slot in hosts holding UntapLandHostsOfUncached, -1 = none
+    std::array<UntapLandHosts, kHostSlots> hosts;
 };
-static_assert(std::is_trivially_copyable_v<UntapLandHosts>, "the memo stores UntapLandHosts by memcpy");
 inline thread_local LandAuraMemo* t_land_aura_memo = nullptr;
 
 struct LandAuraMemoScope
@@ -39421,17 +39380,17 @@ inline int UntapLandHostsOf(const GameState& state, const Permanent& src, UntapL
     const int i = LandAuraMemoIndex(state, src);
     if (i < 0) { return UntapLandHostsOfUncached(state, src, out); }
     LandAuraMemo& m = *t_land_aura_memo;
-    if (m.hosts_at[i] >= 0) { std::memcpy(&out, m.hosts_raw[m.hosts_at[i]], sizeof(UntapLandHosts)); return out.n; }
+    if (m.hosts_at[i] >= 0) { out = m.hosts[m.hosts_at[i]]; return static_cast<int>(out.hosts.size()); }
     const int n = UntapLandHostsOfUncached(state, src, out);
     if (m.n_hosts < LandAuraMemo::kHostSlots)
     {
-        std::memcpy(m.hosts_raw[m.n_hosts], &out, sizeof(UntapLandHosts));
+        m.hosts[m.n_hosts] = out;
         m.hosts_at[i] = static_cast<std::int8_t>(m.n_hosts++);
     }
     return n;
 }
 
-// Class count only (0 for every permanent that is not an untap-target-land source).
+// Physical enchanted-host count (0 for every other permanent).
 inline int UntapLandHostCount(const GameState& state, const Permanent& src)
 {
     if (UntapLandSourceDef(state, src) == nullptr) { return 0; }
@@ -39439,13 +39398,25 @@ inline int UntapLandHostCount(const GameState& state, const Permanent& src)
     return UntapLandHostsOf(state, src, h);
 }
 
-// Credit class `k`'s bonus (the PAYER's choice of Forest) into `pool`. No-op for k out of range.
+// Projection only: equal bonus pools can keep their typed credit even though
+// their physical hosts remain distinct exact-payment choices.
+inline bool UntapLandHostBonusesVary(const GameState& state, const Permanent& src)
+{
+    UntapLandHosts h;
+    if (UntapLandHostsOf(state, src, h) < 2) { return false; }
+    for (std::size_t k = 1; k < h.hosts.size(); ++k)
+    { if (!(h.hosts[k].bonus == h.hosts[0].bonus)) { return true; } }
+    return false;
+}
+
+// Credit physical host `k`'s bonus into `pool`. No-op for k out of range.
 inline void UntapLandHostAddToPool(ManaPool& pool, const GameState& state, const Permanent& src, int k)
 {
     if (UntapLandSourceDef(state, src) == nullptr) { return; }   // see LandAuraBonus (P3)
     UntapLandHosts h;
     if (k < 0 || k >= UntapLandHostsOf(state, src, h)) { return; }
-    LandAuraAddToPoolOfLand(pool, state, *h.host[k]);
+    if (const Permanent* host = UntapLandHostAt(state, h, k))
+    { LandAuraAddToPoolOfLand(pool, state, *host); }
 }
 
 // ---- The public land-Aura readers: a land reads its own Auras; an untap-target-land source reads the
@@ -39455,13 +39426,11 @@ inline int LandAuraBonus(const GameState& state, const Permanent& land)
     if (land.card.IsLand()) { return LandAuraBonusOfLand(state, land); }
     if (!state.deck_has_land_aura) { return 0; }
     // Every nonland permanent of a land-Aura game reaches here from the mana-pool walks; only an
-    // untap-target-land source has classes. Ask that first, BEFORE building the 424-byte zeroed
-    // UntapLandHosts (P3: the zeroing was ~1.5% of an Alchemist game). UntapLandHostsOf makes the
-    // same test and returns 0 when it fails, so the answer is unchanged.
+    // untap-target-land source has classes. Ask that first, before constructing an owned host list.
     if (UntapLandSourceDef(state, land) == nullptr) { return 0; }
     UntapLandHosts h;
     if (UntapLandHostsOf(state, land, h) == 0) { return 0; }
-    return h.bonus[0].Total();   // the largest class (an over-count when classes are incomparable)
+    return h.hosts[0].bonus.Total();   // largest bonus total: a projection over alternative hosts
 }
 
 inline int LandAuraColorMask(const GameState& state, const Permanent& land)
@@ -39472,7 +39441,8 @@ inline int LandAuraColorMask(const GameState& state, const Permanent& land)
     UntapLandHosts h;
     int mask = 0;
     for (int k = 0, n = UntapLandHostsOf(state, land, h); k < n; ++k)
-    { mask |= LandAuraColorMaskOfLand(state, *h.host[k]); }
+    { if (const Permanent* host = UntapLandHostAt(state, h, k))
+      { mask |= LandAuraColorMaskOfLand(state, *host); } }
     return mask;
 }
 
@@ -39487,7 +39457,8 @@ inline void LandAuraAddToPool(ManaPool& pool, const GameState& state, const Perm
     if (UntapLandSourceDef(state, land) == nullptr) { return; }   // see LandAuraBonus (P3)
     UntapLandHosts h;
     if (UntapLandHostsOf(state, land, h) == 0) { return; }
-    LandAuraAddToPoolOfLand(pool, state, *h.host[0], chosen);
+    if (const Permanent* host = UntapLandHostAt(state, h, 0))
+    { LandAuraAddToPoolOfLand(pool, state, *host, chosen); }
 }
 
 inline std::vector<const Permanent*> AnyColorLandAuras(const GameState& state, const Permanent& land)
@@ -39497,7 +39468,9 @@ inline std::vector<const Permanent*> AnyColorLandAuras(const GameState& state, c
     if (UntapLandSourceDef(state, land) == nullptr) { return {}; }   // see LandAuraBonus (P3)
     UntapLandHosts h;
     if (UntapLandHostsOf(state, land, h) == 0) { return {}; }
-    return AnyColorLandAurasOfLand(state, *h.host[0]);
+    if (const Permanent* host = UntapLandHostAt(state, h, 0))
+    { return AnyColorLandAurasOfLand(state, *host); }
+    return {};
 }
 
 // The colours a land Aura still IN HAND would add to the board's producible set once it resolves --
@@ -43489,11 +43462,6 @@ inline bool TapTutorPutLibraryCandidate(const CardParams& pp, const Card& card)
     return false;
 }
 
-inline bool UntapLandTargetLegal(const GameState& s, const Permanent& q, int controller)
-{
-    return q.card.IsLand() && !LandHasShroud(q, s)
-        && !(q.controller_index != controller && q.card.HasKeyword(Keyword::Hexproof));
-}
 
 // The cost of ONE activation at X = x: the printed cost with x per {X} pip folded into GENERIC, and the
 // {X} metadata cleared (the payers pay a flat cost). A cost with no {X} ignores x.
@@ -56837,7 +56805,7 @@ inline void AddSourceToPool(ManaPool& pool, const GameState& state, const CardDe
         // Growth's {G}) yields whichever the PAYER picks, so this projection credits the largest
         // class as `wild` -- the over-approximation of every class, never an under-count (see
         // UntapLandHostsOf). One class (or a land) credits its exact typed bonus as before.
-        if (!perm->card.IsLand() && UntapLandHostCount(state, *perm) > 1) { pool.wild += aura_bonus; }
+        if (!perm->card.IsLand() && UntapLandHostBonusesVary(state, *perm)) { pool.wild += aura_bonus; }
         else { LandAuraAddToPool(pool, state, *perm); }
     }
     // A type-setting effect replaces the land's printed mana abilities with the Island

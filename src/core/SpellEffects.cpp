@@ -5617,8 +5617,8 @@ static bool TapForCostBacktrackWorker(GameState& state, const ManaCost& cost,
             }
             // ARBOR ELF re-tapping one of several INCOMPARABLE enchanted Forests (a blue Sprawl's {U}
             // vs a Wild Growth's {G}): which Forest is the payer's choice, so the child is tried once
-            // per class (UntapLandHostsOf; class 0 is the default credited above). 0 for every other
-            // source, and 1 whenever the Forests' bonuses are nested -- the loop below then runs once.
+            // per physical host (UntapLandHostsOf; host 0 is credited above). Equal or nested
+            // numerical bonuses do not erase distinct physical identities.
             const int host_classes = state.battlefield[i].card.IsLand()
                 ? 0 : UntapLandHostCount(state, state.battlefield[i]);
             // Per-colour capacity for the child: this source is now tapped, so drop its whole share
@@ -6742,6 +6742,10 @@ inline bool ManaCacheKey(const GameState& state, const ManaCost& cost, bool for_
         // land was used. A spent Tendo/Vivid still taps for its base colour, so
         // replaying a cached tap could remove a counter that the real payment kept.
         if (d->params.enters_with_mana_counters > 0) { scaling_bail = true; }
+        // Target legality and the ordered physical host alternatives are not part
+        // of the old tap-list replay key. Decline it for legacy untappers until
+        // the complete mode/host transition is keyed and replayed.
+        if (!d->params.mana_requires_land_subtype.empty()) { scaling_bail = true; }
         if (scaling_bail) { if (!out_ord) { return false; } continue; }
         if (McDomain(d) && !domain_done)
         {
