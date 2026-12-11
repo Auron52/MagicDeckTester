@@ -1,0 +1,120 @@
+{
+  "source": "ce0a17d0c735702162fc07edae17064a1da73c4b",
+  "src_tree": "3ed80387e8b5d941d4db17a6c9ace76c2e188f8a",
+  "snapshot": "s8/mtg-i34",
+  "sha256": "968b67d564493266fb2114803ecabc8c08f325996d1d67a1fd77201c083ea13d",
+  "kind": "Existing fresh-mana policy restored in SAFE plan certificates; strict/human legal inspection retained.",
+  "red_test": {
+    "run": "test_fresh125",
+    "rc": 1,
+    "passed_assertions": 27,
+    "assertions": 28,
+    "failed": "freshmode0 certificate bypassed canonical hold"
+  },
+  "focused": {
+    "run": "test_fresh127",
+    "rc": 0,
+    "cases": 43,
+    "assertions": 1016
+  },
+  "full": {
+    "run": "test_all127",
+    "own_session": 6369,
+    "rc": 0,
+    "cases": 4798,
+    "assertions": 3852972
+  },
+  "audit": {
+    "run": "pc8fresh128",
+    "own_session": 19096,
+    "rc": 0,
+    "games": 144,
+    "jobs": 18,
+    "baseline": "pc8priority110",
+    "win_turn_or_fp_changes": 0,
+    "kcx": 0,
+    "pfu": 0,
+    "unscoped": 0,
+    "scope": "Eight games per deck/arm; motivating held-mint path absent."
+  },
+  "identity": {
+    "run": "ident_fresh131",
+    "own_session": 26116,
+    "rc": 0,
+    "games": 96,
+    "jobs": 6,
+    "threads": 2,
+    "lane_slots": 2,
+    "reason": "Small lane beside full-core quality control; repeats completed identity129 whose own terminal handle was lost in context compaction.",
+    "baseline": "ident_policy101",
+    "rows": {
+      "Elves": [
+        "16",
+        "4.0625",
+        "b2c65dbaf3ac5141",
+        "45303"
+      ],
+      "JumboCactuar": [
+        "16",
+        "4.3750",
+        "f0715a35887ed71c",
+        "197624"
+      ],
+      "AccomplishedAlchemist": [
+        "16",
+        "4.5625",
+        "71040a720bf1ea65",
+        "270996"
+      ],
+      "EldraziDisplacerFlicker": [
+        "16",
+        "3.8125",
+        "533b35a05ab12f61",
+        "166237"
+      ],
+      "NivMizzetCombo": [
+        "16",
+        "4.5625",
+        "eda33de82c2a39d4",
+        "433746"
+      ],
+      "SeaCreatures": [
+        "16",
+        "5.6250",
+        "b5e6d017f7d74413",
+        "172269"
+      ]
+    },
+    "result": "All played/avg/digest/work identical."
+  },
+  "repro": {
+    "run": "mirror_fresh126",
+    "own_session": 91854,
+    "rc": 0,
+    "gi": 950363,
+    "before": "off/augd T6; augpc/augideal T7",
+    "after": "all T6; off digest bead02e5c1c61b8a"
+  },
+  "diagnostic": {
+    "run": "mirror_fresh131",
+    "own_session": 98520,
+    "rc": 0,
+    "games": 12,
+    "jobs": 12,
+    "threads": 2,
+    "reason": "Focused traced games through small lane",
+    "findings": [
+      "955701 augd/augpc/augideal T5 vs off T4; first divergence T1 holds Mystic.",
+      "955118 ideal alone T5 vs T4; T4 recasts Zada after Gold Rush rather than land plus Gold Rush.",
+      "955926 ideal alone T7 vs T6; T2 Gold Rush before land and draws replaces old damage line."
+    ],
+    "scope": "Observed traces, not causal mechanism proofs or strategic waivers."
+  },
+  "references": {
+    "run": "references_safe122",
+    "own_session": 74859,
+    "rc": 0,
+    "trees": 145
+  },
+  "remaining": "Independent Mirror quality deficit; policy-aware query eligibility; broader resource/admission coverage and CPU. No adoption/default/GT/ledger change."
+}

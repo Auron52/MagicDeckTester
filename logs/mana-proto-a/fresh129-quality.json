@@ -1,0 +1,109 @@
+{
+  "source": "ce0a17d0c735702162fc07edae17064a1da73c4b",
+  "src_tree": "3ed80387e8b5d941d4db17a6c9ace76c2e188f8a",
+  "snapshot": "s8/mtg-i34",
+  "sha256": "968b67d564493266fb2114803ecabc8c08f325996d1d67a1fd77201c083ea13d",
+  "run": "ip1000mirrorfresh129",
+  "own_session": 66136,
+  "rc": 0,
+  "games": 2000,
+  "jobs": 2,
+  "threads": 32,
+  "baseline": "ip1000mirrorbase123/i32",
+  "sample_note": "Initially independent seeds955000..955999; current rerun follows baseline diagnosis. Release / MTG_PGO=0 in both arms.",
+  "rows": {
+    "MirrorwingDragon-off": {
+      "job": "MirrorwingDragon-off",
+      "played": "1000",
+      "avg": "4.0970",
+      "digest": "18a64d404b7d4eb8",
+      "ms": "234199",
+      "units": "4051174",
+      "cpu": "225845"
+    },
+    "MirrorwingDragon-augideal": {
+      "job": "MirrorwingDragon-augideal",
+      "played": "1000",
+      "avg": "4.0990",
+      "digest": "94ffeb4f121cdb54",
+      "ms": "327636",
+      "units": "4265522",
+      "cpu": "315313"
+    }
+  },
+  "win_turn_or_final_fp_changes": [
+    {
+      "job": "MirrorwingDragon-augideal",
+      "gi": 955363,
+      "before": {
+        "wt": "4",
+        "fp": "2858004764307335115"
+      },
+      "after": {
+        "wt": "4",
+        "fp": "15245138643196637784"
+      }
+    },
+    {
+      "job": "MirrorwingDragon-augideal",
+      "gi": 955391,
+      "before": {
+        "wt": "7",
+        "fp": "16264014533478946613"
+      },
+      "after": {
+        "wt": "7",
+        "fp": "15259693232114824852"
+      }
+    },
+    {
+      "job": "MirrorwingDragon-augideal",
+      "gi": 955552,
+      "before": {
+        "wt": "6",
+        "fp": "17101029401096173363"
+      },
+      "after": {
+        "wt": "5",
+        "fp": "11702562742078025883"
+      }
+    },
+    {
+      "job": "MirrorwingDragon-augideal",
+      "gi": 955701,
+      "before": {
+        "wt": "4",
+        "fp": "17470332215476027808"
+      },
+      "after": {
+        "wt": "5",
+        "fp": "16172629979945369576"
+      }
+    },
+    {
+      "job": "MirrorwingDragon-augideal",
+      "gi": 955729,
+      "before": {
+        "wt": "4",
+        "fp": "15476053071935697472"
+      },
+      "after": {
+        "wt": "4",
+        "fp": "12742190044056598710"
+      }
+    },
+    {
+      "job": "MirrorwingDragon-augideal",
+      "gi": 955815,
+      "before": {
+        "wt": "4",
+        "fp": "3377840304068618486"
+      },
+      "after": {
+        "wt": "4",
+        "fp": "4056085381615590084"
+      }
+    }
+  ],
+  "result": "Mean off4.097, ideal4.099 remains. 955552 recovers one turn, 955701 loses one turn. Not quality closure."
+}

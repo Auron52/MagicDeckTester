@@ -1,5 +1,72 @@
 # Prototype A (resource-time solver) -- handoff 3, 2026-12-10
 
+## Session 25 checkpoint — safe certificates preserve the original fresh-mana policy
+
+- Source **ce0a17d0c** PUSHED (own59585rc0); report/data are included with this checkpoint. Goal ACTIVE.
+  Seven-line guard in ManaPayment.cpp reuses PaySacSpendableNow for SAFE autonomous pre-taps on
+  the hook's actual board. Strict oracle and human manual taps preserve legal inspection. No new
+  provider heuristic, flag, cast-order branch, budget, default/adoption/GT/ledger/reference change.
+- Mirror950363 baseline i32 (SHA085b1305f3108f0058f0f89a0b9d10251050cffa5acae955e603e7c2110d94a6):
+  mirror_quality120 own60553rc0, off/augd T6/digestbead02e5c1c61b8a, certificate armsT7.
+  First difference T1 holds Ignoble; T2 GoldRush thenIgnoble spends freshTreasure. GoldRush says
+  UP TO ONE target, so untargeted is LEGAL. Initial target-defect hypothesis rejected from card DB.
+  Trace121 own2243rc0 preserves outcomes/work. ObserverIsolationScope restores decision/game/work
+  counters; do not blame preflight CPU alone for deterministic work-budget loss.
+- Original USER doctrine in SpellEffects.h52310 already banks magnetless GoldRush mint. Canonical
+  FreshHoldActive/PaySacSpendableNow/FreshMintSpendableNow, explicit freshmode1 release, ETBexempt,
+  live magnet/Heroism and banked-source allowances. CURRENT FSLineWin v2 requires a realized WIN
+  within horizon for freshmode1, not only this-turn lethal; older comments are stale.
+- Strict resource fixture proves GR->Hierarch legal but Hierarch alone retains GR and an untapped
+  land with the same body/life. Scoped resource comparison, not universal dominance/spell-history
+  erasure. Red125:27/28 assertions, only freshmode0 PlanCertificateScript rejection fails. Guard fixes
+  bypass. Two old positive payment fixtures now explicitly use freshmode1, preserving their purpose.
+- Rejected TEMP provider ordering (lands-only board, untargeted negative Treasure spell + payable
+  creature, two actions, moveback only): i33/build122own42632rc0; env0 focus123own43475rc0 matches
+  baseline. Env1own70331rc0 stillT7, work91728->114278. REMOVED all cpp/header/flag scaffolding;
+  scratch mirror_order122-draft.txt and i33 preserve evidence. Do not reintroduce as adopted heuristic.
+- Build124own18144rc130 voluntarily interrupted small-lane rebuild when big baseline ended; resumed
+  full-core125own9548rc0. Final production build126own14394rc0; test-only127own5167rc0. i34 SHA
+  968b67d564493266fb2114803ecabc8c08f325996d1d67a1fd77201c083ea13d. Focused resource12743cases/
+  1016assertions pass. FULL127own6369rc0 **4798cases/3852972assertions pass**.
+- Focus mirror_fresh126own91854rc0: all4armsT6/offdigestbead02e5c1c61b8a, off/augd work unchanged,
+  certificate work104085. Audit pc8fresh128own19096rc0:144games18jobs/ninedecks, everywt/fp matches
+  pc8priority110; key/prefilter/unscoped0. Its8game slices do not exercise motivating held-mint path.
+- 96game all-off identity129 completed6jobstdout but own terminalhandle lost in compaction. Explicit
+  repeat ident_fresh131own26116rc0,2slots/2workers beside full-core quality130: all6avg/digest/work
+  match ident_policy101. Repeated only to retain an authoritative terminal exit; no missing results.
+- Fresh independent baseline ip1000mirrorbase123own56037rc0: i32,2000games2jobs, seed955000..955999,
+  off4.097 vs ideal4.099, CPU+39.7%. Baseline carried unknown tempflag=0 harmlessly onoldi32.
+  Final ip1000mirrorfresh129own66136rc0:2000games2jobs, off identical wt/fp/digest/work. Ideal remains
+  4.099, CPU+39.6%;955552T6->5 recovered,955701T4->5 lost vs i32, four fp-onlychanges. Relative tooff
+  slower955118/955701/955926, faster955610. Fresh sample's diagnosed rerun is not a new independent
+  sample. This fix recovers the original focused deficit but DOES NOT clear overall quality.
+- mirror_fresh131own98520rc0:12 traced games4arms x3seeds,2small-lane slots. 955701 augd/augpc/ideal
+  allT5 vs offT4, firstdifferenceT1 holdsMystic. 955118 idealaloneT5 vs othersT4, T4 recastsZadaafterGR
+  instead of land+GR. 955926 idealaloneT7 vs othersT6, T2 GRbeforeland/draw replaces damage line.
+  These are observed traces, not causal proofs or strategic waivers. Do not attribute all three to
+  certificate bypass or add a blanket early-GR prune. Raw traces s8/mirror_fresh131/.
+- FINAL quality ip500fresh130 own45511rc0:13500games27jobs,32workers/40GB. Against ip500priority111,
+  only Mirror950363 wins improveT7->6 inbothcertificatearms, plus4Mirror fp-onlychanges. All4500off
+  outcomes/fps and9offavg/digest/work identical. Other8deckaugwt/fp unchanged. Mirrorallarms4.174;
+  all9perdeckmeans >=qualityofoldengine (lower/equalturns) inthisrepeatedcontrol. Independent1000
+  Mirror STILL +.002. WholeidealCPU+12.4..56.8%vsoff, not isolatedguardcost. No adoptionclaim.
+- references_safe122 own74859rc0 ALL145trees safe this turn. No reference edits. CI watcher46823
+  e7d/run48672079859 IN_PROGRESS. 6580/run48676127731 SUPERSEDED/CANCELLED, own8198exit1, not build
+  failure. Exact source ce0/run48683010614 PENDING, livewatch49027 ->s8/ci_fresh132.log with mandated
+  --interval60 --exit-status. b402 passed own11266rc0. Do not idle onCI; newsource notWindowsvalidated.
+- Report29/strategic-exclusion/coverage updates record canonical-policy boundary. New metadata
+  fresh128.json/fresh129-quality.json/fresh130-quality.json included with this checkpoint. Sourcecommit
+  pushed; push this docs/data commit normally if ahead. No localengine/build jobs live; only CI
+  watchers46823/49027. Gate/model can still expose held-source
+  candidates before final validation; do not claim all eligibility solved or mislabel legal as illegal.
+- Next: policy-aware query/admission context (respect later freshmode fan; do not suppress winning
+  released variants), independent Mirror quality, genuine uncapped analyzer gaps. Sourcebirth/outlets,
+  guarded bills, compound loops, shared life/fees, colours, unknown segments, original-board retry for
+  unmarked old-admitted payer drops, earlier Solve/candidate filters, convergence and CPU remain open.
+  Do not resume stopped obsolete c8 or launch its hours-long heavy AA/EDF tails. Size/isolate before
+  fresh census. No ledger waiver, no defaults/adoption. Goal stays ACTIVE.
+- EDF950110 latestpool off/augpc/ideal ALL-1: lostT8win is vs an earlier PROTOTYPE, not oldengineoff.
+
 ## Session 24 checkpoint — recorded Cyclone report resolved through oracle provenance
 
 - Source **c7882aa16**, src_tree6d5e1215206c3a219e5602cab394e6dd68252ac7. Source and these

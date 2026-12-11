@@ -2009,3 +2009,138 @@ the existing continuation-land check and keeps each land-drop twin audited on it
 own. No mana-clean ledger edit is made. One recorded T2 report is resolved; full-game
 Cyclone closure, broader admission, source-birth and unknown-continuation coverage
 remain separate work.
+
+
+## 29. Preserve the existing fresh-Treasure policy in certificates
+
+Mirrorwing950363 was a recorded current-engine quality deficit: i32 off and
+augment without certificates winT6, while both certificate arms winT7. Four-arm
+mirror_quality120 (own60553rc0) reproduces it exactly. Full logs show the first
+change onT1: off develops Ignoble Hierarch, while the certificate arm holds it.
+OnT2 the latter plays Rootbound Crag, Gold Rush, then Hierarch. Gold Rush permits
+up to one target; an untargeted cast is legal. A target-dependency hypothesis was
+rejected after reading the card data. FD/search trace121 preserves all digests
+and work totals; the preflight observer restores decision/game/work counters, so
+its CPU alone cannot be blamed for the work-budget loss.
+
+### 29.1 Rejected ordering experiment and independent baseline
+
+A temporary Mirrorwing provider ordering tried a lands-only-board, untargeted
+negative Treasure spell plus an already payable creature after other plans. It
+removed no plan. Build122 succeeds; i33 SHA256
+`2021d9ff8dcd3979f4ddf35d879eacc9c8f481be77a0ec29e3078da854dc19aa`.
+Its global per-process MTG_MW_TREASURE_PAIR_LAST=0 control (own43475rc0) preserves
+all four baseline outcomes/digests/work. At1 (own70331rc0), both certificate arms
+still winT7, and work rises91728 ->114278. The experiment is rejected and removed
+from source/header; its draft remains only in scratch. No new flag or provider
+heuristic is retained.
+
+Independent baseline ip1000mirrorbase123 (own56037rc0), seeds955000..955999, has
+1000games per arm: off4.097, ideal4.099. Slower:955118T4->5,955552T5->6,955926T6->7;
+faster:955610T5->4. Whole ideal CPU+39.7% (343118/245604ms), all prototype work and
+runtime noise included. This fresh sample is separate from the repeatedly used
+950000 control. It confirms a per-deck deficit before the proposed fix.
+
+### 29.2 Reuse the original spending doctrine
+
+SpellEffects.h documents the USER's original rule and its motivation: a magnetless
+Gold Rush's fresh Treasure is banked; negative same-turn ramp had made the search
+prefer worse lines. FreshHoldActive, PaySacSpendableNow and FreshMintSpendableNow
+are the canonical policy. Explicit freshmode=1, a live copy engine and exempt ETB
+Treasures retain their existing releases. Current FSLineWin v2 admits the explicit
+release when it realizes a win within the horizon; older comments saying only a
+this-turn lethal is admissible are stale.
+
+A new resource fixture first proves both legal payments through strict engine
+certificates: GoldRush->Hierarch consumes the Treasure on Forest+Crag, whereas
+Hierarch alone ends with the same body, Gold Rush retained and one untapped land.
+It does not claim universal dominance or erase spell-cast history. Then it checks
+policy separately: a final-plan certificate with freshmode0 must not spend the held
+mint, while freshmode1 remains payable. Before the fix, test125 passes27/28 and
+fails exactly the freshmode0 rejection: PlanCertificateScript returned true.
+
+The safe scripted pre-tap now calls the existing PaySacSpendableNow predicate on
+the actual source and board. It does not invent another resource estimate or
+another policy. Strict oracle replays and human manual taps remain legal inspection;
+the safe autonomous certificate respects its plan's spending context. No new cast
+order/choice/flow/search site, envflag or budget change. Two old positive payment
+fixtures now state their freshmode1 release explicitly rather than silently relying
+on the bypass. This is a correction to certificate validation, with no resource-flow
+or source-effect rewrite.
+
+Build126 own14394rc0; its focused run catches the second old fixture's implicit
+release. Test-only build127 own5167rc0 fixes that fixture; selected resource tests
+43cases/1016assertions pass. i34 SHA256
+`968b67d564493266fb2114803ecabc8c08f325996d1d67a1fd77201c083ea13d`.
+Mirror focus126 own91854rc0: all four arms now winT6 with the off-engine digest
+bead02e5c1c61b8a. Off/augd work is unchanged; certificate arms use104085 units.
+This is a focused recovery, not evidence of overall quality closure.
+
+Full127 own6369rc0 passes4798cases/3852972assertions. Audit128 own19096rc0
+completes144games/18jobs across nine decks: every win turn and final fingerprint
+matches audit110; key/prefilter/unscoped checks remain zero. Its eight-game samples
+do not exercise the motivating held-mint path.
+
+Independent rerun ip1000mirrorfresh129 own66136rc0 completes2000games/2jobs.
+Off is identical in mean4.097, digest18a64d404b7d4eb8 and4051174work units.
+Ideal remains4.099, digest94ffeb4f121cdb54 and4265522units. Against i32,
+955552 recoversT6 ->5, while955701 becomesT4 ->5; four other final fingerprints
+change with identical win turns. Relative to off the slower games are now955118,
+955701 and955926, with955610 faster. Whole ideal CPU+39.6% (315313/225845ms),
+including all prototype work and runtime noise. This is the fresh baseline's
+rerun after diagnosis, not another independent validation sample. The per-deck
+quality deficit remains. The repeated nine-deck control is reported below.
+
+Gate eligibility may still expose held-source candidates before final validation;
+this fix does not claim every policy boundary solved. No adoption/default/GT/ledger
+change. References122 own74859rc0: all145trees safe.
+
+### 29.3 Final repeated quality control and cost
+
+ip500fresh130 own45511rc0 completes27jobs/13,500games at32workers, Release with
+MTG_PGO=0 in every arm. Against ip500priority111, only Mirrorwing950363 changes
+win turn: both certificate armsT7 ->6. Four other Mirrorwing fingerprints change
+with equal win turns. All4,500 off outcomes/fingerprints and all nine off job
+averages/digests/work totals are identical. The other eight decks' augmented win
+turns and fingerprints are unchanged.
+
+| deck | off mean | certificate mean | ideal mean | whole ideal CPU vs off |
+|---|---:|---:|---:|---:|
+| Sea Creatures | 5.702 | 5.700 | 5.700 | +49.7% |
+| Jumbo Cactuar | 4.054 | 4.054 | 4.054 | +25.1% |
+| Elves | 4.176 | 4.170 | 4.160 | +32.3% |
+| NivMizzetCombo | 4.438 | 4.434 | 4.434 | +40.7% |
+| Eldrazi Displacer Flicker | 4.006 | 4.002 | 4.000 | +41.9% |
+| Accomplished Alchemist | 4.908 | 4.906 | 4.908 | +32.5% |
+| Mirrorwing Dragon | 4.174 | 4.174 | 4.174 | +56.8% |
+| Goblins | 3.740 | 3.740 | 3.740 | +17.9% |
+| Fungus | 4.554 | 4.554 | 4.554 | +12.4% |
+
+Every per-deck average meets off in this established repeated control, not a fresh
+validation sample. The independent Mirrorwing sample above still fails the bar.
+CPU is the whole prototype, including other added lines and runtime noise; this
+run does not isolate the seven-line guard's marginal cost. Major overhead remains.
+
+All-off identity131 own26116rc0 checks96games/sixjobs against ident_policy101:
+averages, digests and work match. It uses two small-lane workers beside the full-core
+quality job. The earlier32worker identity129 had complete matching stdout, but its
+own terminal handle was lost in compaction; the explicit repeat preserves that exit.
+
+Traced diagnostic131 own98520rc0 completes12games/fourarms on three slower seeds.
+955701 is already slower in augd, with or without certificates: T1 holds Mystic,
+then winsT5 versus offT4. On955118 only ideal is slower; T4 casts Gold Rush and a
+second Zada instead of land plus Gold Rush. On955926 only ideal is slower; T2 Gold
+Rush before land and draws replaces the old damage line. These are observations
+for further diagnosis, not causal proofs or new strategic exemptions.
+
+| contained change | recovery evidence | existing-case rework | remaining limit |
+|---|---|---|---|
+| SAFE pre-taps respect the existing fresh-mana policy | red freshmode0 certificate now rejects; freshmode1 passes; Mirror950363 recoversT6 | two positive fixtures explicitly pin their intended release; no earlier resource-effect model changed | independent Mirror mean still +0.002; gate/context and whole-prototype CPU remain open |
+
+Source ce0a17d0c is pushed to the WIP branch. Windows run48683010614 is pending,
+watched with gh run watch --interval60 --exit-status; it has not validated this
+source yet. Older queued6580 run48676127731 was superseded/cancelled (own watcher8198
+exit1), not a build failure. The running e7d run48672079859 remains separate.
+Metadata: fresh128.json, fresh129-quality.json and fresh130-quality.json. No
+adoption, shipped default, ledger or ground-truth change; the full-gamut goal stays
+active.

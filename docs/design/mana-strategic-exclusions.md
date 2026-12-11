@@ -70,6 +70,28 @@ The user's clarification does not authorize pruning a combo-starting zero-gain c
   authorizes no broad gate projection or card waiver. A control without the land-drop
   twin still reports ENUM-GAP. This is one resolved report, not global Cyclone closure.
 
+## Existing fresh-Treasure policy: preserve it in safe certificates
+
+Gold Rush's untargeted cast is legal. On Forest + Rootbound Crag, casting it and
+then Ignoble Hierarch consumes its fresh Treasure; casting Hierarch alone retains
+Gold Rush and one untapped land with the same creature and life. The resource
+fixture checks both legal engine witnesses. This is a scoped retained-resource
+comparison, not a dominance theorem about spell triggers or every Gold Rush line.
+
+The original engine already banks this fresh mint through PaySacSpendableNow.
+A safe certificate was bypassing that policy through manual pre-taps. It now uses
+the canonical predicate on the actual board. Explicit freshmode=1 and the existing
+copy-engine, ETB-exempt and banked-source allowances remain available; current
+FSLineWin requires an actually realized win within the horizon for freshmode=1.
+Strict oracle and human manual taps still inspect legal payments.
+
+This repairs an execution-policy mismatch, with no new provider prune or oracle
+waiver. Mirrorwing950363 recovers T7 -> T6 and matches the old engine. The separate
+1,000-game sample remains off4.097 versus ideal4.099: one slower result recovers,
+another becomes slower. The useful focused recovery does not establish global
+quality. Gate eligibility can still expose held-source candidates before the safe
+certificate rejects them; that context remains an engineering boundary.
+
 ## Reporting rule
 
 Keep payment repair, intentional exclusion, unsupported model and capped diagnostic
