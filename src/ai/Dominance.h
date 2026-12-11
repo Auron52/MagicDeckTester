@@ -923,6 +923,9 @@ inline bool Covers(const DomSnap& A, const DomSnap& B)
 // leaves float behind when UpkeepFloatClearEnabled is off), which is exactly why it is checked.
 inline bool AtCleanBoundary(const GameState& s)
 {
+    // Pending upkeep triggers are transient, identity-sensitive obligations, not a clean
+    // dominance boundary. Fully keyed by the sim/physical keys; memberwise board equality.
+    if (!s.upkeep_sac_tutor_triggers.empty() || s.next_upkeep_sac_tutor != 0) { return false; }
     if (!s.stack.empty())                     { return false; }
     if (s.floating_mana.Total() > 0)          { return false; }
     if (s.floating_creature_mana.Total() > 0) { return false; }   // creature-only float: same class
@@ -938,6 +941,7 @@ inline bool AtCleanBoundary(const GameState& s)
     {
         // Until-end-of-turn state that cleanup is supposed to have cleared. If any survives, the
         // state is not where we think it is and no comparison is safe.
+        if (p.upkeep_sac_tutor_source) { return false; }
         if (p.damage != 0 || p.pending_death_trigger != 0)          { return false; }
         if (p.temp_power_bonus != 0 || p.temp_tough_bonus != 0)     { return false; }
         if (p.temp_haste || p.is_animated || p.exile_at_end
