@@ -69649,7 +69649,7 @@ static void ForEachOrchardCollectionPrefix(const GameState& entry, bool is_pre_c
     RevealLogPause quiet;
     std::vector<Action> prefix;
     std::vector<int> used;
-    static const bool state_fold_env = EnvOn("MTG_ORCHARD_PREFIX_STATE_FOLD"); // DEFAULT OFF; A/B only
+    static const bool state_fold_env = EnvOn("MTG_ORCHARD_PREFIX_STATE_FOLD", true); // DEFAULT ON; =0 restores the unfurled prefix walk
     const bool state_fold = heurarm::Flag(heurarm::ORCHARD_PREFIX_STATE_FOLD, state_fold_env)
                          && manaoracle::t_hook == nullptr && g_deferred_orchard_spirits == nullptr;
     struct PrefixState
