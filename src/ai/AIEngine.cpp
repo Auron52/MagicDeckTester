@@ -4649,6 +4649,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     }
 
     TurnSolver::Plan plan;  // empty plan == do nothing this phase
+    bool plan_drop_applied = false;
     std::vector<int> pb_keep_exec;
     bool pb_keep_captured = false;
     bool fd_plan_committed = false;  // full-depth: plan came from the committed line
@@ -5437,8 +5438,8 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
                     LineUnpaidCostScope  _luc_drop(LineCastCostTotal(plan.actions));
                     LineOpensUnseenScope _lou_drop(LineOpensUnseenCasts(state, plan.actions));
                     PlanPaymentPinScope  _pay_drop(plan);
-                    TryPlaySpecificLand(state, plan.land_to_play, plan.fetch_target, plan.land_face,
-                                        plan.rad_mode, plan.land_from_top);
+                    plan_drop_applied = TryPlaySpecificLand(state, plan.land_to_play, plan.fetch_target, plan.land_face,
+                                                           plan.rad_mode, plan.land_from_top);
                 }
             }
         }
@@ -5563,7 +5564,22 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     // ETB dig takes the card the line assumed. Executor/rollout lockstep: without it the search
     // would score one Knight and the real game would put a different one into hand. Scoped to the
     // rest of the phase; the first dig consumes it. -1 (no variant chosen) is inert.
-    manasolve::RealiseAddedManaOrder(state, plan, is_pre_combat_main);
+    // This executor has already made a successful land-first drop. Price the
+    // remaining apply on that actual board; replaying its drop would invent a
+    // second land. Deferred or failed drops retain their original plan contract.
+    std::optional<TurnSolver::Plan> landed_payment_plan;
+    if (plan_drop_applied && plan.mana_solver_added && manasolve::play::PlanCertificateOn())
+    {
+        landed_payment_plan.emplace(plan);
+        landed_payment_plan->land_to_play.clear();
+    }
+    TurnSolver::Plan& payment_plan = landed_payment_plan ? *landed_payment_plan : plan;
+    if (manasolve::RealiseAddedManaOrder(state, payment_plan, is_pre_combat_main) && landed_payment_plan)
+    {
+        plan.actions = payment_plan.actions;
+        plan.searched_order = payment_plan.searched_order;
+        plan.land_slot = payment_plan.land_slot;
+    }
     ScriptedEtbDig _sed_exec(plan.etbdig_choice);
     // Same for the Saga chapter I pick, so the realised free cast is the one that was scored.
     ScriptedSagaCh1 _ssc1_exec(plan.saga_ch1_choice);
@@ -5609,7 +5625,7 @@ bool AIEngine::TakeTurn(GameState& state, bool is_pre_combat_main,
     std::vector<manaoracle::PayOption> a_plan_script;
     const bool a_plan_cert = plan.mana_solver_added && manasolve::play::PlanCertificateOn()
         && (!is_pre_combat_main || !ResolveProvider(state).MayDeferToPostCombat())
-        && manasolve::play::AddedPlanPaymentScript(state, plan, is_pre_combat_main, a_plan_script);
+        && manasolve::play::AddedPlanPaymentScript(state, payment_plan, is_pre_combat_main, a_plan_script);
     PlanPaymentPinScope _pay_exec(plan);
     if (plan.tapmode_choice == 2) { ApplyWorldfireBrainstormBlueBank(state); }
     if (plan.tapmode_choice == 3) { ApplyWorldfirePonderBazaarBank(state); }
