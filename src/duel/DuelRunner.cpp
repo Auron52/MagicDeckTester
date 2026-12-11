@@ -3550,6 +3550,8 @@ bool Lost(const Side& x)
 }
 }  // namespace
 
+GameState NcModelOfPlayer(const GameState& g, int p, std::uint64_t seed) { return NcModelOf(g, p, seed); }
+
 bool SweepEngineOut(const GameState& st)
 {
     if (!st.deck_has_wave_opal_sweep) { return false; }

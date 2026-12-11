@@ -184,6 +184,49 @@ TEST_CASE("duel NC: determinising the opponent's hidden zones never reads their 
     CHECK(NumbersNc(a.players[0].library) == NumbersNc(make(0).players[0].library));
 }
 
+// THE RESPONSE WINDOW'S MODEL OF THE ACTIVE SIDE (WP10 under NC; USER 2026-12-11: "we shouldn't read the opponent's
+// hand. We should, however, know how many cards they have and do some rollouts under uncertainty."). The responder
+// searches its choice on NcModelOfPlayer(active): two real active sides that differ only in how their hidden cards sit
+// between hand and library, and in their private plan pins, give the SAME model, so the responder's choice cannot depend
+// on the real hand. The hand SIZE is kept.
+TEST_CASE("duel NC: the responder's model of the active side reads only its hidden multiset, hand size and the seed")
+{
+    const auto make = [](std::uint64_t perm, int echo)
+    {
+        GameState s = StateNc({}, 0);
+        std::vector<Card> pool = LibCardsNc(perm, 0);   // the active side's hidden cards in some arrangement
+        Player& x = s.players[0];
+        x.hand.assign(pool.begin(), pool.begin() + 6);
+        x.library.assign(pool.begin() + 6, pool.end());
+        s.scripted_echo = static_cast<std::int16_t>(echo);   // a private plan pin of the real side
+        s.top_stacked_turn = 2;
+        s.top_stacked_card_number = x.library.RawAt(0).m_number;
+        return s;
+    };
+    const auto hidden = [](const GameState& s)
+    {
+        std::vector<int> v;
+        for (const Card& c : s.players[0].hand) { v.push_back(c.m_number); }
+        v.push_back(-1);
+        for (int n : NumbersNc(s.players[0].library)) { v.push_back(n); }
+        return v;
+    };
+    const GameState a = make(0, 3), b = make(0x1234567ull, -1);
+    REQUIRE(hidden(a) != hidden(b));   // the real hands differ
+    const bool canon = duel::t_nc_canon;
+    const GameState ma = duel::NcModelOfPlayer(a, 0, 991), mb = duel::NcModelOfPlayer(b, 0, 991);
+    CHECK(hidden(ma) == hidden(mb));
+    CHECK(ma.players[0].hand.size() == 6u);   // the hand size is public and kept
+    CHECK(ma.players[0].library.size() == 18u);
+    CHECK(ma.scripted_echo == GameState{}.scripted_echo);   // the private pin is gone
+    CHECK(ma.top_stacked_card_number == -1);
+    CHECK(ma.shuffle_salt == mb.shuffle_salt);
+    CHECK((ma.shuffle_salt >> 62) == 1u);   // re-keyed away from the real salts
+    // The model is not the real hand (the test has power), and the thread's NC flag is left as it was.
+    CHECK(hidden(ma) != hidden(a));
+    CHECK(duel::t_nc_canon == canon);
+}
+
 TEST_CASE("duel NC: Ponder's kept-on-top cards stay known, and the draw consumes the known top")
 {
     auto ponder_keep = [](GameState& s)
