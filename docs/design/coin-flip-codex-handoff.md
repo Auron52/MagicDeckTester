@@ -1,3 +1,31 @@
+## Active owner checkpoint — 2026-12-11 23:47 UTC
+
+Same sole owner v3; full Coin landing→PRIMARY/viewer→Triple objective ACTIVE.
+Root bounded read-only reviewer and v4 standby remain verified. Actual two-hour
+fire23:46:17 checked: owner2664198/two-hour2664213/standby2664346 and protected
+oldtail2553863/currentCG2688203 alive,16GiB available. Nextowner23:51:16,
+next2h01:46:17. No closed-host continuation guarantee.
+
+V5 runtime517 ACTUAL0/chunkcbb83c, realchild0/capturedtrue/forcedfalse,
+4264-file afterproofPASS. Ten OFF outcomes/digests/units exact;6,861,128
+signatures0mismatch/noNCFD. Canonical WIN5/1,065,663units, heldout WIN5/933,275;
+both clear unchanged2M. Retained45d8 WIN5/220,599 and26d8 WIN6/578,637 recover.
+Shipped45 WIN6/18,854 and26 WIN7/56,437 remain slower: quality2, no adoption.
+Complete runtime archive plus SHA manifest saved in landing-evidence. Entry
+prototype defaultOFF committed/pushed faecffdc4/SRC1b90b5b4ca0b8cad4a7a06a0e01710c970158c83.
+Next: implement real same-head post-Spasm/new-Hinata preparation, with both-host
+payment/context/physical binding and ordinary correctness/cost/quality gates.
+Source hinata-early-float now clean/unfrozen; c934 CG inputs remain frozen.
+
+New CG legal-response lead MUST remain open: if DotH already met threshold at
+true upkeep beginning, an Orchard may activate after the trigger is stacked
+and before resolution/Wurm entry. Current c934 resolves without that response
+hook. This can restore legal Spirits for pilot gi3/4/18/35 and the14 old-board
+prior>=3 cases, so do not accept those as unavoidable rules slowdown. Lands
+remain tapped and upkeep mana empties normally. Prior29 old observed ineligible
+trigger certificates are unchanged for their fixed prefixes; none alone closes
+all alternative legal wins. Current193-case/180-job genuine d8 continues first.
+
 ## Active owner checkpoint — 2026-12-11 23:28 UTC
 
 Owner actual23:26:16 fire checked: allthree timers live, oldtail2553863 alive,
