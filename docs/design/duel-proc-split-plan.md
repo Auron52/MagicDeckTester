@@ -314,3 +314,22 @@ The two-request shape above (`window` -> y, then `window_answer`) became ONE `wi
   twin in `LocalPeer::Window` (the same function, on the scratch), so both stay equal if the known set is exported
   with the state (it is public).
 * **Still open:** a human side over the split (item 3 above). `peer_b` / `peer_fb` emulate the window the split way (`EmuWindow` -> `LocalPeer::Window`, the hand read from X's own state), so split == peer_fb still isolates the wire.
+
+### Status 2026-12-11 (twelfth agent): landing pushed; the cyclone difference root-caused; NC hand stamps made public
+
+* **Landing:** `wip/duel-wp10-land` = b34dd7a3d (on origin/feature/control-mode 65db43973), pushed. On its binary:
+  units 4663/4663, goldfish/control identity 23/23 vs the NC landing binary.
+* **The cyclone peer/split vs in-process difference (W9 e000_g09, e000_g09R, e007_g12, e007_g12R, B9 e007_g12) was the
+  EXPORT, not the engine or the thread.** X (Unpredictable Cyclone) reads Y's library (Ulamog the Ceaseless Hunger), so
+  X's real state holds Project's view library of Y in `players[1].library`. The export carried only `library_n`, so the
+  scratch's projected library was EMPTY; in the Force scorer's X ply Ulamog's attack exile then set `opponent_decked`
+  and every candidate scored as "Y lost" (MTG_FOV_DUMP keys `0/...`), and the tie-break picked the cast. Fix
+  (65b61afe1): seat 1 of the export carries `"library"` (the other side's own cards, top first), imported into
+  `players[1].library`. MTG_FOV_DUMP lines print the loss flags (opponent_decked, won_by_effect, own_death_live,
+  player_lost_on_draw, OpponentHasLost / poison / active).
+* **NC hand stamps (cf467bd70, play change under nc only, ruled by the USER):** three per-turn stamps name the active
+  side's hand cards by number (`m1start_hand_mask`, `m1_hand`, `combat_hand`); a determinised model (NcModelOf, the
+  Force / window scorer probes) read them against its SAMPLED hand, i.e. which sampled cards the real hand holds.
+  `NcPublicHandStamps` (Determinise, canon mode) keeps only the counts. `top_stacked_*` was already cleared there;
+  `first_draw_card_number_this_turn` matters only as zero / nonzero outside hash keys (left); `pending_miracle_card_number`
+  (Temporal Mastery only) is transient between a draw and its trigger (left, noted).
