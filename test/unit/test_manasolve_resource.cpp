@@ -218,6 +218,73 @@ TEST_CASE("mana tail policy: nested forecast scopes retain configuration and res
     CHECK(TurnSolver::MidTurnStateKeyOf(state) == disabled_key);
 }
 
+TEST_CASE("resource solver: declared flashback uses the graveyard bill and physical copies")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    auto flashback = [](const GameState& state)
+    {
+        Action a = Cast(state, "Faithless Looting");
+        a.kind = Action::Kind::CastFromGraveyard;
+        a.hand_index = -1;
+        a.cost = GraveyardCastSpellCost(*a.def, state);
+        return a;
+    };
+    auto add_copy = [](GameState& state, int number)
+    {
+        Card c = CardDatabase::Instance().Lookup("Faithless Looting")->card;
+        c.m_number = number;
+        state.players[0].graveyard.push_back(c);
+    };
+    SUBCASE("a rock funds the more expensive flashback")
+    {
+        GameState s = Board({ "Mountain", "Mountain" }, { "Sol Ring" });
+        add_copy(s, 200);
+        TurnSolver::Plan p;
+        p.land_decided = true;
+        p.searched_order = true;
+        p.actions = { Cast(s, "Sol Ring"), flashback(s) };
+        CHECK(p.actions.back().cost.ToString() == "{2}{R}");
+        GameState end;
+        REQUIRE(manasolve::CheckScript(s, p, true, {}, true, &end).ok());
+        CHECK(end.spells_cast_this_turn == 2);
+        CHECK(end.players[0].graveyard.empty());
+        CHECK(Run(s, p.actions).kind == manasolve::Verdict::Payable);
+    }
+    SUBCASE("a declared graveyard reducer discounts only the later flashback")
+    {
+        GameState s = Board({ "Island", "Island", "Mountain", "Mountain", "Mountain" }, { "Patrician Geist" });
+        add_copy(s, 200);
+        const std::vector<Action> acts{ Cast(s, "Patrician Geist"), flashback(s) };
+        CHECK(Run(s, acts).kind == manasolve::Verdict::Payable);
+    }
+    SUBCASE("the cheaper printed bill cannot pay the flashback")
+    {
+        GameState s = Board({ "Mountain" }, {});
+        add_copy(s, 200);
+        CHECK(Run(s, { flashback(s) }).kind == manasolve::Verdict::Unpayable);
+    }
+    SUBCASE("one copy cannot fund two declared casts, including after a warm memo")
+    {
+        GameState s = Board({ "Mountain", "Mountain", "Mountain", "Mountain", "Mountain", "Mountain" }, {});
+        add_copy(s, 200);
+        TurnSolver::Plan p;
+        p.land_decided = true;
+        p.searched_order = true;
+        p.actions = { flashback(s), flashback(s) };
+        manasolve::ResourceMemoClear();
+        auto solver = manasolve::MakeSolver("resource");
+        auto solve = [&]() { return manasolve::SolveChecked(*solver, manasolve::LineQueryFromPlan(s, p, true)); };
+        CHECK(solve().kind == manasolve::Verdict::Unmodeled);
+        add_copy(s, 201);
+        auto v = solve();
+        REQUIRE(v.kind == manasolve::Verdict::Payable);
+        CHECK(manasolve::CheckCertificate(manasolve::LineQueryFromPlan(s, p, true), v.cert).ok());
+        s.players[0].graveyard.pop_back();
+        CHECK(solve().kind == manasolve::Verdict::Unmodeled);
+    }
+}
+
 TEST_CASE("resource solver: the devotion-growing land line reaches the real menu")
 {
     EnsureCards();

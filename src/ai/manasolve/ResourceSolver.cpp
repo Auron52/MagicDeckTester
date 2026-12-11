@@ -229,6 +229,7 @@ struct LineModel
     std::vector<int> change_pos; // positions where new supply appears (filter activation candidates)
     int life_line = 0;           // life gained by the line's steps so far (a life-scaled dork's growth)
     int cycling_discount = 0;    // generic cycling reduction made by declared casts, beyond the initial board
+    int graveyard_discount = 0; // generic graveyard-cast reduction made by declared casts
     bool hand_cycle_seen = false; // ApplyPlan dispatches only the first seed in a section
     int energy = 0;              // the player's energy on hand (the cap shared by every `energy_pool` face)
     bool enabler_effect[256] = {};
@@ -1671,6 +1672,18 @@ void LineKeyHead(const LineQuery& q, std::string& k)
     KeyInt(k, static_cast<int>(q.order)); KeyInt(k, q.has_continuation);
     KeyInt(k, ManaIdealOrderEnabled()); // pooled arms may share this thread's memo
 }
+// Ordinary nonpermanent flashback has one canonical bill and consumes one graveyard copy.
+// Retrace costs, permission casts, pending copies and permanent arrivals stay separate.
+bool PlainFlashback(const Step& st)
+{
+    return st.action.kind == Action::Kind::CastFromGraveyard && st.def != nullptr
+        && (st.def->card.IsInstant() || st.def->card.IsSorcery())
+        && st.def->params.flashback_cost.has_value() && !st.def->params.retrace
+        && st.action.gy_cast_source_id == -1 && st.action.discard_lands == 0
+        && st.pins.alt == AltCost::None && !st.action.sacrifice_land
+        && st.action.remand_by.empty();
+}
+
 void StepKey(const GameState& s, const Step& st, char let, std::string& k)
 {
     const Pins& p = st.pins;
@@ -1683,6 +1696,17 @@ void StepKey(const GameState& s, const Step& st, char let, std::string& k)
     KeyInt(k, p.aura_host); KeyInt(k, p.chosen_colour); KeyInt(k, p.source_id); KeyInt(k, static_cast<int>(p.alt));
     KeyStr(k, p.fetch_target); KeyStr(k, p.land_face); KeyInt(k, let);
     KeyInt(k, HandNumber(s, st));   // the certificate names in-line cards by number: part of the answer
+    if (st.action.kind == Action::Kind::CastFromGraveyard)
+    {
+        KeyInt(k, st.action.gy_cast_source_id); KeyInt(k, st.action.discard_lands);
+        if (PlainFlashback(st))
+        {
+            KeyStr(k, GraveyardCastSpellCost(*st.def, s).ToString());
+            for (const Card& card : s.ActivePlayer().graveyard)
+            { if (card.m_name == st.action.card_name) { KeyInt(k, card.m_number); } }
+            KeyInt(k, -7);
+        }
+    }
     // Binding a later copy reads every same-named copy and its expiry, not just hand_index. Keep that data in the
     // per-candidate fragment too, so augment's fast memo and the full query agree without a full-hand key.
     if ((st.kind == StepKind::Cast && st.def != nullptr
@@ -1935,6 +1959,8 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
     std::vector<const Card*> declared_hand;
     for (const Card& card : s.players[static_cast<std::size_t>(s.active_player_index)].hand)
     { declared_hand.push_back(&card); }
+    std::vector<const Card*> declared_graveyard;
+    for (const Card& card : s.ActivePlayer().graveyard) { declared_graveyard.push_back(&card); }
     std::vector<Reducer> reds;
     if (order_free)
     {
@@ -1946,7 +1972,10 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
                 && (!st.def->params.reduces_spell_color.empty() || !st.def->params.reduces_spell_subtype.empty()))
             { EffectOfReducer(st, 0, reds, scratch); }
             if (st.kind == StepKind::Cast && st.def != nullptr)
-            { m.cycling_discount += std::max(0, st.def->params.reduces_cycling_activation); }
+            {
+                m.cycling_discount += std::max(0, st.def->params.reduces_cycling_activation);
+                m.graveyard_discount += std::max(0, st.def->params.reduces_graveyard_cast_generic);
+            }
         }
         for (Reducer& r : reds) { r.from_time = -1; }
         // R15: the order-free bound credits a haste grant (and a counted creature) made ANYWHERE in the line.
@@ -1983,9 +2012,14 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
                 break;
             }
             if (st.def == nullptr) { m.hard_unmodeled = "cast with no definition"; break; }
-            if (st.action.kind != Action::Kind::CastFromHand) { m.hard_unmodeled = "cast kind not built (graveyard / Vial)"; break; }
+            const bool flashback = PlainFlashback(st);
+            if (st.action.kind != Action::Kind::CastFromHand && !flashback)
+            { m.hard_unmodeled = "cast kind not built (graveyard / Vial)"; break; }
+            if (flashback && TakeDeclaredHandCard(declared_graveyard, st.action.card_name) == nullptr)
+            { m.hard_unmodeled = "flashback copy not in the declared starting graveyard"; break; }
             const CardParams& cp = st.def->params;
-            ManaCost bill = st.pins.cost;
+            ManaCost bill = flashback ? GraveyardCastSpellCost(*st.def, s) : st.pins.cost;
+            if (flashback) { bill.generic = std::max(0, bill.generic - m.graveyard_discount); }
             if (st.pins.alt == AltCost::FreeCast) { bill = ManaCost{}; }
             for (const Reducer& r : reds)
             { if (r.from_time <= TPay(ip) && MatchesReducer(r, *st.def)) { bill.generic = std::max(0, bill.generic - r.amount); } }
@@ -1995,10 +2029,10 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
             // part Remand (an instant), so it is priced as a noncreature bill (sound: creature-only units refused).
             const bool remanded = !st.action.remand_by.empty();
             const bool countered = remanded && st.action.remand_chain_by.empty() && !cp.cant_be_countered;
-            const Card* cast_card = TakeDeclaredHandCard(declared_hand, st.action.card_name);
+            const Card* cast_card = flashback ? nullptr : TakeDeclaredHandCard(declared_hand, st.action.card_name);
             const bool creature = st.def->card.IsCreature() && st.pins.alt != AltCost::Adventure && !remanded;
             m.pay_bills[pos] = bill;
-            if (bill.generic != st.pins.cost.generic || st.pins.alt == AltCost::FreeCast) { m.native_bills = true; }
+            if (flashback || bill.generic != st.pins.cost.generic || st.pins.alt == AltCost::FreeCast) { m.native_bills = true; }
             AddBill(bill, TPay(ip), ip, creature, !creature, m.demands, &st.def->card);
             if (countered)
             {
@@ -2036,6 +2070,11 @@ LineModel BuildLineCore(const LineQuery& q, const BoardModel& bm, const std::vec
             if (cp.reduces_cycling_activation > 0)
             {
                 if (!order_free) { m.cycling_discount += cp.reduces_cycling_activation; }
+                m.enabler_effect[pos] = true;
+            }
+            if (cp.reduces_graveyard_cast_generic > 0)
+            {
+                if (!order_free) { m.graveyard_discount += cp.reduces_graveyard_cast_generic; }
                 m.enabler_effect[pos] = true;
             }
             EffectOfScalerGrowth(s, st, ip, m);
@@ -4207,7 +4246,8 @@ void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::siz
     const LineModel m = BuildLine(bounded, b1, ord, /*order_free=*/true);
     const Step& st1 = q1.steps[0];
     if (!m.hard_unmodeled.empty() || m.soft_unmodeled.size() != m.omitted_supply_notes
-        || (st1.def != nullptr && (!st1.def->params.reduces_spell_color.empty() || !st1.def->params.reduces_spell_subtype.empty())))
+        || (st1.def != nullptr && (!st1.def->params.reduces_spell_color.empty() || !st1.def->params.reduces_spell_subtype.empty()
+                                  || st1.def->params.reduces_graveyard_cast_generic > 0)))
     { finish(); return; }
     for (const Demand& d : m.demands)
     {
