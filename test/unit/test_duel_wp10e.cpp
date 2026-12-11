@@ -531,3 +531,48 @@ TEST_CASE("Duel always-sweep: the lookahead sweeps the projected opponent's crea
     }
     duel::t_lookahead = duel::LookaheadCfg{};
 }
+
+// LINKED-EXILE RELEASE (duel forensics M2, stompy gi2): Opalescence + a Wave at 1 counter holding an opponent's creature
+// linked, no opposing creature on the battlefield. The sweep blinks the Wave (its leave trigger returns the creature as
+// a new object, CR 607.2a / 400.7) and the fresh Wave exiles it for good, so the Wave no longer fades with it linked.
+// A Wave holding one of OUR cards keeps the old rule (no top-up while linked).
+TEST_CASE("Duel WP10e: the loop releases and re-exiles an opponent's creature the Wave holds linked")
+{
+    auto make = [](int victim_owner)
+    {
+        GameState s = Fresh();
+        s.active_player_index = 0;
+        s.deck_has_type_statics = true;
+        s.deck_has_wave_opal_sweep = true;
+        Put(s, "Opalescence", 1);
+        Put(s, "Parallax Wave", 2);
+        Put(s, "Plains", 6);
+        Put(s, "Goblin Guide", victim_owner == 1 ? kP + 50 : 50, victim_owner);
+        RefreshTypeStatics(s);
+        REQUIRE(FadeExilePermanent(s, 0, 2, "Parallax Wave", victim_owner == 1 ? kP + 50 : 50, /*linked=*/true));
+        s.battlefield[static_cast<std::size_t>(Idx(s, 2))].fade_counters = 1;
+        REQUIRE(At(s, 2)->linked_exile_number != 0);
+        return s;
+    };
+    auto linked_left = [](const GameState& s)
+    { return std::count_if(s.exile.begin(), s.exile.end(), [](const Card& c) { return CardIsExileUntilLeaves(c); }); };
+    auto on_bf = [](const GameState& s, const char* name)
+    { return std::count_if(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p) { return p.card.m_name.str() == name; }); };
+    {
+        GameState s = make(1);
+        CHECK_FALSE(OpponentHasWaveTargetCreature(s, 0));
+        CHECK(PerformWaveOpalSweep(s) > 0);
+        CHECK(linked_left(s) == 0);                  // nothing left for a fading Wave to give back
+        CHECK(on_bf(s, "Goblin Guide") == 0);        // exiled for good
+        CHECK(std::any_of(s.exile.begin(), s.exile.end(), [](const Card& c) { return c.m_name.str() == "Goblin Guide"; }));
+        REQUIRE(on_bf(s, "Parallax Wave") == 1);
+        for (const Permanent& p : s.battlefield)
+        { if (p.card.m_name.str() == "Parallax Wave") { CHECK(p.fade_counters == 5); CHECK(p.linked_exile_number == 0); } }
+    }
+    {   // our own card linked: the old rule (no release)
+        GameState s = make(0);
+        CHECK(PerformWaveOpalSweep(s) == 0);
+        CHECK(linked_left(s) == 1);
+        CHECK(At(s, 2)->fade_counters == 1);
+    }
+}

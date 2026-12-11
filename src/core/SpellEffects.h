@@ -24606,8 +24606,25 @@ inline int PerformWaveOpalSweep(GameState& state, const char* when)
             if (!d || !d->params.fade_exile_target_creature) { continue; }
             if (opp.empty())
             {
-                // The top-up: below the fading count, nothing linked, nothing attached to it.
-                if (w.fade_counters >= d->params.fading_counters || w.linked_exile_number != 0) { continue; }
+                // The top-up: below the fading count, nothing linked, nothing attached to it. RELEASE (duel forensics
+                // M2, stompy gi2): a Wave whose linked cards are all OPPONENT-owned creature cards blinks too, at any
+                // count -- its leave trigger returns them as new objects (CR 607.2a, 400.7) and the next cycle exiles
+                // them for good with the fresh Wave. Otherwise nothing refreshed it, it faded at our upkeep and they
+                // came back to attack. A link to one of OUR cards keeps the old rule (that return is not the loop's).
+                bool released = false;
+                if (w.linked_exile_number != 0)
+                {
+                    bool any = false, opp_only = true;
+                    for (const Card& c : state.exile)
+                    {
+                        if (!CardIsExileUntilLeaves(c) || ExileUntilLeavesSource(c) != w.card.m_number) { continue; }
+                        any = true;
+                        if (ExileUntilLeavesOwner(c) == me || !c.IsCreature()) { opp_only = false; break; }
+                    }
+                    released = any && opp_only;
+                    if (!released) { continue; }
+                }
+                if (!released && w.fade_counters >= d->params.fading_counters) { continue; }
                 bool attached = false;
                 for (const Permanent& o : state.battlefield)
                 { if (o.aura_attached_to == w.card.m_number || o.equipped_to == w.card.m_number) { attached = true; break; } }
