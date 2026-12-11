@@ -1,78 +1,89 @@
-# duel-cand11-fix handoff (agent #4 for parent session 9343bb0f; 2026-12-11 ~10:55 UTC; handing off at ~225K)
+# duel-cand11-fix handoff (agent #5 -> #6, parent session 9343bb0f; 2026-12-11 ~11:15 UTC; handing off at ~250K)
 
-Branch wip/duel-cand11-fix (worktree .claude/worktrees/duel-cand11-fix), REBASED onto origin/feature/control-mode
-7c4c598f3 (NC landed). Pre-rebase tip 1f6511d98 = backup/2026-12-11/duel-cand11-fix-pre-nc (pushed). Rebased tip pushed
-as wip/duel-cand11-fix-nc at b15500157 (CI 48724794304 GREEN). wip/duel-cand11-fix on origin is still the old c687660d5
-(never force-pushed). Scratch: build/scratch/duel/c11fix4/ (bin = 40294e6dc build, binG = b15500157 build).
+Worktree .claude/worktrees/duel-cand11-fix, branch wip/duel-cand11-fix-nc (local), REBASED on origin/feature/control-mode
+f4149272b..21fa320a8 (docs only since NC; no src change upstream). Pushed as **wip/duel-cand11-fix-as** (this file's
+commit). Older history: backup/2026-12-11/duel-cand11-fix-pre-nc, wip/duel-cand11-fix-nc (b15500157, pre-rebase).
 
-## Commits on the rebased branch (local tip df79cacce + this file)
-* 763e26d9c..70687efdc: agents #1-#3 (TAX_PREPAY and LOOP_MACRO levers deleted; MTG_DUEL_HEX_SEARCH default OFF;
-  MTG_DUEL_LOOP_ALWAYS_SWEEP lever default OFF; temporary MTG_DUEL_MACRO_SEARCH_ONLY lever).
-* 40294e6dc: WM2 made UNCONDITIONAL (macro not offered when g_rollout_nest > 0 || g_greedy_solve_nest > 0), lever
-  deleted. NOT ADOPTABLE (see results + USER ruling 2): the landing branch must instead RESTORE cand11 behaviour (macro
-  offered everywhere, no lever) -- i.e. revert 40294e6dc's gate to `!HumanPlayActive() && WaveLoopSweepOffered(...)`.
-* b15500157: TEMPORARY lever MTG_DUEL_ROLLOUT_PRECOMBAT_SWEEP (default OFF). Never measured: the NG arm (binG = WM2 +
-  lever ON) was cancelled because WM2 failed on NC. Per ruling 4 its sweep-before-the-opponent's-attack becomes part of
-  the always-sweep default (unconditional in the duel lookahead, lever deleted), measured on the cand11-behaviour base
-  (WM2 reverted), NOT on top of WM2.
+## Commits made by agent #5 (on top of agent #4's handoff commits)
+* 32f7641f5 ALWAYS-SWEEP DEFAULT (USER Q2) + lookahead sweep timing + WM2 reverted:
+  - DecisionProvider::DuelAlwaysSweepsCreatures() (default false; EnchantedEveningDuel true). Trigger checked EXPLICITLY at
+    each site with SpellEffects.h OpponentHasWaveTargetCreature(state, sweeper) (an opponent creature our Wave can
+    TARGET: hexproof/shroud do not force -- surface this choice to the USER as information).
+  - DuelRunner GenericWindow: loop-sweep option (wins_ties) taken UNSEARCHED (hold pruned), never for HumanResponder.
+  - DuelRunner SweepWindow (both end steps): sweep UNSEARCHED; a human side is still asked.
+  - DuelChannel LookaheadOpponentCombat: after burn + hasty development, BEFORE the attack, PerformWaveOpalSweep when the
+    provider says so and a target creature exists. t_opp_combat is installed for the whole side thread (DuelRunner ~3485),
+    so this covers EE's OWN-turn search projection of the opponent's turn (forensics M1) and both rollout twins
+    (TurnSolver SimulateEndAndStartNextTurn, GameEngine RunTurnFrom). Counters now have value there implicitly: the loop
+    needs fade_counters >= enablers + 1 before the attack. No separate counter-value term was added (see Remaining 4).
+  - Deleted MTG_DUEL_LOOP_ALWAYS_SWEEP and MTG_DUEL_ROLLOUT_PRECOMBAT_SWEEP; TurnSolver macro gate back to cand11
+    (`!HumanPlayActive() && WaveLoopSweepOffered(...)`). Remaining src diff vs origin: the HEX_SEARCH model (default off,
+    agents #1-#4) + the above.
+  - Unit tests (test_duel_wp10e.cpp): provider hook (EE duel true, EE goldfish/default false); trigger (land, own
+    animated, hexproof Bogle, Goblin Guide, Opalescence-animated opposing Sterling Grove); lookahead sweeps before attack
+    (EE duel provider: life 20, Guide exiled, Wave back at 5; goldfish provider / no Opalescence: life 18).
+* b4bba2e3b FORENSICS M2: PerformWaveOpalSweep top-up releases a Wave whose linked cards are all opponent-owned creature
+  cards (blink at any count; next cycle exiles them for good). Own-card links keep the old rule. Unit test added.
+  Syntax-checked (DuelChannel, DuelRunner, EnchantedEveningDuel, test_duel_wp10e: -fsyntax-only rc 0). NOT yet compiled.
 
-## USER rulings 12-11 ~10:40 UTC (from the coordinator; verbatim text in docs/design/duel-handoff.md last section,
-## b63b6a659 on feature/control-mode)
-1. ALWAYS-SWEEP: "Always sweep makes sense for any opponent creatures." Make the MTG_DUEL_LOOP_ALWAYS_SWEEP behaviour
-   the DEFAULT whenever the opponent controls >= 1 creature, as EE's PROVIDER / deck-config restriction (a USER-owned
-   prune of the hold), not a generic engine default; then DELETE the lever. Both sites: DuelRunner.cpp GenericWindow
-   (the wins_ties option, ~line 1971 `s_always_sweep`) and the end-step sweep window (~line 3284 `s_always_sweep_end`).
-   Check the windows really carry "opponent has a creature" and write that check EXPLICITLY. Unit test; units;
-   identity 23/23 vs binland.
-2. Q7 (WP10e macro fix adopted on net >= 0 per deck) is UNANSWERED -> the default (cand11 behaviour) stands.
-3. Anchor = the FULL 21-deck set (target >= 50%). Report the ALL group first; creature13 is no longer the anchor.
-4. ADDENDUM (coordinator, ~11:00 UTC): b15500157's lever is in the ruled area. USER verbatim: "Always sweep makes sense
-   for any opponent creatures"; earlier: "always sweeping creatures immediately upon combo availability and when new
-   creatures enter". So the LOOKAHEAD's sweep model must match the real policy: sweep as soon as the combo is live and
-   the opponent has a creature, not only at the opponent's end step. A precombat / at-availability sweep in the rollout
-   is PART OF the always-sweep default (not a separate USER question). Measure it (the NG idea: landfall/snow recovery
-   vs merfolkturns), then land it WITH the always-sweep default, no lever left. If it hurts a deck, root-cause it and
-   bring the mechanism; do not drop it.
-Older (verbatim): TP "is NOT rules-correct ... and must never ship." "removing the macro is not an option; it was a
-diagnostic". "Delete, don't lever."
+## RUNNING (started by agent #5; yours to manage)
+Chain `build/scratch/duel/c11fix5/chain.sh`, PID 3442916 (status: c11fix5/status.txt), HEAD b4bba2e3b, HEAD:src 282a1ca5e:
+1. lane build (box_lane --slots 2 --cap-gb 4, ./build.sh release mtg mtg-test; FULL rebuild, 501 steps, ~1.5-2.5 h)
+   -> c11fix5/bin/{mtg,mtg-test,SHA.txt}; marker build.DONE.
+2. lane units -> units.log, units.DONE.   3. lane identity (wp9/identity, 23 games, 2 threads) vs nc/landid ->
+   id/identity_result.txt (needs "compared=23 identical=23 "), id/DONE. Any failed gate -> c11fix5/STOPPED + ALL.DONE.
+4. then in parallel: `c11fix5/ab.sh` (A/B arm AS under `flock build/scratch/control-mode/BOX.lock`, --threads nproc,
+   MTG_RSS_CAP_GB=34, resumable retry loop; markers ab/DONE | ab/STOPPED; loop.log) AND the memory probes in the lane
+   (probe/probe.sh new = c11fix5/bin, then land = nc/binland/mtg; NF__merfolk__e153_g06 alone, VmRSS every 15 s in
+   probe/<tag>/rss.txt, cap 10 GB; markers probe/<tag>/DONE). ALL.DONE at the end.
+Wait with a run_in_background waiter on `kill -0 3442916` / the markers (never pgrep -f). No CronCreate was available
+to agent #5; the A/B (~3 h) spans 12:30-20:00 UTC, so the parent's cron a1b68fd0 is the 2-hourly check.
 
-## Results
-* ID4: 6/6 digest-IDENTICAL to cand11.
-* WM2 vs cand11 (pre-NC, 850): +0.009 (se 0.005), 14/6. dragons 0 | hydras +1 | landfall -1 (1/2) | merfolk +1 (4/3)
-  | merfolkturns +5 | mill 0 | snow -1 (0/1) | stompy +3. Gauntlet EE 46.6 -> 46.9.
-  ->opp flips (rc2 traces, digests reproduce): in all three the WM2 tutor (Sterling Grove / Idyllic Tutor) fetched
-  Enchanted Evening or nothing where cand11 fetched Opalescence (landfall e016_g15 T4, e124_g01 T3, snow e144_g05 T3).
-  Hypothesis (untested): without the own-turn macro the lookahead's only sweep is the opponent's END STEP, after its
-  attack (TurnSolver opponent_turn runs PerformWaveOpalSweep after t_opp_combat).
-* WM2 on NC vs binland (abF 844/850; binland arm = abL 550 + ab4 300, ab4 == binland verified on 8 overlap keys):
-  -0.002 (se 0.004), 5 ->EE / 7 ->opp. dragons -2 (0/2) | hydras 0 (1/1) | landfall +1 | merfolk -1 (0/1) |
-  merfolkturns -2 (0/2) | mill 0 | snow +1 | stompy +1 (2/1). FAILS net >= 0 per deck -> NOT landed. Table:
-  `python3 build/scratch/duel/c11fix4/pair4.py abF`. EE win% binland -> fix: dragons 56.0->53.3, hydras 66.7, landfall
-  69.4->70.8, merfolk 31.5->30.9, merfolkturns 54.7->53.3, mill 38.4, snow 68.9->70.3, stompy 25.3->26.0.
-* HX3 (MTG_DUEL_HEX_SEARCH=1) vs cand11, 150 Merfolk: -0.020 (se 0.029), 8/11 (HEX v1 +0.007, 11/10). Default OFF.
-* Rebased 40294e6dc build: units 4650/4650; identity 23/23 vs nc/landid.
-
-## abF memory (coordinator's leak question) -- partial answer
-* abF died twice at the 22 GB cap (rc=137). Iter 2 died with only 2-3 games in flight at 23.2 GB, pools small
-  (plan 425M, fsl 0) -> ~10+ GB held by ONE game: NF__merfolk__e153_g06 (in flight 4864 s; on binland the same duel is
-  5 rounds, 335 s CPU; under the fix it runs to round 8+). binland peaks: abL 10.1 GB at 10/10 busy, ab4 11.7 GB at
-  24/24 (~0.5 GB/worker) vs abF 19.8 GB at 15/15. Iter 3 (2/8 busy): rss 3.1 -> 4.3 -> 5.6 GB over 20 min, still
-  e153_g06. The tail was also SERIALISED: e153_g06/g14/g05n/g18 share the EE seed (same_seed_inflight=1) so all wait
-  behind the hog. Not yet shown whether it is a leak or one pathological search (next: run e153_g06 alone in the lane
-  under both binaries with MTG_BATCH_HEARTBEAT and compare rss over time; or valgrind massif on a short repro).
-* Agent #4 KILLED its own chain (iter 3) + the queued chainG at ~10:50 UTC to free BOX.lock (2/8 busy for hours);
-  the 6 unfinished games rerun in the lane: c11fix4/tail.sh (PID tail.pid; box_lane --slots 2 --cap-gb 16, --threads 2,
-  --resume into abF). Marker abF/TAIL.DONE; it then writes abF/batch.err (iters + tail). Re-run pair4.py abF after.
+A/B design (c11fix5/ab/manifest.json, 1257 duels, prefix AS__): ab4's 1199 NC keys minus the 2 with no binland result
+(landfall__e081_g04, critter__e081_g16n) + 60 mill keys from abL (ab4's set has 20 decks, no mill) = 21 decks x ~60.
+Binland arm = nc/ab4/batch.err (bin5 == binland) + c11fix4/abL (binland). No binland games need running.
+Report: `python3 build/scratch/duel/c11fix5/pair5.py` (ALL(21) first, non-burn(18), burn(3), per deck with se, ident,
+cpu, flips). Baseline ab4: ALL 41.2%, non-burn 46.9%, burn 8.9%.
 
 ## Remaining, in order
-1. Implement USER rulings 1 + 4 (always-sweep default in EE's provider/deck config, explicit "opponent controls a
-   creature" check at both sites, lever deleted, unit test; the lookahead sweeps before the opponent's attack too, from
-   b15500157's site, lever deleted). Revert 40294e6dc's gate (ruling 2).
-2. ./build.sh (BOX.lock or lane), units, identity 23/23 vs build/scratch/duel/nc/landid (wp9/identity manifest; script
-   pattern in c11fix4/chain.sh). Always-sweep changes duel play: measure it vs binland on the FULL 21-deck gauntlet
-   (ab4 manifest, nc/ab4/manifest.json; reuse ab4 as the binland arm) and report ALL first (target >= 50%; ab4 EE 41.2%).
-3. Push wip/duel-cand11-fix-land (rebased on current origin/feature/control-mode, no merges) for the parent to ff-land;
-   `gh run watch <id> --interval 60 --exit-status` in the background.
-4. Finish the abF memory question (above) and report.
-5. Always-sweep valuation notes (now moot for the default where the opponent has creatures): race-key tie -> opponent
-   life before board (giants e033_g12); SearchResponse already uses common seeds per determinisation (FovDetSeed).
+0. (coordinator, VERBATIM, owed to the forensics findings) "M1 (fix #1, est. +5-8 pp vs creature decks): EE's own-turn
+   search projects the opponent's turn as an attack with the loop run only at the end step. The begin-combat loop the
+   real duel uses is not modelled, so lines that assemble the lock get no value, and remaining Wave counters are not
+   valued either. Example: stompy gi72 T4 cast Enchantress's Presence over Opalescence; the probe trace is in
+   build/scratch/duel/forensics/probe. This is your task 2, the precombat/at-availability sweep in the lookahead. Make
+   sure it covers EE's OWN-turn projection of the opponent's next turn, not only the opponent's own lookahead. Also give
+   a remaining counter its value there." / "M2 (fix #2, cheap, a modelling bug): PerformWaveOpalSweep will not refresh
+   a Wave that holds exiled creatures when no opposing creature is on the battlefield. The Wave fades and they return
+   (stompy gi2 R7). Fix it so the loop can release and re-exile, with a unit test."
+   STATUS: M1 sweep timing = 32f7641f5 (covers own-turn projection, see above); M2 = b4bba2e3b. To VERIFY once bin is
+   built: replay stompy gi72 (B9__stompy__e072_g05, forensics/probe pattern, MTG_FD_TRACE=1) and stompy gi2 on c11fix5/bin
+   in the lane; check T4 now casts Opalescence and gi2's Wave no longer fades with Wurm linked. "Remaining counter value"
+   beyond the implicit loop-legality effect is NOT built: if gi72 still picks Presence, that is the next fix (e.g. the
+   horizon leaf valuing Wave counters while Opalescence is live), measured, no lever.
+1. Wait for the chain. If build/units/identity fails: fix, recommit, rerun chain.sh (it is idempotent; clear STOPPED and
+   build.DONE first; write a .new and mv if you edit a script).
+2. A/B result: ALL first (target >= 50%), non-burn, burn, per deck with se; ROOT-CAUSE every deck net negative (flip
+   traces: rerun the flipped key on both binaries in the lane with MTG_FD_TRACE / "log": true).
+3. Memory (task 4): compare probe/new/rss.txt vs probe/land/rss.txt. Under the WM2 binary e153_g06 ran past round 8
+   at 10+ GB (binland: round 5, 335 s CPU). If the new binary still balloons: leak vs one runaway search -- check
+   whether RSS falls between rounds (leak = monotone across rounds; runaway = one round's search), heartbeat
+   plan/fsl pools, then massif on a short repro if needed.
+4. Push the landing branch: `git fetch`; rebase on origin/feature/control-mode (linear, no merges); push as
+   wip/duel-cand11-fix-land; give the parent the tip; `gh run watch <id> --interval 60` in the background.
+   NEVER push feature/control-mode or phase-1-2-deck-analyzer.
+5. abF tail (moot, WM2): agent #5 killed the QUEUED c11fix4/tail.sh (never admitted: it needed 34 GB free and blocked
+   the lane head). If wanted, rerun it when memory is free; final WM2 table = `python3 c11fix4/pair4.py abF`
+   (844/850 so far: -0.002, se 0.004, 5 ->EE / 7 ->opp).
+
+## USER rulings (VERBATIM)
+* "Always sweep makes sense for any opponent creatures." Earlier (12-09): "always sweeping creatures immediately upon
+  combo availability and when new creatures enter is possibly the best option."
+* Anchor: "I'm more thinking the full set of decks ... I think it should be at least even and probably better than
+  even as it is considered strong." Report the full 21-deck ALL group first (target >= 50%).
+* "removing the macro is not an option; it was a diagnostic". "Delete, don't lever."
+* Q7 (WM2) unanswered -> cand11 behaviour stands (WM2 reverted).
+* Q2 addendum: the rollout's sweep timing follows the always-sweep ruling; landed with the default, no lever.
+
+## For the USER (information, not a question)
+* The trigger is "an opponent creature our Wave can target": an opposing hexproof/shroud-only board does not force a
+  sweep (the sweep could not remove it); that window stays searched.
