@@ -1,0 +1,10 @@
+{
+  "value_play": {
+    "enabled": true,
+    "target_depth": 5,
+    "budget_ms": 30,
+    "ladder": "sparse",
+    "sparse_aspiration": false,
+    "one_head_only": true
+  }
+}

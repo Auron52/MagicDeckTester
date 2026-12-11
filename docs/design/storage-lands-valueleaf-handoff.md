@@ -132,9 +132,9 @@ fresh-seed control was quality-even at 0.9953x units and its focused replays rec
 against the ordinary ladder, 1 earlier / 0 later over 4,000 pairs, **0.99487x work units**, **0.9860x CPU**,
 3,991/4,000 play digests identical. The disjoint fresh set was 0 earlier / 0 later, 0.99531x units; its CPU
 measurement was contended. Thus disabling aspiration recovers the six deterministic sparse losses while still
-saving about 0.5% of the ladder's work on BOTH held-out sets. The engine now has an unbuilt per-deck
-`value_play.sparse_aspiration=false` setting (default true for the five shipping sparse decks); verify that
-setting reproduces the `_xab` diagnostic arm before installing any Storage play sidecar.
+saving about 0.5% of the ladder's work on BOTH held-out sets. The engine now has a per-deck
+`value_play.sparse_aspiration=false` setting (default true for the five other shipping sparse decks).
+Its shipping path reproduced the `_xab` diagnostic arm.
 
 **Shipping-path and cache checks (2026-12-11):** The new `sparse_aspiration=false` sidecar path
 reproduced all seven decisive `_xab` games exactly in win and per-game play digest. The post-mulligan
@@ -146,20 +146,20 @@ completed. Its four depth-5 rows had three games one turn later and one one turn
 no-table baseline; all three slower games recovered the baseline turn at 4x or 16x budget, and two
 found an even faster win. The depth-0 rows were unchanged. The temporary no-table ground truth was
 re-accepted with that classification recorded. The table-on replay then matched all eleven rows of
-the earlier table-on run exactly in digest and work units. A fresh, separate full off/on attribution
-is now running under `logs/keep_attr/overnight_storagelands_postclear/`.
-The Storage sparse sidecar is not installed yet; other shipping sparse decks retain their default
-aspiration setting.
+the earlier table-on run exactly in digest and work units. The separate full off/on attribution
+under `logs/keep_attr/overnight_storagelands_postclear/` finished with both 9,827-game baselines
+reproduced and **zero unexplained differences**: 5,858 changed mulligan counts, 678 changed bottoms
+at the same count, six digest-only bottom-order changes, and 3,285 unchanged games. The table-on
+overnight GT was accepted and committed at `def429b7b`. Other shipping sparse decks retain their
+default aspiration setting.
 
 **User decision, 2026-12-11:** Do not choose the ordinary heuristic ladder for Storage on the current
 results. A ladder-like choice would require the sparse ladder's undersearch defect fixed and measured.
 The aspiration-off variant fixes the six deterministic cases but yields only a small measured work
 saving versus the ordinary ladder, so it is not an adoption decision by itself. A direct matched-cost
 comparison of emulated Storage against Hinata is queued before choosing the play shape.
-The user also requested a fixed-sparse quality comparison at approximately emulated cost: calibrate
-sparse at higher virtual budgets on matched seeds, then compare it with emulated play on fresh paired
-seeds at a budget that matches measured work. Track both work units and CPU because equal units may
-not mean equal wall cost. Do not select a play sidecar from the 20 ms sparse result alone.
+The user also requested a fixed-sparse quality comparison at approximately emulated cost. The matched
+calibration and fresh paired comparison below resolved that request; both work units and CPU were tracked.
 
 **Direct emulated/Hinata matched-cost probe:** Four 100-game common seed blocks at depth 5, budget 20,
 max turn 8, using the current Release binary: emulated Storage averaged 29,223.1 units and 3,866.1
@@ -170,9 +170,8 @@ not a win-quality comparison. Higher-budget fixed-sparse calibration on these sa
 measured: sparse 20 ms = 21,196.6 units / 3,329.2 CPU-ms / 6.2375 average win turn; 30 ms = 28,385.6
 units / 4,612.0 CPU-ms / 6.2225; 40 ms = 33,355.0 units / 4,374.3 CPU-ms / 6.2225. Emulated 20 ms
 was 29,223.1 units / 3,866.1 CPU-ms / 6.2300. The 400-game quality deltas are too small to select a
-winner. A fresh 8-block x 500-game paired comparison is running with emulated 20 ms, fixed sparse 25 ms
-(near CPU parity) and fixed sparse 30 ms (near work-unit parity); its 12,000 games are a direct test of
-the user's equal-cost quality question.
+winner. The subsequent fresh 8-block x 500-game paired comparison tested emulated 20 ms, fixed sparse
+25 ms (near CPU parity), and fixed sparse 30 ms (near work-unit parity) over 12,000 games.
 
 **Equal-cost verdict (fresh 2026-12-11 run):** `logs/storage-lands/sparse_emul_cost_quality/`
 completed 24 jobs / 12,000 games on eight disjoint 500-game seed blocks (28,800,000..28,870,000),
@@ -184,8 +183,30 @@ emulated on identical games, sparse 30 ms was two scored turns faster across 4,0
 33 turns slower (32 earlier, 63 later; delta +0.00825, 0.89368x units, 0.79721x CPU). Thus a
 **30 ms fixed-sparse** setting is quality-even with emulated in this held-out sample at virtually
 identical search work and about 8.4% less CPU; 25 ms loses quality. This is an empirical comparison,
-not a proof of equality. The 30 ms setting is not installed; table-on attribution and the shipping
-choice remain pending. `report.py` in that log directory reproduces the per-game and cost totals.
+not a proof of equality. The fixed sparse 30 ms sidecar is installed for Storage solo play with
+`sparse_aspiration=false` and `one_head_only=true`; the smoke, regression, and overnight play rows
+now request 30 ms, including 2HG where the ladder shape is suppressed but its budget still applies.
+`report.py` in that log directory reproduces the per-game and cost totals.
+
+The seven focused 30 ms replays in `logs/storage-lands/sparse30_focused/` recovered all six
+original sparse one-turn losses (T6, T5, T6, T7, T6, T6) and retained the previously earlier
+T4 game. The seven-game replay through the installed profile path in
+`logs/storage-lands/sparse30_shipping_focused/` matched their win turns and digests exactly.
+
+**Shipping verification:** The combined smoke/regression batch played 2,237 games, passed its unit
+gate and all 711 scenarios, and passed the strict viewer check (451 okay, 611 repaired, one beaten;
+zero drift or contract failures). Seven games won earlier and none later, improving eight scored turns;
+the scoped GT was accepted after play-line review. The overnight batch played 9,827 games and passed
+its unit gate. Its four depth-5 rows (1,700 games) had 31 earlier wins and one later win, improving
+33 scored turns (0.01941 turn per game); all other rows were unchanged. The one later win, seed 5005
+game 26, recovered its old T6 at 4x and 16x budget, so it was classified as budget churn. All 139
+changed games were traced again through the installed profile path: every win turn and digest matched
+the overnight batch, every old result matched the prior GT, and every old/new pair had identical
+mulligan sequence, opening hand, card numbering, and seed. The changes begin in play. The scoped
+overnight GT was accepted, and `test/check_gt_logs.py` reported 1,653 consistent logs, none stale or
+missing. See `logs/storage-lands/sparse30_shipping_smoke_regression.log`,
+`logs/storage-lands/sparse30_shipping_overnight.log`, and
+`logs/storage-lands/sparse30_changed_trace/report.txt`.
 
 **Codex check 2026-12-10 ~22:00 UTC:** The phase-E manifest supplies a `Storage Lands.profile.json` path for
 each arm. `make_variant_deck` links the adopted `.keepmodel.exhaustive.profile.json.gz` into every variant
@@ -247,9 +268,9 @@ box -- if none can be obtained, say so to the USER rather than inventing one. St
 healthy 7.5-12.3K units/s when cut: huge games, not the stalled-walk pathology (an engine-speed lead for later:
 `--seed 900003 --game-index 3 --games 1` is one repro).
 
-**Codex progress 2026-12-10:** `scripts/valueleaf_machine_bench.py` is prepared as the fixed all-core phase-A benchmark. It runs 128 one-game Burn label jobs with K=3, uses the exact Git-tracked `decks/Burn` path for case-sensitive hosts, records aggregate units per worker-second and a row hash, and caches under `build/`. Its `--reference` comparison requires 32 active reference workers, rejects different source/input/work hashes, and reports F, the agreed 1.25 threshold / 2x cap, and the resulting `rows_wall_sec` and half-cap `rows_slow_bar_sec`. Syntax and synthetic 1.10x/1.50x/3.30x comparison checks pass; the benchmark itself has not run because Storage Lands still owns the machine. The 32-core reference result is still required; do not infer it from the overnight ratio. `scripts/valueleaf.sh` remains untouched while the live chain reads it.
+**Codex progress 2026-12-11:** `scripts/valueleaf_machine_bench.py` is prepared as the fixed all-core phase-A benchmark. It runs 128 one-game Burn label jobs with K=3, uses the exact Git-tracked `decks/Burn` path for case-sensitive hosts, records aggregate units per worker-second and a row hash, and caches under `build/`. Its `--reference` comparison requires 32 active reference workers, rejects different source/input/work hashes, and reports F, the agreed 1.25 threshold / 2x cap, and the resulting `rows_wall_sec` and half-cap `rows_slow_bar_sec`. Syntax and synthetic 1.10x/1.50x/3.30x comparison checks pass; the benchmark itself awaits the Storage post-run suite. The 32-core reference result is still required; do not infer it from the overnight ratio.
 
-The policy wiring is prepared on isolated branch `wip/storage-scale-prep` at `df13ad301` plus `c875888a7` (only `scripts/valueleaf.sh` and the benchmark script). Its phase-A path benchmarks only when rows are missing and a tracked `scripts/valueleaf_machine_reference.json` is present, logs measured F and the resulting cap/half-cap slow bar, preserves an explicit `ROWS_WALL_SEC`, and logs an unscaled 14,400 s baseline when no reference exists. A validated same-source reference/local ratio is cached at `logs/valueleaf_machine_calibration.json` and reused on the same host and worker count after later source commits; changing the reference invalidates that cache. `bash -n`, Python syntax, staged-diff, and synthetic 3.3x cap/reuse checks pass. Cherry-pick both commits only after the live chain exits, then add the real reference result and run the local comparison; this prepared code alone does not satisfy the measured scaling gate.
+The policy wiring was integrated locally at `1a5767ec6` and `a6f47993d` (only `scripts/valueleaf.sh` and the benchmark script). Its phase-A path benchmarks only when rows are missing and a tracked `scripts/valueleaf_machine_reference.json` is present, logs measured F and the resulting cap/half-cap slow bar, preserves an explicit `ROWS_WALL_SEC`, and logs an unscaled 14,400 s baseline when no reference exists. A validated same-source reference/local ratio is cached at `logs/valueleaf_machine_calibration.json` and reused on the same host and worker count after later source commits; changing the reference invalidates that cache. `bash -n`, Python syntax, staged-diff, and synthetic 3.3x cap/reuse checks passed. The real 32-core reference result and local comparison remain outstanding; prepared code alone does not satisfy the measured scaling gate.
 The old untracked root benchmark copy was moved to `logs/storage-lands/valueleaf_machine_bench.prepick.py` so the
 branch's tracked benchmark file can be cherry-picked without an untracked-file collision. The live value-leaf chain
 does not invoke that benchmark path in its current root script.
