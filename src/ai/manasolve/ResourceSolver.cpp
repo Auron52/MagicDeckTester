@@ -1709,6 +1709,9 @@ void ColourPickFor(LineModel& m, int i, int event = -1)
     m.choices.push_back(ch);
 }
 
+bool NoncombatCostDef(const CardDefinition* def)
+{ return def != nullptr && def->params.cost_less_per_opponent_noncombat_damage; }
+
 // These are lower bounds, never independent cost verdicts. Spectacle uses the
 // canonical alternate bill when its coloured shape matches; damage reduction can
 // remove generic mana. The complete engine replay must realize the selected bill.
@@ -1740,7 +1743,7 @@ bool CoupledDamageCostLine(const LineQuery& q)
 {
     return std::any_of(q.steps.begin(), q.steps.end(), [](const Step& st)
     { return st.kind == StepKind::Cast && st.def != nullptr
-        && st.def->params.cost_less_per_opponent_noncombat_damage; });
+        && NoncombatCostDef(st.def); });
 }
 
 // THE CYCLE-BREAKING ORDER-FREE BOUND (session 6; MTG_RESOURCE_CYCLE_BOUND, default ON). The order-free bound puts
@@ -3810,7 +3813,7 @@ void AugBuild(const GameState& st, const std::vector<Action>& acts, bool plan_la
     {
         if (a.kind != Action::Kind::CastFromHand) { return false; }
         const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
-        return d != nullptr && d->params.cost_less_per_opponent_noncombat_damage;
+        return NoncombatCostDef(d);
     });
     TurnSolver::Plan empty; empty.land_decided = true; empty.searched_order = true;
     P.q0 = LineQueryFromPlan(st, empty, pre);
@@ -3915,8 +3918,7 @@ void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::siz
     LineQuery bounded = q1;
     if (P.cost_context)
     { if (const auto bill = OptimisticCastBill(bounded.steps[0], st)) { bounded.steps[0].pins.cost = *bill; } }
-    o.cost_proof = bounded.steps[0].def != nullptr
-        && bounded.steps[0].def->params.cost_less_per_opponent_noncombat_damage;
+    o.cost_proof = NoncombatCostDef(bounded.steps[0].def);
     const LineModel m = BuildLine(bounded, b1, ord, /*order_free=*/true);
     const Step& st1 = q1.steps[0];
     if (!m.hard_unmodeled.empty() || m.soft_unmodeled.size() != m.omitted_supply_notes
@@ -3982,6 +3984,18 @@ long long AugYieldBound(const AugCand& o, long long K, long long A, long long lm
 }
 
 }  // namespace
+
+bool ResourceSubsetNeedsBillProof(const std::vector<Action>& acts, const std::vector<int>& sel)
+{
+    for (int i : sel)
+    {
+        const Action& a = acts[static_cast<std::size_t>(i)];
+        if (a.kind != Action::Kind::CastFromHand) { continue; }
+        const CardDefinition* d = a.def != nullptr ? a.def : CardDatabase::Instance().LookupInterned(a.card_name);
+        if (NoncombatCostDef(d)) { return true; }
+    }
+    return false;
+}
 
 int ResourceAugmentWalkExtra(const GameState& st, const std::vector<Action>& acts, bool pre_combat, std::uint64_t tag)
 {

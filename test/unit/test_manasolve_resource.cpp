@@ -3,6 +3,7 @@
 #include <doctest/doctest.h>
 
 #include "ai/AIEngine.h"
+#include "ai/DecisionProviders.h"
 #include "ai/ManaPayment.h"
 #include "ai/ManaOracle.h"
 #include "ai/HeuristicArm.h"
@@ -171,6 +172,42 @@ TEST_CASE("resource solver: earlier damage determines later canonical cast bills
     auto names_only = p.actions;
     for (Action& action : names_only) { action.def = nullptr; }
     CHECK(manasolve::ResourceAugmentMayPay(s, names_only, { 0, 1, 2 }, false, true, 0x42696c6d));
+}
+
+TEST_CASE("resource solver: the subset gate compiles the existing provider cast order")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    static const MidrangeBurnProvider provider;
+    GameState s = Board({ "Mountain", "Fiery Islet", "Mountain" },
+                        { "Chandra's Incinerator", "Skewer the Critics", "Lightning Bolt" });
+    s.m_provider = &provider;
+    s.players[0].life = s.players[1].life = 20;
+    s.players[0].lands_played_this_turn = 1;
+    s.deck_tracks_noncombat_damage = true;
+    TurnSolver::Plan p;
+    p.land_decided = true;
+    p.actions = { Cast(s, "Chandra's Incinerator"), Cast(s, "Skewer the Critics"), Cast(s, "Lightning Bolt") };
+    p.actions[1].has_spectacle = true;
+    REQUIRE(manasolve::CheckScript(s, p, true, {}, true).ok());
+    auto solver = manasolve::MakeSolver("resource");
+    auto q = manasolve::LineQueryFromPlan(s, p, true);
+    q.order = manasolve::OrderPolicy::Fixed;
+    REQUIRE(q.steps.front().action.card_name.str() == "Lightning Bolt");
+    CHECK(manasolve::SolveChecked(*solver, q).kind == manasolve::Verdict::Payable);
+    // A literal order remains literal. The subset gate is asking about the
+    // ordinary plan, whose provider already places the damage before Incinerator.
+    p.searched_order = true;
+    q = manasolve::LineQueryFromPlan(s, p, true);
+    q.order = manasolve::OrderPolicy::Fixed;
+    CHECK(manasolve::SolveChecked(*solver, q).kind == manasolve::Verdict::Unmodeled);
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+    heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 1;
+    heurarm::t_arm[heurarm::MANA_IDEAL_ORDER] = 1;
+    manasolve::play::AugScope scope;
+    CHECK(manasolve::play::AugmentAdmits(manasolve::shadow::Site::Gate, s, p.actions, { 0, 1, 2 }, false));
+    CHECK(manasolve::play::AugmentAdmits(manasolve::shadow::Site::Consider, s, p.actions, { 0, 1, 2 }, true));
 }
 
 TEST_CASE("resource solver: an already priced spectacle cast keeps the ordinary route")

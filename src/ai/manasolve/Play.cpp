@@ -194,7 +194,10 @@ int AskImpl(shadow::Site s, const GameState& st, const std::vector<Action>& acts
     const bool pre = st.phase != Phase::PostCombatMain;
     TurnSolver::Plan p;
     p.land_decided   = true;
-    p.searched_order = true;   // the site's given order IS the anchor
+    // A coupled cost query describes an ordinary subset, not a declared cast
+    // order. Compile its provider order as execution does; literal Fixed queries
+    // retain their own order. This family already bypasses the fast model memo.
+    p.searched_order = !augment || !ResourceSubsetNeedsBillProof(acts, sel);
     p.actions.reserve(sel.size());
     for (int i : sel) { p.actions.push_back(acts[static_cast<std::size_t>(i)]); }
     // Solve::consider's line is "greedy pre-combat drop + subset" (the R4 board); the gate's subset carries no land.

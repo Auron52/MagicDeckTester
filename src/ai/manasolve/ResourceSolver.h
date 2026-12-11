@@ -51,6 +51,9 @@ std::vector<int> ResourceIdealOrder(const LineQuery& q, int* conflicts = nullptr
 // `tag` identifies the (board, cands) the per-candidate data are cached for (Play.cpp: the open AugScope's id).
 bool ResourceAugmentMayPay(const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel, bool plan_land,
                            bool pre_combat, std::uint64_t tag);
+// The coupled cost family needs a fresh engine proof and the ordinary plan's
+// existing provider order. This classifies a query; it is not a payability test.
+bool ResourceSubsetNeedsBillProof(const std::vector<Action>& acts, const std::vector<int>& sel);
 // Extra capacity for the enumerator's scalar ceiling, using the SAME one-step resource summaries as the
 // prefilter. All candidates' gains are optimistic together; unsupported interactions return INT_MAX.
 // This only lets subsets reach their ordinary gate (and A on an old refusal); it admits no plan itself.
