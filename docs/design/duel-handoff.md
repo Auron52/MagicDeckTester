@@ -1001,3 +1001,10 @@ Cron a1b68fd0 (2-hourly :17, session-only). Later chain: viewer stage 1, WP12a, 
   (2) always-sweep default vs creatures + lookahead sweep timing (wip/duel-cand11-fix-land); (3) WP10 two-stage window
   (no hand reads; the human is asked for its own answer); (4) FoV probes stop following the active side's private plan.
   Then set3 = the same 105 seed pairs, identity-checked, and the USER is told it is ready.
+* **USER 12-11 ~11:40 (inference + remembered reveals):** *"The only tricky thing that a real player does that I'm not
+  sure we can fully include is the idea of "if they had this they would have played it previously". That is usually
+  to see with lands when none were played and sometimes with counterspells or something of that nature. Also note
+  that what we see from discard or other things that reveal the opponents hand should be remembered and not
+  resampled."* -> wip/duel-nc-k scope: (A) known HAND cards (revealed / publicly returned / revealed-tutored) stay
+  fixed in every sample until they publicly leave the hand (audit + fix); (B) behavioural inference as likelihood
+  weighting of samples, first case a missed land drop; design + optional separate A/B arm.
