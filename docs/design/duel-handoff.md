@@ -995,3 +995,9 @@ Cron a1b68fd0 (2-hourly :17, session-only). Later chain: viewer stage 1, WP12a, 
   worktree .claude/worktrees/duel-nc-k) builds expected-value decisions: every root plan scored on the SAME K joint
   samples, best aggregate wins (not the old plurality vote), then a full 21-deck A/B at K=4 vs binland. K and the
   per-sample budget go back to the USER with numbers.
+* **USER 12-11 ~11:30 (viewing on hold):** *"I guess I will hold off on viewing any games for now. I want to get much
+  closer to true play with these changes before I evaluate anything."* -> the next replay set (set3) is generated
+  only after these land on feature/control-mode: (1) multi-sample expected-value decisions (wip/duel-nc-k);
+  (2) always-sweep default vs creatures + lookahead sweep timing (wip/duel-cand11-fix-land); (3) WP10 two-stage window
+  (no hand reads; the human is asked for its own answer); (4) FoV probes stop following the active side's private plan.
+  Then set3 = the same 105 seed pairs, identity-checked, and the USER is told it is ready.
