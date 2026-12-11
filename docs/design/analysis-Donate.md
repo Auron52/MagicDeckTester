@@ -1513,3 +1513,194 @@ at d3 (9,215,491 to 9,189,565) and 0.59% at d5 (11,717,086 to 11,647,952).
 CPU rose 18.6% at d3 (590,078 to 699,762 ms) and 23.1% at d5 (731,272 to
 900,353 ms). Its repeated state/card-pool scan cost more than the solver work
 it avoided. The diagnostic was removed without further gate testing.
+
+### PGO breakpoint-cache-cap cost gate (2026-12-11)
+
+At source tree `f9a9018801988ecf44bca6d6b541d006c3eec401`, the standard
+six-worker PGO build completed 360 training jobs / 9,526 games. One pooled
+six-worker seed-86008 batch then ran 25 Donate games per arm and depth and
+75 Hinata games per depth (`build/scratch/codex-donate/cost-gate-bpcap-pooled.json`,
+`pgo-bpcap-pooled.{out,err}`). A is the default cache caps, C enables the
+32K breakpoint-continuation cache, and CM also enables the 64K solve memo.
+CPU is the batch's summed process CPU divided by games; each ratio uses the
+Hinata cell from the same batch.
+
+| Depth | Arm | Donate avg win turn | Donate CPU ms/game | Hinata CPU ms/game | Donate/Hinata |
+|---|---|---:|---:|---:|---:|
+| d3 b10 | A | 5.40 | 17,373 | 3,076 | 5.65x |
+| d3 b10 | C | 5.40 | 15,970 | 3,076 | 5.19x |
+| d3 b10 | CM | 5.40 | 15,606 | 3,076 | 5.07x |
+| d5 b20 / Hinata b30 | A | 5.36 | 21,887 | 6,308 | 3.47x |
+| d5 b20 / Hinata b30 | C | 5.36 | 22,529 | 6,308 | 3.57x |
+| d5 b20 / Hinata b30 | CM | 5.32 | 21,510 | 6,308 | 3.41x |
+
+C kept the baseline play digest and exact search-unit total at both depths.
+CM changed the d5 digest and cut its search units from 12,982,331 to
+12,609,808, so it is not a pure speed change. The strict 3x worst-depth
+gate fails for every arm, and C is slower at d5. Both caps remain DEFAULT
+OFF. This outcome supersedes the earlier Release-only 15.4% d5 cap saving;
+the same-build PGO comparison is the admission measurement. A current
+branching census is recorded separately in `donate-branching-profile-2026-12-11.md`.
+
+### Donate-target and Toxic Deluge X restrictions rejected (2026-12-11)
+
+A current one-game branching census found a 2,824-plan list with two Toxic
+Deluges, one Abyssal Persecutor, and X=0..6 variants. Two default-off Donate
+diagnostics were screened: restrict Donate's autonomous targets to Illusions
+or Persecutor, and offer Deluge X=0 or the lethal X when our Persecutor is
+the board's only creature. The ten-game seed-91008 Release d5 b20 paired run
+(`target-deluge-screen.{json,out,err}`) found:
+
+| Arm | Avg win turn | Search units | CPU ms / 10 games | Digest versus control |
+|---|---:|---:|---:|---|
+| Control | 5.60 | 8,173,201 | 471,694 | same |
+| Donate targets only | 5.60 | 8,211,716 | 522,053 | changed |
+| Deluge X only | 5.60 | 8,168,736 | 480,687 | same |
+| Both | 5.60 | 8,211,602 | 565,320 | changed |
+
+Each arm is slower in the worst searched depth; the Deluge cut is almost
+unit-neutral despite its effect on the widest single candidate list. The
+remaining d3 jobs were stopped after this decisive result. Both diagnostics
+were removed; Donate keeps its existing target and X menus. No PGO gate or
+play-quality sweep is warranted for these cuts.
+
+### Discard-ranked Brainstorm single-pair retry rejected (2026-12-11)
+
+The user's proposal was tested as an isolated Donate Brainstorm rule. It
+ranked the two returned cards by the discard buckets, with spare combo
+copies shed before delve spells, and placed the less expendable of the two
+on top. The full ranked fan (R) separated ranking from the single-pair cut
+(S); the current full generic fan was the control (A). Human and unpruned
+choices remained open. On the two seed-91008 blind salts already known to
+expose the earlier single-pair loss, strict buckets and the T1 Island/Ponder
+correction were held equal across arms (`brainstorm-discard-blind-pin.*`).
+
+| Blind hand / depth | A win turn / units | R win turn / units | S win turn / units |
+|---|---:|---:|---:|
+| game 4, salt 2, d3 b10 | T5 / 1,088,872 | T5 / 1,119,091 | no win / 151,955 |
+| game 4, salt 2, d5 b20 | T5 / 1,816,139 | T5 / 2,085,383 | no win / 192,763 |
+| game 1, salt 2, d3 b10 | T5 / 1,159,269 | not completed | no win / 77,453 |
+| game 1, salt 2, d5 b20 | T5 / 1,804,414 | not completed | T7 / 103,005 |
+
+The full ranking preserves the game-4 T5 win but adds 15% d5 units and
+59% d5 CPU on that hand. The single-pair cut still removes the known T5
+line despite the corrected top-card preference. The run was stopped after
+these decisive pairs; no ordinary cost gate was run. Both experimental
+Brainstorm flags were removed. The current full fan remains in force.
+
+### Ponder keep/shuffle and Preordain keep/skip screen (2026-12-11)
+
+Two independent, default-off Donate rules were tested with the existing discard buckets.
+Ponder (P) searches the bucket-ranked keep order and shuffle; Preordain (Q)
+searches the bucket-ranked useful-card keep order and bottom-both when no
+looked card fills a missing Illusions/Persecutor or Donate/Puca role. If a
+crucial role appears in the two-card look, Q offers only the keep order.
+Human and unpruned play retain every legal order. A is the unchanged
+current provider, and PQ combines both. The ten-game seed-91008 paired
+Release screen used six workers (`ponder-preordain-screen.{json,out,err}`).
+
+| Depth | Arm | Avg win turn | Search units | CPU ms / 10 games |
+|---|---|---:|---:|---:|
+| d3 b10 | A | 5.60 | 5,228,879 | 298,781 |
+| d3 b10 | P | 5.70 | 4,216,260 | 261,578 |
+| d3 b10 | Q | 5.50 | 4,501,137 | 252,125 |
+| d3 b10 | PQ | 5.50 | 4,395,392 | 288,434 |
+| d5 b20 | A | 5.60 | 8,173,201 | 471,496 |
+| d5 b20 | P | 5.70 | 6,487,907 | 384,150 |
+| d5 b20 | Q | 5.40 | 7,077,482 | 419,090 |
+| d5 b20 | PQ | 5.50 | 5,685,932 | 353,845 |
+
+P delays game 4 from T5 to T6 at both depths. Q delays game 1 from T5 to
+T6 at both depths, but improves game 6 from T8 to T6/T5 at d3/d5. PQ
+retains Q's game-1 loss, additionally delays game 2 at d5, and recovers
+P's game-4 loss. These ten hands justify blind checks, not adoption. Q's
+changed hands are being replayed at three known-top-blind salts; the P/PQ
+blind chooser must first be aligned with the searched keep/shuffle menu.
+Even Q's Release saving alone is too small to establish the 3x standard-PGO
+cost gate.
+
+The first Q blind check was stopped after shuffle seed 91008, opponent game
+index 1, salt 2 at d5:
+the current fan won T5, Q won T6. Paired traces in
+`preordain-g1s2-traces/` show the first divergence at T2 Preordain, looking
+at Dimir Aqueduct and Abyssal Persecutor. The control kept only Abyssal and
+bottomed Aqueduct; Q's original rule kept both, leaving Aqueduct in the
+subsequent draw path. This is a real, directly explained loss, not a
+clairvoyance artifact or a later-search tie. A revised Q2 rule now offers
+the bucket keep order *and* a crucial-only keep order when a missing combo
+role appears; for looks without a crucial card, its second option remains
+bottom-both. The paired ten-game Q2 screen and pinned blind replay
+were byte-identical to Q in play digest and search units: adding the
+crucial-only option without moving it to rank zero did not change the bounded
+search's choices. Q3 put crucial-only first and restored the pinned blind T5
+win with the control digest (3,225,639 versus 3,116,091 search units). Its
+ten-game screen still delayed ordinary game 1 from T5 to T6, despite reducing
+units from 5,228,879 to 4,434,770 at d3 and 8,173,201 to 6,963,649 at d5.
+The exact ordinary replay used shuffle seed 91009 and opponent index 1;
+this is a different starting library from the earlier blind pin. Its first
+play divergence is on T1: the control casts Ponder and Q3 does not. The
+control's T3 Preordains bottom two lands each; the two-choice menu permits
+that disposition, so the loss is a bounded-search choice effect, not a
+missing legal scry outcome.
+
+Q4 left T1 scry fully searched. It kept the blind T5 but still delayed the
+same ordinary game; its d3 saving fell to 11.3% of units. Q5 instead put
+bottom-both first when neither looked card filled a missing combo role and
+the hand/board still lacked either role, with bucket keep-all second. It put
+crucial-only first when a looked card filled a missing role, with keep-all
+second. Human and unpruned menus remain complete. This matches the user's
+"skip useful cards to find a crucial card" case, but Q5 also has a known
+ordinary loss and was not adopted:
+
+| Depth | Arm | Avg win turn | Search units | CPU ms / 10 games |
+|---|---|---:|---:|---:|
+| d3 b10 | Control | 5.60 | 5,228,879 | 335,390 |
+| d3 b10 | Q5 | 5.50 | 4,476,973 | 289,323 |
+| d5 b20 | Control | 5.60 | 8,173,201 | 543,168 |
+| d5 b20 | Q5 | 5.50 | 7,192,685 | 515,159 |
+
+The same ten hands have identical win turns across both depths: Q5 restores
+game 1's T5 and improves game 6 T8 to T6, but delays game 2 T5 to T6. On
+game 2, the control's T5 route never casts Preordain. The first divergence
+is its T1 land (Watery Grave versus Bloodstained Mire), showing that the
+smaller Preordain menu perturbs the bounded planner before it actually
+resolves a Preordain. The paired traces and counts are in
+`preordain-v5-g2-traces/` and `preordain-v5-screen.{out,err}`. Its 14.4% d3
+and 12.0% d5 unit reductions are too small to establish the standard PGO
+3x cost gate in any case. Raw CPU varied widely across the repeated batches;
+these paired values are diagnostic only. All experimental Preordain source
+hooks were removed after the failed quality checks.
+
+The Ponder-only arm was removed after its T5-to-T6 ordinary loss; PQ's d3
+CPU saving was only 3.5% despite a larger d5 saving, so it was not advanced
+to blind validation. A first one-game Ponder trace used shuffle seed 91008
+with opponent index 4, so it did not replay game 4 of the ten-game screen.
+The corrected replay used seed 91012/index 4 and reproduced control T5
+versus P T6 (`ponder-g4-trace-corrected.{out,err}`).
+
+### Dig Through Time two-pair cut rejected (2026-12-11)
+
+The next isolated default-off probe ranked Dig's seven looked cards by the
+Donate discard buckets and searched only the first two distinct pairs. The
+search-axis width and resolution candidate list used the same cap; human and
+unpruned play retained every pair. In the ten-game seed-91008 paired Release
+screen (`dig-two-pairs-screen.{json,out,err}`), all ordinary win turns and
+play digests matched the full-fan control:
+
+| Depth | Arm | Avg win turn | Search units | CPU ms / 10 games |
+|---|---|---:|---:|---:|
+| d3 b10 | Control | 5.60 | 5,228,879 | 320,451 |
+| d3 b10 | Two pairs | 5.60 | 4,036,374 | 307,643 |
+| d5 b20 | Control | 5.60 | 8,173,201 | 519,660 |
+| d5 b20 | Two pairs | 5.60 | 6,043,121 | 427,803 |
+
+That is 22.8% and 26.1% fewer units, but only 4.0% and 17.7% less CPU in
+this paired run. The blind sample was stopped after a decisive loss: shuffle
+seed 91008, opponent index 1, salt 0 finished T8 with the full fan, while
+the two-pair arm did not win by the T8 cutoff (reported as average turn 9).
+The paired trace (`dig-two-pairs-g1s0-traces/`) shows the first play
+divergence on T4: full-fan plays Watery Grave, the cap plays Bloodstained
+Mire. Full-fan then casts Dig on T6 and takes Illusions plus another card;
+the capped line does not reach that Dig cast. This is another bounded-plan
+selection loss, so the probe was not advanced to PGO and its source hooks
+were removed.
