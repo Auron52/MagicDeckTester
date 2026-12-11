@@ -1369,3 +1369,29 @@ lost two turns, the others one. The control digests and unit totals matched
 the prior T1 strict-bucket screen. The new gate therefore does not preserve
 the useful second-main decisions and increases search work in this sample.
 The diagnostic source was removed. No broader blind or PGO run is warranted.
+
+### Probe/Brainstorm tied-order diagnostic rejected (2026-12-11)
+
+The revised full Donate cast order fixes Brainstorm before Gitaxian Probe.
+Its traced seed-81015 hand 5 loses a T5 baseline win because Probe should
+precede Brainstorm in that hand. A default-off diagnostic gave the two cards
+the same rank and left their relative order to the plan, while preserving the
+other twelve ranks. On the current same-binary seed-81010 20-game held-out
+run at d3 b10 and d5 b20 (`cantrip-{base,strict-control,flex}.out`, six
+workers, `MTG_XTURN_M2_FOLD=0`), all three arms averaged **5.30 turns** at
+both depths. Their total units were:
+
+| Arm | d3 units | d5 units |
+|---|---:|---:|
+| Generic baseline | 9,215,491 | 11,717,086 |
+| Strict Donate order | 8,288,394 | 10,890,191 |
+| Tied Probe/Brainstorm | 8,389,914 | 11,060,141 |
+
+The targeted hand 5 returned to T5 at both depths with the tie; hand 0 took
+T7 at both depths. Across the full set the tie is slightly more expensive
+than the strict order without a mean-turn gain. The current baseline's 5.30
+differs from the 5.25 in the earlier paired order run; the branch has gained
+other play fixes since that run, so only the same-binary cells above are
+compared here. The tie also abandons the requested total order. Its source
+was removed and the full-order flag remains default OFF. A conditional
+cantrip ranking needs a stronger reason than this fixed tie.
