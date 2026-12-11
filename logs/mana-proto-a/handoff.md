@@ -2,6 +2,13 @@
 
 ## Session 33 retained checkpoint — source recovery kept; cache trials rejected
 
+- Source/docs/data PUSHED at1ea0915fe6de28cd26bf82a5b92c326c08a9ad91,
+  own24246rc0. Exact-head Windows run48735861528 is pending behind prior829;
+  s8/ci236.log watcher34615 is active; capture its OWN exit later. Priorwatch96912
+  remains active for829. Do not restart either watcher because an observation times out.
+  This follow-up is a local docs-only checkpoint; do not push it alone and queue
+  another CI build. Batch it with the next meaningful source/data change.
+
 - Goal ACTIVE. Retained source HEADd9ae2cf263280002421bcef3442d1a97f7120df7,
   src2ceec38491377057b344c27f6d3f765bfc54d1a6: EXACT same src and resource tests
   as6820/i48. Commits80af/i49 andb499/i50 remain in history but are REVERTED by
@@ -54,9 +61,9 @@
 - Reference232 own31128rc0: ALL145trees safe. No subsequent reference changes.
   No engine/build job remains. Prior Windows829 run48720873119 watcher96912 still
   live at checkpoint, buildongoing; don't restartwatch or pretend it passed.
-- This checkpoint's docs/data/source are prepared for ONE batched WIPpush (only
-  wip/mana-proto-a-20261210). Afterpush inspect exactheadCI andwatch exactrun, own
-  exit. Update livepush/watch info in next checkpoint; don't idle waiting for CI.
+- Source/docs/data are pushed at1ea0915fe on wip/mana-proto-a-20261210; exact
+  new CI watch34615 is pending. No engine/build jobs remain. Continue the next
+  meaningful quality/horizon investigation while Windows runs; don't idle for CI.
   KeepgoalACTIVE: quality, majorCPU, source/loop/segmentfamilies and full69deck
   convergence remain unfinished. No oldc8/c29/c30 tails should resume.
 
