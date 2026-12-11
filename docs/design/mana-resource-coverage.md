@@ -16,6 +16,14 @@ line spends Cloud and Drake before a combo turn. Independent AA/EDF holding
 improves both means, while the current policy preserves profitable untappers.
 Reports §§75–76 retain the complete scope and persistent quality failure.
 
+I75 corrects effective activation fees for an Island-replaced Tomb and City's
+suppressed trigger. Both canonical controls pass and both red prototype cases
+are reproduced before the fix. All 4,838 unit cases / 3,854,467 assertions pass;
+all 168 control games retain exact outcomes, fingerprints and charged work.
+Life refinement remains offline. Report §78 / `effective512.json`. The user's
+cost/completeness criteria and the measured unchanged-result CPU partition are
+recorded in §79; payment alternatives may proceed under those criteria.
+
 Offline i74 prototypes physical activation fees and life-prefix refinement,
 with complete strict/both-SAFE positive witnesses. All 4,838 unit cases pass;
 the 168-game live-path control retains exact play, outcomes and work. Funded

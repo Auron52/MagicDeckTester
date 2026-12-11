@@ -1,3 +1,38 @@
+# I75 effective fees validated; profile existing overhead before expanding live refinement
+
+- This goal turn is PROGRESS: complete whole476/diagnostics published eaff9dff1
+  (push71990 OWNexit0), plus reproduced/fixed effective-fee counterexamples.
+- New source tree cfef3be689258e9d44449bb3a9f7fd94fe4fa053, C++ complete.
+  Island-replaced Tomb and City's Blood-Sun-suppressed trigger use compiled
+  effective fee lanes. Life prototype still OFFLINE, no solver registration.
+- Build506 owner80892 OWNexit0; red506 and isolatedCity OWNexit1, intended
+  payable assertions fail while canonical payer succeeds. Build50777160 exit0.
+- Focus507 OWNexit0 2cases145assertions; full508 owner38290 OWNexit0 ALL4838 /
+  3854467assertions, no skips, BOARD_CHECK enabled, zero board/enabler mismatches.
+- Frozen s8/mtg-i75-effective-fees SHA22b9c52a842cd4cd54d54e425aaf40be276730cda2cc511ac0d487ab993107ab;
+  test SHA69dc366d440ee491baefb7dea1319de29e71537afb11a79c2d6455d4ed29b1f5.
+- Normal510 owner3980 OWNexit0 ALL48jobs168games exact i74Release493 means,
+  digests, work + ALLwins/units. Setup509 exit1 beforejobs: resultJSON supplied
+  insteadmanifest. No cross-batch CPU claim. Data effective512/report78.
+- USER criteria, verbatim in report79: completeness justifies small CPU costs;
+  expensive paths need observed value. Payment alternatives are implementation,
+  not strategic branches requiring separate review. User says judge life work
+  by those criteria. No permission request pending.
+- whole476 partition:46decks unchanged wt/finalfp across1000pairedgames have
+  +2101.966s CPU;23changeddecks +3352.165s. Diagnostic membership, NOT runtime
+  skip rule. Investigate existing overhead before broad live refinement.
+- Concrete profile targets (frozen i73PGO): Gods1060480 old56.040/A101.385s;
+  BloodSun1060134 old174.101/A225.245s; Snow1060933 old41.992/A47.991s, all
+  unchanged normal wt/finalfp. Whole476 rawpergame data authoritative; timing
+  only withinbatch. Most Gods gatecalls refuse in scalarfilter; many rebuilds
+  happen outsidegate via WalkExtra. Profile before choosing an optimization.
+- Reference511 owner44642 RUNNING (s8/references511.log); collect OWNexit.
+  EDF424 cell4088 owns55185, last verified LIVE this turn. Big lane FREE.
+- NEXT: publish effectivefee fix + criteria; profile one precise normal frozen
+  pair and isolate expensive repeated model work. Then integrate life repair
+  only where conflict warrants work, measuring real coverage/quality/CPU.
+  No adoption/default/GT/ledger change. Goal remains ACTIVE.
+
 # User clarification: payment implementation can proceed; strategic branches need necessity review
 
 USER (verbatim): "Yes, at this point the only cost of finding a better way to pay

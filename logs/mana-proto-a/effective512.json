@@ -1,0 +1,62 @@
+{
+  "status": "COMPLETE",
+  "source_tree": "cfef3be689258e9d44449bb3a9f7fd94fe4fa053",
+  "builds": {
+    "red506": {
+      "owner": 80892,
+      "own_exit": 0
+    },
+    "green507": {
+      "owner": 77160,
+      "own_exit": 0
+    }
+  },
+  "red506": {
+    "own_exit": 1,
+    "cases": 2,
+    "assertions": 129,
+    "failed_assertions": 1,
+    "canonical_payer_passes": true,
+    "failure": "Island-replaced Tomb incorrectly charged printed fee"
+  },
+  "red506_city": {
+    "own_exit": 1,
+    "assertions": 9,
+    "failed_assertions": 1,
+    "canonical_payer_passes": true,
+    "failure": "City tap trigger incorrectly charged under Blood Sun"
+  },
+  "focus507": {
+    "own_exit": 0,
+    "cases": 2,
+    "assertions": 145
+  },
+  "full508": {
+    "owner": 38290,
+    "own_exit": 0,
+    "cases": 4838,
+    "assertions": 3854467,
+    "skipped": 0,
+    "resource_board_check": true,
+    "board_or_enabler_mismatches": 0
+  },
+  "setup509": {
+    "own_exit": 1,
+    "engine_started": false,
+    "reason": "A result-summary JSON was passed instead of the manifest; no jobs executed"
+  },
+  "normal510": {
+    "owner": 3980,
+    "own_exit": 0,
+    "jobs": 48,
+    "games": 168,
+    "manifest": "s8/edf409.json",
+    "baseline": "i74 Release normal493",
+    "all_means_digests_work_and_per_game_wins_units_exact": true,
+    "scope": "Release development control; no CPU comparison between batches or differing worker counts"
+  },
+  "binaries": {
+    "mtg-i75-effective-fees": "22b9c52a842cd4cd54d54e425aaf40be276730cda2cc511ac0d487ab993107ab",
+    "mtg-test-i75-effective-fees": "69dc366d440ee491baefb7dea1319de29e71537afb11a79c2d6455d4ed29b1f5"
+  }
+}

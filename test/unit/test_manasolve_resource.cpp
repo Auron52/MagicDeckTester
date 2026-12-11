@@ -247,6 +247,37 @@ TEST_CASE("mana prototype life: shared activation fees and complete witnesses")
         CHECK(result.obj.life == 1);
         CHECK(result.stats.units == 1);
     }
+    SUBCASE("an Island replacement does not retain the printed damaging ability")
+    {
+        GameState state = Board({ "Ancient Tomb", "Forest", "Spreading Seas" }, { "Mind Stone" });
+        state.deck_has_islandize = true;
+        state.battlefield[2].aura_attached_to = state.battlefield[2].islandize_target = 1;
+        state.players[0].life = 1;
+        const auto query = LifeQuery(state, { Cast(state, "Mind Stone") });
+        CHECK(manasolve::CheckCertificate(query, {}).ok()); // the canonical payer uses U + G
+        const auto result = RunLifePrototype(query);
+        REQUIRE(result.kind == manasolve::Verdict::Payable);
+        GameState end;
+        CHECK(manasolve::CheckCertificate(query, result.cert, &end).ok());
+        CHECK(end.players[0].life == 1);
+        CHECK(result.obj.life == 0);
+        CHECK(result.stats.units == 1);
+    }
+    SUBCASE("a suppressed tap trigger does not charge the printed City fee")
+    {
+        GameState state = Board({ "City of Brass", "Forest", "Blood Sun" }, { "Mind Stone" });
+        state.deck_has_land_ability_loss = true;
+        state.players[0].life = 1;
+        const auto query = LifeQuery(state, { Cast(state, "Mind Stone") });
+        CHECK(manasolve::CheckCertificate(query, {}).ok());
+        const auto result = RunLifePrototype(query);
+        REQUIRE(result.kind == manasolve::Verdict::Payable);
+        GameState end;
+        CHECK(manasolve::CheckCertificate(query, result.cert, &end).ok());
+        CHECK(end.players[0].life == 1);
+        CHECK(result.obj.life == 0);
+        CHECK(result.stats.units == 1);
+    }
 }
 
 TEST_CASE("mana prototype life: prefix gains, repeated taps and budget exhaustion")

@@ -5130,3 +5130,60 @@ CPU and correctness measured. The review requirement applies to additional
 strategic branches in the game search, such as new spell sequences or retained
 extra early-untapper lines. This clarification supplies no approval for new
 cast-order DFS, lossy caps, adoption, default changes or ground-truth changes.
+
+## 78. Effective abilities determine activation fees
+
+Before live life-prefix integration, two authored counterexamples expose a
+printed-definition mismatch. At life 1, Ancient Tomb changed to an Island by
+Spreading Seas plus Forest can pay Mind Stone with U + G. City of Brass under
+Blood Sun plus Forest can also pay Mind Stone without damage. The canonical
+payer completes both, while offline i74 incorrectly charges their printed
+fees and returns Unmodeled. Red506 and its isolated City replay both exit 1
+with exactly the intended failed payable assertion.
+
+I75 compiles board pain faces from the effective land definition and omits a
+printed fee lost to an Island replacement. The life prototype reads those
+compiled base lanes instead of looking up printed card parameters again;
+Aura bonus lanes still cannot serve as a free base ability. The board cache
+fingerprint includes the land-ability-loss trait now read by that compilation.
+No additional cast order, source-choice family or live life solver is added.
+
+Green507 exits 0 with 2 cases / 145 assertions. Full508 exits 0 with all
+4,838 cases / 3,854,467 assertions, no skips, board checking enabled and zero
+board/enabler mismatches. Normal510 exits 0 with all 48 jobs / 168 games
+retaining i74 Release means, digests, charged work and every wins/units file.
+This control is not a cross-batch CPU measurement. Setup509 rejected a result
+summary passed instead of a manifest before any jobs ran; it is not a test run.
+
+`effective512.json` retains source/binary hashes, both red cases and all green
+statuses. This corrects the two measured effective-fee cases; live life-budget
+integration and full mechanic coverage remain open.
+
+## 79. Completeness earns some cost; expensive work needs evidence of value
+
+USER, verbatim: "It is also true that ideally we want to reserve additional
+effort for where it actually helps improve quality. It may be a mistake to
+implement changes that hit CPU heavily and do not move the needle at all,
+even over a large set of games."
+
+USER, verbatim: "That said, there is some benefit to completeness, so I'm not
+going to push back on adding a small amount of CPU to find additional lines.
+It is mostly when they are costly that this ceases to be worthwhile."
+
+USER's reply to the life-prototype review request, verbatim: "You can judge this
+based on the criteria I just gave you."
+
+Evaluate coverage gains, quality and CPU together. Rare-line completeness can
+justify a small runtime cost even without a visible mean improvement. A costly
+path needs stronger evidence of value. Payment refinement itself does not need
+review as a new strategic branch; extra game-search branches still need their
+necessity and quality consequences reviewed (§77).
+
+A diagnostic partition of whole476 identifies 46 decks with zero changed
+win-turn/final-state fingerprints across 1,000 paired games each. Their summed
+CPU rises 28,884.729 → 30,986.695 seconds (+7.3%, +2,101.966 s). The other 23
+decks account for +3,352.165 seconds. This is evidence to prioritize avoiding
+unnecessary model work; it is neither a safe runtime skip predicate nor a full
+action-sequence comparison. `cost-partition513.json` retains exact membership
+and values. Expensive speculative payment expansion should wait for profiling
+and a narrow conflict trigger rather than run on every already-funded query.

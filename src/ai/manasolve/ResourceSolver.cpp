@@ -858,7 +858,9 @@ bool BoardSourceOf(const GameState& s, const Permanent& p, Source& src, std::str
         if (own > 0) { Lane l; l.mask = letters; l.cap = own; lanes.push_back(l); }
     }
     else if (!PlainLanes(*d, letters, own, lanes, why)) { return false; }
-    PainFaces(q, lanes);
+    // The offer already uses an Island replacement's ability. Do not restore
+    // the printed damage it lost; Blood Sun likewise removes a City's trigger.
+    if (!LandTypeChangedToIsland(s, p)) { PainFaces(EffectiveLandDef(s, *d).params, lanes); }
     CavernFaces(s, *d, &p, lanes);
     EnergyFaces(q, /*on_board=*/true, lanes);
     for (Lane& l : lanes) { l.snow = snow; }
@@ -1717,6 +1719,7 @@ std::string BoardFingerprint(const LineQuery& q)
     KeyInt(k, static_cast<int>(s.phase) | (s.active_player_index << 8) | (q.controller << 16));
     KeyInt(k, s.turn_number);
     KeyInt(k, s.deck_has_islandize);
+    KeyInt(k, s.deck_has_land_ability_loss);
     KeyInt(k, s.deck_has_land_aura | (s.deck_has_land_tap_bonus << 1));
     KeyInt(k, s.ActivePlayer().swamp_bbbb_emblem);
     // Outlet legality also reads hand-held death payoffs and temporary payer gates, not just mana sources.
@@ -4570,12 +4573,15 @@ Verdict ResourceLifeBudgetPrototype(const LineQuery& q)
     for (std::size_t i = 0; i < base.size(); ++i)
     {
         const Source& source = model.srcs[static_cast<std::size_t>(base[i].src)];
-        const auto* def = CardDatabase::Instance().Lookup(source.name);
-        if (source.kind != SrcKind::Float && def != nullptr)
+        // Read the compiled effective ability, not the printed definition.
+        // Aura bonuses do not provide a painless way to activate their host.
+        int amount = 0;
+        for (const Lane& lane : source.lanes) { if (lane.role == 0) { amount = std::max(amount, lane.life); } }
+        if (amount > 0)
         {
             const bool free_base = std::any_of(source.lanes.begin(), source.lanes.end(), [](const Lane& lane)
             { return lane.role == 0 && lane.life == 0 && lane.cap > 0; });
-            fees[i] = { def->params.tap_self_damage, def->params.tap_self_damage_any_mode || !free_base };
+            fees[i] = { amount, !free_base };
         }
         // Each group is one physical tap between returns. It may bank mana
         // for a later bill, but cannot move the activation past the next return.
