@@ -1,3 +1,78 @@
+# Current session: PGO/parity/census complete; fresh whole476 LIVE
+
+- Source remains published6c764892514525010479225539dd647c151df87c,
+  HEAD:src5ffacb55b2185403441259f1170ec94eb0938c96. No C++ edits this session.
+- PGO473 functions4197 terminal; load(pgo473_watch) confirms OWNexit0.
+  Training360jobs9526games. Frozen s8/mtg-i73-pgo SHA
+  be2c81c605f7b12b92bad259aed2d9053c8c9982496e8256423b67d21d1da939.
+- Parity477 owner78324 OWNexit0: all48jobs168games EXACT Release land469
+  means/digests/chargedwork + ALL wins/units files. logs/pgo477.json.
+- Census475 owner78949 OWNexit0; DONE engine rc0; all140jobs1126games/66decks.
+  Every per-deck/raw class count EXACT old387. 57decks/arm without selected
+  observation is NOT clean69. Data conv475.json/report69. Heavy3 remain separate.
+- WHOLE476 owner2592 LIVE, NOW OWNED BY functions completion cell4243.
+  Use functions.wait4243; after terminal load(whole476_watch) for OWNexit.
+  DO NOT race write_stdin2592. Completion and two-hour notices verified by
+  yielded watcher; verify live before ending. Goal remains ACTIVE.
+  Scratch build/scratch/mana-proto-a/inplay/whole476-fresh69-i73/{batch.out,
+  batch.err,scope.json,DONE,wins}. Sourcebinary i73PGO above,142jobs142000games,
+  seed/gi1060000–1060999. Main138jobs69decks with bothholdingflagsOFF; four
+  extraAA/EDFholdingjobs. SAME frozen engine BOTH paymentarms, normalsettings.
+  threads16: documented prior32-worker whole69 RSS40 failure; preservecaches.
+  onebig primary build/.heavy.lock/cap40. No current quality/CPU conclusion.
+- EDF424 functions4088 remainsLIVE, owns55185. No cancellation or recoveryclaim.
+  Oldi68 diagnostic2slots; do not race its toolowner. Existing later1040818
+  remains diagnostic lead for profitableDrake outsidecombo, not universalprune.
+- References478 owner8412 LIVE, s8/references478.log. Capture OWNexit beforefinal.
+  CI474 owner85990 stillLIVE; do not wait onWindowsCI.
+- User350K config inquiry: fetched origin/phase-1-2-deck-analyzer, nowbbf3c52d4.
+  Config commit9aba5f1f4 exists onREMOTE, .codex/config.toml has
+  model_auto_compact_token_limit=350000. Neither primary nor mana worktree
+  local file exists. No config copied/cherry-picked/edited; cannot inspect
+  session-effective threshold or assert hotreload. Explained toUSER.
+- NEXT: keep whole476 alive. Prepared s8/quality476.py compiles; run ONLY
+  after DONE rc0. It requires ALL142jobs/142000records complete, preserves
+  every moved/lost game, emits main69 summary + AA/EDF four-arm deltas and
+  reuses the existing complete-job-only report. It has NOT run yet. Earlier351failures remain
+  counted; normal quality is not repaired by deep recovery. Current census
+  points to original sourcebirth/conditionalprefix families rather than more
+  globalbonus fixtures; don't build a generic engine-replay framework from
+  unchanged report counts. Full recovery/per-deckquality/CPU remain open.
+
+- Final live-handle verification: functions.wait4197 STILL RUNNING (PGO473),
+  functions.wait4088 STILL RUNNING (EDF424). ci474 new watcher owner85990 LIVE,
+  interval60, run48861453142. Previous95417 OWNexit1 collected: automaticcancel.
+  Reference463 OWNexit0/all145SAFE. Source/tests clean; goal remains ACTIVE.
+
+# PUBLISHED i73; fresh PGO473 LIVE — start here next goal turn
+
+- HEAD6c764892514525010479225539dd647c151df87c PUSHED; src5ffacb55b2185403441259f1170ec94eb0938c96.
+  Commit28640 OWNexit0; push74263 OWNexit0. Separate prior cachecommitd242 also pushed.
+  All code/tests clean. Only this runtime pointer dirty. No adoption/default/GT/ledger edits.
+- PGO473 owner72048 LIVE, BUT NOW OWNED BY functions completion cell4197. Use
+  functions.wait(cell_id4197); once terminal load(pgo473_watch) for OWN exit/status.
+  Don't race write_stdin72048. Watcher notifies completion; verify live once beforefinal.
+  Log s8/pgo473.log. ./build.sh pgo, current nproc32,cap40,primary build/.heavy.lock.
+  NO C++ edits while running. Current HEAD:src5ffacb55; Release i73/test frozen.
+- Once PGO terminal: check exit/SRC_TREE/sourceclean, freeze mtg-i73-pgo + SHA. Then
+  parity edf409.json48jobs168games against land469 Release: wt/fp/digest/work/per-game
+  wins exact (pure compiler change). Use same env/no diagnostics. Maximumcurrentnproc.
+  Only AFTER parity begin new held-out per-deck quality/CPU and/or oracle coverage.
+  Last broad measurement is OLD i63; don't claim current convergence from these168.
+- Current selected fix: full470 ALL4836/3854322. Normal469 ALL168physicalexacti72,
+  seven native work reductions; allotherworkexact. Verify471 every refusal/fast/cache
+  checked, allpfu0/kcx0/no mismatch. Matched native costlyCPU16.744->5.630(-66.4%);
+  off0.832flat. Othernative5.268->4.221. Gates1.876M->1.060M. Data land472/report68.
+  Source C++ change is fixed-land-arrival slack, not a strategy prune or lost source.
+- FINAL REFERENCES463 owner87812 OWNexit0 all145SAFE. No reference edits. No rescan
+  needed for this ending. Build/test/source publication all already validated.
+- EDF424 completion cell4088 STILL LIVE, owns55185; functions.wait4088 only. No
+  recovery/cancellationclaim. Old2deepgames long; leaveit running and use biglane.
+- WindowsCInew6c764 run48861453142 pending, newwatcher launchedci474 log; capture its
+  owner in next pointerline. Prior i72 d242run48859818533 automaticallycancelled on
+  newerpush (95417 status beingcollected), not an agent cancellation/testfailure.
+  Don't wait on WindowsCI. No agents used.
+
 # Session49 i73 validated — publish bound fix, then refresh PGO
 
 - i72 cache d24249a4dfcd0d1670b4d3936c81ea773e823a47 PUSHED (67700 OWNexit0), source29db.

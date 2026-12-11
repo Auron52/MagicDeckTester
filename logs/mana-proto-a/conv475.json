@@ -1,0 +1,1238 @@
+{
+  "status": "COMPLETE",
+  "source": "6c764892514525010479225539dd647c151df87c",
+  "source_tree": "5ffacb55b2185403441259f1170ec94eb0938c96",
+  "input": "Exact conv387/conv31:66decks,140jobs,1126games; AA/EDF/Galadriel excluded and separately retained in discovery373.",
+  "oracle": 2,
+  "workers": 32,
+  "rss_cap_gb": 40,
+  "purpose": "Current completeness measurement after global bonus representation and exact CPU fixes; retain all raw classes and completed-job scope.",
+  "required_before_launch": "PGO473 complete and compiler parity477 pass. Use conv.py run only; its augd-only tally does not describe augideal.",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i73-pgo",
+  "binary_sha256": "be2c81c605f7b12b92bad259aed2d9053c8c9982496e8256423b67d21d1da939",
+  "compiler_parity": "parity477: COMPLETE, OWNexit0, all48jobs168games exact Release physical/work",
+  "driver_own_exit": 0,
+  "engine_exit": 0,
+  "all_jobs_complete": true,
+  "jobs": 140,
+  "games": 1126,
+  "decks": 66,
+  "no_observed_selected_issue": {
+    "off": 57,
+    "augideal": 57
+  },
+  "selected_totals": {
+    "off": {
+      "APPLY-DROP-ORDER": 4,
+      "DOMINATED-CREATURE": 3,
+      "ENUM-GAP": 25,
+      "ORACLE-GAP": 109,
+      "APPLY-DROP": 7,
+      "DOMINATED-HASTE": 4,
+      "CAPPED": 1
+    },
+    "augideal": {
+      "APPLY-DROP-ORDER": 4,
+      "DOMINATED-CREATURE": 3,
+      "ENUM-GAP": 23,
+      "ORACLE-GAP": 109,
+      "APPLY-DROP": 7,
+      "DOMINATED-HASTE": 4,
+      "CAPPED": 1
+    }
+  },
+  "all_class_totals": {
+    "off": {
+      "DROP-COVERED": 1250,
+      "DOMINATED-LAND": 1719,
+      "PHANTOM": 1443,
+      "APPLY-DROP-ORDER": 4,
+      "CONTINUATION-DIFFERS": 475,
+      "DOMINATED-CREATURE": 3,
+      "ENUM-GAP": 25,
+      "ORACLE-GAP": 109,
+      "DOMINATED-LIFE": 397,
+      "APPLY-DROP": 7,
+      "HIDDEN-INFO": 7,
+      "DOMINATED-HASTE": 4,
+      "CAPPED": 1
+    },
+    "augideal": {
+      "DROP-COVERED": 1268,
+      "DOMINATED-LAND": 1743,
+      "PHANTOM": 1456,
+      "APPLY-DROP-ORDER": 4,
+      "CONTINUATION-DIFFERS": 475,
+      "DOMINATED-CREATURE": 3,
+      "ENUM-GAP": 23,
+      "ORACLE-GAP": 109,
+      "DOMINATED-LIFE": 397,
+      "APPLY-DROP": 7,
+      "HIDDEN-INFO": 7,
+      "DOMINATED-HASTE": 4,
+      "CAPPED": 1
+    }
+  },
+  "by_deck": {
+    "blood_sun": {
+      "off": {
+        "played": 2,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 7
+        }
+      },
+      "augideal": {
+        "played": 2,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 7
+        }
+      }
+    },
+    "maze_s_end": {
+      "off": {
+        "played": 2,
+        "selected_issues": {
+          "CAPPED": 1
+        },
+        "all_classes": {
+          "PHANTOM": 1,
+          "DOMINATED-LAND": 2,
+          "CONTINUATION-DIFFERS": 1,
+          "CAPPED": 1
+        }
+      },
+      "augideal": {
+        "played": 2,
+        "selected_issues": {
+          "CAPPED": 1
+        },
+        "all_classes": {
+          "PHANTOM": 1,
+          "DOMINATED-LAND": 2,
+          "CONTINUATION-DIFFERS": 1,
+          "CAPPED": 1
+        }
+      }
+    },
+    "hinata": {
+      "off": {
+        "played": 2,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 2,
+          "PHANTOM": 8,
+          "DROP-COVERED": 5
+        }
+      },
+      "augideal": {
+        "played": 2,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 2,
+          "PHANTOM": 8,
+          "DROP-COVERED": 5
+        }
+      }
+    },
+    "snow": {
+      "off": {
+        "played": 2,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 24,
+          "DROP-COVERED": 6,
+          "DOMINATED-LAND": 26
+        }
+      },
+      "augideal": {
+        "played": 2,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 24,
+          "DROP-COVERED": 6,
+          "DOMINATED-LAND": 26
+        }
+      }
+    },
+    "five_colour": {
+      "off": {
+        "played": 2,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 2,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 1
+        }
+      }
+    },
+    "elves": {
+      "off": {
+        "played": 2,
+        "selected_issues": {
+          "APPLY-DROP-ORDER": 3,
+          "DOMINATED-CREATURE": 3
+        },
+        "all_classes": {
+          "APPLY-DROP-ORDER": 3,
+          "DROP-COVERED": 4,
+          "DOMINATED-LAND": 24,
+          "CONTINUATION-DIFFERS": 6,
+          "PHANTOM": 3,
+          "DOMINATED-CREATURE": 3
+        }
+      },
+      "augideal": {
+        "played": 2,
+        "selected_issues": {
+          "APPLY-DROP-ORDER": 3,
+          "DOMINATED-CREATURE": 3
+        },
+        "all_classes": {
+          "APPLY-DROP-ORDER": 3,
+          "DROP-COVERED": 4,
+          "DOMINATED-LAND": 24,
+          "CONTINUATION-DIFFERS": 6,
+          "PHANTOM": 3,
+          "DOMINATED-CREATURE": 3
+        }
+      }
+    },
+    "landfall_elementals": {
+      "off": {
+        "played": 4,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 83,
+          "DROP-COVERED": 5
+        }
+      },
+      "augideal": {
+        "played": 4,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 83,
+          "DROP-COVERED": 5
+        }
+      }
+    },
+    "unpredictable_cyclone": {
+      "off": {
+        "played": 3,
+        "selected_issues": {
+          "APPLY-DROP": 6
+        },
+        "all_classes": {
+          "DROP-COVERED": 231,
+          "PHANTOM": 53,
+          "CONTINUATION-DIFFERS": 15,
+          "DOMINATED-LAND": 18,
+          "APPLY-DROP": 6
+        }
+      },
+      "augideal": {
+        "played": 3,
+        "selected_issues": {
+          "APPLY-DROP": 6
+        },
+        "all_classes": {
+          "DROP-COVERED": 231,
+          "PHANTOM": 53,
+          "CONTINUATION-DIFFERS": 15,
+          "DOMINATED-LAND": 18,
+          "APPLY-DROP": 6
+        }
+      }
+    },
+    "landfall": {
+      "off": {
+        "played": 6,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 96
+        }
+      },
+      "augideal": {
+        "played": 6,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 96
+        }
+      }
+    },
+    "beasts": {
+      "off": {
+        "played": 10,
+        "selected_issues": {
+          "ENUM-GAP": 2,
+          "ORACLE-GAP": 43
+        },
+        "all_classes": {
+          "PHANTOM": 322,
+          "CONTINUATION-DIFFERS": 90,
+          "DOMINATED-LAND": 163,
+          "ENUM-GAP": 2,
+          "ORACLE-GAP": 43,
+          "DROP-COVERED": 10
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {
+          "ORACLE-GAP": 43
+        },
+        "all_classes": {
+          "PHANTOM": 322,
+          "CONTINUATION-DIFFERS": 90,
+          "DOMINATED-LAND": 179,
+          "ORACLE-GAP": 43,
+          "DROP-COVERED": 10
+        }
+      }
+    },
+    "melira_pod": {
+      "off": {
+        "played": 6,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LIFE": 300
+        }
+      },
+      "augideal": {
+        "played": 6,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LIFE": 300
+        }
+      }
+    },
+    "selesnya_lifegain": {
+      "off": {
+        "played": 4,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 2
+        }
+      },
+      "augideal": {
+        "played": 4,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 2
+        }
+      }
+    },
+    "mirrorwing_dragon": {
+      "off": {
+        "played": 9,
+        "selected_issues": {
+          "ENUM-GAP": 18,
+          "ORACLE-GAP": 6,
+          "APPLY-DROP-ORDER": 1
+        },
+        "all_classes": {
+          "ENUM-GAP": 18,
+          "DOMINATED-LAND": 10,
+          "ORACLE-GAP": 6,
+          "APPLY-DROP-ORDER": 1
+        }
+      },
+      "augideal": {
+        "played": 9,
+        "selected_issues": {
+          "ENUM-GAP": 18,
+          "ORACLE-GAP": 6,
+          "APPLY-DROP-ORDER": 1
+        },
+        "all_classes": {
+          "ENUM-GAP": 18,
+          "DOMINATED-LAND": 10,
+          "ORACLE-GAP": 6,
+          "APPLY-DROP-ORDER": 1
+        }
+      }
+    },
+    "storage_lands": {
+      "off": {
+        "played": 5,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 5,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "goblins": {
+      "off": {
+        "played": 10,
+        "selected_issues": {
+          "ENUM-GAP": 5
+        },
+        "all_classes": {
+          "PHANTOM": 24,
+          "DROP-COVERED": 12,
+          "ENUM-GAP": 5
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {
+          "ENUM-GAP": 5
+        },
+        "all_classes": {
+          "PHANTOM": 24,
+          "DROP-COVERED": 12,
+          "ENUM-GAP": 5
+        }
+      }
+    },
+    "prevent_damage": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LIFE": 75,
+          "DOMINATED-LAND": 31
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LIFE": 75,
+          "DOMINATED-LAND": 31
+        }
+      }
+    },
+    "nivmizzetcombo": {
+      "off": {
+        "played": 2,
+        "selected_issues": {
+          "DOMINATED-HASTE": 4
+        },
+        "all_classes": {
+          "PHANTOM": 9,
+          "CONTINUATION-DIFFERS": 1,
+          "DOMINATED-HASTE": 4,
+          "DROP-COVERED": 1,
+          "DOMINATED-LAND": 13
+        }
+      },
+      "augideal": {
+        "played": 2,
+        "selected_issues": {
+          "DOMINATED-HASTE": 4
+        },
+        "all_classes": {
+          "PHANTOM": 9,
+          "CONTINUATION-DIFFERS": 1,
+          "DOMINATED-HASTE": 4,
+          "DROP-COVERED": 1,
+          "DOMINATED-LAND": 13
+        }
+      }
+    },
+    "gods": {
+      "off": {
+        "played": 2,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 2,
+          "DOMINATED-LAND": 16,
+          "DOMINATED-LIFE": 6
+        }
+      },
+      "augideal": {
+        "played": 2,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 2,
+          "DOMINATED-LAND": 16,
+          "DOMINATED-LIFE": 6
+        }
+      }
+    },
+    "dragonstorm": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 56,
+          "PHANTOM": 276,
+          "DROP-COVERED": 36
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 64,
+          "PHANTOM": 276,
+          "DROP-COVERED": 52
+        }
+      }
+    },
+    "hydras": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 23,
+          "HIDDEN-INFO": 7
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 23,
+          "HIDDEN-INFO": 7
+        }
+      }
+    },
+    "fungus": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 3,
+          "CONTINUATION-DIFFERS": 2,
+          "DROP-COVERED": 2,
+          "DOMINATED-LAND": 2
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 3,
+          "CONTINUATION-DIFFERS": 2,
+          "DROP-COVERED": 2,
+          "DOMINATED-LAND": 2
+        }
+      }
+    },
+    "merfolk_turns": {
+      "off": {
+        "played": 10,
+        "selected_issues": {
+          "ORACLE-GAP": 52,
+          "APPLY-DROP": 1
+        },
+        "all_classes": {
+          "PHANTOM": 5,
+          "DOMINATED-LAND": 255,
+          "ORACLE-GAP": 52,
+          "DROP-COVERED": 105,
+          "CONTINUATION-DIFFERS": 346,
+          "APPLY-DROP": 1
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {
+          "ORACLE-GAP": 52,
+          "APPLY-DROP": 1
+        },
+        "all_classes": {
+          "PHANTOM": 5,
+          "DOMINATED-LAND": 255,
+          "DROP-COVERED": 105,
+          "CONTINUATION-DIFFERS": 346,
+          "ORACLE-GAP": 52,
+          "APPLY-DROP": 1
+        }
+      }
+    },
+    "bruna": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 2,
+          "PHANTOM": 7
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 2,
+          "PHANTOM": 7
+        }
+      }
+    },
+    "jumbo_cactuar": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 567,
+          "CONTINUATION-DIFFERS": 1
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 567,
+          "PHANTOM": 12,
+          "DROP-COVERED": 2,
+          "CONTINUATION-DIFFERS": 1
+        }
+      }
+    },
+    "mill": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 565,
+          "DOMINATED-LAND": 19
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 565,
+          "DOMINATED-LAND": 19
+        }
+      }
+    },
+    "shadowborn_apostle": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 99,
+          "PHANTOM": 11,
+          "DROP-COVERED": 1
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 11,
+          "DOMINATED-LAND": 99,
+          "DROP-COVERED": 1
+        }
+      }
+    },
+    "worldfire": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 328,
+          "DOMINATED-LAND": 36,
+          "CONTINUATION-DIFFERS": 8,
+          "DROP-COVERED": 2
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 328,
+          "DOMINATED-LAND": 36,
+          "CONTINUATION-DIFFERS": 8,
+          "DROP-COVERED": 2
+        }
+      }
+    },
+    "treefolk": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 16
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 16
+        }
+      }
+    },
+    "boars": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 6
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 6
+        }
+      }
+    },
+    "zombies": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 63,
+          "DROP-COVERED": 45
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 63,
+          "DROP-COVERED": 45
+        }
+      }
+    },
+    "creature_giving": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 26
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 26
+        }
+      }
+    },
+    "stompy_surprise": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 25,
+          "DOMINATED-LAND": 136,
+          "DROP-COVERED": 25
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 25,
+          "DROP-COVERED": 25,
+          "DOMINATED-LAND": 136
+        }
+      }
+    },
+    "kitty_equipment": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "morph": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 4
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 4
+        }
+      }
+    },
+    "martyr_lifegain": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "sea_creatures": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 3
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 3
+        }
+      }
+    },
+    "stuffy_doll": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 20,
+          "DOMINATED-LAND": 4
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 4,
+          "PHANTOM": 20
+        }
+      }
+    },
+    "midrange_burn": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "spirits": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "creature_burn": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 6
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 6
+        }
+      }
+    },
+    "vampires": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "CONTINUATION-DIFFERS": 3
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "CONTINUATION-DIFFERS": 3
+        }
+      }
+    },
+    "pirates": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 65,
+          "DOMINATED-LAND": 2,
+          "DROP-COVERED": 8
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 65,
+          "DOMINATED-LAND": 2,
+          "DROP-COVERED": 8
+        }
+      }
+    },
+    "treasure_hunt": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 76,
+          "DOMINATED-LAND": 83
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 76,
+          "DOMINATED-LAND": 83
+        }
+      }
+    },
+    "modern_rw_burn": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "auras": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "fluctuator": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "merfolk": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LIFE": 16
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LIFE": 16
+        }
+      }
+    },
+    "slivers": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 1
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 1
+        }
+      }
+    },
+    "colossus_hammer": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "anti_lifegain": {
+      "off": {
+        "played": 10,
+        "selected_issues": {
+          "ORACLE-GAP": 8
+        },
+        "all_classes": {
+          "ORACLE-GAP": 8,
+          "CONTINUATION-DIFFERS": 2,
+          "DOMINATED-LAND": 4
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {
+          "ORACLE-GAP": 8
+        },
+        "all_classes": {
+          "ORACLE-GAP": 8,
+          "CONTINUATION-DIFFERS": 2,
+          "DOMINATED-LAND": 4
+        }
+      }
+    },
+    "dragons": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 17,
+          "DOMINATED-LAND": 1
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 17,
+          "DOMINATED-LAND": 1
+        }
+      }
+    },
+    "minotaur": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 2
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 2
+        }
+      }
+    },
+    "soldiers": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "giants": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "red_elementals": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "1_drop_burn": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 137
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 137
+        }
+      }
+    },
+    "clerics": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "black_drain": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 11
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DOMINATED-LAND": 11
+        }
+      }
+    },
+    "lifegain_heliod_combo": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "knights": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "kithkin": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "angels": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 2,
+          "DOMINATED-LAND": 6
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 2,
+          "DOMINATED-LAND": 6
+        }
+      }
+    },
+    "critter_lifegain": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    },
+    "burn": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 4
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "DROP-COVERED": 4
+        }
+      }
+    },
+    "white_knights": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 1
+        }
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {
+          "PHANTOM": 1
+        }
+      }
+    },
+    "breaching_dragonstorm": {
+      "off": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      },
+      "augideal": {
+        "played": 10,
+        "selected_issues": {},
+        "all_classes": {}
+      }
+    }
+  },
+  "comparison_to_conv387": {
+    "all_class_totals_exact": true,
+    "by_deck_exact": true
+  }
+}

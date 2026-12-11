@@ -4767,3 +4767,52 @@ identifies substantial avoidable work from a loose bound, without restoring the
 old blanket unsupported amplifier answer. These are isolated development
 measurements, not whole-deck CPU or full-gamut quality convergence. Current PGO
 must be regenerated and checked before the next long population measurement.
+
+## 69. Current PGO parity and refreshed completeness census
+
+PGO473 finished with its own exit 0 on source `6c7648925`, tree
+`5ffacb55b2185403441259f1170ec94eb0938c96`. Training completed all 360 jobs /
+9,526 games. The frozen i73 PGO binary SHA256 is
+`be2c81c605f7b12b92bad259aed2d9053c8c9982496e8256423b67d21d1da939`.
+Parity477 also exits 0: all 48 jobs / 168 games exactly match i73 Release
+means, digests, charged work and every per-game wins/units file. Both stages
+used the available 32 workers and a 40 GB RSS cap. `pgo477.json` records these
+checks; this is compiler parity, not a new held-out quality result.
+
+Census475 then completes all 140 jobs / 1,126 games over the same 66 decks and
+oracle settings as census387. Both driver and engine exit 0. Every job reports
+its expected game count. All raw class totals **and every per-deck class count
+are exactly unchanged** from census387, including the off control.
+
+| Selected report class | off | A with ideal ordering |
+|---|---:|---:|
+| ENUM-GAP | 25 | 23 |
+| APPLY-DROP | 7 | 7 |
+| APPLY-DROP-ORDER | 4 | 4 |
+| DOMINATED-CREATURE | 3 | 3 |
+| DOMINATED-HASTE | 4 | 4 |
+| ORACLE-GAP | 109 | 109 |
+| UNMODELED | 0 | 0 |
+| CAPPED | 1 | 1 |
+
+The 57 decks per arm without a selected observation remain a scoped count,
+not clean 69-deck convergence. Heavy AA, EDF and Galadriel coverage remains
+separate. `conv475.json` retains all classes, including the nonselected life,
+land, hidden-information and continuation reports. No usefulness finding or
+policy preference silently removes a report from this measurement. The global
+bonus fixtures establish mechanic support, but add no measured recovery in
+this particular full-game sample.
+
+Fresh whole476 has now started on that same frozen binary. It uses new seed /
+game indices 1060000–1060999, normal shipped profiles and budgets: 69 decks ×
+1,000 games × two payment arms, plus four supplemental 1,000-game jobs for
+independent AA/EDF holding-policy comparisons. Main holding flags are explicitly
+off. The 16-worker exception retains the previous measured whole-population
+memory limit: 32 workers exhausted the 40 GB cap, while 16 succeeded. Normal
+cache settings are preserved. The manifests and launch scope are retained in
+`logs/mana-proto-a/inplay/whole476-fresh69-i73/`.
+
+This run is **in progress**. It has no current whole-population quality or CPU
+conclusion. Earlier normal-settings failures, incomplete coverage and the EDF
+deep diagnostic remain open. No defaults, ground truth, ledger or adoption
+change follows from these checks.

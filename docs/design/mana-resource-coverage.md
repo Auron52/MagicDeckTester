@@ -6,6 +6,15 @@ map; measurements and rejected variants are in `mana-proto-a-report.md`, and liv
 
 ## Latest measured checkpoint
 
+Current i73 PGO passes exact compiler parity for all 48 jobs / 168 games.
+The refreshed census475 completes 140 jobs / 1,126 games over 66 decks, with
+every per-deck and aggregate oracle class count unchanged from census387.
+Thus the recent mechanic fixtures and CPU fixes do not claim additional
+recovery on that full-game sample. Heavy AA/EDF/Galadriel remain separate.
+Fresh whole476 is running on 69 decks × 1,000 games × two arms, plus separate
+AA/EDF holding jobs; no whole-population result is available yet. Report §69,
+`pgo477.json` and `conv475.json` retain completed checks and exact scope.
+
 Validated i73 tightens the existing capacity bound for fixed land-bonus arrivals:
 the life-growth +1 allowance no longer applies to lands. All 4,836 unit cases
 pass, all 168 comparison games retain outcomes/digests, and seven native jobs

@@ -1,0 +1,18 @@
+{
+  "status": "COMPLETE",
+  "source_tree": "5ffacb55b2185403441259f1170ec94eb0938c96",
+  "binary": "/workspaces/MagicDeckTester/build/scratch/mana-proto-a/s8/mtg-i73-pgo",
+  "sha256": "be2c81c605f7b12b92bad259aed2d9053c8c9982496e8256423b67d21d1da939",
+  "training_jobs": 360,
+  "training_games": 9526,
+  "manifest": "edf409.json",
+  "baseline": "land469 Release",
+  "workers": 32,
+  "engine_exit": 0,
+  "jobs": 48,
+  "games": 168,
+  "all_means_digests_work_per_game_wins_units_exact": true,
+  "build_own_exit": 0,
+  "parity_wrapper_own_exit": 0,
+  "source": "6c764892514525010479225539dd647c151df87c"
+}
