@@ -5,8 +5,8 @@ The exhaustive keep table and the fixed sparse ladder at depth 5 / budget 30 are
 The approved full-set overnight resize and table attribution are complete. After rebasing on
 the shared branch, all Storage smoke, regression, and overnight play rows were reproduced
 and their ground truth accepted; 1,678 GT logs are consistent with none stale or missing.
-The local twofold phase-A wall cap is implemented. Storage is awaiting a queue landing;
-Creatureless Burn is rebased in its isolated worktree and may now be built and verified.
+The local twofold phase-A wall cap is implemented. Storage landed at `bbf3c52d4`;
+Creatureless Burn is being built and verified in its isolated worktree.
 
 **Shared-branch landing gate (2026-12-11):** The required full smoke run completed 287 jobs /
 88,900 games and 711 scenarios. Storage solo and 2HG rows exactly matched accepted GT. The
