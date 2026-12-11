@@ -208,3 +208,8 @@ strict-bucket search units at both depths but raises d5 PGO CPU. Its earlier
 Release ratio was 5.54x. The T1 diagnostic (`414f0de95`) and buckets stay
 DEFAULT OFF; the 3x suite gate remains closed. Full details are in
 `docs/design/analysis-Donate.md`.
+
+The joint main-2-only plus corrected T1/bucket PGO arm saves 35.5%/32.6%
+search units at d3/d5, but worsens average win turn by 0.36/0.32 and is still
+4.10x/3.72x Hinata in the seed-91008 same-run cells. Main-2-only remains
+DEFAULT OFF; the opening correction does not recover its play regression.
