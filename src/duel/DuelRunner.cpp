@@ -306,6 +306,7 @@ struct ReplayRec
     std::size_t resp_seen = 0;                           // resp->lines already turned into steps
     std::vector<std::string> why;                        // trace lines waiting for the next step
     std::vector<roottrace::Solve> search[2];             // each side thread's root solves since the last step
+    std::vector<roottrace::FdSolve> fdsearch[2];         // ...and its full-line ([fd]) decisions since the last step
     nlohmann::json steps = nlohmann::json::array();
     std::mutex mx;
 
@@ -452,6 +453,65 @@ struct ReplayRec
             if (o.size() > kShow) { why.push_back("    ... " + std::to_string(o.size() - kShow) + " more"); }
         }
         search[x].clear();
+        // The full-line decisions (FullSearchLine*, the [fd] path: Enchanted Evening's own turns). One header per
+        // budgeted outermost decision (unbudgeted ones are forecasts / playouts, as above), its passes in one line, then
+        // the committed pass's root options, best line first. Branch and bound: an option whose line did not beat the
+        // incumbent it was scored against reads "no better than T<n>" (it was cut there, not proved winless).
+        for (roottrace::FdSolve& r : fdsearch[x])
+        {
+            if (!r.budgeted) { continue; }
+            auto win = [&](int w) { return w > r.max_turns ? std::string("no win") : "win T" + std::to_string(w); };
+            char buf[512];
+            std::snprintf(buf, sizeof buf, "[fd] %s T%d full-line%s d%d: %zu pass%s, committed %s; chose %s (%s)",
+                          x == 0 ? "A" : "B", r.turn, r.hybrid ? " (hybrid)" : "", r.depth, r.passes.size(),
+                          r.passes.size() == 1 ? "" : "es",
+                          r.committed_pass < 0 ? "pass ?" : ("pass " + std::to_string(r.committed_pass + 1)).c_str(),
+                          r.chosen.empty() ? "no cast" : r.chosen.c_str(), win(r.win).c_str());
+            why.push_back(buf);
+            if (!r.passes.empty())
+            {
+                std::string ps = "    passes:";
+                for (std::size_t i = 0; i < r.passes.size(); ++i)
+                {
+                    const roottrace::FdPass& q = r.passes[i];
+                    const char* leaf = q.leaf == 'v' ? "value" : q.leaf == 'c' ? "no-leaf" : "rollout";
+                    std::snprintf(buf, sizeof buf, "%s %zu=d%d/%s/%zu opts/%s%s", i == 0 ? "" : ",", i + 1, q.depth, leaf,
+                                  q.opts.size(), win(q.win).c_str(), static_cast<int>(i) == r.committed_pass ? "*" : "");
+                    ps += buf;
+                }
+                why.push_back(ps);
+            }
+            const int cp = r.committed_pass >= 0 ? r.committed_pass : static_cast<int>(r.passes.size()) - 1;
+            if (cp < 0) { continue; }
+            const roottrace::FdPass& q = r.passes[static_cast<std::size_t>(cp)];
+            if (q.opts.empty())
+            {
+                why.push_back("    (pass " + std::to_string(cp + 1) + " scored no root option itself: answered from its line memo"
+                              " or a this-turn kill on the first option)");
+                continue;
+            }
+            std::vector<const roottrace::FdOpt*> o;
+            for (const roottrace::FdOpt& c : q.opts) { o.push_back(&c); }
+            auto eff = [&](const roottrace::FdOpt* c) { return c->win <= r.max_turns ? c->win : r.max_turns + 1; };
+            std::stable_sort(o.begin(), o.end(), [&](const roottrace::FdOpt* a, const roottrace::FdOpt* b)
+            { return eff(a) < eff(b); });
+            std::snprintf(buf, sizeof buf, "    pass %d (d%d) root options, best line first:", cp + 1, q.depth);
+            why.push_back(buf);
+            for (std::size_t k = 0; k < o.size() && k < kShow; ++k)
+            {
+                const roottrace::FdOpt& c = *o[k];
+                std::string res = c.win <= r.max_turns ? win(c.win)
+                                : c.incumbent <= r.max_turns ? "no better than T" + std::to_string(c.incumbent)
+                                : std::string("no win");
+                const char* kind = c.kind == 'c' ? " [bp child]" : c.kind == 'w' ? " [bp wave]"
+                                 : c.kind == 't' ? " [tranche]" : c.kind == 'r' ? " [package]" : "";
+                std::snprintf(buf, sizeof buf, "    %s v=%lld%s  %s", res.c_str(), c.value, kind,
+                              c.desc.empty() ? "(no cast)" : c.desc.c_str());
+                why.push_back(buf);
+            }
+            if (o.size() > kShow) { why.push_back("    ... " + std::to_string(o.size() - kShow) + " more"); }
+        }
+        fdsearch[x].clear();
     }
     void Step(int actor, const std::string& kind, nlohmann::json action, const std::string& text)
     {
@@ -3483,6 +3543,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
                 xp->log.SetObserver(&ReplayRec::OnLog, rec.get());
                 t_rec = rec.get();
                 roottrace::t_sink = &rec->search[xp->idx];   // own-turn search candidates (log only)
+                roottrace::t_fd_sink = &rec->fdsearch[xp->idx];   // ...and full-line ([fd]) decisions (log only)
             });
         }
         for (Side* xp : { &first, &second }) { rec->Mulligan(xp->idx, xp->log); }
@@ -3499,6 +3560,7 @@ DuelResult RunDuel(const DuelConfig& cfg)
             x.log.SetObserver(nullptr, nullptr);   // the replay recorder (log only)
             t_rec = nullptr;
             roottrace::t_sink = nullptr;
+            roottrace::t_fd_sink = nullptr;
             x.la_calls = t_lookahead.calls;
             x.la_cands = t_lookahead.cands;
             x.la_pruned = t_lookahead.pruned;
