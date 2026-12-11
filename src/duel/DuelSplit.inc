@@ -1430,6 +1430,7 @@ private:
     {
         RemotePeer& p = *t_remote;
         if (defender != 1) { return false; }   // AnnihilatorHook declines any other defender
+        if (&s != &p.x_->st) { return false; }   // the real state only (the in-process hook's `&s != real` guard)
         const json r = p.s_.Call("annihilator", json{ { "combat", wire::CombatToJson(wire::CombatOf(s, atk_idx, declared_n, 0)) },
                                                       { "active", p.ExportX() }, { "n", n } });
         return ApplyAnnihReply(s, r, atk_idx, declared_n, victims);
@@ -1437,6 +1438,7 @@ private:
     static bool RemoteCombatResponse(GameState& s, std::vector<int>& atk_idx, int exalted_bonus, int& declared_n)
     {
         RemotePeer& p = *t_remote;
+        if (&s != &p.x_->st) { return false; }   // the real state only (the in-process hook's `&s != real` guard)
         if (p.brief_.inert) { return false; }   // every response declines (in-process CombatResponse returns false)
         const json r = p.s_.Call("combat_response", p.Req(json{ { "combat", wire::CombatToJson(wire::CombatOf(s, atk_idx,
                                                                                     declared_n, exalted_bonus)) } }));
@@ -1447,12 +1449,14 @@ private:
     static bool RemoteCycleResponse(GameState& s, const CardDefinition& cycled)
     {
         RemotePeer& p = *t_remote;
+        if (&s != &p.x_->st) { return false; }   // the real state only (the in-process hook's `&s != real` guard)
         if (!p.brief_.fov) { return false; }
         return ApplyWindowReply(s, p.s_.Call("cycle_response", p.Req(json{ { "cycled", cycled.card.m_name.str() } })));
     }
     static bool RemoteEndStepResponse(GameState& s)
     {
         RemotePeer& p = *t_remote;
+        if (&s != &p.x_->st) { return false; }   // the real state only (the in-process hook's `&s != real` guard)
         if (!p.brief_.fov) { return false; }
         return ApplyWindowReply(s, p.s_.Call("end_step_response", p.Req(json::object())));
     }
@@ -1467,6 +1471,7 @@ private:
     static bool RemoteWindow(GameState& s, duelhook::WindowSite& site)
     {
         RemotePeer& p = *t_remote;
+        if (&s != &p.x_->st) { return false; }   // the real state only (the in-process hook's `&s != real` guard)
         if (duelhook::TurnOver()) { return false; }
         if ((p.brief_.win_mask & duelhook::WindowBit(site.window)) == 0) { return false; }
         const json r = p.s_.Call("window", json{ { "active", p.ExportX() }, { "site", SiteToJson(s, site) } });
@@ -2006,6 +2011,18 @@ DuelResult RunDuelSplit(const DuelConfig& cfg, const SplitPaths& paths, proc::Fr
     const int b_force = res.a_on_play ? 0 : 1;
     ws.Call("open", json{ { "side", SideToJson(cfg.b, paths.b) }, { "other", SideToJson(cfg.a, paths.a) },
                           { "spec", DuelSpecToJson(cfg) }, { "force_play", b_force } });
+    // A wire failure (ProtocolGap) unwinds this duel only (the batch records it and goes on): close the server's session
+    // on the way out, best effort, so its side B does not linger in the opponent server.
+    struct CloseOnThrow
+    {
+        proc::WireSession& ws;
+        int pending = std::uncaught_exceptions();
+        ~CloseOnThrow()
+        {
+            if (std::uncaught_exceptions() <= pending) { return; }
+            try { ws.Call("close", json::object()); } catch (...) {}
+        }
+    } close_on_throw{ ws };
     // The human route (DuelHuman.h) binds the opponent's REAL state for its frames and DuelConfig::on_half_turn reads it:
     // over the split that needs a public mirror of B kept from its exports (viewer integration, not wired yet).
     if (cfg.a.human != nullptr || cfg.b.human != nullptr)
