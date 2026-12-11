@@ -1,3 +1,44 @@
+# i74 offline life-prefix prototype validated — publish, then review extra source choices
+
+- Previous turn PROGRESS: life480 hard-budget counterexamples, optionaltail Gdb486
+  classification and fresh Bruna484/485 normal/deep diagnosis all pushed8cc2a8085.
+- NEW source tree76c13aeb66207138be98393d628ad4a31cd95532 staged, C++ complete.
+  ResourceLifeBudgetPrototype publicAPI is NOT registered and has NO LIVE caller.
+  It fixes castorder + firstexisting resourcechoices and refines only actual
+  life-prefix conflicts: excludepaidface or delaytapuntilguaranteedgain. Exact
+  activationfees includingAuraonly/retaps. No memo; negativesUNKNOWN untilall
+  lifeeffects/otherchoicescovered. EVERYpositive strict+bothSAFEproofrequired.
+- Build491 owner83515 OWNexit0; allbuilds via build.sh, smalllane2 CPU /3GBper
+  slot(RSS6). Currentfrozen s8/mtg-i74-life SHA
+  cf4a451710f4c5c027f6e5cab3b08bc98708c91418fcae3a96c7beafe71e603c;
+  test SHA72c69cd0a3e8b8c3db5104c941187e9d3d5e4ca05b98705fbc68bd2d3c149df0.
+- Focus491 OWNexit0 2cases121asserts. Full492 owner6247 OWNexit0 ALL4838cases/
+  3854443asserts, ZEROskips, BOARD_CHECK=1 andzeroresource/enabler mismatches.
+- Normal493 owner17999 OWNexit0 (engine0) ALL48jobs168games exacti73Release
+  land469 means/digests/work + ALLwins/units files. Offlinecode is not live.
+- Focus thirteeninvocations: fundedordinarywitnessesONEflow/zeroextra. Repaired
+  witnesses3or4flows. Negativefixedchoices3–7flows (returnsUnmodeled). Budget
+  cap1 returnsCapped1flow. Life491.json has ALLobservations/status/hashes.
+- Red489 exactly1failure/102asserts: Aura-only spend omittedCanyonhostfee.
+  Fixed free-base detection. Initial feeobjectiveoptimization causedbrancheson
+  fundedTomb/Aurawitnesses; REMOVED. Ordinarypaymentpreferences preserved.
+  Added essentialdelay fixture: Ring,Nourish,Staff fromlife2 needsTombAFTERgain;
+  sourceexclusionalonecannotpay. Complete strict+SAFEwitness passes.
+- Whole476 completion cell4243 stillowns2592; usefunctions.wait4243, no race.
+  Frozeni73PGO big142k remainsrunning. EDF424 cell4088 owns55185, stillrunning.
+  Bothmustbeverifiedlivebeforefinal; no restart/cancelorclaimedrecovery.
+- Reference494 owner7102 LIVE, s8/references494.log. CollectOWNexitbeforefinal.
+  Prior483 OWNexit0/all145SAFE. No reference changes bythiswork.
+- NEXT: push validated OFFLINE prototype/data/report72, then surfaceUSERreview
+  of extra source-choice work (handoff explicitruling) with1–6extraflows/fixtures.
+  Do NOT wire newlive choices withoutreview. Keepworking independently on
+  whole476completequality/remainingfailedcases and compilercoverage meanwhile.
+  No default/GT/ledger/adoption changes. Goal ACTIVE, scope notcomplete.
+
+- Final8cc2a8085 PUSHED (82666 OWNexit0); completion cells4243/4088 verifiedLIVE.
+  Reference483 OWNexit0/all145SAFE. Next: actual life-budget/source-fee model
+  implementation and remaining quality diagnosis; no correctness/adoptionclaim.
+
 - Final reference483 owner97176 OWNexit0; all145checkout/worktreesSAFE.
   Bruna758dacc4f push41963 OWNexit0. No C++ edits; sourcei73 unchanged.
   Whole476 and EDF424 completion cells remain their live owners. Goal ACTIVE.

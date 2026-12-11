@@ -1,7 +1,7 @@
 # Handoff: mana-payment redesign (prototype A) to Codex, 2026-12-10
 
 Continuation pointer (2026-12-11): read the latest checkpoint at the top of
-`logs/mana-proto-a/handoff.md`, report §§63–71 and `mana-resource-coverage.md`.
+`logs/mana-proto-a/handoff.md`, report §§63–72 and `mana-resource-coverage.md`.
 The original handoff below is historical. The current global amplifier model
 covers existing and declared fixed bonuses, later lands and untapper growth,
 with explicit replacement/host-profile boundaries. The i72 CPU optimization

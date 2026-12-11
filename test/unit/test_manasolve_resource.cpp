@@ -106,6 +106,28 @@ manasolve::Verdict Run(const GameState& s, const std::vector<Action>& acts, mana
     return v;
 }
 
+manasolve::LineQuery LifeQuery(const GameState& state, const std::vector<Action>& actions)
+{
+    TurnSolver::Plan plan;
+    plan.land_decided = true;
+    plan.dig_choice = 0; // an authored complete line, without an optional post-plan draw chain
+    plan.searched_order = true;
+    plan.actions = actions;
+    auto query = manasolve::LineQueryFromPlan(state, plan, true);
+    query.order = manasolve::OrderPolicy::Fixed;
+    return query;
+}
+
+manasolve::Verdict RunLifePrototype(const manasolve::LineQuery& query)
+{
+    auto result = manasolve::ResourceLifeBudgetPrototype(query);
+    MESSAGE("life-prototype verdict=" << static_cast<int>(result.kind)
+            << " steps=" << query.steps.size() << " flows=" << result.stats.units
+            << " branches=" << (result.stats.uses.empty() ? 0 : result.stats.uses.front().fires)
+            << " flow_ns=" << (result.stats.uses.empty() ? 0 : result.stats.uses.front().ns));
+    return result;
+}
+
 // Replay a certificate's taps through the engine's own pre-tap route (ApplyEnginePreTap) and check, step by step,
 // that the float the taps made pays the step's bill with the stash held back. Lines whose steps add supply of their
 // own (a rock, a ritual, an Aura) are checked only up to the first such step.
@@ -135,6 +157,160 @@ void CheckCertificateTaps(const GameState& s0, const std::vector<Action>& acts, 
     }
 }
 }  // namespace
+
+TEST_CASE("mana prototype life: shared activation fees and complete witnesses")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    SUBCASE("three life-payment lands cannot spend more life than is available")
+    {
+        GameState state = Board({ "Sunbaked Canyon", "Sunbaked Canyon", "Sunbaked Canyon" }, { "Staff of Domination" });
+        state.players[0].life = 2;
+        const auto query = LifeQuery(state, { Cast(state, "Staff of Domination") });
+        const auto result = RunLifePrototype(query);
+        CHECK(result.kind == manasolve::Verdict::Unmodeled);
+        CHECK(result.unmodeled_reason.find("exhausted fixed choices") != std::string::npos);
+        CHECK(result.stats.units > 1);
+        CHECK(state.players[0].life == 2);
+        CHECK(std::none_of(state.battlefield.begin(), state.battlefield.end(), [](const Permanent& p) { return p.tapped; }));
+    }
+    SUBCASE("the funded life-payment control still pays")
+    {
+        GameState state = Board({ "Sunbaked Canyon", "Sunbaked Canyon", "Sunbaked Canyon" }, { "Staff of Domination" });
+        state.players[0].life = 4;
+        const auto query = LifeQuery(state, { Cast(state, "Staff of Domination") });
+        const auto result = RunLifePrototype(query);
+        REQUIRE(result.kind == manasolve::Verdict::Payable);
+        GameState end;
+        CHECK(manasolve::CheckCertificate(query, result.cert, &end).ok());
+        CHECK(end.players[0].life == 1);
+        CHECK(result.obj.life == 3);
+        CHECK(result.stats.units == 1); // a funded ordinary witness needs no refinement
+        CHECK(manasolve::CheckSafeScript(state, *query.plan, true, result.cert.script));
+        CHECK(manasolve::CheckSafeScript(state, *query.plan, true, result.cert.script, nullptr, true));
+    }
+    SUBCASE("a damaging activation fee is paid once even with surplus mana")
+    {
+        GameState state = Board({ "Ancient Tomb", "Ancient Tomb" }, { "Staff of Domination" });
+        const auto actions = std::vector<Action>{ Cast(state, "Staff of Domination") };
+        state.players[0].life = 3;
+        const auto refused = RunLifePrototype(LifeQuery(state, actions));
+        CHECK(refused.kind == manasolve::Verdict::Unmodeled);
+        state.players[0].life = 5;
+        const auto query = LifeQuery(state, actions);
+        const auto result = RunLifePrototype(query);
+        REQUIRE(result.kind == manasolve::Verdict::Payable);
+        GameState end;
+        CHECK(manasolve::CheckCertificate(query, result.cert, &end).ok());
+        CHECK(end.players[0].life == 1);
+        CHECK(end.floating_mana.Total() == 1);
+        CHECK(result.obj.life == 4); // two activations, not three spent units times two
+        CHECK(result.stats.units == 1);
+    }
+    SUBCASE("a feasible payment can require tapping the creature")
+    {
+        GameState state = Board({ "Sunbaked Canyon", "Sunbaked Canyon", "Sunbaked Canyon", "Elvish Mystic" },
+                                { "Staff of Domination" });
+        state.players[0].life = 3;
+        const auto query = LifeQuery(state, { Cast(state, "Staff of Domination") });
+        const auto result = RunLifePrototype(query);
+        REQUIRE(result.kind == manasolve::Verdict::Payable);
+        GameState end;
+        CHECK(manasolve::CheckCertificate(query, result.cert, &end).ok());
+        CHECK(end.players[0].life == 1);
+        CHECK(end.battlefield[3].tapped);
+        CHECK(result.obj.life == 2);
+    }
+    SUBCASE("a painless face remains available after its painful face is excluded")
+    {
+        GameState state = Board({ "Brushland", "Brushland", "Brushland", "Elvish Mystic" }, { "Brindle Boar" });
+        state.players[0].life = 1;
+        const auto query = LifeQuery(state, { Cast(state, "Brindle Boar") });
+        const auto result = RunLifePrototype(query);
+        REQUIRE(result.kind == manasolve::Verdict::Payable);
+        GameState end;
+        CHECK(manasolve::CheckCertificate(query, result.cert, &end).ok());
+        CHECK(end.players[0].life == 1);
+        CHECK(result.obj.life == 0);
+    }
+    SUBCASE("spending only an Aura bonus still pays the host activation fee")
+    {
+        GameState state = Board({ "Sunbaked Canyon", "Wild Growth" }, { "Birds of Paradise" });
+        state.battlefield[1].aura_attached_to = 1;
+        state.players[0].life = 3;
+        const auto query = LifeQuery(state, { Cast(state, "Birds of Paradise") });
+        const auto result = RunLifePrototype(query);
+        REQUIRE(result.kind == manasolve::Verdict::Payable);
+        GameState end;
+        CHECK(manasolve::CheckCertificate(query, result.cert, &end).ok());
+        CHECK(end.players[0].life == 2);
+        CHECK(result.obj.life == 1);
+        CHECK(result.stats.units == 1);
+    }
+}
+
+TEST_CASE("mana prototype life: prefix gains, repeated taps and budget exhaustion")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    SUBCASE("earlier life gain can fund later taps, but cannot fund an earlier bill")
+    {
+        GameState state = Board({ "Sunbaked Canyon", "Sunbaked Canyon", "Sunbaked Canyon", "Forest", "Forest" },
+                                { "Nourish", "Staff of Domination" });
+        state.players[0].life = 2;
+        const Action gain = Cast(state, "Nourish"), staff = Cast(state, "Staff of Domination");
+        const auto query = LifeQuery(state, { gain, staff });
+        const auto result = RunLifePrototype(query);
+        REQUIRE(result.kind == manasolve::Verdict::Payable);
+        GameState end;
+        CHECK(manasolve::CheckCertificate(query, result.cert, &end).ok());
+        CHECK(end.players[0].life == 5);
+        CHECK(result.obj.life == 3);
+        const auto reversed = RunLifePrototype(LifeQuery(state, { staff, gain }));
+        CHECK(reversed.kind == manasolve::Verdict::Unmodeled);
+    }
+    SUBCASE("postponing a required tap can succeed when excluding its source cannot")
+    {
+        GameState state = Board({ "Ancient Tomb", "Forest", "Forest", "Elvish Mystic" },
+                                { "Sol Ring", "Nourish", "Staff of Domination" });
+        state.players[0].life = 2;
+        const auto query = LifeQuery(state, { Cast(state, "Sol Ring"), Cast(state, "Nourish"),
+                                              Cast(state, "Staff of Domination") });
+        const auto result = RunLifePrototype(query);
+        REQUIRE(result.kind == manasolve::Verdict::Payable);
+        GameState end;
+        CHECK(manasolve::CheckCertificate(query, result.cert, &end).ok());
+        CHECK(end.players[0].life == 6);
+        CHECK(result.obj.life == 2);
+        CHECK(result.stats.units > 1);
+    }
+    SUBCASE("two physical taps of one Tomb incur two fees")
+    {
+        GameState state = Board({ "Island", "Ancient Tomb" }, { "Cloud of Faeries", "Worn Powerstone" });
+        state.players[0].life = 5;
+        const auto query = LifeQuery(state, { Cast(state, "Cloud of Faeries"), Cast(state, "Worn Powerstone") });
+        const auto result = RunLifePrototype(query);
+        REQUIRE(result.kind == manasolve::Verdict::Payable);
+        GameState end;
+        CHECK(manasolve::CheckCertificate(query, result.cert, &end).ok());
+        CHECK(end.players[0].life == 1);
+        CHECK(result.obj.life == 4);
+        state.players[0].life = 3;
+        CHECK(RunLifePrototype(LifeQuery(state, query.plan->actions)).kind == manasolve::Verdict::Unmodeled);
+    }
+    SUBCASE("an exhausted search budget is not an impossibility proof")
+    {
+        GameState state = Board({ "Sunbaked Canyon", "Sunbaked Canyon", "Sunbaked Canyon", "Elvish Mystic" },
+                                { "Staff of Domination" });
+        state.players[0].life = 3;
+        auto query = LifeQuery(state, { Cast(state, "Staff of Domination") });
+        SearchBudget budget(1);
+        query.budget = &budget;
+        const auto result = RunLifePrototype(query);
+        CHECK(result.kind == manasolve::Verdict::Capped);
+        CHECK(result.stats.units == 1);
+    }
+}
 
 TEST_CASE("mana payment: the native payer funds Nykthos after a devotion-growing cast")
 {

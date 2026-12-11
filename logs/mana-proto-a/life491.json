@@ -1,0 +1,140 @@
+{
+  "status": "VALIDATED_OFFLINE_PROTOTYPE",
+  "live_caller": false,
+  "solver_registered": false,
+  "focused_cases": 2,
+  "focused_assertions": 121,
+  "focused_own_exit": 0,
+  "build_own_exit": 0,
+  "binary_hashes": {
+    "mtg-i74-life": "cf4a451710f4c5c027f6e5cab3b08bc98708c91418fcae3a96c7beafe71e603c",
+    "mtg-test-i74-life": "72c69cd0a3e8b8c3db5104c941187e9d3d5e4ca05b98705fbc68bd2d3c149df0"
+  },
+  "observations": [
+    {
+      "verdict": 2,
+      "steps": 1,
+      "flows": 4,
+      "branches": 3,
+      "flow_ns": 14349
+    },
+    {
+      "verdict": 0,
+      "steps": 1,
+      "flows": 1,
+      "branches": 0,
+      "flow_ns": 2614
+    },
+    {
+      "verdict": 2,
+      "steps": 1,
+      "flows": 3,
+      "branches": 2,
+      "flow_ns": 7316
+    },
+    {
+      "verdict": 0,
+      "steps": 1,
+      "flows": 1,
+      "branches": 0,
+      "flow_ns": 1463
+    },
+    {
+      "verdict": 0,
+      "steps": 1,
+      "flows": 4,
+      "branches": 3,
+      "flow_ns": 7426
+    },
+    {
+      "verdict": 0,
+      "steps": 1,
+      "flows": 4,
+      "branches": 3,
+      "flow_ns": 15661
+    },
+    {
+      "verdict": 0,
+      "steps": 1,
+      "flows": 1,
+      "branches": 0,
+      "flow_ns": 1837
+    },
+    {
+      "verdict": 0,
+      "steps": 2,
+      "flows": 1,
+      "branches": 0,
+      "flow_ns": 4692
+    },
+    {
+      "verdict": 2,
+      "steps": 2,
+      "flows": 7,
+      "branches": 6,
+      "flow_ns": 14257
+    },
+    {
+      "verdict": 0,
+      "steps": 3,
+      "flows": 3,
+      "branches": 2,
+      "flow_ns": 12663
+    },
+    {
+      "verdict": 0,
+      "steps": 2,
+      "flows": 1,
+      "branches": 0,
+      "flow_ns": 4884
+    },
+    {
+      "verdict": 2,
+      "steps": 2,
+      "flows": 3,
+      "branches": 2,
+      "flow_ns": 6882
+    },
+    {
+      "verdict": 3,
+      "steps": 1,
+      "flows": 1,
+      "branches": 3,
+      "flow_ns": 3310
+    }
+  ],
+  "negative_verdict": "Unmodeled, not an exhausted impossibility proof; only existing first resource choices and guaranteed life gains are compiled.",
+  "search": "Only resource activation mode/time refinements after a violated prefix. Cast order fixed, no new order trial or lossy cap. Funded ordinary witnesses use one flow.",
+  "red_aura": {
+    "exit": 1,
+    "assertions": 102,
+    "passed": 101,
+    "failure": "host activation fee omitted when only its Aura bonus was spent"
+  },
+  "discarded": "Early valid-witness fee optimization caused unnecessary branching; removed. Existing per-unit payment preferences remain.",
+  "coverage": "Shared life, fixed fee per physical tap, Aura-only spending, painless modes, creature alternative, earlier gain, no future borrowing, necessary delayed tap, repeated taps, Capped versus impossibility.",
+  "full492": {
+    "owner": 6247,
+    "own_exit": 0,
+    "cases": 4838,
+    "assertions": 3854443,
+    "skipped": 0,
+    "flags": [
+      "MTG_RESOURCE_BOARD_CHECK=1"
+    ],
+    "board_enabler_mismatches": 0
+  },
+  "source_parent": "8cc2a80856d5f7d9716307e28af5dadf8daa311c",
+  "source_tree": "76c13aeb66207138be98393d628ad4a31cd95532",
+  "normal493": {
+    "status": "COMPLETE",
+    "engine_exit": 0,
+    "jobs": 48,
+    "games": 168,
+    "all_means_digests_work_and_per_game_wins_units_exact": true,
+    "binary_sha256": "cf4a451710f4c5c027f6e5cab3b08bc98708c91418fcae3a96c7beafe71e603c",
+    "scope": "Release development control. Life prototype has no live caller or solver registration. Baseline i73 Release land469, same manifest flags.",
+    "owner": 17999,
+    "wrapper_own_exit": 0
+  }
+}

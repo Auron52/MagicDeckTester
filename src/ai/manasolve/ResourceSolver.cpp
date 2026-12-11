@@ -45,6 +45,7 @@
 #include <numeric>
 #include <optional>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace manasolve
 {
@@ -4523,6 +4524,197 @@ long long AugYieldBound(const AugCand& o, long long K, long long A, long long lm
 }
 
 }  // namespace
+
+Verdict ResourceLifeBudgetPrototype(const LineQuery& q)
+{
+    // Offline only. No caller in admission/execution, no new order trials and
+    // no memo: complete proofs read more than the resource-model key.
+    Verdict out;
+    out.kind = Verdict::Unmodeled;
+    if (q.board == nullptr || q.plan == nullptr || q.order != OrderPolicy::Fixed || !q.reserve.Empty())
+    { out.unmodeled_reason = "life-budget prototype needs a fixed complete plan without reserve"; return out; }
+    if (q.steps.empty()) { out.kind = Verdict::Payable; return out; }
+    const auto start = std::chrono::steady_clock::now();
+    std::vector<int> order(q.steps.size());
+    std::iota(order.begin(), order.end(), 0);
+    const LineModel model = BuildLine(q, BuildBoard(q), order);
+    if (!model.hard_unmodeled.empty()) { out.unmodeled_reason = model.hard_unmodeled; return out; }
+    if (!model.event_steps.empty())
+    { out.unmodeled_reason = "life-budget prototype needs unexpanded declared steps"; return out; }
+    std::vector<int> values(model.choices.size(), kUndecided);
+    for (std::size_t i = 0; i < values.size(); ++i)
+    { if (!model.choices[i].domain.empty()) { values[i] = model.choices[i].domain.front(); } }
+    std::vector<Group> base;
+    std::vector<Demand> bills = model.demands, extra;
+    GroupsFor(model, values, base, extra);
+    bills.insert(bills.end(), extra.begin(), extra.end());
+
+    const int count = static_cast<int>(q.steps.size());
+    std::vector<int> gains(q.steps.size()), phi(q.steps.size());
+    LineModel life_prefix;
+    for (int p = 0; p < count; ++p)
+    {
+        const Step& step = q.steps[static_cast<std::size_t>(p)];
+        phi[static_cast<std::size_t>(p)] = step.pins.phyrexian_life;
+        if (step.kind == StepKind::Cast && step.def != nullptr)
+        {
+            const int before = life_prefix.life_line;
+            // Reuse the existing guaranteed-gain compiler. Uncredited upgrades
+            // and other life effects prevent a complete negative conclusion.
+            EffectOfScalerGrowth(*q.board, step, p, life_prefix);
+            gains[static_cast<std::size_t>(p)] = life_prefix.life_line - before;
+        }
+    }
+    struct Fee { int amount = 0; bool every_mode = false; };
+    std::vector<Fee> fees(base.size());
+    for (std::size_t i = 0; i < base.size(); ++i)
+    {
+        const Source& source = model.srcs[static_cast<std::size_t>(base[i].src)];
+        const auto* def = CardDatabase::Instance().Lookup(source.name);
+        if (source.kind != SrcKind::Float && def != nullptr)
+        {
+            const bool free_base = std::any_of(source.lanes.begin(), source.lanes.end(), [](const Lane& lane)
+            { return lane.role == 0 && lane.life == 0 && lane.cap > 0; });
+            fees[i] = { def->params.tap_self_damage, def->params.tap_self_damage_any_mode || !free_base };
+        }
+        // Each group is one physical tap between returns. It may bank mana
+        // for a later bill, but cannot move the activation past the next return.
+        for (const Group& next : base)
+        {
+            if (next.src == base[i].src && next.untap && next.untap_pos >= 0 && next.avail > base[i].avail)
+            { base[i].tap_deadline = std::min(base[i].tap_deadline, TPay(next.untap_pos)); }
+        }
+    }
+    std::vector<Group> best_groups;
+    Solved best;
+    long long best_cost = std::numeric_limits<long long>::max();
+    int best_fees = 0;
+    long long nodes = 0;
+    int branches = 0;
+    bool capped = false;
+    std::unordered_set<std::string> seen;
+    std::function<void(std::vector<Group>, std::vector<char>)> visit;
+    visit = [&](std::vector<Group> restrictions, std::vector<char> painless)
+    {
+        if (capped) { return; }
+        std::string key;
+        for (std::size_t i = 0; i < restrictions.size(); ++i)
+        { KeyInt(key, restrictions[i].avail); KeyInt(key, painless[i]); }
+        if (!seen.insert(key).second) { return; }
+        if (q.budget != nullptr && !q.budget->Unlimited() && q.budget->Exhausted())
+        { capped = true; return; }
+        if (q.budget != nullptr) { q.budget->Consume(1); }
+        ++nodes;
+        std::vector<Group> groups = restrictions;
+        for (std::size_t i = 0; i < groups.size(); ++i)
+        {
+            Group& group = groups[i];
+            if (group.avail > group.tap_deadline) { group.cap = 0; }
+            if (painless[i])
+            {
+                if (fees[i].every_mode) { group.cap = 0; }
+                else
+                {
+                    for (Lane& lane : group.lanes) { if (lane.life > 0) { lane.cap = 0; } }
+                    group.cap = std::min(group.cap, CapOf(group.lanes));
+                }
+            }
+        }
+        // Keep the existing payment preferences. Their per-unit pain price is
+        // an objective only; feasibility below charges the physical tap once.
+        Solved flow = RunFlow(groups, bills, true, true, model.energy);
+        if (!flow.ok || flow.cost >= best_cost) { return; }
+        std::vector<int> at(groups.size(), count), charged(groups.size());
+        int total_fee = 0;
+        for (std::size_t i = 0; i < groups.size(); ++i)
+        {
+            bool active = false, hurt = false;
+            for (std::size_t l = 0; l < groups[i].lanes.size(); ++l)
+            {
+                for (const auto& [j, units] : flow.use[i][l])
+                {
+                    if (units <= 0) { continue; }
+                    active = true;
+                    at[i] = std::min(at[i], bills[static_cast<std::size_t>(j)].pos);
+                    if (fees[i].every_mode || groups[i].lanes[l].life > 0)
+                    { hurt = true; }
+                }
+            }
+            if (!active) { continue; }
+            if (groups[i].fed_pos >= 0) { at[i] = std::min(at[i], groups[i].fed_pos); }
+            if (groups[i].tap_deadline != std::numeric_limits<int>::max())
+            { at[i] = std::min(at[i], PosOfTime(groups[i].tap_deadline)); }
+            if (hurt) { charged[i] = fees[i].amount; total_fee += charged[i]; }
+        }
+        long long life = q.board->players[static_cast<std::size_t>(q.controller)].life;
+        int cut = -1;
+        for (int p = 0; p < count; ++p)
+        {
+            for (std::size_t i = 0; i < at.size(); ++i) { if (at[i] == p) { life -= charged[i]; } }
+            life -= phi[static_cast<std::size_t>(p)];
+            if (life <= 0) { cut = p; break; }
+            life += gains[static_cast<std::size_t>(p)];
+        }
+        if (cut < 0)
+        {
+            best_cost = flow.cost; best_fees = total_fee; best = flow; best_groups = groups;
+            return; // the ordinary minimum-cost witness already fits this prefix budget
+        }
+        int gain_time = std::numeric_limits<int>::max();
+        if (cut >= 0)
+        {
+            for (int p = cut; p < count; ++p)
+            { if (gains[static_cast<std::size_t>(p)] > 0) { gain_time = TAfter(p); break; } }
+        }
+        for (std::size_t i = 0; i < groups.size(); ++i)
+        {
+            if (charged[i] <= 0 || (cut >= 0 && at[i] > cut)) { continue; }
+            // Any feasible repair of this prefix must postpone or avoid at
+            // least one charged activation. Between gains life cannot grow.
+            if (!painless[i])
+            { ++branches; auto free = painless; free[i] = 1; visit(restrictions, std::move(free)); }
+            if (cut >= 0 && gain_time != std::numeric_limits<int>::max() && gain_time > groups[i].avail)
+            {
+                ++branches;
+                auto later = restrictions; later[i].avail = gain_time;
+                visit(std::move(later), painless);
+            }
+        }
+    };
+    const auto flow_start = std::chrono::steady_clock::now();
+    visit(base, std::vector<char>(base.size(), 0));
+    out.stats.units = nodes;
+    out.stats.leaves = nodes;
+    out.stats.choice_points = branches > 0 ? 1 : 0;
+    out.stats.uses.push_back({ "life-prefix-refinement", branches, nodes,
+        std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - flow_start).count() });
+    if (capped) { out.kind = Verdict::Capped; return out; }
+    if (!best.ok)
+    { out.unmodeled_reason = "life-budget prototype exhausted fixed choices (life effects incomplete)"; return out; }
+    // Do not manufacture unused paid taps merely to precede a later untap.
+    // The later tap can be the only actual tap; the complete engine proof
+    // below still validates its physical untap targets and source identity.
+    std::vector<Group> used_groups;
+    Solved used = best; used.use.clear();
+    for (std::size_t i = 0; i < best_groups.size(); ++i)
+    {
+        bool any = false;
+        for (const auto& lane : best.use[i]) { for (const auto& item : lane) { any |= item.second > 0; } }
+        if (fees[i].amount > 0 && !any) { continue; }
+        used_groups.push_back(best_groups[i]); used.use.push_back(best.use[i]);
+    }
+    out.kind = Verdict::Payable;
+    BuildCertificate(q, model, order, used_groups, bills, used, out);
+    out.obj.life = best_fees + std::accumulate(phi.begin(), phi.end(), 0);
+    std::string why;
+    const auto proof_start = std::chrono::steady_clock::now();
+    if (!CheckCompleteCertificate(q, out.cert, &why))
+    { out.kind = Verdict::Unmodeled; out.cert = Certificate{}; out.unmodeled_reason = "life-budget witness: " + why; }
+    out.stats.uses.push_back({ "life-proof", 1, 1,
+        std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - proof_start).count() });
+    out.stats.ns = std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - start).count();
+    return out;
+}
 
 bool ResourceSubsetNeedsBillProof(const std::vector<Action>& acts, const std::vector<int>& sel)
 {

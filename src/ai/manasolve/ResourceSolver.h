@@ -33,6 +33,12 @@ namespace manasolve
 
 std::unique_ptr<IPaySolver> MakeResourceSolver();
 
+// Offline experiment, not registered or used by live admission. Fixes the
+// existing resource choices and cast order, then refines a flow's physical
+// activation fees against prefix life. A completing strict/SAFE witness is
+// required; exhaustion remains Unmodeled until life-event coverage is complete.
+Verdict ResourceLifeBudgetPrototype(const LineQuery& q);
+
 // One deterministic default order: inexpensive resource enablers first, haste grants
 // before affected dorks, then the approved A-E constraints. Noncast steps are barriers.
 // Uses the same one-step resource model as the solver's existing enabler classification.

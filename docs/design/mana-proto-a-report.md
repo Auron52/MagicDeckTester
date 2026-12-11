@@ -4916,3 +4916,51 @@ the four complete485 traces. The normal loss remains counted. Recovery in a
 diagnostic does not repair shipped-profile quality, authorize increasing its
 budget, or establish the unfinished 69-deck result. No code, default, ledger
 or ground-truth change follows.
+
+## 72. Offline life-prefix refinement prototype
+
+The new `ResourceLifeBudgetPrototype` is an offline experiment: it is neither
+registered as a solver nor called by admission or execution. It fixes cast
+order and the existing resource choices, runs the ordinary costed flow and
+checks the selected physical taps against life available at each prefix.
+An already funded witness returns after that one flow. A violating prefix
+branches only by removing a paid face or postponing a required tap until a
+later guaranteed life gain. Every new flow consumes a search unit; budget
+exhaustion returns Capped. There is no cast-order trial or lossy cap.
+
+The fee belongs to the physical activation, including surplus or Aura mana.
+Separate taps before and after an untap incur separate fees. A painless face
+can remain when its painful face is excluded. The certificate omits unused
+paid taps that were formerly forced merely to precede an untap, and each
+positive result still requires complete strict and both SAFE proofs.
+
+Focused491 passes **2 cases / 121 assertions** on the frozen i74-life Release
+binary. The fixtures cover the two measured failures and funded controls,
+paying with a creature when the land-only witness would die, painless modes,
+Nourish-first versus borrowing future life, repeated Tomb taps and budget
+exhaustion. A new essential-delay case casts Sol Ring, Nourish, then Staff:
+excluding Tomb makes the line unpayable, while delaying its tap until after
+Nourish completes it. The prototype finds that witness without changing order.
+
+The Aura-only test first fails exactly one of 102 assertions: the certificate
+spends life but the prototype reports zero. Fee compilation now distinguishes
+a genuinely free base face from a mana bonus. An initial optimization pass also
+searched already funded witnesses to improve the fee objective; it was removed
+after measuring needless branches. The ordinary per-unit payment preferences
+remain an objective, while feasibility charges the fixed activation fee once.
+
+The 13 focused invocations use one to seven flows in total. Funded ordinary
+witnesses use one; repaired witnesses use three or four. These are isolated
+fixture counts, not a measured live invocation rate or whole-deck CPU result.
+`life491.json` retains all counters, binary hashes and validation status.
+Full492 passes all **4,838 cases / 3,854,443 assertions**, with no exclusions,
+board checking enabled and zero resource/enabler-cache mismatches. Independent
+control493 completes all 48 jobs / 168 games, exactly matching i73 Release
+means, digests, work and every per-game wins/units file. Both own exits are 0.
+
+This does not close life coverage. Other life effects and alternative existing
+resource assignments are not exhausted, so a failed prototype search returns
+Unmodeled, never Unpayable. It has no memo; eventual live integration must key
+current life and every new feasibility dependency. It also requires the user's
+review of this extra resource-choice work, as directed in the original handoff.
+No default, ledger, ground-truth or live solver change follows.
