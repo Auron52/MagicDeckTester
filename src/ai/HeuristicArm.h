@@ -1236,6 +1236,7 @@ enum Slot : int
     DONATE_BRAINSTORM_SINGLE, // MTG_DONATE_BRAINSTORM_SINGLE  Experimental one-pair Brainstorm menu under the discard rule; DEFAULT OFF.
     DONATE_BRAINSTORM_NEXT_DRAW, // MTG_DONATE_BRAINSTORM_NEXT_DRAW  Experimental next-draw amendment for an uncastable delve spell and a spare Donate; DEFAULT OFF.
     DONATE_BRAINSTORM_NO_SHUFFLE_FULL, // MTG_DONATE_BRAINSTORM_NO_SHUFFLE_FULL  Keep full put-back fan until a fetch is available; DEFAULT OFF.
+    DONATE_BRAINSTORM_STAGE_ILLUSIONS, // MTG_DONATE_BRAINSTORM_STAGE_ILLUSIONS  Stage an uncastable Illusions as the next draw instead of returning a needed land; DEFAULT OFF.
     COUNT
 };
 
@@ -2416,6 +2417,7 @@ inline const char* Name(int slot)
         "MTG_DONATE_BRAINSTORM_SINGLE",
         "MTG_DONATE_BRAINSTORM_NEXT_DRAW",
         "MTG_DONATE_BRAINSTORM_NO_SHUFFLE_FULL",
+        "MTG_DONATE_BRAINSTORM_STAGE_ILLUSIONS",
     };
     // The enum and this table are ONE mapping split across two lists: a slot added to one and not
     // the other silently shifts every lever after it (a manifest asking for lever X would set Y).
