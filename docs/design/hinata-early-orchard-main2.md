@@ -54,3 +54,19 @@ gate equality. Review/build/runtime verification remains required.
 Re-review identified that the idle lookahead report(-1,0) could be read as a
 verified past win by non-convergence telemetry. Corrected to ordinary max_turns+1
 no-proof sentinel and adjusted focused assertion. Still UNBUILT/UNRUN.
+
+Build/check preparation at 2026-12-11 20:41 UTC: immutable source e0fc66fe4 /
+7815e15ed448fc35d4cda265affdf03d3c328d5e; independent follow-up review
+followup-5c5f8d9a9.md clears three prior source findings, with final sentinel
+correction inspected by root. Preparing one-compiler/one-slot4GiB Release
+DEVELOPMENT check (not a long acceptance study):
+`bash build/scratch/codex-coin/hinata-main2-release-e0fc66fe4/run.sh`.
+Output is the same named directory. It must wait current fullunits0 AND strict
+references0, then fresh nproc/memory admission: reserve successor9GiB + observed
+old-tail HWM + compiler4GiB + host3GiB under physical RAM. Source/test/runtime/
+scripts/inputs frozen before launch; exact binaries and actual engine argv/env
+captured, routine and kill-switch fixtures followed by ten exact arm-OFF controls
+and four canonical/heldout phase-ON cases. No cap change or policy adoption. Root
+owner/standby/timers and completion waiter cover this queue. At this checkpoint
+no compiler/new engine has started; current fullunits~350/406 and references
+still waiting. Next is actual runtime evidence, then separate early-tap design.
