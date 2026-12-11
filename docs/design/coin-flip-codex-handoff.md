@@ -1,3 +1,27 @@
+## Active owner checkpoint — 2026-12-11 21:14 UTC
+
+Strict all-reference2032 ACTUAL0 chunk470c80;1073refs=461ok/611repaired/1beaten,
+0play-drift/shuffle-dead/board-diverged/enum-gap/mull-drift/contract-fail,
+0statelessfallbacks/21713steps, all source/input/binary beforeafterPASS. Seven
+legacyOrchardrepairs still reproduce savedgames. Receipt/log+fullprovenancearchive
+tracked. Scope is this frozen1073-ref tree; preserve+verify incomingrefs onmerge.
+
+Prototype2170 nowRUNNING developmentRelease build1compiler4GiB; no resultyet.
+Final2018 825/827: pending hinata_red_actual_d8_1 seed2015gi13d8b0 andCoin
+coinflip_overnight_d5_s7007. No globalverdict/pending-as-loss. New2652209/2202
+WAITINGFINAL as frozen; old1443 remains twoCGtails. Currentstaticprecheck70526
+ACTUAL1 only regression_tiersFAIL untilcompleteauditedCoinGT;19/19coverage,
+1029fieldcards,5viewerwiring/provider/Codexsweep0unresolved PASS. Network/runtime
+SKIP disclosed. First fractionalcap attempt neverstartedverifier; rerun1slot1GiB
+plus512MiB virtualmemorybound actualchecks completed; receipttracked.
+
+Owner fire21:13:24.893217 checked; next21:38:24.893217. Standbyactualfire
+21:13:20.555571 checked, next21:38:20.555571; backupread-only rootRUNNING.
+Newrootnextfire session6902/completion2218 (2hnext21:23:25); prior2170 sharedcell
+continuesprototype. No GT/default/cap/PRIMARY/viewer/artifact change. Next actual
+prototype/final/requireddefaultOFFdiagnosis, main2earlytapcostqualitycausalclosure,
+properlandPRIMARYbuildviewerthenTriple. Goalactive; no closed-hostwake guarantee.
+
 ## Active owner checkpoint — 2026-12-11 21:10 UTC
 
 User context limit question answered from actual trackedfile: root .codex/config.toml:3

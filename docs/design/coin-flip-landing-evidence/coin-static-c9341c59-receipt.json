@@ -1,0 +1,106 @@
+{
+  "status": "ACTUAL1 static precheck; only regression_tiers FAIL until complete audited Coin GT",
+  "source_tree": "c9341c5972c6b74a4d669363dd4b2d8360b70bdf",
+  "gates": [
+    {
+      "name": "coverage",
+      "status": "PASS",
+      "blocking": true,
+      "summary": "all 19 cards full (missing=0, partial=0)",
+      "findings": []
+    },
+    {
+      "name": "card_costs",
+      "status": "SKIP",
+      "blocking": true,
+      "summary": "skipped (--no-network)",
+      "findings": []
+    },
+    {
+      "name": "card_fields",
+      "status": "PASS",
+      "blocking": true,
+      "summary": "1029 cards match snapshot (cost/PT/types/keywords); 23 allowlisted divergence(s)",
+      "findings": []
+    },
+    {
+      "name": "clause_ledger",
+      "status": "SKIP",
+      "blocking": false,
+      "summary": "covered by coverage+bracket-notes+oracle-diff",
+      "findings": []
+    },
+    {
+      "name": "regression_tiers",
+      "status": "FAIL",
+      "blocking": true,
+      "summary": "PARTIAL suite addition (smoke: no GT, regression: no GT, overnight: no GT)",
+      "findings": [
+        {
+          "key": "regression_tiers:partial",
+          "detail": "smoke: no GT, regression: no GT, overnight: no GT -- all tiers or none; never sign this off. Add the missing rows and accept each tier's GT (`bash test/regression.sh --<tier> --deck=<key>`, inspect, `--<tier> --accept --deck=<key>`)"
+        }
+      ]
+    },
+    {
+      "name": "viewer",
+      "status": "PASS",
+      "blocking": true,
+      "summary": "self-guard + surface (static, --no-sweep) clean",
+      "findings": []
+    },
+    {
+      "name": "viewer_wiring",
+      "status": "PASS",
+      "blocking": true,
+      "summary": "5 type(s) wired (emitter + GUI): dig, land_entry, legend_keep, target, x_value",
+      "findings": []
+    },
+    {
+      "name": "mismatch",
+      "status": "SKIP",
+      "blocking": true,
+      "summary": "skipped (--no-sweep)",
+      "findings": []
+    },
+    {
+      "name": "play_invariants",
+      "status": "SKIP",
+      "blocking": true,
+      "summary": "skipped (--no-sweep)",
+      "findings": []
+    },
+    {
+      "name": "claude_sweep",
+      "status": "PASS",
+      "blocking": true,
+      "summary": "Codex-play sweep recorded, 0 unresolved flags",
+      "findings": []
+    },
+    {
+      "name": "suite",
+      "status": "PASS",
+      "blocking": true,
+      "summary": "suite gate: Coin Flip is regression key `coinflip`",
+      "findings": []
+    },
+    {
+      "name": "provider_policy",
+      "status": "PASS",
+      "blocking": true,
+      "summary": "every expected provider policy is implemented (or none applies)",
+      "findings": []
+    }
+  ],
+  "actual_tool": {
+    "session": 70526,
+    "chunk_id": "0b922a",
+    "exit_code": 1
+  },
+  "execution": "box_lane 1slot cap1GiB with ulimit-v512MiB; no engine/network/ledger write",
+  "earlier_attempt": "Unrun: fractional box_lane cap0.5 rejected by shell arithmetic; no verifier started",
+  "files": {
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-static-c9341c59-r2.json": "6f6607709f60c4d86ba204d97949ab73f89c8d40d6cb4ce85cedab0d1aaa4e4f",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/coin-static-c9341c59-r2.err": "33e3d917bdf2583bd704ae2d95df64cecdc07ab0cd49a71394ad7d93048cd81c"
+  }
+}

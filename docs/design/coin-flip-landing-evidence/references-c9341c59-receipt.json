@@ -1,0 +1,39 @@
+{
+  "status": "PASS actual full-tree strict reference replay",
+  "source_tree": "c9341c5972c6b74a4d669363dd4b2d8360b70bdf",
+  "actual_tool_result": {
+    "cell": "2032",
+    "chunk_id": "470c80",
+    "exit_code": 0
+  },
+  "counts": {
+    "ok": 461,
+    "repaired": 611,
+    "beaten": 1,
+    "play_drift": 0,
+    "shuffle_dead": 0,
+    "board_diverged": 0,
+    "enum_gap": 0,
+    "mull_drift": 0,
+    "contract_fail": 0,
+    "references": 1073
+  },
+  "interactive_steps": 21713,
+  "stateless_fallbacks": 0,
+  "scope": "All 1073 references frozen in coin-doth-final; incoming references must still be preserved and verified at integration",
+  "observed_utc": "2026-12-11T21:11:10.730140+00:00",
+  "files": {
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/final-references-c9341c59/body.sh": "a2647fa19fc672e6e4d6810a56ef33fb46e2c570d5b6401429865989a7fdf6d3",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/final-references-c9341c59/provenance-after.log": "fb753d699aa5329601893170c804dc4abb3f4190a3ce37648eb9cfa3e826bee5",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/final-references-c9341c59/provenance-before.log": "fb753d699aa5329601893170c804dc4abb3f4190a3ce37648eb9cfa3e826bee5",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/final-references-c9341c59/provenance.json": "39e507930ecf20e4ac10f04e8321292b9a9915529a565d4e81743dedbeb4fc9c",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/final-references-c9341c59/verify.py": "17e80095952eb3710523e18e7267a702f088a505ecc39ebbc8a1f571e3528e53",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/final-references-c9341c59/references.log": "957f48e4cadf3a1d131ffba9cf73938c78d92b9f1eb960477e618f585767dd9b",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/final-references-c9341c59/exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/final-references-c9341c59/pid": "da1c107ba10056a358690e58cea7e7fbb56776c13cd487a3803aceb4c5ad00f2",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/final-references-c9341c59/references.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/final-references-c9341c59/queue.pid": "2f6115be310c6f2f00c0c74008024f5f2c0ad782961ac8690e28d059ca887536",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/final-references-c9341c59/resources.log": "c0b9b52526b42364244834ffbb11283d765d54022406772e898723654248da89",
+    "/workspaces/MagicDeckTester/build/scratch/codex-coin/final-references-c9341c59/run.sh": "6158d9276185e0dba374d9564e926878382d6dd8a5c052aebb6cca33f51370ae"
+  }
+}
