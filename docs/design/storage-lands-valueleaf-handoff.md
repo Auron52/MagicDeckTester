@@ -1,5 +1,13 @@
 # Storage Lands value leaf -> handoff to Codex (2026-12-10 ~08:45 UTC)
 
+**Current status (2026-12-11):** The Storage value-leaf run completed without adopting a leaf.
+The exhaustive keep table and the fixed sparse ladder at depth 5 / budget 30 are installed.
+The approved full-set overnight resize and table attribution are complete. After rebasing on
+the shared branch, all Storage smoke, regression, and overnight play rows were reproduced
+and their ground truth accepted; 1,678 GT logs are consistent with none stale or missing.
+The local twofold phase-A wall cap is implemented. Storage is awaiting a queue landing;
+Creatureless Burn is rebased in its isolated worktree and may now be built and verified.
+
 Handed off by Claude session 77537465 at the USER's request: *"Let's hand off to Codex. I would like to use more of
 its usage right now and get it working on a new deck. As long as this value-leaf is not way off finishing I will let
 it do so prior to Codex starting on the new deck."*
@@ -8,7 +16,7 @@ Box: the 12-thread / 10 GB laptop (`nproc` 12). One big process at a time; every
 `MTG_BUILD_JOBS=4 flock build/.heavy.lock ./build.sh ...`; export `MTG_BUILD_JOBS=4` for any generator. Never
 `timeout`, never `pgrep -f`/`pkill -f`. **Leave `.vscode/settings.json` alone** (locally modified, never commit it).
 
-## 1. What is running (do not kill it; it is a USER-requested run)
+## 1. Historical run state (completed)
 
 `logs/storage-lands/valueleaf_chain.sh`, **pid 724011** (`logs/storage-lands/valueleaf.pid`), started 2026-12-09 11:54 UTC:
 PGO pre-build (done, rc=0 13:01) then `bash scripts/valueleaf.sh run "decks/Storage Lands"`.
@@ -241,13 +249,19 @@ we are done with the value-leaf."* Deck-scoped only (not the periodic overnight)
 `.claude/skills/regression-testing.md`, "Sizing a deck's overnight rows":
 1. `test/regression_cases.sh` now has the approved FULL set: d5 rows 4x**425** b20 (seeds
    4004/5005/6006/7007), d3 4004 **125** b10, and unchanged d0 rows. Its comment records the date and USER quote.
-   Syntax and whitespace checks passed; the baseline and artifact runs still await the value-leaf exit.
+   Syntax and whitespace checks passed; the baseline and artifact runs completed after the value-leaf exit.
 2. Move the keep table (`decks/Storage Lands/*.keepmodel.exhaustive.*`, both .gz and uncompressed) AND the value
    sidecar aside (copy to `logs/storage-lands/` first; never delete), so play is as before adoption. Run
    `bash test/regression.sh --overnight --deck=storagelands,storagelands2hg`, inspect, `--accept` it.
+   Completed; the pre-table result is recorded in `logs/keep_attr/overnight_storagelands_postclear/`.
 3. Restore the artifacts exactly (cmp them), re-run the same command, run
    `python3 test/keep_adoption_attribution.py overnight storagelands` (0 unexplained required), `--accept`, then
-   `python3 test/check_gt_logs.py`. Commit rows + GT.
+   `python3 test/check_gt_logs.py`. Completed with zero unexplained changes. After the later shared-branch
+   rebase, a fresh 9,827-game run matched all 11 saved Storage overnight play rows exactly and 711 scenarios
+   passed. `--accept` restored the 11 stale GT keys; the global checker reports 1,678 consistent, zero stale,
+   zero missing. The rebase smoke (1,070 games) and regression (1,167 games) also reproduced every saved
+   Storage row with zero per-game play changes. Logs: `logs/storage-lands/rebase_validation_20261211/`.
+   Commit the rebased GT and job-cost update with this handoff before landing.
    Cost: with local commit 6f493b95e a `--deck` overnight run builds only `mtg-regression-test` (not the full
    mtg-test), so each run is ~30-45 min on this box.
 
