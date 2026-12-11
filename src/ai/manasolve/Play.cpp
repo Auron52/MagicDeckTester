@@ -326,7 +326,8 @@ bool AugmentAdmits(shadow::Site s, const GameState& st, const std::vector<Action
 // A certificate's ordinary replay uses the oracle's strict hook. The live payer uses a SAFE hook that checks
 // each entry's cost label before serving it; prove that exact route on the original start board as well.
 bool SafePlanScriptPass(const GameState& st, const TurnSolver::Plan& plan, bool pre_combat,
-                        const std::vector<manaoracle::PayOption>& script, std::string* why)
+                        const std::vector<manaoracle::PayOption>& script, std::string* why,
+                        bool record_continuations = false)
 {
     TurnSolver::ObserverIsolationScope isolate;
     RevealLogPause quiet;
@@ -340,7 +341,8 @@ bool SafePlanScriptPass(const GameState& st, const TurnSolver::Plan& plan, bool 
     std::size_t served = 0;
     {
         manaoracle::RealPayScope pay(copy, script);
-        TurnSolver::ApplyPlan(copy, plan, pre_combat);
+        std::vector<Action> records;
+        TurnSolver::ApplyPlan(copy, plan, pre_combat, record_continuations ? &records : nullptr);
         abandoned = pay.h.abandoned;
         served = pay.h.next;
     }
@@ -422,6 +424,12 @@ bool PlanCertificateScript(const GameState& st, const TurnSolver::Plan& plan, bo
                 { script[i].what = q.steps[static_cast<std::size_t>(entry_step[i])].pins.cost.ToString(); }
                 std::string safe_why;
                 ok = !script.empty() && SafePlanScriptPass(st, final, pre_combat, script, &safe_why);
+                // Search records inline continuations; execution does not. Both must
+                // consume this complete script before either is allowed to install it.
+                // Otherwise the search can score the old payer's untapped attackers
+                // while execution taps them to preserve the certificate's Treasures.
+                if (ok)
+                { ok = SafePlanScriptPass(st, final, pre_combat, script, &safe_why, true); }
                 if (ok) { ++t_plan_cert.pass; if (old_dropped) { ++t_plan_cert.rescued; } }
                 else
                 {

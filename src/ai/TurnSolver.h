@@ -3190,7 +3190,10 @@ public:
     // a deck without morph, and a human "**" sequence (human_sequence + human_action_order + searched_order: the
     // flips run at their queued steps). Read by both plan summaries (LineSummaryOfPlan, main.cpp SummarizePlan).
     static std::vector<std::size_t> FaceUpDisplayOrder(const GameState* state, const Plan& plan);
-    static void              ApplyPlan(GameState& state, const Plan& plan, bool is_pre_combat);
+    // `records` selects the search's recording apply, including inline continuation casts.
+    // Certificate validation must cover that route as well as the committed apply.
+    static void ApplyPlan(GameState& state, const Plan& plan, bool is_pre_combat,
+                          std::vector<Action>* records = nullptr);
     // Shared guard for the prototype plan-level mana certificate: a breakpoint starts a new payment segment.
     static bool PlanOpensBreakpointForPayment(const GameState& state, const Plan& plan);
     // Build the real dynamic replay script while applying a fixed plan, for executor parity tests.

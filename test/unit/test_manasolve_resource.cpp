@@ -255,6 +255,50 @@ TEST_CASE("resource solver: a verified Treasure certificate is served by the liv
     CHECK(out.players[0].hand.empty());
 }
 
+TEST_CASE("resource solver: recorded search applies the same certificate as a committed plan")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    // Mirror955118: the old payer spends the copied Treasures and leaves the dorks
+    // ready. A's certificate preserves more Treasures, tapping those attackers.
+    // Both payments are legal; search must score the one the executor will use.
+    GameState start = Board({ "Forest", "Forest", "Mountain", "Ignoble Hierarch",
+                              "Elvish Mystic", "Zada, Hedron Grinder" },
+                            { "Gold Rush", "Zada, Hedron Grinder" });
+    start.turn_number = 4;
+    start.players[0].life = start.players[1].life = 20;
+    start.players[0].lands_played_this_turn = 1;
+    Action rush = Cast(start, "Gold Rush");
+    rush.enchant_target = 6;
+    rush.mint_gain = 3;
+    TurnSolver::Plan plan;
+    plan.land_decided = true;
+    plan.searched_order = true;
+    plan.mana_solver_added = true;
+    plan.actions = { rush, Cast(start, "Zada, Hedron Grinder") };
+    struct RestoreArm { heurarm::Arm old; ~RestoreArm() { heurarm::t_arm = old; } } restore{ heurarm::t_arm };
+    heurarm::t_arm[heurarm::MANA_SOLVER_AUGMENT] = 1;
+    heurarm::t_arm[heurarm::MANA_PLAN_CERT] = 1;
+    std::vector<manaoracle::PayOption> script;
+    REQUIRE(manasolve::play::PlanCertificateScript(start, plan, true, script));
+    GameState committed = start;
+    TurnSolver::ApplyPlan(committed, plan, true);
+    GameState recorded = start;
+    TurnSolver::Plan recorded_plan = plan;
+    TurnSolver::ApplyPlanWithRecordsForTest(recorded, recorded_plan, true);
+    REQUIRE(committed.players[0].hand.empty());
+    REQUIRE(recorded.players[0].hand.empty());
+    REQUIRE(committed.battlefield.size() == recorded.battlefield.size());
+    for (std::size_t i = 0; i < committed.battlefield.size(); ++i)
+    {
+        const Permanent& a = committed.battlefield[i];
+        const Permanent& b = recorded.battlefield[i];
+        CHECK(a.card.m_number == b.card.m_number);
+        CHECK(a.tapped == b.tapped);
+        CHECK(a.temp_power_bonus == b.temp_power_bonus);
+    }
+}
+
 TEST_CASE("resource solver: a draw plan needs a certificate for its complete apply")
 {
     EnsureCards();

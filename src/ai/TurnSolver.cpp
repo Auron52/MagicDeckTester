@@ -80473,7 +80473,7 @@ static void ApplyPlanDirect(GameState& state, const TurnSolver::Plan& plan_in, b
     // fail the strict replay. The executor calls the same helper.
     std::optional<manaoracle::RealPayScope> plan_cert_pay;
     if (plan_in.mana_solver_added && manasolve::play::PlanCertificateOn()
-        && out_breakpoint == nullptr && bp_capture == nullptr && bp_resume == nullptr
+        && bp_capture == nullptr && bp_resume == nullptr
         && (!is_pre_combat || !ResolveProvider(state).MayDeferToPostCombat()))
     {
         std::vector<manaoracle::PayOption> script;
@@ -154122,9 +154122,9 @@ TurnSolver::LineCheck TurnSolver::CheckLineExact(const GameState& state_in, bool
     return out;
 }
 
-void TurnSolver::ApplyPlan(GameState& state, const Plan& plan, bool is_pre_combat)
+void TurnSolver::ApplyPlan(GameState& state, const Plan& plan, bool is_pre_combat, std::vector<Action>* records)
 {
-    ApplyPlanDirect(state, plan, is_pre_combat);
+    ApplyPlanDirect(state, plan, is_pre_combat, records);
 }
 
 bool TurnSolver::PlanOpensBreakpointForPayment(const GameState& state, const Plan& plan)
