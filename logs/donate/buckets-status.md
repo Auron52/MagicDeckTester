@@ -310,3 +310,8 @@ the T3 line; the restriction changed lookahead valuation even though the
 relevant T3 selection spells remained legal in main 1. The broad blind
 batch was stopped, source removed, and no PGO cost gate was run. Full menus
 in both mains remain the default. Details: `analysis-Donate.md`.
+
+A no-mana second-main fast path also failed the cost test. It preserved exact
+20-hand play digests at d3/d5, but saved less than 1% of units while raising
+CPU 18.6%/23.1%. The default-off diagnostic was removed; details are in
+`analysis-Donate.md`.

@@ -1483,3 +1483,18 @@ therefore not repaired by merely allowing delve draws in main 1.
 Both diagnostic modes were removed. The same-run PGO/Hinata cost gate was
 not run for an arm with a known blind loss. Full searched menus in both
 mains remain the default.
+
+### No-mana second-main fast-path diagnostic (2026-12-11)
+
+The second-main yield counters on the saved game-0 replay found 42,397
+searched second mains, of which 21,831 (51.5%) returned an empty plan. A
+conservative Donate-only diagnostic skipped the solver when no mana, live
+land drop, free spell, fetch activation, or relevant upkeep choice appeared
+available. It was default off and left human and unpruned play untouched.
+
+The paired 20-hand seed-81010 run preserved the control's 5.30-turn average
+and exact play digests at both depths, but reduced search units by only 0.28%
+at d3 (9,215,491 to 9,189,565) and 0.59% at d5 (11,717,086 to 11,647,952).
+CPU rose 18.6% at d3 (590,078 to 699,762 ms) and 23.1% at d5 (731,272 to
+900,353 ms). Its repeated state/card-pool scan cost more than the solver work
+it avoided. The diagnostic was removed without further gate testing.
