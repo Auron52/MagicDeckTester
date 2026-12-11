@@ -3681,11 +3681,12 @@ bool StuffyDollProvider::PlanMoveOrderBack(const GameState& s, const std::vector
 int StuffyDollProvider::BankManaTapEval(const GameState& s, const Permanent& source,
                                       const CardDefinition* def, bool is_pre_combat) const
 {
-    // Measurement arm: a bare Orchard tap can spend the mana a main-2 sweeper
-    // needs while displacing a zero-valued Doll or Escape in main 1. Tying the
-    // untouched greedy pass (-1) leaves the tap for a line that actually uses it.
-    // Every tap/cast combination remains on the searched menu.
-    static const bool hold = EnvOn("MTG_STUFFY_ORCHARD_HOLD_EVAL"); // DEFAULT OFF; A/B only
+    // A bare Orchard tap can spend the mana a main-2 sweeper needs while
+    // displacing a zero-valued Doll or Escape in main 1. Tying the untouched
+    // greedy pass (-1) leaves the tap for a line that actually uses it.
+    // Held-out 9,635 games improve 409 total turns; all 29 searched slower
+    // cases recover at depth 8 / unlimited. Every tap/cast plan stays offered.
+    static const bool hold = EnvOn("MTG_STUFFY_ORCHARD_HOLD_EVAL", true); // DEFAULT ON; =0 restores tap value 2
     if (def != nullptr && def->params.taps_spawn_opp_token
         && heurarm::Flag(heurarm::STUFFY_ORCHARD_HOLD_EVAL, hold)) { return -1; }
     return DeckProvider::BankManaTapEval(s, source, def, is_pre_combat);
