@@ -136,6 +136,41 @@ void CheckCertificateTaps(const GameState& s0, const std::vector<Action>& acts, 
 }
 }  // namespace
 
+TEST_CASE("mana payment: the native payer funds Nykthos after a devotion-growing cast")
+{
+    EnsureCards();
+    HumanPlaySuppress autonomous;
+    BeastsProvider provider;
+    GameState s = Board({ "Stomping Ground", "Forest", "Forest", "Utopia Sprawl", "Wild Growth", "Thragtusk" },
+                        { "Nykthos, Shrine to Nyx", "Kaheera, the Orphanguard", "Garruk's Packleader" });
+    s.m_provider = &provider;
+    s.players[0].life = 22;
+    s.players[1].life = 18;
+    s.battlefield[3].aura_attached_to = 1;
+    s.battlefield[3].chosen_color = static_cast<int>(Color::Green);
+    s.battlefield[4].aura_attached_to = 1;
+    REQUIRE(DevotionTo(s, 0, "G") == 3);
+    TurnSolver::Plan p;
+    p.land_decided = true;
+    p.land_to_play = "Nykthos, Shrine to Nyx";
+    p.searched_order = true;
+    p.actions = { Cast(s, "Kaheera, the Orphanguard"), Cast(s, "Garruk's Packleader") };
+
+    // Reduced Beasts30012002 T4 witness. The enchanted land pays Kaheera;
+    // both Forests then fund Nykthos's {2} mode, now yielding GGGGG.
+    // Preserve this existing engine behavior before extending the resource model.
+    GameState paid;
+    const auto proof = manasolve::CheckScript(s, p, true, {}, true, &paid);
+    REQUIRE_MESSAGE(proof.ok(), proof.why);
+    CHECK(paid.players[0].hand.empty());
+    CHECK(paid.spells_cast_this_turn - s.spells_cast_this_turn == 2);
+    CHECK(paid.battlefield.size() == s.battlefield.size() + 3);
+    CHECK(DevotionTo(paid, 0, "G") == 6);
+    CHECK(paid.floating_mana.Total() == 0);
+    CHECK(std::count_if(paid.battlefield.begin(), paid.battlefield.end(), [](const Permanent& permanent)
+          { return permanent.controller_index == 0 && permanent.card.IsLand() && permanent.tapped; }) == 4);
+}
+
 TEST_CASE("resource solver: earlier damage determines later canonical cast bills")
 {
     EnsureCards();
