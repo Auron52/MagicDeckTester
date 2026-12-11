@@ -1,0 +1,3615 @@
+{
+  "status": "COMPLETE: attempt264 RSS40 exit137; resume273 own session94745 exit0, DONE60jobs/60000games; original78 completed jobs retained",
+  "engine": "i54, not latest i57; native horizon policy six providers only",
+  "source": "see whole264-scope.json",
+  "jobs": 138,
+  "games": 138000,
+  "pairs": [
+    {
+      "deck": "decks/1 Drop Burn/1 Drop Burn.cod",
+      "off": {
+        "job": "1DropBurn-off",
+        "played": "1000",
+        "avg": "3.6410",
+        "digest": "b86ea6c5e88b7cca",
+        "ms": "159346",
+        "units": "3270569",
+        "cpu": "147242"
+      },
+      "native": {
+        "job": "1DropBurn-augnative",
+        "played": "1000",
+        "avg": "3.6400",
+        "digest": "064b6b0b20b901f2",
+        "ms": "169892",
+        "units": "3268191",
+        "cpu": "158172"
+      },
+      "cpu_ratio": 1.074231537197267,
+      "moved_win_turns": [
+        {
+          "gi": 995579,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        }
+      ],
+      "changed_fp": 1
+    },
+    {
+      "deck": "decks/Accomplished Alchemist/Accomplished Alchemist.cod",
+      "off": {
+        "job": "AccomplishedAlchemist-off",
+        "played": "1000",
+        "avg": "4.8620",
+        "digest": "73cf2039e925c3d0",
+        "ms": "2109192",
+        "units": "21406502",
+        "cpu": "1951464"
+      },
+      "native": {
+        "job": "AccomplishedAlchemist-augnative",
+        "played": "1000",
+        "avg": "4.8760",
+        "digest": "f194cd15922190de",
+        "ms": "3069422",
+        "units": "22195875",
+        "cpu": "2843227"
+      },
+      "cpu_ratio": 1.4569712789987415,
+      "moved_win_turns": [
+        {
+          "gi": 995088,
+          "off_wt": 8,
+          "native_wt": 6,
+          "class": "faster"
+        },
+        {
+          "gi": 995260,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995297,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995463,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995516,
+          "off_wt": 5,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995523,
+          "off_wt": 5,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995587,
+          "off_wt": 7,
+          "native_wt": -1,
+          "class": "to-unwon"
+        },
+        {
+          "gi": 995591,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995622,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995700,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995713,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995786,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995797,
+          "off_wt": 4,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995913,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995915,
+          "off_wt": 5,
+          "native_wt": 8,
+          "class": "slower"
+        },
+        {
+          "gi": 995924,
+          "off_wt": 5,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995951,
+          "off_wt": 3,
+          "native_wt": 5,
+          "class": "slower"
+        }
+      ],
+      "changed_fp": 153
+    },
+    {
+      "deck": "decks/Angels/Angels.cod",
+      "off": {
+        "job": "Angels-off",
+        "played": "1000",
+        "avg": "4.6040",
+        "digest": "98bbe1adeb6569cc",
+        "ms": "69248",
+        "units": "1140601",
+        "cpu": "62364"
+      },
+      "native": {
+        "job": "Angels-augnative",
+        "played": "1000",
+        "avg": "4.6040",
+        "digest": "98bbe1adeb6569cc",
+        "ms": "74877",
+        "units": "1140111",
+        "cpu": "69626"
+      },
+      "cpu_ratio": 1.116445385158104,
+      "moved_win_turns": [],
+      "changed_fp": 0
+    },
+    {
+      "deck": "decks/Anti-Lifegain/Anti-Lifegain.cod",
+      "off": {
+        "job": "AntiLifegain-off",
+        "played": "1000",
+        "avg": "4.2200",
+        "digest": "4bddf1b5d88e3228",
+        "ms": "220628",
+        "units": "3840840",
+        "cpu": "202134"
+      },
+      "native": {
+        "job": "AntiLifegain-augnative",
+        "played": "1000",
+        "avg": "4.2200",
+        "digest": "4bddf1b5d88e3228",
+        "ms": "245206",
+        "units": "3840848",
+        "cpu": "226785"
+      },
+      "cpu_ratio": 1.1219537534506812,
+      "moved_win_turns": [],
+      "changed_fp": 0
+    },
+    {
+      "deck": "decks/Auras/Auras.cod",
+      "off": {
+        "job": "Auras-off",
+        "played": "1000",
+        "avg": "4.1030",
+        "digest": "76d2819b2b120cee",
+        "ms": "161946",
+        "units": "3180611",
+        "cpu": "147215"
+      },
+      "native": {
+        "job": "Auras-augnative",
+        "played": "1000",
+        "avg": "4.1030",
+        "digest": "76d2819b2b120cee",
+        "ms": "174318",
+        "units": "3188516",
+        "cpu": "162496"
+      },
+      "cpu_ratio": 1.1038005638012431,
+      "moved_win_turns": [],
+      "changed_fp": 0
+    },
+    {
+      "deck": "decks/Beasts/Beasts.cod",
+      "off": {
+        "job": "Beasts-off",
+        "played": "1000",
+        "avg": "4.9800",
+        "digest": "f271e94f71b9ae69",
+        "ms": "1705268",
+        "units": "22748624",
+        "cpu": "1576880"
+      },
+      "native": {
+        "job": "Beasts-augnative",
+        "played": "1000",
+        "avg": "4.9800",
+        "digest": "680ed184bfcf7031",
+        "ms": "1870386",
+        "units": "22949537",
+        "cpu": "1733367"
+      },
+      "cpu_ratio": 1.0992383694383847,
+      "moved_win_turns": [],
+      "changed_fp": 9
+    },
+    {
+      "deck": "decks/Black Drain/Black Drain.cod",
+      "off": {
+        "job": "BlackDrain-off",
+        "played": "1000",
+        "avg": "5.4780",
+        "digest": "56079fb12b57587a",
+        "ms": "197650",
+        "units": "3850333",
+        "cpu": "179174"
+      },
+      "native": {
+        "job": "BlackDrain-augnative",
+        "played": "1000",
+        "avg": "5.4780",
+        "digest": "56079fb12b57587a",
+        "ms": "218477",
+        "units": "3840359",
+        "cpu": "202521"
+      },
+      "cpu_ratio": 1.1303035038565863,
+      "moved_win_turns": [],
+      "changed_fp": 0
+    },
+    {
+      "deck": "decks/Blood Sun/Blood Sun.cod",
+      "off": {
+        "job": "BloodSun-off",
+        "played": "1000",
+        "avg": "5.2800",
+        "digest": "476c02eab044fd80",
+        "ms": "18570537",
+        "units": "471602776",
+        "cpu": "17280567"
+      },
+      "native": {
+        "job": "BloodSun-augnative",
+        "played": "1000",
+        "avg": "5.2810",
+        "digest": "459cdc25e580d802",
+        "ms": "21308134",
+        "units": "471548538",
+        "cpu": "19802600"
+      },
+      "cpu_ratio": 1.1459461949367749,
+      "moved_win_turns": [
+        {
+          "gi": 995010,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995022,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995070,
+          "off_wt": -1,
+          "native_wt": 7,
+          "class": "from-unwon"
+        },
+        {
+          "gi": 995101,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995111,
+          "off_wt": 4,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995152,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995190,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995200,
+          "off_wt": 4,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995278,
+          "off_wt": 8,
+          "native_wt": 7,
+          "class": "faster"
+        },
+        {
+          "gi": 995322,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995344,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995352,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995395,
+          "off_wt": 4,
+          "native_wt": 3,
+          "class": "faster"
+        },
+        {
+          "gi": 995399,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995447,
+          "off_wt": 3,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995470,
+          "off_wt": 8,
+          "native_wt": 7,
+          "class": "faster"
+        },
+        {
+          "gi": 995483,
+          "off_wt": 5,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995515,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995522,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995528,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995743,
+          "off_wt": 2,
+          "native_wt": 3,
+          "class": "slower"
+        },
+        {
+          "gi": 995805,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995829,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995845,
+          "off_wt": 7,
+          "native_wt": 6,
+          "class": "faster"
+        },
+        {
+          "gi": 995875,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995904,
+          "off_wt": 7,
+          "native_wt": 6,
+          "class": "faster"
+        }
+      ],
+      "changed_fp": 73
+    },
+    {
+      "deck": "decks/Boars/Boars.cod",
+      "off": {
+        "job": "Boars-off",
+        "played": "1000",
+        "avg": "4.7350",
+        "digest": "e6a11e91bed6e063",
+        "ms": "479636",
+        "units": "8774691",
+        "cpu": "443481"
+      },
+      "native": {
+        "job": "Boars-augnative",
+        "played": "1000",
+        "avg": "4.7350",
+        "digest": "e6a11e91bed6e063",
+        "ms": "550076",
+        "units": "9559942",
+        "cpu": "511103"
+      },
+      "cpu_ratio": 1.152480038603683,
+      "moved_win_turns": [],
+      "changed_fp": 0
+    },
+    {
+      "deck": "decks/Breaching Dragonstorm/Breaching Dragonstorm.cod",
+      "off": {
+        "job": "BreachingDragonstorm-off",
+        "played": "1000",
+        "avg": "3.1020",
+        "digest": "b8b9f85351b7f5dc",
+        "ms": "1825",
+        "units": "57350",
+        "cpu": "2019"
+      },
+      "native": {
+        "job": "BreachingDragonstorm-augnative",
+        "played": "1000",
+        "avg": "3.1020",
+        "digest": "b8b9f85351b7f5dc",
+        "ms": "2439",
+        "units": "57350",
+        "cpu": "2701"
+      },
+      "cpu_ratio": 1.3377909856364536,
+      "moved_win_turns": [],
+      "changed_fp": 0
+    },
+    {
+      "deck": "decks/Bruna/Bruna.cod",
+      "off": {
+        "job": "Bruna-off",
+        "played": "1000",
+        "avg": "4.7900",
+        "digest": "6b2f81a1bef415ee",
+        "ms": "1029496",
+        "units": "14504471",
+        "cpu": "925822"
+      },
+      "native": {
+        "job": "Bruna-augnative",
+        "played": "1000",
+        "avg": "4.7890",
+        "digest": "d1a801d7f20ade16",
+        "ms": "1366842",
+        "units": "14872528",
+        "cpu": "1255010"
+      },
+      "cpu_ratio": 1.3555629483853269,
+      "moved_win_turns": [
+        {
+          "gi": 995115,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995659,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995961,
+          "off_wt": 7,
+          "native_wt": 6,
+          "class": "faster"
+        }
+      ],
+      "changed_fp": 13
+    },
+    {
+      "deck": "decks/Burn/Burn.txt",
+      "off": {
+        "job": "Burn-off",
+        "played": "1000",
+        "avg": "4.3480",
+        "digest": "87a15d60c7d34762",
+        "ms": "100784",
+        "units": "2116792",
+        "cpu": "94081"
+      },
+      "native": {
+        "job": "Burn-augnative",
+        "played": "1000",
+        "avg": "4.3480",
+        "digest": "87a15d60c7d34762",
+        "ms": "110051",
+        "units": "2116792",
+        "cpu": "102148"
+      },
+      "cpu_ratio": 1.0857452620614152,
+      "moved_win_turns": [],
+      "changed_fp": 0
+    },
+    {
+      "deck": "decks/Clerics/Clerics.cod",
+      "off": {
+        "job": "Clerics-off",
+        "played": "1000",
+        "avg": "5.0820",
+        "digest": "60efc5b67078d7ca",
+        "ms": "290412",
+        "units": "4439620",
+        "cpu": "268649"
+      },
+      "native": {
+        "job": "Clerics-augnative",
+        "played": "1000",
+        "avg": "5.0820",
+        "digest": "60efc5b67078d7ca",
+        "ms": "318410",
+        "units": "4437330",
+        "cpu": "297244"
+      },
+      "cpu_ratio": 1.1064400016378249,
+      "moved_win_turns": [],
+      "changed_fp": 0
+    },
+    {
+      "deck": "decks/Colossus Hammer/Colossus Hammer.cod",
+      "off": {
+        "job": "ColossusHammer-off",
+        "played": "1000",
+        "avg": "3.3550",
+        "digest": "3776cca2c6873903",
+        "ms": "52624",
+        "units": "1616127",
+        "cpu": "47328"
+      },
+      "native": {
+        "job": "ColossusHammer-augnative",
+        "played": "1000",
+        "avg": "3.3550",
+        "digest": "3776cca2c6873903",
+        "ms": "56342",
+        "units": "1610588",
+        "cpu": "52627"
+      },
+      "cpu_ratio": 1.1119633198106829,
+      "moved_win_turns": [],
+      "changed_fp": 0
+    },
+    {
+      "deck": "decks/Creature Burn/Creature Burn.cod",
+      "off": {
+        "job": "CreatureBurn-off",
+        "played": "1000",
+        "avg": "4.7340",
+        "digest": "40645b344ad19705",
+        "ms": "229118",
+        "units": "10103922",
+        "cpu": "212015"
+      },
+      "native": {
+        "job": "CreatureBurn-augnative",
+        "played": "1000",
+        "avg": "4.7340",
+        "digest": "40645b344ad19705",
+        "ms": "305484",
+        "units": "10103922",
+        "cpu": "284018"
+      },
+      "cpu_ratio": 1.3396127632478834,
+      "moved_win_turns": [],
+      "changed_fp": 0
+    },
+    {
+      "deck": "decks/Creature Giving/Creature Giving.cod",
+      "off": {
+        "job": "CreatureGiving-off",
+        "played": "1000",
+        "avg": "4.6000",
+        "digest": "b655a1815aa269cc",
+        "ms": "938959",
+        "units": "13696188",
+        "cpu": "863389"
+      },
+      "native": {
+        "job": "CreatureGiving-augnative",
+        "played": "1000",
+        "avg": "4.6000",
+        "digest": "91fb0387a856a5e5",
+        "ms": "1060048",
+        "units": "13658891",
+        "cpu": "982832"
+      },
+      "cpu_ratio": 1.13834204512682,
+      "moved_win_turns": [],
+      "changed_fp": 3
+    },
+    {
+      "deck": "decks/Critter Lifegain/Critter Lifegain.cod",
+      "off": {
+        "job": "CritterLifegain-off",
+        "played": "1000",
+        "avg": "4.2670",
+        "digest": "3c070dbdf70f09fa",
+        "ms": "51815",
+        "units": "818285",
+        "cpu": "47413"
+      },
+      "native": {
+        "job": "CritterLifegain-augnative",
+        "played": "1000",
+        "avg": "4.2670",
+        "digest": "3c070dbdf70f09fa",
+        "ms": "53654",
+        "units": "818285",
+        "cpu": "49715"
+      },
+      "cpu_ratio": 1.0485520848712377,
+      "moved_win_turns": [],
+      "changed_fp": 0
+    },
+    {
+      "deck": "decks/Dragons/Dragons.cod",
+      "off": {
+        "job": "Dragons-off",
+        "played": "1000",
+        "avg": "5.5700",
+        "digest": "9f4c35116458f892",
+        "ms": "110253",
+        "units": "1980626",
+        "cpu": "99725"
+      },
+      "native": {
+        "job": "Dragons-augnative",
+        "played": "1000",
+        "avg": "5.5700",
+        "digest": "73dde9426026ead7",
+        "ms": "114929",
+        "units": "1888361",
+        "cpu": "107393"
+      },
+      "cpu_ratio": 1.076891451491602,
+      "moved_win_turns": [],
+      "changed_fp": 0
+    },
+    {
+      "deck": "decks/Dragonstorm/Dragonstorm.cod",
+      "off": {
+        "job": "Dragonstorm-off",
+        "played": "1000",
+        "avg": "4.3790",
+        "digest": "14bd4797349f5521",
+        "ms": "213457",
+        "units": "1800662",
+        "cpu": "197481"
+      },
+      "native": {
+        "job": "Dragonstorm-augnative",
+        "played": "1000",
+        "avg": "4.3780",
+        "digest": "c8e6d855cf0094a6",
+        "ms": "234291",
+        "units": "1853072",
+        "cpu": "218322"
+      },
+      "cpu_ratio": 1.1055342032904432,
+      "moved_win_turns": [
+        {
+          "gi": 995515,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        }
+      ],
+      "changed_fp": 30
+    },
+    {
+      "deck": "decks/Eldrazi Displacer Flicker/Eldrazi Displacer Flicker.cod",
+      "off": {
+        "job": "EldraziDisplacerFlicker-off",
+        "played": "1000",
+        "avg": "4.0270",
+        "digest": "bdd0c0deac8aabc5",
+        "ms": "1659383",
+        "units": "11346472",
+        "cpu": "1540107"
+      },
+      "native": {
+        "job": "EldraziDisplacerFlicker-augnative",
+        "played": "1000",
+        "avg": "4.0320",
+        "digest": "f906085984553615",
+        "ms": "2383011",
+        "units": "11932362",
+        "cpu": "2212636"
+      },
+      "cpu_ratio": 1.436676802326072,
+      "moved_win_turns": [
+        {
+          "gi": 995262,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995334,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995443,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995448,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995510,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995573,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995631,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995688,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995796,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995899,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995952,
+          "off_wt": 8,
+          "native_wt": 7,
+          "class": "faster"
+        }
+      ],
+      "changed_fp": 110
+    },
+    {
+      "deck": "decks/Elves/Elves.cod",
+      "off": {
+        "job": "Elves-off",
+        "played": "1000",
+        "avg": "4.2200",
+        "digest": "8289432b535ee10a",
+        "ms": "106592",
+        "units": "1558723",
+        "cpu": "98178"
+      },
+      "native": {
+        "job": "Elves-augnative",
+        "played": "1000",
+        "avg": "4.2080",
+        "digest": "9cfc33f3c69378f6",
+        "ms": "133811",
+        "units": "1527917",
+        "cpu": "125067"
+      },
+      "cpu_ratio": 1.2738800953370408,
+      "moved_win_turns": [
+        {
+          "gi": 995067,
+          "off_wt": 4,
+          "native_wt": 3,
+          "class": "faster"
+        },
+        {
+          "gi": 995111,
+          "off_wt": 4,
+          "native_wt": 3,
+          "class": "faster"
+        },
+        {
+          "gi": 995145,
+          "off_wt": 4,
+          "native_wt": 3,
+          "class": "faster"
+        },
+        {
+          "gi": 995151,
+          "off_wt": 4,
+          "native_wt": 3,
+          "class": "faster"
+        },
+        {
+          "gi": 995153,
+          "off_wt": 3,
+          "native_wt": 4,
+          "class": "slower"
+        },
+        {
+          "gi": 995170,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995195,
+          "off_wt": 4,
+          "native_wt": 3,
+          "class": "faster"
+        },
+        {
+          "gi": 995303,
+          "off_wt": 4,
+          "native_wt": 3,
+          "class": "faster"
+        },
+        {
+          "gi": 995321,
+          "off_wt": 4,
+          "native_wt": 3,
+          "class": "faster"
+        },
+        {
+          "gi": 995556,
+          "off_wt": 4,
+          "native_wt": 3,
+          "class": "faster"
+        },
+        {
+          "gi": 995631,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995641,
+          "off_wt": 4,
+          "native_wt": 3,
+          "class": "faster"
+        },
+        {
+          "gi": 995733,
+          "off_wt": 4,
+          "native_wt": 3,
+          "class": "faster"
+        },
+        {
+          "gi": 995788,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995813,
+          "off_wt": 4,
+          "native_wt": 3,
+          "class": "faster"
+        },
+        {
+          "gi": 995839,
+          "off_wt": 4,
+          "native_wt": 3,
+          "class": "faster"
+        },
+        {
+          "gi": 995946,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995981,
+          "off_wt": 4,
+          "native_wt": 3,
+          "class": "faster"
+        }
+      ],
+      "changed_fp": 105
+    },
+    {
+      "deck": "decks/Five Colour/Five Colour.cod",
+      "off": {
+        "job": "FiveColour-off",
+        "played": "1000",
+        "avg": "4.7740",
+        "digest": "b1af589f9ee93954",
+        "ms": "2592073",
+        "units": "28745726",
+        "cpu": "2329383"
+      },
+      "native": {
+        "job": "FiveColour-augnative",
+        "played": "1000",
+        "avg": "4.7750",
+        "digest": "bd07e5faad404d51",
+        "ms": "3264098",
+        "units": "29141296",
+        "cpu": "2955869"
+      },
+      "cpu_ratio": 1.2689493312177516,
+      "moved_win_turns": [
+        {
+          "gi": 995356,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        }
+      ],
+      "changed_fp": 5
+    },
+    {
+      "deck": "decks/Fluctuator/Fluctuator.cod",
+      "off": {
+        "job": "Fluctuator-off",
+        "played": "1000",
+        "avg": "3.5290",
+        "digest": "041c5879713fe7cd",
+        "ms": "173728",
+        "units": "3460733",
+        "cpu": "160666"
+      },
+      "native": {
+        "job": "Fluctuator-augnative",
+        "played": "1000",
+        "avg": "3.5290",
+        "digest": "7765708aa32fd274",
+        "ms": "189181",
+        "units": "3460146",
+        "cpu": "175137"
+      },
+      "cpu_ratio": 1.0900688384599106,
+      "moved_win_turns": [],
+      "changed_fp": 1
+    },
+    {
+      "deck": "decks/Fungus/Fungus.cod",
+      "off": {
+        "job": "Fungus-off",
+        "played": "1000",
+        "avg": "4.5230",
+        "digest": "eb4b88778a0e5fb0",
+        "ms": "189209",
+        "units": "5793817",
+        "cpu": "175060"
+      },
+      "native": {
+        "job": "Fungus-augnative",
+        "played": "1000",
+        "avg": "4.5220",
+        "digest": "177a43325de51806",
+        "ms": "226407",
+        "units": "5824175",
+        "cpu": "210833"
+      },
+      "cpu_ratio": 1.2043470810007997,
+      "moved_win_turns": [
+        {
+          "gi": 995039,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        }
+      ],
+      "changed_fp": 3
+    },
+    {
+      "deck": "decks/Galadriel/Galadriel.cod",
+      "off": {
+        "job": "Galadriel-off",
+        "played": "1000",
+        "avg": "4.9270",
+        "digest": "99362c7b6676bef5",
+        "ms": "121645",
+        "units": "5015042",
+        "cpu": "114204"
+      },
+      "native": {
+        "job": "Galadriel-augnative",
+        "played": "1000",
+        "avg": "4.9280",
+        "digest": "db514198b323d066",
+        "ms": "145119",
+        "units": "5051081",
+        "cpu": "133470"
+      },
+      "cpu_ratio": 1.168698119155196,
+      "moved_win_turns": [
+        {
+          "gi": 995751,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        }
+      ],
+      "changed_fp": 1
+    },
+    {
+      "deck": "decks/Giants/Giants.cod",
+      "off": {
+        "job": "Giants-off",
+        "played": "1000",
+        "avg": "5.6410",
+        "digest": "9ae29e122b75c502",
+        "ms": "200266",
+        "units": "4506791",
+        "cpu": "185168"
+      },
+      "native": {
+        "job": "Giants-augnative",
+        "played": "1000",
+        "avg": "5.6410",
+        "digest": "9ae29e122b75c502",
+        "ms": "225673",
+        "units": "4510957",
+        "cpu": "209772"
+      },
+      "cpu_ratio": 1.1328739307007691,
+      "moved_win_turns": [],
+      "changed_fp": 0
+    },
+    {
+      "deck": "decks/Goblins/Goblins.cod",
+      "off": {
+        "job": "Goblins-off",
+        "played": "1000",
+        "avg": "3.6600",
+        "digest": "79f63a48ffb253a5",
+        "ms": "513150",
+        "units": "14019414",
+        "cpu": "462695"
+      },
+      "native": {
+        "job": "Goblins-augnative",
+        "played": "1000",
+        "avg": "3.6610",
+        "digest": "cb917014f42b943b",
+        "ms": "623430",
+        "units": "14436047",
+        "cpu": "561357"
+      },
+      "cpu_ratio": 1.2132333394568777,
+      "moved_win_turns": [
+        {
+          "gi": 995403,
+          "off_wt": 3,
+          "native_wt": 4,
+          "class": "slower"
+        }
+      ],
+      "changed_fp": 1
+    },
+    {
+      "deck": "decks/Gods/Gods.cod",
+      "off": {
+        "job": "Gods-off",
+        "played": "1000",
+        "avg": "5.5290",
+        "digest": "33157c844286df1f",
+        "ms": "11373770",
+        "units": "49227805",
+        "cpu": "10543242"
+      },
+      "native": {
+        "job": "Gods-augnative",
+        "played": "1000",
+        "avg": "5.5690",
+        "digest": "3cee315f7c2bf5ed",
+        "ms": "8509257",
+        "units": "57863785",
+        "cpu": "7879205"
+      },
+      "cpu_ratio": 0.7473227874310387,
+      "moved_win_turns": [
+        {
+          "gi": 995000,
+          "off_wt": 7,
+          "native_wt": 8,
+          "class": "slower"
+        },
+        {
+          "gi": 995010,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995021,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995081,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995083,
+          "off_wt": 6,
+          "native_wt": 8,
+          "class": "slower"
+        },
+        {
+          "gi": 995105,
+          "off_wt": 7,
+          "native_wt": 6,
+          "class": "faster"
+        },
+        {
+          "gi": 995113,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995132,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995145,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995162,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995183,
+          "off_wt": 7,
+          "native_wt": -1,
+          "class": "to-unwon"
+        },
+        {
+          "gi": 995185,
+          "off_wt": 5,
+          "native_wt": -1,
+          "class": "to-unwon"
+        },
+        {
+          "gi": 995254,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995255,
+          "off_wt": 7,
+          "native_wt": 8,
+          "class": "slower"
+        },
+        {
+          "gi": 995281,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995318,
+          "off_wt": 6,
+          "native_wt": 8,
+          "class": "slower"
+        },
+        {
+          "gi": 995326,
+          "off_wt": 8,
+          "native_wt": 6,
+          "class": "faster"
+        },
+        {
+          "gi": 995364,
+          "off_wt": 8,
+          "native_wt": 6,
+          "class": "faster"
+        },
+        {
+          "gi": 995377,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995386,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995392,
+          "off_wt": 7,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995410,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995413,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995435,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995450,
+          "off_wt": 7,
+          "native_wt": 8,
+          "class": "slower"
+        },
+        {
+          "gi": 995455,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995456,
+          "off_wt": 6,
+          "native_wt": -1,
+          "class": "to-unwon"
+        },
+        {
+          "gi": 995458,
+          "off_wt": 5,
+          "native_wt": 8,
+          "class": "slower"
+        },
+        {
+          "gi": 995463,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995466,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995470,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995474,
+          "off_wt": 8,
+          "native_wt": -1,
+          "class": "to-unwon"
+        },
+        {
+          "gi": 995476,
+          "off_wt": 7,
+          "native_wt": 8,
+          "class": "slower"
+        },
+        {
+          "gi": 995478,
+          "off_wt": 7,
+          "native_wt": 8,
+          "class": "slower"
+        },
+        {
+          "gi": 995493,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995517,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995542,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995557,
+          "off_wt": 6,
+          "native_wt": 8,
+          "class": "slower"
+        },
+        {
+          "gi": 995570,
+          "off_wt": 7,
+          "native_wt": 8,
+          "class": "slower"
+        },
+        {
+          "gi": 995582,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995586,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995597,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995599,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995601,
+          "off_wt": 8,
+          "native_wt": -1,
+          "class": "to-unwon"
+        },
+        {
+          "gi": 995641,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995646,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995649,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995671,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995672,
+          "off_wt": 7,
+          "native_wt": 6,
+          "class": "faster"
+        },
+        {
+          "gi": 995675,
+          "off_wt": 7,
+          "native_wt": 6,
+          "class": "faster"
+        },
+        {
+          "gi": 995681,
+          "off_wt": 7,
+          "native_wt": -1,
+          "class": "to-unwon"
+        },
+        {
+          "gi": 995695,
+          "off_wt": 7,
+          "native_wt": 6,
+          "class": "faster"
+        },
+        {
+          "gi": 995698,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995713,
+          "off_wt": 7,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995720,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995736,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995747,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995794,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995812,
+          "off_wt": 7,
+          "native_wt": 8,
+          "class": "slower"
+        },
+        {
+          "gi": 995832,
+          "off_wt": -1,
+          "native_wt": 7,
+          "class": "from-unwon"
+        },
+        {
+          "gi": 995843,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995858,
+          "off_wt": 5,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995870,
+          "off_wt": 8,
+          "native_wt": 7,
+          "class": "faster"
+        },
+        {
+          "gi": 995876,
+          "off_wt": 8,
+          "native_wt": 6,
+          "class": "faster"
+        },
+        {
+          "gi": 995891,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995893,
+          "off_wt": 7,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995919,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995922,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995929,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995933,
+          "off_wt": -1,
+          "native_wt": 4,
+          "class": "from-unwon"
+        },
+        {
+          "gi": 995937,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995939,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995949,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995950,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995976,
+          "off_wt": 5,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995994,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        }
+      ],
+      "changed_fp": 202
+    },
+    {
+      "deck": "decks/Hinata/Hinata.cod",
+      "off": {
+        "job": "Hinata-off",
+        "played": "1000",
+        "avg": "5.4520",
+        "digest": "678b265352f80034",
+        "ms": "6487175",
+        "units": "61554634",
+        "cpu": "5994542"
+      },
+      "native": {
+        "job": "Hinata-augnative",
+        "played": "1000",
+        "avg": "5.4530",
+        "digest": "dcb34523ce819e38",
+        "ms": "8577886",
+        "units": "61449594",
+        "cpu": "7927184"
+      },
+      "cpu_ratio": 1.3224002767851155,
+      "moved_win_turns": [
+        {
+          "gi": 995092,
+          "off_wt": 7,
+          "native_wt": 8,
+          "class": "slower"
+        },
+        {
+          "gi": 995632,
+          "off_wt": 7,
+          "native_wt": 6,
+          "class": "faster"
+        },
+        {
+          "gi": 995884,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        }
+      ],
+      "changed_fp": 19
+    },
+    {
+      "deck": "decks/Hydras/Hydras.cod",
+      "off": {
+        "job": "Hydras-off",
+        "played": "1000",
+        "avg": "5.4170",
+        "digest": "0780222b7cc53154",
+        "ms": "846017",
+        "units": "16409255",
+        "cpu": "787776"
+      },
+      "native": {
+        "job": "Hydras-augnative",
+        "played": "1000",
+        "avg": "5.4160",
+        "digest": "cc989667f816a351",
+        "ms": "2886057",
+        "units": "16623072",
+        "cpu": "2680280"
+      },
+      "cpu_ratio": 3.402337720367211,
+      "moved_win_turns": [
+        {
+          "gi": 995917,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        }
+      ],
+      "changed_fp": 3
+    },
+    {
+      "deck": "decks/Jumbo Cactuar/Jumbo Cactuar.cod",
+      "off": {
+        "job": "JumboCactuar-off",
+        "played": "1000",
+        "avg": "4.0700",
+        "digest": "4510193121276b71",
+        "ms": "418425",
+        "units": "8136745",
+        "cpu": "387522"
+      },
+      "native": {
+        "job": "JumboCactuar-augnative",
+        "played": "1000",
+        "avg": "4.0700",
+        "digest": "5348d776cd6e2e15",
+        "ms": "515613",
+        "units": "9102046",
+        "cpu": "478191"
+      },
+      "cpu_ratio": 1.2339712326009877,
+      "moved_win_turns": [],
+      "changed_fp": 6
+    },
+    {
+      "deck": "decks/Kithkin/Kithkin.cod",
+      "off": {
+        "job": "Kithkin-off",
+        "played": "1000",
+        "avg": "4.4760",
+        "digest": "40cac69acc634d14",
+        "ms": "96112",
+        "units": "2152689",
+        "cpu": "89124"
+      },
+      "native": {
+        "job": "Kithkin-augnative",
+        "played": "1000",
+        "avg": "4.4760",
+        "digest": "f21adc10c1e3b728",
+        "ms": "114373",
+        "units": "2154889",
+        "cpu": "106583"
+      },
+      "cpu_ratio": 1.1958956061218078,
+      "moved_win_turns": [],
+      "changed_fp": 2
+    },
+    {
+      "deck": "decks/Kitty Equipment/Kitty Equipment.cod",
+      "off": {
+        "job": "KittyEquipment-off",
+        "played": "1000",
+        "avg": "3.8330",
+        "digest": "43185cd954252710",
+        "ms": "759098",
+        "units": "6686838",
+        "cpu": "701944"
+      },
+      "native": {
+        "job": "KittyEquipment-augnative",
+        "played": "1000",
+        "avg": "3.8330",
+        "digest": "43185cd954252710",
+        "ms": "896496",
+        "units": "6686838",
+        "cpu": "831888"
+      },
+      "cpu_ratio": 1.1851201805272216,
+      "moved_win_turns": [],
+      "changed_fp": 0
+    },
+    {
+      "deck": "decks/Knights/Knights.cod",
+      "off": {
+        "job": "Knights-off",
+        "played": "1000",
+        "avg": "4.3200",
+        "digest": "4ed76e159a4bc7ee",
+        "ms": "37271",
+        "units": "1048463",
+        "cpu": "34648"
+      },
+      "native": {
+        "job": "Knights-augnative",
+        "played": "1000",
+        "avg": "4.3200",
+        "digest": "4ed76e159a4bc7ee",
+        "ms": "46461",
+        "units": "1048463",
+        "cpu": "43658"
+      },
+      "cpu_ratio": 1.2600438697760332,
+      "moved_win_turns": [],
+      "changed_fp": 0
+    },
+    {
+      "deck": "decks/Landfall/Landfall.cod",
+      "off": {
+        "job": "Landfall-off",
+        "played": "1000",
+        "avg": "5.6980",
+        "digest": "ef1f3329cf0edef7",
+        "ms": "1958964",
+        "units": "41238663",
+        "cpu": "1817665"
+      },
+      "native": {
+        "job": "Landfall-augnative",
+        "played": "1000",
+        "avg": "5.6960",
+        "digest": "d95107189a471ec9",
+        "ms": "2254946",
+        "units": "40975304",
+        "cpu": "2093533"
+      },
+      "cpu_ratio": 1.1517705407762155,
+      "moved_win_turns": [
+        {
+          "gi": 995031,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995237,
+          "off_wt": 7,
+          "native_wt": 6,
+          "class": "faster"
+        },
+        {
+          "gi": 995515,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995884,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        }
+      ],
+      "changed_fp": 9
+    },
+    {
+      "deck": "decks/Landfall Elementals/Landfall Elementals.cod",
+      "off": {
+        "job": "LandfallElementals-off",
+        "played": "1000",
+        "avg": "4.3210",
+        "digest": "64568265033c3415",
+        "ms": "1678924",
+        "units": "22676646",
+        "cpu": "1551628"
+      },
+      "native": {
+        "job": "LandfallElementals-augnative",
+        "played": "1000",
+        "avg": "4.3190",
+        "digest": "22b3fb736a5205d4",
+        "ms": "1912370",
+        "units": "22991381",
+        "cpu": "1769224"
+      },
+      "cpu_ratio": 1.14023722180832,
+      "moved_win_turns": [
+        {
+          "gi": 995218,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995681,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        }
+      ],
+      "changed_fp": 16
+    },
+    {
+      "deck": "decks/Lifegain Heliod Combo/Lifegain Heliod Combo.cod",
+      "off": {
+        "job": "LifegainHeliodCombo-off",
+        "played": "1000",
+        "avg": "4.5970",
+        "digest": "cfedd385d8f1424f",
+        "ms": "131304",
+        "units": "2251002",
+        "cpu": "121483"
+      },
+      "native": {
+        "job": "LifegainHeliodCombo-augnative",
+        "played": "1000",
+        "avg": "4.5970",
+        "digest": "cfedd385d8f1424f",
+        "ms": "140734",
+        "units": "2251002",
+        "cpu": "131511"
+      },
+      "cpu_ratio": 1.0825465291439955,
+      "moved_win_turns": [],
+      "changed_fp": 0
+    },
+    {
+      "deck": "decks/Martyr Lifegain/Martyr Lifegain.cod",
+      "off": {
+        "job": "MartyrLifegain-off",
+        "played": "1000",
+        "avg": "5.1080",
+        "digest": "0051a361140f2e6e",
+        "ms": "734577",
+        "units": "20664438",
+        "cpu": "680623"
+      },
+      "native": {
+        "job": "MartyrLifegain-augnative",
+        "played": "1000",
+        "avg": "5.1090",
+        "digest": "b5079dd2a51e6dc7",
+        "ms": "808909",
+        "units": "20746781",
+        "cpu": "750495"
+      },
+      "cpu_ratio": 1.1026588875192287,
+      "moved_win_turns": [
+        {
+          "gi": 995981,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        }
+      ],
+      "changed_fp": 2
+    },
+    {
+      "deck": "decks/Maze's End/Maze's End.cod",
+      "off": {
+        "job": "MazesEnd-off",
+        "played": "1000",
+        "avg": "5.3450",
+        "digest": "0a42774b0c90e450",
+        "ms": "1289614",
+        "units": "31019583",
+        "cpu": "1195050"
+      },
+      "native": {
+        "job": "MazesEnd-augnative",
+        "played": "1000",
+        "avg": "5.3450",
+        "digest": "2ba88c4060c6a681",
+        "ms": "1335480",
+        "units": "31447753",
+        "cpu": "1239825"
+      },
+      "cpu_ratio": 1.0374670515877997,
+      "moved_win_turns": [],
+      "changed_fp": 8
+    },
+    {
+      "deck": "decks/Melira Pod/Melira Pod.cod",
+      "off": {
+        "job": "MeliraPod-off",
+        "played": "1000",
+        "avg": "4.5910",
+        "digest": "056f8312359001ba",
+        "ms": "4194677",
+        "units": "97251705",
+        "cpu": "3857463"
+      },
+      "native": {
+        "job": "MeliraPod-augnative",
+        "played": "1000",
+        "avg": "4.5910",
+        "digest": "cc2822ada2e72300",
+        "ms": "4775149",
+        "units": "97281734",
+        "cpu": "4407418"
+      },
+      "cpu_ratio": 1.1425690926912326,
+      "moved_win_turns": [],
+      "changed_fp": 31
+    },
+    {
+      "deck": "decks/Merfolk/Merfolk.cod",
+      "off": {
+        "job": "Merfolk-off",
+        "played": "1000",
+        "avg": "4.2100",
+        "digest": "d391fce43e97d3fd",
+        "ms": "138311",
+        "units": "3833196",
+        "cpu": "128761"
+      },
+      "native": {
+        "job": "Merfolk-augnative",
+        "played": "1000",
+        "avg": "4.2100",
+        "digest": "d391fce43e97d3fd",
+        "ms": "190497",
+        "units": "4000263",
+        "cpu": "176724"
+      },
+      "cpu_ratio": 1.3724963304106057,
+      "moved_win_turns": [],
+      "changed_fp": 0
+    },
+    {
+      "deck": "decks/Merfolk Turns/Merfolk Turns.cod",
+      "off": {
+        "job": "MerfolkTurns-off",
+        "played": "1000",
+        "avg": "5.4090",
+        "digest": "a4601c3d48e32714",
+        "ms": "1065387",
+        "units": "27259749",
+        "cpu": "986779"
+      },
+      "native": {
+        "job": "MerfolkTurns-augnative",
+        "played": "1000",
+        "avg": "5.4080",
+        "digest": "d27e697f97eac549",
+        "ms": "1133900",
+        "units": "27261096",
+        "cpu": "1052302"
+      },
+      "cpu_ratio": 1.0664008861153307,
+      "moved_win_turns": [
+        {
+          "gi": 995476,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        }
+      ],
+      "changed_fp": 3
+    },
+    {
+      "deck": "decks/Midrange Burn/Midrange Burn.cod",
+      "off": {
+        "job": "MidrangeBurn-off",
+        "played": "1000",
+        "avg": "4.2980",
+        "digest": "25175dedda1436fc",
+        "ms": "317666",
+        "units": "11775076",
+        "cpu": "295762"
+      },
+      "native": {
+        "job": "MidrangeBurn-augnative",
+        "played": "1000",
+        "avg": "4.2980",
+        "digest": "94b6ed7e604755f6",
+        "ms": "419383",
+        "units": "11813858",
+        "cpu": "389651"
+      },
+      "cpu_ratio": 1.3174478127683746,
+      "moved_win_turns": [],
+      "changed_fp": 22
+    },
+    {
+      "deck": "decks/Mill/Mill.cod",
+      "off": {
+        "job": "Mill-off",
+        "played": "1000",
+        "avg": "4.9840",
+        "digest": "c9bfca6e0626fd8c",
+        "ms": "636912",
+        "units": "30434846",
+        "cpu": "590270"
+      },
+      "native": {
+        "job": "Mill-augnative",
+        "played": "1000",
+        "avg": "4.9850",
+        "digest": "d00ed3646dffbb3f",
+        "ms": "705461",
+        "units": "30655869",
+        "cpu": "654547"
+      },
+      "cpu_ratio": 1.1088942348416826,
+      "moved_win_turns": [
+        {
+          "gi": 995094,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995121,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995368,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995517,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995647,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995711,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995881,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        }
+      ],
+      "changed_fp": 20
+    },
+    {
+      "deck": "decks/Minotaur/Minotaur.cod",
+      "off": {
+        "job": "Minotaur-off",
+        "played": "1000",
+        "avg": "4.8670",
+        "digest": "9d353f8ae9a3facb",
+        "ms": "153721",
+        "units": "4144975",
+        "cpu": "140466"
+      },
+      "native": {
+        "job": "Minotaur-augnative",
+        "played": "1000",
+        "avg": "4.8680",
+        "digest": "d5b0c927d7c5f755",
+        "ms": "185239",
+        "units": "4567249",
+        "cpu": "172133"
+      },
+      "cpu_ratio": 1.225442455825609,
+      "moved_win_turns": [
+        {
+          "gi": 995601,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        }
+      ],
+      "changed_fp": 1
+    },
+    {
+      "deck": "decks/Mirrorwing Dragon/Mirrorwing Dragon.cod",
+      "off": {
+        "job": "MirrorwingDragon-off",
+        "played": "1000",
+        "avg": "4.1030",
+        "digest": "243b9455158d9ac2",
+        "ms": "288847",
+        "units": "3982147",
+        "cpu": "267737"
+      },
+      "native": {
+        "job": "MirrorwingDragon-augnative",
+        "played": "1000",
+        "avg": "4.1030",
+        "digest": "146feb0ba38eddfb",
+        "ms": "353954",
+        "units": "3983871",
+        "cpu": "328051"
+      },
+      "cpu_ratio": 1.225273309254978,
+      "moved_win_turns": [],
+      "changed_fp": 6
+    },
+    {
+      "deck": "decks/Modern RW Burn/Modern RW Burn.cod",
+      "off": {
+        "job": "ModernRWBurn-off",
+        "played": "1000",
+        "avg": "3.7610",
+        "digest": "ce48eeeee81a7fa2",
+        "ms": "251272",
+        "units": "8552629",
+        "cpu": "233225"
+      },
+      "native": {
+        "job": "ModernRWBurn-augnative",
+        "played": "1000",
+        "avg": "3.7610",
+        "digest": "ce48eeeee81a7fa2",
+        "ms": "279484",
+        "units": "8552616",
+        "cpu": "259161"
+      },
+      "cpu_ratio": 1.111205917032908,
+      "moved_win_turns": [],
+      "changed_fp": 0
+    },
+    {
+      "deck": "decks/Morph/Morph.cod",
+      "off": {
+        "job": "Morph-off",
+        "played": "1000",
+        "avg": "4.0010",
+        "digest": "5c20af3bc7f993b9",
+        "ms": "159395",
+        "units": "4546599",
+        "cpu": "146690"
+      },
+      "native": {
+        "job": "Morph-augnative",
+        "played": "1000",
+        "avg": "4.0010",
+        "digest": "5c20af3bc7f993b9",
+        "ms": "213993",
+        "units": "4554593",
+        "cpu": "198482"
+      },
+      "cpu_ratio": 1.3530711023246302,
+      "moved_win_turns": [],
+      "changed_fp": 0
+    },
+    {
+      "deck": "decks/NivMizzetCombo/NivMizzetCombo.cod",
+      "off": {
+        "job": "NivMizzetCombo-off",
+        "played": "1000",
+        "avg": "4.4850",
+        "digest": "4a2084b5b2383311",
+        "ms": "1425854",
+        "units": "28621715",
+        "cpu": "1320898"
+      },
+      "native": {
+        "job": "NivMizzetCombo-augnative",
+        "played": "1000",
+        "avg": "4.4840",
+        "digest": "36ca766cc8eedff3",
+        "ms": "1989738",
+        "units": "28539164",
+        "cpu": "1847442"
+      },
+      "cpu_ratio": 1.3986257833685871,
+      "moved_win_turns": [
+        {
+          "gi": 995053,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995073,
+          "off_wt": 3,
+          "native_wt": 4,
+          "class": "slower"
+        },
+        {
+          "gi": 995123,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995278,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995309,
+          "off_wt": 4,
+          "native_wt": 3,
+          "class": "faster"
+        },
+        {
+          "gi": 995330,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995341,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995440,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995485,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995531,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995628,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995695,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995767,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995814,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995824,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995831,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995938,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        }
+      ],
+      "changed_fp": 81
+    },
+    {
+      "deck": "decks/Pirates/Pirates.cod",
+      "off": {
+        "job": "Pirates-off",
+        "played": "1000",
+        "avg": "4.3420",
+        "digest": "037a8715eeb24bca",
+        "ms": "161065",
+        "units": "4161360",
+        "cpu": "148820"
+      },
+      "native": {
+        "job": "Pirates-augnative",
+        "played": "1000",
+        "avg": "4.3420",
+        "digest": "b3421dad5125d5ff",
+        "ms": "208327",
+        "units": "4198345",
+        "cpu": "193095"
+      },
+      "cpu_ratio": 1.2975070555032926,
+      "moved_win_turns": [],
+      "changed_fp": 4
+    },
+    {
+      "deck": "decks/Prevent Damage/Prevent Damage.cod",
+      "off": {
+        "job": "PreventDamage-off",
+        "played": "1000",
+        "avg": "5.4540",
+        "digest": "8e657cc977ae5617",
+        "ms": "1911985",
+        "units": "34437672",
+        "cpu": "1768511"
+      },
+      "native": {
+        "job": "PreventDamage-augnative",
+        "played": "1000",
+        "avg": "5.4520",
+        "digest": "b0de857a905d1b4b",
+        "ms": "2202610",
+        "units": "34502479",
+        "cpu": "2041900"
+      },
+      "cpu_ratio": 1.154587107459326,
+      "moved_win_turns": [
+        {
+          "gi": 995132,
+          "off_wt": 7,
+          "native_wt": 6,
+          "class": "faster"
+        },
+        {
+          "gi": 995441,
+          "off_wt": 8,
+          "native_wt": 7,
+          "class": "faster"
+        }
+      ],
+      "changed_fp": 15
+    },
+    {
+      "deck": "decks/Red Elementals/Red Elementals.cod",
+      "off": {
+        "job": "RedElementals-off",
+        "played": "1000",
+        "avg": "4.3030",
+        "digest": "7f34c56167f64dbc",
+        "ms": "161151",
+        "units": "3322231",
+        "cpu": "149470"
+      },
+      "native": {
+        "job": "RedElementals-augnative",
+        "played": "1000",
+        "avg": "4.3030",
+        "digest": "34a71ce4243a428d",
+        "ms": "187297",
+        "units": "3324670",
+        "cpu": "174030"
+      },
+      "cpu_ratio": 1.164313909145648,
+      "moved_win_turns": [],
+      "changed_fp": 1
+    },
+    {
+      "deck": "decks/Sea Creatures/Sea Creatures.cod",
+      "off": {
+        "job": "SeaCreatures-off",
+        "played": "1000",
+        "avg": "5.7370",
+        "digest": "a17f17515f0e1648",
+        "ms": "732896",
+        "units": "11777803",
+        "cpu": "679658"
+      },
+      "native": {
+        "job": "SeaCreatures-augnative",
+        "played": "1000",
+        "avg": "5.7370",
+        "digest": "5e1308ac101273e3",
+        "ms": "1052279",
+        "units": "11758369",
+        "cpu": "975423"
+      },
+      "cpu_ratio": 1.435167393012368,
+      "moved_win_turns": [],
+      "changed_fp": 4
+    },
+    {
+      "deck": "decks/Selesnya Lifegain/Selesnya Lifegain.cod",
+      "off": {
+        "job": "SelesnyaLifegain-off",
+        "played": "1000",
+        "avg": "4.5700",
+        "digest": "efe40da6008fd67f",
+        "ms": "269767",
+        "units": "3463657",
+        "cpu": "249081"
+      },
+      "native": {
+        "job": "SelesnyaLifegain-augnative",
+        "played": "1000",
+        "avg": "4.5710",
+        "digest": "17d6802b7fe2cd28",
+        "ms": "303711",
+        "units": "3499252",
+        "cpu": "283375"
+      },
+      "cpu_ratio": 1.1376821194711761,
+      "moved_win_turns": [
+        {
+          "gi": 995222,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        }
+      ],
+      "changed_fp": 3
+    },
+    {
+      "deck": "decks/Shadowborn Apostle/Shadowborn Apostle.cod",
+      "off": {
+        "job": "ShadowbornApostle-off",
+        "played": "1000",
+        "avg": "4.7390",
+        "digest": "3bb4a1cdc0aa8360",
+        "ms": "1276887",
+        "units": "28129027",
+        "cpu": "1184821"
+      },
+      "native": {
+        "job": "ShadowbornApostle-augnative",
+        "played": "1000",
+        "avg": "4.7400",
+        "digest": "0f1711fc69d869e2",
+        "ms": "1351161",
+        "units": "28134985",
+        "cpu": "1253872"
+      },
+      "cpu_ratio": 1.058279689505841,
+      "moved_win_turns": [
+        {
+          "gi": 995597,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        }
+      ],
+      "changed_fp": 3
+    },
+    {
+      "deck": "decks/Slivers/Slivers.txt",
+      "off": {
+        "job": "Slivers-off",
+        "played": "1000",
+        "avg": "4.2060",
+        "digest": "3d6398fcf1e5baeb",
+        "ms": "40393",
+        "units": "1437974",
+        "cpu": "37826"
+      },
+      "native": {
+        "job": "Slivers-augnative",
+        "played": "1000",
+        "avg": "4.2060",
+        "digest": "3d6398fcf1e5baeb",
+        "ms": "53186",
+        "units": "1437802",
+        "cpu": "49759"
+      },
+      "cpu_ratio": 1.315470840162851,
+      "moved_win_turns": [],
+      "changed_fp": 0
+    },
+    {
+      "deck": "decks/Snow/Snow.cod",
+      "off": {
+        "job": "Snow-off",
+        "played": "1000",
+        "avg": "5.6500",
+        "digest": "5a07040072f31da9",
+        "ms": "3026062",
+        "units": "54812687",
+        "cpu": "2804104"
+      },
+      "native": {
+        "job": "Snow-augnative",
+        "played": "1000",
+        "avg": "5.6510",
+        "digest": "af0cd3f87fae1225",
+        "ms": "3830868",
+        "units": "54580693",
+        "cpu": "3551732"
+      },
+      "cpu_ratio": 1.2666192124115225,
+      "moved_win_turns": [
+        {
+          "gi": 995561,
+          "off_wt": 7,
+          "native_wt": 8,
+          "class": "slower"
+        }
+      ],
+      "changed_fp": 25
+    },
+    {
+      "deck": "decks/Soldiers/Soldiers.cod",
+      "off": {
+        "job": "Soldiers-off",
+        "played": "1000",
+        "avg": "4.2120",
+        "digest": "ae48fdc2d41090b1",
+        "ms": "129080",
+        "units": "2111972",
+        "cpu": "117551"
+      },
+      "native": {
+        "job": "Soldiers-augnative",
+        "played": "1000",
+        "avg": "4.2110",
+        "digest": "c5fb5ad75a631ff3",
+        "ms": "137778",
+        "units": "2086198",
+        "cpu": "128791"
+      },
+      "cpu_ratio": 1.0956180721559152,
+      "moved_win_turns": [
+        {
+          "gi": 995704,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        }
+      ],
+      "changed_fp": 1
+    },
+    {
+      "deck": "decks/Spirits/Spirits.cod",
+      "off": {
+        "job": "Spirits-off",
+        "played": "1000",
+        "avg": "4.5400",
+        "digest": "2d3cda4644179f0c",
+        "ms": "250390",
+        "units": "8173919",
+        "cpu": "230703"
+      },
+      "native": {
+        "job": "Spirits-augnative",
+        "played": "1000",
+        "avg": "4.5410",
+        "digest": "74a3f54595fee603",
+        "ms": "327070",
+        "units": "9194157",
+        "cpu": "304061"
+      },
+      "cpu_ratio": 1.3179759257573591,
+      "moved_win_turns": [
+        {
+          "gi": 995024,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995067,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995757,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        }
+      ],
+      "changed_fp": 3
+    },
+    {
+      "deck": "decks/Stompy Surprise/Stompy Surprise.cod",
+      "off": {
+        "job": "StompySurprise-off",
+        "played": "1000",
+        "avg": "4.0350",
+        "digest": "10ad6c7b0b60af7b",
+        "ms": "230980",
+        "units": "3568366",
+        "cpu": "212147"
+      },
+      "native": {
+        "job": "StompySurprise-augnative",
+        "played": "1000",
+        "avg": "4.0350",
+        "digest": "10ad6c7b0b60af7b",
+        "ms": "252850",
+        "units": "3567900",
+        "cpu": "234798"
+      },
+      "cpu_ratio": 1.1067703054957176,
+      "moved_win_turns": [],
+      "changed_fp": 0
+    },
+    {
+      "deck": "decks/Storage Lands/Storage Lands.cod",
+      "off": {
+        "job": "StorageLands-off",
+        "played": "1000",
+        "avg": "6.2880",
+        "digest": "99703c3d23b214fe",
+        "ms": "514594",
+        "units": "22374533",
+        "cpu": "474990"
+      },
+      "native": {
+        "job": "StorageLands-augnative",
+        "played": "1000",
+        "avg": "6.2870",
+        "digest": "88086b932f727bec",
+        "ms": "628097",
+        "units": "22316084",
+        "cpu": "583906"
+      },
+      "cpu_ratio": 1.2293016695088317,
+      "moved_win_turns": [
+        {
+          "gi": 995309,
+          "off_wt": 7,
+          "native_wt": 6,
+          "class": "faster"
+        },
+        {
+          "gi": 995547,
+          "off_wt": 7,
+          "native_wt": 6,
+          "class": "faster"
+        },
+        {
+          "gi": 995597,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        }
+      ],
+      "changed_fp": 10
+    },
+    {
+      "deck": "decks/Stuffy Doll/Stuffy Doll.cod",
+      "off": {
+        "job": "StuffyDoll-off",
+        "played": "1000",
+        "avg": "4.5130",
+        "digest": "293d0cc6008ec81b",
+        "ms": "520511",
+        "units": "9776426",
+        "cpu": "480762"
+      },
+      "native": {
+        "job": "StuffyDoll-augnative",
+        "played": "1000",
+        "avg": "4.5130",
+        "digest": "35cfbe0923ddaf55",
+        "ms": "587186",
+        "units": "9754650",
+        "cpu": "544353"
+      },
+      "cpu_ratio": 1.132271269359891,
+      "moved_win_turns": [],
+      "changed_fp": 4
+    },
+    {
+      "deck": "decks/Treasure Hunt/Treasure Hunt.txt",
+      "off": {
+        "job": "TreasureHunt-off",
+        "played": "1000",
+        "avg": "4.0660",
+        "digest": "3ca14bac522dd77e",
+        "ms": "335577",
+        "units": "8743807",
+        "cpu": "311136"
+      },
+      "native": {
+        "job": "TreasureHunt-augnative",
+        "played": "1000",
+        "avg": "4.0660",
+        "digest": "0a6e9b8678ec2ecc",
+        "ms": "381476",
+        "units": "8750521",
+        "cpu": "353515"
+      },
+      "cpu_ratio": 1.1362073177002983,
+      "moved_win_turns": [],
+      "changed_fp": 38
+    },
+    {
+      "deck": "decks/Treefolk/Treefolk.cod",
+      "off": {
+        "job": "Treefolk-off",
+        "played": "1000",
+        "avg": "5.2060",
+        "digest": "ad28fcb6a0af072a",
+        "ms": "273799",
+        "units": "11737418",
+        "cpu": "253999"
+      },
+      "native": {
+        "job": "Treefolk-augnative",
+        "played": "1000",
+        "avg": "5.2060",
+        "digest": "ad28fcb6a0af072a",
+        "ms": "281169",
+        "units": "11737418",
+        "cpu": "261372"
+      },
+      "cpu_ratio": 1.0290276733372965,
+      "moved_win_turns": [],
+      "changed_fp": 0
+    },
+    {
+      "deck": "decks/Unpredictable Cyclone/Unpredictable Cyclone.cod",
+      "off": {
+        "job": "UnpredictableCyclone-off",
+        "played": "1000",
+        "avg": "4.7060",
+        "digest": "65170316bcc8d64e",
+        "ms": "3820912",
+        "units": "62581587",
+        "cpu": "3535694"
+      },
+      "native": {
+        "job": "UnpredictableCyclone-augnative",
+        "played": "1000",
+        "avg": "4.7050",
+        "digest": "4bc32261076593c9",
+        "ms": "4868894",
+        "units": "61812437",
+        "cpu": "4511078"
+      },
+      "cpu_ratio": 1.2758677645746492,
+      "moved_win_turns": [
+        {
+          "gi": 995003,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995012,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995029,
+          "off_wt": 3,
+          "native_wt": 4,
+          "class": "slower"
+        },
+        {
+          "gi": 995034,
+          "off_wt": 3,
+          "native_wt": 4,
+          "class": "slower"
+        },
+        {
+          "gi": 995042,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995058,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995060,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995072,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995082,
+          "off_wt": 5,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995096,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995098,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995104,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995108,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995110,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995113,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995115,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995146,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995149,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995170,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995176,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995181,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995182,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995190,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995203,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995218,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995219,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995222,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995227,
+          "off_wt": 3,
+          "native_wt": 4,
+          "class": "slower"
+        },
+        {
+          "gi": 995239,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995243,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995252,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995266,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995269,
+          "off_wt": 4,
+          "native_wt": 3,
+          "class": "faster"
+        },
+        {
+          "gi": 995276,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995280,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995306,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995319,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995331,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995342,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995366,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995370,
+          "off_wt": 7,
+          "native_wt": 6,
+          "class": "faster"
+        },
+        {
+          "gi": 995375,
+          "off_wt": 6,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995377,
+          "off_wt": 3,
+          "native_wt": 4,
+          "class": "slower"
+        },
+        {
+          "gi": 995385,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995391,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995395,
+          "off_wt": 4,
+          "native_wt": 3,
+          "class": "faster"
+        },
+        {
+          "gi": 995411,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995413,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995416,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995417,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995434,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995440,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995447,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995481,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995493,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995512,
+          "off_wt": 7,
+          "native_wt": 6,
+          "class": "faster"
+        },
+        {
+          "gi": 995535,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995536,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995539,
+          "off_wt": 3,
+          "native_wt": 4,
+          "class": "slower"
+        },
+        {
+          "gi": 995566,
+          "off_wt": 7,
+          "native_wt": 6,
+          "class": "faster"
+        },
+        {
+          "gi": 995584,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995585,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995595,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995600,
+          "off_wt": 5,
+          "native_wt": 7,
+          "class": "slower"
+        },
+        {
+          "gi": 995605,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995626,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995643,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995645,
+          "off_wt": 4,
+          "native_wt": 3,
+          "class": "faster"
+        },
+        {
+          "gi": 995668,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995671,
+          "off_wt": 6,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995717,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995741,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995743,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995751,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995775,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995784,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995798,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995809,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995816,
+          "off_wt": 7,
+          "native_wt": 6,
+          "class": "faster"
+        },
+        {
+          "gi": 995821,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995835,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995854,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995858,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995878,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995895,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995902,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995906,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995915,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995927,
+          "off_wt": 4,
+          "native_wt": 3,
+          "class": "faster"
+        },
+        {
+          "gi": 995937,
+          "off_wt": 4,
+          "native_wt": 3,
+          "class": "faster"
+        },
+        {
+          "gi": 995975,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995994,
+          "off_wt": 6,
+          "native_wt": 5,
+          "class": "faster"
+        }
+      ],
+      "changed_fp": 245
+    },
+    {
+      "deck": "decks/Vampires/Vampires.cod",
+      "off": {
+        "job": "Vampires-off",
+        "played": "1000",
+        "avg": "4.2410",
+        "digest": "00b5ee351bcbc669",
+        "ms": "213193",
+        "units": "6848161",
+        "cpu": "196306"
+      },
+      "native": {
+        "job": "Vampires-augnative",
+        "played": "1000",
+        "avg": "4.2410",
+        "digest": "00b5ee351bcbc669",
+        "ms": "273178",
+        "units": "6959577",
+        "cpu": "253623"
+      },
+      "cpu_ratio": 1.291977830529887,
+      "moved_win_turns": [],
+      "changed_fp": 0
+    },
+    {
+      "deck": "decks/White Knights/White Knights.cod",
+      "off": {
+        "job": "WhiteKnights-off",
+        "played": "1000",
+        "avg": "4.1360",
+        "digest": "824c64f0e85f9dbf",
+        "ms": "22079",
+        "units": "401795",
+        "cpu": "20276"
+      },
+      "native": {
+        "job": "WhiteKnights-augnative",
+        "played": "1000",
+        "avg": "4.1360",
+        "digest": "824c64f0e85f9dbf",
+        "ms": "19348",
+        "units": "401790",
+        "cpu": "18445"
+      },
+      "cpu_ratio": 0.9096961925429079,
+      "moved_win_turns": [],
+      "changed_fp": 0
+    },
+    {
+      "deck": "decks/Worldfire/Worldfire.cod",
+      "off": {
+        "job": "Worldfire-off",
+        "played": "1000",
+        "avg": "4.2270",
+        "digest": "41f44b19478d0305",
+        "ms": "1519929",
+        "units": "23232378",
+        "cpu": "1405672"
+      },
+      "native": {
+        "job": "Worldfire-augnative",
+        "played": "1000",
+        "avg": "4.2300",
+        "digest": "7b5c759fe5a3744c",
+        "ms": "1728441",
+        "units": "22927902",
+        "cpu": "1601286"
+      },
+      "cpu_ratio": 1.139160486941477,
+      "moved_win_turns": [
+        {
+          "gi": 995011,
+          "off_wt": 7,
+          "native_wt": 8,
+          "class": "slower"
+        },
+        {
+          "gi": 995163,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995228,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995238,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995264,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995268,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995448,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        },
+        {
+          "gi": 995486,
+          "off_wt": 7,
+          "native_wt": 8,
+          "class": "slower"
+        },
+        {
+          "gi": 995487,
+          "off_wt": 3,
+          "native_wt": 4,
+          "class": "slower"
+        },
+        {
+          "gi": 995541,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995622,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995679,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995680,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995793,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995842,
+          "off_wt": 4,
+          "native_wt": 3,
+          "class": "faster"
+        },
+        {
+          "gi": 995848,
+          "off_wt": 7,
+          "native_wt": 5,
+          "class": "faster"
+        },
+        {
+          "gi": 995853,
+          "off_wt": 7,
+          "native_wt": 6,
+          "class": "faster"
+        },
+        {
+          "gi": 995876,
+          "off_wt": 4,
+          "native_wt": 5,
+          "class": "slower"
+        },
+        {
+          "gi": 995887,
+          "off_wt": 4,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995928,
+          "off_wt": 5,
+          "native_wt": 6,
+          "class": "slower"
+        },
+        {
+          "gi": 995957,
+          "off_wt": 5,
+          "native_wt": 4,
+          "class": "faster"
+        }
+      ],
+      "changed_fp": 57
+    },
+    {
+      "deck": "decks/Zombies/Zombies.cod",
+      "off": {
+        "job": "Zombies-off",
+        "played": "1000",
+        "avg": "4.2480",
+        "digest": "86233da41cd1a5d7",
+        "ms": "80082",
+        "units": "1272400",
+        "cpu": "74596"
+      },
+      "native": {
+        "job": "Zombies-augnative",
+        "played": "1000",
+        "avg": "4.2480",
+        "digest": "86233da41cd1a5d7",
+        "ms": "83914",
+        "units": "1272931",
+        "cpu": "78053"
+      },
+      "cpu_ratio": 1.0463429674513378,
+      "moved_win_turns": [],
+      "changed_fp": 0
+    }
+  ],
+  "counts": {
+    "faster": 140,
+    "slower": 169,
+    "to-unwon": 7,
+    "from-unwon": 3
+  }
+}

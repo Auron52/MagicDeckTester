@@ -3715,3 +3715,34 @@ References292 own66913rc0: all145trees safe. Source/data through e9c260d93 is pu
 exactWindows48763619863 watcher18660 active. Earlier4fee watcher35684 continues.
 Current broad273 remains active on frozeni54; complete decks are preserved across
 its memory-guard resume, with no whole-population conclusion yet.
+
+
+## 48. Completed earlier 69-deck quality run and Goblins cost probe
+
+Whole264/273 is now COMPLETE: resume owner94745 own exit0, DONE60jobs/60,000games,
+plus78 previously completed jobs:138jobs/138,000games,69deck pairs at1,000/arm.
+Every expected metrics row was verified with read_results/complete_job; incomplete
+original attempts supply no results for replacement jobs. The frozen engine is i54,
+with native horizon policy only in six providers; this does not measure latest i57.
+Across the population140faster,169slower,7to-unwon,3from-unwon. Pooled thread CPU
+ratio1.16359, with important deck differences (Hydras3.402x, Gods0.747x). The
+per-deck quality bar fails. All69 summaries and every moved turn are retained in
+whole264-final.json; this supersedes the scope of the39-pair partial snapshot,
+without overwriting its provenance. No adoption or ground-truth edit.
+
+Goblins297/298 use frozen i57 and the normal995403 settings: trace owners27402/
+83993 and census owners84931/22023 all own exit0. Old winsT3, nativeT4, matching
+the prior root controls: T1old52215units vs native58436. InitialT1 and simulatedT2
+scalar bounds are already INT_MAX in BOTH arms. Thus an A-only unbounded Warchief
+startup widener does not explain the initial divergence; do not implement that
+speculative fix. T1census has contended0 in both arms. Delta+6221charged units is
+mainly fs_main2+3291, enum_charge+2358, fs_pre+879, partially offset by wave charges.
+Enum misses11482->14248, hits8323->8619; enum entries29877->38963. This describes
+where work went, not whether changed menus or cache contexts caused it. Neither
+cache aliasing nor a new strategic Goblins prune is proved or implemented. Full
+first-root census and bounded trace aggregates: goblins297-298.json.
+
+USER Alchemist ruling: "Hold them until they can fuel mana"; clarified as a
+goldfish doctrine. Real1v1 may need defensive early life against burn/aggression.
+The defaultOFF fuel294 policy is still building/testing, independent of A's
+add-only payment contract and without an adoption/default change.

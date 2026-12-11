@@ -204,6 +204,27 @@ winning decision. This is not resource dominance and does not close the18other
 Mirrorwing enumeration reports. No provider prune, oracle waiver or ledger edit.
 Raw reports and retained actions: `logs/mana-proto-a/mirror274-retained.json`.
 
+## Alchemist pure life gain: user doctrine, 2026-12-11
+
+This doctrine applies to the current **passive goldfish**. The user clarified that
+early life gain may occasionally stave off burn or aggression in real 1v1, especially
+with multiple copies, but is wasted in goldfishing. Reassess this restriction for
+an active opponent; it is not a universal rule for 1v1 play.
+
+The user answered **"Hold them until they can fuel mana"** for Nourish, Feed the
+Clan and Weather the Storm while no Alchemist can tap for mana that turn.
+Alchemist995587 supplies the measured example: spending Nourish on T2, before
+Alchemist is deployed, consumes its later combo fuel; the retained ordinary line
+holds it and wins T7. The default-off provider prototype294 applies that rule to
+these three spells only. A tapped, tap-eligible Alchemist keeps them available
+because an untap can convert the life gained this turn. A summoning-sick one
+needs haste. Other cards and human legal inspection retain the existing paths.
+
+This is a deck strategy restriction, independent of the payment solver's legal
+verdict and its add-only contract. The policy preference is now explicit; quality
+and performance still need measurement before adoption. Re-derive the argument
+if this pool gains another payoff for early life or a way to spend that banked life.
+
 ## Reporting rule
 
 Keep payment repair, intentional exclusion, unsupported model and capped diagnostic

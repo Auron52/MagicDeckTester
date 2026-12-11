@@ -1,5 +1,32 @@
 # Prototype A (resource-time solver) -- handoff 3, 2026-12-10
 
+## Session 39 live checkpoint
+
+- USER clarified Alchemist policy is goldfish-scoped: real1v1 can sometimes use
+  defensive early life vsburn/aggression, especially multiple copies. Strategicdoc updated.
+- Whole273 owner94745 OWNrc0: resumed60jobs/60000games DONE; original78complete
+  retained, all138jobs/138000games verified. whole264-final.json all69pairs/everymove:
+  faster140/slower169/to-unwon7/from-unwon3, pooledCPU1.16359. Older frozeni54, NOTi57.
+- Goblins297/298 fourowners27402/83993/84931/22023 OWNrc0. InitialT1/T2bounds
+  INFINITY BOTH, disproving assumed initial A-only startup-widener explanation.
+  T1cost52215->58436; census main2+3291/enum+2358/pre+879. No causalcacheproof.
+  Metadata goblins297-298.json, report48. Do not code speculative bound/cachealiases.
+- Changed300 owner19976 LIVE: frozeni57,638jobs/638games, ONLY the319moved
+  earlier win-turn cases xoff/native. 16workers because32hitRSS40 in264; heavylock.
+  Manifest/same-name .out/.err in shareds8. Ownexit+DONE+638metrics required;
+  compare alloff wt/fp/work to264 before crediting newsource effects. Selected
+  changedcohort diagnostic, not newfull69test or unbiasedquality/CPU sample.
+- Fuel294 build owner38040 stillACTIVE; mtg alreadylinked,mtg-test329/429+.
+  NoC++editsduringbuild. Copied linkedengine toi58 forfour-arm299 smalllane2.
+  Needsselected/fullunit/offidentity plus299 exactoldcontrols; DO NOTadopt.
+- Prior4fee Windows watcher35684 OWNrc0 PASS. Latest8e2 watcher58204 stillLIVE.
+
+## USER steering after Session 38
+
+USER answered the pending pure-life policy question: "Hold them until they can fuel mana".
+This authorizes the strategy preference for Nourish/Feed/Weather. Fuel294 matches it;
+no adoption/default change is implied. Build38040 stillactive; no C++ edits whilebuilding.
+
 ## Session 38 current checkpoint — six Gods losses restored; optional fuel policy building
 
 - COMMITTEDdb1617b259339c8ebb8e3c33160bda1f7813ac20, src93b0b1c95962c11e6cdab715b17041ecdb78ed1c.
