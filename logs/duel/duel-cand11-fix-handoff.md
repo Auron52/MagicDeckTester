@@ -1,55 +1,55 @@
-# duel-cand11-fix handoff (agent #2 for parent session 9343bb0f; 2026-12-10 ~20:55 UTC; stopped at ~210K)
+# duel-cand11-fix handoff (agent #3 for parent session 9343bb0f; 2026-12-10 ~21:50 UTC)
 
-Branch wip/duel-cand11-fix (worktree .claude/worktrees/duel-cand11-fix). Scratch build/scratch/duel/c11fix/.
-Tables: `python3 build/scratch/duel/c11fix/attrib.py` (bisect); `python3 build/scratch/duel/c11fix/pair_arms.py ID TP AS
-MO meas:AS2 hex:HEX hex:TPF hex:ID2` (each arm paired vs cand11, TP/MO/HEX/TPF also vs cand10, flips listed).
+Branch wip/duel-cand11-fix (worktree .claude/worktrees/duel-cand11-fix). Agent #3 scratch: build/scratch/duel/c11fix3/
+(agent #2's: build/scratch/duel/c11fix/). Pairing tables: build/scratch/duel/c11fix/pair_arms.py (agent #2's).
 
 ## Commits
-* f6023416a levers (TAX_PREPAY, ALWAYS_SWEEP, LOOP_MACRO=0). 47da3b77c, eb07ff145 handoffs.
-* 74cabbdb2: (a) FIX DuelOtherSideShowsHexcatcher: projections are named "<name> (opp)" (DuelChannel.cpp Snapshot);
-  the bare-name compare never matched, so the first TP arm was a no-op (150/150 byte-identical). (b) MTG_DUEL_HEX_SEARCH
-  (default OFF): TurnSolver apply_one counters our noncreature spell (graveyard; other side sacrifices a Merfolk,
-  DuelHexcatcherFodderIndex) iff AvailableManaPool cannot pay {1} after the spell is paid. No extra cost. Search and
-  rollout only. Built, units 4639/4639 pass (hex/units.log), binary hex/bin/mtg.
+* f6023416a, 74cabbdb2 (agent #2: levers, HEX search model, projection-name fix); handoffs 47da3b77c eb07ff145 c19620edf.
+* c93c580ec (agent #3): DELETED MTG_DUEL_TAX_PREPAY and MTG_DUEL_LOOP_MACRO; MTG_DUEL_HEX_SEARCH (default OFF) now reads
+  only a Hexcatcher on the REAL board (forecast-developed ones counted in GameState::duel_fc_hex by duel::DevelopTo;
+  DuelOtherSideShowsHexcatcher needs more than that). New DuelIsHexcatcher; unit test in test_duel_wp10d.cpp.
+  Syntax-checked (DuelChannel, OpponentResponses, ManaPayment, TurnSolver all rc=0).
+* UNCOMMITTED in the worktree: TurnSolver.cpp CollectActions Parallax Wave block, TEMPORARY A/B lever
+  MTG_DUEL_MACRO_SEARCH_ONLY (default OFF): the WP10e own-turn macro is not offered inside the ROLLOUT (g_rollout_nest > 0)
+  or to the greedy picker (g_greedy_solve_nest > 0); every root-tree node still offers it. If the A/B is net >= 0 per
+  deck: make it unconditional (delete the lever), rebuild, units, commit.
+* Units on c93c580ec+lever: 4640/4640 pass (c11fix3/units.log).
 
-## Results (all done)
-* IDENTITY: ID (fix binary f6023416a, levers off) 6/6 a+b digests = cand11; ID2 (74cabbdb2, levers off) 6/6 = cand11.
-* Bisect, 37 cand10-win -> cand11-loss flips: WP10d 17 (Merfolk 12 Hexcatcher/Sink, Mill 4 hard counters e038 e079
-  e136 e197, MT e160 [w10c wins, w10d loses]); WP10e 13 (Merfolk e145 e152; MT e014 e017 e116 e122 e127 e135 e156;
-  Mill e106; Stompy e081 e111 e181); WP9b refund 4 (Merfolk e017 e029, Stompy e001 e037; R0 recovers); WP10b 2
-  (Merfolk e126, MT e076); WP9 1 (Mill e148: w9 already loses). T0 (own-end sweep ties off) recovers none.
-* AS (always-sweep) on every duel it can change in the 3100-duel cand11 gauntlet (149 with a loop-live window hold +
-  23 whose only holds were at an end step = 172): +3 ->EE (giants e033 B7->A8, creature_giving e095 B5->A6, merfolk
-  e115 B7->A6), 0 ->opp. Both-won: 2 one turn faster, 1 one turn slower. Hydras e168 loses either way. 2 Dragons
-  AS2 losses unchanged.
-* MO (own-turn loop macro off, 30 MT): +6/30 (e014 e017 e122 e127 e135 e156), 0 ->opp on 21 controls; diagnostic only.
-* TPF (fixed prepay; NOT rules-correct, never ships): Hexcatcher counters 27 -> 1, but -0.060 +-0.030 vs cand11
-  (6 ->EE, 15 ->opp; vs cand10 -0.133). Paying {1} on every noncreature spell costs more tempo than the counters cost.
-* HEX: +0.007 +-0.031 vs cand11 (11 ->EE, 10 ->opp), Hexcatcher counters 27 -> 23; recovers 5 of the 12 Hexcatcher
-  flips (e043 e056 e080 e091 e172). 8 of its 10 new losses are TPF losses too (e036 e073 e106_g11 e143_g02 e143_g18 e161
-  e168_g11n e173), mostly EE dead at B4. Root cause (trace e143_g02, hex/tr/LB vs LH): play diverges on EE's T2 land,
-  before Merfolk has any Hexcatcher on board, so the model is acting on Hexcatchers in the LOOKAHEAD (the opponent
-  forecast); EE then tutors instead of Sterling Grove, casts Opalescence instead of Sprawl + Wave on T4, dies at B4.
-  The model is also too pessimistic: in cand11 Merfolk, B passed 147 of the 175 after-cast windows where it had a
-  response option, and countered in 28.
-* Mill tapped-lands check: OK (e148, e197: the Counterspells used only lands left untapped after Mill's own turn).
+## WP10e root cause (trace merfolkturns e014_g11; build/scratch/duel/c11fix3/tr/{F0,FM}/batch.err, MTG_FD_TRACE +
+## MTG_FSW_TRACE MTG_FSW_TURN=2, agent #2's binary c11fix/hex/bin/mtg with/without MTG_DUEL_LOOP_MACRO=0)
+* EE's real T2 search completes depth 1 only (budget-bound), so every plan is decided by its PLAYOUT tail.
+* Tails at T2 (tutor breakpoint children): macro ON: Tutor+Wild Growth->Opal 9, Tutor only->Opal 8 (chosen; no ramp).
+  Macro OFF: Tutor+WG->Opal 7 (chosen), Tutor only->Opal 16 (no win). Same plan, playout tail 9 vs 7: the only
+  difference is the macro in the playout's (greedy) action menu; it is never offered at T2 itself (no Wave/Opal on board).
+  Units: 102,486 vs 52,578 for the same depth.
+* e122_g11 diverges at T4: base casts Sterling Grove -> Sprawl (no Opal), dies at B5 to 14 damage; MO casts Opal T4
+  (animated blockers), wins R7.
 
-## Running: nothing of mine except possibly hex/tr/lane.sh (2 trace duels in the lane; harmless, -> hex/tr/LANE.DONE).
+## Root cause CONFIRMED (01:05 UTC 12-11)
+* Greedy-only gate (bin/, tr/FL): T2 tails unchanged (9/8, used 102,486) -> the greedy never takes the macro.
+* Rollout + greedy gate (bin2/, tr/FL2): T2 tails == macro-off exactly (Tutor+WG 7 chosen, used 52,578).
+  So the macro taken by the rollout's per-turn searches (the leaf estimator) is what distorts the tails.
+
+## Running (chain6: c11fix3/chain6.sh, PID chain6.pid; ONE BOX.lock hold from 01:06 UTC)
+ab/ID4 (bin, no env, 6 keys, must == cand11), ab/HX3 (bin, HEX=1, 150 Merfolk), ab/WM2 (bin2, MACRO_SEARCH_ONLY=1, 850:
+MT/Merfolk/Mill/Stompy full + 75 each dragons/snow/landfall/hydras). Markers ab/<arm>/DONE, ab/ALL6.DONE.
+Tables: python3 c11fix3/pair3.py ID4 HX3 WM2 (pairs vs cand11/ab/batch.err). ID3/HX2/WM (killed) are superseded.
 
 ## Remaining, in order
-1. HEX refinement (if pursued): apply the counter only for a Hexcatcher on the REAL board at the search root (not
-   forecast-added projections). Then re-A/B 150 Merfolk. A model of B's real choice (B usually passes) is the open
-   design problem. Keep default OFF until it measures >= 0 on a held-out set.
-2. Delete MTG_DUEL_TAX_PREPAY (never ships) and MTG_DUEL_LOOP_MACRO (diagnostic), rebuild, ID check.
-3. Push wip/duel-cand11-fix only.
+1. When bin/ exists: lane trace e014_g11 with MTG_DUEL_MACRO_SEARCH_ONLY=1 + FD/FSW trace (T2 tails should equal FM's).
+2. Read ID3 (identity), HX2, WM; per-deck tables + flips.
+3. If WM net >= 0 per deck: lever -> unconditional, rebuild, units, commit. HEX: keep default OFF unless sound + >= 0.
+4. Always-sweep 3 losses (giants e033, creature_giving e095, merfolk e115): only if time allows.
+5. Push wip/duel-cand11-fix; `gh run watch <id> --interval 60 --exit-status` in the background.
 
-## USER rulings carried (verbatim from the brief)
+## USER rulings carried (verbatim from the briefs)
 * TP "is NOT rules-correct (it charges {1} extra; MTG has no prepaying of 'counter unless you pay' taxes) and must
   never ship." Real fix: "the own-turn search must see the opponent's public/likely counter (Hexcatcher / Sink-style
   'unless you pay') and keep {1} up."
-* Always-sweep "is a USER decision (do not settle it)".
+* Always-sweep "is a USER decision (do not settle it)". Do NOT change its default.
+* "removing the macro is not an option; it was a diagnostic". "Delete, don't lever."
 
-## Open questions (defaults taken)
-* Always-sweep: default OFF (it removes the searched hold). Data: +3/0 on 172 duels. USER decides.
-* MTG_DUEL_HEX_SEARCH: OFF (flat 11/10). Refine per Remaining 1, or drop it.
-* WP10e macro pulls EE off ramp vs Merfolk Turns (MO +6/30): a valuation fix is owed; removing the macro is not an option.
+## Earlier results (agent #2)
+* Identity f6023416a/74cabbdb2 == cand11 6/6. Bisect of 37 flips: WP10d 17, WP10e 13, WP9b 4, WP10b 2, WP9 1.
+* AS (always-sweep): +3 ->EE / 0 ->opp over 172 affected duels. MO (macro off, 30 MT): +6/30, 0 ->opp.
+* HEX v1 (forecast Hexcatchers included): Merfolk +0.007 (se 0.031), 11/10. TPF (deleted lever): -0.060.
