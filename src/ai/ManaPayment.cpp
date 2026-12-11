@@ -569,6 +569,7 @@ static void VerifyPaySnapRestore(const std::vector<Permanent>& now,
         if (a.enduring_noncreature != b.enduring_noncreature) { fail(i, "enduring_noncreature"); }
         if (a.ice_counters != b.ice_counters)         { fail(i, "ice_counters"); }
         if (a.age_counters != b.age_counters)         { fail(i, "age_counters"); }
+        if (a.upkeep_sac_tutor_source != b.upkeep_sac_tutor_source) { fail(i, "upkeep_sac_tutor_source"); }
         if (a.temp_haste != b.temp_haste)             { fail(i, "temp_haste"); }
         // The other two until-EOT keyword grants. temp_lifelink was missing here since it was added
         // (2026-09-08) -- noticed while adding temp_double_strike beside it. Neither can be set by a
