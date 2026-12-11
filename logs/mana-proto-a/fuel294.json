@@ -1,0 +1,235 @@
+{
+  "scope": "User goldfish doctrine; independent optional policy. Current linked i58, unit build still pending. Four-arm replay at shipped settings, not adoption.",
+  "sha256": "bc88235155a55c1821de1ea9ec7ab87c5d6e764f936827819f4e1d83ae961b8c",
+  "four299": {
+    "session": 34533,
+    "own_exit": 0,
+    "done_jobs": 4,
+    "games": 4,
+    "joblines": [
+      {
+        "job": "AccomplishedAlchemist-995587-off-plain",
+        "played": "1",
+        "avg": "7.0000",
+        "digest": "3d2fbd3aab061046",
+        "ms": "4809",
+        "units": "86933",
+        "cpu": "4481"
+      },
+      {
+        "job": "AccomplishedAlchemist-995587-off-hold",
+        "played": "1",
+        "avg": "7.0000",
+        "digest": "2d69abef4c7a64ff",
+        "ms": "4861",
+        "units": "81526",
+        "cpu": "4528"
+      },
+      {
+        "job": "AccomplishedAlchemist-995587-augnative-plain",
+        "played": "1",
+        "avg": "9.0000",
+        "digest": "37a26127869f0a8f",
+        "ms": "7158",
+        "units": "151559",
+        "cpu": "6691"
+      },
+      {
+        "job": "AccomplishedAlchemist-995587-augnative-hold",
+        "played": "1",
+        "avg": "7.0000",
+        "digest": "2d69abef4c7a64ff",
+        "ms": "9294",
+        "units": "74493",
+        "cpu": "8590"
+      }
+    ],
+    "plain_controls_match_i57": [
+      {
+        "job": "AccomplishedAlchemist-995587-off-plain",
+        "match": {
+          "avg": true,
+          "digest": true,
+          "units": true
+        }
+      },
+      {
+        "job": "AccomplishedAlchemist-995587-augnative-plain",
+        "match": {
+          "avg": true,
+          "digest": true,
+          "units": true
+        }
+      }
+    ]
+  },
+  "default_off": true,
+  "goldfish_only_argument": true,
+  "identity301": {
+    "session": 74696,
+    "own_exit": 0,
+    "games": 96,
+    "jobs": 6,
+    "mean_digest_work_exact101": true
+  },
+  "build294": {
+    "session": 38040,
+    "own_exit": 0,
+    "small_lane_slots": 2,
+    "build_jobs": 2,
+    "selected_cases": 56,
+    "selected_assertions": 1598
+  },
+  "full305": {
+    "session": 91288,
+    "own_exit": 0,
+    "cases": 4823,
+    "assertions": 3853907
+  },
+  "diagnostic307": {
+    "session": 20766,
+    "own_exit": 0,
+    "jobs": 14,
+    "games": 14,
+    "depth": 7,
+    "budget_ms": 960,
+    "ignore_play_profile": true,
+    "scope": "The7old-policy slower cases (5known,2fresh), xplain/hold. BOTH arms recover the original normal plain win turn. Not an adoption setting change or unbounded proof.",
+    "joblines": [
+      {
+        "job": "AA-995591-old-plain-diag960",
+        "played": "1",
+        "avg": "4.0000",
+        "digest": "ca3bfbccbde79bda",
+        "ms": "104",
+        "units": "6940",
+        "cpu": "97"
+      },
+      {
+        "job": "AA-995591-old-hold-diag960",
+        "played": "1",
+        "avg": "4.0000",
+        "digest": "7bb3f5d650e83b93",
+        "ms": "221",
+        "units": "58748",
+        "cpu": "206"
+      },
+      {
+        "job": "AA-995644-old-hold-diag960",
+        "played": "1",
+        "avg": "6.0000",
+        "digest": "827570c2d89ea86e",
+        "ms": "367",
+        "units": "5320",
+        "cpu": "341"
+      },
+      {
+        "job": "AA-995978-old-hold-diag960",
+        "played": "1",
+        "avg": "4.0000",
+        "digest": "f74ac59969e37011",
+        "ms": "488",
+        "units": "20564",
+        "cpu": "454"
+      },
+      {
+        "job": "AA-995978-old-plain-diag960",
+        "played": "1",
+        "avg": "4.0000",
+        "digest": "f74ac59969e37011",
+        "ms": "611",
+        "units": "22999",
+        "cpu": "555"
+      },
+      {
+        "job": "AA-1010049-old-hold-diag960",
+        "played": "1",
+        "avg": "4.0000",
+        "digest": "d770633127ac6ef1",
+        "ms": "780",
+        "units": "21572",
+        "cpu": "725"
+      },
+      {
+        "job": "AA-995463-old-hold-diag960",
+        "played": "1",
+        "avg": "4.0000",
+        "digest": "666b74348e658633",
+        "ms": "877",
+        "units": "19497",
+        "cpu": "815"
+      },
+      {
+        "job": "AA-1010049-old-plain-diag960",
+        "played": "1",
+        "avg": "4.0000",
+        "digest": "d770633127ac6ef1",
+        "ms": "1027",
+        "units": "30026",
+        "cpu": "955"
+      },
+      {
+        "job": "AA-995463-old-plain-diag960",
+        "played": "1",
+        "avg": "4.0000",
+        "digest": "666b74348e658633",
+        "ms": "1139",
+        "units": "27082",
+        "cpu": "1059"
+      },
+      {
+        "job": "AA-995644-old-plain-diag960",
+        "played": "1",
+        "avg": "6.0000",
+        "digest": "e089a7f052f6d70a",
+        "ms": "1238",
+        "units": "21980",
+        "cpu": "1152"
+      },
+      {
+        "job": "AA-995862-old-hold-diag960",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "b5be60d6e215fee0",
+        "ms": "1358",
+        "units": "32479",
+        "cpu": "1263"
+      },
+      {
+        "job": "AA-995862-old-plain-diag960",
+        "played": "1",
+        "avg": "5.0000",
+        "digest": "b5be60d6e215fee0",
+        "ms": "2622",
+        "units": "60140",
+        "cpu": "2439"
+      },
+      {
+        "job": "AA-1010246-old-hold-diag960",
+        "played": "1",
+        "avg": "7.0000",
+        "digest": "f916ed47834f7b10",
+        "ms": "24685",
+        "units": "633235",
+        "cpu": "22872"
+      },
+      {
+        "job": "AA-1010246-old-plain-diag960",
+        "played": "1",
+        "avg": "7.0000",
+        "digest": "9f8ec3aaaac2bbe4",
+        "ms": "44452",
+        "units": "1108666",
+        "cpu": "41089"
+      }
+    ]
+  },
+  "quality302": {
+    "session": 23893,
+    "own_exit": 0,
+    "jobs": 8,
+    "games": 5000,
+    "summary": "fuel302.json",
+    "adoption": "FAIL: combined prototype worse than old known and fresh; policy improves known but loses fresh. All seven old-policy slower cases recover at diagnostic d7/b960."
+  }
+}

@@ -1,9 +1,10 @@
 # Handoff: mana-payment redesign (prototype A) to Codex, 2026-12-10
 
 Continuation pointer (2026-12-11): read the latest checkpoint at the top of
-`logs/mana-proto-a/handoff.md`, report38–43 and `mana-resource-coverage.md`.
+`logs/mana-proto-a/handoff.md`, report38–48 and `mana-resource-coverage.md`.
 The original handoff below is historical. Prototype defaults remain off; the
-whole69-deck quality measurement is active and has exposed a new Goblins loss.
+earlier whole69-deck quality measurement is complete and fails quality. Current
+i57 restores all six lost Gods wins in focused replays; other gaps remain.
 
 You are taking over the mana-payment redesign from a Claude session. This file gives the direction and the
 rules. The detailed engineering state is in the files listed under "Read next".

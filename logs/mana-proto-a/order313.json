@@ -1,0 +1,72 @@
+{
+  "fixture": "resource solver: added ideal order survives breakpoint ranks and recorded continuations",
+  "red310": {
+    "session": 78651,
+    "own_exit": 1,
+    "assertions": 32,
+    "failed": 12
+  },
+  "red312": {
+    "session": 23550,
+    "own_exit": 1,
+    "assertions": 35,
+    "failed": 14,
+    "whole_life_gained": 5,
+    "resumed_life_gained": 11,
+    "state_keys_equal": false
+  },
+  "ideal0_311": {
+    "own_exit": 0,
+    "out": [
+      "=== BATCH (streaming per-job results as each job finishes) ===",
+      "AA-995915-A-hold-ideal0: played=1 avg=5.0000 digest=7ff8df13bc49057a ms=692 units=19832 cpu=648",
+      "=== BATCH done (1 jobs, 1 games) ==="
+    ]
+  },
+  "patch": "Normalize A-added main order equally for base/ranked/recorded complete entries. Do not reorder a resumed prefix. No new choices, search sites or flags.",
+  "build313": {
+    "session": 32476,
+    "own_exit": 0,
+    "build_jobs": 32,
+    "selected_cases": 58,
+    "selected_assertions": 1648
+  },
+  "snapshot": "s8/mtg-i59",
+  "sha256": "097959bf98afbca5ac99987b2f8aaece07cb01783c8a0d4f50bb397c7f2a28fe",
+  "replay314": {
+    "session": 9949,
+    "own_exit": 0,
+    "jobs": 2,
+    "games": 2,
+    "fd_oracle": true,
+    "no_divergence": true,
+    "old_control_same_mean_digest_work308": true,
+    "result": "native restores T5 fromT8, uses21680units; old T5/18000units unchanged",
+    "out": [
+      "=== BATCH (streaming per-job results as each job finishes) ===",
+      "AccomplishedAlchemist-995915-augnative-hold: played=1 avg=5.0000 digest=844e0d3f9fdbe2c1 ms=1122 units=21680 cpu=1028",
+      "AccomplishedAlchemist-995915-off-hold: played=1 avg=5.0000 digest=b09d2caf0238110d ms=2424 units=18000 cpu=2211",
+      "=== BATCH done (2 jobs, 2 games) ==="
+    ]
+  },
+  "pending": {
+    "full315": 27599,
+    "changed316": 82883,
+    "identity317": 44727
+  },
+  "identity317": {
+    "session": 44727,
+    "own_exit": 0,
+    "jobs": 6,
+    "games": 96,
+    "mean_digest_work_exact101": true
+  },
+  "head": "3353110d1c65a2aa3d7e4932c542272d4910b4c1",
+  "src": "3e80da0f52b669037c079f4978e4f74e2bada858",
+  "full315": {
+    "session": 27599,
+    "own_exit": 0,
+    "cases": 4824,
+    "assertions": 3853942
+  }
+}

@@ -1,0 +1,555 @@
+{
+  "snapshot": "i57",
+  "seed": 995463,
+  "scope": "Focused remaining Gods slowdown at normal settings. Both initial full-depth attempts identical (unverified, no phases,16467units); fallback lookahead chooses different T1. Sampled resource queries all payable, not a cause proof. FullA also loses a turn, so native-tail policy alone does not explain it.",
+  "sessions_own_exit0": {
+    "off303": 92297,
+    "native303": 35762,
+    "fullA304": 54578
+  },
+  "arms": {
+    "0": {
+      "result": {
+        "turn": 5,
+        "winner": "player"
+      },
+      "openingHand": [
+        {
+          "card": 48,
+          "cardName": "Replenish"
+        },
+        {
+          "card": 18,
+          "cardName": "Gemstone Mine"
+        },
+        {
+          "card": 9,
+          "cardName": "City of Brass"
+        },
+        {
+          "card": 20,
+          "cardName": "Golgari Grave-Troll"
+        },
+        {
+          "card": 14,
+          "cardName": "Faithless Looting"
+        }
+      ],
+      "actions": [
+        {
+          "turn": 1,
+          "phase": "DRAW",
+          "actions": [
+            {
+              "card": 33,
+              "cardName": "Magus of the Bazaar",
+              "type": "DRAW"
+            }
+          ]
+        },
+        {
+          "turn": 1,
+          "phase": "MAIN_1",
+          "actions": [
+            {
+              "card": 9,
+              "cardName": "City of Brass",
+              "type": "PLAY_LAND"
+            },
+            {
+              "card": 14,
+              "cardName": "Faithless Looting",
+              "manaPaid": "{R}",
+              "type": "CAST_SPELL"
+            },
+            {
+              "card": 5,
+              "cardName": "Cephalid Coliseum",
+              "type": "DRAW"
+            },
+            {
+              "card": 13,
+              "cardName": "Faithless Looting",
+              "type": "DRAW"
+            }
+          ]
+        },
+        {
+          "turn": 1,
+          "phase": "COMBAT",
+          "actions": []
+        },
+        {
+          "turn": 1,
+          "phase": "MAIN_2",
+          "actions": []
+        },
+        {
+          "turn": 2,
+          "phase": "DRAW",
+          "actions": []
+        },
+        {
+          "turn": 2,
+          "phase": "MAIN_1",
+          "actions": [
+            {
+              "card": 18,
+              "cardName": "Gemstone Mine",
+              "type": "PLAY_LAND"
+            },
+            {
+              "card": 13,
+              "cardName": "Faithless Looting",
+              "manaPaid": "{R}",
+              "type": "CAST_SPELL"
+            },
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "type": "DRAW"
+            }
+          ]
+        },
+        {
+          "turn": 2,
+          "phase": "COMBAT",
+          "actions": []
+        },
+        {
+          "turn": 2,
+          "phase": "MAIN_2",
+          "actions": []
+        },
+        {
+          "turn": 3,
+          "phase": "DRAW",
+          "actions": []
+        },
+        {
+          "turn": 3,
+          "phase": "MAIN_1",
+          "actions": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "type": "PLAY_LAND"
+            },
+            {
+              "card": 14,
+              "cardName": "Faithless Looting",
+              "manaPaid": "{2}{R} (flashback)",
+              "type": "CAST_SPELL"
+            },
+            {
+              "card": 50,
+              "cardName": "Stinkweed Imp",
+              "type": "DRAW"
+            }
+          ]
+        },
+        {
+          "turn": 3,
+          "phase": "COMBAT",
+          "actions": []
+        },
+        {
+          "turn": 3,
+          "phase": "MAIN_2",
+          "actions": []
+        },
+        {
+          "turn": 4,
+          "phase": "DRAW",
+          "actions": []
+        },
+        {
+          "turn": 4,
+          "phase": "MAIN_1",
+          "actions": [
+            {
+              "card": 5,
+              "cardName": "Cephalid Coliseum",
+              "type": "PLAY_LAND"
+            }
+          ]
+        },
+        {
+          "turn": 4,
+          "phase": "COMBAT",
+          "actions": []
+        },
+        {
+          "turn": 4,
+          "phase": "MAIN_2",
+          "actions": []
+        },
+        {
+          "turn": 5,
+          "phase": "DRAW",
+          "actions": []
+        },
+        {
+          "turn": 5,
+          "phase": "MAIN_1",
+          "actions": [
+            {
+              "card": 48,
+              "cardName": "Replenish",
+              "manaPaid": "{3}{W}",
+              "type": "CAST_SPELL"
+            }
+          ]
+        }
+      ],
+      "shadow_sample4096": {
+        "payable:": 1873
+      },
+      "fd": [
+        "[fd] T1 pre=1 ENTER #0 cast=0 hand=6 committed=0",
+        "[fd] T1 LINE win=5 | pre:spells[Faithless Looting]{land=Gemstone Mine} | pre:<pass>{land=City of Brass} | pre:spells[Faithless Looting]{land=Cephalid Coliseum} | pre:<pass>{land=Tendo Ice Bridge}",
+        "[fd] T1 LINE win=9",
+        "[fd] T1 LINE win=9",
+        "[fd] T1 no-win NOT proven: unlimited=0 chooser=0 truncated=0 trunc_events=29 reach=T6 (searched_depth=6)",
+        "[fd] T1 line win=9 searched_depth=6 verified=0 phases=0 used=16467",
+        "[fd] T1 pre=1 FALLBACK lookahead",
+        "[fd] T1 pre=0 ENTER #0 cast=1 hand=4 committed=0",
+        "[fd] T2 pre=1 ENTER #0 cast=0 hand=5 committed=0",
+        "[fd] T2 LINE win=5 | pre:spells[Faithless Looting]{land=Gemstone Mine} | pre:retrace[Faithless Looting]{land=Tendo Ice Bridge} | pre:<pass>{land=Cephalid Coliseum} | pre:spells[Replenish]{land=<none>}",
+        "[fd] T2 LINE win=9",
+        "[fd] T2 line win=5 searched_depth=4 verified=1 phases=4 used=350",
+        "[fd]   phase pre=1 land=Gemstone Mine + Faithless Looting bp_choice=0@0",
+        "[fd]   phase pre=1 land=Tendo Ice Bridge + Faithless Looting bp_choice=0@0",
+        "[fd]   phase pre=1 land=Cephalid Coliseum",
+        "[fd]   phase pre=1 land=(defer) + Replenish",
+        "[fd] T2 pre=1 POP committed land=Gemstone Mine + Faithless Looting bp_choice=0@0 (left 3)",
+        "[fd] T2 pre=0 ENTER #0 cast=1 hand=3 committed=3",
+        "[fd] T3 pre=1 ENTER #0 cast=0 hand=4 committed=3",
+        "[fd] T3 pre=1 POP committed land=Tendo Ice Bridge + Faithless Looting bp_choice=0@0 (left 2)",
+        "[fd] T3 pre=0 ENTER #0 cast=1 hand=3 committed=2",
+        "[fd] T4 pre=1 ENTER #0 cast=0 hand=4 committed=2",
+        "[fd] T4 pre=1 POP committed land=Cephalid Coliseum (left 1)",
+        "[fd] T4 pre=0 ENTER #0 cast=0 hand=3 committed=1",
+        "[fd] T5 pre=1 ENTER #0 cast=0 hand=4 committed=1",
+        "[fd] T5 pre=1 POP committed land=(defer) + Replenish (left 0)"
+      ]
+    },
+    "1": {
+      "result": {
+        "turn": 6,
+        "winner": "player"
+      },
+      "openingHand": [
+        {
+          "card": 48,
+          "cardName": "Replenish"
+        },
+        {
+          "card": 18,
+          "cardName": "Gemstone Mine"
+        },
+        {
+          "card": 9,
+          "cardName": "City of Brass"
+        },
+        {
+          "card": 20,
+          "cardName": "Golgari Grave-Troll"
+        },
+        {
+          "card": 14,
+          "cardName": "Faithless Looting"
+        }
+      ],
+      "actions": [
+        {
+          "turn": 1,
+          "phase": "DRAW",
+          "actions": [
+            {
+              "card": 33,
+              "cardName": "Magus of the Bazaar",
+              "type": "DRAW"
+            }
+          ]
+        },
+        {
+          "turn": 1,
+          "phase": "MAIN_1",
+          "actions": []
+        },
+        {
+          "turn": 1,
+          "phase": "COMBAT",
+          "actions": []
+        },
+        {
+          "turn": 1,
+          "phase": "MAIN_2",
+          "actions": []
+        },
+        {
+          "turn": 2,
+          "phase": "DRAW",
+          "actions": [
+            {
+              "card": 5,
+              "cardName": "Cephalid Coliseum",
+              "type": "DRAW"
+            }
+          ]
+        },
+        {
+          "turn": 2,
+          "phase": "MAIN_1",
+          "actions": [
+            {
+              "card": 18,
+              "cardName": "Gemstone Mine",
+              "type": "PLAY_LAND"
+            },
+            {
+              "card": 14,
+              "cardName": "Faithless Looting",
+              "manaPaid": "{R}",
+              "type": "CAST_SPELL"
+            },
+            {
+              "card": 13,
+              "cardName": "Faithless Looting",
+              "type": "DRAW"
+            },
+            {
+              "card": 17,
+              "cardName": "Gemstone Mine",
+              "type": "DRAW"
+            }
+          ]
+        },
+        {
+          "turn": 2,
+          "phase": "COMBAT",
+          "actions": []
+        },
+        {
+          "turn": 2,
+          "phase": "MAIN_2",
+          "actions": []
+        },
+        {
+          "turn": 3,
+          "phase": "DRAW",
+          "actions": []
+        },
+        {
+          "turn": 3,
+          "phase": "MAIN_1",
+          "actions": [
+            {
+              "card": 9,
+              "cardName": "City of Brass",
+              "type": "PLAY_LAND"
+            },
+            {
+              "card": 13,
+              "cardName": "Faithless Looting",
+              "manaPaid": "{R}",
+              "type": "CAST_SPELL"
+            },
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "type": "DRAW"
+            }
+          ]
+        },
+        {
+          "turn": 3,
+          "phase": "COMBAT",
+          "actions": []
+        },
+        {
+          "turn": 3,
+          "phase": "MAIN_2",
+          "actions": []
+        },
+        {
+          "turn": 4,
+          "phase": "DRAW",
+          "actions": []
+        },
+        {
+          "turn": 4,
+          "phase": "MAIN_1",
+          "actions": [
+            {
+              "card": 17,
+              "cardName": "Gemstone Mine",
+              "type": "PLAY_LAND"
+            },
+            {
+              "card": 14,
+              "cardName": "Faithless Looting",
+              "manaPaid": "{2}{R} (flashback)",
+              "type": "CAST_SPELL"
+            },
+            {
+              "card": 50,
+              "cardName": "Stinkweed Imp",
+              "type": "DRAW"
+            }
+          ]
+        },
+        {
+          "turn": 4,
+          "phase": "COMBAT",
+          "actions": []
+        },
+        {
+          "turn": 4,
+          "phase": "MAIN_2",
+          "actions": []
+        },
+        {
+          "turn": 5,
+          "phase": "DRAW",
+          "actions": []
+        },
+        {
+          "turn": 5,
+          "phase": "MAIN_1",
+          "actions": [
+            {
+              "card": 53,
+              "cardName": "Tendo Ice Bridge",
+              "type": "PLAY_LAND"
+            },
+            {
+              "card": 15,
+              "cardName": "Faithless Looting",
+              "manaPaid": "{2}{R} (flashback)",
+              "type": "CAST_SPELL"
+            },
+            {
+              "card": 49,
+              "cardName": "Stinkweed Imp",
+              "type": "DRAW"
+            }
+          ]
+        },
+        {
+          "turn": 5,
+          "phase": "COMBAT",
+          "actions": []
+        },
+        {
+          "turn": 5,
+          "phase": "MAIN_2",
+          "actions": []
+        },
+        {
+          "turn": 6,
+          "phase": "DRAW",
+          "actions": []
+        },
+        {
+          "turn": 6,
+          "phase": "MAIN_1",
+          "actions": [
+            {
+              "card": 5,
+              "cardName": "Cephalid Coliseum",
+              "type": "PLAY_LAND"
+            },
+            {
+              "card": 48,
+              "cardName": "Replenish",
+              "manaPaid": "{3}{W}",
+              "type": "CAST_SPELL"
+            }
+          ]
+        }
+      ],
+      "shadow_sample4096": {
+        "payable:": 1912
+      },
+      "fd": [
+        "[fd] T1 pre=1 ENTER #0 cast=0 hand=6 committed=0",
+        "[fd] T1 LINE win=5 | pre:spells[Faithless Looting]{land=Gemstone Mine} | pre:<pass>{land=City of Brass} | pre:spells[Faithless Looting]{land=Cephalid Coliseum} | pre:<pass>{land=Tendo Ice Bridge}",
+        "[fd] T1 LINE win=9",
+        "[fd] T1 LINE win=9",
+        "[fd] T1 no-win NOT proven: unlimited=0 chooser=0 truncated=0 trunc_events=29 reach=T6 (searched_depth=6)",
+        "[fd] T1 line win=9 searched_depth=6 verified=0 phases=0 used=16467",
+        "[fd] T1 pre=1 FALLBACK lookahead",
+        "[fd] T1 pre=0 ENTER #0 cast=0 hand=6 committed=0",
+        "[fd] T2 pre=1 ENTER #0 cast=0 hand=7 committed=0",
+        "[fd] T2 LINE win=6 | pre:spells[Faithless Looting]{land=Gemstone Mine} | pre:<pass>{land=City of Brass} | pre:spells[Faithless Looting]{land=Gemstone Mine} | pre:retrace[Faithless Looting]{land=Tendo Ice Bridge}",
+        "[fd] T2 LINE win=7 | pre:<pass>{land=Gemstone Mine}",
+        "[fd] T2 LINE win=6 | pre:spells[Faithless Looting]{land=Gemstone Mine} | pre:<pass>{land=City of Brass} | pre:spells[Faithless Looting]{land=Gemstone Mine} | pre:retrace[Faithless Looting]{land=Tendo Ice Bridge}",
+        "[fd] T2 line win=6 searched_depth=4 verified=0 phases=4 used=19301",
+        "[fd]   phase pre=1 land=Gemstone Mine + Faithless Looting bp_choice=0@0",
+        "[fd]   phase pre=1 land=City of Brass",
+        "[fd]   phase pre=1 land=Gemstone Mine + Faithless Looting | bp[k0:Faithless Looting ]",
+        "[fd]   phase pre=1 land=Tendo Ice Bridge + Faithless Looting",
+        "[fd] T2 pre=1 POP committed land=Gemstone Mine + Faithless Looting bp_choice=0@0 (left 0)",
+        "[fd] T2 pre=0 ENTER #0 cast=1 hand=5 committed=0",
+        "[fd] T3 pre=1 ENTER #0 cast=0 hand=6 committed=0",
+        "[fd] T3 LINE win=6 | pre:spells[Faithless Looting]{land=City of Brass} | pre:retrace[Faithless Looting]{land=Gemstone Mine} | pre:retrace[Faithless Looting]{land=Tendo Ice Bridge} | pre:spells[Replenish]{land=Cephalid Coliseum}",
+        "[fd] T3 line win=6 searched_depth=4 verified=1 phases=4 used=79",
+        "[fd]   phase pre=1 land=City of Brass + Faithless Looting bp_choice=0@0",
+        "[fd]   phase pre=1 land=Gemstone Mine + Faithless Looting bp_choice=0@0",
+        "[fd]   phase pre=1 land=Tendo Ice Bridge + Faithless Looting",
+        "[fd]   phase pre=1 land=Cephalid Coliseum + Replenish",
+        "[fd] T3 pre=1 POP committed land=City of Brass + Faithless Looting bp_choice=0@0 (left 3)",
+        "[fd] T3 pre=0 ENTER #0 cast=1 hand=4 committed=3",
+        "[fd] T4 pre=1 ENTER #0 cast=0 hand=5 committed=3",
+        "[fd] T4 pre=1 POP committed land=Gemstone Mine + Faithless Looting bp_choice=0@0 (left 2)",
+        "[fd] T4 pre=0 ENTER #0 cast=1 hand=4 committed=2",
+        "[fd] T5 pre=1 ENTER #0 cast=0 hand=5 committed=2",
+        "[fd] T5 pre=1 POP committed land=Tendo Ice Bridge + Faithless Looting (left 1)",
+        "[fd] T5 pre=0 ENTER #0 cast=1 hand=4 committed=1",
+        "[fd] T6 pre=1 ENTER #0 cast=0 hand=5 committed=1",
+        "[fd] T6 pre=1 POP committed land=Cephalid Coliseum + Replenish (left 0)"
+      ]
+    }
+  },
+  "fullA304": {
+    "out": [
+      "=== BATCH (streaming per-job results as each job finishes) ===",
+      "Gods-995463-fullA: played=1 avg=6.0000 digest=2272d5a73c60bbe9 ms=24689 units=43409 cpu=22885",
+      "=== BATCH done (1 jobs, 1 games) ==="
+    ],
+    "records": [
+      {
+        "job": "Gods-995463-fullA",
+        "gi": "0",
+        "seed": "995463",
+        "lever": "2",
+        "binds": "91",
+        "reads": "102553",
+        "game_ns": "22884933424",
+        "ggi": "995463",
+        "wt": "6",
+        "fp": "14436596240523415377",
+        "gate": "2202/0/2202/0/0/2109522",
+        "rgate": "0/0/0/0/0/0/0/2202/0",
+        "tgate": "0/0/0/0/0/0/0/2109522/0",
+        "consider": "673/193/480/0/101/25195652",
+        "rconsider": "0/12/116/0/0/0/0/444/0",
+        "tconsider": "0/1067194/11759012/0/0/0/0/8011949/4357497",
+        "pfu": "0",
+        "unscoped": "0",
+        "kcx": "0",
+        "pf": "2875/2646/22943/7756",
+        "pc": "1/1/0/0/1/150968/0/0",
+        "repair": "168/167/51581075",
+        "policy": "0/0/0",
+        "policy_native": "0/0/0",
+        "bill": "0/0/0/0/0/0",
+        "scaled": "0/0/0/0",
+        "retire": "0/0/0",
+        "priority": "0/0/0/0"
+      }
+    ]
+  }
+}

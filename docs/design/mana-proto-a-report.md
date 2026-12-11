@@ -3746,3 +3746,170 @@ USER Alchemist ruling: "Hold them until they can fuel mana"; clarified as a
 goldfish doctrine. Real1v1 may need defensive early life against burn/aggression.
 The defaultOFF fuel294 policy is still building/testing, independent of A's
 add-only payment contract and without an adoption/default change.
+
+
+## 49. Selected changed-case replay and Alchemist fuel controls
+
+Changed300 finished638jobs/638games, owner19976 own exit0, on frozen i57.
+It replays ONLY the319 cases whose win turn moved in earlier i54 whole264; it
+is a selected diagnostic, not a new full69-deck quality/CPU comparison. All319
+off win-turn/fingerprint controls match whole264. Per-game work is not available
+in the old whole-deck job totals, so no work-identity claim is made for this set.
+Against old:272 same win turn,27 better,20 worse. The remaining worse cases
+include9 Alchemist,3 Elves and one each Goblins, Bruna, FiveColour, Gods, Minotaur,
+Worldfire, EDF and Spirits. All records and exact indices: changed300.json.
+No NONCONV/fd-diverge flags; printed MISMATCH summaries all equal0 (no new
+safety instrumentation is claimed). Cases previously unchanged still need a
+full population rerun before any quality conclusion.
+
+Fuel299 owner34533 own exit0 DONE4/4 uses linked i58 (SHA
+bc88235155a55c1821de1ea9ec7ab87c5d6e764f936827819f4e1d83ae961b8c).
+At normal995587 settings: old/plainT7 (86933units), A/native/plainunwon
+(151559), old/holdT7 (81526), A/native/holdT7 (74493). Both hold arms reach
+the same final digest; both plain controls match i57 win turn, digest and work.
+Off identity301 owner74696 own exit0:96games/6jobs exact101 mean/digest/work.
+Unit build294 and policy sample302 (known1000 plus fresh250 per four arms)
+are still pending. This is separate provider strategy, defaultOFF and unadopted.
+
+Gods303 off/native owners92297/35762 own exit0 reproduce995463T5/T6.
+Same opening and identical initial full-depth attempt (16467units, unverified
+with no phases), followed by different lookahead fallback: native skipsT1, old
+plays City and Looting. Sample4096 resource shadows are1873/1912payable records,
+no sampled unknown. FullA304 owner54578 own exit0 alsoT6, same native final
+digest (43409vs43389units). Thus toggling native-tail policy alone does not
+recover this case, and these samples do not justify another mechanic port.
+Actions, FD traces and sampled counts are retained in gods303.json; cause open.
+
+
+## 50. Goldfish fuel policy measured; quality is still insufficient
+
+Source569ac757cc3604eeb33ee21a2fcec5e261b176a0 (src57dcf2f731477b8595847e5511c6379a6bb5ba22)
+adds only a default-off provider restriction for Nourish/Feed/Weather, independent
+of A. Current pool has no haste or payoff for early banked life; tapped eligible
+Alchemists conservatively keep the spells available for untaps. Human inspection
+uses the existing bypass. The user specifically scoped the doctrine to goldfishing.
+
+Build294 owner38040 own exit0; selected56/1598pass. Full305 owner91288 own exit0
+passes4823cases/3,853,907assertions. Off301 matches96games/6jobs exact101.
+Fuel302 owner23893 own exit0, DONE8jobs/5,000games. Normal shipped settings,
+known1,000 and fresh250 per arm; old known mean/digest/work exactly match264.
+
+| cohort | old/plain | old/hold | A/native/plain | A/native/hold |
+|---|---:|---:|---:|---:|
+| known1,000 |4.862|4.858|4.876|4.871|
+| fresh250 |4.792|4.800|4.808|4.808|
+
+Holding reduces work15–21%; CPU savings vary by arm/sample (see fuel302.json).
+It restores995587 toT7, but does not close the prototype quality gap. Old/hold
+has5known and2fresh slower games. Diagnostic307 owner20766 own exit0 DONE14/14
+replays exactly those seven with old/plain vs old/hold at explicitd7/b960,
+ignore_play_profile=true: both arms recover every original normal plain win turn.
+This supports budget sensitivity, not adoption or an unbounded dominance proof.
+All normal budgets and defaults remain unchanged.
+
+Larger AA995915 slowdown with hold enabled isT5->T8. Ordinary306 replays
+own56557/42754 exit0; sample4096 yields old59payable/70unpayable and native
+117payable/56unpayable, no sampled unknown. Both declare a verifiedT5line atT1.
+Oracle308 own5346 exit0 DONE2/2 preserves both final digests/work and reports
+`fd-diverge ... realized_win=8 predicted_win=5 proven_at_turn=1 leaf_est=none`
+for native. This is a real simulated-line/live-execution mismatch, not a learned
+leaf estimate. Breakpoint/cast-order trace309 is active to locate it. Do not
+explain this three-turn loss solely as budget pressure or add a speculative
+mechanic port; the existing complete line must execute consistently.
+
+
+## 51. A node prefix must retain its mana order on complete execution
+
+The AA995915 divergence exposed an order-contract bug. A base plan is reordered
+to Feed -> Weather -> Wish -> Stroke before its breakpoint prefix is captured.
+RealiseAddedManaOrder then refused bp_choice children and nonempty recorded
+continuations. Their complete/live applies used Wish -> Feed -> Stroke -> Weather.
+The resumed search therefore started from a different prefix state.
+
+Red310 owner78651 own exit1 fails12/32 assertions for base/child/recorded order
+consistency. Extended red312 owner23550 own exit1 fails14/35: the complete engine
+apply gains5life while its captured/resumed child gains11, and state keys differ.
+Independent ideal0 diagnostic311 returnsT5 without an FD divergence.
+
+The patch keeps the same ideal main order when continuation metadata is attached.
+It leaves recorded actions/pins intact and skips normalization on a resume, whose
+main prefix has already executed. No new choices, search sites, permutations or
+flags. Build313 owner32476 own exit0,58cases/1648assertions pass, including exact
+complete/resumed state equality. Frozeni59 SHA
+097959bf98afbca5ac99987b2f8aaece07cb01783c8a0d4f50bb397c7f2a28fe.
+
+Replay314 owner9949 own exit0 DONE2/2 at shipped settings with FD_ORACLE=1 restores
+native995915T8->T5 (21680units) with no divergence. The old control remains
+T5 with exact prior final digest and18000units. This repairs a real execution
+boundary rather than masking it with a strategy prune. Full315, off identity317
+and selected319-case cohort316 are running; the latter arms FD_ORACLE explicitly.
+All prior quality failures remain open until remeasured; no adoption.
+
+
+Ordering repair source3353110d1c65a2aa3d7e4932c542272d4910b4c1,
+src3e80da0f52b669037c079f4978e4f74e2bada858. Full315 owner27599 own exit0
+passes4824cases/3,853,942assertions. Identity317 owner44727 own exit0 matches
+96games/6jobs exact101 mean/digest/work. This is rework of the shared ordering
+integration, not an additional card model. No other deck heuristic was changed.
+The historical table's0-rework labels must not be extended to this integration
+repair. A repeat of the5,000-game four-arm Alchemist comparison is queued318
+on i59 with explicit FD_ORACLE=1. Earlier302 results describe i58 only.
+
+
+## 52. Ordering repair recovers more cases in the selected cohort
+
+316 owner82883 own exit0, DONE638jobs/638games, on i59 with32workers and
+FD_ORACLE explicitly enabled. Every one of319old controls matches300 in win
+turn, final fingerprint AND per-game work. The selected set now has280same,
+27better,12worse versus old, compared with272/27/20 on i57. It remains a selected
+changed-case diagnostic, not a new full69-deck sample.
+
+All three previously slower Elves cases recover exactly in win turn (995153,
+995631,995788). AA995516,995523,995797,995924 and995915 recover their old win
+turns;995951 improvesT5->T4 but remains behind oldT3. The12remaining slower
+cases and all records are in order316.json. Explicit FD diagnostics report five
+lines: Gods995933leaf estimates in BOTH arms; Cyclone995671simulated mismatch
+in BOTH arms; EDF995334new/native simulatedT5->actualT6 only. The EDF boundary
+is still open. Earlier unarmed runs' absence of an FD flag was not evidence
+that no mismatch existed.
+
+Goblins319 owner20769 own exit0 tries fullA (native-tail off) at995403 and still
+winsT4, versus oldT3. T1uses58442units, close to native-tail's58436 and above
+old52215. Thus the native-tail cache tag alone does not explain this gap; no
+cache-alias framework is justified by it. Gate admissions are0, but consider
+accepts105queries; zero gate admissions must not be presented as no A influence.
+
+The i59 Alchemist5,000-game repeat318 is running. Its completed known/plain
+A arm is now4.862, tying old4.862 (i58was4.876). Fresh/native plain and hold
+are both4.800; old/plain4.792 and old/hold4.800. Wait for the complete run and
+all exact controls before a final policy or quality conclusion.
+
+
+## 53. Completed i59 Alchemist comparison, with policy kept separate
+
+318 owner70919 own exit0, DONE8jobs/5,000games,32workers, explicitFD_ORACLE=1.
+Old known/plain mean, final digest and work exactly match264.
+
+| cohort | old/plain | old/hold | A/native/plain | A/native/hold |
+|---|---:|---:|---:|---:|
+| known1,000 |4.862|4.858|4.862|4.858|
+| fresh250 |4.792|4.800|4.800|4.800|
+
+Under the USER's hold-fuel doctrine applied to BOTH arms, the mana redesign
+matches the old engine's aggregate on both samples. Individual differences
+remain: known mana/hold4faster/4slower; fresh2faster/2slower. Combined versus
+original defaults, known10faster/7slower; fresh1faster/3slower. This neither
+adopts the independent strategy change nor hides its fresh-sample cost.
+
+Holding reduces search work about15–21%. A/native versus old with hold costs
++59.9%threadCPU known and+23.7%fresh; search work rises2.0% and4.4%. These are
+within-run Release comparisons, not cross-run timing against264. CPU overhead
+remains substantial. Full metrics, every moved turn and explicit FD reports:
+order318.json. Real simulated/live mismatches remain for native AA995948plain,
+AA1010189plain/hold and AA995713hold. No adoption/default/GT/ledger changes.
+
+Focused321 (EDF995334old/native) and322 (AA1010189hold old/native) are collecting
+normal-settings breakpoint/payment traces to diagnose the remaining execution
+boundaries. The source audit also notes direct HorizonLeaf Solve paths outside
+RolloutNarrowScope; their native-policy coverage is an investigation lead, not
+an implemented scope change or a demonstrated cause of the remaining losses.

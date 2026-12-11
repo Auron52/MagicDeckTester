@@ -1,5 +1,117 @@
 # Prototype A (resource-time solver) -- handoff 3, 2026-12-10
 
+## Session 41 current checkpoint — i59 ordering repair validated; remaining real mismatches traced
+
+- Latest LOCAL source3353110d1c65a2aa3d7e4932c542272d4910b4c1,
+  src3e80da0f52b669037c079f4978e4f74e2bada858. i59SHA
+  097959bf98afbca5ac99987b2f8aaece07cb01783c8a0d4f50bb397c7f2a28fe.
+  Full315 owner27599OWNrc0:4824/3853942. Selected31358/1648.
+  Off31744727OWNrc0:96/6 exact101 mean/digest/work.
+- 31682883OWNrc0 DONE638/638,319selectedmovedcases. Alloffwt/fp/work exact300.
+  280same/27better/12worse (prior272/27/20). Repairs3Elves+5AAfullslows;
+  AA995951improves5->4 butold3. order316.json allrecords/remainingindices.
+  FD_ORACLEexplicit1:5flags, Gods995933leafestimateBOTH; Cyclone995671realBOTH;
+  EDF995334nativeonlyreal predicted5/actual6 remainsopen.
+- 31870919OWNrc0 DONE8/5000, i59fourarms. Known1000 old4.862/oldhold4.858/
+  native4.862/nativehold4.858; fresh250 old4.792/oldhold4.800/native4.800/
+  nativehold4.800. Oldknown mean/digest/work EXACT264. Underhold doctrine
+  BOTH engineaverages tie, individualslowsvisible. NativeholdCPU+59.9%known/
+  +23.7%fresh vsoldhold; work+2%/+4.4%. DefaultOFF/unadopted. order318.json.
+  RealnativeFDmismatches:995948plain,1010189plain+hold,995713hold.
+- 31920769OWNrc0: GG995403 fullA/no native-tail stillT4 vsoldT3. T1units58442
+  (native58436,old52215). Native-tail keyaloneNOTcause; doNOTcodecachealiasframework.
+  Gatepays0 butconsiderpays105: priorzero-gate evidence is NOTnoAinfluence.
+- LIVE smalllanetraces on frozeni59 (noC++build active):
+  EDF321995334 off1819/native46596; AA3221010189hold off46625/native89673.
+  Same-tag/arm .out/.err + -logs inS8. FD_ORACLE1/FD_TRACE1/BP_TRACE1/USER_ORDER_TRACE1.
+  NeedOWNexits+normalwt/fp/work controls, then pinpointactualexecutionboundary.
+- Reference320 owner31238LIVE, S8/references_safe320.log. Allprevious145safe292.
+- Exact8e2 Windows48768084425 watcher58204LIVE (~1h+build), earlier4feepassed.
+  LatestPUSHED8e2; localdocsdb7d8375c, source569ac and3353110 NOTpushedyet.
+  Stagecurrentdata/docsandpushvalidatedWIP, exactnewHEADCIwatch required.
+- NO speculativeextraScope patch implemented: audit finds SolveWithLookahead
+  depth<=0 directly calls Solve(HorizonLeaf) outside RolloutNarrowScope. A possible
+  centralNativeManaTailScope at Solve entry (!InD0Runner) needs a realcontext
+  unit (Horizon vsactualD0 andnestedD0), measurements, not a cacheworkaround.
+  Prioritize actualFDmismatches first; segmentedprefixpayments remainopen.
+- GoalACTIVE, noadoption/default/GT/ledger/referenceedits. Reports49–53 explain
+  data/control distinctions. Earlier Session40 snapshots are superseded.
+
+### Session40 validation update (11:56UTC)
+
+313 owner32476 OWNrc0:58/1648 PASS. Frozeni59 SHA
+097959bf98afbca5ac99987b2f8aaece07cb01783c8a0d4f50bb397c7f2a28fe.
+314 owner9949 OWNrc0 DONE2/2: **AA995915 nativehold restoresT8->T5** with
+FD_ORACLE1 no divergence,21680units. OldholdT5/fp/work18000 EXACT308.
+315 fullunitowner27599ACTIVE;317 offidentityowner44727 OWNrc0
+96/6 EXACT101 mean/digest/work. 316 changedcohortowner82883ACTIVE
+638games/638jobs, i59, FD_ORACLE1,32workers currentnproc32; earliercohort
+16workerRSSlow andcurrentRAMfree39GB supportmaxthreads; cap40GB.
+paths s8/order{315-full.log,316-changed.out/.err,317-ident.out/.err}.
+NoC++build active. Allsourcepatch/testuncommitted; validate315 thencommit.
+Full5000policy302remainsolderi58andFAILEDquality; doNOTascribeittoi59.
+
+### Session40 later update (11:50UTC)
+
+312 owner23550 OWNrc1: red35asserts,14fail; cold life gained5 vs resumed11,
+statekeys unequal. This directly confirms prefix difference in a minimal engine fixture.
+Productionpatch now APPLIED (DIRTY): LineQuery::RealiseAddedManaOrder no longer
+refuses bp_choice/recordedcontinuation metadata; TurnSolver skipsreordering on
+bp_resume, whose mainprefix isalreadyexecuted. Build313 owner32476ACTIVE
+(32jobs heavylock, only2codeobjects; currentlyTurnSolvercompilelongtail),
+selectedfollows s8/order313-selected.log. NoC++editsuntilcomplete.
+Nextfreezei59, repeat308normalFD_ORACLE andcold/resumefixture, thenfullunit+96off.
+Latestall5,000qualitystillFAIL andsourcepatchnotyetvalidated. Noadoption.
+
+## Session 40 — fuel measured; actual A-order/breakpoint mismatch under repair
+
+- Latest LOCAL source569ac757cc3604eeb33ee21a2fcec5e261b176a0, src57dcf2f731477b8595847e5511c6379a6bb5ba22.
+  DefaultOFF AA_HOLD_EARLY_LIFE implements USER goldfish doctrine; NOadoption.
+  Frozeni58 SHAbc88235155a55c1821de1ea9ec7ab87c5d6e764f936827819f4e1d83ae961b8c.
+  Build29438040OWNrc0 selected56/1598; full30591288OWNrc0:4823/3853907.
+  Identity30174696OWNrc0:96/6 exact101. Metadatafuel294.json.
+- Fuel30223893OWNrc0 DONE8/5000. Known1000 old4.862/hold4.858/native4.876/nativehold4.871;
+  fresh250 old4.792/hold4.800/native4.808/nativehold4.808. DefaultOFF NOTadoptable.
+  All8joblines/everywtmove fuel302.json. Oldknown mean/digest/work exact264.
+  Policy cutswork15-21%, but5known+2fresh oldpolicy slows; diag30720766OWNrc0
+  DONE14/14 atd7b960ignoreprofile BOTH arms recoverALL7 originalplainwt.
+  No shippedbudgetchange; not an unboundedproof.
+- Changed30019976OWNrc0 DONE638/638: ONLY319 earliermovedi54cases xoff/native i57.
+  Alloffwt/fp exact264, no pergameworkclaim vswholejobtotals.272same/27better/20worse.
+  Full records changed300.json; sampledselectedsetNOTnewfull69quality.
+- Gods303 off92297/native35762OWNrc0 995463T5/T6: T1FDsame16467unit/no phases,
+  fallbackdiff(nativepassesT1). Samples1873/1912allpayable, nounknown.
+  FullA30454578OWNrc0 alsoT6/samenativefp(+20units), so NOTnative-tail-onlycause.
+- **REAL DIVERGENCE AA995915 hold1:** 306old56557/native42754OWNrc0T5/T8;
+  no sampledunknown.3085346OWNrc0 DONE2/2 with FD_ORACLE1 retains302fp/work:
+  nativefd-diverge realized8/predicted5/provenT1/**leaf_est=none**.
+  Allpriorflags0 statements with FD_ORACLEunarmed doNOTprove no divergence.
+  Trace3097236OWNrc0: replayT4contWildGrowth only vscommittedrecordForest/WildGrowth/
+  LivingWish/Nourish; liveWish/Nourishunpaid. Detailedlogmetadata aa306-309.json.
+- Strong ROOT CAUSE hypothesis: RealiseAddedManaOrder reorders an A-added base
+  before nodecapture (Feed/Weather/Wish/Stroke), but refuses bp_choice>=0 children
+  and nonempty breakpoint_actions oncommittedplans. Thus capturedprefix's main
+  order differs from cold/live execution (Wish/Feed/Stroke/Weather). Existing
+  capture assumes sameprefix betweenbase andchildren.
+  Ideal0 diagnostic311 OWNrc0 nativeholdrecoversT5/noFDflag (i58frozen).
+- NEW DIRTY unit in test_manasolve_resource.cpp: resource solver: added ideal
+  order survives breakpoint ranks and recorded continuations. Initialred310
+  owner78651OWNrc1: baseorderpresent, children/records12/32assertsfail.
+  Added engine cold-vs-resume equality to SAME fixture; build312owner23550ACTIVE,
+  s8/order312-build.log, selectedfollowsorder312-red.log. **Do noteditC++duringbuild.**
+  Production fix NOTYETapplied: likely remove bp_choice/record guards in
+  LineQuery.cpp RealiseAddedManaOrder, and skip normalization for bp_resume!=null
+  at ApplyPlanDirect entry (prefix alreadyexecuted). Needvalidateunit+actual308
+  beforeclaimingcausefixed. No new choices/searchsite/flags needed.
+- DIRTYDOCS report49/50, resourcecoverage/handoffdesignpointer. Newlogsneedadd-f.
+  Latest PUSHED8e2; localdocsdb7d8375c andsource569ac NOTpushedyet.
+  Exact8e2Windows48768084425 watcher58204stillLIVE. Earlier4fee watcher35684OWNrc0PASS.
+  Allmain/bigjobs DONE; only23550build plusCI live.
+- Next: finish312red, patchorderingboundary, buildnormal32heavylock(available),
+  focusedbothworlds+AA308normal, fullunit+96offidentity, critical319 cohort asneeded,
+  nofull69untilknownfailsresolved. Update/pushvalidatedWIPwithfailureshonest,
+  exactHEADCIwatch, reference scan. GoalACTIVE; noadoption/default/GT/ledger/reference edits.
+
 ## Session 39 live checkpoint
 
 - USER clarified Alchemist policy is goldfish-scoped: real1v1 can sometimes use

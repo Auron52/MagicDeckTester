@@ -6,14 +6,28 @@ map; measurements and rejected variants are in `mana-proto-a-report.md`, and liv
 
 ## Latest measured checkpoint
 
-Enginei54/src12160f3d422f375d24a25e07ef8078a3997ddf0d retains canonical scaled
-profiles and now supports a prefix reducer matching either subtype once. All4,821
-unit cases pass, and the final126-game checked census preserves both Beasts menu
-recoveries. Default-off native forecast policy is measured in six providers;
-current searched candidates and execution keep A. Initial five-deck fresh
-quality has no losses; Treefolk matches the old engine on2,000paired games.
-The full69-deck fresh comparison is RUNNING and has already found a new Goblins
-loss (995403T3->4), so quality is not established and adoption is not recommended.
+The earlier frozen i54 comparison is complete:69decks,1,000games/deck/arm,
+138,000games. It fails per-deck quality; the pooled CPU ratio is1.16359 with
+large per-deck variation. Every moved win turn is preserved in
+`logs/mana-proto-a/whole264-final.json`; the full table is in
+`logs/mana-proto-a/inplay/whole264-quality69/report.md`.
+
+Current frozen i59 retains ordinary nonpermanent flashback, canonical graveyard
+costs, physical starting copies and pending arrivals from ordinary hand casts.
+All4,824unit cases pass; the96-game off control matches baseline exactly. Focused
+replays restore all six old-to-unwon Gods games with exact old win turn, final
+fingerprint and work. This does not establish whole-population quality. Shared
+native forecast policy now covers all providers. The ordering boundary now keeps the captured ideal prefix for child ranks and
+recorded continuations: cold/resumed state equality passes, AA995915T8->T5,
+and the selected319-case set improves from20to12remaining slowdowns. Explicit
+FD diagnostics leave an EDF simulated/live mismatch open. This selected set is
+not whole-population closure; no adoption is recommended.
+
+Alchemist995587 is restored toT7 by a SEPARATE default-off provider fuel policy
+on linked i58. USER doctrine holds Nourish/Feed/Weather until they can fuel
+mana, scoped to goldfishing; real1v1 defensive life gain needs reassessment.
+Four-arm controls reproduce the old/native plain results exactly and both hold
+arms reach the sameT7final state. Unit and broader policy checks remain pending.
 
 The five GoblinsT3chains and six Elves ordering/resource outcomes now have
 specific retained-lethal evidence. They do not warrant development solely to
@@ -59,7 +73,7 @@ legal choice. A sampled exclusion is not a general dominance theorem.
 | ETB land untaps | physical target receipts, Aura-grown hosts and consecutive deadlines | independent bundle choices, new host identities and interactions with later changes |
 | New sources and consumption | declared hand-copy binding; guaranteed Treasure; live outlet and cast-fodder fixtures | source birth references for repeated tokens/blinks; new outlet lifetimes; no prediction of future physical card numbers |
 | Autonomous spending policy | safe pre-taps reuse canonical PaySacSpendableNow; held Gold Rush mint rejected with freshmode0, explicit freshmode1 accepted; strict legal inspection retained | potentially held-source admissions now prove canonical policy, retaining a completing ordinary payment before requiring strict plus both SAFE certificate contexts; 86 sampled payer drops disappear; legal ENUM reports remain; other policy-source families still need explicit coverage |
-| Ordinary nonpermanent flashback | prototype281 uses the existing canonical graveyard cost, physical starting-copy consumption, native bill labels and prefix generic discount; selected55/1564 and full4822/3853873 pass; five old-to-unwon cases restored exactly | no retrace or permission/permanent cast claim; pending-copy follow-up testing on i57, broad quality remains open |
+| Ordinary nonpermanent flashback | i57 uses the canonical graveyard cost, physical starting-copy consumption, pending arrivals from ordinary hand casts, native bill labels and prefix generic discount; selected55/1583 and full4822/3853892 pass; all six old-to-unwon Gods cases restored exactly | no retrace or permission/permanent cast claim; broad quality remains open |
 | Conditional internal payments | conservative fused-Clue handling, exact bill labels; Merfolk shadow254 preserves a failing whole certificate with an extra internal payment | explicitly pinned Mihail/Visionary guard events can use the existing extra-bill stream, but ordinal/source lifetime, zero-base bills, token growth and memo dependencies need proof; changing the old-plan hook alone is insufficient |
 | Unknown/revealed cards | a whole draw plan may prove only when its complete apply is covered | new decisions need new segments on their actual resulting boards; no prefix presented as a whole-plan certificate |
 | Declared hand cycling | canonical ability bill, unstaged hand-copy binding, prefix Fluctuator reduction; zero/nonzero strict+SAFE proofs | life cycling, seed reserve splits, sacrifice-draw and multiple/unknown continuation seeds remain unsupported |
