@@ -79,3 +79,16 @@ no build/engine markers. Original scripts/proofs retained unchanged. Its EXIT
 trap incorrectly wrote marker0 on TERM while waiting; actual143 is authoritative,
 not a successful runtime. Explicit proof in zero-admission-actual-tool-result.json.
 Prepare fresh r2 directory with explicit TERM143 trap and new test input hashes.
+
+Actual r2 development check completed 2026-12-11 21:32 UTC: build52/52 PASS,
+routine323cases/321passed/2failed (sixassertions),18,297 plan-signaturechecks0
+mismatch. No controls/phase probes ran. Failure was two new fixture boards
+providing only four mana for Crackle X=1 ({X}{X}{X}{R}{R}=five without Hinata).
+Correct test-only setup adds one Mountain to both the searched board and horizon
+board; horizon still needs its held untapped land for the fifth mana. Engine src
+unchanged7815e15e. Original r2 logs/scripts retained; exit marker1 and bothqueue/
+body PIDs ended. Completion2170 harvested with no terminalpayload; session40195
+alreadyreaped, so do not invent an independently captured actual toolreturn code.
+Fresh corrected validation directory must rebuild testtarget through ./build.sh,
+rerun routine/kill-switch then ten exactOFF controls +four phaseprobes with same
+proof/admission/detectors. Current correction unbuilt; source remains defaultOFF.

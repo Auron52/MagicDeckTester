@@ -278,7 +278,8 @@ TEST_CASE("Hinata main2-only searched executor retains the committed hybrid cont
     for (const int budget_ms : {0, 100})
     {
         CAPTURE(budget_ms);
-        GameState s = BoardHo({"Mountain", "Mountain", "Sol Ring"},
+        // X=1 costs {1}{1}{1}{R}{R}: five mana without a live Hinata.
+        GameState s = BoardHo({"Mountain", "Mountain", "Mountain", "Sol Ring"},
                               {"Crackle with Power"}, 5, 704);
         s.uses_second_main = true;
         AIEngine ai(MulliganProfile::DefaultProfile(), 2, budget_ms);
@@ -301,7 +302,8 @@ TEST_CASE("Hinata main2-only horizon funds its spells with the moved land before
     for (const int kind : {0, 1, 2, 3})
     {
         CAPTURE(kind);
-        GameState s = BoardHo({"Mountain", "Sol Ring"},
+        // Four mana on board; only the available untapped fifth land makes X=1 payable.
+        GameState s = BoardHo({"Mountain", "Mountain", "Sol Ring"},
                               {"Crackle with Power"}, 5, 705 + kind);
         s.uses_second_main = true;
         s.players[0].lands_played_this_turn = kind == 1 ? 1 : 0;
