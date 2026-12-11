@@ -1,5 +1,13 @@
 # Coin Flip: handoff to Codex (2026-12-10)
 
+## Recovery checkpoint — 2026-12-11 05:26 UTC
+
+**The previous active-owner block below is historical after a verified extension-host crash03:13:15UTC.** All its old owner/backup/researcher/task PIDs were absent05:21; missing exit markers do not mean success. Root resumed the unchanged full goal and remains sole live integrator. New owner25min timer2338368/session95822 next05:48:28; separate2h2338369/session37624 next07:23:28; same-type continuity_backup_v3 ACK with verified timer2338354/session49562 next05:48:23. Active-host guarantees only, no verified crash-surviving continuation.
+
+User now prioritizes repeated interruptions and correctly asks whether agent activity caused the OOM. Root is diagnosing before restarting heavy work, reducing output/fan-out. Verified second4GBV8heap failure atremoteagent.log226; containerOOMcounters0 does not exonerate the workflow. Local baseline heap captured; ten-minute allocation sampling session89069/completion18 started05:26:32, bounded source/memory metrics only. See Coin branch docs/design/codex-extension-host-interruptions-2026-12-11.md. No heap setting/history/extension/window change.
+
+New completed Coin evidence: CMake now includes RFX TU, routine274/2,711,031 PASS and focused3/100PASS;17,997signature comparisons0mismatch. All8controlsPASS, Stuffy121hold1win4vs8 and29win7vsunwon, Hinataunchanged, actualCoin3015bothwin4/digest036c939d3305a6b4. CMake+ledger committed/pushedb3c4eb08f. Six experimental C++ files remain dirty/default-OFF; no adoption. Hard Orchard admission draft and Triple compound/transaction scratch packages remain unfinished/uncompiled. Before resuming any job, inspect live state and completed outputs; do not replay the whole historical batch.
+
 <!-- ACTIVE_CODEX_OWNER -->
 ## Current owner checkpoint — 2026-12-11 03:08 UTC
 
