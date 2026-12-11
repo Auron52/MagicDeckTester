@@ -476,7 +476,9 @@ TEST_CASE("Duel always-sweep: the trigger is an opponent's creature our Wave can
         CHECK_FALSE(OpponentHasWaveTargetCreature(g, 0));
         Put(g, "Goblin Guide", kP + 50, 1);
         CHECK(OpponentHasWaveTargetCreature(g, 0));
-        CHECK_FALSE(OpponentHasWaveTargetCreature(g, 1));   // from the other side: only our permanents remain
+        // From the other side, our Wave (animated by our Opalescence: a creature without shroud or hexproof) is itself a
+        // creature a Wave could target, so the trigger is true there too; the drivers ask it only for the sweeping side.
+        CHECK(OpponentHasWaveTargetCreature(g, 1));
     }
     {
         GameState g = s;
