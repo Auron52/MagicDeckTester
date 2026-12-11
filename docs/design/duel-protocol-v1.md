@@ -251,7 +251,7 @@ THE WINDOW (WP10; design: `duel-proc-split-plan.md` "The window split under NC",
 |---|---|---|---|
 | `window` | X -> Y | `{"site":Site,"active":Export,"given":Given}` | `{"patch":Patch,"taken":bool,"countered":bool,"spell_targets":[n...]?,"after":id?,"added":[[n,tapped]...],"x_dmg":n,"turn_over":true?,"x_dead":bool?,"hand_pool_miss":n?}` |
 | `window_hand` | Y -> X, NESTED in `window` or a response request | `{}` | `{"hand":[Card...]}` (X's real hand) |
-| `window_after` | X -> Y, when the spell of a taken enters-trigger option has resolved | `{"id":id,"active":Export}` | `{"patch":Patch}` |
+| `window_after` | X -> Y, when the spell of a taken enters-trigger option has resolved | `{"after":id,"active":Export}` | `{"patch":Patch}` |
 
 Y's process runs GenericWindow unchanged on a scratch import of X (`given` + a fresh engine for its model of X feed the
 scorer). Under `nc` Y's choice is searched on its MODEL of X (canonical sample of X's hidden zones, the in-process seed);
