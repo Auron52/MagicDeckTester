@@ -70,7 +70,8 @@ installed. The user has been asked which of the dearer-but-better phase-E arms, 
 The approved overnight FULL-set baseline was then running with the seven `*.keepmodel.exhaustive.*`
 artifacts saved in `logs/storage-lands/overnight_fullset_20261211/backup` and moved to its `aside`
 directory. Both machine-scaling preparation commits have been cherry-picked into root (`1a5767ec6`,
-`a6f47993d`); a 32-core reference measurement and local comparison are still needed.
+`a6f47993d`); the later 2026-12-11 user ruling replaced that calibration plan with the local 2x
+marker described in section 3(b).
 
 **Codex status 2026-12-11 ~02:00 UTC:** The no-table FULL-set overnight baseline finished all 11 jobs / 9,827
 games and was accepted with a recorded no-table attribution note. All seven exhaustive artifacts were restored
@@ -84,8 +85,8 @@ cache price can refuse pass 2, and the subsequent growth ratio can divide pass 2
 units and refuse pass 3. A gated `_pbc` correction in `src/ai/TurnSolver.cpp` recovered all six original losses
 in focused Release replays. Its full original-plus-fresh 8,000-game validation is running under the heavy lock
 (`logs/vlq_storage_lands/sparse/pbc_validation/`); no sparse sidecar has been installed. The two 500-game Release
-ladder controls matched the archived PGO results exactly in digests and units. The table-on overnight run, machine
-benchmark/reference, and Burn build remain pending.
+ladder controls matched the archived PGO results exactly in digests and units. The table-on overnight run
+and Burn build were pending at this checkpoint; later results are below.
 
 **Codex sparse verdict 2026-12-11 ~02:40 UTC:** The `_pbc` corrected arm completed both 4,000-game sets. Against
 the bare ladder, original seeds gave 8 earlier / 1 later, net -7 turns at **1.00618x units**; independent fresh
@@ -250,37 +251,17 @@ we are done with the value-leaf."* Deck-scoped only (not the periodic overnight)
    Cost: with local commit 6f493b95e a `--deck` overnight run builds only `mtg-regression-test` (not the full
    mtg-test), so each run is ~30-45 min on this box.
 
-**(b) Machine-scaled phase-A wall cap + slow bar in `scripts/valueleaf.sh`** (do NOT edit that script while the
-value-leaf run is alive: bash reads scripts incrementally). USER rulings 2026-12-10, verbatim:
-* *"Realistically this machine should possibly use a different wall-clock limit for games, since it is so much slower."*
-* *"I think we could potentially scale it less than the full difference, but it should be scaled somewhat either way,
-  especially if this is causing us to fail anything."*
-* *"It doesn't have to be the square root. Maybe just something like double it on this machine to minimize the
-  differences, but we don't need to eliminate them entirely."*
-* *"The other machines in the fleet should be about even per core I believe, but I haven't measured it."*
-
-Design agreed: measure a per-box speed factor F (short fixed benchmark with all cores loaded vs a stored figure from
-the 32-core reference box, cached per machine under `build/`); scale BOTH `ROWS_WALL_SEC` (14,400) and the slow bar
-(half the cap) by `min(F, 2)`, treating F < 1.25 as 1 so noise cannot move the caps on even boxes; log the measured F.
-On this box (~3.3x slower per worker per the overnight tier) that gives cap 8 h, bar 4 h. The 4 h cap rationale is in
-the comment block above `ROWS_WALL_SEC` in valueleaf.sh; update it. The reference figure needs a run on the 32-core
-box -- if none can be obtained, say so to the USER rather than inventing one. Storage Lands' 30 capped games ran at a
-healthy 7.5-12.3K units/s when cut: huge games, not the stalled-walk pathology (an engine-speed lead for later:
-`--seed 900003 --game-index 3 --games 1` is one repro).
-
-**Codex progress 2026-12-11:** `scripts/valueleaf_machine_bench.py` is prepared as the fixed all-core phase-A benchmark. It runs 128 one-game Burn label jobs with K=3, uses the exact Git-tracked `decks/Burn` path for case-sensitive hosts, records aggregate units per worker-second and a row hash, and caches under `build/`. Its `--reference` comparison requires 32 active reference workers, rejects different source/input/work hashes, and reports F, the agreed 1.25 threshold / 2x cap, and the resulting `rows_wall_sec` and half-cap `rows_slow_bar_sec`. Syntax and synthetic 1.10x/1.50x/3.30x comparison checks pass; the benchmark itself awaits the Storage post-run suite. The 32-core reference result is still required; do not infer it from the overnight ratio.
-
-The policy wiring was integrated locally at `1a5767ec6` and `a6f47993d` (only `scripts/valueleaf.sh` and the benchmark script). Its phase-A path benchmarks only when rows are missing and a tracked `scripts/valueleaf_machine_reference.json` is present, logs measured F and the resulting cap/half-cap slow bar, preserves an explicit `ROWS_WALL_SEC`, and logs an unscaled 14,400 s baseline when no reference exists. A validated same-source reference/local ratio is cached at `logs/valueleaf_machine_calibration.json` and reused on the same host and worker count after later source commits; changing the reference invalidates that cache. `bash -n`, Python syntax, staged-diff, and synthetic 3.3x cap/reuse checks passed. The real 32-core reference result and local comparison remain outstanding; prepared code alone does not satisfy the measured scaling gate.
-The old untracked root benchmark copy was moved to `logs/storage-lands/valueleaf_machine_bench.prepick.py` so the
-branch's tracked benchmark file can be cherry-picked without an untracked-file collision. The live value-leaf chain
-does not invoke that benchmark path in its current root script.
-
-On the idle 32-core reference box, use the same source tree and committed Burn inputs, ensure its PGO binary is current,
-then run `python3 scripts/valueleaf_machine_bench.py --force`. Transfer the resulting
-`build/valueleaf_machine_bench.json` to this box as `logs/storage-lands/phase-a-bench-reference.json`. Once Storage's
-chain releases this box, run `python3 scripts/valueleaf_machine_bench.py --reference logs/storage-lands/phase-a-bench-reference.json`;
-the script verifies the matching work before reporting the factor. After validation, copy that reference result to
-`scripts/valueleaf_machine_reference.json` and track it with the policy commit so future boxes read the same reference.
+**(b) Local phase-A wall cap and slow bar in `scripts/valueleaf.sh`.** USER 2026-12-11 rejected the
+benchmark and 32-core reference requirement: *"I don't think we really need a full calibration.
+That is too much work for something that is somewhat imprecise in the first place. Hence why I
+suggested just doubling it here and keeping it as-is elsewhere."* The final policy reads a local
+`build/valueleaf_phase_a_wall_scale` marker containing `2` on this machine. That doubles the phase-A
+cap from 14,400 to 28,800 seconds (4 h to 8 h) and its half-cap slow bar from 7,200 to 14,400
+seconds (2 h to 4 h). On other machines the absent marker leaves both at their old limits. An
+explicit `ROWS_WALL_SEC` still overrides the marker. The benchmark code from preparatory commits
+`1a5767ec6` and `a6f47993d` was removed from the final tree; no calibration is required. Storage
+Lands' 30 capped games ran at 7.5-12.3K units/s when cut: large games rather than stalled walks
+(a later engine-speed repro is `--seed 900003 --game-index 3 --games 1`).
 
 **(c) Land** everything through `scripts/push_queue.py` (CLAUDE.md "PUSH TO THE SHARED BRANCH"): join, keep working,
 at your turn rebase (never merge), `check_references_safe.py`, `landing_scope.py` -> scoped smoke under

@@ -368,12 +368,10 @@ ROW_K=3
 #      1 h      10           29.2
 #      2 h       3           20.1
 #      4 h       0          ~12                  <- REFERENCE BASELINE
-# A slower box measures phase-A labels with the fixed all-core Burn benchmark. A 32-core reference
-# result and a matching local result set F = reference throughput / local throughput. When F >= 1.25,
-# scale the cap by min(F, 2); otherwise keep 4 h. The slow bar remains half the resulting cap. This
-# intentionally caps the scale at 8 h rather than erasing every hardware difference. If there is no
-# reference measurement yet, log that fact and use the original 4 h baseline; never infer F from an
-# overnight regression ratio. An explicit ROWS_WALL_SEC remains an override.
+# The USER (2026-12-11) chose a simple local adjustment: double the phase-A cap on this slow
+# machine and leave other machines at 4 h. The local build/valueleaf_phase_a_wall_scale marker
+# contains 2 only on this machine; its absence keeps the 4 h baseline. The slow bar remains
+# half the resulting cap (4 h here, 2 h elsewhere). An explicit ROWS_WALL_SEC overrides both.
 # NO PREDICTIVE STAGE: the user asked for "just a wall-cap", and stage 1 would make it less soft.
 #
 # THIS ONLY WORKS BECAUSE OF THE WALK LIVENESS POLL (TurnSolver.cpp, kWalkAbandonStride, 2026-10-10).
@@ -911,20 +909,18 @@ configure_rows_wall_sec() {
         log "PHASE A wall policy: explicit ROWS_WALL_SEC=${ROWS_WALL_SEC}s; slow bar $((ROWS_WALL_SEC / 2))s"
         return 0
     fi
-    local ref="scripts/valueleaf_machine_reference.json"
-    if [ ! -s "$ref" ]; then
-        log "PHASE A wall policy: no 32-core reference benchmark at $ref; using unscaled 14400s baseline"
-        return 0
+    local scale_file="build/valueleaf_phase_a_wall_scale" scale
+    if [ -f "$scale_file" ]; then
+        scale=$(tr -d '[:space:]' < "$scale_file")
+        if [ "$scale" != 2 ]; then
+            log "PHASE A ABORT: $scale_file must contain 2 (or be absent)"
+            return 1
+        fi
+        ROWS_WALL_SEC=$((ROWS_WALL_SEC * 2))
+        log "PHASE A wall policy: local 2x marker at $scale_file; cap ${ROWS_WALL_SEC}s; slow bar $((ROWS_WALL_SEC / 2))s"
+    else
+        log "PHASE A wall policy: default cap ${ROWS_WALL_SEC}s; slow bar $((ROWS_WALL_SEC / 2))s"
     fi
-    local result parsed factor scale cap slow calibration
-    result=$(python3 scripts/valueleaf_machine_bench.py --reference "$ref") || {
-        log "PHASE A ABORT: machine benchmark or reference validation failed; see its error above"
-        return 1
-    }
-    parsed=$(python3 -c 'import json,sys; r=json.load(sys.stdin); print(r["speed_factor"], r["cap_scale"], r["rows_wall_sec"], r["rows_slow_bar_sec"], "reused" if r.get("calibration_reused") else "fresh")' <<< "$result") || return 1
-    read -r factor scale cap slow calibration <<< "$parsed"
-    ROWS_WALL_SEC=$cap
-    log "PHASE A wall policy: measured F=${factor} vs 32-core reference (${calibration} calibration); scale=${scale}; cap=${cap}s; slow bar=${slow}s"
 }
 phase_rows() {
     done_p A_rows && return 0
