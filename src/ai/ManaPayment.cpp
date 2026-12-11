@@ -4922,6 +4922,54 @@ static int NoncreatureSpellTax(const CardDefinition& def, const GameState& state
     return tax;
 }
 
+// A Vodalian Hexcatcher card (ManaPayment.h). A projection carries "<name> (opp)" (DuelChannel.cpp Snapshot); a
+// cross-side card keeps its own name. A bare-name compare never matches a projection (cand11-fix: it made an early A/B
+// arm a silent no-op).
+bool DuelIsHexcatcher(const Card& c)
+{
+    return c.m_name == "Vodalian Hexcatcher (opp)" || c.m_name == "Vodalian Hexcatcher";
+}
+
+// A duel side's state shows the other side's Vodalian Hexcatcher on its real board (ManaPayment.h): more controller-1
+// Hexcatchers than the forecast added to this line (GameState::duel_fc_hex).
+bool DuelOtherSideShowsHexcatcher(const GameState& state)
+{
+    int n = 0;
+    for (const Permanent& p : state.battlefield)
+    {
+        if (p.controller_index == 1 && DuelIsHexcatcher(p.card)) { ++n; }
+    }
+    return n > static_cast<int>(state.duel_fc_hex);
+}
+
+int DuelHexcatcherFodderIndex(const GameState& state)
+{
+    if (!DuelOtherSideShowsHexcatcher(state)) { return -1; }
+    int best = -1;
+    bool best_hex = true, best_untapped = true;
+    int best_pow = 0;
+    for (std::size_t i = 0; i < state.battlefield.size(); ++i)
+    {
+        const Permanent& p = state.battlefield[i];
+        if (p.controller_index != 1 || !p.card.IsCreature() || !CardMatchesTypeName(p.card, "Merfolk")) { continue; }
+        const bool hex = DuelIsHexcatcher(p.card);
+        const int pow = p.card.m_power.value_or(0) + p.temp_power_bonus;
+        const bool better = best < 0
+                         || (hex != best_hex ? !hex
+                            : (!p.tapped) != best_untapped ? p.tapped
+                            : pow < best_pow);
+        if (better) { best = static_cast<int>(i); best_hex = hex; best_untapped = !p.tapped; best_pow = pow; }
+    }
+    if (best >= 0) { return best; }
+    // No creature-typed Merfolk read (an animated / type-changed board): the Hexcatcher itself.
+    for (std::size_t i = 0; i < state.battlefield.size(); ++i)
+    {
+        const Permanent& p = state.battlefield[i];
+        if (p.controller_index == 1 && DuelIsHexcatcher(p.card)) { return static_cast<int>(i); }
+    }
+    return -1;
+}
+
 // CONTROL-EFFECT INJECTION's `tax` (core/ControlInject.h; docs/design/control-inject-harness.md): an opponent's
 // Sphere of Resistance / Thalia, as GameState::ctrl_tax_all / ctrl_tax_split. Joins the raw cost exactly where
 // Thalia's tax does (all three sites), so the search and the executor price it alike. 0 -- and byte-identical --

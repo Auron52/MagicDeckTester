@@ -72,6 +72,16 @@ struct SelfTapSrcScope
 // {X} spells apply the discount where the chosen X is known). Was a byte-identical twin pair
 // (AIEngine::EffectiveCost / TurnSolver's file-static EffectiveCost); both now delegate here.
 ManaCost EffectiveSpellCost(const CardDefinition& def, const GameState& state, int copies = 1);
+// A Vodalian Hexcatcher card, by name: a projection is named "<name> (opp)" by DuelChannel's Snapshot.
+bool DuelIsHexcatcher(const Card& c);
+// A duel side's state shows the other side's Vodalian Hexcatcher (a controller-1 projection) on its REAL board -- not
+// only ones the opponent forecast added in the lookahead (GameState::duel_fc_hex). Read by the own-turn search's
+// counter model (GameState::duel_hex_search).
+bool DuelOtherSideShowsHexcatcher(const GameState& state);
+// The own-turn search's Hexcatcher counter (GameState::duel_hex_search): the battlefield index of the Merfolk the other
+// side sacrifices to counter our spell (a controller-1 Merfolk projection: a tapped one before an untapped one, then the
+// lowest power, the Hexcatcher itself last), or -1 when it shows no Hexcatcher.
+int DuelHexcatcherFodderIndex(const GameState& state);
 // Splice reveals other cards still in the actual hand at cast time. Staged exile
 // cards can be cast, but are not in hand and cannot be revealed for splice.
 bool SpliceHandHasReveals(const GameState& state, const Card& base, int splice_count);

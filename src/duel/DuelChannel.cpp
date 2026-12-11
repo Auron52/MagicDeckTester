@@ -2167,6 +2167,8 @@ int DevelopTo(GameState& s, const PublicView& v, const std::vector<int>& prev, c
         if (std::find(prev.begin(), prev.end(), num) != prev.end() || FindBf(s, num) >= 0 || !add(num)) { continue; }
         Permanent q = pp.perm;
         q.damage = 0;
+        // A forecast Hexcatcher is not one the own-turn counter model may read (GameState::duel_fc_hex).
+        if (DuelIsHexcatcher(q.card) && s.duel_fc_hex < 255) { ++s.duel_fc_hex; }
         s.battlefield.push_back(std::move(q));
         ++added;
     }
@@ -2236,6 +2238,17 @@ bool LookaheadOpponentCombat(GameState& s)
                 { return std::find(atk_n.begin(), atk_n.end(), num) != atk_n.end(); });
         }
     }
+    // ALWAYS-SWEEP IN THE LOOKAHEAD (USER 2026-12-11 Q2: "Always sweep makes sense for any opponent creatures."; the
+    // provider's DuelAlwaysSweepsCreatures, Enchanted Evening): the real duel sweeps with the Parallax Wave + Opalescence
+    // loop at the first window of the opponent's turn where it controls a creature our Wave can target (DuelRunner
+    // GenericWindow: after a cast, an enters trigger, begin combat), so this projected turn sweeps the same way -- after
+    // its burn and the creatures it cast and attacked with (haste) are on the board, BEFORE its attack -- not only at its
+    // end step (SimulateEndAndStartNextTurn / RunTurnFrom run the ruled end-step sweep after this hook, for what it cast
+    // after combat). PerformWaveOpalSweep does nothing unless the loop is live. Both rollout twins call this hook, so
+    // they stay in lockstep.
+    if (s.m_provider != nullptr && s.m_provider->DuelAlwaysSweepsCreatures()
+        && OpponentHasWaveTargetCreature(s, s.active_player_index))
+    { (void)PerformWaveOpalSweep(s, "the opponent's turn, before its attack"); }
     bool any_attacker = false;
     for (const Permanent& p : s.battlefield)
     {
@@ -2410,5 +2423,8 @@ void PrepareDuelState(GameState& s)
                         s.battlefield.end());
     s.own_death_live = true;
     s.ctrl_block = static_cast<std::uint8_t>(1 + static_cast<int>(ctrlblock::Policy::Rule));
+    // MTG_DUEL_HEX_SEARCH: GameState::duel_hex_search's comment.
+    static const bool s_hex_search = EnvOn("MTG_DUEL_HEX_SEARCH");
+    s.duel_hex_search = s_hex_search;
 }
 }  // namespace duel

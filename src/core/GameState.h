@@ -599,6 +599,20 @@ struct GameState
     // executor see the lock alike; reset at the untap step with the two flags above (GameEngine::UntapStep and the
     // search's turn advance, lockstep). False in every goldfish, control and mulligan game.
     bool                     noncreature_cast_lock = false;
+    // DUEL HEXCATCHER IN THE OWN-TURN SEARCH (MTG_DUEL_HEX_SEARCH; docs/design/duel-handoff.md cand11-fix): stamped on a
+    // duel side's state by PrepareDuelState. The search's cast (TurnSolver apply_one) models the other side's PUBLIC
+    // Vodalian Hexcatcher ("Sacrifice a Merfolk: Counter target noncreature spell unless its controller pays {1}"): a
+    // noncreature spell of ours resolves when we can still pay {1} after paying for it (the other side never counters
+    // then: we would pay, and it would lose the Merfolk for nothing -- its response menu's own rule), and is countered
+    // (graveyard; the other side sacrifices a Merfolk) when we cannot. Rules-correct: no extra cost, the {1} stays ours
+    // to spend later in the turn. The executor never applies it (the real counter is the other side's after-cast
+    // window). A model of the other side's play, so it is measured before it is a default. False outside duels.
+    bool                     duel_hex_search = false;
+    // The Vodalian Hexcatchers the opponent's FORECAST added to this lookahead line (duel::DevelopTo, saturating): the
+    // counter model above reads only a Hexcatcher that is really on the other side's battlefield, never one the
+    // forecast predicts from its determinised hidden hand (cand11-fix HEX trace e143_g02: EE re-planned its T2 land
+    // around a Hexcatcher that did not exist yet). 0 in every real state; never folded into a key.
+    std::uint8_t             duel_fc_hex = 0;
     // SCREAMING NEMESIS (2026-11-17): "If a player is dealt damage this way, they can't gain life for
     // the rest of the game." A per-PLAYER, rest-of-game designation: bit p = players[p] can't gain
     // life. Set only by the damage-reflection pipeline (core/DamageReflection.h) when a

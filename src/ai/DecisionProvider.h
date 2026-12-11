@@ -5653,6 +5653,16 @@ public:
     // True = the hold options are removed and every gift is taken. Read on the REAL duel state of `controller`'s side
     // only. Default false: the decision is searched.
     virtual bool DuelGiftAlwaysTaken(const GameState&, int /*controller*/) const { return false; }
+    // DuelAlwaysSweepsCreatures (USER 2026-12-11 Q2: "Always sweep makes sense for any opponent creatures."; 2026-12-09:
+    // "always sweeping creatures immediately upon combo availability and when new creatures enter is possibly the best
+    // option."): a PRUNE of the HOLD in this deck's Parallax Wave + Opalescence loop-sweep decisions while the opponent
+    // controls a creature the Wave can target (SpellEffects.h OpponentHasWaveTargetCreature, checked explicitly at each
+    // site). True = (1) the duel driver's response window (DuelRunner GenericWindow) takes the loop-sweep option
+    // (Option::wins_ties) instead of pass, (2) its end-step sweep windows (DuelRunner SweepWindow) sweep instead of hold,
+    // and (3) the side's lookahead models the same policy: the projected opponent's turn is swept before its attack
+    // (DuelChannel LookaheadOpponentCombat), not only at its end step. Never applied to a human side's real decision.
+    // With no such creature every one of those decisions stays searched. Default false: searched everywhere.
+    virtual bool DuelAlwaysSweepsCreatures() const { return false; }
 
     // ---- PRE-DECLARED hooks, wired by later packages (goldfish default = today's engine behaviour) ----
     // EdictOrder (WP4, G3; R2-7..R2-9): the DEFENDER orders its own permanents for an edict / annihilator sacrifice

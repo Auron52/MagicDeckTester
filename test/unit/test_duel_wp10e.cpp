@@ -441,3 +441,140 @@ TEST_CASE("Duel WP10e: our own turn -- the loop macro is offered against a duel 
     REQUIRE(At(g, 2) != nullptr);
     CHECK(At(g, 2)->fade_counters == 5);
 }
+
+// ALWAYS-SWEEP (USER 2026-12-11 Q2: "Always sweep makes sense for any opponent creatures."). The prune of the hold is
+// Enchanted Evening's duel provider's (DuelAlwaysSweepsCreatures); every other provider, the deck's goldfish one included,
+// leaves the sweep decisions searched. The trigger is a creature of the opponent's our Wave can TARGET
+// (OpponentHasWaveTargetCreature), checked at the driver's windows (DuelRunner GenericWindow / SweepWindow) and in the
+// lookahead (DuelChannel LookaheadOpponentCombat).
+TEST_CASE("Duel always-sweep: Enchanted Evening's duel provider prunes the hold; no other provider does")
+{
+    duelprov::OpponentProfile opp;
+    const EnchantedEveningDuel duel(opp);
+    const EnchantedEveningProvider gold;
+    CHECK(duel.DuelAlwaysSweepsCreatures());
+    CHECK_FALSE(gold.DuelAlwaysSweepsCreatures());
+    CHECK_FALSE(DefaultProvider().DuelAlwaysSweepsCreatures());
+}
+
+TEST_CASE("Duel always-sweep: the trigger is an opponent's creature our Wave can target")
+{
+    GameState s = Fresh();
+    s.active_player_index = 0;
+    s.deck_has_type_statics = true;
+    s.deck_has_wave_opal_sweep = true;
+    Put(s, "Opalescence", 1);
+    Put(s, "Parallax Wave", 2);
+    Put(s, "Plains", 6);
+    Put(s, "Plains", kP + 40, 1);   // an opponent's land: no creature
+    RefreshTypeStatics(s);
+    CHECK_FALSE(OpponentHasWaveTargetCreature(s, 0));   // our own animated Wave / Opalescence do not count
+    {
+        GameState g = s;
+        Put(g, "Slippery Bogle", kP + 41, 1);   // hexproof: the Wave cannot target it, so it forces nothing
+        RefreshTypeStatics(g);
+        CHECK_FALSE(OpponentHasWaveTargetCreature(g, 0));
+        Put(g, "Goblin Guide", kP + 50, 1);
+        CHECK(OpponentHasWaveTargetCreature(g, 0));
+        // From the other side, our Wave (animated by our Opalescence: a creature without shroud or hexproof) is itself a
+        // creature a Wave could target, so the trigger is true there too; the drivers ask it only for the sweeping side.
+        CHECK(OpponentHasWaveTargetCreature(g, 1));
+    }
+    {
+        GameState g = s;
+        Put(g, "Sterling Grove", kP + 42, 1);   // an opponent's enchantment our Opalescence animates
+        RefreshTypeStatics(g);
+        CHECK(OpponentHasWaveTargetCreature(g, 0));
+    }
+}
+
+TEST_CASE("Duel always-sweep: the lookahead sweeps the projected opponent's creatures before its attack")
+{
+    duelprov::OpponentProfile opp;
+    const EnchantedEveningDuel duel(opp);
+    const EnchantedEveningProvider gold;
+    auto make = [](bool opal)
+    {
+        GameState s = Fresh();
+        s.active_player_index = 0;
+        s.deck_has_type_statics = true;
+        s.deck_has_wave_opal_sweep = true;
+        if (opal) { Put(s, "Opalescence", 1); }
+        Put(s, "Parallax Wave", 2);
+        Put(s, "Plains", 6);
+        Put(s, "Goblin Guide", kP + 50, 1);   // a 2/2 haste attacker of the opponent's (a projection)
+        RefreshTypeStatics(s);
+        return s;
+    };
+    duel::t_lookahead = duel::LookaheadCfg{};
+    duel::t_lookahead.blocks = duel::Blocks::None;
+    {   // Enchanted Evening's duel provider, loop live: the Guide is exiled for good before it attacks
+        GameState s = make(true);
+        s.m_provider = &duel;
+        CHECK(duel::LookaheadOpponentCombat(s));
+        CHECK(s.players[0].life == 20);
+        CHECK(At(s, kP + 50) == nullptr);
+        REQUIRE(At(s, 2) != nullptr);
+        CHECK(At(s, 2)->fade_counters == 5);   // the loop's blink: the Wave is back with five counters
+    }
+    {   // the goldfish provider: no sweep before the attack (its end step's ruled sweep is the rollout's, after this)
+        GameState s = make(true);
+        s.m_provider = &gold;
+        CHECK(duel::LookaheadOpponentCombat(s));
+        CHECK(s.players[0].life == 18);
+        CHECK(At(s, kP + 50) != nullptr);
+    }
+    {   // no Opalescence: the loop is not live, nothing is swept
+        GameState s = make(false);
+        s.m_provider = &duel;
+        CHECK(duel::LookaheadOpponentCombat(s));
+        CHECK(s.players[0].life == 18);
+        CHECK(At(s, kP + 50) != nullptr);
+    }
+    duel::t_lookahead = duel::LookaheadCfg{};
+}
+
+// LINKED-EXILE RELEASE (duel forensics M2, stompy gi2): Opalescence + a Wave at 1 counter holding an opponent's creature
+// linked, no opposing creature on the battlefield. The sweep blinks the Wave (its leave trigger returns the creature as
+// a new object, CR 607.2a / 400.7) and the fresh Wave exiles it for good, so the Wave no longer fades with it linked.
+// A Wave holding one of OUR cards keeps the old rule (no top-up while linked).
+TEST_CASE("Duel WP10e: the loop releases and re-exiles an opponent's creature the Wave holds linked")
+{
+    auto make = [](int victim_owner)
+    {
+        GameState s = Fresh();
+        s.active_player_index = 0;
+        s.deck_has_type_statics = true;
+        s.deck_has_wave_opal_sweep = true;
+        Put(s, "Opalescence", 1);
+        Put(s, "Parallax Wave", 2);
+        Put(s, "Plains", 6);
+        Put(s, "Goblin Guide", victim_owner == 1 ? kP + 50 : 50, victim_owner);
+        RefreshTypeStatics(s);
+        REQUIRE(FadeExilePermanent(s, 0, 2, "Parallax Wave", victim_owner == 1 ? kP + 50 : 50, /*linked=*/true));
+        s.battlefield[static_cast<std::size_t>(Idx(s, 2))].fade_counters = 1;
+        REQUIRE(At(s, 2)->linked_exile_number != 0);
+        return s;
+    };
+    auto linked_left = [](const GameState& s)
+    { return std::count_if(s.exile.begin(), s.exile.end(), [](const Card& c) { return CardIsExileUntilLeaves(c); }); };
+    auto on_bf = [](const GameState& s, const char* name)
+    { return std::count_if(s.battlefield.begin(), s.battlefield.end(), [&](const Permanent& p) { return p.card.m_name.str() == name; }); };
+    {
+        GameState s = make(1);
+        CHECK_FALSE(OpponentHasWaveTargetCreature(s, 0));
+        CHECK(PerformWaveOpalSweep(s) > 0);
+        CHECK(linked_left(s) == 0);                  // nothing left for a fading Wave to give back
+        CHECK(on_bf(s, "Goblin Guide") == 0);        // exiled for good
+        CHECK(std::any_of(s.exile.begin(), s.exile.end(), [](const Card& c) { return c.m_name.str() == "Goblin Guide"; }));
+        REQUIRE(on_bf(s, "Parallax Wave") == 1);
+        for (const Permanent& p : s.battlefield)
+        { if (p.card.m_name.str() == "Parallax Wave") { CHECK(p.fade_counters == 5); CHECK(p.linked_exile_number == 0); } }
+    }
+    {   // our own card linked: the old rule (no release)
+        GameState s = make(0);
+        CHECK(PerformWaveOpalSweep(s) == 0);
+        CHECK(linked_left(s) == 1);
+        CHECK(At(s, 2)->fade_counters == 1);
+    }
+}

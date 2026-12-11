@@ -24606,8 +24606,25 @@ inline int PerformWaveOpalSweep(GameState& state, const char* when)
             if (!d || !d->params.fade_exile_target_creature) { continue; }
             if (opp.empty())
             {
-                // The top-up: below the fading count, nothing linked, nothing attached to it.
-                if (w.fade_counters >= d->params.fading_counters || w.linked_exile_number != 0) { continue; }
+                // The top-up: below the fading count, nothing linked, nothing attached to it. RELEASE (duel forensics
+                // M2, stompy gi2): a Wave whose linked cards are all OPPONENT-owned creature cards blinks too, at any
+                // count -- its leave trigger returns them as new objects (CR 607.2a, 400.7) and the next cycle exiles
+                // them for good with the fresh Wave. Otherwise nothing refreshed it, it faded at our upkeep and they
+                // came back to attack. A link to one of OUR cards keeps the old rule (that return is not the loop's).
+                bool released = false;
+                if (w.linked_exile_number != 0)
+                {
+                    bool any = false, opp_only = true;
+                    for (const Card& c : state.exile)
+                    {
+                        if (!CardIsExileUntilLeaves(c) || ExileUntilLeavesSource(c) != w.card.m_number) { continue; }
+                        any = true;
+                        if (ExileUntilLeavesOwner(c) == me || !c.IsCreature()) { opp_only = false; break; }
+                    }
+                    released = any && opp_only;
+                    if (!released) { continue; }
+                }
+                if (!released && w.fade_counters >= d->params.fading_counters) { continue; }
                 bool attached = false;
                 for (const Permanent& o : state.battlefield)
                 { if (o.aura_attached_to == w.card.m_number || o.equipped_to == w.card.m_number) { attached = true; break; } }
@@ -24665,6 +24682,19 @@ inline int PerformWaveOpalSweep(GameState& state, const char* when)
     RefreshTypeStatics(state);
     TypeStaticsSbaCheckpoint(state);
     return cycles;
+}
+
+// THE ALWAYS-SWEEP TRIGGER (USER 2026-12-11 Q2: "Always sweep makes sense for any opponent creatures."; the policy is the
+// deck provider's DuelAlwaysSweepsCreatures): does a player other than `sweeper` control a creature that `sweeper`'s
+// Parallax Wave may target in `state` (FadeExileTargetLegal: a creature or animated permanent, no shroud, no hexproof)?
+// A creature the Wave cannot target is not one the sweep removes, so it never forces a sweep.
+inline bool OpponentHasWaveTargetCreature(const GameState& state, int sweeper)
+{
+    for (const Permanent& q : state.battlefield)
+    {
+        if (q.controller_index != sweeper && FadeExileTargetLegal(state, q, sweeper)) { return true; }
+    }
+    return false;
 }
 
 // WP10e: THE OWN-TURN LOOP SWEEP (USER 2026-12-09: *"So yeah, it actually might make sense to immediately sweep once the
