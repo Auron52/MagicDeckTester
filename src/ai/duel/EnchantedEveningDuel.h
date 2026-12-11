@@ -11,6 +11,9 @@ public:
     const char* DuelName() const override;
     bool IsLockOrComboPiece(const CardDefinition& def) const override;
     int DefenderPermanentValue(const GameState& s, int owner, int perm_index) const override;
+    // USER 2026-12-11 Q2 ("Always sweep makes sense for any opponent creatures."): the loop sweep is never held while
+    // the opponent controls a creature our Wave can target (DecisionProvider.h; the creature check is at each site).
+    bool DuelAlwaysSweepsCreatures() const override { return true; }
 
     // WP10b (duel-audit-round2.md R2-13; WP10 sub-package b): EE's instant-speed RESPONSE MENU on the opponent's turn
     // (the generalised windows of WP10a, ai/duel/DuelResponse.h). The menu only RESTRICTS and ORDERS; the driver
