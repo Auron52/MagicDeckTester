@@ -299,7 +299,7 @@ cmcburn2hg_overnight_d5_s5005	161560
 cmcburn2hg_overnight_d5_s6006	124578
 cmcburn2hg_overnight_d5_s7007	92601
 cmcburn2hg_regression_d5_s2002	94456
-cmcburn2hg_smoke_d5_s1001	113785
+cmcburn2hg_smoke_d5_s1001	115574
 cmcburn_overnight_d0_s10010	1
 cmcburn_overnight_d0_s4004	1
 cmcburn_overnight_d0_s6006	1
@@ -317,8 +317,8 @@ cmcburn_regression_d3_s2002	54771
 cmcburn_regression_d5_s2002	91529
 cmcburn_regression_d5_s3003	126347
 cmcburn_smoke_d0_s1001	1
-cmcburn_smoke_d3_s1001	62439
-cmcburn_smoke_d5_s1001	137351
+cmcburn_smoke_d3_s1001	63229
+cmcburn_smoke_d5_s1001	138860
 colossus2hg_smoke_d3_s1001	7474
 colossus2hg_smoke_d5_s1001	6906
 colossus_overnight_d0_s10010	1
@@ -1064,7 +1064,7 @@ mazesend_regression_d5_s30081	536205
 mazesend_regression_d5_s30121	18826
 mazesend_smoke_d0_s1001	1
 mazesend_smoke_d3_s1001	12007
-mazesend_smoke_d5_s1001	28804
+mazesend_smoke_d5_s1001	28810
 melira2hg_smoke_d3_s1001	30735
 melira2hg_smoke_d5_s1001	178358
 melira_overnight_d0_s10010	1
@@ -1850,7 +1850,7 @@ wwelves_regression_d5_s3003	1592
 wwelves_regression_d5_s30061	1544
 wwelves_smoke_d0_s1001	1
 wwelves_smoke_d3_s1001	4649
-wwelves_smoke_d5_s1001	4641
+wwelves_smoke_d5_s1001	4639
 zombies2hg_overnight_d5_s4004	3464
 zombies2hg_overnight_d5_s5005	3394
 zombies2hg_overnight_d5_s6006	3758

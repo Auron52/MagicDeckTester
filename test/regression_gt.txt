@@ -1,10 +1,9 @@
-# Regression ground truth -- commit 5dfa0f04f  date 2026-12-11
+# Regression ground truth -- commit 969eb8207  date 2026-12-11
 # Promoted from accepted runs by 'regression.sh --accept' -- do not hand-edit.
 # accepted-with-regressions (overnight, 2026-12-05): Beasts exhaustive keep adoption (fast K=23): ~6000 changed games attributed to mulligan count / bottom choice / bottom order; 19 same-hand games (smoke 1, regression 1, overnight 17) all reproduce their old play with lookahead bottoming (MTG_EXHAUSTIVE_BOTTOM=0), i.e. bottoming-method residue; searched slower/faster smoke 6/4, regression 17/13, overnight 288/276; paired keep A/B -0.077t 4/4 seeds and confounded bottoming A/B -0.025t 7/7
 # accepted-with-regressions (overnight, 2026-12-05): Beasts play setting d5/b30 (USER 2026-12-05; sparse ladder; play rows re-tuned 20->30 in all tiers): searched slower 0 / faster 19 (smoke 1, regression 3, overnight 15), 60 play changes; held-out b30 vs b20 std -0.0055 t/g (44/0) at 1.34x units, 2HG -0.0085 (17/0) at 1.47x. Overnight d3 s5005/s7007: 3 same-turn digest changes reproduce with the old sidecar on this binary = upstream engine (storage-lands/Worldfire commits), not b30
 # accepted-with-regressions (overnight, 2026-12-07): Walls/Wellwisher Elves/Black Drain exhaustive keep adoption (walls fast K=19, wwelves complete K=16, blackdrain complete K=22): all changed games attributed by keep_adoption_attribution.py to mulligan count / bottom choice / bottom order, except 10 same-hand Walls games (regression 2, overnight 8), each reproducing its table-off play digest when replayed singly with MTG_EXHAUSTIVE_BOTTOM=0 (bottoming-method residue)
 # accepted-with-regressions (overnight, 2026-12-07): Walls sparse ladder (E.8) + Wellwisher Elves / Black Drain leafless nlfit d6b20 (E.5/E.7) value-leaf adoptions: searched slower 11 / faster 9 (smoke 1/0, regression 2/4, overnight 8/5); 10 slower are churn (recover at 4x/16x budget), 1 persists (wwelves overnight s5005 gi232 4->5, same hand+draws); walls moves 1 game (overnight d5 s4004)
-# accepted-with-regressions (smoke, 2026-12-09): Keep Mana keep-table adoption (K=17 fast): every changed game attributed by keep_adoption_attribution.py to a mulligan-count/bottom/bottom-order change; the 7 same-hand games reproduce the table-OFF digest under MTG_EXHAUSTIVE_BOTTOM=0 (bottoming-method residue). Net faster on every tier.
 # accepted-with-regressions (regression, 2026-12-09): Keep Mana keep-table adoption (K=17 fast): every changed game attributed by keep_adoption_attribution.py to a mulligan-count/bottom/bottom-order change; the 7 same-hand games reproduce the table-OFF digest under MTG_EXHAUSTIVE_BOTTOM=0 (bottoming-method residue). Net faster on every tier.
 # accepted-with-regressions (overnight, 2026-12-09): Keep Mana keep-table adoption (K=17 fast): every changed game attributed by keep_adoption_attribution.py to a mulligan-count/bottom/bottom-order change; the 7 same-hand games reproduce the table-OFF digest under MTG_EXHAUSTIVE_BOTTOM=0 (bottoming-method residue). Net faster on every tier.
 # Key: <deck>_<mode>_d<depth>_s<seed> = <avg>[/<play_digest>]   (avg = mean turn-to-win, unwon = max_turns+1)
@@ -103,7 +102,7 @@ burn_smoke_d3_s1001=4.4400/66921a2e4aaff4ad
 burn_smoke_d5_s1001=4.2756/d335f0ef0c24a2ff
 cmcburn_smoke_d0_s1001=5.7850/e188409ebb2b94d3
 cmcburn_smoke_d3_s1001=4.5200/6c6f06f6fd77c43f
-cmcburn_smoke_d5_s1001=4.4500/c3da6f44c03b0005
+cmcburn_smoke_d5_s1001=4.4500/3b1bbc2e68e7b596
 th_smoke_d0_s1001=5.5930/365a3e5c14a48e58
 th_smoke_d3_s1001=4.0200/13ea8945ccdd6e93
 th_smoke_d5_s1001=4.1029/df8e8074f8706ec4

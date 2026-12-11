@@ -8,6 +8,18 @@ and their ground truth accepted; 1,678 GT logs are consistent with none stale or
 The local twofold phase-A wall cap is implemented. Storage is awaiting a queue landing;
 Creatureless Burn is rebased in its isolated worktree and may now be built and verified.
 
+**Shared-branch landing gate (2026-12-11):** The required full smoke run completed 287 jobs /
+88,900 games and 711 scenarios. Storage solo and 2HG rows exactly matched accepted GT. The
+per-game audit found zero slower, zero faster, and one same-turn play change: CMC Burn solo
+depth 5 game 91 still wins on turn 5. The global post-mulligan search-cache clear in this
+batch changes its T1 land choice; with `MTG_BOTTOM_POST_CLEAR=0` the exact old per-game digest
+`e90f9389be9dc323` returns, while the new line has digest `d660ecb457e418e9`.
+The old and new traces share the same mulligans, opening hand, and draws through turn 4; the
+turn-5 draw diverges after a different turn-4 land activation. The changed
+smoke GT was accepted after this attribution; `check_gt_logs.py` reports 1,678 consistent,
+zero stale, zero missing. See `logs/storage-lands/rebase_validation_20261211/full_smoke.log`
+and the game-91 traces in `build/scratch/storage_smoke_cmcburn91*/`.
+
 Handed off by Claude session 77537465 at the USER's request: *"Let's hand off to Codex. I would like to use more of
 its usage right now and get it working on a new deck. As long as this value-leaf is not way off finishing I will let
 it do so prior to Codex starting on the new deck."*
