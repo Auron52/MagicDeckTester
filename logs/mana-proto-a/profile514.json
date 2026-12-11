@@ -1,0 +1,75 @@
+{
+  "status": "COMPLETE",
+  "owner": 94488,
+  "own_exit": 0,
+  "perf_and_engine_exits": {
+    "off": 0,
+    "augnative": 0
+  },
+  "binary_sha256": "be2c81c605f7b12b92bad259aed2d9053c8c9982496e8256423b67d21d1da939",
+  "source_tree": "5ffacb55b2185403441259f1170ec94eb0938c96",
+  "sample_event": "cpu-clock:u",
+  "frequency_hz": 99,
+  "call_graph": "dwarf,8192",
+  "lost_samples": 0,
+  "arms": {
+    "off": {
+      "record": {
+        "job": "profile514-Gods-off",
+        "gi": "0",
+        "seed": "1060480",
+        "lever": "0",
+        "binds": "278771",
+        "reads": "345753",
+        "game_ns": "37993487251",
+        "ggi": "1060480",
+        "wt": "5",
+        "fp": "7946853026406640356",
+        "gate": "0/0/0/0/0/0",
+        "rgate": "0/0/0/0/0/0/0/0/0",
+        "tgate": "0/0/0/0/0/0/0/0/0",
+        "consider": "0/0/0/0/0/0",
+        "rconsider": "0/0/0/0/0/0/0/0/0",
+        "tconsider": "0/0/0/0/0/0/0/0/0"
+      },
+      "units": 314183,
+      "normal_wt_fp_work_exact_parent": true
+    },
+    "augnative": {
+      "record": {
+        "job": "profile514-Gods-augnative",
+        "gi": "0",
+        "seed": "1060480",
+        "lever": "2",
+        "binds": "278771",
+        "reads": "345764",
+        "game_ns": "61829203428",
+        "ggi": "1060480",
+        "wt": "5",
+        "fp": "7946853026406640356",
+        "gate": "238/0/238/0/0/106177",
+        "rgate": "0/0/0/0/0/0/0/238/0",
+        "tgate": "0/0/0/0/0/0/0/106177/0",
+        "consider": "0/0/0/0/0/0",
+        "rconsider": "0/0/0/0/0/0/0/0/0",
+        "tconsider": "0/0/0/0/0/0/0/0/0",
+        "pfu": "0",
+        "unscoped": "0",
+        "kcx": "0",
+        "pf": "238/238/2918888/1123",
+        "pc": "0/0/0/0/0/0/0/0",
+        "repair": "0/0/0",
+        "policy": "0/0/0",
+        "policy_native": "0/0/0",
+        "bill": "0/0/0/0/0/0",
+        "scaled": "0/0/0/0",
+        "retire": "0/0/0",
+        "priority": "0/0/0/0"
+      },
+      "units": 314183,
+      "normal_wt_fp_work_exact_parent": true
+    }
+  },
+  "limitations": "Single selected game; profiler and process arrangement differ from parent. Do not use profiler timings as an uninstrumented CPU A/B. Inclusive stacks have an unresolved root and finite stack capture; self samples are the safer attribution.",
+  "interpretation": "AugBuildCand and AugBuild are concrete extra-work leads beyond the near-empty gate. No optimization or arbitrary skip rule implemented."
+}

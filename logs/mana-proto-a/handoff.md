@@ -1,3 +1,51 @@
+# Start here: useful d8/b0 witnesses, matched Cloud evaluation and actual profile
+
+- This turn PROGRESS. Source243bd348f (src cfef3be689258e9d44449bb3a9f7fd94fe4fa053)
+  PUSHED93765 OWNexit0. Effective fee fix validated full4838/3854467 and
+  exact48job168gameRelease control. Offline life refinement still has NO LIVE caller.
+- USER criteria now authoritative in report79–80: every USEFUL line, not100%
+  legal sequences. A useful line the original misses at d8/b0 requires a
+  solution; notable cost primarily justified by such recoveries. Small CPU
+  costs may earn completeness. Payment variants are implementation, strategic
+  extra branches need necessity/quality review. NO further permission pending.
+- USER correction report82 (verbatim): expected Cloud exclusion must still be
+  EVALUATED, never assumed. Do not call it resolved/adopted before that step.
+- Witness515 owner74126 OWNexit0 ALL8 d8/b0, bannersverified, binds0. Old/A:
+  Elves1060003 T4/T3;AA1060196 T5/T4;EDF1060774 T4/T3;Merfolk1060546 T6/T5.
+  Complete traces +inputs retained. These are four selected USEFUL witnesses,
+  not whole69adoption. Newreport80 and witness515.json.
+- Profile514 owner94488 OWNexit0 bothperf/engine0. Gods1060480 normal BOTH
+  wt/fp/work EXACTwhole476. cpu-clock:u99Hz/dwarf8192,0lostsamples. A has only
+  238scalarrefusedgates but2.919Mmodelrebuilds. AugBuildCand12.49%,AugBuild9.07%,
+  BoardPart6.87%INCLUSIVE (overlap). SelfCardParamscopy~19%BOTHarms. Singlegame,
+  unresolvedroot/finiteunwinds; NO profiler CPU A/B or summedpercentclaim.
+  Source candidate/boardconstruction outsidegate is evidenced target. Report81.
+  DO NOT naively replace GraveyardCastSpellCost's copieddef by alternatebase:
+  it changes splice-default/printed-pip/X/alternativecost semantics; auditfirst.
+- Cloud516 Codex-play matchedcounterfactuals ALLengine0: authoredsameplayer
+  prefixthroughT4; secondBaseentersTAPPED+RAD; handbackT5 A d8/b0. Holdboth
+  withAuraBase35 ORCoast57=>T5. Cloudaloneearly/keepDrake=>T6. Drakealoneearly/
+  keepCloud=>T6. T5snapshotsverifyactualpayloadlocations,Aurahost,hand. Supports
+  targetedPROVIDER PRUNE TRIAL, NOT universalprune/adoption. No provideredited.
+  InitialnoRADholdvariantsT6 are UNMATCHED, not holdingfailures. Attempted extra
+  drawafterCloud does NOTexecute (sameT5state), not a complete additional line.
+  Data cloud516.json/menu/replayrunner/fullcompacttraces,report82.
+- ExternalreplaycommonCSV:1,0,-1,-1,12,-1,-1,12,-1,-1. T4realindices with
+  MTG_PLAY_PLANS_CAP=0:295holdsplitrad;294holdstackrad;272Cloudonly;
+  255Drakefirst+Aura;267attemptedCloud+draw(no drawexecutes). Append,-1,-1
+  then --choices-then-auto=>T5. runner s8/cloud516.py. Existinghelperoutputs
+  plusT5jsonsnapshots. FullphysicalnormalAline remainspolicy501/diag505traces.
+- BiglaneFREE; no buildrunning. OldEDF424 stillownedbyfunctions4088/55185;
+  PID2199286 verifiedlive22:27,2CPU~4h39. NO cancellation/restart/recoveryclaim.
+- Reference511 owner44642 OWNexit0 ALL145SAFE. No refs touched afterward.
+- NEXT: publish80–82/data; trial a narrowly justified provider policy for
+  positiveMana/noncombo payloads with go-off/TrainingGrounds/Drake-start
+  controls, and profile-guided exact candidate/board work optimization.
+  Keep life integration guarded by an actual conflict and measurecostbenefit.
+  Allfivefreshworsedeckmeans,EDF1060398persistentd8loss,old1040818diagnostic,
+  heavyoraclegaps andunmodeledmechanics remain open. Goal ACTIVE; no adoption,
+  default,groundtruthorledgerchanges.
+
 # I75 effective fees validated; profile existing overhead before expanding live refinement
 
 - This goal turn is PROGRESS: complete whole476/diagnostics published eaff9dff1

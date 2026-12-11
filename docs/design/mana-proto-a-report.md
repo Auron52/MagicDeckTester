@@ -5187,3 +5187,116 @@ unnecessary model work; it is neither a safe runtime skip predicate nor a full
 action-sequence comparison. `cost-partition513.json` retains exact membership
 and values. Expensive speculative payment expansion should wait for profiling
 and a narrow conflict trigger rather than run on every already-funded query.
+
+## 80. Useful-line coverage and the reverse unrecoverability criterion
+
+USER, verbatim: "As long as we can find examples of cases where the original
+solution could not recover those lines at depth 8 budget 0 (unlimited) we do
+need to apply a solution. This is in line with the no unrecoverable rule,
+except the other way around. (the problem being in the original version and
+needing a fix)"
+
+USER, verbatim: "So that is primarily what we are looking for to justify any
+notable costs by finding real lines that we need to support. Ideally we can
+optimize it if the costs are notable, though."
+
+USER, verbatim: "So, essentially, I'm trying to give us criterion that allows
+us to support every useful line, but not necessarily worry about 100% of all
+lines, since some are a waste of time to consider. (the Cloud of Faeries line
+you mentioned being one of them)"
+
+Coverage targets every useful line. A real useful line missing from the old
+engine at d8/b0 requires a solution; absence of a broad mean improvement does
+not waive it. Significant cost is primarily justified by such recoveries and
+should be optimized. Candidate strategic exclusions require evaluation (§82),
+and remain provider decisions distinct from legal payment feasibility.
+
+Witness515 selects four earlier-win examples from whole476 and reruns BOTH
+payment arms at **depth 8, budget 0**. All eight jobs finish with their own exit
+0, all actual banners verify d8/b0, and all budget-bind counts are zero:
+
+| Deck / game index | original d8/b0 | A d8/b0 |
+|---|---:|---:|
+| Elves 1060003 | 4 | 3 |
+| Accomplished Alchemist 1060196 | 5 | 4 |
+| EDF 1060774 | 4 | 3 |
+| Merfolk Turns 1060546 | 6 | 5 |
+
+These are selected useful witnesses, not a full improvement census. The Elves
+T2 line casts Crossroads, Mystic, Priest and Brigade off two Forests plus
+Llanowar: haste makes the new mana sources fund the rest. EDF's T2 line enchants
+the untapped Mariposa with Fertile Ground, then uses it to fund Living Wish;
+old waits until T3. Their opening hands match, and retained complete traces
+show the actual actions and resulting boards. AA chains life gains into its
+live Alchemist on T4; Merfolk reaches its extra-turn engine earlier. These
+observations do not waive A's five worse deck means or its persistent EDF loss.
+`witness515.json`, its input and full compact traces preserve the evidence.
+
+## 81. Selected Gods profile locates work outside the payment gate
+
+Profile514 runs both normal payment arms for Gods1060480 under the same frozen
+i73 PGO binary with `perf record -e cpu-clock:u -F 99 --call-graph dwarf,8192`.
+Both perf/engine processes and the owning wrapper exit 0. Both games reproduce
+the parent's win turn, final fingerprint and charged work. No samples are lost.
+These are profiler runs in separate single-game processes, not a new timing
+A/B; the parent comparison remains the authoritative within-batch timing.
+
+The A game has only 238 gate asks, all scalar refusals, yet 2,918,888 reported
+prefilter/model rebuilds. Its inclusive samples show AugBuildCand at 12.49%,
+AugBuild at 9.07%, and BoardPart at 6.87%; these overlap and must not be summed.
+String append/hash/allocation samples also rise. This directly supports
+investigating candidate/board construction used by the walk, rather than
+assuming that gate flow retries explain the whole overhead.
+
+CardParams copying also takes about 19% self samples in BOTH arms. The
+GraveyardCastSpellCost copy is a separate lead, not a proved safe refactor:
+replacing its modified definition with an alternate base changes how the
+existing cost routine reads splice defaults, printed pips, X and alternative
+costs. Do not make that substitution without checking those semantics.
+
+Inclusive unwinds have an unresolved root and finite stack capture, so self
+samples are the safer attribution; the profile is one selected game, not a
+whole-deck cost split. `profile514.json` and compact self/children reports
+retain all statuses and limitations. No optimization or heuristic skip was
+implemented from the profile alone.
+
+## 82. Evaluate the Cloud exclusion; matched counterfactuals support a trial
+
+USER, verbatim: "Though the line like the Cloud of Faeries line discussed are
+still worth evaluating as useful or not. I don't want to skip this step as it
+is important to ensure we can be confident in the engine."
+
+USER, verbatim: "I mean, I expect it to be excluded, but our process should
+evaluate that rather than assume."
+
+Do not label the early Cloud line resolved merely from that expectation. The
+first controlled evaluation uses EDF1060398 and the external-play replay
+protocol, driven by Codex. An authored common prefix reproduces the player's
+hand, draw sequence and board through the T4 decision. The second Base enters
+tapped with rad counters, matching the original line's entry mode. Four
+counterfactuals then hand the actual resulting board to A at T5 with d8/b0:
+
+| T4 action after the land drop | Aura host | resulting win turn |
+|---|---|---:|
+| Overgrowth; hold both untappers | original Base | 5 |
+| Overgrowth; hold both untappers | Coast | 5 |
+| Overgrowth; cast Cloud, keep Drake | original Base | 6 |
+| cast Drake, then Overgrowth; keep Cloud | original Base | 6 |
+
+All four runs complete with engine exit 0. Separate T5 decision snapshots
+verify the requested Aura host, payload locations and retained hand. Thus
+holding is better in this case even with A's split Aura placement; merely
+changing that placement is not required to recover T5. Early payloads spend
+an entry untap needed by the later draw/land/combo sequence. This supports a
+provider prune TRIAL, not a universal dominance proof or an adopted prune.
+Training Grounds and actual combo-start uses remain required controls.
+
+The evaluation also catches two misleading comparisons. Initial variants
+without the rad entry mode win T6 even while holding, because their future
+mills/draws differ; they are not matched evidence against holding. A proposed
+Cloud-plus-extra-draw variant does not execute the optional draw and has the
+same T5 state as Cloud alone, so it is not counted as another complete legal
+line. The uncapped menu's real indices are used; no array position is treated
+as a plan index. `cloud516.json`, its complete menu, replay runner and full
+compact traces retain the experiment. No provider, payment gate or default
+is changed by this evaluation.

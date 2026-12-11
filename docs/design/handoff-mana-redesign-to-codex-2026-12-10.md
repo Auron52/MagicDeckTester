@@ -1,7 +1,7 @@
 # Handoff: mana-payment redesign (prototype A) to Codex, 2026-12-10
 
 Continuation pointer (2026-12-11): read the latest checkpoint at the top of
-`logs/mana-proto-a/handoff.md`, report §§63–79 and `mana-resource-coverage.md`.
+`logs/mana-proto-a/handoff.md`, report §§63–82 and `mana-resource-coverage.md`.
 The original handoff below is historical. Validated i73 global-source and
 capacity work is measured in the completed 142,000-game run: eight better
 main-deck means, 56 ties, five worse means, and +12.2% thread CPU. Thirteen of

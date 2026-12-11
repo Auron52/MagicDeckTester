@@ -16,6 +16,15 @@ line spends Cloud and Drake before a combo turn. Independent AA/EDF holding
 improves both means, while the current policy preserves profitable untappers.
 Reports §§75–76 retain the complete scope and persistent quality failure.
 
+New d8/b0 checks retain four useful earlier-win witnesses (Elves, AA, EDF,
+Merfolk) against the original payment arm. Such unrecovered useful lines are
+the primary justification for notable cost; target useful completeness,
+not every legal sequence. Candidate exclusions must be evaluated first.
+Matched EDF1060398 counterfactuals support a provider prune trial: hold both
+untappers wins T5 with either Aura host; spend either early wins T6. No prune
+has been implemented or adopted. Reports §§80–82 retain criteria, evidence
+and the explicit limitations of the single-game profile and counterfactuals.
+
 I75 corrects effective activation fees for an Island-replaced Tomb and City's
 suppressed trigger. Both canonical controls pass and both red prototype cases
 are reproduced before the fix. All 4,838 unit cases / 3,854,467 assertions pass;

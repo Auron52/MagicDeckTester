@@ -1,0 +1,38 @@
+18.53% [.] CardParams::CardParams(CardParams const&) [clone .lto_priv.0] - -
+7.54% [.] CollectActions(GameState const&, bool) [clone .lto_priv.0] - -
+4.24% [.] std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::append(char const*, unsigned long) - -
+3.81% [.] std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > > >::vector(std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > > > const&) - -
+3.70% [.] EnumeratePlansCore(GameState const&, bool) [clone .lto_priv.0] - -
+3.25% [.] GameState::GameState(GameState const&) [clone .lto_priv.0] - -
+3.14% [.] std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::_M_dispose() - -
+2.10% [.] std::_Hash_bytes(void const*, unsigned long, unsigned long) - -
+2.07% [.] operator new(unsigned long) - -
+1.87% [.] std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > > >::~vector() - -
+1.71% [.] ApplyPlanDirectBody(GameState&, TurnSolver::Plan const&, TurnSolver::Plan const&, bool, std::vector<Action, std::allocator<Action> >*, BpPrefixSnap*, BpPrefixSnap const*, int, int, int*) [clone .lto_priv.0] [clone .cold] - -
+1.23% [.] bool PlayLandCore<PlayLandFromHand(GameState&, unsigned long, CardDefinition const&, LandPlayOptions const&)::{lambda()#1}>(GameState&, Card const&, CardDefinition const&, LandPlayOptions const&, PlayLandFromHand(GameState&, unsigned long, CardDefinition const&, LandPlayOptions const&)::{lambda()#1}&&) - -
+1.22% [.] AppendSubdecisionAxes(GameState const&, bool, std::vector<TurnSolver::Plan, std::allocator<TurnSolver::Plan> >&, bool, PbLazyLayout*) [clone .lto_priv.0] - -
+1.12% [.] free - -
+1.10% [.] GraveyardCastSpellCost(CardDefinition const&, GameState const&, int) - -
+1.04% [.] malloc - -
+1.02% [.] std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::_M_assign(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) - -
+0.97% [.] ApplyPlanDirectBody(GameState&, TurnSolver::Plan const&, TurnSolver::Plan const&, bool, std::vector<Action, std::allocator<Action> >*, BpPrefixSnap*, BpPrefixSnap const*, int, int, int*) [clone .lto_priv.0] - -
+0.94% [.] BuildSimKeyBase(GameState const&, int, bool) [clone .lto_priv.0] - -
+0.87% [.] __memcmp_evex_movbe - -
+0.84% [.] CardParams::~CardParams() [clone .lto_priv.0] - -
+0.84% [.] bool TapForCostSharedOnceImpl(GameState&, ManaCost const&, bool, unsigned long, ManaPool*, bool)::{lambda(auto:1&, Color, bool, bool)#1}::operator()<{lambda(auto:1&, Color, bool, bool)#1}>({lambda(auto:1&, Color, bool, bool)#1}&, Color, bool, bool) const [clone .lto_priv.0] - -
+0.71% [.] BpAvailablePermAbilityModes(GameState const&, Permanent const&, CardDefinition const&, ManaPool const&) [clone .lto_priv.0] - -
+0.71% [.] manasolve::(anonymous namespace)::StepKey(GameState const&, manasolve::Step const&, char, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >&) [clone .lto_priv.0] - -
+0.67% [.] TurnSolver::Plan::Plan(TurnSolver::Plan const&) [clone .lto_priv.0] - -
+0.66% [.] manasolve::(anonymous namespace)::AugBuild(GameState const&, std::vector<Action, std::allocator<Action> > const&, bool, bool, manasolve::(anonymous namespace)::AugPre&) [clone .lto_priv.0] - -
+0.66% [.] manasolve::(anonymous namespace)::BuildBoardPart(manasolve::LineQuery const&) - -
+0.64% [.] EnumeratePlansWithLandUncachedBody(GameState const&, bool, PbLazyLayout*) [clone .lto_priv.0] - -
+0.64% [.] manasolve::(anonymous namespace)::AugBuildCand(GameState const&, std::vector<Action, std::allocator<Action> > const&, unsigned long, manasolve::(anonymous namespace)::AugPre&) [clone .lto_priv.0] - -
+0.61% [.] EffectiveProducesFor(GameState const&, int, CardDefinition const&, Permanent const*, bool) [clone .constprop.0] - -
+0.61% [.] EffectiveSpellCostImpl(CardDefinition const&, GameState const&, int, ManaCost const*, int*) [clone .lto_priv.0] - -
+0.61% [.] TurnSolver::ComputePlanTraits(GameState const&, std::vector<Action, std::allocator<Action> > const&) - -
+0.58% [.] manasolve::BuildLineQuery(GameState const&, TurnSolver::Plan const&, bool) [clone .lto_priv.0] - -
+0.54% [.] EnumeratePlansWithLandUncachedBody(GameState const&, bool, PbLazyLayout*)::{lambda(CardParams const&)#1}::operator()(CardParams const&) const [clone .isra.0] - -
+0.54% [.] TurnSolver::Plan& std::vector<TurnSolver::Plan, std::allocator<TurnSolver::Plan> >::emplace_back<TurnSolver::Plan>(TurnSolver::Plan&&) [clone .isra.0] - -
+0.54% [.] manasolve::BuildLineQuery(GameState const&, TurnSolver::Plan const&, bool)::{lambda(int, bool)#1}::operator()(int, bool) const - -
+0.53% [.] manasolve::(anonymous namespace)::BoardPart(manasolve::LineQuery const&) [clone .lto_priv.0] - -
+0.51% [.] BuildColorFeasibility(GameState const&, bool, Permanent const*, bool) - -

@@ -1,0 +1,38 @@
+19.01% [.] CardParams::CardParams(CardParams const&) [clone .lto_priv.0] - -
+10.01% [.] CollectActions(GameState const&, bool) [clone .lto_priv.0] - -
+4.75% [.] GameState::GameState(GameState const&) [clone .lto_priv.0] - -
+4.67% [.] EnumeratePlansCore(GameState const&, bool) [clone .lto_priv.0] - -
+3.41% [.] std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > > >::vector(std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > > > const&) - -
+2.68% [.] ApplyPlanDirectBody(GameState&, TurnSolver::Plan const&, TurnSolver::Plan const&, bool, std::vector<Action, std::allocator<Action> >*, BpPrefixSnap*, BpPrefixSnap const*, int, int, int*) [clone .lto_priv.0] [clone .cold] - -
+1.74% [.] ApplyPlanDirectBody(GameState&, TurnSolver::Plan const&, TurnSolver::Plan const&, bool, std::vector<Action, std::allocator<Action> >*, BpPrefixSnap*, BpPrefixSnap const*, int, int, int*) [clone .lto_priv.0] - -
+1.74% [.] std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >::_M_dispose() - -
+1.61% [.] AppendSubdecisionAxes(GameState const&, bool, std::vector<TurnSolver::Plan, std::allocator<TurnSolver::Plan> >&, bool, PbLazyLayout*) [clone .lto_priv.0] - -
+1.56% [.] BuildSimKeyBase(GameState const&, int, bool) [clone .lto_priv.0] - -
+1.56% [.] bool PlayLandCore<PlayLandFromHand(GameState&, unsigned long, CardDefinition const&, LandPlayOptions const&)::{lambda()#1}>(GameState&, Card const&, CardDefinition const&, LandPlayOptions const&, PlayLandFromHand(GameState&, unsigned long, CardDefinition const&, LandPlayOptions const&)::{lambda()#1}&&) - -
+1.40% [.] std::vector<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::allocator<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > > >::~vector() - -
+1.32% [.] operator new(unsigned long) - -
+1.18% [.] __memcmp_evex_movbe - -
+1.15% [.] EnumeratePlansWithLandUncachedBody(GameState const&, bool, PbLazyLayout*)::{lambda(CardParams const&)#1}::operator()(CardParams const&) const [clone .isra.0] - -
+1.07% [.] BpAvailablePermAbilityModes(GameState const&, Permanent const&, CardDefinition const&, ManaPool const&) [clone .lto_priv.0] - -
+1.07% [.] TurnSolver::ComputePlanTraits(GameState const&, std::vector<Action, std::allocator<Action> > const&) - -
+1.05% [.] free - -
+0.99% [.] CardParams::~CardParams() [clone .lto_priv.0] - -
+0.94% [.] EnumeratePlansWithLandUncachedBody(GameState const&, bool, PbLazyLayout*) [clone .lto_priv.0] - -
+0.91% [.] EffectiveProducesFor(GameState const&, int, CardDefinition const&, Permanent const*, bool) [clone .constprop.0] - -
+0.86% [.] ApplyPlanDirectBody(GameState&, TurnSolver::Plan const&, TurnSolver::Plan const&, bool, std::vector<Action, std::allocator<Action> >*, BpPrefixSnap*, BpPrefixSnap const*, int, int, int*)::{lambda(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, bool, bool, int, bool, int, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, int, int, int, int, int, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, int, bool, int, int, int, int, bool, bool, bool)#1}::operator()(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, bool, bool, int, bool, int, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, int, int, int, int, int, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&, int, bool, int, int, int, int, bool, bool, bool) const [clone .lto_priv.0] - -
+0.86% [.] bool TapForCostSharedOnceImpl(GameState&, ManaCost const&, bool, unsigned long, ManaPool*, bool)::{lambda(auto:1&, Color, bool, bool)#1}::operator()<{lambda(auto:1&, Color, bool, bool)#1}>({lambda(auto:1&, Color, bool, bool)#1}&, Color, bool, bool) const [clone .lto_priv.0] - -
+0.81% [.] BuildColorFeasibility(GameState const&, bool, Permanent const*, bool) - -
+0.78% [.] __memmove_avx512_unaligned_erms - -
+0.75% [.] TurnSolver::Plan& std::vector<TurnSolver::Plan, std::allocator<TurnSolver::Plan> >::emplace_back<TurnSolver::Plan>(TurnSolver::Plan&&) [clone .isra.0] - -
+0.72% [.] (anonymous namespace)::CollectActivationKeys(GameState const&, int, Permanent const&, int&, std::vector<unsigned long, std::allocator<unsigned long> >&) [clone .lto_priv.0] - -
+0.72% [.] BuildSubsetFilterPre(GameState const&, std::vector<Action, std::allocator<Action> > const&) [clone .lto_priv.0] - -
+0.72% [.] malloc - -
+0.70% [.] AvailableManaPool(GameState const&, Permanent const*) - -
+0.67% [.] CardDatabase::Lookup(std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&) const [clone .constprop.0] - -
+0.67% [.] GraveyardCastSpellCost(CardDefinition const&, GameState const&, int) - -
+0.64% [.] ApplyPlanDirectBody(GameState&, TurnSolver::Plan const&, TurnSolver::Plan const&, bool, std::vector<Action, std::allocator<Action> >*, BpPrefixSnap*, BpPrefixSnap const*, int, int, int*)::{lambda(std::vector<Action, std::allocator<Action> > const&, bool)#1}::operator()(std::vector<Action, std::allocator<Action> > const&, bool) const [clone .lto_priv.0] - -
+0.62% [.] std::_Hash_bytes(void const*, unsigned long, unsigned long) - -
+0.56% [.] BpEnumEntryFor(GameState const&, bool, TranspositionTable::Key const*) [clone .constprop.0] - -
+0.56% [.] BuildGyCopyRuns(GameState const&, std::vector<Action, std::allocator<Action> > const&, std::vector<GyCopyRun, std::allocator<GyCopyRun> >&) - -
+0.51% [.] Action::operator==(Action const&) const - -
+0.51% [.] void PlainOdometerDfs<EnumeratePlansCore(GameState const&, bool)::{lambda(std::vector<int, std::allocator<int> >&)#1}, EnumeratePlansCore(GameState const&, bool)::{lambda(int)#4}>(std::vector<std::vector<int, std::allocator<int> >, std::allocator<std::vector<int, std::allocator<int> > > > const&, std::vector<int, std::allocator<int> > const&, std::vector<int, std::allocator<int> > const&, std::vector<int, std::allocator<int> > const&, int, std::vector<int, std::allocator<int> >&, EnumeratePlansCore(GameState const&, bool)::{lambda(std::vector<int, std::allocator<int> >&)#1}&&, EnumeratePlansCore(GameState const&, bool)::{lambda(int)#4}&&) [clone .lto_priv.0] - -
