@@ -957,3 +957,27 @@ yes); also may X's real hand cross to Y's process only for X's own answer after 
 the ~60% anchor; (5) opponent search picks the human's counter-answer (left alone); (6) FoV probes keep the active
 side's own plan pins (left, tied to 1); (7) WP10e macro fix treated as a sound fix adopted on net >= 0 per deck (review?).
 Cron a1b68fd0 (2-hourly :17, session-only). Later chain: viewer stage 1, WP12a, plan-enumeration under-pricing perf.
+
+## 12-11 ~10:40 UTC: USER rulings on the open questions (VERBATIM; binding on every duel agent)
+
+* **Q1 hand reads (response windows):** *"Yes, we shouldn't read the opponent's hand. We should, however, know how many
+  cards they have and do some rollouts under uncertainty."* -> the WP10 window split goes ahead: Y's choice searched on a
+  sampled model of X (hand SIZE exact, contents sampled from X's unknown cards); X's own answer uses X's own real hand
+  (that is X reading its own hand, not clairvoyance; default kept).
+* **Q2 always-sweep:** *"Always sweep makes sense for any opponent creatures."* -> MTG_DUEL_LOOP_ALWAYS_SWEEP behaviour
+  becomes the DEFAULT whenever the opponent controls at least one creature (USER-owned prune of the hold; it belongs
+  in EE's provider/deck config, not as a generic engine default). Delete the lever once the default lands.
+* **Q3 K futures:** *"it seems to me that our sampling should align with the sampling we do for the library. So, in
+  other words we sample all unknown cards at once a certain number of times in order to make our decisions."* -> that
+  is the design already (one BlindCopy samples hand + library + every hidden zone jointly; K = how many such joint
+  samples per decision). K stays 1 for now (K=4: 11.5% plan changes, 1.21x CPU, no win gain on ab4); the parent
+  re-surfaced the count to the USER with these numbers.
+* **Q4 anchor:** *"I'm more thinking the full set of decks. It's possible that 60% is also an overestimation,
+  especially without a mullligan profile. ... I think it should be at least even and probably better than even as it
+  is considered strong. That said, it does seem to have a problem with the burn decks ... I'm a little surprised it
+  is losing to tribal decks, but that might be a result of bad mulligans. The deck should usually have an edge in
+  those matchups because landing Parallax Wave on T3 isn't too unusual and by T4 would be pretty common. Almost no
+  creature deck can win through an early parallax wave that is followed up properly. (either by Opalescence or by
+  Enchanted Evening shenanigans."* -> the anchor is the FULL 21-deck set, target >= 50% and better than even; the
+  creature13 grouping is no longer the anchor. Creature-deck losses get a forensic pass (Wave turn, follow-up, keeps).
+* Q5, Q6 left as is; Q7 (WP10e macro fix adopted on net >= 0 per deck) unanswered, default stands.
