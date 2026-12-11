@@ -315,3 +315,9 @@ A no-mana second-main fast path also failed the cost test. It preserved exact
 20-hand play digests at d3/d5, but saved less than 1% of units while raising
 CPU 18.6%/23.1%. The default-off diagnostic was removed; details are in
 `analysis-Donate.md`.
+
+A 20-hand paired breakpoint-cache capacity repeat tested 32,768 and 65,536
+against the 8,192 default. All digests and units matched. The 32,768 cap
+saved 1.4% CPU at d3 and 15.4% at d5; 65,536 raised CPU 6.7% and 24.3%.
+Neither closes the depth-3 PGO cost gap, so the default stays 8,192. Details
+and scratch paths are in `analysis-Donate.md`.
