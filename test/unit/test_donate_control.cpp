@@ -312,6 +312,33 @@ TEST_CASE("Innocent Blood: our pinned victim; the opponent sacrifices too; the P
     CHECK(OpponentHasLost(s));
 }
 
+TEST_CASE("Innocent Blood: human sacrifice chooser selects between two own creatures")
+{
+    GameState s = DnBoard();
+    const int first = DnPut(s, "Abyssal Persecutor");
+    const int second = DnPut(s, "Abyssal Persecutor");
+    int prompts = 0;
+    BounceChooser chooser = [&](const GameState&, int who, const std::string& source,
+                                const std::vector<int>& legal, int) -> int
+    {
+        CHECK(who == 0);
+        CHECK(source == "Innocent Blood");
+        CHECK(legal.size() == 2);
+        ++prompts;
+        return 1;
+    };
+    struct RestoreChooser
+    {
+        BounceChooser* saved = g_play_sacrifice_chooser;
+        ~RestoreChooser() { g_play_sacrifice_chooser = saved; }
+    } restore;
+    g_play_sacrifice_chooser = &chooser;
+    ResolveEachPlayerSacrificeCreatureEtb(s, 0, 0, -1, "Innocent Blood");
+    CHECK(prompts == 1);
+    CHECK(DnFind(s, first) != nullptr);
+    CHECK(DnFind(s, second) == nullptr);
+}
+
 TEST_CASE("Donate enumeration: a battlefield Illusions, a same-plan hand Illusions (7 mana), lands dropped by the provider")
 {
     DonateProvider prov;
@@ -476,6 +503,52 @@ TEST_CASE("Puca's Mischief: the option list (decline + legal MV pairs), the fron
     CHECK(DnFind(r, il)->controller_index == 1);
     CHECK(DnFind(r, il)->age_counters == 1);
     CHECK(r.players[0].life == 20);
+}
+
+TEST_CASE("Puca's Mischief: human exchange asks yes then both permanent targets")
+{
+    GameState s = DnBoard();
+    DnPut(s, "Puca's Mischief");
+    const int il = DnPut(s, "Illusions of Grandeur");
+    const int theirs = DnToken(s, 1, 2, 2);
+    int asked = 0, targets = 0;
+    FreeCastChooser yes = [&](const GameState&, int who, const std::string& source,
+                              const std::vector<Card>& offered, int,
+                              const std::vector<std::string>&) -> int
+    {
+        CHECK(who == 0);
+        CHECK(source == "Puca's Mischief (exchange?)");
+        CHECK(offered.size() == 1);
+        ++asked;
+        return 0;
+    };
+    LoyaltyTargetChooser choose = [&](const GameState& st, int who, const std::string& source,
+                                      const std::string&, const std::vector<int>& legal, int) -> int
+    {
+        CHECK(who == 0);
+        CHECK(source == "Puca's Mischief");
+        ++targets;
+        for (int i = 0; i < static_cast<int>(legal.size()); ++i)
+        {
+            if (st.battlefield[static_cast<std::size_t>(legal[static_cast<std::size_t>(i)])].card.m_number
+                == (targets == 1 ? il : theirs)) { return i; }
+        }
+        return -1;
+    };
+    struct RestoreChoosers
+    {
+        FreeCastChooser* free = g_play_free_cast_chooser;
+        LoyaltyTargetChooser* target = g_play_loyalty_chooser;
+        ~RestoreChoosers()
+        { g_play_free_cast_chooser = free; g_play_loyalty_chooser = target; }
+    } restore;
+    g_play_free_cast_chooser = &yes;
+    g_play_loyalty_chooser = &choose;
+    PerformUpkeepExchange(s);
+    CHECK(asked == 1);
+    CHECK(targets == 2);
+    CHECK(DnFind(s, il)->controller_index == 1);
+    CHECK(DnFind(s, theirs)->controller_index == 0);
 }
 
 TEST_CASE("Toxic Deluge X=6 kills our Persecutor and the lock releases")
