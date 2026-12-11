@@ -1,0 +1,258 @@
+diff --git a/src/ai/manasolve/ResourceSolver.cpp b/src/ai/manasolve/ResourceSolver.cpp
+index c437bd1a3..2122e6ba6 100644
+--- a/src/ai/manasolve/ResourceSolver.cpp
++++ b/src/ai/manasolve/ResourceSolver.cpp
+@@ -236,6 +236,7 @@ struct LineModel
+     bool enabler_effect[256] = {};
+     std::vector<char> pays;      // per position: the step makes an outermost payment (a cast with a non-empty cost)
+     std::vector<ManaCost> pay_bills; // actual base bills after prefix effects; native SAFE labels use these
++    bool prefix_dependent_cost = false; // this bill may change after other declared actions
+     bool native_bills = false;   // a bill changed, or a hand ability requires an explicit zero-cost payment
+     std::vector<std::vector<ManaCost>> extra_bills; // ordered outermost bills inside the same declared action
+     std::string refusal_unknown; // a conservative extra cost may not be incurred: failure is not Unpayable
+@@ -1514,7 +1515,7 @@ void CastUnmodeled(const GameState& s, const Step& st, int pos, LineModel& m)
+     { omitted("possible copied treasure trigger: " + nm); }
+     if (q.untap_x_mana_sources) { omitted("untap ritual: " + nm); }
+     if (q.cost_less_per_basic_land_type > 0 || q.cost_less_controlled_dragon_mv || q.cost_less_per_life_below_start)
+-    { if (pos > 0) { m.hard_unmodeled = "dynamic cost after earlier steps: " + nm; } }
++    { m.prefix_dependent_cost = true; if (pos > 0) { m.hard_unmodeled = "dynamic cost after earlier steps: " + nm; } }
+     (void)s; (void)pos;
+ }
+ 
+@@ -4231,6 +4232,8 @@ public:
+ // most B + sum y_j, and Feasible refuses when the bills exceed the cap.
+ struct AugCand
+ {
++    bool static_consumer = false; // exact fixed G/generic bill, with no supply or prefix effects
++    long long green_bill = 0;
+     bool cost_proof = false;   // final verdict depends on a fresh whole-engine cost proof
+ 
+     char state = 0;   // 0 = not built yet, 1 = built, 2 = unsafe (disables the prefilter for a subset holding it)
+@@ -4255,6 +4258,8 @@ struct AugCand
+ struct AugBoard
+ {
+     bool unsafe = false;
++    bool static_pool = false;
++    long long static_total = 0, static_green = 0;
+     long long B = 0, lmax = 0, untappers = 0;
+     // Per colour set S (6-bit mask over W U B R G C): an upper bound on the board's units that can serve demands
+     // inside S -- per source, its lanes that meet S, capped at the source's whole tap.
+@@ -4296,6 +4301,22 @@ signed char SearchedSection(const Action& a)
+     return 7;
+ }
+ 
++// With every unit available initially, unrestricted G/generic bills need only two
++// inequalities: total demand <= total supply, and G demand <= G-capable supply.
++// Reject coupled faces and virtual host taps rather than over-counting their units.
++bool StaticPoolSource(const Source& src)
++{
++    if (src.kind == SrcKind::Filter || src.avail != 0 || src.until != std::numeric_limits<int>::max()
++        || src.scaled || src.one_colour || src.fodder || src.outlet_body || !src.untap_sub.empty()
++        || !src.auras.empty() || !src.profiles.empty() || !src.fed_out.empty()) { return false; }
++    for (const Lane& l : src.lanes)
++    {
++        if (l.mask == 0 || l.cap < 0 || l.alt != 0 || l.creature_only || l.subtype != 0
++            || l.cost != 0 || l.life != 0 || l.energy != 0 || l.energy_pool || l.wild || l.haste) { return false; }
++    }
++    return true;
++}
++
+ // Per (board, cands): the board's numbers (one board model, or the cross-scope cache). The candidates' data are built
+ // LAZILY, the first time a subset holding the candidate is asked (session 7: building every candidate's model up
+ // front was ~5% of a Sea game's CPU, most of it for candidates no refused subset ever held).
+@@ -4335,8 +4356,18 @@ void AugBuild(const GameState& st, const std::vector<Action>& acts, bool plan_la
+         AugBoard& b = P.b;
+         b = AugBoard{};
+         b.unsafe = !bm.hard.empty();
++        b.static_pool = !b.unsafe && bm.soft.empty() && !bm.wild_float && !bm.fodder_outlet.valid() && !ScaledBoard(st);
+         for (const Source& src : bm.srcs)
+         {
++            b.static_pool &= StaticPoolSource(src);
++            if (!src.tapped_now)
++            {
++                for (const Lane& l : src.lanes)
++                {
++                    b.static_total += l.cap;
++                    if ((l.mask & Bit(4)) != 0) { b.static_green += l.cap; }
++                }
++            }
+             const long long c = std::max(CapOf(src.lanes), CapOf(src.fed_out));
+             if (src.land) { b.lmax = std::max(b.lmax, c); }
+             if (!src.untap_sub.empty()) { ++b.untappers; }
+@@ -4430,10 +4461,24 @@ void AugBuildCand(const GameState& st, const std::vector<Action>& acts, std::siz
+     o.cost_proof = NoncombatCostDef(bounded.steps[0].def);
+     const LineModel m = BuildLine(bounded, b1, ord, /*order_free=*/true);
+     const Step& st1 = q1.steps[0];
++    o.static_consumer = same_part && P.b.static_pool && !P.cost_context && !o.cost_proof
++        && acts[j].kind == Action::Kind::CastFromHand && !acts[j].sacrifice_land
++        && !o.grant && !o.hasteable_dork && !m.prefix_dependent_cost && !m.native_bills
++        && m.hard_unmodeled.empty() && m.soft_unmodeled.empty() && m.refusal_unknown.empty()
++        && !m.enabler_effect[0] && m.choices.empty() && m.untaps.empty() && m.retaps.empty()
++        && m.srcs.size() == b1.srcs.size();
++    for (std::size_t i = 0; o.static_consumer && i < m.srcs.size(); ++i)
++    { o.static_consumer = StaticPoolSource(m.srcs[i]) && m.srcs[i].num == b1.srcs[i].num; }
++    for (const Demand& d : m.demands)
++    {
++        if (d.pos != 0 || d.snow || d.feed_src >= 0 || (d.mask != kAllMana && d.mask != Bit(4)))
++        { o.static_consumer = false; }
++        if (d.mask == Bit(4)) { o.green_bill += d.amount; }
++    }
+     if (!m.hard_unmodeled.empty() || m.soft_unmodeled.size() != m.omitted_supply_notes
+         || (st1.def != nullptr && (!st1.def->params.reduces_spell_color.empty() || !st1.def->params.reduces_spell_subtype.empty()
+                                   || st1.def->params.reduces_graveyard_cast_generic > 0)))
+-    { finish(); return; }
++    { o.static_consumer = false; finish(); return; }
+     for (const Demand& d : m.demands)
+     {
+         if (d.pos != 0) { continue; }
+@@ -4730,6 +4775,27 @@ static int AugProbeWith(AugPre& P, const GameState& st, const std::vector<Action
+     // unsupported. Reuse that fact without constructing candidates or a line key.
+     // This is still a non-answer, not an infeasibility proof; the idle line pays.
+     if (P.b.unsafe && !sel.empty()) { k.clear(); return -1; }
++    if (P.b.static_pool && !P.cost_context && sel.size() <= 250)
++    {
++        long long total = 0, green = 0;
++        bool fixed = true;
++        for (int j : sel)
++        {
++            const std::size_t u = static_cast<std::size_t>(j);
++            if (u >= P.c.size()) { fixed = false; break; }
++            if (P.c[u].state == 0) { AugBuildCand(st, acts, u, P); }
++            const AugCand& o = P.c[u];
++            if (!o.static_consumer) { fixed = false; break; }
++            total += o.bill; green += o.green_bill;
++        }
++        if (fixed)
++        {
++            // AskImpl's gate has no SearchBudget; returning this exact verdict
++            // skips query/key/flow construction without changing search charges.
++            k.clear();
++            return total <= P.b.static_total && green <= P.b.static_green ? 1 : 0;
++        }
++    }
+     if (P.scaled) { k.clear(); return -2; }
+     k = P.part;
+     LineQuery head;
+diff --git a/src/ai/manasolve/ResourceSolver.h b/src/ai/manasolve/ResourceSolver.h
+index 6ddaf9579..91d367380 100644
+--- a/src/ai/manasolve/ResourceSolver.h
++++ b/src/ai/manasolve/ResourceSolver.h
+@@ -65,6 +65,8 @@ const std::string& ResourceAugmentLastRefusal();   // MTG_AUGMENT_PREFILTER_CHEC
+ // -1 = Payable / Unpayable / other; -2 = not answered here (a miss; `plan_land` boards, whose land drop depends on the
+ // subset). A cached hard board obstruction also returns -1, without a line key;
+ // it cannot answer any nonempty line, while the empty line remains payable.
++// Static unrestricted supply with fixed G/generic consumer bills is also answered exactly
++// without a line key. Other cases retain the memo/full-solver route.
+ // Call after ResourceAugmentMayPay for the same tag. ResourceAugmentFastKey: the key it built (diagnostic).
+ int ResourceAugmentMemoProbe(const GameState& st, const std::vector<Action>& acts, const std::vector<int>& sel, bool plan_land,
+                              std::uint64_t tag, bool ext);
+diff --git a/test/unit/test_manasolve_resource.cpp b/test/unit/test_manasolve_resource.cpp
+index 3158a84b2..8a74a8357 100644
+--- a/test/unit/test_manasolve_resource.cpp
++++ b/test/unit/test_manasolve_resource.cpp
+@@ -1047,6 +1047,105 @@ TEST_CASE("resource solver: global bonus mana retains its snow source")
+     CHECK(manasolve::SolveChecked(*solver, q).kind == manasolve::Verdict::Unmodeled);
+ }
+ 
++TEST_CASE("resource solver: static green and generic gates agree without a line key")
++{
++    EnsureCards();
++    auto check = [&](GameState& s, const std::vector<Action>& actions, int expected)
++    {
++        static std::uint64_t tag = 0x5374617469630000;
++        ++tag;
++        std::vector<int> sel;
++        for (std::size_t i = 0; i < actions.size(); ++i) { sel.push_back(static_cast<int>(i)); }
++        manasolve::ResourceMemoClear();
++        (void)manasolve::ResourceAugmentMayPay(s, actions, sel, false, true, tag);
++        const int fast = manasolve::ResourceAugmentMemoProbe(s, actions, sel, false, tag, false);
++        CHECK(fast == expected);
++        if (expected >= 0) { CHECK(manasolve::ResourceAugmentFastKey().empty()); }
++        TurnSolver::Plan plan;
++        plan.land_decided = plan.searched_order = true; plan.actions = actions;
++        auto q = manasolve::LineQueryFromPlan(s, plan, true);
++        q.order = manasolve::OrderPolicy::NearestPayable;
++        q.want_cert = false; q.augment = true; q.augment_ext = false;
++        auto solver = manasolve::MakeSolver("resource");
++        const auto full = manasolve::SolveChecked(*solver, q);
++        if (expected >= 0)
++        { CHECK(full.kind == (expected == 1 ? manasolve::Verdict::Payable : manasolve::Verdict::Unpayable)); }
++        manasolve::ResourceMemoClear();
++        CHECK(manasolve::ResourceAugmentMemoProbeOn(s, actions, sel, tag + 100000, true, false) == expected);
++    };
++    auto bill = [](int generic, int green)
++    {
++        Action a; a.kind = Action::Kind::CastFromHand; a.is_noncreature = true;
++        a.cost.generic = generic; a.cost.green = green;
++        return a;
++    };
++    SUBCASE("generic consumes the other colours while green stays available")
++    {
++        auto s = Board({ "Forest", "Mountain", "Sol Ring" }, {});
++        check(s, { bill(3, 0), bill(0, 1) }, 1);
++        check(s, { bill(0, 2) }, 0); // total supply is sufficient, green supply is not
++        check(s, { bill(4, 1) }, 0); // insufficient total supply
++        s.battlefield[0].tapped = true;
++        check(s, { bill(0, 1) }, 0);
++        s.floating_mana.green = 1;
++        check(s, { bill(3, 1) }, 1);
++    }
++    SUBCASE("real consumers and an unselected scaled land")
++    {
++        auto s = Board({ "Forest", "Forest", "Sol Ring" },
++                       { "Melira, Sylvok Outcast", "Scavenging Ooze", "Nykthos, Shrine to Nyx" });
++        auto land = Action{}; land.kind = Action::Kind::PlayLand;
++        land.card_name = CardDatabase::Instance().Lookup("Nykthos, Shrine to Nyx")->card.m_name;
++        std::vector<Action> actions{ Cast(s, "Melira, Sylvok Outcast"), Cast(s, "Scavenging Ooze"), land };
++        constexpr std::uint64_t tag = 0x537461746963ffff;
++        REQUIRE(manasolve::ResourceAugmentMayPay(s, actions, { 0, 1 }, false, true, tag));
++        CHECK(manasolve::ResourceAugmentMemoProbe(s, actions, { 0, 1 }, false, tag, false) == 1);
++        check(s, { actions[0], actions[1] }, 1);
++    }
++    SUBCASE("existing fixed global bonus is static supply")
++    {
++        auto s = Board({ "Forest", "Vernal Bloom" }, {});
++        s.deck_has_land_tap_bonus = true;
++        check(s, { bill(0, 2) }, 1);
++        s.battlefield[0].card.AddSupertype(Supertype::Snow);
++        check(s, { bill(0, 2) }, 1); // Snow supply is fine when the bill has no Snow requirement
++        auto snow = bill(2, 0); snow.cost.snow_pips = 2;
++        check(s, { snow }, -2);
++    }
++    SUBCASE("restricted and coupled source faces require the full solver")
++    {
++        for (const char* name : { "Ancient Ziggurat", "Yavimaya Coast", "Aether Hub", "Izzet Signet",
++                                  "Nykthos, Shrine to Nyx", "Arbor Elf" })
++        {
++            CAPTURE(std::string(name));
++            auto s = Board({ "Forest", name }, {});
++            check(s, { bill(0, 1) }, -2);
++        }
++        auto s = Board({ "Forest" }, {});
++        s.floating_mana.wild = 1;
++        check(s, { bill(0, 1) }, -2);
++    }
++    SUBCASE("a position-zero dynamic discount cannot become a fixed later bill")
++    {
++        auto s = Board({ "Forest", "Sol Ring" }, { "Draco", "Earthquake Dragon", "Shadow of Mortality" });
++        for (const char* name : { "Draco", "Earthquake Dragon", "Shadow of Mortality" })
++        { CAPTURE(std::string(name)); check(s, { Cast(s, name) }, -2); }
++    }
++    SUBCASE("future supply, untaps, reducers and other colours are excluded")
++    {
++        auto s = Board({ "Forest", "Forest", "Forest", "Island" },
++                       { "Sol Ring", "Overgrowth", "Cloud of Faeries", "Training Grounds" });
++        for (const char* name : { "Sol Ring", "Overgrowth", "Cloud of Faeries", "Training Grounds" })
++        {
++            CAPTURE(std::string(name));
++            auto a = Cast(s, name); a.enchant_target = 1;
++            check(s, { a }, -2);
++        }
++        auto blue = bill(0, 0); blue.cost.blue = 1;
++        check(s, { blue }, -2);
++    }
++}
++
+ TEST_CASE("resource solver: a hard board obstruction is a cached non-answer")
+ {
+     EnsureCards();

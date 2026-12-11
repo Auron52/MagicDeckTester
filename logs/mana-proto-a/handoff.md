@@ -1,3 +1,65 @@
+# Session49 validated i72 — profile-guided cache; publication in progress
+
+- Goal ACTIVE. Worktree remains mana-proto-a, branch wip/mana-proto-a-20261210.
+  Current source tree29db5c98d0ffa0b6735b3f2ad3aac826d133a1d8; frozen i72 SHA
+  8306082456d98bcd0e6f105f20d4b0cb74d653713ec89e59c1ad0f9b27a1288a.
+- Static-pool shortcut i71 tested and REMOVED: full450 owner85417 exit0 4835/3854406,
+  key449 owner41030 exit0 all4 exact/kcx0, CPU451 owner4660 exit0 native18.296->18.607.
+  Exact non-debug rejected patch logs/mana-proto-a/static451-rejected.patch. Runtime
+  source/tests contain no static-pool shortcut. Setup444/445 missing DB Signets,
+  setup446 unpinned Overgrowth corrected; final448 focused118asserts pass.
+- Perf453 owner48270 exit0: publishedi70 native1020858,1711samples/0lost, cpu-clock:u,
+  99Hz,dwarf8192, s8/static453.perf and flat/inclusive text. IsEnabler10.17% inclusive,
+  BuildLineCore13.85%, AugProbe4.56%, SpsCrossEnumMemo24.84%; RunFlow0.94%self.
+  Inclusive shares overlap. Pre-key arithmetic/flow alone missed actual costs.
+- i72 caches only compiled one-step enabler-effect for ONE current resource board,
+  canonical board/step inputs + ScaledLine bit. Pairwise haste checks remain live.
+  Existing MTG_RESOURCE_BOARD_CHECK rechecks EVERY cache hit. No flag/order/prune.
+- Full459 owner37119 OWNexit0 ALL4835cases/3854304asserts, boardcheckON and zero
+  ENABLER/BOARD mismatches. New warmcache fixture covers changing haste partners,
+  board haste and restoration. Initial456 used omitted power-scaled Marwyn; final457
+  uses modeled fixed Elvish Mystic. Build457 owner3320 OWNexit0 ./build.sh,32/cap40.
+- Normal458 owner87768 OWNexit0 ALL48jobs/168games exacti70 aggregate means/digests/
+  work and ALL48 per-game wins/units files. Key460 owner8190 OWNexit0 all4 exact,
+  everyfastverdict and cachehitchecked; allkcx0, noENABLER/BOARD mismatch.
+- CPU455 owner70777 and repeated461 owner57291 both OWNexit0. Three-trial median
+  costly1020858 native17.316->16.502sec(-4.7%); off0.789->0.803. Other1020621 native
+  4.686->4.758, off3.349->3.432. Firsttrial9.8%overstates repeatedmedian. ALL wt/fp/
+  work exact. This is PARTIAL selected CPU mitigation, not whole-deck convergence.
+- enabler462.json records all metadata, raw CPU rows, full48 comparison and binary SHA.
+  Reports66/67, coverage map and originalhandoffpointer updated. No GT/default/adoption.
+- refs447 owner68252 OWNexit0 ALL145SAFE; final references463 launch follows.
+- EDF424 watcher cell4088 STILL LIVE, owns underlying55185. Use functions.wait(4088),
+  then load(edf424_watch) when terminal. Deepold2games>1h40; no cancel/restart/recoveryclaim.
+  CI54400 old global-source watcher stilllive; sourcef51 run48854273064 pending~30min.
+  Do not wait on WindowsCI. No agents used.
+- NEXT CONCRETE CPU LEAD (separate change, do NOT mix into cache commit): inspect the
+  blanket +1 on every AuraArrival in AugBuildCand. It is justified only for floored
+  life-scaled dork growth, yet also doubles each fixed +1 global land-bonus arrival.
+  At minimum land arrivals cannot need this slack. A sound tighter scalar/walk bound
+  may avoid impossible subsets before invoking old sequential checks. Add a captured
+  canonical witness/bound diagnostic, preserve all payable lines, measure selected
+  Hydras and all48/168; unlike the current cache this may alter search charges, so
+  own commit and quality check. Don't spend another turn theorizing or restoreUNMODELED.
+  PGO remains stale: don't start another long PGO/population run before this bounded
+  lead is measured. Full-gamut hostcolour/Snow, replacement, unmarkedpayer repair remain.
+
+# Post-push continuation pointer
+
+- Published data69ef93df3548079a074f8af1311ea68a28dc6d82; sourcef51b54639 /
+  src4d24e840eeab7c07912eca9e8d9f5635c62dd9f0. Commit88825 and push443 owner53486
+  both OWNexit0. Source is clean; only this runtime pointer is dirty.
+- EDF424 completion watcher functions cell4088 LIVE, verified via functions.wait.
+  It owns write_stdin55185; use functions.wait(cell4088) and, once terminal,
+  load(edf424_watch) for OWN exit. It notifies completion. Don't race its polling.
+  Deep run remains active; no completion/recovery assertion has been made.
+- Global-source CI watcher54400 LIVE revalidated. Data-head CI (if triggered) still
+  needs discovery; source is unchanged by the data commit. Don't wait on WindowsCI.
+- Reference438 OWNexit0/all145SAFE. Goal ACTIVE, automatic continuations verified.
+- NEXT SAFE ACTION is the bounded exact cached static-pool CPU experiment described
+  immediately below, against frozeni70; do not re-run completed builds/measurements or
+  begin another long PGO build before resolving the measured19.6sec query hotspot.
+
 # Session48 published runtime — next goal turn starts with CPU shortcut
 
 - Publishedf51b5463937e39d9a24b83fc028d89244e76bf31, src4d24e840eeab7c07912eca9e8d9f5635c62dd9f0.

@@ -1580,6 +1580,7 @@ struct BoardModel
     bool wild_float = false;                // the floating pool holds wild units
     SacPayOutlet fodder_outlet;
     std::string key;
+    std::size_t board_key_size = 0; // prefix retained when the whole-line key is appended
 };
 
 void KeyInt(std::string& k, long long v) { k.append(reinterpret_cast<const char*>(&v), sizeof v); }
@@ -1698,6 +1699,7 @@ BoardModel BuildBoardPart(const LineQuery& q)
             for (int yield : src.profiles.front().yield) { KeyInt(k, yield); }
         }
     }
+    bm.board_key_size = bm.key.size();
     return bm;
 }
 
@@ -3670,12 +3672,37 @@ private:
 
     static bool IsEnabler(const LineQuery& q, const BoardModel& bm, int step)
     {
-        // An enabler changes supply, yields or costs for LATER steps (§6.3): asked by building a one-step line.
-        std::vector<int> one{ step };
-        LineModel m = BuildLine(q, bm, one);
         const Step& st = q.steps[static_cast<std::size_t>(step)];
         // A land Aura is an enabler even when its host is not on the board alone: the host may be the line's land.
-        if (m.enabler_effect[0] || st.kind == StepKind::Land || (st.def != nullptr && st.def->params.is_land_aura)) { return true; }
+        if (st.kind == StepKind::Land || (st.def != nullptr && st.def->params.is_land_aura)) { return true; }
+        // The same board/step recurs in many subsets. Cache only its compiled
+        // one-step effect; the haste relationships below still read this whole line.
+        // Retain one board at a time, avoiding another large cross-board cache.
+        static thread_local std::string board;
+        static thread_local std::unordered_map<std::string, bool> effects;
+        if (board.size() != bm.board_key_size || board.compare(0, board.size(), bm.key.data(), bm.board_key_size) != 0)
+        { board.assign(bm.key.data(), bm.board_key_size); effects.clear(); }
+        std::string key;
+        StepKey(*q.board, st, bm.land_enters_tapped[static_cast<std::size_t>(step)], key);
+        // BuildLine creates the scaled-prefix model if ANY declared step is scaled.
+        KeyInt(key, ScaledLine(q));
+        auto it = effects.find(key);
+        const bool hit = it != effects.end();
+        bool effect = hit ? it->second : false;
+        static const bool check = EnvOn("MTG_RESOURCE_BOARD_CHECK");
+        if (!hit || check)
+        {
+            const bool fresh = BuildLine(q, bm, std::vector<int>{ step }).enabler_effect[0];
+            if (hit && fresh != effect)
+            { std::fprintf(stderr, "[resource] ENABLER-CHECK MISMATCH T%d step=%d\n", q.board->turn_number, step); }
+            effect = fresh;
+            if (!hit)
+            {
+                if (effects.size() >= kMemoMax) { effects.clear(); }
+                effects.emplace(std::move(key), effect);
+            }
+        }
+        if (effect) { return true; }
         for (int i = 0; i < static_cast<int>(q.steps.size()); ++i)
         {
             if (i == step) { continue; }

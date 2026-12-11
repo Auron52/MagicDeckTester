@@ -4659,3 +4659,65 @@ allowed positive-mana/noncombo class, not a general dominance proof or grounds
 to expand the current collector rule. Diagnostic424 remains running; no
 exhaustive recovery claim is made. Normal probes 441 use the remaining small
 lane capacity because their equivalents are queued behind 424's long deep jobs.
+
+
+## 66. Static G/generic shortcut tested and removed
+
+A bounded exact shortcut reused compiled board/candidate summaries for unrestricted
+initial supply and fixed G/generic consumer bills. It excluded arrival effects,
+untaps, coupled/restricted sources, Snow demands and prefix-dependent costs. The
+candidate passed 4,835 unit cases / 3,854,406 assertions and every selected live
+fast-answer comparison (four Hydras games, zero key/verdict mismatches). All four
+outcomes, digests and work counts were identical.
+
+It did not address the measured cost: selected 1020858 native CPU was
+18.296 seconds on i70 and 18.607 on the candidate; off was 0.823/0.816.
+1020621 native was 4.876/4.895. The candidate is removed. Its exact non-debug patch
+is retained at `logs/mana-proto-a/static451-rejected.patch`; no shortcut, flag,
+strategic prune or permanent unsupported-case waiver remains from it.
+
+Fixture setup initially named unavailable Signets (444/445) and left an Overgrowth
+host unpinned (446). Final 448 fixed those fixtures and passed 118 focused
+assertions. Those intermediate failures do not constitute a model regression.
+
+## 67. Profile-guided reuse of compiled enabler effects
+
+A user-space CPU sampling profile of published i70 on native Hydras 1020858
+recorded 1,711 samples with zero lost samples. Inclusive samples place
+`IsEnabler` at 10.17%, `BuildLineCore` at 13.85%, the augment probe at 4.56%,
+and the old sequential cross-enumeration memo path at 24.84%. `RunFlow` accounts
+for 0.94% self samples. These overlap and must not be added. The earlier plan
+to focus on static arithmetic before key construction missed a substantial
+repeated compilation cost; a flow-only optimization would also have a small ceiling.
+
+The retained candidate i72 caches **only** a step's compiled enabler-effect bit
+for the current resource board. It uses the canonical board/step inputs, including
+whether any declared step enables the scaled-prefix compiler. Pairwise haste
+relationships still inspect the actual whole line. Land/Aura classifications
+already known to be true return directly. The cache is discarded when the
+resource board part changes; it does not retain another population of board
+models. No verdict, order, search budget charge or strategic restriction changes.
+
+`MTG_RESOURCE_BOARD_CHECK=1` now recomputes every enabler-cache hit as well as
+checking the existing board cache. A new warm-cache fixture changes whole-line
+haste partners and a board haste grant, then restores the original query. Its
+first version used power-scaled Marwyn, whose hasted supply is explicitly omitted
+by the existing model; using fixed-yield Elvish Mystic tests the intended modeled
+transition without changing that coverage boundary.
+
+Validation: full459 passes all 4,835 cases / 3,854,304 assertions with the diagnostic
+on and zero enabler/board mismatches. Normal458 matches i70 in all 48 jobs /
+168 games, including every per-game win, play digest and work record. Key460's
+four selected Hydras games match those same results/work with every fast answer
+checked and every enabler-cache hit recomputed; all kcx counts are zero.
+
+The first isolated Release measurement reduces native 1020858 from 18.296 to
+16.502 CPU seconds; off is 0.823/0.801. Native 1020621 is 4.876/4.758. Across three trials, the
+median is 17.316→16.502 seconds (4.7% lower); the off control median is
+0.789→0.803 seconds. The other native game is 4.686→4.758 seconds, with its off
+control 3.349→3.432. Thus the gain is specific to the expensive case, and the
+first trial overstates its repeated median. Reversed-order measurements and
+exact identity checks are retained in `logs/mana-proto-a/enabler462.json`.
+This is a selected development diagnostic,
+not a whole-deck CPU or quality claim. Full mana convergence and adoption remain
+open, and the fresh EDF later-game deep diagnostic remains running.

@@ -1047,6 +1047,38 @@ TEST_CASE("resource solver: global bonus mana retains its snow source")
     CHECK(manasolve::SolveChecked(*solver, q).kind == manasolve::Verdict::Unmodeled);
 }
 
+TEST_CASE("mana ideal order: cached one-step effects retain whole-line haste relationships")
+{
+    EnsureCards();
+    GameState s = Board({ "Forest", "Forest", "Forest", "Forest" },
+                        { "Melira, Sylvok Outcast", "Elvish Mystic", "Concordant Crossroads" });
+    auto order = [&](std::vector<Action> actions)
+    {
+        TurnSolver::Plan p;
+        p.land_decided = p.searched_order = true; p.actions = std::move(actions);
+        const auto q = manasolve::LineQueryFromPlan(s, p, true);
+        return manasolve::ResourceIdealOrder(q);
+    };
+    const auto melira = Cast(s, "Melira, Sylvok Outcast");
+    const auto dork = Cast(s, "Elvish Mystic");
+    const auto haste = Cast(s, "Concordant Crossroads");
+    // With no haste, both are consumers and retain their supplied order.
+    CHECK(order({ melira, dork }) == std::vector<int>{ 0, 1 });
+    // The dork's cached one-step effect is still false, but the pair makes both
+    // mana enablers. Crossroads precedes it even after the earlier query warmed the cache.
+    CHECK(order({ dork, haste }) == std::vector<int>{ 1, 0 });
+    CHECK(order({ melira, dork }) == std::vector<int>{ 0, 1 });
+    // A board haste grant changes the step's canonical inputs, even though
+    // the board's initial mana sources still consist of the same four Forests.
+    Permanent p;
+    p.card = CardDatabase::Instance().Lookup("Concordant Crossroads")->card;
+    p.card.m_number = 50; p.controller_index = p.owner_index = 0;
+    s.battlefield.push_back(p);
+    CHECK(order({ melira, dork }) == std::vector<int>{ 1, 0 });
+    s.battlefield.pop_back();
+    CHECK(order({ melira, dork }) == std::vector<int>{ 0, 1 });
+}
+
 TEST_CASE("resource solver: a hard board obstruction is a cached non-answer")
 {
     EnsureCards();

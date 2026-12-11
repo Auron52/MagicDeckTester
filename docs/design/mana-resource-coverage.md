@@ -6,6 +6,15 @@ map; measurements and rejected variants are in `mana-proto-a-report.md`, and liv
 
 ## Latest measured checkpoint
 
+The validated i72 optimization reuses compiled one-step enabler effects without
+changing whole-line haste relationships. All 4,835 unit cases pass with cache
+verification on; all 168 comparison games retain exact play, outcomes and work.
+The selected expensive Hydras game uses 4.7% less median CPU across three
+isolated Release trials (the first trial showed about 10%). This mitigates part of the CPU cost; it does not close the
+major overhead or add mechanic coverage. A static G/generic shortcut was tested
+and removed after no useful timing gain. Report §§66–67 retain both experiments.
+
+
 Working i70 adds the fixed global land-tap bonus model after the separately
 committed canonical untapper correction 6d47250ed. All 4,834 unit cases pass, and
 all 168 comparison games keep their physical outcomes and play digests. One native
