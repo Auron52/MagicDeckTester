@@ -1008,3 +1008,13 @@ Cron a1b68fd0 (2-hourly :17, session-only). Later chain: viewer stage 1, WP12a, 
   resampled."* -> wip/duel-nc-k scope: (A) known HAND cards (revealed / publicly returned / revealed-tutored) stay
   fixed in every sample until they publicly leave the hand (audit + fix); (B) behavioural inference as likelihood
   weighting of samples, first case a missed land drop; design + optional separate A/B arm.
+
+## 12-11 ~12:00 UTC: EE creature/burn loss forensics (wip/duel-ee-forensics ac63cc918; doc duel-ee-creature-loss-forensics.md)
+* vs creature decks (ab4): loop live 250-3, not live 124-398. set2: Wave by T4 + Opalescence next turn 11-1, else 5-12.
+* M1 own-turn projection gives the lock no value (loop only at the opponent's end step; no begin-combat loop; counters
+  unvalued) -> fix #1 (+5-8 pp est.), folded into the always-sweep agent's lookahead-sweep task.
+* M2 PerformWaveOpalSweep never refreshes a Wave holding exiles when no opposing creature is on the battlefield (bug).
+* M3 generic keep/bottom: 36.8% of 7s mulliganed incl. 23-30% of 2-4-land Wave hands; bottomer drops Opalescence /
+  Wave / the only white source. EE duel keep policy = USER decision (asked 12-11).
+* M4 mana/colour sequencing (fetch Forest stranding Wave). Burn: dies R3-R4; ~2/3 of damage is uncounterable burn;
+  own shock/fetch life exceeded the overkill in 10/13 set2 losses.
