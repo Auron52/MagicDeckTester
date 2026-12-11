@@ -1088,3 +1088,13 @@ build/scratch/duel/replays_old/set2_nofd). CI 48774370067 watched in background.
 - nck: killed when its agent was stopped (chain was a child of the agent shell); relaunched detached 12:10 (build1.sh
   3467803, ab_chain.sh 3467805); build + units done, smokes running; A/B queued on BOX.lock after it.
 - Both c11fix and nck must rebase onto 7201f1347 before landing.
+
+## Checkpoint 12-11 ~21:00 UTC (parent 9343bb0f)
+- LANDED: WP10 two-stage window b34dd7a3d (CI green); then c12/c13 ce958785b: Ulamog Y-library export, NC stamp audit
+  (NcPublicHandStamps: hand-naming stamps -> counts), log-paused active-thread copies (cyclone split==peer_fb==inproc 5/5),
+  scorer views carry a sized hidden library (no turn-3 deck-out forecast). Units 4664, identity 23/23. CI watch running.
+- Queued on BOX.lock: nck A/B (2398), c12 stamps run (S/c12/DONE), c13 decking A/B (S/c13/DONE1);
+  S = build/scratch/duel/viewer_proc. Handoff for the next viewer agent: .claude/worktrees/duel-viewer-proc-c11/logs/duel/duel-viewer-proc-handoff-v8.md.
+- always-sweep + M2 A/B DONE (c11fix5, 1257 paired, NC): ALL 41.2 -> 42.2 (+1.0, se 0.7; 40 ->EE / 27 ->opp; cpu 0.91);
+  non-burn 46.6 -> 47.5; burn 8.9 -> 10.6. Net negative: boars -5.0, antilife/creature_giving/elementals/merfolkturns/pd -1.7.
+  Agent #6 (cand11-fix) root-causes the negatives, M1/gi72, rebases onto ce958785b, pushes wip/duel-cand11-fix-land.
