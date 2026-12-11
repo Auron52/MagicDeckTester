@@ -290,3 +290,13 @@ checks that state. Focused unit tests prove its two-creature chooser and
 Puca's Mischief's optional exchange plus both target picks. Puca's protocol
 prompt was also reached in targeted game 3. This verification can be reused
 when the search-cost gate permits the remaining pipeline.
+
+Four state-conditioned Brainstorm single-pair rules were screened. Keeping
+the full fan whenever any combo or delve card was held preserved the two
+known blind T5 wins but saved only 1.3% depth-5 units in the ordinary sample.
+Keeping it only for both categories or only for delve lost game 4/salt 2
+through T8; keeping it for any combo card preserved that line but worsened
+the ordinary ten-game mean from 5.40 to 5.50 at both depths. All diagnostic
+source was removed; none justifies PGO gate testing or adoption. Current
+Donate coverage recheck is clean (zero missing/partial cards). Details are
+in `analysis-Donate.md`.

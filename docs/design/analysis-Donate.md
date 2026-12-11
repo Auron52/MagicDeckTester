@@ -1416,3 +1416,37 @@ state-gated soft row, no hard miss, and **5h PASS**. The oracle-text advisory
 was also corrected to recognize Donate's and Puca's existing target params;
 the static cross-check is clean. These checks verify the viewer surface,
 not the remaining search-cost gate or the full deck-analysis pipeline.
+
+### State-conditioned Brainstorm single-pair probes rejected (2026-12-11)
+
+The unconditional single-pair put-back had passed a Release cost screen but
+lost seed-91008 known-top-blind game 4/salt 2, T5 to no win by T8. Four
+Donate-provider-only, default-off conditions were tested with the generic
+put-back ranking; human and unpruned play retained the full choice set. A
+condition kept the full fan whenever the post-draw hand held:
+
+| Mode | Full fan when | game 1/salt 2 d5 | game 4/salt 2 d5 |
+|---|---|---:|---:|
+| Control | Always | T5 | T5 |
+| 1 | Any combo piece or delve spell | T5 | T5 |
+| 2 | A combo piece **and** a delve spell | T5 | no win by T8 |
+| 3 | Any combo piece | T5 | T5 |
+| 4 | Any delve spell | T5 | no win by T8 |
+
+Here combo means Donate, Illusions of Grandeur, or Abyssal Persecutor;
+delve means Dig Through Time or Treasure Cruise. The paired ten-game
+seed-91008 ordinary sample (strict buckets and T1 Island/Ponder correction
+on, d3 b10 and d5 b20) gave the control 5.40 turns at both depths, with
+3,131,006/4,180,440 total units. Mode 1 also averaged 5.40, using
+2,642,785/4,126,636 units (15.6%/1.3% less). Mode 3 used
+2,490,909/3,514,310 units (20.4%/15.9% less), but averaged 5.50 turns at
+both depths. Modes 2 and 4 fail the known blind line, and mode 3 loses
+ordinary quality; mode 1's depth-5 cost saving is too small to close the
+same-run 3x Hinata gate. No broader blind or PGO run is warranted. All four
+diagnostic modes and their provider hook were removed. The full Brainstorm
+fan remains the default.
+
+The current coverage recheck (`analyze_deck.py --coverage-only`) found zero
+missing or partial cards among the 22 Donate definitions. Coverage and the
+viewer surface are ready; the search-cost gate and remaining play validation
+remain open.
