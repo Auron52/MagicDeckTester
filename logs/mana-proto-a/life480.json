@@ -1501,5 +1501,23 @@
         }
       }
     }
-  ]
+  ],
+  "painless_alternative_followup": {
+    "probe": "life486",
+    "gdb_wrapper_own_exit": 0,
+    "binary": "same frozen i73 Release",
+    "breakpoint": "manaoracle::ScriptedPay; generic cost1",
+    "call_path": [
+      "manaoracle::ScriptedPay",
+      "TapForCostSharedCore",
+      "TapForCostSharedBody",
+      "TapForCostShared",
+      "TapForCostDirect",
+      "ApplyPlanDirectBody",
+      "manasolve::CheckScript",
+      "manasolve::CheckCertificate"
+    ],
+    "source": "src/ai/TurnSolver.cpp:89848-89854 (optional post-plan sacrifice-draw chain)",
+    "interpretation": "The extra {1} is an unlisted optional dig attempt after the cast; native inability to pay breaks the chain without dropping the declared action. It is not established as a new required bill or activation fee. No harness waiver or code change."
+  }
 }

@@ -4865,6 +4865,18 @@ availability, preserve the funded/prior-gain controls and complete both SAFE
 contexts. This is a newly demonstrated open boundary, not additional recovered
 mana coverage.
 
+### 70.1 The extra Canyon call is an optional attempted tail
+
+Gdb486 exits 0 on the same frozen binary and painless-alternative scenario.
+The `{1}` call stack reaches `ApplyPlanDirectBody`'s optional sacrifice-draw
+chain (`TurnSolver.cpp:89848–89854`), after the declared cast. The ordinary
+engine cannot pay this attempt and breaks the chain; it does not drop the
+already resolved declared spell. The strict certificate reports the attempted
+call past its script's end. This identifies a certificate boundary for an
+unlisted optional tail, not a newly demonstrated required mana fee. No generic
+failed-call waiver or new fee compiler is added. The main Canyon/Tomb shared
+life-budget counterexamples remain unaffected.
+
 ## 71. A fresh Bruna loss reproduces and recovers at the same depth without a budget
 
 Whole476 is still running. Its first 14 complete main deck pairs expose Bruna

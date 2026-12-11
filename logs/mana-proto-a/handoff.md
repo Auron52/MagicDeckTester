@@ -1,3 +1,16 @@
+- Final reference483 owner97176 OWNexit0; all145checkout/worktreesSAFE.
+  Bruna758dacc4f push41963 OWNexit0. No C++ edits; sourcei73 unchanged.
+  Whole476 and EDF424 completion cells remain their live owners. Goal ACTIVE.
+
+- Published Bruna classification758dacc4f (push41963 statuspendingcapture),
+  source still5ff. Both484+485 OWNexit0. Normal/later remainscounted.
+- Gdb486 OWNexit0 traces the free-alternative Canyon extra{1} to OPTIONAL
+  post-plan sac-draw chain TurnSolver.cpp89848-54. Ordinarypayment1 fails and
+  breaks this chain after declaredcastalreadyresolves. This is a certificate
+  attempted-tail boundary, NOT a newly proved requiredinternalbill. Do not
+  build a newmanafee mechanicsolelytoeraseit. Metadatafollowup inlife480.json.
+  KnownhardlifeCanyon/Tomb defects remainreal; nofix implemented.
+
 - Bruna484 owner88619 OWNexit0 DONE4/4; actual bannersverify normald7/20,
   deepd8/b0ignoreprofiletrue. Normalwt/fp/workexactwhole476. DeepbothT5/samefp.
   Bruna485 owner68315 OWNexit0 DONE4/4: normaltraceagainexact, d7/b0bothT5/
